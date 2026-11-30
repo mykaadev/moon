@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor coverage audit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.35}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+</style>
+</helmet>
+<div class="ui" style="width: 100%; min-height: 1180px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+    <div style="flex: 1 1 420px">
+      <h1 style="margin: 0 0 3px; font-size: 16px; font-weight: 600">What the editor still needs</h1>
+      <p style="margin: 0; color: #A0A7B4; max-width: 760px">Every surface a small 2D + 3D engine needs, checked against this canvas. “Covered” means designed here, not built. “Needed by” is the roadmap step that first needs it, so the list doubles as an order of work.</p>
+    </div>
+    <div style="display: flex; gap: 6px">
+      <sc-for list="{{ stats }}" as="t" hint-placeholder-count="3">
+        <div style="padding: 6px 10px; border-radius: 4px; background: #181B21; border: 1px solid #23272F; min-width: 92px">
+          <div style="font-size: 18px; font-weight: 700; color: {{ t.fg }}">{{ t.n }}</div>
+          <div style="font-size: 11px; color: #A0A7B4">{{ t.label }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+    <div role="group" aria-label="Status" style="display: flex; gap: 1px; padding: 1px; border-radius: 4px; background: #0F1115">
+      <sc-for list="{{ statusFilters }}" as="f" hint-placeholder-count="4">
+        <button aria-pressed="{{ f.on }}" onClick="{{ f.pick }}" style="height: 22px; padding: 0 9px; border-radius: 3px; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button>
+      </sc-for>
+    </div>
+    <div role="group" aria-label="Area" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <sc-for list="{{ areaFilters }}" as="f" hint-placeholder-count="6">
+        <button aria-pressed="{{ f.on }}" onClick="{{ f.pick }}" style="height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11px; border: 1px solid {{ f.border }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button>
+      </sc-for>
+    </div>
+    <div style="flex: 1"></div>
+    <label style="display: flex; align-items: center; gap: 5px; width: 220px; height: 22px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">
+      <input aria-label="Search the audit" placeholder="Search" value="{{ q }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 11.5px">
+    </label>
+  </div>
+
+  <div style="border-radius: 5px; border: 1px solid #23272F; overflow: hidden">
+    <div role="row" style="height: 22px; display: grid; grid-template-columns: 120px minmax(0, 1.2fr) 92px 92px minmax(0, 2fr); align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D; border-bottom: 1px solid #23272F">
+      <span style="padding-left: 10px">Area</span><span style="padding-left: 8px; border-left: 1px solid #23272F">Surface</span><span style="padding-left: 8px; border-left: 1px solid #23272F">Status</span><span style="padding-left: 8px; border-left: 1px solid #23272F">Needed by</span><span style="padding-left: 8px; border-left: 1px solid #23272F">What it needs / notes</span>
+    </div>
+    <sc-for list="{{ rows }}" as="r" hint-placeholder-count="20">
+      <div style="min-height: 24px; display: grid; grid-template-columns: 120px minmax(0, 1.2fr) 92px 92px minmax(0, 2fr); align-items: center; background: {{ r.bg }}">
+        <span style="padding: 3px 0 3px 10px; color: #A0A7B4; font-size: 11.5px">{{ r.area }}</span>
+        <span style="padding: 3px 8px; font-weight: 500">
+          <sc-if value="{{ r.href }}" hint-placeholder-val="{{ false }}"><a href="{{ r.href }}" style="text-decoration: none">{{ r.item }} ›</a></sc-if>
+          <sc-if value="{{ r.noHref }}" hint-placeholder-val="{{ true }}">{{ r.item }}</sc-if>
+        </span>
+        <span style="padding: 3px 8px"><span style="font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: {{ r.sBg }}; color: {{ r.sFg }}">{{ r.status }}</span></span>
+        <span class="mono" style="padding: 3px 8px; font-size: 11px; color: {{ r.stepFg }}">{{ r.step }}</span>
+        <span style="padding: 3px 10px 3px 8px; color: #A0A7B4; font-size: 11.5px">{{ r.note }}</span>
+      </div>
+    </sc-for>
+    <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px; color: #858D9B; text-align: center">Nothing matches.</div></sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  state = { status: 'All', area: 'All', q: '' };
+
+  items() {
+    return [
+      ['Editor', 'Level editor: viewport, Outliner, Details, drawer', 'Covered', 6, 'Main.dc.html', 'One editor for 2D and 3D; a 2D level is a 3D scene with an orthographic camera.'],
+      ['Editor', 'Viewport navigation gizmo and view menu', 'Covered', 6, 'Main.dc.html', 'Perspective, Top, Bottom, Left, Right, Front, Back.'],
+      ['Editor', 'View modes: Lit, Unlit, Wireframe, Lighting, Complexity', 'Covered', 7, 'Main.dc.html', 'Needs renderer debug views; complexity needs per-material cost from the shader compiler.'],
+      ['Editor', 'Viewport Show menu (colliders, bounds, icons, grid, camera frames)', 'Partial', 6, null, 'The button exists; the flag list and its saved state do not.'],
+      ['Editor', 'Pilot a camera / view through MainCamera', 'Missing', 6, null, 'Look through any camera entity; shows the game framing, including the ortho camera of a 2D level.'],
+      ['Editor', 'Split viewports (1, 2, 4) and viewport bookmarks', 'Missing', 6, null, 'Common for level design; cheap once a viewport is a reusable widget.'],
+      ['Editor', 'Multi-select and editing many entities at once in Details', 'Missing', 6, null, 'Shows “multiple values” and writes one transaction.'],
+      ['Editor', 'World Settings panel', 'Missing', 6, null, 'Gravity, default camera, ambient and sky (3D), physics step rate, startup game mode.'],
+      ['Editor', 'Play options', 'Partial', 6, 'Main.dc.html', 'Play in viewport exists. Missing: new window, simulate without input, play from here, time scale.'],
+      ['Editor', 'Docking layouts: save, reset, presets', 'Missing', 6, null, 'Needs the ImGui docking branch and a layout file per user.'],
+      ['Editor', 'Notifications and background tasks', 'Covered', 5, 'WidgetLibrary.dc.html', 'Toasts plus a progress list for shader compiles, imports and builds.'],
+      ['Assets', 'Content browser with GUID identity', 'Covered', 3, 'Assets.dc.html', 'Rename keeps GUID, duplicate gets a new one, delete reports references.'],
+      ['Assets', 'Reference viewer (dependency graph)', 'Missing', 5, null, 'Graph of what an asset uses and what uses it; the data already exists in the registry.'],
+      ['Assets', 'Import dialog and reimport settings', 'Covered', 3, 'ImportDialog.dc.html', 'Per type: PNG filtering, sRGB, sprite pixels-per-unit; glTF scale, axes, collision.'],
+      ['Asset editors', 'Prefab editor', 'Covered', 5, 'PrefabEditor.dc.html', 'Instances and overrides; 2D and 3D examples.'],
+      ['Asset editors', 'Material editor', 'Covered', 7, 'MaterialEditor.dc.html', 'Shader + parameters, parent materials, variants.'],
+      ['Asset editors', 'Shader editor', 'Covered', 7, 'ShaderEditor.dc.html', 'Code, compile to SPIR-V/DXIL/MSL, reflected parameters.'],
+      ['Asset editors', 'Sprite / texture editor with sheet slicing', 'Covered', 1, 'SpriteEditor.dc.html', 'First game needs it: filtering, pivot, slice grid, per-frame names.'],
+      ['Asset editors', 'Flipbook animation editor', 'Covered', 1, 'FlipbookEditor.dc.html', 'Frames, FPS, loop, events; preview strip.'],
+      ['Asset editors', 'Tilemap and tileset painter', 'Covered', 1, 'TilemapEditor.dc.html', 'Paint, erase, fill, layers, collision per tile. Probably the most-used 2D tool.'],
+      ['Asset editors', 'Static mesh viewer', 'Missing', 7, null, 'Material slots, bounds, collision shapes, sockets, LOD later.'],
+      ['Asset editors', 'Data asset editor (any reflected type)', 'Covered', 3, 'DataAssetEditor.dc.html', 'Generic: one Details view over an MSTRUCT asset; costs almost nothing once reflection lands.'],
+      ['Asset editors', 'Input actions editor', 'Covered', 2, 'InputActions.dc.html', 'Named actions and their keys/buttons; roadmap step 2 adds action input.'],
+      ['Asset editors', 'Sound asset preview and mixer buses', 'Missing', 4, null, 'Play, volume, looping; buses later.'],
+      ['Asset editors', 'Particle / VFX editor', 'Missing', 7, null, 'Emitters and modules; can wait until a game needs it.'],
+      ['Asset editors', 'In-game UI (HUD) designer', 'Missing', 4, null, 'Games need menus and HUDs; editor UI (ImGui) is not the same thing.'],
+      ['Asset editors', 'Curve editor', 'Missing', 7, null, 'Shared widget for animation, particles and gameplay tuning.'],
+      ['Project', 'Launcher', 'Covered', 0.5, 'Launcher.dc.html', 'Exists in code; v2 design here.'],
+      ['Project', 'Project Settings and Editor Preferences', 'Covered', 2, 'ProjectSettings.dc.html', 'The layered settings from the guide (engine → project → platform → user → command line) need one screen that shows where each value comes from.'],
+      ['Project', 'Keyboard shortcut editor', 'Covered', 6, 'ProjectSettings.dc.html', 'Every command has an id, so shortcuts can be rebound per user.'],
+      ['Project', 'Plugin manager', 'Missing', 8, null, 'List, enable, disable plugins; needs a rebuild because everything links statically.'],
+      ['Project', 'Source control status', 'Missing', 6, null, 'Git status per asset and object file; one-file-per-object makes diffs readable.'],
+      ['Build', 'Build & Ship pipeline', 'Covered', 8, 'Ship.dc.html', 'Validate, cook, package, run.'],
+      ['Build', 'Platform and packaging settings', 'Partial', 8, 'Ship.dc.html', 'Icons, game name, version, startup level, included levels.'],
+      ['Build', 'Test runner', 'Covered', 2, 'TestRunner.dc.html', 'The panel is new; Build.sh --test (CTest), the suites, smoke tests and -Play -Seed -Autopilot already exist. Screenshot compare does not.'],
+      ['Debug', 'Insights profiler', 'Covered', 1, 'Insights.dc.html', 'Frame graph, timeline, timers, counters, log.'],
+      ['Debug', 'Memory profiler', 'Missing', 4, null, 'Allocations by tag and asset; needs allocation hooks in development builds.'],
+      ['Debug', 'In-game console and console variables', 'Covered', 1, 'Console.dc.html', 'Type commands and change typed settings while the game runs; the CLI session already speaks commands.'],
+      ['Debug', 'GPU capture button (RenderDoc)', 'Missing', 7, null, 'Capture the next frame from the editor or the game.'],
+      ['Debug', 'Physics and gameplay debug draw', 'Missing', 4, null, 'Colliders, contacts, AI paths, drawn by systems through one debug-draw API.'],
+      ['Agent', 'Commands, history, agent approvals', 'Covered', 5, 'Commands.dc.html', 'Palette, transactions, MCP session.'],
+      ['Agent', 'Agent activity in the viewport', 'Missing', 8, null, 'Highlight what an agent just changed, with undo per agent transaction.'],
+      ['Foundation', 'UI layer over ImGui (style, widgets, tabs)', 'Covered', 1, 'WidgetLibrary.dc.html', 'Designed: tokens, widgets and a proposed FUI API. New work: step 0.5 is finished in code, and the UI module is not part of it.'],
+      ['Foundation', 'Accessibility: scaling, contrast, keyboard navigation', 'Partial', 6, 'StyleGuide.dc.html', 'UI scale and contrast are in the tokens; keyboard focus order per panel is not.'],
+      ['Foundation', 'Localization of editor and game text', 'Missing', 8, null, 'Not V0.1; keep user-facing strings in one place so it stays possible.']
+    ];
+  }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const ROW = ['#181B21', '#1C1F26'];
+    const look = { Covered: ['#16301F', '#8FDCAB'], Partial: ['#3A2E14', '#F2CC8F'], Missing: ['#3A1A1E', '#F5A3AA'] };
+    const all = this.items();
+    const q = s.q.trim().toLowerCase();
+    const list = all.filter(([area, item, status, , , note]) => (s.status === 'All' || s.status === status) && (s.area === 'All' || s.area === area) && (!q || (area + ' ' + item + ' ' + note).toLowerCase().includes(q)))
+      .sort((a, b) => (a[2] === 'Covered') - (b[2] === 'Covered') || a[3] - b[3]);
+    const rows = list.map(([area, item, status, step, href, note], i) => ({
+      area, item, status, note, href: href || false, noHref: !href,
+      step: 'step ' + step, stepFg: step <= 2 ? '#E6B061' : '#A0A7B4',
+      sBg: look[status][0], sFg: look[status][1], bg: ROW[i % 2]
+    }));
+    const count = (st) => all.filter((x) => x[2] === st).length;
+    const stats = [['Missing', '#F5A3AA'], ['Partial', '#F2CC8F'], ['Covered', '#8FDCAB']].map(([label, fg]) => ({ label, fg, n: count(label) }));
+    const statusFilters = ['All', 'Missing', 'Partial', 'Covered'].map((label) => ({ label, on: s.status === label, bg: s.status === label ? '#2A2F39' : 'transparent', fg: s.status === label ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ status: label }) }));
+    const areas = ['All'].concat([...new Set(all.map((x) => x[0]))]);
+    const areaFilters = areas.map((label) => ({ label, on: s.area === label, bg: s.area === label ? hexA(accent, 0.18) : 'transparent', border: s.area === label ? accent : '#2B303A', fg: s.area === label ? '#E4E7EC' : '#A0A7B4', pick: () => this.setState({ area: label }) }));
+    return { accent, rows, stats, statusFilters, areaFilters, empty: rows.length === 0, q: s.q, onQ: (ev) => this.setState({ q: ev.target.value }) };
+  }
+}
+</script>
+</body>
+</html>

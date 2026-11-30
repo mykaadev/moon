@@ -1,6 +1,6 @@
 # Build System
 
-The build uses CMake and Ninja underneath, but engine and game code never contain raw CMake. Every module, program and project is one function call. [Guide 6](../Guides/06-AddingAModule.md) uses these functions step by step; [guide 7](../Guides/07-AddingAThirdPartyLibrary.md) adds a third-party library.
+The build uses CMake and Ninja underneath, but engine and game code never contain raw CMake. Every module, program and project is one function call. [Guide 7](../Guides/07-AddingAModule.md) uses these functions step by step; [guide 8](../Guides/08-AddingAThirdPartyLibrary.md) adds a third-party library.
 
 ## The three functions
 
@@ -15,7 +15,7 @@ engine_module(Runtime
 )
 ```
 
-Creates a static library from every `.h` and `.cpp` under `Public/` and `Private/` (`Public/` headers are visible to dependents; `Private/` ones are not). If the module has a `Tests/` folder, it also creates `<Name>Tests` and registers it with CTest ([guide 5](../Guides/05-WritingTests.md)). Engine module tests build only in engine builds; project module tests always build.
+Creates a static library from every `.h` and `.cpp` under `Public/` and `Private/` (`Public/` headers are visible to dependents; `Private/` ones are not). If the module has a `Tests/` folder, it also creates `<Name>Tests` and registers it with CTest ([guide 6](../Guides/06-WritingTests.md)). Engine module tests build only in engine builds; project module tests always build.
 
 Files are found automatically. A new file is picked up on the next build without touching the CMake file.
 
@@ -46,7 +46,7 @@ Used once, in a game's `CMakeLists.txt` ([what a new project gets](../Guides/02-
 | Kind | Written as | Resolved to |
 | --- | --- | --- |
 | engine or project module | its name: `Core`, `Engine`, `Combat` | the module's library |
-| third-party library | its registered name: `SDL3`, `ImGui`, `toml++`, `stb_truetype`, `doctest` | the target given to `engine_register_dependency` ([guide 7](../Guides/07-AddingAThirdPartyLibrary.md)) |
+| third-party library | its registered name: `SDL3`, `ImGui`, `toml++`, `stb_truetype`, `doctest` | the target given to `engine_register_dependency` ([guide 8](../Guides/08-AddingAThirdPartyLibrary.md)) |
 
 Names that match nothing are reported after the whole build has been read, with the module that asked for them. This avoids a confusing linker error.
 
@@ -80,7 +80,7 @@ Engine/Build.sh [Debug|Development|Shipping] [--project <path>] [--test] [--run]
 | *(none)* | Development build of the engine: libraries, Launcher, engine tests |
 | `Debug` / `Development` / `Shipping` | the configuration (default Development) |
 | `--project <path>` | build a game project instead: a `.project` file or its folder |
-| `--test` | run the tests after building ([guide 5](../Guides/05-WritingTests.md#step-4-run-tests)) |
+| `--test` | run the tests after building ([guide 6](../Guides/06-WritingTests.md#step-4-run-tests)) |
 | `--run` | start the Launcher, or the game with `--project` |
 | `--clean` | delete that configuration's build files and programs first |
 

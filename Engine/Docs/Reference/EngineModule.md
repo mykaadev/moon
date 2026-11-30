@@ -6,7 +6,7 @@ The Engine module turns Core into a running program: a window, a frame loop, inp
 
 ## `MApplication`
 
-Owns the platform layer, the window, input, the renderer, the asset manager and the ImGui context, and runs [the frame loop](Architecture.md#the-frame-loop).
+Owns the platform layer, the window, input, the renderer, the asset manager, the ImGui context and the [UI layer](UI.md), and runs [the frame loop](Architecture.md#the-frame-loop).
 
 ```cpp
 FApplicationDesc Desc;
@@ -49,12 +49,14 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetInput()` | keyboard state for this frame |
 | `GetRenderer()` | the renderer |
 | `GetAssets()` | the asset manager: textures, fonts and data by asset id |
+| `GetUI()` | the [UI context](UI.md#the-context): style, fonts, notifications |
 | `GetStartupData()` | the values of the project's startup data, or null when it has none |
 | `GetCommandLine()` | the command line, an [`FCommandLine`](CoreUtilities.md#command-line-fcommandline), for options of your own (`-Play`, `-Seed=3`) |
 | `GetFrameCount()` | frames completed |
+| `GetFrameRate()` | frames per second, measured over the last half second (0 before that) |
 | `GetFixedDeltaTime()` | seconds per fixed step |
 | `GetFixedStepAlpha()` | 0..1, progress towards the next fixed step, for smooth drawing |
-| `RequestExit(ExitCode = 0)` | finish this frame, then leave `Run`. A nonzero code reports a failure: `Run` returns the first one, so [smoke tests](../Guides/05-WritingTests.md#smoke-tests) catch it |
+| `RequestExit(ExitCode = 0)` | finish this frame, then leave `Run`. A nonzero code reports a failure: `Run` returns the first one, so [smoke tests](../Guides/06-WritingTests.md#smoke-tests) catch it |
 | `GetPlatformWindow()` | the SDL window, for platform code inside the engine |
 
 ## `MApplicationClient` and `MGame`
@@ -147,15 +149,15 @@ Loads the project's assets by asset id. `Application.GetAssets()` returns it.
 
 Each call fails with a message that names the id, the file and what is wrong: no asset has the id, or the asset is a font where a texture was asked for. [Assets](Assets.md) explains ids, `.meta` files and data files; [Adding Content](../Guides/04-AddingContent.md) shows the whole workflow.
 
-## ImGui
+## The UI layer and ImGui
 
-Every application has a Dear ImGui context, already set up:
+Every application has a Dear ImGui context and the engine's [UI layer](UI.md) on top of it, already set up:
 
-- Windows created in `OnUpdate` or `OnRender` are drawn on top of the frame.
-- The style is scaled for high-density displays, using a scalable font.
-- Window positions are not saved between runs.
+- The UI context brings the fonts and the style, scaled for the display, and draws notifications above everything.
+- Panels built in `OnUpdate` or `OnRender` are drawn on top of the frame.
+- Docking is on, so panels can be docked into each other. Window positions are not saved between runs yet.
 
-Include `<imgui.h>` and use the ImGui API directly, inside `#if !ENGINE_BUILD_SHIPPING`. [Guide 3](../Guides/03-WritingGameCode.md#a-debug-panel) builds a debug panel.
+Draw with the `FUI` widgets (`#include "UI/UI.h"`); [guide 5](../Guides/05-BuildingToolUI.md) shows how. Debug panels go inside `#if !ENGINE_BUILD_SHIPPING`. ImGui's own API still works for a widget the layer does not have yet, but new tools use the layer.
 
 ## Platform services
 
@@ -191,6 +193,15 @@ if (TOptional<FString> Error = Dialog.TakeError())   { Show(Error.GetValue()); }
 ```
 
 The dialog never blocks the frame loop. The `MFileDialog` object must outlive the dialog on screen. On Linux this uses the desktop's file chooser portal or zenity; when neither is available, `TakeError()` reports it.
+
+### `FPlatformShell`: open files and web pages
+
+| Call | Does |
+| --- | --- |
+| `OpenUrl(Url)` | opens a web address in the default browser |
+| `OpenFile(Path)` | opens a file or folder in the application the system uses for it |
+
+Both return a `TResult<void>`; the Launcher's Documentation button uses `OpenFile`.
 
 ### `FPlatformPaths`
 

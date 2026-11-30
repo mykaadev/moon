@@ -1,0 +1,109 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "UI/UIStyle.h"
+#include "UI/UITypes.h"
+
+// The UI layer of one application: its style, its fonts and its notifications. The
+// application creates it right after the ImGui context and destroys it before; every
+// FUI widget then draws with it
+//
+//     Application.GetUI().SetStyle(FUIStyle::Make(EUIDensity::Comfortable));
+//     Application.GetUI().Notify(EUINotify::Success, "Project created.");
+//
+// Owner of:   the style, the fonts in the ImGui font atlas, the open notifications
+// Writes:     SetStyle, SetDisplayScale, Notify
+// Reads:      GetStyle, GetScale
+// Events:     none
+// Uses:       Core, the ImGui context
+// Saved:      nothing
+class MUIContext final
+{
+public: // Functions
+    /** Loads the fonts into the current ImGui context and applies Style. Fails when no ImGui context exists */
+    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(const FUIStyle& Style, float DisplayScale);
+
+    /** Detaches from the ImGui context */
+    ~MUIContext();
+
+    MUIContext(const MUIContext&) = delete;
+    MUIContext& operator=(const MUIContext&) = delete;
+
+    /** Changes the look, for example the density or the user's scale */
+    void SetStyle(const FUIStyle& InStyle);
+
+    /** Changes the display scale, for example when the window moves to another monitor */
+    void SetDisplayScale(float InDisplayScale);
+
+    /** The look in use */
+    [[nodiscard]] const FUIStyle& GetStyle() const { return Style; }
+
+    /** Pixels for each design pixel: the display scale times the user's scale */
+    [[nodiscard]] float GetScale() const { return DisplayScale * Style.Scale; }
+
+    /** Shows a short message in the corner of the window for a few seconds */
+    void Notify(EUINotify Kind, FStringView Text);
+
+    /** Draws the notifications above everything else. The application calls it once per frame, after its client */
+    void DrawOverlays();
+
+private:
+    // The widgets read the fonts and the style
+    friend class FUI;
+
+    /** One notification on screen */
+    struct FNotification final
+    {
+        /** The kind, which picks the icon and color */
+        EUINotify Kind = EUINotify::Info;
+
+        /** The message */
+        FString Text;
+
+        /** Seconds left on screen */
+        float TimeLeft = 0.0f;
+    };
+
+    /** Constructor */
+    MUIContext(const FUIStyle& InStyle, float InDisplayScale);
+
+    /** Writes the style into the ImGui style */
+    void ApplyStyle();
+
+    /** The context of the current ImGui context. Checks that one exists */
+    [[nodiscard]] static MUIContext& Get();
+
+    /** The ImGui font of Font. The ImGui font atlas owns it */
+    [[nodiscard]] struct ImFont* GetFont(EUIFont Font) const;
+
+    /** The size to draw Font at, in pixels before scaling */
+    [[nodiscard]] float GetFontSize(EUIFont Font) const;
+
+private: // Variables
+    /** Seconds that a notification stays on screen */
+    static constexpr float NotificationSeconds = 4.0f;
+
+    /** Seconds that an error notification stays on screen */
+    static constexpr float ErrorNotificationSeconds = 8.0f;
+
+    /** The most notifications on screen at once */
+    static constexpr int32 MaxNotifications = 4;
+
+    /** The look in use */
+    FUIStyle Style;
+
+    /** Pixels for each design pixel on the current display */
+    float DisplayScale = 1.0f;
+
+    /** Body text, with the icons merged in. The ImGui font atlas owns it */
+    struct ImFont* TextFont = nullptr;
+
+    /** Semibold text, with the icons merged in. The ImGui font atlas owns it */
+    struct ImFont* StrongFont = nullptr;
+
+    /** Monospace text. The ImGui font atlas owns it */
+    struct ImFont* MonoFont = nullptr;
+
+    /** The open notifications, oldest first */
+    TArray<FNotification> Notifications;
+};

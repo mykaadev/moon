@@ -14,6 +14,7 @@ TEST_CASE("Project names must be usable as folders, classes and targets")
     CHECK(FProjectDescriptor::ValidateName("Engine").IsError());
     CHECK(FProjectDescriptor::ValidateName("core").IsError());
     CHECK(FProjectDescriptor::ValidateName("Assets").IsError());
+    CHECK(FProjectDescriptor::ValidateName("ui").IsError());
 }
 
 TEST_CASE("A project descriptor survives a save and load")

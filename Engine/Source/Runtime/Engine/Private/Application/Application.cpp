@@ -3,6 +3,7 @@
 #include "Application/ApplicationClient.h"
 #include "Assets/AssetManager.h"
 #include "Rendering/Renderer.h"
+#include "UI/UIContext.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -152,6 +153,14 @@ int32 MApplication::Run(MApplicationClient& Client)
         const uint64 CurrentTime = SDL_GetTicksNS();
         const float DeltaTime = FMath::Min(static_cast<float>(static_cast<double>(CurrentTime - PreviousTime) / 1.0e9), MaxDeltaTime);
         PreviousTime = CurrentTime;
+        ++FrameRateFrames;
+        FrameRateTime += DeltaTime;
+        if (FrameRateTime >= FrameRateWindow)
+        {
+            FrameRate = static_cast<float>(FrameRateFrames) / FrameRateTime;
+            FrameRateFrames = 0;
+            FrameRateTime = 0.0f;
+        }
 
         BeginImGuiFrame();
         RunFixedSteps(Client, DeltaTime);
@@ -259,18 +268,18 @@ TResult<void> MApplication::InitializeImGui()
     bImGuiInitialized = true;
 
     ImGuiIO& Io = ImGui::GetIO();
-    Io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    Io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
     Io.IniFilename = nullptr;
-    Io.Fonts->AddFontDefaultVector();
 
-    // Scale the UI for high-density displays, so that it has the same physical size everywhere
+    // The UI layer brings the fonts and the style, scaled for high-density displays so that
+    // the UI has the same physical size everywhere
     const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window), 1.0f);
-    ImGui::StyleColorsDark();
-    ImGuiStyle& Style = ImGui::GetStyle();
-    Style.FrameRounding = 3.0f;
-    Style.GrabRounding = 3.0f;
-    Style.ScaleAllSizes(DisplayScale);
-    Style.FontScaleDpi = DisplayScale;
+    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(FUIStyle::Make(), DisplayScale);
+    if (NewUIContext.IsError())
+    {
+        return NewUIContext.GetError();
+    }
+    UIContext = NewUIContext.StealValue();
 
     if (!ImGui_ImplSDL3_InitForSDLRenderer(Window, Renderer->SdlRenderer))
     {
@@ -289,6 +298,7 @@ void MApplication::ShutdownImGui()
     {
         return;
     }
+    UIContext.Reset();
     if (ImGui::GetIO().BackendRendererUserData != nullptr)
     {
         ImGui_ImplSDLRenderer3_Shutdown();
@@ -310,6 +320,7 @@ void MApplication::BeginImGuiFrame()
 
 void MApplication::RenderImGui()
 {
+    UIContext->DrawOverlays();
     ImGui::Render();
     const ImGuiIO& Io = ImGui::GetIO();
     SDL_SetRenderScale(Renderer->SdlRenderer, Io.DisplayFramebufferScale.x, Io.DisplayFramebufferScale.y);

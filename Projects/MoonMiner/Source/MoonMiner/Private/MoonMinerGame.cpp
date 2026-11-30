@@ -8,10 +8,7 @@
 #include "Rendering/Font.h"
 #include "Rendering/Renderer.h"
 #include "Rendering/Texture.h"
-
-#if !ENGINE_BUILD_SHIPPING
-    #include <imgui.h>
-#endif
+#include "UI/UI.h"
 
 static constexpr FLogCategory LogMoonMiner{"MoonMiner"};
 
@@ -128,7 +125,7 @@ public: // Functions
         }
         if (bShowDebugPanel)
         {
-            DrawDebugPanel();
+            DrawDebugPanel(Application);
         }
 #endif
     }
@@ -411,21 +408,28 @@ private:
 
 #if !ENGINE_BUILD_SHIPPING
     /** Shows the state of the run, for development */
-    void DrawDebugPanel()
+    void DrawDebugPanel(const MApplication& Application)
     {
-        ImGui::SetNextWindowPos(ImVec2(12.0f, 120.0f), ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Moon Miner", &bShowDebugPanel, ImGuiWindowFlags_AlwaysAutoResize))
+        if (FUI::BeginWindow("Moon Miner", &bShowDebugPanel) && FUI::BeginProperties("Run"))
         {
             const FShip& Ship = Run.GetShip();
-            ImGui::Text("Frame rate: %.0f fps", ImGui::GetIO().Framerate);
-            ImGui::Text("Next seed: %llu", static_cast<unsigned long long>(NextSeed));
-            ImGui::Text("Ship: %.0f, %.0f cm", Ship.Position.X, Ship.Position.Y);
-            ImGui::Text("Speed: %.0f cm/s", Ship.Velocity.Length());
-            ImGui::Text("Oxygen: %.1f", Run.GetOxygen());
-            ImGui::Text("Rocks left: %d", Run.GetRocks().Num());
-            ImGui::Text("Ore carried / banked: %d / %d", Run.GetCarriedOre(), Run.GetBankedOre());
+            FUI::Property("Frame rate");
+            FUI::Text(FString::Format("{:.0f} fps", Application.GetFrameRate()));
+            FUI::Property("Next seed");
+            FUI::TextMono(FString::Format("{}", NextSeed));
+            FUI::Property("Ship");
+            FUI::TextMono(FString::Format("{:.0f}, {:.0f} cm", Ship.Position.X, Ship.Position.Y));
+            FUI::Property("Speed");
+            FUI::Text(FString::Format("{:.0f} cm/s", Ship.Velocity.Length()));
+            FUI::Property("Oxygen");
+            FUI::Text(FString::Format("{:.1f}", Run.GetOxygen()), Run.GetOxygen() < 25.0f ? EUITone::Warning : EUITone::Normal);
+            FUI::Property("Rocks left");
+            FUI::Text(FString::Format("{}", Run.GetRocks().Num()));
+            FUI::Property("Ore carried / banked");
+            FUI::Text(FString::Format("{} / {}", Run.GetCarriedOre(), Run.GetBankedOre()));
+            FUI::EndProperties();
         }
-        ImGui::End();
+        FUI::EndWindow();
     }
 #endif
 

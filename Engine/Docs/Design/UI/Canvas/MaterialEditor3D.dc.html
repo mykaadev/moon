@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material editor — M_CratePainted (3D)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+input[type=range]{height:14px;margin:0}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.checker{background-color:#2A2E36;background-image:repeating-conic-gradient(#343944 0 25%,transparent 0 50%);background-size:20px 20px}
+.doctab:hover{background:#1D2027}
+</style>
+</helmet>
+<div class="ui" style="width: 100%; min-height: 860px; background: #111317; display: flex; flex-direction: column">
+
+  <nav aria-label="Open documents" style="height: 30px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F; overflow-x: auto">
+    <sc-for list="{{ docTabs }}" as="t" hint-placeholder-count="5">
+      <a href="{{ t.href }}" class="doctab" aria-current="{{ t.current }}" style="display: flex; align-items: center; gap: 6px; padding: 0 12px; text-decoration: none; white-space: nowrap; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23">
+        <span style="width: 7px; height: 7px; border-radius: 2px; background: {{ t.color }}"></span>{{ t.label }}<span style="font-size: 10px; color: #6B7280">{{ t.kind }}</span>
+      </a>
+    </sc-for>
+  </nav>
+
+  <div role="toolbar" aria-label="Material tools" style="min-height: 34px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; background: #15181D; border-bottom: 1px solid #23272F">
+    <button class="tb" onClick="{{ onSave }}" style="border: 1px solid #2B303A">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6"></path></svg>Save
+    </button>
+    <a class="tb" href="Assets.dc.html">Browse</a>
+    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
+    <span style="display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 3px; background: #33241C; color: #F2A27E; font-weight: 600">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="12" cy="12" r="8"></circle><path d="M8 9a5 5 0 0 1 5-2"></path></svg>Material
+    </span>
+    <span class="mono" style="font-size: 11px; color: #A0A7B4">{{ matPath }}</span>
+    <span class="mono" style="font-size: 10.5px; color: #6B7280">{{ matGuid }}</span>
+    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
+    <span style="color: #858D9B">Example</span>
+    <div role="radiogroup" aria-label="Example material" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115">
+      <sc-for list="{{ examples }}" as="o" hint-placeholder-count="2">
+        <button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height: 22px; padding: 0 8px; border-radius: 2px; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
+      </sc-for>
+    </div>
+    <div style="flex: 1 1 20px"></div>
+    <span style="color: #858D9B; padding-right: 4px">Preview</span>
+    <div role="radiogroup" aria-label="Preview shape" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115">
+      <sc-for list="{{ shapes }}" as="o" hint-placeholder-count="3">
+        <button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" disabled="{{ o.disabled }}" title="{{ o.tip }}" style="height: 22px; padding: 0 8px; border-radius: 2px; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
+      </sc-for>
+    </div>
+    <div role="radiogroup" aria-label="Preview background" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115">
+      <sc-for list="{{ bgs }}" as="o" hint-placeholder-count="3">
+        <button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height: 22px; padding: 0 8px; border-radius: 2px; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
+      </sc-for>
+    </div>
+    <label style="display: flex; align-items: center; gap: 5px; color: #C5CAD3; padding: 0 6px"><input type="checkbox" checked="{{ animate }}" onChange="{{ toggleAnimate }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Animate time</label>
+  </div>
+
+  <div style="flex: none; display: flex; flex-wrap: wrap; min-height: 580px">
+    <section aria-label="Preview" class="{{ previewCls }}" style="flex: 999 1 520px; min-width: 0; height: 580px; position: relative; overflow: hidden; background-color: {{ previewBg }}">
+      <sc-if value="{{ is2D }}" hint-placeholder-val="{{ true }}">
+      <div aria-hidden="true" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(1.6); filter: {{ fx }}">
+        <div style="width: 170px; height: 124px; position: relative; overflow: hidden; border-radius: {{ radius }}; background: {{ bodyColor }}; clip-path: inset({{ cut }}% 0 0 0)">
+          <div style="position: absolute; left: 0; right: 0; top: {{ edgeTop }}%; height: {{ edgeH }}px; background: {{ edgeColor }}; box-shadow: 0 0 12px {{ edgeColor }}; opacity: {{ edgeOpacity }}"></div>
+          <sc-if value="{{ isSprite }}" hint-placeholder-val="{{ true }}">
+            <div style="position: absolute; left: 45px; top: 30px; width: 80px; display: flex; justify-content: space-between">
+              <span style="width: 24px; height: 28px; border-radius: 50%; background: #F4F6FA; position: relative"><span style="position: absolute; left: 8px; top: 8px; width: 10px; height: 12px; border-radius: 50%; background: #111317"></span></span>
+              <span style="width: 24px; height: 28px; border-radius: 50%; background: #F4F6FA; position: relative"><span style="position: absolute; left: 8px; top: 8px; width: 10px; height: 12px; border-radius: 50%; background: #111317"></span></span>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+      </sc-if>
+      <sc-if value="{{ is3D }}" hint-placeholder-val="{{ false }}">
+        <div aria-hidden="true" style="position: absolute; left: 50%; top: 50%; width: 300px; height: 330px; transform: translate(-50%, -50%)">
+          <div style="position: absolute; left: 40px; right: 40px; bottom: -6px; height: 34px; border-radius: 50%; background: rgba(0,0,0,.45); filter: blur(8px)"></div>
+          <sc-if value="{{ pv.sphere }}" hint-placeholder-val="{{ true }}">
+            <div style="position: absolute; left: 0; top: 0; width: 300px; height: 300px; border-radius: 50%; background: {{ pv.sphereBg }}; box-shadow: {{ pv.glow }}"></div>
+          </sc-if>
+          <sc-if value="{{ pv.cube }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; inset: 0 0 10px 0; clip-path: polygon(50% 0, 100% 25%, 50% 50%, 0 25%); background: {{ pv.top }}"></div>
+            <div style="position: absolute; inset: 0 0 10px 0; clip-path: polygon(0 25%, 50% 50%, 50% 100%, 0 75%); background: {{ pv.left }}"></div>
+            <div style="position: absolute; inset: 0 0 10px 0; clip-path: polygon(50% 50%, 100% 25%, 100% 75%, 50% 100%); background: {{ pv.right }}"></div>
+          </sc-if>
+          <sc-if value="{{ pv.plane }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; left: -40px; right: -40px; top: 60px; height: 220px; clip-path: polygon(0 50%, 50% 8%, 100% 50%, 50% 92%); background: {{ pv.top }}"></div>
+          </sc-if>
+        </div>
+      </sc-if>
+      <div class="mono" style="position: absolute; left: 10px; bottom: 10px; padding: 5px 8px; border-radius: 3px; background: rgba(12,14,17,.85); border: 1px solid #2B303A; font-size: 10.5px; color: #A0A7B4; white-space: pre">{{ readout }}</div>
+      <div style="position: absolute; right: 10px; top: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 3px; background: rgba(12,14,17,.85); border: 1px solid #2B303A; font-size: 11px; color: #A0A7B4">
+        <span style="width: 6px; height: 6px; border-radius: 3px; background: #7DCB9A"></span>Shader up to date · SPIR-V
+      </div>
+    </section>
+
+    <section aria-label="Details" style="flex: 1 1 380px; height: 580px; display: flex; flex-direction: column; background: #181B21; border-left: 1px solid #23272F">
+      <div style="height: 26px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #15181D; border-bottom: 1px solid #23272F">
+        <span style="font-weight: 600">Details</span>
+        <div style="flex: 1"></div>
+        <button class="tb" onClick="{{ toggleChanged }}" aria-pressed="{{ changedOnly }}" style="height: 20px; padding: 0 6px; font-size: 11px; border: 1px solid {{ changedBorder }}"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>Changed</button>
+      </div>
+      <div class="scroll" style="flex: 1; min-height: 0">
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="5">
+          <div>
+            <div style="height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #20242C; border-bottom: 1px solid #15181D; font-weight: 600">
+              {{ g.name }}<span style="font-weight: 400; font-size: 10.5px; color: #858D9B">{{ g.note }}</span>
+            </div>
+            <sc-for list="{{ g.rows }}" as="f" hint-placeholder-count="3">
+              <div style="display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 20px; align-items: center; min-height: 22px; background: {{ f.bg }}">
+                <span title="{{ f.tip }}" style="display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px 0 10px; border-right: 1px solid #23272F; overflow: hidden">
+                  <span style="width: 4px; height: 4px; flex: none; border-radius: 2px; background: {{ f.dot }}"></span>
+                  <span style="font-size: 11.5px; color: {{ f.labelFg }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.label }}</span>
+                </span>
+                <div style="padding: 1px 4px 1px 6px; min-width: 0">
+                  <sc-if value="{{ f.isRange }}" hint-placeholder-val="{{ false }}">
+                    <div style="display: flex; align-items: center; gap: 6px">
+                      <input type="range" aria-label="{{ f.label }} slider" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.v }}" onChange="{{ f.set }}" style="flex: 1; min-width: 0; accent-color: {{ accent }}">
+                      <input class="fld mono" aria-label="{{ f.label }}" value="{{ f.v }}" onChange="{{ f.set }}" style="width: 52px; flex: none">
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ f.isColor }}" hint-placeholder-val="{{ false }}">
+                    <div style="display: flex; gap: 4px"><span style="width: 32px; height: 18px; flex: none; border-radius: 2px; border: 1px solid #2B303A; background: {{ f.v }}"></span><input class="fld mono" aria-label="{{ f.label }}" value="{{ f.v }}" onChange="{{ f.set }}"></div>
+                  </sc-if>
+                  <sc-if value="{{ f.isBool }}" hint-placeholder-val="{{ false }}"><input type="checkbox" aria-label="{{ f.label }}" checked="{{ f.v }}" onChange="{{ f.set }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></sc-if>
+                  <sc-if value="{{ f.isEnum }}" hint-placeholder-val="{{ false }}">
+                    <div style="display: flex; gap: 1px; padding: 1px; border-radius: 2px; background: #0F1115">
+                      <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
+                        <button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1; height: 18px; border-radius: 2px; font-size: 10.5px; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ f.isAsset }}" hint-placeholder-val="{{ false }}">
+                    <a href="{{ f.href }}" style="height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 5px; border-radius: 2px; background: #0F1115; border: 1px solid #2B303A; color: #E4E7EC; text-decoration: none">
+                      <span style="width: 7px; height: 7px; border-radius: 2px; background: {{ f.assetColor }}"></span>
+                      <span class="mono" style="flex: 1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.v }}</span><span style="color: #858D9B">{{ f.assetHint }}</span>
+                    </a>
+                  </sc-if>
+                </div>
+                <div style="display: flex; justify-content: center">
+                  <sc-if value="{{ f.mod }}" hint-placeholder-val="{{ false }}">
+                    <button aria-label="Reset {{ f.label }}" title="Reset to the shader default" onClick="{{ f.reset }}" style="width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: {{ accent }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex: none; padding: 6px 10px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B; line-height: 1.45">Parameters, groups, ranges and defaults come from the shader. Change the shader and this list updates.</div>
+    </section>
+  </div>
+
+  <section aria-label="Bottom panel" style="flex: 1; min-height: 220px; display: flex; flex-direction: column; background: #181B21; border-top: 1px solid #23272F">
+    <div role="tablist" style="height: 26px; flex: none; display: flex; align-items: stretch; background: #15181D; border-bottom: 1px solid #23272F">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+        <button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="padding: 0 12px; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">{{ t.label }}</button>
+      </sc-for>
+    </div>
+    <sc-if value="{{ tabFile }}" hint-placeholder-val="{{ true }}">
+      <div class="scroll mono" style="flex: 1; min-height: 0; font-size: 11px">
+        <sc-for list="{{ toml }}" as="l" hint-placeholder-count="8">
+          <div style="height: 19px; display: flex; align-items: center; padding: 0 12px; white-space: pre; background: {{ l.bg }}; color: {{ l.fg }}">{{ l.t }}</div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ tabUsed }}" hint-placeholder-val="{{ false }}">
+      <div class="scroll" style="flex: 1; min-height: 0">
+        <sc-for list="{{ usedBy }}" as="u" hint-placeholder-count="4">
+          <div style="height: 22px; display: grid; grid-template-columns: 260px 160px minmax(0, 1fr); align-items: center; padding: 0 12px; background: {{ u.bg }}">
+            <span class="mono" style="font-size: 11px">{{ u.what }}</span><span style="color: {{ u.kindFg }}">{{ u.kind }}</span><span style="color: #858D9B">{{ u.note }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ tabVariants }}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 1; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+          <span style="color: #A0A7B4">Compiled variant</span>
+          <span class="mono" style="color: #C2B0F4">Dissolve</span>
+          <sc-for list="{{ keywords }}" as="k" hint-placeholder-count="2">
+            <span class="mono" style="font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: {{ k.bg }}; color: {{ k.fg }}">{{ k.name }}</span>
+          </sc-for>
+        </div>
+        <div style="color: #858D9B; line-height: 1.5; max-width: 760px">A feature switched off (width 0, strength 0, amount 0) drops its keyword, so the cheaper variant is used. The editor compiles variants on demand; cooking compiles only the ones that materials actually use.</div>
+      </div>
+    </sc-if>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+  state = {
+    example: '3D', shape: 'Sprite', shape3: 'Sphere', bg: 'Checker', animate: false, t: 0, tab: 'file', changedOnly: false, saved: false,
+    v3d: { Blend: 'Opaque', TwoSided: false, BaseColor: '#B5895A', Metallic: 0, Roughness: 0.72, NormalStrength: 1, EmissiveColor: '#FFB347', EmissiveStrength: 0, UVScale: 2 },
+    v: { Blend: 'Alpha', PixelSnap: true, Tint: '#FFFFFF', OutlineWidth: 2, OutlineColor: '#1B2A22', EmissionColor: '#7FD1B9', EmissionStrength: 0.6, DissolveAmount: 0, EdgeWidth: 0.05, EdgeColor: '#FF9933' }
+  };
+
+  componentWillUnmount() { clearInterval(this.timer); }
+
+  defs() {
+    if (this.state.example === '3D') return [
+      ['Material', '', [
+        ['Shader', 'asset', null, 'Shaders/Lit.hlsl', 'ShaderEditor.dc.html', '#C2A6F4', 'open ›'],
+        ['Parent', 'asset', null, 'M_LitBase', 'Assets.dc.html', '#F2A27E', '▾'],
+        ['Blend', 'enum', 'Opaque', null, ['Opaque', 'Masked', 'Translucent']],
+        ['TwoSided', 'bool', false]
+      ]],
+      ['Surface', 'Group(Surface)', [['BaseColor', 'color', '#FFFFFF'], ['BaseColorMap', 'asset', null, 'T_Crate_D.png', 'Assets.dc.html', '#A9D18E', '▾'], ['Metallic', 'range', 0, null, [0, 1, 0.01]], ['Roughness', 'range', 0.5, null, [0, 1, 0.01]]]],
+      ['Normal', 'Group(Normal)', [['NormalMap', 'asset', null, 'T_Crate_N.png', 'Assets.dc.html', '#A9D18E', '▾'], ['NormalStrength', 'range', 1, null, [0, 2, 0.05]]]],
+      ['Emission', 'Group(Emission)', [['EmissiveColor', 'color', '#000000'], ['EmissiveStrength', 'range', 0, null, [0, 10, 0.1]]]],
+      ['Tiling', 'Group(Tiling)', [['UVScale', 'range', 1, null, [0.25, 8, 0.25]]]]
+    ];
+    return [
+      ['Material', '', [
+        ['Shader', 'asset', null, 'Shaders/Dissolve.hlsl', 'ShaderEditor.dc.html', '#C2A6F4', 'open ›'],
+        ['Parent', 'asset', null, 'None', 'Assets.dc.html', '#858D9B', '▾'],
+        ['Blend', 'enum', 'Alpha', null, ['Alpha', 'Additive', 'Premult', 'Opaque']],
+        ['PixelSnap', 'bool', false]
+      ]],
+      ['Surface', 'Group(Surface)', [['Tint', 'color', '#FFFFFF'], ['MainTexture', 'asset', null, 'slime.png', 'Assets.dc.html', '#A9D18E', '▾']]],
+      ['Outline', 'Group(Outline)', [['OutlineWidth', 'range', 0, null, [0, 8, 0.5]], ['OutlineColor', 'color', '#000000']]],
+      ['Glow', 'Group(Glow)', [['EmissionColor', 'color', '#80FFB3'], ['EmissionStrength', 'range', 0, null, [0, 4, 0.1]]]],
+      ['Dissolve', 'Group(Dissolve)', [['DissolveAmount', 'range', 0, null, [0, 1, 0.01]], ['EdgeWidth', 'range', 0.05, null, [0, 0.2, 0.01]], ['EdgeColor', 'color', '#FF9933'], ['NoiseTexture', 'asset', null, 'noise_cloud.png', 'Assets.dc.html', '#A9D18E', '▾']]]
+    ];
+  }
+
+  preview3(V, s) {
+    const okHex = (h) => /^#[0-9a-fA-F]{6}$/.test(h);
+    const n = (k) => { const x = Number(V[k]); return isFinite(x) ? x : 0; };
+    const rgb = (h) => { const v = parseInt((okHex(h) ? h : '#FFFFFF').slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
+    const col = (c, k, a) => 'rgba(' + c.map((x) => Math.max(0, Math.min(255, Math.round(x * k)))).join(',') + ',' + (a === undefined ? 1 : a) + ')';
+    const base = rgb(V.BaseColor || '#FFFFFF');
+    const met = Math.min(1, Math.max(0, n('Metallic'))), rough = Math.min(1, Math.max(0, n('Roughness')));
+    const dk = 1 - met * 0.7;
+    const specC = met > 0.3 ? base.map((x) => Math.min(255, x * 1.35 + 40)) : [255, 255, 255];
+    const lx = 34 + (s.animate ? Math.sin(s.t) * 16 : 0), ly = 28 + (s.animate ? Math.cos(s.t) * 6 : 0);
+    const spec = 'radial-gradient(circle at ' + lx.toFixed(1) + '% ' + ly.toFixed(1) + '%, ' + col(specC, 1, 0.15 + (1 - rough) * 0.8) + ' 0%, ' + col(specC, 1, 0) + ' ' + (6 + rough * 42).toFixed(0) + '%)';
+    const gap = Math.max(10, Math.round(60 / Math.max(0.25, n('UVScale'))));
+    const planks = n('NormalStrength') > 0 ? 'repeating-linear-gradient(90deg, rgba(0,0,0,' + (0.1 * n('NormalStrength')).toFixed(2) + ') 0 2px, transparent 2px ' + gap + 'px), ' : '';
+    const diffuse = 'radial-gradient(circle at ' + (lx + 6).toFixed(1) + '% ' + (ly + 7).toFixed(1) + '%, ' + col(base, 1.12 * dk) + ' 0%, ' + col(base, 0.72 * dk) + ' 45%, ' + col(base, 0.24 * dk) + ' 85%, #08090B 100%)';
+    const es = n('EmissiveStrength');
+    const ec = rgb(V.EmissiveColor || '#000000');
+    const glow = es > 0 ? '0 0 ' + (es * 9).toFixed(0) + 'px ' + col(ec, 1, Math.min(0.9, 0.2 + es / 10)) + ', inset 0 0 0 999px ' + col(ec, 1, Math.min(0.55, es * 0.05)) : 'none';
+    const face = (k) => planks + 'linear-gradient(' + col(base, k * dk) + ', ' + col(base, k * dk * 0.82) + ')';
+    return {
+      sphere: s.shape3 === 'Sphere', cube: s.shape3 === 'Cube', plane: s.shape3 === 'Plane',
+      sphereBg: spec + ', ' + planks + diffuse, glow,
+      top: spec + ', ' + face(1.08), left: face(0.7), right: face(0.42)
+    };
+  }
+
+  pretty(k) { return k.replace(/([a-z])([A-Z])/g, '$1 $2'); }
+  rgbList(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map((x) => x.toFixed(3).replace(/0+$/, '').replace(/\.$/, '.0')); }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const ROW = ['#181B21', '#1C1F26'];
+    const okHex = (h) => /^#[0-9a-fA-F]{6}$/.test(h);
+    const is3 = s.example === '3D';
+    const V = is3 ? s.v3d : s.v;
+    const set = (k, val) => this.setState({ [is3 ? 'v3d' : 'v']: Object.assign({}, V, { [k]: val }), saved: false });
+
+    const docTabs = [['Arena', 'Main.dc.html', '#86A9F4', 'scene'], ['Slime', 'PrefabEditor.dc.html', '#8FD3E0', 'prefab'], [is3 ? 'M_CratePainted' : 'M_SlimeGlow', 'MaterialEditor.dc.html', '#F2A27E', 'material'], ['Dissolve', 'ShaderEditor.dc.html', '#C2A6F4', 'shader'], ['hero_sheet', 'Assets.dc.html', '#A9D18E', 'sprite']].map(([label, href, color, kind]) => {
+      const on = href === 'MaterialEditor.dc.html';
+      return { label, href, color, kind, current: on ? 'page' : 'false', fg: on ? '#E4E7EC' : '#A0A7B4', bg: on ? '#15181D' : 'transparent', line: on ? accent : 'transparent' };
+    });
+
+    const groups = this.defs().map(([name, note, rows]) => {
+      const list = rows.map(([key, kind, def, fixedVal, extra, color, hint]) => {
+        const isFixed = kind === 'asset';
+        const v = isFixed ? fixedVal : V[key];
+        const mod = isFixed ? ['MainTexture', 'NoiseTexture', 'BaseColorMap', 'NormalMap'].includes(key) : String(v) !== String(def);
+        const r = {
+          label: this.pretty(key), v, mod: mod && !isFixed, dot: mod ? accent : 'transparent', labelFg: mod ? '#E4E7EC' : '#A0A7B4',
+          tip: kind === 'range' ? 'Range(' + extra[0] + ', ' + extra[1] + ') · default ' + def : (def !== null && def !== undefined ? 'default ' + def : 'reference by GUID'),
+          isRange: kind === 'range', isColor: kind === 'color', isBool: kind === 'bool', isEnum: kind === 'enum', isAsset: kind === 'asset',
+          min: kind === 'range' ? extra[0] : 0, max: kind === 'range' ? extra[1] : 0, step: kind === 'range' ? extra[2] : 1,
+          href: isFixed ? extra : '#', assetColor: color || '#858D9B', assetHint: hint || '▾',
+          set: (ev) => set(key, kind === 'bool' ? ev.target.checked : (kind === 'range' ? (ev.target.value === '' ? '' : Number(ev.target.value)) : ev.target.value)),
+          reset: () => set(key, def),
+          options: kind === 'enum' ? extra.map((o) => ({ label: o, on: V[key] === o, bg: V[key] === o ? '#2A2F39' : 'transparent', fg: V[key] === o ? '#E4E7EC' : '#858D9B', pick: () => set(key, o) })) : []
+        };
+        return r;
+      }).filter((r) => !s.changedOnly || r.mod);
+      list.forEach((r, i) => { r.bg = ROW[i % 2]; });
+      return { name, note, rows: list };
+    }).filter((g) => g.rows.length);
+
+    const num = (k) => { const n = Number(V[k]); return isFinite(n) ? n : 0; };
+    const w = num('OutlineWidth');
+    const str = num('EmissionStrength');
+    const wave = 0.5 - 0.5 * Math.cos(s.t);
+    const amount = s.animate ? Math.max(num('DissolveAmount'), 0.85) * wave : num('DissolveAmount');
+    const oc = okHex(V.OutlineColor) ? V.OutlineColor : '#000000';
+    const ec = okHex(V.EmissionColor) ? V.EmissionColor : '#80FFB3';
+    const parts = [];
+    if (w > 0) parts.push('drop-shadow(' + w + 'px 0 0 ' + oc + ') drop-shadow(-' + w + 'px 0 0 ' + oc + ') drop-shadow(0 ' + w + 'px 0 ' + oc + ') drop-shadow(0 -' + w + 'px 0 ' + oc + ')');
+    if (str > 0) parts.push('drop-shadow(0 0 ' + (4 + str * 7).toFixed(1) + 'px ' + hexA(ec, Math.min(1, 0.35 + str / 3)) + ') brightness(' + (1 + str * 0.12).toFixed(2) + ')');
+    const fx = parts.length ? parts.join(' ') : 'none';
+    const tint = okHex(V.Tint) ? V.Tint : '#FFFFFF';
+    const bodyColor = tint.toUpperCase() === '#FFFFFF' ? '#7DCB9A' : tint;
+    const edgeW = num('EdgeWidth');
+
+    const defaults = {};
+    this.defs().forEach(([, , rows]) => rows.forEach(([k, kind, def]) => { if (kind !== 'asset') defaults[k] = def; }));
+    const toml = is3
+      ? [['[Material]', 'h'], ['Id = "61f0c8a2-9d37-4b15-a0e4-c7b2d58e1f09"', ''], ['Shader = "0b4e92d7-…"            # Shaders/Lit.hlsl', ''], ['Parent = "d3a17f60-…"            # Materials/M_LitBase', ''], ['', ''], ['[Parameters]', 'h'], ['BaseColorMap = "8c2f5e01-…"      # Textures/T_Crate_D.png', ''], ['NormalMap = "e7d940b3-…"         # Textures/T_Crate_N.png', '']]
+      : [['[Material]', 'h'], ['Id = "e8c41f20-5b3a-4d97-8c1e-a02f6d4907bd"', ''], ['Shader = "9a1d7c33-…"            # Shaders/Dissolve.hlsl', ''], ['', ''], ['[Parameters]', 'h'], ['MainTexture = "c83f1d06-…"       # Sprites/slime.png', ''], ['NoiseTexture = "3be0d941-…"      # Sprites/noise_cloud.png', '']];
+    Object.keys(defaults).forEach((k) => {
+      if (String(V[k]) === String(defaults[k])) return;
+      let val = V[k];
+      if (typeof defaults[k] === 'string' && okHex(String(val))) val = '[' + this.rgbList(val).join(', ') + ']';
+      else if (typeof val === 'number') val = Number.isInteger(val) ? val + '.0' : String(val);
+      else if (typeof val === 'boolean') val = String(val);
+      else val = '"' + val + '"';
+      toml.splice(k === 'Blend' || k === 'PixelSnap' || k === 'TwoSided' ? 3 : toml.length, 0, [k + ' = ' + val, 'k']);
+    });
+    const tomlRows = toml.map(([t, kind], i) => ({ t, bg: ROW[i % 2], fg: kind === 'h' ? '#E6B061' : (t.includes('#') && t.indexOf('#') > t.indexOf('"') ? '#A0A7B4' : '#C5CAD3') }));
+
+    const usedBy3 = [
+      ['Prefabs/Crate › Static Mesh.Material', 'Prefab', '#8FD3E0', '3 instances in Levels/Courtyard'],
+      ['Materials/M_CratePainted_Dirty', 'Child material', '#F2A27E', 'Parent = this · overrides Roughness, Base Color Map'],
+      ['Levels/Courtyard › Crate_03', 'Instance (via prefab)', '#8FD3E0', 'follows the prefab']
+    ].map(([what, kind, kindFg, note], i) => ({ what, kind, kindFg, note, bg: ROW[i % 2] }));
+    const usedBy2 = [
+      ['Prefabs/Slime › Sprite.Material', 'Prefab', '#8FD3E0', '3 instances in 2 scenes'],
+      ['Levels/Boss › Slime_Boss', 'Instance (via prefab)', '#8FD3E0', 'overrides Sprite.Tint, not the material'],
+      ['Materials/M_SlimeGlow_Red', 'Child material', '#F2A27E', 'Parent = this · overrides Tint, Emission Color'],
+      ['UI/HUD › EnemyIcon', 'UI image', '#A0A7B4', 'uses the material for the glow outline']
+    ].map(([what, kind, kindFg, note], i) => ({ what, kind, kindFg, note, bg: ROW[i % 2] }));
+
+    const kw = is3 ? [['NORMALMAP_ON', num('NormalStrength') > 0], ['EMISSIVE_ON', num('EmissiveStrength') > 0], ['ALPHA_TEST', V.Blend === 'Masked'], ['TWO_SIDED', !!V.TwoSided]] : [['OUTLINE_ON', w > 0], ['GLOW_ON', str > 0], ['DISSOLVE_ON', amount > 0 || s.animate]];
+    const keywords = kw.map(([name, on]) => ({ name: on ? name : name + ' (off)', bg: on ? '#2A2440' : '#20242C', fg: on ? '#C2B0F4' : '#6B7280' }));
+
+    const tabs = [['file', 'File (saved TOML)'], ['used', 'Used by · ' + (is3 ? 3 : 4)], ['variants', 'Variants']].map(([id, label]) => ({ label, on: s.tab === id, fg: s.tab === id ? '#E4E7EC' : '#A0A7B4', bg: s.tab === id ? '#181B21' : 'transparent', line: s.tab === id ? accent : 'transparent', pick: () => this.setState({ tab: id }) }));
+    const seg = (list, key, disabled) => list.map((o) => ({ label: o, on: s[key] === o, disabled: !!(disabled && disabled[o]), tip: disabled && disabled[o] ? disabled[o] : o, bg: s[key] === o ? '#2A2F39' : 'transparent', fg: disabled && disabled[o] ? '#4A505C' : (s[key] === o ? '#E4E7EC' : '#858D9B'), pick: () => this.setState({ [key]: o }) }));
+
+    return {
+      accent, docTabs, groups, toml: tomlRows, usedBy: is3 ? usedBy3 : usedBy2, keywords, tabs,
+      is2D: !is3, is3D: is3, pv: this.preview3(V, s),
+      matPath: is3 ? 'Materials/M_CratePainted.material' : 'Materials/M_SlimeGlow.material', matGuid: is3 ? '61f0c8a2…1f09' : 'e8c41f20…07bd',
+      examples: [['2D', '2D sprite'], ['3D', '3D lit (PBR)']].map(([id, label]) => ({ label, on: s.example === id, bg: s.example === id ? hexA(accent, 0.22) : 'transparent', fg: s.example === id ? accent : '#A0A7B4', pick: () => this.setState({ example: id }) })),
+      shapes: is3 ? seg(['Sphere', 'Cube', 'Plane'], 'shape3') : seg(['Sprite', 'Quad'], 'shape'),
+      bgs: seg(['Checker', 'Dark', 'Light'], 'bg'),
+      previewCls: s.bg === 'Checker' ? 'checker' : '', previewBg: s.bg === 'Dark' ? '#0C0E11' : (s.bg === 'Light' ? '#D9DDE4' : '#2A2E36'),
+      animate: s.animate,
+      toggleAnimate: () => {
+        clearInterval(this.timer);
+        if (!s.animate) this.timer = setInterval(() => this.setState({ t: this.state.t + 0.09 }), 50);
+        this.setState({ animate: !s.animate, t: 0 });
+      },
+      changedOnly: s.changedOnly, changedBorder: s.changedOnly ? accent : '#2B303A', toggleChanged: () => this.setState({ changedOnly: !s.changedOnly }),
+      fx, bodyColor, radius: s.shape === 'Sprite' ? '46% 46% 14% 14%' : '4px', isSprite: s.shape === 'Sprite',
+      cut: (amount * 100).toFixed(1), edgeTop: (amount * 100).toFixed(1), edgeH: Math.max(2, edgeW * 90).toFixed(1),
+      edgeColor: okHex(V.EdgeColor) ? V.EdgeColor : '#FF9933', edgeOpacity: amount > 0.001 ? 1 : 0,
+      readout: is3 ? 'blend      ' + V.Blend + '\nmetallic   ' + num('Metallic') + '\nroughness  ' + num('Roughness') + '\nemissive   ' + num('EmissiveStrength') + (s.animate ? '\nlight      orbiting' : '') : 'blend      ' + V.Blend + '\noutline    ' + w + ' px\nemission   ' + str + '\ndissolve   ' + amount.toFixed(2) + (s.animate ? '  (animated)' : ''),
+      tabFile: s.tab === 'file', tabUsed: s.tab === 'used', tabVariants: s.tab === 'variants',
+      onSave: () => this.setState({ saved: true, tab: 'file' })
+    };
+  }
+}
+</script>
+</body>
+</html>

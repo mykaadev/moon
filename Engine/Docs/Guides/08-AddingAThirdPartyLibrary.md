@@ -1,10 +1,10 @@
-# 7. Adding a Third-Party Library
+# 8. Adding a Third-Party Library
 
-**Guide 7 of 7** · Previous: [6. Adding a Module](06-AddingAModule.md) · [All guides](../README.md#guides)
+**Guide 8 of 8** · Previous: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
 
 External libraries are declared in one file, `Engine/ThirdParty/ThirdParty.cmake`, each pinned to an exact version and checked against a hash. Modules then refer to them by a short name, like any other [dependency name](../Reference/BuildSystem.md#dependency-names).
 
-You need: a module that will use the library, as in [guide 6](06-AddingAModule.md).
+You need: a module that will use the library, as in [guide 7](07-AddingAModule.md).
 
 Before you add one, check the [dependency list](../Design/EngineGuide.md#13-dependencies): it says which libraries the engine plans to use, and when. A new library comes in with the work that needs it.
 
@@ -65,7 +65,7 @@ engine_module(MyModule
 
 ## Guidelines
 
-- Prefer `PRIVATE_DEPS` and keep the library's types out of your module's public headers ([public or private dependency?](06-AddingAModule.md#public-or-private-dependency)). If gameplay code needs the functionality, wrap it in an engine type, as the renderer wraps stb_truetype in `MFont`.
+- Prefer `PRIVATE_DEPS` and keep the library's types out of your module's public headers ([public or private dependency?](07-AddingAModule.md#public-or-private-dependency)). If gameplay code needs the functionality, wrap it in an engine type, as the renderer wraps stb_truetype in `MFont`.
 - Configure libraries without exceptions where they support it; engine code does not use exceptions.
 - To upgrade, change the URL and hash, then build with `--clean`.
 

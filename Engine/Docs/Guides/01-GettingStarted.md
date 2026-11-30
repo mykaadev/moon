@@ -1,6 +1,6 @@
 # 1. Getting Started
 
-**Guide 1 of 7** · Next: [2. Creating a Project](02-CreatingAProject.md) · [All guides](../README.md#guides)
+**Guide 1 of 8** · Next: [2. Creating a Project](02-CreatingAProject.md) · [All guides](../README.md#guides)
 
 This guide takes you from a fresh checkout to a running game. It takes about ten minutes, most of it the first build.
 
@@ -48,9 +48,10 @@ or run `Engine/Binaries/Development/Launcher` directly.
 
 The [Launcher](../Reference/ProjectsAndLauncher.md#the-launcher) lists your projects. The first time, it finds the projects in the `Projects/` folder: the sample `Sandbox` and the game `MoonMiner`.
 
-- **Open** builds the selected project and starts its game. The build output appears at the bottom.
-- **Create Project** makes a new project from a template. [Guide 2](02-CreatingAProject.md) shows how.
-- **Build configuration** picks Debug, Development or Shipping for the next Open.
+- **Build & Run** builds the selected project and starts its game. The build output appears at the bottom.
+- **New Project** makes a new project from a template. [Guide 2](02-CreatingAProject.md) shows how.
+- **Build configuration** picks Debug, Development or Shipping for the next build.
+- **Documentation**, in the sidebar, opens these docs.
 
 ## Step 4: Play the sample
 

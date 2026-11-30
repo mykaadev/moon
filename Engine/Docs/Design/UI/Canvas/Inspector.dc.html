@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reflection to inspector to saved file</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.35}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #86A9F4;outline-offset:1px}
+input{font:inherit;color:inherit}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 6px;outline:none;font-size:12px}
+.fld:focus{border-color:#86A9F4}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;padding:0 9px;border-radius:3px;background:#252932;border:1px solid #333944;font-size:12px;white-space:nowrap}
+.btn:hover{background:#2D323C}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:10px;height:10px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:5px;border:2px solid #15181D}
+</style>
+</helmet>
+<div class="ui" style="width: 100%; min-height: 840px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+    <div style="flex: 1 1 420px">
+      <h1 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">One schema, three views</h1>
+      <p style="margin: 0; color: #A0A7B4; max-width: 760px">The C++ struct is the only source of truth. Reflection turns its markers into Inspector widgets, and the saver writes only what differs from the defaults. Hover a property in the Inspector to trace it across all three.</p>
+    </div>
+    <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #C5CAD3">
+      <input type="checkbox" checked="{{ showHidden }}" onChange="{{ toggleHidden }}" style="width: 15px; height: 15px; accent-color: {{ accent }}">
+      Show properties hidden from the Inspector
+    </label>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 14px">
+
+    <section aria-label="C++ source" style="flex: 1.2 1 380px; min-width: 0; height: 520px; display: flex; flex-direction: column; border-radius: 5px; background: #15181D; border: 1px solid #23272F; overflow: hidden">
+      <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #23272F; font-size: 12px">
+        <span style="font-weight: 600; color: #A0A7B4; letter-spacing: .4px; font-size: 11px">1 · C++</span>
+        <span class="mono" style="color: #E4E7EC">Public/HealthComponent.h</span>
+      </div>
+      <div class="scroll mono" style="flex: 1; min-height: 0; padding: 6px 0; font-size: 11.5px; line-height: 1.65">
+        <sc-for list="{{ src }}" as="l" hint-placeholder-count="14">
+          <div style="display: flex; white-space: pre; background: {{ l.bg }}; box-shadow: inset 2px 0 0 {{ l.bar }}">
+            <span style="width: 34px; flex: none; text-align: right; padding-right: 12px; color: #4A505C">{{ l.n }}</span>
+            <span><sc-for list="{{ l.segs }}" as="g" hint-placeholder-count="1"><span style="color: {{ g.c }}">{{ g.t }}</span></sc-for></span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-label="Inspector" style="flex: 1 1 340px; min-width: 0; height: 520px; display: flex; flex-direction: column; border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #23272F; font-size: 12px">
+        <span style="font-weight: 600; color: #A0A7B4; letter-spacing: .4px; font-size: 11px">2 · INSPECTOR</span>
+        <span style="color: #E4E7EC">Player</span>
+        <div style="flex: 1"></div>
+        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #858D9B"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>= differs from default</span>
+      </div>
+      <div class="scroll" style="flex: 1; min-height: 0">
+        <div style="height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #20242C; font-weight: 600; font-size: 12px; border-bottom: 1px solid #15181D">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; transform: rotate(90deg)"><path d="M9 6l6 6-6 6"></path></svg>
+          Transform
+          <span style="font-weight: 400; color: #858D9B; font-size: 11px">engine type</span>
+        </div>
+        <div style="display: flex; flex-direction: column">
+          <sc-for list="{{ tfRows }}" as="r" hint-placeholder-count="3">
+            <div onMouseEnter="{{ r.enter }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 8px 70px minmax(0, 1fr) 20px; gap: 6px; align-items: center; padding: 1px 10px; min-height: 22px; background: {{ r.bg }}">
+              <span style="width: 6px; height: 6px; border-radius: 3px; background: {{ r.dot }}"></span>
+              <span style="font-size: 12px; color: #A0A7B4">{{ r.label }}</span>
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+                <sc-for list="{{ r.parts }}" as="p" hint-placeholder-count="3">
+                  <label style="position: relative; display: block">
+                    <span class="mono" style="position: absolute; left: 6px; top: 6px; font-size: 10.5px; font-weight: 600; color: {{ p.c }}">{{ p.a }}</span>
+                    <input class="fld mono" aria-label="{{ r.label }} {{ p.name }}" value="{{ p.v }}" onChange="{{ p.set }}" style="padding-left: 18px">
+                  </label>
+                </sc-for>
+              </div>
+              <sc-if value="{{ r.mod }}" hint-placeholder-val="{{ false }}">
+                <button aria-label="Reset {{ r.label }}" title="Reset to default" onClick="{{ r.reset }}" style="color: {{ accent }}; display: flex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #20242C; font-weight: 600; font-size: 12px; border-bottom: 1px solid #15181D">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; transform: rotate(90deg)"><path d="M9 6l6 6-6 6"></path></svg>
+          Health
+          <span style="font-weight: 400; color: #858D9B; font-size: 11px">MSTRUCT("Health")</span>
+        </div>
+        <div style="padding: 4px 10px 3px; font-size: 10px; font-weight: 600; letter-spacing: .5px; color: #858D9B">CATEGORY · HEALTH</div>
+        <div style="padding: 0 0 8px; display: flex; flex-direction: column">
+
+          <div onMouseEnter="{{ enterHealth }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 8px 108px minmax(0, 1fr) 20px; gap: 6px; align-items: center; padding: 1px 10px; min-height: 22px; background: {{ healthBg }}">
+            <span style="width: 6px; height: 6px; border-radius: 3px; background: {{ healthDot }}"></span>
+            <label for="hp" title="EditAnywhere · ClampMin(0)" style="font-size: 12px; color: #A0A7B4">Health</label>
+            <div style="display: flex; gap: 8px; align-items: center">
+              <input type="range" aria-label="Health slider" min="0" max="200" step="1" value="{{ health }}" onChange="{{ onHealth }}" style="flex: 1; min-width: 0; accent-color: {{ accent }}">
+              <input id="hp" class="fld mono" value="{{ health }}" onChange="{{ onHealth }}" style="width: 64px">
+            </div>
+            <sc-if value="{{ healthMod }}" hint-placeholder-val="{{ true }}">
+              <button aria-label="Reset Health" title="Reset to 100" onClick="{{ resetHealth }}" style="color: {{ accent }}; display: flex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
+            </sc-if>
+          </div>
+
+          <div onMouseEnter="{{ enterMax }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 8px 108px minmax(0, 1fr) 20px; gap: 6px; align-items: center; padding: 1px 10px; min-height: 22px; background: {{ maxBg }}">
+            <span style="width: 6px; height: 6px; border-radius: 3px; background: {{ maxDot }}"></span>
+            <label for="mhp" title="EditAnywhere · ClampMin(1) · Redirect(&quot;MaxHP&quot;)" style="font-size: 12px; color: #A0A7B4">Max Health</label>
+            <input id="mhp" class="fld mono" value="{{ maxHealth }}" onChange="{{ onMax }}">
+            <sc-if value="{{ maxMod }}" hint-placeholder-val="{{ false }}">
+              <button aria-label="Reset Max Health" title="Reset to 100" onClick="{{ resetMax }}" style="color: {{ accent }}; display: flex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
+            </sc-if>
+          </div>
+
+          <div onMouseEnter="{{ enterTime }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 8px 108px minmax(0, 1fr) 20px; gap: 6px; align-items: center; padding: 1px 10px; min-height: 22px; background: {{ timeBg }}">
+            <span></span>
+            <span title="VisibleAnywhere · Transient" style="font-size: 12px; color: #A0A7B4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Time Since Last Hit</span>
+            <div class="mono" style="height: 20px; display: flex; align-items: center; gap: 6px; padding: 0 6px; border-radius: 2px; background: #15181D; color: #858D9B; font-size: 12px">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+              0.00
+              <span style="margin-left: auto; font-family: Inter, sans-serif; font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: #2A2F39; color: #C5CAD3">not saved</span>
+            </div>
+            <span></span>
+          </div>
+
+          <sc-if value="{{ notice }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="margin: 6px 10px 0; display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 4px; background: #241F14; border: 1px solid #4A3A1C; color: #F2CC8F; font-size: 12px">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="M12 3l10 18H2z M12 10v5 M12 18v.01"></path></svg>
+              {{ notice }}
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ showHidden }}" hint-placeholder-val="{{ false }}">
+            <div style="margin: 6px 10px 0; padding: 6px 8px; border-radius: 4px; border: 1px dashed #353B47; display: flex; flex-direction: column; gap: 6px">
+              <div style="font-size: 10.5px; font-weight: 600; letter-spacing: .5px; color: #858D9B">HIDDEN FROM THE INSPECTOR</div>
+              <div onMouseEnter="{{ enterDied }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 6px; align-items: center; padding: 2px 4px; border-radius: 4px; background: {{ diedBg }}">
+                <span style="font-size: 12px; color: #858D9B">Times Died</span>
+                <span style="font-size: 11.5px; color: #A0A7B4"><span style="font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: #2E2540; color: #C2B0F4">save game only</span> 0 · written to save games, never to levels</span>
+              </div>
+              <div onMouseEnter="{{ enterCached }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 6px; align-items: center; padding: 2px 4px; border-radius: 4px; background: {{ cachedBg }}">
+                <span class="mono" style="font-size: 11.5px; color: #6B7280; text-decoration: line-through">CachedRatio</span>
+                <span style="font-size: 11.5px; color: #858D9B">No marker, so reflection never sees it. Listed here only to explain.</span>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Saved file" style="flex: 1 1 340px; min-width: 0; height: 520px; display: flex; flex-direction: column; border-radius: 5px; background: #15181D; border: 1px solid #23272F; overflow: hidden">
+      <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border-bottom: 1px solid #23272F; font-size: 12px">
+        <span style="font-weight: 600; color: #A0A7B4; letter-spacing: .4px; font-size: 11px">3 · FILE</span>
+        <span class="mono" style="color: #E4E7EC; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Objects/ea3b9f24….toml</span>
+        <div style="flex: 1"></div>
+        <span style="font-size: 11.5px; color: {{ saveStateFg }}">{{ saveState }}</span>
+        <button class="btn" onClick="{{ onSave }}" disabled="{{ clean }}" style="height: 24px; opacity: {{ saveOpacity }}">Save</button>
+      </div>
+      <div class="scroll mono" style="flex: 1; min-height: 0; padding: 6px 0; font-size: 11.5px; line-height: 1.65">
+        <sc-for list="{{ toml }}" as="l" hint-placeholder-count="12">
+          <div style="display: flex; white-space: pre; background: {{ l.bg }}; box-shadow: inset 2px 0 0 {{ l.bar }}">
+            <span style="width: 22px; flex: none; text-align: center; color: {{ l.markFg }}; font-weight: 600">{{ l.mark }}</span>
+            <span style="color: {{ l.fg }}">{{ l.t }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding: 6px 10px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B">Only non-default values are written, in registration order, so diffs stay small. <span style="color: #7DCB9A">+</span> / <span style="color: #E6B061">~</span> = changed since last save.</div>
+    </section>
+  </div>
+
+  <section aria-label="Specifier legend" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px">
+    <sc-for list="{{ legend }}" as="g" hint-placeholder-count="8">
+      <div style="padding: 7px 10px; border-radius: 4px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 2px">
+        <span class="mono" style="font-size: 12px; color: #8FD3E0">{{ g.spec }}</span>
+        <span style="font-size: 12px; color: #C5CAD3">{{ g.ui }}</span>
+      </div>
+    </sc-for>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1280,"height":840}}'>
+class Component extends DCLogic {
+  state = { pos: ['0', '0', '100'], rot: ['0', '0', '90'], scale: ['1', '1', '1'], health: 80, maxHealth: 100, hover: '', showHidden: true, notice: '', saved: null };
+
+  componentWillUnmount() { clearTimeout(this.nt); }
+
+  fnum(v) { const n = Number(v); if (!isFinite(n)) return '0.0'; return Number.isInteger(n) ? n + '.0' : String(n); }
+
+  tomlLines() {
+    const s = this.state;
+    const L = [];
+    const isDef = (arr, d) => arr.every((v, i) => Number(v) === d[i]);
+    L.push(['[Object]', 'h', '']);
+    L.push(['Id = "ea3b9f24-4ea5-42b4-83fe-a34c820cba11"', 'k', '']);
+    L.push(['Name = "Player"', 'k', '']);
+    L.push(['Format = 1', 'k', '']);
+    L.push(['Schemas = { Transform = 1, Health = 1 }', 'k', '']);
+    L.push(['', 'k', '']);
+    L.push(['[Components.Transform]', 'h', '']);
+    if (!isDef(s.pos, [0, 0, 0])) L.push(['Position = [' + s.pos.map((v) => this.fnum(v)).join(', ') + ']', 'k', 'Position']);
+    if (!isDef(s.rot, [0, 0, 0])) L.push(['Rotation = { Pitch = ' + this.fnum(s.rot[1]) + ', Yaw = ' + this.fnum(s.rot[2]) + ', Roll = ' + this.fnum(s.rot[0]) + ' }', 'k', 'Rotation']);
+    if (!isDef(s.scale, [1, 1, 1])) L.push(['Scale = [' + s.scale.map((v) => this.fnum(v)).join(', ') + ']', 'k', 'Scale']);
+    L.push(['', 'k', '']);
+    L.push(['[Components.Health]', 'h', '']);
+    if (Number(s.health) !== 100) L.push(['Health = ' + this.fnum(s.health), 'k', 'Health']);
+    if (Number(s.maxHealth) !== 100) L.push(['MaxHealth = ' + this.fnum(s.maxHealth), 'k', 'MaxHealth']);
+    return L;
+  }
+
+  tokenize(line) {
+    const kw = ['struct', 'float', 'int32'];
+    const mac = ['MSTRUCT', 'MPROPERTY'];
+    const spec = ['EditAnywhere', 'VisibleAnywhere', 'Transient', 'SaveGame', 'Category', 'ClampMin', 'ClampMax', 'Redirect', 'DisplayName', 'Tooltip'];
+    const out = [];
+    const re = /(\/\/.*$)|("[^"]*")|(\b\d+(?:\.\d+)?f?\b)|([A-Za-z_][A-Za-z0-9_]*)|(\s+)|([^\sA-Za-z0-9_"]+)/g;
+    let m;
+    while ((m = re.exec(line))) {
+      let c = '#C5CAD3';
+      if (m[1]) c = '#6B7385';
+      else if (m[2]) c = '#A9D18E';
+      else if (m[3]) c = '#F2A27E';
+      else if (m[4]) c = kw.includes(m[4]) ? '#C2A6F4' : mac.includes(m[4]) ? '#E6B061' : spec.includes(m[4]) ? '#8FD3E0' : '#E4E7EC';
+      else if (m[6]) c = '#7F8796';
+      out.push({ t: m[0], c });
+    }
+    return out;
+  }
+
+  flash(msg) {
+    clearTimeout(this.nt);
+    this.setState({ notice: msg });
+    this.nt = setTimeout(() => this.setState({ notice: '' }), 3200);
+  }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const hl = hexA(accent, 0.14);
+    const ROWS = ['#181B21', '#1C1F26'];
+    const hov = (k, i) => s.hover === k ? hl : (i === undefined ? 'transparent' : ROWS[i % 2]);
+
+    const srcText = [
+      ['struct MSTRUCT("Health") FHealthComponent', ''],
+      ['{', ''],
+      ['    MPROPERTY(EditAnywhere, Category("Health"), ClampMin(0))', 'Health'],
+      ['    float Health = 100.0f;', 'Health'],
+      ['', ''],
+      ['    MPROPERTY(EditAnywhere, Category("Health"), ClampMin(1), Redirect("MaxHP"))', 'MaxHealth'],
+      ['    float MaxHealth = 100.0f;', 'MaxHealth'],
+      ['', ''],
+      ['    MPROPERTY(VisibleAnywhere, Transient)   // shown in the editor, never saved', 'Time'],
+      ['    float TimeSinceLastHit = 0.0f;', 'Time'],
+      ['', ''],
+      ['    MPROPERTY(SaveGame)                     // written only to save games', 'Died'],
+      ['    int32 TimesDied = 0;', 'Died'],
+      ['', ''],
+      ['    float CachedRatio = 0.0f;               // no marker: invisible to the engine', 'Cached'],
+      ['};', '']
+    ];
+    const src = srcText.map(([t, k], i) => ({ n: i + 1, segs: this.tokenize(t), bg: k && s.hover === k ? hl : 'transparent', bar: k && s.hover === k ? accent : 'transparent' }));
+
+    const lines = this.tomlLines();
+    const saved = s.saved || this.initialSaved || (this.initialSaved = lines.map((l) => l[0]));
+    const savedKeys = {};
+    saved.forEach((t) => { const k = t.split(' = ')[0]; if (t.includes(' = ')) savedKeys[k] = t; });
+    const toml = lines.map(([t, kind, prop]) => {
+      const key = t.split(' = ')[0];
+      let mark = ' ', markFg = 'transparent';
+      if (t && !saved.includes(t)) { mark = savedKeys[key] ? '~' : '+'; markFg = mark === '+' ? '#7DCB9A' : '#E6B061'; }
+      const on = prop && s.hover === prop;
+      return { t, mark, markFg, fg: kind === 'h' ? '#E6B061' : '#C5CAD3', bg: on ? hl : 'transparent', bar: on ? accent : 'transparent' };
+    });
+    const removed = saved.filter((t) => t.includes(' = ') && !lines.some((l) => l[0].split(' = ')[0] === t.split(' = ')[0]));
+    removed.forEach((t) => toml.push({ t: t + '   (removed: back to default)', mark: '−', markFg: '#EE7D86', fg: '#6B7280', bg: 'transparent', bar: 'transparent' }));
+    const clean = toml.every((l) => l.mark === ' ');
+
+    const axes = [['X', '#EE6B6B', 'X'], ['Y', '#7DCB7A', 'Y'], ['Z', '#6E9BF5', 'Z']];
+    const raxes = [['R', '#EE6B6B', 'Roll'], ['P', '#7DCB7A', 'Pitch'], ['Y', '#6E9BF5', 'Yaw']];
+    const mk = (label, key, ax, def) => ({
+      label, bg: hov(label),
+      enter: () => this.setState({ hover: label }),
+      mod: !s[key].every((v, i) => Number(v) === def[i]),
+      dot: !s[key].every((v, i) => Number(v) === def[i]) ? accent : 'transparent',
+      reset: () => this.setState({ [key]: def.map(String) }),
+      parts: s[key].map((v, i) => ({ v, a: ax[i][0], c: ax[i][1], name: ax[i][2], set: (ev) => { const arr = s[key].slice(); arr[i] = ev.target.value; this.setState({ [key]: arr }); } }))
+    });
+    const tfRows = [mk('Position', 'pos', axes, [0, 0, 0]), mk('Rotation', 'rot', raxes, [0, 0, 0]), mk('Scale', 'scale', axes, [1, 1, 1])];
+    tfRows.forEach((r, i) => { r.bg = hov(r.label, i); });
+
+    const setClamped = (key, raw, min, label) => {
+      if (raw === '' || raw === '-') { this.setState({ [key]: raw }); return; }
+      const n = Number(raw);
+      if (!isFinite(n)) return;
+      if (n < min) { this.setState({ [key]: min }); this.flash('ClampMin(' + min + ') applied: ' + label + ' ' + n + ' → ' + min + '. The CLI gets the same rule.'); return; }
+      this.setState({ [key]: n });
+    };
+
+    const legend = [
+      ['EditAnywhere', 'Editable field. The widget comes from the type: float → number + optional slider.'],
+      ['VisibleAnywhere', 'Shown read-only, with a lock.'],
+      ['Transient', '“not saved” tag; never written to any file.'],
+      ['SaveGame', 'Hidden from the Inspector; written only to save games.'],
+      ['Category("…")', 'Groups fields under a small heading.'],
+      ['ClampMin / ClampMax', 'Slider limits and validation, in the editor and in commands.'],
+      ['DisplayName / Tooltip', 'Label text (default: “MaxHealth” → “Max Health”) and hover help.'],
+      ['Redirect("MaxHP")', 'Old files that say MaxHP still load. Nothing shows in the UI.'],
+      ['no specifier', 'Saved, but not shown in the editor.'],
+      ['no marker', 'Invisible to the engine: not shown, not saved.']
+    ].map(([spec, ui]) => ({ spec, ui }));
+
+    return {
+      accent, src, toml, tfRows, legend, clean,
+      showHidden: s.showHidden, toggleHidden: () => this.setState({ showHidden: !s.showHidden }),
+      leave: () => this.setState({ hover: '' }),
+      enterHealth: () => this.setState({ hover: 'Health' }), enterMax: () => this.setState({ hover: 'MaxHealth' }),
+      enterTime: () => this.setState({ hover: 'Time' }), enterDied: () => this.setState({ hover: 'Died' }), enterCached: () => this.setState({ hover: 'Cached' }),
+      healthBg: hov('Health', 0), maxBg: hov('MaxHealth', 1), timeBg: hov('Time', 2), diedBg: hov('Died'), cachedBg: hov('Cached'),
+      health: s.health, maxHealth: s.maxHealth,
+      healthMod: Number(s.health) !== 100, maxMod: Number(s.maxHealth) !== 100,
+      healthDot: Number(s.health) !== 100 ? accent : 'transparent', maxDot: Number(s.maxHealth) !== 100 ? accent : 'transparent',
+      onHealth: (ev) => setClamped('health', ev.target.value, 0, 'Health'),
+      onMax: (ev) => setClamped('maxHealth', ev.target.value, 1, 'Max Health'),
+      resetHealth: () => this.setState({ health: 100 }), resetMax: () => this.setState({ maxHealth: 100 }),
+      notice: s.notice,
+      onSave: () => this.setState({ saved: lines.map((l) => l[0]) }),
+      saveOpacity: clean ? 0.45 : 1,
+      saveState: clean ? 'Saved' : 'Unsaved changes', saveStateFg: clean ? '#7DCB9A' : '#E6B061'
+    };
+  }
+}
+</script>
+</body>
+</html>

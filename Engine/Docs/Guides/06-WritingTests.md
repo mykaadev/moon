@@ -1,6 +1,6 @@
-# 5. Writing Tests
+# 6. Writing Tests
 
-**Guide 5 of 7** · Previous: [4. Adding Content](04-AddingContent.md) · Next: [6. Adding a Module](06-AddingAModule.md) · [All guides](../README.md#guides)
+**Guide 6 of 8** · Previous: [5. Building Tool UI](05-BuildingToolUI.md) · Next: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
 
 Any [module](../Reference/Architecture.md#modules), engine or game, can have unit tests. They use [doctest](https://github.com/doctest/doctest), a small test framework.
 
@@ -101,4 +101,4 @@ Each game project gets a smoke test automatically: it starts the game with an in
 
 ## Next
 
-[6. Adding a Module](06-AddingAModule.md): split your code into modules, in a game or in the engine.
+[7. Adding a Module](07-AddingAModule.md): split your code into modules, in a game or in the engine.

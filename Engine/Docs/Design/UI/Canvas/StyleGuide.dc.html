@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moon UI language</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.35}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #86A9F4;outline-offset:1px}
+input{font:inherit;color:inherit}
+.hov:hover{background:#262A33}
+.ghost:hover{background:#262A33}
+.sec{font-size:11px;font-weight:600;letter-spacing:.6px;color:#858D9B;margin:0 0 10px}
+</style>
+</helmet>
+<div class="ui" style="width: 100%; min-height: 1120px; background: #111317; padding: 16px 18px; display: flex; flex-direction: column; gap: 18px">
+
+  <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end">
+    <div style="flex: 1 1 420px">
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; stroke: none; fill: {{ accent }}"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"></path></svg>
+        <h1 style="margin: 0; font-size: 18px; font-weight: 700">Moon UI language</h1>
+      </div>
+      <p style="margin: 0; color: #A0A7B4; max-width: 640px">Dark graphite surfaces, one moonlight accent, and two typefaces. Every token below maps to an <span class="mono" style="font-size: 12px">ImGuiStyle</span> field, so the concepts on this canvas can be drawn by the engine as they are.</p>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px">
+      <div role="radiogroup" aria-label="Density" style="display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: #0F1115">
+        <sc-for list="{{ densities }}" as="d" hint-placeholder-count="2">
+          <button role="radio" aria-checked="{{ d.on }}" onClick="{{ d.pick }}" style="height: 22px; padding: 0 10px; border-radius: 3px; font-size: 11.5px; background: {{ d.bg }}; color: {{ d.fg }}">{{ d.label }}</button>
+        </sc-for>
+      </div>
+      <div role="radiogroup" aria-label="UI scale" style="display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: #0F1115">
+        <sc-for list="{{ scales }}" as="d" hint-placeholder-count="3">
+          <button role="radio" aria-checked="{{ d.on }}" onClick="{{ d.pick }}" style="height: 22px; padding: 0 10px; border-radius: 3px; font-size: 11.5px; background: {{ d.bg }}; color: {{ d.fg }}">{{ d.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <section aria-label="Principles" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px">
+    <sc-for list="{{ principles }}" as="p" hint-placeholder-count="4">
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F">
+        <div style="font-weight: 600; margin-bottom: 4px">{{ p.t }}</div>
+        <div style="font-size: 12.5px; color: #A0A7B4">{{ p.d }}</div>
+      </div>
+    </sc-for>
+  </section>
+
+  <section aria-label="Colour tokens">
+    <h2 class="sec">COLOUR TOKENS · CONTRAST MEASURED ON PANEL #181B21</h2>
+    <div style="border-radius: 8px; border: 1px solid #23272F; overflow-x: auto">
+      <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 12.5px">
+        <thead>
+          <tr style="background: #15181D; color: #858D9B; text-align: left">
+            <th scope="col" style="padding: 8px 12px; font-weight: 600; width: 54px"></th>
+            <th scope="col" style="padding: 8px 12px; font-weight: 600">Token</th>
+            <th scope="col" style="padding: 8px 12px; font-weight: 600">Value</th>
+            <th scope="col" style="padding: 8px 12px; font-weight: 600">ImGui</th>
+            <th scope="col" style="padding: 8px 12px; font-weight: 600">Used for</th>
+            <th scope="col" style="padding: 8px 12px; font-weight: 600; text-align: right">Contrast</th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{ tokens }}" as="t" hint-placeholder-count="14">
+            <tr style="background: {{ t.bg }}">
+              <td style="padding: 3px 10px"><span style="display: block; width: 28px; height: 16px; border-radius: 4px; background: {{ t.v }}; border: 1px solid #2B303A"></span></td>
+              <td class="mono" style="padding: 6px 12px; font-size: 12px; color: #E4E7EC">{{ t.name }}</td>
+              <td class="mono" style="padding: 6px 12px; font-size: 12px; color: #A0A7B4">{{ t.v }}</td>
+              <td class="mono" style="padding: 6px 12px; font-size: 11.5px; color: #8FD3E0">{{ t.imgui }}</td>
+              <td style="padding: 6px 12px; color: #A0A7B4">{{ t.use }}</td>
+              <td class="mono" style="padding: 6px 12px; text-align: right; font-size: 12px; color: {{ t.crFg }}">{{ t.cr }}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 18px">
+    <section aria-label="Typography" style="flex: 1 1 380px; min-width: 0">
+      <h2 class="sec">TYPE · TWO FONTS LOADED AT START, SCALED BY DISPLAY DPI</h2>
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{ type }}" as="t" hint-placeholder-count="5">
+          <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: baseline">
+            <span class="mono" style="font-size: 11px; color: #858D9B">{{ t.spec }}</span>
+            <span class="{{ t.cls }}" style="font-size: {{ t.size }}px; font-weight: {{ t.w }}; color: {{ t.fg }}; letter-spacing: {{ t.ls }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.sample }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-label="Style metrics" style="flex: 1 1 380px; min-width: 0">
+      <h2 class="sec">METRICS · {{ densityName }}</h2>
+      <div style="padding: 6px 0; border-radius: 5px; background: #181B21; border: 1px solid #23272F">
+        <sc-for list="{{ metrics }}" as="m" hint-placeholder-count="8">
+          <div style="display: flex; align-items: center; gap: 10px; height: 22px; padding: 0 4px; background: {{ m.bg }}">
+            <span class="mono" style="flex: 1; font-size: 12px; color: #8FD3E0">{{ m.k }}</span>
+            <span class="mono" style="font-size: 12px; color: #E4E7EC">{{ m.v }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <section aria-label="Widgets">
+    <h2 class="sec">WIDGETS · LIVE, FOLLOWING DENSITY AND SCALE</h2>
+    <div style="padding: 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-wrap: wrap; gap: 28px; font-size: {{ fs }}px">
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 11px; color: #858D9B">Buttons</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button style="height: {{ fh }}px; padding: 0 {{ px }}px; border-radius: 4px; background: {{ accent }}; color: #0D1220; font-weight: 600">Primary</button>
+          <button style="height: {{ fh }}px; padding: 0 {{ px }}px; border-radius: 4px; background: #252932; border: 1px solid #333944">Secondary</button>
+          <button class="ghost" style="height: {{ fh }}px; padding: 0 {{ px }}px; border-radius: 4px; color: #C5CAD3">Ghost</button>
+          <button style="height: {{ fh }}px; padding: 0 {{ px }}px; border-radius: 4px; background: #3A1A1E; border: 1px solid #5A2A30; color: #F5A3AA">Delete</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; min-width: 260px">
+        <span style="font-size: 11px; color: #858D9B">Fields</span>
+        <div style="display: grid; grid-template-columns: 8px 90px minmax(0, 1fr); gap: 8px; align-items: center">
+          <span style="width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>
+          <label for="sg-speed" style="color: #A0A7B4">Speed</label>
+          <input id="sg-speed" class="mono" value="{{ speed }}" onChange="{{ onSpeed }}" style="height: {{ fh }}px; min-width: 0; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; padding: 0 {{ px }}px; outline: none; font-size: {{ fs }}px">
+          <span></span>
+          <label for="sg-slide" style="color: #A0A7B4">Volume</label>
+          <input id="sg-slide" type="range" min="0" max="100" value="{{ vol }}" onChange="{{ onVol }}" style="accent-color: {{ accent }}">
+          <span></span>
+          <label for="sg-check" style="color: #A0A7B4">Static</label>
+          <input id="sg-check" type="checkbox" checked="{{ chk }}" onChange="{{ onChk }}" style="width: 15px; height: 15px; accent-color: {{ accent }}">
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; min-width: 240px">
+        <span style="font-size: 11px; color: #858D9B">Tabs &amp; tree rows</span>
+        <div role="tablist" style="display: flex; border-bottom: 1px solid #2B303A">
+          <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+            <button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="height: {{ fh }}px; padding: 0 {{ px }}px; color: {{ t.fg }}; box-shadow: inset 0 -2px 0 {{ t.line }}">{{ t.label }}</button>
+          </sc-for>
+        </div>
+        <div>
+          <sc-for list="{{ tree }}" as="r" hint-placeholder-count="3">
+            <button class="hov" onClick="{{ r.pick }}" style="width: 100%; height: {{ rowH }}px; display: flex; align-items: center; gap: 7px; padding-left: {{ r.indent }}px; text-align: left; background: {{ r.bg }}">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; color: {{ r.iconFg }}"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"></path></svg>
+              {{ r.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 11px; color: #858D9B">Tags</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; max-width: 260px">
+          <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: #1D2740; color: #A9C2F8">You</span>
+          <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: #15292E; color: #8FD3E0">CLI</span>
+          <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: #261F3A; color: #C2B0F4">Agent</span>
+          <span style="font-size: 11px; padding: 2px 7px; border-radius: 3px; background: #15292E; color: #8FD3E0">Prefab</span>
+          <span style="font-size: 11px; padding: 2px 7px; border-radius: 3px; background: #2A2F39; color: #C5CAD3">not saved</span>
+          <span style="font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #16301F; color: #8FDCAB">Built</span>
+          <span style="font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #3A2E14; color: #F2CC8F">Playing</span>
+          <span style="font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #3A1A1E; color: #F5A3AA">Failed</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Icons">
+    <h2 class="sec">ICONS · 24-UNIT GRID, 1.7 STROKE · MERGED INTO THE UI FONT AS GLYPHS</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px">
+      <sc-for list="{{ icons }}" as="i" hint-placeholder-count="16">
+        <div style="height: 74px; border-radius: 6px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px; color: #C5CAD3"><path d="{{ i.d }}"></path></svg>
+          <span style="font-size: 11px; color: #858D9B">{{ i.n }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Applying the theme">
+    <h2 class="sec">APPLYING IT · THE WHOLE THEME IS ONE SMALL FUNCTION</h2>
+    <pre class="mono" style="margin: 0; padding: 16px; border-radius: 8px; background: #0F1115; border: 1px solid #23272F; font-size: 12px; line-height: 1.65; color: #C5CAD3; overflow-x: auto">{{ code }}</pre>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1280,"height":1120}}'>
+class Component extends DCLogic {
+  state = { density: 'compact', scale: 1, speed: '500', vol: 70, chk: true, tab: 'Hierarchy', row: 1 };
+
+  lum(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = [n >> 16 & 255, n >> 8 & 255, n & 255].map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  }
+
+  circ(cx, cy, r) { return 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0'; }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const panel = this.lum('#181B21');
+    const cr = (hex) => { const l = this.lum(hex); return (Math.max(l, panel) + 0.05) / (Math.min(l, panel) + 0.05); };
+
+    const tok = [
+      ['bg.chrome', '#0C0E11', 'MenuBarBg, TitleBg', 'Title bar, launcher sidebar', false],
+      ['bg.base', '#111317', 'DockingEmptyBg', 'Behind docked panels', false],
+      ['bg.panel', '#181B21', 'WindowBg, ChildBg', 'Every panel', false],
+      ['row.alt', '#1C1F26', 'TableRowBgAlt', 'Every other row: outliner, details, logs, tables', false],
+      ['bg.raised', '#1D2027', 'PopupBg', 'Popups and menus', false],
+      ['bg.section', '#20242C', 'TableHeaderBg', 'Component and category headers', false],
+      ['bg.field', '#0F1115', 'FrameBg', 'Inputs, code, logs', false],
+      ['bg.hover', '#262A33', '*Hovered', 'Hover on rows, buttons, fields', false],
+      ['line', '#2B303A', 'Border, Separator', 'Panel edges, field borders', false],
+      ['text', '#E4E7EC', 'Text', 'Values, names, titles', true],
+      ['text.muted', '#A0A7B4', '—', 'Labels, descriptions', true],
+      ['text.faint', '#858D9B', 'TextDisabled', 'Hints, counts, disabled', true],
+      ['accent', accent, 'CheckMark, SliderGrab, TabSelectedOverline, NavCursor', 'Focus, selection, primary action, “modified” dot', true],
+      ['ok', '#7DCB9A', '—', 'Built, passed, connected', true],
+      ['warn / play', '#E6B061', '—', 'Warnings and the play-in-editor frame', true],
+      ['error', '#EE7D86', '—', 'Errors, destructive actions', true],
+      ['agent', '#C2B0F4', '—', 'Anything an AI agent did', true],
+      ['prefab', '#8FD3E0', '—', 'Prefab instances, specifiers in code', true],
+      ['axis.x / y / z', '#EE6B6B', 'gizmo draw list', 'X red (depth), Y green (right), Z blue (up)', true]
+    ];
+    const tokens = tok.map(([name, v, imgui, use, isText]) => {
+      const r = cr(v);
+      return { name, v, imgui, use, bg: tok.findIndex((x) => x[0] === name) % 2 ? '#1C1F26' : '#181B21', cr: isText ? r.toFixed(1) + ' : 1' : '', crFg: r >= 4.5 ? '#8FDCAB' : '#F2CC8F' };
+    });
+
+    const compact = s.density === 'compact';
+    const sc = s.scale;
+    const M = compact
+      ? { wp: [8, 6], fp: [6, 3], is: [6, 4], fr: 3, row: 22, fh: 20 }
+      : { wp: [10, 8], fp: [8, 5], is: [8, 6], fr: 4, row: 26, fh: 26 };
+    const metrics = [
+      ['WindowPadding', M.wp.join(', ')], ['FramePadding', M.fp.join(', ')], ['ItemSpacing', M.is.join(', ')],
+      ['FrameRounding / TabRounding', M.fr + '.0'], ['WindowRounding (docked)', '0.0'], ['ScrollbarSize', compact ? '10' : '12'],
+      ['Tree row height', String(M.row)], ['FontScaleDpi', sc.toFixed(2) + ' × display scale']
+    ].map(([k, v], i) => ({ k, v, bg: i % 2 ? '#1C1F26' : 'transparent' }));
+
+    const fs = Math.round(13 * sc * 10) / 10;
+    const type = [
+      ['Inter 700 · 16', 16, 700, 'Dialog titles (rare)', '', '#E4E7EC', '0'],
+      ['Inter 600 · 12', 12, 600, 'Panel tabs and component headers', '', '#E4E7EC', '0'],
+      ['Inter 400 · 12', 12, 400, 'Values, names, body text', '', '#E4E7EC', '0'],
+      ['Inter 400 · 11.5', 11.5, 400, 'Property labels and hints', '', '#A0A7B4', '0'],
+      ['Inter 600 · 10 caps', 10, 600, 'SECTION LABELS', '', '#858D9B', '.6px'],
+      ['JetBrains Mono · 11', 11, 400, 'ea3b9f24-4ea5-42b4-83fe-a34c820cba11', 'mono', '#C5CAD3', '0']
+    ].map(([spec, size, w, sample, cls, fg, ls]) => ({ spec, size: Math.round(size * sc * 10) / 10, w, sample, cls, fg, ls }));
+
+    const seg = (list, key, fmt) => list.map((v) => ({ label: fmt(v), on: s[key] === v, bg: s[key] === v ? '#2A2F39' : 'transparent', fg: s[key] === v ? '#E4E7EC' : '#A0A7B4', pick: () => this.setState({ [key]: v }) }));
+
+    const tabs = ['Hierarchy', 'Scenes', 'Search'].map((t) => ({ label: t, on: s.tab === t, fg: s.tab === t ? '#E4E7EC' : '#A0A7B4', line: s.tab === t ? accent : 'transparent', pick: () => this.setState({ tab: t }) }));
+    const tree = [['Player', 6], ['Weapon', 24], ['Camera', 6], ['Ground', 6]].map(([name, indent], i) => ({ name, indent, bg: s.row === i ? hexA(accent, 0.22) : (i % 2 ? '#1C1F26' : '#15181D'), iconFg: s.row === i ? accent : '#A0A7B4', pick: () => this.setState({ row: i }) }));
+
+    const c = this.circ.bind(this);
+    const icons = [
+      ['Play', 'M7 5l12 7-12 7z'], ['Pause', 'M8 5v14M16 5v14'], ['Step', 'M6 5l9 7-9 7zM18 5v14'], ['Stop', 'M6 6h12v12H6z'],
+      ['Select', 'M5 3l14 8-6 2-2 6z'], ['Move', 'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3'],
+      ['Rotate', 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5'], ['Scale', 'M4 10h10v10H4zM14 4h6v6M20 4l-8 8'],
+      ['Entity', 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'], ['Prefab', 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'],
+      ['Scene', 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15'], ['Folder', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+      ['Sprite', 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z' + c(9, 10, 2) + 'M21 16l-5-5-9 9'],
+      ['Sound', 'M9 18V5l11-2v13' + c(6, 18, 3) + c(17, 16, 3)],
+      ['Search', c(11, 11, 6) + 'M20 20l-4.5-4.5'], ['Reference', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
+      ['Read-only', 'M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4'], ['Reset', 'M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5'],
+      ['Agent', 'M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM12 8V4M9 13v1M15 13v1'], ['Warning', 'M12 3l10 18H2zM12 10v5M12 18v.01'],
+      ['Done', 'M5 12l5 5 9-10'], ['Package', 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10']
+    ].map(([n, d]) => ({ n, d }));
+
+    const hex6 = (h) => '0x' + h.slice(1).toUpperCase();
+    const code = [
+      'void FEditorTheme::Apply(ImGuiStyle& Style, const bool bCompact, const float DisplayScale)',
+      '{',
+      '    Style.WindowPadding    = bCompact ? ImVec2(8, 6) : ImVec2(10, 8);',
+      '    Style.FramePadding     = bCompact ? ImVec2(6, 3) : ImVec2(8, 5);',
+      '    Style.ItemSpacing      = bCompact ? ImVec2(6, 4) : ImVec2(8, 6);',
+      '    Style.FrameRounding    = bCompact ? 3.0f : 4.0f;',
+      '    Style.TabRounding      = Style.FrameRounding;',
+      '    Style.WindowRounding   = 0.0f;',
+      '    Style.WindowBorderSize = 1.0f;',
+      '    Style.CellPadding      = ImVec2(6, 1);   // 22 px rows at 12 px text',
+      '',
+      '    ImVec4* Colors = Style.Colors;',
+      '    Colors[ImGuiCol_WindowBg]            = Rgb(0x181B21);',
+      '    Colors[ImGuiCol_ChildBg]             = Rgb(0x181B21);',
+      '    Colors[ImGuiCol_PopupBg]             = Rgb(0x1D2027);',
+      '    Colors[ImGuiCol_MenuBarBg]           = Rgb(0x0C0E11);',
+      '    Colors[ImGuiCol_Border]              = Rgb(0x2B303A);',
+      '    Colors[ImGuiCol_FrameBg]             = Rgb(0x0F1115);',
+      '    Colors[ImGuiCol_FrameBgHovered]      = Rgb(0x262A33);',
+      '    Colors[ImGuiCol_Text]                = Rgb(0xE4E7EC);',
+      '    Colors[ImGuiCol_TextDisabled]        = Rgb(0x858D9B);',
+      '    Colors[ImGuiCol_TableRowBg]          = Rgb(0x181B21);',
+      '    Colors[ImGuiCol_TableRowBgAlt]       = Rgb(0x1C1F26);   // tables use ImGuiTableFlags_RowBg',
+      '    Colors[ImGuiCol_TableHeaderBg]       = Rgb(0x20242C);',
+      '    Colors[ImGuiCol_Header]              = Rgb(' + hex6(accent) + ', 0.22f);   // selected rows',
+      '    Colors[ImGuiCol_HeaderHovered]       = Rgb(0x262A33);',
+      '    Colors[ImGuiCol_CheckMark]           = Rgb(' + hex6(accent) + ');',
+      '    Colors[ImGuiCol_SliderGrab]          = Rgb(' + hex6(accent) + ');',
+      '    Colors[ImGuiCol_TabSelectedOverline] = Rgb(' + hex6(accent) + ');',
+      '    Colors[ImGuiCol_NavCursor]           = Rgb(' + hex6(accent) + ');',
+      '',
+      '    Style.ScaleAllSizes(DisplayScale);',
+      '    Style.FontScaleDpi = DisplayScale;',
+      '}'
+    ].join('\n');
+
+    return {
+      accent, tokens, metrics, type, tabs, tree, icons, code,
+      principles: [
+        { t: 'Compact, with room to breathe', d: '22 px rows and 20 px fields like a pro editor, but 8–12 px between groups so panels never feel crammed.' },
+        { t: 'Striped rows', d: 'Outliner, Details, logs and tables alternate #181B21 / #1C1F26, so long lists read like a table.' },
+        { t: 'One accent, one meaning', d: 'The accent marks focus, selection, the primary action and “differs from default”. Nothing decorative.' },
+        { t: 'Monospace means identity', d: 'Paths, GUIDs, commands and logs are always mono, so you can tell data you can copy from UI text.' },
+        { t: 'Who and what, always visible', d: 'Play mode, unsaved objects, warnings, and whether a change came from you, the CLI or an agent.' }
+      ],
+      densities: seg(['compact', 'comfortable'], 'density', (v) => v === 'compact' ? 'Compact (default)' : 'Comfortable'),
+      scales: seg([1, 1.25, 1.5], 'scale', (v) => Math.round(v * 100) + '%'),
+      densityName: compact ? 'COMPACT' : 'COMFORTABLE',
+      fs, fh: Math.round(M.fh * sc), px: Math.round(M.fp[0] * 1.4 * sc), rowH: Math.round(M.row * sc),
+      speed: s.speed, onSpeed: (ev) => this.setState({ speed: ev.target.value }),
+      vol: s.vol, onVol: (ev) => this.setState({ vol: ev.target.value }),
+      chk: s.chk, onChk: (ev) => this.setState({ chk: ev.target.checked })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # 4. Adding Content
 
-**Guide 4 of 7** · Previous: [3. Writing Game Code](03-WritingGameCode.md) · Next: [5. Writing Tests](05-WritingTests.md) · [All guides](../README.md#guides)
+**Guide 4 of 8** · Previous: [3. Writing Game Code](03-WritingGameCode.md) · Next: [5. Building Tool UI](05-BuildingToolUI.md) · [All guides](../README.md#guides)
 
 This guide adds an image and a font to a game, and draws them. It takes about five minutes. The [Assets](../Reference/Assets.md) reference explains the parts in more detail.
 
@@ -144,4 +144,4 @@ The world is in centimeters with Y pointing up; the HUD is in screen pixels with
 
 ## Next
 
-[5. Writing Tests](05-WritingTests.md): protect your game's rules with unit tests.
+[5. Building Tool UI](05-BuildingToolUI.md): build debug panels and tool windows with the engine's UI layer.

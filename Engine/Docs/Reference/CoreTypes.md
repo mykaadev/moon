@@ -76,7 +76,7 @@ float Sum(TArrayView<const float> Values);
 Sum(MyArray);                       // a TArray, a TStaticArray, or (pointer, count)
 ```
 
-The elements must outlive the view. `Slice(Start, Count)` gives part of it.
+A view also takes a built-in array, such as a table of constants: `static constexpr FStringView Modes[] = {"Lit", "Unlit"};` passes as a `TArrayView<const FStringView>`. The elements must outlive the view. `Slice(Start, Count)` gives part of it.
 
 ### `TMap<K, V>`: look up values by key
 

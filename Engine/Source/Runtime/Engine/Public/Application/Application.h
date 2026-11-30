@@ -54,11 +54,11 @@ public: // Variables
 };
 
 // Runs an application: owns the platform layer, the window, input, the renderer, the
-// assets and the ImGui context, and runs the frame loop for an MApplicationClient
+// assets, the ImGui context and the UI layer, and runs the frame loop for an MApplicationClient
 //
-// Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the ImGui context, frame timing
+// Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the ImGui context, the UI context, frame timing
 // Writes:     RequestExit
-// Reads:      GetInput, GetRenderer, GetAssets, GetStartupData, GetCommandLine, GetFrameCount, GetFixedDeltaTime, GetFixedStepAlpha
+// Reads:      GetInput, GetRenderer, GetAssets, GetUI, GetStartupData, GetCommandLine, GetFrameCount, GetFrameRate, GetFixedDeltaTime, GetFixedStepAlpha
 // Events:     the client callbacks, in frame order
 // Uses:       Core, the platform layer
 // Saved:      nothing
@@ -92,6 +92,9 @@ public: // Functions
     /** Loads the assets of the project by id */
     [[nodiscard]] class MAssetManager& GetAssets() { return *Assets; }
 
+    /** The UI layer: its style, fonts and notifications */
+    [[nodiscard]] class MUIContext& GetUI() { return *UIContext; }
+
     /** The values of the startup data asset of the project, or null when the project has none */
     [[nodiscard]] const FDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
 
@@ -100,6 +103,9 @@ public: // Functions
 
     /** Frames completed since Run started */
     [[nodiscard]] uint64 GetFrameCount() const { return FrameCount; }
+
+    /** Frames per second, measured over the last half second; 0 until the first half second has passed */
+    [[nodiscard]] float GetFrameRate() const { return FrameRate; }
 
     /** Seconds that each fixed step advances */
     [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / Desc.FixedUpdateRate; }
@@ -124,16 +130,16 @@ private:
     /** Runs the fixed steps that DeltaTime seconds add up to */
     void RunFixedSteps(class MApplicationClient& Client, float DeltaTime);
 
-    /** Creates the ImGui context and its platform and renderer backends */
+    /** Creates the ImGui context, the UI layer, and the ImGui platform and renderer backends */
     TResult<void> InitializeImGui();
 
-    /** Destroys the ImGui context and its backends */
+    /** Destroys the UI layer, the ImGui backends and the ImGui context */
     void ShutdownImGui();
 
     /** Starts the ImGui frame, before the client builds its windows */
     void BeginImGuiFrame();
 
-    /** Draws the ImGui windows on top of the frame */
+    /** Draws the UI overlays, then the ImGui windows on top of the frame */
     void RenderImGui();
 
 private: // Variables
@@ -164,6 +170,9 @@ private: // Variables
     /** The values of the startup data asset, when the project has one */
     TOptional<FDataAsset> StartupData;
 
+    /** The UI layer. Lives inside the ImGui context lifetime */
+    TUniquePtr<class MUIContext> UIContext;
+
     /** True once RequestExit was called */
     bool bExitRequested = false;
 
@@ -172,6 +181,18 @@ private: // Variables
 
     /** Frames completed since Run started */
     uint64 FrameCount = 0;
+
+    /** Seconds over which the frame rate is measured */
+    static constexpr float FrameRateWindow = 0.5f;
+
+    /** Frames per second, measured over the last window */
+    float FrameRate = 0.0f;
+
+    /** Frames counted in the current frame-rate window */
+    int32 FrameRateFrames = 0;
+
+    /** Seconds counted in the current frame-rate window */
+    float FrameRateTime = 0.0f;
 
     /** Simulation time not yet covered by a fixed step, in seconds */
     float FixedStepAccumulator = 0.0f;

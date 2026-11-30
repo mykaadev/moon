@@ -1,6 +1,6 @@
-# 6. Adding a Module
+# 7. Adding a Module
 
-**Guide 6 of 7** · Previous: [5. Writing Tests](05-WritingTests.md) · Next: [7. Adding a Third-Party Library](07-AddingAThirdPartyLibrary.md) · [All guides](../README.md#guides)
+**Guide 7 of 8** · Previous: [6. Writing Tests](06-WritingTests.md) · Next: [8. Adding a Third-Party Library](08-AddingAThirdPartyLibrary.md) · [All guides](../README.md#guides)
 
 A module is a folder of code that compiles into one library. Modules keep code organized and control who can use what: other code only sees a module's `Public/` headers, and only if it lists the module as a dependency. [Architecture: Modules](../Reference/Architecture.md#modules) shows the engine's modules and how they depend on each other.
 
@@ -15,7 +15,7 @@ Combat/
     Combat/Weapon.h
   Private/              everything else: .cpp files and internal headers
     Combat/Weapon.cpp
-  Tests/                optional: unit tests (guide 5)
+  Tests/                optional: unit tests (guide 6)
 ```
 
 Every `.h` and `.cpp` under `Public/` and `Private/` is compiled automatically. Adding a file needs no build change; it is picked up on the next build.
@@ -70,11 +70,12 @@ Platform-only dependencies go in `LINUX_DEPS` or `WINDOWS_DEPS`.
 | --- | --- |
 | `Core` | engine types, logging, files, math, random numbers |
 | `Assets` | asset ids, `.meta` files, the asset registry, data files ([Assets](../Reference/Assets.md)) |
-| `Engine` | application, input, rendering, the asset manager, ImGui, platform services ([Engine Module](../Reference/EngineModule.md)) |
+| `UI` | the UI layer: style, fonts, icons, widgets ([UI](../Reference/UI.md)); `Engine` brings it along |
+| `Engine` | application, input, rendering, the asset manager, platform services ([Engine Module](../Reference/EngineModule.md)) |
 | `Projects` | `.project` files and templates |
 | `Authoring` | tools only: asset import. A shipped game never links it |
 | any of your modules | by its name |
-| `SDL3`, `ImGui`, `toml++`, `stb_truetype`, `doctest` | third-party libraries ([guide 7](07-AddingAThirdPartyLibrary.md) adds more) |
+| `SDL3`, `ImGui`, `toml++`, `stb_truetype`, `doctest` | third-party libraries ([guide 8](08-AddingAThirdPartyLibrary.md) adds more) |
 
 A misspelled name stops the build with a message naming the module and the dependency it could not find. [Dependency names](../Reference/BuildSystem.md#dependency-names) explains how names are found.
 
@@ -106,4 +107,4 @@ Its sources go in `Private/`. `SMOKE_TEST_ARGUMENTS` is optional and adds a test
 
 ## Next
 
-[7. Adding a Third-Party Library](07-AddingAThirdPartyLibrary.md): use an external library from a module.
+[8. Adding a Third-Party Library](08-AddingAThirdPartyLibrary.md): use an external library from a module.

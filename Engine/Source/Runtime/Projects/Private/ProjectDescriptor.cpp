@@ -135,6 +135,7 @@ TResult<void> FProjectDescriptor::ValidateName(FStringView Name)
         "Core",
         "Assets",
         "Authoring",
+        "UI",
         "Engine",
         "Projects",
         "GameProgram",

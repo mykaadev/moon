@@ -26,6 +26,13 @@ public: // Functions
     {
     }
 
+    /** Constructor. Views every element of a built-in array */
+    template <std::size_t Count>
+    constexpr TArrayView(ElementType (&Array)[Count])
+        : Elements(Array, Count)
+    {
+    }
+
     /** Constructor, from any engine container that stores its elements contiguously */
     template <typename ContainerType>
         requires requires(ContainerType& Container) {

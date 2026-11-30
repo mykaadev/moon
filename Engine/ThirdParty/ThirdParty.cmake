@@ -23,11 +23,12 @@ FetchContent_MakeAvailable(SDL3)
 engine_register_dependency(SDL3 SDL3::SDL3)
 
 # --- Dear ImGui: tool and debug user interfaces -------------------------------------------
+# The docking branch of the release: the same widgets, plus docking for editor panels.
 # The archive has no CMake build of its own; SOURCE_SUBDIR points at a folder without one
 # so that it is only downloaded, and the library is defined here
 FetchContent_Declare(imgui
-    URL https://github.com/ocornut/imgui/archive/refs/tags/v1.93.1.tar.gz
-    URL_HASH SHA256=ab054563b427b32d3096a1bd975813d355aaabecfeb537f13cfda9d1dedfe2af
+    URL https://github.com/ocornut/imgui/archive/refs/tags/v1.93.1-docking.tar.gz
+    URL_HASH SHA256=055a0b9023905e7ad9c0852706a7b19ca4cc8a34e56f4b25732edb9d8efda961
     SOURCE_SUBDIR docs
 )
 FetchContent_MakeAvailable(imgui)

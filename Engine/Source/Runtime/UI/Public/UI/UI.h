@@ -1,0 +1,287 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "UI/UIIcon.h"
+#include "UI/UIStyle.h"
+#include "UI/UITypes.h"
+
+// The widgets of the UI layer. Every tool, the editor and debug panels draw with them, so
+// they all look and behave the same. Widgets are immediate mode: call them each frame in
+// OnUpdate, and a widget that changes a value returns true in that frame
+//
+//     if (FUI::Button("Build & Run", EUIButton::Primary, EUIIcon::Play)) { Build(); }
+//     FUI::Checkbox("Show colliders", bShowColliders);
+//     FUI::DragFloat("Speed", Speed, {.Min = 0.0f, .Unit = "cm/s"});
+//
+// Spacings and the fixed sizes of widgets are in design pixels, which the UI scales for
+// the display. Sizes of regions (panels, logs, cards, field widths) are in screen pixels,
+// usually computed from GetAvailableSize() and Scaled(). Labels are the visible text and
+// also the identity of a widget in its panel: two widgets with the same label in one panel
+// need "Label##Unique" to tell them apart
+class FUI final
+{
+public: // Functions
+    FUI() = delete;
+
+    // Text
+
+    /** Draws a line of text in the color of Tone */
+    static void Text(FStringView Text, EUITone Tone = EUITone::Normal);
+
+    /** Draws text that wraps at the edge of the panel */
+    static void TextWrapped(FStringView Text, EUITone Tone = EUITone::Normal);
+
+    /** Draws text in the monospace font, for paths, ids and commands */
+    static void TextMono(FStringView Text, EUITone Tone = EUITone::Normal);
+
+    /** Draws text in the font Font */
+    static void TextInFont(FStringView Text, EUIFont Font, EUITone Tone = EUITone::Normal);
+
+    /** Draws a dialog title */
+    static void Title(FStringView Text);
+
+    /** Draws a panel title or a header in semibold text */
+    static void Heading(FStringView Text);
+
+    /** Draws a small section label in capitals, such as "TOOLCHAIN" */
+    static void SectionLabel(FStringView Text);
+
+    /** Draws an icon in the color of Tone */
+    static void Icon(EUIIcon Icon, EUITone Tone = EUITone::Muted);
+
+    /** Draws an icon and a message in the color of Tone, wrapping at the edge of the panel */
+    static void Message(EUITone Tone, FStringView Text);
+
+    /** Draws a small rounded label, such as a status */
+    static void Badge(FStringView Text, EUITone Tone);
+
+    /** Draws a square with initials, as a placeholder picture for a project or an asset */
+    static void InitialsTile(FStringView Initials, FColor Color, float Size);
+
+    /** Draws a selectable card with a title and a wrapped description, Width pixels wide (0 fills the width). True in the frame it is clicked */
+    [[nodiscard]] static bool Card(FStringView Id, FStringView Title, FStringView Description, bool bSelected, float Width = 0.0f);
+
+    // Buttons
+
+    /** Draws a button with an optional icon. True in the frame it is pressed */
+    [[nodiscard]] static bool Button(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None);
+
+    /** Draws a button that fills the width of the panel. True in the frame it is pressed */
+    [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None);
+
+    /** Draws a square icon button with a tooltip. True in the frame it is pressed */
+    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind = EUIButton::Ghost);
+
+    /** Draws an entry of a sidebar: an icon and a label over the full width. True in the frame it is pressed */
+    [[nodiscard]] static bool NavItem(EUIIcon Icon, FStringView Label, bool bSelected);
+
+    // Fields
+
+    /** Draws a checkbox. True in the frame the value changes */
+    static bool Checkbox(FStringView Label, bool& bValue);
+
+    /** Draws an on/off switch. True in the frame the value changes */
+    static bool Switch(FStringView Label, bool& bValue);
+
+    /** Draws options side by side, one of them selected. Tooltips, when given, has one entry per option. True in the frame the selection changes */
+    static bool Segmented(FStringView Id, TArrayView<const FStringView> Options, int32& Selected, TArrayView<const FStringView> Tooltips = {});
+
+    /** Draws a one-line text field that fills the given width. True in the frame the text changes */
+    static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text);
+
+    /** Draws a search field with an icon and a clear button. True in the frame the text changes */
+    static bool SearchBox(FStringView Id, FString& Text, FStringView Hint = "Search");
+
+    /** Draws a number field: drag to change it, or double-click to type. True in the frame the value changes */
+    static bool DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options = {});
+
+    /** Makes the next field Width pixels wide; a negative width leaves that many pixels free on the right */
+    static void SetNextWidth(float Width);
+
+    // Layout
+
+    /** Puts the next widget on the same line, Spacing design pixels after the last one, or the default spacing */
+    static void SameLine(float Spacing = -1.0f);
+
+    /** Adds vertical space, in design pixels, or the space between groups of widgets */
+    static void Space(float Height = -1.0f);
+
+    /** Draws a horizontal line across the panel */
+    static void Separator();
+
+    /** Starts a block of widgets that SameLine treats as one widget, such as a name above a path beside a picture. Call EndGroup after it */
+    static void BeginGroup();
+
+    /** Ends BeginGroup */
+    static void EndGroup();
+
+    /** The free space left in the panel, in pixels */
+    [[nodiscard]] static FVector2 GetAvailableSize();
+
+    /** Pixels for Size design pixels */
+    [[nodiscard]] static float Scaled(float Size);
+
+    /** The width of Text in the current font, in pixels */
+    [[nodiscard]] static float MeasureText(FStringView Text);
+
+    /** The width of a Button with Label and Icon, in pixels, for laying out a row of buttons */
+    [[nodiscard]] static float GetButtonWidth(FStringView Label, EUIIcon Icon = EUIIcon::None);
+
+    /** The space between two widgets, in pixels */
+    [[nodiscard]] static FVector2 GetItemSpacing();
+
+    /** Starts a floating panel with a title bar, which the user can move, close (when bOpen is given) and dock. Fill it when it returns true; call EndWindow in every case */
+    [[nodiscard]] static bool BeginWindow(FStringView Title, bool* bOpen = nullptr);
+
+    /** Ends BeginWindow */
+    static void EndWindow();
+
+    /** Fills the main window with a panel without a title bar, for applications whose whole window is UI. Call EndFullWindow after it */
+    static void BeginFullWindow(FStringView Id, EUISurface Surface = EUISurface::Base);
+
+    /** Ends BeginFullWindow */
+    static void EndFullWindow();
+
+    /** Starts a region of Size pixels (0 fills the rest) on a surface, with padding and a border. Call EndPanel after it */
+    static void BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface = EUISurface::Panel, bool bBorder = true);
+
+    /** Ends BeginPanel */
+    static void EndPanel();
+
+    /** Draws the title strip of a panel, with an optional detail on the right */
+    static void PanelHeader(FStringView Title, FStringView Detail = "");
+
+    // Tables, lists and properties
+
+    /** Starts a table with striped rows. Height 0 fills the rest of the panel. When it returns true, fill it with TableRow and TableColumn, then call EndTable */
+    [[nodiscard]] static bool BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height = 0.0f, bool bShowHeader = true);
+
+    /** Starts the next row of the table */
+    static void TableRow();
+
+    /** Moves to the next cell of the row */
+    static void TableColumn();
+
+    /** Makes the whole current row selectable, and stays in its first cell. True in the frame it is clicked */
+    [[nodiscard]] static bool SelectableRow(FStringView Id, bool bSelected, float Height = 0.0f);
+
+    /** Ends BeginTable */
+    static void EndTable();
+
+    /** True when the last widget was double-clicked in this frame */
+    [[nodiscard]] static bool WasDoubleClicked();
+
+    /** Starts a property grid: labels on the left, values on the right, striped rows. When it returns true, fill it with Property, then call EndProperties */
+    [[nodiscard]] static bool BeginProperties(FStringView Id);
+
+    /** Starts a property row with Label. The next widget goes in the value column */
+    static void Property(FStringView Label);
+
+    /** Ends BeginProperties */
+    static void EndProperties();
+
+    /** Starts a log: a box of striped monospace lines. Call LogLine for each line, then EndLog */
+    static void BeginLog(FStringView Id, FVector2 Size);
+
+    /** Adds one line to the log */
+    static void LogLine(FStringView Text, EUITone Tone = EUITone::Normal);
+
+    /** Ends BeginLog. With bFollow, the log stays scrolled to the newest line while the user has not scrolled up */
+    static void EndLog(bool bFollow);
+
+    /** Starts a row of tabs. When it returns true, add tabs with BeginTab, then call EndTabs */
+    [[nodiscard]] static bool BeginTabs(FStringView Id);
+
+    /** Adds a tab. When it returns true, its content follows; call EndTab after it */
+    [[nodiscard]] static bool BeginTab(FStringView Label);
+
+    /** Ends BeginTab */
+    static void EndTab();
+
+    /** Ends BeginTabs */
+    static void EndTabs();
+
+    // Feedback
+
+    /** Shows Text when the mouse rests on the last widget */
+    static void Tooltip(FStringView Text);
+
+    /** Draws a progress bar that fills the width, Fraction from 0 to 1, with text on it */
+    static void ProgressBar(float Fraction, FStringView Overlay = "");
+
+    /** Draws the command that does the same as an action in the UI, with a copy button. Every action that has one shows it */
+    static void CommandLine(FStringView Command);
+
+    /** Shows a short message in the corner of the window */
+    static void Notify(EUINotify Kind, FStringView Text);
+
+    /** Opens the confirm dialog Id. Draw it every frame with ConfirmDialog */
+    static void OpenConfirm(FStringView Id);
+
+    /** Draws the confirm dialog Id while it is open, and returns what the user chose */
+    [[nodiscard]] static EUIConfirm ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmKind = EUIButton::Danger);
+
+    /** The text of Icon, to put into a label */
+    [[nodiscard]] static FString IconText(EUIIcon Icon);
+
+    /** The look in use, for widgets that draw their own shapes */
+    [[nodiscard]] static const FUIStyle& GetStyle();
+
+private:
+    // The scopes turn widgets off and on, and switch fonts
+    friend class FUIDisabledScope;
+    friend class FUIFontScope;
+
+    /** Starts drawing text in Font */
+    static void PushFont(EUIFont Font);
+
+    /** Ends PushFont */
+    static void PopFont();
+
+    /** Starts a disabled block */
+    static void BeginDisabled(bool bDisabled);
+
+    /** Ends a disabled block */
+    static void EndDisabled();
+
+    /** Draws a button of Kind with Label (which may start with an icon) and Size in pixels (0 fits the label) */
+    [[nodiscard]] static bool StyledButton(FStringView Label, EUIButton Kind, FVector2 Size);
+};
+
+// Draws all text in Font while it exists
+//
+//     {
+//         FUIFontScope Mono(EUIFont::Mono);
+//         FUI::Text(AssetId.ToString());
+//     }
+class FUIFontScope final
+{
+public: // Functions
+    /** Constructor */
+    explicit FUIFontScope(EUIFont Font);
+
+    /** Returns to the previous font */
+    ~FUIFontScope();
+
+    FUIFontScope(const FUIFontScope&) = delete;
+    FUIFontScope& operator=(const FUIFontScope&) = delete;
+};
+
+// Turns off every widget drawn while it exists, when bDisabled is true
+//
+//     {
+//         FUIDisabledScope Disabled(IsBuilding());
+//         if (FUI::Button("Build")) { Build(); }
+//     }
+class FUIDisabledScope final
+{
+public: // Functions
+    /** Constructor */
+    explicit FUIDisabledScope(bool bDisabled);
+
+    /** Turns the widgets back on */
+    ~FUIDisabledScope();
+
+    FUIDisabledScope(const FUIDisabledScope&) = delete;
+    FUIDisabledScope& operator=(const FUIDisabledScope&) = delete;
+};

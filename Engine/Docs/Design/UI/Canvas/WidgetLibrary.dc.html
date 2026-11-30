@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI layer — widget library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.checker{background-color:#22262E;background-image:repeating-conic-gradient(#2A2F38 0 25%,transparent 0 50%);background-size:16px 16px}
+.sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
+.ph{height:26px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#15181D;border-bottom:1px solid #23272F;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;min-height:22px}
+.lab{display:flex;align-items:center;height:22px;padding:0 6px 0 10px;border-right:1px solid #23272F;color:#A0A7B4;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.val{padding:1px 6px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:3px;font-weight:600}
+.seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115}
+.seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
+.doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
+.doctab:hover{background:#1D2027}
+</style>
+</helmet>
+
+<div class="ui" style="width: 100%; min-height: 1500px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+    <div style="flex: 1 1 520px">
+      <h1 style="margin: 0 0 3px; font-size: 16px; font-weight: 600">UI layer · widget library</h1>
+      <p style="margin: 0; color: #A0A7B4; max-width: 860px">Every tool, the editor, Insights and plugins draw with these widgets, so they all look and behave the same. Immediate-mode calls on top of Dear ImGui; no ImGui type appears in the public API. Each card shows a working widget and its proposed call.</p>
+    </div>
+    <span class="badge" style="background: #20242C; color: #A0A7B4">Proposed API · new UI module (new work, not part of finished step 0.5) · prefix FUI</span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px">
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Buttons</div>
+      <div style="padding: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+        <button class="tb" onClick="{{ clickBtn }}" style="background: {{ accent }}; color: #0D1220; font-weight: 600">Primary</button>
+        <button class="tb" onClick="{{ clickBtn }}" style="background: #252932; border: 1px solid #333944">Secondary</button>
+        <button class="tb" onClick="{{ clickBtn }}">Ghost</button>
+        <button class="tb" onClick="{{ clickBtn }}" style="background: #3A1A1E; border: 1px solid #5A2A30; color: #F5A3AA">Danger</button>
+        <button class="tb" aria-label="Settings" title="Icon button" style="border: 1px solid #2B303A; padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg></button>
+        <span class="mono" style="font-size: 11px; color: #858D9B">clicked {{ clicks }}×</span>
+      </div>
+      <div style="padding: 0 10px 8px; display: flex; gap: 6px; font-size: 10.5px; color: #858D9B">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 3px"><span class="tb" style="background: #252932; border: 1px solid #333944">Save</span>Normal</span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 3px"><span class="tb" style="background: #2D323C; border: 1px solid #3A404C">Save</span>Hover</span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 3px"><span class="tb" style="background: #1F232A; border: 1px solid #333944">Save</span>Pressed</span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 3px"><span class="tb" style="background: #20242C; border: 1px solid #2B303A; color: #5C6370">Save</span>Disabled</span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 3px"><span class="tb" style="background: #252932; border: 1px solid #333944; outline: 2px solid {{ accent }}">Save</span>Focused</span>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::Button("Save", EUIButton::Primary)) { Save(); }
+FUI::IconButton(EUIIcon::Settings, "Settings");</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Checkbox, switch, segmented</div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <label style="display: flex; align-items: center; gap: 7px"><input type="checkbox" checked="{{ cb }}" onChange="{{ toggleCb }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Cast Shadows</label>
+        <button onClick="{{ toggleSw }}" role="switch" aria-checked="{{ sw }}" style="display: flex; align-items: center; gap: 8px; width: fit-content">
+          <span style="width: 30px; height: 16px; border-radius: 8px; background: {{ swBg }}; position: relative"><span style="position: absolute; top: 2px; left: {{ swX }}px; width: 12px; height: 12px; border-radius: 6px; background: #E4E7EC"></span></span>Compile as I type
+        </button>
+        <div class="seg" style="width: fit-content"><sc-for list="{{ segs }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Checkbox("Cast Shadows", bCastShadows);
+FUI::Switch("Compile as I type", bLiveCompile);
+FUI::Segmented("View mode", ViewMode);   // any reflected enum</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Number, text and vector fields</div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 6px">
+        <div class="row" style="background: #181B21"><span class="lab">Speed</span><div class="val"><input class="fld mono" aria-label="Speed" value="{{ speed }}" onChange="{{ onSpeed }}" style="border-color: {{ speedBorder }}"></div></div>
+        <sc-if value="{{ speedErr }}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; color: #F2CC8F; padding-left: 4px">{{ speedErr }}</div></sc-if>
+        <div class="row" style="background: #1C1F26"><span class="lab">Name</span><div class="val"><input class="fld" aria-label="Name" value="{{ name }}" onChange="{{ onName }}"></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Location</span><div class="val"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px">
+          <label style="position: relative"><span style="position: absolute; left: 0; top: 2px; bottom: 2px; width: 2px; background: #EE6B6B"></span><input class="fld mono" aria-label="X" value="0" style="padding-left: 6px"></label>
+          <label style="position: relative"><span style="position: absolute; left: 0; top: 2px; bottom: 2px; width: 2px; background: #7DCB7A"></span><input class="fld mono" aria-label="Y" value="320" style="padding-left: 6px"></label>
+          <label style="position: relative"><span style="position: absolute; left: 0; top: 2px; bottom: 2px; width: 2px; background: #6E9BF5"></span><input class="fld mono" aria-label="Z" value="140" style="padding-left: 6px"></label>
+        </div></div></div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::DragFloat("Speed", Speed, { .Min = 0.0f, .Unit = "cm/s" });
+FUI::TextField("Name", Name);            // FString
+FUI::VectorField("Location", Location);  // FVector, axis-coloured</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Search and filters</div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 6px">
+        <label style="display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">⌕<input aria-label="Search" placeholder="Search entities" value="{{ q }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 11.5px"></label>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ chips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.toggle }}" aria-pressed="{{ c.on }}" style="height: 18px; padding: 0 7px; border-radius: 9px; font-size: 10.5px; background: {{ c.bg }}; color: {{ c.fg }}; border: 1px solid {{ c.border }}">{{ c.label }}</button></sc-for></div>
+        <div style="font-size: 11px; color: #858D9B">{{ matchText }}</div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::SearchBox("Search entities", Filter.Text);
+FUI::FilterChips(Filter.Kinds);          // removable chips</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: visible">
+      <div class="sec">Asset and entity pickers</div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 6px; position: relative">
+        <div class="row" style="background: #181B21"><span class="lab">Texture</span><div class="val">
+          <button onClick="{{ togglePicker }}" aria-expanded="{{ pickerOpen }}" style="width: 100%; height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 5px; border-radius: 2px; background: #0F1115; border: 1px solid #2B303A; text-align: left"><span style="width: 8px; height: 8px; border-radius: 2px; background: #A9D18E"></span><span class="mono" style="flex: 1; font-size: 11px">{{ asset }}</span>▾</button>
+        </div></div>
+        <sc-if value="{{ pickerOpen }}" hint-placeholder-val="{{ false }}">
+          <div role="listbox" style="position: absolute; left: 40%; right: 10px; top: 32px; z-index: 3; background: #1D2027; border: 1px solid #353B47; border-radius: 4px; box-shadow: 0 10px 28px rgba(0,0,0,.5); padding: 4px 0">
+            <div style="padding: 2px 8px 4px; font-size: 10.5px; color: #858D9B">Sprites only (TAssetRef&lt;FTexture&gt;)</div>
+            <sc-for list="{{ assets }}" as="a" hint-placeholder-count="4"><button role="option" class="hov" onClick="{{ a.pick }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px; text-align: left"><span style="width: 14px; height: 14px; border-radius: 2px; background: {{ a.color }}"></span><span class="mono" style="font-size: 11px">{{ a.name }}</span></button></sc-for>
+          </div>
+        </sc-if>
+        <div class="row" style="background: #1C1F26"><span class="lab">Target</span><div class="val"><span style="display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 5px; border-radius: 2px; background: #0F1115; border: 1px solid #2B303A"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; color: #A0A7B4"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg> Player<span style="margin-left: auto; color: #858D9B">▾</span></span></div></div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::AssetPicker("Texture", TextureRef); // TAssetRef&lt;FTexture&gt; filters itself
+FUI::EntityPicker("Target", TargetRef);  // FEntityRef</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Tree view (striped, columns)</div>
+      <div>
+        <div style="height: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 90px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D"><span style="padding-left: 10px">Label</span><span style="padding-left: 6px">Type</span></div>
+        <sc-for list="{{ tree }}" as="r" hint-placeholder-count="5">
+          <button class="hov" onClick="{{ r.pick }}" style="width: 100%; height: 22px; display: grid; grid-template-columns: minmax(0, 1fr) 90px; align-items: center; text-align: left; background: {{ r.bg }}">
+            <span style="padding-left: {{ r.indent }}px; display: flex; align-items: center; gap: 5px"><span style="width: 10px; color: #858D9B" onClick="{{ r.toggle }}">{{ r.caret }}</span>{{ r.name }}</span>
+            <span style="padding-left: 6px; font-size: 11px; color: {{ r.typeFg }}">{{ r.type }}</span>
+          </button>
+        </sc-for>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::BeginTree("Outliner", { "Label", "Type", "Id" }))
+{
+    for (const FEntityRow&amp; Row : Rows) { FUI::TreeRow(Row); }
+    FUI::EndTree();                      // striping and selection built in
+}</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Table (sortable)</div>
+      <div>
+        <div style="height: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 70px 80px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D">
+          <sc-for list="{{ cols }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.pick }}" style="height: 20px; text-align: {{ c.align }}; padding: 0 8px; color: {{ c.fg }}">{{ c.label }}</button></sc-for>
+        </div>
+        <sc-for list="{{ table }}" as="r" hint-placeholder-count="4">
+          <div style="height: 22px; display: grid; grid-template-columns: minmax(0, 1fr) 70px 80px; align-items: center; background: {{ r.bg }}">
+            <span style="padding-left: 8px">{{ r.name }}</span><span class="mono" style="text-align: right; padding-right: 8px; font-size: 11px">{{ r.count }}</span><span class="mono" style="text-align: right; padding-right: 8px; font-size: 11px">{{ r.ms }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Table("Timers", Timers, { "Timer", "Count", "Inclusive" });</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Details (from reflection)</div>
+      <div>
+        <div class="sec" style="background: #1D2027; font-weight: 600">Health</div>
+        <div class="row" style="background: #181B21"><span class="lab"><span style="width: 4px; height: 4px; border-radius: 2px; margin-right: 5px; background: {{ hpDot }}"></span>Health</span><div class="val" style="display: flex; gap: 4px; align-items: center"><input class="fld mono" aria-label="Health" value="{{ hp }}" onChange="{{ onHp }}"><sc-if value="{{ hpMod }}" hint-placeholder-val="{{ true }}"><button onClick="{{ resetHp }}" aria-label="Reset Health" style="color: {{ accent }}">↺</button></sc-if></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Max Health</span><div class="val"><input class="fld mono" aria-label="Max Health" value="100"></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Time Since Last Hit</span><div class="val"><span class="mono" style="font-size: 11px; color: #858D9B"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg> 0.00</span></div></div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Details(Entity);   // categories, clamps, reset, read-only
+// edits become property.set commands, so undo and agents see them</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Tabs and document tabs</div>
+      <div>
+        <div role="tablist" style="height: 26px; display: flex; background: #15181D; border-bottom: 1px solid #23272F"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="padding: 0 12px; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">{{ t.label }}</button></sc-for></div>
+        <div style="padding: 10px; color: #A0A7B4; min-height: 46px">{{ tabBody }}</div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::BeginTabs("Drawer")) { if (FUI::Tab("Content")) { … } FUI::EndTabs(); }</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Toolbar built from commands</div>
+      <div style="padding: 10px; display: flex; gap: 2px; align-items: center">
+        <sc-for list="{{ toolbar }}" as="t" hint-placeholder-count="4"><button class="tb" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" title="{{ t.tip }}" style="height: 24px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button></sc-for>
+        <span class="mono" style="margin-left: 8px; font-size: 11px; color: #858D9B">{{ toolTip }}</span>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Toolbar("Viewport.Tools");          // icon, label, shortcut and
+                                         // tooltip come from each command</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: visible">
+      <div class="sec">Menus with extension points</div>
+      <div style="padding: 10px; position: relative; min-height: 60px">
+        <button class="tb" onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" style="border: 1px solid #2B303A">Right-click “Slime_01” ▾</button>
+        <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+          <div role="menu" style="position: absolute; left: 10px; top: 40px; z-index: 3; width: 240px; padding: 4px 0; background: #1D2027; border: 1px solid #353B47; border-radius: 4px; box-shadow: 0 10px 28px rgba(0,0,0,.5)">
+            <sc-for list="{{ menu }}" as="m" hint-placeholder-count="6">
+              <div role="menuitem" class="hov" style="height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-top: {{ m.sep }}">
+                <span style="flex: 1">{{ m.label }}</span>
+                <sc-if value="{{ m.plugin }}" hint-placeholder-val="{{ false }}"><span style="font-size: 9.5px; padding: 0 5px; border-radius: 3px; background: #2A2440; color: #C2B0F4">plugin</span></sc-if>
+                <span class="mono" style="font-size: 10px; color: #858D9B">{{ m.key }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUIMenus::Extend("Outliner.Context", "Prefabs", "prefab.revert");
+FUIMenus::Extend("Outliner.Context", "Plugins", "loot.preview"); // a plugin</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Notifications and background tasks</div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; gap: 6px"><button class="tb" onClick="{{ startTask }}" style="border: 1px solid #2B303A">Start “Compile shaders”</button><button class="tb" onClick="{{ notifyErr }}" style="border: 1px solid #2B303A">Show an error</button></div>
+        <sc-for list="{{ toasts }}" as="t" hint-placeholder-count="1">
+          <div role="status" style="padding: 7px 9px; border-radius: 4px; background: #1D2027; border: 1px solid {{ t.border }}; display: flex; flex-direction: column; gap: 5px">
+            <div style="display: flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 4px; background: {{ t.dot }}"></span><span style="flex: 1">{{ t.text }}</span><span class="mono" style="font-size: 10.5px; color: #858D9B">{{ t.right }}</span></div>
+            <sc-if value="{{ t.progress }}" hint-placeholder-val="{{ false }}"><div style="height: 4px; border-radius: 2px; background: #2B303A"><div style="height: 4px; width: {{ t.pct }}%; border-radius: 2px; background: {{ accent }}"></div></div></sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUITask Task("Compile shaders", Variants.Num());
+Task.Step();                              // progress toast updates itself
+FUI::Notify(EUINotify::Error, "Import failed: hero.png");</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Confirm dialog</div>
+      <div style="padding: 10px; position: relative; min-height: 90px">
+        <button class="tb" onClick="{{ openDlg }}" style="border: 1px solid #5A2A30; color: #F5A3AA">Delete 3 entities…</button>
+        <span style="margin-left: 8px; color: #858D9B">{{ dlgResult }}</span>
+        <sc-if value="{{ dlgOpen }}" hint-placeholder-val="{{ false }}">
+          <div role="alertdialog" aria-label="Delete entities" style="position: absolute; left: 10px; right: 10px; top: 8px; padding: 10px; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 36px rgba(0,0,0,.6)">
+            <div style="font-weight: 600; margin-bottom: 4px">Delete 3 entities?</div>
+            <div style="color: #A0A7B4; margin-bottom: 8px">2 references to them will break. You can undo this.</div>
+            <div style="display: flex; gap: 6px; justify-content: flex-end"><button class="tb" onClick="{{ cancelDlg }}" style="border: 1px solid #2B303A">Cancel</button><button class="tb" onClick="{{ okDlg }}" style="background: #C24A55; color: #fff; font-weight: 600">Delete</button></div>
+          </div>
+        </sc-if>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Confirm("Delete 3 entities?", Details, EUIButton::Danger, OnConfirm);</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Panels, tabs and docking (registry)</div>
+      <div style="padding: 10px">
+        <div aria-hidden="true" style="height: 110px; display: grid; grid-template-columns: 1fr 120px; grid-template-rows: 1fr 34px; gap: 3px">
+          <div style="background: #111317; border: 1px solid #2B303A; border-radius: 3px; display: flex; align-items: center; justify-content: center; color: #858D9B">Viewport</div>
+          <div style="grid-row: span 2; display: grid; grid-template-rows: 1fr 1fr; gap: 3px"><div style="background: #1C1F26; border: 1px solid #2B303A; border-radius: 3px; padding: 4px; color: #858D9B">Outliner</div><div style="background: #1C1F26; border: 1px solid #2B303A; border-radius: 3px; padding: 4px; color: #858D9B">Details</div></div>
+          <div style="background: #1C1F26; border: 1px dashed {{ accent }}; border-radius: 3px; padding: 4px 6px; color: {{ accent }}">Loot Preview (from a plugin)</div>
+        </div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUIPanels::Register({ .Id = "Loot.Preview", .Title = "Loot Preview",
+                       .DefaultDock = EUIDock::Bottom, .Draw = &amp;DrawLootPreview });</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Tooltip</div>
+      <div style="padding: 10px; display: flex; gap: 12px; align-items: flex-start">
+        <span class="tb" style="border: 1px solid #2B303A">Move</span>
+        <div style="padding: 7px 9px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; max-width: 280px; box-shadow: 0 8px 20px rgba(0,0,0,.4)">
+          <div style="display: flex; gap: 8px; align-items: center"><span style="font-weight: 600">Move tool</span><span class="mono" style="margin-left: auto; font-size: 10.5px; padding: 0 5px; border: 1px solid #2B303A; border-radius: 3px; color: #A0A7B4">W</span></div>
+          <div style="color: #A0A7B4; margin-top: 3px">Drag an axis to move along it, or the square to move in a plane.</div>
+          <div class="mono" style="font-size: 10.5px; color: #858D9B; margin-top: 4px">command: tool.move</div>
+        </div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">// automatic for command widgets; FUI::Tooltip(...) for anything else</pre>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  state = { clicks: 0, cb: true, sw: false, seg: 'Lit', speed: '400', name: 'Player', q: '', chips: { Sprite: true, Prefab: false, Camera: false }, picker: false, asset: 'hero.png', tree: { open: true, sel: 1 }, sort: ['ms', -1], hp: '80', tab: 'Content', tool: 'Move', menu: false, toasts: [], dlg: false, dlgResult: '' };
+
+  componentWillUnmount() { clearInterval(this.taskT); }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const ROW = ['#181B21', '#1C1F26'];
+    const segOpt = (list, key) => list.map((o) => ({ label: o, on: s[key] === o, bg: s[key] === o ? '#2A2F39' : 'transparent', fg: s[key] === o ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ [key]: o }) }));
+    const sp = Number(s.speed);
+    const speedErr = s.speed === '' ? 'Enter a number.' : (!isFinite(sp) ? 'Not a number.' : (sp < 0 ? 'ClampMin(0): saved as 0.' : ''));
+    const ents = [['Player', 'Sprite'], ['Slime_01', 'Prefab'], ['Slime_02', 'Prefab'], ['Camera', 'Camera'], ['Coin_01', 'Prefab']];
+    const activeKinds = Object.keys(s.chips).filter((k) => s.chips[k]);
+    const found = ents.filter(([n, t]) => (!s.q || n.toLowerCase().includes(s.q.toLowerCase())) && (!activeKinds.length || activeKinds.includes(t)));
+    const chips = Object.keys(s.chips).map((k) => ({ label: k, on: s.chips[k], bg: s.chips[k] ? hexA(accent, 0.22) : 'transparent', fg: s.chips[k] ? '#E4E7EC' : '#858D9B', border: s.chips[k] ? accent : '#2B303A', toggle: () => this.setState({ chips: Object.assign({}, s.chips, { [k]: !s.chips[k] }) }) }));
+    const assets = [['hero.png', '#6FA8FF'], ['slime.png', '#7DCB9A'], ['coin.png', '#E6B061'], ['tiles_moon.png', '#5C5F66']].map(([name, color]) => ({ name, color, pick: () => this.setState({ asset: name, picker: false }) }));
+    const treeDefs = [['Level', 'Folder', 0, true], ['Ground', 'Tilemap', 1], ['Platform_A', 'Sprite', 1], ['Enemies', 'Folder', 0, true], ['Slime_01', 'Slime (prefab)', 1]];
+    const tree = treeDefs.filter((r, i) => s.tree.open || r[2] === 0 || i > 2).map(([name, type, depth, folder], i) => ({ name, type, indent: 6 + depth * 14, caret: folder ? (s.tree.open || name !== 'Level' ? '▾' : '▸') : '', typeFg: type.includes('prefab') ? '#8FD3E0' : '#A0A7B4', bg: s.tree.sel === i ? hexA(accent, 0.24) : ROW[i % 2], pick: () => this.setState({ tree: Object.assign({}, s.tree, { sel: i }) }), toggle: (ev) => { if (name === 'Level') { ev.stopPropagation(); this.setState({ tree: Object.assign({}, s.tree, { open: !s.tree.open }) }); } } }));
+    const rowsT = [['Render', 4, 1.21], ['Physics2D.Step', 2, 0.48], ['Behaviors', 2, 0.41], ['ImGui', 1, 0.33]];
+    const [sk, sd] = s.sort;
+    const idx = { name: 0, count: 1, ms: 2 }[sk];
+    const table = rowsT.slice().sort((a, b) => (a[idx] > b[idx] ? 1 : -1) * sd).map(([name, count, ms], i) => ({ name, count, ms: ms.toFixed(2) + ' ms', bg: ROW[i % 2] }));
+    const cols = [['name', 'Timer', 'left'], ['count', 'Count', 'right'], ['ms', 'Inclusive', 'right']].map(([k, label, align]) => ({ label: label + (sk === k ? (sd > 0 ? ' ▲' : ' ▼') : ''), align, fg: sk === k ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ sort: [k, sk === k ? -sd : -1] }) }));
+    const tabs = ['Content', 'Output', 'Commands'].map((t) => ({ label: t, on: s.tab === t, fg: s.tab === t ? '#E4E7EC' : '#A0A7B4', bg: s.tab === t ? '#181B21' : 'transparent', line: s.tab === t ? accent : 'transparent', pick: () => this.setState({ tab: t }) }));
+    const toolbar = [['Select', 'Q'], ['Move', 'W'], ['Rotate', 'E'], ['Scale', 'R']].map(([label, key]) => ({ label, tip: label + ' (' + key + ')', on: s.tool === label, bg: s.tool === label ? hexA(accent, 0.22) : 'transparent', fg: s.tool === label ? accent : '#A0A7B4', pick: () => this.setState({ tool: label }) }));
+    const menu = [['Rename', 'F2', '', false], ['Duplicate', 'Ctrl D', '', false], ['Delete', 'Del', '', false], ['Open prefab', '', '1px solid #2B303A', false], ['Revert to prefab', '', '', false], ['Preview loot drops', '', '1px solid #2B303A', true]].map(([label, key, sep, plugin]) => ({ label, key, sep: sep || 'none', plugin }));
+    const toasts = s.toasts.map((t) => ({ text: t.text, right: t.right, dot: t.kind === 'error' ? '#EE7D86' : (t.pct >= 100 ? '#7DCB9A' : accent), border: t.kind === 'error' ? '#5A2A30' : '#353B47', progress: t.kind === 'task', pct: t.pct }));
+    return {
+      accent, segs: segOpt(['Lit', 'Unlit', 'Wireframe'], 'seg'), chips, assets, tree, table, cols, tabs, toolbar, menu, toasts,
+      clicks: s.clicks, clickBtn: () => this.setState({ clicks: s.clicks + 1 }),
+      cb: s.cb, toggleCb: () => this.setState({ cb: !s.cb }),
+      sw: s.sw, toggleSw: () => this.setState({ sw: !s.sw }), swBg: s.sw ? accent : '#353B47', swX: s.sw ? 16 : 2,
+      speed: s.speed, onSpeed: (ev) => this.setState({ speed: ev.target.value }), speedErr: speedErr || false, speedBorder: speedErr ? '#B98A3E' : '#2B303A',
+      name: s.name, onName: (ev) => this.setState({ name: ev.target.value }),
+      q: s.q, onQ: (ev) => this.setState({ q: ev.target.value }), matchText: found.length + ' of 5 match: ' + found.map((x) => x[0]).join(', '),
+      pickerOpen: s.picker, togglePicker: () => this.setState({ picker: !s.picker }), asset: s.asset,
+      hp: s.hp, onHp: (ev) => this.setState({ hp: ev.target.value }), hpMod: Number(s.hp) !== 100, hpDot: Number(s.hp) !== 100 ? accent : 'transparent', resetHp: () => this.setState({ hp: '100' }),
+      tabBody: { Content: 'Asset grid for the selected folder.', Output: 'Log lines, filtered by category and level.', Commands: 'Every change, whoever made it.' }[s.tab],
+      toolTip: 'tool.' + s.tool.toLowerCase(),
+      menuOpen: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }),
+      startTask: () => {
+        clearInterval(this.taskT);
+        this.setState({ toasts: [{ kind: 'task', text: 'Compiling shaders', right: '0 / 12', pct: 0 }] });
+        let n = 0;
+        this.taskT = setInterval(() => { n++; const done = n >= 12; this.setState({ toasts: [{ kind: 'task', text: done ? 'Shaders compiled' : 'Compiling shaders', right: n + ' / 12', pct: Math.round(n / 12 * 100) }] }); if (done) clearInterval(this.taskT); }, 220);
+      },
+      notifyErr: () => this.setState({ toasts: [{ kind: 'error', text: 'Import failed: hero.png is not a valid PNG', right: 'Details ›', pct: 0 }].concat(s.toasts).slice(0, 2) }),
+      dlgOpen: s.dlg, openDlg: () => this.setState({ dlg: true }), cancelDlg: () => this.setState({ dlg: false, dlgResult: 'Cancelled' }), okDlg: () => this.setState({ dlg: false, dlgResult: 'Deleted · Ctrl Z to undo' }), dlgResult: s.dlgResult
+    };
+  }
+}
+</script>
+</body>
+</html>

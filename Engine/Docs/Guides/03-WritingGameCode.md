@@ -1,6 +1,6 @@
 # 3. Writing Game Code
 
-**Guide 3 of 7** · Previous: [2. Creating a Project](02-CreatingAProject.md) · Next: [4. Adding Content](04-AddingContent.md) · [All guides](../README.md#guides)
+**Guide 3 of 8** · Previous: [2. Creating a Project](02-CreatingAProject.md) · Next: [4. Adding Content](04-AddingContent.md) · [All guides](../README.md#guides)
 
 Everything here happens in your game class, the one named in `IMPLEMENT_GAME`.
 
@@ -107,29 +107,32 @@ A wrong number of arguments is a compile error. Engine types such as `FString`, 
 
 ## A debug panel
 
-Dear ImGui is [available in every game](../Reference/EngineModule.md#imgui). Build windows in `OnUpdate`, inside `#if !ENGINE_BUILD_SHIPPING` so that debug tools never ship:
+Every game has the engine's [UI layer](../Reference/UI.md). Build panels in `OnUpdate`, inside `#if !ENGINE_BUILD_SHIPPING` so that debug tools never ship:
 
 ```cpp
-#if !ENGINE_BUILD_SHIPPING
-    #include <imgui.h>
-#endif
+#include "UI/UI.h"
 
 void OnUpdate(MApplication& Application, float DeltaTime) override
 {
 #if !ENGINE_BUILD_SHIPPING
-    if (ImGui::Begin("Debug"))
+    if (FUI::BeginWindow("Debug") && FUI::BeginProperties("Stats"))
     {
-        ImGui::Text("Frame rate: %.0f fps", ImGui::GetIO().Framerate);
-        ImGui::Text("Speed: %.0f px/s", Speed);
+        FUI::Property("Frame rate");
+        FUI::Text(FString::Format("{:.0f} fps", Application.GetFrameRate()));
+        FUI::Property("Speed");
+        FUI::Text(FString::Format("{:.0f} px/s", Speed));
+        FUI::EndProperties();
     }
-    ImGui::End();
+    FUI::EndWindow();
 #endif
 }
 ```
 
+[Guide 5](05-BuildingToolUI.md) builds panels and tool windows with more widgets.
+
 A debug panel shows values; it does not change tuning values such as `Speed`. Tuning values are `static constexpr` members with their unit in the comment, and settings are read-only at runtime. The [Coding Standard](../Reference/CodingStandard.md#code-and-data) explains why.
 
-While ImGui has keyboard focus (typing in a text field, for example), key presses do not reach `MInput`.
+While the UI has keyboard focus (typing in a text field, for example), key presses do not reach `MInput`.
 
 ## When something goes wrong
 
@@ -177,7 +180,7 @@ Application.RequestExit();    // finishes the current frame, then quits
 Application.RequestExit(1);   // the same, but the program reports a failure
 ```
 
-Use a nonzero exit code when the game cannot run, for example when an asset fails to load. [Smoke tests](05-WritingTests.md#smoke-tests) and scripts then see the failure.
+Use a nonzero exit code when the game cannot run, for example when an asset fails to load. [Smoke tests](06-WritingTests.md#smoke-tests) and scripts then see the failure.
 
 ## Next
 

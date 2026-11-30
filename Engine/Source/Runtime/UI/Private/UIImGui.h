@@ -1,0 +1,33 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include <imgui.h>
+
+// Converts engine types to and from ImGui types, inside the UI module only
+class FUIImGui final
+{
+public: // Functions
+    FUIImGui() = delete;
+
+    /** Color as ImGui's floating-point color */
+    [[nodiscard]] static ImVec4 ToVec4(FColor Color)
+    {
+        return {static_cast<float>(Color.R) / 255.0f, static_cast<float>(Color.G) / 255.0f, static_cast<float>(Color.B) / 255.0f, static_cast<float>(Color.A) / 255.0f};
+    }
+
+    /** Color as ImGui's packed color, for draw lists */
+    [[nodiscard]] static ImU32 ToU32(FColor Color) { return IM_COL32(Color.R, Color.G, Color.B, Color.A); }
+
+    /** Vector as an ImGui vector */
+    [[nodiscard]] static ImVec2 ToVec2(FVector2 Vector) { return {Vector.X, Vector.Y}; }
+
+    /** ImGui vector as an engine vector */
+    [[nodiscard]] static FVector2 FromVec2(ImVec2 Vector) { return {Vector.x, Vector.y}; }
+
+    /** The first character of Text, for ImGui calls that take a range */
+    [[nodiscard]] static const char* Begin(FStringView Text) { return Text.GetData(); }
+
+    /** One past the last character of Text, for ImGui calls that take a range */
+    [[nodiscard]] static const char* End(FStringView Text) { return Text.GetData() + Text.Len(); }
+};

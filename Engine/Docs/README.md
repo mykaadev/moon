@@ -12,9 +12,10 @@ Step-by-step pages: what to do, in what order.
 | 2 | [Creating a Project](Guides/02-CreatingAProject.md) | start a new game, from the Launcher or the terminal |
 | 3 | [Writing Game Code](Guides/03-WritingGameCode.md) | read input, move things, draw, log, add a debug panel |
 | 4 | [Adding Content](Guides/04-AddingContent.md) | add images, fonts and data files to a game, and draw them |
-| 5 | [Writing Tests](Guides/05-WritingTests.md) | protect your game's rules with unit tests |
-| 6 | [Adding a Module](Guides/06-AddingAModule.md) | split code into modules, in a game or in the engine |
-| 7 | [Adding a Third-Party Library](Guides/07-AddingAThirdPartyLibrary.md) | use an external library |
+| 5 | [Building Tool UI](Guides/05-BuildingToolUI.md) | build debug panels and tool windows with the UI layer |
+| 6 | [Writing Tests](Guides/06-WritingTests.md) | protect your game's rules with unit tests |
+| 7 | [Adding a Module](Guides/07-AddingAModule.md) | split code into modules, in a game or in the engine |
+| 8 | [Adding a Third-Party Library](Guides/08-AddingAThirdPartyLibrary.md) | use an external library |
 
 ## Reference
 
@@ -26,7 +27,8 @@ How each part works. Look things up here; you do not need to read these in order
 | [Build System](Reference/BuildSystem.md) | `engine_module`, `engine_program`, `engine_project`, configurations, `Build.sh` |
 | [Core Types](Reference/CoreTypes.md) | `TArray`, `FString`, `TMap`, `TOptional`, `TUniquePtr`, `TResult`... and why the engine has its own |
 | [Core Utilities](Reference/CoreUtilities.md) | logging, checks, errors, files and paths, GUIDs, command line, threading, math, random numbers |
-| [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, ImGui, processes, file dialogs |
+| [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, processes, file dialogs |
+| [UI](Reference/UI.md) | the UI layer: style, fonts, icons and the widgets that every tool and debug panel uses |
 | [Assets](Reference/Assets.md) | asset ids, `.meta` files, the registry, data files, startup data, importing |
 | [Projects and the Launcher](Reference/ProjectsAndLauncher.md) | `.project` files, templates, how the Launcher opens a project |
 | [Coding Standard](Reference/CodingStandard.md) | naming, formatting, comments, header layout, types, ownership, errors versus checks, code placement, tests |
@@ -34,6 +36,11 @@ How each part works. Look things up here; you do not need to read these in order
 ## Design
 
 The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, the planned systems, and the [roadmap](Design/EngineGuide.md#14-roadmap) that says what is built and what comes next.
+
+| Design | Covers |
+| --- | --- |
+| [UI Framework](Design/UIFramework.md) | the UI layer: decisions, what is built, what comes next |
+| [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |
 
 ## Games
 
@@ -46,7 +53,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 
 The same rules apply to every new page:
 
-- **Guides** are numbered in reading order: the file is `Guides/NN-Name.md` and the title is `# N. Name`. Under the title, a line names the guide's place (`Guide 3 of 7`) and links to the previous guide, the next guide and this index. The page ends with a `## Next` section that links to the next guide. A new guide goes where a reader needs it, and the guides after it are renumbered.
+- **Guides** are numbered in reading order: the file is `Guides/NN-Name.md` and the title is `# N. Name`. Under the title, a line names the guide's place (`Guide 3 of 8`) and links to the previous guide, the next guide and this index. The page ends with a `## Next` section that links to the next guide. A new guide goes where a reader needs it, and the guides after it are renumbered.
 - **Guides say what you need first**, with links to the guides that teach it.
 - **Link the page that explains a term** where the term first appears on a page: a type, a file format, a command-line option, a build function. Link to the exact section (`EngineModule.md#mrenderer`), not only to the page.
 - **References** are not numbered. Each one explains one part of the engine and links to the guide that shows it in use.

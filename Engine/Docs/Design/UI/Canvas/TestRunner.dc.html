@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Test runner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.checker{background-color:#22262E;background-image:repeating-conic-gradient(#2A2F38 0 25%,transparent 0 50%);background-size:16px 16px}
+.sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
+.ph{height:26px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#15181D;border-bottom:1px solid #23272F;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;min-height:22px}
+.lab{display:flex;align-items:center;height:22px;padding:0 6px 0 10px;border-right:1px solid #23272F;color:#A0A7B4;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.val{padding:1px 6px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:3px;font-weight:600}
+.seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115}
+.seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
+.doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
+.doctab:hover{background:#1D2027}
+</style>
+</helmet>
+
+<div class="ui" style="width: 100%; height: 900px; min-height: 900px; background: #111317; display: flex; flex-direction: column">
+  <div role="toolbar" aria-label="Tests" style="min-height: 34px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; background: #15181D; border-bottom: 1px solid #23272F">
+    <span style="font-weight: 600; padding-right: 6px">Tests</span>
+    <button class="tb" onClick="{{ runAll }}" disabled="{{ running }}" style="background: {{ accent }}; color: #0D1220; font-weight: 600; opacity: {{ runOpacity }}">▶ Run all</button>
+    <button class="tb" onClick="{{ runSel }}" disabled="{{ running }}" style="border: 1px solid #2B303A">Run checked</button>
+    <button class="tb" onClick="{{ runFailed }}" disabled="{{ noFailed }}" style="border: 1px solid #5A2A30; color: #F5A3AA; opacity: {{ failedOpacity }}">Run failed</button>
+    <button class="tb" onClick="{{ stop }}" disabled="{{ notRunning }}" style="border: 1px solid #2B303A; opacity: {{ stopOpacity }}">Stop</button>
+    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
+    <div class="seg" role="radiogroup" aria-label="Configuration"><sc-for list="{{ configs }}" as="o" hint-placeholder-count="2"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" title="{{ o.tip }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ afterBuild }}" onChange="{{ toggleAfterBuild }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Run after every build</label>
+    <div style="flex: 1 1 20px"></div>
+    <span class="mono" style="font-size: 11px; color: #858D9B">same as: Engine/Build.sh {{ config }} --test · add --project Projects/MoonMiner for game tests</span>
+  </div>
+
+  <div style="height: 30px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 12px; background: #181B21; border-bottom: 1px solid #23272F">
+    <span style="color: #8FDCAB">{{ nPass }} passed</span>
+    <span style="color: #F5A3AA">{{ nFail }} failed</span>
+    <span style="color: #F2CC8F">{{ nFlaky }} flaky</span>
+    <span style="color: #858D9B">{{ nNot }} not run</span>
+    <div style="flex: 1; max-width: 420px; height: 6px; border-radius: 3px; background: #23272F; overflow: hidden; display: flex">
+      <span style="width: {{ pPass }}%; background: #4C9A6A"></span><span style="width: {{ pFail }}%; background: #C24A55"></span><span style="width: {{ pFlaky }}%; background: #B98A3E"></span>
+    </div>
+    <span class="mono" style="font-size: 11px; color: #858D9B">{{ summary }}</span>
+  </div>
+
+  <div style="flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; overflow: hidden">
+    <section aria-label="Suites" class="scroll" style="flex: 0 1 300px; min-width: 240px; background: #181B21; border-right: 1px solid #23272F">
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+        <div>
+          <div class="sec">{{ g.name }}<span style="font-weight: 400; font-size: 10.5px; color: #858D9B">{{ g.sub }}</span></div>
+          <sc-for list="{{ g.suites }}" as="t" hint-placeholder-count="4">
+            <div style="height: 24px; display: flex; align-items: center; gap: 7px; padding: 0 10px; background: {{ t.bg }}">
+              <input type="checkbox" aria-label="Include {{ t.name }}" checked="{{ t.checked }}" onChange="{{ t.toggle }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">
+              <span style="width: 8px; height: 8px; border-radius: 4px; background: {{ t.dot }}"></span>
+              <button onClick="{{ t.pick }}" style="flex: 1; height: 24px; text-align: left; font-weight: {{ t.weight }}">{{ t.name }}</button>
+              <span class="mono" style="font-size: 10.5px; color: #858D9B">{{ t.meta }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-label="Cases" style="flex: 999 1 500px; min-width: 0; display: flex; flex-direction: column; background: #181B21">
+      <div class="ph">{{ suiteName }}<span style="font-weight: 400; color: #858D9B">{{ suiteBin }}</span></div>
+      <div class="scroll" style="flex: 1; min-height: 0">
+        <sc-for list="{{ cases }}" as="c" hint-placeholder-count="8">
+          <button class="hov" onClick="{{ c.pick }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 12px; text-align: left; background: {{ c.bg }}">
+            <span style="width: 54px; font-size: 10.5px; font-weight: 600; color: {{ c.fg }}">{{ c.status }}</span>
+            <span style="flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{ c.name }}</span>
+            <sc-if value="{{ c.flaky }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; padding: 0 6px; border-radius: 3px; background: #3A2E14; color: #F2CC8F">flaky</span></sc-if>
+            <span class="mono" style="font-size: 10.5px; color: #858D9B">{{ c.ms }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-label="Result" style="flex: 0 1 440px; min-width: 300px; display: flex; flex-direction: column; background: #181B21; border-left: 1px solid #23272F">
+      <div class="ph">Result</div>
+      <div class="scroll" style="flex: 1; min-height: 0; padding: 10px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-weight: 600">{{ caseName }}</div>
+        <sc-if value="{{ hasFailure }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 8px 10px; border-radius: 4px; background: #2A1518; border: 1px solid #5A2A30">
+            <div class="mono" style="font-size: 11.5px; color: #F5C2C7; white-space: pre-wrap">{{ failure }}</div>
+            <div style="display: flex; gap: 6px; margin-top: 8px"><span class="mono" style="flex: 1; font-size: 11px; color: #E4C5C8">{{ location }}</span><button class="tb" style="height: 20px; border: 1px solid #5A2A30">Open in IDE</button></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ hasShots }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="font-size: 10.5px; font-weight: 600; letter-spacing: .5px; color: #858D9B; margin-bottom: 6px">SCREENSHOT · {{ diffText }}</div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{ shots }}" as="sh" hint-placeholder-count="3">
+                <div>
+                  <div style="height: 86px; border-radius: 3px; position: relative; overflow: hidden; background: {{ sh.bg }}; border: 1px solid #2B303A">
+                    <span style="position: absolute; left: 30%; top: 40%; width: 16px; height: 16px; border-radius: 50%; background: {{ sh.a }}"></span>
+                    <span style="position: absolute; left: 60%; top: 55%; width: 26px; height: 20px; border-radius: 40%; background: {{ sh.b }}"></span>
+                    <span style="position: absolute; left: 70%; top: 25%; width: 10px; height: 10px; transform: rotate(45deg); background: {{ sh.c }}"></span>
+                  </div>
+                  <div style="font-size: 10.5px; color: #858D9B; margin-top: 3px">{{ sh.label }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <div>
+          <div style="font-size: 10.5px; font-weight: 600; letter-spacing: .5px; color: #858D9B; margin-bottom: 4px">OUTPUT</div>
+          <div class="mono" style="padding: 8px; border-radius: 3px; background: #0F1115; border: 1px solid #23272F; font-size: 11px; line-height: 1.55; color: #A0A7B4; white-space: pre-wrap">{{ output }}</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { config: 'Debug', afterBuild: true, results: {}, flaky: {}, running: false, current: '', suite: 'MoonMinerTests', caseKey: 'MoonMinerTests|Autopilot: full run, seed 7', unchecked: {}, runs: 0, elapsed: 0 };
+
+  componentWillUnmount() { (this.timers || []).forEach(clearTimeout); }
+
+  suites() {
+    return [
+      ['Engine', 'Engine/Build.sh <Config> --test', [
+        ['CoreTests', ['Array: RemoveAt keeps order', 'String: UTF-8 round trip', 'FileSystem: write then read back', 'Math: nearly equal with tolerance', 'CommandLine: parse -Key=Value', 'Guid: parse and print']],
+        ['AssetsTests', ['Registry maps GUID to path', 'Rename keeps the GUID', 'Missing asset is reported']],
+        ['AuthoringTests', ['property.set records undo', 'Transaction groups commands', 'ClampMin rejects bad values']],
+        ['EngineTests', ['Fixed step count stays within the limit', 'Input maps keys to actions']],
+        ['ProjectsTests', ['Load Sandbox.project', 'Reject reserved names', 'Blank template has no placeholders left']]
+      ]],
+      ['Moon Miner', '--project Projects/MoonMiner --test', [
+        ['MoonMinerTests', ['Rules: drilling ore adds credits', 'Rules: acid damages the miner', 'Rules: rock walls block movement', 'Autopilot: full run, seed 7']]
+      ]],
+      ['Smoke', 'SDL_VIDEO_DRIVER=dummy · -ExitAfterFrames=10', [
+        ['Launcher.Smoke', ['Starts and exits after 10 frames']],
+        ['MoonMinerGame.Smoke', ['Starts and exits after 10 frames']]
+      ]]
+    ];
+  }
+
+  flat() { const out = []; this.suites().forEach(([g, bin, list]) => list.forEach(([suite, cases]) => cases.forEach((c) => out.push({ g, bin, suite, name: c, key: suite + '|' + c })))); return out; }
+
+  outcome(key) {
+    return key === 'MoonMinerTests|Autopilot: full run, seed 7' ? 'fail' : 'pass';
+  }
+
+  run(filter) {
+    (this.timers || []).forEach(clearTimeout);
+    this.timers = [];
+    const todo = this.flat().filter(filter);
+    const results = Object.assign({}, this.state.results);
+    todo.forEach((t) => { results[t.key] = { status: 'queued' }; });
+    this.setState({ results, running: true, runs: this.state.runs + 1, elapsed: 0 });
+    let delay = 0;
+    todo.forEach((t, i) => {
+      const smoke = t.g === 'Smoke' || t.name.startsWith('Autopilot');
+      delay += smoke ? 260 : 45;
+      this.timers.push(setTimeout(() => {
+        const prev = this.state.results[t.key];
+        const attempt = (this.state.flaky[t.key] || 0);
+        const o = this.outcome(t.key);
+        const ms = smoke ? (t.g === 'Smoke' ? 900 + (i * 37) % 400 : 6800) : 1 + (i * 7) % 9;
+        const flaky = Object.assign({}, this.state.flaky);
+        
+        const r = Object.assign({}, this.state.results, { [t.key]: { status: o, ms, flaky: false } });
+        this.setState({ results: r, current: t.key, flaky, elapsed: this.state.elapsed + ms, running: i < todo.length - 1 });
+      }, delay));
+    });
+  }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const ROW = ['#181B21', '#1C1F26'];
+    const look = { pass: ['PASS', '#8FDCAB', '#4C9A6A'], fail: ['FAIL', '#F5A3AA', '#C24A55'], queued: ['…', '#A0A7B4', '#4A505C'], none: ['—', '#6B7280', '#3A3F4A'] };
+    const all = this.flat();
+    const res = (k) => s.results[k] || { status: 'none' };
+    const groups = this.suites().map(([g, bin, list]) => ({
+      name: g, sub: bin,
+      suites: list.map(([suite, cases], i) => {
+        const st = cases.map((c) => res(suite + '|' + c).status);
+        const dot = st.includes('fail') ? look.fail[2] : (st.includes('queued') ? accent : (st.every((x) => x === 'pass') ? look.pass[2] : look.none[2]));
+        return { name: suite, meta: cases.length + (st.includes('fail') ? ' · ' + st.filter((x) => x === 'fail').length + ' failed' : ''), dot, checked: !s.unchecked[suite], weight: s.suite === suite ? 600 : 400, bg: s.suite === suite ? hexA(accent, 0.18) : ROW[i % 2], toggle: () => this.setState({ unchecked: Object.assign({}, s.unchecked, { [suite]: !s.unchecked[suite] }) }), pick: () => this.setState({ suite, caseKey: suite + '|' + cases[0] }) };
+      })
+    }));
+    const sel = all.filter((t) => t.suite === s.suite);
+    const cases = sel.map((t, i) => {
+      const r = res(t.key);
+      const L = look[r.status];
+      return { name: t.name, status: L[0], fg: L[1], ms: r.ms ? (r.ms >= 1000 ? (r.ms / 1000).toFixed(1) + ' s' : r.ms + ' ms') : '', flaky: !!r.flaky, bg: s.caseKey === t.key ? hexA(accent, 0.18) : ROW[i % 2], pick: () => this.setState({ caseKey: t.key }) };
+    });
+    const cur = all.find((t) => t.key === s.caseKey) || sel[0];
+    const r = res(cur.key);
+    let failure = '', location = '', output = '';
+    if (r.status === 'fail') {
+      failure = 'Game exited with code 3 (RequestExit) at frame 4120.\nAutopilot made no progress for 600 frames: miner stuck at tile 12, 9.';
+      location = 'Reproduce: MoonMiner -Play -Seed=7 -Autopilot';
+      output = '$ SDL_VIDEO_DRIVER=dummy Binaries/' + s.config + '/MoonMiner -Play -Seed=7 -Autopilot\nSame seed, same run: this failure reproduces every time.\nExit code 3';
+    } else if (r.status === 'pass') output = cur.g === 'Smoke' ? '$ SDL_VIDEO_DRIVER=dummy Binaries/' + s.config + '/' + (cur.suite === 'Launcher.Smoke' ? 'Launcher -NoSettings' : 'MoonMiner') + ' -ExitAfterFrames=10\nExit code 0' : (cur.name.startsWith('Autopilot') ? 'Autopilot finished the run · exit code 0' : 'All assertions passed' + (s.config === 'Debug' ? '\nAddressSanitizer / UndefinedBehaviorSanitizer: no issues' : ''));
+    else output = r.status === 'queued' ? 'Waiting to run…' : 'Not run yet. Press Run all.';
+    const isShot = cur.suite === 'MoonMinerGame.Smoke' && r.status === 'pass';
+    const counts = { pass: 0, fail: 0, none: 0, queued: 0 };
+    let flakyN = 0;
+    all.forEach((t) => { const x = res(t.key); counts[x.status]++; if (x.flaky) flakyN++; });
+    const N = all.length;
+    const configs = [['Debug', 'Sanitizers on'], ['Development', 'Optimised']].map(([c, tip]) => ({ label: c, tip, on: s.config === c, bg: s.config === c ? '#2A2F39' : 'transparent', fg: s.config === c ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ config: c }) }));
+    return {
+      accent, groups, cases, configs,
+      config: s.config, afterBuild: s.afterBuild, toggleAfterBuild: () => this.setState({ afterBuild: !s.afterBuild }),
+      running: s.running, notRunning: !s.running, runOpacity: s.running ? 0.5 : 1, stopOpacity: s.running ? 1 : 0.4,
+      noFailed: counts.fail === 0 || s.running, failedOpacity: counts.fail && !s.running ? 1 : 0.4,
+      runAll: () => this.run(() => true),
+      runSel: () => this.run((t) => !s.unchecked[t.suite]),
+      runFailed: () => this.run((t) => res(t.key).status === 'fail'),
+      stop: () => { (this.timers || []).forEach(clearTimeout); const results = Object.assign({}, s.results); Object.keys(results).forEach((k) => { if (results[k].status === 'queued') delete results[k]; }); this.setState({ running: false, results }); },
+      nPass: counts.pass, nFail: counts.fail, nFlaky: flakyN, nNot: counts.none + counts.queued,
+      pPass: (counts.pass / N * 100).toFixed(1), pFail: (counts.fail / N * 100).toFixed(1), pFlaky: 0,
+      summary: s.runs ? N + ' tests · ' + (s.elapsed / 1000).toFixed(1) + ' s · ' + s.config + (s.running ? ' · running ' + (s.current.split('|')[1] || '') : '') : N + ' tests',
+      suiteName: s.suite, suiteBin: sel.length ? sel[0].bin : '',
+      caseName: cur.name, hasFailure: r.status === 'fail', failure, location, output,
+      hasShots: isShot, diffText: 'capture exists (-Screenshot); compare is proposed, not built',
+      shots: [['Captured · Saved/Tests/MoonMinerGame.png', '#4A4D54', '#6FA8FF', '#2B2D33', '#8FD3E0'], ['Proposed: reference image', '#1A1D23', '#2B303A', '#2B303A', '#2B303A'], ['Proposed: difference', '#0F1115', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', '#2B303A']].map(([label, bg, a, b, c]) => ({ label, bg, a, b, c }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,475 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Assets.dc.html": {
+      "expand": "fill",
+      "h": 780,
+      "is_interactive": true,
+      "title": "Content browser & persistent identity",
+      "w": 1280,
+      "x": 2640,
+      "y": 1360
+    },
+    "Commands.dc.html": {
+      "expand": "fill",
+      "h": 780,
+      "is_interactive": true,
+      "title": "Commands, history & agent sessions",
+      "w": 1200,
+      "x": 1360,
+      "y": 1360
+    },
+    "Editor3D.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Same editor, Courtyard level open (perspective camera)",
+      "w": 1440,
+      "x": 8340,
+      "y": 0
+    },
+    "Inspector.dc.html": {
+      "expand": "fill",
+      "h": 840,
+      "is_interactive": true,
+      "title": "Reflection → Inspector → saved TOML",
+      "w": 1280,
+      "x": 0,
+      "y": 1360
+    },
+    "Launcher.dc.html": {
+      "expand": "fill",
+      "h": 760,
+      "is_interactive": true,
+      "title": "Launcher — project browser v2",
+      "w": 1200,
+      "x": 1520,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Editor — one editor: Mine_01 (top-down), Arena (side), Courtyard (3D)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "MaterialEditor.dc.html": {
+      "expand": "fill",
+      "h": 860,
+      "is_interactive": true,
+      "title": "Material editor — shader parameters & live preview",
+      "w": 1440,
+      "x": 4820,
+      "y": 0
+    },
+    "MaterialEditor3D.dc.html": {
+      "expand": "fill",
+      "h": 860,
+      "is_interactive": true,
+      "title": "Material editor — 3D lit (PBR) example",
+      "w": 1440,
+      "x": 9860,
+      "y": 0
+    },
+    "PrefabEditor.dc.html": {
+      "expand": "fill",
+      "h": 860,
+      "is_interactive": true,
+      "title": "Prefab editor — instances & overrides",
+      "w": 1440,
+      "x": 3300,
+      "y": 0
+    },
+    "PrefabEditor3D.dc.html": {
+      "expand": "fill",
+      "h": 860,
+      "is_interactive": true,
+      "title": "Prefab editor — 3D Turret example",
+      "w": 1440,
+      "x": 11380,
+      "y": 0
+    },
+    "ShaderEditor.dc.html": {
+      "expand": "fill",
+      "h": 860,
+      "is_interactive": true,
+      "title": "Shader editor — code, compile, reflection",
+      "w": 1440,
+      "x": 6340,
+      "y": 0
+    },
+    "Ship.dc.html": {
+      "expand": "fill",
+      "h": 760,
+      "is_interactive": true,
+      "title": "Build & ship pipeline",
+      "w": 1200,
+      "x": 0,
+      "y": 2580
+    },
+    "StyleGuide.dc.html": {
+      "expand": "fill",
+      "h": 2457,
+      "is_interactive": true,
+      "title": "Moon UI language — tokens for ImGui",
+      "w": 1280,
+      "x": 1280,
+      "y": 2580
+    },
+    "Insights.dc.html": {
+      "x": 4460,
+      "y": 1360,
+      "w": 1440,
+      "h": 900,
+      "title": "Insights — profiler (frames, timeline, timers)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Audit.dc.html": {
+      "x": 5980,
+      "y": 1360,
+      "w": 1440,
+      "h": 1180,
+      "title": "Audit — what the editor still needs",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SpriteEditor.dc.html": {
+      "x": 4820,
+      "y": 2980,
+      "w": 1440,
+      "h": 900,
+      "title": "Sprite editor — import & sheet slicing (step 1)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "FlipbookEditor.dc.html": {
+      "x": 6340,
+      "y": 2980,
+      "w": 1440,
+      "h": 900,
+      "title": "Flipbook editor — frames, timing, events (step 1)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "TilemapEditor.dc.html": {
+      "x": 7860,
+      "y": 2980,
+      "w": 1440,
+      "h": 900,
+      "title": "Tilemap painter — Moon Miner, top-down (step 1)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Console.dc.html": {
+      "x": 9380,
+      "y": 2980,
+      "w": 1440,
+      "h": 900,
+      "title": "In-game console & console variables (step 1)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "WidgetLibrary.dc.html": {
+      "x": 3300,
+      "y": 2980,
+      "w": 1440,
+      "h": 1500,
+      "title": "UI layer — widget library (new work; step 0.5 itself is finished)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "InputActions.dc.html": {
+      "x": 3300,
+      "y": 4880,
+      "w": 1440,
+      "h": 900,
+      "title": "Input actions — contexts, bindings, live test (step 2)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ProjectSettings.dc.html": {
+      "x": 4820,
+      "y": 4880,
+      "w": 1440,
+      "h": 900,
+      "title": "Project Settings & Editor Preferences — layered (step 2)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "TestRunner.dc.html": {
+      "x": 6340,
+      "y": 4880,
+      "w": 1440,
+      "h": 900,
+      "title": "Test runner — panel over Build.sh --test (step 2)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ImportDialog.dc.html": {
+      "x": 7860,
+      "y": 4880,
+      "w": 1440,
+      "h": 900,
+      "title": "Import dialog & reimport settings (step 3)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DataAssetEditor.dc.html": {
+      "x": 9380,
+      "y": 4880,
+      "w": 1440,
+      "h": 900,
+      "title": "Data asset editor — any reflected type (step 3)",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-30T20:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "row1",
+    "row2",
+    "row3",
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "row1b",
+    "q5",
+    "row1c",
+    "q6",
+    "note-9kz7ms",
+    "note-62u1ds",
+    "note-r52a67",
+    "note-iagh0q",
+    "note-pjtqae",
+    "note-s9f9k9",
+    "note-rtevxd",
+    "q7",
+    "row4",
+    "row5",
+    "q8"
+  ],
+  "notes": {
+    "note-62u1ds": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
+      "w": 240,
+      "x": -69,
+      "y": 236
+    },
+    "note-9kz7ms": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
+      "w": 240,
+      "x": -199,
+      "y": 1155
+    },
+    "note-iagh0q": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
+      "w": 240,
+      "x": -128,
+      "y": 1227
+    },
+    "note-pjtqae": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
+      "w": 240,
+      "x": -1,
+      "y": 2255
+    },
+    "note-r52a67": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
+      "w": 240,
+      "x": 753,
+      "y": -108
+    },
+    "note-rtevxd": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
+      "w": 240,
+      "x": 1962,
+      "y": 1076
+    },
+    "note-s9f9k9": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
+      "w": 240,
+      "x": 3190,
+      "y": 2297
+    },
+    "q1": {
+      "fill": "orange",
+      "size": 24,
+      "text": "Editor layout — decided & open\n\nDecided: compact density, striped rows, viewport-first layout (Outliner over Details on the right), identity-only Outliner with filters, collapsible bottom drawer.\n\nOpen:\n• Free docking from day one? (needs ImGui's docking branch)\n• Play-in-editor: amber frame only, or tint the whole UI?\n• Gizmo colours follow the axes: X red, Y green, Z blue.",
+      "w": 380,
+      "x": 2800,
+      "y": 0
+    },
+    "q2": {
+      "fill": "blue",
+      "size": 24,
+      "text": "Discuss — Launcher\n\n• Every action shows its command-line twin (agent-native rule). Keep it visible or behind a toggle?\n• \"Open in Editor\" stays disabled until roadmap step 6.\n• The name field validates live with the real rules from FProjectDescriptor::ValidateName.",
+      "w": 380,
+      "x": 2800,
+      "y": 520
+    },
+    "q3": {
+      "fill": "orange",
+      "size": 24,
+      "text": "Discuss — Deep dives\n\n• Inspector: the dot + reset arrow means \"differs from the type default\", which is exactly what gets saved. Is that clear enough?\n• Should agent commands need approval by default, or only destructive ones?\n• Rename keeps the GUID; delete lists broken references first. Should delete be blocked or only warned?",
+      "w": 380,
+      "x": 4000,
+      "y": 1360
+    },
+    "q4": {
+      "fill": "green",
+      "size": 24,
+      "text": "Discuss — Look & name\n\n• \"Moon\" is a working name (the code still says Engine). Keep it?\n• Accent: moonlight blue by default; try the swatches in each artboard's Tweaks.\n• Everything here is drawable with Dear ImGui: flat panels, tabs, tables, one icon font, two text fonts.",
+      "w": 380,
+      "x": 2640,
+      "y": 2580
+    },
+    "q5": {
+      "fill": "purple",
+      "size": 24,
+      "text": "Discuss — Asset editors\n\n• Every asset editor is a document tab with the same frame: toolbar, preview, striped Details, bottom table.\n• Materials = a shader + parameter values (with optional parent material). Node graph later, or never?\n• Shader parameters come from [Range]/[Color]/[Group] comments. Keep that convention, or use a separate .shader descriptor?\n• HLSL compiled to SPIR-V/DXIL/MSL fits SDL_GPU; bgfx would mean its own shader language.",
+      "w": 380,
+      "x": 7860,
+      "y": 0
+    },
+    "q6": {
+      "fill": "teal",
+      "size": 24,
+      "text": "Decided — one editor for 2D and 3D\n\n• There is no 2D mode. Every level is a 3D scene; 2D levels just use an orthographic camera.\n• Two first-class 2D setups (confirmed): top-down = XY plane seen from the Top view (Moon Miner); side view = YZ plane seen from the Front view.\n• Sprites and tilemaps carry their plane; new levels use the project's Default 2D Plane.\n• The Editor shows all three: Mine_01 (top-down), Arena (side view), Courtyard (3D).\n• Same axes everywhere: X forward, Y right, Z up, 1 u = 1 cm.",
+      "w": 380,
+      "x": 12900,
+      "y": 0
+    },
+    "row1": {
+      "kind": "title1",
+      "maxW": 2720,
+      "text": "Everyday screens — Editor & Launcher",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "row1b": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Asset editors — prefab, material, shader",
+      "w": 240,
+      "x": 3300,
+      "y": -300
+    },
+    "row1c": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "3D examples — same editors, 3D content",
+      "w": 240,
+      "x": 8340,
+      "y": -300
+    },
+    "row2": {
+      "kind": "title1",
+      "maxW": 7420,
+      "text": "Deep dives — reflection, commands, assets, profiling, audit",
+      "w": 240,
+      "x": 0,
+      "y": 1100
+    },
+    "row3": {
+      "kind": "title1",
+      "maxW": 2560,
+      "text": "Shipping & the visual language",
+      "w": 240,
+      "x": 0,
+      "y": 2320
+    },
+    "q7": {
+      "x": 7500,
+      "y": 1360,
+      "w": 380,
+      "fill": "blue",
+      "size": 24,
+      "text": "Discuss — Insights\n\n• Capture: ENGINE_TRACE_SCOPE(\"Name\") zones, frame markers, counters and log, written to a ring buffer and streamed to Insights or saved as a .mtrace file.\n• Channels choose what is sent; Shipping compiles tracing out.\n• Own viewer on the UI layer (like Unreal Insights), or use Tracy's viewer at first and keep our capture API?\n• GPU zones need timestamp queries in the renderer."
+    },
+    "row4": {
+      "x": 3300,
+      "y": 2700,
+      "text": "UI layer and step 1 tools",
+      "kind": "title1",
+      "maxW": 7520
+    },
+    "row5": {
+      "x": 3300,
+      "y": 4600,
+      "text": "Steps 2–3 — input, settings, tests, import, data",
+      "kind": "title1",
+      "maxW": 7520
+    },
+    "q8": {
+      "x": 10900,
+      "y": 2980,
+      "w": 380,
+      "fill": "orange",
+      "size": 24,
+      "text": "Discuss — the new screens\n\n• Confirmed: top-down (XY, Top view) and side view (YZ, Front view) are both first-class 2D setups.\n• Step 0.5 is finished in code; the UI module and widget library would be new work. FUI names are a proposal.\n• Test runner: Build.sh --test, the suites, smoke tests and -Play -Seed -Autopilot already exist; only the panel and screenshot compare are new.\n• Console variables are the same typed settings as Project Settings, so one system serves both."
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Launcher.dc.html",
+    "Inspector.dc.html",
+    "Commands.dc.html",
+    "Assets.dc.html",
+    "Ship.dc.html",
+    "StyleGuide.dc.html",
+    "PrefabEditor.dc.html",
+    "MaterialEditor.dc.html",
+    "ShaderEditor.dc.html",
+    "Editor3D.dc.html",
+    "MaterialEditor3D.dc.html",
+    "PrefabEditor3D.dc.html",
+    "Insights.dc.html",
+    "Audit.dc.html",
+    "SpriteEditor.dc.html",
+    "FlipbookEditor.dc.html",
+    "TilemapEditor.dc.html",
+    "Console.dc.html",
+    "WidgetLibrary.dc.html",
+    "InputActions.dc.html",
+    "ProjectSettings.dc.html",
+    "TestRunner.dc.html",
+    "ImportDialog.dc.html",
+    "DataAssetEditor.dc.html"
+  ],
+  "pages": [],
+  "title": "Moon Engine — Interface Concepts"
+}

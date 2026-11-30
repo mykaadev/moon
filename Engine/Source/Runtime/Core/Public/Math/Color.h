@@ -37,6 +37,34 @@ struct FColor final
     /** Fully transparent */
     [[nodiscard]] static constexpr FColor Transparent() { return {0, 0, 0, 0}; }
 
+    /** The color written as 0xRRGGBB, as in design documents: FromHex(0x86A9F4) */
+    [[nodiscard]] static constexpr FColor FromHex(uint32 Rgb, uint8 Alpha = 255)
+    {
+        return {static_cast<uint8>((Rgb >> 16) & 0xFF), static_cast<uint8>((Rgb >> 8) & 0xFF), static_cast<uint8>(Rgb & 0xFF), Alpha};
+    }
+
+    /** The color Alpha of the way from From to To, channel by channel, Alpha from 0 to 1 */
+    [[nodiscard]] static constexpr FColor Lerp(FColor From, FColor To, float Alpha)
+    {
+        return {LerpChannel(From.R, To.R, Alpha), LerpChannel(From.G, To.G, Alpha), LerpChannel(From.B, To.B, Alpha), LerpChannel(From.A, To.A, Alpha)};
+    }
+
+    /** The same color with the opacity Alpha */
+    [[nodiscard]] constexpr FColor WithAlpha(uint8 Alpha) const { return {R, G, B, Alpha}; }
+
+    /** How bright the color looks, from 0 (black) to 1 (white), by the WCAG definition. Opacity is ignored */
+    [[nodiscard]] float GetRelativeLuminance() const;
+
+    /** The WCAG contrast ratio of two colors, from 1 (the same) to 21 (black and white). Text needs at least 4.5 */
+    [[nodiscard]] static float GetContrastRatio(FColor First, FColor Second);
+
+    /** One channel Alpha of the way from From to To, rounded */
+    [[nodiscard]] static constexpr uint8 LerpChannel(uint8 From, uint8 To, float Alpha)
+    {
+        const float Value = static_cast<float>(From) + (static_cast<float>(To) - static_cast<float>(From)) * Alpha;
+        return static_cast<uint8>(Value < 0.0f ? 0.0f : (Value > 255.0f ? 255.0f : Value + 0.5f));
+    }
+
     /** True when all four channels are equal */
     [[nodiscard]] constexpr bool operator==(const FColor& Other) const = default;
 };

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project Settings and Editor Preferences</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.checker{background-color:#22262E;background-image:repeating-conic-gradient(#2A2F38 0 25%,transparent 0 50%);background-size:16px 16px}
+.sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
+.ph{height:26px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#15181D;border-bottom:1px solid #23272F;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;min-height:22px}
+.lab{display:flex;align-items:center;height:22px;padding:0 6px 0 10px;border-right:1px solid #23272F;color:#A0A7B4;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.val{padding:1px 6px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:3px;font-weight:600}
+.seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115}
+.seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
+.doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
+.doctab:hover{background:#1D2027}
+</style>
+</helmet>
+
+<div class="ui" style="width: 100%; height: 900px; min-height: 900px; background: #111317; display: flex; flex-direction: column">
+  <div role="toolbar" aria-label="Settings" style="min-height: 36px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 10px; background: #15181D; border-bottom: 1px solid #23272F">
+    <span style="font-weight: 600; font-size: 13px">Settings</span>
+    <span style="color: #858D9B">Moon Miner</span>
+    <label style="display: flex; align-items: center; gap: 5px; width: 280px; height: 24px; padding: 0 7px; margin-left: 10px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">⌕<input aria-label="Search all settings" placeholder="Search all settings" value="{{ q }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 12px"></label>
+    <button class="tb" onClick="{{ toggleMod }}" aria-pressed="{{ modOnly }}" style="border: 1px solid {{ modBorder }}"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>Changed only</button>
+    <div style="flex: 1 1 20px"></div>
+    <span style="color: #858D9B">Save changes to</span>
+    <div class="seg" role="radiogroup" aria-label="Save target"><sc-for list="{{ targets }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" title="{{ o.tip }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+  </div>
+
+  <div style="flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; overflow: hidden">
+    <nav aria-label="Categories" class="scroll" style="flex: 0 1 230px; min-width: 200px; background: #181B21; border-right: 1px solid #23272F">
+      <sc-for list="{{ nav }}" as="n" hint-placeholder-count="14">
+        <sc-if value="{{ n.header }}" hint-placeholder-val="{{ false }}"><div class="sec">{{ n.label }}</div></sc-if>
+        <sc-if value="{{ n.item }}" hint-placeholder-val="{{ true }}">
+          <button class="hov" onClick="{{ n.pick }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 18px; text-align: left; background: {{ n.bg }}; color: {{ n.fg }}">
+            <span style="flex: 1">{{ n.label }}</span>
+            <sc-if value="{{ n.changed }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; color: {{ accent }}">{{ n.changed }}</span></sc-if>
+          </button>
+        </sc-if>
+      </sc-for>
+    </nav>
+
+    <section aria-label="Settings" style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; background: #181B21">
+      <div style="flex: none; padding: 10px 12px 8px; border-bottom: 1px solid #23272F">
+        <div style="font-size: 14px; font-weight: 600">{{ title }}</div>
+        <div style="color: #A0A7B4; margin-top: 2px">{{ blurb }}</div>
+      </div>
+
+      <sc-if value="{{ isShortcuts }}" hint-placeholder-val="{{ false }}">
+        <div class="scroll" style="flex: 1; min-height: 0">
+          <div role="row" style="height: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 200px 140px 30px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D; border-bottom: 1px solid #23272F"><span style="padding-left: 12px">Command</span><span style="padding-left: 6px">Id</span><span style="padding-left: 6px">Shortcut</span><span></span></div>
+          <sc-for list="{{ shortcuts }}" as="k" hint-placeholder-count="10">
+            <div style="height: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 200px 140px 30px; align-items: center; background: {{ k.bg }}">
+              <span style="padding-left: 12px">{{ k.label }}</span>
+              <span class="mono" style="padding-left: 6px; font-size: 11px; color: #858D9B">{{ k.id }}</span>
+              <span style="padding: 0 6px"><button onClick="{{ k.capture }}" onKeyDown="{{ k.onKey }}" title="Click, then press the new shortcut" style="width: 100%; height: 20px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 11px; background: {{ k.keyBg }}; border: 1px solid {{ k.keyBorder }}; color: {{ k.keyFg }}">{{ k.key }}</button></span>
+              <span title="{{ k.conflictTip }}" style="color: #EE7D86; text-align: center">{{ k.conflict }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+        <div class="scroll" style="flex: 1; min-height: 0">
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+            <div style="background: {{ r.bg }}">
+              <div style="display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 120px 26px; align-items: center; min-height: 26px">
+                <span title="{{ r.desc }}" style="display: flex; align-items: center; gap: 6px; padding: 0 8px 0 12px; height: 26px; border-right: 1px solid #23272F; overflow: hidden">
+                  <span style="width: 4px; height: 4px; flex: none; border-radius: 2px; background: {{ r.dot }}"></span>
+                  <span style="color: {{ r.labelFg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.label }}</span>
+                  <sc-if value="{{ r.where }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; color: #6B7280">{{ r.where }}</span></sc-if>
+                </span>
+                <div style="padding: 2px 8px; min-width: 0">
+                  <sc-if value="{{ r.isBool }}" hint-placeholder-val="{{ false }}"><input type="checkbox" aria-label="{{ r.label }}" checked="{{ r.bool }}" onChange="{{ r.setBool }}" disabled="{{ r.ro }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></sc-if>
+                  <sc-if value="{{ r.isText }}" hint-placeholder-val="{{ true }}"><input class="fld mono" aria-label="{{ r.label }}" value="{{ r.v }}" onChange="{{ r.set }}" disabled="{{ r.ro }}"></sc-if>
+                  <sc-if value="{{ r.isEnum }}" hint-placeholder-val="{{ false }}"><div class="seg" style="width: fit-content"><sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div></sc-if>
+                </div>
+                <button onClick="{{ r.toggle }}" aria-expanded="{{ r.open }}" title="Show every layer that sets this value" style="justify-self: start; display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border-radius: 9px; font-size: 10.5px; background: {{ r.srcBg }}; color: {{ r.srcFg }}">{{ r.src }} ▾</button>
+                <span>
+                  <sc-if value="{{ r.canReset }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.reset }}" aria-label="Remove from {{ r.targetName }}" title="Remove from the {{ r.targetName }} layer" style="color: {{ accent }}">↺</button></sc-if>
+                </span>
+              </div>
+              <sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
+                <div style="padding: 4px 12px 8px 24px; background: #15181D">
+                  <sc-for list="{{ r.stack }}" as="l" hint-placeholder-count="3">
+                    <div style="height: 20px; display: grid; grid-template-columns: 110px minmax(0, 1fr) 140px; align-items: center; gap: 8px; font-size: 11px">
+                      <span style="color: {{ l.fg }}">{{ l.name }}</span>
+                      <span class="mono" style="color: #6B7280; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{ l.file }}</span>
+                      <span class="mono" style="color: {{ l.valFg }}; text-decoration: {{ l.deco }}">{{ l.v }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+          <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 20px; text-align: center; color: #858D9B">Nothing matches.</div></sc-if>
+        </div>
+      </sc-if>
+
+      <div style="flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid #23272F; color: #858D9B; font-size: 11.5px">
+        <span style="flex: 1">Layers apply in order: Engine → Project → Platform → User → Command line. Shipping builds never read the User layer.</span>
+        <span class="mono" style="font-size: 11px">{{ targetFile }}</span>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { sec: 'Rendering', q: '', modOnly: false, target: 'Project', open: {}, capture: '', vals: null, keys: null };
+
+  layers() { return [['Engine', 'Engine/Config/Default.toml'], ['Project', 'Config/Project.toml'], ['Linux', 'Config/Platforms/Linux.toml'], ['User', '~/.local/share/Engine/User.toml'], ['Cmd', 'command line']]; }
+
+  settings() {
+    return [
+      ['General', 'Project Name', 'text', { Engine: 'MyGame', Project: 'Moon Miner' }, 'Shown in window titles and packages'],
+      ['General', 'Version', 'text', { Engine: '0.1.0', Project: '0.3.0' }, 'The game’s own version'],
+      ['General', 'Company', 'text', { Engine: '' }, 'Used for save-game and log folders'],
+      ['Maps & Startup', 'Startup Level', 'text', { Engine: 'None', Project: 'Levels/Mine_01' }, 'First level the game opens'],
+      ['Maps & Startup', 'Editor Startup Level', 'text', { Engine: 'None', Project: 'Levels/Mine_01', User: 'Levels/Sandbox_Test' }, 'Level the editor opens'],
+      ['Maps & Startup', 'Default Camera', 'enum:Perspective|Orthographic', { Engine: 'Perspective', Project: 'Orthographic' }, 'Projection for new levels'],
+      ['Maps & Startup', 'Default 2D Plane', 'enum:Top-down (XY)|Side (YZ)', { Engine: 'Side (YZ)', Project: 'Top-down (XY)' }, 'Plane for sprites and tilemaps in new levels'],
+      ['Rendering', 'VSync', 'bool', { Engine: 'true' }, 'Wait for the display refresh'],
+      ['Rendering', 'Max FPS', 'text', { Engine: '0', Linux: '144' }, '0 means no cap'],
+      ['Rendering', 'Render Scale', 'text', { Engine: '1.0', Cmd: '0.75' }, 'Fraction of the window size'],
+      ['Rendering', 'Pixel Snap (2D)', 'bool', { Engine: 'false', Project: 'true' }, 'Snap sprites to whole texels'],
+      ['Rendering', 'Anti-aliasing', 'enum:None|FXAA|MSAA 4×', { Engine: 'FXAA', Project: 'None' }, 'Pixel art usually wants None'],
+      ['Physics', 'Fixed Step Rate', 'text', { Engine: '60' }, 'Fixed steps per second'],
+      ['Physics', 'Max Steps Per Frame', 'text', { Engine: '5' }, 'Catch-up limit after a slow frame'],
+      ['Physics', 'Gravity (cm/s²)', 'text', { Engine: '0, 0, -980', Project: '0, 0, 0' }, 'Top-down game: no gravity'],
+      ['Input', 'Default Actions', 'text', { Engine: 'None', Project: 'Input/IA_MoonMiner' }, 'Input actions asset loaded at start'],
+      ['Input', 'Mouse Sensitivity', 'text', { Engine: '1.0', User: '1.4' }, 'Per-user preference'],
+      ['Packaging', 'Build Configuration', 'enum:Development|Shipping', { Engine: 'Development', Project: 'Shipping' }, 'Used by Build & Ship'],
+      ['Packaging', 'Include Levels', 'text', { Engine: 'Startup only', Project: 'Levels/Mine_*' }, 'Levels cooked into the package'],
+      ['Linux', 'Package Format', 'enum:Folder|AppImage', { Engine: 'Folder', Linux: 'AppImage' }, 'Linux package layout'],
+      ['Windows', 'Console Window', 'bool', { Engine: 'false' }, 'Show a console next to the game'],
+      ['Appearance', 'UI Scale', 'text', { Engine: '1.0', User: '1.25' }, 'Multiplies the display scale'],
+      ['Appearance', 'Density', 'enum:Compact|Comfortable', { Engine: 'Compact' }, 'Row height and padding'],
+      ['Appearance', 'Accent', 'text', { Engine: '#86A9F4' }, 'Focus and selection colour'],
+      ['Viewport', 'Camera Speed', 'text', { Engine: '1.0', User: '2.0' }, 'Fly and pan speed'],
+      ['Viewport', 'Invert Orbit', 'bool', { Engine: 'false' }, 'Drag direction when orbiting'],
+      ['Viewport', 'Grid Size (cm)', 'text', { Engine: '16', Project: '32' }, 'Snap grid; Moon Miner tiles are 64 cm']
+    ];
+  }
+
+  sections() {
+    return [['Project', ['General', 'Maps & Startup', 'Rendering', 'Physics', 'Input', 'Packaging']], ['Platforms', ['Linux', 'Windows']], ['Editor Preferences', ['Appearance', 'Viewport', 'Keyboard Shortcuts']]];
+  }
+
+  shortcutDefs() {
+    return [['Select tool', 'tool.select', 'Q'], ['Move tool', 'tool.move', 'W'], ['Rotate tool', 'tool.rotate', 'E'], ['Scale tool', 'tool.scale', 'R'], ['Play / Pause', 'play.toggle', 'Alt P'], ['Stop', 'play.stop', 'Esc'], ['Undo', 'edit.undo', 'Ctrl Z'], ['Redo', 'edit.redo', 'Ctrl Y'], ['Duplicate', 'entity.duplicate', 'Ctrl D'], ['Command palette', 'palette.open', 'Ctrl K'], ['Top view', 'view.top', '7'], ['Front view', 'view.front', '1'], ['Toggle drawer', 'drawer.toggle', 'Ctrl Space'], ['Save all', 'file.saveAll', 'Ctrl S']];
+  }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const ROW = ['#181B21', '#1C1F26'];
+    const L = this.layers();
+    const vals = s.vals || this.settings().map((x) => Object.assign({}, x[3]));
+    const editorSec = { Appearance: 1, Viewport: 1, 'Keyboard Shortcuts': 1 };
+    const look = { Engine: ['#20242C', '#A0A7B4'], Project: ['#1D2740', '#A9C2F8'], Linux: ['#15292E', '#8FD3E0'], User: ['#16301F', '#8FDCAB'], Cmd: ['#2A2440', '#C2B0F4'] };
+    const label = { Engine: 'Engine', Project: 'Project', Linux: 'Linux', User: 'User', Cmd: 'Command line' };
+    const eff = (v) => { let src = 'Engine', val = v.Engine; L.forEach(([k]) => { if (k in v) { src = k; val = v[k]; } }); return { src, val }; };
+    const q = s.q.trim().toLowerCase();
+    const defs = this.settings();
+    const rows = [];
+    defs.forEach((d, i) => {
+      const [sec, name, kind, , desc] = d;
+      if (q ? !(name + ' ' + sec + ' ' + desc).toLowerCase().includes(q) : sec !== s.sec) return;
+      const v = vals[i];
+      const e = eff(v);
+      const changed = e.src !== 'Engine';
+      if (s.modOnly && !changed) return;
+      const target = editorSec[sec] ? 'User' : (sec === 'Linux' ? 'Linux' : s.target);
+      const write = (nv) => { const nvals = vals.map((x) => Object.assign({}, x)); nvals[i][target] = nv; this.setState({ vals: nvals }); };
+      const isEnum = kind.startsWith('enum:');
+      const opts = isEnum ? kind.slice(5).split('|').map((o) => ({ label: o, on: e.val === o, bg: e.val === o ? '#2A2F39' : 'transparent', fg: e.val === o ? '#E4E7EC' : '#858D9B', pick: () => write(o) })) : [];
+      const top = e.src;
+      const stack = L.filter(([k]) => k in v).map(([k, file]) => ({ name: label[k], file, v: String(v[k]) === '' ? '(empty)' : String(v[k]), fg: look[k][1], valFg: k === top ? '#E4E7EC' : '#6B7280', deco: k === top ? 'none' : 'line-through' }));
+      rows.push({
+        label: name, desc, where: q ? sec : false, v: e.val, bool: e.val === 'true', isBool: kind === 'bool', isText: kind === 'text', isEnum, opts, ro: e.src === 'Cmd',
+        dot: changed ? accent : 'transparent', labelFg: changed ? '#E4E7EC' : '#A0A7B4',
+        src: label[e.src], srcBg: look[e.src][0], srcFg: look[e.src][1],
+        open: !!s.open[i], toggle: () => this.setState({ open: Object.assign({}, s.open, { [i]: !s.open[i] }) }), stack,
+        set: (ev) => write(ev.target.value), setBool: (ev) => write(ev.target.checked ? 'true' : 'false'),
+        canReset: target in v && target !== 'Engine', targetName: label[target],
+        reset: () => { const nvals = vals.map((x) => Object.assign({}, x)); delete nvals[i][target]; this.setState({ vals: nvals }); }
+      });
+    });
+    rows.forEach((r, i) => { r.bg = ROW[i % 2]; });
+
+    const nav = [];
+    this.sections().forEach(([group, items]) => {
+      nav.push({ header: true, item: false, label: group });
+      items.forEach((it) => {
+        const n = defs.filter((d, i) => d[0] === it && eff(vals[i]).src !== 'Engine').length;
+        nav.push({ header: false, item: true, label: it, changed: n ? n + ' changed' : false, bg: s.sec === it && !q ? hexA(accent, 0.2) : 'transparent', fg: s.sec === it && !q ? '#E4E7EC' : '#C5CAD3', pick: () => this.setState({ sec: it, q: '' }) });
+      });
+    });
+
+    const keys = s.keys || this.shortcutDefs().map((x) => x[2]);
+    const shortcuts = this.shortcutDefs().map(([lab, id], i) => {
+      const k = keys[i];
+      const dup = keys.findIndex((x, j) => j !== i && x === k && k !== '—');
+      const cap = s.capture === id;
+      return {
+        label: lab, id, key: cap ? 'Press keys…' : k, bg: dup >= 0 ? 'rgba(238,125,134,.08)' : ROW[i % 2],
+        keyBg: cap ? hexA(accent, 0.2) : '#0F1115', keyBorder: cap ? accent : (dup >= 0 ? '#B4535C' : '#2B303A'), keyFg: cap ? accent : '#E4E7EC',
+        conflict: dup >= 0 ? '!' : '', conflictTip: dup >= 0 ? 'Also used by ' + this.shortcutDefs()[dup][0] : '',
+        capture: () => this.setState({ capture: cap ? '' : id }),
+        onKey: (ev) => {
+          if (s.capture !== id) return;
+          if (['Control', 'Shift', 'Alt', 'Meta'].includes(ev.key)) return;
+          ev.preventDefault();
+          const name = (ev.ctrlKey ? 'Ctrl ' : '') + (ev.altKey ? 'Alt ' : '') + (ev.shiftKey ? 'Shift ' : '') + (ev.key === ' ' ? 'Space' : (ev.key === 'Escape' ? 'Esc' : (ev.key.length === 1 ? ev.key.toUpperCase() : ev.key)));
+          const nk = keys.slice(); nk[i] = name;
+          this.setState({ keys: nk, capture: '' });
+        }
+      };
+    });
+
+    const blurbs = { General: 'Who the game is. Written to Config/Project.toml.', 'Maps & Startup': 'Which levels open, and how new levels are set up.', Rendering: 'Frame pacing and image quality.', Physics: 'Simulation rate and world gravity.', Input: 'Default input actions and per-user tuning.', Packaging: 'What Build & Ship produces.', Linux: 'Only applies when the game runs on Linux.', Windows: 'Only applies when the game runs on Windows.', Appearance: 'Editor look. Always saved to your User layer.', Viewport: 'Editor viewport behaviour. Saved to your User layer.', 'Keyboard Shortcuts': 'Every command can be rebound. Conflicts are marked in red.' };
+    const isShort = s.sec === 'Keyboard Shortcuts' && !q;
+    const targets = [['Project', 'Shared with the team, in source control'], ['Linux', 'Only for Linux builds'], ['User', 'Only you, never shipped']].map(([t, tip]) => ({ label: t === 'Linux' ? 'Platform: Linux' : t, tip, on: s.target === t, bg: s.target === t ? '#2A2F39' : 'transparent', fg: s.target === t ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ target: t }) }));
+    return {
+      accent, nav, rows, shortcuts, targets,
+      q: s.q, onQ: (ev) => this.setState({ q: ev.target.value }),
+      modOnly: s.modOnly, toggleMod: () => this.setState({ modOnly: !s.modOnly }), modBorder: s.modOnly ? accent : '#2B303A',
+      title: q ? 'Search results' : s.sec, blurb: q ? rows.length + ' settings match “' + s.q + '”' : blurbs[s.sec],
+      isShortcuts: isShort, isList: !isShort, empty: !isShort && rows.length === 0,
+      targetFile: 'Saving to ' + (editorSec[s.sec] ? '~/.local/share/Engine/User.toml' : (s.sec === 'Linux' ? 'Config/Platforms/Linux.toml' : L.find((l) => l[0] === s.target)[1]))
+    };
+  }
+}
+</script>
+</body>
+</html>

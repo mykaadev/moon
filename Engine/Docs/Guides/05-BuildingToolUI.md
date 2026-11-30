@@ -1,0 +1,155 @@
+# 5. Building Tool UI
+
+**Guide 5 of 8** · Previous: [4. Adding Content](04-AddingContent.md) · Next: [6. Writing Tests](06-WritingTests.md) · [All guides](../README.md#guides)
+
+Debug panels, tool windows and the Launcher are built with the engine's UI layer: a set of widgets on top of Dear ImGui, with one look everywhere. This guide builds a debug panel, then shows the widgets a tool window needs. The [UI reference](../Reference/UI.md) lists every widget.
+
+You need: a game class, as in [guide 3](03-WritingGameCode.md).
+
+## Step 1: A debug panel
+
+Include `UI/UI.h`. Build the panel in `OnUpdate`, inside `#if !ENGINE_BUILD_SHIPPING`, so it never ships:
+
+```cpp
+#include "UI/UI.h"
+
+void OnUpdate(MApplication& Application, float DeltaTime) override
+{
+#if !ENGINE_BUILD_SHIPPING
+    if (Application.GetInput().WasKeyPressed(EKey::F1))
+    {
+        bShowDebugPanel = !bShowDebugPanel;
+    }
+    if (bShowDebugPanel)
+    {
+        if (FUI::BeginWindow("My Game", &bShowDebugPanel) && FUI::BeginProperties("Stats"))
+        {
+            FUI::Property("Frame rate");
+            FUI::Text(FString::Format("{:.0f} fps", Application.GetFrameRate()));
+            FUI::Property("Position");
+            FUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
+            FUI::EndProperties();
+        }
+        FUI::EndWindow();
+    }
+#endif
+}
+```
+
+![The Sandbox debug panel](../Images/Sandbox.png)
+
+- `BeginWindow` opens a floating panel that the user can move and close. Call `EndWindow` in every case, also when `BeginWindow` returns false.
+- `BeginProperties` and `Property` make a two-column grid with striped rows: the label on the left, the next widget on the right.
+- Paths, ids and numbers that people copy go in `TextMono`.
+
+Widgets are immediate mode: you draw them every frame, and there is nothing to create or destroy.
+
+## Step 2: Controls
+
+```cpp
+if (FUI::Button("Respawn", EUIButton::Secondary, EUIIcon::Refresh))
+{
+    Respawn();
+}
+FUI::Checkbox("Show colliders", bShowColliders);
+FUI::Switch("Slow motion", bSlowMotion);
+
+static constexpr FStringView Views[] = {"Lit", "Unlit", "Wireframe"};
+FUI::Segmented("View", Views, SelectedView);
+
+FUI::TextField("Filter", Filter, "Type a name");
+FUI::DragFloat("Zoom", Zoom, {.Min = 0.1f, .Max = 4.0f, .Speed = 0.01f, .Unit = "x"});
+```
+
+- A widget that changes something returns true in that frame.
+- Buttons come in four kinds: `Primary` (the main action, one per view), `Secondary`, `Ghost` (quiet, for toolbars and rows) and `Danger` (deletes, or cannot be undone).
+- Icons come from `EUIIcon`. They are part of the font, so they sit inside any label.
+- A debug panel changes debug state, such as a flag for drawing colliders. It does not change tuning values: those stay in data ([Coding Standard](../Reference/CodingStandard.md#code-and-data)).
+
+Turn a group of widgets off with a scope:
+
+```cpp
+{
+    FUIDisabledScope Disabled(IsBuilding());
+    if (FUI::Button("Build", EUIButton::Primary, EUIIcon::Build)) { Build(); }
+}
+```
+
+## Step 3: Lists and tables
+
+```cpp
+static constexpr FUIColumn Columns[] = {{"Name"}, {"Type", 120.0f}};
+if (FUI::BeginTable("Entities", Columns, FUI::Scaled(240.0f)))
+{
+    for (int32 Index = 0; Index < Rows.Num(); ++Index)
+    {
+        FUI::TableRow();
+        FUI::TableColumn();
+        if (FUI::SelectableRow(Rows[Index].Name, Index == Selected))
+        {
+            Selected = Index;
+        }
+        FUI::Text(Rows[Index].Name);
+        FUI::TableColumn();
+        FUI::Text(Rows[Index].Type, EUITone::Muted);
+    }
+    FUI::EndTable();
+}
+```
+
+Rows are striped, and the header stays in view while the list scrolls. A column with a width keeps it; the others share what is left. `FUI::WasDoubleClicked()` right after `SelectableRow` tells you that the row was double-clicked.
+
+## Step 4: Tell the user what happened
+
+```cpp
+FUI::Notify(EUINotify::Success, "Saved the level.");          // a message in the corner, for a few seconds
+FUI::Message(EUITone::Error, "The name is already taken.");   // an icon and text, in place
+
+if (FUI::Button("Delete", EUIButton::Danger)) { FUI::OpenConfirm("DeleteLevel"); }
+if (FUI::ConfirmDialog("DeleteLevel", "Delete Arena?", "Two levels reference it.", "Delete") == EUIConfirm::Confirmed)
+{
+    DeleteLevel();
+}
+```
+
+Draw `ConfirmDialog` every frame. It shows nothing until `OpenConfirm` opens it, and it returns `Confirmed` or `Cancelled` in the frame the user chooses.
+
+## Step 5: A whole-window tool
+
+A program whose whole window is UI, like the Launcher, fills the window and divides it into panels:
+
+```cpp
+FUI::BeginFullWindow("MyTool");
+const FVector2 Available = FUI::GetAvailableSize();
+
+FUI::BeginPanel("Sidebar", {FUI::Scaled(200.0f), Available.Y}, EUISurface::Chrome, false);
+if (FUI::NavItem(EUIIcon::Folder, "Projects", View == EView::Projects)) { View = EView::Projects; }
+FUI::EndPanel();
+
+FUI::SameLine(0.0f);
+FUI::BeginPanel("Main", {0.0f, Available.Y}, EUISurface::Base, false);
+FUI::Title("Projects");
+FUI::BeginPanel("Output", {0.0f, FUI::Scaled(160.0f)});
+FUI::PanelHeader("Output", "Building...");
+FUI::BeginLog("Log", {0.0f, 0.0f});
+for (const FString& Line : LogLines) { FUI::LogLine(Line); }
+FUI::EndLog(true);
+FUI::EndPanel();
+FUI::EndPanel();
+
+FUI::EndFullWindow();
+```
+
+The Launcher's code, in `Engine/Source/Programs/Launcher`, is a complete example.
+
+## Rules that keep the UI consistent
+
+- **Two kinds of size.** Spacings and the fixed sizes of widgets are design pixels: `FUI::Space(8.0f)`, a column width, an initials tile. The UI scales them for the display. Region sizes (panels, logs, field widths) are screen pixels: compute them from `FUI::GetAvailableSize()` and `FUI::Scaled()`.
+- **Labels are identities.** Two widgets with the same label in one panel need `"Label##Unique"`; the text after `##` is not shown.
+- **One primary button per view**, for the action most people want next.
+- **Every action has a command-line twin.** When an action can also run from a terminal, show the command with `FUI::CommandLine`, as the Launcher does.
+- **The accent means one thing**: focus, selection, the primary action, or "differs from the default". Do not use it for decoration.
+
+## Next
+
+[6. Writing Tests](06-WritingTests.md): protect your game's rules with unit tests.

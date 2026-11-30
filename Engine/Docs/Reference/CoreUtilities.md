@@ -160,7 +160,7 @@ The engine is single-threaded for now; these exist for logging and for the few p
 | `FVector2` | 2D vector: screen positions and sizes, and 2D world positions |
 | `FRandomStream` | seeded random numbers: the same seed gives the same numbers on every platform |
 | `FVector` | 3D vector in world space |
-| `FColor` | 8-bit RGBA color |
+| `FColor` | 8-bit RGBA color: `FromHex(0x86A9F4)` reads colors as design documents write them; `WithAlpha`, `Lerp`; `GetContrastRatio(A, B)` gives the WCAG contrast (text needs 4.5) |
 
 Vectors support `+ - * /`, `DotProduct`, `Length`, `GetSafeNormal()` (zero for a zero vector instead of dividing by zero), `Equals(Other, Tolerance)`. `FVector2` also has `Distance`, `DistanceSquared`, and angles: `FromAngle(Radians)` (a unit vector), `GetAngle()` and `Rotated(Radians)`. Angles turn counterclockwise from +X when Y points up, as in the 2D world.
 

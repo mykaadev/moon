@@ -16,6 +16,7 @@ include(ThirdParty/ThirdParty.cmake)
 
 add_subdirectory(Source/Runtime/Core)
 add_subdirectory(Source/Runtime/Assets)
+add_subdirectory(Source/Runtime/UI)
 add_subdirectory(Source/Runtime/Engine)
 add_subdirectory(Source/Runtime/Projects)
 add_subdirectory(Source/Developer/Authoring)

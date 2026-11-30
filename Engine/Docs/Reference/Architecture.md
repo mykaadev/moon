@@ -32,7 +32,8 @@ Engine/
     Runtime/                  modules a shipped game uses
       Core/                   engine types, logging, files, math
       Assets/                 asset ids, .meta files, the asset registry, data files
-      Engine/                 application loop, input, rendering, assets, ImGui, platform services
+      UI/                     the UI layer: style, fonts, icons, widgets on Dear ImGui
+      Engine/                 application loop, input, rendering, assets, platform services
       Projects/               .project files and project templates
     Developer/                modules for tools; a shipped game never links them
       Authoring/              asset import: .meta files for new content
@@ -47,12 +48,12 @@ Engine/
 
 ## Modules
 
-A module is a static library with `Public/` headers (visible to modules that depend on it), `Private/` code, and optionally `Tests/`. [Guide 6](../Guides/06-AddingAModule.md) adds one; [`engine_module`](BuildSystem.md#engine_module) is the build call.
+A module is a static library with `Public/` headers (visible to modules that depend on it), `Private/` code, and optionally `Tests/`. [Guide 7](../Guides/07-AddingAModule.md) adds one; [`engine_module`](BuildSystem.md#engine_module) is the build call.
 
 ```text
 Launcher (program)   ──► Engine, Projects, Authoring
 <Game> (executable)  ──► GameProgram ──► Engine, Projects
-Engine               ──► Assets ──► Core
+Engine               ──► Assets, UI ──► Core
 Projects             ──► Assets ──► Core
 Authoring            ──► Assets ──► Core
 ```
@@ -61,7 +62,8 @@ Authoring            ──► Assets ──► Core
 | --- | --- | --- |
 | **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | nothing | engine types (`TArray`, `FString`, ...), logging, checks, results, files and paths, GUIDs, command line, threading, math, random numbers |
 | **[Assets](Assets.md)** | Core, toml++ (private) | `FAssetId`, `FAssetMeta` (.meta files), `MAssetRegistry`, `FDataAsset` (data files) |
-| **[Engine](EngineModule.md)** | Core, Assets, ImGui; SDL3 and stb_truetype (private) | `MApplication` and the frame loop, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, ImGui setup, processes, file dialogs, platform paths |
+| **[UI](UI.md)** | Core; ImGui (private) | `FUI` widgets, `MUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon` |
+| **[Engine](EngineModule.md)** | Core, Assets, UI, ImGui; SDL3 and stb_truetype (private) | `MApplication` and the frame loop, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, ImGui and UI setup, processes, file dialogs, shell, platform paths |
 | **[Projects](ProjectsAndLauncher.md)** | Core, Assets; toml++ (private) | `FProjectDescriptor` (.project files), `FProjectTemplate` |
 | **Authoring** | Assets | [`FAssetImporter`](Assets.md#importing-fassetimporter): gives new content files their `.meta` files |
 | **GameProgram** | Engine; Projects (private) | `RunGameProgram`: [finds and reads the `.project` file](ProjectsAndLauncher.md#how-a-game-finds-its-project), opens the application, runs the game |
@@ -118,7 +120,7 @@ loop until exit requested:
     begin ImGui frame
     OnFixedUpdate × N      (N = whole fixed steps that fit in the elapsed time, at most 5)
     OnUpdate(DeltaTime)
-    clear → OnRender → draw ImGui → present
+    clear → OnRender → UI overlays → draw ImGui → present
 OnShutdown
 ```
 

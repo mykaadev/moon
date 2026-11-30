@@ -233,6 +233,7 @@ A plugin (later) is a package of optional modules with a TOML descriptor, regist
   - **Top-down:** the XY plane, seen from the Top view (looking down −Z). Z is height and draw order. A 2D position (x to the screen's right, y to its top) is the world point X = y, Y = x. A 2D angle θ, counterclockwise from the screen's right, is the yaw 90° − θ.
   - **Side view:** the YZ plane, seen from the Front view (looking along +X). X is depth and draw order. A 2D position (x, y) is the world point Y = x, Z = y.
 - Sprites and tilemaps carry their plane. Box2D maps to the level's plane and to meters at the integration boundary.
+- New projects default to the top-down plane (XY); a project setting changes the default, and each level can choose.
 - Today's 2D code (step 1) uses `FVector2` world positions: X right, Y up, centimeters, angles counterclockwise from +X. Moon Miner is top-down, so step 2 maps it onto the 3D convention with the top-down rule above when `MWorld` arrives.
 
 ### Renderer
@@ -278,7 +279,8 @@ Workflow: build (`Build.sh`) → validate → cook → package → run.
 | Area | Library | Status |
 | --- | --- | --- |
 | Window, input, 2D rendering, processes, dialogs | SDL3 3.4 | in use |
-| Debug and tool UI | Dear ImGui 1.93 | in use |
+| Debug and tool UI | Dear ImGui 1.93, docking branch, behind the UI layer | in use |
+| UI fonts and icons | Inter 4.1, JetBrains Mono 2.304, Lucide 1.84: subsets compiled into the UI module | in use |
 | TOML | toml++ 3.5 | in use |
 | Tests | doctest 2.5 | in use |
 | Image loading | SDL3 (`SDL_LoadPNG`) | in use |
@@ -289,7 +291,8 @@ Workflow: build (`Build.sh`) → validate → cook → package → run.
 | 3D rendering | SDL_GPU or bgfx | after a spike |
 | 3D physics | Jolt or Box3D | with 3D |
 | Model import | fastgltf | with 3D |
-| Profiling, GPU debugging | Tracy, RenderDoc | as needed |
+| Profiling | Moon Insights: our own capture API and viewer on the UI layer (decided over Tracy) | step 2 |
+| GPU debugging | RenderDoc | as needed |
 
 All pinned by version and hash. No dependency arrives before the work that needs it.
 
@@ -299,13 +302,15 @@ Game first: write a small game, extract the engine from it, prove the engine wit
 
 - [x] **0. Toolchain and window:** build helpers, presets, build script, sanitizers, doctest, SDL3 window, input, logging, math.
 - [x] **0.5 Engine foundations:** engine-owned core types; standalone engine with separate game projects; project descriptors and templates; the Launcher (create, open, build, run) with a headless mode; ImGui in every application; fixed-step loop with interpolation; processes, file dialogs, screenshots.
-- [ ] **1. First game:** a one-page design for a small original 2D game, then sprites, text, an orthographic camera, game states and simple collision. Exit test: playable from start to game over.
-  *Status:* Moon Miner (`Projects/MoonMiner`) is playable from the title to game over, with rule tests and an autopilot run. Sprites load with SDL's PNG loader and text uses stb_truetype, so no extra libraries came in. A minimal asset slice moved forward from step 3: asset ids, `.meta` files, the asset registry, data files and the project's startup data. Open: a play test and tuning.
-- [ ] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, `MBehavior`, action input. Exit test: the game plays the same, and a headless simulation runs in tests.
+- [x] **1. First game:** a one-page design for a small original 2D game, then sprites, text, an orthographic camera, game states and simple collision. Exit test: playable from start to game over.
+  *Done:* Moon Miner (`Projects/MoonMiner`), play-tested, with rule tests and an autopilot run. Sprites load with SDL's PNG loader and text uses stb_truetype, so no extra libraries came in. A minimal asset slice moved forward from step 3: asset ids, `.meta` files, the asset registry, data files and the project's startup data.
+- [ ] **1.5 UI layer:** the [UI Framework](UIFramework.md): one style and one widget library on Dear ImGui for every tool, debug panel and plugin, following the approved [design canvas](UI/README.md). Exit test: the Launcher and the debug panels use only the layer; dockable panels with saved layouts work.
+  *Status:* in progress. Built: the UI module with the design's tokens, embedded fonts and icons, the core widgets, Launcher v2, the debug panels; docking is on. Next: the panel registry and saved layouts.
+- [ ] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, `MBehavior`, action input (contexts, bindings). Moon Insights: `ENGINE_TRACE_*` capture and our own viewer. The in-game console with console variables, layered settings, the test runner panel. Exit test: the game plays the same, and a headless simulation runs in tests.
 - [ ] **3. Reflection and persistence:** `MSTRUCT`/`MPROPERTY`, TOML reading and the deterministic emitter, `FEntityRef`, typed asset references on top of the step 1 registry, one-file-per-object scenes. Exit test: levels load from TOML; save then reload is byte-identical.
 - [ ] **4. Second game:** a different small original game; Box2D if needed. Exit test: playable, and every engine change it needed is general-purpose.
 - [ ] **5. Authoring and CLI:** command registry, transactions and undo, `<Project>CLI` one-shot and session modes, prefabs, asset operations. Exit test: build a level through commands alone.
-- [ ] **6. Editor:** viewport, hierarchy, reflection-driven inspector, content browser, gizmos, play in editor. Exit test: editor and CLI edit the same documents through the same commands.
+- [ ] **6. Editor:** one editor for 2D and 3D (a 2D level is a 3D scene seen through an orthographic camera), viewport with the navigation gizmo, hierarchy, reflection-driven inspector, content browser, gizmos, play in editor, asset editors as document tabs (sprite, flipbook, tilemap, prefab). Exit test: editor and CLI edit the same documents through the same commands.
 - [ ] **7. 3D:** renderer choice, shader pipeline, glTF, materials, lighting, 3D physics. Exit test: a 3D sample runs alongside the 2D games.
 - [ ] **8. Ship and automate:** cook, package, runtime inspection, MCP adapter. Exit test: from a one-page design, an agent authors, builds, tests and exports a small original game with no manual steps.
 

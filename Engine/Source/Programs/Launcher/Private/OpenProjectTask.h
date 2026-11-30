@@ -44,6 +44,9 @@ public: // Functions
     /** One line that describes the current state */
     [[nodiscard]] const FString& GetStatus() const { return Status; }
 
+    /** The root folder of the project */
+    [[nodiscard]] const FString& GetProjectDirectory() const { return ProjectDirectory; }
+
 private:
     /** Constructor */
     MOpenProjectTask();

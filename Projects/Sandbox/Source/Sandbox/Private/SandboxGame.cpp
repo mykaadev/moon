@@ -3,10 +3,7 @@
 #include "CoreMinimal.h"
 #include "Input/Input.h"
 #include "Rendering/Renderer.h"
-
-#if !ENGINE_BUILD_SHIPPING
-    #include <imgui.h>
-#endif
+#include "UI/UI.h"
 
 static constexpr FLogCategory LogSandbox{"Sandbox"};
 
@@ -102,16 +99,21 @@ private:
     /** Shows the frame rate and the square state, for development */
     void DrawDebugPanel(MApplication& Application)
     {
-        ImGui::SetNextWindowPos(ImVec2(12.0f, 12.0f), ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Sandbox", &bShowDebugPanel, ImGuiWindowFlags_AlwaysAutoResize))
+        if (FUI::BeginWindow("Sandbox", &bShowDebugPanel) && FUI::BeginProperties("Stats"))
         {
-            ImGui::Text("Frame rate: %.0f fps", ImGui::GetIO().Framerate);
-            ImGui::Text("Fixed step: %.0f Hz", 1.0f / Application.GetFixedDeltaTime());
-            ImGui::Text("Position: %.0f, %.0f", Position.X, Position.Y);
-            ImGui::Text("Speed: %.0f px/s", Speed);
-            ImGui::Text("Alternate color: %s", bUseAlternateColor ? "on" : "off");
+            FUI::Property("Frame rate");
+            FUI::Text(FString::Format("{:.0f} fps", Application.GetFrameRate()));
+            FUI::Property("Fixed step");
+            FUI::Text(FString::Format("{:.0f} Hz", 1.0f / Application.GetFixedDeltaTime()));
+            FUI::Property("Position");
+            FUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
+            FUI::Property("Speed");
+            FUI::Text(FString::Format("{:.0f} px/s", Speed));
+            FUI::Property("Alternate color");
+            FUI::Text(bUseAlternateColor ? "On" : "Off");
+            FUI::EndProperties();
         }
-        ImGui::End();
+        FUI::EndWindow();
     }
 #endif
 

@@ -85,19 +85,23 @@ The Launcher lists it immediately, and `-Template=<YourTemplate>` selects it fro
 
 ## The Launcher
 
-The Launcher (`Engine/Binaries/<Configuration>/Launcher`) is the project browser.
+The Launcher (`Engine/Binaries/<Configuration>/Launcher`) is the project browser. It is built with the [UI layer](UI.md), following the approved Launcher v2 design.
 
 ![The launcher](../Images/Launcher.png)
 
-### Panels
+### Views
 
-| Panel | Does |
+The sidebar switches between the views and opens the documentation. In narrow windows it shows icons only.
+
+| View | Does |
 | --- | --- |
-| **Projects** | recent projects, most recent first. **Open** builds and runs the selection (double-click does the same). **Remove from List** forgets it; the files stay. **Open Other...** picks any `.project` file. |
-| **New Project** | template, name and folder; **Create Project** makes it and adds it to the list. |
-| **Output** | build configuration for Open, status messages, and the live build log. **Cancel Build** stops a running build. |
+| **Projects** | the recent projects, most recent first, with a search field and a status badge each: *Built · Development*, *Not built*, *Building...*, *Build failed* or *Folder not found*. Selecting one shows its details: id, version, startup data, folder. The configuration control picks Debug, Development or Shipping. **Build & Run** builds and starts the game (double-clicking a row does the same). **Remove from List** forgets the project after a confirmation; the files stay. **Open Other...** picks any `.project` file. The **Output** panel shows the build state and the build log, colored by line. |
+| **New Project** | template cards, the name (checked as you type), the folder, an optional description, a preview of the files it will create, and **Create Project**. |
+| **Templates** | the available templates; clicking one starts a new project from it. |
 
-The panels sit side by side in wide windows and stack vertically in narrow ones.
+Every action shows its command-line twin under "Same as running", with a copy button: the build command for a project, and the `-NewProject` command for a new one. Notifications in the corner report a finished build, a failed build, or an error.
+
+The details sit beside the list in wide windows and below it in narrow ones.
 
 ### Opening a project, step by step
 

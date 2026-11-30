@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flipbook editor — FB_HeroRun</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.checker{background-color:#22262E;background-image:repeating-conic-gradient(#2A2F38 0 25%,transparent 0 50%);background-size:16px 16px}
+.sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
+.ph{height:26px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#15181D;border-bottom:1px solid #23272F;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;min-height:22px}
+.lab{display:flex;align-items:center;height:22px;padding:0 6px 0 10px;border-right:1px solid #23272F;color:#A0A7B4;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.val{padding:1px 6px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:3px;font-weight:600}
+.seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115}
+.seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
+.doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
+.doctab:hover{background:#1D2027}
+</style>
+</helmet>
+
+<div class="ui" style="width: 100%; height: 900px; min-height: 900px; background: #111317; display: flex; flex-direction: column">
+  <nav aria-label="Open documents" style="height: 30px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F">
+    <a class="doctab" href="Main.dc.html" style="color: #A0A7B4"><span style="width: 7px; height: 7px; border-radius: 2px; background: #86A9F4"></span>Arena</a>
+    <a class="doctab" href="SpriteEditor.dc.html" style="color: #A0A7B4"><span style="width: 7px; height: 7px; border-radius: 2px; background: #A9D18E"></span>hero_sheet<span style="font-size: 10px; color: #6B7280">sprite</span></a>
+    <span class="doctab" style="color: #E4E7EC; background: #15181D; box-shadow: inset 0 2px 0 {{ accent }}"><span style="width: 7px; height: 7px; border-radius: 2px; background: #E6B061"></span>{{ fbName }}<span style="font-size: 10px; color: #6B7280">flipbook</span></span>
+  </nav>
+  <div role="toolbar" aria-label="Flipbook tools" style="min-height: 34px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; background: #15181D; border-bottom: 1px solid #23272F">
+    <button class="tb" style="border: 1px solid #2B303A">Save</button>
+    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
+    <span class="badge" style="background: #33291A; color: #E6B061">Flipbook</span>
+    <span class="mono" style="font-size: 11px; color: #A0A7B4">Animations/{{ fbName }}.flipbook</span>
+    <div style="flex: 1 1 20px"></div>
+    <button class="tb" onClick="{{ stepBack }}" aria-label="Previous frame" title="Previous frame (,)">|◀</button>
+    <button class="tb" onClick="{{ togglePlay }}" aria-label="{{ playLabel }}" style="min-width: 70px; font-weight: 600; color: {{ playFg }}; border: 1px solid #2B303A">{{ playIcon }} {{ playLabel }}</button>
+    <button class="tb" onClick="{{ stepFwd }}" aria-label="Next frame" title="Next frame (.)">▶|</button>
+    <div class="seg" role="radiogroup" aria-label="Speed"><sc-for list="{{ speeds }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
+    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ onion }}" onChange="{{ toggleOnion }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Onion skin</label>
+    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ bounds }}" onChange="{{ toggleBounds }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Bounds</label>
+  </div>
+
+  <div style="flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; overflow: hidden">
+    <section aria-label="Flipbooks" style="flex: 0 1 190px; min-width: 160px; display: flex; flex-direction: column; background: #181B21; border-right: 1px solid #23272F">
+      <div class="ph">Flipbooks · hero</div>
+      <sc-for list="{{ books }}" as="b" hint-placeholder-count="4">
+        <button class="hov" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" style="height: 34px; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; text-align: left; background: {{ b.bg }}">
+          <span style="font-weight: {{ b.weight }}">{{ b.name }}</span>
+          <span class="mono" style="font-size: 10.5px; color: #858D9B">{{ b.sub }}</span>
+        </button>
+      </sc-for>
+    </section>
+
+    <section aria-label="Preview" class="checker" style="flex: 999 1 420px; min-width: 0; position: relative; overflow: hidden">
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 78%; height: 1px; background: rgba(160,167,180,.3)"></div>
+      <sc-if value="{{ onion }}" hint-placeholder-val="{{ true }}">
+        <div aria-hidden="true" style="position: absolute; left: 50%; top: 78%; width: 224px; height: 336px; margin: -336px 0 0 -112px; opacity: .25; filter: hue-rotate(160deg)">
+          <sc-for list="{{ prevParts }}" as="p" hint-placeholder-count="5"><span style="position: absolute; left: {{ p.x }}px; top: {{ p.y }}px; width: {{ p.w }}px; height: {{ p.h }}px; background: {{ p.c }}; border-radius: {{ p.r }}; transform: rotate({{ p.rot }}deg); transform-origin: {{ p.o }}"></span></sc-for>
+        </div>
+      </sc-if>
+      <div aria-hidden="true" style="position: absolute; left: 50%; top: 78%; width: 224px; height: 336px; margin: -336px 0 0 -112px; outline: {{ boundsOutline }}">
+        <sc-for list="{{ parts }}" as="p" hint-placeholder-count="6"><span style="position: absolute; left: {{ p.x }}px; top: {{ p.y }}px; width: {{ p.w }}px; height: {{ p.h }}px; background: {{ p.c }}; border-radius: {{ p.r }}; transform: rotate({{ p.rot }}deg); transform-origin: {{ p.o }}"></span></sc-for>
+      </div>
+      <div class="mono" style="position: absolute; left: 10px; top: 10px; padding: 5px 8px; border-radius: 3px; background: rgba(12,14,17,.85); border: 1px solid #2B303A; font-size: 10.5px; line-height: 1.55; color: #C5CAD3; white-space: pre">{{ readout }}</div>
+      <sc-if value="{{ eventNow }}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; left: 50%; top: 18px; transform: translateX(-50%); padding: 3px 10px; border-radius: 10px; background: #2A2440; border: 1px solid #4A3F70; color: #C2B0F4; font-size: 11px">Event: {{ eventNow }}</div>
+      </sc-if>
+    </section>
+
+    <section aria-label="Details" style="flex: 0 1 310px; min-width: 260px; display: flex; flex-direction: column; background: #181B21; border-left: 1px solid #23272F">
+      <div class="ph">Details</div>
+      <div class="scroll" style="flex: 1; min-height: 0">
+        <div class="sec">Flipbook</div>
+        <div class="row" style="background: #181B21"><span class="lab">Source sheet</span><div class="val"><a href="SpriteEditor.dc.html" class="mono" style="font-size: 11px; text-decoration: none">hero_sheet.png ›</a></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Frames per second</span><div class="val"><input class="fld mono" aria-label="Frames per second" value="{{ fps }}" onChange="{{ onFps }}"></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Loop</span><div class="val"><input type="checkbox" aria-label="Loop" checked="{{ loop }}" onChange="{{ toggleLoop }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Playback</span><div class="val"><div class="seg"><sc-for list="{{ dirs }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Length</span><div class="val"><span class="mono" style="font-size: 11px; color: #858D9B">{{ lengthText }}</span></div></div>
+        <div class="sec">Key {{ keyNo }}</div>
+        <div class="row" style="background: #181B21"><span class="lab">Sprite frame</span><div class="val"><span class="mono" style="font-size: 11px">{{ keyName }}</span></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Duration (frames)</span><div class="val"><input class="fld mono" aria-label="Duration in frames" value="{{ keyDur }}" onChange="{{ onDur }}"></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Event</span><div class="val"><input class="fld mono" aria-label="Event name" placeholder="none" value="{{ keyEvent }}" onChange="{{ onEvent }}"></div></div>
+        <div style="padding: 8px 10px; color: #858D9B; font-size: 11px; line-height: 1.45">Events fire on the frame they sit on; gameplay listens by name (e.g. play a footstep sound).</div>
+      </div>
+    </section>
+  </div>
+
+  <section aria-label="Timeline" style="height: 196px; flex: none; display: flex; flex-direction: column; background: #181B21; border-top: 1px solid #23272F">
+    <div class="ph">
+      <span>Timeline</span>
+      <div style="flex: 1"></div>
+      <button class="tb" onClick="{{ moveL }}" style="height: 20px; border: 1px solid #2B303A">◀ Move</button>
+      <button class="tb" onClick="{{ moveR }}" style="height: 20px; border: 1px solid #2B303A">Move ▶</button>
+      <button class="tb" onClick="{{ dup }}" style="height: 20px; border: 1px solid #2B303A">Duplicate</button>
+      <button class="tb" onClick="{{ del }}" style="height: 20px; border: 1px solid #5A2A30; color: #F5A3AA">Delete</button>
+      <a class="tb" href="SpriteEditor.dc.html" style="height: 20px; background: {{ accent }}; color: #0D1220; font-weight: 600">+ Frames from sheet</a>
+    </div>
+    <div class="scroll" style="flex: 1; min-height: 0; padding: 6px 10px">
+      <div style="position: relative; width: {{ trackW }}px; min-width: 100%">
+        <div style="height: 16px; position: relative">
+          <sc-for list="{{ ruler }}" as="r" hint-placeholder-count="8"><span class="mono" style="position: absolute; left: {{ r.x }}px; font-size: 9.5px; color: #6B7280; border-left: 1px solid #2B303A; padding-left: 2px">{{ r.n }}</span></sc-for>
+        </div>
+        <div style="height: 86px; position: relative">
+          <sc-for list="{{ keys }}" as="k" hint-placeholder-count="6">
+            <button onClick="{{ k.pick }}" aria-label="Key {{ k.n }}" style="position: absolute; left: {{ k.x }}px; top: 0; width: {{ k.w }}px; height: 84px; border-radius: 3px; background: {{ k.bg }}; border: 1px solid {{ k.border }}; overflow: hidden">
+              <span aria-hidden="true" style="position: absolute; left: 50%; top: 4px; width: 32px; height: 48px; margin-left: -16px; transform: scale(1.25); transform-origin: top center">
+                <sc-for list="{{ k.parts }}" as="p" hint-placeholder-count="5"><span style="position: absolute; left: {{ p.x }}px; top: {{ p.y }}px; width: {{ p.w }}px; height: {{ p.h }}px; background: {{ p.c }}; border-radius: {{ p.r }}; transform: rotate({{ p.rot }}deg); transform-origin: {{ p.o }}"></span></sc-for>
+              </span>
+              <span class="mono" style="position: absolute; left: 4px; bottom: 2px; font-size: 9.5px; color: #A0A7B4">{{ k.n }} · {{ k.dur }}f</span>
+            </button>
+          </sc-for>
+          <div aria-hidden="true" style="position: absolute; left: {{ headX }}px; top: -16px; bottom: -26px; width: 2px; background: {{ accent }}"></div>
+        </div>
+        <div style="height: 22px; position: relative; margin-top: 4px; border-top: 1px solid #23272F">
+          <span style="position: absolute; left: -2px; top: 4px; font-size: 10px; color: #6B7280"></span>
+          <sc-for list="{{ events }}" as="e" hint-placeholder-count="2">
+            <span title="{{ e.name }}" style="position: absolute; left: {{ e.x }}px; top: 4px; display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 9px; background: #2A2440; color: #C2B0F4; font-size: 10.5px; white-space: nowrap">◆ {{ e.name }}</span>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = {
+    book: 'Run', t: 0, playing: true, speed: 1, onion: true, bounds: false, key: 0,
+    books: {
+      Idle: { row: 0, fps: 8, loop: true, dir: 'Forward', keys: [0, 1, 2, 3].map((i) => ({ idx: i, dur: i === 0 ? 3 : 1, ev: '' })) },
+      Run: { row: 1, fps: 12, loop: true, dir: 'Forward', keys: [0, 1, 2, 3, 4, 5].map((i) => ({ idx: i, dur: 1, ev: i === 1 || i === 4 ? 'Footstep' : '' })) },
+      Jump: { row: 2, fps: 10, loop: false, dir: 'Forward', keys: [0, 1, 2].map((i) => ({ idx: i, dur: i === 1 ? 3 : 2, ev: i === 0 ? 'JumpStart' : '' })) },
+      Attack: { row: 3, fps: 14, loop: false, dir: 'Forward', keys: [0, 1, 2, 3].map((i) => ({ idx: i, dur: i === 2 ? 2 : 1, ev: i === 2 ? 'HitWindow' : '' })) }
+    }
+  };
+
+  componentDidMount() { this.tick(); }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  tick() {
+    clearTimeout(this.timer);
+    const b = this.state.books[this.state.book];
+    const fps = Math.max(1, Number(b.fps) || 12) * this.state.speed;
+    this.timer = setTimeout(() => { if (this.state.playing) this.advance(1); this.tick(); }, 1000 / fps);
+  }
+  total(b) { return b.keys.reduce((n, k) => n + Math.max(1, Number(k.dur) || 1), 0); }
+  advance(d) {
+    const b = this.state.books[this.state.book];
+    const T = this.total(b);
+    let t = this.state.t + d;
+    if (b.dir === 'Ping-pong') { const span = Math.max(1, 2 * T - 2); t = ((t % span) + span) % span; }
+    else if (t >= T || t < 0) { if (b.loop) t = ((t % T) + T) % T; else { t = Math.max(0, Math.min(T - 1, t)); if (d > 0 && this.state.playing) this.setState({ playing: false }); } }
+    this.setState({ t });
+  }
+  keyAt(b, t) {
+    const T = this.total(b);
+    let tt = t;
+    if (b.dir === 'Ping-pong' && tt >= T) tt = 2 * T - 2 - tt;
+    if (b.dir === 'Reverse') tt = T - 1 - tt;
+    let acc = 0;
+    for (let i = 0; i < b.keys.length; i++) { acc += Math.max(1, Number(b.keys[i].dur) || 1); if (tt < acc) return i; }
+    return b.keys.length - 1;
+  }
+
+  static pose(row, i) {
+    const P = [];
+    const C = { leg: '#3B5C8F', body: '#6FA8FF', head: '#E8C9A6', hair: '#5A3B2A', sword: '#C9D1DE' };
+    let bob = 0, la = 0, lb = 0, liftA = 0, liftB = 0, arm = 10, sword = false, crouch = 0;
+    if (row === 0) bob = [0, 1, 1, 0][i % 4];
+    if (row === 1) { const ph = i / 6 * Math.PI * 2; la = Math.sin(ph) * 5; lb = -la; liftA = Math.max(0, Math.cos(ph)) * 3; liftB = Math.max(0, -Math.cos(ph)) * 3; bob = Math.abs(Math.sin(ph)) * 2; arm = -la * 4; }
+    if (row === 2) { crouch = [4, 0, 1][i % 3]; liftA = liftB = [0, 6, 2][i % 3]; la = -2; lb = 2; arm = [10, -40, -20][i % 3]; }
+    if (row === 3) { sword = true; arm = [-70, -20, 40, 15][i % 4]; }
+    const y = 2 + bob + crouch;
+    P.push({ x: 11 + la, y: 32 + y - liftA - crouch, w: 5, h: 14 - crouch, c: C.leg, r: '1px', rot: 0, o: 'center' });
+    P.push({ x: 17 + lb, y: 32 + y - liftB - crouch, w: 5, h: 14 - crouch, c: C.leg, r: '1px', rot: 0, o: 'center' });
+    P.push({ x: 9, y: 16 + y, w: 14, h: 17, c: C.body, r: '3px', rot: 0, o: 'center' });
+    P.push({ x: 10, y: 3 + y, w: 12, h: 13, c: C.head, r: '45%', rot: 0, o: 'center' });
+    P.push({ x: 10, y: 2 + y, w: 12, h: 5, c: C.hair, r: '3px 3px 1px 1px', rot: 0, o: 'center' });
+    P.push({ x: 20, y: 18 + y, w: 4, h: 11, c: '#5E8FE0', r: '2px', rot: arm, o: 'top center' });
+    if (sword) P.push({ x: 21, y: 26 + y, w: 3, h: 16, c: C.sword, r: '1px', rot: arm - 150, o: 'top center' });
+    return P;
+  }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const ROW = ['#181B21', '#1C1F26'];
+    const b = s.books[s.book];
+    const T = this.total(b);
+    const ki = this.keyAt(b, Math.min(s.t, b.dir === 'Ping-pong' ? 2 * T : T - 1));
+    const scale = (parts, k) => parts.map((p) => ({ x: (p.x * k).toFixed(1), y: (p.y * k).toFixed(1), w: (p.w * k).toFixed(1), h: (p.h * k).toFixed(1), c: p.c, r: p.r, rot: p.rot.toFixed(1), o: p.o }));
+    const key = b.keys[ki];
+    const prevKey = b.keys[(ki - 1 + b.keys.length) % b.keys.length];
+    const sel = b.keys[s.key] || b.keys[0];
+    const upd = (patch) => this.setState({ books: Object.assign({}, s.books, { [s.book]: Object.assign({}, b, patch) }) });
+    const updKey = (patch) => upd({ keys: b.keys.map((k, i) => i === s.key ? Object.assign({}, k, patch) : k) });
+    const W = 56;
+    let acc = 0;
+    const keys = b.keys.map((k, i) => {
+      const d = Math.max(1, Number(k.dur) || 1);
+      const x = acc * W; acc += d;
+      return { n: i, dur: d, x, w: d * W - 3, parts: Component.pose(b.row, k.idx), bg: i === ki ? hexA(accent, 0.2) : '#20242C', border: i === s.key ? accent : '#2B303A', pick: () => this.setState({ key: i }) };
+    });
+    acc = 0;
+    const events = [];
+    b.keys.forEach((k, i) => { if (k.ev) events.push({ name: k.ev, x: acc * W + 2 }); acc += Math.max(1, Number(k.dur) || 1); });
+    let tt = s.t; if (b.dir === 'Ping-pong' && tt >= T) tt = 2 * T - 2 - tt; if (b.dir === 'Reverse') tt = T - 1 - tt;
+    const ruler = Array.from({ length: T + 1 }, (_, n) => ({ n, x: n * W }));
+    const books = Object.keys(s.books).map((name, i) => { const x = s.books[name]; return { name: 'FB_Hero' + name, sub: x.keys.length + ' keys · ' + x.fps + ' fps' + (x.loop ? ' · loop' : ''), on: s.book === name, weight: s.book === name ? 600 : 400, bg: s.book === name ? hexA(accent, 0.18) : ROW[i % 2], pick: () => { this.setState({ book: name, t: 0, key: 0, playing: true }); setTimeout(() => this.tick(), 0); } }; });
+    const speeds = [0.5, 1, 2].map((v) => ({ label: v + '×', on: s.speed === v, bg: s.speed === v ? '#2A2F39' : 'transparent', fg: s.speed === v ? '#E4E7EC' : '#858D9B', pick: () => { this.setState({ speed: v }); setTimeout(() => this.tick(), 0); } }));
+    const dirs = ['Forward', 'Ping-pong', 'Reverse'].map((d) => ({ label: d, on: b.dir === d, bg: b.dir === d ? '#2A2F39' : 'transparent', fg: b.dir === d ? '#E4E7EC' : '#858D9B', pick: () => upd({ dir: d }) }));
+    const move = (dir) => { const j = s.key + dir; if (j < 0 || j >= b.keys.length) return; const arr = b.keys.slice(); const tmp = arr[j]; arr[j] = arr[s.key]; arr[s.key] = tmp; upd({ keys: arr }); this.setState({ key: j }); };
+    return {
+      accent, keys, events, ruler, books, speeds, dirs,
+      fbName: 'FB_Hero' + s.book,
+      parts: scale(Component.pose(b.row, key.idx), 7), prevParts: scale(Component.pose(b.row, prevKey.idx), 7),
+      onion: s.onion, toggleOnion: () => this.setState({ onion: !s.onion }), bounds: s.bounds, toggleBounds: () => this.setState({ bounds: !s.bounds }),
+      boundsOutline: s.bounds ? '1px dashed #7DCB7A' : 'none',
+      readout: 'frame   ' + tt + ' / ' + (T - 1) + '\nkey     ' + ki + '  (' + b.keys[ki].idx + ' in sheet row)\nfps     ' + b.fps + ' × ' + s.speed + '\nlength  ' + (T / (Number(b.fps) || 12)).toFixed(2) + ' s',
+      eventNow: key.ev || false,
+      playing: s.playing, playLabel: s.playing ? 'Pause' : 'Play', playIcon: s.playing ? '||' : '▶', playFg: s.playing ? '#E6B061' : '#7DCB9A',
+      togglePlay: () => { if (!s.playing && !b.loop && s.t >= T - 1) this.setState({ t: 0 }); this.setState({ playing: !s.playing }); },
+      stepBack: () => { this.setState({ playing: false }); this.advance(-1); }, stepFwd: () => { this.setState({ playing: false }); this.advance(1); },
+      fps: b.fps, onFps: (ev) => { upd({ fps: ev.target.value }); setTimeout(() => this.tick(), 0); },
+      loop: b.loop, toggleLoop: () => upd({ loop: !b.loop }),
+      lengthText: T + ' frames · ' + (T / (Number(b.fps) || 12)).toFixed(2) + ' s',
+      keyNo: s.key, keyName: 'hero_' + s.book.toLowerCase() + '_' + String(sel.idx).padStart(2, '0'), keyDur: sel.dur, keyEvent: sel.ev,
+      onDur: (ev) => updKey({ dur: ev.target.value }), onEvent: (ev) => updKey({ ev: ev.target.value }),
+      trackW: T * W + 20, headX: (tt + 0.5) * W,
+      moveL: () => move(-1), moveR: () => move(1),
+      dup: () => { const arr = b.keys.slice(); arr.splice(s.key + 1, 0, Object.assign({}, sel)); upd({ keys: arr }); },
+      del: () => { if (b.keys.length < 2) return; upd({ keys: b.keys.filter((_, i) => i !== s.key) }); this.setState({ key: Math.max(0, s.key - 1), t: 0 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Commands, history and agent sessions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.35}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #86A9F4;outline-offset:1px}
+input{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;padding:0 9px;border-radius:3px;background:#252932;border:1px solid #333944;font-size:12px;white-space:nowrap}
+.btn:hover{background:#2D323C}
+.hov:hover{background:#252932 !important}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:10px;height:10px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:5px;border:2px solid #15181D}
+</style>
+</helmet>
+<div class="ui" style="width: 100%; min-height: 780px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+  <div>
+    <h1 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Everything is a command</h1>
+    <p style="margin: 0; color: #A0A7B4; max-width: 820px">The palette, the history and the agent panel are three views of one registry. A person, the CLI and an AI agent call the same typed commands, get the same validation, and land in the same undo history.</p>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+
+    <section aria-label="Command palette" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; border-radius: 6px; background: #181B21; border: 1px solid #2B303A; box-shadow: 0 18px 40px rgba(0,0,0,.35); overflow: hidden">
+      <label style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-bottom: 1px solid #23272F">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #858D9B"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+        <input aria-label="Search commands" placeholder="Type a command, e.g. create, play, rename…" value="{{ query }}" onChange="{{ onQuery }}" onKeyDown="{{ onKey }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 13px">
+        <span class="mono" style="font-size: 11px; color: #858D9B; padding: 2px 6px; border: 1px solid #2B303A; border-radius: 3px">↑↓ Enter</span>
+      </label>
+      <div style="display: flex; flex-wrap: wrap; min-height: 320px">
+        <div class="scroll" role="listbox" aria-label="Commands" style="flex: 1 1 280px; max-height: 400px; padding: 4px; border-right: 1px solid #23272F">
+          <sc-for list="{{ results }}" as="r" hint-placeholder-count="8">
+            <button role="option" aria-selected="{{ r.sel }}" onClick="{{ r.pick }}" onDoubleClick="{{ r.run }}" style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 3px; text-align: left; background: {{ r.bg }}">
+              <span style="font-size: 10.5px; font-weight: 600; width: 52px; flex: none; color: {{ r.catFg }}">{{ r.cat }}</span>
+              <span style="flex: 1; min-width: 0">
+                <span style="display: block; font-weight: 500">{{ r.title }}</span>
+                <span class="mono" style="display: block; font-size: 11px; color: #858D9B">{{ r.id }}</span>
+              </span>
+              <sc-if value="{{ r.destructive }}" hint-placeholder-val="{{ false }}"><span title="Destructive" style="font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #3A1A1E; color: #F5A3AA">deletes</span></sc-if>
+              <sc-if value="{{ r.key }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size: 10.5px; color: #A0A7B4; padding: 1px 5px; border: 1px solid #2B303A; border-radius: 3px">{{ r.key }}</span></sc-if>
+            </button>
+          </sc-for>
+          <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 20px; color: #858D9B; text-align: center">No command matches. Agents can call <span class="mono">schema.list</span> to see them all.</div>
+          </sc-if>
+        </div>
+        <div style="flex: 1 1 300px; min-width: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="font-weight: 600; font-size: 13px">{{ cur.title }}</span>
+            <span style="font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: {{ cur.undoBg }}; color: {{ cur.undoFg }}">{{ cur.undoText }}</span>
+          </div>
+          <div style="font-size: 12.5px; color: #A0A7B4">{{ cur.desc }}</div>
+          <div style="font-size: 11px; font-weight: 600; letter-spacing: .5px; color: #858D9B">SCHEMA</div>
+          <div class="mono scroll" style="padding: 8px 10px; border-radius: 4px; background: #0F1115; border: 1px solid #23272F; font-size: 11px; line-height: 1.55; white-space: pre; color: #C5CAD3; max-height: 190px">{{ cur.schema }}</div>
+          <div style="font-size: 11px; font-weight: 600; letter-spacing: .5px; color: #858D9B">SAME COMMAND FROM A TERMINAL</div>
+          <code class="mono" style="display: block; padding: 8px 10px; border-radius: 6px; background: #0F1115; border: 1px solid #23272F; font-size: 11.5px; color: #8FD3E0; word-break: break-all">{{ cur.cli }}</code>
+          <div style="display: flex; gap: 8px; margin-top: auto">
+            <button class="btn" onClick="{{ runCur }}" style="background: {{ accent }}; border-color: {{ accent }}; color: #0D1220; font-weight: 600">Run</button>
+            <span style="align-self: center; font-size: 11.5px; color: #858D9B">Runs with example inputs and lands in History →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+
+      <section aria-label="History" style="border-radius: 6px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+        <div style="height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; border-bottom: 1px solid #23272F">
+          <span style="font-weight: 600">History</span>
+          <span style="font-size: 11.5px; color: #858D9B">transactions · newest first</span>
+          <div style="flex: 1"></div>
+          <button class="btn" onClick="{{ undo }}" disabled="{{ noUndo }}" style="opacity: {{ undoOpacity }}" aria-label="Undo">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="M9 14L4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-3"></path></svg>Undo
+          </button>
+          <button class="btn" onClick="{{ redo }}" disabled="{{ noRedo }}" style="opacity: {{ redoOpacity }}" aria-label="Redo">
+            Redo<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; transform: scaleX(-1)"><path d="M9 14L4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-3"></path></svg>
+          </button>
+        </div>
+        <div class="scroll" style="max-height: 300px; padding: 4px 0">
+          <sc-for list="{{ history }}" as="h" hint-placeholder-count="5">
+            <div style="opacity: {{ h.opacity }}">
+              <button class="hov" onClick="{{ h.toggle }}" aria-expanded="{{ h.open }}" style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 22px; text-align: left; background: {{ h.bg }}">
+                <span style="font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 3px; flex: none; background: {{ h.srcBg }}; color: {{ h.srcFg }}">{{ h.src }}</span>
+                <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: {{ h.strike }}">{{ h.title }}</span>
+                <span style="font-size: 11px; color: #858D9B; flex: none">{{ h.count }} · {{ h.when }}</span>
+              </button>
+              <sc-if value="{{ h.open }}" hint-placeholder-val="{{ false }}">
+                <div style="padding: 2px 10px 6px 60px; display: flex; flex-direction: column; gap: 3px">
+                  <sc-for list="{{ h.cmds }}" as="c" hint-placeholder-count="2">
+                    <div class="mono" style="font-size: 11px; color: #A0A7B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ c }}</div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ h.pointer }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 2px 14px">
+                  <span style="flex: 1; height: 1px; background: {{ accent }}"></span>
+                  <span style="font-size: 10.5px; color: {{ accent }}">you are here · above can be redone</span>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-label="Agent session" style="border-radius: 6px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #23272F">
+          <span style="width: 24px; height: 24px; border-radius: 4px; background: #261F3A; color: #C2B0F4; display: flex; align-items: center; justify-content: center">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"></rect><path d="M12 8V4M9 13v1M15 13v1"></path></svg>
+          </span>
+          <div style="flex: 1; min-width: 0">
+            <div style="font-weight: 600">Agent session</div>
+            <div style="font-size: 11.5px; color: #858D9B">MCP adapter → session mode (JSON-RPC over stdio) · connected</div>
+          </div>
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #7DCB9A" title="Connected"></span>
+        </div>
+        <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 7px">
+          <div style="font-size: 12px; color: #A0A7B4">One writer at a time: while this editor is open, CLI and agent commands go through it.</div>
+          <div role="radiogroup" aria-label="Agent permission" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 6px; background: #0F1115">
+            <sc-for list="{{ policies }}" as="p" hint-placeholder-count="3">
+              <button role="radio" aria-checked="{{ p.on }}" onClick="{{ p.pick }}" style="height: 22px; border-radius: 3px; font-size: 11px; font-weight: 500; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.label }}</button>
+            </sc-for>
+          </div>
+
+          <sc-if value="{{ pending }}" hint-placeholder-val="{{ true }}">
+            <div style="padding: 8px 10px; border-radius: 4px; background: #1E1A2B; border: 1px solid #3D3260; display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #C2B0F4; font-weight: 600">Waiting for your approval</div>
+              <div class="mono" style="font-size: 12px">{{ pendingCmd }}</div>
+              <div style="font-size: 12px; color: #A0A7B4">“{{ pendingWhy }}”</div>
+              <div style="display: flex; gap: 6px">
+                <button class="btn" onClick="{{ approve }}" style="background: #7DCB9A; border-color: #7DCB9A; color: #0D1A12; font-weight: 600">Approve</button>
+                <button class="btn" onClick="{{ reject }}">Reject</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ noPending }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span style="font-size: 12px; color: #858D9B; flex: 1">No request waiting.</span>
+              <button class="btn" onClick="{{ simulate }}">Simulate an agent request</button>
+            </div>
+          </sc-if>
+
+          <div style="font-size: 11px; font-weight: 600; letter-spacing: .5px; color: #858D9B">READS &amp; PLAY CONTROL · NO APPROVAL NEEDED</div>
+          <div class="mono" style="display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #A0A7B4">
+            <sc-for list="{{ reads }}" as="r" hint-placeholder-count="4">
+              <div style="display: flex; gap: 10px"><span style="color: #5C6370">{{ r.t }}</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.c }}</span></div>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1200,"height":780}}'>
+class Component extends DCLogic {
+  state = {
+    reads: [['20:42:16', 'capture.screenshot Saved/Shots/agent_0042.png'], ['20:42:15', 'play.step frames=120'], ['20:42:15', 'play.start paused=true'], ['20:42:11', 'query entities where Health.Health < 50 → 2'], ['20:42:10', 'schema.describe Health']].map(([t, c]) => ({ t, c })),
+    query: '', cur: 0, undone: 0, open: { 1: true }, policy: 'destructive', pendingIdx: 0, pending: true, made: [],
+    history: [
+      { src: 'You', title: 'Move 3 entities', when: '1 min', cmds: ['property.set Coin_01 Transform.Position.Y 1080 → 1240', 'property.set Coin_02 Transform.Position.Y 1170 → 1330', 'property.set Coin_03 Transform.Position.Y 1260 → 1420'] },
+      { src: 'Agent', title: 'Spawn enemy wave on platform', when: '4 min', cmds: ['entity.create Slime_02 prefab=Prefabs/Slime parent=Enemies', 'property.set Slime_02 Transform.Position (0, 1120, 520)', 'property.set Slime_02 EnemyAI.PatrolDistance 200 → 320'] },
+      { src: 'CLI', title: 'Set Player health', when: '9 min', cmds: ['property.set Player Health.Health 100 → 80'] },
+      { src: 'You', title: 'Rename Slime → Slime_01', when: '12 min', cmds: ['entity.rename d2f7a9c4… "Slime" → "Slime_01"'] },
+      { src: 'You', title: 'Import hero.png', when: '20 min', cmds: ['asset.import Sprites/hero.png', 'asset.writeMeta hero.png.meta (new GUID 51b0…c7e2)'] }
+    ]
+  };
+
+  registry() {
+    return [
+      { id: 'entity.create', title: 'Create Entity', cat: 'Entity', key: 'Ctrl Shift N', undo: true, desc: 'Adds an entity to the open scene, optionally from a prefab.', inputs: [['name', 'FString', true], ['prefab', 'TAssetRef<FPrefab>'], ['parent', 'FEntityRef']], result: '{ "entity": "FEntityRef" }', cli: '--name=Slime_03 --prefab=Prefabs/Slime --parent=Enemies' },
+      { id: 'entity.rename', title: 'Rename Entity', cat: 'Entity', key: 'F2', undo: true, desc: 'Changes the display name. The id, and every reference to it, stay the same.', inputs: [['entity', 'FEntityRef', true], ['name', 'FString', true]], result: '{}', cli: '--entity=Player --name=Hero' },
+      { id: 'entity.delete', title: 'Delete Entities', cat: 'Entity', key: 'Del', undo: true, destructive: true, desc: 'Removes entities and their children. References to them are reported, not silently cleared.', inputs: [['entities', 'TArray<FEntityRef>', true]], result: '{ "brokenReferences": "TArray<FEntityRef>" }', cli: '--entities=Slime_02' },
+      { id: 'property.set', title: 'Set Property', cat: 'Property', key: '', undo: true, desc: 'Writes one reflected property. ClampMin/ClampMax and types are checked first.', inputs: [['entity', 'FEntityRef', true], ['path', 'FString', true], ['value', 'reflected type', true]], result: '{ "old": "…", "new": "…" }', cli: '--entity=Player --path=Health.Health --value=80' },
+      { id: 'property.reset', title: 'Reset to Default', cat: 'Property', key: '', undo: true, desc: 'Removes the override so the type default applies again.', inputs: [['entity', 'FEntityRef', true], ['path', 'FString', true]], result: '{}', cli: '--entity=Player --path=Health.Health' },
+      { id: 'asset.move', title: 'Move or Rename Asset', cat: 'Asset', key: '', undo: true, desc: 'Moves the file and its .meta. The GUID never changes, so nothing breaks.', inputs: [['asset', 'FAssetId', true], ['to', 'FPath', true]], result: '{ "path": "FPath" }', cli: '--asset=Sprites/hero.png --to=Sprites/Player/hero.png' },
+      { id: 'scene.open', title: 'Open Scene', cat: 'Scene', key: 'Ctrl O', undo: false, desc: 'Loads a scene into the editor world.', inputs: [['scene', 'TAssetRef<FScene>', true]], result: '{ "objects": "int32" }', cli: '--scene=Levels/Arena' },
+      { id: 'play.start', title: 'Play in Editor', cat: 'Play', key: 'Alt P', undo: false, desc: 'Copies the editor world into a play world and runs it.', inputs: [['paused', 'bool']], result: '{ "session": "int32" }', cli: '' },
+      { id: 'play.step', title: 'Step Frames', cat: 'Play', key: '', undo: false, desc: 'Advances a paused play world by whole fixed steps. Deterministic for tests and agents.', inputs: [['frames', 'int32', true]], result: '{ "frame": "int64" }', cli: '--frames=120' },
+      { id: 'input.send', title: 'Send Input', cat: 'Play', key: '', undo: false, desc: 'Presses or releases a named action in the play world.', inputs: [['action', 'FName', true], ['pressed', 'bool', true], ['frames', 'int32']], result: '{}', cli: '--action=Jump --pressed=true --frames=10' },
+      { id: 'capture.screenshot', title: 'Capture Screenshot', cat: 'Play', key: 'F9', undo: false, desc: 'Saves the viewport to a PNG, the same as -Screenshot on the command line.', inputs: [['file', 'FPath', true]], result: '{ "file": "FPath" }', cli: '--file=Saved/Shots/arena.png' },
+      { id: 'schema.describe', title: 'Describe Component', cat: 'Schema', key: '', undo: false, desc: 'Returns the reflected fields, types, defaults and specifiers of a component.', inputs: [['component', 'FString', true]], result: '{ "fields": [ … ] }', cli: '--component=Health' },
+      { id: 'build.run', title: 'Build & Run', cat: 'Build', key: 'Ctrl B', undo: false, desc: 'Runs Build.sh for the project and starts the game when it succeeds.', inputs: [['config', 'Debug | Development | Shipping']], result: '{ "exitCode": "int32" }', cli: '--config=Development' }
+    ];
+  }
+
+  agentRequests() {
+    return [
+      ['entity.delete --entities=Slime_02', 'Slime_02 overlaps the platform edge; removing the duplicate.', 'Delete Slime_02'],
+      ['asset.move --asset=Sprites/coin_old.png --to=Sprites/Legacy/coin_old.png', 'Grouping unused sprites before the cook step.', 'Move coin_old.png'],
+      ['entity.delete --entities=Coin_01,Coin_02,Coin_03', 'Replacing coins with a Coin Row prefab.', 'Delete 3 coins']
+    ];
+  }
+
+  addTx(tx) {
+    const h = this.state.history.slice(this.state.undone);
+    return { history: [tx].concat(h), undone: 0, open: {} };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const reg = this.registry();
+    const q = s.query.trim().toLowerCase();
+    const list = reg.filter((c) => !q || (c.title + ' ' + c.id + ' ' + c.cat).toLowerCase().includes(q));
+    const curIdx = Math.min(s.cur, Math.max(list.length - 1, 0));
+    const catFg = { Entity: '#86A9F4', Property: '#8FD3E0', Asset: '#A9D18E', Scene: '#E6B061', Play: '#F2A27E', Schema: '#C2B0F4', Build: '#C5CAD3' };
+
+    const run = (c) => {
+      const tx = { src: 'You', title: c.title, when: 'now', cmds: [c.id + ' ' + c.cli] };
+      if (c.undo) this.setState(this.addTx(tx));
+      else this.setState({ reads: [{ t: 'now', c: c.id + (c.cli ? ' ' + c.cli : '') + '  (you)' }].concat(s.reads) });
+    };
+    const results = list.map((c, i) => ({
+      title: c.title, id: c.id, cat: c.cat, catFg: catFg[c.cat], key: c.key || false, destructive: !!c.destructive,
+      sel: i === curIdx, bg: i === curIdx ? hexA(accent, 0.16) : 'transparent',
+      pick: () => this.setState({ cur: i }), run: () => run(c)
+    }));
+    const c = list[curIdx] || reg[0];
+    const w = Math.max.apply(null, c.inputs.map((x) => x[0].length));
+    const schema = '{\n  "command": "' + c.id + '",\n  "inputs": {\n' + c.inputs.map((x, i) => '    "' + x[0] + '": ' + ' '.repeat(w - x[0].length) + '{ "type": "' + x[1] + '"' + (x[2] ? ', "required": true' : '') + ' }' + (i < c.inputs.length - 1 ? ',' : '')).join('\n') + '\n  },\n  "undoable": ' + c.undo + ',\n  "result": ' + c.result + '\n}';
+    const cur = {
+      title: c.title, desc: c.desc, schema,
+      cli: 'SandboxCLI ' + c.id + (c.cli ? ' ' + c.cli : ''),
+      undoText: c.undo ? 'undoable' : 'no document change', undoBg: c.undo ? '#16301F' : '#2A2F39', undoFg: c.undo ? '#8FDCAB' : '#C5CAD3'
+    };
+
+    const src = { You: ['#1D2740', '#A9C2F8'], CLI: ['#15292E', '#8FD3E0'], Agent: ['#261F3A', '#C2B0F4'] };
+    const history = s.history.map((h, i) => ({
+      src: h.src, title: h.title, when: h.when, cmds: h.cmds,
+      count: h.cmds.length + (h.cmds.length === 1 ? ' command' : ' commands'),
+      srcBg: src[h.src][0], srcFg: src[h.src][1],
+      open: !!s.open[i], toggle: () => this.setState({ open: Object.assign({}, s.open, { [i]: !s.open[i] }) }),
+      bg: i % 2 ? '#1C1F26' : '#181B21', opacity: i < s.undone ? 0.45 : 1, strike: i < s.undone ? 'line-through' : 'none',
+      pointer: s.undone > 0 && i === s.undone - 1
+    }));
+
+    const reqs = this.agentRequests();
+    const req = reqs[s.pendingIdx % reqs.length];
+    const approveReq = () => this.setState(Object.assign(this.addTx({ src: 'Agent', title: req[2] + ' (approved)', when: 'now', cmds: [req[0]] }), { pending: false, pendingIdx: s.pendingIdx + 1 }));
+    const policies = [['ask', 'Ask every time'], ['destructive', 'Ask for deletes'], ['all', 'Allow all']].map(([id, label]) => ({
+      label, on: s.policy === id, bg: s.policy === id ? '#2A2F39' : 'transparent', fg: s.policy === id ? '#E4E7EC' : '#A0A7B4',
+      pick: () => { if (id === 'all' && s.pending) { approveReq(); this.setState({ policy: id }); } else this.setState({ policy: id }); }
+    }));
+
+    const reads = s.reads.slice(0, 6);
+
+    return {
+      accent, results, cur, history, policies, reads,
+      none: list.length === 0,
+      query: s.query,
+      onQuery: (ev) => this.setState({ query: ev.target.value, cur: 0 }),
+      onKey: (ev) => {
+        if (ev.key === 'ArrowDown') { ev.preventDefault(); this.setState({ cur: Math.min(curIdx + 1, list.length - 1) }); }
+        else if (ev.key === 'ArrowUp') { ev.preventDefault(); this.setState({ cur: Math.max(curIdx - 1, 0) }); }
+        else if (ev.key === 'Enter' && list[curIdx]) run(list[curIdx]);
+      },
+      runCur: () => run(c),
+      undo: () => this.setState({ undone: Math.min(s.undone + 1, s.history.length) }),
+      redo: () => this.setState({ undone: Math.max(s.undone - 1, 0) }),
+      noUndo: s.undone >= s.history.length, noRedo: s.undone === 0,
+      undoOpacity: s.undone >= s.history.length ? 0.4 : 1, redoOpacity: s.undone === 0 ? 0.4 : 1,
+      pending: s.pending, noPending: !s.pending,
+      pendingCmd: req[0], pendingWhy: req[1],
+      approve: approveReq,
+      reject: () => this.setState({ pending: false, pendingIdx: s.pendingIdx + 1 }),
+      simulate: () => { if (s.policy === 'all') { this.setState(Object.assign(this.addTx({ src: 'Agent', title: req[2], when: 'now', cmds: [req[0]] }), { pendingIdx: s.pendingIdx + 1 })); } else this.setState({ pending: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
