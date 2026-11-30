@@ -27,6 +27,9 @@ public: // Functions
     /** The value of -Name=Value as a whole number. Empty when it is missing or not a number */
     [[nodiscard]] TOptional<int64> GetInt(FStringView Name) const;
 
+    /** The names of the arguments, without their dashes, in the order given */
+    [[nodiscard]] TArray<FString> GetNames() const;
+
 private:
     /** One parsed argument */
     struct FEntry final

@@ -47,12 +47,13 @@ MyGame/
   CMakePresets.json       Debug / Development / Shipping; ENGINE_DIR points at the engine
   .clangd, .gitignore
   Content/                assets: images, fonts, data files, and their .meta files
+  Config/                 optional settings files: Project.toml, Platforms/<Platform>.toml
   Source/MyGame/          gameplay module
   Intermediate/           build files (not in git)
   Binaries/               the built game (not in git)
 ```
 
-[`engine_project`](BuildSystem.md#engine_project) builds the project, the [Assets](Assets.md) reference explains `Content/`, and [guide 2](../Guides/02-CreatingAProject.md#what-you-get) walks through each file.
+[`engine_project`](BuildSystem.md#engine_project) builds the project, the [Assets](Assets.md) reference explains `Content/`, [Settings](Settings.md) explains `Config/`, and [guide 2](../Guides/02-CreatingAProject.md#what-you-get) walks through each file.
 
 ## Templates
 

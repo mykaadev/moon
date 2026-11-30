@@ -5,6 +5,8 @@
 #include "DataAsset.h"
 #include "Input/Input.h"
 #include "Misc/CommandLine.h"
+#include "Settings/Settings.h"
+#include "UI/UIStyle.h"
 
 // The settings an application starts with
 struct FApplicationDesc final
@@ -28,14 +30,17 @@ public: // Variables
     /** Requested window height, in screen points */
     int32 WindowHeight = 720;
 
-    /** True to wait for the display between frames */
+    /** True to wait for the display between frames. The default of the setting r.VSync */
     bool bVSync = true;
 
-    /** Fixed simulation steps per second */
+    /** Fixed simulation steps per second. The default of the setting p.FixedStepRate */
     float FixedUpdateRate = 60.0f;
 
-    /** The most fixed steps in one frame. Simulation time beyond this is dropped instead of piling up */
+    /** The most fixed steps in one frame; simulation time beyond this is dropped instead of piling up. The default of the setting p.MaxStepsPerFrame */
     int32 MaxFixedStepsPerFrame = 5;
+
+    /** The folder with the project's settings files, Project.toml and Platforms/<Platform>.toml. Empty for an application without a project */
+    FString ConfigDirectory;
 
     /** Quit after this many frames. Used by smoke tests and automation */
     TOptional<uint64> ExitAfterFrames;
@@ -55,8 +60,8 @@ public: // Variables
     /** The key that shows the developer overlay (a menu bar and panels) in Debug and Development builds, or empty for none. -ShowPanels=Id,Id shows it at start with those panels open, and -Layout=Name with that layout */
     TOptional<EKey> DeveloperKey = EKey::F1;
 
-    /** The name of the file that keeps which panels are open, per user; the title when empty. Automated runs do not read or write it */
-    FString LayoutName;
+    /** The base name of the user's files, the panel layout and the settings; the title when empty. Automated runs do not read or write them */
+    FString UserFileName;
 };
 
 // Runs an application: owns the platform layer, the window, input, the renderer, the
@@ -101,6 +106,12 @@ public: // Functions
     /** The UI layer: its style, fonts and notifications */
     [[nodiscard]] class MUIContext& GetUI() { return *UIContext; }
 
+    /** The settings: the engine's, such as r.VSync, and those the game registers */
+    [[nodiscard]] MSettings& GetSettings() { return Settings; }
+
+    /** The settings: the engine's, such as r.VSync, and those the game registers */
+    [[nodiscard]] const MSettings& GetSettings() const { return Settings; }
+
     /** The values of the startup data asset of the project, or null when the project has none */
     [[nodiscard]] const FDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
 
@@ -114,7 +125,7 @@ public: // Functions
     [[nodiscard]] float GetFrameRate() const { return FrameRate; }
 
     /** Seconds that each fixed step advances */
-    [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / Desc.FixedUpdateRate; }
+    [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / FixedStepRateSetting.Get(); }
 
     /**
      * How far the current frame lies between the last fixed step and the next one, from 0
@@ -129,6 +140,15 @@ public: // Functions
 private:
     /** Constructor */
     explicit MApplication(const FApplicationDesc& InDesc);
+
+    /** Registers the engine's settings and reads the settings files and the command line */
+    TResult<void> InitializeSettings();
+
+    /** Sets the log's minimum level to the setting log.Level */
+    void ApplyLogLevel();
+
+    /** The UI style that the settings ui.Density and ui.Scale ask for */
+    [[nodiscard]] FUIStyle GetSettingsStyle() const;
 
     /** Sends platform events to ImGui and to the input state */
     void PollEvents();
@@ -154,6 +174,27 @@ private: // Variables
 
     /** The settings the application started with */
     FApplicationDesc Desc;
+
+    /** The engine's settings and the game's */
+    MSettings Settings;
+
+    /** r.VSync: wait for the display between frames */
+    TSetting<bool> VSyncSetting;
+
+    /** p.FixedStepRate: fixed steps per second, read at start */
+    TSetting<float> FixedStepRateSetting;
+
+    /** p.MaxStepsPerFrame: the most fixed steps in one frame */
+    TSetting<int32> MaxStepsSetting;
+
+    /** log.Level: the least important log messages that are written */
+    TSetting<FString> LogLevelSetting;
+
+    /** ui.Density: compact or comfortable rows */
+    TSetting<FString> UIDensitySetting;
+
+    /** ui.Scale: the user's UI scale, on top of the display scale */
+    TSetting<float> UIScaleSetting;
 
     /** True once the platform layer is started */
     bool bPlatformInitialized = false;

@@ -48,6 +48,7 @@ int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName,
     FApplicationDesc Desc;
     Desc.Title = FString(ProjectName);
     Desc.ContentDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Content");
+    Desc.ConfigDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Config");
     Desc.StartupData = Project->StartupData;
     if (const TResult<void> Applied = Desc.ApplyCommandLine(CommandLine); Applied.IsError())
     {

@@ -72,3 +72,13 @@ const FCommandLine::FEntry* FCommandLine::Find(FStringView Name) const
     }
     return nullptr;
 }
+
+TArray<FString> FCommandLine::GetNames() const
+{
+    TArray<FString> Names;
+    for (const FEntry& Entry : Entries)
+    {
+        Names.Add(Entry.Name);
+    }
+    return Names;
+}

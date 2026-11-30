@@ -15,6 +15,9 @@
 
 static constexpr FLogCategory LogApplication{"Application"};
 
+// The values of the setting log.Level, in the order of ELogLevel
+static constexpr FStringView LogLevelNames[] = {"Verbose", "Info", "Warning", "Error"};
+
 #if defined(__SANITIZE_ADDRESS__)
 // Debug builds run LeakSanitizer when the program exits. Graphics drivers keep a few
 // allocations until the process ends and are unloaded first, so their stacks show as
@@ -60,6 +63,10 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     ENGINE_CHECKF(Desc.FixedUpdateRate > 0.0f, "FixedUpdateRate must be positive.");
 
     TUniquePtr<MApplication> Application(new MApplication(Desc));
+    if (const TResult<void> SettingsResult = Application->InitializeSettings(); SettingsResult.IsError())
+    {
+        return SettingsResult.GetError();
+    }
 
     // From here on, an early return is safe: the destructor releases what exists
     if (!SDL_Init(SDL_INIT_VIDEO))
@@ -75,7 +82,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return MakeError("Cannot create the window: {}.", SDL_GetError());
     }
 
-    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Application->Window, Desc.bVSync);
+    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Application->Window, Application->VSyncSetting.Get());
     if (NewRenderer.IsError())
     {
         return NewRenderer.GetError();
@@ -114,6 +121,116 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 MApplication::MApplication(const FApplicationDesc& InDesc)
     : Desc(InDesc)
 {
+}
+
+TResult<void> MApplication::InitializeSettings()
+{
+    // The files come first, so each setting gets its value when it registers. A broken file is reported and skipped
+    const FString UserFileName = Desc.UserFileName.IsEmpty() ? Desc.Title : Desc.UserFileName;
+    const auto LoadFile = [this](ESettingLayer Layer, const FString& Path)
+    {
+        if (const TResult<void> Loaded = Settings.LoadFile(Layer, Path); Loaded.IsError())
+        {
+            FLog::Warning(LogApplication, "{} The {} settings are skipped.", Loaded.GetError().Message, MSettings::GetLayerName(Layer));
+        }
+    };
+    if (!Desc.ConfigDirectory.IsEmpty())
+    {
+        LoadFile(ESettingLayer::Project, FPath::Combine(Desc.ConfigDirectory, "Project.toml"));
+        LoadFile(ESettingLayer::Platform, FPath::Combine(Desc.ConfigDirectory, FString::Format("Platforms/{}.toml", SDL_GetPlatform())));
+    }
+#if !ENGINE_BUILD_SHIPPING
+    // Shipping builds never read the user's development settings, and automated runs start from the same values every time
+    if (!Desc.ExitAfterFrames.IsSet())
+    {
+        if (const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine"); UserData.IsOk())
+        {
+            LoadFile(ESettingLayer::User, FPath::Combine(UserData.GetValue(), FString::Format("Settings/{}.toml", UserFileName)));
+        }
+    }
+#endif
+    Settings.LoadCommandLine(Desc.CommandLine);
+
+    VSyncSetting = Settings.Register<bool>({
+        .Name = "r.VSync",
+        .Description = "Wait for the display between frames",
+        .OnChanged = [this]()
+        {
+            if (Renderer.IsValid())
+            {
+                Renderer->SetVSync(VSyncSetting.Get());
+            }
+        },
+    }, Desc.bVSync);
+    FixedStepRateSetting = Settings.Register<float>({
+        .Name = "p.FixedStepRate",
+        .Description = "Fixed simulation steps per second",
+        .bReadOnly = true,
+    }, Desc.FixedUpdateRate);
+    MaxStepsSetting = Settings.Register<int32>({
+        .Name = "p.MaxStepsPerFrame",
+        .Description = "The most fixed steps in one frame, to catch up after a slow frame",
+    }, Desc.MaxFixedStepsPerFrame);
+    LogLevelSetting = Settings.Register<FString>({
+        .Name = "log.Level",
+        .Description = "The least important log messages that are written",
+        .Options = {"Verbose", "Info", "Warning", "Error"},
+        .OnChanged = [this]()
+        {
+            ApplyLogLevel();
+        },
+    }, FString(LogLevelNames[static_cast<int32>(FLog::GetMinimumLevel())]));
+    UIDensitySetting = Settings.Register<FString>({
+        .Name = "ui.Density",
+        .Description = "Compact or comfortable rows in tool panels",
+        .Options = {"Compact", "Comfortable"},
+        .OnChanged = [this]()
+        {
+            if (UIContext.IsValid())
+            {
+                UIContext->SetStyle(GetSettingsStyle());
+            }
+        },
+    }, FString("Compact"));
+    UIScaleSetting = Settings.Register<float>({
+        .Name = "ui.Scale",
+        .Description = "The size of tool panels on top of the display scale, such as 1.25",
+        .OnChanged = [this]()
+        {
+            if (UIContext.IsValid())
+            {
+                UIContext->SetStyle(GetSettingsStyle());
+            }
+        },
+    }, 1.0f);
+
+    // A setting's first value does not run OnChanged, so the log level is applied here
+    if (Settings.FindSetting("log.Level")->Source != ESettingLayer::Default)
+    {
+        ApplyLogLevel();
+    }
+    if (FixedStepRateSetting.Get() <= 0.0f)
+    {
+        return MakeError("p.FixedStepRate must be above 0, not {}.", FixedStepRateSetting.Get());
+    }
+    return {};
+}
+
+void MApplication::ApplyLogLevel()
+{
+    for (int32 Index = 0; Index < static_cast<int32>(std::size(LogLevelNames)); ++Index)
+    {
+        if (LogLevelSetting.Get() == LogLevelNames[Index])
+        {
+            FLog::SetMinimumLevel(static_cast<ELogLevel>(Index));
+        }
+    }
+}
+
+FUIStyle MApplication::GetSettingsStyle() const
+{
+    const EUIDensity Density = UIDensitySetting.Get() == "Comfortable" ? EUIDensity::Comfortable : EUIDensity::Compact;
+    return FUIStyle::Make(Density, FMath::Clamp(UIScaleSetting.Get(), 0.5f, 3.0f));
 }
 
 MApplication::~MApplication()
@@ -271,7 +388,7 @@ void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
     FixedStepAccumulator += DeltaTime;
 
     int32 Steps = 0;
-    while (FixedStepAccumulator >= FixedDeltaTime && Steps < Desc.MaxFixedStepsPerFrame)
+    while (FixedStepAccumulator >= FixedDeltaTime && Steps < FMath::Max(MaxStepsSetting.Get(), 1))
     {
         ENGINE_TRACE_SCOPE("FixedUpdate");
         Client.OnFixedUpdate(*this, FixedDeltaTime);
@@ -299,7 +416,7 @@ TResult<void> MApplication::InitializeImGui()
     // The UI layer brings the fonts and the style, scaled for high-density displays so that
     // the UI has the same physical size everywhere
     const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window), 1.0f);
-    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(FUIStyle::Make(), DisplayScale);
+    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(GetSettingsStyle(), DisplayScale);
     if (NewUIContext.IsError())
     {
         return NewUIContext.GetError();
@@ -310,8 +427,8 @@ TResult<void> MApplication::InitializeImGui()
     if (!Desc.ExitAfterFrames.IsSet())
     {
         const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
-        const FString LayoutName = Desc.LayoutName.IsEmpty() ? Desc.Title : Desc.LayoutName;
-        const TResult<void> Loaded = UserData.IsOk() ? UIContext->SetSettingsFile(FPath::Combine(UserData.GetValue(), FString::Format("Layouts/{}.toml", LayoutName))) : TResult<void>(UserData.GetError());
+        const FString UserFileName = Desc.UserFileName.IsEmpty() ? Desc.Title : Desc.UserFileName;
+        const TResult<void> Loaded = UserData.IsOk() ? UIContext->SetSettingsFile(FPath::Combine(UserData.GetValue(), FString::Format("Layouts/{}.toml", UserFileName))) : TResult<void>(UserData.GetError());
         if (Loaded.IsError())
         {
             FLog::Warning(LogApplication, "{} The panels start with their defaults.", Loaded.GetError().Message);

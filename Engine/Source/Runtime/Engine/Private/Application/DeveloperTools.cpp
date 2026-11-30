@@ -123,11 +123,11 @@ void MDeveloperTools::DrawMenuBar()
         const FUIStyle& Style = UI.GetStyle();
         if (FUI::MenuItem("Compact", "", Style.Density == EUIDensity::Compact))
         {
-            UI.SetStyle(FUIStyle::Make(EUIDensity::Compact, Style.Scale));
+            SetUserSetting("ui.Density", "Compact");
         }
         if (FUI::MenuItem("Comfortable", "", Style.Density == EUIDensity::Comfortable))
         {
-            UI.SetStyle(FUIStyle::Make(EUIDensity::Comfortable, Style.Scale));
+            SetUserSetting("ui.Density", "Comfortable");
         }
         FUI::Separator();
         static constexpr float Scales[] = {1.0f, 1.25f, 1.5f};
@@ -135,7 +135,7 @@ void MDeveloperTools::DrawMenuBar()
         {
             if (FUI::MenuItem(FString::Format("UI scale {:.0f}%", Scale * 100.0f), "", FMath::IsNearlyEqual(Style.Scale, Scale)))
             {
-                UI.SetStyle(FUIStyle::Make(Style.Density, Scale));
+                SetUserSetting("ui.Scale", FString::Format("{}", Scale));
             }
         }
         FUI::EndMenu();
@@ -443,6 +443,26 @@ FColor MDeveloperTools::GetZoneColor(FStringView Name)
         Hash = (Hash ^ static_cast<uint8>(Character)) * 1099511628211ull;
     }
     return FColor::FromHex(Palette[Hash % 8]);
+}
+
+void MDeveloperTools::SetUserSetting(FStringView Name, FStringView Value)
+{
+    MSettings& Settings = Application.GetSettings();
+    if (const TResult<void> Set = Settings.SetValue(Name, Value, ESettingLayer::User); Set.IsError())
+    {
+        Application.GetUI().Notify(EUINotify::Error, Set.GetError().Message);
+        return;
+    }
+
+    // Automated runs have no user file, and keep the change for this run only
+    if (Settings.GetFile(ESettingLayer::User).IsEmpty())
+    {
+        return;
+    }
+    if (const TResult<void> Saved = Settings.SaveFile(ESettingLayer::User); Saved.IsError())
+    {
+        Application.GetUI().Notify(EUINotify::Error, Saved.GetError().Message);
+    }
 }
 
 #endif

@@ -1,0 +1,140 @@
+#include "Settings/Settings.h"
+
+#include "TestHelpers.h"
+
+#include <doctest/doctest.h>
+
+#include <array>
+
+TEST_CASE("A setting takes the value of its highest layer, and goes back down when that value is reset")
+{
+    MSettings Settings;
+    const TSetting<bool> VSync = Settings.Register<bool>({.Name = "r.VSync", .Description = "Wait for the display"}, true);
+    CHECK(VSync.Get());
+    CHECK(Settings.FindSetting("r.VSync")->Source == ESettingLayer::Default);
+
+    REQUIRE(Settings.SetValue("r.VSync", "off", ESettingLayer::User).IsOk());
+    CHECK_FALSE(VSync.Get());
+    CHECK(Settings.FindSetting("r.VSync")->Source == ESettingLayer::User);
+
+    REQUIRE(Settings.SetValue("R.VSYNC", "1", ESettingLayer::Console).IsOk());
+    CHECK(VSync.Get());
+    CHECK(Settings.FindSetting("r.vsync")->Source == ESettingLayer::Console);
+
+    Settings.ResetValue("r.VSync", ESettingLayer::Console);
+    CHECK_FALSE(VSync.Get());
+    Settings.MoveValues(ESettingLayer::User, ESettingLayer::Console);
+    CHECK_FALSE(Settings.HasValues(ESettingLayer::User));
+    CHECK(Settings.FindSetting("r.VSync")->Source == ESettingLayer::Console);
+}
+
+TEST_CASE("Values are checked against the type and the options of their setting")
+{
+    MSettings Settings;
+    const TSetting<int32> Steps = Settings.Register<int32>({.Name = "p.MaxStepsPerFrame"}, 5);
+    const TSetting<float> Scale = Settings.Register<float>({.Name = "ui.Scale"}, 1.0f);
+    const TSetting<FString> Density = Settings.Register<FString>({.Name = "ui.Density", .Options = {"Compact", "Comfortable"}}, FString("Compact"));
+
+    CHECK(Settings.SetValue("p.MaxStepsPerFrame", "8", ESettingLayer::Console).IsOk());
+    CHECK(Steps.Get() == 8);
+    CHECK(Settings.SetValue("p.MaxStepsPerFrame", "8.5", ESettingLayer::Console).IsError());
+    CHECK(Settings.SetValue("ui.Scale", "1.25", ESettingLayer::Console).IsOk());
+    CHECK(Scale.Get() == doctest::Approx(1.25f));
+    CHECK(Settings.SetValue("ui.Scale", "big", ESettingLayer::Console).IsError());
+
+    CHECK(Settings.SetValue("ui.Density", "comfortable", ESettingLayer::Console).IsOk());
+    CHECK(Density.Get() == "Comfortable");
+    const TResult<void> Wrong = Settings.SetValue("ui.Density", "Roomy", ESettingLayer::Console);
+    REQUIRE(Wrong.IsError());
+    CHECK(Wrong.GetError().Message.Contains("Compact, Comfortable"));
+    CHECK(Settings.SetValue("ui.Missing", "1", ESettingLayer::Console).IsError());
+}
+
+TEST_CASE("A read-only setting keeps the value it had when it was registered")
+{
+    MSettings Settings;
+    FCommandLine CommandLine = FCommandLine::Parse(3, std::array<const char*, 3>{"Game", "-p.FixedStepRate=120", "-ExitAfterFrames=5"}.data());
+    Settings.LoadCommandLine(CommandLine);
+    const TSetting<int32> Rate = Settings.Register<int32>({.Name = "p.FixedStepRate", .bReadOnly = true}, 60);
+    CHECK(Rate.Get() == 120);
+    CHECK(Settings.FindSetting("p.FixedStepRate")->Source == ESettingLayer::CommandLine);
+
+    const TResult<void> Changed = Settings.SetValue("p.FixedStepRate", "30", ESettingLayer::Console);
+    REQUIRE(Changed.IsError());
+    CHECK(Changed.GetError().Message.Contains("read at start"));
+    Settings.LoadCommandLine(FCommandLine());
+    CHECK(Rate.Get() == 120);
+}
+
+TEST_CASE("OnChanged runs when the value changes, not when it is registered or set to the same value")
+{
+    MSettings Settings;
+    int32 Changes = 0;
+    const TSetting<bool> GodMode = Settings.Register<bool>({.Name = "game.GodMode", .bCheat = true, .OnChanged = [&Changes]()
+    {
+        ++Changes;
+    }}, false);
+    CHECK(Changes == 0);
+#if ENGINE_BUILD_SHIPPING
+    // Shipping builds refuse cheats and keep their default
+    CHECK(Settings.SetValue("game.GodMode", "true", ESettingLayer::Console).IsError());
+    CHECK_FALSE(GodMode.Get());
+    CHECK(Changes == 0);
+#else
+    REQUIRE(Settings.SetValue("game.GodMode", "true", ESettingLayer::Console).IsOk());
+    REQUIRE(Settings.SetValue("game.GodMode", "yes", ESettingLayer::Console).IsOk());
+    CHECK(GodMode.Get());
+    CHECK(Changes == 1);
+#endif
+}
+
+TEST_CASE("A settings file keeps its values through a save and a load, including values no code has registered")
+{
+    const FTemporaryDirectory Directory;
+    const FString File = FPath::Combine(Directory.GetPath(), "User.toml");
+    {
+        MSettings Settings;
+        REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
+        (void)Settings.Register<bool>({.Name = "r.VSync"}, true);
+        (void)Settings.Register<float>({.Name = "ui.Scale"}, 1.0f);
+        (void)Settings.Register<FString>({.Name = "MoonMiner.Cheats.Seed"}, FString("x"));
+        REQUIRE(Settings.SetValue("r.VSync", "false", ESettingLayer::User).IsOk());
+        REQUIRE(Settings.SetValue("ui.Scale", "2", ESettingLayer::User).IsOk());
+        REQUIRE(Settings.SetValue("MoonMiner.Cheats.Seed", "a \"quoted\" seed", ESettingLayer::User).IsOk());
+        REQUIRE(Settings.SaveFile(ESettingLayer::User).IsOk());
+    }
+
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+    REQUIRE(Text.IsOk());
+    CHECK(Text->Contains("[r]\nVSync = false\n"));
+    CHECK(Text->Contains("[ui]\nScale = 2.0\n"));
+    CHECK(Text->Contains("[MoonMiner.Cheats]\nSeed = \"a \\\"quoted\\\" seed\"\n"));
+
+    // Values load before their settings register, and survive a save while unregistered
+    MSettings Settings;
+    REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
+    REQUIRE(Settings.SaveFile(ESettingLayer::User).IsOk());
+    REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
+    const TSetting<bool> VSync = Settings.Register<bool>({.Name = "r.VSync"}, true);
+    const TSetting<float> Scale = Settings.Register<float>({.Name = "ui.Scale"}, 1.0f);
+    const TSetting<FString> Seed = Settings.Register<FString>({.Name = "MoonMiner.Cheats.Seed"}, FString("x"));
+    CHECK_FALSE(VSync.Get());
+    CHECK(Scale.Get() == doctest::Approx(2.0f));
+    CHECK(Seed.Get() == "a \"quoted\" seed");
+}
+
+TEST_CASE("A broken settings file is refused with its line, and a missing one is an empty layer")
+{
+    const FTemporaryDirectory Directory;
+    const FString Broken = FPath::Combine(Directory.GetPath(), "Broken.toml");
+    REQUIRE(FFileSystem::WriteTextFile(Broken, "[r]\nVSync = \n").IsOk());
+
+    MSettings Settings;
+    const TResult<void> Loaded = Settings.LoadFile(ESettingLayer::Project, Broken);
+    REQUIRE(Loaded.IsError());
+    CHECK(Loaded.GetError().Message.Contains("Broken.toml:2"));
+
+    CHECK(Settings.LoadFile(ESettingLayer::Platform, FPath::Combine(Directory.GetPath(), "Missing.toml")).IsOk());
+    CHECK_FALSE(Settings.HasValues(ESettingLayer::Platform));
+    CHECK(Settings.GetFile(ESettingLayer::Platform).EndsWith("Missing.toml"));
+}

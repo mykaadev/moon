@@ -32,6 +32,14 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(SDL_Window& Window, bool bVSync
     return Renderer;
 }
 
+void MRenderer::SetVSync(bool bEnabled)
+{
+    if (!SDL_SetRenderVSync(SdlRenderer, bEnabled ? 1 : 0))
+    {
+        FLog::Warning(LogRendering, "Cannot turn vsync {}: {}.", bEnabled ? "on" : "off", SDL_GetError());
+    }
+}
+
 MRenderer::MRenderer(SDL_Renderer& InSdlRenderer)
     : SdlRenderer(&InSdlRenderer)
 {

@@ -43,6 +43,9 @@ private:
     /** Draws the menu bar of the overlay */
     void DrawMenuBar();
 
+    /** Sets Name to Value in the user's settings and saves them, so the choice lasts between runs */
+    void SetUserSetting(FStringView Name, FStringView Value);
+
     /** Draws the Stats panel */
     void DrawStatsPanel();
 

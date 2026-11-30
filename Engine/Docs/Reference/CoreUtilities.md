@@ -24,7 +24,7 @@ The `{}` placeholders are [format strings](CoreTypes.md#format-strings). A messa
 
 - The number is seconds since the first log line.
 - Info and Verbose go to standard output; Warning and Error to standard error.
-- Verbose is hidden unless the program runs with `-Verbose` (or `FLog::SetMinimumLevel(ELogLevel::Verbose)`).
+- Verbose is hidden unless the program runs with `-Verbose` or `-log.Level=Verbose` (the [setting](Settings.md#the-engines-settings) `log.Level` can also be set in a settings file).
 - Logging is safe from any thread.
 - A category shared by several files goes in a header as `inline constexpr FLogCategory LogX{"X"};`.
 - To receive every written line, for example to show the log in a panel, derive from `ILogListener`, implement `OnLogLine(const FLogLine&)`, and register with `FLog::AddListener(Listener)`; call `FLog::RemoveListener` before the listener is destroyed. Lines arrive on the thread that logs them, so keep the work short and guard shared data. The engine's Log panel works this way.
@@ -152,6 +152,7 @@ const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
 CommandLine.HasFlag("Verbose");                          // -Verbose
 TOptional<FString> Map = CommandLine.GetValue("Map");    // -Map=Forest
 TOptional<int64> Seed = CommandLine.GetInt("Seed");      // -Seed=42
+TArray<FString> Names = CommandLine.GetNames();          // every argument's name, in order
 ```
 
 Names are case-insensitive; `-Name` and `--Name` both work; a later `-Name=Value` overrides an earlier one.

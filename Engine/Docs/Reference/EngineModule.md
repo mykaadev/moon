@@ -29,20 +29,21 @@ Games never write this: the game program does it for them ([how a game is built]
 | --- | --- | --- |
 | `Title` | `"Application"` | window title |
 | `WindowWidth`, `WindowHeight` | 1280 × 720 | requested size in screen points; a tiling window manager may choose another |
-| `bVSync` | `true` | wait for the display between frames |
-| `FixedUpdateRate` | 60 | fixed steps per second |
-| `MaxFixedStepsPerFrame` | 5 | beyond this, simulation time is dropped instead of piling up |
+| `bVSync` | `true` | wait for the display between frames; the default of the setting `r.VSync` |
+| `FixedUpdateRate` | 60 | fixed steps per second; the default of `p.FixedStepRate` |
+| `MaxFixedStepsPerFrame` | 5 | beyond this, simulation time is dropped instead of piling up; the default of `p.MaxStepsPerFrame` |
 | `ExitAfterFrames` | unset | quit by itself after N frames |
 | `ScreenshotPath` | empty | with `ExitAfterFrames`, save the last frame as PNG |
 | `ContentDirectory` | empty | the folder with the project's assets; empty means no assets |
+| `ConfigDirectory` | empty | the folder with the project's [settings files](Settings.md#layers); empty means none |
 | `StartupData` | invalid | the data asset to read at startup; see [Assets](Assets.md) |
 | `CommandLine` | empty | the command line, for the client's own options |
 | `DeveloperKey` | `EKey::F1` | the key that shows the [developer overlay](#the-developer-overlay) in Debug and Development builds; empty for none |
-| `LayoutName` | empty | the name of the per-user file that keeps which panels are open; the title when empty |
+| `UserFileName` | empty | the base name of the user's files: the [panel layout](UI.md#layouts) and the [settings](Settings.md); the title when empty |
 
 `Desc.ApplyCommandLine(CommandLine)` keeps the command line and fills `ExitAfterFrames` and `ScreenshotPath` from `-ExitAfterFrames=N` and `-Screenshot=File`, so every program supports them the same way.
 
-`Create` fails with a readable error when the content folder has broken `.meta` files, or when the startup data is missing or cannot be read. The game program fills `ContentDirectory` and `StartupData` from the project file.
+`Create` fails with a readable error when the content folder has broken `.meta` files, or when the startup data is missing or cannot be read. The game program fills `ContentDirectory`, `ConfigDirectory` and `StartupData` from the project file. `Create` reads the settings files before it opens the window, and fails when `p.FixedStepRate` is not above 0.
 
 ### While running
 
@@ -52,6 +53,7 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetRenderer()` | the renderer |
 | `GetAssets()` | the asset manager: textures, fonts and data by asset id |
 | `GetUI()` | the [UI context](UI.md#the-context): style, fonts, notifications |
+| `GetSettings()` | the [settings](Settings.md): the engine's, such as `r.VSync`, and the game's own |
 | `GetStartupData()` | the values of the project's startup data, or null when it has none |
 | `GetCommandLine()` | the command line, an [`FCommandLine`](CoreUtilities.md#command-line-fcommandline), for options of your own (`-Play`, `-Seed=3`) |
 | `GetFrameCount()` | frames completed |
@@ -234,6 +236,7 @@ Both return a `TResult<void>`; the Launcher's Documentation button uses `OpenFil
 | --- | --- |
 | `-ExitAfterFrames=N` | quit by itself after N frames |
 | `-Screenshot=File.png` | with `-ExitAfterFrames`, save the last frame |
+| `-area.Name=Value` | sets a [setting](Settings.md) for this run, such as `-r.VSync=false` or `-log.Level=Verbose` |
 
 Programs add their own options; games also accept `-Verbose` and `-Project=File` ([how a game finds its project](ProjectsAndLauncher.md#how-a-game-finds-its-project)). The [Launcher's options](ProjectsAndLauncher.md#command-line) are in its reference. A client reads its own options with `GetCommandLine()`.
 

@@ -61,6 +61,9 @@ private:
     // The application creates the renderer, drives its frames and draws ImGui with it
     friend class MApplication;
 
+    /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
+    void SetVSync(bool bEnabled);
+
     /** Creates the platform renderer for Window */
     [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(struct SDL_Window& Window, bool bVSync);
 
