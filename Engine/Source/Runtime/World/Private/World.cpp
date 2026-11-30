@@ -200,11 +200,12 @@ void MWorld::UpdateWorldTransforms()
             Transform.World = Transform.Local;
         }
 
-        // A new entity does not blend in from the origin
-        if (!Transform.bHasWorld)
+        // A new entity does not blend in from the origin, nor a teleported one from its old place
+        if (!Transform.bHasWorld || Transform.bTeleport)
         {
             Transform.PreviousWorld = Transform.World;
             Transform.bHasWorld = true;
+            Transform.bTeleport = false;
         }
         return Transform.World;
     };

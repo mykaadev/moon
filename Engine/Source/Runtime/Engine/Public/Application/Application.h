@@ -7,6 +7,7 @@
 #include "Misc/CommandLine.h"
 #include "Console/Console.h"
 #include "Settings/Settings.h"
+#include "World/World.h"
 #include "UI/UIStyle.h"
 
 // The settings an application starts with
@@ -118,6 +119,9 @@ public: // Functions
 
     /** The console: its commands, the engine's and the game's, and its output */
     [[nodiscard]] MConsole& GetConsole() { return Console; }
+
+    /** The game's world. The application steps it after the game's own callbacks, and draws its sprites */
+    [[nodiscard]] MWorld& GetWorld() { return *GameWorld; }
 
     /** The values of the startup data asset of the project, or null when the project has none */
     [[nodiscard]] const FDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
@@ -238,6 +242,12 @@ private: // Variables
 
     /** The UI layer. Lives inside the ImGui context lifetime */
     TUniquePtr<class MUIContext> UIContext;
+
+    /** The game's world, the one world context of a game */
+    TUniquePtr<MWorld> GameWorld;
+
+    /** Draws the game's world */
+    TUniquePtr<class MWorldRenderer> WorldRenderer;
 
 #if !ENGINE_BUILD_SHIPPING
     /** The developer overlay, when the application has a developer key */

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "World/World.h"
 
 // What the player asks of the ship during one step
 struct FShipControls final
@@ -112,97 +113,154 @@ enum class ERunEnd : uint8
     OutOfTime,   // The run length is over
 };
 
-// One run of Moon Miner: the ship, the rocks, the debris, the oxygen, the time and the ore.
-// It knows nothing about keys or drawing; the game turns keys into FShipControls and draws
-// the state. The world is a square with the base at its center, Y pointing up
+// The ship of a run, on its entity: where it is, and the controls for the next step
+struct FShipComponent final
+{
+    /** Position, velocity and facing */
+    FShip Ship{};
+
+    /** What the player or the autopilot asks for; the game writes it before each step */
+    FShipControls Controls{};
+};
+
+// A rock of a run, on its entity
+struct FRockComponent final
+{
+    /** Position, drift, size and ore */
+    FOreRock Rock{};
+};
+
+// A piece of debris of a run, on its entity
+struct FDebrisComponent final
+{
+    /** Position and velocity */
+    FDebris Piece{};
+};
+
+// The state of a run, on the run's entity: the clock, the oxygen, the ore, and the ship,
+// rocks and debris in a fixed order, so every step handles them in the same order
+struct FMiningRunComponent final
+{
+    /** The random numbers of the run */
+    FRandomStream Random{0};
+
+    /** The ship's entity */
+    FEntity Ship{};
+
+    /** The rocks that still hold ore, in the order the rules handle them */
+    TArray<FEntity> Rocks{};
+
+    /** The debris pieces, in the order the rules handle them */
+    TArray<FEntity> Debris{};
+
+    /** The rock that the laser mines, or an invalid entity */
+    FEntity MiningRock{};
+
+    /** Time spent on the current ore, in seconds */
+    float MiningTimer = 0.0f;
+
+    /** Oxygen left */
+    float Oxygen = 100.0f;
+
+    /** Seconds left in the run */
+    float TimeLeft = 180.0f;
+
+    /** Ore in the ship */
+    int32 CarriedOre = 0;
+
+    /** Ore brought to the base */
+    int32 BankedOre = 0;
+
+    /** Why the run ended */
+    ERunEnd End = ERunEnd::None;
+
+    /** Seconds before debris can hit the ship again */
+    float HitCooldownLeft = 0.0f;
+
+    /** Seconds left of the red flash */
+    float HitFlashTime = 0.0f;
+
+    /** Seconds left of the banked-ore message */
+    float BankFlashTime = 0.0f;
+
+    /** Ore in the last banking */
+    int32 LastBankedOre = 0;
+};
+
+// One run of Moon Miner on a world: the ship, the rocks and the debris are entities, the rules
+// are systems, and this class starts runs and reads their state. It knows nothing about keys
+// or drawing; the game turns actions into FShipControls and draws the state. A run lies flat
+// on the world's XY plane, seen from above; its 2D positions have X to the right and Y up
 //
-//     FMiningRun Run;
+//     FMiningRun::AddSystems(World);          // once
+//     FMiningRun Run(World);
 //     Run.Reset(Seed);
-//     Run.Step(Controls, FixedDeltaTime);   // once per fixed step
+//     Run.SetControls(Controls);              // before each step; the world takes the steps
 class FMiningRun final
 {
 public: // Functions
-    /** Starts a new run. The same Seed gives the same field of rocks and debris */
+    /** A run on World, which must have the systems of AddSystems */
+    explicit FMiningRun(MWorld& InWorld);
+
+    /** Adds the systems of the rules to World, in the order they run */
+    static void AddSystems(MWorld& World);
+
+    /** Starts a new run, replacing the entities of the last one. The same Seed gives the same field of rocks and debris */
     void Reset(uint64 Seed);
 
-    /** Advances the run by DeltaTime seconds. Does nothing once the run has ended */
-    void Step(const FShipControls& Controls, float DeltaTime);
+    /** Sets the controls for the next steps */
+    void SetControls(const FShipControls& Controls);
 
     /** The ship */
-    [[nodiscard]] const FShip& GetShip() const { return Ship; }
+    [[nodiscard]] const FShip& GetShip() const;
 
-    /** The rocks that still hold ore */
-    [[nodiscard]] const TArray<FOreRock>& GetRocks() const { return Rocks; }
+    /** The rocks that still hold ore, in the order the rules handle them */
+    [[nodiscard]] TArray<FOreRock> GetRocks() const;
 
     /** The debris pieces */
-    [[nodiscard]] const TArray<FDebris>& GetDebris() const { return Debris; }
+    [[nodiscard]] TArray<FDebris> GetDebris() const;
 
-    /** The rock that the laser mines in this step, or null */
+    /** The entities of the ship, the rocks, the debris and the base, for the game to dress */
+    [[nodiscard]] const FMiningRunComponent& GetState() const;
+
+    /** The base's entity */
+    [[nodiscard]] FEntity GetBase() const { return Base; }
+
+    /** The rock that the laser is mining, or null */
     [[nodiscard]] const FOreRock* GetMiningTarget() const;
 
-    /** The rock that is close enough to mine, mined or not, or null */
+    /** The rock that the laser would mine, or null */
     [[nodiscard]] const FOreRock* GetRockInRange() const;
 
     /** Oxygen left, from 0 to MaxOxygen */
-    [[nodiscard]] float GetOxygen() const { return Oxygen; }
+    [[nodiscard]] float GetOxygen() const { return GetState().Oxygen; }
 
     /** Seconds left in the run */
-    [[nodiscard]] float GetTimeLeft() const { return TimeLeft; }
+    [[nodiscard]] float GetTimeLeft() const { return GetState().TimeLeft; }
 
     /** Ore in the ship, not banked yet */
-    [[nodiscard]] int32 GetCarriedOre() const { return CarriedOre; }
+    [[nodiscard]] int32 GetCarriedOre() const { return GetState().CarriedOre; }
 
     /** Ore brought to the base */
-    [[nodiscard]] int32 GetBankedOre() const { return BankedOre; }
+    [[nodiscard]] int32 GetBankedOre() const { return GetState().BankedOre; }
 
     /** The score: banked ore times ScorePerOre */
-    [[nodiscard]] int32 GetScore() const { return BankedOre * ScorePerOre; }
+    [[nodiscard]] int32 GetScore() const { return GetState().BankedOre * ScorePerOre; }
 
     /** True while the ship is inside the base ring */
     [[nodiscard]] bool IsShipInBase() const;
 
     /** Why the run ended, or ERunEnd::None while it goes on */
-    [[nodiscard]] ERunEnd GetEnd() const { return End; }
+    [[nodiscard]] ERunEnd GetEnd() const { return GetState().End; }
 
     /** Seconds left of the red flash after a debris hit */
-    [[nodiscard]] float GetHitFlashTime() const { return HitFlashTime; }
+    [[nodiscard]] float GetHitFlashTime() const { return GetState().HitFlashTime; }
 
-    /** Seconds left of the message after ore was banked */
-    [[nodiscard]] float GetBankFlashTime() const { return BankFlashTime; }
+    /** Seconds left of the banked-ore message */
+    [[nodiscard]] float GetBankFlashTime() const { return GetState().BankFlashTime; }
 
-    /** The ore that was banked last */
-    [[nodiscard]] int32 GetLastBankedOre() const { return LastBankedOre; }
-
-private:
-    /** Turns, thrusts and brakes the ship, and moves it */
-    void StepShip(const FShipControls& Controls, float DeltaTime);
-
-    /** Drifts and spins the rocks, and keeps them off the base and inside the world */
-    void StepRocks(float DeltaTime);
-
-    /** Moves the debris. Debris that leaves one edge of the world comes back at the other */
-    void StepDebris(float DeltaTime);
-
-    /** Pushes the ship out of rocks, and handles debris hits */
-    void CollideShip();
-
-    /** Takes ore from the rock in range while the laser is on */
-    void StepMining(bool bMining, float DeltaTime);
-
-    /** Uses oxygen, refills it and banks the ore inside the base, and counts down the time */
-    void StepOxygenAndTime(float DeltaTime);
-
-    /** Index of the rock that is close enough to mine, or empty */
-    [[nodiscard]] TOptional<int32> FindRockInRange() const;
-
-    /** Adds the rocks of a new run */
-    void SpawnRocks();
-
-    /** Adds the debris of a new run */
-    void SpawnDebris();
-
-    /** A random point in the world at least MinDistance centimeters from the base */
-    [[nodiscard]] FVector2 RandomPointAwayFromBase(float MinDistance);
+    /** Ore in the last banking */
+    [[nodiscard]] int32 GetLastBankedOre() const { return GetState().LastBankedOre; }
 
 public: // Variables
     /** Half the width and height of the square world, in centimeters */
@@ -232,7 +290,6 @@ public: // Variables
     /** Seconds that the red flash lasts after a debris hit */
     static constexpr float HitFlashLength = 0.4f;
 
-private: // Variables
     /** Forward acceleration while thrusting, in centimeters per second squared */
     static constexpr float ShipThrust = 900.0f;
 
@@ -296,48 +353,13 @@ private: // Variables
     /** Fastest debris speed, in centimeters per second */
     static constexpr float DebrisMaxSpeed = 550.0f;
 
-    /** The random numbers of the run */
-    FRandomStream Random{0};
+private: // Variables
+    /** The world the run lives in */
+    MWorld& World;
 
-    /** The ship */
-    FShip Ship;
+    /** The run's entity, with its FMiningRunComponent */
+    FEntity RunEntity;
 
-    /** The rocks that still hold ore */
-    TArray<FOreRock> Rocks;
-
-    /** The debris pieces */
-    TArray<FDebris> Debris;
-
-    /** Index of the rock that the laser mines, or empty */
-    TOptional<int32> MiningRockIndex;
-
-    /** Time spent on the current ore, in seconds */
-    float MiningTimer = 0.0f;
-
-    /** Oxygen left */
-    float Oxygen = MaxOxygen;
-
-    /** Seconds left in the run */
-    float TimeLeft = RunLength;
-
-    /** Ore in the ship */
-    int32 CarriedOre = 0;
-
-    /** Ore brought to the base */
-    int32 BankedOre = 0;
-
-    /** Why the run ended */
-    ERunEnd End = ERunEnd::None;
-
-    /** Seconds before debris can hit the ship again */
-    float HitCooldownLeft = 0.0f;
-
-    /** Seconds left of the red flash */
-    float HitFlashTime = 0.0f;
-
-    /** Seconds left of the bank message */
-    float BankFlashTime = 0.0f;
-
-    /** The ore that was banked last */
-    int32 LastBankedOre = 0;
+    /** The base's entity */
+    FEntity Base;
 };

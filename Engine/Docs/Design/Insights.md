@@ -23,7 +23,7 @@ A profiler that answers "why was this frame slow?" in a few clicks: a graph of f
 - **Engine: frame zones.** Each frame is marked, and the loop records `PollEvents`, `FixedUpdate` (once per step), `Update`, `Render`, `UI` and `Present`.
 - **Insights panel** in the developer overlay (Debug group, bottom): Pause/Record, Next hitch, the frame graph (240 frames, green under 8.3 ms, amber under 16.7 ms, red above, with the two budget lines), the timeline of the selected frame (one band per thread, one row per depth, colored by zone name, tooltips, click to highlight a zone name), and the timers table.
 - **`-ShowPanels=Debug.Insights`** opens it at start, for scripts and screenshots.
-- Moon Miner records `MiningRun.Step`, `MoonMiner.DrawWorld` and `MoonMiner.DrawScreen`, as an example.
+- The loop records `World.FixedUpdate` and `World.Update` for the game's world. Moon Miner adds `MoonMiner.DrawStars`, `MoonMiner.DrawWorld` and `MoonMiner.DrawScreen`, as an example.
 
 ## What comes next
 

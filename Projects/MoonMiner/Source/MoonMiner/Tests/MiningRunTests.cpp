@@ -1,5 +1,6 @@
 #include "MiningAutopilot.h"
 #include "MiningRun.h"
+#include "World/World.h"
 
 #include <doctest/doctest.h>
 
@@ -7,35 +8,64 @@
 
 static constexpr float StepTime = 1.0f / 60.0f;
 
-// Steps Run for Seconds with the same controls
-static void StepFor(FMiningRun& Run, const FShipControls& Controls, float Seconds)
+// A run on a world of its own, which the test steps, as the application steps the game's
+class FTestRun final
+{
+public: // Functions
+    /** A world with the run's systems, and a run on it */
+    FTestRun()
+        : World(MWorld::Create())
+        , Run(*World)
+    {
+        FMiningRun::AddSystems(*World);
+    }
+
+    /** Takes one fixed step with Controls */
+    void Step(const FShipControls& Controls)
+    {
+        Run.SetControls(Controls);
+        World->FixedUpdate(StepTime);
+    }
+
+public: // Variables
+    /** The world */
+    TUniquePtr<MWorld> World;
+
+    /** The run on it */
+    FMiningRun Run;
+};
+
+// Steps Test for Seconds with the same controls
+static void StepFor(FTestRun& Test, const FShipControls& Controls, float Seconds)
 {
     const int32 Steps = static_cast<int32>(Seconds / StepTime + 0.5f);
     for (int32 Step = 0; Step < Steps; ++Step)
     {
-        Run.Step(Controls, StepTime);
+        Test.Step(Controls);
     }
 }
 
 // Flies the ship out of the base ring and stops it there
-static void LeaveBaseAndStop(FMiningRun& Run)
+static void LeaveBaseAndStop(FTestRun& Test)
 {
     FShipControls Thrust;
     Thrust.bThrust = true;
-    while (Run.IsShipInBase())
+    while (Test.Run.IsShipInBase())
     {
-        Run.Step(Thrust, StepTime);
+        Test.Step(Thrust);
     }
     FShipControls Brake;
     Brake.bBrake = true;
-    StepFor(Run, Brake, 1.0f);
-    REQUIRE(Run.GetShip().Velocity.IsNearlyZero());
+    StepFor(Test, Brake, 1.0f);
+    REQUIRE(Test.Run.GetShip().Velocity.IsNearlyZero());
 }
 
 TEST_CASE("The same seed gives the same field")
 {
-    FMiningRun First;
-    FMiningRun Second;
+    FTestRun FirstTest;
+    FTestRun SecondTest;
+    FMiningRun& First = FirstTest.Run;
+    FMiningRun& Second = SecondTest.Run;
     First.Reset(7);
     Second.Reset(7);
     REQUIRE(First.GetRocks().Num() == Second.GetRocks().Num());
@@ -45,14 +75,16 @@ TEST_CASE("The same seed gives the same field")
         CHECK(First.GetRocks()[Index].Ore == Second.GetRocks()[Index].Ore);
     }
 
-    FMiningRun Other;
+    FTestRun OtherTest;
+    FMiningRun& Other = OtherTest.Run;
     Other.Reset(8);
     CHECK(Other.GetRocks()[0].Position != First.GetRocks()[0].Position);
 }
 
 TEST_CASE("A run starts with full oxygen, three minutes and the ship at the base")
 {
-    FMiningRun Run;
+    FTestRun Test;
+    FMiningRun& Run = Test.Run;
     Run.Reset(1);
     CHECK(Run.GetOxygen() == doctest::Approx(100.0f));
     CHECK(Run.GetTimeLeft() == doctest::Approx(180.0f));
@@ -66,19 +98,21 @@ TEST_CASE("A run starts with full oxygen, three minutes and the ship at the base
 
 TEST_CASE("Oxygen drops by 2.5 each second outside the base")
 {
-    FMiningRun Run;
+    FTestRun Test;
+    FMiningRun& Run = Test.Run;
     Run.Reset(1);
-    LeaveBaseAndStop(Run);
+    LeaveBaseAndStop(Test);
 
     const float Before = Run.GetOxygen();
-    StepFor(Run, FShipControls(), 2.0f);
+    StepFor(Test, FShipControls(), 2.0f);
     REQUIRE(Run.GetHitFlashTime() == 0.0f);
     CHECK(Before - Run.GetOxygen() == doctest::Approx(5.0f).epsilon(0.01));
 }
 
 TEST_CASE("Oxygen running out ends the run")
 {
-    FMiningRun Run;
+    FTestRun Test;
+    FMiningRun& Run = Test.Run;
     Run.Reset(1);
 
     // A debris hit can push the ship back into the base, so the ship leaves again each time
@@ -87,7 +121,7 @@ TEST_CASE("Oxygen running out ends the run")
         FShipControls Controls;
         Controls.bThrust = Run.IsShipInBase();
         Controls.bBrake = !Run.IsShipInBase();
-        Run.Step(Controls, StepTime);
+        Test.Step(Controls);
     }
     CHECK(Run.GetOxygen() == 0.0f);
     CHECK(Run.GetEnd() == ERunEnd::OutOfOxygen);
@@ -95,24 +129,26 @@ TEST_CASE("Oxygen running out ends the run")
 
 TEST_CASE("Inside the base the oxygen holds, and the run ends after 180 seconds")
 {
-    FMiningRun Run;
+    FTestRun Test;
+    FMiningRun& Run = Test.Run;
     Run.Reset(1);
-    StepFor(Run, FShipControls(), 179.5f);
+    StepFor(Test, FShipControls(), 179.5f);
     CHECK(Run.GetEnd() == ERunEnd::None);
     CHECK(Run.GetOxygen() == doctest::Approx(100.0f));
-    StepFor(Run, FShipControls(), 1.0f);
+    StepFor(Test, FShipControls(), 1.0f);
     CHECK(Run.GetEnd() == ERunEnd::OutOfTime);
 }
 
 #if !ENGINE_BUILD_SHIPPING
 TEST_CASE("A whole run with the autopilot mines ore, banks it, and scores 10 for each banked ore")
 {
-    FMiningRun Run;
+    FTestRun Test;
+    FMiningRun& Run = Test.Run;
     Run.Reset(3);
     int32 MostCarried = 0;
     while (Run.GetEnd() == ERunEnd::None)
     {
-        Run.Step(FMiningAutopilot::Decide(Run), StepTime);
+        Test.Step(FMiningAutopilot::Decide(Run));
         MostCarried = FMath::Max(MostCarried, Run.GetCarriedOre());
     }
     CHECK(MostCarried > 0);
@@ -148,13 +184,14 @@ struct FRecordedRun final
 // Runs the autopilot from Seed to the end of the run
 static FRecordedRun RecordRun(uint64 Seed)
 {
-    FMiningRun Run;
+    FTestRun Test;
+    FMiningRun& Run = Test.Run;
     Run.Reset(Seed);
     FRecordedRun Record;
     Record.Seed = Seed;
     while (Run.GetEnd() == ERunEnd::None)
     {
-        Run.Step(FMiningAutopilot::Decide(Run), StepTime);
+        Test.Step(FMiningAutopilot::Decide(Run));
         ++Record.Steps;
     }
     Record.BankedOre = Run.GetBankedOre();

@@ -32,6 +32,7 @@ Engine/
     Runtime/                  modules a shipped game uses
       Core/                   engine types, logging, files, math
       Assets/                 asset ids, .meta files, the asset registry, data files
+      World/                  entities, components, systems, behaviors, transforms
       UI/                     the UI layer: style, fonts, icons, widgets on Dear ImGui
       Engine/                 application loop, input, rendering, assets, platform services
       Projects/               .project files and project templates
@@ -55,7 +56,8 @@ A module is a static library with `Public/` headers (visible to modules that dep
 ```text
 Launcher (program)   ──► Engine, Projects, Authoring
 <Game> (executable)  ──► GameProgram ──► Engine, Projects
-Engine               ──► Assets, UI ──► Core
+Engine               ──► World, Assets, UI ──► Core
+World                ──► Assets ──► Core
 Projects             ──► Assets ──► Core
 Authoring            ──► Assets ──► Core
 ```
@@ -64,8 +66,9 @@ Authoring            ──► Assets ──► Core
 | --- | --- | --- |
 | **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | nothing | engine types (`TArray`, `FString`, ...), logging, checks, results, files and paths, GUIDs, command line, threading, math, random numbers |
 | **[Assets](Assets.md)** | Core, toml++ (private) | `FAssetId`, `FAssetMeta` (.meta files), `MAssetRegistry`, `FDataAsset` (data files) |
+| **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `FEntity`, components, `MSystem` and tick groups, `MBehavior`, `FTopDownPlane` |
 | **[UI](UI.md)** | Core; ImGui (private) | `FUI` widgets, `MUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon` |
-| **[Engine](EngineModule.md)** | Core, Assets, UI, ImGui; SDL3 and stb_truetype (private) | `MApplication` and the frame loop, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, ImGui and UI setup, processes, file dialogs, shell, platform paths |
+| **[Engine](EngineModule.md)** | Core, Assets, World, UI, ImGui; SDL3, stb_truetype and toml++ (private) | `MApplication` and the frame loop, the game's world and `MWorldRenderer`, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, ImGui and UI setup, processes, file dialogs, shell, platform paths |
 | **[Projects](ProjectsAndLauncher.md)** | Core, Assets; toml++ (private) | `FProjectDescriptor` (.project files), `FProjectTemplate` |
 | **Authoring** | Assets | [`FAssetImporter`](Assets.md#importing-fassetimporter): gives new content files their `.meta` files |
 | **GameProgram** | Engine; Projects (private) | `RunGameProgram`: [finds and reads the `.project` file](ProjectsAndLauncher.md#how-a-game-finds-its-project), opens the application, runs the game |
@@ -120,9 +123,10 @@ OnStart
 loop until exit requested:
     poll platform events → MInput, ImGui
     begin ImGui frame
-    OnFixedUpdate × N      (N = whole fixed steps that fit in the elapsed time, at most 5)
-    OnUpdate(DeltaTime)
-    clear → OnRender → UI overlays → draw ImGui → present
+    input actions
+    OnFixedUpdate, then the world's fixed step   × N  (N = whole fixed steps that fit in the elapsed time, at most 5)
+    OnUpdate(DeltaTime), then the world's update
+    clear → world camera → OnRenderBackground → world sprites → OnRender → UI overlays → draw ImGui → present
 OnShutdown
 ```
 

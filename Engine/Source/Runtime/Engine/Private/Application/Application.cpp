@@ -6,6 +6,7 @@
 #include "FileSystem/Path.h"
 #include "Platform/PlatformPaths.h"
 #include "Rendering/Renderer.h"
+#include "World/WorldRenderer.h"
 #include "UI/UIContext.h"
 
 #include <SDL3/SDL.h>
@@ -95,6 +96,8 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
+    Application->GameWorld = MWorld::Create();
+    Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
     if (Desc.StartupData.IsValid())
     {
@@ -257,6 +260,9 @@ FUIStyle MApplication::GetSettingsStyle() const
 
 MApplication::~MApplication()
 {
+    // The world first: its behaviors end while everything they use still exists
+    GameWorld.Reset();
+    WorldRenderer.Reset();
     ShutdownImGui();
     Assets.Reset();
     Renderer.Reset();
@@ -329,6 +335,10 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             ENGINE_TRACE_SCOPE("Update");
             Client.OnUpdate(*this, GameDeltaTime);
+            {
+                ENGINE_TRACE_SCOPE("World.Update");
+                GameWorld->Update(GameDeltaTime);
+            }
 #if !ENGINE_BUILD_SHIPPING
             if (DeveloperTools.IsValid())
             {
@@ -339,6 +349,10 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             ENGINE_TRACE_SCOPE("Render");
             Renderer->BeginFrame();
+            const float Alpha = GetFixedStepAlpha();
+            WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
+            Client.OnRenderBackground(*Renderer);
+            WorldRenderer->DrawSprites(*GameWorld, *Renderer, Alpha);
             Client.OnRender(*Renderer);
         }
         {
@@ -464,6 +478,10 @@ void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
     {
         ENGINE_TRACE_SCOPE("FixedUpdate");
         Client.OnFixedUpdate(*this, FixedDeltaTime);
+        {
+            ENGINE_TRACE_SCOPE("World.FixedUpdate");
+            GameWorld->FixedUpdate(FixedDeltaTime);
+        }
         FixedStepAccumulator -= FixedDeltaTime;
         ++Steps;
     }

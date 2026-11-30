@@ -1,6 +1,6 @@
 # 6. Writing Tests
 
-**Guide 6 of 10** · Previous: [5. Building Tool UI](05-BuildingToolUI.md) · Next: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
+**Guide 6 of 11** · Previous: [5. Building Tool UI](05-BuildingToolUI.md) · Next: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
 
 Any [module](../Reference/Architecture.md#modules), engine or game, can have unit tests. They use [doctest](https://github.com/doctest/doctest), a small test framework.
 
@@ -20,12 +20,15 @@ Add a test only when it protects something real:
 
 ## Step 2: Keep the rules apart from the drawing
 
-Game rules are easiest to test when they live in their own class, with no keys and no drawing. The game class turns keys into controls, calls the rules, and draws the result. A test then calls the rules directly:
+Game rules are easiest to test when they know nothing of keys and drawing. On the [world](../Reference/World.md), rules are systems; the game writes the controls into a component and the engine draws the sprites. A test makes a world of its own, adds the systems, and steps it:
 
 ```cpp
-FMiningRun Run;
+TUniquePtr<MWorld> World = MWorld::Create();
+FMiningRun::AddSystems(*World);
+FMiningRun Run(*World);
 Run.Reset(1);
-Run.Step(Controls, 1.0f / 60.0f);
+Run.SetControls(Controls);
+World->FixedUpdate(1.0f / 60.0f);
 CHECK(Run.GetOxygen() == doctest::Approx(100.0f));
 ```
 

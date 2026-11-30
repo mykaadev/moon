@@ -57,6 +57,7 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetUI()` | the [UI context](UI.md#the-context): style, fonts, notifications |
 | `GetSettings()` | the [settings](Settings.md): the engine's, such as `r.VSync`, and the game's own |
 | `GetConsole()` | [the console](#the-console): its commands and output |
+| `GetWorld()` | the game's [world](World.md); the application steps it after `OnFixedUpdate` and `OnUpdate`, and draws its sprites |
 | `GetStartupData()` | the values of the project's startup data, or null when it has none |
 | `GetCommandLine()` | the command line, an [`FCommandLine`](CoreUtilities.md#command-line-fcommandline), for options of your own (`-Play`, `-Seed=3`) |
 | `GetFrameCount()` | frames completed |
@@ -73,9 +74,10 @@ Games never write this: the game program does it for them ([how a game is built]
 ```text
 OnStart(Application)
 every frame:
-    OnFixedUpdate(Application, FixedDeltaTime)   0..N times
-    OnUpdate(Application, DeltaTime)             once
-    OnRender(Renderer)                           once
+    OnFixedUpdate(Application, FixedDeltaTime)   0..N times, each followed by the world's fixed step
+    OnUpdate(Application, DeltaTime)             once, followed by the world's update
+    OnRenderBackground(Renderer)                 once, under the world's sprites, with the world's camera
+    OnRender(Renderer)                           once, on top of the world's sprites
 OnShutdown(Application)
 ```
 
@@ -179,7 +181,7 @@ In Debug and Development builds, the developer key (F1 unless `FApplicationDesc:
 - a menu bar: **Window** lists every panel by group, then the layouts (the presets, the user's saved layouts, **Save layout as…** and **Reset to Default**); **View** switches between compact and comfortable density and the UI scale (100, 125 or 150%); at its end, the layout in use, with "· modified" after a change;
 - the panels, docked around the game: the engine's **Stats** (frame rate, frame time, frame count, fixed step, window size, UI scale, build), **Output Log** (`Debug.Output`: the recent log lines, filtered by level and text), **Insights** (closed at first; see below), **Console Variables** ([the console](#the-console)) and **Input** (the contexts and actions, live; see [Input](Input.md#the-input-panel)), and the panels the game registers. Right-click a tab to close it, move it to another side or float it.
 
-**Insights** is the profiler of the overlay: the frame graph with the 60 and 120 fps budget lines, the timeline of the selected frame with its [trace zones](CoreUtilities.md#profiling-ftrace) on each thread, and the time per zone name. Click a frame bar to look at it (recording pauses), **Next hitch** jumps to the next frame slower than 16.7 ms, and **Record** follows the newest frame again. The loop records `PollEvents`, `FixedUpdate`, `Update`, `Render`, `UI` and `Present`; games add their own zones with `ENGINE_TRACE_SCOPE`.
+**Insights** is the profiler of the overlay: the frame graph with the 60 and 120 fps budget lines, the timeline of the selected frame with its [trace zones](CoreUtilities.md#profiling-ftrace) on each thread, and the time per zone name. Click a frame bar to look at it (recording pauses), **Next hitch** jumps to the next frame slower than 16.7 ms, and **Record** follows the newest frame again. The loop records `PollEvents`, `FixedUpdate`, `World.FixedUpdate`, `Update`, `World.Update`, `Render`, `UI` and `Present`; games add their own zones with `ENGINE_TRACE_SCOPE`.
 
 `-ShowPanels=Debug.Insights,MyGame.Player` shows the overlay at start with those panels open and in front, and `-Layout=Debug` with that layout, for scripts and screenshots.
 

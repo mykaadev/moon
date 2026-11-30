@@ -34,6 +34,13 @@ public: // Functions
         return Texture.StealValue();
     }
 
+    /** The id of the texture that the data names at Key, checked by loading it once, or an invalid id after adding the problem */
+    [[nodiscard]] FAssetId FindSprite(FStringView Key)
+    {
+        const TSharedPtr<MTexture> Texture = LoadTexture(Key);
+        return Texture.IsValid() ? Data.GetAssetId(Key).GetValue() : FAssetId();
+    }
+
     /** The font that the data names at Key, at PixelHeight, or empty after adding the problem */
     [[nodiscard]] TSharedPtr<MFont> LoadFont(FStringView Key, float PixelHeight)
     {
@@ -76,14 +83,14 @@ TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
 
     FMoonMinerContentLoader Loader(Application.GetAssets(), *Data);
     FMoonMinerContent Content;
-    Content.Ship = Loader.LoadTexture("Sprites.Ship");
-    Content.Flame = Loader.LoadTexture("Sprites.Flame");
-    Content.RockSmall = Loader.LoadTexture("Sprites.RockSmall");
-    Content.RockMedium = Loader.LoadTexture("Sprites.RockMedium");
-    Content.RockLarge = Loader.LoadTexture("Sprites.RockLarge");
-    Content.Ore = Loader.LoadTexture("Sprites.Ore");
-    Content.Debris = Loader.LoadTexture("Sprites.Debris");
-    Content.Base = Loader.LoadTexture("Sprites.Base");
+    Content.Ship = Loader.FindSprite("Sprites.Ship");
+    Content.Flame = Loader.FindSprite("Sprites.Flame");
+    Content.RockSmall = Loader.FindSprite("Sprites.RockSmall");
+    Content.RockMedium = Loader.FindSprite("Sprites.RockMedium");
+    Content.RockLarge = Loader.FindSprite("Sprites.RockLarge");
+    Content.Ore = Loader.FindSprite("Sprites.Ore");
+    Content.Debris = Loader.FindSprite("Sprites.Debris");
+    Content.Base = Loader.FindSprite("Sprites.Base");
     Content.Arrow = Loader.LoadTexture("Sprites.Arrow");
     Content.SmallFont = Loader.LoadFont("Fonts.Hud", 16.0f);
     Content.HudFont = Loader.LoadFont("Fonts.Hud", 22.0f);
@@ -96,13 +103,13 @@ TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
     return Content;
 }
 
-const MTexture& FMoonMinerContent::GetRockTexture(ERockSize Size) const
+FAssetId FMoonMinerContent::GetRockSprite(ERockSize Size) const
 {
     switch (Size)
     {
-    case ERockSize::Small:  return *RockSmall;
-    case ERockSize::Medium: return *RockMedium;
-    case ERockSize::Large:  return *RockLarge;
+    case ERockSize::Small:  return RockSmall;
+    case ERockSize::Medium: return RockMedium;
+    case ERockSize::Large:  return RockLarge;
     }
-    return *RockSmall;
+    return RockSmall;
 }

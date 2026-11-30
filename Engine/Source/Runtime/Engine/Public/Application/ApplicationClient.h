@@ -28,7 +28,10 @@ public: // Functions
     /** Called once per frame, with the real seconds since the previous frame */
     virtual void OnUpdate(class MApplication& /*Application*/, float /*DeltaTime*/) {}
 
-    /** Called once per frame to draw. Does not change state */
+    /** Called once per frame before the world is drawn, with the world's camera set, for backdrops such as a starfield. Does not change state */
+    virtual void OnRenderBackground(class MRenderer& /*Renderer*/) {}
+
+    /** Called once per frame after the world is drawn, for what goes on top, such as the HUD. Does not change state */
     virtual void OnRender(class MRenderer& /*Renderer*/) {}
 
     /** Called once, after the last frame */

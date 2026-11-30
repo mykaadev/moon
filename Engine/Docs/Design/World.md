@@ -1,6 +1,6 @@
 # World
 
-**Status:** design approved, roadmap step 2; being built.
+**Status:** built, roadmap step 2. The [World reference](../Reference/World.md) describes the result; this page keeps the decisions.
 
 Step 2 moves gameplay onto a world of entities, so that later steps can save it (step 3), edit it (step 6) and drive it with commands (step 5). The exit test: **Moon Miner plays the same on the world, and a headless simulation runs in tests.** The [Engine Guide](EngineGuide.md#5-world-and-gameplay-planned) already decides the shape; this page turns it into an API and a plan.
 
@@ -110,9 +110,15 @@ Today the rules are one class, `FMiningRun`, with arrays of rocks and debris, an
 | the base | the Base entity: transform, `FBaseComponent` (radius) |
 | `FMiningRun::Step` | systems in a fixed order: controls → ship → rocks and debris → mining → collisions → oxygen and time → run end |
 | `FShipControls` from actions | the game writes `FShipComponent` controls from the input actions each step; the autopilot writes them instead |
-| `DrawWorld` | `FWorldRenderer` for sprites; the game keeps the HUD, the stars and the effects |
+| `DrawWorld` | sprites on the entities, drawn by the engine; a look system moves the camera and sizes the crystals and the flame; the game keeps the stars, the rings and the HUD |
 
 **Same game, proven:** before the port, a test records what the autopilot does with seeds 1 to 5 (score, banked ore, run time, end reason, final ship position). After the port, the same test must give the same numbers. The existing rule tests move to the world and keep their names.
+
+## What the build changed
+
+- **EnTT in headers.** `FEntity::Add<T>` and `MWorld::Each<A, B>` are templates, so World's headers include EnTT for them. The rule kept is the one that matters to games: no EnTT type appears in a function or member they use.
+- **2D state stays the truth for Moon Miner.** Its rules keep 2D positions and angles, and a system writes the transforms from them. The arithmetic is unchanged, which is what makes the recorded test pass bit for bit; physics will work the same way, owning its bodies and writing transforms.
+- **Additions:** `FTopDownPlane` for the top-down mapping, `bTeleport` on transforms for jumps that must not blend, `MApplicationClient::OnRenderBackground` for backdrops under the world, and `MWorldRenderer` (an object, so it keeps the textures it draws).
 
 ## What waits
 

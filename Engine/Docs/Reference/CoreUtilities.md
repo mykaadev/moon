@@ -182,6 +182,9 @@ The engine is single-threaded for now; these exist for logging and for the few p
 | `FVector2` | 2D vector: screen positions and sizes, and 2D world positions |
 | `FRandomStream` | seeded random numbers: the same seed gives the same numbers on every platform |
 | `FVector` | 3D vector in world space |
+| `FRotator` | a rotation as people write it: `Pitch`, `Yaw`, `Roll` in degrees (Roll about X, Pitch about Y, Yaw about Z, applied in that order); `ToQuat()`, `GetForward()`, `NormalizeAxis` |
+| `FQuat` | a rotation for runtime code: `FromAxisAngle`, `*` (applies the right one first), `RotateVector`, `Inverse`, `Slerp`, `ToRotator()` |
+| `FTransform` | location, rotation and scale: `TransformPosition`, `Local * Parent` gives the world transform, `GetRelativeTo`, `Blend` |
 | `FColor` | 8-bit RGBA color: `FromHex(0x86A9F4)` reads colors as design documents write them; `WithAlpha`, `Lerp`; `GetContrastRatio(A, B)` gives the WCAG contrast (text needs 4.5) |
 
 Vectors support `+ - * /`, `DotProduct`, `Length`, `GetSafeNormal()` (zero for a zero vector instead of dividing by zero), `Equals(Other, Tolerance)`. `FVector2` also has `Distance`, `DistanceSquared`, and angles: `FromAngle(Radians)` (a unit vector), `GetAngle()` and `Rotated(Radians)`. Angles turn counterclockwise from +X when Y points up, as in the 2D world.
@@ -200,6 +203,6 @@ It uses SplitMix64, a small, fast generator with a fixed definition, so a saved 
 
 **2D world space:** +X right, +Y up, one unit is one centimeter. [`FCamera2D`](EngineModule.md#fcamera2d) maps it to the screen.
 
-**3D world space:** left-handed, +X forward, +Y right, +Z up, one unit is one centimeter. `FVector::CrossProduct(FVector::Forward(), FVector::Right()) == FVector::Up()`.
+**3D world space:** left-handed, +X forward, +Y right, +Z up, one unit is one centimeter. `FVector::CrossProduct(FVector::Forward(), FVector::Right()) == FVector::Up()`. A positive yaw turns forward toward right, a positive pitch turns it up, and a positive roll tilts the right side down. The [world](World.md#drawing-sprites-and-cameras) maps the top-down 2D plane onto this space.
 
 `FMath::Clamp` and friends take three arguments of the same type: `FMath::Clamp(Value, 0.0f, 1.0f)`, not `FMath::Clamp(Value, 0, 1)` with a float value.

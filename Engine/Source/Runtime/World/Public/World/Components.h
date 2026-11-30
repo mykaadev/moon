@@ -29,6 +29,9 @@ struct FTransformComponent final
 
     /** True once World has been computed */
     bool bHasWorld = false;
+
+    /** Set after moving the entity a long way at once, such as through a portal: the next update does not blend from the old place */
+    bool bTeleport = false;
 };
 
 // Places an entity under another one: it moves with its parent. Set it through
@@ -46,7 +49,7 @@ struct FSpriteComponent final
     /** The texture, an asset id */
     FAssetId Texture{};
 
-    /** The size, in centimeters: across (the world Y axis) and along (the world X axis) */
+    /** The size, in centimeters: X along the entity's forward axis, the texture's width; Y along its right axis, the texture's height */
     FVector2 Size = {100.0f, 100.0f};
 
     /** Multiplies the texture's colors */

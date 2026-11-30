@@ -1,4 +1,5 @@
 #include "World/Components.h"
+#include "World/TopDownPlane.h"
 #include "World/World.h"
 
 #include <doctest/doctest.h>
@@ -154,4 +155,21 @@ TEST_CASE("World transforms follow the parent, loops are refused, and the step b
     REQUIRE(Flame.SetParent(FEntity()));
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({-50.0f, 0.0f, 0.0f}));
+
+    // A teleport does not blend from the old place
+    Ship.Get<FTransformComponent>().Local.Location = {5000.0f, 0.0f, 0.0f};
+    Ship.Get<FTransformComponent>().bTeleport = true;
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
+}
+
+TEST_CASE("The top-down plane maps 2D right to world +Y, 2D up to world +X, and angles to yaw")
+{
+    CHECK(FTopDownPlane::FromPlane({3.0f, 5.0f}).Equals({5.0f, 3.0f, 0.0f}));
+    CHECK(FTopDownPlane::ToPlane({5.0f, 3.0f, 7.0f}).Equals({3.0f, 5.0f}));
+
+    // Facing up on screen is facing world forward, no yaw
+    CHECK(FTopDownPlane::FromPlaneAngle(FMath::Pi * 0.5f).Equals(FQuat::Identity()));
+    CHECK(FTopDownPlane::FromPlaneAngle(0.0f).Equals(FRotator{0.0f, 90.0f, 0.0f}.ToQuat()));
+    CHECK(FTopDownPlane::ToPlaneAngle(FTopDownPlane::FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
 }

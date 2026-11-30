@@ -1,6 +1,6 @@
 # 10. Input Actions
 
-**Guide 10 of 10** · Previous: [9. Settings and the Console](09-SettingsAndConsole.md) · [All guides](../README.md#guides)
+**Guide 10 of 11** · Previous: [9. Settings and the Console](09-SettingsAndConsole.md) · [All guides](../README.md#guides)
 
 [Guide 3](03-WritingGameCode.md#reading-input) read keys directly. A game that ships reads **actions** instead: "Jump", "Move", "Fire". A data file says which keys, mouse buttons and gamepad inputs drive each one, so the controls change without touching code, and a gamepad works next to the keyboard. In this guide you move a game from keys to actions.
 
@@ -137,4 +137,4 @@ Moon Miner reads all its controls this way; its `Content/Input/MoonMiner.input` 
 
 ## Next
 
-This is the last guide. [Input](../Reference/Input.md) has every key of the file and every call, the other [reference pages](../README.md#reference) explain the rest of the engine, and the [Engine Guide](../Design/EngineGuide.md) shows what comes next.
+[11. Building on the World](11-BuildingOnTheWorld.md): put your game's things in the world as entities, move them with systems, and let the engine draw them. [Input](../Reference/Input.md) has every key of the actions file and every call.

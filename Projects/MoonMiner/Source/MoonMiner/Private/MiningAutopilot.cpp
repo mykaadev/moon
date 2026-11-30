@@ -24,8 +24,10 @@ FShipControls FMiningAutopilot::Decide(const FMiningRun& Run)
         return Controls;
     }
 
+    // The rocks are a copy, kept here so Closest stays valid
+    const TArray<FOreRock> Rocks = Run.GetRocks();
     const FOreRock* Closest = nullptr;
-    for (const FOreRock& Rock : Run.GetRocks())
+    for (const FOreRock& Rock : Rocks)
     {
         if (Closest == nullptr || FVector2::DistanceSquared(Rock.Position, Ship.Position) < FVector2::DistanceSquared(Closest->Position, Ship.Position))
         {

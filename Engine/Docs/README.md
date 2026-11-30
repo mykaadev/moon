@@ -18,6 +18,7 @@ Step-by-step pages: what to do, in what order.
 | 8 | [Adding a Third-Party Library](Guides/08-AddingAThirdPartyLibrary.md) | use an external library |
 | 9 | [Settings and the Console](Guides/09-SettingsAndConsole.md) | change settings while the game runs; add settings and console commands |
 | 10 | [Input Actions](Guides/10-InputActions.md) | read actions instead of keys; keyboard, mouse and gamepad bindings in data |
+| 11 | [Building on the World](Guides/11-BuildingOnTheWorld.md) | entities, components, systems and behaviors; sprites and cameras; headless tests |
 
 ## Reference
 
@@ -29,6 +30,7 @@ How each part works. Look things up here; you do not need to read these in order
 | [Build System](Reference/BuildSystem.md) | `engine_module`, `engine_program`, `engine_project`, configurations, `Build.sh` |
 | [Core Types](Reference/CoreTypes.md) | `TArray`, `FString`, `TMap`, `TOptional`, `TUniquePtr`, `TResult`... and why the engine has its own |
 | [Core Utilities](Reference/CoreUtilities.md) | logging, checks, errors, files and paths, GUIDs, command line, threading, math, random numbers |
+| [World](Reference/World.md) | entities, components, systems, behaviors, transforms, sprites and cameras |
 | [Input](Reference/Input.md) | actions, contexts and bindings in `.input` files; keyboard, mouse and gamepad |
 | [Settings](Reference/Settings.md) | typed settings in layers: defaults, project and platform files, the user's file, the command line, the console |
 | [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, processes, file dialogs |
@@ -44,7 +46,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 | Design | Covers |
 | --- | --- |
 | [UI Framework](Design/UIFramework.md) | the UI layer: decisions, what is built, what comes next |
-| [World](Design/World.md) | entities, components, systems and behaviors: the step 2 design |
+| [World](Design/World.md) | the step 2 design of the world, and how it compares with Unreal |
 | [Moon Insights](Design/Insights.md) | the profiler: capture API, the Insights panel, the plan for the viewer |
 | [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |
 

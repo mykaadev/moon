@@ -1,43 +1,45 @@
 #pragma once
 
+#include "AssetId.h"
 #include "CoreMinimal.h"
 #include "MiningRun.h"
 
-// The textures and fonts of Moon Miner. The startup data of the project names each one by
-// asset id, under [Sprites] and [Fonts]
+// The art of Moon Miner. The startup data of the project names each piece by asset id, under
+// [Sprites] and [Fonts]. The world's sprites are asset ids, which the engine draws; the HUD's
+// arrow and the fonts are loaded here, for the game to draw
 struct FMoonMinerContent final
 {
 public: // Functions
-    /** Loads every texture and font that the startup data names. Fails with every missing or wrong entry at once */
+    /** Checks every texture and loads every font that the startup data names. Fails with every missing or wrong entry at once */
     [[nodiscard]] static TResult<FMoonMinerContent> Load(class MApplication& Application);
 
-    /** The texture of a rock of Size */
-    [[nodiscard]] const class MTexture& GetRockTexture(ERockSize Size) const;
+    /** The sprite of a rock of Size */
+    [[nodiscard]] FAssetId GetRockSprite(ERockSize Size) const;
 
 public: // Variables
     /** The player's ship, pointing right */
-    TSharedPtr<class MTexture> Ship;
+    FAssetId Ship;
 
     /** The engine flame, pointing left */
-    TSharedPtr<class MTexture> Flame;
+    FAssetId Flame;
 
     /** A small rock */
-    TSharedPtr<class MTexture> RockSmall;
+    FAssetId RockSmall;
 
     /** A medium rock */
-    TSharedPtr<class MTexture> RockMedium;
+    FAssetId RockMedium;
 
     /** A large rock */
-    TSharedPtr<class MTexture> RockLarge;
+    FAssetId RockLarge;
 
     /** An ore crystal */
-    TSharedPtr<class MTexture> Ore;
+    FAssetId Ore;
 
     /** A debris piece */
-    TSharedPtr<class MTexture> Debris;
+    FAssetId Debris;
 
     /** The base station */
-    TSharedPtr<class MTexture> Base;
+    FAssetId Base;
 
     /** The HUD arrow, pointing right */
     TSharedPtr<class MTexture> Arrow;

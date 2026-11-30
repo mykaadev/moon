@@ -45,7 +45,7 @@ Projects/MoonMiner/Binaries/Debug/MoonMiner -Play -Autopilot -ExitAfterFrames=60
 
 | File | Holds |
 | --- | --- |
-| `Public/MiningRun.h` | `FMiningRun`: the rules. The ship, rocks, debris, oxygen, time and score. No keys, no drawing |
+| `Public/MiningRun.h` | the rules on the world: the ship, rock, debris and run components, and `FMiningRun`, which starts runs and reads them. Seven systems in `Private/MiningRun.cpp` take each step. No keys, no drawing |
 | `Public/MiningAutopilot.h` | `FMiningAutopilot`: flies the ship for automated runs and tests |
 | `Private/MoonMinerGame.cpp` | `MMoonMinerGame`: the screens, the keys, the camera, the drawing and the HUD |
 | `Private/MoonMinerContent.h` | `FMoonMinerContent`: loads the sprites and fonts that `Content/GameData.toml` names |

@@ -11,6 +11,8 @@
 #include "Rendering/Texture.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
+#include "World/Components.h"
+#include "World/TopDownPlane.h"
 
 static constexpr FLogCategory LogMoonMiner{"MoonMiner"};
 
@@ -32,9 +34,123 @@ enum class EMoonMinerState : uint8
     GameOver, // The result of the run
 };
 
+// Where a rock's ore crystal is: a child entity that shrinks as the rock loses ore
+struct FMoonMinerCrystalComponent final
+{
+    /** The crystal's entity */
+    FEntity Crystal{};
+};
+
+// What the look of the world depends on. The game writes it; its look system reads it
+struct FMoonMinerLook final
+{
+    /** The run whose entities the look follows */
+    const FMiningRun* Run = nullptr;
+
+    /** The camera's entity */
+    FEntity Camera{};
+
+    /** The ship's flame, a child of the ship */
+    FEntity Flame{};
+
+    /** True while the camera follows the ship; false keeps it on the base */
+    bool bFollowShip = false;
+
+    /** True while the ship shows */
+    bool bShowShip = false;
+
+    /** True while the flame may burn */
+    bool bShowFlame = false;
+
+    /** How much of the world fits on the short side of the screen, in centimeters */
+    float ViewSize = 3200.0f;
+
+    /** True when the camera must jump to its place instead of gliding there */
+    bool bCameraJump = true;
+
+    /** Seconds since the game started, for flickering and turning */
+    float ElapsedTime = 0.0f;
+};
+
+// Keeps the look of the world in step with the run: the camera follows the ship, the crystals
+// shrink as rocks lose ore, the flame burns while the engine fires, and the base turns. The
+// rules never read what it writes
+class MMoonMinerLookSystem final : public MSystem
+{
+public: // Functions
+    /** A system that follows Look */
+    explicit MMoonMinerLookSystem(FMoonMinerLook& InLook)
+        : Look(InLook)
+    {
+    }
+
+    /** Moves the camera, shows the ship and the flame, and sizes the crystals, after each step of the rules */
+    void OnFixedUpdate(MWorld&, float) override
+    {
+        if (Look.Run == nullptr)
+        {
+            return;
+        }
+        const FMiningRunComponent& RunState = Look.Run->GetState();
+        const FShip& Ship = RunState.Ship.Get<FShipComponent>().Ship;
+
+        FTransformComponent& Camera = Look.Camera.Get<FTransformComponent>();
+        Camera.Local.Location = Look.bFollowShip ? FTopDownPlane::FromPlane(Ship.Position) : FVector::Zero();
+        Camera.bTeleport = Look.bCameraJump;
+        Look.bCameraJump = false;
+        Look.Camera.Get<FCameraComponent>().ViewSize = Look.ViewSize;
+
+        RunState.Ship.Get<FSpriteComponent>().bVisible = Look.bShowShip;
+        Look.Flame.Get<FSpriteComponent>().bVisible = Look.bShowFlame && Ship.bThrusting;
+
+        // The crystal shrinks as the rock runs out of ore, and stays upright while the rock spins
+        const FQuat Upright = FTopDownPlane::FromPlaneAngle(0.0f);
+        for (const FEntity RockEntity : RunState.Rocks)
+        {
+            const FOreRock& Rock = RockEntity.Get<FRockComponent>().Rock;
+            const FEntity Crystal = RockEntity.Get<FMoonMinerCrystalComponent>().Crystal;
+            const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
+            const float Size = Rock.Radius * (0.6f + 0.6f * OreFraction);
+            Crystal.Get<FSpriteComponent>().Size = {Size, Size};
+            Crystal.Get<FTransformComponent>().Local.Rotation = FTopDownPlane::FromPlaneAngle(Rock.Angle).Inverse() * Upright;
+        }
+    }
+
+    /** Flickers the flame and turns the base, each frame */
+    void OnUpdate(MWorld&, float) override
+    {
+        if (Look.Run == nullptr)
+        {
+            return;
+        }
+
+        // The flame's wide end stays on the engine while its length flickers
+        const float FlameLength = FlameSpriteSize * (0.85f + 0.15f * FMath::Sin(Look.ElapsedTime * 40.0f));
+        Look.Flame.Get<FSpriteComponent>().Size = {FlameLength, FlameSpriteSize * 0.7f};
+        Look.Flame.Get<FTransformComponent>().Local.Location = {-(EngineOffset + FlameLength * 0.5f), 0.0f, 0.0f};
+
+        // The base turns with real time, so it is not blended between steps
+        FTransformComponent& Base = Look.Run->GetBase().Get<FTransformComponent>();
+        Base.Local.Rotation = FTopDownPlane::FromPlaneAngle(Look.ElapsedTime * 0.1f);
+        Base.bTeleport = true;
+    }
+
+public: // Variables
+    /** Size of the flame sprite, in centimeters */
+    static constexpr float FlameSpriteSize = 70.0f;
+
+    /** Distance from the ship's center to its engine, in centimeters */
+    static constexpr float EngineOffset = 40.0f;
+
+private: // Variables
+    /** What the look follows */
+    FMoonMinerLook& Look;
+};
+
 // Moon Miner: mine moon rocks, dodge debris, and bring the ore home before the oxygen runs
-// out. The rules live in FMiningRun; this class turns keys into controls, switches the
-// screens and draws everything
+// out. The rules live in FMiningRun on the application's world; this class turns actions into
+// controls, switches the screens, dresses the run's entities with sprites, and draws the stars
+// and the HUD
 //
 // Command-line options:
 //   -Play        start a run at once, without the title screen
@@ -61,9 +177,19 @@ public: // Functions
             return;
         }
 
+        // The rules and the look run on the application's world, which steps them
+        GameWorld = &Application.GetWorld();
+        FMiningRun::AddSystems(*GameWorld);
+        GameWorld->AddSystem<MMoonMinerLookSystem>(ETickGroup::PostPhysics, Look);
+        Run = MakeUnique<FMiningRun>(*GameWorld);
+        Look.Run = Run.Get();
+        Look.Camera = GameWorld->CreateEntity("Camera");
+        Look.Camera.Add<FTransformComponent>();
+        Look.Camera.Add<FCameraComponent>();
+
         const FCommandLine& CommandLine = Application.GetCommandLine();
         NextSeed = static_cast<uint64>(CommandLine.GetInt("Seed").Get(1));
-        Run.Reset(NextSeed);
+        ResetRun(NextSeed);
         SetState(Application.GetInput(), EMoonMinerState::Title);
         if (CommandLine.HasFlag("Play"))
         {
@@ -109,33 +235,32 @@ public: // Functions
             return;
         }
 
+        // The world steps the run after this; here the game reacts to the last step and sets the controls
+        if (Run->GetEnd() != ERunEnd::None && State == EMoonMinerState::Playing)
+        {
+            BestScore = FMath::Max(BestScore, Run->GetScore());
+            SetState(Application.GetInput(), EMoonMinerState::GameOver);
+            FLog::Info(LogMoonMiner, "The run ended with a score of {}.", Run->GetScore());
+        }
+        else if (Run->GetEnd() != ERunEnd::None && State == EMoonMinerState::Title)
+        {
+            ResetRun(NextSeed);
+        }
+
+        // The title screen shows the field drifting by; the ship stays still
+        FShipControls Controls;
         if (State == EMoonMinerState::Playing)
         {
-            FShipControls Controls = ReadControls(Application.GetInput());
+            Controls = ReadControls(Application.GetInput());
 #if !ENGINE_BUILD_SHIPPING
             if (bAutopilot)
             {
-                Controls = FMiningAutopilot::Decide(Run);
+                Controls = FMiningAutopilot::Decide(*Run);
             }
 #endif
-            ENGINE_TRACE_SCOPE("MiningRun.Step");
-            Run.Step(Controls, FixedDeltaTime);
-            if (Run.GetEnd() != ERunEnd::None)
-            {
-                BestScore = FMath::Max(BestScore, Run.GetScore());
-                SetState(Application.GetInput(), EMoonMinerState::GameOver);
-                FLog::Info(LogMoonMiner, "The run ended with a score of {}.", Run.GetScore());
-            }
         }
-        else if (State == EMoonMinerState::Title)
-        {
-            // The title screen shows the field drifting by; the ship stays still
-            Run.Step(FShipControls(), FixedDeltaTime);
-            if (Run.GetEnd() != ERunEnd::None)
-            {
-                Run.Reset(NextSeed);
-            }
-        }
+        Run->SetControls(Controls);
+        (void)FixedDeltaTime;
     }
 
     void OnUpdate(MApplication& Application, float DeltaTime) override
@@ -152,6 +277,16 @@ public: // Functions
 
         FixedStepAlpha = Application.GetFixedStepAlpha();
         ElapsedTime += DeltaTime;
+        Look.ElapsedTime = ElapsedTime;
+    }
+
+    void OnRenderBackground(MRenderer& Renderer) override
+    {
+        if (Content.IsSet())
+        {
+            ENGINE_TRACE_SCOPE("MoonMiner.DrawStars");
+            DrawStars(Renderer, Renderer.GetOutputSize());
+        }
     }
 
     void OnRender(MRenderer& Renderer) override
@@ -161,17 +296,11 @@ public: // Functions
             return;
         }
 
+        // The engine drew the world's sprites with the camera; the rings and the HUD go on top
         const FVector2 Viewport = Renderer.GetOutputSize();
-        FCamera2D Camera;
-        Camera.Center = State == EMoonMinerState::Title ? FVector2::Zero() : Blend(Run.GetShip().PreviousPosition, Run.GetShip().Position);
-        const float WorldOnShortSide = State == EMoonMinerState::Title ? TitleWorldSize : VisibleWorldSize;
-        Camera.PixelsPerCentimeter = FMath::Min(Viewport.X, Viewport.Y) / WorldOnShortSide;
-        Renderer.SetCamera(Camera);
-
         {
             ENGINE_TRACE_SCOPE("MoonMiner.DrawWorld");
-            DrawStars(Renderer, Viewport);
-            DrawWorld(Renderer);
+            DrawRings(Renderer);
 #if !ENGINE_BUILD_SHIPPING
             if (ShowColliders.Get())
             {
@@ -236,7 +365,12 @@ private:
     /** Shows another screen, and turns on the input context that it reads */
     void SetState(MInput& Input, EMoonMinerState NewState)
     {
+        Look.bCameraJump = Look.bCameraJump || (State == EMoonMinerState::Title) != (NewState == EMoonMinerState::Title);
         State = NewState;
+        Look.bFollowShip = State != EMoonMinerState::Title;
+        Look.bShowShip = State != EMoonMinerState::Title;
+        Look.bShowFlame = State == EMoonMinerState::Playing;
+        Look.ViewSize = State == EMoonMinerState::Title ? TitleWorldSize : VisibleWorldSize;
         if (State == EMoonMinerState::Playing)
         {
             Input.DeactivateContext(MenuContext);
@@ -249,10 +383,43 @@ private:
         }
     }
 
+    /** Starts a new run on the world with Seed, and gives its entities their sprites */
+    void ResetRun(uint64 Seed)
+    {
+        Run->Reset(Seed);
+        const FMoonMinerContent& Art = Content.GetValue();
+        const FMiningRunComponent& RunState = Run->GetState();
+
+        Run->GetBase().Add<FSpriteComponent>({.Texture = Art.Base, .Size = {BaseSpriteSize, BaseSpriteSize}, .DrawOrder = 0});
+        for (const FEntity RockEntity : RunState.Rocks)
+        {
+            const FOreRock& Rock = RockEntity.Get<FRockComponent>().Rock;
+            const float Size = Rock.Radius * 2.0f / RockSpriteCoverage;
+            RockEntity.Add<FSpriteComponent>({.Texture = Art.GetRockSprite(Rock.Size), .Size = {Size, Size}, .DrawOrder = 10});
+
+            const FEntity Crystal = GameWorld->CreateEntity("Crystal");
+            Crystal.Add<FTransformComponent>();
+            Crystal.Add<FSpriteComponent>({.Texture = Art.Ore, .DrawOrder = 11});
+            (void)Crystal.SetParent(RockEntity);
+            RockEntity.Add<FMoonMinerCrystalComponent>({.Crystal = Crystal});
+        }
+        for (const FEntity Piece : RunState.Debris)
+        {
+            Piece.Add<FSpriteComponent>({.Texture = Art.Debris, .Size = {DebrisSpriteSize, DebrisSpriteSize}, .DrawOrder = 20});
+        }
+        RunState.Ship.Add<FSpriteComponent>({.Texture = Art.Ship, .Size = {ShipSpriteSize, ShipSpriteSize}, .DrawOrder = 30, .bVisible = Look.bShowShip});
+
+        Look.Flame = GameWorld->CreateEntity("Flame");
+        Look.Flame.Add<FTransformComponent>();
+        Look.Flame.Add<FSpriteComponent>({.Texture = Art.Flame, .DrawOrder = 29, .bVisible = false});
+        (void)Look.Flame.SetParent(RunState.Ship);
+        Look.bCameraJump = true;
+    }
+
     /** Starts a new run with the next seed */
     void StartRun(MInput& Input)
     {
-        Run.Reset(NextSeed);
+        ResetRun(NextSeed);
         ++NextSeed;
         SetState(Input, EMoonMinerState::Playing);
     }
@@ -304,54 +471,15 @@ private:
         }
     }
 
-    /** Draws the base, the rocks, the debris and the ship */
-    void DrawWorld(MRenderer& Renderer) const
+    /** Draws the base ring and the ring around the rock being mined, on top of the world's sprites */
+    void DrawRings(MRenderer& Renderer) const
     {
-        const FMoonMinerContent& Art = Content.GetValue();
-
-        Renderer.DrawSprite(*Art.Base, FVector2::Zero(), {BaseSpriteSize, BaseSpriteSize}, ElapsedTime * 0.1f);
         Renderer.DrawWorldCircle(FVector2::Zero(), FMiningRun::BaseRadius, BaseRingColor);
-
-        const FOreRock* const Target = Run.GetMiningTarget();
-        for (const FOreRock& Rock : Run.GetRocks())
+        if (const FOreRock* const Target = Run->GetMiningTarget())
         {
-            const FVector2 Position = Blend(Rock.PreviousPosition, Rock.Position);
-            const float Size = Rock.Radius * 2.0f / RockSpriteCoverage;
-            Renderer.DrawSprite(Art.GetRockTexture(Rock.Size), Position, {Size, Size}, Blend(Rock.PreviousAngle, Rock.Angle));
-
-            // The crystal shrinks as the rock runs out of ore
-            const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
-            const float CrystalSize = Rock.Radius * (0.6f + 0.6f * OreFraction);
-            Renderer.DrawSprite(*Art.Ore, Position, {CrystalSize, CrystalSize});
-
-            if (&Rock == Target)
-            {
-                const float Pulse = 0.5f + 0.5f * FMath::Sin(ElapsedTime * 12.0f);
-                Renderer.DrawWorldCircle(Position, Rock.Radius + 12.0f + Pulse * 6.0f, OreColor);
-            }
+            const float Pulse = 0.5f + 0.5f * FMath::Sin(ElapsedTime * 12.0f);
+            Renderer.DrawWorldCircle(Blend(Target->PreviousPosition, Target->Position), Target->Radius + 12.0f + Pulse * 6.0f, OreColor);
         }
-
-        for (const FDebris& Piece : Run.GetDebris())
-        {
-            Renderer.DrawSprite(*Art.Debris, Blend(Piece.PreviousPosition, Piece.Position), {DebrisSpriteSize, DebrisSpriteSize}, Blend(Piece.PreviousAngle, Piece.Angle));
-        }
-
-        if (State == EMoonMinerState::Title)
-        {
-            return;
-        }
-
-        const FShip& Ship = Run.GetShip();
-        const FVector2 ShipPosition = Blend(Ship.PreviousPosition, Ship.Position);
-        const float ShipAngle = Blend(Ship.PreviousAngle, Ship.Angle);
-        if (Ship.bThrusting && State == EMoonMinerState::Playing)
-        {
-            // The flame's wide end stays on the engine while its length flickers
-            const float FlameLength = FlameSpriteSize * (0.85f + 0.15f * FMath::Sin(ElapsedTime * 40.0f));
-            const FVector2 FlameCenter = ShipPosition - FVector2::FromAngle(ShipAngle) * (EngineOffset + FlameLength * 0.5f);
-            Renderer.DrawSprite(*Art.Flame, FlameCenter, {FlameLength, FlameSpriteSize * 0.7f}, ShipAngle);
-        }
-        Renderer.DrawSprite(*Art.Ship, ShipPosition, {ShipSpriteSize, ShipSpriteSize}, ShipAngle);
     }
 
     /** Draws the oxygen, the ore, the score, the time and the arrow to the base */
@@ -359,14 +487,14 @@ private:
     {
         const FMoonMinerContent& Art = Content.GetValue();
 
-        if (Run.GetHitFlashTime() > 0.0f)
+        if (Run->GetHitFlashTime() > 0.0f)
         {
-            const float Strength = Run.GetHitFlashTime() / FMiningRun::HitFlashLength;
+            const float Strength = Run->GetHitFlashTime() / FMiningRun::HitFlashLength;
             Renderer.FillRect(FVector2::Zero(), Viewport, FColor{220, 60, 60, static_cast<uint8>(90.0f * Strength)});
         }
 
         // Oxygen, top left
-        const float OxygenFraction = Run.GetOxygen() / FMiningRun::MaxOxygen;
+        const float OxygenFraction = Run->GetOxygen() / FMiningRun::MaxOxygen;
         const bool bLowOxygen = OxygenFraction < 0.25f;
         const bool bBlinkOff = bLowOxygen && FMath::Sin(ElapsedTime * 10.0f) < 0.0f;
         Renderer.DrawText(*Art.SmallFont, "OXYGEN", {HudMargin, HudMargin}, bBlinkOff ? DangerColor : MutedTextColor);
@@ -374,11 +502,11 @@ private:
         Renderer.FillRect(BarPosition, {OxygenBarWidth, 14.0f}, PanelColor);
         Renderer.FillRect(BarPosition + FVector2{2.0f, 2.0f}, {(OxygenBarWidth - 4.0f) * OxygenFraction, 10.0f}, bLowOxygen ? DangerColor : OxygenColor);
 
-        Renderer.DrawText(*Art.HudFont, FString::Format("ORE {}", Run.GetCarriedOre()), {HudMargin, HudMargin + 50.0f}, Run.GetCarriedOre() > 0 ? OreColor : TextColor);
+        Renderer.DrawText(*Art.HudFont, FString::Format("ORE {}", Run->GetCarriedOre()), {HudMargin, HudMargin + 50.0f}, Run->GetCarriedOre() > 0 ? OreColor : TextColor);
 
         // Score and time, top right
-        const FString Score = FString::Format("SCORE {}", Run.GetScore());
-        const int32 Seconds = static_cast<int32>(FMath::Floor(Run.GetTimeLeft() + 0.999f));
+        const FString Score = FString::Format("SCORE {}", Run->GetScore());
+        const int32 Seconds = static_cast<int32>(FMath::Floor(Run->GetTimeLeft() + 0.999f));
         const FString Time = FString::Format("{}:{:02}", Seconds / 60, Seconds % 60);
         Renderer.DrawText(*Art.HudFont, Score, {Viewport.X - HudMargin - Renderer.MeasureText(*Art.HudFont, Score).X, HudMargin}, TextColor);
         Renderer.DrawText(*Art.HudFont, Time, {Viewport.X - HudMargin - Renderer.MeasureText(*Art.HudFont, Time).X, HudMargin + 30.0f}, Seconds <= 30 ? WarningColor : MutedTextColor);
@@ -386,22 +514,22 @@ private:
         // Messages, bottom center
         FString Message;
         FColor MessageColor = TextColor;
-        if (Run.GetBankFlashTime() > 0.0f)
+        if (Run->GetBankFlashTime() > 0.0f)
         {
-            Message = FString::Format("+{} ORE BANKED", Run.GetLastBankedOre());
+            Message = FString::Format("+{} ORE BANKED", Run->GetLastBankedOre());
             MessageColor = OkColor;
         }
-        else if (Run.IsShipInBase())
+        else if (Run->IsShipInBase())
         {
-            Message = Run.GetOxygen() < FMiningRun::MaxOxygen ? "REFILLING OXYGEN" : "AT BASE";
+            Message = Run->GetOxygen() < FMiningRun::MaxOxygen ? "REFILLING OXYGEN" : "AT BASE";
             MessageColor = OxygenColor;
         }
-        else if (Run.GetMiningTarget() != nullptr)
+        else if (Run->GetMiningTarget() != nullptr)
         {
             Message = "MINING";
             MessageColor = OreColor;
         }
-        else if (Run.GetRockInRange() != nullptr)
+        else if (Run->GetRockInRange() != nullptr)
         {
             Message = "HOLD SPACE TO MINE";
         }
@@ -433,7 +561,7 @@ private:
         const float ScreenAngle = FMath::Atan2(-Direction.Y, Direction.X);
         Renderer.DrawTexture(*Art.Arrow, ArrowCenter - FVector2{ArrowSize, ArrowSize} * 0.5f, {ArrowSize, ArrowSize}, ScreenAngle, OxygenColor);
 
-        const int32 Meters = static_cast<int32>(Run.GetShip().Position.Length() / 100.0f);
+        const int32 Meters = static_cast<int32>(Run->GetShip().Position.Length() / 100.0f);
         const FString Label = FString::Format("BASE {} m", Meters);
         const FVector2 LabelPosition = ArrowCenter - Direction * 46.0f;
         DrawCenteredText(Renderer, *Art.SmallFont, Label, LabelPosition.X, LabelPosition.Y - 8.0f, OxygenColor);
@@ -481,10 +609,10 @@ private:
         Renderer.FillRect(FVector2::Zero(), Viewport, ShadeColor);
 
         const float Top = Viewport.Y * 0.28f;
-        const FStringView Reason = Run.GetEnd() == ERunEnd::OutOfOxygen ? "OUT OF OXYGEN" : "TIME UP";
-        DrawCenteredText(Renderer, *Art.TitleFont, Reason, Viewport.X * 0.5f, Top, Run.GetEnd() == ERunEnd::OutOfOxygen ? DangerColor : WarningColor);
-        DrawCenteredText(Renderer, *Art.HudFont, FString::Format("ORE BANKED {}", Run.GetBankedOre()), Viewport.X * 0.5f, Top + 100.0f, OreColor);
-        DrawCenteredText(Renderer, *Art.HudFont, FString::Format("SCORE {}", Run.GetScore()), Viewport.X * 0.5f, Top + 134.0f, TextColor);
+        const FStringView Reason = Run->GetEnd() == ERunEnd::OutOfOxygen ? "OUT OF OXYGEN" : "TIME UP";
+        DrawCenteredText(Renderer, *Art.TitleFont, Reason, Viewport.X * 0.5f, Top, Run->GetEnd() == ERunEnd::OutOfOxygen ? DangerColor : WarningColor);
+        DrawCenteredText(Renderer, *Art.HudFont, FString::Format("ORE BANKED {}", Run->GetBankedOre()), Viewport.X * 0.5f, Top + 100.0f, OreColor);
+        DrawCenteredText(Renderer, *Art.HudFont, FString::Format("SCORE {}", Run->GetScore()), Viewport.X * 0.5f, Top + 134.0f, TextColor);
         DrawCenteredText(Renderer, *Art.HudFont, FString::Format("BEST {}", BestScore), Viewport.X * 0.5f, Top + 168.0f, MutedTextColor);
         DrawCenteredText(Renderer, *Art.HudFont, "PRESS ENTER TO PLAY AGAIN", Viewport.X * 0.5f, Top + 240.0f, OreColor);
     }
@@ -500,17 +628,17 @@ private:
     /** Draws the circles that the rules test for collisions, for development */
     void DrawColliders(MRenderer& Renderer) const
     {
-        for (const FOreRock& Rock : Run.GetRocks())
+        for (const FOreRock& Rock : Run->GetRocks())
         {
             Renderer.DrawWorldCircle(Blend(Rock.PreviousPosition, Rock.Position), Rock.Radius, ColliderColor);
         }
-        for (const FDebris& Piece : Run.GetDebris())
+        for (const FDebris& Piece : Run->GetDebris())
         {
             Renderer.DrawWorldCircle(Blend(Piece.PreviousPosition, Piece.Position), FMiningRun::DebrisRadius, ColliderColor);
         }
         if (State != EMoonMinerState::Title)
         {
-            const FShip& Ship = Run.GetShip();
+            const FShip& Ship = Run->GetShip();
             Renderer.DrawWorldCircle(Blend(Ship.PreviousPosition, Ship.Position), FMiningRun::ShipRadius, ColliderColor);
         }
     }
@@ -520,7 +648,7 @@ private:
     {
         if (FUI::BeginProperties("Run"))
         {
-            const FShip& Ship = Run.GetShip();
+            const FShip& Ship = Run->GetShip();
             FUI::Property("Next seed");
             FUI::TextMono(FString::Format("{}", NextSeed));
             FUI::Property("Ship");
@@ -528,11 +656,11 @@ private:
             FUI::Property("Speed");
             FUI::Text(FString::Format("{:.0f} cm/s", Ship.Velocity.Length()));
             FUI::Property("Oxygen");
-            FUI::Text(FString::Format("{:.1f}", Run.GetOxygen()), Run.GetOxygen() < 25.0f ? EUITone::Warning : EUITone::Normal);
+            FUI::Text(FString::Format("{:.1f}", Run->GetOxygen()), Run->GetOxygen() < 25.0f ? EUITone::Warning : EUITone::Normal);
             FUI::Property("Rocks left");
-            FUI::Text(FString::Format("{}", Run.GetRocks().Num()));
+            FUI::Text(FString::Format("{}", Run->GetRocks().Num()));
             FUI::Property("Ore carried / banked");
-            FUI::Text(FString::Format("{} / {}", Run.GetCarriedOre(), Run.GetBankedOre()));
+            FUI::Text(FString::Format("{} / {}", Run->GetCarriedOre(), Run->GetBankedOre()));
             FUI::EndProperties();
         }
     }
@@ -547,12 +675,6 @@ private: // Variables
 
     /** Drawn size of the ship, in centimeters */
     static constexpr float ShipSpriteSize = 125.0f;
-
-    /** Drawn length of the engine flame, in centimeters */
-    static constexpr float FlameSpriteSize = 70.0f;
-
-    /** Distance from the ship's center to its engine, in centimeters */
-    static constexpr float EngineOffset = 40.0f;
 
     /** Drawn size of a debris piece, in centimeters */
     static constexpr float DebrisSpriteSize = 60.0f;
@@ -620,8 +742,14 @@ private: // Variables
     /** The textures and fonts. Empty when they did not load */
     TOptional<FMoonMinerContent> Content;
 
-    /** The current run */
-    FMiningRun Run;
+    /** The application's world, where the run lives */
+    MWorld* GameWorld = nullptr;
+
+    /** The current run, on the world */
+    TUniquePtr<FMiningRun> Run;
+
+    /** What the look system follows */
+    FMoonMinerLook Look;
 
     /** Which screen the game shows */
     EMoonMinerState State = EMoonMinerState::Title;
