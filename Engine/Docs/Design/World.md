@@ -1,6 +1,6 @@
 # World
 
-**Status:** design for review, roadmap step 2. Nothing here is built yet.
+**Status:** design approved, roadmap step 2; being built.
 
 Step 2 moves gameplay onto a world of entities, so that later steps can save it (step 3), edit it (step 6) and drive it with commands (step 5). The exit test: **Moon Miner plays the same on the world, and a headless simulation runs in tests.** The [Engine Guide](EngineGuide.md#5-world-and-gameplay-planned) already decides the shape; this page turns it into an API and a plan.
 
@@ -18,6 +18,19 @@ From the [Engine Guide](EngineGuide.md):
 - Coordinates: +X forward, +Y right, +Z up, centimeters; runtime rotations are quaternions. A top-down 2D level is the XY plane: a 2D point (x, y) is the world point X = y, Y = x, and a 2D angle θ is the yaw 90° − θ.
 - The renderer reads data extracted from the world, and never edits it.
 
+## How Unreal steps its worlds
+
+The owner asked to compare with Unreal before deciding who steps the world:
+
+- **The engine owns the worlds.** `UGameEngine` (and `UEditorEngine` in the editor) keeps each `UWorld` in an `FWorldContext`, which also tracks the current play-in-editor world and travelling between levels. World contexts are internal to the engine classes.
+- **The engine ticks them.** Each frame the engine calls `UWorld::Tick`; game code never does. Inside, actors and components run the tick functions they registered, grouped into **tick groups** in a fixed order: `TG_PrePhysics`, the physics groups, `TG_PostPhysics`, and later groups. Tick dependencies order work inside a group. Objects outside the world tick through `FTickableGameObject` or tickable world subsystems.
+- **The renderer draws the world by itself**, from its own scene that the components feed; game code draws only the HUD and UI on top.
+- **The tick is variable:** one delta per frame, with physics substeps. Moon keeps its fixed steps, which make simulation and tests deterministic.
+
+Sources: [Actor ticking](https://dev.epicgames.com/documentation/unreal-engine/actor-ticking-in-unreal-engine), [`ETickingGroup`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/ETickingGroup), [`FWorldContext`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/FWorldContext?lang=en-US), [`UWorld::Tick`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UWorld/Tick).
+
+**Proposed for Moon, the same ownership:** the application owns the world through a world context (one game world in step 2; the editor's world and play-in-editor worlds join in step 6) and steps it in the loop. Systems choose a **tick group** (`PrePhysics`, `PostPhysics`, `Late`; physics runs between the first two once it exists) and run in the order they were added inside it. Game code adds systems and behaviors in `OnStart` and never calls a step function; `MGame`'s own `OnFixedUpdate` and `OnUpdate` stay for game-wide logic, as a game mode does in Unreal. The engine draws the world's sprites, and the game draws its HUD on top in `OnRender`.
+
 ## Modules
 
 ```text
@@ -27,50 +40,47 @@ From the [Engine Guide](EngineGuide.md):
 
 - **World** (new runtime module): `MWorld`, entities, components, systems, behaviors, transforms. It knows nothing of windows, rendering or input, so tests and the CLI run it headless.
 - **Core** gains the 3D math the world needs: `FQuat`, `FRotator`, `FTransform` (location, rotation, scale).
-- **Engine** gains `FWorldRenderer`, which draws a world's sprites with the renderer, and nothing else world-specific.
+- **Engine** owns the game world in a world context, steps it in the loop, and draws its sprites with `FWorldRenderer`.
 - **EnTT** is pinned by version and hash in `ThirdParty.cmake`, header-only, private to World.
 
 ## The API, in short
 
 ```cpp
-// A game owns its world and steps it from its callbacks
-World = MWorld::Create();
-World->AddSystem<MMovementSystem>();         // systems run in the order they are added
+// In OnStart: the application owns the world and steps it; the game fills it
+MWorld& World = Application.GetWorld();
+World.AddSystem<MMovementSystem>(ETickGroup::PrePhysics);   // in a group, systems run in the order they are added
 
-FEntity Ship = World->CreateEntity("Ship");
+FEntity Ship = World.CreateEntity("Ship");
 Ship.Add<FTransformComponent>({.Location = {0.0f, 0.0f, 0.0f}});
 Ship.Add<FVelocityComponent>();
 Ship.Add<FSpriteComponent>({.Texture = ShipTexture, .Size = {90.0f, 90.0f}});
 Ship.AddBehavior<MShipBehavior>();
 
-void MMyGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime)
-{
-    World->FixedUpdate(FixedDeltaTime);       // systems, then behaviors, then queued changes, then transforms
-}
-
+// Nothing to call each frame: the loop steps the world, and the engine draws its sprites
 void MMyGame::OnRender(MRenderer& Renderer)
 {
-    FWorldRenderer::Draw(*World, Renderer, Alpha);   // sprites, blended between the last two steps
+    DrawHud(Renderer);                        // on top of the world
 }
 ```
 
 | Part | Is |
 | --- | --- |
-| `MWorld` | owns entities, components, systems and behaviors; `Create`, `CreateEntity`, `DestroyEntity`, `FixedUpdate`, `Update`, `Each<...>`, `Find(Name)` |
+| `MWorld` | owns entities, components, systems and behaviors; `CreateEntity`, `DestroyEntity`, `AddSystem`, `Each<...>`, `Find(Name)`; `FixedUpdate` and `Update` are for the application and for tests |
 | `FEntity` | a handle: an index, a generation and the world. `IsValid()` turns false when the entity is destroyed, so stale handles never reach a new entity |
 | components | plain structs ending in `Component`; `Entity.Add<T>()`, `Get<T>()`, `Find<T>()` (null when missing), `Has<T>()`, `Remove<T>()` |
 | `Each<A, B>(Function)` | runs Function for every entity with A and B; adding or destroying entities inside is queued until the loop ends |
-| `MSystem` | a class with `OnFixedUpdate(MWorld&, float)` and `OnUpdate(MWorld&, float)`; one instance per world |
+| `MSystem` | a class with `OnFixedUpdate(MWorld&, float)` and `OnUpdate(MWorld&, float)`; one instance per world, in a tick group |
+| `ETickGroup` | `PrePhysics`, `PostPhysics`, `Late`: when in a step a system runs |
 | `MBehavior` | per-entity gameplay with `OnStart`, `OnFixedUpdate`, `OnUpdate`, `OnDestroy`, and `GetEntity()`; the world owns it |
 | `FTransformComponent` | local location, rotation and scale, and a parent; the world computes world transforms after each fixed step and keeps the previous step's for blending |
 | `FNameComponent` | a name for people and for `Find` |
 | `FSpriteComponent` | a texture (`FAssetId`), a size in centimeters, a tint and a draw order; drawn on the level's plane |
 
-The frame, for a game with a world:
+The frame, with the world stepped by the loop:
 
-1. `OnFixedUpdate` → `World->FixedUpdate`: systems in order, then behaviors, then queued creations and destructions, then world transforms.
-2. `OnUpdate` → `World->Update`: the same for real-time work (camera feel, effects).
-3. `OnRender` → `FWorldRenderer::Draw`: sprites sorted by draw order, positions blended with `GetFixedStepAlpha()`.
+1. Each fixed step: the game's `OnFixedUpdate`, then the world: `PrePhysics` systems, behaviors, (physics, later), `PostPhysics` systems, queued creations and destructions, world transforms, `Late` systems.
+2. Each frame: the game's `OnUpdate`, then the world's real-time update in the same group order.
+3. Render: the engine draws the world's sprites, sorted by draw order and blended between the last two steps; then the game's `OnRender` draws on top.
 
 Settings, input and the console stay where they are: systems and behaviors read the application's input through the game, which passes what they need (for example, a controls component that the game fills from actions each step).
 
@@ -107,11 +117,11 @@ Today the rules are one class, `FMiningRun`, with arrays of rocks and debris, an
 ## What waits
 
 - Saving and loading worlds, `FEntityId`, prefabs: step 3, with reflection.
-- The Outliner and Details panels: step 6, with the editor. Until then, the developer overlay gets a small **World** panel: entities by name with their components, read-only.
+- The Outliner and Details panels: step 6, with the editor.
 - Physics (Box2D): step 4, when a game needs it.
 
 ## Open questions
 
-1. **Who steps the world.** Proposed: the game owns `MWorld` and calls `FixedUpdate`, `Update` and `FWorldRenderer::Draw` from its callbacks; three clear calls, and a game may have more than one world. The other option is an application-owned "current world" stepped by the engine, which the editor (step 6) will need for play-in-editor; it can be added then.
-2. **How far Moon Miner moves.** Proposed: all of it, as in the table above, so the step 2 exit test is met in full. The other option keeps `FMiningRun` as one behavior on one entity, which proves less about the world.
-3. **A World panel in the overlay now**, read-only, before the editor's Outliner. Proposed: yes, small, following the Outliner's look on the canvas.
+1. **Who steps the world.** Decided, after comparing with Unreal (above): the application owns the world in a world context and steps it in tick groups; games never call a step function.
+2. **How far Moon Miner moves.** Decided: all of it, as in the table above.
+3. **A World panel in the overlay now.** Decided: not yet; the editor's Outliner comes in step 6.

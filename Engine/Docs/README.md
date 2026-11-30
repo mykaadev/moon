@@ -44,7 +44,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 | Design | Covers |
 | --- | --- |
 | [UI Framework](Design/UIFramework.md) | the UI layer: decisions, what is built, what comes next |
-| [World](Design/World.md) | entities, components, systems and behaviors: the step 2 design, for review |
+| [World](Design/World.md) | entities, components, systems and behaviors: the step 2 design |
 | [Moon Insights](Design/Insights.md) | the profiler: capture API, the Insights panel, the plan for the viewer |
 | [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |
 
