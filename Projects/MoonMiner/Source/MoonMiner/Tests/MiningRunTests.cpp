@@ -121,3 +121,70 @@ TEST_CASE("A whole run with the autopilot mines ore, banks it, and scores 10 for
     CHECK(Run.GetCarriedOre() == 0);
 }
 #endif
+
+#if !ENGINE_BUILD_SHIPPING
+// What one autopilot run ends with, to prove that a change to the code leaves the game the same
+struct FRecordedRun final
+{
+    /** The seed of the run */
+    uint64 Seed = 0;
+
+    /** Fixed steps until the run ended */
+    int32 Steps = 0;
+
+    /** Ore brought to the base */
+    int32 BankedOre = 0;
+
+    /** Why the run ended */
+    ERunEnd End = ERunEnd::None;
+
+    /** Oxygen left, exactly */
+    float Oxygen = 0.0f;
+
+    /** Where the ship was, exactly */
+    FVector2 ShipPosition;
+};
+
+// Runs the autopilot from Seed to the end of the run
+static FRecordedRun RecordRun(uint64 Seed)
+{
+    FMiningRun Run;
+    Run.Reset(Seed);
+    FRecordedRun Record;
+    Record.Seed = Seed;
+    while (Run.GetEnd() == ERunEnd::None)
+    {
+        Run.Step(FMiningAutopilot::Decide(Run), StepTime);
+        ++Record.Steps;
+    }
+    Record.BankedOre = Run.GetBankedOre();
+    Record.End = Run.GetEnd();
+    Record.Oxygen = Run.GetOxygen();
+    Record.ShipPosition = Run.GetShip().Position;
+    return Record;
+}
+
+TEST_CASE("The autopilot ends five seeded runs exactly as recorded")
+{
+    // Recorded from the rules before they moved onto the world. Floats are compared exactly:
+    // the same arithmetic in the same order gives the same bits in every build
+    static const FRecordedRun Recorded[] = {
+        {1, 4414, 24, ERunEnd::OutOfOxygen, 0.0f, {-462.7524f, 0.51596355f}},
+        {2, 7986, 41, ERunEnd::OutOfOxygen, 0.0f, {489.81836f, 78.245544f}},
+        {3, 10800, 139, ERunEnd::OutOfTime, 63.93389f, {336.80023f, -2141.5776f}},
+        {4, 6219, 71, ERunEnd::OutOfOxygen, 0.0f, {86.481575f, 668.248f}},
+        {5, 10800, 120, ERunEnd::OutOfTime, 36.88753f, {-1699.5177f, 766.93854f}},
+    };
+    for (const FRecordedRun& Expected : Recorded)
+    {
+        CAPTURE(Expected.Seed);
+        const FRecordedRun Actual = RecordRun(Expected.Seed);
+        CHECK(Actual.Steps == Expected.Steps);
+        CHECK(Actual.BankedOre == Expected.BankedOre);
+        CHECK(Actual.End == Expected.End);
+        CHECK(Actual.Oxygen == Expected.Oxygen);
+        CHECK(Actual.ShipPosition.X == Expected.ShipPosition.X);
+        CHECK(Actual.ShipPosition.Y == Expected.ShipPosition.Y);
+    }
+}
+#endif
