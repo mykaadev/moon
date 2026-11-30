@@ -291,7 +291,7 @@ Workflow: build (`Build.sh`) → validate → cook → package → run.
 | 3D rendering | SDL_GPU or bgfx | after a spike |
 | 3D physics | Jolt or Box3D | with 3D |
 | Model import | fastgltf | with 3D |
-| Profiling | Moon Insights: our own capture API and viewer on the UI layer (decided over Tracy) | step 2 |
+| Profiling | [Moon Insights](Insights.md): our own capture API and viewer on the UI layer (decided over Tracy) | capture and overlay panel in use; viewer in step 2 |
 | GPU debugging | RenderDoc | as needed |
 
 All pinned by version and hash. No dependency arrives before the work that needs it.
@@ -306,7 +306,7 @@ Game first: write a small game, extract the engine from it, prove the engine wit
   *Done:* Moon Miner (`Projects/MoonMiner`), play-tested, with rule tests and an autopilot run. Sprites load with SDL's PNG loader and text uses stb_truetype, so no extra libraries came in. A minimal asset slice moved forward from step 3: asset ids, `.meta` files, the asset registry, data files and the project's startup data.
 - [ ] **1.5 UI layer:** the [UI Framework](UIFramework.md): one style and one widget library on Dear ImGui for every tool, debug panel and plugin, following the approved [design canvas](UI/README.md). Exit test: the Launcher and the debug panels use only the layer; dockable panels with saved layouts work.
   *Status:* in progress. Built: the UI module with the design's tokens, embedded fonts and icons, the core widgets, Launcher v2; the panel registry with docking, the default layout, the Window menu and the saved open state; the developer overlay (F1) with Stats and Log panels in every game. Next: saving where panels sit, in the layout file format proposed on the canvas.
-- [ ] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, `MBehavior`, action input (contexts, bindings). Moon Insights: `ENGINE_TRACE_*` capture and our own viewer. The in-game console with console variables, layered settings, the test runner panel. Exit test: the game plays the same, and a headless simulation runs in tests.
+- [ ] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, `MBehavior`, action input (contexts, bindings). [Moon Insights](Insights.md): the standalone viewer, trace files and channels (the capture API and the overlay panel exist). The in-game console with console variables, layered settings, the test runner panel. Exit test: the game plays the same, and a headless simulation runs in tests.
 - [ ] **3. Reflection and persistence:** `MSTRUCT`/`MPROPERTY`, TOML reading and the deterministic emitter, `FEntityRef`, typed asset references on top of the step 1 registry, one-file-per-object scenes. Exit test: levels load from TOML; save then reload is byte-identical.
 - [ ] **4. Second game:** a different small original game; Box2D if needed. Exit test: playable, and every engine change it needed is general-purpose.
 - [ ] **5. Authoring and CLI:** command registry, transactions and undo, `<Project>CLI` one-shot and session modes, prefabs, asset operations. Exit test: build a level through commands alone.

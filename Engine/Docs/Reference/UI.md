@@ -12,6 +12,7 @@ The UI module is the engine's UI layer: one style, three fonts, an icon set and 
 | `FUIStyle`, `FUIColors`, `FUIMetrics` | `UI/UIStyle.h` | the look: color tokens, sizes, density, scale |
 | `EUIIcon` | `UI/UIIcon.h` | the icons, as characters of the icon font |
 | `EUIButton`, `EUIFont`, `EUISurface`, `FUIColumn`, ... | `UI/UITypes.h` | small types the widgets take |
+| `FUICanvas` | `UI/UICanvas.h` | a region for custom drawing: rectangles, lines, text, and the mouse |
 
 No ImGui type appears in these headers. The module depends on Core, and uses ImGui privately. The [Engine module](EngineModule.md) depends on it, so every application and game has it.
 
@@ -167,6 +168,16 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `CommandLine(Command)` | "Same as running" and the command, with a copy button |
 | `Notify(Kind, Text)` | a notification in the corner |
 | `OpenConfirm(Id)`, `ConfirmDialog(Id, Title, Text, ConfirmLabel, Kind)` | a modal question; returns `Confirmed` or `Cancelled` when answered |
+
+### Canvas
+
+`FUICanvas Canvas(Id, Size)` takes `Size` pixels at the cursor, clips drawing to it, and reacts to the mouse as one widget. Coordinates are pixels from its top-left corner.
+
+| Call | Does |
+| --- | --- |
+| `FillRect(Min, Max, Color, Rounding)`, `StrokeRect(...)`, `Line(From, To, Color, Thickness)` | shapes |
+| `Text(Position, Text, Color)`, `TextInBox(Min, Max, Text, Color)` | text, optionally cut at a box |
+| `IsHovered()`, `WasClicked()`, `GetMousePosition()`, `GetSize()` | the mouse and the size |
 
 ### Scopes
 

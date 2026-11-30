@@ -135,7 +135,31 @@ if (FUI::ConfirmDialog("DeleteLevel", "Delete Arena?", "Two levels reference it.
 
 Draw `ConfirmDialog` every frame. It shows nothing until `OpenConfirm` opens it, and it returns `Confirmed` or `Cancelled` in the frame the user chooses.
 
-## Step 5: A whole-window tool
+## Step 5: Draw your own graphs
+
+For a graph, a timeline or a gizmo, draw into a canvas. Coordinates are pixels from its top-left corner, and drawing is cut at its edges:
+
+```cpp
+#include "UI/UICanvas.h"
+
+const FUICanvas Canvas("Speed", {FUI::GetAvailableSize().X, FUI::Scaled(60.0f)});
+const FVector2 Size = Canvas.GetSize();
+const FUIColors& Colors = FUI::GetStyle().Colors;
+Canvas.FillRect({0.0f, 0.0f}, Size, Colors.Field);
+for (int32 Index = 0; Index < Speeds.Num(); ++Index)
+{
+    const float X = Size.X * static_cast<float>(Index) / static_cast<float>(Speeds.Num());
+    Canvas.FillRect({X, Size.Y * (1.0f - Speeds[Index])}, {X + 2.0f, Size.Y}, Colors.Accent);
+}
+if (Canvas.IsHovered())
+{
+    FUI::Tooltip("Speed over the last seconds");
+}
+```
+
+The canvas reacts to the mouse like one widget: `IsHovered()`, `WasClicked()`, `GetMousePosition()`. The Insights panel draws its frame graph and timeline this way.
+
+## Step 6: A whole-window tool
 
 A program whose whole window is UI, like the Launcher, fills the window and divides it into panels:
 

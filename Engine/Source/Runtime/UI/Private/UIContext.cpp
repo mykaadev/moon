@@ -157,6 +157,12 @@ void MUIContext::ResetLayout()
     bRebuildLayout = true;
 }
 
+void MUIContext::FocusPanel(FStringView Id)
+{
+    Panels.SetOpen(Id, true);
+    PanelsToFocus.Add(FString(Id));
+}
+
 TResult<void> MUIContext::SetSettingsFile(FStringView Path)
 {
     SettingsPath = FString(Path);
@@ -268,9 +274,21 @@ void MUIContext::DrawPanels()
         const FUIPanelDesc& Desc = List[Index].Desc;
         const FString Name = FString::Format("{}###{}", Desc.Title, Desc.Id);
         ImGui::SetNextWindowSize(ImVec2(320.0f * GetScale(), 240.0f * GetScale()), ImGuiCond_FirstUseEver);
+        const bool bFocus = PanelsToFocus.Contains(Desc.Id);
+        if (bFocus)
+        {
+            ImGui::SetNextWindowFocus();
+        }
         bool bOpen = true;
         // Docking places windows through their settings, which live in memory only
-        if (ImGui::Begin(Name.GetCStr(), &bOpen))
+        const bool bVisible = ImGui::Begin(Name.GetCStr(), &bOpen);
+
+        // A new window takes focus before docking moves it, so ask again after its first frame
+        if (bFocus && !ImGui::IsWindowAppearing())
+        {
+            PanelsToFocus.Remove(Desc.Id);
+        }
+        if (bVisible)
         {
             ImGui::PushItemWidth(-FLT_MIN);
             if (Desc.Draw)

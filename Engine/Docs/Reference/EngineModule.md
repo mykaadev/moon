@@ -168,7 +168,11 @@ Draw with the `FUI` widgets (`#include "UI/UI.h"`); [guide 5](../Guides/05-Build
 In Debug and Development builds, the developer key (F1 unless `FApplicationDesc::DeveloperKey` says otherwise) shows and hides the developer overlay:
 
 - a menu bar: **Window** lists every panel by group and resets the layout; **View** switches between compact and comfortable density and the UI scale (100, 125 or 150%);
-- the panels, docked around the game: the engine's **Stats** (frame rate, frame time, frame count, fixed step, window size, UI scale, build) and **Log** (the recent log lines, filtered by level and text), and the panels the game registers.
+- the panels, docked around the game: the engine's **Stats** (frame rate, frame time, frame count, fixed step, window size, UI scale, build), **Log** (the recent log lines, filtered by level and text) and **Insights** (closed at first; see below), and the panels the game registers.
+
+**Insights** is the profiler of the overlay: the frame graph with the 60 and 120 fps budget lines, the timeline of the selected frame with its [trace zones](CoreUtilities.md#profiling-ftrace) on each thread, and the time per zone name. Click a frame bar to look at it (recording pauses), **Next hitch** jumps to the next frame slower than 16.7 ms, and **Record** follows the newest frame again. The loop records `PollEvents`, `FixedUpdate`, `Update`, `Render`, `UI` and `Present`; games add their own zones with `ENGINE_TRACE_SCOPE`.
+
+`-ShowPanels=Debug.Insights,MyGame.Player` shows the overlay at start with those panels open and in front, for scripts and screenshots.
 
 The overlay starts hidden; a game can show it with `Application.GetUI().SetPanelsVisible(true)`. Shipping builds have no overlay. The Launcher turns it off, because its whole window is UI. [Guide 5](../Guides/05-BuildingToolUI.md#step-1-a-debug-panel) adds a panel to it.
 

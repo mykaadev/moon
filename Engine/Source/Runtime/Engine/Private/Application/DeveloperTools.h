@@ -6,9 +6,9 @@
 #if !ENGINE_BUILD_SHIPPING
 
 // The developer overlay of Debug and Development builds. A key shows or hides a menu bar
-// and the panels; the engine adds a Stats panel and a Log panel, and games add their own
+// and the panels; the engine adds the Stats, Log and Insights panels, and games add their own
 //
-// Owner of:   the recent log lines, the Stats and Log panels
+// Owner of:   the recent log lines, the Stats, Log and Insights panels, the Insights selection
 // Writes:     Start, Stop, Update
 // Reads:      nothing
 // Events:     receives the log lines
@@ -49,6 +49,21 @@ private:
     /** Draws the Log panel */
     void DrawLogPanel();
 
+    /** Draws the Insights panel: the frame graph, the timeline of one frame and its timers */
+    void DrawInsightsPanel();
+
+    /** Draws the bars of the frame graph, and selects the frame that is clicked */
+    void DrawFrameGraph(TArrayView<const float> Milliseconds, TArrayView<const uint64> Indices);
+
+    /** Draws the zones of Frame on one row per thread and depth, and selects the zone that is clicked */
+    void DrawTimeline(const struct FTraceFrame& Frame);
+
+    /** Draws the timers of Frame, and selects the zone name that is clicked */
+    void DrawTimers(const struct FTraceFrame& Frame);
+
+    /** The color of the zones named Name, the same in every frame */
+    [[nodiscard]] static FColor GetZoneColor(FStringView Name);
+
 private: // Variables
     /** The most log lines kept; older ones are dropped */
     static constexpr int32 MaxLogLines = 2000;
@@ -73,6 +88,24 @@ private: // Variables
 
     /** The lowest level shown: 0 for all, 1 for warnings and errors, 2 for errors */
     int32 LogLevelFilter = 0;
+
+    /** Frames that the frame graph shows */
+    static constexpr int32 GraphFrames = 240;
+
+    /** Frame time of the top of the frame graph, in milliseconds: 30 frames per second */
+    static constexpr float GraphTopMilliseconds = 33.3f;
+
+    /** Frame time budget at 60 frames per second, in milliseconds */
+    static constexpr float Budget60Milliseconds = 16.7f;
+
+    /** Frame time budget at 120 frames per second, in milliseconds */
+    static constexpr float Budget120Milliseconds = 8.3f;
+
+    /** The frame that Insights shows, or 0 for the newest */
+    uint64 SelectedFrameIndex = 0;
+
+    /** The zone name that Insights highlights, or empty */
+    FString SelectedZoneName;
 };
 
 #endif

@@ -58,6 +58,9 @@ public: // Functions
     /** Puts every panel back where its description wants it, in the next frame */
     void ResetLayout();
 
+    /** Opens the panel Id and brings it to the front of its dock, in the next frame */
+    void FocusPanel(FStringView Id);
+
     /** Reads which panels are open from Path when the file exists, and writes it there whenever it changes and when the context is destroyed */
     TResult<void> SetSettingsFile(FStringView Path);
 
@@ -156,4 +159,7 @@ private: // Variables
 
     /** Ids of the panels that the layout has placed */
     TSet<FString> PlacedPanels;
+
+    /** Ids of the panels to bring to the front in the next frame */
+    TSet<FString> PanelsToFocus;
 };

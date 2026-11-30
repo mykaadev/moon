@@ -29,6 +29,26 @@ The `{}` placeholders are [format strings](CoreTypes.md#format-strings). A messa
 - A category shared by several files goes in a header as `inline constexpr FLogCategory LogX{"X"};`.
 - To receive every written line, for example to show the log in a panel, derive from `ILogListener`, implement `OnLogLine(const FLogLine&)`, and register with `FLog::AddListener(Listener)`; call `FLog::RemoveListener` before the listener is destroyed. Lines arrive on the thread that logs them, so keep the work short and guard shared data. The engine's Log panel works this way.
 
+## Profiling: `FTrace`
+
+Time regions of code and record values, for the Insights panel and later the Insights viewer. The macros compile out of Shipping builds:
+
+```cpp
+void MPhysics::Step()
+{
+    ENGINE_TRACE_SCOPE("Physics.Step");                  // times the rest of this scope
+    ENGINE_TRACE_COUNTER("Physics.Bodies", Bodies.Num());
+}
+```
+
+- Names must be string literals; the macros refuse anything else. Use `Area.Name` names, such as `Physics.Step` or `MoonMiner.DrawWorld`.
+- Zones nest: a scope inside another scope is drawn one row lower, and its time counts as the parent's child time.
+- The application marks frames (`ENGINE_TRACE_FRAME()`) and records its own zones; game code only adds scopes.
+- `FTrace` keeps the last 600 frames. `SetRecording(false)` freezes them, `ReadFrames(Visitor)` reads them, and `FTraceFrame::ComputeTimers()` sums the time per zone name: count, inclusive, exclusive (without child zones) and maximum.
+- Any thread can record; the thread that marks frames is thread 0.
+
+[Moon Insights](../Design/Insights.md) explains the plan for the viewer.
+
 ## Errors and checks
 
 Two different tools for two different problems.

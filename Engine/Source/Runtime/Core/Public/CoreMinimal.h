@@ -25,6 +25,7 @@
 #include "Misc/Result.h"
 
 #include "Logging/Log.h"
+#include "Profiling/Trace.h"
 
 #include "Threading/Atomic.h"
 #include "Threading/Mutex.h"

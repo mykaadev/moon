@@ -97,6 +97,7 @@ public: // Functions
                 Controls = FMiningAutopilot::Decide(Run);
             }
 #endif
+            ENGINE_TRACE_SCOPE("MiningRun.Step");
             Run.Step(Controls, FixedDeltaTime);
             if (Run.GetEnd() != ERunEnd::None)
             {
@@ -146,8 +147,12 @@ public: // Functions
         Camera.PixelsPerCentimeter = FMath::Min(Viewport.X, Viewport.Y) / WorldOnShortSide;
         Renderer.SetCamera(Camera);
 
-        DrawStars(Renderer, Viewport);
-        DrawWorld(Renderer);
+        {
+            ENGINE_TRACE_SCOPE("MoonMiner.DrawWorld");
+            DrawStars(Renderer, Viewport);
+            DrawWorld(Renderer);
+        }
+        ENGINE_TRACE_SCOPE("MoonMiner.DrawScreen");
 
         switch (State)
         {

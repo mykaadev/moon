@@ -594,6 +594,7 @@ bool FUI::SelectableRow(FStringView Id, bool bSelected, float Height)
     const ImGuiSelectableFlags Flags = ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick;
     const bool bClicked = ImGui::Selectable(Label.GetCStr(), bSelected, Flags, ImVec2(0.0f, RowHeight));
     ImGui::SetCursorPos(Start);
+    ImGui::AlignTextToFramePadding();
     return bClicked;
 }
 

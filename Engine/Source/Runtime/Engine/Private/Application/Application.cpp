@@ -138,8 +138,12 @@ int32 MApplication::Run(MApplicationClient& Client)
     uint64 PreviousTime = SDL_GetTicksNS();
     while (!bExitRequested)
     {
+        ENGINE_TRACE_FRAME();
         Input.BeginFrame();
-        PollEvents();
+        {
+            ENGINE_TRACE_SCOPE("PollEvents");
+            PollEvents();
+        }
         if (bExitRequested)
         {
             break;
@@ -167,17 +171,25 @@ int32 MApplication::Run(MApplicationClient& Client)
 
         BeginImGuiFrame();
         RunFixedSteps(Client, DeltaTime);
-        Client.OnUpdate(*this, DeltaTime);
-#if !ENGINE_BUILD_SHIPPING
-        if (DeveloperTools.IsValid())
         {
-            DeveloperTools->Update();
-        }
+            ENGINE_TRACE_SCOPE("Update");
+            Client.OnUpdate(*this, DeltaTime);
+#if !ENGINE_BUILD_SHIPPING
+            if (DeveloperTools.IsValid())
+            {
+                DeveloperTools->Update();
+            }
 #endif
-
-        Renderer->BeginFrame();
-        Client.OnRender(*Renderer);
-        RenderImGui();
+        }
+        {
+            ENGINE_TRACE_SCOPE("Render");
+            Renderer->BeginFrame();
+            Client.OnRender(*Renderer);
+        }
+        {
+            ENGINE_TRACE_SCOPE("UI");
+            RenderImGui();
+        }
 
         ++FrameCount;
         const bool bLastFrame = Desc.ExitAfterFrames.IsSet() && FrameCount >= Desc.ExitAfterFrames.GetValue();
@@ -193,7 +205,10 @@ int32 MApplication::Run(MApplicationClient& Client)
             }
         }
 
-        Renderer->EndFrame();
+        {
+            ENGINE_TRACE_SCOPE("Present");
+            Renderer->EndFrame();
+        }
         if (bLastFrame)
         {
             RequestExit();
@@ -258,6 +273,7 @@ void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
     int32 Steps = 0;
     while (FixedStepAccumulator >= FixedDeltaTime && Steps < Desc.MaxFixedStepsPerFrame)
     {
+        ENGINE_TRACE_SCOPE("FixedUpdate");
         Client.OnFixedUpdate(*this, FixedDeltaTime);
         FixedStepAccumulator -= FixedDeltaTime;
         ++Steps;
@@ -308,6 +324,19 @@ TResult<void> MApplication::InitializeImGui()
         DeveloperTools = MakeUnique<MDeveloperTools>(*this, Desc.DeveloperKey.GetValue());
         DeveloperTools->Start();
         UIContext->SetPanelsVisible(false);
+
+        // -ShowPanels=Debug.Insights,MyGame.Player shows the overlay with those panels open
+        if (const TOptional<FString> Shown = Desc.CommandLine.GetValue("ShowPanels"))
+        {
+            FUIPanelState State;
+            State.Open = Shown.GetValue().Split(",", true);
+            UIContext->GetPanels().LoadState(State);
+            for (const FString& Id : State.Open)
+            {
+                UIContext->FocusPanel(Id);
+            }
+            UIContext->SetPanelsVisible(true);
+        }
     }
 #endif
 
