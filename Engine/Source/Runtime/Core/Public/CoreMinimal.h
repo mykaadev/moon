@@ -31,7 +31,10 @@
 #include "Threading/Mutex.h"
 
 #include "Math/Color.h"
+#include "Math/Quat.h"
 #include "Math/Math.h"
 #include "Math/RandomStream.h"
+#include "Math/Rotator.h"
+#include "Math/Transform.h"
 #include "Math/Vector.h"
 #include "Math/Vector2.h"

@@ -1,0 +1,157 @@
+#include "World/Components.h"
+#include "World/World.h"
+
+#include <doctest/doctest.h>
+
+// A component with a number, for the tests
+struct FCounterComponent final
+{
+    /** The number */
+    int32 Count = 0;
+};
+
+// Adds one to every counter, and remembers the order it ran in
+class MCountSystem final : public MSystem
+{
+public: // Functions
+    /** A system that writes Name into Log when it runs */
+    MCountSystem(TArray<FString>& InLog, FStringView InName)
+        : Log(InLog)
+        , Name(InName)
+    {
+    }
+
+    /** Adds one to every counter */
+    void OnFixedUpdate(MWorld& World, float) override
+    {
+        Log.Add(Name);
+        World.Each<FCounterComponent>([](FEntity, FCounterComponent& Counter)
+        {
+            ++Counter.Count;
+        });
+    }
+
+private: // Variables
+    /** Where the system writes that it ran */
+    TArray<FString>& Log;
+
+    /** Its name in the log */
+    FString Name;
+};
+
+// Writes what happens to it into a log
+class MLogBehavior final : public MBehavior
+{
+public: // Functions
+    /** A behavior that writes into Log */
+    explicit MLogBehavior(TArray<FString>& InLog)
+        : Log(InLog)
+    {
+    }
+
+    /** Writes "start" */
+    void OnStart() override { Log.Add(FString::Format("start {}", GetEntity().GetName())); }
+
+    /** Writes "step" */
+    void OnFixedUpdate(float) override { Log.Add(FString::Format("step {}", GetEntity().GetName())); }
+
+    /** Writes "end" */
+    void OnDestroy() override { Log.Add(FString::Format("end {}", GetEntity().GetName())); }
+
+private: // Variables
+    /** Where the behavior writes */
+    TArray<FString>& Log;
+};
+
+TEST_CASE("Entities hold components, are found by name, and their handles turn invalid when destroyed")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const FEntity Rock = World->CreateEntity("Rock");
+    CHECK(Rock.IsValid());
+    CHECK(Rock.GetName() == "Rock");
+    Rock.Add<FCounterComponent>({.Count = 4});
+    CHECK(Rock.Get<FCounterComponent>().Count == 4);
+    CHECK(Rock.Has<FCounterComponent>());
+    CHECK(Rock.Find<FTransformComponent>() == nullptr);
+    CHECK(World->Find("Rock") == Rock);
+    CHECK_FALSE(World->Find("Ship").IsValid());
+
+    Rock.Remove<FCounterComponent>();
+    CHECK_FALSE(Rock.Has<FCounterComponent>());
+
+    Rock.Destroy();
+    CHECK_FALSE(Rock.IsValid());
+    CHECK(World->GetEntityCount() == 0);
+
+    // A new entity may reuse the storage, but never answers to the old handle
+    const FEntity Next = World->CreateEntity("Next");
+    CHECK(Next.IsValid());
+    CHECK_FALSE(Rock.IsValid());
+    CHECK(Next != Rock);
+}
+
+TEST_CASE("A step runs the tick groups in order, with behaviors after PrePhysics")
+{
+    TArray<FString> Log;
+    TUniquePtr<MWorld> World = MWorld::Create();
+    World->AddSystem<MCountSystem>(ETickGroup::Late, Log, "late");
+    World->AddSystem<MCountSystem>(ETickGroup::PrePhysics, Log, "pre");
+    World->AddSystem<MCountSystem>(ETickGroup::PostPhysics, Log, "post");
+    World->AddSystem<MCountSystem>(ETickGroup::PrePhysics, Log, "pre2");
+    const FEntity Door = World->CreateEntity("Door");
+    Door.Add<FCounterComponent>();
+    Door.AddBehavior<MLogBehavior>(Log);
+    CHECK(Log.IsEmpty());
+
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Log == TArray<FString>{"start Door", "pre", "pre2", "step Door", "post", "late"});
+    CHECK(Door.Get<FCounterComponent>().Count == 4);
+
+    Log.Clear();
+    Door.Destroy();
+    CHECK(Log == TArray<FString>{"end Door"});
+}
+
+TEST_CASE("Destroying inside a step waits for its end, and takes the children along")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const FEntity Ship = World->CreateEntity("Ship");
+    const FEntity Flame = World->CreateEntity("Flame");
+    REQUIRE(Flame.SetParent(Ship));
+    Ship.Add<FCounterComponent>();
+
+    int32 SeenInLoop = 0;
+    World->Each<FCounterComponent>([&SeenInLoop](FEntity Entity, FCounterComponent&)
+    {
+        Entity.Destroy();
+        SeenInLoop += Entity.IsValid() ? 1 : 0;
+    });
+    CHECK(SeenInLoop == 1);
+    CHECK_FALSE(Ship.IsValid());
+    CHECK_FALSE(Flame.IsValid());
+}
+
+TEST_CASE("World transforms follow the parent, loops are refused, and the step before is kept")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const FEntity Ship = World->CreateEntity("Ship");
+    const FEntity Flame = World->CreateEntity("Flame");
+    Ship.Add<FTransformComponent>({.Local = {{100.0f, 0.0f, 0.0f}, FRotator{0.0f, 90.0f, 0.0f}.ToQuat(), FVector::One()}});
+    Flame.Add<FTransformComponent>({.Local = {{-50.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
+    REQUIRE(Flame.SetParent(Ship));
+    CHECK_FALSE(Ship.SetParent(Flame));
+    CHECK(Flame.GetParent() == Ship);
+
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({100.0f, -50.0f, 0.0f}));
+    CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals({100.0f, -50.0f, 0.0f}));
+
+    Ship.Get<FTransformComponent>().Local.Location = {200.0f, 0.0f, 0.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({200.0f, -50.0f, 0.0f}));
+    CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals({100.0f, -50.0f, 0.0f}));
+
+    REQUIRE(Flame.SetParent(FEntity()));
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({-50.0f, 0.0f, 0.0f}));
+}

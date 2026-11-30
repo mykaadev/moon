@@ -63,6 +63,21 @@ target_include_directories(ThirdPartyToml SYSTEM INTERFACE "${tomlplusplus_SOURC
 target_compile_definitions(ThirdPartyToml INTERFACE TOML_EXCEPTIONS=0)
 engine_register_dependency(toml++ ThirdPartyToml)
 
+# --- EnTT: entity storage inside MWorld ----------------------------------------------------
+# Header-only, without exceptions. Only the World module uses it, privately. SOURCE_SUBDIR
+# points at a folder without a CMakeLists.txt, so EnTT's own tests and docs are not built
+FetchContent_Declare(entt
+    URL https://github.com/skypjack/entt/archive/refs/tags/v4.0.0.tar.gz
+    URL_HASH SHA256=32a2ff2c72cb047dfd57306006ef238820b70da7c6ce4e7e8a507ac63365212e
+    SOURCE_SUBDIR single_include
+)
+FetchContent_MakeAvailable(entt)
+
+add_library(ThirdPartyEnTT INTERFACE)
+target_include_directories(ThirdPartyEnTT SYSTEM INTERFACE "${entt_SOURCE_DIR}/src")
+target_compile_definitions(ThirdPartyEnTT INTERFACE ENTT_NO_EXCEPTION ENTT_NO_ETO)
+engine_register_dependency(EnTT ThirdPartyEnTT)
+
 # --- stb_truetype: rasterizes TrueType fonts into glyph textures --------------------------
 # The stb archive is header-only; the implementation is compiled once, here, in its own
 # library, so its code never meets the engine warning flags

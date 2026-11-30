@@ -1,0 +1,74 @@
+#pragma once
+
+#include "AssetId.h"
+#include "CoreMinimal.h"
+#include "World/World.h"
+
+// The name of an entity, for people and for MWorld::Find. Every entity has one
+struct FNameComponent final
+{
+    /** The name */
+    FString Name{};
+};
+
+// Where an entity is. Gameplay writes Local; the world computes World after each step, from
+// Local and the parent's World, and keeps the step before in PreviousWorld for smooth drawing
+struct FTransformComponent final
+{
+    /** Relative to the parent, or to the world without one */
+    FTransform Local{};
+
+    /** In the world, after the last step. Read it; the world writes it */
+    FTransform World{};
+
+    /** In the world, one step earlier, for blending between steps */
+    FTransform PreviousWorld{};
+
+    /** The transform pass that computed World, so each transform is computed once */
+    uint64 Pass = 0;
+
+    /** True once World has been computed */
+    bool bHasWorld = false;
+};
+
+// Places an entity under another one: it moves with its parent. Set it through
+// FEntity::SetParent, which refuses loops
+struct FParentComponent final
+{
+    /** The parent */
+    FEntity Parent{};
+};
+
+// A picture drawn flat on the level's plane, at the entity's world transform. The engine
+// draws sprites; gameplay sets them up
+struct FSpriteComponent final
+{
+    /** The texture, an asset id */
+    FAssetId Texture{};
+
+    /** The size, in centimeters: across (the world Y axis) and along (the world X axis) */
+    FVector2 Size = {100.0f, 100.0f};
+
+    /** Multiplies the texture's colors */
+    FColor Tint = FColor::White();
+
+    /** Sprites with a higher draw order are drawn on top */
+    int32 DrawOrder = 0;
+
+    /** False to hide the sprite without removing it */
+    bool bVisible = true;
+};
+
+// What the player sees: the engine draws the world from the active camera with the highest
+// priority, looking down at the level's plane
+struct FCameraComponent final
+{
+    /** How much of the world fits on the shorter side of the screen, in centimeters */
+    float ViewSize = 1000.0f;
+
+    /** Of two active cameras, the one with the higher priority is used */
+    int32 Priority = 0;
+
+    /** False to stop using this camera */
+    bool bActive = true;
+};
