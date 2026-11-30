@@ -204,6 +204,28 @@ TResult<void> MApplication::InitializeSettings()
         },
     }, 1.0f);
 
+    TimeScaleSetting = Settings.Register<float>({
+        .Name = "p.TimeScale",
+        .Description = "Game time for each second of real time: 0.5 is half speed, 0 pauses",
+        .bCheat = true,
+    }, 1.0f);
+    Console.RegisterCommand({
+        .Name = "slomo",
+        .Arguments = "<scale>",
+        .Description = "Set p.TimeScale: 0.5 is half speed, 1 is normal",
+        .bCheat = true,
+        .Run = [this](MConsole& Target, TArrayView<const FString> Arguments)
+        {
+            const FString Scale = Arguments.IsEmpty() ? FString("1") : Arguments[0];
+            if (const TResult<void> Set = Settings.SetValue("p.TimeScale", Scale, ESettingLayer::Console); Set.IsError())
+            {
+                Target.Print(Set.GetError().Message, EConsoleTone::Error);
+                return;
+            }
+            Target.Print(FString::Format("p.TimeScale = {}", TimeScaleSetting.Get()), EConsoleTone::Success);
+        },
+    });
+
     // A setting's first value does not run OnChanged, so the log level is applied here
     if (Settings.FindSetting("log.Level")->Source != ESettingLayer::Default)
     {
@@ -252,6 +274,16 @@ int32 MApplication::Run(MApplicationClient& Client)
 {
     Client.OnStart(*this);
 
+    // -Exec="stat fps;show colliders" runs console commands once the game has registered its own
+    if (const TOptional<FString> Commands = Desc.CommandLine.GetValue("Exec"))
+    {
+        for (const FString& Command : Commands->Split(";", true))
+        {
+            Console.Execute(Command);
+            FLog::Info(LogApplication, "-Exec: {}", Console.GetLines()[Console.GetLines().Num() - 1].Text);
+        }
+    }
+
     uint64 PreviousTime = SDL_GetTicksNS();
     while (!bExitRequested)
     {
@@ -286,11 +318,13 @@ int32 MApplication::Run(MApplicationClient& Client)
             FrameRateTime = 0.0f;
         }
 
+        // Game time follows p.TimeScale; the frame rate above and the tools use real time
+        const float GameDeltaTime = DeltaTime * FMath::Clamp(TimeScaleSetting.Get(), 0.0f, 10.0f);
         BeginImGuiFrame();
-        RunFixedSteps(Client, DeltaTime);
+        RunFixedSteps(Client, GameDeltaTime);
         {
             ENGINE_TRACE_SCOPE("Update");
-            Client.OnUpdate(*this, DeltaTime);
+            Client.OnUpdate(*this, GameDeltaTime);
 #if !ENGINE_BUILD_SHIPPING
             if (DeveloperTools.IsValid())
             {
@@ -363,9 +397,10 @@ void MApplication::PollEvents()
 
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP:
-            // Keys typed into an ImGui text field do not reach gameplay. Key repeat of the
-            // operating system is ignored, because gameplay wants the physical state
-            if (!Event.key.repeat && (!ImGuiInput.WantCaptureKeyboard || !Event.key.down))
+            // Keys typed into an ImGui text field do not reach gameplay, except the keys of the
+            // developer tools, which close what took the keyboard. Key repeat of the operating
+            // system is ignored, because gameplay wants the physical state
+            if (!Event.key.repeat && (!ImGuiInput.WantCaptureKeyboard || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode))))
             {
                 Input.OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
             }
@@ -380,6 +415,12 @@ void MApplication::PollEvents()
             break;
         }
     }
+}
+
+bool MApplication::IsToolKey(uint32 Scancode) const
+{
+    const TOptional<EKey> Key = MInput::FindKey(Scancode);
+    return Key.IsSet() && (Key == Desc.DeveloperKey || Key == Desc.ConsoleKey);
 }
 
 void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
@@ -438,7 +479,7 @@ TResult<void> MApplication::InitializeImGui()
 #if !ENGINE_BUILD_SHIPPING
     if (Desc.DeveloperKey.IsSet())
     {
-        DeveloperTools = MakeUnique<MDeveloperTools>(*this, Desc.DeveloperKey.GetValue());
+        DeveloperTools = MakeUnique<MDeveloperTools>(*this, Desc.DeveloperKey.GetValue(), Desc.ConsoleKey);
         DeveloperTools->Start();
         UIContext->SetPanelsVisible(false);
 

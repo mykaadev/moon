@@ -39,6 +39,7 @@ Games never write this: the game program does it for them ([how a game is built]
 | `StartupData` | invalid | the data asset to read at startup; see [Assets](Assets.md) |
 | `CommandLine` | empty | the command line, for the client's own options |
 | `DeveloperKey` | `EKey::F1` | the key that shows the [developer overlay](#the-developer-overlay) in Debug and Development builds; empty for none |
+| `ConsoleKey` | `EKey::Grave` | the key that opens [the console](#the-console) in Debug and Development builds; empty for none |
 | `UserFileName` | empty | the base name of the user's files: the [panel layout](UI.md#layouts) and the [settings](Settings.md); the title when empty |
 
 `Desc.ApplyCommandLine(CommandLine)` keeps the command line and fills `ExitAfterFrames` and `ScreenshotPath` from `-ExitAfterFrames=N` and `-Screenshot=File`, so every program supports them the same way.
@@ -54,6 +55,7 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetAssets()` | the asset manager: textures, fonts and data by asset id |
 | `GetUI()` | the [UI context](UI.md#the-context): style, fonts, notifications |
 | `GetSettings()` | the [settings](Settings.md): the engine's, such as `r.VSync`, and the game's own |
+| `GetConsole()` | [the console](#the-console): its commands and output |
 | `GetStartupData()` | the values of the project's startup data, or null when it has none |
 | `GetCommandLine()` | the command line, an [`FCommandLine`](CoreUtilities.md#command-line-fcommandline), for options of your own (`-Play`, `-Seed=3`) |
 | `GetFrameCount()` | frames completed |
@@ -88,7 +90,7 @@ OnShutdown(Application)
 
 `MInput::GetKeyName(Key)` gives a key's name as a US keyboard shows it, such as `"F1"` or `"Space"`, for menus and hints.
 
-`EKey` names physical key positions (US layout names): letters `A`–`Z`, `Num0`–`Num9`, `F1`–`F12`, `Escape`, `Enter`, `Space`, `Tab`, `Backspace`, arrows, and left/right Shift, Control and Alt.
+`EKey` names physical key positions (US layout names): letters `A`–`Z`, `Num0`–`Num9`, `F1`–`F12`, `Escape`, `Enter`, `Space`, `Tab`, `Backspace`, `Grave` (left of 1), arrows, and left/right Shift, Control and Alt.
 
 Details:
 
@@ -178,6 +180,47 @@ In Debug and Development builds, the developer key (F1 unless `FApplicationDesc:
 
 The overlay starts hidden; a game can show it with `Application.GetUI().SetPanelsVisible(true)`. Shipping builds have no overlay. The Launcher turns it off, because its whole window is UI. [Guide 5](../Guides/05-BuildingToolUI.md#step-1-a-debug-panel) adds a panel to it.
 
+## The console
+
+In Debug and Development builds, the console key (**`**, the key left of 1) opens a strip at the top of the window. Type a setting's name to see its value, its default and the layer it comes from; type its name and a value to change it until the program quits; type a command to run it. While you type, suggestions show matching commands and settings: **Tab** completes, **Up** and **Down** choose a suggestion or, without suggestions, walk the history. **Escape** closes it. Keys typed into the console do not reach the game. [Guide 9](../Guides/09-SettingsAndConsole.md) walks through it.
+
+| Command | Does |
+| --- | --- |
+| `help` | lists the commands |
+| `cvars <prefix>` | lists the settings, or those whose names start with the prefix |
+| `reset <setting>` | undoes the console's change to a setting |
+| `clear` | removes the output |
+| `stat fps`, `stat unit`, `stat none` | show or hide the frame rate, the frame, game, render and UI times of the last frame, or neither, in the corner of the game |
+| `slomo <scale>` | sets the cheat `p.TimeScale`: 0.5 is half speed, 0 pauses |
+
+The overlay's **Console Variables** panel (`Debug.ConsoleVariables`) lists every setting with its value, default, layer and flags, and edits values in the console layer. **Save changes to User** moves the console's changes into the user's settings file.
+
+`-Exec="stat unit;show colliders"` runs commands after the game's `OnStart`, and logs each answer.
+
+A game adds commands through `Application.GetConsole()`:
+
+```cpp
+Application.GetConsole().RegisterCommand({
+    .Name = "show colliders",                  // one or more words
+    .Arguments = "",                           // for help, such as "<count>"
+    .Description = "Show or hide the collision circles",
+    .bCheat = false,                           // Shipping builds refuse cheats
+    .Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
+    {
+        Console.Print("Collision circles on.", EConsoleTone::Success);
+    },
+});
+```
+
+| `MConsole` call | Does |
+| --- | --- |
+| `RegisterCommand(Desc)`, `UnregisterCommand(Name)` | adds or removes a command; the longest name that the typed words start with wins, and the rest are its arguments |
+| `Execute(Line)` | runs a typed line: a setting, a setting and a value, or a command |
+| `Print(Text, Tone)`, `Clear()` | output: `Normal`, `Input`, `Muted`, `Success`, `Warning`, `Error` |
+| `GetLines()`, `GetHistory()`, `GetSuggestions(Text, MaxCount)`, `GetCommands()` | what the console shows |
+
+The console object exists in every build; Shipping builds have no key to open it and refuse cheats.
+
 ## Platform services
 
 ### `MProcess`: run another program
@@ -237,6 +280,7 @@ Both return a `TResult<void>`; the Launcher's Documentation button uses `OpenFil
 | `-ExitAfterFrames=N` | quit by itself after N frames |
 | `-Screenshot=File.png` | with `-ExitAfterFrames`, save the last frame |
 | `-area.Name=Value` | sets a [setting](Settings.md) for this run, such as `-r.VSync=false` or `-log.Level=Verbose` |
+| `-Exec="Command;Command"` | runs [console](#the-console) commands after the game starts |
 
 Programs add their own options; games also accept `-Verbose` and `-Project=File` ([how a game finds its project](ProjectsAndLauncher.md#how-a-game-finds-its-project)). The [Launcher's options](ProjectsAndLauncher.md#command-line) are in its reference. A client reads its own options with `GetCommandLine()`.
 

@@ -5,6 +5,7 @@
 #include "DataAsset.h"
 #include "Input/Input.h"
 #include "Misc/CommandLine.h"
+#include "Console/Console.h"
 #include "Settings/Settings.h"
 #include "UI/UIStyle.h"
 
@@ -60,6 +61,9 @@ public: // Variables
     /** The key that shows the developer overlay (a menu bar and panels) in Debug and Development builds, or empty for none. -ShowPanels=Id,Id shows it at start with those panels open, and -Layout=Name with that layout */
     TOptional<EKey> DeveloperKey = EKey::F1;
 
+    /** The key that opens the console in Debug and Development builds, or empty for none */
+    TOptional<EKey> ConsoleKey = EKey::Grave;
+
     /** The base name of the user's files, the panel layout and the settings; the title when empty. Automated runs do not read or write them */
     FString UserFileName;
 };
@@ -112,6 +116,9 @@ public: // Functions
     /** The settings: the engine's, such as r.VSync, and those the game registers */
     [[nodiscard]] const MSettings& GetSettings() const { return Settings; }
 
+    /** The console: its commands, the engine's and the game's, and its output */
+    [[nodiscard]] MConsole& GetConsole() { return Console; }
+
     /** The values of the startup data asset of the project, or null when the project has none */
     [[nodiscard]] const FDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
 
@@ -141,7 +148,7 @@ private:
     /** Constructor */
     explicit MApplication(const FApplicationDesc& InDesc);
 
-    /** Registers the engine's settings and reads the settings files and the command line */
+    /** Registers the engine's settings and console commands, and reads the settings files and the command line */
     TResult<void> InitializeSettings();
 
     /** Sets the log's minimum level to the setting log.Level */
@@ -152,6 +159,9 @@ private:
 
     /** Sends platform events to ImGui and to the input state */
     void PollEvents();
+
+    /** True for the key with the platform Scancode when it is the developer key or the console key */
+    [[nodiscard]] bool IsToolKey(uint32 Scancode) const;
 
     /** Runs the fixed steps that DeltaTime seconds add up to */
     void RunFixedSteps(class MApplicationClient& Client, float DeltaTime);
@@ -195,6 +205,12 @@ private: // Variables
 
     /** ui.Scale: the user's UI scale, on top of the display scale */
     TSetting<float> UIScaleSetting;
+
+    /** p.TimeScale: game time for each second of real time, a cheat */
+    TSetting<float> TimeScaleSetting;
+
+    /** The console, which changes the settings */
+    MConsole Console{Settings};
 
     /** True once the platform layer is started */
     bool bPlatformInitialized = false;

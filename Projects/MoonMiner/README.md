@@ -21,7 +21,8 @@ Or open **MoonMiner** in the Launcher.
 | S or Down | brake |
 | Space (hold) | mine the rock in range |
 | Enter | start, or play again |
-| F1 | developer overlay: menu bar, the Moon Miner panel, Stats and Log (not in Shipping builds) |
+| F1 | developer overlay: menu bar, the Moon Miner panel, Stats, Output Log and Insights (not in Shipping builds) |
+| ` | the console (not in Shipping builds); `show colliders` draws the collision circles |
 | Escape | quit |
 
 Tips: the arrow at the screen edge points home. Rocks far from the base hold more ore. Ore in the ship is lost when the run ends; only banked ore counts.

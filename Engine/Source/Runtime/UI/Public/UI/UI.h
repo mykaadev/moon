@@ -89,6 +89,9 @@ public: // Functions
     /** Draws a one-line text field that fills the given width. True in the frame the text changes */
     static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text);
 
+    /** Draws a one-line field for typed commands, in the monospace font. Reports Enter and Escape. OnKey gets Tab, Up and Down, and returns the text to put in the field, or nothing to leave it. With bFocus, the field takes the keyboard */
+    static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey);
+
     /** Draws a search field with an icon and a clear button. True in the frame the text changes */
     static bool SearchBox(FStringView Id, FString& Text, FStringView Hint = "Search");
 
@@ -124,6 +127,24 @@ public: // Functions
     /** The width of Text in the current font, in pixels */
     [[nodiscard]] static float MeasureText(FStringView Text);
 
+    /** The width of Text in Font, in pixels */
+    [[nodiscard]] static float MeasureText(FStringView Text, EUIFont Font);
+
+    /** The height of one line of Font, in pixels */
+    [[nodiscard]] static float GetLineHeight(EUIFont Font);
+
+    /** The top-left corner of the main window's area below its menu bar, in pixels */
+    [[nodiscard]] static FVector2 GetWorkPosition();
+
+    /** The size of the main window's area below its menu bar, in pixels */
+    [[nodiscard]] static FVector2 GetWorkSize();
+
+    /** The top-left corner of the area between the docked panels, where the game shows through, in pixels. The work area while no panels show */
+    [[nodiscard]] static FVector2 GetCentralPosition();
+
+    /** The size of the area between the docked panels, in pixels. The work area while no panels show */
+    [[nodiscard]] static FVector2 GetCentralSize();
+
     /** The width of a Button with Label and Icon, in pixels, for laying out a row of buttons */
     [[nodiscard]] static float GetButtonWidth(FStringView Label, EUIIcon Icon = EUIIcon::None);
 
@@ -141,6 +162,12 @@ public: // Functions
 
     /** Ends BeginFullWindow */
     static void EndFullWindow();
+
+    /** Starts a window without a title bar at a fixed place, such as a console or a stats corner. Position and Size are in pixels; a height of 0 fits the content. Without bInteractive, the mouse passes through it. Call EndOverlay after it */
+    static void BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUISurface Surface, bool bInteractive);
+
+    /** Ends BeginOverlay */
+    static void EndOverlay();
 
     /** Starts a region of Size pixels (0 fills the rest) on a surface, with padding and a border. Call EndPanel after it */
     static void BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface = EUISurface::Panel, bool bBorder = true);

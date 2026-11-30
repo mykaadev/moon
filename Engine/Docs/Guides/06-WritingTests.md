@@ -1,6 +1,6 @@
 # 6. Writing Tests
 
-**Guide 6 of 8** · Previous: [5. Building Tool UI](05-BuildingToolUI.md) · Next: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
+**Guide 6 of 9** · Previous: [5. Building Tool UI](05-BuildingToolUI.md) · Next: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
 
 Any [module](../Reference/Architecture.md#modules), engine or game, can have unit tests. They use [doctest](https://github.com/doctest/doctest), a small test framework.
 

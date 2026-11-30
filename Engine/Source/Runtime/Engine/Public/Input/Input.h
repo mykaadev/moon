@@ -15,6 +15,7 @@ enum class EKey : uint8
     F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
 
     Escape, Enter, Space, Tab, Backspace,
+    Grave, // The key left of 1 on a US keyboard, which opens the console
 
     Left, Right, Up, Down,
 

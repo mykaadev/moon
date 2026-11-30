@@ -1,0 +1,268 @@
+#include "Console/Console.h"
+
+MConsole::MConsole(MSettings& InSettings)
+    : Settings(InSettings)
+{
+    RegisterOwnCommands();
+}
+
+void MConsole::RegisterCommand(FConsoleCommandDesc Desc)
+{
+    const FString Key = Desc.Name.ToLower();
+    ENGINE_CHECKF(!Key.IsEmpty() && Commands.Find(Key) == nullptr, "A console command named '{}' is already registered, or the name is empty.", Desc.Name);
+    ENGINE_CHECKF(static_cast<bool>(Desc.Run), "The console command '{}' has nothing to run.", Desc.Name);
+    Commands.Add(Key, MoveTemp(Desc));
+}
+
+void MConsole::UnregisterCommand(FStringView Name)
+{
+    Commands.Remove(FString(Name).ToLower());
+}
+
+void MConsole::Execute(FStringView Line)
+{
+    const FString Text = FString(FStringView(Line).TrimStartAndEnd());
+    if (Text.IsEmpty())
+    {
+        return;
+    }
+    Print(FString::Format("\xE2\x80\xBA {}", Text), EConsoleTone::Input);
+    History.Remove(Text);
+    History.Insert(Text, 0);
+    while (History.Num() > MaxHistory)
+    {
+        History.RemoveAt(History.Num() - 1);
+    }
+
+    const TArray<FString> Words = Text.Split(" ", true);
+
+    // A setting: its name shows it, its name and a value changes it for the session
+    if (const TOptional<FSettingInfo> Setting = Settings.FindSetting(Words[0]))
+    {
+        if (Words.Num() == 1)
+        {
+            PrintSetting(Setting.GetValue());
+            return;
+        }
+        const FString Value = FString(FStringView(Text).RightChop(Words[0].Len()).TrimStartAndEnd());
+        if (const TResult<void> Set = Settings.SetValue(Setting->Name, Value, ESettingLayer::Console); Set.IsError())
+        {
+            Print(Set.GetError().Message, EConsoleTone::Error);
+            return;
+        }
+        Print(FString::Format("{} = {}", Setting->Name, Settings.FindSetting(Setting->Name)->Value), EConsoleTone::Success);
+        return;
+    }
+
+    int32 NameWordCount = 0;
+    const FConsoleCommandDesc* const Command = FindCommand(Words, NameWordCount);
+    if (Command == nullptr)
+    {
+        Print(FString::Format("Unknown command: {}. Type help.", Words[0]), EConsoleTone::Error);
+        return;
+    }
+#if ENGINE_BUILD_SHIPPING
+    if (Command->bCheat)
+    {
+        Print(FString::Format("{} is a cheat, and Shipping builds have no cheats.", Command->Name), EConsoleTone::Error);
+        return;
+    }
+#endif
+
+    // The command may unregister itself, so it runs from a copy
+    const TFunction<void(MConsole&, TArrayView<const FString>)> Run = Command->Run;
+    Run(*this, TArrayView<const FString>(Words.GetData() + NameWordCount, Words.Num() - NameWordCount));
+}
+
+void MConsole::Print(FStringView Text, EConsoleTone Tone)
+{
+    Lines.Add({FString(Text), Tone});
+    while (Lines.Num() > MaxLines)
+    {
+        Lines.RemoveAt(0);
+    }
+}
+
+void MConsole::Clear()
+{
+    Lines.Clear();
+}
+
+TArray<FConsoleSuggestion> MConsole::GetSuggestions(FStringView Text, int32 MaxCount) const
+{
+    TArray<FConsoleSuggestion> Suggestions;
+    // Leading spaces do not count; a space after the first word ends the suggestions
+    int32 Start = 0;
+    while (Start < Text.Len() && Text[Start] == ' ')
+    {
+        ++Start;
+    }
+    const FString Query = FString(Text.RightChop(Start)).ToLower();
+    if (Query.IsEmpty() || Query.Contains(" "))
+    {
+        return Suggestions;
+    }
+
+    for (const FConsoleCommandDesc* const Command : GetCommands())
+    {
+        if (Suggestions.Num() < MaxCount && Command->Name.ToLower().StartsWith(Query))
+        {
+            Suggestions.Add({
+                .Label = Command->Arguments.IsEmpty() ? Command->Name : FString::Format("{} {}", Command->Name, Command->Arguments),
+                .Completion = Command->Arguments.IsEmpty() ? Command->Name : FString::Format("{} ", Command->Name),
+                .Type = FString("command"),
+                .Value = FString(),
+                .Description = Command->Description,
+            });
+        }
+    }
+    for (const FSettingInfo& Setting : Settings.GetSettings())
+    {
+        const FString Name = Setting.Name.ToLower();
+        if (Suggestions.Num() < MaxCount && (Name.StartsWith(Query) || Name.Contains(FString::Format(".{}", Query))))
+        {
+            Suggestions.Add({
+                .Label = Setting.Name,
+                .Completion = FString::Format("{} ", Setting.Name),
+                .Type = FString(GetTypeName(Setting.Type)),
+                .Value = Setting.Value,
+                .Description = Setting.Description,
+            });
+        }
+    }
+    return Suggestions;
+}
+
+TArray<const FConsoleCommandDesc*> MConsole::GetCommands() const
+{
+    TArray<const FConsoleCommandDesc*> Sorted;
+    for (const auto& [Key, Command] : Commands)
+    {
+        Sorted.Add(&Command);
+    }
+    Sorted.Sort([](const FConsoleCommandDesc* Left, const FConsoleCommandDesc* Right)
+    {
+        return Left->Name.ToLower() < Right->Name.ToLower();
+    });
+    return Sorted;
+}
+
+void MConsole::RegisterOwnCommands()
+{
+    RegisterCommand({
+        .Name = "help",
+        .Description = "List the commands",
+        .Run = [](MConsole& Console, TArrayView<const FString>)
+        {
+            TArray<FString> Names;
+            for (const FConsoleCommandDesc* const Command : Console.GetCommands())
+            {
+                Names.Add(Command->Name);
+            }
+            Console.Print(FString::Format("Commands: {}.", FString::Join(Names, ", ")));
+            Console.Print("Settings: type a name to see its value, or a name and a value to change it until the program quits. Try cvars r.", EConsoleTone::Muted);
+        },
+    });
+    RegisterCommand({
+        .Name = "cvars",
+        .Arguments = "<prefix>",
+        .Description = "List the settings, or those whose names start with the prefix",
+        .Run = [](MConsole& Console, TArrayView<const FString> Arguments)
+        {
+            const FString Prefix = Arguments.IsEmpty() ? FString() : Arguments[0];
+            int32 Count = 0;
+            for (const FSettingInfo& Setting : Console.Settings.GetSettings())
+            {
+                if (Setting.Name.StartsWith(Prefix, ECaseSensitivity::Insensitive))
+                {
+                    Console.Print(FString::Format("{:<24} {:<12} {}", Setting.Name, Setting.Value, Setting.Description), EConsoleTone::Muted);
+                    ++Count;
+                }
+            }
+            if (Count == 0)
+            {
+                Console.Print(FString::Format("No setting starts with '{}'.", Prefix), EConsoleTone::Warning);
+            }
+        },
+    });
+    RegisterCommand({
+        .Name = "reset",
+        .Arguments = "<setting>",
+        .Description = "Undo the console's change to a setting",
+        .Run = [](MConsole& Console, TArrayView<const FString> Arguments)
+        {
+            const TOptional<FSettingInfo> Setting = Arguments.IsEmpty() ? TOptional<FSettingInfo>() : Console.Settings.FindSetting(Arguments[0]);
+            if (!Setting.IsSet())
+            {
+                Console.Print("reset needs the name of a setting, such as reset r.VSync.", EConsoleTone::Error);
+                return;
+            }
+            Console.Settings.ResetValue(Setting->Name, ESettingLayer::Console);
+            const FSettingInfo After = Console.Settings.FindSetting(Setting->Name).GetValue();
+            Console.Print(FString::Format("{} = {}, from the {} layer", After.Name, After.Value, MSettings::GetLayerName(After.Source)), EConsoleTone::Success);
+        },
+    });
+    RegisterCommand({
+        .Name = "clear",
+        .Description = "Remove the console's output",
+        .Run = [](MConsole& Console, TArrayView<const FString>)
+        {
+            Console.Clear();
+        },
+    });
+}
+
+const FConsoleCommandDesc* MConsole::FindCommand(TArrayView<const FString> Words, int32& NameWordCount) const
+{
+    const FConsoleCommandDesc* Best = nullptr;
+    NameWordCount = 0;
+    for (const auto& [Key, Command] : Commands)
+    {
+        const TArray<FString> NameWords = Command.Name.Split(" ", true);
+        if (NameWords.Num() > Words.Num() || NameWords.Num() <= NameWordCount)
+        {
+            continue;
+        }
+        bool bMatches = true;
+        for (int32 Index = 0; Index < NameWords.Num() && bMatches; ++Index)
+        {
+            bMatches = NameWords[Index].Equals(Words[Index], ECaseSensitivity::Insensitive);
+        }
+        if (bMatches)
+        {
+            Best = &Command;
+            NameWordCount = NameWords.Num();
+        }
+    }
+    return Best;
+}
+
+void MConsole::PrintSetting(const FSettingInfo& Info)
+{
+    FString Notes = FString::Format("default {}, from the {} layer", Info.DefaultValue, MSettings::GetLayerName(Info.Source));
+    if (Info.bReadOnly)
+    {
+        Notes += ", read at start";
+    }
+    if (Info.bCheat)
+    {
+        Notes += ", cheat";
+    }
+    Print(FString::Format("{} = {}   ({})", Info.Name, Info.Value, Notes));
+    if (!Info.Description.IsEmpty())
+    {
+        Print(Info.Description, EConsoleTone::Muted);
+    }
+}
+
+FStringView MConsole::GetTypeName(ESettingType Type)
+{
+    switch (Type)
+    {
+    case ESettingType::Bool:  return "bool";
+    case ESettingType::Int:   return "int";
+    case ESettingType::Float: return "float";
+    case ESettingType::Text:  return "text";
+    }
+    return "text";
+}

@@ -104,9 +104,14 @@ The [coding standard](CodingStandard.md#data-and-configuration) says code never 
 | `log.Level` | `Verbose`, `Info`, `Warning`, `Error` | `Info` (`Verbose` with `-Verbose`) | the least important log messages that are written |
 | `ui.Density` | `Compact`, `Comfortable` | `Compact` | row height and padding of tool panels |
 | `ui.Scale` | float | 1 | the size of tool panels on top of the display scale, from 0.5 to 3 |
+| `p.TimeScale` | float, cheat | 1 | game time for each second of real time: 0.5 is half speed, 0 pauses; `slomo` sets it |
 
 The `FApplicationDesc` fields are the defaults a program chooses; the layers override them.
 
+## Seeing and changing settings
+
+[The console](EngineModule.md#the-console) reads and changes settings by name, and its **Console Variables** panel lists them all with their layers. [Guide 9](../Guides/09-SettingsAndConsole.md) walks through both.
+
 ## What comes next
 
-The in-game console and the console variables panel, where people see every setting, its value, its default and the layer it comes from, and change it for the session. Later, the editor's Project Settings and Editor Preferences windows show the same settings by layer, as designed on the [canvas](../Design/UI/README.md).
+The editor's Project Settings and Editor Preferences windows will show the same settings by layer and save them to the layer's file, as designed on the [canvas](../Design/UI/README.md).

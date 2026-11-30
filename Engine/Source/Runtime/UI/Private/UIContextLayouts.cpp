@@ -1021,3 +1021,29 @@ FStringView MUIContext::GetPanelId(FStringView WindowName)
     const int32 Separator = WindowName.Find("###");
     return Separator == IndexNone ? FStringView() : WindowName.RightChop(Separator + 3);
 }
+
+FVector2 FUI::GetCentralPosition()
+{
+    const MUIContext& Context = MUIContext::Get();
+    if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
+    {
+        if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(ImHashStr(DockSpaceName)))
+        {
+            return FUIImGui::FromVec2(Central->Pos);
+        }
+    }
+    return GetWorkPosition();
+}
+
+FVector2 FUI::GetCentralSize()
+{
+    const MUIContext& Context = MUIContext::Get();
+    if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
+    {
+        if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(ImHashStr(DockSpaceName)))
+        {
+            return FUIImGui::FromVec2(Central->Size);
+        }
+    }
+    return GetWorkSize();
+}

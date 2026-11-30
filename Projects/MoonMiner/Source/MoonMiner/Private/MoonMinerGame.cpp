@@ -1,5 +1,6 @@
 #include "Application/Application.h"
 #include "Application/Game.h"
+#include "Console/Console.h"
 #include "CoreMinimal.h"
 #include "Input/Input.h"
 #include "MiningAutopilot.h"
@@ -73,6 +74,19 @@ public: // Functions
             .Draw = [this]()
             {
                 DrawDebugPanel();
+            },
+        });
+        ShowColliders = Application.GetSettings().Register<bool>({
+            .Name = "MoonMiner.ShowColliders",
+            .Description = "Draw the collision circles of the ship, the rocks and the debris",
+        }, false);
+        Application.GetConsole().RegisterCommand({
+            .Name = "show colliders",
+            .Description = "Show or hide the collision circles: MoonMiner.ShowColliders",
+            .Run = [this, &Settings = Application.GetSettings()](MConsole& Console, TArrayView<const FString>)
+            {
+                (void)Settings.SetValue("MoonMiner.ShowColliders", ShowColliders.Get() ? "false" : "true", ESettingLayer::Console);
+                Console.Print(FString::Format("Collision circles {}.", ShowColliders.Get() ? "on" : "off"), EConsoleTone::Success);
             },
         });
 #endif
@@ -151,6 +165,12 @@ public: // Functions
             ENGINE_TRACE_SCOPE("MoonMiner.DrawWorld");
             DrawStars(Renderer, Viewport);
             DrawWorld(Renderer);
+#if !ENGINE_BUILD_SHIPPING
+            if (ShowColliders.Get())
+            {
+                DrawColliders(Renderer);
+            }
+#endif
         }
         ENGINE_TRACE_SCOPE("MoonMiner.DrawScreen");
 
@@ -166,6 +186,8 @@ public: // Functions
     {
 #if !ENGINE_BUILD_SHIPPING
         Application.GetUI().GetPanels().Unregister("MoonMiner.Run");
+        Application.GetConsole().UnregisterCommand("show colliders");
+        Application.GetSettings().Unregister("MoonMiner.ShowColliders");
 #else
         (void)Application;
 #endif
@@ -423,6 +445,24 @@ private:
     }
 
 #if !ENGINE_BUILD_SHIPPING
+    /** Draws the circles that the rules test for collisions, for development */
+    void DrawColliders(MRenderer& Renderer) const
+    {
+        for (const FOreRock& Rock : Run.GetRocks())
+        {
+            Renderer.DrawWorldCircle(Blend(Rock.PreviousPosition, Rock.Position), Rock.Radius, ColliderColor);
+        }
+        for (const FDebris& Piece : Run.GetDebris())
+        {
+            Renderer.DrawWorldCircle(Blend(Piece.PreviousPosition, Piece.Position), FMiningRun::DebrisRadius, ColliderColor);
+        }
+        if (State != EMoonMinerState::Title)
+        {
+            const FShip& Ship = Run.GetShip();
+            Renderer.DrawWorldCircle(Blend(Ship.PreviousPosition, Ship.Position), FMiningRun::ShipRadius, ColliderColor);
+        }
+    }
+
     /** Shows the state of the run, for development */
     void DrawDebugPanel()
     {
@@ -549,6 +589,12 @@ private: // Variables
 #if !ENGINE_BUILD_SHIPPING
     /** True when the ship flies itself */
     bool bAutopilot = false;
+
+    /** MoonMiner.ShowColliders: draw the collision circles */
+    TSetting<bool> ShowColliders;
+
+    /** The color of the collision circles */
+    static constexpr FColor ColliderColor{125, 203, 154, 220};
 #endif
 };
 

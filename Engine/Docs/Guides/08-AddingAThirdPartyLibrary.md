@@ -1,6 +1,6 @@
 # 8. Adding a Third-Party Library
 
-**Guide 8 of 8** · Previous: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
+**Guide 8 of 9** · Previous: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
 
 External libraries are declared in one file, `Engine/ThirdParty/ThirdParty.cmake`, each pinned to an exact version and checked against a hash. Modules then refer to them by a short name, like any other [dependency name](../Reference/BuildSystem.md#dependency-names).
 
@@ -71,4 +71,4 @@ engine_module(MyModule
 
 ## Next
 
-This is the last guide. The [reference pages](../README.md#reference) explain how each part of the engine works, and the [Engine Guide](../Design/EngineGuide.md) shows what comes next.
+[9. Settings and the Console](09-SettingsAndConsole.md): change settings while the game runs, and add settings and console commands of your own.

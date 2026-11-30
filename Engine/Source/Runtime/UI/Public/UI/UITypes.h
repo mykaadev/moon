@@ -40,6 +40,22 @@ enum class EUINotify : uint8
     Error,
 };
 
+// What happened in a command field in this frame
+enum class EUIFieldEvent : uint8
+{
+    None,      // Nothing, or the text changed
+    Submitted, // The user pressed Enter
+    Cancelled, // The user pressed Escape
+};
+
+// A key that a command field hands to its owner, which can replace the text in answer
+enum class EUIFieldKey : uint8
+{
+    Tab,  // Complete what is typed
+    Up,   // The previous suggestion or line
+    Down, // The next suggestion or line
+};
+
 // What the user chose in a confirm dialog
 enum class EUIConfirm : uint8
 {

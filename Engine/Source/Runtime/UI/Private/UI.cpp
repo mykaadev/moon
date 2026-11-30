@@ -362,6 +362,59 @@ bool FUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Fo
     return bChanged;
 }
 
+// Hands the keys of a command field to its owner, inside ImGui's text editing
+class FUICommandFieldKeys final
+{
+public: // Functions
+    FUICommandFieldKeys() = delete;
+
+    /** Called by ImGui for Tab, Up and Down; replaces the text when the owner returns some */
+    static int HandleKey(ImGuiInputTextCallbackData* Data)
+    {
+        const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey = *static_cast<const TFunction<TOptional<FString>(EUIFieldKey)>*>(Data->UserData);
+        EUIFieldKey Key = EUIFieldKey::Tab;
+        if (Data->EventFlag == ImGuiInputTextFlags_CallbackHistory)
+        {
+            Key = Data->EventKey == ImGuiKey_UpArrow ? EUIFieldKey::Up : EUIFieldKey::Down;
+        }
+        if (const TOptional<FString> Text = OnKey(Key))
+        {
+            Data->DeleteChars(0, Data->BufTextLen);
+            Data->InsertChars(0, Text->GetCStr());
+        }
+        return 0;
+    }
+};
+
+EUIFieldEvent FUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey)
+{
+    TStaticArray<char, MaxTextFieldLength + 1> Buffer;
+    const int32 Length = FMath::Min(Value.Len(), MaxTextFieldLength);
+    std::memcpy(Buffer.GetData(), Value.GetCStr(), static_cast<size_t>(Length));
+    Buffer[Length] = '\0';
+
+    const FUIFontScope Scope(EUIFont::Mono);
+    const FString Label = FString::Format("##{}", Id);
+    const FString HintText(Hint);
+    if (bFocus)
+    {
+        ImGui::SetKeyboardFocusHere();
+    }
+    const ImGuiInputTextFlags Flags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion | ImGuiInputTextFlags_CallbackHistory;
+    const bool bSubmitted = ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), Flags,
+        &FUICommandFieldKeys::HandleKey, const_cast<TFunction<TOptional<FString>(EUIFieldKey)>*>(&OnKey));
+    Value = FString(FStringView(Buffer.GetData()));
+    if (bSubmitted)
+    {
+        return EUIFieldEvent::Submitted;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape) && (ImGui::IsItemActive() || ImGui::IsItemDeactivated()))
+    {
+        return EUIFieldEvent::Cancelled;
+    }
+    return EUIFieldEvent::None;
+}
+
 bool FUI::SearchBox(FStringView Id, FString& Text, FStringView Hint)
 {
     const bool bHasText = !Text.IsEmpty();
@@ -439,6 +492,28 @@ float FUI::MeasureText(FStringView Text)
     return ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text)).x;
 }
 
+float FUI::MeasureText(FStringView Text, EUIFont Font)
+{
+    const FUIFontScope Scope(Font);
+    return MeasureText(Text);
+}
+
+float FUI::GetLineHeight(EUIFont Font)
+{
+    const FUIFontScope Scope(Font);
+    return ImGui::GetTextLineHeight();
+}
+
+FVector2 FUI::GetWorkPosition()
+{
+    return FUIImGui::FromVec2(ImGui::GetMainViewport()->WorkPos);
+}
+
+FVector2 FUI::GetWorkSize()
+{
+    return FUIImGui::FromVec2(ImGui::GetMainViewport()->WorkSize);
+}
+
 float FUI::GetButtonWidth(FStringView Label, EUIIcon Icon)
 {
     const FString Text = Icon == EUIIcon::None ? FString(Label) : FString::Format("{}  {}", IconText(Icon), Label);
@@ -462,6 +537,34 @@ bool FUI::BeginWindow(FStringView Title, bool* bOpen)
 }
 
 void FUI::EndWindow()
+{
+    ImGui::PopItemWidth();
+    ImGui::End();
+}
+
+void FUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUISurface Surface, bool bInteractive)
+{
+    const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(FUIImGui::ToVec2(Position));
+    ImGui::SetNextWindowSize(FUIImGui::ToVec2(Size));
+    ImGui::SetNextWindowViewport(Viewport->ID);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(FUIDraw::SurfaceColor(GetStyle().Colors, Surface)));
+    ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking;
+    if (Size.Y <= 0.0f)
+    {
+        Flags |= ImGuiWindowFlags_AlwaysAutoResize;
+    }
+    if (!bInteractive)
+    {
+        Flags |= ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing;
+    }
+    const FString Name(Id);
+    ImGui::Begin(Name.GetCStr(), nullptr, Flags);
+    ImGui::PopStyleColor();
+    ImGui::PushItemWidth(-FLT_MIN);
+}
+
+void FUI::EndOverlay()
 {
     ImGui::PopItemWidth();
     ImGui::End();

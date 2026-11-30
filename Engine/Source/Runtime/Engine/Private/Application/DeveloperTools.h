@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Application/DeveloperConsole.h"
 #include "Input/Input.h"
 
 #if !ENGINE_BUILD_SHIPPING
@@ -17,8 +18,8 @@
 class MDeveloperTools final : public ILogListener
 {
 public: // Functions
-    /** Constructor */
-    MDeveloperTools(class MApplication& InApplication, EKey InToggleKey);
+    /** Tools that show with InToggleKey, with a console that opens with InConsoleKey when it is set */
+    MDeveloperTools(class MApplication& InApplication, EKey InToggleKey, TOptional<EKey> InConsoleKey);
 
     /** Checks that Stop was called */
     ~MDeveloperTools() override;
@@ -76,6 +77,9 @@ private: // Variables
 
     /** The key that shows and hides the overlay */
     EKey ToggleKey;
+
+    /** The console, its stats and the Console Variables panel */
+    MDeveloperConsole Console;
 
     /** True between Start and Stop */
     bool bStarted = false;

@@ -31,6 +31,7 @@ FStringView MInput::GetKeyName(EKey Key)
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
         "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
         "Escape", "Enter", "Space", "Tab", "Backspace",
+        "`",
         "Left", "Right", "Up", "Down",
         "Left Shift", "Right Shift", "Left Ctrl", "Right Ctrl", "Left Alt", "Right Alt",
     };
@@ -93,7 +94,7 @@ TOptional<EKey> MInput::FindKey(uint32 Scancode)
 
         {EKey::Escape, SDL_SCANCODE_ESCAPE}, {EKey::Enter, SDL_SCANCODE_RETURN},
         {EKey::Space, SDL_SCANCODE_SPACE}, {EKey::Tab, SDL_SCANCODE_TAB},
-        {EKey::Backspace, SDL_SCANCODE_BACKSPACE},
+        {EKey::Backspace, SDL_SCANCODE_BACKSPACE}, {EKey::Grave, SDL_SCANCODE_GRAVE},
 
         {EKey::Left, SDL_SCANCODE_LEFT}, {EKey::Right, SDL_SCANCODE_RIGHT},
         {EKey::Up, SDL_SCANCODE_UP}, {EKey::Down, SDL_SCANCODE_DOWN},

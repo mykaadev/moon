@@ -16,6 +16,7 @@ Step-by-step pages: what to do, in what order.
 | 6 | [Writing Tests](Guides/06-WritingTests.md) | protect your game's rules with unit tests |
 | 7 | [Adding a Module](Guides/07-AddingAModule.md) | split code into modules, in a game or in the engine |
 | 8 | [Adding a Third-Party Library](Guides/08-AddingAThirdPartyLibrary.md) | use an external library |
+| 9 | [Settings and the Console](Guides/09-SettingsAndConsole.md) | change settings while the game runs; add settings and console commands |
 
 ## Reference
 

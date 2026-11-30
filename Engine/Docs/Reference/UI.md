@@ -128,6 +128,7 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 | `Checkbox(Label, bValue)`, `Switch(Label, bValue)` | |
 | `Segmented(Id, Options, Selected, Tooltips)` | options side by side |
 | `TextField(Id, Value, Hint, Font)`, `SearchBox(Id, Text, Hint)` | an `FString`; up to 1023 bytes |
+| `CommandField(Id, Value, Hint, bFocus, OnKey)` | a monospace line for typed commands; returns `Submitted` (Enter) or `Cancelled` (Escape); `OnKey` gets Tab, Up and Down and can replace the text |
 | `DragFloat(Id, Value, {.Min, .Max, .Speed, .Unit, .Decimals})` | drag, or double-click to type |
 | `SetNextWidth(Width)` | the width of the next field; negative leaves that much room on the right |
 | `GetButtonWidth(Label, Icon)` | the width a button will take, for laying out rows |
@@ -142,9 +143,12 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `BeginGroup()` / `EndGroup()` | a block that `SameLine` treats as one widget |
 | `BeginWindow(Title, bOpen)` / `EndWindow()` | a floating panel; call `EndWindow` in every case |
 | `BeginFullWindow(Id, Surface)` / `EndFullWindow()` | the whole window as UI |
+| `BeginOverlay(Id, Position, Size, Surface, bInteractive)` / `EndOverlay()` | a window without a title bar at a fixed place, such as the console or the stats corner; height 0 fits the content |
 | `BeginPanel(Id, Size, Surface, bBorder)` / `EndPanel()` | a region; size 0 fills the rest |
 | `PanelHeader(Title, Detail)` | the title strip of a panel |
-| `GetAvailableSize()`, `Scaled(Size)`, `MeasureText(Text)`, `GetItemSpacing()` | measurements, in screen pixels |
+| `GetAvailableSize()`, `Scaled(Size)`, `MeasureText(Text)`, `MeasureText(Text, Font)`, `GetLineHeight(Font)`, `GetItemSpacing()` | measurements, in screen pixels |
+| `GetWorkPosition()`, `GetWorkSize()` | the main window's area below the menu bar |
+| `GetCentralPosition()`, `GetCentralSize()` | the area between the docked panels, where the game shows through |
 
 ### Tables, properties, logs, tabs
 
