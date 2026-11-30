@@ -1,0 +1,69 @@
+# Moon Miner's controls. The game turns the contexts on and off: Game is always on, Menu on
+# the title and game-over screens, Flight while a run is on. A context of higher priority
+# reads its inputs first. Gamepad inputs are named by position: South is A on an Xbox pad
+
+[Contexts.Game]
+Priority = 0
+Description = "Always"
+
+[Contexts.Game.Actions.Quit]
+Description = "Leave the game"
+Bindings = [
+    { Input = "Keyboard.Escape", Trigger = "Pressed" },
+    { Input = "Gamepad.Back", Trigger = "Pressed" },
+]
+
+[Contexts.Menu]
+Priority = 10
+Description = "On the title and game-over screens"
+
+[Contexts.Menu.Actions.Start]
+Description = "Start a run, or play again"
+Consume = true
+Bindings = [
+    { Input = "Keyboard.Enter", Trigger = "Pressed" },
+    { Input = "Gamepad.Start", Trigger = "Pressed" },
+    { Input = "Gamepad.South", Trigger = "Pressed" },
+]
+
+[Contexts.Flight]
+Priority = 5
+Description = "While a run is on"
+
+[Contexts.Flight.Actions.Turn]
+Type = "Axis1D"
+Description = "Turn the ship: positive turns left"
+Bindings = [
+    { Input = "Keyboard.A" },
+    { Input = "Keyboard.Left" },
+    { Input = "Keyboard.D", Negate = true },
+    { Input = "Keyboard.Right", Negate = true },
+    { Input = "Gamepad.LeftStickX", Negate = true, DeadZone = 0.2 },
+]
+
+[Contexts.Flight.Actions.Thrust]
+Description = "Push the ship forward"
+Bindings = [
+    { Input = "Keyboard.W" },
+    { Input = "Keyboard.Up" },
+    { Input = "Gamepad.RightTrigger", DeadZone = 0.1 },
+    { Input = "Gamepad.South" },
+]
+
+[Contexts.Flight.Actions.Brake]
+Description = "Slow the ship down"
+Bindings = [
+    { Input = "Keyboard.S" },
+    { Input = "Keyboard.Down" },
+    { Input = "Gamepad.LeftTrigger", DeadZone = 0.1 },
+    { Input = "Gamepad.East" },
+]
+
+[Contexts.Flight.Actions.Mine]
+Description = "Run the mining laser on the rock in range"
+Bindings = [
+    { Input = "Keyboard.Space" },
+    { Input = "Mouse.Left" },
+    { Input = "Gamepad.West" },
+    { Input = "Keyboard.F", Trigger = "Hold", HoldSeconds = 0.2 },
+]

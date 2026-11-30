@@ -1,41 +1,32 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Input/InputActions.h"
+#include "Input/InputDevices.h"
 
-// Physical keys, named after the US keyboard layout. EKey::W is the key in the W
-// position on every layout, so WASD controls also work on AZERTY keyboards
-// clang-format off
-enum class EKey : uint8
-{
-    A, B, C, D, E, F, G, H, I, J, K, L, M,
-    N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
-
-    Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9,
-
-    F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
-
-    Escape, Enter, Space, Tab, Backspace,
-    Grave, // The key left of 1 on a US keyboard, which opens the console
-
-    Left, Right, Up, Down,
-
-    LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt,
-
-    Count, // The number of keys; not a key
-};
-// clang-format on
-
-// The keyboard state of the current frame
+// The input devices of the current frame and the actions made of them: the keys, the mouse
+// buttons, the first gamepad, and the actions of the .input files the game adds. Gameplay
+// reads actions; tools and quick tests can read keys
 //
-// Owner of:   which keys are down in this frame and in the previous one
-// Writes:     only the application, from platform events
-// Reads:      IsKeyDown, WasKeyPressed, WasKeyReleased
+//     Thrust = Input.FindAction("Thrust");          // once, such as in OnStart
+//     Input.ActivateContext("Flight");
+//     if (Input.IsActionActive(Thrust)) { ... }
+//
+// Owner of:   the device states of this frame and the last, the open gamepad, the input actions
+// Writes:     the application, from platform events; AddActions, ActivateContext, DeactivateContext
+// Reads:      the key, mouse and action queries, GetDevices, GetActions, GetGamepadName
 // Events:     none
-// Uses:       Core
+// Uses:       Core, the platform layer
 // Saved:      nothing
 class MInput final
 {
 public: // Functions
+    /** No devices down and no actions */
+    MInput() = default;
+
+    MInput(const MInput&) = delete;
+    MInput& operator=(const MInput&) = delete;
+
     /** True while the key is held */
     [[nodiscard]] bool IsKeyDown(EKey Key) const;
 
@@ -45,11 +36,56 @@ public: // Functions
     /** True only in the frame the key went up */
     [[nodiscard]] bool WasKeyReleased(EKey Key) const;
 
+    /** True while the mouse button is held */
+    [[nodiscard]] bool IsMouseButtonDown(EMouseButton Button) const;
+
+    /** True only in the frame the mouse button went down */
+    [[nodiscard]] bool WasMouseButtonPressed(EMouseButton Button) const;
+
+    /** Adds the contexts and actions of an .input file. Fails when a context name is taken or an action changes type */
+    TResult<void> AddActions(const FInputActionSet& Set);
+
+    /** The action named Name; an invalid id when there is none */
+    [[nodiscard]] FInputActionId FindAction(FStringView Name) const;
+
+    /** Turns a context on, so its bindings are read. Returns false when there is no such context */
+    bool ActivateContext(FStringView Name);
+
+    /** Turns a context off */
+    void DeactivateContext(FStringView Name);
+
+    /** True while the context is on */
+    [[nodiscard]] bool IsContextActive(FStringView Name) const;
+
+    /** True while the action fires */
+    [[nodiscard]] bool IsActionActive(FInputActionId Action) const;
+
+    /** True in the frame the action starts firing */
+    [[nodiscard]] bool WasActionPressed(FInputActionId Action) const;
+
+    /** True in the frame the action stops firing */
+    [[nodiscard]] bool WasActionReleased(FInputActionId Action) const;
+
+    /** The value of a one-axis action, from -1 to 1 */
+    [[nodiscard]] float GetAxis(FInputActionId Action) const;
+
+    /** The value of a 2D action, no longer than 1; X is right, Y is forward */
+    [[nodiscard]] FVector2 GetAxis2D(FInputActionId Action) const;
+
+    /** The actions, their contexts and what happened to them this frame, for tools */
+    [[nodiscard]] const MInputActions& GetActions() const { return Actions; }
+
+    /** The state of every device in this frame, for tools */
+    [[nodiscard]] const FInputDeviceState& GetDevices() const { return Current; }
+
+    /** The name of the gamepad in use, or empty when none is connected */
+    [[nodiscard]] const FString& GetGamepadName() const { return GamepadName; }
+
     /** The name of Key as a US keyboard shows it, such as "F1", "A" or "Space", for menus and hints */
     [[nodiscard]] static FStringView GetKeyName(EKey Key);
 
 private:
-    // The application owns the frame loop and is the only writer of the key state
+    // The application owns the frame loop and is the only writer of the device state
     friend class MApplication;
 
     /** Remembers this frame's state as the previous frame's */
@@ -58,8 +94,23 @@ private:
     /** Records that the key with the platform Scancode went down or up */
     void OnKeyEvent(uint32 Scancode, bool bIsDown);
 
-    /** Marks every key as up */
-    void ReleaseAllKeys();
+    /** Records that the platform mouse Button went down or up */
+    void OnMouseButtonEvent(uint8 Button, bool bIsDown);
+
+    /** Opens the gamepad with the platform id InstanceId when none is open */
+    void OnGamepadAdded(uint32 InstanceId);
+
+    /** Closes the gamepad with the platform id InstanceId, and opens another one when there is one */
+    void OnGamepadRemoved(uint32 InstanceId);
+
+    /** Closes the gamepad. The application calls it before it shuts the platform layer down */
+    void CloseGamepad();
+
+    /** Marks every key and button as up */
+    void ReleaseAll();
+
+    /** Reads the gamepad, then evaluates the actions. DeltaTime is the real time since the last frame, in seconds */
+    void UpdateActions(float DeltaTime);
 
     /** The key for a platform scancode, or nothing for a key that has no EKey */
     [[nodiscard]] static TOptional<EKey> FindKey(uint32 Scancode);
@@ -71,9 +122,21 @@ private: // Variables
     /** Number of keys */
     static constexpr int32 KeyCount = static_cast<int32>(EKey::Count);
 
-    /** True for each key that is down in this frame */
-    TStaticArray<bool, KeyCount> CurrentKeys;
+    /** The devices in this frame */
+    FInputDeviceState Current;
 
-    /** True for each key that was down in the previous frame */
-    TStaticArray<bool, KeyCount> PreviousKeys;
+    /** The devices in the previous frame */
+    FInputDeviceState Previous;
+
+    /** The actions of the .input files */
+    MInputActions Actions;
+
+    /** The gamepad in use, or null */
+    struct SDL_Gamepad* Gamepad = nullptr;
+
+    /** The platform id of the gamepad in use */
+    uint32 GamepadInstanceId = 0;
+
+    /** The name of the gamepad in use, or empty */
+    FString GamepadName;
 };

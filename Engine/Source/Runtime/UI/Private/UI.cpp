@@ -678,6 +678,14 @@ bool FUI::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float 
     return true;
 }
 
+float FUI::GetTableHeight(int32 Rows, bool bShowHeader)
+{
+    const ImGuiStyle& ImStyle = ImGui::GetStyle();
+    const float Row = FMath::Max(Scaled(GetStyle().Metrics.RowHeight), ImGui::GetFrameHeight() + ImStyle.CellPadding.y * 2.0f);
+    const float Header = bShowHeader ? ImGui::GetTextLineHeight() + ImStyle.CellPadding.y * 2.0f : 0.0f;
+    return Row * static_cast<float>(FMath::Max(Rows, 1)) + Header + Scaled(4.0f);
+}
+
 void FUI::TableRow()
 {
     ImGui::TableNextRow(ImGuiTableRowFlags_None, Scaled(GetStyle().Metrics.RowHeight));

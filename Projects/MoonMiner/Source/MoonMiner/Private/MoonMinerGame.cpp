@@ -54,13 +54,20 @@ public: // Functions
             return;
         }
         Content = Loaded.StealValue();
+        if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
+        {
+            FLog::Error(LogMoonMiner, "{}", InputReady.GetError().Message);
+            Application.RequestExit(1);
+            return;
+        }
 
         const FCommandLine& CommandLine = Application.GetCommandLine();
         NextSeed = static_cast<uint64>(CommandLine.GetInt("Seed").Get(1));
         Run.Reset(NextSeed);
+        SetState(Application.GetInput(), EMoonMinerState::Title);
         if (CommandLine.HasFlag("Play"))
         {
-            StartRun();
+            StartRun(Application.GetInput());
         }
 #if !ENGINE_BUILD_SHIPPING
         bAutopilot = CommandLine.HasFlag("Autopilot");
@@ -116,7 +123,7 @@ public: // Functions
             if (Run.GetEnd() != ERunEnd::None)
             {
                 BestScore = FMath::Max(BestScore, Run.GetScore());
-                State = EMoonMinerState::GameOver;
+                SetState(Application.GetInput(), EMoonMinerState::GameOver);
                 FLog::Info(LogMoonMiner, "The run ended with a score of {}.", Run.GetScore());
             }
         }
@@ -133,14 +140,14 @@ public: // Functions
 
     void OnUpdate(MApplication& Application, float DeltaTime) override
     {
-        const MInput& Input = Application.GetInput();
-        if (Input.WasKeyPressed(EKey::Escape))
+        MInput& Input = Application.GetInput();
+        if (Input.WasActionPressed(QuitAction))
         {
             Application.RequestExit();
         }
-        if (Input.WasKeyPressed(EKey::Enter) && State != EMoonMinerState::Playing)
+        if (Input.WasActionPressed(StartAction) && State != EMoonMinerState::Playing)
         {
-            StartRun();
+            StartRun(Input);
         }
 
         FixedStepAlpha = Application.GetFixedStepAlpha();
@@ -195,24 +202,69 @@ public: // Functions
     //~ End MApplicationClient
 
 private:
+    /** Adds the actions that the startup data names, and finds the ones the game reads */
+    TResult<void> SetUpInput(MApplication& Application)
+    {
+        const TResult<FAssetId> ActionsId = Application.GetStartupData()->GetAssetId("Input.Actions");
+        if (ActionsId.IsError())
+        {
+            return ActionsId.GetError();
+        }
+        if (const TResult<void> Added = Application.AddInputActions(ActionsId.GetValue()); Added.IsError())
+        {
+            return Added.GetError();
+        }
+
+        MInput& Input = Application.GetInput();
+        QuitAction = Input.FindAction("Quit");
+        StartAction = Input.FindAction("Start");
+        TurnAction = Input.FindAction("Turn");
+        ThrustAction = Input.FindAction("Thrust");
+        BrakeAction = Input.FindAction("Brake");
+        MineAction = Input.FindAction("Mine");
+        for (const FInputActionId Action : {QuitAction, StartAction, TurnAction, ThrustAction, BrakeAction, MineAction})
+        {
+            if (!Action.IsValid())
+            {
+                return MakeError("The input actions of Moon Miner need Quit, Start, Turn, Thrust, Brake and Mine.");
+            }
+        }
+        (void)Input.ActivateContext(GameContext);
+        return {};
+    }
+
+    /** Shows another screen, and turns on the input context that it reads */
+    void SetState(MInput& Input, EMoonMinerState NewState)
+    {
+        State = NewState;
+        if (State == EMoonMinerState::Playing)
+        {
+            Input.DeactivateContext(MenuContext);
+            (void)Input.ActivateContext(FlightContext);
+        }
+        else
+        {
+            Input.DeactivateContext(FlightContext);
+            (void)Input.ActivateContext(MenuContext);
+        }
+    }
+
     /** Starts a new run with the next seed */
-    void StartRun()
+    void StartRun(MInput& Input)
     {
         Run.Reset(NextSeed);
         ++NextSeed;
-        State = EMoonMinerState::Playing;
+        SetState(Input, EMoonMinerState::Playing);
     }
 
-    /** The controls that the held keys ask for */
-    [[nodiscard]] static FShipControls ReadControls(const MInput& Input)
+    /** The controls that the Flight actions ask for */
+    [[nodiscard]] FShipControls ReadControls(const MInput& Input) const
     {
         FShipControls Controls;
-        const bool bLeft = Input.IsKeyDown(EKey::A) || Input.IsKeyDown(EKey::Left);
-        const bool bRight = Input.IsKeyDown(EKey::D) || Input.IsKeyDown(EKey::Right);
-        Controls.Turn = (bLeft ? 1.0f : 0.0f) - (bRight ? 1.0f : 0.0f);
-        Controls.bThrust = Input.IsKeyDown(EKey::W) || Input.IsKeyDown(EKey::Up);
-        Controls.bBrake = Input.IsKeyDown(EKey::S) || Input.IsKeyDown(EKey::Down);
-        Controls.bMine = Input.IsKeyDown(EKey::Space);
+        Controls.Turn = Input.GetAxis(TurnAction);
+        Controls.bThrust = Input.IsActionActive(ThrustAction);
+        Controls.bBrake = Input.IsActionActive(BrakeAction);
+        Controls.bMine = Input.IsActionActive(MineAction);
         return Controls;
     }
 
@@ -573,6 +625,33 @@ private: // Variables
 
     /** Which screen the game shows */
     EMoonMinerState State = EMoonMinerState::Title;
+
+    /** The input context that is always on: Quit */
+    static constexpr FStringView GameContext = "Game";
+
+    /** The input context of the title and game-over screens: Start */
+    static constexpr FStringView MenuContext = "Menu";
+
+    /** The input context of a run: Turn, Thrust, Brake, Mine */
+    static constexpr FStringView FlightContext = "Flight";
+
+    /** Leaves the game */
+    FInputActionId QuitAction;
+
+    /** Starts a run */
+    FInputActionId StartAction;
+
+    /** Turns the ship: positive turns left */
+    FInputActionId TurnAction;
+
+    /** Pushes the ship forward */
+    FInputActionId ThrustAction;
+
+    /** Slows the ship down */
+    FInputActionId BrakeAction;
+
+    /** Runs the mining laser */
+    FInputActionId MineAction;
 
     /** The seed of the next run */
     uint64 NextSeed = 1;

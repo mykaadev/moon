@@ -14,7 +14,7 @@ static constexpr FStringView LogPanelId = "Debug.Output";
 static constexpr FStringView InsightsPanelId = "Debug.Insights";
 
 MDeveloperTools::MDeveloperTools(MApplication& InApplication, EKey InToggleKey, TOptional<EKey> InConsoleKey)
-    : Application(InApplication), ToggleKey(InToggleKey), Console(InApplication, InConsoleKey)
+    : Application(InApplication), ToggleKey(InToggleKey), Console(InApplication, InConsoleKey), InputPanel(InApplication)
 {
 }
 
@@ -75,6 +75,7 @@ void MDeveloperTools::Start()
         },
     });
     Console.Start();
+    InputPanel.Start();
     bStarted = true;
 }
 
@@ -89,6 +90,7 @@ void MDeveloperTools::Stop()
     Application.GetUI().GetPanels().Unregister(LogPanelId);
     Application.GetUI().GetPanels().Unregister(InsightsPanelId);
     Console.Stop();
+    InputPanel.Stop();
     bStarted = false;
 }
 
@@ -104,6 +106,7 @@ void MDeveloperTools::Update()
         DrawMenuBar();
     }
     Console.Update();
+    InputPanel.Update();
 }
 
 void MDeveloperTools::DrawMenuBar()

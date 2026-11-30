@@ -1,6 +1,6 @@
 # 9. Settings and the Console
 
-**Guide 9 of 9** · Previous: [8. Adding a Third-Party Library](08-AddingAThirdPartyLibrary.md) · [All guides](../README.md#guides)
+**Guide 9 of 10** · Previous: [8. Adding a Third-Party Library](08-AddingAThirdPartyLibrary.md) · [All guides](../README.md#guides)
 
 Settings are values that people change without rebuilding: VSync, the log level, a debug view. The console is where you change them while the game runs, and where you run debug commands. In this guide you use both, then add a setting and a command to your own game.
 
@@ -129,4 +129,4 @@ Each command and its answer also go to the log.
 
 ## Next
 
-This is the last guide. [Settings](../Reference/Settings.md) and [the console](../Reference/EngineModule.md#the-console) have the details, the other [reference pages](../README.md#reference) explain the rest of the engine, and the [Engine Guide](../Design/EngineGuide.md) shows what comes next.
+[10. Input Actions](10-InputActions.md): read actions instead of keys, with gamepad support and controls in data. [Settings](../Reference/Settings.md) and [the console](../Reference/EngineModule.md#the-console) have the details of this guide.

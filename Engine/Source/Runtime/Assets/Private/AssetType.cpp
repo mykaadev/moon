@@ -7,13 +7,14 @@ FStringView FAssetTypes::GetName(EAssetType Type)
     case EAssetType::Texture: return "Texture";
     case EAssetType::Font:    return "Font";
     case EAssetType::Data:    return "Data";
+    case EAssetType::InputActions: return "InputActions";
     }
     return "";
 }
 
 TOptional<EAssetType> FAssetTypes::FromName(FStringView Name)
 {
-    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data})
+    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions})
     {
         if (Name.Equals(GetName(Type), ECaseSensitivity::Insensitive))
         {
@@ -36,6 +37,10 @@ TOptional<EAssetType> FAssetTypes::FromFileExtension(FStringView Extension)
     if (Extension.Equals("toml", ECaseSensitivity::Insensitive))
     {
         return EAssetType::Data;
+    }
+    if (Extension.Equals("input", ECaseSensitivity::Insensitive))
+    {
+        return EAssetType::InputActions;
     }
     return {};
 }

@@ -50,7 +50,8 @@ Games never write this: the game program does it for them ([how a game is built]
 
 | Call | Gives |
 | --- | --- |
-| `GetInput()` | keyboard state for this frame |
+| `GetInput()` | the [input](Input.md): actions, contexts, and the keys, mouse and gamepad of this frame |
+| `AddInputActions(Id)` | loads an `.input` asset and adds its contexts and actions to the input |
 | `GetRenderer()` | the renderer |
 | `GetAssets()` | the asset manager: textures, fonts and data by asset id |
 | `GetUI()` | the [UI context](UI.md#the-context): style, fonts, notifications |
@@ -82,11 +83,14 @@ OnShutdown(Application)
 
 ## `MInput`
 
+Gameplay reads actions, which [Input](Input.md) explains: `FindAction`, `IsActionActive`, `WasActionPressed`, `GetAxis`, `GetAxis2D`, and contexts. The raw devices are there for tools and quick tests:
+
 | Call | True when |
 | --- | --- |
 | `IsKeyDown(Key)` | the key is held |
 | `WasKeyPressed(Key)` | it went down this frame |
 | `WasKeyReleased(Key)` | it went up this frame |
+| `IsMouseButtonDown(Button)`, `WasMouseButtonPressed(Button)` | the mouse button is held, or went down this frame |
 
 `MInput::GetKeyName(Key)` gives a key's name as a US keyboard shows it, such as `"F1"` or `"Space"`, for menus and hints.
 
@@ -95,8 +99,9 @@ OnShutdown(Application)
 Details:
 
 - Operating-system key repeat is ignored.
-- When the window loses focus, every key is released, so no key stays "stuck".
-- While ImGui has keyboard focus, key presses go to ImGui, not to `MInput`.
+- When the window loses focus, every key and mouse button is released, so nothing stays "stuck".
+- While ImGui has keyboard focus, key presses go to ImGui, not to `MInput`; the developer and console keys still reach the tools. Clicks on a tool panel do not reach `MInput`.
+- The first gamepad connected is used, read once a frame.
 - Adding a key to `EKey` without mapping it to a platform scancode is a compile error.
 
 ## `MRenderer`
@@ -172,7 +177,7 @@ Draw with the `FUI` widgets (`#include "UI/UI.h"`); [guide 5](../Guides/05-Build
 In Debug and Development builds, the developer key (F1 unless `FApplicationDesc::DeveloperKey` says otherwise) shows and hides the developer overlay:
 
 - a menu bar: **Window** lists every panel by group, then the layouts (the presets, the user's saved layouts, **Save layout as…** and **Reset to Default**); **View** switches between compact and comfortable density and the UI scale (100, 125 or 150%); at its end, the layout in use, with "· modified" after a change;
-- the panels, docked around the game: the engine's **Stats** (frame rate, frame time, frame count, fixed step, window size, UI scale, build), **Output Log** (`Debug.Output`: the recent log lines, filtered by level and text) and **Insights** (closed at first; see below), and the panels the game registers. Right-click a tab to close it, move it to another side or float it.
+- the panels, docked around the game: the engine's **Stats** (frame rate, frame time, frame count, fixed step, window size, UI scale, build), **Output Log** (`Debug.Output`: the recent log lines, filtered by level and text), **Insights** (closed at first; see below), **Console Variables** ([the console](#the-console)) and **Input** (the contexts and actions, live; see [Input](Input.md#the-input-panel)), and the panels the game registers. Right-click a tab to close it, move it to another side or float it.
 
 **Insights** is the profiler of the overlay: the frame graph with the 60 and 120 fps budget lines, the timeline of the selected frame with its [trace zones](CoreUtilities.md#profiling-ftrace) on each thread, and the time per zone name. Click a frame bar to look at it (recording pauses), **Next hitch** jumps to the next frame slower than 16.7 ms, and **Record** follows the newest frame again. The loop records `PollEvents`, `FixedUpdate`, `Update`, `Render`, `UI` and `Present`; games add their own zones with `ENGINE_TRACE_SCOPE`.
 

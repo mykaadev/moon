@@ -1,5 +1,8 @@
 #include "Assets/AssetManager.h"
 
+#include "FileSystem/FileSystem.h"
+#include "Input/InputActionSet.h"
+
 #include "AssetRegistry.h"
 #include "Rendering/Font.h"
 #include "Rendering/Renderer.h"
@@ -88,6 +91,21 @@ TResult<FDataAsset> MAssetManager::LoadData(FAssetId Id) const
         return SourcePath.GetError();
     }
     return FDataAsset::Load(SourcePath.GetValue());
+}
+
+TResult<FInputActionSet> MAssetManager::LoadInputActions(FAssetId Id) const
+{
+    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::InputActions);
+    if (SourcePath.IsError())
+    {
+        return SourcePath.GetError();
+    }
+    const TResult<FString> Text = FFileSystem::ReadTextFile(SourcePath.GetValue());
+    if (Text.IsError())
+    {
+        return Text.GetError();
+    }
+    return FInputActionSet::Parse(Text.GetValue(), SourcePath.GetValue());
 }
 
 TResult<FString> MAssetManager::FindSourcePath(FAssetId Id, EAssetType Expected) const

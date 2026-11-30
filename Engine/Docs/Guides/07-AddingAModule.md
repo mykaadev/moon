@@ -1,6 +1,6 @@
 # 7. Adding a Module
 
-**Guide 7 of 9** · Previous: [6. Writing Tests](06-WritingTests.md) · Next: [8. Adding a Third-Party Library](08-AddingAThirdPartyLibrary.md) · [All guides](../README.md#guides)
+**Guide 7 of 10** · Previous: [6. Writing Tests](06-WritingTests.md) · Next: [8. Adding a Third-Party Library](08-AddingAThirdPartyLibrary.md) · [All guides](../README.md#guides)
 
 A module is a folder of code that compiles into one library. Modules keep code organized and control who can use what: other code only sees a module's `Public/` headers, and only if it lists the module as a dependency. [Architecture: Modules](../Reference/Architecture.md#modules) shows the engine's modules and how they depend on each other.
 

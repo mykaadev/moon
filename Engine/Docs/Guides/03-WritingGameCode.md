@@ -1,6 +1,6 @@
 # 3. Writing Game Code
 
-**Guide 3 of 9** · Previous: [2. Creating a Project](02-CreatingAProject.md) · Next: [4. Adding Content](04-AddingContent.md) · [All guides](../README.md#guides)
+**Guide 3 of 10** · Previous: [2. Creating a Project](02-CreatingAProject.md) · Next: [4. Adding Content](04-AddingContent.md) · [All guides](../README.md#guides)
 
 Everything here happens in your game class, the one named in `IMPLEMENT_GAME`.
 
@@ -44,6 +44,8 @@ if (Input.WasKeyReleased(EKey::E))    { /* went up this frame */ }
 ```
 
 Keys are physical positions named after a US keyboard: `EKey::W` is the key in the W position on every layout, so WASD works on AZERTY keyboards. [`MInput`](../Reference/EngineModule.md#minput) lists every key.
+
+Reading keys is quick for a first try. A game that ships reads **actions** instead, such as Move or Jump, so the controls live in a data file and a gamepad works too: [guide 10](10-InputActions.md) shows how.
 
 Read "held" keys in `OnFixedUpdate` and "pressed"/"released" in `OnUpdate`: a press lasts exactly one frame, and a frame may contain no fixed step.
 

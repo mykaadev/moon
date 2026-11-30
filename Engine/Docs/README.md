@@ -17,6 +17,7 @@ Step-by-step pages: what to do, in what order.
 | 7 | [Adding a Module](Guides/07-AddingAModule.md) | split code into modules, in a game or in the engine |
 | 8 | [Adding a Third-Party Library](Guides/08-AddingAThirdPartyLibrary.md) | use an external library |
 | 9 | [Settings and the Console](Guides/09-SettingsAndConsole.md) | change settings while the game runs; add settings and console commands |
+| 10 | [Input Actions](Guides/10-InputActions.md) | read actions instead of keys; keyboard, mouse and gamepad bindings in data |
 
 ## Reference
 
@@ -28,6 +29,7 @@ How each part works. Look things up here; you do not need to read these in order
 | [Build System](Reference/BuildSystem.md) | `engine_module`, `engine_program`, `engine_project`, configurations, `Build.sh` |
 | [Core Types](Reference/CoreTypes.md) | `TArray`, `FString`, `TMap`, `TOptional`, `TUniquePtr`, `TResult`... and why the engine has its own |
 | [Core Utilities](Reference/CoreUtilities.md) | logging, checks, errors, files and paths, GUIDs, command line, threading, math, random numbers |
+| [Input](Reference/Input.md) | actions, contexts and bindings in `.input` files; keyboard, mouse and gamepad |
 | [Settings](Reference/Settings.md) | typed settings in layers: defaults, project and platform files, the user's file, the command line, the console |
 | [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, processes, file dialogs |
 | [UI](Reference/UI.md) | the UI layer: style, fonts, icons and the widgets that every tool and debug panel uses |

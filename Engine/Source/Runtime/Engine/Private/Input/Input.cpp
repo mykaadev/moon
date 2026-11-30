@@ -1,25 +1,90 @@
 #include "Input/Input.h"
 
+#include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 
 #include <cstddef>
 #include <iterator>
 
+static constexpr FLogCategory LogInput{"Input"};
+
 bool MInput::IsKeyDown(EKey Key) const
 {
-    return CurrentKeys[ToIndex(Key)];
+    return Current.Keys[ToIndex(Key)];
 }
 
 bool MInput::WasKeyPressed(EKey Key) const
 {
     const int32 Index = ToIndex(Key);
-    return CurrentKeys[Index] && !PreviousKeys[Index];
+    return Current.Keys[Index] && !Previous.Keys[Index];
 }
 
 bool MInput::WasKeyReleased(EKey Key) const
 {
     const int32 Index = ToIndex(Key);
-    return !CurrentKeys[Index] && PreviousKeys[Index];
+    return !Current.Keys[Index] && Previous.Keys[Index];
+}
+
+bool MInput::IsMouseButtonDown(EMouseButton Button) const
+{
+    return Current.MouseButtons[static_cast<int32>(Button)];
+}
+
+bool MInput::WasMouseButtonPressed(EMouseButton Button) const
+{
+    const int32 Index = static_cast<int32>(Button);
+    return Current.MouseButtons[Index] && !Previous.MouseButtons[Index];
+}
+
+TResult<void> MInput::AddActions(const FInputActionSet& Set)
+{
+    return Actions.AddSet(Set);
+}
+
+FInputActionId MInput::FindAction(FStringView Name) const
+{
+    return Actions.FindAction(Name);
+}
+
+bool MInput::ActivateContext(FStringView Name)
+{
+    return Actions.ActivateContext(Name);
+}
+
+void MInput::DeactivateContext(FStringView Name)
+{
+    Actions.DeactivateContext(Name);
+}
+
+bool MInput::IsContextActive(FStringView Name) const
+{
+    return Actions.IsContextActive(Name);
+}
+
+bool MInput::IsActionActive(FInputActionId Action) const
+{
+    return Actions.IsActive(Action);
+}
+
+bool MInput::WasActionPressed(FInputActionId Action) const
+{
+    return Actions.WasPressed(Action);
+}
+
+bool MInput::WasActionReleased(FInputActionId Action) const
+{
+    return Actions.WasReleased(Action);
+}
+
+float MInput::GetAxis(FInputActionId Action) const
+{
+    return Actions.GetAxis(Action);
+}
+
+FVector2 MInput::GetAxis2D(FInputActionId Action) const
+{
+    return Actions.GetAxis2D(Action);
 }
 
 FStringView MInput::GetKeyName(EKey Key)
@@ -42,20 +107,105 @@ FStringView MInput::GetKeyName(EKey Key)
 
 void MInput::BeginFrame()
 {
-    PreviousKeys = CurrentKeys;
+    Previous = Current;
 }
 
 void MInput::OnKeyEvent(uint32 Scancode, bool bIsDown)
 {
     if (const TOptional<EKey> Key = FindKey(Scancode))
     {
-        CurrentKeys[ToIndex(Key.GetValue())] = bIsDown;
+        Current.Keys[ToIndex(Key.GetValue())] = bIsDown;
     }
 }
 
-void MInput::ReleaseAllKeys()
+void MInput::OnMouseButtonEvent(uint8 Button, bool bIsDown)
 {
-    CurrentKeys.Fill(false);
+    // The platform numbers the buttons from 1: left, middle, right, then the two side buttons
+    static constexpr EMouseButton Buttons[] = {EMouseButton::Left, EMouseButton::Middle, EMouseButton::Right, EMouseButton::Back, EMouseButton::Forward};
+    if (Button >= 1 && Button <= std::size(Buttons))
+    {
+        Current.MouseButtons[static_cast<int32>(Buttons[Button - 1])] = bIsDown;
+    }
+}
+
+void MInput::OnGamepadAdded(uint32 InstanceId)
+{
+    if (Gamepad != nullptr)
+    {
+        return;
+    }
+    Gamepad = SDL_OpenGamepad(static_cast<SDL_JoystickID>(InstanceId));
+    if (Gamepad == nullptr)
+    {
+        FLog::Warning(LogInput, "Cannot open the gamepad: {}.", SDL_GetError());
+        return;
+    }
+    GamepadInstanceId = InstanceId;
+    const char* const Name = SDL_GetGamepadName(Gamepad);
+    GamepadName = FString(Name != nullptr ? Name : "Gamepad");
+    FLog::Info(LogInput, "Using the gamepad '{}'.", GamepadName);
+}
+
+void MInput::OnGamepadRemoved(uint32 InstanceId)
+{
+    if (Gamepad == nullptr || InstanceId != GamepadInstanceId)
+    {
+        return;
+    }
+    FLog::Info(LogInput, "The gamepad '{}' was disconnected.", GamepadName);
+    CloseGamepad();
+
+    // Another connected gamepad takes over
+    int32 Count = 0;
+    if (SDL_JoystickID* const Ids = SDL_GetGamepads(&Count))
+    {
+        if (Count > 0)
+        {
+            OnGamepadAdded(static_cast<uint32>(Ids[0]));
+        }
+        SDL_free(Ids);
+    }
+}
+
+void MInput::CloseGamepad()
+{
+    if (Gamepad != nullptr)
+    {
+        SDL_CloseGamepad(Gamepad);
+    }
+    Gamepad = nullptr;
+    GamepadInstanceId = 0;
+    GamepadName.Clear();
+    Current.GamepadButtons.Fill(false);
+    Current.GamepadAxes.Fill(0.0f);
+}
+
+void MInput::ReleaseAll()
+{
+    Current.Keys.Fill(false);
+    Current.MouseButtons.Fill(false);
+}
+
+void MInput::UpdateActions(float DeltaTime)
+{
+    // The gamepad is read once a frame. Its buttons and axes are in the order of EGamepadInput
+    if (Gamepad != nullptr)
+    {
+        for (int32 Index = 0; Index < FInputDeviceState::GamepadButtonCount; ++Index)
+        {
+            Current.GamepadButtons[Index] = SDL_GetGamepadButton(Gamepad, static_cast<SDL_GamepadButton>(Index));
+        }
+        for (int32 Index = 0; Index < FInputDeviceState::GamepadAxisCount; ++Index)
+        {
+            const SDL_GamepadAxis Axis = static_cast<SDL_GamepadAxis>(Index);
+            const float Value = FMath::Clamp(static_cast<float>(SDL_GetGamepadAxis(Gamepad, Axis)) / 32767.0f, -1.0f, 1.0f);
+
+            // The platform counts down as positive on the sticks; up is positive here
+            const bool bVertical = Axis == SDL_GAMEPAD_AXIS_LEFTY || Axis == SDL_GAMEPAD_AXIS_RIGHTY;
+            Current.GamepadAxes[Index] = bVertical ? -Value : Value;
+        }
+    }
+    Actions.Update(Current, Previous, DeltaTime);
 }
 
 TOptional<EKey> MInput::FindKey(uint32 Scancode)

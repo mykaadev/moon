@@ -183,6 +183,9 @@ public: // Functions
     /** Starts a table with striped rows. Height 0 fills the rest of the panel. When it returns true, fill it with TableRow and TableColumn, then call EndTable */
     [[nodiscard]] static bool BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height = 0.0f, bool bShowHeader = true);
 
+    /** The height of a table that shows Rows rows of one line each without scrolling, in pixels */
+    [[nodiscard]] static float GetTableHeight(int32 Rows, bool bShowHeader = true);
+
     /** Starts the next row of the table */
     static void TableRow();
 

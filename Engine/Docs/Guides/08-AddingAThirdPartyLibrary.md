@@ -1,6 +1,6 @@
 # 8. Adding a Third-Party Library
 
-**Guide 8 of 9** · Previous: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
+**Guide 8 of 10** · Previous: [7. Adding a Module](07-AddingAModule.md) · [All guides](../README.md#guides)
 
 External libraries are declared in one file, `Engine/ThirdParty/ThirdParty.cmake`, each pinned to an exact version and checked against a hash. Modules then refer to them by a short name, like any other [dependency name](../Reference/BuildSystem.md#dependency-names).
 

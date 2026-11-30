@@ -1,6 +1,6 @@
 # 5. Building Tool UI
 
-**Guide 5 of 9** · Previous: [4. Adding Content](04-AddingContent.md) · Next: [6. Writing Tests](06-WritingTests.md) · [All guides](../README.md#guides)
+**Guide 5 of 10** · Previous: [4. Adding Content](04-AddingContent.md) · Next: [6. Writing Tests](06-WritingTests.md) · [All guides](../README.md#guides)
 
 Debug panels, tool windows and the Launcher are built with the engine's UI layer: a set of widgets on top of Dear ImGui, with one look everywhere. This guide builds a debug panel, then shows the widgets a tool window needs. The [UI reference](../Reference/UI.md) lists every widget.
 

@@ -14,16 +14,16 @@ Engine/Build.sh --project Projects/MoonMiner --run
 
 Or open **MoonMiner** in the Launcher.
 
-| Key | Action |
-| --- | --- |
-| W or Up | thrust |
-| A / D or Left / Right | turn |
-| S or Down | brake |
-| Space (hold) | mine the rock in range |
-| Enter | start, or play again |
-| F1 | developer overlay: menu bar, the Moon Miner panel, Stats, Output Log and Insights (not in Shipping builds) |
-| ` | the console (not in Shipping builds); `show colliders` draws the collision circles |
-| Escape | quit |
+| Keyboard and mouse | Gamepad | Action |
+| --- | --- | --- |
+| W or Up | right trigger or South (A) | thrust |
+| A / D or Left / Right | left stick | turn |
+| S or Down | left trigger or East (B) | brake |
+| Space, left mouse button, or F held a moment | West (X) | mine the rock in range |
+| Enter | Start or South (A) | start, or play again |
+| F1 | | developer overlay: menu bar, the Moon Miner panel, Stats, Output Log, Insights and Input (not in Shipping builds) |
+| ` | | the console (not in Shipping builds); `show colliders` draws the collision circles |
+| Escape | Back | quit |
 
 Tips: the arrow at the screen edge points home. Rocks far from the base hold more ore. Ore in the ship is lost when the run ends; only banked ore counts.
 

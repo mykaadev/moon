@@ -35,6 +35,9 @@ public: // Functions
     /** The values of the data asset Id, read from its file on each call */
     [[nodiscard]] TResult<FDataAsset> LoadData(FAssetId Id) const;
 
+    /** Reads the .input asset Id: its contexts, actions and bindings. Fails when it is missing, is not an .input file, or does not parse */
+    [[nodiscard]] TResult<struct FInputActionSet> LoadInputActions(FAssetId Id) const;
+
     /** The index of every asset of the project */
     [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return *Registry; }
 

@@ -2,14 +2,16 @@
 
 #include "CoreMinimal.h"
 #include "Application/DeveloperConsole.h"
+#include "Application/DeveloperInput.h"
 #include "Input/Input.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
 // The developer overlay of Debug and Development builds. A key shows or hides a menu bar
-// and the panels; the engine adds the Stats, Log and Insights panels, and games add their own
+// and the panels; the engine adds the Stats, Output Log, Insights, Console Variables and
+// Input panels and the console, and games add their own panels
 //
-// Owner of:   the recent log lines, the Stats, Log and Insights panels, the Insights selection
+// Owner of:   the recent log lines, the engine panels, the console, the Insights selection
 // Writes:     Start, Stop, Update
 // Reads:      nothing
 // Events:     receives the log lines
@@ -80,6 +82,9 @@ private: // Variables
 
     /** The console, its stats and the Console Variables panel */
     MDeveloperConsole Console;
+
+    /** The Input panel */
+    MDeveloperInput InputPanel;
 
     /** True between Start and Stop */
     bool bStarted = false;

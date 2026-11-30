@@ -14,3 +14,6 @@ Arrow = "df29ce41-b978-4296-8802-cef859cb7101"
 
 [Fonts]
 Hud = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+
+[Input]
+Actions = "5a8b610d-8d1d-46bd-849e-2791899122f8"

@@ -125,6 +125,9 @@ public: // Functions
     /** The command line that the application started with */
     [[nodiscard]] const FCommandLine& GetCommandLine() const { return Desc.CommandLine; }
 
+    /** Loads the .input asset Id and adds its contexts and actions to the input */
+    TResult<void> AddInputActions(FAssetId Id);
+
     /** Frames completed since Run started */
     [[nodiscard]] uint64 GetFrameCount() const { return FrameCount; }
 

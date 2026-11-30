@@ -54,6 +54,7 @@ Type = "Texture"
 | `Texture` | `.png` | `MTexture` |
 | `Font` | `.ttf` | `MFont` |
 | `Data` | `.toml` | `FDataAsset` |
+| `InputActions` | `.input` | `FInputActionSet` ([Input](Input.md#the-input-file)) |
 
 Other files in `Content/` (such as a `README.md` or a license text) are not assets and are ignored. `FAssetTypes` converts between types, their names and file extensions.
 

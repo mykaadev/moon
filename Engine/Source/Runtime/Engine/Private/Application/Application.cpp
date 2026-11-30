@@ -69,7 +69,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
 
     // From here on, an early return is safe: the destructor releases what exists
-    if (!SDL_Init(SDL_INIT_VIDEO))
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         return MakeError("Cannot start SDL: {}.", SDL_GetError());
     }
@@ -266,6 +266,7 @@ MApplication::~MApplication()
     }
     if (bPlatformInitialized)
     {
+        Input.CloseGamepad();
         SDL_Quit();
     }
 }
@@ -317,6 +318,9 @@ int32 MApplication::Run(MApplicationClient& Client)
             FrameRateFrames = 0;
             FrameRateTime = 0.0f;
         }
+
+        // Actions follow real time, so holding a key for half a second takes half a second at any p.TimeScale
+        Input.UpdateActions(DeltaTime);
 
         // Game time follows p.TimeScale; the frame rate above and the tools use real time
         const float GameDeltaTime = DeltaTime * FMath::Clamp(TimeScaleSetting.Get(), 0.0f, 10.0f);
@@ -406,15 +410,42 @@ void MApplication::PollEvents()
             }
             break;
 
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            // Clicks on the tools' panels do not reach gameplay; releases always do
+            if (!ImGuiInput.WantCaptureMouse || !Event.button.down)
+            {
+                Input.OnMouseButtonEvent(Event.button.button, Event.button.down);
+            }
+            break;
+
+        case SDL_EVENT_GAMEPAD_ADDED:
+            Input.OnGamepadAdded(static_cast<uint32>(Event.gdevice.which));
+            break;
+
+        case SDL_EVENT_GAMEPAD_REMOVED:
+            Input.OnGamepadRemoved(static_cast<uint32>(Event.gdevice.which));
+            break;
+
         case SDL_EVENT_WINDOW_FOCUS_LOST:
-            // Keys released while another window has focus never send an event
-            Input.ReleaseAllKeys();
+            // Keys and buttons released while another window has focus never send an event
+            Input.ReleaseAll();
             break;
 
         default:
             break;
         }
     }
+}
+
+TResult<void> MApplication::AddInputActions(FAssetId Id)
+{
+    const TResult<FInputActionSet> Set = Assets->LoadInputActions(Id);
+    if (Set.IsError())
+    {
+        return Set.GetError();
+    }
+    return Input.AddActions(Set.GetValue());
 }
 
 bool MApplication::IsToolKey(uint32 Scancode) const
