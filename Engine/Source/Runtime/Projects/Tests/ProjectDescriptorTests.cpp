@@ -13,6 +13,7 @@ TEST_CASE("Project names must be usable as folders, classes and targets")
     CHECK(FProjectDescriptor::ValidateName("ThisNameIsFarTooLongForAProjectName").IsError());
     CHECK(FProjectDescriptor::ValidateName("Engine").IsError());
     CHECK(FProjectDescriptor::ValidateName("core").IsError());
+    CHECK(FProjectDescriptor::ValidateName("Assets").IsError());
 }
 
 TEST_CASE("A project descriptor survives a save and load")
@@ -25,6 +26,7 @@ TEST_CASE("A project descriptor survives a save and load")
     Original.Id = FGuid::NewGuid();
     Original.Version = "1.2.3";
     Original.Description = "A place to \"try\" things.";
+    Original.StartupData = FAssetId::New();
     REQUIRE(Original.Save(File).IsOk());
 
     const TResult<FProjectDescriptor> Loaded = FProjectDescriptor::Load(File);
@@ -33,6 +35,7 @@ TEST_CASE("A project descriptor survives a save and load")
     CHECK(Loaded->Id == Original.Id);
     CHECK(Loaded->Version == "1.2.3");
     CHECK(Loaded->Description == Original.Description);
+    CHECK(Loaded->StartupData == Original.StartupData);
 }
 
 TEST_CASE("Loading reports problems with the file")

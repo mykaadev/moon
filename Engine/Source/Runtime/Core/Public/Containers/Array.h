@@ -5,6 +5,7 @@
 #include "Templates/Utility.h"
 
 #include <algorithm>
+#include <concepts>
 #include <cstddef>
 #include <initializer_list>
 #include <iterator>
@@ -261,8 +262,12 @@ public: // Functions
         std::stable_sort(Elements.begin(), Elements.end(), Less);
     }
 
-    /** True when both arrays hold equal elements in the same order */
-    [[nodiscard]] bool operator==(const TArray& Other) const = default;
+    /** True when both arrays hold equal elements in the same order. Exists only for elements that can be compared */
+    [[nodiscard]] bool operator==(const TArray& Other) const
+        requires std::equality_comparable<ElementType>
+    {
+        return Elements == Other.Elements;
+    }
 
     /** The first element, for range-based for loops */
     [[nodiscard]] Iterator begin() { return Elements.begin(); }

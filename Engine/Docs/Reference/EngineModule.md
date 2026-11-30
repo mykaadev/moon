@@ -1,10 +1,12 @@
 # Engine Module
 
-The Engine module turns Core into a running program: a window, a frame loop, input, drawing, debug UI, and access to the operating system. It wraps SDL3; no SDL type appears in its public headers.
+The Engine module turns Core into a running program: a window, a frame loop, input, drawing, assets, debug UI, and access to the operating system. It wraps SDL3; no SDL type appears in its public headers.
+
+[Guide 3](../Guides/03-WritingGameCode.md) uses most of this page in a game; [guide 4](../Guides/04-AddingContent.md) loads and draws assets.
 
 ## `MApplication`
 
-Owns the platform layer, the window, input, the renderer and the ImGui context, and runs the frame loop.
+Owns the platform layer, the window, input, the renderer, the asset manager and the ImGui context, and runs [the frame loop](Architecture.md#the-frame-loop).
 
 ```cpp
 FApplicationDesc Desc;
@@ -19,7 +21,7 @@ MMyClient Client;
 return Application.GetValue()->Run(Client);
 ```
 
-Games never write this: the game program does it for them. Tools such as the Launcher do.
+Games never write this: the game program does it for them ([how a game is built](Architecture.md#how-a-game-is-built)). Tools such as the [Launcher](ProjectsAndLauncher.md#the-launcher) do.
 
 ### `FApplicationDesc`
 
@@ -32,8 +34,13 @@ Games never write this: the game program does it for them. Tools such as the Lau
 | `MaxFixedStepsPerFrame` | 5 | beyond this, simulation time is dropped instead of piling up |
 | `ExitAfterFrames` | unset | quit by itself after N frames |
 | `ScreenshotPath` | empty | with `ExitAfterFrames`, save the last frame as PNG |
+| `ContentDirectory` | empty | the folder with the project's assets; empty means no assets |
+| `StartupData` | invalid | the data asset to read at startup; see [Assets](Assets.md) |
+| `CommandLine` | empty | the command line, for the client's own options |
 
-`Desc.ApplyCommandLine(CommandLine)` fills `ExitAfterFrames` and `ScreenshotPath` from `-ExitAfterFrames=N` and `-Screenshot=File`, so every program supports them the same way.
+`Desc.ApplyCommandLine(CommandLine)` keeps the command line and fills `ExitAfterFrames` and `ScreenshotPath` from `-ExitAfterFrames=N` and `-Screenshot=File`, so every program supports them the same way.
+
+`Create` fails with a readable error when the content folder has broken `.meta` files, or when the startup data is missing or cannot be read. The game program fills `ContentDirectory` and `StartupData` from the project file.
 
 ### While running
 
@@ -41,10 +48,13 @@ Games never write this: the game program does it for them. Tools such as the Lau
 | --- | --- |
 | `GetInput()` | keyboard state for this frame |
 | `GetRenderer()` | the renderer |
+| `GetAssets()` | the asset manager: textures, fonts and data by asset id |
+| `GetStartupData()` | the values of the project's startup data, or null when it has none |
+| `GetCommandLine()` | the command line, an [`FCommandLine`](CoreUtilities.md#command-line-fcommandline), for options of your own (`-Play`, `-Seed=3`) |
 | `GetFrameCount()` | frames completed |
 | `GetFixedDeltaTime()` | seconds per fixed step |
 | `GetFixedStepAlpha()` | 0..1, progress towards the next fixed step, for smooth drawing |
-| `RequestExit()` | finish this frame, then leave `Run` |
+| `RequestExit(ExitCode = 0)` | finish this frame, then leave `Run`. A nonzero code reports a failure: `Run` returns the first one, so [smoke tests](../Guides/05-WritingTests.md#smoke-tests) catch it |
 | `GetPlatformWindow()` | the SDL window, for platform code inside the engine |
 
 ## `MApplicationClient` and `MGame`
@@ -60,7 +70,7 @@ every frame:
 OnShutdown(Application)
 ```
 
-`MGame` is the client base class for game projects. A project declares its game class with `IMPLEMENT_GAME(MMyGame)`, which defines `CreateGame()`; the generated `main()` passes that function to the game program.
+`MGame` is the client base class for game projects ([guide 3](../Guides/03-WritingGameCode.md#the-callbacks) explains which callback to use for what). A project declares its game class with `IMPLEMENT_GAME(MMyGame)`, which defines `CreateGame()`; the generated `main()` passes that function to the game program.
 
 ## `MInput`
 
@@ -81,15 +91,61 @@ Details:
 
 ## `MRenderer`
 
-Draws in screen pixels: (0, 0) at the top-left, Y down.
+Draws each frame in two coordinate spaces:
+
+| Space | Units | Origin and axes | Used for |
+| --- | --- | --- | --- |
+| Screen | pixels | top-left corner, Y down | HUD, menus, text |
+| World | centimeters | wherever the camera looks, Y **up** | the game world |
+
+Rotations are in radians, counterclockwise as you see them on the screen, in both spaces.
 
 | Call | Does |
 | --- | --- |
 | `SetClearColor(Color)` | color each frame starts with |
-| `FillRect(Position, Size, Color)` | filled rectangle; Position is its top-left corner; alpha blends |
 | `GetOutputSize()` | drawable size in pixels (changes on resize) |
+| `FillRect(Position, Size, Color)` | screen space: filled rectangle; Position is its top-left corner; alpha blends |
+| `DrawTexture(Texture, Position, Size, Rotation, Tint)` | screen space: an image that turns around its center; Tint multiplies its colors (white leaves them as they are) |
+| `DrawText(Font, Text, Position, Color)` | screen space: text; Position is the top-left corner of the first line; `\n` starts a new line |
+| `MeasureText(Font, Text)` | the width and height that `DrawText` would cover |
+| `SetCamera(Camera)`, `GetCamera()` | the camera that world-space drawing uses |
+| `DrawSprite(Texture, Center, WorldSize, Rotation, Tint)` | world space: an image centered on Center, WorldSize centimeters large |
+| `DrawWorldCircle(Center, Radius, Color)` | world space: the outline of a circle |
 
-It uses SDL's 2D renderer (OpenGL, Vulkan or Direct3D, chosen by SDL). Sprites, text and cameras are next in the engine's plan; a 3D renderer comes later.
+It uses SDL's 2D renderer (OpenGL, Vulkan or Direct3D, chosen by SDL). A 3D renderer comes later.
+
+### `FCamera2D`
+
+A plain struct: `Center` (the world point in the middle of the screen, in cm) and `PixelsPerCentimeter` (the zoom).
+
+```cpp
+FCamera2D Camera;
+Camera.Center = ShipPosition;                            // follow the ship
+Camera.PixelsPerCentimeter = Viewport.Y / 1500.0f;       // show 15 m of world, top to bottom
+Renderer.SetCamera(Camera);
+```
+
+`WorldToScreen` and `ScreenToWorld` convert points; `GetVisibleWorldSize` tells how much world fits on the screen. Pass `Renderer.GetOutputSize()` as the viewport.
+
+### `MTexture` and `MFont`
+
+- `MTexture` is an image in GPU memory. `GetSize()` is its size in pixels.
+- `MFont` is a TrueType font rendered once, at one pixel height, into a texture of glyphs. It covers the printable ASCII characters; other characters draw as `?`. `GetLineHeight()` is the distance between lines.
+
+Game code does not create them: it asks the asset manager, which loads each one once.
+
+## `MAssetManager`
+
+Loads the project's assets by asset id. `Application.GetAssets()` returns it.
+
+| Call | Gives |
+| --- | --- |
+| `LoadTexture(Id)` | `TResult<TSharedPtr<MTexture>>`; the same object again while anything holds it |
+| `LoadFont(Id, PixelHeight)` | `TResult<TSharedPtr<MFont>>`; one font object per id and pixel height |
+| `LoadData(Id)` | `TResult<FDataAsset>`, read from the file each time |
+| `GetRegistry()` | the index of every asset of the project |
+
+Each call fails with a message that names the id, the file and what is wrong: no asset has the id, or the asset is a font where a texture was asked for. [Assets](Assets.md) explains ids, `.meta` files and data files; [Adding Content](../Guides/04-AddingContent.md) shows the whole workflow.
 
 ## ImGui
 
@@ -99,7 +155,7 @@ Every application has a Dear ImGui context, already set up:
 - The style is scaled for high-density displays, using a scalable font.
 - Window positions are not saved between runs.
 
-Include `<imgui.h>` and use the ImGui API directly.
+Include `<imgui.h>` and use the ImGui API directly, inside `#if !ENGINE_BUILD_SHIPPING`. [Guide 3](../Guides/03-WritingGameCode.md#a-debug-panel) builds a debug panel.
 
 ## Platform services
 
@@ -151,7 +207,7 @@ The dialog never blocks the frame loop. The `MFileDialog` object must outlive th
 | `-ExitAfterFrames=N` | quit by itself after N frames |
 | `-Screenshot=File.png` | with `-ExitAfterFrames`, save the last frame |
 
-Programs add their own options; games also accept `-Verbose`.
+Programs add their own options; games also accept `-Verbose` and `-Project=File` ([how a game finds its project](ProjectsAndLauncher.md#how-a-game-finds-its-project)). The [Launcher's options](ProjectsAndLauncher.md#command-line) are in its reference. A client reads its own options with `GetCommandLine()`.
 
 ## Automated runs
 

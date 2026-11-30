@@ -1,13 +1,17 @@
-# Creating a Project
+# 2. Creating a Project
 
-A project is a folder with your game: its code, its content, and a `.project` file that names it. Projects live outside the `Engine` folder, anywhere you like.
+**Guide 2 of 7** · Previous: [1. Getting Started](01-GettingStarted.md) · Next: [3. Writing Game Code](03-WritingGameCode.md) · [All guides](../README.md#guides)
+
+A project is a folder with your game: its code, its content, and a [`.project` file](../Reference/ProjectsAndLauncher.md#the-project-file) that names it. Projects live outside the `Engine` folder, anywhere you like.
+
+You need: the engine built, as in [guide 1](01-GettingStarted.md).
 
 ## From the Launcher
 
 1. Open the Launcher: `Engine/Build.sh --run`.
 2. Under **New Project**:
-   - **Template**: `Blank` is an empty game that opens a window.
-   - **Name**: letters, digits and underscores, starting with a letter, up to 32 characters. The name becomes the folder, the C++ class prefix and the executable, so `My Game` and `2Fast` are refused. The Launcher explains why as you type.
+   - **Template**: `Blank` is an empty game that opens a window. [Templates](../Reference/ProjectsAndLauncher.md#templates) explains how they work.
+   - **Name**: letters, digits and underscores, starting with a letter, up to 32 characters. The name becomes the folder, the C++ class prefix and the executable, so `My Game` and `2Fast` are refused. The Launcher explains why as you type. The full [name rules](../Reference/ProjectsAndLauncher.md#name-rules) are in the reference.
    - **Folder**: where the project folder is created. **Browse...** opens a folder picker.
 3. Press **Create Project**. The new project appears at the top of the list.
 4. Select it and press **Open**. The Launcher builds it and starts the game.
@@ -21,7 +25,7 @@ Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=~/Games
 Engine/Build.sh --project ~/Games/MyGame --run
 ```
 
-`-Template=Blank` picks the template (Blank is the default).
+`-Template=Blank` picks the template (Blank is the default). All options are in the [Launcher command line reference](../Reference/ProjectsAndLauncher.md#command-line).
 
 ## What you get
 
@@ -32,7 +36,7 @@ MyGame/
   CMakePresets.json           Debug / Development / Shipping, for IDEs
   .clangd                     code analysis settings for clangd
   .gitignore                  ignores Intermediate/, Binaries/, Saved/
-  Content/                    textures, sounds, scenes
+  Content/                    images, fonts and data files
   Source/
     MyGame/                   the gameplay module
       CMakeLists.txt          one engine_module(...) call
@@ -40,20 +44,25 @@ MyGame/
         MyGameGame.cpp        MMyGameGame: your game class
 ```
 
+- `Source/MyGame` is a [module](../Reference/Architecture.md#modules): a folder of code that builds into one library. Its `CMakeLists.txt` is one [`engine_module`](../Reference/BuildSystem.md#engine_module) call. [Guide 6](06-AddingAModule.md) adds more modules.
+- `Content/` holds your game's assets. [Guide 4](04-AddingContent.md) adds some.
+
 The game class starts like this:
 
 ```cpp
 class MMyGameGame final : public MGame
 {
-public:
+public: // Functions
+    //~ Begin MApplicationClient
     void OnStart(MApplication& Application) override { ... }
     void OnUpdate(MApplication& Application, float DeltaTime) override { ... }
+    //~ End MApplicationClient
 };
 
 IMPLEMENT_GAME(MMyGameGame)
 ```
 
-`IMPLEMENT_GAME` tells the engine which class is the game. Continue with [Writing Game Code](WritingGameCode.md).
+`IMPLEMENT_GAME` tells the engine which class is the game. [`MGame`](../Reference/EngineModule.md#mapplicationclient-and-mgame) lists the callbacks you can override; [guide 3](03-WritingGameCode.md) fills them in.
 
 ## Building and running
 
@@ -61,13 +70,17 @@ IMPLEMENT_GAME(MMyGameGame)
 | --- | --- |
 | `Engine/Build.sh --project ~/Games/MyGame` | Development build |
 | `Engine/Build.sh Debug --project ~/Games/MyGame --run` | Debug build, then run |
-| `Engine/Build.sh --project ~/Games/MyGame --test` | build, then run the project's tests |
+| `Engine/Build.sh --project ~/Games/MyGame --test` | build, then run the project's tests ([guide 5](05-WritingTests.md)) |
 | `Engine/Build.sh --project ~/Games/MyGame --clean` | delete the configuration's build output first |
 
-The game ends up at `MyGame/Binaries/<Configuration>/MyGame`.
+The game ends up at `MyGame/Binaries/<Configuration>/MyGame`. When it starts, it reads `MyGame.project` two folders up; [how a game finds its project](../Reference/ProjectsAndLauncher.md#how-a-game-finds-its-project) explains why.
 
 ## Moving or renaming a project
 
 - **Moving the folder** works as long as the engine stays where it was. The Launcher remembers the old path; use **Open Other...** to pick the `.project` file at its new place.
 - **Renaming** means renaming the folder, the `.project` file, the `Name` inside it, the module folder under `Source/`, and the names in both `CMakeLists.txt` files. Creating a new project and moving the code over is usually simpler.
 - **Moving the engine**: each project's `CMakePresets.json` stores the engine folder in `ENGINE_DIR`. Update it, or always build through `Engine/Build.sh`, which passes its own location.
+
+## Next
+
+[3. Writing Game Code](03-WritingGameCode.md): read input, move things, draw, log, and add a debug panel.

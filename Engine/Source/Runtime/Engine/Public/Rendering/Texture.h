@@ -1,0 +1,34 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+// An image in GPU memory, ready to draw. The renderer creates textures; game code gets
+// them from the asset manager
+//
+//     TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId);
+class MTexture final
+{
+public: // Functions
+    /** Releases the GPU image */
+    ~MTexture();
+
+    MTexture(const MTexture&) = delete;
+    MTexture& operator=(const MTexture&) = delete;
+
+    /** Width and height, in pixels */
+    [[nodiscard]] FVector2 GetSize() const { return Size; }
+
+private:
+    // The renderer creates textures and draws them
+    friend class MRenderer;
+
+    /** Constructor */
+    MTexture(struct SDL_Texture& InSdlTexture, FVector2 InSize);
+
+private: // Variables
+    /** The GPU image. The texture owns and destroys it */
+    struct SDL_Texture* SdlTexture = nullptr;
+
+    /** Width and height, in pixels */
+    FVector2 Size;
+};

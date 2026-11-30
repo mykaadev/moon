@@ -1,6 +1,7 @@
 #include "Application/Application.h"
 
 #include "Application/ApplicationClient.h"
+#include "Assets/AssetManager.h"
 #include "Rendering/Renderer.h"
 
 #include <SDL3/SDL.h>
@@ -25,11 +26,13 @@ extern "C" const char* __lsan_default_options()
 }
 #endif
 
-TResult<void> FApplicationDesc::ApplyCommandLine(const FCommandLine& CommandLine)
+TResult<void> FApplicationDesc::ApplyCommandLine(const FCommandLine& InCommandLine)
 {
-    if (CommandLine.HasFlag("ExitAfterFrames"))
+    CommandLine = InCommandLine;
+
+    if (InCommandLine.HasFlag("ExitAfterFrames"))
     {
-        const TOptional<int64> Frames = CommandLine.GetInt("ExitAfterFrames");
+        const TOptional<int64> Frames = InCommandLine.GetInt("ExitAfterFrames");
         if (!Frames.IsSet() || Frames.GetValue() <= 0)
         {
             return MakeError("-ExitAfterFrames needs a positive whole number, for example -ExitAfterFrames=60.");
@@ -37,7 +40,7 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const FCommandLine& CommandLine
         ExitAfterFrames = static_cast<uint64>(Frames.GetValue());
     }
 
-    if (const TOptional<FString> Screenshot = CommandLine.GetValue("Screenshot"))
+    if (const TOptional<FString> Screenshot = InCommandLine.GetValue("Screenshot"))
     {
         if (!ExitAfterFrames.IsSet())
         {
@@ -75,6 +78,23 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Renderer = NewRenderer.StealValue();
 
+    TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer);
+    if (NewAssets.IsError())
+    {
+        return NewAssets.GetError();
+    }
+    Application->Assets = NewAssets.StealValue();
+
+    if (Desc.StartupData.IsValid())
+    {
+        TResult<FDataAsset> Startup = Application->Assets->LoadData(Desc.StartupData);
+        if (Startup.IsError())
+        {
+            return MakeError("Cannot read the startup data of the project: {}", Startup.GetError().Message);
+        }
+        Application->StartupData = Startup.StealValue();
+    }
+
     if (const TResult<void> ImGuiResult = Application->InitializeImGui(); ImGuiResult.IsError())
     {
         return ImGuiResult.GetError();
@@ -95,6 +115,7 @@ MApplication::MApplication(const FApplicationDesc& InDesc)
 MApplication::~MApplication()
 {
     ShutdownImGui();
+    Assets.Reset();
     Renderer.Reset();
     if (Window != nullptr)
     {
@@ -163,12 +184,16 @@ int32 MApplication::Run(MApplicationClient& Client)
 
     Client.OnShutdown(*this);
     FLog::Info(LogApplication, "Exiting after {} frames.", FrameCount);
-    return 0;
+    return ExitCode;
 }
 
-void MApplication::RequestExit()
+void MApplication::RequestExit(int32 InExitCode)
 {
     bExitRequested = true;
+    if (ExitCode == 0)
+    {
+        ExitCode = InExitCode;
+    }
 }
 
 void MApplication::PollEvents()

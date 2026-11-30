@@ -4,6 +4,7 @@
 #include "Misc/Check.h"
 
 #include <array>
+#include <concepts>
 #include <cstddef>
 
 // A fixed-size array stored inline, without heap allocation. Elements start
@@ -46,8 +47,12 @@ public: // Functions
     /** Pointer to the first element */
     [[nodiscard]] constexpr const ElementType* GetData() const { return Elements.data(); }
 
-    /** True when both arrays hold equal elements */
-    [[nodiscard]] constexpr bool operator==(const TStaticArray& Other) const = default;
+    /** True when both arrays hold equal elements. Exists only for elements that can be compared */
+    [[nodiscard]] constexpr bool operator==(const TStaticArray& Other) const
+        requires std::equality_comparable<ElementType>
+    {
+        return Elements == Other.Elements;
+    }
 
     /** The first element, for range-based for loops */
     [[nodiscard]] constexpr ElementType* begin() { return Elements.data(); }

@@ -1,0 +1,6 @@
+[Project]
+Name = "MoonMiner"
+Id = "7c63127a-03c3-47e8-b214-90cfd0798fac"
+Version = "0.1.0"
+Description = "Mine moon rocks, dodge debris, and bring the ore home before the oxygen runs out."
+StartupData = "de245228-a8db-406f-9003-0ca62022bbd8"

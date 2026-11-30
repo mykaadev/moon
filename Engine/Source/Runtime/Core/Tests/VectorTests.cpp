@@ -45,3 +45,13 @@ TEST_CASE("FVector2 arithmetic and normalization")
     CHECK(Diagonal.Length() == doctest::Approx(1.0f));
     CHECK(FVector2::Zero().GetSafeNormal() == FVector2::Zero());
 }
+
+TEST_CASE("FVector2 angles turn counterclockwise when Y points up")
+{
+    CHECK(FVector2::FromAngle(0.0f).Equals(FVector2{1.0f, 0.0f}));
+    CHECK(FVector2::FromAngle(FMath::Pi / 2.0f).Equals(FVector2{0.0f, 1.0f}));
+    CHECK(FVector2{1.0f, 0.0f}.Rotated(FMath::Pi / 2.0f).Equals(FVector2{0.0f, 1.0f}));
+    CHECK(FVector2{0.0f, 1.0f}.GetAngle() == doctest::Approx(FMath::Pi / 2.0f));
+    CHECK(FVector2{-1.0f, 0.0f}.GetAngle() == doctest::Approx(FMath::Pi));
+    CHECK(FVector2::Distance({1.0f, 1.0f}, {4.0f, 5.0f}) == doctest::Approx(5.0f));
+}

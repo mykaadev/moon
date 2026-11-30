@@ -39,6 +39,9 @@ public: // Functions
      */
     static TResult<void> WriteTextFile(FStringView Path, FStringView Text);
 
+    /** Reads a whole file as bytes, such as an image or a font */
+    [[nodiscard]] static TResult<TArray<uint8>> ReadBinaryFile(FStringView Path);
+
     /** Copies a file, and replaces Destination when it exists */
     static TResult<void> CopyFile(FStringView Source, FStringView Destination);
 

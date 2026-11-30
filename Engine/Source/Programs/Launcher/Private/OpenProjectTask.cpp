@@ -1,5 +1,6 @@
 #include "OpenProjectTask.h"
 
+#include "AssetImporter.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
 #include "Platform/Process.h"
@@ -20,6 +21,13 @@ TResult<TUniquePtr<MOpenProjectTask>> MOpenProjectTask::Create(FStringView Engin
     Task->ProjectDirectory = FPath::GetDirectory(FPath::MakeAbsolute(ProjectFile));
     Task->Configuration = FString(Configuration);
 
+    // New content files get their .meta files before the game sees the content folder
+    const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(Task->ProjectDirectory, "Content"));
+    if (Imported.IsError())
+    {
+        return Imported.GetError();
+    }
+
     FProcessDesc Build;
 #if defined(_WIN32)
     Build.Arguments = {"cmd.exe", "/c", FPath::Combine(EngineDirectory, "Build.bat"), Task->Configuration, "--project", Task->ProjectDirectory};
@@ -35,6 +43,10 @@ TResult<TUniquePtr<MOpenProjectTask>> MOpenProjectTask::Create(FStringView Engin
     }
     Task->BuildProcess = Process.StealValue();
     Task->Status = FString::Format("Building {} ({})...", Task->ProjectName, Task->Configuration);
+    if (Imported.GetValue() > 0)
+    {
+        Task->AppendLog(FString::Format("Imported {} new content file(s).\n", Imported.GetValue()));
+    }
     Task->AppendLog(FString::Format("> {}\n", FString::Join(Build.Arguments, " ")));
     FLog::Info(LogOpenProject, "{}", Task->Status);
     return Task;

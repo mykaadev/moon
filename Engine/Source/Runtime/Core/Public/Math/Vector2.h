@@ -67,6 +67,35 @@ struct FVector2 final
         return A.X * B.X + A.Y * B.Y;
     }
 
+    /** The squared distance between A and B, cheaper than Distance */
+    [[nodiscard]] static constexpr float DistanceSquared(FVector2 A, FVector2 B)
+    {
+        return (B - A).LengthSquared();
+    }
+
+    /** The distance between A and B */
+    [[nodiscard]] static float Distance(FVector2 A, FVector2 B)
+    {
+        return (B - A).Length();
+    }
+
+    /** The unit vector at Radians, counterclockwise from +X when Y points up */
+    [[nodiscard]] static FVector2 FromAngle(float Radians)
+    {
+        return {FMath::Cos(Radians), FMath::Sin(Radians)};
+    }
+
+    /** The angle of the vector in radians, counterclockwise from +X when Y points up, from -Pi to Pi */
+    [[nodiscard]] float GetAngle() const { return FMath::Atan2(Y, X); }
+
+    /** A copy turned by Radians, counterclockwise when Y points up */
+    [[nodiscard]] FVector2 Rotated(float Radians) const
+    {
+        const float Cos = FMath::Cos(Radians);
+        const float Sin = FMath::Sin(Radians);
+        return {X * Cos - Y * Sin, X * Sin + Y * Cos};
+    }
+
     /** The squared length, cheaper than Length */
     [[nodiscard]] constexpr float LengthSquared() const { return X * X + Y * Y; }
 

@@ -19,8 +19,13 @@ Description = "A place to try engine features."
 | `Id` | no | a GUID that identifies the project even if it is renamed or moved |
 | `Version` | no | the game's own version, default `0.1.0` |
 | `Description` | no | shown to people |
+| `StartupData` | no | the asset id of the data file the game reads at startup; see [Assets](Assets.md#startup-data) |
 
-`FProjectDescriptor::Load(Path)` reads and validates it; `Save(Path)` writes it.
+`FProjectDescriptor::Load(Path)` reads and validates it; `Save(Path)` writes it. [Guide 2](../Guides/02-CreatingAProject.md) creates a project with one.
+
+### How a game finds its project
+
+A built game is in `<Project>/Binaries/<Configuration>/<Name>`, so it looks for `<Name>.project` two folders up. Its assets are in the `Content/` folder next to that file. When the executable is somewhere else, pass the project file: `MyGame -Project=/path/to/MyGame.project`. Without a project file, the game does not start, and the error says where it looked.
 
 ### Name rules
 
@@ -31,7 +36,7 @@ The name becomes a folder, a C++ class prefix (`MSandboxGame`), a module and the
 - be at most 32 characters;
 - not be a name the engine build already uses (`Core`, `Engine`, `Projects`, `GameProgram`, `Launcher`, ...), compared without regard to case.
 
-`FProjectDescriptor::ValidateName(Name)` applies these rules and explains what is wrong.
+`FProjectDescriptor::ValidateName(Name)` applies these rules and explains what is wrong. The reserved names are the [engine's modules](Architecture.md#modules) and programs.
 
 ## Project layout
 
@@ -41,11 +46,13 @@ MyGame/
   CMakeLists.txt          includes the engine, then engine_project(MyGame MODULES MyGame)
   CMakePresets.json       Debug / Development / Shipping; ENGINE_DIR points at the engine
   .clangd, .gitignore
-  Content/
+  Content/                assets: images, fonts, data files, and their .meta files
   Source/MyGame/          gameplay module
   Intermediate/           build files (not in git)
   Binaries/               the built game (not in git)
 ```
+
+[`engine_project`](BuildSystem.md#engine_project) builds the project, the [Assets](Assets.md) reference explains `Content/`, and [guide 2](../Guides/02-CreatingAProject.md#what-you-get) walks through each file.
 
 ## Templates
 
@@ -95,9 +102,10 @@ The panels sit side by side in wide windows and stack vertically in narrow ones.
 ### Opening a project, step by step
 
 1. Load and validate the `.project` file.
-2. Run `Engine/Build.sh <Configuration> --project <folder>` (Windows: `Build.bat`), streaming its output into the log.
-3. If the build succeeds, start `<folder>/Binaries/<Configuration>/<Name>` as a separate program, with the project folder as its working directory.
-4. The Launcher stays open; you can open another project or rebuild after changing code.
+2. [Import new content](Assets.md#importing-fassetimporter): each new image, font or data file in `Content/` gets a `.meta` file with a new asset id.
+3. Run [`Engine/Build.sh`](BuildSystem.md#buildsh) `<Configuration> --project <folder>` (Windows: `Build.bat`), streaming its output into the log.
+4. If the build succeeds, start `<folder>/Binaries/<Configuration>/<Name>` as a separate program, with the project folder as its working directory.
+5. The Launcher stays open; you can open another project or rebuild after changing code.
 
 ### Settings
 
@@ -116,8 +124,9 @@ On first start with no recent projects, it adds the projects found in the `Proje
 | `-NewProject=Name` | create a project without opening a window, then exit (exit code 1 on failure) |
 | `-Location=Folder` | where `-NewProject` creates it (default: current folder) |
 | `-Template=Name` | which template (default: Blank) |
+| `-ImportContent=File` | give the new content files of the project `File` their `.meta` files, then exit |
 | `-NoSettings` | do not read or write the settings file |
-| `-Verbose`, `-ExitAfterFrames=N`, `-Screenshot=File` | as for every application |
+| `-Verbose`, `-ExitAfterFrames=N`, `-Screenshot=File` | as for [every application](EngineModule.md#command-line-options-every-application-understands) |
 
 ## Code map
 
@@ -127,4 +136,5 @@ On first start with no recent projects, it adds the projects found in the `Proje
 | `FProjectTemplate` | Projects | find templates, create projects from them |
 | `MLauncher` | Launcher | the UI |
 | `FLauncherSettings` | Launcher | the settings file |
-| `MOpenProjectTask` | Launcher | build, then launch, one project |
+| `MOpenProjectTask` | Launcher | import content, build, then launch, one project |
+| [`FAssetImporter`](Assets.md#importing-fassetimporter) | Authoring | create the `.meta` files of new content |

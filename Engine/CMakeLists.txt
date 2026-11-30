@@ -15,8 +15,10 @@ endif()
 include(ThirdParty/ThirdParty.cmake)
 
 add_subdirectory(Source/Runtime/Core)
+add_subdirectory(Source/Runtime/Assets)
 add_subdirectory(Source/Runtime/Engine)
 add_subdirectory(Source/Runtime/Projects)
+add_subdirectory(Source/Developer/Authoring)
 add_subdirectory(Source/Programs/Game)
 
 if(PROJECT_IS_TOP_LEVEL)

@@ -1,0 +1,108 @@
+#include "MoonMinerContent.h"
+
+#include "Application/Application.h"
+#include "Assets/AssetManager.h"
+#include "Rendering/Font.h"
+#include "Rendering/Texture.h"
+
+// Loads the entries of the startup data and collects every problem, so one run of the
+// game reports all of them
+class FMoonMinerContentLoader final
+{
+public: // Functions
+    /** Constructor */
+    FMoonMinerContentLoader(MAssetManager& InAssets, const FDataAsset& InData)
+        : Assets(InAssets), Data(InData)
+    {
+    }
+
+    /** The texture that the data names at Key, or empty after adding the problem */
+    [[nodiscard]] TSharedPtr<MTexture> LoadTexture(FStringView Key)
+    {
+        const TResult<FAssetId> Id = Data.GetAssetId(Key);
+        if (Id.IsError())
+        {
+            Problems.Add(Id.GetError().Message);
+            return nullptr;
+        }
+        TResult<TSharedPtr<MTexture>> Texture = Assets.LoadTexture(Id.GetValue());
+        if (Texture.IsError())
+        {
+            Problems.Add(FString::Format("{}: {}", Key, Texture.GetError().Message));
+            return nullptr;
+        }
+        return Texture.StealValue();
+    }
+
+    /** The font that the data names at Key, at PixelHeight, or empty after adding the problem */
+    [[nodiscard]] TSharedPtr<MFont> LoadFont(FStringView Key, float PixelHeight)
+    {
+        const TResult<FAssetId> Id = Data.GetAssetId(Key);
+        if (Id.IsError())
+        {
+            Problems.Add(Id.GetError().Message);
+            return nullptr;
+        }
+        TResult<TSharedPtr<MFont>> Font = Assets.LoadFont(Id.GetValue(), PixelHeight);
+        if (Font.IsError())
+        {
+            Problems.Add(FString::Format("{}: {}", Key, Font.GetError().Message));
+            return nullptr;
+        }
+        return Font.StealValue();
+    }
+
+    /** Every problem so far */
+    [[nodiscard]] const TArray<FString>& GetProblems() const { return Problems; }
+
+private: // Variables
+    /** Loads the assets */
+    MAssetManager& Assets;
+
+    /** The startup data */
+    const FDataAsset& Data;
+
+    /** Every problem so far */
+    TArray<FString> Problems;
+};
+
+TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
+{
+    const FDataAsset* const Data = Application.GetStartupData();
+    if (Data == nullptr)
+    {
+        return MakeError("The project has no StartupData. Set StartupData in MoonMiner.project to the id of Content/GameData.toml.");
+    }
+
+    FMoonMinerContentLoader Loader(Application.GetAssets(), *Data);
+    FMoonMinerContent Content;
+    Content.Ship = Loader.LoadTexture("Sprites.Ship");
+    Content.Flame = Loader.LoadTexture("Sprites.Flame");
+    Content.RockSmall = Loader.LoadTexture("Sprites.RockSmall");
+    Content.RockMedium = Loader.LoadTexture("Sprites.RockMedium");
+    Content.RockLarge = Loader.LoadTexture("Sprites.RockLarge");
+    Content.Ore = Loader.LoadTexture("Sprites.Ore");
+    Content.Debris = Loader.LoadTexture("Sprites.Debris");
+    Content.Base = Loader.LoadTexture("Sprites.Base");
+    Content.Arrow = Loader.LoadTexture("Sprites.Arrow");
+    Content.SmallFont = Loader.LoadFont("Fonts.Hud", 16.0f);
+    Content.HudFont = Loader.LoadFont("Fonts.Hud", 22.0f);
+    Content.TitleFont = Loader.LoadFont("Fonts.Hud", 64.0f);
+
+    if (!Loader.GetProblems().IsEmpty())
+    {
+        return MakeError("Cannot load the content of Moon Miner:\n{}", FString::Join(Loader.GetProblems(), "\n"));
+    }
+    return Content;
+}
+
+const MTexture& FMoonMinerContent::GetRockTexture(ERockSize Size) const
+{
+    switch (Size)
+    {
+    case ERockSize::Small:  return *RockSmall;
+    case ERockSize::Medium: return *RockMedium;
+    case ERockSize::Large:  return *RockLarge;
+    }
+    return *RockSmall;
+}

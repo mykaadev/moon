@@ -1,0 +1,16 @@
+# The assets that Moon Miner uses. Each id is the Id in the .meta file next to the asset,
+# so files can be renamed or moved without changing this file
+
+[Sprites]
+Ship = "4561e99d-4884-42d2-90c2-7254b49b691e"
+Flame = "2e5072dc-ecbd-4419-b7ff-cff7f8d78403"
+RockSmall = "a48adfa5-f2cc-46fe-8647-c9be5907d5a1"
+RockMedium = "fba8f2ec-ae76-4fa6-9c21-ca95acfee472"
+RockLarge = "cdf181b6-c9a3-4167-8cbb-4801a995ff0f"
+Ore = "811ba5fb-cbf4-455e-a06b-ce0699635b6a"
+Debris = "f4b9de4a-7d75-4fb8-adc8-0224b1a0b51d"
+Base = "ebfcb2f4-f1b6-45dd-a627-d31c65f5add4"
+Arrow = "df29ce41-b978-4296-8802-cef859cb7101"
+
+[Fonts]
+Hud = "f421e16c-6008-42ce-b551-ce51e5bc106c"

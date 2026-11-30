@@ -1,6 +1,6 @@
 # Build System
 
-The build uses CMake and Ninja underneath, but engine and game code never contain raw CMake. Every module, program and project is one function call.
+The build uses CMake and Ninja underneath, but engine and game code never contain raw CMake. Every module, program and project is one function call. [Guide 6](../Guides/06-AddingAModule.md) uses these functions step by step; [guide 7](../Guides/07-AddingAThirdPartyLibrary.md) adds a third-party library.
 
 ## The three functions
 
@@ -15,7 +15,7 @@ engine_module(Runtime
 )
 ```
 
-Creates a static library from every `.h` and `.cpp` under `Public/` and `Private/` (`Public/` headers are visible to dependents; `Private/` ones are not). If the module has a `Tests/` folder, it also creates `<Name>Tests` and registers it with CTest.
+Creates a static library from every `.h` and `.cpp` under `Public/` and `Private/` (`Public/` headers are visible to dependents; `Private/` ones are not). If the module has a `Tests/` folder, it also creates `<Name>Tests` and registers it with CTest ([guide 5](../Guides/05-WritingTests.md)). Engine module tests build only in engine builds; project module tests always build.
 
 Files are found automatically. A new file is picked up on the next build without touching the CMake file.
 
@@ -28,7 +28,7 @@ engine_program(Launcher
 )
 ```
 
-Creates an executable from every file under `Private/`. With `SMOKE_TEST_ARGUMENTS`, a test runs the program with those arguments and SDL's invisible "dummy" video driver.
+Creates an executable from every file under `Private/`. With `SMOKE_TEST_ARGUMENTS`, a test runs the program with those arguments and SDL's invisible "dummy" video driver. The [Launcher](ProjectsAndLauncher.md#the-launcher) is built this way.
 
 ### `engine_project`
 
@@ -39,20 +39,20 @@ engine_project(Sandbox
 )
 ```
 
-Used once, in a game's `CMakeLists.txt`. Adds each module from `Source/<Module>`, generates `main()`, and builds the game executable named after the project. `ENGINE` lists extra engine modules to link even if no gameplay module depends on them. It also adds the game's smoke test.
+Used once, in a game's `CMakeLists.txt` ([what a new project gets](../Guides/02-CreatingAProject.md#what-you-get)). Adds each module from `Source/<Module>`, generates `main()`, and builds the game executable named after the project ([how a game is built](Architecture.md#how-a-game-is-built)). `ENGINE` lists extra engine modules to link even if no gameplay module depends on them. It also adds the game's smoke test.
 
 ## Dependency names
 
 | Kind | Written as | Resolved to |
 | --- | --- | --- |
 | engine or project module | its name: `Core`, `Engine`, `Combat` | the module's library |
-| third-party library | its registered name: `SDL3`, `ImGui`, `toml++`, `doctest` | the target given to `engine_register_dependency` |
+| third-party library | its registered name: `SDL3`, `ImGui`, `toml++`, `stb_truetype`, `doctest` | the target given to `engine_register_dependency` ([guide 7](../Guides/07-AddingAThirdPartyLibrary.md)) |
 
 Names that match nothing are reported after the whole build has been read, with the module that asked for them. This avoids a confusing linker error.
 
 ## Build configurations
 
-| Configuration | Optimization | Debug info | Checks (`ENGINE_CHECK`) | Sanitizers |
+| Configuration | Optimization | Debug info | Checks ([`ENGINE_CHECK`](CoreUtilities.md#checks-bugs-in-the-code)) | Sanitizers |
 | --- | --- | --- | --- | --- |
 | **Debug** | none | full | on | AddressSanitizer, UndefinedBehaviorSanitizer |
 | **Development** | `-O2` | yes | on | off |
@@ -64,8 +64,8 @@ Code can test the configuration with `ENGINE_BUILD_DEBUG`, `ENGINE_BUILD_DEVELOP
 
 ## Flags every engine and project file gets
 
-- C++26 with GCC's `-freflection` (C++26 reflection is planned for property registration).
-- `-Wall -Wextra -Wshadow`. Shadowing a member with a parameter is a warning, which is why constructor parameters are named `InValue`.
+- C++26 with GCC's `-freflection` (C++26 reflection is [planned for property registration](../Design/EngineGuide.md#6-reflection-and-serialization-planned)).
+- `-Wall -Wextra -Wshadow`. Shadowing a member with a parameter is a warning, which is why constructor parameters are named `InValue` ([naming](CodingStandard.md#naming)).
 - Third-party libraries do not get these flags, and their headers are included as system headers, so their warnings stay out of your output.
 - No C++ modules or `import std`.
 
@@ -80,7 +80,7 @@ Engine/Build.sh [Debug|Development|Shipping] [--project <path>] [--test] [--run]
 | *(none)* | Development build of the engine: libraries, Launcher, engine tests |
 | `Debug` / `Development` / `Shipping` | the configuration (default Development) |
 | `--project <path>` | build a game project instead: a `.project` file or its folder |
-| `--test` | run the tests after building |
+| `--test` | run the tests after building ([guide 5](../Guides/05-WritingTests.md#step-4-run-tests)) |
 | `--run` | start the Launcher, or the game with `--project` |
 | `--clean` | delete that configuration's build files and programs first |
 
@@ -92,7 +92,7 @@ The first build of a folder configures CMake (`<folder>/Intermediate/<Configurat
 
 `Engine/CMakePresets.json` and each project's `CMakePresets.json` define the same three configurations, building into the same `Intermediate/<Configuration>` folders as `Build.sh`. IDEs and the script therefore share build folders.
 
-A project's presets set `ENGINE_DIR`, the engine's location. `Build.sh` always passes its own location instead.
+A project's presets set `ENGINE_DIR`, the engine's location. `Build.sh` always passes its own location instead. [Guide 1](../Guides/01-GettingStarted.md#step-5-work-in-an-ide) sets up an IDE.
 
 ## Output folders
 

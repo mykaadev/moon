@@ -64,6 +64,30 @@ TResult<FString> FFileSystem::ReadTextFile(FStringView Path)
     return FString(MoveTemp(Contents));
 }
 
+TResult<TArray<uint8>> FFileSystem::ReadBinaryFile(FStringView Path)
+{
+    std::ifstream File(FStdPathConversion::ToStdPath(Path), std::ios::binary | std::ios::ate);
+    if (!File)
+    {
+        return MakeError("Cannot open '{}' for reading. Make sure that the file exists.", Path);
+    }
+
+    const std::streamsize Size = File.tellg();
+    if (Size < 0 || Size > INT32_MAX)
+    {
+        return MakeError("Cannot read '{}': the file is too large.", Path);
+    }
+
+    TArray<uint8> Bytes;
+    Bytes.SetNum(static_cast<int32>(Size));
+    File.seekg(0);
+    if (!File.read(reinterpret_cast<char*>(Bytes.GetData()), Size))
+    {
+        return MakeError("Cannot read '{}'.", Path);
+    }
+    return Bytes;
+}
+
 TResult<void> FFileSystem::WriteTextFile(FStringView Path, FStringView Text)
 {
     const std::filesystem::path Target = FStdPathConversion::ToStdPath(Path);

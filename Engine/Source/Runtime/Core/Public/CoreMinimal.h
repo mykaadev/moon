@@ -31,5 +31,6 @@
 
 #include "Math/Color.h"
 #include "Math/Math.h"
+#include "Math/RandomStream.h"
 #include "Math/Vector.h"
 #include "Math/Vector2.h"

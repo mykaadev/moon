@@ -7,18 +7,20 @@ Services from the Core module that most code uses: logging, error handling, file
 ```cpp
 static constexpr FLogCategory LogInventory{"Inventory"};   // at the top of a .cpp
 
-FLog::Verbose(LogInventory, "Checking slot {}", Slot);
-FLog::Info(LogInventory, "Picked up {}", ItemName);
-FLog::Warning(LogInventory, "Bag is full ({} items)", Count);
-FLog::Error(LogInventory, "Unknown item '{}'", Id);
+FLog::Verbose(LogInventory, "Checking slot {}.", Slot);
+FLog::Info(LogInventory, "Picked up {}.", ItemName);
+FLog::Warning(LogInventory, "Bag is full ({} items).", Count);
+FLog::Error(LogInventory, "Unknown item '{}'.", Id);
 ```
 
 Output:
 
 ```text
-[   1.234] Inventory: Picked up Sword
-[   1.240] Inventory: Warning: Bag is full (20 items)
+[   1.234] Inventory: Picked up Sword.
+[   1.240] Inventory: Warning: Bag is full (20 items).
 ```
+
+The `{}` placeholders are [format strings](CoreTypes.md#format-strings). A message is a sentence and ends with a period ([Coding Standard](CodingStandard.md#errors-checks-and-logs)). [Guide 3](../Guides/03-WritingGameCode.md#logging) uses logging in a game.
 
 - The number is seconds since the first log line.
 - Info and Verbose go to standard output; Warning and Error to standard error.
@@ -34,16 +36,16 @@ Two different tools for two different problems.
 
 ```cpp
 ENGINE_CHECK(Index >= 0);
-ENGINE_CHECKF(Health <= MaxHealth, "Health {} is above the maximum {}", Health, MaxHealth);
+ENGINE_CHECKF(Health <= MaxHealth, "Health {} is above the maximum {}.", Health, MaxHealth);
 ```
 
-A failed check logs the expression, file and line, then stops the program; a debugger stops right on it. Checks run in Debug and Development and are **compiled out of Shipping**. The expression is not evaluated there, so never put work with side effects inside a check.
+A failed check logs the expression, file and line, then stops the program; a debugger stops right on it. Checks run in Debug and Development and are **compiled out of Shipping** ([build configurations](BuildSystem.md#build-configurations)). The expression is not evaluated there, so never put work with side effects inside a check.
 
-The engine's own types use checks for misuse: an out-of-range `TArray` index, `GetValue()` on an empty `TOptional`, dereferencing an empty `TUniquePtr`.
+The engine's own types use checks for misuse: an out-of-range [`TArray`](CoreTypes.md#tarrayt-a-resizable-list) index, `GetValue()` on an empty [`TOptional`](CoreTypes.md#optional-values-toptionalt), dereferencing an empty [`TUniquePtr`](CoreTypes.md#tuniqueptrt-one-owner).
 
 ### Results: things that can go wrong at run time
 
-Missing files, bad input, a device that will not start. These are normal situations, so they are returned, not checked:
+Missing files, bad input, a device that will not start. These are normal situations, so they are returned as a [`TResult`](CoreTypes.md#results-tresultt), not checked:
 
 ```cpp
 TResult<FLevel> LoadLevel(FStringView Path)
@@ -55,7 +57,7 @@ TResult<FLevel> LoadLevel(FStringView Path)
     }
     if (Text->IsEmpty())
     {
-        return MakeError("'{}' is empty", Path);      // a new error
+        return MakeError("'{}' is empty.", Path);     // a new error
     }
     return ParseLevel(Text.GetValue());               // success
 }
@@ -98,6 +100,7 @@ When the right side of `Combine` is absolute, it wins: `Combine("A", "/B")` is `
 | --- | --- |
 | `Exists`, `IsFile`, `IsDirectory`, `IsDirectoryEmpty` | `bool` |
 | `ReadTextFile(Path)` | `TResult<FString>` |
+| `ReadBinaryFile(Path)` | `TResult<TArray<uint8>>`, for images, fonts and other non-text files |
 | `WriteTextFile(Path, Text)` | `TResult<void>`; writes to a temporary file, then swaps it in, so a crash never leaves half a file |
 | `CreateDirectories(Path)` | `TResult<void>`; creates missing parents, succeeds if it exists |
 | `CopyFile(From, To)` | `TResult<void>`; replaces the destination |
@@ -110,7 +113,7 @@ Paths are UTF-8, so non-English file names work on every platform.
 
 ## GUIDs: `FGuid`
 
-128-bit identifiers that are unique without any central registry. Used for project IDs now, and later for assets and scene objects.
+128-bit identifiers that are unique without any central registry. Used for [project ids](ProjectsAndLauncher.md#the-project-file) and [asset ids](Assets.md#asset-ids-fassetid) now, and later for scene objects.
 
 ```cpp
 const FGuid Id = FGuid::NewGuid();                     // random
@@ -132,6 +135,8 @@ TOptional<int64> Seed = CommandLine.GetInt("Seed");      // -Seed=42
 
 Names are case-insensitive; `-Name` and `--Name` both work; a later `-Name=Value` overrides an earlier one.
 
+A game does not parse the command line itself: it reads its own options with `Application.GetCommandLine()` ([guide 3](../Guides/03-WritingGameCode.md#useful-command-line-options)). The [options every application understands](EngineModule.md#command-line-options-every-application-understands) are handled before the game starts.
+
 ## Threading
 
 ```cpp
@@ -145,19 +150,34 @@ TAtomic<bool> bStopRequested = false; // safe to read and write from several thr
 bStopRequested = true;
 ```
 
-The engine is single-threaded for now; these exist for logging and for the few places that receive callbacks from other threads (such as file dialogs).
+The engine is single-threaded for now; these exist for logging and for the few places that receive callbacks from other threads (such as [file dialogs](EngineModule.md#mfiledialog-native-file-and-folder-pickers)).
 
 ## Math
 
 | Type | Use |
 | --- | --- |
-| `FMath` | `Clamp`, `Min`, `Max`, `Abs`, `Lerp`, `IsNearlyEqual`, `IsNearlyZero`, `Sqrt`, `Sin`, `Cos`, `DegreesToRadians`, `RadiansToDegrees`, `Pi` |
-| `FVector2` | 2D vector: screen positions and sizes |
+| `FMath` | `Clamp`, `Min`, `Max`, `Abs`, `Lerp`, `IsNearlyEqual`, `IsNearlyZero`, `Sqrt`, `Sin`, `Cos`, `Atan2`, `Exp`, `Floor`, `DegreesToRadians`, `RadiansToDegrees`, `Pi` |
+| `FVector2` | 2D vector: screen positions and sizes, and 2D world positions |
+| `FRandomStream` | seeded random numbers: the same seed gives the same numbers on every platform |
 | `FVector` | 3D vector in world space |
 | `FColor` | 8-bit RGBA color |
 
-Vectors support `+ - * /`, `DotProduct`, `Length`, `GetSafeNormal()` (zero for a zero vector instead of dividing by zero), `Equals(Other, Tolerance)`.
+Vectors support `+ - * /`, `DotProduct`, `Length`, `GetSafeNormal()` (zero for a zero vector instead of dividing by zero), `Equals(Other, Tolerance)`. `FVector2` also has `Distance`, `DistanceSquared`, and angles: `FromAngle(Radians)` (a unit vector), `GetAngle()` and `Rotated(Radians)`. Angles turn counterclockwise from +X when Y points up, as in the 2D world.
 
-**World space:** left-handed, +X forward, +Y right, +Z up, one unit is one centimeter. `FVector::CrossProduct(FVector::Forward(), FVector::Right()) == FVector::Up()`.
+### `FRandomStream`
+
+```cpp
+FRandomStream Random(Seed);
+const float Speed = Random.FloatInRange(300.0f, 550.0f);   // Min <= value < Max
+const int32 Size = Random.IntInRange(0, 2);                // 0, 1 or 2: both ends included
+if (Random.Chance(0.15f)) { ... }                          // true 15% of the time
+Random.Reset();                                            // replay from the seed
+```
+
+It uses SplitMix64, a small, fast generator with a fixed definition, so a saved seed replays the same level, run or test on every compiler. Use one stream for each thing that must replay on its own, such as one per level. It is not for security.
+
+**2D world space:** +X right, +Y up, one unit is one centimeter. [`FCamera2D`](EngineModule.md#fcamera2d) maps it to the screen.
+
+**3D world space:** left-handed, +X forward, +Y right, +Z up, one unit is one centimeter. `FVector::CrossProduct(FVector::Forward(), FVector::Right()) == FVector::Up()`.
 
 `FMath::Clamp` and friends take three arguments of the same type: `FMath::Clamp(Value, 0.0f, 1.0f)`, not `FMath::Clamp(Value, 0, 1)` with a float value.

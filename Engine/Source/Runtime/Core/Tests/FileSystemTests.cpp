@@ -41,6 +41,15 @@ TEST_CASE("FFileSystem writes, reads and lists files")
     REQUIRE(Contents.IsOk());
     CHECK(Contents.GetValue() == "second ✓");
 
+    // "second " is 7 bytes; the check mark is the UTF-8 sequence E2 9C 93
+    const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(File);
+    REQUIRE(Bytes.IsOk());
+    REQUIRE(Bytes->Num() == 10);
+    CHECK((*Bytes)[0] == 's');
+    CHECK((*Bytes)[7] == 0xE2);
+    CHECK((*Bytes)[8] == 0x9C);
+    CHECK((*Bytes)[9] == 0x93);
+
     const FString Copy = FPath::Combine(Temporary.GetPath(), "Copy.txt");
     REQUIRE(FFileSystem::CopyFile(File, Copy).IsOk());
 
@@ -66,4 +75,5 @@ TEST_CASE("FFileSystem reports errors instead of failing silently")
     CHECK(Read.IsError());
     CHECK(Read.GetError().Message.Contains("Missing.txt"));
     CHECK(FFileSystem::ListFiles(Missing).IsError());
+    CHECK(FFileSystem::ReadBinaryFile(Missing).IsError());
 }

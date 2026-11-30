@@ -62,6 +62,22 @@ target_include_directories(ThirdPartyToml SYSTEM INTERFACE "${tomlplusplus_SOURC
 target_compile_definitions(ThirdPartyToml INTERFACE TOML_EXCEPTIONS=0)
 engine_register_dependency(toml++ ThirdPartyToml)
 
+# --- stb_truetype: rasterizes TrueType fonts into glyph textures --------------------------
+# The stb archive is header-only; the implementation is compiled once, here, in its own
+# library, so its code never meets the engine warning flags
+FetchContent_Declare(stb
+    URL https://github.com/nothings/stb/archive/6b5799bae8a1fe3792691ef4b72ae26434c3e799.tar.gz
+    URL_HASH SHA256=87e9ecd2d2e0cb8fa35bf5a93ea6ca3999595ea4f0a4738ed1aac0a34cbd4da9
+    SOURCE_SUBDIR docs
+)
+FetchContent_MakeAvailable(stb)
+
+set(ENGINE_STB_TRUETYPE_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/Generated/StbTrueType.c")
+file(WRITE "${ENGINE_STB_TRUETYPE_SOURCE}" "#define STB_TRUETYPE_IMPLEMENTATION\n#include \"stb_truetype.h\"\n")
+add_library(ThirdPartyStbTrueType STATIC "${ENGINE_STB_TRUETYPE_SOURCE}")
+target_include_directories(ThirdPartyStbTrueType SYSTEM PUBLIC "${stb_SOURCE_DIR}")
+engine_register_dependency(stb_truetype ThirdPartyStbTrueType)
+
 # --- doctest: unit tests ----------------------------------------------------------------
 set(DOCTEST_WITH_TESTS OFF CACHE BOOL "" FORCE)
 set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)

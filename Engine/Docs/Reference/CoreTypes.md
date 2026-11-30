@@ -11,7 +11,7 @@ Include everything at once with:
 ## Why the engine has its own types
 
 - **One vocabulary.** The same names and method style everywhere: `Num()`, `Add()`, `IsEmpty()`, `IsSet()`.
-- **Checked in development.** Out-of-range indices, empty optionals and null pointers stop the program with the file and line, in Debug and Development builds. Shipping builds skip the checks.
+- **Checked in development.** Out-of-range indices, empty optionals and null pointers stop the program with the file and line, in Debug and Development builds. Shipping builds skip the [checks](CoreUtilities.md#checks-bugs-in-the-code) ([build configurations](BuildSystem.md#build-configurations)).
 - **Game-friendly defaults.** Sizes and indices are `int32`, so loops and arithmetic never mix signed and unsigned numbers.
 
 Under the hood, each type wraps the matching standard-library type, so it is as fast and as well tested. You may still use `std::` in your own code when you need something the engine does not offer.
@@ -55,6 +55,7 @@ Scores.Sort([](int32 A, int32 B) { return A > B; });
 | `First()`, `Last()`, `GetData()` | access |
 | `Reserve(n)`, `SetNum(n)` | capacity and size |
 | `Sort()`, `Sort(Less)`, `StableSort(Less)` | order |
+| `==` | the same elements in the same order. It exists only when the elements can be compared with `==` |
 
 `TArray<bool>` is not allowed (the standard library stores bools as bits, which breaks references). Use `TArray<uint8>` or a struct.
 
@@ -103,7 +104,7 @@ TArray<FString> All = Visited.ToArray();
 
 ### Your own types as keys
 
-A key type needs `operator==` and a hash. Add a `GetTypeHash()` member:
+A key type needs `operator==` and a hash. Engine types such as `FString`, [`FGuid`](CoreUtilities.md#guids-fguid) and [`FAssetId`](Assets.md#asset-ids-fassetid) are keys already. For your own type, add a `GetTypeHash()` member:
 
 ```cpp
 struct FCell
@@ -155,7 +156,7 @@ The text must outlive the view, and it is not null-terminated. Convert with `FSt
 
 ### Format strings
 
-`FString::Format`, `FLog::*` and `MakeError` use `{}` placeholders:
+`FString::Format`, [`FLog::*`](CoreUtilities.md#logging) and [`MakeError`](CoreUtilities.md#results-things-that-can-go-wrong-at-run-time) use `{}` placeholders:
 
 | Placeholder | Output |
 | --- | --- |
@@ -165,7 +166,7 @@ The text must outlive the view, and it is not null-terminated. Convert with `FSt
 | `{:08x}` | hex, 8 digits, zero-padded |
 | `{{` and `}}` | literal braces |
 
-Engine types (`FString`, `FStringView`, `FGuid`, `FVector`, `FVector2`, `FColor`) can be formatted directly. A wrong number of arguments is a compile error.
+Engine types (`FString`, `FStringView`, `FGuid`, `FAssetId`, and the [math types](CoreUtilities.md#math) `FVector`, `FVector2`, `FColor`) can be formatted directly. A wrong number of arguments is a compile error.
 
 ## Optional values: `TOptional<T>`
 
@@ -203,6 +204,8 @@ if (TSharedPtr<FTexture> Alive = Cache.Pin()) { ... }
 
 Use shared ownership only when several parts of the code really co-own something.
 
+A `TUniquePtr` converts to a `TSharedPtr` when ownership becomes shared: `TSharedPtr<MTexture> Shared(MoveTemp(Unique));`. The [asset manager](EngineModule.md#massetmanager) does this: the renderer creates each texture with one owner, and the asset manager shares it.
+
 ### `MoveTemp`, `Forward`, `Swap`
 
 `MoveTemp(X)` lets X's contents be taken instead of copied. `Forward<T>(X)` is for templates that pass arguments on. `Swap(A, B)` exchanges two values.
@@ -217,7 +220,7 @@ if (OnDeath.IsSet()) { OnDeath(); }            // calling an empty one is a chec
 
 ## Results: `TResult<T>`
 
-For operations that can fail. See [Core Utilities](CoreUtilities.md#errors-and-checks).
+For operations that can fail: it holds a value or an error message. [Results](CoreUtilities.md#results-things-that-can-go-wrong-at-run-time) shows how to return and pass on errors, and [guide 3](../Guides/03-WritingGameCode.md#when-something-goes-wrong) shows when to use a result instead of a check.
 
 ## How to choose
 

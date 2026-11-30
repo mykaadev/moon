@@ -1,4 +1,5 @@
 #include "Application/Application.h"
+#include "AssetImporter.h"
 #include "CoreMinimal.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
@@ -47,6 +48,27 @@ public: // Functions
         FLog::Info(LogLauncherMain, "Created '{}'.", ProjectFile.GetValue());
         return 0;
     }
+
+    /** Gives the new content files of the project that -ImportContent names their .meta files. Returns the process exit code */
+    static int32 ImportContent(const FCommandLine& CommandLine)
+    {
+        const FString ProjectFile = FPath::MakeAbsolute(CommandLine.GetValue("ImportContent").Get(""));
+        if (!FFileSystem::IsFile(ProjectFile))
+        {
+            FLog::Error(LogLauncherMain, "-ImportContent needs the path of a .project file, for example -ImportContent=Projects/MoonMiner/MoonMiner.project.");
+            return 1;
+        }
+
+        const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(FPath::GetDirectory(ProjectFile), "Content"));
+        if (Imported.IsError())
+        {
+            FLog::Error(LogLauncherMain, "{}", Imported.GetError().Message);
+            return 1;
+        }
+
+        FLog::Info(LogLauncherMain, "Imported {} new content file(s).", Imported.GetValue());
+        return 0;
+    }
 };
 
 /**
@@ -62,6 +84,7 @@ public: // Functions
  *   -NewProject=Name       create a project, then exit
  *   -Location=Folder       where -NewProject creates it (default: the current folder)
  *   -Template=Name         which template -NewProject uses (default: Blank)
+ *   -ImportContent=File    give the new content files of the project File their .meta files, then exit
  */
 int main(int ArgumentCount, char** Arguments)
 {
@@ -82,6 +105,10 @@ int main(int ArgumentCount, char** Arguments)
     if (CommandLine.HasFlag("NewProject"))
     {
         return FLauncherCommandLine::CreateProject(CommandLine, EngineDirectory);
+    }
+    if (CommandLine.HasFlag("ImportContent"))
+    {
+        return FLauncherCommandLine::ImportContent(CommandLine);
     }
 
     FApplicationDesc Desc;

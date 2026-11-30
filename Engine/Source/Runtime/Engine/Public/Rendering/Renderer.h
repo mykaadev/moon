@@ -1,12 +1,17 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Rendering/Camera2D.h"
 
-// Draws each frame. Coordinates are screen pixels, with the origin at the top-left
-// corner and Y pointing down
+// Draws each frame. Two coordinate spaces:
+//   screen  pixels, origin at the top-left corner, Y pointing down: the HUD and menus
+//   world   centimeters, Y pointing up, seen through the camera: the game world
 //
-//     Renderer.SetClearColor(FColor{24, 26, 33});
-//     Renderer.FillRect({100.0f, 100.0f}, {48.0f, 48.0f}, FColor::White());
+//     Renderer.SetCamera(Camera);
+//     Renderer.DrawSprite(*ShipTexture, ShipPosition, {120.0f, 120.0f}, ShipAngle);
+//     Renderer.DrawText(*HudFont, "Ore 12", {16.0f, 16.0f}, FColor::White());
+//
+// Rotations are in radians, counterclockwise as seen on the screen
 class MRenderer final
 {
 public: // Functions
@@ -16,14 +21,41 @@ public: // Functions
     MRenderer(const MRenderer&) = delete;
     MRenderer& operator=(const MRenderer&) = delete;
 
+    /** Loads a PNG image into a texture. Game code loads textures through the asset manager */
+    [[nodiscard]] TResult<TUniquePtr<class MTexture>> LoadTexture(FStringView FilePath);
+
+    /** Renders a TrueType font at PixelHeight. Game code loads fonts through the asset manager */
+    [[nodiscard]] TResult<TUniquePtr<class MFont>> LoadFont(FStringView FilePath, float PixelHeight);
+
     /** Sets the color that each frame starts with */
     void SetClearColor(FColor Color);
 
-    /** Fills a rectangle. Position is its top-left corner, in pixels */
-    void FillRect(FVector2 Position, FVector2 Size, FColor Color);
+    /** Sets the camera that world-space drawing uses */
+    void SetCamera(const FCamera2D& InCamera);
+
+    /** The camera that world-space drawing uses */
+    [[nodiscard]] const FCamera2D& GetCamera() const { return Camera; }
 
     /** The drawable area in pixels. Changes when the window is resized */
     [[nodiscard]] FVector2 GetOutputSize() const;
+
+    /** Fills a rectangle in screen space. Position is its top-left corner */
+    void FillRect(FVector2 Position, FVector2 Size, FColor Color);
+
+    /** Draws a texture in screen space. Position is its top-left corner; it turns around its center; Tint multiplies its colors */
+    void DrawTexture(const class MTexture& Texture, FVector2 Position, FVector2 Size, float RotationRadians = 0.0f, FColor Tint = FColor::White());
+
+    /** Draws text in screen space. Position is the top-left corner of the first line */
+    void DrawText(const class MFont& Font, FStringView Text, FVector2 Position, FColor Color);
+
+    /** The width and height that DrawText would cover, in pixels */
+    [[nodiscard]] FVector2 MeasureText(const class MFont& Font, FStringView Text) const;
+
+    /** Draws a texture in world space, centered on Center, WorldSize centimeters large; Tint multiplies its colors */
+    void DrawSprite(const class MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians = 0.0f, FColor Tint = FColor::White());
+
+    /** Draws the outline of a circle in world space */
+    void DrawWorldCircle(FVector2 Center, float Radius, FColor Color);
 
 private:
     // The application creates the renderer, drives its frames and draws ImGui with it
@@ -44,10 +76,16 @@ private:
     /** Saves what was drawn so far in this frame as a PNG image */
     TResult<void> SaveScreenshot(FStringView FilePath);
 
+    /** Draws the part of Texture at SourcePosition and SourceSize into the screen rectangle at TargetPosition and TargetSize */
+    void DrawTexturePart(const class MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize, FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians);
+
 private: // Variables
     /** The platform renderer. The renderer owns and destroys it */
     struct SDL_Renderer* SdlRenderer = nullptr;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();
+
+    /** The camera that world-space drawing uses */
+    FCamera2D Camera;
 };

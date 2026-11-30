@@ -229,13 +229,17 @@ A plugin (later) is a package of optional modules with a TOML descriptor, regist
 
 - Left-handed: +X forward, +Y right, +Z up. One unit is one centimeter.
 - Runtime rotations are quaternions. Authored rotations are `FRotator` values in degrees: Roll about X, Pitch about Y, Yaw about Z, applied roll, then pitch, then yaw. Documents store the authored values, written with named fields.
-- 2D side view uses the YZ plane (Y right, Z up), X for depth and draw order. Box2D maps to that plane and to meters at the integration boundary.
+- A 2D level is a 3D scene seen through an orthographic camera. There is no separate 2D mode, and the editor is the same for 2D and 3D. Two 2D setups are first-class; each level has one, and new levels take the project's default 2D plane:
+  - **Top-down:** the XY plane, seen from the Top view (looking down −Z). Z is height and draw order. A 2D position (x to the screen's right, y to its top) is the world point X = y, Y = x. A 2D angle θ, counterclockwise from the screen's right, is the yaw 90° − θ.
+  - **Side view:** the YZ plane, seen from the Front view (looking along +X). X is depth and draw order. A 2D position (x, y) is the world point Y = x, Z = y.
+- Sprites and tilemaps carry their plane. Box2D maps to the level's plane and to meters at the integration boundary.
+- Today's 2D code (step 1) uses `FVector2` world positions: X right, Y up, centimeters, angles counterclockwise from +X. Moon Miner is top-down, so step 2 maps it onto the 3D convention with the top-down rule above when `MWorld` arrives.
 
 ### Renderer
 
 The renderer consumes data extracted from the world; it never edits entities. Backend types stay private.
 
-Now: SDL's 2D renderer (rectangles, ImGui). Next: textured sprites, sorting, text, an orthographic camera. For 3D, a short spike chooses between SDL_GPU and bgfx; either needs an offline shader pipeline.
+Now: SDL's 2D renderer with rectangles, PNG textures, world-space sprites through `FCamera2D`, text from a TrueType glyph atlas, and ImGui. Next: draw sorting and batching. The SDL path and `FCamera2D` are stand-ins: the step 7 renderer has one camera with a view and a projection (perspective or orthographic), and draws 2D levels as flat quads with it, sorted by view depth and then by sorting layer. For 3D, a short spike chooses between SDL_GPU and bgfx; either needs an offline shader pipeline.
 
 ### Physics
 
@@ -277,8 +281,8 @@ Workflow: build (`Build.sh`) → validate → cook → package → run.
 | Debug and tool UI | Dear ImGui 1.93 | in use |
 | TOML | toml++ 3.5 | in use |
 | Tests | doctest 2.5 | in use |
-| Image loading | stb_image | next |
-| Text | SDL3_ttf | next |
+| Image loading | SDL3 (`SDL_LoadPNG`) | in use |
+| Text | stb_truetype | in use |
 | ECS | EnTT | with the world |
 | 2D physics | Box2D | when a game needs it |
 | Audio | miniaudio | when a game needs it |
@@ -295,9 +299,10 @@ Game first: write a small game, extract the engine from it, prove the engine wit
 
 - [x] **0. Toolchain and window:** build helpers, presets, build script, sanitizers, doctest, SDL3 window, input, logging, math.
 - [x] **0.5 Engine foundations:** engine-owned core types; standalone engine with separate game projects; project descriptors and templates; the Launcher (create, open, build, run) with a headless mode; ImGui in every application; fixed-step loop with interpolation; processes, file dialogs, screenshots.
-- [ ] **1. First game:** a one-page design for a small original 2D game, then sprites (stb_image), text (SDL3_ttf), an orthographic camera, game states and simple collision. Exit test: playable from start to game over.
+- [ ] **1. First game:** a one-page design for a small original 2D game, then sprites, text, an orthographic camera, game states and simple collision. Exit test: playable from start to game over.
+  *Status:* Moon Miner (`Projects/MoonMiner`) is playable from the title to game over, with rule tests and an autopilot run. Sprites load with SDL's PNG loader and text uses stb_truetype, so no extra libraries came in. A minimal asset slice moved forward from step 3: asset ids, `.meta` files, the asset registry, data files and the project's startup data. Open: a play test and tuning.
 - [ ] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, `MBehavior`, action input. Exit test: the game plays the same, and a headless simulation runs in tests.
-- [ ] **3. Reflection and persistence:** `MSTRUCT`/`MPROPERTY`, TOML reading and the deterministic emitter, `FEntityRef`, the asset registry, one-file-per-object scenes. Exit test: levels load from TOML; save then reload is byte-identical.
+- [ ] **3. Reflection and persistence:** `MSTRUCT`/`MPROPERTY`, TOML reading and the deterministic emitter, `FEntityRef`, typed asset references on top of the step 1 registry, one-file-per-object scenes. Exit test: levels load from TOML; save then reload is byte-identical.
 - [ ] **4. Second game:** a different small original game; Box2D if needed. Exit test: playable, and every engine change it needed is general-purpose.
 - [ ] **5. Authoring and CLI:** command registry, transactions and undo, `<Project>CLI` one-shot and session modes, prefabs, asset operations. Exit test: build a level through commands alone.
 - [ ] **6. Editor:** viewport, hierarchy, reflection-driven inspector, content browser, gizmos, play in editor. Exit test: editor and CLI edit the same documents through the same commands.
@@ -314,7 +319,6 @@ The goal is not a miniature AAA engine. It is to understand and build a coherent
 
 ## 16. Open decisions
 
-- **First game:** its one-page design, before step 1.
 - **Windows toolchain:** confirm MSYS2's MinGW-w64 GCC is 16.2 or newer; test `Build.bat`.
 - **3D renderer:** SDL_GPU or bgfx.
 - **3D physics:** Jolt or Box3D.

@@ -9,9 +9,10 @@ moon/
   Engine/                     the engine: everything a game builds on
   Projects/
     Sandbox/                  a sample game project
+    MoonMiner/                the first complete game
 ```
 
-Projects can live anywhere on disk; `Projects/` is just a convenient place for samples.
+Projects can live anywhere on disk; `Projects/` is just a convenient place for samples. [Guide 2](../Guides/02-CreatingAProject.md) creates one.
 
 ## The engine folder
 
@@ -30,8 +31,11 @@ Engine/
   Source/
     Runtime/                  modules a shipped game uses
       Core/                   engine types, logging, files, math
-      Engine/                 application loop, input, rendering, ImGui, platform services
+      Assets/                 asset ids, .meta files, the asset registry, data files
+      Engine/                 application loop, input, rendering, assets, ImGui, platform services
       Projects/               .project files and project templates
+    Developer/                modules for tools; a shipped game never links them
+      Authoring/              asset import: .meta files for new content
     Programs/                 code for executables
       Game/                   the game program: the main() logic every game shares
       Launcher/               the project browser
@@ -43,28 +47,31 @@ Engine/
 
 ## Modules
 
-A module is a static library with `Public/` headers (visible to modules that depend on it), `Private/` code, and optionally `Tests/`.
+A module is a static library with `Public/` headers (visible to modules that depend on it), `Private/` code, and optionally `Tests/`. [Guide 6](../Guides/06-AddingAModule.md) adds one; [`engine_module`](BuildSystem.md#engine_module) is the build call.
 
 ```text
-Launcher (program)   ──► Engine, Projects
-<Game> (executable)  ──► GameProgram ──► Engine
-Engine               ──► Core
-Projects             ──► Core
+Launcher (program)   ──► Engine, Projects, Authoring
+<Game> (executable)  ──► GameProgram ──► Engine, Projects
+Engine               ──► Assets ──► Core
+Projects             ──► Assets ──► Core
+Authoring            ──► Assets ──► Core
 ```
 
 | Module | Depends on | Holds |
 | --- | --- | --- |
-| **Core** | nothing | engine types (`TArray`, `FString`, ...), logging, checks, results, files and paths, GUIDs, command line, threading, math |
-| **Engine** | Core, ImGui, SDL3 (private) | `MApplication` and the frame loop, `MInput`, `MRenderer`, ImGui setup, processes, file dialogs, platform paths |
-| **Projects** | Core, toml++ (private) | `FProjectDescriptor` (.project files), `FProjectTemplate` |
-| **GameProgram** | Engine | `RunGameProgram`: parses the command line, opens the application, runs the game |
-| **Launcher** (program) | Engine, Projects, toml++ | the project browser |
+| **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | nothing | engine types (`TArray`, `FString`, ...), logging, checks, results, files and paths, GUIDs, command line, threading, math, random numbers |
+| **[Assets](Assets.md)** | Core, toml++ (private) | `FAssetId`, `FAssetMeta` (.meta files), `MAssetRegistry`, `FDataAsset` (data files) |
+| **[Engine](EngineModule.md)** | Core, Assets, ImGui; SDL3 and stb_truetype (private) | `MApplication` and the frame loop, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, ImGui setup, processes, file dialogs, platform paths |
+| **[Projects](ProjectsAndLauncher.md)** | Core, Assets; toml++ (private) | `FProjectDescriptor` (.project files), `FProjectTemplate` |
+| **Authoring** | Assets | [`FAssetImporter`](Assets.md#importing-fassetimporter): gives new content files their `.meta` files |
+| **GameProgram** | Engine; Projects (private) | `RunGameProgram`: [finds and reads the `.project` file](ProjectsAndLauncher.md#how-a-game-finds-its-project), opens the application, runs the game |
+| **Launcher** (program) | Engine, Projects, Authoring, toml++ | [the project browser](ProjectsAndLauncher.md#the-launcher) |
 
 Dependencies only point downwards. Core never knows about the Engine module; the Engine module never knows about games.
 
 ## How a game is built
 
-A game project is its own CMake project. Its `CMakeLists.txt` includes `Engine/CMake/EngineProject.cmake`, which adds the engine as a subfolder of the game's build:
+A game project is its own CMake project. Its `CMakeLists.txt` includes `Engine/CMake/EngineProject.cmake`, which adds the engine as a subfolder of the game's build. [`engine_project`](BuildSystem.md#engine_project) then adds the game:
 
 ```text
 Projects/Sandbox/CMakeLists.txt
@@ -80,7 +87,7 @@ The game executable is assembled from three parts:
 
 1. A **generated `main()`**, which calls `RunGameProgram(..., "Sandbox", &CreateGame)`.
 2. **GameProgram**, which opens the window and runs the frame loop.
-3. The **gameplay module**, whose `IMPLEMENT_GAME(MSandboxGame)` defines `CreateGame()`.
+3. The **gameplay module**, whose `IMPLEMENT_GAME(MSandboxGame)` defines `CreateGame()` ([`MGame`](EngineModule.md#mapplicationclient-and-mgame)).
 
 Everything is linked statically into one file, including SDL. A shipped game needs only the system's C and C++ runtime libraries.
 
@@ -92,16 +99,17 @@ The engine is compiled as part of each project's build instead of being installe
 
 ```text
 Open ──► FProjectDescriptor::Load(Sandbox.project)        validate the file
+     ──► FAssetImporter::ImportNewFiles(Projects/Sandbox/Content)   .meta files for new content
      ──► MProcess::Create(Engine/Build.sh <Config> --project Projects/Sandbox)
           (output streamed into the Launcher's log every frame)
      ──► exit code 0? ──► MProcess::Launch(Projects/Sandbox/Binaries/<Config>/Sandbox)
 ```
 
-The Launcher is a client of the same build script you use in a terminal. It does nothing a terminal cannot do.
+The Launcher is a client of the same [build script](BuildSystem.md#buildsh) you use in a terminal. It does nothing a terminal cannot do. [Opening a project, step by step](ProjectsAndLauncher.md#opening-a-project-step-by-step) has the details.
 
 ## The frame loop
 
-`MApplication::Run` drives an `MApplicationClient` (a game, the Launcher, or a future tool):
+[`MApplication::Run`](EngineModule.md#mapplication) drives an [`MApplicationClient`](EngineModule.md#mapplicationclient-and-mgame) (a game, the Launcher, or a future tool):
 
 ```text
 OnStart
@@ -114,7 +122,7 @@ loop until exit requested:
 OnShutdown
 ```
 
-- **Fixed steps** (60 per second by default) keep simulation independent of the frame rate. Leftover time carries to the next frame; `GetFixedStepAlpha()` reports it as a 0..1 fraction for smooth drawing.
+- **Fixed steps** (60 per second by default) keep simulation independent of the frame rate. Leftover time carries to the next frame; `GetFixedStepAlpha()` reports it as a 0..1 fraction for smooth drawing. [Guide 3](../Guides/03-WritingGameCode.md#moving-things-smoothly) shows how a game uses it.
 - **DeltaTime** is clamped to 0.25 seconds, so a breakpoint or a dragged window never produces one huge step.
 - A minimized window sleeps instead of rendering.
 
@@ -122,4 +130,7 @@ OnShutdown
 
 - [Build System](BuildSystem.md): the CMake functions and the build script.
 - [Core Types](CoreTypes.md): the types all engine code is written with.
-- [Engine Module](EngineModule.md): the application, input, rendering and platform APIs.
+- [Engine Module](EngineModule.md): the application, input, rendering, assets and platform APIs.
+- [Assets](Assets.md): asset ids, `.meta` files and data files.
+- [Projects and the Launcher](ProjectsAndLauncher.md): `.project` files, templates and the Launcher.
+- The [guides](../README.md#guides), to use all of this step by step.

@@ -2,6 +2,7 @@
 
 #include "CoreTypes.h"
 #include "Misc/Check.h"
+#include "Templates/UniquePtr.h"
 #include "Templates/Utility.h"
 
 #include <concepts>
@@ -37,6 +38,14 @@ public: // Functions
         requires std::convertible_to<OtherType*, ObjectType*>
     TSharedPtr(TSharedPtr<OtherType>&& Other)
         : Pointer(MoveTemp(Other.Pointer))
+    {
+    }
+
+    /** Constructor. Takes over the object of Unique, which then holds nothing */
+    template <typename OtherType>
+        requires std::convertible_to<OtherType*, ObjectType*>
+    TSharedPtr(TUniquePtr<OtherType>&& Unique)
+        : Pointer(Unique.Release())
     {
     }
 

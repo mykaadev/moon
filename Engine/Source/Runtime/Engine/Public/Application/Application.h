@@ -1,6 +1,8 @@
 #pragma once
 
+#include "AssetId.h"
 #include "CoreMinimal.h"
+#include "DataAsset.h"
 #include "Input/Input.h"
 #include "Misc/CommandLine.h"
 
@@ -9,11 +11,12 @@ struct FApplicationDesc final
 {
 public: // Functions
     /**
-     * Applies the options that every application understands:
+     * Keeps the command line, so that the client can read its own options, and applies the
+     * options that every application understands:
      *   -ExitAfterFrames=N   quit after N frames
      *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image
      */
-    TResult<void> ApplyCommandLine(const FCommandLine& CommandLine);
+    TResult<void> ApplyCommandLine(const FCommandLine& InCommandLine);
 
 public: // Variables
     /** Window title */
@@ -39,14 +42,23 @@ public: // Variables
 
     /** With ExitAfterFrames, the last frame is also saved to this PNG file */
     FString ScreenshotPath;
+
+    /** The folder with the assets of the project. Empty for an application without assets */
+    FString ContentDirectory;
+
+    /** The data asset that is read at startup. Invalid when there is none */
+    FAssetId StartupData;
+
+    /** The command line that the application started with */
+    FCommandLine CommandLine;
 };
 
-// Runs an application: owns the platform layer, the window, input, the renderer and the
-// ImGui context, and runs the frame loop for an MApplicationClient
+// Runs an application: owns the platform layer, the window, input, the renderer, the
+// assets and the ImGui context, and runs the frame loop for an MApplicationClient
 //
-// Owner of:   the window, the input state, the renderer, the ImGui context, frame timing
+// Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the ImGui context, frame timing
 // Writes:     RequestExit
-// Reads:      GetInput, GetRenderer, GetFrameCount, GetFixedDeltaTime, GetFixedStepAlpha
+// Reads:      GetInput, GetRenderer, GetAssets, GetStartupData, GetCommandLine, GetFrameCount, GetFixedDeltaTime, GetFixedStepAlpha
 // Events:     the client callbacks, in frame order
 // Uses:       Core, the platform layer
 // Saved:      nothing
@@ -56,7 +68,7 @@ public: // Functions
     /** Starts the platform layer and opens the window. Fails with a readable error, for example when there is no display */
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
 
-    /** Releases ImGui, the renderer, the window and the platform layer, in that order */
+    /** Releases ImGui, the assets, the renderer, the window and the platform layer, in that order */
     ~MApplication();
 
     MApplication(const MApplication&) = delete;
@@ -65,8 +77,8 @@ public: // Functions
     /** Runs frames until RequestExit is called or the window closes. Returns the process exit code */
     int32 Run(class MApplicationClient& Client);
 
-    /** Finishes the current frame, then leaves Run */
-    void RequestExit();
+    /** Finishes the current frame, then leaves Run. A nonzero ExitCode reports a failure, and Run returns the first one */
+    void RequestExit(int32 InExitCode = 0);
 
     /** Keyboard state for this frame */
     [[nodiscard]] MInput& GetInput() { return Input; }
@@ -76,6 +88,15 @@ public: // Functions
 
     /** The renderer that draws the frames */
     [[nodiscard]] class MRenderer& GetRenderer() { return *Renderer; }
+
+    /** Loads the assets of the project by id */
+    [[nodiscard]] class MAssetManager& GetAssets() { return *Assets; }
+
+    /** The values of the startup data asset of the project, or null when the project has none */
+    [[nodiscard]] const FDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
+
+    /** The command line that the application started with */
+    [[nodiscard]] const FCommandLine& GetCommandLine() const { return Desc.CommandLine; }
 
     /** Frames completed since Run started */
     [[nodiscard]] uint64 GetFrameCount() const { return FrameCount; }
@@ -137,8 +158,17 @@ private: // Variables
     /** Draws the frames */
     TUniquePtr<class MRenderer> Renderer;
 
+    /** Loads the assets of the project */
+    TUniquePtr<class MAssetManager> Assets;
+
+    /** The values of the startup data asset, when the project has one */
+    TOptional<FDataAsset> StartupData;
+
     /** True once RequestExit was called */
     bool bExitRequested = false;
+
+    /** What Run returns: 0, or the first nonzero code given to RequestExit */
+    int32 ExitCode = 0;
 
     /** Frames completed since Run started */
     uint64 FrameCount = 0;

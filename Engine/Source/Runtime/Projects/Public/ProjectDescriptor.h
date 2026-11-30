@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AssetId.h"
 #include "CoreMinimal.h"
 
 // The contents of the .project file of a project
@@ -9,6 +10,7 @@
 //     Id = "d477ab66-4a2a-49ed-8311-c837cbdae3e1"
 //     Version = "0.1.0"
 //     Description = "A place to try things out."
+//     StartupData = "5b0f8c8e-2f5e-4c4b-9d0a-6c1e9d6a2f10"
 //
 // The file is named after the project (Sandbox.project) and is in the root folder of
 // the project
@@ -44,6 +46,9 @@ public: // Variables
 
     /** A short text for people */
     FString Description;
+
+    /** The data asset that the game reads at startup. Invalid when the project has none */
+    FAssetId StartupData;
 
 private:
     /** The longest project name, in characters */

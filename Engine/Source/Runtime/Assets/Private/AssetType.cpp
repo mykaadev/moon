@@ -1,0 +1,41 @@
+#include "AssetType.h"
+
+FStringView FAssetTypes::GetName(EAssetType Type)
+{
+    switch (Type)
+    {
+    case EAssetType::Texture: return "Texture";
+    case EAssetType::Font:    return "Font";
+    case EAssetType::Data:    return "Data";
+    }
+    return "";
+}
+
+TOptional<EAssetType> FAssetTypes::FromName(FStringView Name)
+{
+    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data})
+    {
+        if (Name.Equals(GetName(Type), ECaseSensitivity::Insensitive))
+        {
+            return Type;
+        }
+    }
+    return {};
+}
+
+TOptional<EAssetType> FAssetTypes::FromFileExtension(FStringView Extension)
+{
+    if (Extension.Equals("png", ECaseSensitivity::Insensitive))
+    {
+        return EAssetType::Texture;
+    }
+    if (Extension.Equals("ttf", ECaseSensitivity::Insensitive))
+    {
+        return EAssetType::Font;
+    }
+    if (Extension.Equals("toml", ECaseSensitivity::Insensitive))
+    {
+        return EAssetType::Data;
+    }
+    return {};
+}

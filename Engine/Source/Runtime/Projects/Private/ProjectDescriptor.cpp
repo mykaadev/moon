@@ -59,6 +59,16 @@ TResult<FProjectDescriptor> FProjectDescriptor::Load(FStringView FilePath)
         Descriptor.Description = FString(*Description);
     }
 
+    if (const std::optional<std::string> StartupData = Project["StartupData"].value<std::string>())
+    {
+        const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(StartupData->c_str()));
+        if (!Id.IsSet())
+        {
+            return MakeError("'{}': the StartupData '{}' is not an asset id.", FilePath, *StartupData);
+        }
+        Descriptor.StartupData = Id.GetValue();
+    }
+
     if (const TResult<void> NameCheck = ValidateName(Descriptor.Name); NameCheck.IsError())
     {
         return MakeError("'{}': {}", FilePath, NameCheck.GetError().Message);
@@ -81,12 +91,16 @@ TResult<void> FProjectDescriptor::Save(FStringView FilePath) const
         return NameCheck.GetError();
     }
 
-    const toml::table Project{
+    toml::table Project{
         {"Name", Name.ToStdString()},
         {"Id", Id.ToString().ToStdString()},
         {"Version", Version.ToStdString()},
         {"Description", Description.ToStdString()},
     };
+    if (StartupData.IsValid())
+    {
+        Project.insert("StartupData", StartupData.ToString().ToStdString());
+    }
     const toml::table Root{{"Project", Project}};
 
     std::ostringstream Stream;
@@ -119,6 +133,8 @@ TResult<void> FProjectDescriptor::ValidateName(FStringView Name)
     // Build target names that the engine already uses
     static constexpr FStringView ReservedNames[] = {
         "Core",
+        "Assets",
+        "Authoring",
         "Engine",
         "Projects",
         "GameProgram",

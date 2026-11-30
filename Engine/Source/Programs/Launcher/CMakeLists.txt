@@ -1,4 +1,4 @@
 engine_program(Launcher
-    DEPS                  Engine Projects toml++
+    DEPS                  Engine Projects Authoring toml++
     SMOKE_TEST_ARGUMENTS  -ExitAfterFrames=10 -NoSettings
 )

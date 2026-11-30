@@ -1,30 +1,53 @@
 # Engine documentation
 
-Start with **[Getting Started](GettingStarted.md)**: it takes you from a fresh checkout to a running game in a few minutes.
+New here? Read the guides in order, starting with **[1. Getting Started](Guides/01-GettingStarted.md)**. Each guide builds on the one before it and links to the next.
 
-## Guides: how to do things
+## Guides
 
-| Guide | Read it when you want to... |
-| --- | --- |
-| [Getting Started](GettingStarted.md) | build the engine, open the launcher, run the sample |
-| [Creating a Project](Guides/CreatingAProject.md) | start a new game, from the launcher or the terminal |
-| [Writing Game Code](Guides/WritingGameCode.md) | move things, read input, draw, log, add a debug panel |
-| [Adding a Module](Guides/AddingAModule.md) | split code into a new module, in a game or in the engine |
-| [Writing Tests](Guides/WritingTests.md) | add unit tests to a module and run them |
-| [Adding a Third-Party Library](Guides/AddingAThirdPartyLibrary.md) | use an external library |
+Step-by-step pages: what to do, in what order.
 
-## Reference: how things work
+| # | Guide | You learn to... |
+| --- | --- | --- |
+| 1 | [Getting Started](Guides/01-GettingStarted.md) | build the engine, open the Launcher, play the sample |
+| 2 | [Creating a Project](Guides/02-CreatingAProject.md) | start a new game, from the Launcher or the terminal |
+| 3 | [Writing Game Code](Guides/03-WritingGameCode.md) | read input, move things, draw, log, add a debug panel |
+| 4 | [Adding Content](Guides/04-AddingContent.md) | add images, fonts and data files to a game, and draw them |
+| 5 | [Writing Tests](Guides/05-WritingTests.md) | protect your game's rules with unit tests |
+| 6 | [Adding a Module](Guides/06-AddingAModule.md) | split code into modules, in a game or in the engine |
+| 7 | [Adding a Third-Party Library](Guides/07-AddingAThirdPartyLibrary.md) | use an external library |
+
+## Reference
+
+How each part works. Look things up here; you do not need to read these in order.
 
 | Reference | Covers |
 | --- | --- |
 | [Architecture](Reference/Architecture.md) | folders, modules, programs, how a game build includes the engine, the frame loop |
 | [Build System](Reference/BuildSystem.md) | `engine_module`, `engine_program`, `engine_project`, configurations, `Build.sh` |
 | [Core Types](Reference/CoreTypes.md) | `TArray`, `FString`, `TMap`, `TOptional`, `TUniquePtr`, `TResult`... and why the engine has its own |
-| [Core Utilities](Reference/CoreUtilities.md) | logging, checks, errors, files and paths, GUIDs, command line, threading, math |
-| [Engine Module](Reference/EngineModule.md) | application, input, rendering, ImGui, processes, file dialogs |
-| [Projects and the Launcher](Reference/ProjectsAndLauncher.md) | `.project` files, templates, how the launcher opens a project |
+| [Core Utilities](Reference/CoreUtilities.md) | logging, checks, errors, files and paths, GUIDs, command line, threading, math, random numbers |
+| [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, ImGui, processes, file dialogs |
+| [Assets](Reference/Assets.md) | asset ids, `.meta` files, the registry, data files, startup data, importing |
+| [Projects and the Launcher](Reference/ProjectsAndLauncher.md) | `.project` files, templates, how the Launcher opens a project |
 | [Coding Standard](Reference/CodingStandard.md) | naming, formatting, comments, header layout, types, ownership, errors versus checks, code placement, tests |
 
 ## Design
 
-[Engine Guide](Design/EngineGuide.md) is the long-term design: principles, the planned systems, and the order they are built in.
+The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, the planned systems, and the [roadmap](Design/EngineGuide.md#14-roadmap) that says what is built and what comes next.
+
+## Games
+
+| Project | What it shows |
+| --- | --- |
+| `Projects/Sandbox` | the smallest game: a square that moves, a debug panel |
+| [Moon Miner](../../Projects/MoonMiner/README.md) | a complete small game: sprites, text, a camera, game states, assets, rule tests |
+
+## How these docs are written
+
+The same rules apply to every new page:
+
+- **Guides** are numbered in reading order: the file is `Guides/NN-Name.md` and the title is `# N. Name`. Under the title, a line names the guide's place (`Guide 3 of 7`) and links to the previous guide, the next guide and this index. The page ends with a `## Next` section that links to the next guide. A new guide goes where a reader needs it, and the guides after it are renumbered.
+- **Guides say what you need first**, with links to the guides that teach it.
+- **Link the page that explains a term** where the term first appears on a page: a type, a file format, a command-line option, a build function. Link to the exact section (`EngineModule.md#mrenderer`), not only to the page.
+- **References** are not numbered. Each one explains one part of the engine and links to the guide that shows it in use.
+- **Plain language:** short sentences, active voice, American spelling, as in the [Coding Standard](Reference/CodingStandard.md#language).

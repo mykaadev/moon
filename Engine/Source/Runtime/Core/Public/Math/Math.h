@@ -84,6 +84,24 @@ public: // Functions
         return std::cos(Radians);
     }
 
+    /** The angle of the point (X, Y) in radians, from -Pi to Pi */
+    [[nodiscard]] static float Atan2(float Y, float X)
+    {
+        return std::atan2(Y, X);
+    }
+
+    /** e raised to the power Value */
+    [[nodiscard]] static float Exp(float Value)
+    {
+        return std::exp(Value);
+    }
+
+    /** The largest whole number not above Value */
+    [[nodiscard]] static float Floor(float Value)
+    {
+        return std::floor(Value);
+    }
+
 public: // Variables
     /** The ratio of a circle's circumference to its diameter */
     static constexpr float Pi = 3.14159265358979323846f;
