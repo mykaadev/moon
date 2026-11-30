@@ -107,28 +107,27 @@ A wrong number of arguments is a compile error. Engine types such as `FString`, 
 
 ## A debug panel
 
-Every game has the engine's [UI layer](../Reference/UI.md). Build panels in `OnUpdate`, inside `#if !ENGINE_BUILD_SHIPPING` so that debug tools never ship:
+In Debug and Development builds, **F1** shows the developer overlay: a menu bar, a **Stats** panel (frame rate, frame time, window size) and a **Log** panel, docked around the game. Add a panel of your own with the [UI layer](../Reference/UI.md#panels-and-layouts):
 
 ```cpp
-#include "UI/UI.h"
-
-void OnUpdate(MApplication& Application, float DeltaTime) override
-{
 #if !ENGINE_BUILD_SHIPPING
-    if (FUI::BeginWindow("Debug") && FUI::BeginProperties("Stats"))
-    {
-        FUI::Property("Frame rate");
-        FUI::Text(FString::Format("{:.0f} fps", Application.GetFrameRate()));
-        FUI::Property("Speed");
-        FUI::Text(FString::Format("{:.0f} px/s", Speed));
-        FUI::EndProperties();
-    }
-    FUI::EndWindow();
+    Application.GetUI().GetPanels().Register({
+        .Id = "MyGame.Stats",
+        .Title = "My Game",
+        .Draw = [this]()
+        {
+            if (FUI::BeginProperties("Stats"))
+            {
+                FUI::Property("Speed");
+                FUI::Text(FString::Format("{:.0f} px/s", Speed));
+                FUI::EndProperties();
+            }
+        },
+    });
 #endif
-}
 ```
 
-[Guide 5](05-BuildingToolUI.md) builds panels and tool windows with more widgets.
+Register it in `OnStart` and unregister it in `OnShutdown`. [Guide 5](05-BuildingToolUI.md) builds panels and tool windows step by step.
 
 A debug panel shows values; it does not change tuning values such as `Speed`. Tuning values are `static constexpr` members with their unit in the comment, and settings are read-only at runtime. The [Coding Standard](../Reference/CodingStandard.md#code-and-data) explains why.
 

@@ -51,6 +51,12 @@ public: // Variables
 
     /** The command line that the application started with */
     FCommandLine CommandLine;
+
+    /** The key that shows the developer overlay (a menu bar and panels) in Debug and Development builds, or empty for none */
+    TOptional<EKey> DeveloperKey = EKey::F1;
+
+    /** The name of the file that keeps which panels are open, per user; the title when empty. Automated runs do not read or write it */
+    FString LayoutName;
 };
 
 // Runs an application: owns the platform layer, the window, input, the renderer, the
@@ -172,6 +178,11 @@ private: // Variables
 
     /** The UI layer. Lives inside the ImGui context lifetime */
     TUniquePtr<class MUIContext> UIContext;
+
+#if !ENGINE_BUILD_SHIPPING
+    /** The developer overlay, when the application has a developer key */
+    TUniquePtr<class MDeveloperTools> DeveloperTools;
+#endif
 
     /** True once RequestExit was called */
     bool bExitRequested = false;

@@ -113,6 +113,7 @@ int main(int ArgumentCount, char** Arguments)
 
     FApplicationDesc Desc;
     Desc.Title = "Project Browser";
+    Desc.DeveloperKey.Reset();
     Desc.WindowWidth = 1100;
     Desc.WindowHeight = 720;
 

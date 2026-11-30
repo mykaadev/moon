@@ -699,6 +699,79 @@ void FUI::EndTabs()
     ImGui::EndTabBar();
 }
 
+// Menus
+
+bool FUI::BeginMainMenuBar()
+{
+    return ImGui::BeginMainMenuBar();
+}
+
+void FUI::EndMainMenuBar()
+{
+    ImGui::EndMainMenuBar();
+}
+
+bool FUI::BeginMenu(FStringView Label, bool bEnabled)
+{
+    const FString Text(Label);
+    return ImGui::BeginMenu(Text.GetCStr(), bEnabled);
+}
+
+void FUI::EndMenu()
+{
+    ImGui::EndMenu();
+}
+
+bool FUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled)
+{
+    const FString Text(Label);
+    const FString ShortcutText(Shortcut);
+    return ImGui::MenuItem(Text.GetCStr(), Shortcut.IsEmpty() ? nullptr : ShortcutText.GetCStr(), bChecked, bEnabled);
+}
+
+void FUI::PanelMenuItems()
+{
+    FUIPanelRegistry& Panels = MUIContext::Get().GetPanels();
+
+    // Groups in the order their first panel registered
+    TArray<FString> Groups;
+    for (const FUIPanel& Panel : Panels.GetPanels())
+    {
+        Groups.AddUnique(Panel.Desc.Group);
+    }
+    if (Groups.IsEmpty())
+    {
+        Text("No panels.", EUITone::Faint);
+        return;
+    }
+
+    for (const FString& Group : Groups)
+    {
+        if (Groups.Num() > 1)
+        {
+            const FUIFontScope Scope(EUIFont::Section);
+            ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(GetStyle().Colors.TextFaint));
+            const FString Label = Group.ToUpper();
+            ImGui::SeparatorText(Label.GetCStr());
+            ImGui::PopStyleColor();
+        }
+        for (const FUIPanel& Panel : Panels.GetPanels())
+        {
+            if (Panel.Desc.Group != Group)
+            {
+                continue;
+            }
+            const FString Label = Panel.Desc.Icon == EUIIcon::None
+                ? FString::Format("{}###{}", Panel.Desc.Title, Panel.Desc.Id)
+                : FString::Format("{}  {}###{}", IconText(Panel.Desc.Icon), Panel.Desc.Title, Panel.Desc.Id);
+            if (ImGui::MenuItem(Label.GetCStr(), nullptr, Panel.bOpen))
+            {
+                Panels.SetOpen(Panel.Desc.Id, !Panel.bOpen);
+            }
+        }
+    }
+}
+
 // Feedback
 
 void FUI::Tooltip(FStringView Text)

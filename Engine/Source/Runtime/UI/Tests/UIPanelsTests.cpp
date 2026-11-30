@@ -1,0 +1,43 @@
+#include "UI/UIPanels.h"
+
+#include <doctest/doctest.h>
+
+TEST_CASE("Panels open by default until the user's saved choice says otherwise")
+{
+    FUIPanelRegistry First;
+    First.Register({.Id = "Stats", .Title = "Stats", .bOpenByDefault = true});
+    First.Register({.Id = "Log", .Title = "Log", .bOpenByDefault = false});
+    CHECK(First.IsOpen("Stats"));
+    CHECK_FALSE(First.IsOpen("Log"));
+
+    // The user closes Stats and opens Log; the next run restores that
+    First.SetOpen("Stats", false);
+    First.SetOpen("Log", true);
+    const FUIPanelState Saved = First.SaveState();
+
+    FUIPanelRegistry Next;
+    Next.LoadState(Saved);
+    Next.Register({.Id = "Stats", .Title = "Stats", .bOpenByDefault = true});
+    Next.Register({.Id = "Log", .Title = "Log", .bOpenByDefault = false});
+    Next.Register({.Id = "New", .Title = "New", .bOpenByDefault = true});
+    CHECK_FALSE(Next.IsOpen("Stats"));
+    CHECK(Next.IsOpen("Log"));
+    CHECK(Next.IsOpen("New"));
+}
+
+TEST_CASE("A panel that registers again keeps the state it had")
+{
+    FUIPanelRegistry Registry;
+    Registry.Register({.Id = "Game.Debug", .Title = "Debug", .bOpenByDefault = true});
+    Registry.SetOpen("Game.Debug", false);
+    Registry.Unregister("Game.Debug");
+    CHECK_FALSE(Registry.IsOpen("Game.Debug"));
+    CHECK(Registry.GetPanels().IsEmpty());
+
+    Registry.Register({.Id = "Game.Debug", .Title = "Debug", .bOpenByDefault = true});
+    CHECK_FALSE(Registry.IsOpen("Game.Debug"));
+
+    // Saving keeps the state of panels that are not registered at the moment
+    Registry.Unregister("Game.Debug");
+    CHECK(Registry.SaveState().Closed.Contains(FString("Game.Debug")));
+}

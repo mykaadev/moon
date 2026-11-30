@@ -9,6 +9,7 @@
 #include "Rendering/Renderer.h"
 #include "Rendering/Texture.h"
 #include "UI/UI.h"
+#include "UI/UIContext.h"
 
 static constexpr FLogCategory LogMoonMiner{"MoonMiner"};
 
@@ -62,6 +63,18 @@ public: // Functions
         }
 #if !ENGINE_BUILD_SHIPPING
         bAutopilot = CommandLine.HasFlag("Autopilot");
+        Application.GetUI().GetPanels().Register({
+            .Id = "MoonMiner.Run",
+            .Title = "Moon Miner",
+            .Group = "Moon Miner",
+            .Icon = EUIIcon::Moon,
+            .DefaultDock = EUIDock::Right,
+            .bOpenByDefault = true,
+            .Draw = [this]()
+            {
+                DrawDebugPanel();
+            },
+        });
 #endif
 
         Application.GetRenderer().SetClearColor(SpaceColor);
@@ -117,17 +130,6 @@ public: // Functions
 
         FixedStepAlpha = Application.GetFixedStepAlpha();
         ElapsedTime += DeltaTime;
-
-#if !ENGINE_BUILD_SHIPPING
-        if (Input.WasKeyPressed(EKey::F1))
-        {
-            bShowDebugPanel = !bShowDebugPanel;
-        }
-        if (bShowDebugPanel)
-        {
-            DrawDebugPanel(Application);
-        }
-#endif
     }
 
     void OnRender(MRenderer& Renderer) override
@@ -153,6 +155,15 @@ public: // Functions
         case EMoonMinerState::Playing:  DrawHud(Renderer, Viewport); break;
         case EMoonMinerState::GameOver: DrawGameOver(Renderer, Viewport); break;
         }
+    }
+
+    void OnShutdown(MApplication& Application) override
+    {
+#if !ENGINE_BUILD_SHIPPING
+        Application.GetUI().GetPanels().Unregister("MoonMiner.Run");
+#else
+        (void)Application;
+#endif
     }
     //~ End MApplicationClient
 
@@ -408,13 +419,11 @@ private:
 
 #if !ENGINE_BUILD_SHIPPING
     /** Shows the state of the run, for development */
-    void DrawDebugPanel(const MApplication& Application)
+    void DrawDebugPanel()
     {
-        if (FUI::BeginWindow("Moon Miner", &bShowDebugPanel) && FUI::BeginProperties("Run"))
+        if (FUI::BeginProperties("Run"))
         {
             const FShip& Ship = Run.GetShip();
-            FUI::Property("Frame rate");
-            FUI::Text(FString::Format("{:.0f} fps", Application.GetFrameRate()));
             FUI::Property("Next seed");
             FUI::TextMono(FString::Format("{}", NextSeed));
             FUI::Property("Ship");
@@ -429,7 +438,6 @@ private:
             FUI::Text(FString::Format("{} / {}", Run.GetCarriedOre(), Run.GetBankedOre()));
             FUI::EndProperties();
         }
-        FUI::EndWindow();
     }
 #endif
 
@@ -534,9 +542,6 @@ private: // Variables
     float ElapsedTime = 0.0f;
 
 #if !ENGINE_BUILD_SHIPPING
-    /** True while the debug panel is visible. F1 toggles it */
-    bool bShowDebugPanel = false;
-
     /** True when the ship flies itself */
     bool bAutopilot = false;
 #endif

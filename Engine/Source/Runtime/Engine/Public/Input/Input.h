@@ -44,6 +44,9 @@ public: // Functions
     /** True only in the frame the key went up */
     [[nodiscard]] bool WasKeyReleased(EKey Key) const;
 
+    /** The name of Key as a US keyboard shows it, such as "F1", "A" or "Space", for menus and hints */
+    [[nodiscard]] static FStringView GetKeyName(EKey Key);
+
 private:
     // The application owns the frame loop and is the only writer of the key state
     friend class MApplication;

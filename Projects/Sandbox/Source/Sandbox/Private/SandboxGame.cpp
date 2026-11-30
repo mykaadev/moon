@@ -4,6 +4,7 @@
 #include "Input/Input.h"
 #include "Rendering/Renderer.h"
 #include "UI/UI.h"
+#include "UI/UIContext.h"
 
 static constexpr FLogCategory LogSandbox{"Sandbox"};
 
@@ -23,7 +24,24 @@ public: // Functions
         Position = (Renderer.GetOutputSize() - SquareSize) * 0.5f;
         PreviousPosition = Position;
 
-        FLog::Info(LogSandbox, "Arrow keys or WASD move, Space changes color, F1 shows the debug panel, and Escape quits.");
+#if !ENGINE_BUILD_SHIPPING
+        // The developer overlay starts visible here, so the panel shows at once
+        Application.GetUI().GetPanels().Register({
+            .Id = "Sandbox.Square",
+            .Title = "Sandbox",
+            .Group = "Sandbox",
+            .Icon = EUIIcon::Entity,
+            .DefaultDock = EUIDock::Right,
+            .bOpenByDefault = true,
+            .Draw = [this]()
+            {
+                DrawDebugPanel();
+            },
+        });
+        Application.GetUI().SetPanelsVisible(true);
+#endif
+
+        FLog::Info(LogSandbox, "Arrow keys or WASD move, Space changes color, F1 shows or hides the developer overlay, and Escape quits.");
     }
 
     void OnFixedUpdate(MApplication& Application, float FixedDeltaTime) override
@@ -74,17 +92,6 @@ public: // Functions
         }
 
         FixedStepAlpha = Application.GetFixedStepAlpha();
-
-#if !ENGINE_BUILD_SHIPPING
-        if (Input.WasKeyPressed(EKey::F1))
-        {
-            bShowDebugPanel = !bShowDebugPanel;
-        }
-        if (bShowDebugPanel)
-        {
-            DrawDebugPanel(Application);
-        }
-#endif
     }
 
     void OnRender(MRenderer& Renderer) override
@@ -92,28 +99,33 @@ public: // Functions
         const FVector2 DrawPosition = PreviousPosition + (Position - PreviousPosition) * FixedStepAlpha;
         Renderer.FillRect(DrawPosition, SquareSize, bUseAlternateColor ? AlternateColor : SquareColor);
     }
+
+    void OnShutdown(MApplication& Application) override
+    {
+#if !ENGINE_BUILD_SHIPPING
+        Application.GetUI().GetPanels().Unregister("Sandbox.Square");
+#else
+        (void)Application;
+#endif
+    }
     //~ End MApplicationClient
 
 private:
 #if !ENGINE_BUILD_SHIPPING
-    /** Shows the frame rate and the square state, for development */
-    void DrawDebugPanel(MApplication& Application)
+    /** Shows the square state, for development */
+    void DrawDebugPanel()
     {
-        if (FUI::BeginWindow("Sandbox", &bShowDebugPanel) && FUI::BeginProperties("Stats"))
+        if (!FUI::BeginProperties("Square"))
         {
-            FUI::Property("Frame rate");
-            FUI::Text(FString::Format("{:.0f} fps", Application.GetFrameRate()));
-            FUI::Property("Fixed step");
-            FUI::Text(FString::Format("{:.0f} Hz", 1.0f / Application.GetFixedDeltaTime()));
-            FUI::Property("Position");
-            FUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
-            FUI::Property("Speed");
-            FUI::Text(FString::Format("{:.0f} px/s", Speed));
-            FUI::Property("Alternate color");
-            FUI::Text(bUseAlternateColor ? "On" : "Off");
-            FUI::EndProperties();
+            return;
         }
-        FUI::EndWindow();
+        FUI::Property("Position");
+        FUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
+        FUI::Property("Speed");
+        FUI::Text(FString::Format("{:.0f} px/s", Speed));
+        FUI::Property("Alternate color");
+        FUI::Text(bUseAlternateColor ? "On" : "Off");
+        FUI::EndProperties();
     }
 #endif
 
@@ -144,9 +156,6 @@ private: // Variables
 
     /** True after Space, until Space is pressed again */
     bool bUseAlternateColor = false;
-
-    /** True while the debug panel is visible */
-    bool bShowDebugPanel = true;
 };
 
 IMPLEMENT_GAME(MSandboxGame)

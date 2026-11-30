@@ -27,6 +27,7 @@ The `{}` placeholders are [format strings](CoreTypes.md#format-strings). A messa
 - Verbose is hidden unless the program runs with `-Verbose` (or `FLog::SetMinimumLevel(ELogLevel::Verbose)`).
 - Logging is safe from any thread.
 - A category shared by several files goes in a header as `inline constexpr FLogCategory LogX{"X"};`.
+- To receive every written line, for example to show the log in a panel, derive from `ILogListener`, implement `OnLogLine(const FLogLine&)`, and register with `FLog::AddListener(Listener)`; call `FLog::RemoveListener` before the listener is destroyed. Lines arrive on the thread that logs them, so keep the work short and guard shared data. The engine's Log panel works this way.
 
 ## Errors and checks
 

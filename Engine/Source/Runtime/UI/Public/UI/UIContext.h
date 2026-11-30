@@ -1,22 +1,24 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/UIPanels.h"
 #include "UI/UIStyle.h"
 #include "UI/UITypes.h"
 
-// The UI layer of one application: its style, its fonts and its notifications. The
-// application creates it right after the ImGui context and destroys it before; every
-// FUI widget then draws with it
+// The UI layer of one application: its style, its fonts, its panels and its
+// notifications. The application creates it right after the ImGui context and destroys
+// it before; every FUI widget then draws with it
 //
 //     Application.GetUI().SetStyle(FUIStyle::Make(EUIDensity::Comfortable));
 //     Application.GetUI().Notify(EUINotify::Success, "Project created.");
+//     Application.GetUI().GetPanels().Register({.Id = "MyGame.Stats", .Title = "Stats", .Draw = ...});
 //
-// Owner of:   the style, the fonts in the ImGui font atlas, the open notifications
-// Writes:     SetStyle, SetDisplayScale, Notify
-// Reads:      GetStyle, GetScale
+// Owner of:   the style, the fonts in the ImGui font atlas, the panel registry, the dock layout, the open notifications
+// Writes:     SetStyle, SetDisplayScale, GetPanels, SetPanelsVisible, ResetLayout, SetSettingsFile, Notify
+// Reads:      GetStyle, GetScale, ArePanelsVisible
 // Events:     none
 // Uses:       Core, the ImGui context
-// Saved:      nothing
+// Saved:      the layout file: which panels are open
 class MUIContext final
 {
 public: // Functions
@@ -41,10 +43,28 @@ public: // Functions
     /** Pixels for each design pixel: the display scale times the user's scale */
     [[nodiscard]] float GetScale() const { return DisplayScale * Style.Scale; }
 
+    /** The panels that the UI draws, docked or floating */
+    [[nodiscard]] FUIPanelRegistry& GetPanels() { return Panels; }
+
+    /** The panels that the UI draws, docked or floating */
+    [[nodiscard]] const FUIPanelRegistry& GetPanels() const { return Panels; }
+
+    /** Shows or hides all panels at once, for example with a developer key */
+    void SetPanelsVisible(bool bVisible);
+
+    /** True while the panels are shown */
+    [[nodiscard]] bool ArePanelsVisible() const { return bPanelsVisible; }
+
+    /** Puts every panel back where its description wants it, in the next frame */
+    void ResetLayout();
+
+    /** Reads which panels are open from Path when the file exists, and writes it there whenever it changes and when the context is destroyed */
+    TResult<void> SetSettingsFile(FStringView Path);
+
     /** Shows a short message in the corner of the window for a few seconds */
     void Notify(EUINotify Kind, FStringView Text);
 
-    /** Draws the notifications above everything else. The application calls it once per frame, after its client */
+    /** Draws the panels and the notifications above everything else, and saves the layout when it changed. The application calls it once per frame, after its client */
     void DrawOverlays();
 
 private:
@@ -72,6 +92,15 @@ private:
 
     /** The context of the current ImGui context. Checks that one exists */
     [[nodiscard]] static MUIContext& Get();
+
+    /** Draws the dock space and the open panels */
+    void DrawPanels();
+
+    /** Docks every panel where its description wants it */
+    void BuildDefaultLayout(uint32 DockSpaceId);
+
+    /** Writes the layout file, when there is one */
+    void SaveSettings();
 
     /** The ImGui font of Font. The ImGui font atlas owns it */
     [[nodiscard]] struct ImFont* GetFont(EUIFont Font) const;
@@ -106,4 +135,25 @@ private: // Variables
 
     /** The open notifications, oldest first */
     TArray<FNotification> Notifications;
+
+    /** The panels that the UI draws */
+    FUIPanelRegistry Panels;
+
+    /** True while the panels are shown */
+    bool bPanelsVisible = true;
+
+    /** True when the default layout must be built in the next frame */
+    bool bRebuildLayout = false;
+
+    /** The layout file, or empty when the layout is not kept */
+    FString SettingsPath;
+
+    /** The panel revision that the layout file has */
+    uint64 SavedPanelRevision = 0;
+
+    /** The dock node of each dock position in the current layout, or 0 */
+    TStaticArray<uint32, 7> DockNodes;
+
+    /** Ids of the panels that the layout has placed */
+    TSet<FString> PlacedPanels;
 };

@@ -1,6 +1,6 @@
 # UI Framework
 
-**Status:** the first pass is built: the UI module with the style, the fonts, the icons and the core widgets, and the Launcher rebuilt on it. Docking is on. The panel registry, layouts and editor widgets come next.
+**Status:** the UI module with the style, the fonts, the icons and the core widgets; the Launcher rebuilt on it; the panel registry with docking, a default layout, a Window menu, and the open state kept per user; the developer overlay in games. Next: saving where panels sit (the layout file format waits for approval), then the editor widgets.
 
 ## Goal
 
@@ -28,7 +28,8 @@ The look is the approved **Moon UI language** from the [interface design canvas]
 - `MUIContext`: fonts, style, notifications; created by `MApplication`.
 - `FUI` widgets: text in tones and fonts, buttons in four kinds, icon buttons, sidebar items, checkboxes, switches, segmented controls, text and search fields, number fields with units, cards, badges, initials tiles, tooltips, progress bars, striped tables with selectable rows, property grids, striped logs, tabs, floating windows, full-window layouts, panels with title strips, notifications, confirm dialogs, command-line twins.
 - The Launcher v2 layout from the design: sidebar, project list with status badges, details, configuration control, build log, new-project form with template cards and live name checks.
-- The Sandbox and Moon Miner debug panels.
+- The panel registry (`FUIPanelRegistry`): panels with ids, groups, icons and default docks; a dock space over the window with the center left to the game; the default layout built with ImGui's DockBuilder; menu widgets and the Window menu; which panels are open, saved per user as TOML.
+- The developer overlay of games (F1): a menu bar, the engine's Stats and Log panels, and the games' own panels, Sandbox and Moon Miner.
 
 ## Findings
 
@@ -39,7 +40,7 @@ The look is the approved **Moon UI language** from the [interface design canvas]
 
 In the order the roadmap needs them:
 
-1. **Panels and layouts (step 2, before the editor):** a panel registry (`FUIPanels::Register`) that plugins add to; dock layouts saved per user and per project; reset and presets.
+1. **Layout files (before the editor):** where panels sit, saved and restored. The canvas proposes a TOML file with a flat list of split and tab-stack nodes, presets in `Engine/Config/Layouts`, user layouts in `<Project>/Saved/Layouts`, and a Layouts section in the Window menu; it waits for approval. The registry already keeps the open state, and the default layout is built from the tree, not from `imgui.ini`, as the proposal asks.
 2. **Commands in the UI (step 5):** menus and toolbars built from the command registry, with icons, shortcuts and tooltips from each command; menu extension points (`FUIMenus::Extend`); every edit goes through a command, so undo and agents see it.
 3. **Background tasks:** `FUITask` with a progress notification, for imports, shader compiles and builds.
 4. **Reflection (step 3):** a Details view built from `MPROPERTY` data, with categories, reset-to-default, the "differs from default" dot, clamps, read-only fields, vector fields with axis colors; asset and entity pickers.

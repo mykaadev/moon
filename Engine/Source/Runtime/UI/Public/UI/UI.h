@@ -201,6 +201,26 @@ public: // Functions
     /** Ends BeginTabs */
     static void EndTabs();
 
+    // Menus
+
+    /** Starts the menu bar at the top of the window. When it returns true, add menus, then call EndMainMenuBar */
+    [[nodiscard]] static bool BeginMainMenuBar();
+
+    /** Ends BeginMainMenuBar */
+    static void EndMainMenuBar();
+
+    /** Starts a menu. When it returns true, add items, then call EndMenu */
+    [[nodiscard]] static bool BeginMenu(FStringView Label, bool bEnabled = true);
+
+    /** Ends BeginMenu */
+    static void EndMenu();
+
+    /** Draws a menu item with an optional shortcut text and check mark. True in the frame it is chosen */
+    [[nodiscard]] static bool MenuItem(FStringView Label, FStringView Shortcut = "", bool bChecked = false, bool bEnabled = true);
+
+    /** Draws a check item for each registered panel, grouped by panel group. Choosing one opens or closes the panel */
+    static void PanelMenuItems();
+
     // Feedback
 
     /** Shows Text when the mouse rests on the last widget */

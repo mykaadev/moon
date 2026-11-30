@@ -22,6 +22,23 @@ bool MInput::WasKeyReleased(EKey Key) const
     return !CurrentKeys[Index] && PreviousKeys[Index];
 }
 
+FStringView MInput::GetKeyName(EKey Key)
+{
+    // clang-format off
+    static constexpr FStringView Names[] = {
+        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+        "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+        "Escape", "Enter", "Space", "Tab", "Backspace",
+        "Left", "Right", "Up", "Down",
+        "Left Shift", "Right Shift", "Left Ctrl", "Right Ctrl", "Left Alt", "Right Alt",
+    };
+    // clang-format on
+    static_assert(std::size(Names) == static_cast<std::size_t>(KeyCount), "Every key in EKey needs a name, in the order of EKey.");
+    return Names[ToIndex(Key)];
+}
+
 void MInput::BeginFrame()
 {
     PreviousKeys = CurrentKeys;

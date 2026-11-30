@@ -7,7 +7,8 @@ The UI module is the engine's UI layer: one style, three fonts, an icon set and 
 | Part | Header | Does |
 | --- | --- | --- |
 | `FUI` | `UI/UI.h` | the widgets: text, buttons, fields, tables, properties, logs, tabs, panels, notifications, dialogs |
-| `MUIContext` | `UI/UIContext.h` | the style, the fonts and the notifications of one application |
+| `MUIContext` | `UI/UIContext.h` | the style, the fonts, the panels and the notifications of one application |
+| `FUIPanelRegistry`, `FUIPanelDesc`, `EUIDock` | `UI/UIPanels.h` | the panels the UI draws, docked or floating, and which are open |
 | `FUIStyle`, `FUIColors`, `FUIMetrics` | `UI/UIStyle.h` | the look: color tokens, sizes, density, scale |
 | `EUIIcon` | `UI/UIIcon.h` | the icons, as characters of the icon font |
 | `EUIButton`, `EUIFont`, `EUISurface`, `FUIColumn`, ... | `UI/UITypes.h` | small types the widgets take |
@@ -23,8 +24,12 @@ No ImGui type appears in these headers. The module depends on Core, and uses ImG
 | `SetStyle(Style)` | changes the look, for example `FUIStyle::Make(EUIDensity::Comfortable, 1.25f)` |
 | `SetDisplayScale(Scale)` | changes the display scale, for example on another monitor |
 | `GetStyle()`, `GetScale()` | the look, and pixels per design pixel |
+| `GetPanels()` | the [panel registry](#panels-and-layouts) |
+| `SetPanelsVisible(bVisible)`, `ArePanelsVisible()` | shows or hides all panels at once, as the developer key does |
+| `ResetLayout()` | docks every panel where its description wants it, in the next frame |
+| `SetSettingsFile(Path)` | reads which panels are open from a file, and writes it when that changes |
 | `Notify(Kind, Text)` | a message in the bottom-right corner, for 4 seconds (errors 8) |
-| `DrawOverlays()` | draws the notifications; the application calls it once per frame |
+| `DrawOverlays()` | draws the panels and the notifications; the application calls it once per frame |
 
 The context travels with the ImGui context, which the coding standard accepts as global by design: widgets find it there, so no widget call takes a context argument.
 
@@ -144,6 +149,15 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `BeginLog(Id, Size)`, `LogLine(Text, Tone)`, `EndLog(bFollow)` | striped monospace lines that follow the newest line |
 | `BeginTabs`, `BeginTab`, `EndTab`, `EndTabs` | tabs |
 
+### Menus
+
+| Call | Does |
+| --- | --- |
+| `BeginMainMenuBar()` / `EndMainMenuBar()` | the menu bar at the top of the window |
+| `BeginMenu(Label, bEnabled)` / `EndMenu()` | a menu |
+| `MenuItem(Label, Shortcut, bChecked, bEnabled)` | an item; true when chosen |
+| `PanelMenuItems()` | a check item for each registered panel, grouped; choosing one opens or closes it |
+
 ### Feedback
 
 | Call | Does |
@@ -160,6 +174,40 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | --- | --- |
 | `FUIDisabledScope(bDisabled)` | widgets are off when `bDisabled` is true |
 | `FUIFontScope(Font)` | text uses `Font` |
+
+## Panels and layouts
+
+A panel is a window that the UI draws for you, docked or floating. Register it once, for example in `OnStart`, and unregister it when you are done:
+
+```cpp
+Application.GetUI().GetPanels().Register({
+    .Id = "Debug.Output",          // unique and stable: saved state refers to it
+    .Title = "Output",             // the tab title
+    .Group = "Debug",              // the group in the Window menu
+    .Icon = EUIIcon::Terminal,
+    .DefaultDock = EUIDock::Bottom,
+    .bOpenByDefault = true,
+    .Draw = [this]()
+    {
+        DrawOutput();
+    },
+});
+```
+
+| `FUIPanelRegistry` call | Does |
+| --- | --- |
+| `Register(Desc)` | adds a panel; its id must be new |
+| `Unregister(Id)` | removes it, and remembers whether it was open |
+| `SetOpen(Id, bOpen)`, `IsOpen(Id)`, `HasOpenPanels()` | open state |
+| `GetPanels()` | the panels, in registration order |
+| `SaveState()`, `LoadState(State)` | which panels are open, for saving |
+
+- **Docking.** The UI keeps a dock space over the window, with the center left free for the game. The first time, it docks each panel at its `DefaultDock`: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center`, or `Floating`. Sides that no panel uses are not made. The user can drag panels to other places; `ResetLayout()` puts them back.
+- **Open state.** A panel opens by default when `bOpenByDefault` is set. After that, the user's choice wins: the settings file keeps which panels are open, per user and per application, and a panel that registers later still gets its saved state. Panels the file does not know open by default.
+- **Settings file.** `MApplication` keeps it at `~/.local/share/Engine/Layouts/<Title>.toml` (Linux). Automated runs (`-ExitAfterFrames`) neither read nor write it, so screenshots always show the default layout.
+- **Draw callbacks** must not register or unregister panels.
+
+Where panels sit after the user moves them is not saved yet: the layout file format with named layouts and presets is designed on the canvas and waits for approval.
 
 ## What comes next
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Containers/Array.h"
 #include "CoreTypes.h"
 #include "Strings/FormatString.h"
 #include "Strings/String.h"
@@ -32,6 +33,34 @@ struct FLogCategory final
 
 /** Category for messages from Core */
 inline constexpr FLogCategory LogCore{"Core"};
+
+// One written log message, as listeners receive it
+struct FLogLine final
+{
+    /** Seconds since the first log line */
+    double Seconds = 0.0;
+
+    /** How important the message is */
+    ELogLevel Level = ELogLevel::Info;
+
+    /** The name of the category */
+    FString Category;
+
+    /** The message, without the time, category and level */
+    FString Message;
+};
+
+// Receives every log line that is written, for example to show the log in a panel.
+// Register with FLog::AddListener and remove it before it is destroyed
+class ILogListener
+{
+public: // Functions
+    /** Destructor */
+    virtual ~ILogListener() = default;
+
+    /** Called for each written line, on the thread that logs it. Keep it short: the log waits for it */
+    virtual void OnLogLine(const FLogLine& Line) = 0;
+};
 
 // Writes log lines to the console
 //
@@ -80,6 +109,12 @@ public: // Functions
     /** Skips messages below Level. The default is Info */
     static void SetMinimumLevel(ELogLevel Level);
 
+    /** Sends every line written from now on to Listener too, until RemoveListener */
+    static void AddListener(ILogListener& Listener);
+
+    /** Stops sending lines to Listener */
+    static void RemoveListener(ILogListener& Listener);
+
     /** The lowest level that is written */
     [[nodiscard]] static ELogLevel GetMinimumLevel();
 
@@ -105,6 +140,9 @@ private: // Variables
     /** The lowest level that is written */
     static TAtomic<ELogLevel> MinimumLevel;
 
-    /** Keeps lines from different threads apart */
+    /** Keeps lines from different threads apart, and guards the listeners */
     static FMutex OutputMutex;
+
+    /** The registered listeners. They are not owned */
+    static TArray<ILogListener*> Listeners;
 };

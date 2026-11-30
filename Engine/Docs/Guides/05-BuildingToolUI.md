@@ -8,41 +8,62 @@ You need: a game class, as in [guide 3](03-WritingGameCode.md).
 
 ## Step 1: A debug panel
 
-Include `UI/UI.h`. Build the panel in `OnUpdate`, inside `#if !ENGINE_BUILD_SHIPPING`, so it never ships:
+In Debug and Development builds, **F1** shows the developer overlay: a menu bar, and the panels docked around the game. The engine brings two panels, **Stats** and **Log**. Add your own in `OnStart`, and remove it in `OnShutdown`:
 
 ```cpp
 #include "UI/UI.h"
+#include "UI/UIContext.h"
 
-void OnUpdate(MApplication& Application, float DeltaTime) override
+void OnStart(MApplication& Application) override
 {
 #if !ENGINE_BUILD_SHIPPING
-    if (Application.GetInput().WasKeyPressed(EKey::F1))
-    {
-        bShowDebugPanel = !bShowDebugPanel;
-    }
-    if (bShowDebugPanel)
-    {
-        if (FUI::BeginWindow("My Game", &bShowDebugPanel) && FUI::BeginProperties("Stats"))
+    Application.GetUI().GetPanels().Register({
+        .Id = "MyGame.Player",
+        .Title = "Player",
+        .Group = "My Game",
+        .Icon = EUIIcon::Entity,
+        .DefaultDock = EUIDock::Right,
+        .bOpenByDefault = true,
+        .Draw = [this]()
         {
-            FUI::Property("Frame rate");
-            FUI::Text(FString::Format("{:.0f} fps", Application.GetFrameRate()));
-            FUI::Property("Position");
-            FUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
-            FUI::EndProperties();
-        }
-        FUI::EndWindow();
-    }
+            DrawPlayerPanel();
+        },
+    });
 #endif
 }
+
+void OnShutdown(MApplication& Application) override
+{
+#if !ENGINE_BUILD_SHIPPING
+    Application.GetUI().GetPanels().Unregister("MyGame.Player");
+#endif
+}
+
+#if !ENGINE_BUILD_SHIPPING
+void DrawPlayerPanel()
+{
+    if (FUI::BeginProperties("Player"))
+    {
+        FUI::Property("Position");
+        FUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
+        FUI::Property("Health");
+        FUI::Text(FString::Format("{}", Health));
+        FUI::EndProperties();
+    }
+}
+#endif
 ```
 
-![The Sandbox debug panel](../Images/Sandbox.png)
+![The Sandbox with its developer overlay](../Images/Sandbox.png)
 
-- `BeginWindow` opens a floating panel that the user can move and close. Call `EndWindow` in every case, also when `BeginWindow` returns false.
-- `BeginProperties` and `Property` make a two-column grid with striped rows: the label on the left, the next widget on the right.
-- Paths, ids and numbers that people copy go in `TextMono`.
+- The UI draws the panel in a window that can be docked, moved and closed. **Window** in the menu bar lists every panel by group; choosing one opens or closes it, and **Reset Layout** puts every panel back where its `DefaultDock` says.
+- Which panels are open is remembered per user, between runs.
+- `BeginProperties` and `Property` make a two-column grid with striped rows: the label on the left, the next widget on the right. Paths, ids and numbers that people copy go in `TextMono`.
+- Everything stays inside `#if !ENGINE_BUILD_SHIPPING`, so it never ships.
 
 Widgets are immediate mode: you draw them every frame, and there is nothing to create or destroy.
+
+A tool that is not a game, or a window that should float outside the overlay, can draw a window directly: `if (FUI::BeginWindow("Tool")) { ... } FUI::EndWindow();`. Call `EndWindow` in every case.
 
 ## Step 2: Controls
 

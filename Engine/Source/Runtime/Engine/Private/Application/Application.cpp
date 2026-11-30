@@ -1,7 +1,10 @@
 #include "Application/Application.h"
 
 #include "Application/ApplicationClient.h"
+#include "Application/DeveloperTools.h"
 #include "Assets/AssetManager.h"
+#include "FileSystem/Path.h"
+#include "Platform/PlatformPaths.h"
 #include "Rendering/Renderer.h"
 #include "UI/UIContext.h"
 
@@ -165,6 +168,12 @@ int32 MApplication::Run(MApplicationClient& Client)
         BeginImGuiFrame();
         RunFixedSteps(Client, DeltaTime);
         Client.OnUpdate(*this, DeltaTime);
+#if !ENGINE_BUILD_SHIPPING
+        if (DeveloperTools.IsValid())
+        {
+            DeveloperTools->Update();
+        }
+#endif
 
         Renderer->BeginFrame();
         Client.OnRender(*Renderer);
@@ -281,6 +290,27 @@ TResult<void> MApplication::InitializeImGui()
     }
     UIContext = NewUIContext.StealValue();
 
+    // Which panels are open is kept per user; automated runs start from the defaults and keep nothing
+    if (!Desc.ExitAfterFrames.IsSet())
+    {
+        const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+        const FString LayoutName = Desc.LayoutName.IsEmpty() ? Desc.Title : Desc.LayoutName;
+        const TResult<void> Loaded = UserData.IsOk() ? UIContext->SetSettingsFile(FPath::Combine(UserData.GetValue(), FString::Format("Layouts/{}.toml", LayoutName))) : TResult<void>(UserData.GetError());
+        if (Loaded.IsError())
+        {
+            FLog::Warning(LogApplication, "{} The panels start with their defaults.", Loaded.GetError().Message);
+        }
+    }
+
+#if !ENGINE_BUILD_SHIPPING
+    if (Desc.DeveloperKey.IsSet())
+    {
+        DeveloperTools = MakeUnique<MDeveloperTools>(*this, Desc.DeveloperKey.GetValue());
+        DeveloperTools->Start();
+        UIContext->SetPanelsVisible(false);
+    }
+#endif
+
     if (!ImGui_ImplSDL3_InitForSDLRenderer(Window, Renderer->SdlRenderer))
     {
         return MakeError("Cannot start the ImGui platform backend.");
@@ -298,6 +328,13 @@ void MApplication::ShutdownImGui()
     {
         return;
     }
+#if !ENGINE_BUILD_SHIPPING
+    if (DeveloperTools.IsValid())
+    {
+        DeveloperTools->Stop();
+        DeveloperTools.Reset();
+    }
+#endif
     UIContext.Reset();
     if (ImGui::GetIO().BackendRendererUserData != nullptr)
     {

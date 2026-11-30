@@ -37,6 +37,8 @@ Games never write this: the game program does it for them ([how a game is built]
 | `ContentDirectory` | empty | the folder with the project's assets; empty means no assets |
 | `StartupData` | invalid | the data asset to read at startup; see [Assets](Assets.md) |
 | `CommandLine` | empty | the command line, for the client's own options |
+| `DeveloperKey` | `EKey::F1` | the key that shows the [developer overlay](#the-developer-overlay) in Debug and Development builds; empty for none |
+| `LayoutName` | empty | the name of the per-user file that keeps which panels are open; the title when empty |
 
 `Desc.ApplyCommandLine(CommandLine)` keeps the command line and fills `ExitAfterFrames` and `ScreenshotPath` from `-ExitAfterFrames=N` and `-Screenshot=File`, so every program supports them the same way.
 
@@ -81,6 +83,8 @@ OnShutdown(Application)
 | `IsKeyDown(Key)` | the key is held |
 | `WasKeyPressed(Key)` | it went down this frame |
 | `WasKeyReleased(Key)` | it went up this frame |
+
+`MInput::GetKeyName(Key)` gives a key's name as a US keyboard shows it, such as `"F1"` or `"Space"`, for menus and hints.
 
 `EKey` names physical key positions (US layout names): letters `A`–`Z`, `Num0`–`Num9`, `F1`–`F12`, `Escape`, `Enter`, `Space`, `Tab`, `Backspace`, arrows, and left/right Shift, Control and Alt.
 
@@ -158,6 +162,15 @@ Every application has a Dear ImGui context and the engine's [UI layer](UI.md) on
 - Docking is on, so panels can be docked into each other. Window positions are not saved between runs yet.
 
 Draw with the `FUI` widgets (`#include "UI/UI.h"`); [guide 5](../Guides/05-BuildingToolUI.md) shows how. Debug panels go inside `#if !ENGINE_BUILD_SHIPPING`. ImGui's own API still works for a widget the layer does not have yet, but new tools use the layer.
+
+## The developer overlay
+
+In Debug and Development builds, the developer key (F1 unless `FApplicationDesc::DeveloperKey` says otherwise) shows and hides the developer overlay:
+
+- a menu bar: **Window** lists every panel by group and resets the layout; **View** switches between compact and comfortable density and the UI scale (100, 125 or 150%);
+- the panels, docked around the game: the engine's **Stats** (frame rate, frame time, frame count, fixed step, window size, UI scale, build) and **Log** (the recent log lines, filtered by level and text), and the panels the game registers.
+
+The overlay starts hidden; a game can show it with `Application.GetUI().SetPanelsVisible(true)`. Shipping builds have no overlay. The Launcher turns it off, because its whole window is UI. [Guide 5](../Guides/05-BuildingToolUI.md#step-1-a-debug-panel) adds a panel to it.
 
 ## Platform services
 
