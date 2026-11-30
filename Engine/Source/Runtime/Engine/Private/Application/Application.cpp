@@ -1,0 +1,292 @@
+#include "Application/Application.h"
+
+#include "Application/ApplicationClient.h"
+#include "Rendering/Renderer.h"
+
+#include <SDL3/SDL.h>
+#include <imgui.h>
+#include <imgui_impl_sdl3.h>
+#include <imgui_impl_sdlrenderer3.h>
+
+static constexpr FLogCategory LogApplication{"Application"};
+
+#if defined(__SANITIZE_ADDRESS__)
+// Debug builds run LeakSanitizer when the program exits. Graphics drivers keep a few
+// allocations until the process ends and are unloaded first, so their stacks show as
+// "<unknown module>". Only those are ignored; leaks with known stacks are still reported
+extern "C" const char* __lsan_default_suppressions()
+{
+    return "leak:<unknown module>\n";
+}
+
+extern "C" const char* __lsan_default_options()
+{
+    return "print_suppressions=0";
+}
+#endif
+
+TResult<void> FApplicationDesc::ApplyCommandLine(const FCommandLine& CommandLine)
+{
+    if (CommandLine.HasFlag("ExitAfterFrames"))
+    {
+        const TOptional<int64> Frames = CommandLine.GetInt("ExitAfterFrames");
+        if (!Frames.IsSet() || Frames.GetValue() <= 0)
+        {
+            return MakeError("-ExitAfterFrames needs a positive whole number, for example -ExitAfterFrames=60.");
+        }
+        ExitAfterFrames = static_cast<uint64>(Frames.GetValue());
+    }
+
+    if (const TOptional<FString> Screenshot = CommandLine.GetValue("Screenshot"))
+    {
+        if (!ExitAfterFrames.IsSet())
+        {
+            return MakeError("-Screenshot needs -ExitAfterFrames, which picks the frame to save.");
+        }
+        ScreenshotPath = Screenshot.GetValue();
+    }
+    return {};
+}
+
+TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
+{
+    ENGINE_CHECKF(Desc.FixedUpdateRate > 0.0f, "FixedUpdateRate must be positive.");
+
+    TUniquePtr<MApplication> Application(new MApplication(Desc));
+
+    // From here on, an early return is safe: the destructor releases what exists
+    if (!SDL_Init(SDL_INIT_VIDEO))
+    {
+        return MakeError("Cannot start SDL: {}.", SDL_GetError());
+    }
+    Application->bPlatformInitialized = true;
+
+    const SDL_WindowFlags WindowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    Application->Window = SDL_CreateWindow(Desc.Title.GetCStr(), Desc.WindowWidth, Desc.WindowHeight, WindowFlags);
+    if (Application->Window == nullptr)
+    {
+        return MakeError("Cannot create the window: {}.", SDL_GetError());
+    }
+
+    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Application->Window, Desc.bVSync);
+    if (NewRenderer.IsError())
+    {
+        return NewRenderer.GetError();
+    }
+    Application->Renderer = NewRenderer.StealValue();
+
+    if (const TResult<void> ImGuiResult = Application->InitializeImGui(); ImGuiResult.IsError())
+    {
+        return ImGuiResult.GetError();
+    }
+
+    const char* const VideoDriver = SDL_GetCurrentVideoDriver();
+    FLog::Info(LogApplication, "Opened '{}' ({}x{}) with the {} video driver.",
+        Desc.Title, Desc.WindowWidth, Desc.WindowHeight, VideoDriver != nullptr ? VideoDriver : "unknown");
+
+    return Application;
+}
+
+MApplication::MApplication(const FApplicationDesc& InDesc)
+    : Desc(InDesc)
+{
+}
+
+MApplication::~MApplication()
+{
+    ShutdownImGui();
+    Renderer.Reset();
+    if (Window != nullptr)
+    {
+        SDL_DestroyWindow(Window);
+    }
+    if (bPlatformInitialized)
+    {
+        SDL_Quit();
+    }
+}
+
+int32 MApplication::Run(MApplicationClient& Client)
+{
+    Client.OnStart(*this);
+
+    uint64 PreviousTime = SDL_GetTicksNS();
+    while (!bExitRequested)
+    {
+        Input.BeginFrame();
+        PollEvents();
+        if (bExitRequested)
+        {
+            break;
+        }
+
+        // A minimized window shows nothing, so wait instead of spinning
+        if ((SDL_GetWindowFlags(Window) & SDL_WINDOW_MINIMIZED) != 0)
+        {
+            SDL_Delay(10);
+            PreviousTime = SDL_GetTicksNS();
+            continue;
+        }
+
+        const uint64 CurrentTime = SDL_GetTicksNS();
+        const float DeltaTime = FMath::Min(static_cast<float>(static_cast<double>(CurrentTime - PreviousTime) / 1.0e9), MaxDeltaTime);
+        PreviousTime = CurrentTime;
+
+        BeginImGuiFrame();
+        RunFixedSteps(Client, DeltaTime);
+        Client.OnUpdate(*this, DeltaTime);
+
+        Renderer->BeginFrame();
+        Client.OnRender(*Renderer);
+        RenderImGui();
+
+        ++FrameCount;
+        const bool bLastFrame = Desc.ExitAfterFrames.IsSet() && FrameCount >= Desc.ExitAfterFrames.GetValue();
+        if (bLastFrame && !Desc.ScreenshotPath.IsEmpty())
+        {
+            if (const TResult<void> Saved = Renderer->SaveScreenshot(Desc.ScreenshotPath); Saved.IsError())
+            {
+                FLog::Error(LogApplication, "{}", Saved.GetError().Message);
+            }
+            else
+            {
+                FLog::Info(LogApplication, "Saved the last frame to '{}'.", Desc.ScreenshotPath);
+            }
+        }
+
+        Renderer->EndFrame();
+        if (bLastFrame)
+        {
+            RequestExit();
+        }
+    }
+
+    Client.OnShutdown(*this);
+    FLog::Info(LogApplication, "Exiting after {} frames.", FrameCount);
+    return 0;
+}
+
+void MApplication::RequestExit()
+{
+    bExitRequested = true;
+}
+
+void MApplication::PollEvents()
+{
+    const ImGuiIO& ImGuiInput = ImGui::GetIO();
+
+    SDL_Event Event;
+    while (SDL_PollEvent(&Event))
+    {
+        ImGui_ImplSDL3_ProcessEvent(&Event);
+
+        switch (Event.type)
+        {
+        case SDL_EVENT_QUIT:
+            RequestExit();
+            break;
+
+        case SDL_EVENT_KEY_DOWN:
+        case SDL_EVENT_KEY_UP:
+            // Keys typed into an ImGui text field do not reach gameplay. Key repeat of the
+            // operating system is ignored, because gameplay wants the physical state
+            if (!Event.key.repeat && (!ImGuiInput.WantCaptureKeyboard || !Event.key.down))
+            {
+                Input.OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
+            }
+            break;
+
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            // Keys released while another window has focus never send an event
+            Input.ReleaseAllKeys();
+            break;
+
+        default:
+            break;
+        }
+    }
+}
+
+void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
+{
+    const float FixedDeltaTime = GetFixedDeltaTime();
+    FixedStepAccumulator += DeltaTime;
+
+    int32 Steps = 0;
+    while (FixedStepAccumulator >= FixedDeltaTime && Steps < Desc.MaxFixedStepsPerFrame)
+    {
+        Client.OnFixedUpdate(*this, FixedDeltaTime);
+        FixedStepAccumulator -= FixedDeltaTime;
+        ++Steps;
+    }
+
+    // Too far behind: drop whole steps and keep the fraction for interpolation
+    while (FixedStepAccumulator >= FixedDeltaTime)
+    {
+        FixedStepAccumulator -= FixedDeltaTime;
+    }
+}
+
+TResult<void> MApplication::InitializeImGui()
+{
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    bImGuiInitialized = true;
+
+    ImGuiIO& Io = ImGui::GetIO();
+    Io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    Io.IniFilename = nullptr;
+    Io.Fonts->AddFontDefaultVector();
+
+    // Scale the UI for high-density displays, so that it has the same physical size everywhere
+    const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window), 1.0f);
+    ImGui::StyleColorsDark();
+    ImGuiStyle& Style = ImGui::GetStyle();
+    Style.FrameRounding = 3.0f;
+    Style.GrabRounding = 3.0f;
+    Style.ScaleAllSizes(DisplayScale);
+    Style.FontScaleDpi = DisplayScale;
+
+    if (!ImGui_ImplSDL3_InitForSDLRenderer(Window, Renderer->SdlRenderer))
+    {
+        return MakeError("Cannot start the ImGui platform backend.");
+    }
+    if (!ImGui_ImplSDLRenderer3_Init(Renderer->SdlRenderer))
+    {
+        return MakeError("Cannot start the ImGui renderer backend.");
+    }
+    return {};
+}
+
+void MApplication::ShutdownImGui()
+{
+    if (!bImGuiInitialized)
+    {
+        return;
+    }
+    if (ImGui::GetIO().BackendRendererUserData != nullptr)
+    {
+        ImGui_ImplSDLRenderer3_Shutdown();
+    }
+    if (ImGui::GetIO().BackendPlatformUserData != nullptr)
+    {
+        ImGui_ImplSDL3_Shutdown();
+    }
+    ImGui::DestroyContext();
+    bImGuiInitialized = false;
+}
+
+void MApplication::BeginImGuiFrame()
+{
+    ImGui_ImplSDLRenderer3_NewFrame();
+    ImGui_ImplSDL3_NewFrame();
+    ImGui::NewFrame();
+}
+
+void MApplication::RenderImGui()
+{
+    ImGui::Render();
+    const ImGuiIO& Io = ImGui::GetIO();
+    SDL_SetRenderScale(Renderer->SdlRenderer, Io.DisplayFramebufferScale.x, Io.DisplayFramebufferScale.y);
+    ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), Renderer->SdlRenderer);
+}

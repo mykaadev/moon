@@ -1,0 +1,69 @@
+#include "FileSystem/FileSystem.h"
+#include "FileSystem/Path.h"
+#include "TestHelpers.h"
+
+TEST_CASE("FPath splits and joins path text")
+{
+    CHECK(FPath::Combine("Content", "Maps") == "Content/Maps");
+    CHECK(FPath::Combine("Content/", "Maps") == "Content/Maps");
+    CHECK(FPath::Combine("", "Maps") == "Maps");
+    CHECK(FPath::Combine("Content", "/Absolute") == "/Absolute");
+
+    CHECK(FPath::GetFileName("Content/Maps/Main.scene") == "Main.scene");
+    CHECK(FPath::GetBaseFileName("Content/Maps/Main.scene") == "Main");
+    CHECK(FPath::GetExtension("Content/Maps/Main.scene") == "scene");
+    CHECK(FPath::GetExtension("Content/Maps/README").IsEmpty());
+    CHECK(FPath::GetDirectory("Content/Maps/Main.scene") == "Content/Maps");
+    CHECK(FPath::GetDirectory("Main.scene").IsEmpty());
+
+    CHECK(FPath::Normalize("Content/./Maps/../Textures/") == "Content/Textures");
+    CHECK(FPath::IsAbsolute("/home"));
+    CHECK_FALSE(FPath::IsAbsolute("Content"));
+    CHECK(FPath::IsAbsolute(FPath::MakeAbsolute("Content")));
+}
+
+TEST_CASE("FFileSystem writes, reads and lists files")
+{
+    const FTemporaryDirectory Temporary;
+    const FString Folder = FPath::Combine(Temporary.GetPath(), "Nested/Folder");
+
+    REQUIRE(FFileSystem::CreateDirectories(Folder).IsOk());
+    CHECK(FFileSystem::IsDirectory(Folder));
+    CHECK(FFileSystem::IsDirectoryEmpty(Folder));
+
+    const FString File = FPath::Combine(Folder, "Notes.txt");
+    REQUIRE(FFileSystem::WriteTextFile(File, "first").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(File, "second ✓").IsOk());
+    CHECK(FFileSystem::IsFile(File));
+    CHECK_FALSE(FFileSystem::IsDirectoryEmpty(Folder));
+
+    const TResult<FString> Contents = FFileSystem::ReadTextFile(File);
+    REQUIRE(Contents.IsOk());
+    CHECK(Contents.GetValue() == "second ✓");
+
+    const FString Copy = FPath::Combine(Temporary.GetPath(), "Copy.txt");
+    REQUIRE(FFileSystem::CopyFile(File, Copy).IsOk());
+
+    const TResult<TArray<FString>> TopLevel = FFileSystem::ListFiles(Temporary.GetPath());
+    REQUIRE(TopLevel.IsOk());
+    CHECK(TopLevel.GetValue() == TArray<FString>{Copy});
+
+    const TResult<TArray<FString>> Everything = FFileSystem::ListFiles(Temporary.GetPath(), true);
+    REQUIRE(Everything.IsOk());
+    CHECK(Everything.GetValue().Num() == 2);
+
+    const TResult<TArray<FString>> Directories = FFileSystem::ListDirectories(Temporary.GetPath());
+    REQUIRE(Directories.IsOk());
+    CHECK(Directories.GetValue() == TArray<FString>{FPath::Combine(Temporary.GetPath(), "Nested")});
+}
+
+TEST_CASE("FFileSystem reports errors instead of failing silently")
+{
+    const FTemporaryDirectory Temporary;
+    const FString Missing = FPath::Combine(Temporary.GetPath(), "Missing.txt");
+
+    const TResult<FString> Read = FFileSystem::ReadTextFile(Missing);
+    CHECK(Read.IsError());
+    CHECK(Read.GetError().Message.Contains("Missing.txt"));
+    CHECK(FFileSystem::ListFiles(Missing).IsError());
+}

@@ -1,0 +1,24 @@
+# The engine. Builds on its own (engine libraries, the Launcher and the engine tests),
+# and is also included by game projects, which then build only what they use
+
+cmake_minimum_required(VERSION 3.30)
+project(Engine VERSION 0.1.0 LANGUAGES C CXX)
+
+include(CMake/EngineSettings.cmake)
+include(CMake/EngineModule.cmake)
+
+option(ENGINE_BUILD_TESTS "Build the engine's own tests" ${PROJECT_IS_TOP_LEVEL})
+if(PROJECT_IS_TOP_LEVEL)
+    enable_testing()
+endif()
+
+include(ThirdParty/ThirdParty.cmake)
+
+add_subdirectory(Source/Runtime/Core)
+add_subdirectory(Source/Runtime/Engine)
+add_subdirectory(Source/Runtime/Projects)
+add_subdirectory(Source/Programs/Game)
+
+if(PROJECT_IS_TOP_LEVEL)
+    add_subdirectory(Source/Programs/Launcher)
+endif()

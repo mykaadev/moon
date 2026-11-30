@@ -1,0 +1,190 @@
+#include "FileSystem/FileSystem.h"
+
+#include "FileSystem/StdPathConversion.h"
+#include "Misc/Guid.h"
+
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <system_error>
+
+bool FFileSystem::Exists(FStringView Path)
+{
+    std::error_code Error;
+    return std::filesystem::exists(FStdPathConversion::ToStdPath(Path), Error);
+}
+
+bool FFileSystem::IsFile(FStringView Path)
+{
+    std::error_code Error;
+    return std::filesystem::is_regular_file(FStdPathConversion::ToStdPath(Path), Error);
+}
+
+bool FFileSystem::IsDirectory(FStringView Path)
+{
+    std::error_code Error;
+    return std::filesystem::is_directory(FStdPathConversion::ToStdPath(Path), Error);
+}
+
+bool FFileSystem::IsDirectoryEmpty(FStringView Path)
+{
+    std::error_code Error;
+    const std::filesystem::path StdPath = FStdPathConversion::ToStdPath(Path);
+    if (!std::filesystem::exists(StdPath, Error))
+    {
+        return true;
+    }
+    return std::filesystem::is_directory(StdPath, Error) && std::filesystem::is_empty(StdPath, Error);
+}
+
+TResult<void> FFileSystem::CreateDirectories(FStringView Path)
+{
+    std::error_code Error;
+    std::filesystem::create_directories(FStdPathConversion::ToStdPath(Path), Error);
+    if (Error)
+    {
+        return MakeError("Cannot create the directory '{}': {}.", Path, Error.message());
+    }
+    return {};
+}
+
+TResult<FString> FFileSystem::ReadTextFile(FStringView Path)
+{
+    std::ifstream File(FStdPathConversion::ToStdPath(Path), std::ios::binary);
+    if (!File)
+    {
+        return MakeError("Cannot open '{}' for reading. Make sure that the file exists.", Path);
+    }
+
+    std::string Contents((std::istreambuf_iterator<char>(File)), std::istreambuf_iterator<char>());
+    if (File.bad())
+    {
+        return MakeError("Cannot read '{}'.", Path);
+    }
+    return FString(MoveTemp(Contents));
+}
+
+TResult<void> FFileSystem::WriteTextFile(FStringView Path, FStringView Text)
+{
+    const std::filesystem::path Target = FStdPathConversion::ToStdPath(Path);
+    std::filesystem::path Temporary = Target;
+    Temporary += FStdPathConversion::ToStdPath(FString::Format(".{}.tmp", FGuid::NewGuid()));
+
+    {
+        std::ofstream File(Temporary, std::ios::binary | std::ios::trunc);
+        if (!File)
+        {
+            return MakeError("Cannot open '{}' for writing. Make sure that its directory exists and is writable.", Path);
+        }
+        File.write(Text.GetData(), Text.Len());
+        File.flush();
+        if (!File)
+        {
+            std::error_code Ignored;
+            std::filesystem::remove(Temporary, Ignored);
+            return MakeError("Cannot write '{}'.", Path);
+        }
+    }
+
+    std::error_code Error;
+    std::filesystem::rename(Temporary, Target, Error);
+    if (Error)
+    {
+        std::error_code Ignored;
+        std::filesystem::remove(Temporary, Ignored);
+        return MakeError("Cannot replace '{}': {}.", Path, Error.message());
+    }
+    return {};
+}
+
+TResult<void> FFileSystem::CopyFile(FStringView Source, FStringView Destination)
+{
+    std::error_code Error;
+    std::filesystem::copy_file(FStdPathConversion::ToStdPath(Source), FStdPathConversion::ToStdPath(Destination),
+        std::filesystem::copy_options::overwrite_existing, Error);
+    if (Error)
+    {
+        return MakeError("Cannot copy '{}' to '{}': {}.", Source, Destination, Error.message());
+    }
+    return {};
+}
+
+TResult<void> FFileSystem::DeleteDirectoryRecursively(FStringView Path)
+{
+    std::error_code Error;
+    std::filesystem::remove_all(FStdPathConversion::ToStdPath(Path), Error);
+    if (Error)
+    {
+        return MakeError("Cannot delete '{}': {}.", Path, Error.message());
+    }
+    return {};
+}
+
+TResult<TArray<FString>> FFileSystem::ListFiles(FStringView Directory, bool bRecursive)
+{
+    const std::filesystem::path Root = FStdPathConversion::ToStdPath(Directory);
+    std::error_code Error;
+    TArray<FString> Files;
+
+    if (bRecursive)
+    {
+        for (std::filesystem::recursive_directory_iterator It(Root, Error), End; !Error && It != End; It.increment(Error))
+        {
+            if (It->is_regular_file(Error))
+            {
+                Files.Add(FStdPathConversion::FromStdPath(It->path()));
+            }
+        }
+    }
+    else
+    {
+        for (std::filesystem::directory_iterator It(Root, Error), End; !Error && It != End; It.increment(Error))
+        {
+            if (It->is_regular_file(Error))
+            {
+                Files.Add(FStdPathConversion::FromStdPath(It->path()));
+            }
+        }
+    }
+
+    if (Error)
+    {
+        return MakeError("Cannot list the files in '{}': {}.", Directory, Error.message());
+    }
+    Files.Sort();
+    return Files;
+}
+
+TResult<TArray<FString>> FFileSystem::ListDirectories(FStringView Directory)
+{
+    std::error_code Error;
+    TArray<FString> Directories;
+
+    for (std::filesystem::directory_iterator It(FStdPathConversion::ToStdPath(Directory), Error), End;
+        !Error && It != End; It.increment(Error))
+    {
+        if (It->is_directory(Error))
+        {
+            Directories.Add(FStdPathConversion::FromStdPath(It->path()));
+        }
+    }
+
+    if (Error)
+    {
+        return MakeError("Cannot list the directories in '{}': {}.", Directory, Error.message());
+    }
+    Directories.Sort();
+    return Directories;
+}
+
+FString FFileSystem::GetCurrentDirectory()
+{
+    std::error_code Error;
+    return FStdPathConversion::FromStdPath(std::filesystem::current_path(Error));
+}
+
+FString FFileSystem::GetTempDirectory()
+{
+    std::error_code Error;
+    return FStdPathConversion::FromStdPath(std::filesystem::temp_directory_path(Error));
+}

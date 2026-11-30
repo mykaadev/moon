@@ -1,0 +1,3 @@
+# Template files contain placeholders such as {{ProjectName}} and are never compiled
+Diagnostics:
+  Suppress: "*"

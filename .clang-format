@@ -1,0 +1,62 @@
+# Format for all engine and project C++. Needs clang-format 20 or newer
+# Run before each commit:  clang-format -i <files>
+# Engine/Docs/Reference/CodingStandard.md holds the rules that a formatter cannot check
+Language: Cpp
+Standard: Latest
+BasedOnStyle: Microsoft
+
+# Indent and braces
+IndentWidth: 4
+ContinuationIndentWidth: 4
+UseTab: Never
+AccessModifierOffset: -4
+IndentAccessModifiers: false
+IndentCaseLabels: false
+BreakBeforeBraces: Allman
+InsertBraces: true
+MaxEmptyLinesToKeep: 1
+KeepEmptyLines:
+  AtStartOfBlock: false
+  AtStartOfFile: false
+
+# Line length: wrap by hand at about 120; the formatter keeps your line breaks
+ColumnLimit: 0
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+BreakBeforeBinaryOperators: NonAssignment
+BinPackArguments: true
+BinPackParameters: BinPack
+
+# Short forms: a one-line inline function in a class is fine; control statements always get a block
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortLambdasOnASingleLine: Inline
+AllowShortEnumsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: true
+AlignConsecutiveShortCaseStatements:
+  Enabled: true
+
+# Pointers, templates, constructors
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+SpaceAfterTemplateKeyword: true
+BreakTemplateDeclarations: Yes
+RequiresClausePosition: OwnLine
+IndentRequiresClause: true
+BreakConstructorInitializers: BeforeColon
+PackConstructorInitializers: CurrentLine
+
+# Comments and macros: leave them as written
+ReflowComments: false
+AlignTrailingComments:
+  Kind: Leave
+IndentPPDirectives: BeforeHash
+PPIndentWidth: 4
+SkipMacroDefinitionBody: true
+AlignEscapedNewlines: DontAlign
+
+# Includes: keep the author's groups and sort inside each group
+SortIncludes: CaseSensitive
+IncludeBlocks: Preserve

@@ -1,0 +1,163 @@
+# Core Utilities
+
+Services from the Core module that most code uses: logging, error handling, files, identifiers, the command line, threading and math.
+
+## Logging
+
+```cpp
+static constexpr FLogCategory LogInventory{"Inventory"};   // at the top of a .cpp
+
+FLog::Verbose(LogInventory, "Checking slot {}", Slot);
+FLog::Info(LogInventory, "Picked up {}", ItemName);
+FLog::Warning(LogInventory, "Bag is full ({} items)", Count);
+FLog::Error(LogInventory, "Unknown item '{}'", Id);
+```
+
+Output:
+
+```text
+[   1.234] Inventory: Picked up Sword
+[   1.240] Inventory: Warning: Bag is full (20 items)
+```
+
+- The number is seconds since the first log line.
+- Info and Verbose go to standard output; Warning and Error to standard error.
+- Verbose is hidden unless the program runs with `-Verbose` (or `FLog::SetMinimumLevel(ELogLevel::Verbose)`).
+- Logging is safe from any thread.
+- A category shared by several files goes in a header as `inline constexpr FLogCategory LogX{"X"};`.
+
+## Errors and checks
+
+Two different tools for two different problems.
+
+### Checks: bugs in the code
+
+```cpp
+ENGINE_CHECK(Index >= 0);
+ENGINE_CHECKF(Health <= MaxHealth, "Health {} is above the maximum {}", Health, MaxHealth);
+```
+
+A failed check logs the expression, file and line, then stops the program; a debugger stops right on it. Checks run in Debug and Development and are **compiled out of Shipping**. The expression is not evaluated there, so never put work with side effects inside a check.
+
+The engine's own types use checks for misuse: an out-of-range `TArray` index, `GetValue()` on an empty `TOptional`, dereferencing an empty `TUniquePtr`.
+
+### Results: things that can go wrong at run time
+
+Missing files, bad input, a device that will not start. These are normal situations, so they are returned, not checked:
+
+```cpp
+TResult<FLevel> LoadLevel(FStringView Path)
+{
+    TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    if (Text.IsError())
+    {
+        return Text.GetError();                       // pass the error on
+    }
+    if (Text->IsEmpty())
+    {
+        return MakeError("'{}' is empty", Path);      // a new error
+    }
+    return ParseLevel(Text.GetValue());               // success
+}
+```
+
+| Method | Does |
+| --- | --- |
+| `IsOk()`, `IsError()`, `if (Result)` | which one it holds |
+| `GetValue()`, `*Result`, `Result->` | the value (checked) |
+| `StealValue()` | moves the value out, for example a `TUniquePtr` |
+| `GetError().Message` | the error text (checked) |
+
+`TResult<void>` is for operations that return nothing on success: `return {};` means success.
+
+Ignoring a returned `TResult` is a compiler warning. When you really mean to ignore it, write `(void)Function();`.
+
+**Rule of thumb:** would a perfect program ever hit this? No → check. Yes → result.
+
+## Files and paths
+
+### `FPath`: path text
+
+Pure text operations; nothing touches the disk. Paths use `/` on every platform.
+
+| Call | Result |
+| --- | --- |
+| `FPath::Combine("Content", "Maps")` | `Content/Maps` |
+| `FPath::GetFileName("Content/Maps/Main.scene")` | `Main.scene` |
+| `FPath::GetBaseFileName("Content/Maps/Main.scene")` | `Main` |
+| `FPath::GetExtension("Content/Maps/Main.scene")` | `scene` |
+| `FPath::GetDirectory("Content/Maps/Main.scene")` | `Content/Maps` |
+| `FPath::Normalize("Content/./Maps/../Textures/")` | `Content/Textures` |
+| `FPath::IsAbsolute(Path)`, `FPath::MakeAbsolute(Path)` | absolute paths |
+
+When the right side of `Combine` is absolute, it wins: `Combine("A", "/B")` is `/B`.
+
+### `FFileSystem`: the disk
+
+| Call | Returns |
+| --- | --- |
+| `Exists`, `IsFile`, `IsDirectory`, `IsDirectoryEmpty` | `bool` |
+| `ReadTextFile(Path)` | `TResult<FString>` |
+| `WriteTextFile(Path, Text)` | `TResult<void>`; writes to a temporary file, then swaps it in, so a crash never leaves half a file |
+| `CreateDirectories(Path)` | `TResult<void>`; creates missing parents, succeeds if it exists |
+| `CopyFile(From, To)` | `TResult<void>`; replaces the destination |
+| `DeleteDirectoryRecursively(Path)` | `TResult<void>`; succeeds if it does not exist |
+| `ListFiles(Directory, bRecursive)` | `TResult<TArray<FString>>`, sorted full paths |
+| `ListDirectories(Directory)` | `TResult<TArray<FString>>`, sorted full paths |
+| `GetCurrentDirectory()`, `GetTempDirectory()` | `FString` |
+
+Paths are UTF-8, so non-English file names work on every platform.
+
+## GUIDs: `FGuid`
+
+128-bit identifiers that are unique without any central registry. Used for project IDs now, and later for assets and scene objects.
+
+```cpp
+const FGuid Id = FGuid::NewGuid();                     // random
+const FString Text = Id.ToString();                    // "d477ab66-4a2a-49ed-8311-c837cbdae3e1"
+const TOptional<FGuid> Parsed = FGuid::Parse(Text);    // empty if the text is malformed
+Id.IsValid();                                          // false only for the all-zero GUID
+```
+
+`FGuid` can be a `TMap`/`TSet` key and can be logged directly.
+
+## Command line: `FCommandLine`
+
+```cpp
+const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
+CommandLine.HasFlag("Verbose");                          // -Verbose
+TOptional<FString> Map = CommandLine.GetValue("Map");    // -Map=Forest
+TOptional<int64> Seed = CommandLine.GetInt("Seed");      // -Seed=42
+```
+
+Names are case-insensitive; `-Name` and `--Name` both work; a later `-Name=Value` overrides an earlier one.
+
+## Threading
+
+```cpp
+FMutex QueueMutex;
+{
+    FScopeLock Lock(QueueMutex);      // locked until the end of the scope
+    Queue.Add(Item);
+}
+
+TAtomic<bool> bStopRequested = false; // safe to read and write from several threads
+bStopRequested = true;
+```
+
+The engine is single-threaded for now; these exist for logging and for the few places that receive callbacks from other threads (such as file dialogs).
+
+## Math
+
+| Type | Use |
+| --- | --- |
+| `FMath` | `Clamp`, `Min`, `Max`, `Abs`, `Lerp`, `IsNearlyEqual`, `IsNearlyZero`, `Sqrt`, `Sin`, `Cos`, `DegreesToRadians`, `RadiansToDegrees`, `Pi` |
+| `FVector2` | 2D vector: screen positions and sizes |
+| `FVector` | 3D vector in world space |
+| `FColor` | 8-bit RGBA color |
+
+Vectors support `+ - * /`, `DotProduct`, `Length`, `GetSafeNormal()` (zero for a zero vector instead of dividing by zero), `Equals(Other, Tolerance)`.
+
+**World space:** left-handed, +X forward, +Y right, +Z up, one unit is one centimeter. `FVector::CrossProduct(FVector::Forward(), FVector::Right()) == FVector::Up()`.
+
+`FMath::Clamp` and friends take three arguments of the same type: `FMath::Clamp(Value, 0.0f, 1.0f)`, not `FMath::Clamp(Value, 0, 1)` with a float value.

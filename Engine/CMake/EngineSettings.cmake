@@ -1,0 +1,105 @@
+# Build settings shared by the engine and every game project: compiler requirements,
+# build configurations, output folders and the flags all engine code compiles with
+
+include_guard(GLOBAL)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
+    message(FATAL_ERROR "Do not build inside the source folder. Use Engine/Build.sh or a CMake preset.")
+endif()
+
+# --- Compiler ---------------------------------------------------------------------
+# C++26 static reflection needs GCC 16.2 or newer
+
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 16.2)
+    message(FATAL_ERROR
+        "The engine needs GCC 16.2 or newer for C++26 reflection, but this build uses "
+        "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}.\n"
+        "Build with Engine/Build.sh or a CMake preset; both select GCC.")
+endif()
+
+set(CMAKE_CXX_STANDARD 26)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_COLOR_DIAGNOSTICS ON)
+
+# No C++ modules or `import std`, so skip the dependency-scanning step for them
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+set(CMAKE_CXX_MODULE_STD OFF)
+
+# Reuse earlier compile results when nothing changed
+find_program(ENGINE_CCACHE ccache)
+if(ENGINE_CCACHE)
+    set(CMAKE_C_COMPILER_LAUNCHER "${ENGINE_CCACHE}")
+    set(CMAKE_CXX_COMPILER_LAUNCHER "${ENGINE_CCACHE}")
+endif()
+
+# --- Build configurations -----------------------------------------------------------
+#   Debug        no optimization, full debug info, sanitizers, checks on
+#   Development  optimized with debug info, checks on
+#   Shipping     optimized, checks compiled out
+
+set(ENGINE_CONFIGURATIONS Debug Development Shipping)
+
+get_property(ENGINE_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(ENGINE_MULTI_CONFIG)
+    set(CMAKE_CONFIGURATION_TYPES ${ENGINE_CONFIGURATIONS} CACHE STRING "Build configurations" FORCE)
+else()
+    if(NOT CMAKE_BUILD_TYPE)
+        set(CMAKE_BUILD_TYPE Development CACHE STRING "Build configuration" FORCE)
+    endif()
+    if(NOT CMAKE_BUILD_TYPE IN_LIST ENGINE_CONFIGURATIONS)
+        message(FATAL_ERROR
+            "Unknown build configuration '${CMAKE_BUILD_TYPE}'. Use one of: ${ENGINE_CONFIGURATIONS}.")
+    endif()
+    set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS ${ENGINE_CONFIGURATIONS})
+endif()
+
+# Debug keeps CMake's default Debug flags. Third-party libraries use these too
+foreach(Language C CXX)
+    set(CMAKE_${Language}_FLAGS_DEVELOPMENT "-O2 -g")
+    set(CMAKE_${Language}_FLAGS_SHIPPING "-O2 -DNDEBUG")
+endforeach()
+
+# Executables go to Binaries/<Configuration> next to the top-level CMakeLists.txt:
+# Engine/Binaries/... for engine builds, <Project>/Binaries/... for game builds
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/Binaries/$<CONFIG>")
+
+# --- Flags for engine and project code ------------------------------------------------
+# Every engine module, program, project module and test links this target
+# Third-party libraries do not
+
+add_library(EngineSettings INTERFACE)
+
+target_compile_options(EngineSettings INTERFACE
+    "$<$<COMPILE_LANGUAGE:CXX>:-freflection>"
+    -Wall
+    -Wextra
+    -Wshadow
+)
+
+target_compile_definitions(EngineSettings INTERFACE
+    ENGINE_BUILD_DEBUG=$<CONFIG:Debug>
+    ENGINE_BUILD_DEVELOPMENT=$<CONFIG:Development>
+    ENGINE_BUILD_SHIPPING=$<CONFIG:Shipping>
+)
+
+# AddressSanitizer and UndefinedBehaviorSanitizer stop the program at the exact line of a
+# memory or undefined-behavior bug. Debug only; MinGW does not support them
+option(ENGINE_SANITIZERS "Use AddressSanitizer and UndefinedBehaviorSanitizer in Debug builds" ON)
+if(ENGINE_SANITIZERS AND NOT WIN32)
+    set(ENGINE_SANITIZER_FLAGS
+        -fsanitize=address
+        -fsanitize=undefined
+        -fno-sanitize-recover=undefined
+    )
+    target_compile_options(EngineSettings INTERFACE
+        "$<$<CONFIG:Debug>:${ENGINE_SANITIZER_FLAGS};-fno-omit-frame-pointer>")
+    target_link_options(EngineSettings INTERFACE
+        "$<$<CONFIG:Debug>:${ENGINE_SANITIZER_FLAGS}>")
+endif()
+
+# The mold linker links much faster than the default one when it is installed
+find_program(ENGINE_MOLD mold)
+if(ENGINE_MOLD)
+    target_link_options(EngineSettings INTERFACE -fuse-ld=mold)
+endif()

@@ -1,0 +1,322 @@
+# Engine Guide
+
+> A small, modular, native C++ engine built for learning, game development and autonomous authoring.
+
+**Status:** V0.1 in progress. Sections describe the intended design; the roadmap (section 14) shows what exists. For how the existing parts work, see the [reference documentation](../README.md).
+
+## 1. Philosophy and scope
+
+- **Runtime first:** a game runs without the editor, authoring tools or AI integration.
+- **Game first:** the engine grows out of real games, not ahead of them. Every feature names the game or tool that needs it.
+- **Composition first:** entities are assembled from components; systems implement behavior.
+- **Agent-native:** people, scripts and AI use the same authoring operations, and everything a window can do, a command line can do.
+- **Persistent identity:** references survive renaming and moving assets and objects.
+- **One vocabulary:** prefixed type names, engine-owned containers and strings, the same module layout everywhere.
+- **Simple by default:** concrete implementations, explicit ownership, ordinary C++.
+- **Learn by building:** a library is welcome when it removes incidental work, not when it replaces the part of the engine worth understanding.
+
+Targets: Linux and Windows, native C++ gameplay, basic 2D and 3D rendering, physics, a graphical editor and standalone game export. Build only enough to ship a small original game first.
+
+## 2. Architecture
+
+The engine is a self-contained folder; games are separate projects anywhere on disk.
+
+```text
+Engine/
+  Source/
+    Runtime/        Core, Engine, Projects; later World, Assets, Physics2D, ...
+    Programs/       Game (shared main logic), Launcher; later Editor, CLI
+  Templates/        new-project templates
+  CMake/, ThirdParty/, Docs/
+Projects/
+  Sandbox/          a sample game
+```
+
+Dependency direction (arrows point to what is used):
+
+```text
+Launcher ─────────► Engine, Projects
+Editor (later) ───► Authoring (later) ──► Engine ──► Core
+CLI (later) ──────► Authoring
+<Game> ───────────► GameProgram ──► Engine
+Gameplay modules ─► Engine
+```
+
+- **Core:** engine types, logging, checks, results, files, GUIDs, math; later reflection and serialization.
+- **Engine:** application loop, window, input, rendering, debug UI, platform services; later worlds, assets, audio.
+- **Projects:** project descriptors and templates.
+- **Authoring** (later): editable documents, commands, transactions, importing, validation, cooking.
+- **Programs:** the game program, the Launcher, later the Editor and a CLI.
+
+### Project executables
+
+Everything links statically and no code is loaded at run time. The Editor and CLI therefore need to be built *with* a project's gameplay code to know its components. Each project builds its own executables, assembled from an engine program plus the project's modules:
+
+| Executable | Contains | Exists |
+| --- | --- | --- |
+| `<Project>` | GameProgram + gameplay modules | yes |
+| `<Project>Editor` | EditorProgram + gameplay modules | later |
+| `<Project>CLI` | CLIProgram + gameplay modules | later |
+
+A project build includes the engine as a subfolder and compiles only the engine targets it uses. The [Architecture reference](../Reference/Architecture.md) explains the details.
+
+### Build system
+
+Each module's build file is one declarative call; all raw CMake lives in `Engine/CMake`. A custom build tool would be a second build system to maintain that IDEs do not understand, so CMake stays underneath. See the [Build System reference](../Reference/BuildSystem.md).
+
+Configurations: Debug (sanitizers), Development, Shipping. Shipping links no editor or authoring code.
+
+## 3. Language and conventions
+
+C++26 with GCC 16.2 or newer, CMake and Ninja. C++26 is required for static reflection (section 6).
+
+| Platform | Compiler | Notes |
+| --- | --- | --- |
+| Linux | GCC 16.2+ with `-freflection` | primary development platform |
+| Windows | GCC 16.2+ from MinGW-w64 (MSYS2) | until other compilers ship reflection |
+
+As of November 2026, mainline Clang and MSVC have no reflection support. Clang-based tools (clangd, clang-format) still work: reflection syntax stays inside Core.
+
+Naming, ownership, errors, comments and file layout are in the [Coding Standard](../Reference/CodingStandard.md).
+
+## 4. The engine layer over C++
+
+The engine provides a vocabulary for making games while staying recognizable C++.
+
+**Engine types over the standard library.** Public engine headers use engine types (`TArray`, `FString`, `TMap`, `TOptional`, `TUniquePtr`, `TResult`, ...) so game code never needs `std::`. Each wraps the matching standard type: no custom allocators, no reimplemented algorithms, but one naming style, `int32` sizes, and checked access in development builds. See [Core Types](../Reference/CoreTypes.md).
+
+| Engine API | Why it exists | Status |
+| --- | --- | --- |
+| Containers, strings, optional, smart pointers, functions | one vocabulary, checked access | done |
+| `TResult`, `FError`, `ENGINE_CHECK` | errors for situations, checks for bugs | done |
+| `FGuid` | stable identity, independent of memory addresses and paths | done |
+| `FVector2`, `FVector`, `FColor`, `FMath` | consistent math and conventions | done; `FQuat`, `FRotator`, `FTransform` later |
+| `FLog` | consistent diagnostics | done |
+| `FPath`, `FFileSystem` | UTF-8 paths, error-returning file access | done |
+| `FEntityHandle`, `FEntityRef`, `FEntityId` | validated world-local and persistent entity access | later |
+| `TAssetRef<T>`, `TAssetHandle<T>`, `FAssetId` | typed asset identity and managed access | later |
+| `MWorld` | entity lifetime, queries, simulation | later |
+| `MInput` | keys now; named actions later | partial |
+
+**Abstraction rule:** add a boundary when it hides a real implementation detail or establishes an engine invariant. Do not create an interface, factory and manager for every class. Third-party types stay out of public engine headers.
+
+## 5. World and gameplay (planned)
+
+EnTT, used privately inside `MWorld`. Entities have no inheritance hierarchy.
+
+- An authored entity has an immutable `FEntityId`; a runtime entity has a generation-checked handle tied to its world.
+- Components are mostly plain data; systems query and process component sets.
+- A component that points at another entity uses `FEntityRef`, never a raw handle.
+- Transforms support parent-child hierarchies, reject cycles, and define local and world transforms explicitly.
+- Structural changes during iteration are queued and applied afterwards.
+- The world owns entity and component lifetimes; no raw ECS handle is ever saved.
+- Editor and play worlds are separate; stopping play discards simulation changes.
+
+Individual gameplay can use behaviors:
+
+```cpp
+class MPlayerBehavior final : public MBehavior
+{
+public:
+    void OnStart() override;
+    void OnUpdate(float DeltaTime) override;
+    void OnFixedUpdate(float FixedDeltaTime) override;
+    void OnDestroy() override;
+};
+```
+
+The frame loop (already implemented for application clients) is:
+
+1. Poll platform events and update input.
+2. Run zero or more fixed steps (gameplay fixed update, physics, transforms).
+3. Run the variable update.
+4. Apply queued changes, update transforms, extract the render scene, render with positions interpolated between the last two fixed steps.
+5. Present and collect diagnostics.
+
+Prefabs are reusable entity hierarchies, not C++ subclasses. Instantiation generates new entity GUIDs and remaps internal references (every `FEntityRef` found through reflection), storing the source prefab GUID and explicit overrides. Nested prefabs come later.
+
+## 6. Reflection and serialization (planned)
+
+C++ holds the authoritative property schema. Types and properties are marked with annotations that C++26 static reflection reads at compile time: no code generator, no generated files, no mandatory base class.
+
+```cpp
+struct MSTRUCT("Health") FHealthComponent
+{
+    MPROPERTY(EditAnywhere, Category("Health"), ClampMin(0))
+    float Health = 100.0f;
+
+    MPROPERTY(EditAnywhere, Category("Health"), ClampMin(1), Redirect("MaxHP"))
+    float MaxHealth = 100.0f;
+
+    MPROPERTY(VisibleAnywhere, Transient)   // shown in the editor, never saved
+    float TimeSinceLastHit = 0.0f;
+
+    MPROPERTY(SaveGame)                     // written only to save games
+    int32 TimesDied = 0;
+
+    float CachedRatio = 0.0f;               // no marker: invisible to the engine
+};
+```
+
+Each module registers its types explicitly, one line per type; reflection fills in the properties.
+
+| Specifier | Meaning |
+| --- | --- |
+| *(none)* | saved, not shown in the editor |
+| `EditAnywhere` / `VisibleAnywhere` | editable / read-only in the inspector |
+| `Transient` | never saved |
+| `SaveGame` | saved only to save games |
+| `Category`, `DisplayName`, `Tooltip` | inspector presentation |
+| `ClampMin`, `ClampMax` | validation, enforced by the inspector and authoring commands |
+| `Redirect("OldName")` | old files using the previous name still load |
+
+Mechanics, verified by a prototype with GCC 16.2:
+
+- `MPROPERTY(...)` expands to one C++26 annotation holding a compile-time property description. Specifier names live in a dedicated scope brought in by the macro, so they never collide with gameplay names.
+- Without reflection support (clangd in an IDE), the markers expand to nothing, so gameplay headers still parse.
+- String specifiers are stored with `std::define_static_string`, hidden inside Core.
+- If a required compiler lacks reflection, a small header tool could read the same markers.
+
+Serialization:
+
+- Only values that differ from the type's defaults are saved, keeping files small and diffs meaningful.
+- A type may define `void Serialize(FArchive& Ar)` (one format-independent function for loading and saving) and `void PostLoad()`.
+- Each type has a schema version; documents record the version of every component they contain, and migrations run when it changes.
+- One text format, TOML: parsed with toml++, written by an engine emitter in registration order with shortest round-trip floats, so output is deterministic. Binary cooked data serializes fields explicitly.
+
+## 7. Assets and persistent references (planned)
+
+**Paths are for people. GUIDs are for the engine.**
+
+- Every asset has an immutable GUID, in its header or (for files such as PNG and glTF) in a companion `.meta` file.
+- `TAssetRef<T>`: typed, serializable, non-owning reference; `TAssetHandle<T>`: managed access to a loaded asset, never serialized.
+- `MAssetRegistry` maps GUID → path, type, version, dependencies. It is a rebuildable index, not the source of identity.
+- Move/rename/reimport keep the GUID; duplicate assigns a new one; delete reports broken references.
+- Until cooking exists, the runtime loads a few source formats directly (PNG, TOML). Once it exists, Shipping loads only cooked data.
+
+## 8. One file per object (planned)
+
+Each independently authored object (an entity with its components) is its own file, named by GUID, inside the scene's `Objects/` folder. Bulk data such as tilemaps is one asset, not thousands of files.
+
+```toml
+[Object]
+Id = "ea3b9f24-4ea5-42b4-83fe-a34c820cba11"
+Name = "Player"
+Format = 1
+Schemas = { Transform = 1, Health = 1 }
+
+[Components.Transform]
+Position = [0.0, 0.0, 100.0]
+Rotation = { Pitch = 0.0, Yaw = 90.0, Roll = 0.0 }
+
+[Components.Health]
+Health = 80.0
+```
+
+Only modified objects are saved, each with an atomic file replacement.
+
+## 9. Configuration and plugins
+
+The project file describes the game ([format](../Reference/ProjectsAndLauncher.md)). Its CMake file selects engine modules; there is no second list in the project file.
+
+Settings are typed and layered: engine defaults → project → platform → local user → command line. Shipping never reads local development settings.
+
+A plugin (later) is a package of optional modules with a TOML descriptor, registered explicitly. No dynamic loading or hot reload in V0.1.
+
+## 10. Rendering and physics
+
+### Coordinate conventions
+
+- Left-handed: +X forward, +Y right, +Z up. One unit is one centimeter.
+- Runtime rotations are quaternions. Authored rotations are `FRotator` values in degrees: Roll about X, Pitch about Y, Yaw about Z, applied roll, then pitch, then yaw. Documents store the authored values, written with named fields.
+- 2D side view uses the YZ plane (Y right, Z up), X for depth and draw order. Box2D maps to that plane and to meters at the integration boundary.
+
+### Renderer
+
+The renderer consumes data extracted from the world; it never edits entities. Backend types stay private.
+
+Now: SDL's 2D renderer (rectangles, ImGui). Next: textured sprites, sorting, text, an orthographic camera. For 3D, a short spike chooses between SDL_GPU and bgfx; either needs an offline shader pipeline.
+
+### Physics
+
+Box2D for 2D. For 3D, Jolt by default, or Box3D after evaluation. Physics owns its bodies; components hold settings, not backend pointers. Dynamic bodies are root entities at first, so physics writes world transforms directly.
+
+## 11. Editor, headless authoring and AI
+
+The editor is a client of Authoring, not the authoring implementation.
+
+```text
+Editor UI / CLI / MCP adapter
+             │
+     Authoring commands: schema · validate · execute · undo
+             │
+    Project, assets, editable world
+```
+
+- Every mutation is a command with typed inputs, a machine-readable schema and structured results. Commands validate first, record undo state (reflected property snapshots), and group into transactions.
+- The CLI has a one-shot mode and a session mode (JSON-RPC over standard input/output or a socket) for play, step, input and queries. The MCP adapter is a thin layer over the session mode.
+- One writer at a time: with an editor open, CLI commands go through it.
+- Agents must be able to discover commands and component schemas, edit scenes and assets, build, play, send input, query state, capture screenshots and logs, and package a game.
+
+Already in place: headless project creation (`Launcher -NewProject`), `-ExitAfterFrames` and `-Screenshot` on every application, smoke tests with an invisible window.
+
+## 12. Building and shipping
+
+Workflow: build (`Build.sh`) → validate → cook → package → run.
+
+- Validate component schemas, plugin dependencies, the startup scene and referenced assets.
+- Cook authored text and source assets, including shaders, into versioned runtime data with a simple GUID → payload manifest.
+- Package the game executable (already statically linked) with its cooked data.
+- Verify that a clean Shipping build runs with no editor, authoring code, source content or development settings.
+
+## 13. Dependencies
+
+| Area | Library | Status |
+| --- | --- | --- |
+| Window, input, 2D rendering, processes, dialogs | SDL3 3.4 | in use |
+| Debug and tool UI | Dear ImGui 1.93 | in use |
+| TOML | toml++ 3.5 | in use |
+| Tests | doctest 2.5 | in use |
+| Image loading | stb_image | next |
+| Text | SDL3_ttf | next |
+| ECS | EnTT | with the world |
+| 2D physics | Box2D | when a game needs it |
+| Audio | miniaudio | when a game needs it |
+| 3D rendering | SDL_GPU or bgfx | after a spike |
+| 3D physics | Jolt or Box3D | with 3D |
+| Model import | fastgltf | with 3D |
+| Profiling, GPU debugging | Tracy, RenderDoc | as needed |
+
+All pinned by version and hash. No dependency arrives before the work that needs it.
+
+## 14. Roadmap
+
+Game first: write a small game, extract the engine from it, prove the engine with a second game.
+
+- [x] **0. Toolchain and window:** build helpers, presets, build script, sanitizers, doctest, SDL3 window, input, logging, math.
+- [x] **0.5 Engine foundations:** engine-owned core types; standalone engine with separate game projects; project descriptors and templates; the Launcher (create, open, build, run) with a headless mode; ImGui in every application; fixed-step loop with interpolation; processes, file dialogs, screenshots.
+- [ ] **1. First game:** a one-page design for a small original 2D game, then sprites (stb_image), text (SDL3_ttf), an orthographic camera, game states and simple collision. Exit test: playable from start to game over.
+- [ ] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, `MBehavior`, action input. Exit test: the game plays the same, and a headless simulation runs in tests.
+- [ ] **3. Reflection and persistence:** `MSTRUCT`/`MPROPERTY`, TOML reading and the deterministic emitter, `FEntityRef`, the asset registry, one-file-per-object scenes. Exit test: levels load from TOML; save then reload is byte-identical.
+- [ ] **4. Second game:** a different small original game; Box2D if needed. Exit test: playable, and every engine change it needed is general-purpose.
+- [ ] **5. Authoring and CLI:** command registry, transactions and undo, `<Project>CLI` one-shot and session modes, prefabs, asset operations. Exit test: build a level through commands alone.
+- [ ] **6. Editor:** viewport, hierarchy, reflection-driven inspector, content browser, gizmos, play in editor. Exit test: editor and CLI edit the same documents through the same commands.
+- [ ] **7. 3D:** renderer choice, shader pipeline, glTF, materials, lighting, 3D physics. Exit test: a 3D sample runs alongside the 2D games.
+- [ ] **8. Ship and automate:** cook, package, runtime inspection, MCP adapter. Exit test: from a one-page design, an agent authors, builds, tests and exports a small original game with no manual steps.
+
+Every step updates the documentation in the same change. It adds a test only where the test protects something real (a hidden invariant, a fixed bug that can come back, or a public contract), as the Tests section of the [Coding Standard](../Reference/CodingStandard.md#tests) describes.
+
+## 15. Not for V0.1
+
+Networking, visual scripting, garbage collection, world partition, custom physics solvers, a custom ECS, custom allocators, a custom build system, a header tool (unless a required compiler lacks reflection), live C++ hot reload, plugin marketplaces, job systems, advanced global illumination.
+
+The goal is not a miniature AAA engine. It is to understand and build a coherent engine layer over C++ that makes creating games easier. A feature earns its complexity only when a real game or tool needs it.
+
+## 16. Open decisions
+
+- **First game:** its one-page design, before step 1.
+- **Windows toolchain:** confirm MSYS2's MinGW-w64 GCC is 16.2 or newer; test `Build.bat`.
+- **3D renderer:** SDL_GPU or bgfx.
+- **3D physics:** Jolt or Box3D.
+- **Save games:** format and location.
+- **Engine name:** the engine is called "Engine" in code, paths and settings (`~/.local/share/Engine`); a real name may replace it.

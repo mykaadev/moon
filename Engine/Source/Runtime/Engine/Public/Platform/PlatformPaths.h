@@ -1,0 +1,20 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+// Well-known directories of the running program and the current user. The paths are
+// normalized UTF-8, with '/' separators and no trailing separator
+class FPlatformPaths final
+{
+public: // Functions
+    FPlatformPaths() = delete;
+
+    /** The directory that contains the running executable */
+    [[nodiscard]] static FString GetExecutableDirectory();
+
+    /** A per-user directory for the settings and saved data of ApplicationName. Created when missing */
+    [[nodiscard]] static TResult<FString> GetUserDataDirectory(FStringView ApplicationName);
+
+    /** The home directory of the current user */
+    [[nodiscard]] static FString GetHomeDirectory();
+};

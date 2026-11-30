@@ -1,0 +1,96 @@
+#pragma once
+
+#include <cmath>
+
+// Stateless math helpers
+class FMath final
+{
+public: // Functions
+    FMath() = delete;
+
+    /** Value limited to the range Min to Max. All three arguments have the same type: FMath::Clamp(Value, 0.0f, 1.0f) */
+    template <typename NumberType>
+    [[nodiscard]] static constexpr NumberType Clamp(NumberType Value, NumberType Min, NumberType Max)
+    {
+        return Value < Min ? Min : (Value > Max ? Max : Value);
+    }
+
+    /** The smaller of A and B */
+    template <typename NumberType>
+    [[nodiscard]] static constexpr NumberType Min(NumberType A, NumberType B)
+    {
+        return A < B ? A : B;
+    }
+
+    /** The larger of A and B */
+    template <typename NumberType>
+    [[nodiscard]] static constexpr NumberType Max(NumberType A, NumberType B)
+    {
+        return A > B ? A : B;
+    }
+
+    /** Value without its sign */
+    template <typename NumberType>
+    [[nodiscard]] static constexpr NumberType Abs(NumberType Value)
+    {
+        return Value < NumberType{} ? -Value : Value;
+    }
+
+    /** The value between A and B at Alpha: 0 gives A, 1 gives B */
+    [[nodiscard]] static constexpr float Lerp(float A, float B, float Alpha)
+    {
+        return A + (B - A) * Alpha;
+    }
+
+    /** True when A and B differ by at most InTolerance */
+    [[nodiscard]] static constexpr bool IsNearlyEqual(float A, float B, float InTolerance = Tolerance)
+    {
+        return Abs(A - B) <= InTolerance;
+    }
+
+    /** True when Value is at most InTolerance from zero */
+    [[nodiscard]] static constexpr bool IsNearlyZero(float Value, float InTolerance = Tolerance)
+    {
+        return Abs(Value) <= InTolerance;
+    }
+
+    /** Degrees converted to radians */
+    [[nodiscard]] static constexpr float DegreesToRadians(float Degrees)
+    {
+        return Degrees * (Pi / 180.0f);
+    }
+
+    /** Radians converted to degrees */
+    [[nodiscard]] static constexpr float RadiansToDegrees(float Radians)
+    {
+        return Radians * (180.0f / Pi);
+    }
+
+    /** The square root of Value */
+    [[nodiscard]] static float Sqrt(float Value)
+    {
+        return std::sqrt(Value);
+    }
+
+    /** The sine of an angle in radians */
+    [[nodiscard]] static float Sin(float Radians)
+    {
+        return std::sin(Radians);
+    }
+
+    /** The cosine of an angle in radians */
+    [[nodiscard]] static float Cos(float Radians)
+    {
+        return std::cos(Radians);
+    }
+
+public: // Variables
+    /** The ratio of a circle's circumference to its diameter */
+    static constexpr float Pi = 3.14159265358979323846f;
+
+    /** A squared length below this counts as zero */
+    static constexpr float SmallNumber = 1.0e-8f;
+
+    /** The default tolerance for "nearly equal" comparisons of game values */
+    static constexpr float Tolerance = 1.0e-4f;
+};

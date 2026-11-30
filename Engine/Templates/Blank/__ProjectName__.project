@@ -1,0 +1,5 @@
+[Project]
+Name = "{{ProjectName}}"
+Id = "{{ProjectId}}"
+Version = "0.1.0"
+Description = ""

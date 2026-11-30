@@ -1,0 +1,57 @@
+#include "ProjectDescriptor.h"
+#include "ProjectsTestHelpers.h"
+
+TEST_CASE("Project names must be usable as folders, classes and targets")
+{
+    CHECK(FProjectDescriptor::ValidateName("Sandbox").IsOk());
+    CHECK(FProjectDescriptor::ValidateName("My_Game2").IsOk());
+
+    CHECK(FProjectDescriptor::ValidateName("").IsError());
+    CHECK(FProjectDescriptor::ValidateName("2Fast").IsError());
+    CHECK(FProjectDescriptor::ValidateName("My Game").IsError());
+    CHECK(FProjectDescriptor::ValidateName("Game-1").IsError());
+    CHECK(FProjectDescriptor::ValidateName("ThisNameIsFarTooLongForAProjectName").IsError());
+    CHECK(FProjectDescriptor::ValidateName("Engine").IsError());
+    CHECK(FProjectDescriptor::ValidateName("core").IsError());
+}
+
+TEST_CASE("A project descriptor survives a save and load")
+{
+    const FTemporaryDirectory Temporary;
+    const FString File = FPath::Combine(Temporary.GetPath(), "Sandbox.project");
+
+    FProjectDescriptor Original;
+    Original.Name = "Sandbox";
+    Original.Id = FGuid::NewGuid();
+    Original.Version = "1.2.3";
+    Original.Description = "A place to \"try\" things.";
+    REQUIRE(Original.Save(File).IsOk());
+
+    const TResult<FProjectDescriptor> Loaded = FProjectDescriptor::Load(File);
+    REQUIRE(Loaded.IsOk());
+    CHECK(Loaded->Name == "Sandbox");
+    CHECK(Loaded->Id == Original.Id);
+    CHECK(Loaded->Version == "1.2.3");
+    CHECK(Loaded->Description == Original.Description);
+}
+
+TEST_CASE("Loading reports problems with the file")
+{
+    const FTemporaryDirectory Temporary;
+
+    const FString Broken = FPath::Combine(Temporary.GetPath(), "Broken.project");
+    REQUIRE(FFileSystem::WriteTextFile(Broken, "[Project\nName = ").IsOk());
+    CHECK(FProjectDescriptor::Load(Broken).IsError());
+
+    const FString Mismatch = FPath::Combine(Temporary.GetPath(), "Other.project");
+    REQUIRE(FFileSystem::WriteTextFile(Mismatch, "[Project]\nName = \"Sandbox\"\n").IsOk());
+    const TResult<FProjectDescriptor> MismatchResult = FProjectDescriptor::Load(Mismatch);
+    REQUIRE(MismatchResult.IsError());
+    CHECK(MismatchResult.GetError().Message.Contains("Rename one"));
+
+    const FString BadId = FPath::Combine(Temporary.GetPath(), "Game.project");
+    REQUIRE(FFileSystem::WriteTextFile(BadId, "[Project]\nName = \"Game\"\nId = \"nope\"\n").IsOk());
+    CHECK(FProjectDescriptor::Load(BadId).IsError());
+
+    CHECK(FProjectDescriptor::Load(FPath::Combine(Temporary.GetPath(), "Missing.project")).IsError());
+}

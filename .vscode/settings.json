@@ -1,0 +1,34 @@
+{
+    // Build output, downloaded libraries and generated files: hidden from the Explorer,
+    // left out of searches, and not watched for changes.
+    "files.exclude": {
+        "**/.git": true,
+        "**/Intermediate": true,
+        "**/Binaries": true,
+        "**/Saved": true,
+        "**/.cache": true,
+        "graphify-out": true
+    },
+    "search.exclude": {
+        "**/Intermediate": true,
+        "**/Binaries": true,
+        "**/Saved": true,
+        "**/.cache": true,
+        "graphify-out": true
+    },
+    "files.watcherExclude": {
+        "**/Intermediate/**": true,
+        "**/Binaries/**": true,
+        "**/Saved/**": true,
+        "**/.cache/**": true,
+        "graphify-out/**": true
+    },
+
+    // The CMake Tools extension builds the Sandbox project, which includes the engine.
+    "cmake.sourceDirectory": "${workspaceFolder}/Projects/Sandbox",
+    "cmake.useCMakePresets": "always",
+
+    // clangd provides code completion and errors; the Microsoft C++ extension's own
+    // engine would duplicate them.
+    "C_Cpp.intelliSenseEngine": "disabled"
+}

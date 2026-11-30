@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Builds the engine, or a game project that uses it
+
+set -euo pipefail
+
+EngineDirectory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+Usage()
+{
+    cat <<'EOF'
+Usage: Engine/Build.sh [Debug|Development|Shipping] [--project <path>] [--test] [--run] [--clean]
+
+Without --project, builds the engine: its libraries, the Launcher and the engine tests.
+With --project, builds that game project (a .project file or the folder holding one).
+
+  Engine/Build.sh                                  Development build of the engine
+  Engine/Build.sh Debug --test                     Debug build, then run the engine tests
+  Engine/Build.sh --run                            build, then open the Launcher
+  Engine/Build.sh --project Projects/Sandbox       build the Sandbox game
+  Engine/Build.sh Debug --project Projects/Sandbox --run
+  Engine/Build.sh Debug --clean                    delete that configuration's build files and programs first
+
+Debug builds turn on AddressSanitizer and UndefinedBehaviorSanitizer.
+Build files go to <root>/Intermediate/<Configuration>; programs to <root>/Binaries/<Configuration>,
+where <root> is the Engine folder or the project folder.
+EOF
+}
+
+Configuration="Development"
+Project=""
+RunTests=0
+RunProgram=0
+Clean=0
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        Debug|Development|Shipping) Configuration="$1" ;;
+        --project) shift; Project="${1:-}" ;;
+        --project=*) Project="${1#--project=}" ;;
+        --test) RunTests=1 ;;
+        --run) RunProgram=1 ;;
+        --clean) Clean=1 ;;
+        -h|--help) Usage; exit 0 ;;
+        *) echo "Unknown argument '$1'." >&2; Usage >&2; exit 1 ;;
+    esac
+    shift
+done
+
+ExtraArguments=()
+
+if [[ -n "$Project" ]]; then
+    if [[ -f "$Project" ]]; then
+        ProjectFile="$(cd "$(dirname "$Project")" && pwd)/$(basename "$Project")"
+    elif [[ -d "$Project" ]]; then
+        shopt -s nullglob
+        Candidates=("$Project"/*.project)
+        shopt -u nullglob
+        if [[ ${#Candidates[@]} -ne 1 ]]; then
+            echo "Expected exactly one .project file in '$Project', found ${#Candidates[@]}." >&2
+            exit 1
+        fi
+        ProjectFile="$(cd "$Project" && pwd)/$(basename "${Candidates[0]}")"
+    else
+        echo "'$Project' is neither a .project file nor a folder." >&2
+        exit 1
+    fi
+
+    SourceDirectory="$(dirname "$ProjectFile")"
+    ProjectName="$(basename "$ProjectFile" .project)"
+    Program="$SourceDirectory/Binaries/$Configuration/$ProjectName"
+    ExtraArguments+=("-DENGINE_DIR=$EngineDirectory")
+else
+    SourceDirectory="$EngineDirectory"
+    Program="$EngineDirectory/Binaries/$Configuration/Launcher"
+fi
+
+BuildDirectory="$SourceDirectory/Intermediate/$Configuration"
+
+if [[ $Clean == 1 ]]; then
+    rm -rf "$BuildDirectory" "$SourceDirectory/Binaries/$Configuration"
+fi
+
+# Configure only the first time; afterwards the build re-runs CMake when needed
+if [[ ! -f "$BuildDirectory/build.ninja" ]]; then
+    cmake -S "$SourceDirectory" -B "$BuildDirectory" -G Ninja \
+        -DCMAKE_BUILD_TYPE="$Configuration" \
+        -DCMAKE_C_COMPILER=gcc \
+        -DCMAKE_CXX_COMPILER=g++ \
+        -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+        "${ExtraArguments[@]}"
+fi
+
+cmake --build "$BuildDirectory"
+
+if [[ $RunTests == 1 ]]; then
+    ctest --test-dir "$BuildDirectory" --output-on-failure
+fi
+
+if [[ $RunProgram == 1 ]]; then
+    exec "$Program"
+fi

@@ -1,0 +1,189 @@
+# The build vocabulary for engine and game code
+#
+#   engine_module(Name PUBLIC_DEPS ... PRIVATE_DEPS ... LINUX_DEPS ... WINDOWS_DEPS ...)
+#       A static library made of every file under the module's Public/ and Private/
+#       folders. Public/ headers are visible to modules that depend on it; Private/ ones
+#       are not. A Tests/ folder, when present, becomes a <Name>Tests executable
+#
+#   engine_program(Name DEPS ... LINUX_DEPS ... WINDOWS_DEPS ... SMOKE_TEST_ARGUMENTS ...)
+#       An executable made of every file under the program's Private/ folder. With
+#       SMOKE_TEST_ARGUMENTS, a test runs the program with those arguments and an
+#       invisible window
+#
+#   engine_project(Name MODULES ... ENGINE ...)
+#       A game project: adds its gameplay modules from Source/<Module> and builds the
+#       game executable <Name> from the engine's game program plus those modules
+#
+#   engine_register_dependency(ShortName Target)
+#       Gives a third-party CMake target a short name for dependency lists
+#
+# Dependencies are written by short name: modules by their module name, third-party
+# libraries by their registered name. Unknown names are reported once the whole build
+# has been read
+
+include_guard(GLOBAL)
+
+get_filename_component(ENGINE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+set(ENGINE_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+
+function(engine_register_dependency ShortName Target)
+    set_property(GLOBAL PROPERTY ENGINE_DEPENDENCY_${ShortName} "${Target}")
+endfunction()
+
+# Turns short dependency names into CMake targets. Names that are not registered
+# third-party libraries must be modules; that is checked at the end of configuration
+function(_engine_resolve_dependencies OutVariable Requester)
+    set(Resolved "")
+    foreach(Dependency IN LISTS ARGN)
+        get_property(Target GLOBAL PROPERTY ENGINE_DEPENDENCY_${Dependency})
+        if(NOT Target)
+            set(Target "${Dependency}")
+            set_property(GLOBAL APPEND PROPERTY ENGINE_PENDING_CHECKS "${Requester}|${Dependency}")
+        endif()
+        list(APPEND Resolved "${Target}")
+    endforeach()
+    set(${OutVariable} ${Resolved} PARENT_SCOPE)
+endfunction()
+
+function(_engine_check_dependencies)
+    get_property(Checks GLOBAL PROPERTY ENGINE_PENDING_CHECKS)
+    foreach(Check IN LISTS Checks)
+        string(REPLACE "|" ";" Parts "${Check}")
+        list(GET Parts 0 Requester)
+        list(GET Parts 1 Dependency)
+        if(NOT TARGET "${Dependency}")
+            message(SEND_ERROR
+                "'${Requester}' depends on '${Dependency}', which is neither a module nor a "
+                "registered third-party library. Check the spelling.")
+        endif()
+    endforeach()
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_check_dependencies)
+
+# Platform-specific dependencies for the platform being built
+function(_engine_platform_dependencies OutVariable Requester LinuxDependencies WindowsDependencies)
+    set(Resolved "")
+    if(LINUX)
+        _engine_resolve_dependencies(Resolved ${Requester} ${LinuxDependencies})
+    elseif(WIN32)
+        _engine_resolve_dependencies(Resolved ${Requester} ${WindowsDependencies})
+    endif()
+    set(${OutVariable} ${Resolved} PARENT_SCOPE)
+endfunction()
+
+# Builds <Name>Tests from the module's Tests/ folder. Engine module tests are built only
+# when ENGINE_BUILD_TESTS is on; project module tests are always built
+function(_engine_add_module_tests Name)
+    set(TestsDirectory "${CMAKE_CURRENT_SOURCE_DIR}/Tests")
+    if(NOT IS_DIRECTORY "${TestsDirectory}")
+        return()
+    endif()
+    cmake_path(IS_PREFIX ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE IsEngineModule)
+    if(IsEngineModule AND NOT ENGINE_BUILD_TESTS)
+        return()
+    endif()
+
+    file(GLOB_RECURSE TestSources CONFIGURE_DEPENDS "${TestsDirectory}/*.cpp" "${TestsDirectory}/*.h")
+    if(NOT TestSources)
+        return()
+    endif()
+
+    add_executable(${Name}Tests ${TestSources})
+    target_include_directories(${Name}Tests PRIVATE "${TestsDirectory}")
+    _engine_resolve_dependencies(TestTargets ${Name}Tests doctest_main)
+    target_link_libraries(${Name}Tests PRIVATE EngineSettings ${Name} ${TestTargets})
+    add_test(NAME ${Name}Tests COMMAND ${Name}Tests)
+endfunction()
+
+function(engine_module Name)
+    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "PUBLIC_DEPS;PRIVATE_DEPS;LINUX_DEPS;WINDOWS_DEPS")
+    if(Arg_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR
+            "engine_module(${Name}): unexpected '${Arg_UNPARSED_ARGUMENTS}'. "
+            "Expected PUBLIC_DEPS, PRIVATE_DEPS, LINUX_DEPS or WINDOWS_DEPS.")
+    endif()
+
+    file(GLOB_RECURSE Sources CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/Public/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Private/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Private/*.cpp")
+    set(CppSources ${Sources})
+    list(FILTER CppSources INCLUDE REGEX "\\.cpp$")
+    if(NOT CppSources)
+        message(FATAL_ERROR
+            "engine_module(${Name}): no .cpp files found under ${CMAKE_CURRENT_SOURCE_DIR}/Private.")
+    endif()
+
+    add_library(${Name} STATIC ${Sources})
+    target_include_directories(${Name}
+        PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Public"
+        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Private")
+
+    _engine_resolve_dependencies(PublicTargets ${Name} ${Arg_PUBLIC_DEPS})
+    _engine_resolve_dependencies(PrivateTargets ${Name} ${Arg_PRIVATE_DEPS})
+    _engine_platform_dependencies(PlatformTargets ${Name} "${Arg_LINUX_DEPS}" "${Arg_WINDOWS_DEPS}")
+
+    target_link_libraries(${Name}
+        PUBLIC EngineSettings ${PublicTargets}
+        PRIVATE ${PrivateTargets} ${PlatformTargets})
+
+    _engine_add_module_tests(${Name})
+endfunction()
+
+function(engine_program Name)
+    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "DEPS;LINUX_DEPS;WINDOWS_DEPS;SMOKE_TEST_ARGUMENTS")
+    if(Arg_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR
+            "engine_program(${Name}): unexpected '${Arg_UNPARSED_ARGUMENTS}'. "
+            "Expected DEPS, LINUX_DEPS, WINDOWS_DEPS or SMOKE_TEST_ARGUMENTS.")
+    endif()
+
+    file(GLOB_RECURSE Sources CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/Private/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Private/*.cpp")
+    if(NOT Sources)
+        message(FATAL_ERROR "engine_program(${Name}): no files found under ${CMAKE_CURRENT_SOURCE_DIR}/Private.")
+    endif()
+
+    add_executable(${Name} ${Sources})
+    target_include_directories(${Name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Private")
+
+    _engine_resolve_dependencies(Targets ${Name} ${Arg_DEPS})
+    _engine_platform_dependencies(PlatformTargets ${Name} "${Arg_LINUX_DEPS}" "${Arg_WINDOWS_DEPS}")
+    target_link_libraries(${Name} PRIVATE EngineSettings ${Targets} ${PlatformTargets})
+
+    if(Arg_SMOKE_TEST_ARGUMENTS)
+        add_test(NAME ${Name}.Smoke COMMAND ${Name} ${Arg_SMOKE_TEST_ARGUMENTS})
+        set_tests_properties(${Name}.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+    endif()
+endfunction()
+
+function(engine_project Name)
+    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "MODULES;ENGINE")
+    if(Arg_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR
+            "engine_project(${Name}): unexpected '${Arg_UNPARSED_ARGUMENTS}'. Expected MODULES or ENGINE.")
+    endif()
+    if(NOT Arg_MODULES)
+        message(FATAL_ERROR "engine_project(${Name}): list at least one gameplay module after MODULES.")
+    endif()
+
+    foreach(Module IN LISTS Arg_MODULES)
+        add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/Source/${Module}")
+    endforeach()
+
+    set(ENGINE_PROJECT_NAME "${Name}")
+    set(MainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}GameMain.cpp")
+    configure_file("${ENGINE_CMAKE_DIR}/Templates/GameMain.cpp.in" "${MainFile}" @ONLY)
+
+    # The target is <Name>Game because <Name> is usually the gameplay module; the
+    # executable file itself is named after the project
+    add_executable(${Name}Game "${MainFile}")
+    set_target_properties(${Name}Game PROPERTIES OUTPUT_NAME "${Name}")
+    _engine_resolve_dependencies(GameTargets ${Name}Game GameProgram ${Arg_MODULES} ${Arg_ENGINE})
+    target_link_libraries(${Name}Game PRIVATE EngineSettings ${GameTargets})
+
+    # Smoke test: start the game with an invisible window and quit after a few frames
+    add_test(NAME ${Name}Game.Smoke COMMAND ${Name}Game -ExitAfterFrames=10)
+    set_tests_properties(${Name}Game.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+endfunction()

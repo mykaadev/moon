@@ -1,0 +1,36 @@
+#pragma once
+
+// What an application runs: a game, a tool, or the launcher. Override the callbacks that
+// you need; the others do nothing.
+//
+// Order of calls:
+//   OnStart                once, before the first frame
+//   each frame:
+//     OnFixedUpdate        zero or more times, each one advancing a fixed amount of time
+//     OnUpdate             once, with the real time since the previous frame
+//     OnRender             once, to draw the frame
+//   OnShutdown             once, after the last frame
+//
+// Simulation that must behave the same at each frame rate (movement, physics) belongs in
+// OnFixedUpdate. ImGui windows can be built in OnUpdate or OnRender
+class MApplicationClient
+{
+public: // Functions
+    /** Destroys the client */
+    virtual ~MApplicationClient() = default;
+
+    /** Called once, before the first frame */
+    virtual void OnStart(class MApplication& /*Application*/) {}
+
+    /** Called zero or more times per frame, each call advancing FixedDeltaTime seconds */
+    virtual void OnFixedUpdate(class MApplication& /*Application*/, float /*FixedDeltaTime*/) {}
+
+    /** Called once per frame, with the real seconds since the previous frame */
+    virtual void OnUpdate(class MApplication& /*Application*/, float /*DeltaTime*/) {}
+
+    /** Called once per frame to draw. Does not change state */
+    virtual void OnRender(class MRenderer& /*Renderer*/) {}
+
+    /** Called once, after the last frame */
+    virtual void OnShutdown(class MApplication& /*Application*/) {}
+};

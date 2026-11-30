@@ -1,0 +1,47 @@
+#include "Math/Vector.h"
+#include "Math/Vector2.h"
+
+#include <doctest/doctest.h>
+
+TEST_CASE("FVector axes: CrossProduct(Forward, Right) is Up")
+{
+    CHECK(FVector::CrossProduct(FVector::Forward(), FVector::Right()) == FVector::Up());
+    CHECK(FVector::CrossProduct(FVector::Right(), FVector::Up()) == FVector::Forward());
+    CHECK(FVector::CrossProduct(FVector::Up(), FVector::Forward()) == FVector::Right());
+}
+
+TEST_CASE("FVector arithmetic")
+{
+    const FVector A{1.0f, 2.0f, 3.0f};
+    const FVector B{4.0f, 5.0f, 6.0f};
+
+    CHECK(A + B == FVector{5.0f, 7.0f, 9.0f});
+    CHECK(B - A == FVector{3.0f, 3.0f, 3.0f});
+    CHECK(A * 2.0f == FVector{2.0f, 4.0f, 6.0f});
+    CHECK(2.0f * A == A * 2.0f);
+    CHECK(-A == FVector{-1.0f, -2.0f, -3.0f});
+    CHECK(FVector::DotProduct(A, B) == doctest::Approx(32.0f));
+}
+
+TEST_CASE("FVector length and normalization")
+{
+    const FVector V{3.0f, 4.0f, 0.0f};
+    CHECK(V.Length() == doctest::Approx(5.0f));
+    CHECK(V.GetSafeNormal().Equals(FVector{0.6f, 0.8f, 0.0f}));
+    CHECK(V.GetSafeNormal().Length() == doctest::Approx(1.0f));
+
+    // A zero vector has no direction; GetSafeNormal returns zero instead of dividing by zero
+    CHECK(FVector::Zero().GetSafeNormal() == FVector::Zero());
+}
+
+TEST_CASE("FVector2 arithmetic and normalization")
+{
+    FVector2 Position{10.0f, 20.0f};
+    Position += FVector2{1.0f, 2.0f};
+    CHECK(Position == FVector2{11.0f, 22.0f});
+
+    // Moving diagonally must not be faster than moving straight
+    const FVector2 Diagonal = FVector2{1.0f, 1.0f}.GetSafeNormal();
+    CHECK(Diagonal.Length() == doctest::Approx(1.0f));
+    CHECK(FVector2::Zero().GetSafeNormal() == FVector2::Zero());
+}
