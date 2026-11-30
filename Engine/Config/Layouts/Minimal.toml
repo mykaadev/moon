@@ -1,0 +1,32 @@
+# Minimal: the viewport and one column of details; the bottom panels start closed
+#
+# A preset of the engine, compiled into every program; the Window menu lists it under Layouts.
+# Splits divide the space in two: "X" puts the children side by side, "Y" one above the other,
+# and Ratio is the first child's share. Tab stacks name the panels they show. Docks lists the
+# default docks that a stack collects, so panels the preset does not name land there too.
+# Parts of the tree that hold no registered panel are left out, and the space goes to the rest.
+
+[Layout]
+Name = "Minimal"
+Format = 1
+
+[[Node]]
+Id = 1
+Split = "X"
+Ratio = 0.75
+Children = [2, 3]
+
+[[Node]]
+Id = 2
+Tabs = ["Level.Viewport"]
+Central = true
+Docks = ["Center"]
+
+[[Node]]
+Id = 3
+Tabs = ["Level.Details"]
+Docks = ["RightTop", "RightBottom", "Right"]
+
+[Panels]
+Open = []
+Closed = ["Debug.Insights", "Debug.Output"]

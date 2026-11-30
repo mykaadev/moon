@@ -325,6 +325,13 @@ TResult<void> MApplication::InitializeImGui()
         DeveloperTools->Start();
         UIContext->SetPanelsVisible(false);
 
+        // -Layout=Debug shows the overlay with that layout
+        if (const TOptional<FString> Layout = Desc.CommandLine.GetValue("Layout"))
+        {
+            UIContext->ApplyLayout(Layout.GetValue());
+            UIContext->SetPanelsVisible(true);
+        }
+
         // -ShowPanels=Debug.Insights,MyGame.Player shows the overlay with those panels open
         if (const TOptional<FString> Shown = Desc.CommandLine.GetValue("ShowPanels"))
         {

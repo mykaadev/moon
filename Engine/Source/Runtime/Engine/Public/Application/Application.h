@@ -52,7 +52,7 @@ public: // Variables
     /** The command line that the application started with */
     FCommandLine CommandLine;
 
-    /** The key that shows the developer overlay (a menu bar and panels) in Debug and Development builds, or empty for none. -ShowPanels=Id,Id shows it at start with those panels open */
+    /** The key that shows the developer overlay (a menu bar and panels) in Debug and Development builds, or empty for none. -ShowPanels=Id,Id shows it at start with those panels open, and -Layout=Name with that layout */
     TOptional<EKey> DeveloperKey = EKey::F1;
 
     /** The name of the file that keeps which panels are open, per user; the title when empty. Automated runs do not read or write it */

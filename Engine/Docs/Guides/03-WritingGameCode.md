@@ -107,7 +107,7 @@ A wrong number of arguments is a compile error. Engine types such as `FString`, 
 
 ## A debug panel
 
-In Debug and Development builds, **F1** shows the developer overlay: a menu bar, a **Stats** panel (frame rate, frame time, window size) and a **Log** panel, docked around the game. Add a panel of your own with the [UI layer](../Reference/UI.md#panels-and-layouts):
+In Debug and Development builds, **F1** shows the developer overlay: a menu bar, a **Stats** panel (frame rate, frame time, window size) and an **Output Log** panel, docked around the game. Add a panel of your own with the [UI layer](../Reference/UI.md#panels-and-layouts):
 
 ```cpp
 #if !ENGINE_BUILD_SHIPPING

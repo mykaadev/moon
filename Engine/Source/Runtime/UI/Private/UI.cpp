@@ -732,7 +732,8 @@ bool FUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool 
 
 void FUI::PanelMenuItems()
 {
-    FUIPanelRegistry& Panels = MUIContext::Get().GetPanels();
+    MUIContext& Context = MUIContext::Get();
+    FUIPanelRegistry& Panels = Context.GetPanels();
 
     // Groups in the order their first panel registered
     TArray<FString> Groups;
@@ -767,9 +768,72 @@ void FUI::PanelMenuItems()
                 : FString::Format("{}  {}###{}", IconText(Panel.Desc.Icon), Panel.Desc.Title, Panel.Desc.Id);
             if (ImGui::MenuItem(Label.GetCStr(), nullptr, Panel.bOpen))
             {
-                Panels.SetOpen(Panel.Desc.Id, !Panel.bOpen);
+                if (Panel.bOpen && Context.IsPanelInFront(Panel.Desc.Id) && Panel.Desc.bCanClose)
+                {
+                    Panels.SetOpen(Panel.Desc.Id, false);
+                }
+                else
+                {
+                    Context.FocusPanel(Panel.Desc.Id);
+                }
             }
         }
+    }
+}
+
+void FUI::LayoutMenuItems()
+{
+    MUIContext& Context = MUIContext::Get();
+    {
+        const FUIFontScope Scope(EUIFont::Section);
+        ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(GetStyle().Colors.TextFaint));
+        ImGui::SeparatorText("LAYOUTS");
+        ImGui::PopStyleColor();
+    }
+    for (const FString& Name : Context.GetLayoutNames())
+    {
+        const bool bCurrent = Name == Context.GetLayoutName();
+        const FString Label = FString::Format("{}###Layout.{}", Name, Name);
+        const char* const Source = MUIContext::IsPresetLayout(Name) ? "engine" : "yours";
+        if (ImGui::MenuItem(Label.GetCStr(), Source, bCurrent))
+        {
+            Context.ApplyLayout(Name);
+        }
+    }
+    Separator();
+    if (MenuItem("Save layout as\xE2\x80\xA6"))
+    {
+        Context.OpenSaveLayoutDialog();
+    }
+    if (MenuItem("Reset to Default"))
+    {
+        Context.ResetLayout();
+        Context.Notify(EUINotify::Info, "Layout reset to Default.");
+    }
+}
+
+void FUI::LayoutStatus()
+{
+    const MUIContext& Context = MUIContext::Get();
+    const FString Name = Context.GetLayoutName();
+    const FStringView Modified = "\xC2\xB7 modified";
+    float Width = MeasureText("Layout:") + Scaled(4.0f) + MeasureText(Name) + ImGui::GetStyle().ItemSpacing.x;
+    if (Context.IsLayoutModified())
+    {
+        Width += Scaled(4.0f) + MeasureText(Modified);
+    }
+    const float Right = ImGui::GetWindowContentRegionMax().x;
+    if (ImGui::GetCursorPosX() < Right - Width)
+    {
+        ImGui::SetCursorPosX(Right - Width);
+    }
+    Text("Layout:", EUITone::Faint);
+    SameLine(Scaled(4.0f));
+    Text(Name, EUITone::Muted);
+    if (Context.IsLayoutModified())
+    {
+        SameLine(Scaled(4.0f));
+        Text(Modified, EUITone::Faint);
     }
 }
 

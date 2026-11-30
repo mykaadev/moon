@@ -8,7 +8,7 @@ You need: a game class, as in [guide 3](03-WritingGameCode.md).
 
 ## Step 1: A debug panel
 
-In Debug and Development builds, **F1** shows the developer overlay: a menu bar, and the panels docked around the game. The engine brings two panels, **Stats** and **Log**. Add your own in `OnStart`, and remove it in `OnShutdown`:
+In Debug and Development builds, **F1** shows the developer overlay: a menu bar, and the panels docked around the game. The engine brings three panels, **Stats**, **Output Log** and **Insights**. Add your own in `OnStart`, and remove it in `OnShutdown`:
 
 ```cpp
 #include "UI/UI.h"
@@ -56,8 +56,8 @@ void DrawPlayerPanel()
 
 ![The Sandbox with its developer overlay](../Images/Sandbox.png)
 
-- The UI draws the panel in a window that can be docked, moved and closed. **Window** in the menu bar lists every panel by group; choosing one opens or closes it, and **Reset Layout** puts every panel back where its `DefaultDock` says.
-- Which panels are open is remembered per user, between runs.
+- The UI draws the panel in a window that can be docked, moved and closed. **Window** in the menu bar lists every panel by group: choosing a closed panel opens it, and choosing an open one brings it to the front. Right-click a tab for **Move to left**, **Float** and the rest.
+- Where the panels are and which are open is remembered per user, between runs. **Window → Layouts** switches between the presets (Default, Level design, Debug, Minimal) and layouts you save with **Save layout as…**; [Layouts](../Reference/UI.md#layouts) explains the file. A panel goes to its `DefaultDock` until the user moves it.
 - `BeginProperties` and `Property` make a two-column grid with striped rows: the label on the left, the next widget on the right. Paths, ids and numbers that people copy go in `TextMono`.
 - Everything stays inside `#if !ENGINE_BUILD_SHIPPING`, so it never ships.
 

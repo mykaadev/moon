@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Window menu, panel registry and dock layouts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.checker{background-color:#22262E;background-image:repeating-conic-gradient(#2A2F38 0 25%,transparent 0 50%);background-size:16px 16px}
+.sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
+.ph{height:26px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#15181D;border-bottom:1px solid #23272F;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;min-height:22px}
+.lab{display:flex;align-items:center;height:22px;padding:0 6px 0 10px;border-right:1px solid #23272F;color:#A0A7B4;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.val{padding:1px 6px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:3px;font-weight:600}
+.seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115}
+.seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
+.doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
+.doctab:hover{background:#1D2027}
+</style>
+</helmet>
+
+<div class="ui" style="width: 100%; height: 900px; min-height: 900px; background: #111317; display: flex; flex-direction: column">
+  <div style="height: 30px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px; background: #0C0E11; border-bottom: 1px solid #23272F">
+    <span style="font-weight: 700; padding-right: 10px">Moon</span>
+    <span class="tb" style="height: 22px">File</span><span class="tb" style="height: 22px">Edit</span>
+    <span class="tb" style="height: 22px; background: #262A33; color: #E4E7EC">Window</span>
+    <span class="tb" style="height: 22px">Build</span><span class="tb" style="height: 22px">Tools</span><span class="tb" style="height: 22px">Help</span>
+    <div style="flex: 1"></div>
+    <span style="font-size: 11px; color: #858D9B">Layout: <span style="color: #E4E7EC">{{ layoutName }}</span>{{ dirtyMark }}</span>
+  </div>
+
+  <div style="flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; overflow: hidden">
+    <section aria-label="Window menu" class="scroll" style="flex: 0 1 290px; min-width: 250px; background: #1D2027; border-right: 1px solid #353B47; box-shadow: 8px 0 24px rgba(0,0,0,.3)">
+      <sc-for list="{{ menu }}" as="g" hint-placeholder-count="5">
+        <div>
+          <div style="padding: 7px 12px 3px; font-size: 10px; font-weight: 600; letter-spacing: .5px; color: #858D9B">{{ g.name }}</div>
+          <sc-for list="{{ g.items }}" as="i" hint-placeholder-count="3">
+            <button class="hov" role="menuitemcheckbox" aria-checked="{{ i.open }}" onClick="{{ i.toggle }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 12px; text-align: left">
+              <span style="width: 12px; color: {{ accent }}">{{ i.check }}</span>
+              <span style="flex: 1">{{ i.title }}</span>
+              <sc-if value="{{ i.plugin }}" hint-placeholder-val="{{ false }}"><span style="font-size: 9.5px; padding: 0 5px; border-radius: 3px; background: #2A2440; color: #C2B0F4">plugin</span></sc-if>
+              <span class="mono" style="font-size: 10px; color: #858D9B">{{ i.key }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-for>
+      <div style="height: 1px; background: #2B303A; margin: 6px 0"></div>
+      <div style="padding: 3px 12px; font-size: 10px; font-weight: 600; letter-spacing: .5px; color: #858D9B">LAYOUTS</div>
+      <sc-for list="{{ presets }}" as="p" hint-placeholder-count="4">
+        <button class="hov" role="menuitemradio" aria-checked="{{ p.on }}" onClick="{{ p.pick }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 12px; text-align: left">
+          <span style="width: 12px; color: {{ accent }}">{{ p.mark }}</span><span style="flex: 1">{{ p.name }}</span><span style="font-size: 10.5px; color: #6B7280">{{ p.src }}</span>
+        </button>
+      </sc-for>
+      <button class="hov" onClick="{{ saveAs }}" style="width: 100%; height: 24px; display: flex; align-items: center; padding: 0 12px 0 32px; text-align: left">Save layout as…</button>
+      <button class="hov" onClick="{{ resetLayout }}" style="width: 100%; height: 24px; display: flex; align-items: center; padding: 0 12px 0 32px; text-align: left">Reset to Default</button>
+      <div style="padding: 8px 12px; font-size: 11px; color: #858D9B; line-height: 1.45">Ticking a closed panel opens it where it was last, or at its default dock if it never was. Ticking an open one focuses it; untick closes it.</div>
+    </section>
+
+    <section aria-label="Layout preview" style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; padding: 10px; gap: 8px">
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <div style="flex: 1 1 300px; padding: 7px 10px; border-radius: 4px; background: #14261C; border: 1px solid #2C5A3D; color: #BFE8CF; font-size: 11.5px; line-height: 1.45"><strong>Built · a109c46</strong>: panel registry (FUIPanelDesc, EUIDock), default layout from DockBuilder, Window menu with check marks and Reset Layout, open/closed panels saved per user. First user: the game's F1 developer overlay.</div>
+        <div style="flex: 1 1 300px; padding: 7px 10px; border-radius: 4px; background: #241F14; border: 1px solid #4A3A1C; color: #F2CC8F; font-size: 11.5px; line-height: 1.45"><strong>Waiting for your OK</strong>: the layout tree in the file (splits, ratios, tab stacks, floating), presets, Save layout as, the tab menu, focusing an open panel. Shortcuts need the step-5 command registry.</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; color: #A0A7B4"><span style="font-weight: 600; color: #E4E7EC">Dock preview</span>Click a tab to show it; use its ⋯ for the tab menu (proposed).</div>
+      <div style="flex: 1; position: relative; border-radius: 4px; background: #0C0E11; border: 1px solid #23272F; overflow: hidden">
+        <sc-for list="{{ leaves }}" as="l" hint-placeholder-count="5">
+          <div style="position: absolute; left: calc({{ l.x }}% + 3px); top: calc({{ l.y }}% + 3px); width: calc({{ l.w }}% - 6px); height: calc({{ l.h }}% - 6px); display: flex; flex-direction: column; border-radius: 3px; background: {{ l.bg }}; border: 1px solid #2B303A; overflow: hidden">
+            <div style="height: 24px; flex: none; display: flex; align-items: stretch; background: #15181D; border-bottom: 1px solid #23272F; overflow: hidden">
+              <sc-for list="{{ l.tabs }}" as="t" hint-placeholder-count="2">
+                <span style="display: flex; align-items: center; gap: 2px; padding: 0 4px 0 9px; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23; white-space: nowrap">
+                  <button onClick="{{ t.pick }}" style="color: {{ t.fg }}">{{ t.title }}</button>
+                  <button onClick="{{ t.menu }}" aria-label="Tab menu for {{ t.title }}" style="width: 16px; color: #858D9B">⋯</button>
+                </span>
+              </sc-for>
+            </div>
+            <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #4A505C; font-size: 11px">{{ l.body }}</div>
+          </div>
+        </sc-for>
+        <sc-for list="{{ floats }}" as="f" hint-placeholder-count="1">
+          <div style="position: absolute; left: {{ f.x }}%; top: {{ f.y }}%; width: 34%; height: 34%; display: flex; flex-direction: column; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 30px rgba(0,0,0,.55)">
+            <div style="height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: #15181D; border-bottom: 1px solid #23272F"><span style="flex: 1">{{ f.title }}</span><span style="font-size: 10px; color: #858D9B">floating</span><button onClick="{{ f.menu }}" aria-label="Window menu for {{ f.title }}" style="color: #858D9B">⋯</button></div>
+            <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #4A505C; font-size: 11px">drag the title bar onto a dock target</div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ ctxOpen }}" hint-placeholder-val="{{ false }}">
+          <div role="menu" aria-label="Tab menu" style="position: absolute; left: {{ ctxX }}%; top: calc({{ ctxY }}% + 28px); z-index: 4; width: 200px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.55)">
+            <div style="padding: 3px 10px 5px; font-size: 10.5px; color: #858D9B">{{ ctxTitle }}</div>
+            <sc-for list="{{ ctxItems }}" as="c" hint-placeholder-count="6">
+              <button class="hov" role="menuitem" onClick="{{ c.pick }}" disabled="{{ c.disabled }}" style="width: 100%; height: 22px; display: flex; align-items: center; padding: 0 10px; text-align: left; opacity: {{ c.op }}; border-top: {{ c.sep }}">{{ c.label }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+      <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 6px 10px; border-radius: 4px; background: #14261C; border: 1px solid #2C5A3D; color: #BFE8CF">{{ toast }}</div></sc-if>
+    </section>
+
+    <section aria-label="Layout file" style="flex: 0 1 420px; min-width: 320px; display: flex; flex-direction: column; background: #181B21; border-left: 1px solid #23272F">
+      <div class="ph">Layout file<span style="font-weight: 400; color: #858D9B">TOML · deterministic</span></div>
+      <div class="mono" style="flex: none; padding: 6px 10px; font-size: 10.5px; color: #858D9B; border-bottom: 1px solid #23272F">{{ filePath }}</div>
+      <pre class="mono scroll" style="flex: 1; min-height: 0; margin: 0; padding: 8px 10px; font-size: 11px; line-height: 1.55; color: #C5CAD3">{{ toml }}</pre>
+      <div style="flex: none; padding: 8px 10px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B; line-height: 1.5">
+        A layout is a split tree of tab stacks, plus floating windows and the closed list. Panels are stored by registry id. An id that no longer exists (a removed plugin) is kept in the file but skipped. A newly registered panel opens once at its DefaultDock.
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  registry() {
+    return [
+      ['Level.Viewport', 'Viewport', 'LEVEL', 'center', ''], ['Level.Outliner', 'Outliner', 'LEVEL', 'rightTop', ''], ['Level.Details', 'Details', 'LEVEL', 'rightBottom', ''], ['Level.WorldSettings', 'World Settings', 'LEVEL', 'rightBottom', ''],
+      ['Assets.ContentBrowser', 'Content Browser', 'ASSETS', 'bottom', 'Ctrl Space'],
+      ['Debug.Output', 'Output Log', 'DEBUG', 'bottom', ''], ['Debug.Problems', 'Problems', 'DEBUG', 'bottom', ''], ['Debug.ConsoleVariables', 'Console Variables', 'DEBUG', 'bottom', ''], ['Insights.Timeline', 'Insights Timeline', 'DEBUG', 'float', ''],
+      ['Agent.Commands', 'Commands', 'AGENT', 'bottom', 'Ctrl Shift H'], ['Agent.Session', 'Agent Session', 'AGENT', 'rightBottom', ''],
+      ['Loot.Preview', 'Loot Preview', 'PLUGINS', 'bottom', '', true]
+    ];
+  }
+
+  preset(name) {
+    const P = {
+      Default: { left: [], center: ['Level.Viewport'], bottom: ['Assets.ContentBrowser', 'Debug.Output', 'Agent.Commands', 'Debug.Problems'], rightTop: ['Level.Outliner'], rightBottom: ['Level.Details', 'Level.WorldSettings'], float: [] },
+      'Level design': { left: ['Assets.ContentBrowser'], center: ['Level.Viewport'], bottom: ['Debug.Output'], rightTop: ['Level.Outliner'], rightBottom: ['Level.Details'], float: [] },
+      Debug: { left: [], center: ['Level.Viewport'], bottom: ['Debug.Output', 'Debug.ConsoleVariables', 'Debug.Problems'], rightTop: ['Level.Outliner'], rightBottom: ['Level.Details'], float: ['Insights.Timeline'] },
+      Minimal: { left: [], center: ['Level.Viewport'], bottom: [], rightTop: [], rightBottom: ['Level.Details'], float: [] }
+    };
+    return JSON.parse(JSON.stringify(P[name]));
+  }
+
+  state = { name: 'Default', areas: this.preset('Default'), active: {}, ctx: null, dirty: false, toast: '', custom: [] };
+
+  where(id, areas) { return Object.keys(areas).find((a) => areas[a].includes(id)); }
+
+  move(id, to) {
+    const areas = JSON.parse(JSON.stringify(this.state.areas));
+    const from = this.where(id, areas);
+    if (from) areas[from] = areas[from].filter((x) => x !== id);
+    if (to) areas[to].push(id);
+    this.setState({ areas, ctx: null, dirty: true, active: Object.assign({}, this.state.active, to ? { [to]: id } : {}) });
+  }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const R = this.registry();
+    const title = (id) => (R.find((r) => r[0] === id) || [id, id])[1];
+    const A = s.areas;
+    const def = (id) => (R.find((r) => r[0] === id) || [])[3];
+
+    const groups = ['LEVEL', 'ASSETS', 'DEBUG', 'AGENT', 'PLUGINS'];
+    const menu = groups.map((g) => ({ name: g, items: R.filter((r) => r[2] === g).map(([id, t, , d, key, plugin]) => {
+      const open = !!this.where(id, A);
+      return { title: t, key, plugin: !!plugin, open, check: open ? '✓' : '', toggle: () => open ? this.move(id, null) : this.move(id, d) };
+    }) }));
+
+    const leftW = A.left.length ? 20 : 0;
+    const rightW = A.rightTop.length || A.rightBottom.length ? 26 : 0;
+    const mainW = 100 - leftW - rightW;
+    const bottomH = A.bottom.length ? 32 : 0;
+    const rtH = A.rightTop.length ? (A.rightBottom.length ? 40 : 100) : 0;
+    const rects = { left: [0, 0, leftW, 100], center: [leftW, 0, mainW, 100 - bottomH], bottom: [leftW, 100 - bottomH, mainW, bottomH], rightTop: [100 - rightW, 0, rightW, rtH], rightBottom: [100 - rightW, rtH, rightW, 100 - rtH] };
+    const leaves = Object.keys(rects).filter((a) => A[a].length).map((a) => {
+      const act = A[a].includes(s.active[a]) ? s.active[a] : A[a][0];
+      const [x, y, w, h] = rects[a];
+      return {
+        x, y, w, h, bg: a === 'center' ? '#111317' : '#181B21', body: title(act),
+        tabs: A[a].map((id) => ({ title: title(id), bg: id === act ? '#181B21' : 'transparent', fg: id === act ? '#E4E7EC' : '#A0A7B4', line: id === act ? accent : 'transparent', pick: () => this.setState({ active: Object.assign({}, s.active, { [a]: id }), ctx: null }), menu: () => this.setState({ ctx: { id, area: a, x, y } }) }))
+      };
+    });
+    const floats = A.float.map((id, i) => ({ title: title(id), x: 30 + i * 4, y: 22 + i * 6, menu: () => this.setState({ ctx: { id, area: 'float', x: 30 + i * 4, y: 22 + i * 6 } }) }));
+
+    let ctxItems = [];
+    if (s.ctx) {
+      const { id, area } = s.ctx;
+      const others = (A[area] || []).filter((x) => x !== id);
+      const item = (label, fn, disabled, sep) => ({ label, pick: fn, disabled: !!disabled, op: disabled ? 0.4 : 1, sep: sep ? '1px solid #2B303A' : 'none' });
+      ctxItems = [
+        item('Close', () => this.move(id, null), id === 'Level.Viewport'),
+        item('Close other tabs', () => { const areas = JSON.parse(JSON.stringify(A)); areas[area] = [id]; this.setState({ areas, ctx: null, dirty: true }); }, !others.length || area === 'float'),
+        item('Move to left', () => this.move(id, 'left'), area === 'left', true),
+        item('Move to right', () => this.move(id, 'rightBottom'), area === 'rightBottom'),
+        item('Move to bottom', () => this.move(id, 'bottom'), area === 'bottom'),
+        item('Float', () => this.move(id, 'float'), area === 'float'),
+        item('Reset to default place', () => this.move(id, def(id)), area === def(id), true)
+      ];
+    }
+
+    const presetNames = ['Default', 'Level design', 'Debug', 'Minimal'].concat(s.custom);
+    const presets = presetNames.map((n) => ({ name: n, on: s.name === n, mark: s.name === n ? '●' : '', src: s.custom.includes(n) ? 'yours' : 'engine', pick: () => this.setState({ name: n, areas: s.custom.includes(n) ? JSON.parse(JSON.stringify(this['saved_' + n] || A)) : this.preset(n), dirty: false, ctx: null, active: {} }) }));
+
+    const nodes = [];
+    let nid = 0;
+    const leaf = (a) => { const id = ++nid; nodes.push({ id, tabs: A[a], active: A[a].includes(s.active[a]) ? s.active[a] : A[a][0] }); return id; };
+    const split = (axis, ratio, mk1, mk2) => { const id = ++nid; const n = { id, axis, ratio }; nodes.push(n); n.children = [mk1(), mk2()]; return id; };
+    const right = () => A.rightTop.length && A.rightBottom.length ? split('Y', 0.4, () => leaf('rightTop'), () => leaf('rightBottom')) : leaf(A.rightTop.length ? 'rightTop' : 'rightBottom');
+    const main = () => A.bottom.length ? split('Y', 0.68, () => leaf('center'), () => leaf('bottom')) : leaf('center');
+    const rest = () => rightW ? split('X', +(mainW / (mainW + rightW)).toFixed(2), main, right) : main();
+    if (leftW) split('X', 0.2, () => leaf('left'), rest); else rest();
+    nodes.sort((p, q) => p.id - q.id);
+    const q = (x) => '"' + x + '"';
+    const lines = ['# proposed, waiting for your OK: layout name, window and the split tree', '[Layout]', 'Name = ' + q(s.name), 'Format = 1', '', '[Window]', 'Size = [1600, 900]', 'Maximized = true'];
+    nodes.forEach((n) => {
+      lines.push('', '[[Node]]', 'Id = ' + n.id);
+      if (n.axis) lines.push('Split = ' + q(n.axis), 'Ratio = ' + n.ratio, 'Children = [' + n.children.join(', ') + ']');
+      else lines.push('Tabs = [' + n.tabs.map(q).join(', ') + ']', 'Active = ' + q(n.active));
+    });
+    A.float.forEach((id, i) => lines.push('', '[[Floating]]', 'Panel = ' + q(id), 'Rect = [' + (240 + i * 40) + ', ' + (160 + i * 40) + ', 900, 420]'));
+    const closed = R.map((r) => r[0]).filter((id) => !this.where(id, A));
+    const open = R.map((r) => r[0]).filter((id) => this.where(id, A));
+    lines.push('', '# built (a109c46)', '[Panels]', 'Open = [' + open.map(q).join(', ') + ']', 'Closed = [' + closed.map(q).join(', ') + ']');
+
+    return {
+      accent, menu, leaves, floats, presets, ctxItems,
+      ctxOpen: !!s.ctx, ctxX: s.ctx ? Math.min(s.ctx.x + 2, 78) : 0, ctxY: s.ctx ? s.ctx.y : 0, ctxTitle: s.ctx ? title(s.ctx.id) : '',
+      layoutName: s.name, dirtyMark: s.dirty ? ' · modified' : '',
+      toml: lines.join('\n'),
+      filePath: s.custom.includes(s.name) || s.dirty ? '~/.local/share/Engine/Layouts/<App>.toml  (per user · built location)' : 'Engine/Config/Layouts/' + s.name.replace(/ /g, '') + '.toml  (preset · proposed)',
+      toast: s.toast || false,
+      saveAs: () => { const n = 'My layout ' + (s.custom.length + 1); this['saved_' + n] = JSON.parse(JSON.stringify(A)); this.setState({ custom: s.custom.concat([n]), name: n, dirty: false, toast: 'Saved as “' + n + '” to Saved/Layouts. Your layout is also saved on quit.' }); },
+      resetLayout: () => this.setState({ name: 'Default', areas: this.preset('Default'), dirty: false, ctx: null, active: {}, toast: 'Layout reset to Default.' })
+    };
+  }
+}
+</script>
+</body>
+</html>

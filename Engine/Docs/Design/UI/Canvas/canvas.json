@@ -11,6 +11,15 @@
       "x": 2640,
       "y": 1360
     },
+    "Audit.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "title": "Audit — what the editor still needs",
+      "w": 1440,
+      "x": 5980,
+      "y": 1360
+    },
     "Commands.dc.html": {
       "expand": "fill",
       "h": 780,
@@ -20,6 +29,24 @@
       "x": 1360,
       "y": 1360
     },
+    "Console.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "In-game console & console variables (step 1)",
+      "w": 1440,
+      "x": 9380,
+      "y": 2980
+    },
+    "DataAssetEditor.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Data asset editor — any reflected type (step 3)",
+      "w": 1440,
+      "x": 9380,
+      "y": 4880
+    },
     "Editor3D.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -28,6 +55,42 @@
       "w": 1440,
       "x": 8340,
       "y": 0
+    },
+    "FlipbookEditor.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Flipbook editor — frames, timing, events (step 1)",
+      "w": 1440,
+      "x": 6340,
+      "y": 2980
+    },
+    "ImportDialog.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Import dialog & reimport settings (step 3)",
+      "w": 1440,
+      "x": 7860,
+      "y": 4880
+    },
+    "InputActions.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Input actions — contexts, bindings, live test (step 2)",
+      "w": 1440,
+      "x": 3300,
+      "y": 4880
+    },
+    "Insights.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Insights — profiler (frames, timeline, timers)",
+      "w": 1440,
+      "x": 4460,
+      "y": 1360
     },
     "Inspector.dc.html": {
       "expand": "fill",
@@ -92,6 +155,15 @@
       "x": 11380,
       "y": 0
     },
+    "ProjectSettings.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Project Settings & Editor Preferences — layered (step 2)",
+      "w": 1440,
+      "x": 4820,
+      "y": 4880
+    },
     "ShaderEditor.dc.html": {
       "expand": "fill",
       "h": 860,
@@ -110,120 +182,57 @@
       "x": 0,
       "y": 2580
     },
+    "SpriteEditor.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Sprite editor — import & sheet slicing (step 1)",
+      "w": 1440,
+      "x": 4820,
+      "y": 2980
+    },
     "StyleGuide.dc.html": {
       "expand": "fill",
       "h": 2457,
       "is_interactive": true,
-      "title": "Moon UI language — tokens for ImGui",
+      "title": "Moon UI language — tokens (implemented as FUIStyle)",
       "w": 1280,
       "x": 1280,
       "y": 2580
     },
-    "Insights.dc.html": {
-      "x": 4460,
-      "y": 1360,
-      "w": 1440,
+    "TestRunner.dc.html": {
+      "expand": "fill",
       "h": 900,
-      "title": "Insights — profiler (frames, timeline, timers)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "Audit.dc.html": {
-      "x": 5980,
-      "y": 1360,
+      "is_interactive": true,
+      "title": "Test runner — panel over Build.sh --test (step 2)",
       "w": 1440,
-      "h": 1180,
-      "title": "Audit — what the editor still needs",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "SpriteEditor.dc.html": {
-      "x": 4820,
-      "y": 2980,
-      "w": 1440,
-      "h": 900,
-      "title": "Sprite editor — import & sheet slicing (step 1)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "FlipbookEditor.dc.html": {
       "x": 6340,
-      "y": 2980,
-      "w": 1440,
-      "h": 900,
-      "title": "Flipbook editor — frames, timing, events (step 1)",
-      "expand": "fill",
-      "is_interactive": true
+      "y": 4880
     },
     "TilemapEditor.dc.html": {
-      "x": 7860,
-      "y": 2980,
-      "w": 1440,
+      "expand": "fill",
       "h": 900,
+      "is_interactive": true,
       "title": "Tilemap painter — Moon Miner, top-down (step 1)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "Console.dc.html": {
-      "x": 9380,
-      "y": 2980,
       "w": 1440,
-      "h": 900,
-      "title": "In-game console & console variables (step 1)",
-      "expand": "fill",
-      "is_interactive": true
+      "x": 7860,
+      "y": 2980
     },
     "WidgetLibrary.dc.html": {
-      "x": 3300,
-      "y": 2980,
-      "w": 1440,
+      "expand": "fill",
       "h": 1500,
-      "title": "UI layer — widget library (new work; step 0.5 itself is finished)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "InputActions.dc.html": {
+      "is_interactive": true,
+      "title": "UI layer — widget library (pass 1 built · commit 168a608)",
+      "w": 1440,
       "x": 3300,
-      "y": 4880,
-      "w": 1440,
-      "h": 900,
-      "title": "Input actions — contexts, bindings, live test (step 2)",
-      "expand": "fill",
-      "is_interactive": true
+      "y": 2980
     },
-    "ProjectSettings.dc.html": {
-      "x": 4820,
+    "PanelsLayouts.dc.html": {
+      "x": 10900,
       "y": 4880,
       "w": 1440,
       "h": 900,
-      "title": "Project Settings & Editor Preferences — layered (step 2)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "TestRunner.dc.html": {
-      "x": 6340,
-      "y": 4880,
-      "w": 1440,
-      "h": 900,
-      "title": "Test runner — panel over Build.sh --test (step 2)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "ImportDialog.dc.html": {
-      "x": 7860,
-      "y": 4880,
-      "w": 1440,
-      "h": 900,
-      "title": "Import dialog & reimport settings (step 3)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "DataAssetEditor.dc.html": {
-      "x": 9380,
-      "y": 4880,
-      "w": 1440,
-      "h": 900,
-      "title": "Data asset editor — any reflected type (step 3)",
+      "title": "Window menu, panel registry & saved dock layouts (UI layer, next)",
       "expand": "fill",
       "is_interactive": true
     }
@@ -248,55 +257,13 @@
     "q5",
     "row1c",
     "q6",
-    "note-9kz7ms",
-    "note-62u1ds",
     "note-r52a67",
-    "note-iagh0q",
-    "note-pjtqae",
-    "note-s9f9k9",
-    "note-rtevxd",
     "q7",
     "row4",
     "row5",
     "q8"
   ],
   "notes": {
-    "note-62u1ds": {
-      "bold": false,
-      "kind": "title1",
-      "size": 24,
-      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
-      "w": 240,
-      "x": -69,
-      "y": 236
-    },
-    "note-9kz7ms": {
-      "bold": false,
-      "kind": "title1",
-      "size": 24,
-      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
-      "w": 240,
-      "x": -199,
-      "y": 1155
-    },
-    "note-iagh0q": {
-      "bold": false,
-      "kind": "title1",
-      "size": 24,
-      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
-      "w": 240,
-      "x": -128,
-      "y": 1227
-    },
-    "note-pjtqae": {
-      "bold": false,
-      "kind": "title1",
-      "size": 24,
-      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
-      "w": 240,
-      "x": -1,
-      "y": 2255
-    },
     "note-r52a67": {
       "bold": false,
       "kind": "title1",
@@ -306,28 +273,10 @@
       "x": 753,
       "y": -108
     },
-    "note-rtevxd": {
-      "bold": false,
-      "kind": "title1",
-      "size": 24,
-      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
-      "w": 240,
-      "x": 1962,
-      "y": 1076
-    },
-    "note-s9f9k9": {
-      "bold": false,
-      "kind": "title1",
-      "size": 24,
-      "text": "Engine/Build.sh --project Projects/MoonMiner --run",
-      "w": 240,
-      "x": 3190,
-      "y": 2297
-    },
     "q1": {
       "fill": "orange",
       "size": 24,
-      "text": "Editor layout — decided & open\n\nDecided: compact density, striped rows, viewport-first layout (Outliner over Details on the right), identity-only Outliner with filters, collapsible bottom drawer.\n\nOpen:\n• Free docking from day one? (needs ImGui's docking branch)\n• Play-in-editor: amber frame only, or tint the whole UI?\n• Gizmo colours follow the axes: X red, Y green, Z blue.",
+      "text": "Editor layout — decided & open\n\nDecided: compact density, striped rows, viewport-first layout (Outliner over Details on the right), identity-only Outliner with filters, collapsible bottom drawer.\n\nOpen:\n• Docking: approved and on (ImGui v1.93.1-docking). Window menu, presets and the layout file format are on the Window-menu screen.\n• Play-in-editor: amber frame only, or tint the whole UI?\n• Gizmo colours follow the axes: X red, Y green, Z blue.",
       "w": 380,
       "x": 2800,
       "y": 0
@@ -372,6 +321,22 @@
       "x": 12900,
       "y": 0
     },
+    "q7": {
+      "fill": "blue",
+      "size": 24,
+      "text": "Discuss — Insights\n\n• Capture: ENGINE_TRACE_SCOPE(\"Name\") zones, frame markers, counters and log, written to a ring buffer and streamed to Insights or saved as a .mtrace file.\n• Channels choose what is sent; Shipping compiles tracing out.\n• Own viewer on the UI layer (like Unreal Insights), or use Tracy's viewer at first and keep our capture API?\n• GPU zones need timestamp queries in the renderer.",
+      "w": 380,
+      "x": 7500,
+      "y": 1360
+    },
+    "q8": {
+      "fill": "orange",
+      "size": 24,
+      "text": "Discuss — the new screens\n\n• Confirmed: top-down (XY, Top view) and side view (YZ, Front view) are both first-class 2D setups.\n• Step 0.5 is finished in code; the UI module and widget library would be new work. FUI names are a proposal.\n• Test runner: Build.sh --test, the suites, smoke tests and -Play -Seed -Autopilot already exist; only the panel and screenshot compare are new.\n• Console variables are the same typed settings as Project Settings, so one system serves both.",
+      "w": 380,
+      "x": 10900,
+      "y": 2980
+    },
     "row1": {
       "kind": "title1",
       "maxW": 2720,
@@ -412,35 +377,21 @@
       "x": 0,
       "y": 2320
     },
-    "q7": {
-      "x": 7500,
-      "y": 1360,
-      "w": 380,
-      "fill": "blue",
-      "size": 24,
-      "text": "Discuss — Insights\n\n• Capture: ENGINE_TRACE_SCOPE(\"Name\") zones, frame markers, counters and log, written to a ring buffer and streamed to Insights or saved as a .mtrace file.\n• Channels choose what is sent; Shipping compiles tracing out.\n• Own viewer on the UI layer (like Unreal Insights), or use Tracy's viewer at first and keep our capture API?\n• GPU zones need timestamp queries in the renderer."
-    },
     "row4": {
-      "x": 3300,
-      "y": 2700,
-      "text": "UI layer and step 1 tools",
       "kind": "title1",
-      "maxW": 7520
+      "maxW": 7520,
+      "text": "UI layer and step 1 tools",
+      "w": 240,
+      "x": 3300,
+      "y": 2700
     },
     "row5": {
-      "x": 3300,
-      "y": 4600,
-      "text": "Steps 2–3 — input, settings, tests, import, data",
       "kind": "title1",
-      "maxW": 7520
-    },
-    "q8": {
-      "x": 10900,
-      "y": 2980,
-      "w": 380,
-      "fill": "orange",
-      "size": 24,
-      "text": "Discuss — the new screens\n\n• Confirmed: top-down (XY, Top view) and side view (YZ, Front view) are both first-class 2D setups.\n• Step 0.5 is finished in code; the UI module and widget library would be new work. FUI names are a proposal.\n• Test runner: Build.sh --test, the suites, smoke tests and -Play -Seed -Autopilot already exist; only the panel and screenshot compare are new.\n• Console variables are the same typed settings as Project Settings, so one system serves both."
+      "maxW": 9040,
+      "text": "Steps 2–3 — input, settings, tests, import, data · UI layer: panels & layouts",
+      "w": 240,
+      "x": 3300,
+      "y": 4600
     }
   },
   "order": [
@@ -468,7 +419,8 @@
     "ProjectSettings.dc.html",
     "TestRunner.dc.html",
     "ImportDialog.dc.html",
-    "DataAssetEditor.dc.html"
+    "DataAssetEditor.dc.html",
+    "PanelsLayouts.dc.html"
   ],
   "pages": [],
   "title": "Moon Engine — Interface Concepts"

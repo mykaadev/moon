@@ -42,6 +42,8 @@ Engine/
       Launcher/               the project browser
   Templates/
     Blank/                    the template new projects are created from
+  Config/
+    Layouts/                  the layout presets, compiled into every program
   Docs/                       this documentation
   Binaries/, Intermediate/    build output (not in git)
 ```

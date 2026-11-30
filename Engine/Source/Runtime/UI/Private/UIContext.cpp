@@ -1,23 +1,12 @@
 #include "UI/UIContext.h"
 
-#include "FileSystem/FileSystem.h"
-#include "FileSystem/Path.h"
 #include "UI/UI.h"
 #include "UIImGui.h"
 
-#include <imgui_internal.h>
-#include <toml.hpp>
 
 #include <cfloat>
 #include <cstdio>
-#include <optional>
-#include <sstream>
-#include <string>
 
-static constexpr FLogCategory LogUI{"UI"};
-
-// The id of the dock space that holds the panels
-static constexpr const char* DockSpaceName = "MoonDockSpace";
 
 // The fonts are compiled into the program, so every application has them without files
 static constexpr unsigned char InterRegularData[] = {
@@ -147,228 +136,6 @@ MUIContext::~MUIContext()
     }
 }
 
-void MUIContext::SetPanelsVisible(bool bVisible)
-{
-    bPanelsVisible = bVisible;
-}
-
-void MUIContext::ResetLayout()
-{
-    bRebuildLayout = true;
-}
-
-void MUIContext::FocusPanel(FStringView Id)
-{
-    Panels.SetOpen(Id, true);
-    PanelsToFocus.Add(FString(Id));
-}
-
-TResult<void> MUIContext::SetSettingsFile(FStringView Path)
-{
-    SettingsPath = FString(Path);
-    if (!FFileSystem::IsFile(Path))
-    {
-        SavedPanelRevision = Panels.GetRevision();
-        return {};
-    }
-
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
-    const toml::parse_result Parsed = toml::parse(Text.GetValue().ToStdString(), SettingsPath.ToStdString());
-    if (!Parsed)
-    {
-        return MakeError("{}:{}: {}. Delete the file to start with the default layout.", Path, Parsed.error().source().begin.line, Parsed.error().description());
-    }
-
-    FUIPanelState State;
-    const toml::node_view<const toml::node> PanelsTable = Parsed.table()["Panels"];
-    if (const toml::array* const Open = PanelsTable["Open"].as_array())
-    {
-        Open->for_each([&State](const toml::value<std::string>& Id)
-            { State.Open.Add(FString(Id.get())); });
-    }
-    if (const toml::array* const Closed = PanelsTable["Closed"].as_array())
-    {
-        Closed->for_each([&State](const toml::value<std::string>& Id)
-            { State.Closed.Add(FString(Id.get())); });
-    }
-    Panels.LoadState(State);
-    SavedPanelRevision = Panels.GetRevision();
-    return {};
-}
-
-void MUIContext::SaveSettings()
-{
-    if (SettingsPath.IsEmpty())
-    {
-        return;
-    }
-
-    const FUIPanelState State = Panels.SaveState();
-    toml::array Open;
-    for (const FString& Id : State.Open)
-    {
-        Open.push_back(Id.ToStdString());
-    }
-    toml::array Closed;
-    for (const FString& Id : State.Closed)
-    {
-        Closed.push_back(Id.ToStdString());
-    }
-    const toml::table PanelsTable{{"Open", Open}, {"Closed", Closed}};
-    const toml::table Root{{"Panels", PanelsTable}};
-
-    std::ostringstream Stream;
-    Stream << "# Which panels are open. Written by the application; delete the file to start again\n\n";
-    Stream << toml::toml_formatter(Root, toml::format_flags::allow_unicode_strings) << '\n';
-    if (const TResult<void> Saved = FFileSystem::CreateDirectories(FPath::GetDirectory(SettingsPath)); Saved.IsError())
-    {
-        FLog::Warning(LogUI, "{}", Saved.GetError().Message);
-        return;
-    }
-    if (const TResult<void> Saved = FFileSystem::WriteTextFile(SettingsPath, FString(Stream.str())); Saved.IsError())
-    {
-        FLog::Warning(LogUI, "{}", Saved.GetError().Message);
-        return;
-    }
-    SavedPanelRevision = Panels.GetRevision();
-}
-
-void MUIContext::DrawPanels()
-{
-    const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
-    const ImGuiID DockSpaceId = ImHashStr(DockSpaceName);
-    if (bRebuildLayout || ImGui::DockBuilderGetNode(DockSpaceId) == nullptr)
-    {
-        BuildDefaultLayout(DockSpaceId);
-        bRebuildLayout = false;
-    }
-    ImGui::DockSpaceOverViewport(DockSpaceId, Viewport, ImGuiDockNodeFlags_PassthruCentralNode);
-
-    // Panels that registered after the layout was built go where they want to be
-    for (const FUIPanel& Panel : Panels.GetPanels())
-    {
-        if (!PlacedPanels.Contains(Panel.Desc.Id))
-        {
-            const uint32 Node = DockNodes[static_cast<int32>(Panel.Desc.DefaultDock)];
-            if (Node != 0 && ImGui::DockBuilderGetNode(Node) != nullptr)
-            {
-                const FString Name = FString::Format("{}###{}", Panel.Desc.Title, Panel.Desc.Id);
-                ImGui::DockBuilderDockWindow(Name.GetCStr(), Node);
-            }
-            PlacedPanels.Add(Panel.Desc.Id);
-        }
-    }
-
-    // Copies, so a panel that closes itself does not change the list being drawn
-    const TArray<FUIPanel>& List = Panels.GetPanels();
-    for (int32 Index = 0; Index < List.Num(); ++Index)
-    {
-        if (!List[Index].bOpen)
-        {
-            continue;
-        }
-        const FUIPanelDesc& Desc = List[Index].Desc;
-        const FString Name = FString::Format("{}###{}", Desc.Title, Desc.Id);
-        ImGui::SetNextWindowSize(ImVec2(320.0f * GetScale(), 240.0f * GetScale()), ImGuiCond_FirstUseEver);
-        const bool bFocus = PanelsToFocus.Contains(Desc.Id);
-        if (bFocus)
-        {
-            ImGui::SetNextWindowFocus();
-        }
-        bool bOpen = true;
-        // Docking places windows through their settings, which live in memory only
-        const bool bVisible = ImGui::Begin(Name.GetCStr(), &bOpen);
-
-        // A new window takes focus before docking moves it, so ask again after its first frame
-        if (bFocus && !ImGui::IsWindowAppearing())
-        {
-            PanelsToFocus.Remove(Desc.Id);
-        }
-        if (bVisible)
-        {
-            ImGui::PushItemWidth(-FLT_MIN);
-            if (Desc.Draw)
-            {
-                Desc.Draw();
-            }
-            ImGui::PopItemWidth();
-        }
-        ImGui::End();
-        if (!bOpen)
-        {
-            Panels.SetOpen(Desc.Id, false);
-        }
-    }
-}
-
-void MUIContext::BuildDefaultLayout(uint32 DockSpaceId)
-{
-    const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
-    ImGui::DockBuilderRemoveNode(DockSpaceId);
-    ImGui::DockBuilderAddNode(DockSpaceId, static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_DockSpace) | ImGuiDockNodeFlags_PassthruCentralNode);
-    ImGui::DockBuilderSetNodePos(DockSpaceId, Viewport->WorkPos);
-    ImGui::DockBuilderSetNodeSize(DockSpaceId, Viewport->WorkSize);
-
-    // Split only the sides that some panel wants, so no empty areas appear
-    bool bWants[7] = {};
-    for (const FUIPanel& Panel : Panels.GetPanels())
-    {
-        bWants[static_cast<int32>(Panel.Desc.DefaultDock)] = true;
-    }
-    const bool bWantsRight = bWants[static_cast<int32>(EUIDock::Right)] || bWants[static_cast<int32>(EUIDock::RightTop)] || bWants[static_cast<int32>(EUIDock::RightBottom)];
-
-    // Each side takes a share of the window, but never less than a readable width
-    const float Width = FMath::Max(Viewport->WorkSize.x, 1.0f);
-    const float Height = FMath::Max(Viewport->WorkSize.y, 1.0f);
-    const float LeftShare = FMath::Clamp(260.0f * GetScale() / Width, 0.22f, 0.45f);
-    const float RightShare = FMath::Clamp(300.0f * GetScale() / Width, 0.28f, 0.5f);
-    const float BottomShare = FMath::Clamp(180.0f * GetScale() / Height, 0.3f, 0.5f);
-
-    DockNodes.Fill(0);
-    ImGuiID Center = DockSpaceId;
-    if (bWants[static_cast<int32>(EUIDock::Left)])
-    {
-        DockNodes[static_cast<int32>(EUIDock::Left)] = ImGui::DockBuilderSplitNode(Center, ImGuiDir_Left, LeftShare, nullptr, &Center);
-    }
-    if (bWantsRight)
-    {
-        const ImGuiID Right = ImGui::DockBuilderSplitNode(Center, ImGuiDir_Right, RightShare, nullptr, &Center);
-        DockNodes[static_cast<int32>(EUIDock::Right)] = Right;
-        DockNodes[static_cast<int32>(EUIDock::RightTop)] = Right;
-        DockNodes[static_cast<int32>(EUIDock::RightBottom)] = Right;
-        if (bWants[static_cast<int32>(EUIDock::RightTop)] && bWants[static_cast<int32>(EUIDock::RightBottom)])
-        {
-            ImGuiID Lower = 0;
-            const ImGuiID Upper = ImGui::DockBuilderSplitNode(Right, ImGuiDir_Up, 0.4f, nullptr, &Lower);
-            DockNodes[static_cast<int32>(EUIDock::RightTop)] = Upper;
-            DockNodes[static_cast<int32>(EUIDock::RightBottom)] = Lower;
-            DockNodes[static_cast<int32>(EUIDock::Right)] = Upper;
-        }
-    }
-    if (bWants[static_cast<int32>(EUIDock::Bottom)])
-    {
-        DockNodes[static_cast<int32>(EUIDock::Bottom)] = ImGui::DockBuilderSplitNode(Center, ImGuiDir_Down, BottomShare, nullptr, &Center);
-    }
-    DockNodes[static_cast<int32>(EUIDock::Center)] = Center;
-
-    PlacedPanels.Clear();
-    for (const FUIPanel& Panel : Panels.GetPanels())
-    {
-        const uint32 Node = DockNodes[static_cast<int32>(Panel.Desc.DefaultDock)];
-        if (Node != 0)
-        {
-            const FString Name = FString::Format("{}###{}", Panel.Desc.Title, Panel.Desc.Id);
-            ImGui::DockBuilderDockWindow(Name.GetCStr(), Node);
-        }
-        PlacedPanels.Add(Panel.Desc.Id);
-    }
-    ImGui::DockBuilderFinish(DockSpaceId);
-}
-
 void MUIContext::SetStyle(const FUIStyle& InStyle)
 {
     Style = InStyle;
@@ -401,9 +168,20 @@ void MUIContext::DrawOverlays()
     {
         DrawPanels();
     }
+    DrawSaveLayoutDialog();
+
+    // Write the layout file a moment after the last change, not on every frame of a drag
     if (Panels.GetRevision() != SavedPanelRevision)
     {
-        SaveSettings();
+        bSettingsDirty = true;
+    }
+    if (bSettingsDirty)
+    {
+        SecondsDirty += ImGui::GetIO().DeltaTime;
+        if (SecondsDirty >= SaveDelaySeconds)
+        {
+            SaveSettings();
+        }
     }
 
     const float DeltaTime = ImGui::GetIO().DeltaTime;

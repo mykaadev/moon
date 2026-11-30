@@ -32,7 +32,7 @@ input{font:inherit;color:inherit}
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; stroke: none; fill: {{ accent }}"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"></path></svg>
         <h1 style="margin: 0; font-size: 18px; font-weight: 700">Moon UI language</h1>
       </div>
-      <p style="margin: 0; color: #A0A7B4; max-width: 640px">Dark graphite surfaces, one moonlight accent, and two typefaces. Every token below maps to an <span class="mono" style="font-size: 12px">ImGuiStyle</span> field, so the concepts on this canvas can be drawn by the engine as they are.</p>
+      <p style="margin: 0; color: #A0A7B4; max-width: 640px">Dark graphite surfaces, one moonlight accent, and two typefaces. Every token below maps to an <span class="mono" style="font-size: 12px">ImGuiStyle</span> field, so the concepts on this canvas can be drawn by the engine as they are. <span style="color: #8FDCAB">Implemented as FUIStyle in the UI module (commit 168a608).</span> Measured: every text colour passes 4.5:1 on panel, row, section, popup and field; faint text on hover is 4.3:1, allowed because hints and disabled text are exempt.</p>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 10px">
       <div role="radiogroup" aria-label="Density" style="display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: #0F1115">
@@ -222,9 +222,16 @@ class Component extends DCLogic {
       ['bg.field', '#0F1115', 'FrameBg', 'Inputs, code, logs', false],
       ['bg.hover', '#262A33', '*Hovered', 'Hover on rows, buttons, fields', false],
       ['line', '#2B303A', 'Border, Separator', 'Panel edges, field borders', false],
+      ['panel.header', '#15181D', 'FUIStyle.PanelHeader', 'Panel title bars, column headers', false],
+      ['line.soft', '#23272F', 'FUIStyle.LineSoft', 'Row and section separators', false],
+      ['control', '#252932', 'FUIStyle.Control', 'Secondary buttons', false],
+      ['control.line', '#333944', 'FUIStyle.ControlLine', 'Button borders', false],
+      ['control.active', '#2A2F39', 'FUIStyle.ControlActive', 'Selected segment', false],
+      ['on.accent', '#0D1220', 'FUIStyle.OnAccent', 'Text on accent buttons', false],
       ['text', '#E4E7EC', 'Text', 'Values, names, titles', true],
       ['text.muted', '#A0A7B4', '—', 'Labels, descriptions', true],
       ['text.faint', '#858D9B', 'TextDisabled', 'Hints, counts, disabled', true],
+      ['text.code', '#C5CAD3', 'FUIStyle.TextCode', 'Code, logs, mono values', true],
       ['accent', accent, 'CheckMark, SliderGrab, TabSelectedOverline, NavCursor', 'Focus, selection, primary action, “modified” dot', true],
       ['ok', '#7DCB9A', '—', 'Built, passed, connected', true],
       ['warn / play', '#E6B061', '—', 'Warnings and the play-in-editor frame', true],

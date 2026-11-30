@@ -37,6 +37,9 @@ struct FUIPanelDesc final
     /** True when the panel is open the first time a user sees it */
     bool bOpenByDefault = false;
 
+    /** False for a panel that must stay open, such as the level viewport of an editor */
+    bool bCanClose = true;
+
     /** Draws the content, each frame while the panel is open. It must not register or unregister panels */
     TFunction<void()> Draw{};
 };
@@ -95,6 +98,9 @@ public: // Functions
 
     /** Restores a saved state. Applies to the panels registered now and to those that register later; ids of unknown panels are kept */
     void LoadState(const FUIPanelState& State);
+
+    /** Forgets the saved state: every panel goes back to being open or closed as its description wants */
+    void ResetState();
 
 private: // Variables
     /** The panels, in the order they were registered */

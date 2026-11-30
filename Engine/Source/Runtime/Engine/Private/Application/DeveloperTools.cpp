@@ -10,7 +10,7 @@
 
 // Ids of the engine's panels
 static constexpr FStringView StatsPanelId = "Debug.Stats";
-static constexpr FStringView LogPanelId = "Debug.Log";
+static constexpr FStringView LogPanelId = "Debug.Output";
 static constexpr FStringView InsightsPanelId = "Debug.Insights";
 
 MDeveloperTools::MDeveloperTools(MApplication& InApplication, EKey InToggleKey)
@@ -52,7 +52,7 @@ void MDeveloperTools::Start()
     });
     Panels.Register({
         .Id = FString(LogPanelId),
-        .Title = "Log",
+        .Title = "Output Log",
         .Group = "Debug",
         .Icon = EUIIcon::Terminal,
         .DefaultDock = EUIDock::Bottom,
@@ -115,11 +115,7 @@ void MDeveloperTools::DrawMenuBar()
     if (FUI::BeginMenu("Window"))
     {
         FUI::PanelMenuItems();
-        FUI::Separator();
-        if (FUI::MenuItem("Reset Layout"))
-        {
-            UI.ResetLayout();
-        }
+        FUI::LayoutMenuItems();
         FUI::EndMenu();
     }
     if (FUI::BeginMenu("View"))
@@ -145,6 +141,7 @@ void MDeveloperTools::DrawMenuBar()
         FUI::EndMenu();
     }
     FUI::Text(FString::Format("{} hides this", MInput::GetKeyName(ToggleKey)), EUITone::Faint);
+    FUI::LayoutStatus();
     FUI::EndMainMenuBar();
 }
 

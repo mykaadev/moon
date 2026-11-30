@@ -89,3 +89,13 @@ void FUIPanelRegistry::LoadState(const FUIPanelState& State)
         SetOpen(Id, false);
     }
 }
+
+void FUIPanelRegistry::ResetState()
+{
+    SavedOpen.Clear();
+    SavedClosed.Clear();
+    for (const FUIPanel& Panel : Panels)
+    {
+        SetOpen(Panel.Desc.Id, Panel.Desc.bOpenByDefault);
+    }
+}

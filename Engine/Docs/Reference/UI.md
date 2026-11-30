@@ -9,6 +9,7 @@ The UI module is the engine's UI layer: one style, three fonts, an icon set and 
 | `FUI` | `UI/UI.h` | the widgets: text, buttons, fields, tables, properties, logs, tabs, panels, notifications, dialogs |
 | `MUIContext` | `UI/UIContext.h` | the style, the fonts, the panels and the notifications of one application |
 | `FUIPanelRegistry`, `FUIPanelDesc`, `EUIDock` | `UI/UIPanels.h` | the panels the UI draws, docked or floating, and which are open |
+| `FUILayout`, `FUILayoutNode`, `FUILayoutFloating` | `UI/UILayout.h` | a layout: the dock tree, the floating panels and the open panels, read and written as TOML |
 | `FUIStyle`, `FUIColors`, `FUIMetrics` | `UI/UIStyle.h` | the look: color tokens, sizes, density, scale |
 | `EUIIcon` | `UI/UIIcon.h` | the icons, as characters of the icon font |
 | `EUIButton`, `EUIFont`, `EUISurface`, `FUIColumn`, ... | `UI/UITypes.h` | small types the widgets take |
@@ -27,8 +28,13 @@ No ImGui type appears in these headers. The module depends on Core, and uses ImG
 | `GetStyle()`, `GetScale()` | the look, and pixels per design pixel |
 | `GetPanels()` | the [panel registry](#panels-and-layouts) |
 | `SetPanelsVisible(bVisible)`, `ArePanelsVisible()` | shows or hides all panels at once, as the developer key does |
-| `ResetLayout()` | docks every panel where its description wants it, in the next frame |
-| `SetSettingsFile(Path)` | reads which panels are open from a file, and writes it when that changes |
+| `FocusPanel(Id)` | opens a panel and brings it to the front |
+| `IsPanelInFront(Id)` | true when the panel is open and its tab is the one shown, or it floats |
+| `MovePanel(Id, Dock)` | moves a panel to a dock, or `EUIDock::Floating`, in the next frame |
+| `ApplyLayout(Name)`, `ResetLayout()` | switches to a preset or saved [layout](#layouts), or back to Default |
+| `SaveLayoutAs(Name)`, `OpenSaveLayoutDialog()` | saves the current layout under a name, directly or after asking for one |
+| `GetLayoutName()`, `IsLayoutModified()`, `GetLayoutNames()` | the layout in use, whether the user changed it, and every layout to choose from |
+| `SetSettingsFile(Path)` | reads the layout from a file, and writes it there when it changes and on exit |
 | `Notify(Kind, Text)` | a message in the bottom-right corner, for 4 seconds (errors 8) |
 | `DrawOverlays()` | draws the panels and the notifications; the application calls it once per frame |
 
@@ -157,7 +163,9 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `BeginMainMenuBar()` / `EndMainMenuBar()` | the menu bar at the top of the window |
 | `BeginMenu(Label, bEnabled)` / `EndMenu()` | a menu |
 | `MenuItem(Label, Shortcut, bChecked, bEnabled)` | an item; true when chosen |
-| `PanelMenuItems()` | a check item for each registered panel, grouped; choosing one opens or closes it |
+| `PanelMenuItems()` | a check item for each registered panel, grouped: a closed panel opens, an open panel behind another tab comes to the front, the panel in front closes |
+| `LayoutMenuItems()` | the Layouts section of a Window menu: presets and saved layouts, **Save layout as…**, **Reset to Default** |
+| `LayoutStatus()` | "Layout: Name · modified" at the end of a menu bar |
 
 ### Feedback
 
@@ -192,8 +200,8 @@ A panel is a window that the UI draws for you, docked or floating. Register it o
 
 ```cpp
 Application.GetUI().GetPanels().Register({
-    .Id = "Debug.Output",          // unique and stable: saved state refers to it
-    .Title = "Output",             // the tab title
+    .Id = "Debug.Output",          // unique and stable: layouts refer to it
+    .Title = "Output Log",         // the tab title
     .Group = "Debug",              // the group in the Window menu
     .Icon = EUIIcon::Terminal,
     .DefaultDock = EUIDock::Bottom,
@@ -213,13 +221,57 @@ Application.GetUI().GetPanels().Register({
 | `GetPanels()` | the panels, in registration order |
 | `SaveState()`, `LoadState(State)` | which panels are open, for saving |
 
-- **Docking.** The UI keeps a dock space over the window, with the center left free for the game. The first time, it docks each panel at its `DefaultDock`: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center`, or `Floating`. Sides that no panel uses are not made. The user can drag panels to other places; `ResetLayout()` puts them back.
-- **Open state.** A panel opens by default when `bOpenByDefault` is set. After that, the user's choice wins: the settings file keeps which panels are open, per user and per application, and a panel that registers later still gets its saved state. Panels the file does not know open by default.
-- **Settings file.** `MApplication` keeps it at `~/.local/share/Engine/Layouts/<Title>.toml` (Linux). Automated runs (`-ExitAfterFrames`) neither read nor write it, so screenshots always show the default layout.
+- **Docking.** The UI keeps a dock space over the window, with the center left free for the game. A [layout](#layouts) says where panels go; a panel that the layout does not name goes to its `DefaultDock`: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center`, or `Floating`.
+- **Open state.** A panel opens by default when `bOpenByDefault` is set. After that, the user's choice wins, and a panel that registers later still gets its saved state.
+- **Closing.** Every panel has a close button, except one with `.bCanClose = false`, such as the viewport of an editor.
+- **Tab menu.** Right-click a panel's tab or title bar: **Close**, **Close other tabs**, **Move to left**, **Move to right**, **Move to bottom**, **Float**, **Reset to default place**. Items for where the panel already is are off.
 - **Draw callbacks** must not register or unregister panels.
 
-Where panels sit after the user moves them is not saved yet: the layout file format with named layouts and presets is designed on the canvas and waits for approval.
+### Layouts
+
+A layout is where every panel goes: a tree of splits and tab stacks, the floating panels, and which panels are open. The user's layout is saved as TOML, and read back at the next start:
+
+```toml
+[Layout]
+Name = "Debug"
+Format = 1
+Modified = true                  # the user changed it after choosing it
+
+[[Node]]
+Id = 1                           # the first node is the root
+Split = "X"                      # "X": children side by side; "Y": one above the other
+Ratio = 0.72                     # the first child's share of the space
+Children = [2, 3]
+
+[[Node]]
+Id = 2
+Tabs = ["Level.Viewport"]
+Central = true                   # the central area, where the game shows through
+Docks = ["Center"]
+
+[[Node]]
+Id = 3
+Tabs = ["Debug.Stats", "MoonMiner.Run"]
+Active = "MoonMiner.Run"         # the tab in front
+Docks = ["RightBottom", "Right"] # panels whose DefaultDock is one of these land here too
+
+[[Floating]]
+Panel = "Debug.Insights"
+Rect = [80, 60, 900, 460]        # x, y, width, height, in design pixels from the window's top-left
+
+[Panels]
+Open = ["Debug.Insights", "Debug.Stats", "MoonMiner.Run"]
+Closed = []
+```
+
+- **The user's layout.** `MApplication` keeps it at `~/.local/share/Engine/Layouts/<Title>.toml` (Linux), writes it a second after each change and on exit, and reads it at start. Automated runs (`-ExitAfterFrames`) neither read nor write it, so screenshots show the layout they ask for. Files in the older format, with only `[Panels]`, still load.
+- **Presets.** `Default`, `Level design`, `Debug` and `Minimal` live in `Engine/Config/Layouts/` and are compiled into every program. A preset opens the panels it names; other panels open as their description wants, and its `[Panels]` section can close some. The parts of a preset that hold no registered panel are left out, and the rest takes the space, so the editor presets also suit a game.
+- **Saved layouts.** **Save layout as…** writes the current layout to `~/.local/share/Engine/Layouts/<Title>/<Name>.toml`; the Window menu lists it after the presets, marked "yours". The preset names are taken.
+- **Modified.** Moving, docking, floating, opening or closing a panel marks the layout as modified; resizing does not. Choosing or saving a layout clears the mark.
+- **Unknown panels.** Ids that no registered panel has, such as the panels of a plugin that is off, stay in the file. When such a panel registers later in the session, it goes back to its place.
+- **Readable sizes.** When a layout is built, a column beside the central area is at least 280 design pixels wide and a row at least 160 high, up to half the space. A floating panel is kept inside the window.
+- `-Layout=Debug` on the command line shows the overlay with that layout, for scripts and screenshots.
 
 ## What comes next
 
-The [UI Framework design](../Design/UIFramework.md#what-comes-next) lists the planned parts: dockable panels with saved layouts, a panel registry for plugins, menus and toolbars built from commands, a Details view from reflection, asset and entity pickers, background tasks with progress, and the viewport widget.
+The [UI Framework design](../Design/UIFramework.md#what-comes-next) lists the planned parts: menus and toolbars built from commands, keyboard shortcuts, a Details view from reflection, asset and entity pickers, background tasks with progress, and the viewport widget.

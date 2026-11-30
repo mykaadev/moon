@@ -1,0 +1,95 @@
+#include "UI/UILayout.h"
+
+#include <doctest/doctest.h>
+
+// A layout with every kind of entry: a split, the central area, a tab stack with docks,
+// a floating panel and the open state
+static FUILayout MakeDebugLayout()
+{
+    FUILayout Layout;
+    Layout.Name = "Debug";
+    Layout.bModified = true;
+
+    FUILayoutNode Root;
+    Root.Id = 1;
+    Root.bSplit = true;
+    Root.Axis = 'Y';
+    Root.Ratio = 0.7f;
+    Root.Children[0] = 2;
+    Root.Children[1] = 3;
+
+    FUILayoutNode Center;
+    Center.Id = 2;
+    Center.bCentral = true;
+
+    FUILayoutNode Bottom;
+    Bottom.Id = 3;
+    Bottom.Tabs = {"Debug.Output", "Debug.Insights"};
+    Bottom.Active = "Debug.Insights";
+    Bottom.Docks = {EUIDock::Bottom};
+
+    Layout.Nodes = {Root, Center, Bottom};
+    Layout.Floating = {{"Debug.Stats", {40.0f, 60.0f}, {320.0f, 240.0f}}};
+    Layout.Panels.Open = {"Debug.Insights", "Debug.Output", "Debug.Stats"};
+    Layout.Panels.Closed = {"Removed.Plugin"};
+    return Layout;
+}
+
+// The format is the one approved on the design canvas: a flat list of nodes, splits with
+// an axis, the first child's ratio and two children, tab stacks with an active tab
+TEST_CASE("A layout file keeps every node, floating panel and open state through a save and load")
+{
+    const FUILayout Original = MakeDebugLayout();
+    const FString Text = Original.ToToml();
+    CHECK(Text.Contains("[[Node]]\nId = 1\nSplit = \"Y\"\nRatio = 0.7\nChildren = [2, 3]"));
+    CHECK(Text == MakeDebugLayout().ToToml());
+
+    const TResult<FUILayout> Loaded = FUILayout::Parse(Text, "Debug.toml");
+    REQUIRE(Loaded.IsOk());
+    CHECK(Loaded->Name == "Debug");
+    CHECK(Loaded->bModified);
+    REQUIRE(Loaded->Nodes.Num() == 3);
+    CHECK(Loaded->Nodes[0].bSplit);
+    CHECK(Loaded->Nodes[0].Axis == 'Y');
+    CHECK(Loaded->Nodes[0].Ratio == doctest::Approx(0.7f));
+    CHECK(Loaded->Nodes[1].bCentral);
+    CHECK(Loaded->Nodes[2].Tabs == TArray<FString>{"Debug.Output", "Debug.Insights"});
+    CHECK(Loaded->Nodes[2].Active == "Debug.Insights");
+    CHECK(Loaded->Nodes[2].Docks == TArray<EUIDock>{EUIDock::Bottom});
+    REQUIRE(Loaded->Floating.Num() == 1);
+    CHECK(Loaded->Floating[0].Panel == "Debug.Stats");
+    CHECK(Loaded->Floating[0].Size.Equals({320.0f, 240.0f}));
+    CHECK(Loaded->Panels.Closed == TArray<FString>{"Removed.Plugin"});
+    CHECK(Loaded->ToToml() == Text);
+}
+
+TEST_CASE("A layout file with a broken tree or a newer format is refused with the reason")
+{
+    const TResult<FUILayout> MissingChild = FUILayout::Parse("[[Node]]\nId = 1\nSplit = \"X\"\nRatio = 0.5\nChildren = [2, 9]\n\n[[Node]]\nId = 2\nTabs = []\n", "Broken.toml");
+    REQUIRE(MissingChild.IsError());
+    CHECK(MissingChild.GetError().Message.Contains("9"));
+
+    const TResult<FUILayout> Newer = FUILayout::Parse("[Layout]\nName = \"Future\"\nFormat = 99\n", "Future.toml");
+    REQUIRE(Newer.IsError());
+    CHECK(Newer.GetError().Message.Contains("newer"));
+}
+
+TEST_CASE("The central area is found anywhere below a node")
+{
+    const FUILayout Layout = MakeDebugLayout();
+    CHECK(Layout.ContainsCentral(1));
+    CHECK(Layout.ContainsCentral(2));
+    CHECK_FALSE(Layout.ContainsCentral(3));
+}
+
+TEST_CASE("Names with quotes and backslashes are written in double quotes and read back unchanged")
+{
+    FUILayout Layout;
+    Layout.Name = "Mine \"best\" C:\\Layouts";
+    const FString Text = Layout.ToToml();
+    CHECK(Text.Contains("Name = \"Mine \\\"best\\\" C:\\\\Layouts\""));
+
+    const TResult<FUILayout> Loaded = FUILayout::Parse(Text, "Quoted.toml");
+    REQUIRE(Loaded.IsOk());
+    CHECK(Loaded->Name == Layout.Name);
+}

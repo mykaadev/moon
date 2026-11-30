@@ -45,15 +45,15 @@ input{font:inherit;color:inherit}
   <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
     <div style="flex: 1 1 520px">
       <h1 style="margin: 0 0 3px; font-size: 16px; font-weight: 600">UI layer · widget library</h1>
-      <p style="margin: 0; color: #A0A7B4; max-width: 860px">Every tool, the editor, Insights and plugins draw with these widgets, so they all look and behave the same. Immediate-mode calls on top of Dear ImGui; no ImGui type appears in the public API. Each card shows a working widget and its proposed call.</p>
+      <p style="margin: 0; color: #A0A7B4; max-width: 860px">Every tool, the editor, Insights and plugins draw with these widgets, so they all look and behave the same. Immediate-mode calls on top of Dear ImGui; no ImGui type appears in the public API. Each card shows a working widget, its call, and whether it is built. MUIContext (Application.GetUI()) owns the style, fonts and notifications.</p>
     </div>
-    <span class="badge" style="background: #20242C; color: #A0A7B4">Proposed API · new UI module (new work, not part of finished step 0.5) · prefix FUI</span>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="badge" style="background: #16301F; color: #8FDCAB">Pass 1 built · commit 168a608</span><span class="badge" style="background: #20242C; color: #A0A7B4">ImGui v1.93.1-docking · docking on</span><span class="badge" style="background: #20242C; color: #A0A7B4">Inter · JetBrains Mono · Lucide, compiled in</span></div>
   </div>
 
   <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px">
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Buttons</div>
+      <div class="sec">Buttons<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
       <div style="padding: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
         <button class="tb" onClick="{{ clickBtn }}" style="background: {{ accent }}; color: #0D1220; font-weight: 600">Primary</button>
         <button class="tb" onClick="{{ clickBtn }}" style="background: #252932; border: 1px solid #333944">Secondary</button>
@@ -69,12 +69,12 @@ input{font:inherit;color:inherit}
         <span style="display: flex; flex-direction: column; align-items: center; gap: 3px"><span class="tb" style="background: #20242C; border: 1px solid #2B303A; color: #5C6370">Save</span>Disabled</span>
         <span style="display: flex; flex-direction: column; align-items: center; gap: 3px"><span class="tb" style="background: #252932; border: 1px solid #333944; outline: 2px solid {{ accent }}">Save</span>Focused</span>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::Button("Save", EUIButton::Primary)) { Save(); }
-FUI::IconButton(EUIIcon::Settings, "Settings");</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::Button("Save", EUIButton::Primary, EUIIcon::Save)) { Save(); }
+FUI::IconButton(…);   FUI::WideButton(…);   FUI::NavItem(…);</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Checkbox, switch, segmented</div>
+      <div class="sec">Checkbox, switch, segmented<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
       <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
         <label style="display: flex; align-items: center; gap: 7px"><input type="checkbox" checked="{{ cb }}" onChange="{{ toggleCb }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Cast Shadows</label>
         <button onClick="{{ toggleSw }}" role="switch" aria-checked="{{ sw }}" style="display: flex; align-items: center; gap: 8px; width: fit-content">
@@ -84,11 +84,11 @@ FUI::IconButton(EUIIcon::Settings, "Settings");</pre>
       </div>
       <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Checkbox("Cast Shadows", bCastShadows);
 FUI::Switch("Compile as I type", bLiveCompile);
-FUI::Segmented("View mode", ViewMode);   // any reflected enum</pre>
+FUI::Segmented("ViewMode", Options, Selected, Tooltips);</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Number, text and vector fields</div>
+      <div class="sec">Number, text and vector fields<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #3A2E14; color: #F2CC8F">Partly built</span></div>
       <div style="padding: 10px; display: flex; flex-direction: column; gap: 6px">
         <div class="row" style="background: #181B21"><span class="lab">Speed</span><div class="val"><input class="fld mono" aria-label="Speed" value="{{ speed }}" onChange="{{ onSpeed }}" style="border-color: {{ speedBorder }}"></div></div>
         <sc-if value="{{ speedErr }}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; color: #F2CC8F; padding-left: 4px">{{ speedErr }}</div></sc-if>
@@ -99,24 +99,25 @@ FUI::Segmented("View mode", ViewMode);   // any reflected enum</pre>
           <label style="position: relative"><span style="position: absolute; left: 0; top: 2px; bottom: 2px; width: 2px; background: #6E9BF5"></span><input class="fld mono" aria-label="Z" value="140" style="padding-left: 6px"></label>
         </div></div></div>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::DragFloat("Speed", Speed, { .Min = 0.0f, .Unit = "cm/s" });
-FUI::TextField("Name", Name);            // FString
-FUI::VectorField("Location", Location);  // FVector, axis-coloured</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::SetNextWidth(120.0f);
+FUI::DragFloat("Speed", Speed, { .Min = 0.0f, .Unit = "cm/s", .Decimals = 0 });
+FUI::TextField("Name", Name);
+FUI::VectorField("Location", Location);   // proposed</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Search and filters</div>
+      <div class="sec">Search and filters<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #3A2E14; color: #F2CC8F">Partly built</span></div>
       <div style="padding: 10px; display: flex; flex-direction: column; gap: 6px">
         <label style="display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">⌕<input aria-label="Search" placeholder="Search entities" value="{{ q }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 11.5px"></label>
         <div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ chips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.toggle }}" aria-pressed="{{ c.on }}" style="height: 18px; padding: 0 7px; border-radius: 9px; font-size: 10.5px; background: {{ c.bg }}; color: {{ c.fg }}; border: 1px solid {{ c.border }}">{{ c.label }}</button></sc-for></div>
         <div style="font-size: 11px; color: #858D9B">{{ matchText }}</div>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::SearchBox("Search entities", Filter.Text);
-FUI::FilterChips(Filter.Kinds);          // removable chips</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::SearchBox("Search entities", Filter.Text);   // built
+FUI::FilterChips(Filter.Kinds);                   // proposed</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: visible">
-      <div class="sec">Asset and entity pickers</div>
+      <div class="sec">Asset and entity pickers<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed</span></div>
       <div style="padding: 10px; display: flex; flex-direction: column; gap: 6px; position: relative">
         <div class="row" style="background: #181B21"><span class="lab">Texture</span><div class="val">
           <button onClick="{{ togglePicker }}" aria-expanded="{{ pickerOpen }}" style="width: 100%; height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 5px; border-radius: 2px; background: #0F1115; border: 1px solid #2B303A; text-align: left"><span style="width: 8px; height: 8px; border-radius: 2px; background: #A9D18E"></span><span class="mono" style="flex: 1; font-size: 11px">{{ asset }}</span>▾</button>
@@ -129,12 +130,12 @@ FUI::FilterChips(Filter.Kinds);          // removable chips</pre>
         </sc-if>
         <div class="row" style="background: #1C1F26"><span class="lab">Target</span><div class="val"><span style="display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 5px; border-radius: 2px; background: #0F1115; border: 1px solid #2B303A"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; color: #A0A7B4"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg> Player<span style="margin-left: auto; color: #858D9B">▾</span></span></div></div>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::AssetPicker("Texture", TextureRef); // TAssetRef&lt;FTexture&gt; filters itself
-FUI::EntityPicker("Target", TargetRef);  // FEntityRef</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::AssetPicker("Texture", TextureRef);   // proposed: needs TAssetRef
+FUI::EntityPicker("Target", TargetRef);    // proposed: needs FEntityRef</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Tree view (striped, columns)</div>
+      <div class="sec">Tree view (striped, columns)<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed</span></div>
       <div>
         <div style="height: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 90px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D"><span style="padding-left: 10px">Label</span><span style="padding-left: 6px">Type</span></div>
         <sc-for list="{{ tree }}" as="r" hint-placeholder-count="5">
@@ -144,15 +145,16 @@ FUI::EntityPicker("Target", TargetRef);  // FEntityRef</pre>
           </button>
         </sc-for>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::BeginTree("Outliner", { "Label", "Type", "Id" }))
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::BeginTree("Outliner", Columns))   // proposed
 {
     for (const FEntityRow&amp; Row : Rows) { FUI::TreeRow(Row); }
-    FUI::EndTree();                      // striping and selection built in
-}</pre>
+    FUI::EndTree();
+}
+// today: BeginTable + SelectableRow covers flat lists</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Table (sortable)</div>
+      <div class="sec">Table (sortable)<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
       <div>
         <div style="height: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 70px 80px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D">
           <sc-for list="{{ cols }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.pick }}" style="height: 20px; text-align: {{ c.align }}; padding: 0 8px; color: {{ c.fg }}">{{ c.label }}</button></sc-for>
@@ -163,42 +165,54 @@ FUI::EntityPicker("Target", TargetRef);  // FEntityRef</pre>
           </div>
         </sc-for>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Table("Timers", Timers, { "Timer", "Count", "Inclusive" });</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::BeginTable("Timers", Columns, Height))   // TArray&lt;FUIColumn&gt;
+{
+    FUI::TableRow();  FUI::TableColumn();
+    if (FUI::SelectableRow(…) &amp;&amp; FUI::WasDoubleClicked()) { Open(); }
+    FUI::EndTable();
+}</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Details (from reflection)</div>
+      <div class="sec">Details (from reflection)<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #3A2E14; color: #F2CC8F">Partly built</span></div>
       <div>
         <div class="sec" style="background: #1D2027; font-weight: 600">Health</div>
         <div class="row" style="background: #181B21"><span class="lab"><span style="width: 4px; height: 4px; border-radius: 2px; margin-right: 5px; background: {{ hpDot }}"></span>Health</span><div class="val" style="display: flex; gap: 4px; align-items: center"><input class="fld mono" aria-label="Health" value="{{ hp }}" onChange="{{ onHp }}"><sc-if value="{{ hpMod }}" hint-placeholder-val="{{ true }}"><button onClick="{{ resetHp }}" aria-label="Reset Health" style="color: {{ accent }}">↺</button></sc-if></div></div>
         <div class="row" style="background: #1C1F26"><span class="lab">Max Health</span><div class="val"><input class="fld mono" aria-label="Max Health" value="100"></div></div>
         <div class="row" style="background: #181B21"><span class="lab">Time Since Last Hit</span><div class="val"><span class="mono" style="font-size: 11px; color: #858D9B"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg> 0.00</span></div></div>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Details(Entity);   // categories, clamps, reset, read-only
-// edits become property.set commands, so undo and agents see them</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::BeginProperties("Health"))   // built: striped label | value
+{
+    FUI::Property("Health");  FUI::DragFloat("##Health", Health, { .Min = 0.0f });
+    FUI::EndProperties();
+}
+FUI::Details(Entity);   // proposed: generated from MPROPERTY</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Tabs and document tabs</div>
+      <div class="sec">Tabs and document tabs<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
       <div>
         <div role="tablist" style="height: 26px; display: flex; background: #15181D; border-bottom: 1px solid #23272F"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="padding: 0 12px; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">{{ t.label }}</button></sc-for></div>
         <div style="padding: 10px; color: #A0A7B4; min-height: 46px">{{ tabBody }}</div>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::BeginTabs("Drawer")) { if (FUI::Tab("Content")) { … } FUI::EndTabs(); }</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (FUI::BeginTabs("Drawer"))
+{
+    if (FUI::BeginTab("Content")) { …  FUI::EndTab(); }
+    FUI::EndTabs();
+}</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Toolbar built from commands</div>
+      <div class="sec">Toolbar built from commands<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed</span></div>
       <div style="padding: 10px; display: flex; gap: 2px; align-items: center">
         <sc-for list="{{ toolbar }}" as="t" hint-placeholder-count="4"><button class="tb" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" title="{{ t.tip }}" style="height: 24px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button></sc-for>
         <span class="mono" style="margin-left: 8px; font-size: 11px; color: #858D9B">{{ toolTip }}</span>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Toolbar("Viewport.Tools");          // icon, label, shortcut and
-                                         // tooltip come from each command</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Toolbar("Viewport.Tools");   // proposed: built from the command registry</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: visible">
-      <div class="sec">Menus with extension points</div>
+      <div class="sec">Menus with extension points<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed</span></div>
       <div style="padding: 10px; position: relative; min-height: 60px">
         <button class="tb" onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" style="border: 1px solid #2B303A">Right-click “Slime_01” ▾</button>
         <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
@@ -213,12 +227,12 @@ FUI::EntityPicker("Target", TargetRef);  // FEntityRef</pre>
           </div>
         </sc-if>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUIMenus::Extend("Outliner.Context", "Prefabs", "prefab.revert");
-FUIMenus::Extend("Outliner.Context", "Plugins", "loot.preview"); // a plugin</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUIMenus::Extend("Outliner.Context", "Prefabs", "prefab.revert");   // proposed
+FUIMenus::Extend("Outliner.Context", "Plugins", "loot.preview");</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Notifications and background tasks</div>
+      <div class="sec">Notifications and background tasks<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #3A2E14; color: #F2CC8F">Partly built</span></div>
       <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
         <div style="display: flex; gap: 6px"><button class="tb" onClick="{{ startTask }}" style="border: 1px solid #2B303A">Start “Compile shaders”</button><button class="tb" onClick="{{ notifyErr }}" style="border: 1px solid #2B303A">Show an error</button></div>
         <sc-for list="{{ toasts }}" as="t" hint-placeholder-count="1">
@@ -228,13 +242,13 @@ FUIMenus::Extend("Outliner.Context", "Plugins", "loot.preview"); // a plugin</pr
           </div>
         </sc-for>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUITask Task("Compile shaders", Variants.Num());
-Task.Step();                              // progress toast updates itself
-FUI::Notify(EUINotify::Error, "Import failed: hero.png");</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Notify(…);   // built: toasts owned by MUIContext
+FUITask Task("Compile shaders", Variants.Num());   // proposed: progress toast
+Task.Step();</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Confirm dialog</div>
+      <div class="sec">Confirm dialog<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
       <div style="padding: 10px; position: relative; min-height: 90px">
         <button class="tb" onClick="{{ openDlg }}" style="border: 1px solid #5A2A30; color: #F5A3AA">Delete 3 entities…</button>
         <span style="margin-left: 8px; color: #858D9B">{{ dlgResult }}</span>
@@ -246,11 +260,12 @@ FUI::Notify(EUINotify::Error, "Import failed: hero.png");</pre>
           </div>
         </sc-if>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Confirm("Delete 3 entities?", Details, EUIButton::Danger, OnConfirm);</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::OpenConfirm("DeleteEntities");
+if (FUI::ConfirmDialog("DeleteEntities", …)) { DeleteSelection(); }</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Panels, tabs and docking (registry)</div>
+      <div class="sec">Panels, tabs and docking (registry)<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #1D2740; color: #A9C2F8">Next: in progress</span></div>
       <div style="padding: 10px">
         <div aria-hidden="true" style="height: 110px; display: grid; grid-template-columns: 1fr 120px; grid-template-rows: 1fr 34px; gap: 3px">
           <div style="background: #111317; border: 1px solid #2B303A; border-radius: 3px; display: flex; align-items: center; justify-content: center; color: #858D9B">Viewport</div>
@@ -259,11 +274,12 @@ FUI::Notify(EUINotify::Error, "Import failed: hero.png");</pre>
         </div>
       </div>
       <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUIPanels::Register({ .Id = "Loot.Preview", .Title = "Loot Preview",
-                       .DefaultDock = EUIDock::Bottom, .Draw = &amp;DrawLootPreview });</pre>
+                       .DefaultDock = EUIDock::Bottom, .Draw = &amp;DrawLootPreview });
+// next: registry + saved dock layouts (see the Window menu screen)</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Tooltip</div>
+      <div class="sec">Tooltip<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed</span></div>
       <div style="padding: 10px; display: flex; gap: 12px; align-items: flex-start">
         <span class="tb" style="border: 1px solid #2B303A">Move</span>
         <div style="padding: 7px 9px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; max-width: 280px; box-shadow: 0 8px 20px rgba(0,0,0,.4)">
@@ -272,14 +288,77 @@ FUI::Notify(EUINotify::Error, "Import failed: hero.png");</pre>
           <div class="mono" style="font-size: 10.5px; color: #858D9B; margin-top: 4px">command: tool.move</div>
         </div>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">// automatic for command widgets; FUI::Tooltip(...) for anything else</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">// proposed: automatic for command widgets; FUI::Tooltip(…) otherwise</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Display: card, badge, initials, message<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+          <span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #20242C; color: #C5CAD3">Neutral</span>
+          <span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: {{ accentSoft }}; color: {{ accent }}">Accent</span>
+          <span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #16301F; color: #8FDCAB">Success</span>
+          <span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #3A2E14; color: #F2CC8F">Warning</span>
+          <span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #3A1A1E; color: #F5A3AA">Error</span>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 5px; background: #1D2027; border: 1px solid #23272F">
+          <span style="width: 32px; height: 32px; border-radius: 5px; background: #2C4A7A; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">MM</span>
+          <span style="flex: 1"><span style="display: block; font-weight: 600">Moon Miner</span><span class="mono" style="font-size: 10.5px; color: #858D9B">Projects/MoonMiner</span></span>
+          <span style="font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built</span>
+        </div>
+        <div style="padding: 7px 9px; border-radius: 4px; background: #241F14; border: 1px solid #4A3A1C; color: #F2CC8F">Toolchain detection is not built yet.</div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::Card(…);   FUI::InitialsTile(…);
+FUI::Badge("Built", EUITone::Success);
+FUI::Message(EUITone::Warning, "Toolchain detection is not built yet.");</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Log view<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
+      <div class="mono" style="height: 112px; overflow: hidden; font-size: 11px">
+        <sc-for list="{{ logLines }}" as="l" hint-placeholder-count="5"><div style="height: 21px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: {{ l.bg }}"><span style="color: #5C6370">{{ l.t }}</span><span style="color: {{ l.fg }}">{{ l.m }}</span></div></sc-for>
+      </div>
+      <div style="padding: 6px 10px; display: flex; align-items: center; gap: 8px; border-top: 1px solid #23272F">
+        <button class="tb" onClick="{{ addLog }}" style="height: 20px; border: 1px solid #2B303A">Add line</button>
+        <label style="display: flex; align-items: center; gap: 5px"><input type="checkbox" checked="{{ follow }}" onChange="{{ toggleFollow }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Follow newest</label>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::BeginLog("Build");
+for (const FLogEntry&amp; Entry : Lines) { FUI::LogLine(…); }
+FUI::EndLog(bFollow);</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Windows, panels, surfaces<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
+      <div style="padding: 10px">
+        <div aria-hidden="true" style="height: 112px; position: relative; border-radius: 4px; background: #111317; border: 1px solid #23272F">
+          <div style="position: absolute; left: 8px; top: 8px; width: 46%; bottom: 8px; border-radius: 3px; background: #181B21; border: 1px solid #2B303A"><div style="height: 18px; background: #15181D; border-bottom: 1px solid #23272F; font-size: 10.5px; padding: 2px 6px; color: #C5CAD3">BeginPanel · PanelHeader</div></div>
+          <div style="position: absolute; right: 14px; top: 18px; width: 42%; height: 70px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 8px 20px rgba(0,0,0,.45)"><div style="height: 18px; background: #15181D; border-bottom: 1px solid #23272F; font-size: 10.5px; padding: 2px 6px; color: #C5CAD3">BeginWindow · floating</div></div>
+        </div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::BeginFullWindow(…);            // the app's main surface
+FUI::BeginPanel("Outliner", Size, EUISurface::Panel);
+FUI::PanelHeader("Outliner");
+FUI::BeginWindow(…);                // floating, dockable</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Scopes, context, command line<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 11px; color: #858D9B">Same as running</div>
+        <code class="mono" style="display: block; padding: 7px 9px; border-radius: 4px; background: #0F1115; border: 1px solid #23272F; font-size: 11px; color: #C5CAD3">Engine/Build.sh Development --project Projects/MoonMiner --run</code>
+        <div style="display: flex; gap: 6px; opacity: .45"><span class="tb" style="background: #252932; border: 1px solid #333944">Build &amp; Run</span><span style="align-self: center; font-size: 11px; color: #A0A7B4">inside FUIDisabledScope</span></div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">FUI::CommandLine(Command);             // the "Same as running" twin
+{ FUIDisabledScope Disabled(bBuilding); FUI::Button("Build &amp; Run", …); }
+{ FUIFontScope Mono(…); … }
+MUIContext&amp; UI = Application.GetUI();  // style, fonts, notifications</pre>
     </div>
   </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":1500}}'>
 class Component extends DCLogic {
-  state = { clicks: 0, cb: true, sw: false, seg: 'Lit', speed: '400', name: 'Player', q: '', chips: { Sprite: true, Prefab: false, Camera: false }, picker: false, asset: 'hero.png', tree: { open: true, sel: 1 }, sort: ['ms', -1], hp: '80', tab: 'Content', tool: 'Move', menu: false, toasts: [], dlg: false, dlgResult: '' };
+  state = { follow: true, logN: 3, clicks: 0, cb: true, sw: false, seg: 'Lit', speed: '400', name: 'Player', q: '', chips: { Sprite: true, Prefab: false, Camera: false }, picker: false, asset: 'hero.png', tree: { open: true, sel: 1 }, sort: ['ms', -1], hp: '80', tab: 'Content', tool: 'Move', menu: false, toasts: [], dlg: false, dlgResult: '' };
 
   componentWillUnmount() { clearInterval(this.taskT); }
 
@@ -307,7 +386,12 @@ class Component extends DCLogic {
     const toolbar = [['Select', 'Q'], ['Move', 'W'], ['Rotate', 'E'], ['Scale', 'R']].map(([label, key]) => ({ label, tip: label + ' (' + key + ')', on: s.tool === label, bg: s.tool === label ? hexA(accent, 0.22) : 'transparent', fg: s.tool === label ? accent : '#A0A7B4', pick: () => this.setState({ tool: label }) }));
     const menu = [['Rename', 'F2', '', false], ['Duplicate', 'Ctrl D', '', false], ['Delete', 'Del', '', false], ['Open prefab', '', '1px solid #2B303A', false], ['Revert to prefab', '', '', false], ['Preview loot drops', '', '1px solid #2B303A', true]].map(([label, key, sep, plugin]) => ({ label, key, sep: sep || 'none', plugin }));
     const toasts = s.toasts.map((t) => ({ text: t.text, right: t.right, dot: t.kind === 'error' ? '#EE7D86' : (t.pct >= 100 ? '#7DCB9A' : accent), border: t.kind === 'error' ? '#5A2A30' : '#353B47', progress: t.kind === 'task', pct: t.pct }));
+    const logDefs = [['20:41:02', 'Configuring MoonMiner (Development)', '#A0A7B4'], ['20:41:05', '[41/41] Linking Binaries/Development/MoonMiner', '#C5CAD3'], ['20:41:05', 'Build succeeded in 6.4 s', '#7DCB9A']];
+    for (let k = 3; k < s.logN; k++) logDefs.push(['20:41:' + String(6 + k).padStart(2, '0'), 'Log line ' + k, '#C5CAD3']);
+    const shown = s.follow ? logDefs.slice(-5) : logDefs.slice(0, 5);
+    const logLines = shown.map(([t, m, fg], i) => ({ t, m, fg, bg: ROW[i % 2] }));
     return {
+      logLines, follow: s.follow, toggleFollow: () => this.setState({ follow: !s.follow }), addLog: () => this.setState({ logN: s.logN + 1 }), accentSoft: hexA(accent, 0.2),
       accent, segs: segOpt(['Lit', 'Unlit', 'Wireframe'], 'seg'), chips, assets, tree, table, cols, tabs, toolbar, menu, toasts,
       clicks: s.clicks, clickBtn: () => this.setState({ clicks: s.clicks + 1 }),
       cb: s.cb, toggleCb: () => this.setState({ cb: !s.cb }),

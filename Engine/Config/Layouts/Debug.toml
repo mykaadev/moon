@@ -1,0 +1,66 @@
+# Debug: output, console variables and problems below, Insights floating above the viewport
+#
+# A preset of the engine, compiled into every program; the Window menu lists it under Layouts.
+# Splits divide the space in two: "X" puts the children side by side, "Y" one above the other,
+# and Ratio is the first child's share. Tab stacks name the panels they show. Docks lists the
+# default docks that a stack collects, so panels the preset does not name land there too.
+# Parts of the tree that hold no registered panel are left out, and the space goes to the rest.
+
+[Layout]
+Name = "Debug"
+Format = 1
+
+[[Node]]
+Id = 1
+Split = "X"
+Ratio = 0.2
+Children = [2, 3]
+
+[[Node]]
+Id = 2
+Tabs = []
+Docks = ["Left"]
+
+[[Node]]
+Id = 3
+Split = "X"
+Ratio = 0.72
+Children = [4, 5]
+
+[[Node]]
+Id = 4
+Split = "Y"
+Ratio = 0.68
+Children = [6, 7]
+
+[[Node]]
+Id = 5
+Split = "Y"
+Ratio = 0.4
+Children = [8, 9]
+
+[[Node]]
+Id = 6
+Tabs = ["Level.Viewport"]
+Central = true
+Docks = ["Center"]
+
+[[Node]]
+Id = 7
+Tabs = ["Debug.Output", "Debug.ConsoleVariables", "Debug.Problems"]
+Active = "Debug.Output"
+Docks = ["Bottom"]
+
+[[Node]]
+Id = 8
+Tabs = ["Level.Outliner"]
+Docks = ["RightTop"]
+
+[[Node]]
+Id = 9
+Tabs = ["Level.Details"]
+Docks = ["RightBottom", "Right"]
+
+[[Floating]]
+Panel = "Debug.Insights"
+Rect = [80, 60, 900, 460]
