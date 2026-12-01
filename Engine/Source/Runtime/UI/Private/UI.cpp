@@ -1366,12 +1366,12 @@ public: // Functions
     }
 };
 
-void SUI::TableRow()
+void SUI::TableRow(float Height)
 {
     // Tall enough for a field and the cell padding above and below it, so a row never grows and its middle is exact
     // The space above and below a field is whole pixels, the same on both sides, so the middle falls on a pixel
     const float Frame = ImGui::GetFrameHeight();
-    const float Wanted = FMath::Max(Scaled(GetStyle().Metrics.RowHeight), Frame + ImGui::GetStyle().CellPadding.y * 2.0f);
+    const float Wanted = FMath::Max(Scaled(Height > 0.0f ? Height : GetStyle().Metrics.RowHeight), Frame + ImGui::GetStyle().CellPadding.y * 2.0f);
     const float Space = FMath::Ceil((Wanted - Frame) * 0.5f);
     ImGui::TableNextRow(ImGuiTableRowFlags_None, Frame + Space * 2.0f);
 
@@ -1393,6 +1393,52 @@ void SUI::TableColumn()
         ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, Top));
     }
     ImGui::AlignTextToFramePadding();
+}
+
+void SUI::IndentGuides(int32 Depth, float Step)
+{
+    // One line per level, in the middle of the level's step, the full height of the row
+    const ImGuiTable* const Table = ImGui::GetCurrentTable();
+    if (Table == nullptr || Depth <= 0)
+    {
+        return;
+    }
+    const float Left = ImGui::GetCursorScreenPos().x;
+    const ImU32 Color = SUIImGui::ToU32(GetStyle().Colors.Line);
+    ImDrawList* const DrawList = ImGui::GetWindowDrawList();
+    for (int32 Level = 0; Level < Depth; ++Level)
+    {
+        const float X = FMath::Round(Left + Scaled(Step) * (static_cast<float>(Level) + 0.5f));
+        DrawList->AddLine(ImVec2(X + 0.5f, Table->RowPosY1), ImVec2(X + 0.5f, Table->RowPosY1 + Table->RowMinHeight), Color, 1.0f);
+    }
+}
+
+bool SUI::Splitter(FStringView Id, float& Size, float Min, float Max, float Height, bool bShrinksRight)
+{
+    // A grip as wide as the gap between the areas; the line in it shows on hover and while dragged
+    const float Width = ImGui::GetStyle().ItemSpacing.x;
+    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+    ImGui::InvisibleButton("##Splitter", ImVec2(Width, Height));
+    ImGui::PopID();
+    const bool bActive = ImGui::IsItemActive();
+    const bool bHovered = ImGui::IsItemHovered();
+    if (bActive || bHovered)
+    {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+    }
+    if (bActive)
+    {
+        const float Moved = ImGui::GetIO().MouseDelta.x;
+        Size = FMath::Clamp(Size + (bShrinksRight ? -Moved : Moved), Min, FMath::Max(Min, Max));
+    }
+    if (bActive || bHovered)
+    {
+        const ImVec2 TopLeft = ImGui::GetItemRectMin();
+        const float X = FMath::Round(TopLeft.x + Width * 0.5f);
+        const FUIColors& Colors = GetStyle().Colors;
+        ImGui::GetWindowDrawList()->AddLine(ImVec2(X, TopLeft.y), ImVec2(X, TopLeft.y + Height), SUIImGui::ToU32(bActive ? Colors.Accent : Colors.Line), Scaled(2.0f));
+    }
+    return ImGui::IsItemDeactivated();
 }
 
 bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height)

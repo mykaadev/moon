@@ -82,10 +82,9 @@ The open scene cannot be renamed, moved or deleted. `FAssetCommands::FindReferen
 | `build.run` | Build & Run | Ctrl B | builds the game with the chosen configuration and starts it |
 | `build.build` | Build | Ctrl Shift B | builds the game without starting it |
 | `build.cancel` | Cancel Build | | stops the running build |
-| `drawer.toggle` | Toggle Drawer | Ctrl Space | hides or shows the drawer |
-| `drawer.show` | Show in Drawer | | opens the drawer on `--tab=Content`, `Output`, `Commands` or `Problems` |
+| `content.toggle` | Show or Hide Content | Ctrl Space | brings the Content Browser to the front, or closes it when it is in front already |
 | `panel.show` | Show Panel | | opens a panel and brings it to the front: `--panel=Scene.WorldSettings` |
-| `content.browse` | Browse to Asset | | shows an asset in the drawer's Content tab, selected: `--asset=Sprites/Ship.png` |
+| `content.browse` | Browse to Asset | | shows an asset in the Content Browser, selected: `--asset=Sprites/Ship.png` |
 | `settings.open` | Project Settings | | opens [Project Settings](Editor.md#project-settings) on a section: `--section=physics` |
 | `tool.select`, `tool.move`, `tool.rotate`, `tool.scale` | Select Tool … | Q, W, E, R | the viewport's tool |
 | `view.perspective`, `view.top`, `view.bottom`, `view.front`, `view.back`, `view.right`, `view.left` | Perspective View … | 5, 7, Ctrl 7, 1, Ctrl 1, 3, Ctrl 3 | where the viewport looks from |

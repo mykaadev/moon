@@ -11,7 +11,8 @@
 #include "Console/Console.h"
 #include "ContentBrowserPanel.h"
 #include "DetailsPanel.h"
-#include "EditorDrawer.h"
+#include "CommandsPanel.h"
+#include "ProblemsPanel.h"
 #include "EditorStatusBar.h"
 #include "EditorToolbar.h"
 #include "FileSystem/Path.h"
@@ -68,7 +69,8 @@ void MEditor::OnStart(MApplication& InApplication)
     History = MakeUnique<SHistoryPanel>(*this);
     Palette = MakeUnique<SCommandPalette>(*this);
     StatusBar = MakeUnique<SEditorStatusBar>(*this);
-    Drawer = MakeUnique<SEditorDrawer>(*this);
+    CommandsPanel = MakeUnique<SCommandsPanel>(*this);
+    ProblemsPanel = MakeUnique<SProblemsPanel>(*this);
     AgentPanel = MakeUnique<SAgentPanel>(*this);
     ProjectSettings = MakeUnique<SProjectSettingsPanel>(*this);
     Viewport->Start();
@@ -76,6 +78,8 @@ void MEditor::OnStart(MApplication& InApplication)
     Details->Start();
     ContentBrowser->Start();
     History->Start();
+    CommandsPanel->Start();
+    ProblemsPanel->Start();
     AgentPanel->Start();
     ProjectSettings->Start();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
@@ -106,7 +110,6 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
     UpdateBuild();
     Toolbar->Draw();
     StatusBar->Draw();
-    Drawer->Draw();
     Palette->Draw();
     SceneDialogs->Draw();
     if (Game.IsValid() && !bPaused)
@@ -148,6 +151,8 @@ void MEditor::OnShutdown(MApplication& InApplication)
     ShortcutSettings.SetNum(0);
     ProjectSettings->Stop();
     AgentPanel->Stop();
+    ProblemsPanel->Stop();
+    CommandsPanel->Stop();
     History->Stop();
     ContentBrowser->Stop();
     Details->Stop();
@@ -155,7 +160,8 @@ void MEditor::OnShutdown(MApplication& InApplication)
     Viewport->Stop();
     SceneDialogs.Reset();
     AgentPanel.Reset();
-    Drawer.Reset();
+    ProblemsPanel.Reset();
+    CommandsPanel.Reset();
     StatusBar.Reset();
     Build.Reset();
     Palette.Reset();
@@ -324,6 +330,19 @@ void MEditor::SelectMany(TArrayView<const FEntity> Entities)
         }
     }
     SelectedFolder.Clear();
+}
+
+const TArray<FSceneProblem>& MEditor::GetProblems()
+{
+    // Found again after each change, and once a second for changes made outside commands
+    const uint64 Frame = Application->GetFrameCount();
+    if (ProblemsAt != Transactions->GetChangeCount() || Frame >= ProblemsFrame + 60)
+    {
+        Problems = FSceneProblems::Find(Transactions->GetWorld(), Application->GetComponentTypes(), Application->GetAssets().GetRegistry());
+        ProblemsAt = Transactions->GetChangeCount();
+        ProblemsFrame = Frame;
+    }
+    return Problems;
 }
 
 void MEditor::DestroySelection()
@@ -728,7 +747,7 @@ void MEditor::RegisterCommands()
             return SetStartupScene();
         },
     });
-    // Building, and the drawer
+    // Building, and the Content Browser
     Commands->Register({
         .Id = "build.run",
         .Title = "Build & Run",
@@ -771,43 +790,30 @@ void MEditor::RegisterCommands()
         },
     });
     Commands->Register({
-        .Id = "drawer.toggle",
-        .Title = "Toggle Drawer",
+        .Id = "content.toggle",
+        .Title = "Show or Hide Content",
         .Category = "View",
-        .Description = "Hides or shows the drawer with the content, the output, the commands and the problems.",
+        .Description = "Opens the Content Browser and brings it to the front, or closes it when it is in front already.",
         .Shortcut = "Ctrl Space",
         .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
         {
-            Drawer->Toggle();
-            return FCommandResult{};
-        },
-    });
-    Commands->Register({
-        .Id = "drawer.show",
-        .Title = "Show in Drawer",
-        .Category = "View",
-        .Description = "Opens the drawer on one of its tabs.",
-        .Inputs = {{.Name = "tab", .Type = "Content | Output | Commands | Problems", .bRequired = true}},
-        .Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
-        {
-            const FString& Name = *Arguments.Find("tab");
-            static constexpr FStringView Names[] = {"Content", "Output", "Commands", "Problems"};
-            for (int32 Index = 0; Index < 4; ++Index)
+            SUIContext& UI = Application->GetUI();
+            if (UI.IsPanelShown("Assets.ContentBrowser"))
             {
-                if (Name.Equals(Names[Index], ECaseSensitivity::Insensitive))
-                {
-                    Drawer->ShowTab(static_cast<SEditorDrawer::ETab>(Index));
-                    return FCommandResult{};
-                }
+                UI.GetPanels().SetOpen("Assets.ContentBrowser", false);
             }
-            return MakeError("The drawer has no tab '{}': use Content, Output, Commands or Problems.", Name);
+            else
+            {
+                UI.FocusPanel("Assets.ContentBrowser");
+            }
+            return FCommandResult{};
         },
     });
     Commands->Register({
         .Id = "content.browse",
         .Title = "Browse to Asset",
         .Category = "View",
-        .Description = "Shows an asset in the Content browser of the drawer, selected, with its references.",
+        .Description = "Shows an asset in the Content Browser, selected, with its references.",
         .Inputs = {{.Name = "asset", .Type = "asset id or path", .bRequired = true}},
         .Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
         {
@@ -816,7 +822,7 @@ void MEditor::RegisterCommands()
             {
                 return Entry.GetError();
             }
-            Drawer->ShowTab(SEditorDrawer::ETab::Content);
+            Application->GetUI().FocusPanel("Assets.ContentBrowser");
             ContentBrowser->BrowseTo(Entry->Id);
             return FCommandResult{};
         },

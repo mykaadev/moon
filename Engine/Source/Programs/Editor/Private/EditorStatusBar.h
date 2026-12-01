@@ -19,7 +19,7 @@ public: // Functions
     /** The status bar of InEditor */
     explicit SEditorStatusBar(class MEditor& InEditor);
 
-    /** Draws the bar; call it each frame, before the drawer */
+    /** Draws the bar; call it each frame */
     void Draw();
 
     /** The editor's own build, such as "Development · GCC 16.2" */

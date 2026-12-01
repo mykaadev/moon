@@ -6,7 +6,6 @@
 #include "Assets/AssetManager.h"
 #include "Commands.h"
 #include "Editor.h"
-#include "EditorDrawer.h"
 #include "EditorMenus.h"
 #include "FileSystem/Path.h"
 #include "SceneDialogs.h"
@@ -115,7 +114,7 @@ void SOutlinerPanel::Draw()
 {
     MWorld& World = Editor.GetShownWorld();
     MSceneDocument& Scene = Editor.GetScene();
-    const TArray<FSceneProblem>& Problems = Editor.GetDrawer().GetProblems();
+    const TArray<FSceneProblem>& Problems = Editor.GetProblems();
 
     // Every entity, by label, with whether it passes the search and the filters
     TArray<FRow> Rows;
@@ -364,7 +363,7 @@ void SOutlinerPanel::DrawFilterMenu(const TArray<FRow>& Rows)
     {
         bOnlyUnsaved = !bOnlyUnsaved;
     }
-    if (SUI::MenuItem(FString::Format("Has Problems  ({})", Editor.GetDrawer().GetProblems().Num()), "", bOnlyProblems))
+    if (SUI::MenuItem(FString::Format("Has Problems  ({})", Editor.GetProblems().Num()), "", bOnlyProblems))
     {
         bOnlyProblems = !bOnlyProblems;
     }
@@ -531,6 +530,7 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
     {
         bHasChildren = bHasChildren || Child.Parent == Entity;
     }
+    SUI::IndentGuides(Depth, 14.0f);
     SUI::Indent(static_cast<float>(Depth) * 14.0f);
     const bool bFolded = FoldedEntities.Contains(Entity.GetNumber());
     if (bHasChildren)
@@ -564,7 +564,7 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
     {
         SUI::Text(Entity.GetName(), bHidden ? EUITone::Faint : EUITone::Normal);
     }
-    for (const FSceneProblem& Problem : Editor.GetDrawer().GetProblems())
+    for (const FSceneProblem& Problem : Editor.GetProblems())
     {
         if (Problem.Entity == Entity)
         {

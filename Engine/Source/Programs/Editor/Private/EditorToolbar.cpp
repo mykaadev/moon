@@ -5,7 +5,6 @@
 #include "Application/ViewMenu.h"
 #include "Commands.h"
 #include "Editor.h"
-#include "EditorDrawer.h"
 #include "EditorStatusBar.h"
 #include "FileSystem/Path.h"
 #include "SceneDialogs.h"
@@ -182,9 +181,9 @@ void SEditorToolbar::DrawMenus()
     {
         SViewMenu::DrawItems(Editor.GetApplication());
         SUI::Separator();
-        if (SUI::MenuItem("Drawer", "Ctrl Space", Editor.GetDrawer().IsOpen()))
+        if (SUI::MenuItem("Content Browser", "Ctrl Space", Editor.GetApplication().GetUI().GetPanels().IsOpen("Assets.ContentBrowser")))
         {
-            Editor.GetDrawer().Toggle();
+            Editor.RunCommand("content.toggle");
         }
         SUI::EndMenu();
     }
@@ -306,7 +305,7 @@ void SEditorToolbar::DrawDialogs()
         SUI::AlignRight(SUI::GetButtonWidth("Show Output") + SUI::GetButtonWidth("Close") + SUI::GetItemSpacing().X);
         if (SUI::Button("Show Output", EUIButton::Primary))
         {
-            Editor.GetDrawer().ShowTab(SEditorDrawer::ETab::Output);
+            Editor.GetApplication().GetUI().FocusPanel("Debug.Output");
             SUI::CloseDialog();
         }
         SUI::SameLine();

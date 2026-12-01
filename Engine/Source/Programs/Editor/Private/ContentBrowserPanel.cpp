@@ -24,6 +24,12 @@
 // The id of the Content Browser panel
 static constexpr FStringView ContentBrowserPanelId = "Assets.ContentBrowser";
 
+// The user settings that keep the panel's columns and view options
+static constexpr FStringView FoldersWidthSetting = "editor.ContentBrowser.FoldersWidth";
+static constexpr FStringView DetailsWidthSetting = "editor.ContentBrowser.DetailsWidth";
+static constexpr FStringView RowsSetting = "editor.ContentBrowser.Rows";
+static constexpr FStringView TilesSetting = "editor.ContentBrowser.Tiles";
+
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
     : Editor(InEditor)
 {
@@ -33,13 +39,21 @@ SContentBrowserPanel::~SContentBrowserPanel() = default;
 
 void SContentBrowserPanel::Start()
 {
+    // The columns and the view as they were left
+    MSettings& Settings = Editor.GetApplication().GetSettings();
+    FoldersWidth = Settings.Register<float>({.Name = FString(FoldersWidthSetting), .Description = "The width of the Content Browser's folders, in pixels before scaling"}, 170.0f).Get();
+    DetailsWidth = Settings.Register<float>({.Name = FString(DetailsWidthSetting), .Description = "The width of the Content Browser's details, in pixels before scaling"}, 270.0f).Get();
+    bComfortableRows = Settings.Register<FString>({.Name = FString(RowsSetting), .Description = "How tall the Content Browser's folder rows are: Compact or Comfortable"}, FString("Compact")).Get() == "Comfortable";
+    const FString Tiles = Settings.Register<FString>({.Name = FString(TilesSetting), .Description = "How big the Content Browser's tiles are: Small, Medium or Large"}, FString("Medium")).Get();
+    TileSize = Tiles == "Small" ? ETileSize::Small : (Tiles == "Large" ? ETileSize::Large : ETileSize::Medium);
+
     Editor.GetApplication().GetUI().GetPanels().Register({
         .Id = FString(ContentBrowserPanelId),
         .Title = "Content Browser",
         .Group = "Assets",
         .Icon = EUIIcon::Folder,
-        .DefaultDock = EUIDock::Left,
-        .bOpenByDefault = false,
+        .DefaultDock = EUIDock::Bottom,
+        .bOpenByDefault = true,
         .Draw = [this]()
         {
             Draw();
@@ -50,6 +64,10 @@ void SContentBrowserPanel::Start()
 void SContentBrowserPanel::Stop()
 {
     Editor.GetApplication().GetUI().GetPanels().Unregister(ContentBrowserPanelId);
+    for (const FStringView Name : {FoldersWidthSetting, DetailsWidthSetting, RowsSetting, TilesSetting})
+    {
+        Editor.GetApplication().GetSettings().Unregister(Name);
+    }
     Pictures.Clear();
 }
 
@@ -203,16 +221,30 @@ void SContentBrowserPanel::Draw()
 
     DrawToolBar(Entries);
 
-    // Three columns: the folders, the tiles and the selected asset's details
+    // Three columns: the folders, the tiles and the selected asset's details, with a bar between each that a drag moves
     const FVector2 Room = SUI::GetAvailableSize();
-    const float FoldersWidth = FMath::Min(SUI::Scaled(170.0f), Room.X * 0.22f);
-    const float DetailsWidth = FMath::Min(SUI::Scaled(270.0f), Room.X * 0.34f);
+    const float Scale = SUI::Scaled(1.0f);
     const float Spacing = SUI::GetItemSpacing().X;
-    DrawFolders(GatherFolders(Entries), FoldersWidth, Room.Y);
-    SUI::SameLine();
-    DrawTiles(Entries, Room.X - FoldersWidth - DetailsWidth - Spacing * 2.0f, Room.Y);
-    SUI::SameLine();
-    DrawDetails(DetailsWidth, Room.Y);
+    const float MinTiles = SUI::Scaled(120.0f);
+    float Folders = FMath::Clamp(SUI::Scaled(FoldersWidth), SUI::Scaled(90.0f), FMath::Max(SUI::Scaled(90.0f), Room.X * 0.45f));
+    float Details = FMath::Clamp(SUI::Scaled(DetailsWidth), SUI::Scaled(160.0f), FMath::Max(SUI::Scaled(160.0f), Room.X - Folders - MinTiles - Spacing * 2.0f));
+    DrawFolders(GatherFolders(Entries), Folders, Room.Y);
+    SUI::SameLine(0.0f);
+    if (SUI::Splitter("Folders", Folders, SUI::Scaled(90.0f), Room.X - Details - MinTiles - Spacing * 2.0f, Room.Y))
+    {
+        Editor.GetApplication().SetUserSetting(FoldersWidthSetting, FString::Format("{}", FMath::Round(Folders / Scale)));
+    }
+    FoldersWidth = Folders / Scale;
+    SUI::SameLine(0.0f);
+    DrawTiles(Entries, Room.X - Folders - Details - Spacing * 2.0f, Room.Y);
+    SUI::SameLine(0.0f);
+    if (SUI::Splitter("Details", Details, SUI::Scaled(160.0f), Room.X - Folders - MinTiles - Spacing * 2.0f, Room.Y, true))
+    {
+        Editor.GetApplication().SetUserSetting(DetailsWidthSetting, FString::Format("{}", FMath::Round(Details / Scale)));
+    }
+    DetailsWidth = Details / Scale;
+    SUI::SameLine(0.0f);
+    DrawDetails(Details, Room.Y);
 }
 
 void SContentBrowserPanel::DrawToolBar(const TArray<FAssetEntry>& Entries)
@@ -271,8 +303,18 @@ void SContentBrowserPanel::DrawToolBar(const TArray<FAssetEntry>& Entries)
     // The search, then Import…
     SUI::SameLine(12.0f);
     const float ImportWidth = SUI::GetButtonWidth("Import\xE2\x80\xA6", EUIIcon::Plus);
-    SUI::SetNextWidth(FMath::Max(SUI::GetAvailableSize().X - ImportWidth - SUI::GetItemSpacing().X, SUI::Scaled(80.0f)));
+    SUI::SetNextWidth(FMath::Max(SUI::GetAvailableSize().X - ImportWidth - SUI::GetFieldHeight() - SUI::GetItemSpacing().X * 2.0f, SUI::Scaled(80.0f)));
     (void)SUI::SearchBox("Search", Search, "Search assets");
+    SUI::SameLine();
+    if (SUI::IconButton(EUIIcon::Settings, "View options: folder rows and tile size", EUIButton::Ghost))
+    {
+        SUI::OpenPopupMenu("Content.View");
+    }
+    if (SUI::BeginPopupMenu("Content.View"))
+    {
+        DrawViewMenu();
+        SUI::EndPopupMenu();
+    }
     SUI::SameLine();
     {
         const SUIDisabledScope Disabled(Editor.IsPlaying() || ImportDialog.IsOpen());
@@ -284,27 +326,69 @@ void SContentBrowserPanel::DrawToolBar(const TArray<FAssetEntry>& Entries)
     SUI::Tooltip(Folder.IsEmpty() ? FString("Copy a file into Content as a new asset") : FString::Format("Copy a file into {} as a new asset", Folder));
 }
 
+void SContentBrowserPanel::DrawViewMenu()
+{
+    // Each choice applies at once and lasts between runs
+    MApplication& Application = Editor.GetApplication();
+    SUI::SectionLabel("Folder Rows");
+    if (SUI::MenuItem("Compact", "", !bComfortableRows))
+    {
+        bComfortableRows = false;
+        Application.SetUserSetting(RowsSetting, "Compact");
+    }
+    if (SUI::MenuItem("Comfortable", "", bComfortableRows))
+    {
+        bComfortableRows = true;
+        Application.SetUserSetting(RowsSetting, "Comfortable");
+    }
+    SUI::Separator();
+    SUI::SectionLabel("Tiles");
+    static constexpr FStringView Names[] = {"Small", "Medium", "Large"};
+    for (int32 Index = 0; Index < 3; ++Index)
+    {
+        const ETileSize Size = static_cast<ETileSize>(Index);
+        if (SUI::MenuItem(Names[Index], "", TileSize == Size))
+        {
+            TileSize = Size;
+            Application.SetUserSetting(TilesSetting, Names[Index]);
+        }
+    }
+}
+
 void SContentBrowserPanel::DrawFolders(const TArray<FFolder>& Folders, float Width, float Height)
 {
+    // A striped tree: a line down each level, the folder's icon and name, and its count at the end
+    static constexpr float LevelStep = 14.0f;
+    const float RowHeight = FUIMetrics::ForDensity(bComfortableRows ? EUIDensity::Comfortable : EUIDensity::Compact).RowHeight;
     SUI::BeginRegion("Folders", {Width, Height}, true);
-    for (const FFolder& Entry : Folders)
+    const FUIColumn Columns[] = {
+        {.Label = "Folder", .Width = 0.0f},
+        {.Label = "Assets", .Width = 28.0f},
+    };
+    if (SUI::BeginTable("Folders", Columns, 0.0f, false))
     {
-        // Indented by depth, with the count at the end
-        const int32 Depth = Entry.Path.IsEmpty() ? 0 : Entry.Path.Split("/", true).Num();
-        const FString Name = Entry.Path.IsEmpty() ? FString("Content") : FPath::GetFileName(Entry.Path);
-        if (SUI::SelectableRow(FString::Format("Folder.{}", Entry.Path), Entry.Path == Folder))
+        for (const FFolder& Entry : Folders)
         {
-            Folder = Entry.Path;
+            const int32 Depth = Entry.Path.IsEmpty() ? 0 : Entry.Path.Split("/", true).Num();
+            const FString Name = Entry.Path.IsEmpty() ? FString("Content") : FPath::GetFileName(Entry.Path);
+            SUI::TableRow(RowHeight);
+            SUI::TableColumn();
+            if (SUI::SelectableRow(FString::Format("Folder.{}", Entry.Path), Entry.Path == Folder))
+            {
+                Folder = Entry.Path;
+            }
+            SUI::IndentGuides(Depth, LevelStep);
+            SUI::Indent(static_cast<float>(Depth) * LevelStep);
+            SUI::Icon(Entry.Path == Folder ? EUIIcon::FolderOpen : EUIIcon::Folder, EUITone::Warning);
+            SUI::SameLine(5.0f);
+            SUI::Text(Name, Entry.Path == Folder ? EUITone::Normal : EUITone::Muted);
+            SUI::Unindent(static_cast<float>(Depth) * LevelStep);
+            SUI::TableColumn();
+            const FString Count = FString::Format("{}", Entry.Count);
+            SUI::AlignRight(SUI::MeasureText(Count, EUIFont::MonoSmall));
+            SUI::TextInFont(Count, EUIFont::MonoSmall, EUITone::Faint);
         }
-        SUI::Indent(static_cast<float>(Depth) * 10.0f);
-        SUI::Icon(Entry.Path == Folder ? EUIIcon::FolderOpen : EUIIcon::Folder, EUITone::Warning);
-        SUI::SameLine(5.0f);
-        SUI::Text(Name, Entry.Path == Folder ? EUITone::Normal : EUITone::Muted);
-        const FString Count = FString::Format("{}", Entry.Count);
-        SUI::SameLine();
-        SUI::AlignRight(SUI::MeasureText(Count, EUIFont::MonoSmall));
-        SUI::TextInFont(Count, EUIFont::MonoSmall, EUITone::Faint);
-        SUI::Unindent(static_cast<float>(Depth) * 10.0f);
+        SUI::EndTable();
     }
     SUI::EndRegion();
 }
@@ -313,10 +397,11 @@ void SContentBrowserPanel::DrawTiles(const TArray<FAssetEntry>& Entries, float W
 {
     SUI::BeginRegion("Tiles", {Width, Height});
 
-    // Tiles at least 78 px wide fill the width
+    // Tiles at least as wide as their size asks fill the width
     const float Gap = SUI::Scaled(6.0f);
     const float Available = SUI::GetAvailableSize().X;
-    const int32 Columns = FMath::Max(1, static_cast<int32>((Available + Gap) / (SUI::Scaled(78.0f) + Gap)));
+    const float MinTileWidth = TileSize == ETileSize::Small ? 62.0f : (TileSize == ETileSize::Large ? 118.0f : 78.0f);
+    const int32 Columns = FMath::Max(1, static_cast<int32>((Available + Gap) / (SUI::Scaled(MinTileWidth) + Gap)));
     const float TileWidth = (Available - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns);
     int32 Shown = 0;
     for (const FAssetEntry& Entry : Entries)
@@ -382,7 +467,7 @@ bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Padding = SUI::Scaled(4.0f);
-    const float PictureHeight = SUI::Scaled(48.0f);
+    const float PictureHeight = SUI::Scaled(TileSize == ETileSize::Small ? 34.0f : (TileSize == ETileSize::Large ? 82.0f : 48.0f));
     const float Height = Padding * 2.0f + PictureHeight + SUI::Scaled(3.0f) + SUI::GetLineHeight(EUIFont::Small) + SUI::GetLineHeight(EUIFont::Section);
     const SUICanvas Canvas(FString::Format("Asset.{}", Entry.Id.ToString()), {Width, Height});
     const FVector2 Size = Canvas.GetSize();

@@ -10,8 +10,9 @@
 
 // The Content Browser panel (Assets.ContentBrowser), as the Assets board draws it. Along the
 // top: the folder as a breadcrumb, a chip for each kind of asset, the search and Import….
-// Then three columns: the folders of Content with how many assets each holds; the assets of
-// the folder as tiles, a picture for each texture; and the selected asset's details: its
+// Then three columns, which bars between them resize: the folders of Content as a striped tree
+// with how many assets each holds; the assets of the folder as tiles, a picture for each
+// texture; and the selected asset's details: its
 // kind, path and id, the .meta file that keeps the id, Rename, Duplicate, Move… and Delete,
 // what points at it and what it points at. A delete that would break references asks first
 // and lists them. Double-clicking a texture places it as a sprite in the middle of the view;
@@ -22,7 +23,7 @@
 // Reads:      nothing
 // Events:     none
 // Uses:       the editor, the asset manager, the asset commands, the UI layer
-// Saved:      nothing
+// Saved:      the columns' widths, how tall the folder rows are and how big the tiles are, as user settings
 class SContentBrowserPanel final
 {
 public: // Functions
@@ -41,13 +42,21 @@ public: // Functions
     /** Removes the panel and lets the pictures go */
     void Stop();
 
-    /** Draws the content: in its panel, and in the drawer's Content tab */
+    /** Draws the content of its panel */
     void Draw();
 
     /** Shows the folder of the asset Id and selects it */
     void BrowseTo(FAssetId Id);
 
 private: // Types
+    /** How big the tiles are */
+    enum class ETileSize : uint8
+    {
+        Small,
+        Medium,
+        Large,
+    };
+
     /** A folder of Content, with how many assets are in it and under it */
     struct FFolder
     {
@@ -59,8 +68,11 @@ private: // Types
     };
 
 private:
-    /** Draws the breadcrumb, the kind chips, the search and Import… */
+    /** Draws the breadcrumb, the kind chips, the search, the view options and Import… */
     void DrawToolBar(const TArray<FAssetEntry>& Entries);
+
+    /** Draws the view options: how tall the folder rows are and how big the tiles are */
+    void DrawViewMenu();
 
     /** Draws the folders, Width pixels wide */
     void DrawFolders(const TArray<FFolder>& Folders, float Width, float Height);
@@ -160,4 +172,14 @@ private: // Variables
 
     /** True when a tile was right-clicked, until its menu opens */
     bool bOpenAssetMenu = false;
+
+    /** The widths of the folders and of the details, in pixels before scaling */
+    float FoldersWidth = 170.0f;
+    float DetailsWidth = 270.0f;
+
+    /** True for taller folder rows */
+    bool bComfortableRows = false;
+
+    /** How big the tiles are */
+    ETileSize TileSize = ETileSize::Medium;
 };

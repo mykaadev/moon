@@ -88,17 +88,6 @@ const FUIPanel* SUIContext::FindPanel(FStringView Id) const
     });
 }
 
-bool SUIContext::DrawPanelContent(FStringView Id)
-{
-    const FUIPanel* const Panel = FindPanel(Id);
-    if (Panel == nullptr || !Panel->Desc.Draw)
-    {
-        return false;
-    }
-    Panel->Desc.Draw();
-    return true;
-}
-
 void SUIContext::FocusPanel(FStringView Id)
 {
     // A panel that registers later opens in front
@@ -303,7 +292,12 @@ void SUIContext::DrawPanels()
     {
         TResult<FUILayout> Default = FindLayout(DefaultLayoutName);
         PendingLayout = Default.IsOk() ? Default.StealValue() : FUILayout();
-        PendingLayout->Panels = Panels.SaveState();
+
+        // The panels the user opened and closed last time win over the layout's lists; without that, the layout's lists decide
+        if (Panels.HasSavedState() || !Default.IsOk())
+        {
+            PendingLayout->Panels = Panels.SaveState();
+        }
         LayoutName = Default.IsOk() ? DefaultLayoutName : FString("Default");
     }
     if (PendingLayout.IsSet())
@@ -1071,9 +1065,22 @@ void SUIContext::SaveSettings()
     SavedPanelRevision = Panels.GetRevision();
 }
 
+bool SUIContext::IsPanelShown(FStringView Id) const
+{
+    const FUIPanel* const Panel = FindPanel(Id);
+    if (Panel == nullptr || !Panel->bOpen)
+    {
+        return false;
+    }
+    const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Panel->Desc).GetCStr());
+    return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : Window->Active);
+}
+
 FString SUIContext::GetWindowName(const FUIPanelDesc& Desc)
 {
-    return FString::Format("{}###{}", Desc.Title, Desc.Id);
+    // The part after ### is the window's identity, so the title before it may change, as a count does
+    const int32 Count = Desc.GetCount ? Desc.GetCount() : 0;
+    return Count > 0 ? FString::Format("{}  {}###{}", Desc.Title, Count, Desc.Id) : FString::Format("{}###{}", Desc.Title, Desc.Id);
 }
 
 FStringView SUIContext::GetPanelId(FStringView WindowName)

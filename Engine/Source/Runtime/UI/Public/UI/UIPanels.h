@@ -52,6 +52,9 @@ struct FUIPanelDesc final
     /** Draws the content, each frame while the panel is open. It must not register or unregister panels */
     TFunction<void()> Draw{};
 
+    /** A number that the panel's tab shows after its title, such as new or waiting items; 0 or null shows none */
+    TFunction<int32()> GetCount{};
+
     /** True when Name is the panel's id, or one it had before */
     [[nodiscard]] bool HasId(FStringView Name) const { return Id == Name || OldIds.Contains(FString(Name)); }
 };
@@ -116,6 +119,9 @@ public: // Functions
 
     /** Forgets the saved state: every panel goes back to being open or closed as its description wants */
     void ResetState();
+
+    /** True when a saved state was loaded or a panel was opened or closed, so the panels are no longer as their defaults left them */
+    [[nodiscard]] bool HasSavedState() const { return !SavedOpen.IsEmpty() || !SavedClosed.IsEmpty(); }
 
 private: // Variables
     /** The panels, in the order they were registered */

@@ -5,6 +5,7 @@
 #include "Commands.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"
+#include "SceneProblems.h"
 #include "Settings/Settings.h"
 #include "World/World.h"
 
@@ -119,11 +120,11 @@ public: // Functions
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
     void OnSceneFilesAdded();
 
-    /** The Content Browser, which the drawer shows */
+    /** The Content Browser panel */
     [[nodiscard]] class SContentBrowserPanel& GetContentBrowser() const { return *ContentBrowser; }
 
-    /** The drawer along the bottom */
-    [[nodiscard]] class SEditorDrawer& GetDrawer() const { return *Drawer; }
+    /** The problems of the edit world, found again after each change and once a second */
+    [[nodiscard]] const TArray<FSceneProblem>& GetProblems();
 
     /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
     void StartBuild(bool bRun);
@@ -259,8 +260,16 @@ private: // Variables
     /** The status bar */
     TUniquePtr<class SEditorStatusBar> StatusBar;
 
-    /** The drawer */
-    TUniquePtr<class SEditorDrawer> Drawer;
+    /** The Commands panel */
+    TUniquePtr<class SCommandsPanel> CommandsPanel;
+
+    /** The Problems panel */
+    TUniquePtr<class SProblemsPanel> ProblemsPanel;
+
+    /** The problems found last, the history's change count then, and the frame */
+    TArray<FSceneProblem> Problems;
+    uint64 ProblemsAt = UINT64_MAX;
+    uint64 ProblemsFrame = 0;
 
     /** The Agent Session panel */
     TUniquePtr<class SAgentPanel> AgentPanel;

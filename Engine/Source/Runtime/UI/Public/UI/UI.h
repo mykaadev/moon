@@ -267,8 +267,14 @@ public: // Functions
     /** The height of a table that shows Rows rows of one line each without scrolling, in pixels */
     [[nodiscard]] static float GetTableHeight(int32 Rows, bool bShowHeader = true);
 
-    /** Starts the next row of the table */
-    static void TableRow();
+    /** Starts the next row of the table, Height pixels tall before scaling, or the style's row height for 0; never less than a field needs */
+    static void TableRow(float Height = 0.0f);
+
+    /** Draws a faint line down the current table row for each of Depth levels, Step pixels (before scaling) apart from the cell's left, so a tree's levels show; call it at the start of the indented cell */
+    static void IndentGuides(int32 Depth, float Step);
+
+    /** A thin bar between two areas side by side, Height pixels tall, that a drag moves: it changes Size (scaled pixels) by the drag, within Min and Max; bShrinksRight for an area right of the bar, which grows when the bar moves left. True in the frame the drag ends, to keep the new size */
+    [[nodiscard]] static bool Splitter(FStringView Id, float& Size, float Min, float Max, float Height, bool bShrinksRight = false);
 
     /**
      * Marks the row that starts here as changed or not saved: a blue dot over the row's left

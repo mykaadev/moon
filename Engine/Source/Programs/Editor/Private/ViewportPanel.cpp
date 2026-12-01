@@ -1118,19 +1118,19 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         SetView(Picked);
     }
 
-    // Beside it: the view's name, which opens the view menu, and how to move
+    // Beside it, level with its middle: the view's name, which opens the view menu, then how to move on the same line
     const FString Label = FString::Format("{}{}  {}", FEditorViewCamera::GetName(View.View), View.IsOrthographic() ? " \xC2\xB7 Ortho" : "", SUI::IconText(EUIIcon::ChevronDown));
     const SUIFontScope Font(EUIFont::Text);
     const float LabelWidth = SUI::MeasureText(Label) + SUI::Scaled(16.0f);
     const float LabelHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::Scaled(6.0f);
-    const FVector2 LabelMin{Center.X + Radius + SUI::Scaled(8.0f), Size.Y - SUI::Scaled(6.0f) - LabelHeight - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(4.0f)};
+    const FVector2 LabelMin{Center.X + Radius + SUI::Scaled(8.0f), FMath::Round(Center.Y - LabelHeight * 0.5f)};
     const bool bLabelHovered = Mouse.X >= LabelMin.X && Mouse.X <= LabelMin.X + LabelWidth && Mouse.Y >= LabelMin.Y && Mouse.Y <= LabelMin.Y + LabelHeight;
     Canvas.FillRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, bLabelHovered ? Colors.Hover : FColor{12, 14, 17, 205}, SUI::Scaled(3.0f));
     Canvas.StrokeRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     Canvas.Text(LabelMin + FVector2{SUI::Scaled(8.0f), SUI::Scaled(3.0f)}, Label, Colors.Text);
     {
         const SUIFontScope Small(EUIFont::MonoSmall);
-        Canvas.Text({LabelMin.X + SUI::Scaled(2.0f), LabelMin.Y + LabelHeight + SUI::Scaled(3.0f)}, View.IsOrthographic() ? "drag: pan \xC2\xB7 wheel: zoom" : "drag: orbit \xC2\xB7 wheel: zoom", Colors.TextFaint);
+        Canvas.Text({LabelMin.X + LabelWidth + SUI::Scaled(8.0f), FMath::Round(LabelMin.Y + (LabelHeight - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f)}, View.IsOrthographic() ? "drag: pan \xC2\xB7 wheel: zoom" : "drag: orbit \xC2\xB7 wheel: zoom", Colors.TextFaint);
     }
     if (bLabelHovered && Canvas.WasClicked())
     {

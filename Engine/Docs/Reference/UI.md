@@ -29,7 +29,7 @@ No ImGui type appears in these headers. The module depends on Core, and uses ImG
 | `GetPanels()` | the [panel registry](#panels-and-layouts) |
 | `SetPanelsVisible(bVisible)`, `ArePanelsVisible()` | shows or hides all panels at once, as the developer key does |
 | `FocusPanel(Id)` | opens a panel and brings it to the front |
-| `DrawPanelContent(Id)` | draws a registered panel's content inside the current window, as the editor's drawer shows the Output Log; `GetPanels().FindDesc(Id)` gives its description |
+| `IsPanelShown(Id)` | true while the panel is open and can be seen: the front tab of its stack, or a window of its own; `GetPanels().FindDesc(Id)` gives its description |
 | `IsPanelInFront(Id)` | true when the panel is open and its tab is the one shown, or it floats |
 | `MovePanel(Id, Dock)` | moves a panel to a dock, or `EUIDock::Floating`, in the next frame |
 | `ApplyLayout(Name)`, `ResetLayout()` | switches to a preset or saved [layout](#layouts), or back to Default |
@@ -175,6 +175,9 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | Call | Does |
 | --- | --- |
 | `BeginTable(Id, Columns, Height, bShowHeader)`, `TableRow`, `TableColumn`, `EndTable` | a striped table with a fixed header in small faint text, and no column lines. A row is tall enough for a field with the cell padding above and below, so it never grows; `TableColumn` starts each cell at the row's middle, so fields, icons and text, in any font size, line up across the row |
+| `TableRow(Height)` | a row of a given height before scaling, such as one density's for a list that has its own; never less than a field needs |
+| `IndentGuides(Depth, Step)` | a faint line down the row for each level of a tree, `Step` pixels apart from the cell's left, as the Outliner and the Content Browser's folders draw |
+| `Splitter(Id, Size, Min, Max, Height, bShrinksRight)` | a bar between two areas side by side that a drag moves, changing `Size` within `Min` and `Max`; true in the frame the drag ends, to keep the size |
 | `SelectableRow(Id, bSelected, Height)`, `WasDoubleClicked()` | a selectable row; widgets drawn after it sit on top. In a table, the selected or hovered color is the row's background, over the whole row and its gutter |
 | `BeginProperties(Id)`, `Property(Label, bChanged)`, `EndProperties` | a label/value grid with striped rows; a changed property gets the changed mark |
 | `MarkRowChanged()` | the one mark for a row that changed or is not saved: a blue dot over the row's left edge, the same few pixels in from the edge of the panel the row is in (a docked window, or a sub-panel with its own padding or border), so every mark lines up. A table that starts in the panel's margin has its rows' stripe, selection and hover colors carried out to the panel's edge, and the mark lies on them; a table beside other content keeps its colors and its mark at its own edge. It takes no room; call it after the row's `SelectableRow` |
@@ -186,7 +189,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | Call | Does |
 | --- | --- |
 | `BeginMainMenuBar()` / `EndMainMenuBar()`, `MenuBarBrand(Name)` | the 30 px menu bar at the top of the window, and the program's name in bold at its start |
-| `BeginBottomBar(Id, Height, Surface)` / `EndBottomBar()` | a bar along the bottom of the window, such as a status bar or a drawer; the panels' space ends above it, and bars begun earlier sit lower |
+| `BeginBottomBar(Id, Height, Surface)` / `EndBottomBar()` | a bar along the bottom of the window, such as a status bar; the panels' space ends above it, and bars begun earlier sit lower |
 | `BeginMenu(Label, bEnabled)` / `EndMenu()` | a menu |
 | `OpenPopupMenu(Id)`, `BeginPopupMenu(Id)` / `EndPopupMenu()` | a menu that opens from a button, such as ⋯ |
 | `MenuItem(Label, Shortcut, bChecked, bEnabled)` | an item: an accent check column on the left, the label, and the shortcut as a quiet note on the right; true when chosen |
@@ -266,6 +269,7 @@ Application.GetUI().GetPanels().Register({
 - **Docking.** The UI keeps a dock space over the window, with the center left free for the game. A [layout](#layouts) says where panels go; a panel that the layout does not name goes to its `DefaultDock`: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center`, or `Floating`.
 - **Open state.** A panel opens by default when `bOpenByDefault` is set. After that, the user's choice wins, and a panel that registers later still gets its saved state.
 - **Closing.** A tab is only its title, with no close button: the tab menu and the Window menu close panels, except one with `.bCanClose = false`, such as the viewport of an editor. Every tab stack marks its tab in front with an accent line.
+- **A count on the tab.** A panel with `.GetCount` shows the number it returns after its title, such as new or waiting items; 0 shows none.
 - **Edge to edge.** A panel with `.bEdgeToEdge = true` has no padding at its sides, so a list's rows reach its edges, as the Outliner's do; it indents its other content, such as a search bar, by `SUI::GetPanelMargin()`.
 - **Keys.** A panel with `.bPassesKeys = true` leaves the keyboard to the program while it has focus, as the editor's viewport does for the game it plays; other panels take arrow keys for moving between widgets.
 - **Tab menu.** Right-click a panel's tab or title bar: the panel's name, then **Close**, **Close Other Tabs**, **Move to Left**, **Move to Right**, **Move to Bottom**, **Float**, **Reset to Default Place**. Items for where the panel already is are off, and **Close Other Tabs** is off when the stack holds no other tab.
@@ -309,7 +313,7 @@ Closed = []
 ```
 
 - **The user's layout.** `MApplication` keeps it at `~/.local/share/Engine/Layouts/<Title>.toml` (Linux), writes it a second after each change and on exit, and reads it at start. Automated runs (`-ExitAfterFrames`) neither read nor write it, so screenshots show the layout they ask for. Files in the older format, with only `[Panels]`, still load.
-- **Presets.** `Default`, `Level design`, `Debug` and `Minimal` live in `Engine/Config/Layouts/` and are compiled into every program. A preset opens the panels it names; other panels open as their description wants, and its `[Panels]` section can close some. The parts of a preset that hold no registered panel are left out, and the rest takes the space, so the editor presets also suit a game.
+- **Presets.** `Default`, `Level design`, `Debug` and `Minimal` live in `Engine/Config/Layouts/` and are compiled into every program. A preset opens the panels it names; other panels open as their description wants, and its `[Panels]` section opens and closes them by id. The panels a user opened and closed last time win over a preset's lists; on a first run, and in automated runs, the preset decides. The parts of a preset that hold no registered panel are left out, and the rest takes the space, so the editor presets also suit a game.
 - **Saved layouts.** **Save Layout as…** writes the current layout to `~/.local/share/Engine/Layouts/<Title>/<Name>.toml`; the Window menu lists it after the presets, marked "yours". The preset names are taken.
 - **Modified.** Moving, docking, floating, opening or closing a panel marks the layout as modified; resizing does not. Choosing or saving a layout clears the mark.
 - **Unknown panels.** Ids that no registered panel has, such as the panels of a plugin that is off, stay in the file. When such a panel registers later in the session, it goes back to its place.

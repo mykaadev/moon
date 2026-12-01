@@ -1,5 +1,5 @@
-# Level design: the scene in the middle, the Outliner over the Details on the right. The
-# editor's drawer below holds the content, the output, the commands and the problems
+# Level design: the scene in the middle, the Outliner over the Details on the right, and
+# below them the content, the output, the commands and the problems, as tabs
 #
 # A preset of the engine, compiled into every program; the Window menu lists it under Layouts.
 # Splits divide the space in two: "X" puts the children side by side, "Y" one above the other,
@@ -13,15 +13,27 @@ Format = 1
 
 [[Node]]
 Id = 1
+Split = "Y"
+Ratio = 0.72
+Children = [6, 7]
+
+[[Node]]
+Id = 6
 Split = "X"
 Ratio = 0.75
 Children = [2, 3]
 
 [[Node]]
+Id = 7
+Tabs = ["Assets.ContentBrowser", "Debug.Output", "Agent.Commands", "Debug.Problems"]
+Active = "Assets.ContentBrowser"
+Docks = ["Bottom"]
+
+[[Node]]
 Id = 2
 Tabs = ["Scene.Viewport"]
 Central = true
-Docks = ["Center", "Left", "Bottom"]
+Docks = ["Center", "Left"]
 
 [[Node]]
 Id = 3
@@ -42,5 +54,5 @@ Active = "Scene.Details"
 Docks = ["RightBottom", "Right"]
 
 [Panels]
-Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Scenes", "Scene.Details", "Scene.WorldSettings"]
-Closed = ["Assets.ContentBrowser", "Debug.Output", "Debug.Stats", "Debug.Insights", "Scene.History", "Tools.Agent"]
+Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Scenes", "Scene.Details", "Scene.WorldSettings", "Assets.ContentBrowser", "Debug.Output", "Agent.Commands", "Debug.Problems"]
+Closed = ["Debug.Stats", "Debug.Insights", "Scene.History", "Tools.Agent"]

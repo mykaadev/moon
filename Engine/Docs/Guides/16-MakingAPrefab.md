@@ -16,7 +16,7 @@ The editor writes `Content/Prefabs/Rock/`, a folder like a scene's, with `Rock.p
 
 ## 2. Place more instances
 
-Double-click the prefab in the Content tab of the drawer: an instance appears in the middle of the view. Or right-click in the viewport: **Place Here → Prefab → Prefabs/Rock** places one where you clicked. Each instance is a copy, with new ids, that still points at the prefab.
+Double-click the prefab in the Content Browser, along the bottom: an instance appears in the middle of the view. Or right-click in the viewport: **Place Here → Prefab → Prefabs/Rock** places one where you clicked. Each instance is a copy, with new ids, that still points at the prefab.
 
 ## 3. Change one instance
 
