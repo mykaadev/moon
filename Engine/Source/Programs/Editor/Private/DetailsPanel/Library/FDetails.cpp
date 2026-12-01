@@ -7,7 +7,7 @@
 #include "Common/Library/FProperties.h"
 #include "MEditor.h"
 #include "FileSystem/FPath.h"
-#include "Platform/FPlatformShell.h"
+#include "Platform/Library/FPlatformShell.h"
 #include "Reflection/FPropertyText.h"
 #include "MSceneDocument.h"
 #include "MTransactions.h"

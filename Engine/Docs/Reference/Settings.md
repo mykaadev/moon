@@ -1,6 +1,6 @@
 # Settings
 
-Settings are typed values that people change without rebuilding: VSync, the log level, the UI scale, a cheat. Code registers a setting and reads it. People change it in a settings file, on the command line, or in the console. `MSettings` (`Settings/Settings.h`, in Core) keeps them; `MApplication` owns one, and `Application.GetSettings()` returns it.
+Settings are typed values that people change without rebuilding: VSync, the log level, the UI scale, a cheat. Code registers a setting and reads it. People change it in a settings file, on the command line, or in the console. `MSettings` (`Settings/MSettings.h`, in Core) keeps them; `MApplication` owns one, and `Application.GetSettings()` returns it.
 
 Settings are not for gameplay tuning, such as a ship's speed: that is authored data (see the [coding standard](CodingStandard.md#code-and-data)).
 
@@ -46,7 +46,7 @@ Values for settings that no code has registered yet are kept: a game's setting t
 ## Registering and reading
 
 ```cpp
-#include "Settings/Settings.h"
+#include "Settings/MSettings.h"
 
 // In OnStart. Keep the handle; reading it is as cheap as reading a member
 GodMode = Application.GetSettings().Register<bool>({

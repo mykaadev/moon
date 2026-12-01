@@ -1,4 +1,5 @@
 #include "Input/MInput.h"
+#include "Input/Data/FInputDeviceState.h"
 
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_mouse.h>

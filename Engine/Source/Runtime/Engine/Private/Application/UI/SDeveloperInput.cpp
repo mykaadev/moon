@@ -1,5 +1,5 @@
 #include "UI/Library/FUIStyles.h"
-#include "Application/SDeveloperInput.h"
+#include "Application/UI/SDeveloperInput.h"
 
 #if !ENGINE_BUILD_SHIPPING
 

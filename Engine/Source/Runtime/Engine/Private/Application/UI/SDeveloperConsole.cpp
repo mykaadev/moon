@@ -1,4 +1,4 @@
-#include "Application/SDeveloperConsole.h"
+#include "Application/UI/SDeveloperConsole.h"
 
 #if !ENGINE_BUILD_SHIPPING
 

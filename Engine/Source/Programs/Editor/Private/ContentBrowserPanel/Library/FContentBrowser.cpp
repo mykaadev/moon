@@ -9,7 +9,7 @@
 #include "MEditor.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "Platform/FPlatformShell.h"
+#include "Platform/Library/FPlatformShell.h"
 #include "Rendering/MTexture.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "MSceneDocument.h"

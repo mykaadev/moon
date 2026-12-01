@@ -1,31 +1,8 @@
 #pragma once
 
+#include "Input/FInputSource.h"
 #include "CoreMinimal.h"
-#include "Input/InputDevices.h"
-
-// The kind of value an action gives
-enum class EInputValueType : uint8
-{
-    Bool,   // On or off, such as Jump
-    Axis1D, // -1 to 1, such as Turn
-    Axis2D, // A direction with a length up to 1, such as Move; X is right, Y is forward
-};
-
-// When a binding makes its action fire
-enum class EInputTrigger : uint8
-{
-    Held,     // While the input is down
-    Pressed,  // In the frame the input goes down
-    Released, // In the frame the input goes up
-    Hold,     // While the input is down, once it has been down for HoldSeconds
-};
-
-// The axis of a 2D action that a one-axis input drives
-enum class EInputAxis : uint8
-{
-    X, // Right
-    Y, // Forward, or up
-};
+#include "Input/InputTypes.h"
 
 // One input that drives an action, and how
 struct FInputBinding final
@@ -102,16 +79,6 @@ struct FInputContextDesc final
 // Negate, Axis ("X" or "Y") and DeadZone; only Input is needed
 struct FInputActionSet final
 {
-public: // Functions
-    /** Reads an .input file. FileName is used in error messages */
-    [[nodiscard]] static TResult<FInputActionSet> Parse(FStringView Text, FStringView FileName);
-
-    /** The name of Type as written in files, such as "Axis2D" */
-    [[nodiscard]] static FStringView GetTypeName(EInputValueType Type);
-
-    /** The name of Trigger as written in files, such as "Pressed" */
-    [[nodiscard]] static FStringView GetTriggerName(EInputTrigger Trigger);
-
 public: // Variables
     /** The contexts, sorted by name */
     TArray<FInputContextDesc> Contexts;

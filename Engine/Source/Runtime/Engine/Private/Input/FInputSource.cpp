@@ -1,4 +1,6 @@
-#include "Input/InputDevices.h"
+#include "Input/InputTypes.h"
+#include "Input/FInputSource.h"
+#include "Input/Data/FInputDeviceState.h"
 
 #include <iterator>
 

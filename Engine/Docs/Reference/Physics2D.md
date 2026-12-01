@@ -69,7 +69,7 @@ Use `GetContacts` for things that happen once, such as a hit sound. Use `IsTouch
 
 ## In code
 
-`MPhysics2D` is in `Physics2D/Physics2D.h`, in the Physics2D module, which depends on Core and World. The engine's application adds one to the game world, and to every play world in the editor. A test makes its own:
+`MPhysics2D` is in `Physics2D/MPhysics2D.h`, in the Physics2D module, which depends on Core and World. The engine's application adds one to the game world, and to every play world in the editor. A test makes its own:
 
 ```cpp
 TUniquePtr<MWorld> World = MWorld::Create();

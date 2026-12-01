@@ -2,8 +2,8 @@
 
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "Platform/FPlatformPaths.h"
-#include "Platform/FPlatformShell.h"
+#include "Platform/Library/FPlatformPaths.h"
+#include "Platform/Library/FPlatformShell.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
 #include "Projects/Library/FProjects.h"
 

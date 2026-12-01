@@ -12,7 +12,7 @@ In Debug and Development builds, **F1** shows the developer overlay: a menu bar,
 
 ```cpp
 #include "UI/Widgets/SUI.h"
-#include "UI/UIContext.h"
+#include "UI/MUIContext.h"
 
 void OnStart(MApplication& Application) override
 {

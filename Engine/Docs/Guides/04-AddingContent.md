@@ -122,7 +122,7 @@ void OnRender(MRenderer& Renderer) override
 }
 ```
 
-Include `Assets/AssetManager.h`, `Rendering/Texture.h` and `Rendering/Font.h`.
+Include `Assets/MAssetManager.h`, `Rendering/MTexture.h` and `Rendering/MFont.h`.
 
 The world is in centimeters with Y pointing up; the HUD is in screen pixels with Y pointing down. [`MRenderer`](../Reference/EngineModule.md#mrenderer) explains the two spaces, and [`FCamera2D`](../Reference/EngineModule.md#fcamera2d) explains the zoom.
 

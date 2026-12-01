@@ -1,5 +1,5 @@
-#include "Application/SDeveloperTools.h"
-#include "Application/SViewMenu.h"
+#include "Application/UI/SDeveloperTools.h"
+#include "Application/UI/SViewMenu.h"
 
 #if !ENGINE_BUILD_SHIPPING
 

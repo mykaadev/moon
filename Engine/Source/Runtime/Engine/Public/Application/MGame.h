@@ -2,6 +2,7 @@
 
 #include "Application/MApplicationClient.h"
 #include "CoreMinimal.h"
+#include "Application/Library/FGameComponents.h"
 
 class MComponentRegistry;
 
@@ -15,23 +16,6 @@ TUniquePtr<MGame> CreateGame();
 
 /** Registers the game's components: GameClass::RegisterComponents, when the game has one. IMPLEMENT_GAME implements it */
 void RegisterGameComponents(MComponentRegistry& Types);
-
-// Calls a game class's RegisterComponents, for IMPLEMENT_GAME
-class FGameComponents final
-{
-public: // Functions
-    FGameComponents() = delete;
-
-    /** Calls GameClass::RegisterComponents(Types) when GameClass has it */
-    template <typename GameClass>
-    static void Register(MComponentRegistry& Types)
-    {
-        if constexpr (requires { GameClass::RegisterComponents(Types); })
-        {
-            GameClass::RegisterComponents(Types);
-        }
-    }
-};
 
 // Declares GameClass as the game of the project. Put it in one .cpp file of the project:
 //

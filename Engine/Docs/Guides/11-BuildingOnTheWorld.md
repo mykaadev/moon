@@ -12,7 +12,7 @@ The application owns the game's world. In `OnStart`, make entities and give them
 
 ```cpp
 #include "Components/Data/Components.h"
-#include "World/World.h"
+#include "World/MWorld.h"
 
 void MMyGame::OnStart(MApplication& Application)
 {

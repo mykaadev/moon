@@ -1,4 +1,7 @@
 #include "Input/MInputActions.h"
+#include "Input/Library/FInputActionFile.h"
+#include "Input/FInputSource.h"
+#include "Input/Data/FInputDeviceState.h"
 
 TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
 {
@@ -18,7 +21,7 @@ TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
             const FInputActionId Existing = FindAction(ActionDesc.Name);
             if (Existing.IsValid() && Actions[Existing.Index].Type != ActionDesc.Type)
             {
-                return MakeError("The action '{}' is already {}, not {}.", ActionDesc.Name, FInputActionSet::GetTypeName(Actions[Existing.Index].Type), FInputActionSet::GetTypeName(ActionDesc.Type));
+                return MakeError("The action '{}' is already {}, not {}.", ActionDesc.Name, FInputActionFile::GetTypeName(Actions[Existing.Index].Type), FInputActionFile::GetTypeName(ActionDesc.Type));
             }
         }
     }
@@ -302,7 +305,7 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
                 {
                     const bool bDefaultTrigger = State.Binding.Trigger == EInputTrigger::Held;
                     Info.Bindings.Add(bDefaultTrigger ? FString::Format("{}: {}", Context.Name, State.Binding.Source.GetName())
-                                                      : FString::Format("{}: {} ({})", Context.Name, State.Binding.Source.GetName(), FInputActionSet::GetTriggerName(State.Binding.Trigger)));
+                                                      : FString::Format("{}: {} ({})", Context.Name, State.Binding.Source.GetName(), FInputActionFile::GetTriggerName(State.Binding.Trigger)));
                 }
             }
         }

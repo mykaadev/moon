@@ -1,7 +1,7 @@
 #include "MainWindow/UI/SEditorToolbar.h"
 
 #include "Application/MApplication.h"
-#include "Application/SViewMenu.h"
+#include "Application/UI/SViewMenu.h"
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"

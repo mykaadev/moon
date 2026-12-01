@@ -5,7 +5,7 @@
 #include "FileSystem/FPath.h"
 #include "MLauncher.h"
 #include "Misc/MCommandLine.h"
-#include "Platform/FPlatformPaths.h"
+#include "Platform/Library/FPlatformPaths.h"
 #include "Projects/Library/FProjects.h"
 
 static constexpr FLogCategory LogLauncherMain{"Launcher"};

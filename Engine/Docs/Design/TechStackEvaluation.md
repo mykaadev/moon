@@ -336,7 +336,7 @@ Two rules in the repository shape several answers:
 
 ### 1. ECS storage
 
-Moon uses a small part of EnTT. Counted in `MWorld.h` and `MWorld.cpp`: `create` (also with a wanted number), `destroy`, `valid`, `emplace`, `emplace_or_replace`, `get`, `try_get`, `all_of`, `remove`, `view<A, B...>` with `each()` and `size()`, and one walk over `storage()` to list an entity's components. No groups, signals, observers, snapshots, sorting or `meta`. `MWorld.h` includes `<entt/entt.hpp>` in a public header, so every file that includes the world parses that header.
+Moon uses a small part of EnTT. Counted in `World/MWorld.h` and `MWorld.cpp`: `create` (also with a wanted number), `destroy`, `valid`, `emplace`, `emplace_or_replace`, `get`, `try_get`, `all_of`, `remove`, `view<A, B...>` with `each()` and `size()`, and one walk over `storage()` to list an entity's components. No groups, signals, observers, snapshots, sorting or `meta`. `World/MWorld.h` includes `<entt/entt.hpp>` in a public header, so every file that includes the world parses that header.
 
 | Option | What it is | Size, single file | License | Fit | Effort |
 | --- | --- | --- | --- | --- | --- |

@@ -7,7 +7,7 @@ The UI module is the engine's UI layer: one style, three fonts, an icon set and 
 | Part | Header | Does |
 | --- | --- | --- |
 | `SUI` | `UI/Widgets/SUI.h` | the widgets: text, buttons, fields, tables, properties, logs, tabs, panels, notifications, dialogs |
-| `SUIFontScope`, `SUIDisabledScope`, `SUIIdScope` | `UI/Widgets/SUIScopes.h` (included by `SUI.h`) | scopes that change how the widgets inside them draw |
+| `SUIFontScope`, `SUIDisabledScope`, `SUIIdScope` | `UI/Widgets/SUIScopes.h` (included by `UI/Widgets/SUI.h`) | scopes that change how the widgets inside them draw |
 | `SUICanvas` | `UI/Widgets/SUICanvas.h` | a region for custom drawing: rectangles, lines, text, and the mouse |
 | `MUIContext` | `UI/MUIContext.h` | the style, the fonts, the panels and the notifications of one application |
 | `MUIPanelRegistry` | `UI/MUIPanelRegistry.h` | the panels the UI draws, docked or floating, and which are open |

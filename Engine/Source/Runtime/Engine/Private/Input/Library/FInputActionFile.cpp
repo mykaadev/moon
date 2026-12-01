@@ -1,4 +1,5 @@
-#include "Input/FInputActionSet.h"
+#include "Input/Library/FInputActionFile.h"
+#include "Input/FInputSource.h"
 
 #include <toml.hpp>
 
@@ -60,7 +61,7 @@ public: // Functions
         bool bTriggerKnown = false;
         for (const EInputTrigger Candidate : {EInputTrigger::Held, EInputTrigger::Pressed, EInputTrigger::Released, EInputTrigger::Hold})
         {
-            if (FStringView(Trigger.c_str()).Equals(FInputActionSet::GetTriggerName(Candidate), ECaseSensitivity::Insensitive))
+            if (FStringView(Trigger.c_str()).Equals(FInputActionFile::GetTriggerName(Candidate), ECaseSensitivity::Insensitive))
             {
                 Binding.Trigger = Candidate;
                 bTriggerKnown = true;
@@ -106,7 +107,7 @@ public: // Functions
         bool bTypeKnown = false;
         for (const EInputValueType Candidate : {EInputValueType::Bool, EInputValueType::Axis1D, EInputValueType::Axis2D})
         {
-            if (FStringView(Type.c_str()).Equals(FInputActionSet::GetTypeName(Candidate), ECaseSensitivity::Insensitive))
+            if (FStringView(Type.c_str()).Equals(FInputActionFile::GetTypeName(Candidate), ECaseSensitivity::Insensitive))
             {
                 Action.Type = Candidate;
                 bTypeKnown = true;
@@ -140,7 +141,7 @@ public: // Functions
     }
 };
 
-TResult<FInputActionSet> FInputActionSet::Parse(FStringView Text, FStringView FileName)
+TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView FileName)
 {
     const toml::parse_result Parsed = toml::parse(std::string(Text.ToStdView()), std::string(FileName.ToStdView()));
     if (!Parsed)
@@ -205,7 +206,7 @@ TResult<FInputActionSet> FInputActionSet::Parse(FStringView Text, FStringView Fi
     return Set;
 }
 
-FStringView FInputActionSet::GetTypeName(EInputValueType Type)
+FStringView FInputActionFile::GetTypeName(EInputValueType Type)
 {
     switch (Type)
     {
@@ -216,7 +217,7 @@ FStringView FInputActionSet::GetTypeName(EInputValueType Type)
     return "Bool";
 }
 
-FStringView FInputActionSet::GetTriggerName(EInputTrigger Trigger)
+FStringView FInputActionFile::GetTriggerName(EInputTrigger Trigger)
 {
     switch (Trigger)
     {

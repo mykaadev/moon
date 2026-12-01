@@ -56,7 +56,7 @@ A value from the command line beats the files, and a console change beats both. 
 Register the setting in `OnStart`, keep the handle, and read it where you need it:
 
 ```cpp
-#include "Settings/Settings.h"
+#include "Settings/MSettings.h"
 
 void MMyGame::OnStart(MApplication& Application)
 {

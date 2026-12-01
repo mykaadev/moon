@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Application/SDeveloperConsole.h"
-#include "Application/SDeveloperInput.h"
+#include "Application/UI/SDeveloperConsole.h"
+#include "Application/UI/SDeveloperInput.h"
 #include "Input/MInput.h"
 
 #if !ENGINE_BUILD_SHIPPING

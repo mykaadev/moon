@@ -1,7 +1,8 @@
 #include "Assets/MAssetManager.h"
+#include "Input/Library/FInputActionFile.h"
 
 #include "FileSystem/FFileSystem.h"
-#include "Input/FInputActionSet.h"
+#include "Input/Data/FInputActionSet.h"
 
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MSound.h"
@@ -130,7 +131,7 @@ TResult<FInputActionSet> MAssetManager::LoadInputActions(FAssetId Id) const
     {
         return Text.GetError();
     }
-    return FInputActionSet::Parse(Text.GetValue(), SourcePath.GetValue());
+    return FInputActionFile::Parse(Text.GetValue(), SourcePath.GetValue());
 }
 
 TResult<void> MAssetManager::RescanContent()

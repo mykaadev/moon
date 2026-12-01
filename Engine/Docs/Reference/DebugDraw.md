@@ -24,7 +24,7 @@ The colliders also show in the editor's edit world, which never steps, so a leve
 
 ## Drawing from gameplay
 
-`MDebugDraw` (`World/DebugDraw.h`, in the World module) is a session [subsystem](World.md#subsystems): the application adds one outside Shipping builds, and every world finds it.
+`MDebugDraw` (`DebugDraw/MDebugDraw.h`, in the World module) is a session [subsystem](World.md#subsystems): the application adds one outside Shipping builds, and every world finds it.
 
 ```cpp
 // In OnStart: the game's own category

@@ -63,7 +63,7 @@ The editor's **Outliner** marks every entity of an instance with the prefab colo
 
 ## In code
 
-`MPrefabLibrary` (`World/Prefab.h`, in the World module) reads each prefab once, with the instances it holds, into a world of its own. The application owns one: `Application.GetPrefabs()`.
+`MPrefabLibrary` (`Prefabs/MPrefabLibrary.h`, in the World module) reads each prefab once, with the instances it holds, into a world of its own. The application owns one: `Application.GetPrefabs()`.
 
 | Call | Does |
 | --- | --- |

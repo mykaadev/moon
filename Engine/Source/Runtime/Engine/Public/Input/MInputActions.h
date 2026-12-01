@@ -1,85 +1,10 @@
 #pragma once
 
+#include "Input/FInputSource.h"
+#include "Input/Data/FInputDeviceState.h"
 #include "CoreMinimal.h"
-#include "Input/FInputActionSet.h"
-#include "Input/InputDevices.h"
-
-// Refers to an action, for reading it each frame without looking up its name
-struct FInputActionId final
-{
-public: // Functions
-    /** True when the id refers to an action */
-    [[nodiscard]] bool IsValid() const { return Index != IndexNone; }
-
-    /** Equal when both refer to the same action */
-    [[nodiscard]] bool operator==(const FInputActionId& Other) const = default;
-
-public: // Variables
-    /** The action's place in the input actions, or IndexNone */
-    int32 Index = IndexNone;
-};
-
-// The state of a context, for tools
-struct FInputContextInfo final
-{
-    /** The name */
-    FString Name;
-
-    /** Its priority */
-    int32 Priority = 0;
-
-    /** When it is active, for people */
-    FString Description;
-
-    /** True while it is active */
-    bool bActive = false;
-};
-
-// The state of an action in this frame, for tools
-struct FInputActionInfo final
-{
-    /** The name */
-    FString Name;
-
-    /** The kind of value */
-    EInputValueType Type = EInputValueType::Bool;
-
-    /** The value: X for a one-axis action, 1 or 0 for a bool */
-    FVector2 Value;
-
-    /** True while the action fires */
-    bool bActive = false;
-
-    /** True while a context that maps the action is active, so the action can fire */
-    bool bInActiveContext = false;
-
-    /** Its bindings, as "Context: Input (Trigger)", for people */
-    TArray<FString> Bindings;
-};
-
-// What happened to an action
-enum class EInputActionChange : uint8
-{
-    Started, // The action began to fire
-    Ended,   // The action stopped firing
-    Blocked, // A context of higher priority consumed an input that would fire it
-};
-
-// Something that happened to an action in this frame, for tools
-struct FInputActionEvent final
-{
-    /** The action */
-    FString Action;
-
-    /** What happened */
-    EInputActionChange Change = EInputActionChange::Started;
-
-    /** The input that started the action or was consumed, such as "Keyboard.W"; empty when the action ended */
-    FString Input{};
-
-    /** The context that consumed the input, when the change is Blocked */
-    FString BlockedBy{};
-};
+#include "Input/Data/FInputActionSet.h"
+#include "Input/InputTypes.h"
 
 // Actions from .input files, evaluated each frame from the input devices. Gameplay code reads
 // actions, never keys, so players and designers can rebind them in data:

@@ -2,19 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Rendering/FCamera2D.h"
-
-// A corner of a triangle that MRenderer::DrawTriangles draws
-struct FRenderVertex final
-{
-    /** Where it is, in screen pixels */
-    FVector2 Position;
-
-    /** Its color, which multiplies the texture */
-    FColor Color = FColor::White();
-
-    /** The point of the texture, from 0 to 1 across and down */
-    FVector2 TextureCoordinate{};
-};
+#include "Rendering/RenderingTypes.h"
 
 // Draws each frame. Two coordinate spaces:
 //   screen  pixels, origin at the top-left corner, Y pointing down: the HUD and menus

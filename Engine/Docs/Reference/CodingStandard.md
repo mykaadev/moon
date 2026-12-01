@@ -52,7 +52,7 @@ This rule has high priority.
 - A value type is small, copied freely, and compared by its value: math types, strings, ids, colors and handles (`FVector`, `FString`, `FAssetId`, `FEntityId`). Its functions work on the value itself, and never change anything outside it. A class whose functions change state it keeps for longer, such as a camera that moves, a random stream, a parsed command line, a lock, or an entity handle whose functions add and remove components, is not a value type: it is `M`, even when it is small.
 - The data that UI classes use stays `F`: `FUIStyle`, `FUIColumn`, `FUILayout`, `FUIPanelDesc`. A class that draws and also owns other things, such as the Launcher's client, which owns its settings file and build tasks, keeps `M`; its drawing moves into an `S` class of its own, and its logic into a library ([Module layout](#module-layout)).
 - Use PascalCase for types, functions, variables, parameters, constants, and enum values. Exceptions: `main`, and the functions that the standard library calls (`begin`, `end`, `format`, `parse`).
-- Name a file after its main type, with the prefix: `FProjectDescriptor` goes in `FProjectDescriptor.h`, `SProjectBrowser` in `SProjectBrowser.cpp`. One main type goes in each header. A few files have no main type and keep a plain name: program entry points (`GameProgram.cpp`, `LauncherMain.cpp`), test files (`StringTests.cpp`), umbrella headers (`CoreMinimal.h`), and headers that gather several small types of equal weight (`Components.h`, `UITypes.h`, `InputDevices.h`).
+- Name a file after its main type, with the prefix: `FProjectDescriptor` goes in `Projects/Data/FProjectDescriptor.h`, `SProjectBrowser` in `SProjectBrowser.cpp`. One main type goes in each header. A few files have no main type and keep a plain name: program entry points (`GameProgram.cpp`, `LauncherMain.cpp`), test files (`StringTests.cpp`), umbrella headers (`CoreMinimal.h`), and headers that gather several small types of equal weight (`Components/Data/Components.h`, `UI/UITypes.h`, `Input/InputTypes.h`).
 - End a template parameter name with `Type`: `ElementType`, `ArgTypes`, `PredicateType`.
 - Use `In` for a parameter that would hide a member: `MApplication(const FApplicationDesc& InDesc) : Desc(InDesc)`. The build uses `-Wshadow`, so the compiler enforces this. Use `Out` for an output reference parameter.
 - Name a function that returns `bool` as a question: `IsValid`, `HasFlag`, `CanJump`, `WasKeyPressed`.
@@ -86,7 +86,7 @@ TUniquePtr<class MRenderer> Renderer;
 struct SDL_Window* Window = nullptr;
 ```
 
-- Include a header by its path under `Public/`: `#include "Logging/Log.h"`.
+- Include a header by its path under `Public/`: `#include "Logging/FLog.h"`.
 - A header includes `CoreMinimal.h` for the Core types, and the exact header for each other type that it needs complete.
 - A public header never includes a third-party header. Use an inline forward declaration (`struct SDL_Window*`) when a public function must pass a third-party type.
 - Order the includes of a `.cpp` file in groups, with one blank line between groups: the matching header, engine and project headers, third-party headers, standard library headers. `clang-format` sorts each group.
@@ -270,7 +270,7 @@ Runtime/Engine/Private/Audio/
 - A data struct does not load, save or validate itself; a library does. Value types keep the operations on their own value (`FVector::Length`, `FString::Split`).
 - A struct used only by one class's private members stays nested in that class: it is part of the class's implementation, and moving it out would make a public header include a private one.
 - Tests stay in the module's `Tests/` folder.
-- An editor tool is an area like any other: `Programs/Editor/Public/OutlinerPanel/` holds `Library/FOutliner.h` and `Data/FOutlinerData.h`, and `Private/OutlinerPanel/UI/` holds `SOutlinerPanel`, which draws the tool and reads and changes it only through the library.
+- An editor tool is an area like any other: `Programs/Editor/Public/OutlinerPanel/` holds `OutlinerPanel/Library/FOutliner.h` and `OutlinerPanel/Data/FOutlinerData.h`, and `Private/OutlinerPanel/UI/` holds `SOutlinerPanel`, which draws the tool and reads and changes it only through the library.
 
 ## Licenses
 

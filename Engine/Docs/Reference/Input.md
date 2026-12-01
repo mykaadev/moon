@@ -1,6 +1,6 @@
 # Input
 
-Gameplay code reads **actions**, such as Thrust or Move, never keys. An `.input` file in the project's content says which keys, mouse buttons and gamepad inputs drive each action, so controls change in data. `MInput` (`Input/Input.h`) evaluates the actions once a frame; `Application.GetInput()` returns it. [Guide 10](../Guides/10-InputActions.md) walks through it.
+Gameplay code reads **actions**, such as Thrust or Move, never keys. An `.input` file in the project's content says which keys, mouse buttons and gamepad inputs drive each action, so controls change in data. `MInput` (`Input/MInput.h`) evaluates the actions once a frame; `Application.GetInput()` returns it. [Guide 10](../Guides/10-InputActions.md) walks through it.
 
 ```cpp
 // Once, in OnStart
@@ -17,10 +17,13 @@ const float Steer = Input.GetAxis(Turn);
 
 | Part | Header | Is |
 | --- | --- | --- |
-| `MInput` | `Input/Input.h` | the devices of this frame and the actions; owned by the application |
-| `FInputActionSet` | `Input/InputActionSet.h` | the contents of an `.input` file: contexts, actions, bindings |
-| `MInputActions`, `FInputActionId` | `Input/InputActions.h` | the evaluation of actions from device states; `MInput` holds one |
-| `EKey`, `EMouseButton`, `EGamepadInput`, `FInputSource`, `FInputDeviceState` | `Input/InputDevices.h` | the inputs of each device, and their state in one frame |
+| `MInput` | `Input/MInput.h` | the devices of this frame and the actions; owned by the application |
+| `FInputActionSet` | `Input/Data/FInputActionSet.h` | the contents of an `.input` file, as data: contexts, actions, bindings |
+| `FInputActionFile` | `Input/Library/FInputActionFile.h` | reads an `.input` file into an `FInputActionSet` |
+| `MInputActions` | `Input/MInputActions.h` | the evaluation of actions from device states; `MInput` holds one |
+| `FInputSource` | `Input/FInputSource.h` | one input of one device, such as `Keyboard.W` |
+| `FInputDeviceState` | `Input/Data/FInputDeviceState.h` | the state of every device in one frame |
+| `EKey`, `EMouseButton`, `EGamepadInput`, `EInputDevice`, `EInputTrigger`, `FInputActionId`, `FInputActionEvent`, ... | `Input/InputTypes.h` | the small types of input |
 
 ## Devices
 

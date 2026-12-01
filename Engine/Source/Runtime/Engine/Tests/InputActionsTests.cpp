@@ -1,4 +1,7 @@
 #include "Input/MInputActions.h"
+#include "Input/Library/FInputActionFile.h"
+#include "Input/FInputSource.h"
+#include "Input/Data/FInputDeviceState.h"
 
 #include <doctest/doctest.h>
 
@@ -39,7 +42,7 @@ Bindings = [{ Input = "Keyboard.Space", Trigger = "Pressed" }]
 // Input actions with the test file added
 static void AddTestActions(MInputActions& Actions)
 {
-    const TResult<FInputActionSet> Set = FInputActionSet::Parse(TestActions, "Test.input");
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
     REQUIRE(Set.IsOk());
     REQUIRE(Actions.AddSet(Set.GetValue()).IsOk());
 }
@@ -53,7 +56,7 @@ static void Step(MInputActions& Actions, FInputDeviceState& Current, FInputDevic
 
 TEST_CASE("An .input file reads into contexts, actions and bindings")
 {
-    const TResult<FInputActionSet> Set = FInputActionSet::Parse(TestActions, "Test.input");
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
     REQUIRE(Set.IsOk());
     REQUIRE(Set->Contexts.Num() == 2);
     const FInputContextDesc& Flight = Set->Contexts[0];
@@ -76,12 +79,12 @@ TEST_CASE("An .input file reads into contexts, actions and bindings")
 
 TEST_CASE("Mistakes in an .input file are refused with where they are")
 {
-    CHECK(FInputActionSet::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q2\" }]\n", "Bad.input").GetError().Message.Contains("Keyboard.Q2"));
-    CHECK(FInputActionSet::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Negage = true }]\n", "Bad.input").GetError().Message.Contains("Negage"));
-    CHECK(FInputActionSet::Parse("[Contexts.A.Actions.B]\nType = \"Axis1D\"\nBindings = [{ Input = \"Gamepad.LeftStick\" }]\n", "Bad.input").GetError().Message.Contains("two axes"));
-    CHECK(FInputActionSet::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Trigger = \"Hold\" }]\n", "Bad.input").GetError().Message.Contains("HoldSeconds"));
-    CHECK(FInputActionSet::Parse("[Contexts.A.Actions.B]\nType = \"Axis1D\"\n[Contexts.C.Actions.B]\nType = \"Bool\"\n", "Bad.input").GetError().Message.Contains("one type"));
-    CHECK(FInputActionSet::Parse("Name = 1\n", "Empty.input").GetError().Message.Contains("no contexts"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q2\" }]\n", "Bad.input").GetError().Message.Contains("Keyboard.Q2"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Negage = true }]\n", "Bad.input").GetError().Message.Contains("Negage"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nType = \"Axis1D\"\nBindings = [{ Input = \"Gamepad.LeftStick\" }]\n", "Bad.input").GetError().Message.Contains("two axes"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Trigger = \"Hold\" }]\n", "Bad.input").GetError().Message.Contains("HoldSeconds"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nType = \"Axis1D\"\n[Contexts.C.Actions.B]\nType = \"Bool\"\n", "Bad.input").GetError().Message.Contains("one type"));
+    CHECK(FInputActionFile::Parse("Name = 1\n", "Empty.input").GetError().Message.Contains("no contexts"));
 }
 
 TEST_CASE("Keys drive a 2D action on their axes, and a stick past its dead zone reaches full length")

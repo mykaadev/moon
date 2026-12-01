@@ -1,4 +1,4 @@
-#include "Application/SViewMenu.h"
+#include "Application/UI/SViewMenu.h"
 
 #include "Application/MApplication.h"
 #include "UI/Widgets/SUI.h"

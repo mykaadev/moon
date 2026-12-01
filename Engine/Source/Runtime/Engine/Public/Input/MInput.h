@@ -1,8 +1,9 @@
 #pragma once
 
+#include "Input/Data/FInputDeviceState.h"
 #include "CoreMinimal.h"
 #include "Input/MInputActions.h"
-#include "Input/InputDevices.h"
+#include "Input/InputTypes.h"
 
 // The input devices of the current frame and the actions made of them: the keys, the mouse
 // buttons, the first gamepad, and the actions of the .input files the game adds. Gameplay

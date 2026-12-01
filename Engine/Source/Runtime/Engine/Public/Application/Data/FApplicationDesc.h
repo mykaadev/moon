@@ -1,0 +1,91 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Application/ApplicationTypes.h"
+
+// The settings an application starts with
+struct FApplicationDesc final
+{
+public: // Functions
+    /**
+     * Keeps the command line, so that the client can read its own options, and applies the
+     * options that every application understands:
+     *   -ExitAfterFrames=N   quit after N frames
+     *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image
+     */
+    TResult<void> ApplyCommandLine(const MCommandLine& InCommandLine);
+
+public: // Variables
+    /** Window title */
+    FString Title = "Application";
+
+    /** Requested window width, in screen points */
+    int32 WindowWidth = 1280;
+
+    /** Requested window height, in screen points */
+    int32 WindowHeight = 720;
+
+    /** True to wait for the display between frames. The default of the setting r.VSync */
+    bool bVSync = true;
+
+    /** Fixed simulation steps per second. The default of the setting p.FixedStepRate */
+    float FixedUpdateRate = 60.0f;
+
+    /** The most fixed steps in one frame; simulation time beyond this is dropped instead of piling up. The default of the setting p.MaxStepsPerFrame */
+    int32 MaxFixedStepsPerFrame = 5;
+
+    /** The folder with the project's settings files, Project.toml and Platforms/<Platform>.toml. Empty for an application without a project */
+    FString ConfigDirectory;
+
+    /** Quit after this many frames. Used by smoke tests and automation */
+    TOptional<uint64> ExitAfterFrames;
+
+    /** With ExitAfterFrames, the last frame is also saved to this PNG file */
+    FString ScreenshotPath;
+
+    /** A mouse click that an automated run makes, at a frame and a window point */
+    struct FScriptedClick final
+    {
+        /** The frame the button goes down; it comes up in the next */
+        uint64 Frame = 0;
+
+        /** Where, in window points */
+        FVector2 Position{};
+
+        /** True for the right button, false for the left */
+        bool bRight = false;
+    };
+
+    /** With ExitAfterFrames, clicks to make, from -Click=frame:x,y[,right];... */
+    TArray<FScriptedClick> ScriptedClicks;
+
+    /** The folder with the assets of the project. Empty for an application without assets */
+    FString ContentDirectory;
+
+    /** The data asset that is read at startup. Invalid when there is none */
+    FAssetId StartupData;
+
+    /** The scene whose entities are in the world before the client's OnStart. Invalid when there is none */
+    FAssetId StartupScene;
+
+    /** The command line that the application started with */
+    MCommandLine CommandLine;
+
+    /** How Debug and Development builds show the developer tools */
+    EDeveloperTools DeveloperTools = EDeveloperTools::Overlay;
+
+    /** The key that shows the developer overlay, or empty for none. -ShowPanels=Id,Id shows it at start with those panels open, and -Layout=Name with that layout */
+    TOptional<EKey> DeveloperKey = EKey::F1;
+
+    /** The layout that the panels start with, and that "Reset to" brings back: a preset such as "Default" or "Level design" */
+    FString DefaultLayout = "Default";
+
+    /** False when the client draws the world itself, as the editor's viewport does; the application then only clears the frame and calls the client's render callbacks */
+    bool bDrawWorld = true;
+
+    /** The key that opens the console in Debug and Development builds, or empty for none */
+    TOptional<EKey> ConsoleKey = EKey::Grave;
+
+    /** The base name of the user's files, the panel layout and the settings; the title when empty. Automated runs do not read or write them */
+    FString UserFileName;
+};
