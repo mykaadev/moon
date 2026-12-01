@@ -2,6 +2,7 @@
 
 #include "Math/Quat.h"
 #include "Math/Vector.h"
+#include "Reflection/PropertyMarkers.h"
 
 // Where something is, how it is turned and how large it is: scale first, then rotation,
 // then location. Relative to a parent, or to the world when there is no parent
@@ -31,11 +32,14 @@ public: // Functions
 
 public: // Variables
     /** The location, in centimeters */
+    MPROPERTY(EditAnywhere)
     FVector Location;
 
     /** The rotation */
+    MPROPERTY(EditAnywhere)
     FQuat Rotation;
 
     /** The scale along each axis */
+    MPROPERTY(EditAnywhere)
     FVector Scale = FVector::One();
 };

@@ -162,6 +162,13 @@ public: // Functions
     //~ Begin MApplicationClient
     void OnStart(MApplication& Application) override
     {
+        // The editor shows and edits these components in Details
+        MComponentRegistry& Types = Application.GetComponentTypes();
+        Types.Register<FShipComponent>();
+        Types.Register<FRockComponent>();
+        Types.Register<FDebrisComponent>();
+        Types.Register<FMiningRunComponent>();
+
         TResult<FMoonMinerContent> Loaded = FMoonMinerContent::Load(Application);
         if (Loaded.IsError())
         {

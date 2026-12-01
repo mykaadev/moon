@@ -71,6 +71,20 @@ void MEditor::OnStart(MApplication& InApplication)
             Stop();
         },
     });
+    Console.RegisterCommand({
+        .Name = "select",
+        .Arguments = "<name>",
+        .Description = "Select the first entity of the shown world with that name",
+        .Run = [this](MConsole& InConsole, TArrayView<const FString> Arguments)
+        {
+            const FEntity Found = Arguments.IsEmpty() ? FEntity() : GetShownWorld().Find(Arguments[0]);
+            Select(Found);
+            if (!Found.IsValid())
+            {
+                InConsole.Print(Arguments.IsEmpty() ? FStringView("select needs a name, such as select Ship.") : FStringView("No entity has that name."), EConsoleTone::Warning);
+            }
+        },
+    });
 
     // -Play starts the game at once, for scripts and screenshots
     if (InApplication.GetCommandLine().HasFlag("Play"))
@@ -105,7 +119,7 @@ void MEditor::OnRender(MRenderer& Renderer)
 void MEditor::OnShutdown(MApplication& InApplication)
 {
     Stop();
-    for (const FStringView Command : {"play", "pause", "step", "stop"})
+    for (const FStringView Command : {"play", "pause", "step", "stop", "select"})
     {
         InApplication.GetConsole().UnregisterCommand(Command);
     }

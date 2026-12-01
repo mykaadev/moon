@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Reflection/Reflection.h"
 
 #include <format>
 #include <string_view>
@@ -37,6 +38,13 @@ public: // Functions
 public: // Variables
     /** The GUID */
     FGuid Guid;
+};
+
+// An asset id is a value that reflected properties may hold; tools show and save it as the asset
+template <>
+struct TPropertyKind<FAssetId>
+{
+    static constexpr EPropertyKind Kind = EPropertyKind::AssetId;
 };
 
 // Lets FAssetId values appear in format strings, in the GUID text form

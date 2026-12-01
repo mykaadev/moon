@@ -7,15 +7,19 @@
 struct FShipControls final
 {
     /** Turn direction: 1 turns left (counterclockwise), -1 turns right, 0 holds the course */
+    MPROPERTY(VisibleAnywhere)
     float Turn = 0.0f;
 
     /** True while the engine pushes the ship forward */
+    MPROPERTY(VisibleAnywhere)
     bool bThrust = false;
 
     /** True while the ship slows down */
+    MPROPERTY(VisibleAnywhere)
     bool bBrake = false;
 
     /** True while the mining laser is on */
+    MPROPERTY(VisibleAnywhere)
     bool bMine = false;
 };
 
@@ -23,21 +27,25 @@ struct FShipControls final
 struct FShip final
 {
     /** Center, in centimeters */
+    MPROPERTY(EditAnywhere)
     FVector2 Position;
 
     /** Center at the previous step, for smooth drawing between steps */
     FVector2 PreviousPosition;
 
     /** Velocity, in centimeters per second */
+    MPROPERTY(EditAnywhere)
     FVector2 Velocity;
 
     /** Facing, in radians, counterclockwise from +X. It is never wrapped, so that it blends smoothly */
+    MPROPERTY(EditAnywhere)
     float Angle = 0.0f;
 
     /** Facing at the previous step */
     float PreviousAngle = 0.0f;
 
     /** True while the engine fires */
+    MPROPERTY(VisibleAnywhere)
     bool bThrusting = false;
 };
 
@@ -53,30 +61,36 @@ enum class ERockSize : uint8
 struct FOreRock final
 {
     /** Center, in centimeters */
+    MPROPERTY(EditAnywhere)
     FVector2 Position;
 
     /** Center at the previous step */
     FVector2 PreviousPosition;
 
     /** Drift, in centimeters per second */
+    MPROPERTY(EditAnywhere)
     FVector2 Velocity;
 
     /** Rotation, in radians */
+    MPROPERTY(EditAnywhere)
     float Angle = 0.0f;
 
     /** Rotation at the previous step */
     float PreviousAngle = 0.0f;
 
     /** Rotation speed, in radians per second */
+    MPROPERTY(EditAnywhere)
     float SpinRate = 0.0f;
 
     /** How big the rock is */
     ERockSize Size = ERockSize::Small;
 
     /** Collision radius, in centimeters */
+    MPROPERTY(VisibleAnywhere)
     float Radius = 0.0f;
 
     /** Ore left in the rock */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
     int32 Ore = 0;
 
     /** Ore the rock started with */
@@ -87,21 +101,25 @@ struct FOreRock final
 struct FDebris final
 {
     /** Center, in centimeters */
+    MPROPERTY(EditAnywhere)
     FVector2 Position;
 
     /** Center at the previous step */
     FVector2 PreviousPosition;
 
     /** Velocity, in centimeters per second */
+    MPROPERTY(EditAnywhere)
     FVector2 Velocity;
 
     /** Rotation, in radians */
+    MPROPERTY(EditAnywhere)
     float Angle = 0.0f;
 
     /** Rotation at the previous step */
     float PreviousAngle = 0.0f;
 
     /** Rotation speed, in radians per second */
+    MPROPERTY(EditAnywhere)
     float SpinRate = 0.0f;
 };
 
@@ -117,9 +135,11 @@ enum class ERunEnd : uint8
 struct FShipComponent final
 {
     /** Position, velocity and facing */
+    MPROPERTY(EditAnywhere)
     FShip Ship{};
 
     /** What the player or the autopilot asks for; the game writes it before each step */
+    MPROPERTY(VisibleAnywhere)
     FShipControls Controls{};
 };
 
@@ -127,6 +147,7 @@ struct FShipComponent final
 struct FRockComponent final
 {
     /** Position, drift, size and ore */
+    MPROPERTY(EditAnywhere)
     FOreRock Rock{};
 };
 
@@ -134,6 +155,7 @@ struct FRockComponent final
 struct FDebrisComponent final
 {
     /** Position and velocity */
+    MPROPERTY(EditAnywhere)
     FDebris Piece{};
 };
 
@@ -157,27 +179,34 @@ struct FMiningRunComponent final
     FEntity MiningRock{};
 
     /** Time spent on the current ore, in seconds */
+    MPROPERTY(VisibleAnywhere)
     float MiningTimer = 0.0f;
 
     /** Oxygen left */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
     float Oxygen = 100.0f;
 
     /** Seconds left in the run */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
     float TimeLeft = 180.0f;
 
     /** Ore in the ship */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
     int32 CarriedOre = 0;
 
     /** Ore brought to the base */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
     int32 BankedOre = 0;
 
     /** Why the run ended */
     ERunEnd End = ERunEnd::None;
 
     /** Seconds before debris can hit the ship again */
+    MPROPERTY(VisibleAnywhere)
     float HitCooldownLeft = 0.0f;
 
     /** Seconds left of the red flash */
+    MPROPERTY(VisibleAnywhere)
     float HitFlashTime = 0.0f;
 
     /** Seconds left of the banked-ore message */

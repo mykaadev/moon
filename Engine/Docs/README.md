@@ -20,6 +20,7 @@ Step-by-step pages: what to do, in what order.
 | 10 | [Input Actions](Guides/10-InputActions.md) | read actions instead of keys; keyboard, mouse and gamepad bindings in data |
 | 11 | [Building on the World](Guides/11-BuildingOnTheWorld.md) | entities, components, systems and behaviors; sprites and cameras; headless tests |
 | 12 | [Using the Editor](Guides/12-UsingTheEditor.md) | open a project's editor, add and move entities, play the game inside it, pause and step it |
+| 13 | [Reflecting Components](Guides/13-ReflectingComponents.md) | mark a component's members with `MPROPERTY`, register it, and edit it in Details |
 
 ## Reference
 
@@ -33,6 +34,7 @@ How each part works. Look things up here; you do not need to read these in order
 | [Core Types](Reference/CoreTypes.md) | `TArray`, `FString`, `TMap`, `TOptional`, `TUniquePtr`, `TResult`... and why the engine has its own |
 | [Core Utilities](Reference/CoreUtilities.md) | logging, checks, errors, files and paths, GUIDs, command line, threading, math, random numbers |
 | [World](Reference/World.md) | entities, components, systems, behaviors, transforms, sprites and cameras |
+| [Reflection](Reference/Reflection.md) | `MPROPERTY` and `MSTRUCT`, property kinds, reading types, the component registry |
 | [Input](Reference/Input.md) | actions, contexts and bindings in `.input` files; keyboard, mouse and gamepad |
 | [Settings](Reference/Settings.md) | typed settings in layers: defaults, project and platform files, the user's file, the command line, the console |
 | [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, processes, file dialogs |

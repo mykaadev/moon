@@ -143,6 +143,12 @@ public: // Functions
     /** Draws a number field: drag to change it, or double-click to type. True in the frame the value changes */
     static bool DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options = {});
 
+    /** Draws a whole-number field changed by dragging or typing, kept between Min and Max. True in the frame it changes */
+    static bool DragInt(FStringView Id, int32& Value, int32 Min = INT32_MIN, int32 Max = INT32_MAX);
+
+    /** Draws a color: a swatch that opens a picker, and the channels as numbers. True in the frame it changes */
+    static bool ColorField(FStringView Id, FColor& Value);
+
     /** Makes the next field Width pixels wide; a negative width leaves that many pixels free on the right */
     static void SetNextWidth(float Width);
 

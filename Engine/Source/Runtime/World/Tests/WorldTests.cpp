@@ -1,3 +1,4 @@
+#include "World/ComponentRegistry.h"
 #include "World/Components.h"
 #include "World/TopDownPlane.h"
 #include "World/World.h"
@@ -108,6 +109,41 @@ TEST_CASE("Tools list an entity's components by their type names")
 
     Rock.Destroy();
     CHECK(World->GetComponentNames(Rock).IsEmpty());
+}
+
+TEST_CASE("The component registry finds, adds and removes reflected components by name")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MComponentRegistry Registry;
+    const FComponentType* const Sprite = Registry.Find("FSpriteComponent");
+    REQUIRE(Sprite != nullptr);
+    CHECK(Sprite->Struct->DisplayName == "Sprite");
+    CHECK(Registry.Find("FCounterComponent") == nullptr);
+
+    const FEntity Rock = World->CreateEntity("Rock");
+    CHECK(Sprite->Find(Rock) == nullptr);
+    Sprite->Add(Rock);
+    REQUIRE(Sprite->Find(Rock) != nullptr);
+    CHECK(Rock.Get<FSpriteComponent>().Size == FVector2{100.0f, 100.0f});
+
+    // A property writes through to the entity's component
+    const FPropertyInfo& DrawOrder = Sprite->Struct->Properties[3];
+    CHECK(DrawOrder.Name == "DrawOrder");
+    DrawOrder.Get<int32>(Sprite->Find(Rock)) = 4;
+    CHECK(Rock.Get<FSpriteComponent>().DrawOrder == 4);
+
+    Sprite->Remove(Rock);
+    CHECK_FALSE(Rock.Has<FSpriteComponent>());
+
+    // The name holds the entity's name, and the transform's location is a vector inside it
+    const FComponentType* const Transform = Registry.Find("FTransformComponent");
+    REQUIRE(Transform != nullptr);
+    REQUIRE(Transform->Struct->Properties.Num() == 1);
+    CHECK(Transform->Struct->Properties[0].Kind == EPropertyKind::Struct);
+    CHECK(Transform->Struct->Properties[0].Struct->Properties[0].Kind == EPropertyKind::Vector);
+    const int32 Count = Registry.GetTypes().Num();
+    Registry.Register<FSpriteComponent>();
+    CHECK(Registry.GetTypes().Num() == Count);
 }
 
 TEST_CASE("A step runs the tick groups in order, with behaviors after PrePhysics")

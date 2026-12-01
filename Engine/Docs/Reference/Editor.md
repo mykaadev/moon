@@ -52,7 +52,7 @@ The viewport shows the 2D plane from above, as the [world renderer](World.md#dra
 
 ## Details
 
-Details edits what the engine knows without [reflection](../Design/EngineGuide.md#6-reflection-and-serialization-planned): the name, and the transform's location (centimeters), rotation (roll, pitch and yaw, in degrees) and scale. Edits apply at once, to the edit world or to the play world; a moved entity jumps to its new place instead of sliding there. The components are listed by name. **Delete Entity** destroys the entity and its children.
+Details shows the selected entity's name, then each of its [reflected](Reflection.md) components, in the order they were registered, with a row for each visible property: a checkbox, number fields, roll, pitch and yaw for a rotation, a color picker, or a menu of assets for an asset id. Read-only properties are greyed; a value that differs from its default has an arrow that sets it back. Edits apply at once, to the edit world or to the play world; a moved entity jumps to its new place instead of sliding there. Components that are not reflected are listed by name. **Add Component** offers every registered component the entity does not have; **Delete Entity** destroys the entity and its children.
 
 ## The Content Browser
 
@@ -66,6 +66,7 @@ Every asset of the project's `Content` folder, as tiles: a picture for each text
 | `pause` | Pause, or let the game run again |
 | `step` | while paused, one fixed step |
 | `stop` | Stop |
+| `select <name>` | select the first entity of the shown world with that name |
 
 They run from the console and from `-Exec`, for example `-Exec="play;pause;step"`.
 

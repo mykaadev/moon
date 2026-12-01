@@ -1,10 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "World/World.h"
 
-// The Details panel (Level.Details): the selected entity's name, its transform (location,
-// rotation as roll, pitch and yaw in degrees, and scale), and the names of its components.
-// Edits apply at once, to the edit world or to the play world
+// The Details panel (Level.Details): the selected entity's name, then each of its reflected
+// components with its properties, the names of the others, and buttons to add a component or
+// delete the entity. Edits apply at once, to the edit world or to the play world
 //
 // Owner of:   nothing
 // Writes:     Start, Stop
@@ -28,8 +29,8 @@ private:
     /** Draws the panel */
     void Draw();
 
-    /** Draws three number fields for Value, labelled by Label, each Speed per pixel dragged; true when one changed */
-    [[nodiscard]] static bool DrawVector(FStringView Label, FVector& Value, float Speed, FStringView Unit);
+    /** Draws Add Component and its menu of the registered components that Entity does not have */
+    void DrawAddComponent(FEntity Entity);
 
 private: // Variables
     /** The editor */

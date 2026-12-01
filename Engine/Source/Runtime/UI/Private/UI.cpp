@@ -694,6 +694,29 @@ bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint)
     return bChanged;
 }
 
+bool SUI::DragInt(FStringView Id, int32& Value, int32 Min, int32 Max)
+{
+    const FString Label = FString::Format("##{}", Id);
+    const bool bLimited = Min != INT32_MIN || Max != INT32_MAX;
+    return ImGui::DragInt(Label.GetCStr(), &Value, 0.2f, Min, Max, "%d", bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
+}
+
+bool SUI::ColorField(FStringView Id, FColor& Value)
+{
+    const FString Label = FString::Format("##{}", Id);
+    float Channels[4] = {Value.R / 255.0f, Value.G / 255.0f, Value.B / 255.0f, Value.A / 255.0f};
+    if (!ImGui::ColorEdit4(Label.GetCStr(), Channels, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_AlphaBar))
+    {
+        return false;
+    }
+    const auto ToByte = [](float Channel)
+    {
+        return static_cast<uint8>(FMath::Clamp(FMath::Round(Channel * 255.0f), 0.0f, 255.0f));
+    };
+    Value = FColor{ToByte(Channels[0]), ToByte(Channels[1]), ToByte(Channels[2]), ToByte(Channels[3])};
+    return true;
+}
+
 bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options)
 {
     const FString Label = FString::Format("##{}", Id);

@@ -1,9 +1,13 @@
 #include "DetailsPanel.h"
 
 #include "Application/Application.h"
+#include "AssetRegistry.h"
+#include "Assets/AssetManager.h"
 #include "Editor.h"
+#include "PropertyGrid.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
+#include "World/ComponentRegistry.h"
 #include "World/Components.h"
 
 // The id of the Details panel
@@ -54,39 +58,56 @@ void SDetailsPanel::Draw()
     const FEntity Parent = Entity.GetParent();
     SUI::TextInFont(Parent.IsValid() ? FString::Format("Child of {} \xC2\xB7 {}", Parent.GetName(), WorldName) : FString(WorldName), EUIFont::Small, EUITone::Faint);
 
-    if (FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
+    // Each reflected component of the entity, with its properties
+    MApplication& Application = Editor.GetApplication();
+    const MComponentRegistry& Types = Application.GetComponentTypes();
+    const MAssetRegistry* const Assets = &Application.GetAssets().GetRegistry();
+    TArray<FString> Shown;
+    bool bChanged = false;
+    for (const FComponentType& Type : Types.GetTypes())
     {
-        SUI::SectionLabel("Transform");
-        if (SUI::BeginProperties("Transform"))
+        void* const Component = Type.Find(Entity);
+        if (Component == nullptr || Type.Struct->Name == "FNameComponent")
         {
-            bool bChanged = DrawVector("Location", Transform->Local.Location, 1.0f, "cm");
-            const FRotator Rotator = Transform->Local.Rotation.ToRotator();
-            // Adding zero turns a negative zero into a plain one, so no "-0.00" shows
-            FVector Angles{Rotator.Roll + 0.0f, Rotator.Pitch + 0.0f, Rotator.Yaw + 0.0f};
-            if (DrawVector("Rotation", Angles, 0.5f, "\xC2\xB0"))
-            {
-                Transform->Local.Rotation = FRotator{.Pitch = Angles.Y, .Yaw = Angles.Z, .Roll = Angles.X}.ToQuat();
-                bChanged = true;
-            }
-            bChanged = DrawVector("Scale", Transform->Local.Scale, 0.01f, "") || bChanged;
-            SUI::EndProperties();
+            Shown.Add(Type.Struct->Name);
+            continue;
+        }
+        Shown.Add(Type.Struct->Name);
+        SUI::SectionLabel(Type.Struct->DisplayName);
+        bChanged = SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, Assets) || bChanged;
+    }
 
-            // A moved entity jumps to its new place instead of sliding there
-            if (bChanged)
-            {
-                Transform->bTeleport = true;
-            }
+    // A moved entity jumps to its new place instead of sliding there
+    if (bChanged)
+    {
+        if (FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
+        {
+            Transform->bTeleport = true;
         }
     }
 
-    // The components, by name, until reflection can show their values
-    SUI::SectionLabel("Components");
+    // Components that reflection does not describe, by name
+    TArray<FString> Others;
     for (const FString& Component : Editor.GetShownWorld().GetComponentNames(Entity))
     {
-        SUI::TextMono(Component, EUITone::Muted);
+        if (!Shown.Contains(Component))
+        {
+            Others.Add(Component);
+        }
+    }
+    if (!Others.IsEmpty())
+    {
+        SUI::SectionLabel("Other components");
+        for (const FString& Component : Others)
+        {
+            SUI::TextMono(Component, EUITone::Muted);
+        }
+        SUI::Tooltip("Mark a component's members with MPROPERTY and register it to show its values here.");
     }
 
     SUI::Space(6.0f);
+    DrawAddComponent(Entity);
+    SUI::SameLine();
     if (SUI::Button("Delete Entity", EUIButton::Danger, EUIIcon::Delete))
     {
         Editor.DestroySelection();
@@ -94,21 +115,24 @@ void SDetailsPanel::Draw()
     SUI::Tooltip("Destroys the entity and its children");
 }
 
-bool SDetailsPanel::DrawVector(FStringView Label, FVector& Value, float Speed, FStringView Unit)
+void SDetailsPanel::DrawAddComponent(FEntity Entity)
 {
-    SUI::Property(Label);
-    const float Spacing = SUI::GetItemSpacing().X;
-    const float Width = (SUI::GetAvailableSize().X - Spacing * 2.0f) / 3.0f;
-    float* const Parts[] = {&Value.X, &Value.Y, &Value.Z};
-    bool bChanged = false;
-    for (int32 Index = 0; Index < 3; ++Index)
+    // A menu of the registered components that the entity does not have yet
+    static constexpr FStringView MenuId = "AddComponent";
+    if (SUI::Button("Add Component", EUIButton::Secondary, EUIIcon::Plus))
     {
-        if (Index > 0)
-        {
-            SUI::SameLine();
-        }
-        SUI::SetNextWidth(Width);
-        bChanged = SUI::DragFloat(FString::Format("{}.{}", Label, Index), *Parts[Index], {.Speed = Speed, .Unit = Unit, .Decimals = 2}) || bChanged;
+        SUI::OpenPopupMenu(MenuId);
     }
-    return bChanged;
+    if (!SUI::BeginPopupMenu(MenuId))
+    {
+        return;
+    }
+    for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
+    {
+        if (Type.Find(Entity) == nullptr && SUI::MenuItem(Type.Struct->DisplayName))
+        {
+            Type.Add(Entity);
+        }
+    }
+    SUI::EndPopupMenu();
 }

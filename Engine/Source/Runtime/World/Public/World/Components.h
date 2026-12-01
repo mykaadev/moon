@@ -8,6 +8,7 @@
 struct FNameComponent final
 {
     /** The name */
+    MPROPERTY(EditAnywhere)
     FString Name{};
 };
 
@@ -16,6 +17,7 @@ struct FNameComponent final
 struct FTransformComponent final
 {
     /** Relative to the parent, or to the world without one */
+    MPROPERTY(EditAnywhere)
     FTransform Local{};
 
     /** In the world, after the last step. Read it; the world writes it */
@@ -47,18 +49,23 @@ struct FParentComponent final
 struct FSpriteComponent final
 {
     /** The texture, an asset id */
+    MPROPERTY(EditAnywhere)
     FAssetId Texture{};
 
     /** The size, in centimeters: X along the entity's forward axis, the texture's width; Y along its right axis, the texture's height */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
     FVector2 Size = {100.0f, 100.0f};
 
     /** Multiplies the texture's colors */
+    MPROPERTY(EditAnywhere)
     FColor Tint = FColor::White();
 
     /** Sprites with a higher draw order are drawn on top */
+    MPROPERTY(EditAnywhere)
     int32 DrawOrder = 0;
 
     /** False to hide the sprite without removing it */
+    MPROPERTY(EditAnywhere)
     bool bVisible = true;
 };
 
@@ -67,11 +74,14 @@ struct FSpriteComponent final
 struct FCameraComponent final
 {
     /** How much of the world fits on the shorter side of the screen, in centimeters */
+    MPROPERTY(EditAnywhere, ClampMin(1.0f))
     float ViewSize = 1000.0f;
 
     /** Of two active cameras, the one with the higher priority is used */
+    MPROPERTY(EditAnywhere)
     int32 Priority = 0;
 
     /** False to stop using this camera */
+    MPROPERTY(EditAnywhere)
     bool bActive = true;
 };

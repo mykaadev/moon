@@ -1,6 +1,6 @@
 # 12. Using the Editor
 
-**Guide 12 of 12** · Previous: [11. Building on the World](11-BuildingOnTheWorld.md) · [All guides](../README.md#guides)
+**Guide 12 of 13** · Previous: [11. Building on the World](11-BuildingOnTheWorld.md) · Next: [13. Reflecting Components](13-ReflectingComponents.md) · [All guides](../README.md#guides)
 
 Every project has an editor next to its game. In this guide you open Moon Miner's editor, add entities and move them, place a sprite from the project's assets, then play the game inside the editor, pause it, step it frame by frame and look at its live entities.
 
@@ -21,11 +21,11 @@ The window has the viewport in the middle, the Content Browser on the left, the 
 
 The edit world starts empty: until levels exist, a game builds its world in code, so there is nothing to show yet. Press **+** in the Outliner, or **Entity → Add Empty Entity**. "Entity 1" appears in the Outliner and as a small circle in the middle of the viewport; it is selected, so the circle is larger and blue.
 
-In Details, rename it, then drag over the **Location** numbers: the circle moves as you drag. Drag the viewport with the right mouse button to pan, and turn the wheel to zoom toward the mouse. Click on empty space to select nothing, and on the circle to select it again.
+In Details, rename it, then drag over the **Location** numbers under Transform: the circle moves as you drag. Drag the viewport with the right mouse button to pan, and turn the wheel to zoom toward the mouse. Click on empty space to select nothing, and on the circle to select it again.
 
 ## Step 3: Place a sprite
 
-In the Content Browser, double-click **Ship.png**. A new entity named "Ship" appears in the middle of the view with a sprite of the ship. Details lists its components: `FNameComponent`, `FSpriteComponent` and `FTransformComponent`. Change its **Rotation**'s third number, the yaw, and the ship turns; change its **Scale** and it grows.
+In the Content Browser, double-click **Ship.png**. A new entity named "Ship" appears in the middle of the view with a sprite of the ship. Details shows its components, Transform and Sprite, with their values. Change the **Rotation**'s third number, the yaw, and the ship turns; change its **Scale** and it grows; pick another picture in the sprite's **Texture** menu.
 
 ## Step 4: Play
 
@@ -35,7 +35,7 @@ Click in the viewport, then press **Enter** and fly with the arrow keys: while t
 
 ## Step 5: Pause, step and look
 
-Press **Pause**. The game stops; select the ship in the Outliner, and Details shows where it is. Press **Step** (the button next to Resume) a few times: each press runs one fixed step, so the ship moves a sixtieth of a second at a time. Move a rock in Details; it jumps there at once. Press **Resume** to let the game run again; the rock goes back, because Moon Miner keeps its own positions and writes them into the world every step.
+Press **Pause**. The game stops; select the ship in the Outliner, and Details shows its components, Moon Miner's own Ship component included, with the ship's position, velocity and controls. Press **Step** (the button next to Resume) a few times: each press runs one fixed step, so the ship moves a sixtieth of a second at a time. Move a rock in Details; it jumps there at once. Press **Resume** to let the game run again; the rock goes back, because Moon Miner keeps its own positions and writes them into the world every step.
 
 The console works here as in a game: press **`** and type `pause`, `step`, `stop` or `play`.
 
@@ -45,4 +45,4 @@ Press **Stop**. The play world is thrown away with every change you made to it, 
 
 ## Next
 
-This is the last guide. [Editor](../Reference/Editor.md) describes every part of the editor, and the [Engine Guide](../Design/EngineGuide.md#14-roadmap) shows what comes next: reflection, so Details can show every component's values, then commands with undo, then levels.
+[13. Reflecting Components](13-ReflectingComponents.md): make your own components show and edit in Details. [Editor](../Reference/Editor.md) describes every part of the editor.
