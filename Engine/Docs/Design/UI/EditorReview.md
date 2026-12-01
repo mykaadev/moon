@@ -59,26 +59,26 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Create entity | Main | Built |
 | Columns: visibility, Label, Type, Id | Main | Built (pass 3); the label sorts A to Z or Z to A |
 | Rows: eye, caret, icon (folder, prefab, entity), unsaved dot, problem mark | Main | Built (pass 3); the eye hides in the viewport only and is not saved |
-| Folders | Main | Built (pass 3): saved in object files, kept by undo, entity.move and folder.rename |
+| Folders | Main | Built (pass 3): saved in object files, kept by undo, entity.move and folder.rename; Details shows a selected folder (pass 4) |
 | Footer: "N of M entities · K unsaved", "1 selected" | Main | Built (pass 3) |
 
 ## Details
 
 | Element | Board | State |
 | --- | --- | --- |
-| Tabs Details and World Settings, "How fields map ›" | Main | Pass 4 |
-| Play banner ("Play world · edits here are temporary") | Main | Pass 4 |
-| Name, Active, Id | Main | Pass 4: name only |
-| Search properties, Changed, Add | Main | Pass 4: Add only, at the bottom |
-| Components that fold, with "N changed" | Main | Pass 4 |
-| Category headers | Inspector | Pass 4 |
-| Changed dot and brighter label | Main, Inspector | Pass 4: reset arrow only |
-| Vectors with X, Y, Z (and Roll, Pitch, Yaw) colors | Main | Pass 4 |
-| Slider for a value with both limits | Inspector | Pass 4 |
-| Enums | Main | Pass 4: no enum kind yet |
-| Asset and entity pickers with icons; a missing asset in pink | Main | Pass 4: plain buttons |
-| Color swatch with hex text | Main | Pass 4: channels |
-| Read-only with a lock, "not saved" for transient values | Main, Inspector | Pass 4: greyed fields |
+| Tabs Details and World Settings, "How fields map ›" | Main | Built (pass 4); World Settings edits the level's settings object |
+| Play banner ("Play world · edits here are temporary") | Main | Built (pass 4) |
+| Name, Active, Id | Main | Built (pass 4): Active is saved, undoable, and stops drawing and behaviors; the id copies |
+| Search properties, Changed, Add | Main | Built (pass 4) |
+| Components that fold, with "N changed" | Main | Built (pass 4) |
+| Category headers | Inspector | Built (pass 4); Moon Miner's rocks use Motion and Ore |
+| Changed dot and brighter label | Main, Inspector | Built (pass 4) |
+| Vectors with X, Y, Z (and Roll, Pitch, Yaw) colors | Main | Built (pass 4) |
+| Slider for a value with both limits | Inspector | Built (pass 4); Moon Miner's oxygen |
+| Enums | Main | Built (pass 4): a reflection kind, saved by name; Moon Miner's rock size |
+| Asset and entity pickers with icons; a missing asset in pink | Main | Built (pass 4) |
+| Color swatch with hex text | Main | Built (pass 4) |
+| Read-only with a lock, "not saved" for transient values | Main, Inspector | Built (pass 4) |
 
 ## Content
 

@@ -6,6 +6,7 @@
 #include "FileSystem/Path.h"
 #include "Reflection/PropertyText.h"
 #include "World/ComponentRegistry.h"
+#include "World/Components.h"
 #include "World/Level.h"
 
 // The name in an object file's [Object] table
@@ -27,6 +28,8 @@ void MLevelDocument::New()
     Transactions.Clear();
     LevelFile.Clear();
     Saved = TMap<FString, FString>();
+    EnsureSettings();
+    ++OpenCount;
 }
 
 TResult<int32> MLevelDocument::Open(FStringView Reference)
@@ -48,7 +51,9 @@ TResult<int32> MLevelDocument::Open(FStringView Reference)
     }
     LevelFile = File;
     Saved = WriteObjects();
+    EnsureSettings();
     CountedAt = UINT64_MAX;
+    ++OpenCount;
     return Entities->Num();
 }
 
@@ -166,6 +171,24 @@ TArray<FString> MLevelDocument::GetUnsavedNames() const
     }
     Names.Sort();
     return Names;
+}
+
+FEntity MLevelDocument::GetSettings() const
+{
+    return FLevel::FindSettings(Transactions.GetWorld());
+}
+
+void MLevelDocument::EnsureSettings()
+{
+    if (GetSettings().IsValid())
+    {
+        return;
+    }
+    const FEntity Settings = Transactions.GetWorld().CreateEntity("World Settings");
+    Settings.SetId(FEntityId::New());
+    Settings.Add<FLevelSettingsComponent>();
+    Saved.Add(Settings.GetId().ToString(), FLevel::WriteObject(Settings, Types));
+    CountedAt = UINT64_MAX;
 }
 
 TArray<FString> MLevelDocument::ListLevels() const

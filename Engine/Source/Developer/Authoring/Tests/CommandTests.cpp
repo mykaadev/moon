@@ -241,3 +241,18 @@ TEST_CASE("Folders group entities in the Outliner; moving and renaming them undo
     REQUIRE(Test.Transactions.Undo());
     CHECK(Slime.GetFolder().IsEmpty());
 }
+
+TEST_CASE("An entity switched off stays in the world, and switching undoes")
+{
+    FCommandTestWorld Test;
+    const FEntity Ship = Test.Run("entity.create --name=Ship").Entity;
+    const FEntity Flame = Test.Run("entity.create --name=Flame --parent=Ship").Entity;
+    Test.Run("entity.setActive --entity=Ship --active=false");
+    CHECK_FALSE(Ship.IsActive());
+    CHECK_FALSE(Flame.IsActive());
+    CHECK(Flame.IsActiveSelf());
+    CHECK(Test.Fail("entity.setActive --active=maybe").Contains("true or false"));
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Ship.IsActive());
+    CHECK(Flame.IsActive());
+}

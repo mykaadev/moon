@@ -96,6 +96,22 @@ public: // Functions
                 return {};
             }
             return MakeError("{} must be {} id in quotes, such as \"8cf913e2-72b4-4c3a-9218-093f128ead01\".", Key, Property.Kind == EPropertyKind::AssetId ? "an asset" : "an entity");
+        case EPropertyKind::Enum:
+            if (const std::optional<std::string> Read = Node.value_exact<std::string>())
+            {
+                const int32 Found = Property.Enum->FindName(FStringView(*Read));
+                if (Found != IndexNone)
+                {
+                    Property.Enum->SetValue(Value, Property.Enum->Values[Found]);
+                    return {};
+                }
+            }
+            else if (const std::optional<int64_t> Number = Node.value_exact<int64_t>())
+            {
+                Property.Enum->SetValue(Value, *Number);
+                return {};
+            }
+            return MakeError("{} must be one of: {}.", Key, FString::Join(Property.Enum->Names, ", "));
         case EPropertyKind::Struct:
             if (const toml::table* const Table = Node.as_table())
             {
@@ -231,6 +247,13 @@ FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Val
     case EPropertyKind::AssetId:
     case EPropertyKind::EntityRef:
         return Quote(Property.ToText != nullptr ? Property.ToText(Value) : FString());
+    case EPropertyKind::Enum:
+    {
+        // The value's name; a number that the enum does not name stays a number
+        const int64 Number = Property.Enum->GetValue(Value);
+        const int32 Found = Property.Enum->Find(Number);
+        return Found != IndexNone ? Quote(Property.Enum->Names[Found]) : FString::Format("{}", Number);
+    }
     case EPropertyKind::Struct:
         return FString();
     }

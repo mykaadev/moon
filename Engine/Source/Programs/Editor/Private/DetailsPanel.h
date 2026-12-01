@@ -29,17 +29,20 @@ struct FDetailsEdit final
     TArray<FDetailsChange> Changes{};
 };
 
-// The Details panel (Level.Details): the selected entity's name, then each of its reflected
-// components with its properties, the names of the others, and buttons to add or remove a
-// component or delete the entity. Edits apply at once. In the edit world each edit is a
-// transaction, from the press on a field to its release, with the commands that make the same
-// change; the play world keeps no history
+// The Details panel (Level.Details), as the Main board draws it: a banner while the game
+// plays; the selected entity's name, its Active switch and its id; a search over property
+// names, a Changed filter and Add; then each reflected component, foldable, with how many of
+// its values differ from the defaults, its properties under their categories, and a button
+// that removes it. A selected Outliner folder shows its name and what folders are instead.
+// Beside it, World Settings (Level.WorldSettings) edits the open level's settings. Edits
+// apply at once. In the edit world each edit is a transaction, from the press on a field to
+// its release, with the commands that make the same change; the play world keeps no history
 //
-// Owner of:   nothing
+// Owner of:   the property search, the Changed filter, which components are folded
 // Writes:     Start, Stop
 // Reads:      nothing
 // Events:     none
-// Uses:       the editor, the UI layer
+// Uses:       the editor, its level, the property grid, the UI layer
 // Saved:      nothing
 class SDetailsPanel final
 {
@@ -47,18 +50,36 @@ public: // Functions
     /** The details of InEditor */
     explicit SDetailsPanel(class MEditor& InEditor);
 
-    /** Registers the panel */
+    /** Registers the panel and World Settings */
     void Start();
 
-    /** Removes the panel */
+    /** Removes them */
     void Stop();
 
 private:
     /** Draws the panel */
     void Draw();
 
-    /** Draws Add Component and its menu of the registered components that Entity does not have */
+    /** Draws World Settings: the open level's settings */
+    void DrawWorldSettings();
+
+    /** Draws the selected folder: its name, which can be changed, and what it holds */
+    void DrawFolder(FStringView Folder);
+
+    /** Draws the name, the Active switch and the id of Entity */
+    void DrawHeader(FEntity Entity);
+
+    /** Draws the search, the Changed filter, Add and the note on how fields map */
+    void DrawToolBar(FEntity Entity);
+
+    /** Draws each reflected component of Entity that the filters let through; true when a value changed */
+    [[nodiscard]] bool DrawComponents(FEntity Entity, bool bRemovable);
+
+    /** Draws Add and its menu of the registered components that Entity does not have */
     void DrawAddComponent(FEntity Entity);
+
+    /** Draws how reflection's markers turn into fields */
+    static void DrawFieldMap();
 
     /** Opens a transaction titled Title for a change to Entity, unless one is open or the game plays */
     void BeginEdit(FEntity Entity, FStringView Title);
@@ -75,4 +96,17 @@ private: // Variables
 
     /** The edit being made, while a field is held */
     TOptional<FDetailsEdit> Edit;
+
+    /** The property search */
+    FString Search;
+
+    /** Show only the values that differ from their defaults */
+    bool bChangedOnly = false;
+
+    /** The names of the folded components */
+    TArray<FString> Folded;
+
+    /** The folder name being typed, and the folder it was for */
+    FString FolderName;
+    FString FolderNameOf;
 };

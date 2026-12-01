@@ -218,6 +218,24 @@ public: // Functions
             .Entity = (*Entities)[0]};
     }
 
+    /** entity.setActive */
+    [[nodiscard]] TResult<FCommandResult> SetActive(const FCommandArguments& Arguments) const
+    {
+        const TResult<FEntity> Entity = GetEntity(Arguments);
+        if (Entity.IsError())
+        {
+            return Entity.GetError();
+        }
+        const FString& Value = *Arguments.Find("active");
+        if (Value != "true" && Value != "false")
+        {
+            return MakeError("--active must be true or false.");
+        }
+        GetTransactions().Modify(*Entity);
+        Entity->SetActive(Value == "true");
+        return FCommandResult{.Message = FString::Format("Switched '{}' {}.", Entity->GetName(), Value == "true" ? "on" : "off"), .Entity = *Entity};
+    }
+
     /** folder.rename */
     [[nodiscard]] TResult<FCommandResult> RenameFolder(const FCommandArguments& Arguments) const
     {
@@ -444,6 +462,19 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         },
     });
     Commands.Register({
+        .Id = "entity.setActive",
+        .Title = "Set Active",
+        .Category = "Entity",
+        .Description = "Switches an entity on or off. An entity that is off is not drawn, and its behaviors and its children's do not run.",
+        .Inputs = {Entity, {.Name = "active", .Type = "bool", .bRequired = true}},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->SetActive(Arguments);
+        },
+    });
+    Commands.Register({
         .Id = "folder.rename",
         .Title = "Rename Folder",
         .Category = "Entity",
@@ -513,7 +544,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
 
 void FWorldCommands::Unregister(MCommands& Commands)
 {
-    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "entity.move", "folder.rename", "component.add", "component.remove", "property.set", "property.reset"})
+    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "entity.move", "entity.setActive", "folder.rename", "component.add", "component.remove", "property.set", "property.reset"})
     {
         Commands.Unregister(Id);
     }

@@ -127,6 +127,12 @@ struct FUIColors final
     /** The Z axis in gizmos: up */
     FColor AxisZ = FColor::FromHex(0x6E9BF5);
 
+    /** The edge of a field that points at something missing, such as a deleted asset */
+    FColor Missing = FColor::FromHex(0xC44FB5);
+
+    /** The text of a field that points at something missing */
+    FColor MissingText = FColor::FromHex(0xF09BE4);
+
     /** Chips and tags with plain text: background */
     FColor ChipNeutral = FColor::FromHex(0x2A2F39);
 

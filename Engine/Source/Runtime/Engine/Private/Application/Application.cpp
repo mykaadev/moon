@@ -6,6 +6,7 @@
 #include "FileSystem/Path.h"
 #include "Platform/PlatformPaths.h"
 #include "Rendering/Renderer.h"
+#include "World/Components.h"
 #include "World/Level.h"
 #include "World/WorldRenderer.h"
 #include "UI/UI.h"
@@ -465,6 +466,11 @@ TResult<int32> MApplication::LoadLevel(FAssetId Level)
     const TResult<int32> Loaded = FLevel::Load(*GameWorld, ComponentTypes, *LevelFile);
     if (Loaded.IsOk())
     {
+        // The level's background shows where nothing is drawn
+        if (const FEntity LevelSettings = FLevel::FindSettings(*GameWorld); LevelSettings.IsValid())
+        {
+            Renderer->SetClearColor(LevelSettings.Get<FLevelSettingsComponent>().Background);
+        }
         FLog::Info(LogApplication, "Loaded the level {} ({} entities).", FPath::GetBaseFileName(*LevelFile), *Loaded);
     }
     return Loaded;

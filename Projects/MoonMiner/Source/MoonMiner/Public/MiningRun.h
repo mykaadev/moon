@@ -61,36 +61,37 @@ enum class ERockSize : uint8
 struct FOreRock final
 {
     /** Center, in centimeters */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Category("Motion"))
     FVector2 Position;
 
     /** Center at the previous step */
     FVector2 PreviousPosition;
 
     /** Drift, in centimeters per second */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Category("Motion"))
     FVector2 Velocity;
 
     /** Rotation, in radians */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Category("Motion"))
     float Angle = 0.0f;
 
     /** Rotation at the previous step */
     float PreviousAngle = 0.0f;
 
     /** Rotation speed, in radians per second */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Category("Motion"))
     float SpinRate = 0.0f;
 
-    /** How big the rock is */
+    /** How big the rock is; the run picks it when the rock is made, with its radius, ore and sprite */
+    MPROPERTY(VisibleAnywhere, Category("Ore"))
     ERockSize Size = ERockSize::Small;
 
     /** Collision radius, in centimeters */
-    MPROPERTY(VisibleAnywhere)
+    MPROPERTY(VisibleAnywhere, Category("Ore"))
     float Radius = 0.0f;
 
     /** Ore left in the rock */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Category("Ore"), ClampMin(0.0f))
     int32 Ore = 0;
 
     /** Ore the rock started with */
@@ -183,7 +184,7 @@ struct FMiningRunComponent final
     float MiningTimer = 0.0f;
 
     /** Oxygen left */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(100.0f))
     float Oxygen = 100.0f;
 
     /** Seconds left in the run */

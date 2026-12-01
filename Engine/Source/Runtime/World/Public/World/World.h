@@ -75,6 +75,15 @@ public: // Functions
     /** Gives the entity a lasting id, as levels, the editor and undo do; the empty id takes it away */
     void SetId(FEntityId Id) const;
 
+    /** False for an entity that is switched off, or under one that is: it is not drawn, and its behaviors do not run */
+    [[nodiscard]] bool IsActive() const;
+
+    /** The entity's own switch, whatever its parents say */
+    [[nodiscard]] bool IsActiveSelf() const;
+
+    /** Switches the entity on or off; an entity is on when made */
+    void SetActive(bool bActive) const;
+
     /** The Outliner folder the entity is in, or empty */
     [[nodiscard]] FStringView GetFolder() const;
 

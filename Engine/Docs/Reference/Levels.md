@@ -33,10 +33,14 @@ Tint = "#7FD1B9FF"
 
 | Part | Holds |
 | --- | --- |
-| `[Object]` | the entity's lasting id, its name, the format, its parent's id when it has one, and its Outliner folder when it is in one |
+| `[Object]` | the entity's lasting id, its name, the format, its parent's id when it has one, its Outliner folder when it is in one, and `Active = false` when it is switched off |
 | `[Components.Name]` | a registered component, named by its type without `F` and `Component` (`FSpriteComponent` is `Sprite`), with its values that differ from the defaults as [property text](Reflection.md#saving-as-text). A table with no values still says that the entity has the component |
 
 Writing the same entity always gives the same text, so saving a level that did not change rewrites nothing, and a version control diff shows only what changed. Loading a level then saving it gives the same files, byte for byte. A component in a file that no registered type is named for is skipped with a warning; an object written in a newer format, or with an id the world already has, stops the load with an error.
+
+## World Settings
+
+Each level holds one object named "World Settings" with an `FLevelSettingsComponent`: the level's 2D plane (`TopDown` on XY, or `Side` on YZ), the background color where nothing is drawn, and notes for people. The editor makes it for a level that has none, edits it in the **World Settings** panel, and leaves it out of the Outliner. The game clears to the background when the level loads; the editor's view of the level uses it too, and looks at the level's plane when the level opens. `FLevel::FindSettings(World)` finds it.
 
 ## Entity ids and references
 

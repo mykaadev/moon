@@ -4,16 +4,19 @@
 #include "AssetRegistry.h"
 #include "Assets/AssetManager.h"
 #include "Editor.h"
+#include "LevelDocument.h"
 #include "PropertyGrid.h"
 #include "Reflection/PropertyText.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
+#include "World/Level.h"
 #include "WorldCommands.h"
 
-// The id of the Details panel
+// The ids of the panels
 static constexpr FStringView DetailsPanelId = "Level.Details";
+static constexpr FStringView WorldSettingsPanelId = "Level.WorldSettings";
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -22,7 +25,8 @@ SDetailsPanel::SDetailsPanel(MEditor& InEditor)
 
 void SDetailsPanel::Start()
 {
-    Editor.GetApplication().GetUI().GetPanels().Register({
+    SUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    Panels.Register({
         .Id = FString(DetailsPanelId),
         .Title = "Details",
         .Group = "Level",
@@ -34,11 +38,25 @@ void SDetailsPanel::Start()
             Draw();
         },
     });
+    Panels.Register({
+        .Id = FString(WorldSettingsPanelId),
+        .Title = "World Settings",
+        .Group = "Level",
+        .Icon = EUIIcon::Scene,
+        .DefaultDock = EUIDock::RightBottom,
+        .bOpenByDefault = true,
+        .Draw = [this]()
+        {
+            DrawWorldSettings();
+        },
+    });
 }
 
 void SDetailsPanel::Stop()
 {
-    Editor.GetApplication().GetUI().GetPanels().Unregister(DetailsPanelId);
+    SUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    Panels.Unregister(DetailsPanelId);
+    Panels.Unregister(WorldSettingsPanelId);
 }
 
 void SDetailsPanel::Draw()
@@ -48,13 +66,56 @@ void SDetailsPanel::Draw()
     {
         EndEdit();
     }
+    if (Editor.IsPlaying())
+    {
+        SUI::Message(EUITone::Warning, "Playing: changes here are made to the play world, and are gone when Play stops.");
+    }
     if (!Entity.IsValid())
     {
+        if (!Editor.GetSelectedFolder().IsEmpty())
+        {
+            DrawFolder(Editor.GetSelectedFolder());
+            return;
+        }
         SUI::TextWrapped("Select an entity in the Outliner or the viewport.", EUITone::Faint);
         return;
     }
 
-    // The name, and which entity of which world this is
+    DrawHeader(Entity);
+    DrawToolBar(Entity);
+    const bool bChanged = DrawComponents(Entity, true);
+
+    // A moved entity jumps to its new place instead of sliding there
+    if (bChanged)
+    {
+        if (FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
+        {
+            Transform->bTeleport = true;
+        }
+    }
+
+    SUI::Space(6.0f);
+    if (SUI::Button("Delete Entity", EUIButton::Danger, EUIIcon::Delete))
+    {
+        Editor.DestroySelection();
+    }
+    SUI::Tooltip("Destroys the entity and its children");
+
+    // An edit ends when no field is held any more
+    if (Edit.IsSet() && !SUI::IsAnyItemActive())
+    {
+        EndEdit();
+    }
+}
+
+void SDetailsPanel::DrawHeader(FEntity Entity)
+{
+    // The kind's icon, the name, and the Active switch
+    const bool bCamera = Entity.Has<FCameraComponent>();
+    SUI::Icon(bCamera ? EUIIcon::Scene : (Entity.Has<FSpriteComponent>() ? EUIIcon::Sprite : EUIIcon::Entity), EUITone::Accent);
+    SUI::SameLine();
+    const float SwitchWidth = SUI::MeasureText("Active") + SUI::GetFieldHeight() * 2.0f;
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SwitchWidth - SUI::GetItemSpacing().X);
     FString Name(Entity.GetName());
     if (SUI::TextField("Name", Name, "Name"))
     {
@@ -65,31 +126,171 @@ void SDetailsPanel::Draw()
         }
         Entity.Get<FNameComponent>().Name = Name;
     }
+    SUI::SameLine();
+    bool bActive = Entity.IsActiveSelf();
+    if (SUI::Switch("Active", bActive))
+    {
+        if (Editor.IsPlaying())
+        {
+            Entity.SetActive(bActive);
+        }
+        else
+        {
+            (void)Editor.RunCommand("entity.setActive", FCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("active", bActive ? "true" : "false"));
+        }
+    }
+    SUI::Tooltip(Entity.IsActive() || !Entity.IsActiveSelf() ? "An entity that is off is not drawn, and its behaviors and its children's do not run" : "On, but a parent is off, so it does not run");
+
+    // The id, which can be copied, and where the entity is
+    const FString Id = Entity.GetId().IsValid() ? Entity.GetId().ToString() : FString("none: made by the game while it plays");
+    SUI::TextInFont("Id", EUIFont::Small, EUITone::Faint);
+    SUI::SameLine();
+    SUI::TextInFont(Id, EUIFont::MonoSmall, EUITone::Muted);
+    if (Entity.GetId().IsValid())
+    {
+        SUI::SameLine();
+        if (SUI::IconButton(EUIIcon::Copy, "Copy the id"))
+        {
+            SUI::CopyToClipboard(Id);
+            SUI::Notify(EUINotify::Success, "Copied the id.");
+        }
+    }
     const FStringView WorldName = Editor.IsPlaying() ? "play world" : "edit world";
     const FEntity Parent = Entity.GetParent();
-    SUI::TextInFont(Parent.IsValid() ? FString::Format("Child of {} \xC2\xB7 {}", Parent.GetName(), WorldName) : FString(WorldName), EUIFont::Small, EUITone::Faint);
+    FString Place = Parent.IsValid() ? FString::Format("Child of {} \xC2\xB7 {}", Parent.GetName(), WorldName) : FString(WorldName);
+    if (!Entity.GetFolder().IsEmpty())
+    {
+        Place = FString::Format("{} \xC2\xB7 in {}", Place, Entity.GetFolder());
+    }
+    SUI::TextInFont(Place, EUIFont::Small, EUITone::Faint);
+}
 
-    // Each reflected component of the entity, with its properties
+void SDetailsPanel::DrawToolBar(FEntity Entity)
+{
+    // The search, Changed, and Add with its menu
+    const float ChangedWidth = SUI::GetButtonWidth("Changed");
+    const float AddWidth = SUI::GetButtonWidth("Add", EUIIcon::Plus);
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - ChangedWidth - AddWidth - SUI::GetItemSpacing().X * 2.0f);
+    (void)SUI::SearchBox("Properties", Search, "Search properties");
+    SUI::SameLine();
+    if (SUI::Button("Changed", bChangedOnly ? EUIButton::Outline : EUIButton::Ghost))
+    {
+        bChangedOnly = !bChangedOnly;
+    }
+    SUI::Tooltip("Show only the values that differ from their defaults");
+    SUI::SameLine();
+    DrawAddComponent(Entity);
+
+    // How the markers in code turn into these fields
+    if (SUI::Button("How fields map \xE2\x80\xBA", EUIButton::Ghost))
+    {
+        SUI::OpenPopupMenu("Details.FieldMap");
+    }
+    if (SUI::BeginPopupMenu("Details.FieldMap"))
+    {
+        DrawFieldMap();
+        SUI::EndPopupMenu();
+    }
+}
+
+void SDetailsPanel::DrawFieldMap()
+{
+    struct FFieldMapRow
+    {
+        FStringView Code;
+        FStringView Field;
+    };
+    static constexpr FFieldMapRow Rows[] = {
+        {"MPROPERTY(EditAnywhere)", "a field that can be edited"},
+        {"MPROPERTY(VisibleAnywhere)", "a value behind a lock"},
+        {"Transient", "\"not saved\" beside it"},
+        {"Category(\"Look\")", "a CATEGORY \xC2\xB7 LOOK header"},
+        {"ClampMin and ClampMax", "a slider between them"},
+        {"FVector, FVector2", "X, Y, Z fields in red, green, blue"},
+        {"FQuat", "roll, pitch and yaw in degrees"},
+        {"FColor", "a swatch and its #RRGGBBAA text"},
+        {"an enum", "a menu of its values"},
+        {"FAssetId", "a menu of the project's assets"},
+        {"FEntityRef", "a menu of the level's entities"},
+        {"a struct with MPROPERTY members", "its properties, indented"},
+    };
+    SUI::SectionLabel("How fields map");
+    if (SUI::BeginProperties("FieldMap"))
+    {
+        for (const FFieldMapRow& Row : Rows)
+        {
+            SUI::TableRow();
+            SUI::TableColumn();
+            SUI::TextInFont(Row.Code, EUIFont::MonoSmall, EUITone::Normal);
+            SUI::TableColumn();
+            SUI::Text(Row.Field, EUITone::Muted);
+        }
+        SUI::EndProperties();
+    }
+    SUI::TextInFont("A dot before a label marks a value that differs from its default; the arrow sets it back.", EUIFont::Small, EUITone::Faint);
+}
+
+bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
+{
     MApplication& Application = Editor.GetApplication();
     const MComponentRegistry& Types = Application.GetComponentTypes();
-    const MAssetRegistry* const Assets = &Application.GetAssets().GetRegistry();
+    const FPropertyGridContext Context{.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Search = Search.View(), .bChangedOnly = bChangedOnly};
     TArray<FString> Shown;
     bool bChanged = false;
+    bool bAnyShown = false;
     for (const FComponentType& Type : Types.GetTypes())
     {
         void* const Component = Type.Find(Entity);
+        Shown.Add(Type.Struct->Name);
         if (Component == nullptr || Type.Struct->Name == "FNameComponent")
         {
-            Shown.Add(Type.Struct->Name);
             continue;
         }
-        Shown.Add(Type.Struct->Name);
-        SUI::SectionLabel(Type.Struct->DisplayName);
-        SUI::SameLine();
-        SUI::AlignRight(SUI::GetFieldHeight());
-        if (SUI::IconButton(EUIIcon::Close, FString::Format("Remove {}", Type.Struct->DisplayName)))
+        const bool bFilters = !Search.IsEmpty() || bChangedOnly;
+        const bool bNameMatches = !Search.IsEmpty() && Type.Struct->DisplayName.Contains(Search, ECaseSensitivity::Insensitive) && !bChangedOnly;
+        FPropertyGridContext ComponentContext = Context;
+        ComponentContext.Search = bNameMatches ? FStringView() : Context.Search;
+        if (bFilters && !SPropertyGrid::HasShown(*Type.Struct, Component, ComponentContext))
         {
-            AddOrRemove(Entity, Type, false);
+            continue;
+        }
+        bAnyShown = true;
+
+        // The header: fold, name, how many values changed, remove
+        const bool bFolded = Folded.Contains(Type.Struct->Name) && !bFilters;
+        SUI::Separator();
+        if (SUI::IconButton(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, bFolded ? "Show its properties" : "Fold it"))
+        {
+            const int32 Found = Folded.Find(Type.Struct->Name);
+            if (Found != IndexNone)
+            {
+                Folded.RemoveAt(Found);
+            }
+            else
+            {
+                Folded.Add(Type.Struct->Name);
+            }
+        }
+        SUI::SameLine(2.0f);
+        SUI::Heading(Type.Struct->DisplayName);
+        const int32 ChangedCount = SPropertyGrid::CountChanged(*Type.Struct, Component);
+        if (ChangedCount > 0)
+        {
+            SUI::SameLine(8.0f);
+            SUI::Tag(FString::Format("{} changed", ChangedCount), EUITone::Accent);
+        }
+        if (bRemovable)
+        {
+            SUI::SameLine();
+            SUI::AlignRight(SUI::GetFieldHeight());
+            if (SUI::IconButton(EUIIcon::Close, FString::Format("Remove {}", Type.Struct->DisplayName)))
+            {
+                AddOrRemove(Entity, Type, false);
+                continue;
+            }
+        }
+        if (bFolded)
+        {
             continue;
         }
 
@@ -103,29 +304,26 @@ void SDetailsPanel::Draw()
                 Edit->Changes.Add({.Path = FString::Format("{}.{}", ComponentName, Change.Path), .bReset = Change.bReset});
             }
         };
-        bChanged = SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, {.Assets = Assets, .World = &Editor.GetShownWorld()}, OnBeforeEdit) || bChanged;
+        bChanged = SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, ComponentContext, OnBeforeEdit) || bChanged;
     }
-
-    // A moved entity jumps to its new place instead of sliding there
-    if (bChanged)
+    if (!bAnyShown && (!Search.IsEmpty() || bChangedOnly))
     {
-        if (FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
-        {
-            Transform->bTeleport = true;
-        }
+        SUI::Text(bChangedOnly && Search.IsEmpty() ? "Every value is at its default." : "No property matches.", EUITone::Faint);
     }
 
     // Components that reflection does not describe, by name
     TArray<FString> Others;
     for (const FString& Component : Editor.GetShownWorld().GetComponentNames(Entity))
     {
-        if (!Shown.Contains(Component))
+        // The engine's own bookkeeping, such as the id, the parent and the folder, shows elsewhere in Details
+        if (!Shown.Contains(Component) && !Component.Contains("FEntity") && !Component.Contains("FParentComponent"))
         {
             Others.Add(Component);
         }
     }
-    if (!Others.IsEmpty())
+    if (!Others.IsEmpty() && Search.IsEmpty() && !bChangedOnly)
     {
+        SUI::Separator();
         SUI::SectionLabel("Other components");
         for (const FString& Component : Others)
         {
@@ -133,18 +331,74 @@ void SDetailsPanel::Draw()
         }
         SUI::Tooltip("Mark a component's members with MPROPERTY and register it to show its values here.");
     }
+    return bChanged;
+}
 
-    SUI::Space(6.0f);
-    DrawAddComponent(Entity);
-    SUI::SameLine();
-    if (SUI::Button("Delete Entity", EUIButton::Danger, EUIIcon::Delete))
+void SDetailsPanel::DrawFolder(FStringView Folder)
+{
+    // The folder's name, which renames it for every entity in it, and what it holds
+    int32 Count = 0;
+    Editor.GetShownWorld().Each<FNameComponent>(
+        [&Count, Folder](FEntity Entity, FNameComponent&)
+        {
+            Count += Entity.GetFolder() == Folder ? 1 : 0;
+        });
+    if (FolderNameOf != Folder)
     {
-        Editor.DestroySelection();
+        FolderName = FString(Folder);
+        FolderNameOf = FString(Folder);
     }
-    SUI::Tooltip("Destroys the entity and its children");
+    SUI::Icon(EUIIcon::FolderOpen, EUITone::Warning);
+    SUI::SameLine();
+    SUI::SetNextWidth(SUI::GetAvailableSize().X);
+    (void)SUI::TextField("Folder", FolderName, "Folder name");
+    SUI::TextInFont(FString::Format("Folder \xC2\xB7 {} {}", Count, Count == 1 ? "entity" : "entities"), EUIFont::Small, EUITone::Faint);
+    SUI::Space(4.0f);
+    SUI::TextWrapped("Folders only organise the Outliner; they have no transform and are not part of the game.", EUITone::Muted);
+    SUI::Space(4.0f);
+    const SUIDisabledScope Disabled(FolderName.IsEmpty() || FolderName == Folder || Editor.IsPlaying());
+    if (SUI::Button("Rename Folder", EUIButton::Secondary))
+    {
+        const FString Old(Folder);
+        if (Editor.RunCommand("folder.rename", FCommandArguments().Set("folder", Old).Set("name", FolderName)).IsSet())
+        {
+            Editor.SelectFolder(FolderName);
+        }
+    }
+}
 
-    // An edit ends when no field is held any more
-    if (Edit.IsSet() && !SUI::IsAnyItemActive())
+void SDetailsPanel::DrawWorldSettings()
+{
+    // The open level, then its settings entity's values
+    MLevelDocument& Level = Editor.GetLevel();
+    SUI::Heading(Level.IsUntitled() ? FStringView("Untitled level") : Level.GetReference());
+    SUI::TextInFont(Level.IsUntitled() ? FString("Not saved yet: Save Level As gives it a folder") : FString::Format("Content/{}", Level.GetReference()), EUIFont::Small, EUITone::Faint);
+    if (Editor.IsPlaying())
+    {
+        SUI::Message(EUITone::Warning, "Playing: these are the play world's settings, and changes are gone when Play stops.");
+    }
+    MWorld& World = Editor.GetShownWorld();
+    const FEntity Settings = FLevel::FindSettings(World);
+    if (!Settings.IsValid())
+    {
+        SUI::TextWrapped("The world has no settings.", EUITone::Faint);
+        return;
+    }
+    if (Edit.IsSet() && Edit->Entity != Settings && Editor.GetSelection() != Edit->Entity)
+    {
+        EndEdit();
+    }
+    SUI::Space(4.0f);
+    const FString SavedSearch = Search;
+    const bool bSavedChangedOnly = bChangedOnly;
+    Search.Clear();
+    bChangedOnly = false;
+    (void)DrawComponents(Settings, false);
+    Search = SavedSearch;
+    bChangedOnly = bSavedChangedOnly;
+    SUI::Space(4.0f);
+    SUI::TextInFont("Saved with the level, in its World Settings object.", EUIFont::Small, EUITone::Faint);
+    if (Edit.IsSet() && Edit->Entity == Settings && !SUI::IsAnyItemActive())
     {
         EndEdit();
     }
@@ -215,24 +469,26 @@ void SDetailsPanel::AddOrRemove(FEntity Entity, const FComponentType& Type, bool
         }
         return;
     }
-    Editor.RunCommand(bAdd ? "component.add" : "component.remove", FCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Type.Struct->DisplayName));
+    (void)Editor.RunCommand(bAdd ? "component.add" : "component.remove", FCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Type.Struct->DisplayName));
 }
 
 void SDetailsPanel::DrawAddComponent(FEntity Entity)
 {
-    // A menu of the registered components that the entity does not have yet
+    // A menu of the registered components that the entity does not have yet; level settings belong to the level only
     static constexpr FStringView MenuId = "AddComponent";
-    if (SUI::Button("Add Component", EUIButton::Secondary, EUIIcon::Plus))
+    if (SUI::Button("Add", EUIButton::Secondary, EUIIcon::Plus))
     {
         SUI::OpenPopupMenu(MenuId);
     }
+    SUI::Tooltip("Add a component");
     if (!SUI::BeginPopupMenu(MenuId))
     {
         return;
     }
+    SUI::SectionLabel("Add component");
     for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
     {
-        if (Type.Find(Entity) == nullptr && SUI::MenuItem(Type.Struct->DisplayName))
+        if (Type.Find(Entity) == nullptr && Type.Struct->Name != "FLevelSettingsComponent" && SUI::MenuItem(Type.Struct->DisplayName))
         {
             AddOrRemove(Entity, Type, true);
         }

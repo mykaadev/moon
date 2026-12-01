@@ -58,7 +58,7 @@ void MWorldRenderer::DrawSprites(MWorld& World, MRenderer& Renderer, float Alpha
     TArray<FSpriteToDraw> Sprites;
     World.Each<FSpriteComponent, FTransformComponent>([&Sprites, Alpha](FEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
     {
-        if (Sprite.bVisible && Sprite.Texture.IsValid())
+        if (Sprite.bVisible && Sprite.Texture.IsValid() && Entity.IsActive())
         {
             Sprites.Add({&Sprite, FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), Entity.GetNumber()});
         }

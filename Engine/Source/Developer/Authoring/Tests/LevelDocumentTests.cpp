@@ -115,7 +115,8 @@ TEST_CASE("Opening a level replaces the world and the history, and unsaved chang
     CHECK(Test.World->GetEntityCount() == 3);
 
     CHECK(Test.Run("level.open --level=Levels/Arena --discard").Message.Contains("2 entities"));
-    CHECK(Test.World->GetEntityCount() == 2);
+    CHECK(Test.World->GetEntityCount() == 3);
+    CHECK(Test.Level.GetSettings().IsValid());
     CHECK(Test.Transactions.Num() == 0);
     CHECK(Test.Level.GetUnsavedCount() == 0);
     const FEntity Opened = Test.World->FindById(BaseId);
@@ -125,5 +126,7 @@ TEST_CASE("Opening a level replaces the world and the history, and unsaved chang
 
     Test.Run("level.new");
     CHECK(Test.Level.IsUntitled());
-    CHECK(Test.World->GetEntityCount() == 0);
+    CHECK(Test.World->GetEntityCount() == 1);
+    CHECK(Test.Level.GetSettings().Has<FLevelSettingsComponent>());
+    CHECK(Test.Level.GetUnsavedCount() == 0);
 }

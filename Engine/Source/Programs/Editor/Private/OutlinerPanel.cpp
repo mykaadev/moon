@@ -92,7 +92,11 @@ void SOutlinerPanel::Draw()
     World.Each<FNameComponent>(
         [&Rows](FEntity Entity, FNameComponent&)
         {
-            Rows.Add({Entity, Entity.GetParent(), GetKind(Entity)});
+            // The level's settings show in World Settings, not here
+            if (!Entity.Has<FLevelSettingsComponent>())
+            {
+                Rows.Add({Entity, Entity.GetParent(), GetKind(Entity)});
+            }
         });
     Rows.Sort(
         [this](const FRow& Left, const FRow& Right)

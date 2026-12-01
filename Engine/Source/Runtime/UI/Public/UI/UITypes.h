@@ -122,4 +122,7 @@ struct FUIDragFloat final
 
     /** Digits after the decimal point */
     int32 Decimals = 2;
+
+    /** A color for the field's left edge, such as an axis's red, green or blue; transparent for none */
+    FColor Edge = FColor::Transparent();
 };

@@ -149,6 +149,12 @@ public: // Functions
     /** Draws a color: a swatch that opens a picker, and the channels as numbers. True in the frame it changes */
     static bool ColorField(FStringView Id, FColor& Value);
 
+    /** Draws a color as a swatch, which opens a picker, and its "#RRGGBBAA" text, which can be typed. True in the frame it changes */
+    static bool ColorHexField(FStringView Id, FColor& Value);
+
+    /** Draws a slider from Min to Max with the value on it, Decimals digits after the point. True in the frame it changes */
+    static bool SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals = 2);
+
     /** Makes the next field Width pixels wide; a negative width leaves that many pixels free on the right */
     static void SetNextWidth(float Width);
 
@@ -282,6 +288,9 @@ public: // Functions
     /** Starts a property row with Label. The next widget goes in the value column */
     static void Property(FStringView Label);
 
+    /** Starts a property row whose label has a dot before it: in the accent color, and the label brighter, when bChanged; the dot's room stays empty otherwise */
+    static void Property(FStringView Label, bool bChanged);
+
     /** Ends BeginProperties */
     static void EndProperties();
 
@@ -357,6 +366,9 @@ public: // Functions
     [[nodiscard]] static float GetLayoutStatusWidth();
 
     // Feedback
+
+    /** Puts Text on the system clipboard */
+    static void CopyToClipboard(FStringView Text);
 
     /** Shows Text when the mouse rests on the last widget */
     static void Tooltip(FStringView Text);

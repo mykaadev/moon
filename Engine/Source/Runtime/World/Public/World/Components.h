@@ -43,6 +43,37 @@ struct FEntityIdComponent final
     FEntityId Id{};
 };
 
+// Marks an entity that is switched off: it is not drawn, and its behaviors do not run, nor
+// those of its children. Set it through FEntity::SetActive
+struct FEntityInactiveComponent final
+{
+};
+
+// The 2D plane of a level
+enum class ELevelPlane : uint8
+{
+    TopDown, // the world's XY plane, seen from above
+    Side,    // the world's YZ plane, seen from the front
+};
+
+// The settings of a level, held by one entity of the level, as a world's settings are in
+// the editor's World Settings panel: the level's 2D plane, the color behind everything, and
+// notes for people. The editor makes the entity; the Outliner does not list it
+struct MSTRUCT(DisplayName("World Settings")) FLevelSettingsComponent final
+{
+    /** The 2D plane: the editor looks at it from above or from the front */
+    MPROPERTY(EditAnywhere, Tooltip("The level's 2D plane: top-down on XY, or a side view on YZ"))
+    ELevelPlane Plane = ELevelPlane::TopDown;
+
+    /** The color where nothing is drawn */
+    MPROPERTY(EditAnywhere, Tooltip("The color behind everything, where nothing is drawn"))
+    FColor Background = FColor::FromHex(0x111317);
+
+    /** Notes about the level */
+    MPROPERTY(EditAnywhere, Tooltip("Notes about the level, for people"))
+    FString Notes{};
+};
+
 // The Outliner folder of an entity, such as "Enemies". Folders only organise the editor's
 // Outliner: they have no transform and do not change the game. Set it through
 // FEntity::SetFolder

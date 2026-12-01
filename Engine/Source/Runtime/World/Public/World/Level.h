@@ -65,6 +65,9 @@ public: // Functions
     /** Adds the entities of the level LevelFile to World. Returns how many */
     static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView LevelFile);
 
+    /** The entity of World that holds the level's settings, or an invalid handle */
+    [[nodiscard]] static FEntity FindSettings(MWorld& World);
+
     /** The version of the object file format that this engine writes */
     static constexpr int32 FileFormat = 1;
 

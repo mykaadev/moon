@@ -4,6 +4,14 @@
 
 #include <cstring>
 
+// How big a thing is
+enum class ESavedSize : uint8
+{
+    Small,
+    Medium,
+    VeryLarge = 7,
+};
+
 // Where a thing starts, held by FSavedThing
 struct FSavedPlace final
 {
@@ -43,6 +51,9 @@ struct FSavedThing final
 
     MPROPERTY(SaveGame)
     int32 Score = 0;
+
+    MPROPERTY(EditAnywhere)
+    ESavedSize Kind = ESavedSize::Small;
 };
 
 // Each property of A equals that of B
@@ -131,6 +142,28 @@ TEST_CASE("Property text reads back floats that a double would round twice, and 
     REQUIRE(FPropertyText::ReadValue(Thing.Properties[6], &Read.Place, "{ Location = [5, 6, 7] }").IsOk());
     CHECK(Read.Place.Location == FVector{5.0f, 6.0f, 7.0f});
     CHECK(FPropertyText::WriteValue(Size, &Read.Size) == "[3.0, 4.5]");
+}
+
+TEST_CASE("Enums are properties that save by the name of their value")
+{
+    const FStructInfo& Thing = FReflection::GetStruct<FSavedThing>();
+    const FPropertyInfo& Kind = Thing.Properties[Thing.Properties.Num() - 1];
+    REQUIRE(Kind.Kind == EPropertyKind::Enum);
+    REQUIRE(Kind.Enum != nullptr);
+    CHECK(Kind.Enum->Name == "ESavedSize");
+    CHECK(Kind.Enum->Names == TArray<FString>{"Small", "Medium", "VeryLarge"});
+    CHECK(Kind.Enum->DisplayNames[2] == "Very Large");
+    CHECK(Kind.Enum->Values[2] == 7);
+
+    FSavedThing Value;
+    Value.Kind = ESavedSize::VeryLarge;
+    CHECK(FPropertyText::Write(Thing, &Value) == "Kind = \"VeryLarge\"\n");
+    FSavedThing Read;
+    REQUIRE(FPropertyText::Read(Thing, &Read, "Kind = \"Medium\"").IsOk());
+    CHECK(Read.Kind == ESavedSize::Medium);
+    REQUIRE(FPropertyText::Read(Thing, &Read, "Kind = 7").IsOk());
+    CHECK(Read.Kind == ESavedSize::VeryLarge);
+    CHECK(FPropertyText::Read(Thing, &Read, "Kind = \"Huge\"").GetError().Message.Contains("Small, Medium, VeryLarge"));
 }
 
 TEST_CASE("Property text reads tables, old names and partial values, and names the bad key")

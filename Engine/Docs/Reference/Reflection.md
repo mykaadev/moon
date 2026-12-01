@@ -38,13 +38,14 @@ struct MSTRUCT(DisplayName("Health")) FHealthComponent final
 | --- | --- | --- |
 | `Bool` | `bool` | a checkbox |
 | `Int32` | `int32` | a whole-number field |
-| `Float` | `float` | a number field |
+| `Float` | `float` | a number field; with both `ClampMin` and `ClampMax`, a slider beside it |
 | `String` | `FString` | a text field |
 | `Vector2`, `Vector` | `FVector2`, `FVector` | two or three number fields |
 | `Rotation` | `FQuat` | roll, pitch and yaw, in degrees |
-| `Color` | `FColor` | a swatch that opens a picker, and the channels |
+| `Color` | `FColor` | a swatch that opens a picker, and its `#RRGGBBAA` text, which can be typed |
 | `AssetId` | `FAssetId` | the asset's file name, and a menu of the project's assets |
 | `EntityRef` | [`FEntityRef`](Levels.md#entity-ids-and-references) | the entity's name, and a menu of the world's entities |
+| `Enum` | any `enum class` | the value's name with spaces ("Very Large"), and a menu of the enum's values |
 | `Struct` | a struct with properties of its own, such as `FTransform` | its properties, indented |
 
 `MPROPERTY` on a member of any other type stops the build with a message. A module can add a value type by specializing `TPropertyKind`, as the asset module does for `FAssetId`; a type whose kind the engine cannot write by itself also gives `ToText` and `FromText`:
@@ -103,6 +104,7 @@ Only the values that differ from the type's defaults are written, one line each,
 | `Rotation` | the quaternion: `[X, Y, Z, W]` |
 | `Color` | `"#RRGGBBAA"` |
 | `AssetId`, `EntityRef` | the GUID text; an empty reference is `""` |
+| `Enum` | the value's name in quotes: `"Large"`. A number is read too; a name the enum does not have fails and lists the names |
 
 | Call | Does |
 | --- | --- |

@@ -21,7 +21,8 @@ Debug and Development builds have an editor; Shipping builds are for players and
 | **Viewport** (`Level.Viewport`) | the shown world, drawn into a picture |
 | **Outliner** (`Level.Outliner`) | the shown world's entities as a table: an eye that hides one in the viewport (in the editor only, not saved), the label with its folder and children under it, the type (Camera, Sprite, Entity) and the first part of the id. A dot marks an unsaved entity, a sign one with a problem. **Filter** shows only unsaved entities or ones with problems, leaves out types, and turns folders and the Id column on or off; the filters on show as chips. The search finds names, types and ids. The foot counts what shows, what is unsaved and what is selected |
 | **Scenes** (`Level.Scenes`) | the project's levels, the open one marked; a click opens one, after asking about unsaved work |
-| **Details** (`Level.Details`) | the selected entity: its name and each of its components, with their properties |
+| **Details** (`Level.Details`) | the selected entity: its name, Active and id, then each of its components, with their properties; or the selected Outliner folder. See [Details](#details) |
+| **World Settings** (`Level.WorldSettings`) | the open level's [settings](Levels.md#world-settings): its 2D plane, its background color and notes |
 | **History** (`Level.History`) | the edit world's changes, the newest first, with Undo and Redo; opened from **Edit → History** |
 | **Agent Session** (`Tools.Agent`) | whether an AI agent is connected, and what it may do without asking: Ask every time, Ask for deletes or Allow all. No agent can connect until the CLI's session mode exists (roadmap step 5) |
 | The drawer | along the bottom, with four tabs: **Content** (the project's assets), **Output** (the log), **Commands** (the latest commands, with when, who and what they did, and the way to the full History) and **Problems** (references that point at nothing, and sprites without a transform, each with Select and a fix). A count beside a tab tells how many are new or waiting. **Ctrl Space** hides it to its tabs and shows it again |
@@ -65,7 +66,17 @@ Top looks down the world's Z axis with +X up and +Y to the right, as the 2D plan
 
 ## Details
 
-Details shows the selected entity's name, then each of its [reflected](Reflection.md) components, in the order they were registered, with a row for each visible property: a checkbox, number fields, roll, pitch and yaw for a rotation, a color picker, or a menu of assets for an asset id. Read-only properties are greyed; a value that differs from its default has an arrow that sets it back. Edits apply at once; a moved entity jumps to its new place instead of sliding there. Components that are not reflected are listed by name. The **×** beside a component's name removes it; **Add Component** offers every registered component the entity does not have; **Delete Entity** destroys the entity and its children.
+Details follows the Main board. While the game plays, a banner says that changes go to the play world and are gone at Stop.
+
+| Part | Does |
+| --- | --- |
+| Name, **Active**, Id | the name; the switch that turns the entity off (not drawn, its behaviors and its children's do not run; it shows faintly in the editor's view); the lasting id, with a button that copies it, and where the entity is: its parent, its world and its folder |
+| Search, **Changed**, **Add** | the search keeps the properties whose names or categories hold the text; **Changed** keeps the values that differ from their defaults; **Add** offers every registered component the entity does not have |
+| **How fields map ›** | a table of how markers in code become fields: `EditAnywhere`, `VisibleAnywhere`, `Transient`, `Category`, the clamps, and each kind of value |
+| A component | a header that folds it, with how many of its values differ from the defaults ("2 changed") and **×** to remove it; then its properties, those with a `Category` under a CATEGORY · NAME header |
+| A property | a dot before the label, which turns brighter, when the value differs from its default, and an arrow at the end that sets it back. The field follows the [kind](Reflection.md#what-a-property-may-hold): vectors with red, green and blue edges for X, Y and Z; a slider for a number limited on both sides; a menu for an enum, an asset or an entity, with a pink edge when the asset or entity is missing; a swatch and hex text for a color. A read-only value shows behind a lock, with "not saved" when it is transient |
+
+Edits apply at once; a moved entity jumps to its new place instead of sliding there. Components that are not reflected are listed by name. **Delete Entity** destroys the entity and its children. A selected Outliner folder shows its name, which **Rename Folder** changes for every entity in it, and how many entities it holds.
 
 In the edit world, each edit is one undoable transaction, from the press on a field to its release, with the command line that makes the same change (`property.set`, `property.reset` or `entity.rename`). The play world keeps no history; Stop throws its changes away.
 
@@ -109,4 +120,4 @@ The application gives an editor what it needs: `FApplicationDesc::DeveloperTools
 
 ## What comes next
 
-Later: transform gizmos and snapping, view modes, the Show menu and the navigation gizmo, mouse input for games in the viewport, several levels in tabs, and Build & Run from the editor.
+Later: the content browser of the Assets board, context menus, Project Settings, mouse input for games in the viewport, several levels in tabs, and prefabs. [The editor review](../Design/UI/EditorReview.md) lists every element of the boards and its state.

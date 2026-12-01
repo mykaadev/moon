@@ -32,13 +32,15 @@ Children = [4, 5]
 [[Node]]
 Id = 4
 Tabs = ["Level.Outliner", "Level.Scenes"]
+Active = "Level.Outliner"
 Docks = ["RightTop"]
 
 [[Node]]
 Id = 5
-Tabs = ["Level.Details", "Level.History", "Tools.Agent"]
+Tabs = ["Level.Details", "Level.WorldSettings", "Level.History", "Tools.Agent"]
+Active = "Level.Details"
 Docks = ["RightBottom", "Right"]
 
 [Panels]
-Open = ["Level.Viewport", "Level.Outliner", "Level.Details"]
+Open = ["Level.Viewport", "Level.Outliner", "Level.Scenes", "Level.Details", "Level.WorldSettings"]
 Closed = ["Assets.ContentBrowser", "Debug.Output", "Debug.Stats", "Debug.Insights", "Level.History", "Tools.Agent"]

@@ -21,6 +21,7 @@
 #include "ProjectBuildTask.h"
 #include "ProjectDescriptor.h"
 #include "UI/UI.h"
+#include "UI/UIContext.h"
 #include "ViewportPanel.h"
 #include "World/Components.h"
 #include "World/Level.h"
@@ -457,11 +458,13 @@ void MEditor::OpenFirstLevel()
     }
     if (Reference.IsEmpty())
     {
+        Level->New();
         return;
     }
     if (const TResult<int32> Opened = Level->Open(Reference); Opened.IsError())
     {
         FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
+        Level->New();
         return;
     }
     FLog::Info(LogEditor, "Opened the level {}.", Level->GetName());
@@ -677,6 +680,24 @@ void MEditor::RegisterCommands()
                 }
             }
             return MakeError("The drawer has no tab '{}': use Content, Output, Commands or Problems.", Name);
+        },
+    });
+    Commands->Register({
+        .Id = "panel.show",
+        .Title = "Show Panel",
+        .Category = "View",
+        .Description = "Opens a panel and brings it to the front, such as --panel=Level.WorldSettings.",
+        .Inputs = {{.Name = "panel", .Type = "panel id", .bRequired = true}},
+        .Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        {
+            const FString& Id = *Arguments.Find("panel");
+            SUIContext& UI = Application->GetUI();
+            if (UI.GetPanels().FindDesc(Id) == nullptr)
+            {
+                return MakeError("No panel has the id '{}'. The Window menu lists the panels.", Id);
+            }
+            UI.FocusPanel(Id);
+            return FCommandResult{.Message = FString::Format("Showed {}.", Id)};
         },
     });
     Commands->Register({

@@ -186,6 +186,9 @@ private: // Variables
 
     /** The shown things */
     bool bShowGrid = true;
+
+    /** The level document's open count when the view last followed a level's plane */
+    uint64 SeenOpenCount = UINT64_MAX;
     bool bShowSprites = true;
     bool bShowIcons = true;
     bool bShowCameraFrames = true;

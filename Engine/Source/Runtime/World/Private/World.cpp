@@ -47,6 +47,35 @@ FEntityId FEntity::GetId() const
     return Id != nullptr ? Id->Id : FEntityId();
 }
 
+bool FEntity::IsActive() const
+{
+    for (FEntity Current = *this; Current.IsValid(); Current = Current.GetParent())
+    {
+        if (Current.Has<FEntityInactiveComponent>())
+        {
+            return false;
+        }
+    }
+    return IsValid();
+}
+
+void FEntity::SetActive(bool bActive) const
+{
+    if (bActive)
+    {
+        Remove<FEntityInactiveComponent>();
+    }
+    else if (!Has<FEntityInactiveComponent>())
+    {
+        Add<FEntityInactiveComponent>();
+    }
+}
+
+bool FEntity::IsActiveSelf() const
+{
+    return IsValid() && !Has<FEntityInactiveComponent>();
+}
+
 FStringView FEntity::GetFolder() const
 {
     const FEntityFolderComponent* const Folder = Find<FEntityFolderComponent>();
@@ -249,7 +278,7 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
     RunSystems(ETickGroup::PrePhysics, true, FixedDeltaTime);
     for (int32 Index = 0; Index < Behaviors.Num(); ++Index)
     {
-        if (Behaviors[Index]->bStarted && Behaviors[Index]->Entity.IsValid())
+        if (Behaviors[Index]->bStarted && Behaviors[Index]->Entity.IsValid() && Behaviors[Index]->Entity.IsActive())
         {
             Behaviors[Index]->OnFixedUpdate(FixedDeltaTime);
         }
@@ -268,7 +297,7 @@ void MWorld::Update(float DeltaTime)
     RunSystems(ETickGroup::PrePhysics, false, DeltaTime);
     for (int32 Index = 0; Index < Behaviors.Num(); ++Index)
     {
-        if (Behaviors[Index]->bStarted && Behaviors[Index]->Entity.IsValid())
+        if (Behaviors[Index]->bStarted && Behaviors[Index]->Entity.IsValid() && Behaviors[Index]->Entity.IsActive())
         {
             Behaviors[Index]->OnUpdate(DeltaTime);
         }

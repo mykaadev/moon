@@ -12,6 +12,7 @@
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "World/Level.h"
 #include "World/TopDownPlane.h"
 #include "World/WorldRenderer.h"
 #include "WorldCommands.h"
@@ -195,6 +196,14 @@ void SViewportPanel::SaveShowFlags()
 
 void SViewportPanel::Draw()
 {
+    // A level that opens shows its 2D plane: top-down from above, a side view from the front
+    if (Editor.GetLevel().GetOpenCount() != SeenOpenCount)
+    {
+        SeenOpenCount = Editor.GetLevel().GetOpenCount();
+        const FEntity LevelSettings = Editor.GetLevel().GetSettings();
+        const bool bSide = LevelSettings.IsValid() && LevelSettings.Get<FLevelSettingsComponent>().Plane == ELevelPlane::Side;
+        SetView(bSide ? EEditorView::Front : EEditorView::Top);
+    }
     DrawLevelStrip();
     DrawToolBar();
 
@@ -947,7 +956,8 @@ void SViewportPanel::Render(MRenderer& Renderer)
 
     // The edit world as the view sees it: the grid, then the sprites in the view mode
     World.RefreshTransforms();
-    Renderer.Clear(SUI::GetStyle().Colors.Base);
+    const FEntity LevelSettings = FLevel::FindSettings(World);
+    Renderer.Clear(LevelSettings.IsValid() ? LevelSettings.Get<FLevelSettingsComponent>().Background : SUI::GetStyle().Colors.Base);
     Renderer.SetCamera(FCamera2D());
     if (bShowGrid)
     {
@@ -1025,6 +1035,11 @@ TArray<SViewportPanel::FSpriteQuad> SViewportPanel::GatherSprites(MWorld& World,
             const FVector2 V = FVector2::FromAngle(Angle - FMath::Pi * 0.5f) * (Sprite.Size.Y * Transform.World.Scale.Y * 0.5f);
             const FVector2 PlaneCorners[] = {Center - U - V, Center + U - V, Center + U + V, Center - U + V};
             FSpriteQuad Quad{.Entity = Entity, .Texture = Sprite.Texture.IsValid() ? WorldRenderer->FindTexture(Sprite.Texture) : nullptr, .Tint = Sprite.Tint, .DrawOrder = Sprite.DrawOrder};
+            if (!Entity.IsActive())
+            {
+                // An entity that is off shows faintly in the editor, so it can still be found
+                Quad.Tint.A = static_cast<uint8>(Quad.Tint.A / 4);
+            }
             for (int32 Index = 0; Index < 4; ++Index)
             {
                 const FViewPoint Point = View.Project(FTopDownPlane::FromPlane(PlaneCorners[Index], Transform.World.Location.Z), PictureSize);

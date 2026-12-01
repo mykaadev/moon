@@ -30,7 +30,22 @@ struct FLevelObjectHeader final
     /** The Outliner folder, or empty */
     MPROPERTY()
     FString Folder{};
+
+    /** False for an entity that is switched off */
+    MPROPERTY()
+    bool bActive = true;
 };
+
+FEntity FLevel::FindSettings(MWorld& World)
+{
+    FEntity Found;
+    World.Each<FLevelSettingsComponent>(
+        [&Found](FEntity Entity, FLevelSettingsComponent&)
+        {
+            Found = Found.IsValid() ? Found : Entity;
+        });
+    return Found;
+}
 
 FString FLevel::GetObjectsDirectory(FStringView LevelFile)
 {
@@ -93,6 +108,7 @@ FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types)
         .Format = FileFormat,
         .Parent = Parent.IsValid() && Parent.GetId().IsValid() ? Parent.GetId().ToString() : FString(),
         .Folder = FString(Entity.GetFolder()),
+        .bActive = Entity.IsActiveSelf(),
     };
     FString Text = FString::Format("[Object]\n{}", FPropertyText::Write(FReflection::GetStruct<FLevelObjectHeader>(), &Header));
     for (const FComponentType& Type : Types.GetTypes())
@@ -136,6 +152,7 @@ TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegi
         const FEntity Entity = World.CreateEntity(Header.Name);
         Entity.SetId(Id.GetValue());
         Entity.SetFolder(Header.Folder);
+        Entity.SetActive(Header.bActive);
         const TResult<TArray<FString>> Keys = FPropertyText::GetTableNames(Object, "Components");
         for (const FString& Key : Keys.IsOk() ? *Keys : TArray<FString>())
         {

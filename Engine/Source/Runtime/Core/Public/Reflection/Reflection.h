@@ -25,6 +25,7 @@ enum class EPropertyKind : uint8
     Color,    // FColor
     AssetId,   // FAssetId, the identity of an asset
     EntityRef, // FEntityRef, an entity of the same world, by its id
+    Enum,      // an enum: one of its named values
     Struct,    // a type with properties of its own
 };
 
@@ -134,6 +135,9 @@ public: // Variables
     /** The type it holds when Kind is Struct; null otherwise */
     const struct FStructInfo* Struct = nullptr;
 
+    /** The enum it holds when Kind is Enum; null otherwise */
+    const struct FEnumInfo* Enum = nullptr;
+
     /** True when the editor may change it: EditAnywhere */
     bool bEditable = false;
 
@@ -166,6 +170,54 @@ public: // Variables
 
     /** Reads the value from text, for a type whose kind says how; false when the text is not one. Null otherwise */
     bool (*FromText)(void* Value, FStringView Text) = nullptr;
+};
+
+// A reflected enum: its name, and its values with their names, in the order they are declared
+struct FEnumInfo final
+{
+    /** The enum's name, such as "ERockSize" */
+    FString Name;
+
+    /** Each value's name, such as "Large" */
+    TArray<FString> Names;
+
+    /** Each value's name for people, with spaces between its words */
+    TArray<FString> DisplayNames;
+
+    /** Each value, as a number */
+    TArray<int64> Values;
+
+    /** The value of a variable of the enum, as a number */
+    int64 (*GetValue)(const void* Value) = nullptr;
+
+    /** Sets a variable of the enum to a number */
+    void (*SetValue)(void* Value, int64 Number) = nullptr;
+
+    /** The index of the value Number among Values, or IndexNone */
+    [[nodiscard]] int32 Find(int64 Number) const
+    {
+        for (int32 Index = 0; Index < Values.Num(); ++Index)
+        {
+            if (Values[Index] == Number)
+            {
+                return Index;
+            }
+        }
+        return IndexNone;
+    }
+
+    /** The index of the value named ValueName, or IndexNone */
+    [[nodiscard]] int32 FindName(FStringView ValueName) const
+    {
+        for (int32 Index = 0; Index < Names.Num(); ++Index)
+        {
+            if (Names[Index] == ValueName)
+            {
+                return Index;
+            }
+        }
+        return IndexNone;
+    }
 };
 
 // A reflected type: its name and its properties, in the order they are declared
@@ -257,6 +309,42 @@ private:
         *static_cast<ValueType*>(To) = *static_cast<const ValueType*>(From);
     }
 
+    /** The enum EnumType's description, built once */
+    template <typename EnumType>
+    [[nodiscard]] static const FEnumInfo& GetEnum()
+    {
+        static const FEnumInfo Info = DescribeEnum<EnumType>();
+        return Info;
+    }
+
+    /** Builds the description of the enum EnumType */
+    template <typename EnumType>
+    [[nodiscard]] static FEnumInfo DescribeEnum()
+    {
+        FEnumInfo Info;
+#if ENGINE_WITH_REFLECTION
+        Info.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(^^EnumType))));
+        template for (constexpr std::meta::info Enumerator : std::define_static_array(std::meta::enumerators_of(^^EnumType)))
+        {
+            Info.Names.Add(FString(FStringView(std::define_static_string(std::meta::identifier_of(Enumerator)))));
+            Info.Values.Add(static_cast<int64>([:Enumerator:]));
+        }
+#endif
+        for (const FString& Name : Info.Names)
+        {
+            Info.DisplayNames.Add(SpaceWords(Name));
+        }
+        Info.GetValue = [](const void* Value) -> int64
+        {
+            return static_cast<int64>(*static_cast<const EnumType*>(Value));
+        };
+        Info.SetValue = [](void* Value, int64 Number)
+        {
+            *static_cast<EnumType*>(Value) = static_cast<EnumType>(Number);
+        };
+        return Info;
+    }
+
     /** ValueType's text, by its kind's ToText */
     template <typename ValueType>
     [[nodiscard]] static FString ToTextAs(const void* Value)
@@ -340,9 +428,16 @@ FStructInfo FReflection::Describe()
                     Property.FromText = &FromTextAs<MemberType>;
                 }
             }
+            else if constexpr (std::is_enum_v<MemberType>)
+            {
+                Property.Kind = EPropertyKind::Enum;
+                Property.AreValuesEqual = &AreEqual<MemberType>;
+                Property.CopyValue = &CopyAs<MemberType>;
+                Property.Enum = &GetEnum<MemberType>();
+            }
             else
             {
-                static_assert(IsReflected<MemberType>(), "MPROPERTY is on a member whose type reflection cannot show or save. Use a value type with a TPropertyKind, or a struct with properties of its own.");
+                static_assert(IsReflected<MemberType>(), "MPROPERTY is on a member whose type reflection cannot show or save. Use a value type with a TPropertyKind, an enum, or a struct with properties of its own.");
                 Property.Kind = EPropertyKind::Struct;
                 Property.Struct = &GetStruct<MemberType>();
             }

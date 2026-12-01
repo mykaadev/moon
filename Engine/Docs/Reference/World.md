@@ -42,6 +42,8 @@ The World module depends on Core and Assets. It knows nothing of windows, input 
 | `Entity.Destroy()`, `World.DestroyEntity(Entity)` | destroys the entity and its children |
 | `Entity.IsValid()` | true while the entity exists |
 | `Entity.GetName()`, `Entity.GetNumber()` | its name, and a number for logs |
+| `Entity.SetActive(bActive)`, `Entity.IsActive()`, `Entity.IsActiveSelf()` | switches the entity off or on. An entity that is off, or under one that is, is not drawn and its behaviors do not run; `IsActiveSelf` is its own switch, whatever its parents say |
+| `Entity.GetFolder()`, `Entity.SetFolder(Folder)` | the Outliner folder it is in; folders only organise the editor's list |
 
 - A component is a plain struct whose name ends in `Component`. Give its members default values.
 - A handle stays safe after its entity is destroyed: `IsValid()` turns false, and a new entity never answers to the old handle. Keep handles, never pointers to components, from one step to the next.

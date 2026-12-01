@@ -143,6 +143,9 @@ private: // Types
         /** The Outliner folder */
         FString Folder{};
 
+        /** The entity's own switch */
+        bool bActiveSelf = true;
+
         /** True when the entity has a parent */
         bool bHasParent = false;
 

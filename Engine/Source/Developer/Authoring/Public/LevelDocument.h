@@ -61,6 +61,12 @@ public: // Functions
     /** The names of the objects that differ from their files, sorted, such as for a question before they are lost */
     [[nodiscard]] TArray<FString> GetUnsavedNames() const;
 
+    /** A number that grows each time a level opens or a new one starts, so views can follow */
+    [[nodiscard]] uint64 GetOpenCount() const { return OpenCount; }
+
+    /** The entity that holds the level's settings */
+    [[nodiscard]] FEntity GetSettings() const;
+
     /** Every level in the content folder, as references such as "Levels/Arena", sorted */
     [[nodiscard]] TArray<FString> ListLevels() const;
 
@@ -76,6 +82,9 @@ private:
 
     /** Writes the changed objects to LevelFile and removes the deleted ones */
     TResult<int32> WriteChanges();
+
+    /** Makes the settings entity when the level has none, as it was when loaded, so it is not an unsaved change */
+    void EnsureSettings();
 
 private: // Variables
     /** The undo history, whose world holds the level */
@@ -101,6 +110,9 @@ private: // Variables
 
     /** The ids of the entities that differ from their files then */
     TArray<FString> UnsavedIds;
+
+    /** Grows with each New and Open */
+    uint64 OpenCount = 0;
 };
 
 // The level commands: level.new, level.open (Ctrl O), level.saveAs and file.saveAll (Ctrl S).

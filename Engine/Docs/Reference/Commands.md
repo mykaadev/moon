@@ -32,6 +32,7 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `entity.duplicate` | Duplicate Entity | `entity` | adds a copy with every registered component, under the same parent, named "Rock 2" after "Rock" |
 | `entity.move` | Move to Folder | `entities`, `folder` | puts entities in an Outliner folder, or takes them out without `folder`; folders only organise the Outliner |
 | `folder.rename` | Rename Folder | `folder`, `name` (required) | renames a folder for every entity in it |
+| `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, and its behaviors and its children's do not run |
 | `component.add` | Add Component | `entity`, `component` (required) | gives the entity a registered component with its default values |
 | `component.remove` | Remove Component | `entity`, `component` (required) | takes it away; every entity keeps its name component |
 | `property.set` | Set Property | `entity`, `path`, `value` (required) | writes one property that `EditAnywhere` marks; the value's form and `ClampMin` and `ClampMax` are checked first, and a wrong value leaves the property as it was |
@@ -58,6 +59,7 @@ A component is named by its name for people or its type, `Sprite` or `FSpriteCom
 | `build.cancel` | Cancel Build | | stops the running build |
 | `drawer.toggle` | Toggle Drawer | Ctrl Space | hides or shows the drawer |
 | `drawer.show` | Show in Drawer | | opens the drawer on `--tab=Content`, `Output`, `Commands` or `Problems` |
+| `panel.show` | Show Panel | | opens a panel and brings it to the front: `--panel=Level.WorldSettings` |
 | `tool.select`, `tool.move`, `tool.rotate`, `tool.scale` | Select Tool … | Q, W, E, R | the viewport's tool |
 | `view.perspective`, `view.top`, `view.bottom`, `view.front`, `view.back`, `view.right`, `view.left` | Perspective View … | 5, 7, Ctrl 7, 1, Ctrl 1, 3, Ctrl 3 | where the viewport looks from |
 | `view.mode` | View Mode | | `--mode=Lit`, `Unlit`, `Wireframe`, `Lighting` or `Complexity` |
