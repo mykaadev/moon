@@ -25,7 +25,7 @@ struct FAssetEntry final
 //
 // Owner of:   the index from asset id to source file
 // Writes:     Rescan
-// Reads:      Find, Num, GetContentDirectory
+// Reads:      Find, Num, GetEntries, GetContentDirectory
 // Events:     none
 // Uses:       Core
 // Saved:      nothing; the .meta files are the saved data
@@ -50,6 +50,9 @@ public: // Functions
 
     /** Number of assets */
     [[nodiscard]] int32 Num() const { return Entries.Num(); }
+
+    /** Every asset, sorted by source path, for tools that list them */
+    [[nodiscard]] TArray<FAssetEntry> GetEntries() const;
 
     /** The scanned directory */
     [[nodiscard]] const FString& GetContentDirectory() const { return ContentDirectory; }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/UITypes.h"
 
 // A region for custom drawing, such as a graph, a timeline or a gizmo. It takes Size pixels
 // at the cursor and reacts to the mouse as one widget. Coordinates are pixels from its
@@ -30,8 +31,23 @@ public: // Functions
     /** True in the frame the canvas was clicked with the left button */
     [[nodiscard]] bool WasClicked() const { return bClicked; }
 
+    /** True in the frame the canvas was double-clicked with the left button */
+    [[nodiscard]] bool WasDoubleClicked() const { return bDoubleClicked; }
+
+    /** True while Button, pressed on the canvas, is held down, as when dragging */
+    [[nodiscard]] bool IsDragging(EUIMouseButton Button) const;
+
+    /** How far the mouse moved in this frame, in pixels */
+    [[nodiscard]] FVector2 GetMouseDelta() const;
+
+    /** The mouse wheel's turn in this frame while the mouse is over the canvas: positive away from the user */
+    [[nodiscard]] float GetWheel() const;
+
     /** The mouse position, in pixels from the top-left corner of the canvas */
     [[nodiscard]] FVector2 GetMousePosition() const;
+
+    /** Draws a texture from Min to Max, such as the picture of a viewport; TextureId as for SUI::Image */
+    void Image(uint64 TextureId, FVector2 Min, FVector2 Max) const;
 
     /** Fills a rectangle from Min to Max */
     void FillRect(FVector2 Min, FVector2 Max, FColor Color, float Rounding = 0.0f) const;
@@ -72,4 +88,10 @@ private: // Variables
 
     /** True in the frame the canvas was clicked */
     bool bClicked = false;
+
+    /** True while a mouse button pressed on the canvas is held */
+    bool bActive = false;
+
+    /** True in the frame the canvas was double-clicked */
+    bool bDoubleClicked = false;
 };

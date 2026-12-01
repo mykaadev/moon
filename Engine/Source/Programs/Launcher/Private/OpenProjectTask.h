@@ -17,8 +17,15 @@ public:
     };
 
 public: // Functions
-    /** Validates the project file and starts its build with the given configuration */
-    [[nodiscard]] static TResult<TUniquePtr<MOpenProjectTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration);
+    /** What the task starts once the build finishes */
+    enum class ETarget : uint8
+    {
+        Game,   // <Project>, the game
+        Editor, // <Project>Editor, the project's editor
+    };
+
+    /** Validates the project file and starts its build with the given configuration; Target starts when it finishes */
+    [[nodiscard]] static TResult<TUniquePtr<MOpenProjectTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, ETarget Target);
 
     /** Stops tracking the build */
     ~MOpenProjectTask();
@@ -26,7 +33,7 @@ public: // Functions
     MOpenProjectTask(const MOpenProjectTask&) = delete;
     MOpenProjectTask& operator=(const MOpenProjectTask&) = delete;
 
-    /** Collects build output, and starts the game once the build has finished */
+    /** Collects build output, and starts the game or the editor once the build has finished */
     void Update();
 
     /** Stops the build */
@@ -47,6 +54,12 @@ public: // Functions
     /** The root folder of the project */
     [[nodiscard]] const FString& GetProjectDirectory() const { return ProjectDirectory; }
 
+    /** What starts once the build finishes */
+    [[nodiscard]] ETarget GetTarget() const { return Target; }
+
+    /** The build configuration */
+    [[nodiscard]] const FString& GetConfiguration() const { return Configuration; }
+
 private:
     /** Constructor */
     MOpenProjectTask();
@@ -54,8 +67,8 @@ private:
     /** Adds Text to the log, and drops the oldest output beyond MaxLogLength */
     void AppendLog(FStringView Text);
 
-    /** Starts the built game of the project */
-    void LaunchGame();
+    /** Starts the built game or editor of the project */
+    void LaunchTarget();
 
 private: // Variables
     /** Log size beyond which the oldest output is dropped, in bytes */
@@ -69,6 +82,9 @@ private: // Variables
 
     /** The build configuration */
     FString Configuration;
+
+    /** What starts once the build finishes */
+    ETarget Target = ETarget::Game;
 
     /** The running build */
     TUniquePtr<class MProcess> BuildProcess;

@@ -20,8 +20,8 @@
 class SDeveloperTools final : public ILogListener
 {
 public: // Functions
-    /** Tools that show with InToggleKey, with a console that opens with InConsoleKey when it is set */
-    SDeveloperTools(class MApplication& InApplication, EKey InToggleKey, TOptional<EKey> InConsoleKey);
+    /** Tools that show and hide with InToggleKey and draw their menu bar, or that leave both to the client when it is empty; with a console that opens with InConsoleKey when it is set */
+    SDeveloperTools(class MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InConsoleKey);
 
     /** Checks that Stop was called */
     ~SDeveloperTools() override;
@@ -80,8 +80,8 @@ private: // Variables
     /** The application, which owns this object */
     class MApplication& Application;
 
-    /** The key that shows and hides the overlay */
-    EKey ToggleKey;
+    /** The key that shows and hides the overlay, or empty when the client shows the panels and draws the menu bar */
+    TOptional<EKey> ToggleKey;
 
     /** The console, its stats and the Console Variables panel */
     SDeveloperConsole Console;

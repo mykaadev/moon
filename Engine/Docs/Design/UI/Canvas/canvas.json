@@ -329,7 +329,7 @@
     "q2": {
       "fill": "blue",
       "size": 24,
-      "text": "Discuss — Launcher\n\n• Every action shows its command-line twin (agent-native rule). Keep it visible or behind a toggle?\n• \"Open in Editor\" stays disabled until roadmap step 6.\n• The name field validates live with the real rules from FProjectDescriptor::ValidateName.",
+      "text": "Discuss — Launcher\n\n• Every action shows its command-line twin (agent-native rule). Keep it visible or behind a toggle?\n• \"Open in Editor\" builds the project, then opens <Project>Editor (built). With Shipping selected it uses Development, since Shipping has no editor.\n• The name field validates live with the real rules from FProjectDescriptor::ValidateName.",
       "w": 380,
       "x": 1280,
       "y": 2857

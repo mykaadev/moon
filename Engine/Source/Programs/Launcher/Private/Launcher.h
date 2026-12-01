@@ -124,8 +124,8 @@ private:
     /** Draws the available templates, with their folders and how a template becomes a project */
     void DrawTemplatesView();
 
-    /** Builds the project of ProjectFile and starts its game */
-    void OpenProject(FStringView ProjectFile);
+    /** Builds the project of ProjectFile and starts its game, or its editor when Target says so */
+    void OpenProject(FStringView ProjectFile, MOpenProjectTask::ETarget Target = MOpenProjectTask::ETarget::Game);
 
     /** Creates a project from the selected template and the form values */
     void CreateProject();

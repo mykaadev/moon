@@ -126,6 +126,7 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 | `Badge(Text, Tone)` | a rounded status chip, such as "Built · Development", in the tone's chip colors |
 | `Tag(Text, Tone)`, `TagOnLastItem(Text, Tone)` | a small squared tag, such as "Cheat" or "plugin"; or one inside the right end of the last widget, such as "step 6" on a button |
 | `Swatch(Color)`, `Dot(Color)` | a small square or dot on the text line, such as a timer's color key |
+| `Image(TextureId, Size)` | a texture, such as the picture of a viewport; the id comes from the renderer's texture (`MTexture::GetUITextureId`) |
 | `TextClipped(Text, Width, Tone)` | text cut with "…" at `Width`, the whole text as a tooltip |
 | `InitialsTile(Initials, Color, Size)` | a square placeholder picture |
 | `Card(Id, Title, Description, bSelected, Width)` | a selectable card; true when clicked |
@@ -134,6 +135,7 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 
 | Call | Notes |
 | --- | --- |
+| `ToolButton(Label, Icon, Tone, MinWidth)` | a quiet toolbar button whose icon and label take the tone's color, such as the editor's Play |
 | `Button(Label, Kind, Icon)`, `WideButton(Label, Kind, Icon, Reserve)`, `IconButton(Icon, Tooltip, Kind)` | kinds: `Primary` (one per view), `Secondary`, `Ghost`, `Danger`, `Outline` (a thin border, for toolbars), `Alert` (an outlined action about a problem, such as "Next hitch"); `WideButton` fills the width less `Reserve` pixels |
 | `NavItem(Icon, Label, bSelected)` | a sidebar entry |
 | `Checkbox(Label, bValue)`, `Switch(Label, bValue)` | |
@@ -151,7 +153,8 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | Call | Does |
 | --- | --- |
 | `SameLine(Spacing)`, `Space(Height)`, `Separator()`, `Indent(Width)` / `Unindent(Width)` | place widgets |
-| `AlignRight(Width)` | moves the next widget, `Width` pixels wide, to the right edge of the line or table cell |
+| `AlignRight(Width)`, `AlignCenter(Width)` | moves the next widget, `Width` pixels wide, to the right edge or the middle of the space left on the line |
+| `BeginFramedGroup()` / `EndFramedGroup(Fill, Border)` | widgets in a frame drawn behind them, such as the editor's play controls |
 | `AlignToFields()` | lines the text of this line up with the fields and buttons beside it |
 | `BeginGroup()` / `EndGroup()` | a block that `SameLine` treats as one widget |
 | `BeginWindow(Title, bOpen)` / `EndWindow()` | a floating panel; call `EndWindow` in every case |
@@ -160,6 +163,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `BeginPanel(Id, Size, Surface, bBorder)` / `EndPanel()` | a region; size 0 fills the rest |
 | `PanelHeader(Title, Detail)` | the title strip of a panel |
 | `GetAvailableSize()`, `Scaled(Size)`, `MeasureText(Text)`, `MeasureText(Text, Font)`, `MeasureTextHeight(Text, Width)`, `GetLineHeight(Font)`, `GetItemSpacing()` | measurements, in screen pixels |
+| `GetPixelDensity()` | drawable pixels per UI pixel: 2 on a screen at 200 %. A picture drawn for the UI, such as a viewport's, is this much larger to stay sharp |
 | `GetWorkPosition()`, `GetWorkSize()` | the main window's area below the menu bar |
 | `GetCentralPosition()`, `GetCentralSize()` | the area between the docked panels, where the game draws |
 
@@ -182,7 +186,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `OpenPopupMenu(Id)`, `BeginPopupMenu(Id)` / `EndPopupMenu()` | a menu that opens from a button, such as ⋯ |
 | `MenuItem(Label, Shortcut, bChecked, bEnabled)` | an item: an accent check column on the left, the label, and the shortcut as a quiet note on the right; true when chosen |
 | `PanelMenuItems()` | a check item for each registered panel, under a capital label for each group: a closed panel opens, an open panel behind another tab comes to the front, the panel in front closes |
-| `LayoutMenuItems()` | the LAYOUTS section of a Window menu: presets and saved layouts with a dot on the current one and "engine" or "yours", **Save layout as…**, **Reset to Default** |
+| `LayoutMenuItems()` | the LAYOUTS section of a Window menu: presets and saved layouts with a dot on the current one and "engine" or "yours", **Save layout as…**, and **Reset to** the program's default layout ("Default" in a game, "Level design" in the editor) |
 | `LayoutStatus()` | "Layout: Name · modified" at the end of a menu bar |
 
 ### Feedback
@@ -204,7 +208,9 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | --- | --- |
 | `FillRect(Min, Max, Color, Rounding)`, `StrokeRect(...)`, `Line(From, To, Color, Thickness)`, `DashedLine(From, To, Color, Dash, Gap)`, `FillCircle`, `StrokeCircle` | shapes |
 | `Text(Position, Text, Color)`, `TextInBox(Min, Max, Text, Color)`, `TextWrapped(Position, Width, Text, Color)` | text, optionally cut at a box or wrapped |
-| `IsHovered()`, `WasClicked()`, `GetMousePosition()`, `GetSize()` | the mouse and the size |
+| `IsHovered()`, `WasClicked()`, `WasDoubleClicked()`, `GetMousePosition()`, `GetSize()` | the mouse and the size |
+| `IsDragging(Button)`, `GetMouseDelta()`, `GetWheel()` | a button held after pressing on the canvas (left, right or middle), the mouse's move this frame, the wheel over the canvas |
+| `Image(TextureId, Min, Max)` | a texture inside the canvas |
 
 ### Scopes
 
@@ -243,6 +249,7 @@ Application.GetUI().GetPanels().Register({
 - **Docking.** The UI keeps a dock space over the window, with the center left free for the game. A [layout](#layouts) says where panels go; a panel that the layout does not name goes to its `DefaultDock`: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center`, or `Floating`.
 - **Open state.** A panel opens by default when `bOpenByDefault` is set. After that, the user's choice wins, and a panel that registers later still gets its saved state.
 - **Closing.** A tab is only its title, with no close button: the tab menu and the Window menu close panels, except one with `.bCanClose = false`, such as the viewport of an editor. Every tab stack marks its tab in front with an accent line.
+- **Keys.** A panel with `.bPassesKeys = true` leaves the keyboard to the program while it has focus, as the editor's viewport does for the game it plays; other panels take arrow keys for moving between widgets.
 - **Tab menu.** Right-click a panel's tab or title bar: the panel's name, then **Close**, **Close other tabs**, **Move to left**, **Move to right**, **Move to bottom**, **Float**, **Reset to default place**. Items for where the panel already is are off, and **Close other tabs** is off when the stack holds no other tab.
 - **Draw callbacks** must not register or unregister panels.
 

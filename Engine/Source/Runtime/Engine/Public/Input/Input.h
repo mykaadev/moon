@@ -45,6 +45,9 @@ public: // Functions
     /** Adds the contexts and actions of an .input file. Fails when a context name is taken or an action changes type */
     TResult<void> AddActions(const FInputActionSet& Set);
 
+    /** Removes every context and action; ids found before turn invalid. An editor clears them when a game it plays stops */
+    void ClearActions();
+
     /** The action named Name; an invalid id when there is none */
     [[nodiscard]] FInputActionId FindAction(FStringView Name) const;
 

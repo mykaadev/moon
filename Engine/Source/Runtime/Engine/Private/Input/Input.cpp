@@ -42,6 +42,11 @@ TResult<void> MInput::AddActions(const FInputActionSet& Set)
     return Actions.AddSet(Set);
 }
 
+void MInput::ClearActions()
+{
+    Actions.Clear();
+}
+
 FInputActionId MInput::FindAction(FStringView Name) const
 {
     return Actions.FindAction(Name);

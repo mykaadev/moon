@@ -69,8 +69,14 @@ public: // Functions
     /** Switches to the preset or saved layout Name, in the next frame */
     void ApplyLayout(FStringView Name);
 
-    /** Switches back to the Default layout, in the next frame */
+    /** Switches back to the default layout, in the next frame */
     void ResetLayout();
+
+    /** Sets the layout that the panels start with when the user has none, and that ResetLayout brings back */
+    void SetDefaultLayout(FStringView Name) { DefaultLayoutName = FString(Name); }
+
+    /** The layout that the panels start with, and that ResetLayout brings back */
+    [[nodiscard]] const FString& GetDefaultLayout() const { return DefaultLayoutName; }
 
     /** Saves the current layout under Name, for the user, and switches to it */
     TResult<void> SaveLayoutAs(FStringView Name);
@@ -254,6 +260,9 @@ private: // Variables
 
     /** The name of the layout in use */
     FString LayoutName = "Default";
+
+    /** The layout that the panels start with, and that ResetLayout brings back */
+    FString DefaultLayoutName = "Default";
 
     /** True when the user changed the layout after choosing it */
     bool bLayoutModified = false;

@@ -7,16 +7,40 @@ SUICanvas::SUICanvas(FStringView Id, FVector2 InSize)
 {
     Origin = SUIImGui::FromVec2(ImGui::GetCursorScreenPos());
     ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
-    ImGui::InvisibleButton("##Canvas", SUIImGui::ToVec2(Size));
+    // Any button can press the canvas, so it can be dragged with the right or middle button too
+    ImGui::InvisibleButton("##Canvas", SUIImGui::ToVec2(Size), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
     ImGui::PopID();
     bHovered = ImGui::IsItemHovered();
     bClicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
+    bActive = ImGui::IsItemActive();
+    bDoubleClicked = bHovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
     ImGui::PushClipRect(SUIImGui::ToVec2(Origin), SUIImGui::ToVec2(Origin + Size), true);
 }
 
 SUICanvas::~SUICanvas()
 {
     ImGui::PopClipRect();
+}
+
+bool SUICanvas::IsDragging(EUIMouseButton Button) const
+{
+    const ImGuiMouseButton ImGuiButton = Button == EUIMouseButton::Left ? ImGuiMouseButton_Left : (Button == EUIMouseButton::Right ? ImGuiMouseButton_Right : ImGuiMouseButton_Middle);
+    return bActive && ImGui::IsMouseDown(ImGuiButton);
+}
+
+FVector2 SUICanvas::GetMouseDelta() const
+{
+    return SUIImGui::FromVec2(ImGui::GetIO().MouseDelta);
+}
+
+float SUICanvas::GetWheel() const
+{
+    return bHovered ? ImGui::GetIO().MouseWheel : 0.0f;
+}
+
+void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max) const
+{
+    ImGui::GetWindowDrawList()->AddImage(ImTextureRef(static_cast<ImTextureID>(TextureId)), SUIImGui::ToVec2(Origin + Min), SUIImGui::ToVec2(Origin + Max));
 }
 
 FVector2 SUICanvas::GetMousePosition() const

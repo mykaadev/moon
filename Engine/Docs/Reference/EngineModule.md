@@ -38,7 +38,10 @@ Games never write this: the game program does it for them ([how a game is built]
 | `ConfigDirectory` | empty | the folder with the project's [settings files](Settings.md#layers); empty means none |
 | `StartupData` | invalid | the data asset to read at startup; see [Assets](Assets.md) |
 | `CommandLine` | empty | the command line, for the client's own options |
-| `DeveloperKey` | `EKey::F1` | the key that shows the [developer overlay](#the-developer-overlay) in Debug and Development builds; empty for none |
+| `DeveloperTools` | `Overlay` | how Debug and Development builds show the [developer tools](#the-developer-overlay): `Overlay` (a menu bar and panels over the game, toggled with the developer key), `Docked` (the panels only, always shown, for a client with its own menu bar, such as the [editor](Editor.md)), or `None` (the Launcher) |
+| `DeveloperKey` | `EKey::F1` | the key that shows the developer overlay; empty for none |
+| `DefaultLayout` | `"Default"` | the [layout](UI.md#layouts) that the panels start with, and that **Reset to** brings back; the editor uses `"Level design"` |
+| `bDrawWorld` | `true` | false when the client draws the world itself, as the editor's viewport does: the application then only clears the frame and calls the client's render callbacks |
 | `ConsoleKey` | `EKey::Grave` | the key that opens [the console](#the-console) in Debug and Development builds; empty for none |
 | `UserFileName` | empty | the base name of the user's files: the [panel layout](UI.md#layouts) and the [settings](Settings.md); the title when empty |
 
@@ -58,8 +61,12 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetSettings()` | the [settings](Settings.md): the engine's, such as `r.VSync`, and the game's own |
 | `GetConsole()` | [the console](#the-console): its commands and output |
 | `GetWorld()` | the game's [world](World.md); the application steps it after `OnFixedUpdate` and `OnUpdate`, and draws its sprites |
+| `SetWorldRunning(bRunning)`, `IsWorldRunning()` | stop or resume stepping the game's world; the client's callbacks still run. The editor pauses a game this way |
+| `StepWorld()`, `IsWorldSteppingNow()` | while stopped, one fixed step of the world at the next fixed step; whether the world steps in the fixed step that runs now |
+| `ResetWorld()` | replace the game's world with an empty one; the old world's behaviors end at once. The editor starts and ends play this way |
 | `GetStartupData()` | the values of the project's startup data, or null when it has none |
 | `GetCommandLine()` | the command line, an [`FCommandLine`](CoreUtilities.md#command-line-fcommandline), for options of your own (`-Play`, `-Seed=3`) |
+| `GetTitle()` | the program's name, as in its window title |
 | `GetFrameCount()` | frames completed |
 | `GetFrameRate()` | frames per second, measured over the last half second (0 before that) |
 | `GetFixedDeltaTime()` | seconds per fixed step |
@@ -119,7 +126,10 @@ Rotations are in radians, counterclockwise as you see them on the screen, in bot
 
 | Call | Does |
 | --- | --- |
-| `SetClearColor(Color)` | color each frame starts with |
+| `SetClearColor(Color)`, `GetClearColor()` | color each frame starts with |
+| `CreateRenderTarget(Size)` | a texture that drawing can go into, Size pixels large, such as the picture of the editor's viewport |
+| `SetRenderTarget(Target)` | draw into Target, or into the window again when it is null; positions and `GetOutputSize()` are then the target's |
+| `Clear(Color)` | fill whatever is drawn into now, the window or a render target |
 | `GetOutputSize()` | drawable size in pixels: the game's part of the window, which the overlay's docked panels make smaller (changes on resize) |
 | `FillRect(Position, Size, Color)` | screen space: filled rectangle; Position is its top-left corner; alpha blends |
 | `DrawTexture(Texture, Position, Size, Rotation, Tint)` | screen space: an image that turns around its center; Tint multiplies its colors (white leaves them as they are) |
@@ -146,7 +156,7 @@ Renderer.SetCamera(Camera);
 
 ### `MTexture` and `MFont`
 
-- `MTexture` is an image in GPU memory. `GetSize()` is its size in pixels.
+- `MTexture` is an image in GPU memory. `GetSize()` is its size in pixels; `GetUITextureId()` is the handle that [`SUI::Image`](UI.md#text) draws it with.
 - `MFont` is a TrueType font rendered once, at one pixel height, into a texture of glyphs. It covers the printable ASCII characters; other characters draw as `?`. `GetLineHeight()` is the distance between lines.
 
 Game code does not create them: it asks the asset manager, which loads each one once.

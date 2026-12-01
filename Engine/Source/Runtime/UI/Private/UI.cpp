@@ -175,6 +175,39 @@ void SUI::AlignRight(float Width)
     }
 }
 
+void SUI::AlignCenter(float Width)
+{
+    const float Free = ImGui::GetContentRegionAvail().x - Width;
+    if (Free > 0.0f)
+    {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Free * 0.5f);
+    }
+}
+
+void SUI::BeginFramedGroup()
+{
+    // The widgets draw on the upper channel, so the frame can go under them when they are measured
+    ImDrawList* const DrawList = ImGui::GetWindowDrawList();
+    DrawList->ChannelsSplit(2);
+    DrawList->ChannelsSetCurrent(1);
+    ImGui::BeginGroup();
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Scaled(2.0f));
+}
+
+void SUI::EndFramedGroup(FColor Fill, FColor Border)
+{
+    ImGui::SameLine(0.0f, Scaled(2.0f));
+    ImGui::Dummy(ImVec2(0.0f, 0.0f));
+    ImGui::EndGroup();
+    const ImVec2 Min = ImGui::GetItemRectMin();
+    const ImVec2 Max = ImGui::GetItemRectMax();
+    ImDrawList* const DrawList = ImGui::GetWindowDrawList();
+    DrawList->ChannelsSetCurrent(0);
+    DrawList->AddRectFilled(Min, Max, SUIImGui::ToU32(Fill), Scaled(4.0f));
+    DrawList->AddRect(Min, Max, SUIImGui::ToU32(Border), Scaled(4.0f));
+    DrawList->ChannelsMerge();
+}
+
 void SUI::AlignToFields()
 {
     ImGui::AlignTextToFramePadding();
@@ -211,12 +244,19 @@ void SUI::TextClipped(FStringView Text, float Width, EUITone Tone)
 
 void SUI::Indent(float Width)
 {
-    ImGui::Indent(Scaled(Width));
+    // ImGui reads a width of 0 as its default indent, so no width means no indent here
+    if (Width > 0.0f)
+    {
+        ImGui::Indent(Scaled(Width));
+    }
 }
 
 void SUI::Unindent(float Width)
 {
-    ImGui::Unindent(Scaled(Width));
+    if (Width > 0.0f)
+    {
+        ImGui::Unindent(Scaled(Width));
+    }
 }
 
 void SUI::SectionLabel(FStringView Text)
@@ -243,6 +283,11 @@ void SUI::Badge(FStringView Text, EUITone Tone)
 {
     // A status pill: the designed fill and text of its tone, fully rounded
     SUIDraw::Chip(Text, GetStyle().GetChipColors(Tone), 0.5f);
+}
+
+void SUI::Image(uint64 TextureId, FVector2 Size)
+{
+    ImGui::Image(ImTextureRef(static_cast<ImTextureID>(TextureId)), SUIImGui::ToVec2(Size));
 }
 
 void SUI::Swatch(FColor Color)
@@ -340,6 +385,23 @@ bool SUI::Button(FStringView Label, EUIButton Kind, EUIIcon Icon)
 {
     const FString Text = Icon == EUIIcon::None ? FString(Label) : FString::Format("{}  {}", IconText(Icon), Label);
     return StyledButton(Text, Kind, FVector2::Zero());
+}
+
+bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWidth)
+{
+    const FString Text = Label.IsEmpty() ? FString::Format("{}##{}", IconText(Icon), static_cast<int32>(Icon)) : FString::Format("{}  {}", IconText(Icon), Label);
+    const FUIColors& Colors = GetStyle().Colors;
+    const FColor TextColor = Tone == EUITone::Normal ? Colors.TextCode : GetStyle().GetToneColor(Tone);
+    ImGui::PushStyleColor(ImGuiCol_Button, SUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, SUIImGui::ToVec4(Colors.Hover));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, SUIImGui::ToVec4(Colors.ControlActive));
+    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(TextColor));
+    const SUIFontScope Scope(Label.IsEmpty() ? EUIFont::Text : EUIFont::Strong);
+    const float Width = FMath::Max(MinWidth, ImGui::CalcTextSize(Text.GetCStr(), nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f);
+    const bool bPressed = ImGui::Button(Text.GetCStr(), ImVec2(Width, 0.0f));
+    ImGui::PopStyleColor(5);
+    return bPressed;
 }
 
 bool SUI::WideButton(FStringView Label, EUIButton Kind, EUIIcon Icon, float Reserve)
@@ -709,6 +771,11 @@ FVector2 SUI::GetWorkPosition()
 FVector2 SUI::GetWorkSize()
 {
     return SUIImGui::FromVec2(ImGui::GetMainViewport()->WorkSize);
+}
+
+float SUI::GetPixelDensity()
+{
+    return FMath::Max(ImGui::GetIO().DisplayFramebufferScale.x, 1.0f);
 }
 
 float SUI::MeasureTextHeight(FStringView Text, float Width)
@@ -1205,10 +1272,10 @@ void SUI::LayoutMenuItems()
     {
         Context.OpenSaveLayoutDialog();
     }
-    if (MenuItem("Reset to Default"))
+    if (MenuItem(FString::Format("Reset to {}", Context.GetDefaultLayout())))
     {
         Context.ResetLayout();
-        Context.Notify(EUINotify::Info, "Layout reset to Default.");
+        Context.Notify(EUINotify::Info, FString::Format("Layout reset to {}.", Context.GetDefaultLayout()));
     }
 }
 

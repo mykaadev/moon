@@ -29,9 +29,8 @@ public: // Functions
     }
 };
 
-int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
+TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& CommandLine, FStringView ProjectName)
 {
-    const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
     if (CommandLine.HasFlag("Verbose"))
     {
         FLog::SetMinimumLevel(ELogLevel::Verbose);
@@ -41,8 +40,7 @@ int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName,
     const TResult<FProjectDescriptor> Project = FProjectDescriptor::Load(ProjectFile);
     if (Project.IsError())
     {
-        FLog::Error(LogGameProgram, "{} Pass -Project=<path to {}.project> when the executable is not in its project.", Project.GetError().Message, ProjectName);
-        return 1;
+        return MakeError("{} Pass -Project=<path to {}.project> when the executable is not in its project.", Project.GetError().Message, ProjectName);
     }
 
     FApplicationDesc Desc;
@@ -52,11 +50,22 @@ int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName,
     Desc.StartupData = Project->StartupData;
     if (const TResult<void> Applied = Desc.ApplyCommandLine(CommandLine); Applied.IsError())
     {
-        FLog::Error(LogGameProgram, "{}", Applied.GetError().Message);
+        return Applied.GetError();
+    }
+    return Desc;
+}
+
+int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
+{
+    const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
+    const TResult<FApplicationDesc> Desc = MakeProjectApplicationDesc(CommandLine, ProjectName);
+    if (Desc.IsError())
+    {
+        FLog::Error(LogGameProgram, "{}", Desc.GetError().Message);
         return 1;
     }
 
-    const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc);
+    const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc.GetValue());
     if (Application.IsError())
     {
         FLog::Error(LogGameProgram, "{}", Application.GetError().Message);

@@ -148,7 +148,7 @@ void SUIContext::ApplyLayout(FStringView Name)
 
 void SUIContext::ResetLayout()
 {
-    ApplyLayout("Default");
+    ApplyLayout(DefaultLayoutName);
 }
 
 TResult<void> SUIContext::SaveLayoutAs(FStringView Name)
@@ -290,9 +290,10 @@ void SUIContext::DrawPanels()
     // Changes to the dock tree go before the dock space is drawn in this frame
     if (!bDockTreeBuilt && !PendingLayout.IsSet())
     {
-        TResult<FUILayout> Default = FindLayout("Default");
+        TResult<FUILayout> Default = FindLayout(DefaultLayoutName);
         PendingLayout = Default.IsOk() ? Default.StealValue() : FUILayout();
         PendingLayout->Panels = Panels.SaveState();
+        LayoutName = Default.IsOk() ? DefaultLayoutName : FString("Default");
     }
     if (PendingLayout.IsSet())
     {
@@ -341,7 +342,8 @@ void SUIContext::DrawPanels()
         ImGuiWindowClass Class;
         Class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton;
         ImGui::SetNextWindowClass(&Class);
-        const bool bVisible = ImGui::Begin(Name.GetCStr(), nullptr, ImGuiWindowFlags_NoCollapse);
+        const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoCollapse | (Desc.bPassesKeys ? ImGuiWindowFlags_NoNavInputs : ImGuiWindowFlags_None);
+        const bool bVisible = ImGui::Begin(Name.GetCStr(), nullptr, Flags);
 
         // A new window takes focus before docking moves it, so ask again after its first frame
         if (bFocus && !ImGui::IsWindowAppearing())

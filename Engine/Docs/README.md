@@ -19,6 +19,7 @@ Step-by-step pages: what to do, in what order.
 | 9 | [Settings and the Console](Guides/09-SettingsAndConsole.md) | change settings while the game runs; add settings and console commands |
 | 10 | [Input Actions](Guides/10-InputActions.md) | read actions instead of keys; keyboard, mouse and gamepad bindings in data |
 | 11 | [Building on the World](Guides/11-BuildingOnTheWorld.md) | entities, components, systems and behaviors; sprites and cameras; headless tests |
+| 12 | [Using the Editor](Guides/12-UsingTheEditor.md) | open a project's editor, add and move entities, play the game inside it, pause and step it |
 
 ## Reference
 
@@ -38,6 +39,7 @@ How each part works. Look things up here; you do not need to read these in order
 | [UI](Reference/UI.md) | the UI layer: style, fonts, icons and the widgets that every tool and debug panel uses |
 | [Assets](Reference/Assets.md) | asset ids, `.meta` files, the registry, data files, startup data, importing |
 | [Projects and the Launcher](Reference/ProjectsAndLauncher.md) | `.project` files, templates, how the Launcher opens a project |
+| [Editor](Reference/Editor.md) | `<Project>Editor`: the edit world and the play world, the viewport, Outliner, Details, Content Browser, the play commands |
 | [Coding Standard](Reference/CodingStandard.md) | naming, formatting, comments, header layout, types, ownership, errors versus checks, code placement, tests |
 
 ## Design
@@ -48,6 +50,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 | --- | --- |
 | [UI Framework](Design/UIFramework.md) | the UI layer: decisions, what is built, what comes next |
 | [Backlog](Design/Backlog.md) | designed or wanted work that waits for the foundations and the editor |
+| [Editor shell](Design/EditorShell.md) | the first editor: decisions, parts, what comes later |
 | [World](Design/World.md) | the step 2 design of the world, and how it compares with Unreal |
 | [Moon Insights](Design/Insights.md) | the profiler: capture API, the Insights panel, the plan for the viewer |
 | [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |

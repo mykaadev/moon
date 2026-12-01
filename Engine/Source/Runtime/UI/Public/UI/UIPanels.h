@@ -40,6 +40,9 @@ struct FUIPanelDesc final
     /** False for a panel that must stay open, such as the level viewport of an editor */
     bool bCanClose = true;
 
+    /** True for a panel that leaves the keyboard to the program while it has focus, such as a viewport that plays a game */
+    bool bPassesKeys = false;
+
     /** Draws the content, each frame while the panel is open. It must not register or unregister panels */
     TFunction<void()> Draw{};
 };

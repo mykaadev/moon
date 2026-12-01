@@ -96,7 +96,7 @@ The sidebar shows the engine's version and build, switches between the views and
 
 | View | Does |
 | --- | --- |
-| **Projects** | the recent projects, most recent first, with a search field; each row shows a status chip (*Built · Development*, *Not built*, *Building…*, *Build failed* or *Folder not found*) and when it was last opened (*Today, 18:52*, *Yesterday*, *3 days ago*). Selecting one shows its details: a picture area, id, version, startup data, folder. The configuration control picks Debug, Development or Shipping. **Build & Run** builds and starts the game (double-clicking a row does the same); for a missing folder, **Locate Folder…** asks for the moved `.project` file and the list follows it. **Open in Editor** comes with the editor (step 6). The **⋯** menu has **Show in Folder** and **Remove from List**, which forgets the project after a confirmation; the files stay. **Open Other…** picks any `.project` file. The **Output** panel shows the build state, a progress bar read from the build's `[step/steps]` lines, and the build log, colored by line. |
+| **Projects** | the recent projects, most recent first, with a search field; each row shows a status chip (*Built · Development*, *Not built*, *Building…*, *Build failed* or *Folder not found*) and when it was last opened (*Today, 18:52*, *Yesterday*, *3 days ago*). Selecting one shows its details: a picture area, id, version, startup data, folder. The configuration control picks Debug, Development or Shipping. **Build & Run** builds and starts the game (double-clicking a row does the same); for a missing folder, **Locate Folder…** asks for the moved `.project` file and the list follows it. **Open in Editor** builds the project and starts its [editor](Editor.md) instead (from a Development build when Shipping is chosen, since Shipping has no editor). The **⋯** menu has **Show in Folder** and **Remove from List**, which forgets the project after a confirmation; the files stay. **Open Other…** picks any `.project` file. The **Output** panel shows the build state, a progress bar read from the build's `[step/steps]` lines, and the build log, colored by line. |
 | **New Project** | template cards with a picture, the name (checked as you type: the name rules, a project of the same name, a folder that already exists), the folder, an optional description, the tree of files it will create, and **Create Project**. A new project shows "Created …" in Output. |
 | **Templates** | the available templates; clicking one starts a new project from it. |
 
@@ -109,7 +109,7 @@ The details sit beside the list in wide windows and below it in narrow ones.
 1. Load and validate the `.project` file.
 2. [Import new content](Assets.md#importing-fassetimporter): each new image, font or data file in `Content/` gets a `.meta` file with a new asset id.
 3. Run [`Engine/Build.sh`](BuildSystem.md#buildsh) `<Configuration> --project <folder>` (Windows: `Build.bat`), streaming its output into the log.
-4. If the build succeeds, start `<folder>/Binaries/<Configuration>/<Name>` as a separate program, with the project folder as its working directory.
+4. If the build succeeds, start `<folder>/Binaries/<Configuration>/<Name>`, or `<Name>Editor` for **Open in Editor**, as a separate program, with the project folder as its working directory.
 5. The Launcher stays open; you can open another project or rebuild after changing code.
 
 ### Settings

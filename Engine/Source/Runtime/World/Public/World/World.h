@@ -203,6 +203,12 @@ public: // Functions
     /** The number of living entities */
     [[nodiscard]] int32 GetEntityCount() const;
 
+    /** Computes every world transform now, without blending from the last step: for tools that change a world they do not step, such as an editor */
+    void RefreshTransforms();
+
+    /** The type names of Entity's components, such as "FSpriteComponent", sorted, for tools that list them */
+    [[nodiscard]] TArray<FString> GetComponentNames(FEntity Entity) const;
+
     /** Takes one fixed step: PrePhysics systems, behaviors, PostPhysics systems, world transforms, Late systems, then queued destruction. The application calls it; so do tests */
     void FixedUpdate(float FixedDeltaTime);
 

@@ -1,0 +1,39 @@
+#include "EditorProgram.h"
+
+#include "Application/Application.h"
+#include "Editor.h"
+#include "Misc/CommandLine.h"
+
+static constexpr FLogCategory LogEditorProgram{"EditorProgram"};
+
+int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
+{
+    const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
+    TResult<FApplicationDesc> Desc = MakeProjectApplicationDesc(CommandLine, ProjectName);
+    if (Desc.IsError())
+    {
+        FLog::Error(LogEditorProgram, "{}", Desc.GetError().Message);
+        return 1;
+    }
+
+    // The editor draws the world in its viewport, keeps the developer panels docked beside its
+    // own, and keeps a layout and settings apart from the game's
+    Desc->Title = FString::Format("{} Editor", ProjectName);
+    Desc->UserFileName = FString::Format("{}Editor", ProjectName);
+    Desc->WindowWidth = 1600;
+    Desc->WindowHeight = 900;
+    Desc->DeveloperTools = EDeveloperTools::Docked;
+    Desc->DefaultLayout = "Level design";
+    Desc->bDrawWorld = false;
+
+    const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc.GetValue());
+    if (Application.IsError())
+    {
+        FLog::Error(LogEditorProgram, "{}", Application.GetError().Message);
+        return 1;
+    }
+
+    // Declared after the application, so that it is destroyed first
+    MEditor Editor(ProjectName, CreateGameFunction);
+    return Application.GetValue()->Run(Editor);
+}

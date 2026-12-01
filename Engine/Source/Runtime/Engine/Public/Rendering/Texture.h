@@ -18,6 +18,9 @@ public: // Functions
     /** Width and height, in pixels */
     [[nodiscard]] FVector2 GetSize() const { return Size; }
 
+    /** The handle that the UI draws this texture with, as in SUI::Image */
+    [[nodiscard]] uint64 GetUITextureId() const { return reinterpret_cast<uint64>(SdlTexture); }
+
 private:
     // The renderer creates textures and draws them
     friend class MRenderer;

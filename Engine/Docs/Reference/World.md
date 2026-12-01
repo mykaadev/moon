@@ -132,6 +132,10 @@ clear → the active camera → the game's OnRenderBackground → the world's sp
 - Today's renderer draws the top-down plane: `FTopDownPlane` converts between the world and 2D positions (2D x is world Y, 2D y is world X) and angles (a 2D angle θ is the yaw 90° − θ). A sprite that faces +X in the world faces up on the screen.
 - `OnRenderBackground` is for backdrops drawn under the world, such as a starfield; `OnRender` for what goes on top, such as rings, debug shapes and the HUD.
 
+## Worlds in tools
+
+A tool that edits a world without stepping it, such as the [editor](Editor.md), calls `World.RefreshTransforms()` to compute every world transform from the local ones, without blending, and `World.GetComponentNames(Entity)` to list an entity's components by their type names (`"FSpriteComponent"`), sorted.
+
 ## Headless worlds
 
 A test makes a world of its own and steps it:

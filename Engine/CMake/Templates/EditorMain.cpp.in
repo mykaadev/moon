@@ -1,0 +1,8 @@
+// Generated file. Changes are overwritten on the next build.
+
+#include "EditorProgram.h"
+
+int main(int ArgumentCount, char** Arguments)
+{
+    return RunEditorProgram(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@", &CreateGame);
+}

@@ -1,10 +1,19 @@
 #pragma once
 
+#include "Application/Application.h"
 #include "Application/Game.h"
 #include "CoreMinimal.h"
 
 /** A function that creates the game of a project */
 using FCreateGameFunction = TUniquePtr<MGame> (*)();
+
+/**
+ * The application settings of a program that belongs to the project ProjectName, such as
+ * its game or its editor: finds and reads the project file, points the content, settings
+ * and startup data at the project, and applies the command line. -Verbose shows verbose
+ * log messages from here on. Fails when the project file is missing or invalid
+ */
+[[nodiscard]] TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& CommandLine, FStringView ProjectName);
 
 /**
  * The entry point of a game executable: parses the command line, opens the application

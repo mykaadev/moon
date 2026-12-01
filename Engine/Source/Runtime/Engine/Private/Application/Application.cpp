@@ -337,6 +337,7 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             ENGINE_TRACE_SCOPE("Update");
             Client.OnUpdate(*this, GameDeltaTime);
+            if (bWorldRunning)
             {
                 ENGINE_TRACE_SCOPE("World.Update");
                 GameWorld->Update(GameDeltaTime);
@@ -351,18 +352,25 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             ENGINE_TRACE_SCOPE("Render");
             Renderer->BeginFrame();
-
-            // The game fills the window's central area: what the menu bar and the docked panels leave free
-            const ImVec2 PixelScale = ImGui::GetIO().DisplayFramebufferScale;
-            const FVector2 GamePosition = SUI::GetCentralPosition();
-            const FVector2 GameSize = SUI::GetCentralSize();
-            Renderer->SetViewport({GamePosition.X * PixelScale.x, GamePosition.Y * PixelScale.y}, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y});
-            const float Alpha = GetFixedStepAlpha();
-            WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
-            Client.OnRenderBackground(*Renderer);
-            WorldRenderer->DrawSprites(*GameWorld, *Renderer, Alpha);
-            Client.OnRender(*Renderer);
-            Renderer->ResetViewport();
+            if (Desc.bDrawWorld)
+            {
+                // The game fills the window's central area: what the menu bar and the docked panels leave free
+                const ImVec2 PixelScale = ImGui::GetIO().DisplayFramebufferScale;
+                const FVector2 GamePosition = SUI::GetCentralPosition();
+                const FVector2 GameSize = SUI::GetCentralSize();
+                Renderer->SetViewport({GamePosition.X * PixelScale.x, GamePosition.Y * PixelScale.y}, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y});
+                const float Alpha = GetFixedStepAlpha();
+                WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
+                Client.OnRenderBackground(*Renderer);
+                WorldRenderer->DrawSprites(*GameWorld, *Renderer, Alpha);
+                Client.OnRender(*Renderer);
+                Renderer->ResetViewport();
+            }
+            else
+            {
+                Client.OnRenderBackground(*Renderer);
+                Client.OnRender(*Renderer);
+            }
         }
         {
             ENGINE_TRACE_SCOPE("UI");
@@ -398,9 +406,15 @@ int32 MApplication::Run(MApplicationClient& Client)
     // The game's world ends while the client still exists: its behaviors and systems may
     // use the client, which the program destroys before the application. An empty world
     // takes its place until the application goes
-    GameWorld = MWorld::Create();
+    ResetWorld();
     FLog::Info(LogApplication, "Exiting after {} frames.", FrameCount);
     return ExitCode;
+}
+
+void MApplication::ResetWorld()
+{
+    GameWorld = MWorld::Create();
+    bWorldStepPending = false;
 }
 
 void MApplication::RequestExit(int32 InExitCode)
@@ -492,9 +506,11 @@ void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
     {
         ENGINE_TRACE_SCOPE("FixedUpdate");
         Client.OnFixedUpdate(*this, FixedDeltaTime);
+        if (IsWorldSteppingNow())
         {
             ENGINE_TRACE_SCOPE("World.FixedUpdate");
             GameWorld->FixedUpdate(FixedDeltaTime);
+            bWorldStepPending = false;
         }
         FixedStepAccumulator -= FixedDeltaTime;
         ++Steps;
@@ -543,33 +559,36 @@ TResult<void> MApplication::InitializeImGui()
     }
 
 #if !ENGINE_BUILD_SHIPPING
-    if (Desc.DeveloperKey.IsSet())
+    if (Desc.DeveloperTools != EDeveloperTools::None)
     {
-        DeveloperTools = MakeUnique<SDeveloperTools>(*this, Desc.DeveloperKey.GetValue(), Desc.ConsoleKey);
+        // The overlay toggles with its key and draws its menu bar; docked panels always show
+        const bool bOverlay = Desc.DeveloperTools == EDeveloperTools::Overlay;
+        DeveloperTools = MakeUnique<SDeveloperTools>(*this, bOverlay ? Desc.DeveloperKey : TOptional<EKey>(), Desc.ConsoleKey);
         DeveloperTools->Start();
-        UIContext->SetPanelsVisible(false);
-
-        // -Layout=Debug shows the overlay with that layout
-        if (const TOptional<FString> Layout = Desc.CommandLine.GetValue("Layout"))
-        {
-            UIContext->ApplyLayout(Layout.GetValue());
-            UIContext->SetPanelsVisible(true);
-        }
-
-        // -ShowPanels=Debug.Insights,MyGame.Player shows the overlay with those panels open
-        if (const TOptional<FString> Shown = Desc.CommandLine.GetValue("ShowPanels"))
-        {
-            FUIPanelState State;
-            State.Open = Shown.GetValue().Split(",", true);
-            UIContext->GetPanels().LoadState(State);
-            for (const FString& Id : State.Open)
-            {
-                UIContext->FocusPanel(Id);
-            }
-            UIContext->SetPanelsVisible(true);
-        }
+        UIContext->SetPanelsVisible(!bOverlay);
     }
 #endif
+    UIContext->SetDefaultLayout(Desc.DefaultLayout);
+
+    // -Layout=Debug shows the panels with that layout
+    if (const TOptional<FString> Layout = Desc.CommandLine.GetValue("Layout"))
+    {
+        UIContext->ApplyLayout(Layout.GetValue());
+        UIContext->SetPanelsVisible(true);
+    }
+
+    // -ShowPanels=Debug.Insights,MyGame.Player shows the panels with those open and in front
+    if (const TOptional<FString> Shown = Desc.CommandLine.GetValue("ShowPanels"))
+    {
+        FUIPanelState State;
+        State.Open = Shown.GetValue().Split(",", true);
+        UIContext->GetPanels().LoadState(State);
+        for (const FString& Id : State.Open)
+        {
+            UIContext->FocusPanel(Id);
+        }
+        UIContext->SetPanelsVisible(true);
+    }
 
     if (!ImGui_ImplSDL3_InitForSDLRenderer(Window, Renderer->SdlRenderer))
     {

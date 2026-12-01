@@ -91,6 +91,25 @@ TEST_CASE("Entities hold components, are found by name, and their handles turn i
     CHECK(Next != Rock);
 }
 
+TEST_CASE("Tools list an entity's components by their type names")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const FEntity Rock = World->CreateEntity("Rock");
+    Rock.Add<FTransformComponent>();
+    Rock.Add<FCounterComponent>();
+    const FEntity Ship = World->CreateEntity("Ship");
+
+    const TArray<FString> Names = World->GetComponentNames(Rock);
+    REQUIRE(Names.Num() == 3);
+    CHECK(Names[0] == "FCounterComponent");
+    CHECK(Names[1] == "FNameComponent");
+    CHECK(Names[2] == "FTransformComponent");
+    CHECK(World->GetComponentNames(Ship).Num() == 1);
+
+    Rock.Destroy();
+    CHECK(World->GetComponentNames(Rock).IsEmpty());
+}
+
 TEST_CASE("A step runs the tick groups in order, with behaviors after PrePhysics")
 {
     TArray<FString> Log;

@@ -1,0 +1,85 @@
+# Editor
+
+Each project has its own editor, `<Project>Editor`, built next to the game from the same gameplay modules. It shows a world from above, lists its entities, edits their names and transforms, lists the project's assets, and plays the game inside its viewport. [Guide 12](../Guides/12-UsingTheEditor.md) walks through it, and the [editor shell design](../Design/EditorShell.md) explains the decisions.
+
+![The editor playing Moon Miner](../Images/Editor.png)
+
+## Opening it
+
+| From | How |
+| --- | --- |
+| the Launcher | select the project and press **Open in Editor**: the Launcher builds the project, then starts its editor ([how](ProjectsAndLauncher.md#opening-a-project-step-by-step)) |
+| a terminal | `Engine/Build.sh --project Projects/MoonMiner`, then `Projects/MoonMiner/Binaries/Development/MoonMinerEditor` |
+
+Debug and Development builds have an editor; Shipping builds are for players and do not. The editor finds its project as the game does, and takes the same [command-line options](EngineModule.md#command-line-options-every-application-understands). `-Play` starts the game at once, for scripts and screenshots.
+
+## The window
+
+| Part | Is |
+| --- | --- |
+| Menu bar | **Moon** and the project's name; **File** (Quit), **Entity** (Add Empty Entity, Delete), **Window** (every panel, and the [layouts](UI.md#layouts)); the play controls in the middle; **Insights** and the layout in use at the end |
+| **Viewport** (`Level.Viewport`) | the shown world, drawn into a picture |
+| **Outliner** (`Level.Outliner`) | the shown world's entities, children under their parents, with a search |
+| **Details** (`Level.Details`) | the selected entity: its name, its transform, the names of its components |
+| **Content Browser** (`Assets.ContentBrowser`) | the project's assets, with a picture for each texture |
+| **Output Log**, **Stats**, **Insights**, **Console Variables**, **Input** | the [developer panels](EngineModule.md#the-developer-overlay), docked; the console opens with **`** as in a game |
+
+The editor starts with the "Level design" layout: the Content Browser on the left, the viewport in the middle with the Output Log under it, the Outliner over the Details on the right. **Window → Reset to Level design** brings it back. The editor keeps its own layout and settings, apart from the game's (`<Project>Editor.toml` in the user's folder).
+
+## Two worlds
+
+| | Stopped | Playing |
+| --- | --- | --- |
+| The shown world | the **edit world**, the editor's own | the **play world**: the game's world, which its `OnStart` filled |
+| What fills it | entities you add by hand; levels will fill it later | the game's code, as when it runs alone |
+| The viewport's camera | the editor's: from above, pan and zoom | the world's own camera, with the game's backdrop and overlay |
+| When it ends | when the editor closes; nothing is saved yet | at **Stop**: the play world is thrown away |
+
+**Play** gives the game a fresh world, creates the game with the project's `CreateGame` and calls its `OnStart`. While it plays, the editor passes the frame callbacks to the game, and the application steps the play world. **Pause** stops both; **Step** runs one fixed step of both; **Stop** calls the game's `OnShutdown`, throws the play world away and clears the input actions the game added, so the next Play starts clean. The edit world stays as it was through all of it.
+
+A game runs in the editor without changes. It needs only to undo in `OnShutdown` what it registered in `OnStart` (panels, console commands, settings), as a game should anyway.
+
+## The viewport
+
+| Do | To |
+| --- | --- |
+| drag with the right or middle button | pan (stopped) |
+| turn the wheel | zoom toward the mouse (stopped) |
+| click | select the entity under the mouse: a sprite, or the marker of an entity without one |
+| click in it, then use the keys | play: while the viewport has focus, keys go to the game |
+
+The viewport shows the 2D plane from above, as the [world renderer](World.md#drawing-sprites-and-cameras) draws it: world +X up and +Y right, a line every meter (every ten when zoomed out), brighter lines on the axes. Every entity shows as a small circle; the selected one is larger, in the accent color, with a second circle as large as its sprite. While playing, the viewport has an amber frame and only the selected entity is marked. The corner says which world it shows.
+
+## Details
+
+Details edits what the engine knows without [reflection](../Design/EngineGuide.md#6-reflection-and-serialization-planned): the name, and the transform's location (centimeters), rotation (roll, pitch and yaw, in degrees) and scale. Edits apply at once, to the edit world or to the play world; a moved entity jumps to its new place instead of sliding there. The components are listed by name. **Delete Entity** destroys the entity and its children.
+
+## The Content Browser
+
+Every asset of the project's `Content` folder, as tiles: a picture for each texture, the kind of asset for the others, with the name and the kind below. Type in the search to filter by path; hover a tile for its path. **Double-click a texture** to place it as a sprite in the middle of the view, one centimeter per pixel.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `play` | Play |
+| `pause` | Pause, or let the game run again |
+| `step` | while paused, one fixed step |
+| `stop` | Stop |
+
+They run from the console and from `-Exec`, for example `-Exec="play;pause;step"`.
+
+## How it is built
+
+| Part | Where |
+| --- | --- |
+| `RunEditorProgram` | `Engine/Source/Programs/Editor/Public/EditorProgram.h`: reads the project as the game does (`MakeProjectApplicationDesc`), then opens the application with the editor's settings |
+| `MEditor` | the [application client](EngineModule.md#mapplicationclient-and-mgame) that owns the edit world, the game while it plays, the selection and the panels |
+| `SEditorToolbar`, `SViewportPanel`, `SOutlinerPanel`, `SDetailsPanel`, `SContentBrowserPanel` | the menu bar and the panels, each in `Programs/Editor/Private` |
+| `<Project>Editor` | made by [`engine_project`](BuildSystem.md#engine_project) from a generated `main()`, EditorProgram and the project's modules |
+
+The application gives an editor what it needs: `FApplicationDesc::DeveloperTools = EDeveloperTools::Docked` keeps the developer panels without the overlay's menu bar, `DefaultLayout` picks the starting layout, `bDrawWorld = false` lets the client draw the world itself, and `SetWorldRunning`, `StepWorld` and `ResetWorld` pause, step and replace the game's world ([Engine Module](EngineModule.md#while-running)). The viewport draws into a [render target](EngineModule.md#mrenderer) and shows it with `SUI::Image`.
+
+## What comes next
+
+Levels save and load the edit world, and play copies it (foundations step 5). Reflection turns Details into a full inspector (step 3), and commands bring undo (step 4). Later: transform gizmos and snapping, view modes, the Show menu and the navigation gizmo, mouse input for games in the viewport, several levels in tabs, and Build & Run from the editor.

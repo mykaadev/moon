@@ -268,6 +268,30 @@ void MRenderer::BeginFrame()
     SDL_RenderClear(SdlRenderer);
 }
 
+TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
+{
+    const int Width = FMath::Max(static_cast<int>(Size.X), 1);
+    const int Height = FMath::Max(static_cast<int>(Size.Y), 1);
+    SDL_Texture* const Created = SDL_CreateTexture(SdlRenderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, Width, Height);
+    if (Created == nullptr)
+    {
+        return MakeError("Cannot create a {}x{} render target: {}.", Width, Height, SDL_GetError());
+    }
+    SDL_SetTextureScaleMode(Created, SDL_SCALEMODE_LINEAR);
+    return TUniquePtr<MTexture>(new MTexture(*Created, {static_cast<float>(Width), static_cast<float>(Height)}));
+}
+
+void MRenderer::SetRenderTarget(MTexture* Target)
+{
+    SDL_SetRenderTarget(SdlRenderer, Target != nullptr ? Target->SdlTexture : nullptr);
+}
+
+void MRenderer::Clear(FColor Color)
+{
+    SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
+    SDL_RenderClear(SdlRenderer);
+}
+
 void MRenderer::SetViewport(FVector2 Position, FVector2 Size)
 {
     const SDL_Rect Viewport{static_cast<int>(Position.X), static_cast<int>(Position.Y), FMath::Max(static_cast<int>(Size.X), 1), FMath::Max(static_cast<int>(Size.Y), 1)};

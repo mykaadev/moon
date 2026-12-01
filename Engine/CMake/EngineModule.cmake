@@ -186,4 +186,17 @@ function(engine_project Name)
     # Smoke test: start the game with an invisible window and quit after a few frames
     add_test(NAME ${Name}Game.Smoke COMMAND ${Name}Game -ExitAfterFrames=10)
     set_tests_properties(${Name}Game.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+
+    # The editor: the same gameplay modules with the editor program, as <Name>Editor. A
+    # Shipping build is for players, so it has no editor
+    get_property(MultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    if(MultiConfig OR NOT CMAKE_BUILD_TYPE STREQUAL "Shipping")
+        set(EditorMainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}EditorMain.cpp")
+        configure_file("${ENGINE_CMAKE_DIR}/Templates/EditorMain.cpp.in" "${EditorMainFile}" @ONLY)
+        add_executable(${Name}Editor "${EditorMainFile}")
+        _engine_resolve_dependencies(EditorTargets ${Name}Editor EditorProgram ${Arg_MODULES} ${Arg_ENGINE})
+        target_link_libraries(${Name}Editor PRIVATE EngineSettings ${EditorTargets})
+        add_test(NAME ${Name}Editor.Smoke COMMAND ${Name}Editor -ExitAfterFrames=10)
+        set_tests_properties(${Name}Editor.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+    endif()
 endfunction()

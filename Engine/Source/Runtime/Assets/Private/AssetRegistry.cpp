@@ -18,6 +18,21 @@ MAssetRegistry::MAssetRegistry(FStringView InContentDirectory)
 {
 }
 
+TArray<FAssetEntry> MAssetRegistry::GetEntries() const
+{
+    TArray<FAssetEntry> Sorted;
+    Sorted.Reserve(Entries.Num());
+    for (const auto& [Id, Entry] : Entries)
+    {
+        Sorted.Add(Entry);
+    }
+    Sorted.Sort([](const FAssetEntry& Left, const FAssetEntry& Right)
+    {
+        return Left.SourcePath < Right.SourcePath;
+    });
+    return Sorted;
+}
+
 TResult<void> MAssetRegistry::Rescan()
 {
     Entries.Clear();

@@ -24,11 +24,23 @@ public: // Functions
     /** Loads a PNG image into a texture. Game code loads textures through the asset manager */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> LoadTexture(FStringView FilePath);
 
+    /** Creates a texture that drawing can go into, Size pixels large, such as the picture of an editor's viewport */
+    [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateRenderTarget(FVector2 Size);
+
+    /** Draws into Target, or into the window again when it is null. Positions and the output size are then the target's */
+    void SetRenderTarget(class MTexture* Target);
+
+    /** Fills the whole of what is drawn into now, the window or a render target, with Color */
+    void Clear(FColor Color);
+
     /** Renders a TrueType font at PixelHeight. Game code loads fonts through the asset manager */
     [[nodiscard]] TResult<TUniquePtr<class MFont>> LoadFont(FStringView FilePath, float PixelHeight);
 
     /** Sets the color that each frame starts with */
     void SetClearColor(FColor Color);
+
+    /** The color that each frame starts with */
+    [[nodiscard]] FColor GetClearColor() const { return ClearColor; }
 
     /** Sets the camera that world-space drawing uses */
     void SetCamera(const FCamera2D& InCamera);

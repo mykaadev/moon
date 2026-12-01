@@ -13,7 +13,7 @@ static constexpr FStringView StatsPanelId = "Debug.Stats";
 static constexpr FStringView LogPanelId = "Debug.Output";
 static constexpr FStringView InsightsPanelId = "Debug.Insights";
 
-SDeveloperTools::SDeveloperTools(MApplication& InApplication, EKey InToggleKey, TOptional<EKey> InConsoleKey)
+SDeveloperTools::SDeveloperTools(MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InConsoleKey)
     : Application(InApplication), ToggleKey(InToggleKey), Console(InApplication, InConsoleKey), InputPanel(InApplication)
 {
 }
@@ -97,11 +97,11 @@ void SDeveloperTools::Stop()
 void SDeveloperTools::Update()
 {
     SUIContext& UI = Application.GetUI();
-    if (Application.GetInput().WasKeyPressed(ToggleKey))
+    if (ToggleKey.IsSet() && Application.GetInput().WasKeyPressed(ToggleKey.GetValue()))
     {
         UI.SetPanelsVisible(!UI.ArePanelsVisible());
     }
-    if (UI.ArePanelsVisible())
+    if (ToggleKey.IsSet() && UI.ArePanelsVisible())
     {
         DrawMenuBar();
     }
@@ -146,7 +146,7 @@ void SDeveloperTools::DrawMenuBar()
         }
         SUI::EndMenu();
     }
-    SUI::Text(FString::Format("{} hides this", MInput::GetKeyName(ToggleKey)), EUITone::Faint);
+    SUI::Text(FString::Format("{} hides this", MInput::GetKeyName(ToggleKey.GetValue())), EUITone::Faint);
     SUI::LayoutStatus();
     SUI::EndMainMenuBar();
 }

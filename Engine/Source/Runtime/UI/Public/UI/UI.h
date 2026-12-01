@@ -40,13 +40,22 @@ public: // Functions
     /** Moves the next widget, Width pixels wide, to the right edge of the space left on this line or in this table cell */
     static void AlignRight(float Width);
 
+    /** Moves the next widget, Width pixels wide, to the middle of the space left on this line */
+    static void AlignCenter(float Width);
+
+    /** Starts a group of widgets drawn in a frame, such as play controls. Call EndFramedGroup after it; groups do not nest */
+    static void BeginFramedGroup();
+
+    /** Ends BeginFramedGroup, filling the frame with Fill behind the widgets and outlining it with Border */
+    static void EndFramedGroup(FColor Fill, FColor Border);
+
     /** Lines the text of this line up with the fields and buttons beside it */
     static void AlignToFields();
 
     /** Draws text cut to Width pixels, ending in "…" when it does not fit; the whole text shows as a tooltip then */
     static void TextClipped(FStringView Text, float Width, EUITone Tone = EUITone::Normal);
 
-    /** Moves the following widgets Width pixels to the right, until Unindent */
+    /** Moves the following widgets Width pixels to the right, until Unindent; a width of 0 moves nothing */
     static void Indent(float Width);
 
     /** Ends Indent */
@@ -76,6 +85,9 @@ public: // Functions
     /** Draws a small squared tag inside the right end of the last widget, such as "step 6" on a button */
     static void TagOnLastItem(FStringView Text, EUITone Tone);
 
+    /** Draws a texture Size pixels large, such as the picture of a viewport; TextureId comes from the renderer's texture, as MTexture::GetUITextureId */
+    static void Image(uint64 TextureId, FVector2 Size);
+
     /** Draws a small square of Color on the text line, such as the color key of a timer */
     static void Swatch(FColor Color);
 
@@ -92,6 +104,9 @@ public: // Functions
 
     /** Draws a button with an optional icon. True in the frame it is pressed */
     [[nodiscard]] static bool Button(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None);
+
+    /** Draws a quiet toolbar button with an icon and an optional label, both in the color of Tone, at least MinWidth pixels wide. True in the frame it is pressed */
+    [[nodiscard]] static bool ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone = EUITone::Normal, float MinWidth = 0.0f);
 
     /** Draws a button that fills the width of the panel, less Reserve pixels left for widgets after it on the line. True in the frame it is pressed */
     [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, float Reserve = 0.0f);
@@ -183,6 +198,9 @@ public: // Functions
 
     /** The space between two widgets, in pixels */
     [[nodiscard]] static FVector2 GetItemSpacing();
+
+    /** How many pixels of the window's drawable area one UI pixel covers: 2 on a high-density screen at 200 %. Pictures drawn for the UI, such as a viewport's, are this much larger to stay sharp */
+    [[nodiscard]] static float GetPixelDensity();
 
     /** The height of a field or a button in Font, in pixels */
     [[nodiscard]] static float GetFieldHeight(EUIFont Font = EUIFont::Text);

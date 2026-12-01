@@ -8,7 +8,7 @@
 
 static constexpr FLogCategory LogOpenProject{"Launcher"};
 
-TResult<TUniquePtr<MOpenProjectTask>> MOpenProjectTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration)
+TResult<TUniquePtr<MOpenProjectTask>> MOpenProjectTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, ETarget Target)
 {
     const TResult<FProjectDescriptor> Descriptor = FProjectDescriptor::Load(ProjectFile);
     if (Descriptor.IsError())
@@ -20,6 +20,7 @@ TResult<TUniquePtr<MOpenProjectTask>> MOpenProjectTask::Create(FStringView Engin
     Task->ProjectName = Descriptor->Name;
     Task->ProjectDirectory = FPath::GetDirectory(FPath::MakeAbsolute(ProjectFile));
     Task->Configuration = FString(Configuration);
+    Task->Target = Target;
 
     // New content files get their .meta files before the game sees the content folder
     const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(Task->ProjectDirectory, "Content"));
@@ -81,7 +82,7 @@ void MOpenProjectTask::Update()
         return;
     }
 
-    LaunchGame();
+    LaunchTarget();
 }
 
 void MOpenProjectTask::Cancel()
@@ -96,12 +97,13 @@ void MOpenProjectTask::Cancel()
     AppendLog(FString::Format("\n{}\n", Status));
 }
 
-void MOpenProjectTask::LaunchGame()
+void MOpenProjectTask::LaunchTarget()
 {
+    const FString BaseName = Target == ETarget::Editor ? FString::Format("{}Editor", ProjectName) : ProjectName;
 #if defined(_WIN32)
-    const FString ExecutableName = FString::Format("{}.exe", ProjectName);
+    const FString ExecutableName = FString::Format("{}.exe", BaseName);
 #else
-    const FString ExecutableName = ProjectName;
+    const FString ExecutableName = BaseName;
 #endif
     const FString Executable = FPath::Combine(ProjectDirectory, FString::Format("Binaries/{}/{}", Configuration, ExecutableName));
 
@@ -113,10 +115,10 @@ void MOpenProjectTask::LaunchGame()
         return;
     }
 
-    FProcessDesc Game;
-    Game.Arguments = {Executable};
-    Game.WorkingDirectory = ProjectDirectory;
-    if (const TResult<void> Launched = MProcess::Launch(Game); Launched.IsError())
+    FProcessDesc Program;
+    Program.Arguments = {Executable};
+    Program.WorkingDirectory = ProjectDirectory;
+    if (const TResult<void> Launched = MProcess::Launch(Program); Launched.IsError())
     {
         State = EState::Failed;
         Status = Launched.GetError().Message;

@@ -13,6 +13,14 @@ enum class EUIButton : uint8
     Alert,     // An outlined action about a problem, such as the next hitch or stopping a recording
 };
 
+// A mouse button
+enum class EUIMouseButton : uint8
+{
+    Left,
+    Right,
+    Middle,
+};
+
 // The look of an overlay: a window without a title bar at a fixed place
 enum class EUIOverlay : uint8
 {

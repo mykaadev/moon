@@ -56,7 +56,7 @@ Everything links statically and no code is loaded at run time. The Editor and CL
 | Executable | Contains | Exists |
 | --- | --- | --- |
 | `<Project>` | GameProgram + gameplay modules | yes |
-| `<Project>Editor` | EditorProgram + gameplay modules | later |
+| `<Project>Editor` | EditorProgram + gameplay modules | yes: the [editor](../Reference/Editor.md), in Debug and Development |
 | `<Project>CLI` | CLIProgram + gameplay modules | later |
 
 A project build includes the engine as a subfolder and compiles only the engine targets it uses. The [Architecture reference](../Reference/Architecture.md) explains the details.
@@ -309,6 +309,8 @@ Game first: write a small game, extract the engine from it, prove the engine wit
   *Status:* in progress. Built: the UI module with the design's tokens, embedded fonts and icons, the core widgets, Launcher v2; the panel registry with docking; layouts saved per user, with presets, named layouts and the tab menu; the developer overlay (F1) with Stats, Output Log and Insights in every game. The Launcher and the overlay draw only with the layer. Left for the exit test: the user's check of the layouts in a real session.
 - [x] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, `MBehavior`; action input (contexts, bindings); the in-game console with console variables and layered settings. Exit test: the game plays the same, and a headless simulation runs in tests.
   *Done:* [World](../Reference/World.md) (Moon Miner runs on it, and a recorded test proves it plays bit for bit the same, headless), [Input](../Reference/Input.md), [Settings](../Reference/Settings.md) and [the console](../Reference/EngineModule.md#the-console). The test runner panel and the standalone Insights viewer moved to the [backlog](Backlog.md), so the foundations and the editor come first.
+- [x] **2.5 Editor shell** (the foundations come first; their order is UI review, editor shell, reflection, commands and undo, levels): `<Project>Editor` opened from the Launcher; the canvas's Main layout with the viewport, Outliner, Details and Content Browser; an edit world, and Play running the game in its own world inside the viewport, with Pause and Step. Exit test: play Moon Miner in its editor, pause, step, inspect and stop.
+  *Done:* [Editor](../Reference/Editor.md), [guide 12](../Guides/12-UsingTheEditor.md), the [editor shell design](EditorShell.md). Every built screen was first checked against its board ([UI review](UI/Review.md)).
 - [ ] **3. Reflection and persistence:** `MSTRUCT`/`MPROPERTY`, TOML reading and the deterministic emitter, `FEntityRef`, typed asset references on top of the step 1 registry, one-file-per-object scenes. Exit test: levels load from TOML; save then reload is byte-identical.
 - [ ] **4. Second game:** a different small original game; Box2D if needed. Exit test: playable, and every engine change it needed is general-purpose.
 - [ ] **5. Authoring and CLI:** command registry, transactions and undo, `<Project>CLI` one-shot and session modes, prefabs, asset operations. Exit test: build a level through commands alone.

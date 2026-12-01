@@ -10,6 +10,15 @@
 #include "World/World.h"
 #include "UI/UIStyle.h"
 
+// How Debug and Development builds show the developer tools: the panels (Stats, Output Log,
+// Insights, Console Variables, Input) and the console
+enum class EDeveloperTools : uint8
+{
+    None,    // no developer tools, as in the Launcher, whose whole window is UI
+    Overlay, // a menu bar and the panels over the game, shown and hidden with the developer key
+    Docked,  // the panels only, always shown, for a client that draws its own menu bar, such as the editor
+};
+
 // The settings an application starts with
 struct FApplicationDesc final
 {
@@ -59,8 +68,17 @@ public: // Variables
     /** The command line that the application started with */
     FCommandLine CommandLine;
 
-    /** The key that shows the developer overlay (a menu bar and panels) in Debug and Development builds, or empty for none. -ShowPanels=Id,Id shows it at start with those panels open, and -Layout=Name with that layout */
+    /** How Debug and Development builds show the developer tools */
+    EDeveloperTools DeveloperTools = EDeveloperTools::Overlay;
+
+    /** The key that shows the developer overlay, or empty for none. -ShowPanels=Id,Id shows it at start with those panels open, and -Layout=Name with that layout */
     TOptional<EKey> DeveloperKey = EKey::F1;
+
+    /** The layout that the panels start with, and that "Reset to" brings back: a preset such as "Default" or "Level design" */
+    FString DefaultLayout = "Default";
+
+    /** False when the client draws the world itself, as the editor's viewport does; the application then only clears the frame and calls the client's render callbacks */
+    bool bDrawWorld = true;
 
     /** The key that opens the console in Debug and Development builds, or empty for none */
     TOptional<EKey> ConsoleKey = EKey::Grave;
@@ -122,6 +140,21 @@ public: // Functions
 
     /** The game's world. The application steps it after the game's own callbacks, and draws its sprites */
     [[nodiscard]] MWorld& GetWorld() { return *GameWorld; }
+
+    /** Stops or resumes stepping the game's world; the client's own callbacks still run. An editor pauses a game this way */
+    void SetWorldRunning(bool bRunning) { bWorldRunning = bRunning; }
+
+    /** True while the application steps the game's world */
+    [[nodiscard]] bool IsWorldRunning() const { return bWorldRunning; }
+
+    /** While the world is stopped, takes one fixed step of it at the next fixed step */
+    void StepWorld() { bWorldStepPending = true; }
+
+    /** True when the world takes a step in the fixed step that runs now: always while it runs, once after StepWorld while it is stopped */
+    [[nodiscard]] bool IsWorldSteppingNow() const { return bWorldRunning || bWorldStepPending; }
+
+    /** Replaces the game's world with an empty one; the old world's behaviors end now. An editor starts and ends play this way */
+    void ResetWorld();
 
     /** The values of the startup data asset of the project, or null when the project has none */
     [[nodiscard]] const FDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
@@ -249,11 +282,17 @@ private: // Variables
     /** The game's world, the one world context of a game */
     TUniquePtr<MWorld> GameWorld;
 
+    /** True while the loop steps the game's world */
+    bool bWorldRunning = true;
+
+    /** True when a stopped world takes one fixed step at the next fixed step */
+    bool bWorldStepPending = false;
+
     /** Draws the game's world */
     TUniquePtr<class MWorldRenderer> WorldRenderer;
 
 #if !ENGINE_BUILD_SHIPPING
-    /** The developer overlay, when the application has a developer key */
+    /** The developer tools, unless the description turns them off */
     TUniquePtr<class SDeveloperTools> DeveloperTools;
 #endif
 

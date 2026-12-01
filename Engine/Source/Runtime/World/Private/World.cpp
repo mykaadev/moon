@@ -102,6 +102,36 @@ int32 MWorld::GetEntityCount() const
     return static_cast<int32>(Registry.view<FNameComponent>().size());
 }
 
+void MWorld::RefreshTransforms()
+{
+    UpdateWorldTransforms();
+    for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
+    {
+        Transform.PreviousWorld = Transform.World;
+    }
+}
+
+TArray<FString> MWorld::GetComponentNames(FEntity Entity) const
+{
+    TArray<FString> Names;
+    if (!Entity.IsValid())
+    {
+        return Names;
+    }
+
+    // Every storage that holds the entity is one of its components; the entities' own storage is not
+    for (const auto [Id, Storage] : Registry.storage())
+    {
+        const std::string_view TypeName = Storage.info().name();
+        if (Storage.contains(Entity.GetStorageHandle()) && TypeName.find("entt::") == std::string_view::npos)
+        {
+            Names.Add(FString(FStringView(TypeName.data(), static_cast<int32>(TypeName.size()))));
+        }
+    }
+    Names.Sort();
+    return Names;
+}
+
 void MWorld::FixedUpdate(float FixedDeltaTime)
 {
     bStepping = true;

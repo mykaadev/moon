@@ -22,6 +22,7 @@ add_subdirectory(Source/Runtime/Engine)
 add_subdirectory(Source/Runtime/Projects)
 add_subdirectory(Source/Developer/Authoring)
 add_subdirectory(Source/Programs/Game)
+add_subdirectory(Source/Programs/Editor)
 
 if(PROJECT_IS_TOP_LEVEL)
     add_subdirectory(Source/Programs/Launcher)

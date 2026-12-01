@@ -391,11 +391,13 @@ void MLauncher::DrawProjectDetails(MApplication& Application, FVector2 Size)
     }
     const float MoreWidth = SUI::GetFieldHeight() + SUI::GetItemSpacing().X;
     {
-        const SUIDisabledScope Disabled(true);
-        (void)SUI::WideButton("Open in Editor", EUIButton::Secondary, EUIIcon::None, MoreWidth);
+        const SUIDisabledScope Disabled(!Project->bExists || IsBuilding());
+        if (SUI::WideButton("Open in Editor", EUIButton::Secondary, EUIIcon::None, MoreWidth))
+        {
+            OpenProject(Project->File, MOpenProjectTask::ETarget::Editor);
+        }
     }
-    SUI::TagOnLastItem("step 6", EUITone::Agent);
-    SUI::Tooltip("The editor arrives in roadmap step 6.");
+    SUI::Tooltip("Builds the project and opens its editor. Shipping builds have no editor, so a Development build opens.");
     SUI::SameLine();
     if (SUI::IconButton(EUIIcon::More, "More actions", EUIButton::Secondary))
     {
@@ -477,11 +479,11 @@ void MLauncher::DrawOutput(FVector2 Size)
         switch (OpenTask->GetState())
         {
         case MOpenProjectTask::EState::Building:
-            State = FString::Format("Building {} ({})\xE2\x80\xA6", FPath::GetFileName(OpenTask->GetProjectDirectory()), Settings.BuildConfiguration);
+            State = FString::Format("Building {} ({})\xE2\x80\xA6", FPath::GetFileName(OpenTask->GetProjectDirectory()), OpenTask->GetConfiguration());
             StateTone = EUITone::Normal;
             break;
         case MOpenProjectTask::EState::Launched:
-            State = "Build succeeded \xC2\xB7 game started";
+            State = OpenTask->GetTarget() == MOpenProjectTask::ETarget::Editor ? "Build succeeded \xC2\xB7 editor started" : "Build succeeded \xC2\xB7 game started";
             StateTone = EUITone::Ok;
             BarColor = SUI::GetStyle().Colors.Ok;
             Progress = 1.0f;
@@ -817,13 +819,16 @@ bool MLauncher::DrawTemplateCard(const FProjectTemplate& Template, bool bSelecte
     return Canvas.WasClicked();
 }
 
-void MLauncher::OpenProject(FStringView ProjectFile)
+void MLauncher::OpenProject(FStringView ProjectFile, MOpenProjectTask::ETarget Target)
 {
     if (IsBuilding())
     {
         return;
     }
-    TResult<TUniquePtr<MOpenProjectTask>> Task = MOpenProjectTask::Create(EngineDirectory, ProjectFile, Settings.BuildConfiguration);
+    // Shipping builds are for players and have no editor, so the editor opens from a Development build
+    const bool bEditor = Target == MOpenProjectTask::ETarget::Editor;
+    const FString Configuration = bEditor && Settings.BuildConfiguration == "Shipping" ? FString("Development") : Settings.BuildConfiguration;
+    TResult<TUniquePtr<MOpenProjectTask>> Task = MOpenProjectTask::Create(EngineDirectory, ProjectFile, Configuration, Target);
     if (Task.IsError())
     {
         ShowError(Task.GetError().Message);

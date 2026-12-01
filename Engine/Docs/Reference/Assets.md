@@ -115,6 +115,8 @@ Name = "MoonMiner"
 StartupData = "de245228-a8db-406f-9003-0ca62022bbd8"
 ```
 
+Tools list every asset with `Registry.GetEntries()`, sorted by source path, as the editor's [Content Browser](Editor.md#the-content-browser) does.
+
 The application reads it while it is created, before the game's `OnStart`; the game program only passes its id. [`Application.GetStartupData()`](EngineModule.md#while-running) returns its values, or null when the project has none. A startup data id that does not exist stops the game with an error.
 
 ## Loading: `MAssetManager`

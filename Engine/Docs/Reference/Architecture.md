@@ -41,6 +41,7 @@ Engine/
     Programs/                 code for executables
       Game/                   the game program: the main() logic every game shares
       Launcher/               the project browser
+      Editor/                 the editor program: EditorProgram, built into each project's <Project>Editor
   Templates/
     Blank/                    the template new projects are created from
   Config/
@@ -56,6 +57,7 @@ A module is a static library with `Public/` headers (visible to modules that dep
 ```text
 Launcher (program)   ──► Engine, Projects, Authoring
 <Game> (executable)  ──► GameProgram ──► Engine, Projects
+<Game>Editor         ──► EditorProgram ──► GameProgram, Engine
 Engine               ──► World, Assets, UI ──► Core
 World                ──► Assets ──► Core
 Projects             ──► Assets ──► Core
@@ -73,6 +75,7 @@ Authoring            ──► Assets ──► Core
 | **Authoring** | Assets | [`FAssetImporter`](Assets.md#importing-fassetimporter): gives new content files their `.meta` files |
 | **GameProgram** | Engine; Projects (private) | `RunGameProgram`: [finds and reads the `.project` file](ProjectsAndLauncher.md#how-a-game-finds-its-project), opens the application, runs the game |
 | **Launcher** (program) | Engine, Projects, Authoring, toml++ | [the project browser](ProjectsAndLauncher.md#the-launcher) |
+| **EditorProgram** | Engine, GameProgram; Projects (private) | `RunEditorProgram` and the [editor](Editor.md): the edit world, play in the viewport, the Outliner, Details and the Content Browser |
 
 Dependencies only point downwards. Core never knows about the Engine module; the Engine module never knows about games.
 
