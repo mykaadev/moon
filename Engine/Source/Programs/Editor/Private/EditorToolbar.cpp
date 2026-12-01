@@ -11,7 +11,7 @@
 #include "SceneDocument.h"
 #include "Platform/PlatformShell.h"
 #include "ProjectBuildTask.h"
-#include "ProjectSettingsPanel.h"
+#include "ProjectSettingsPanel/UI/ProjectSettingsPanel.h"
 #include "UI/UI.h"
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"

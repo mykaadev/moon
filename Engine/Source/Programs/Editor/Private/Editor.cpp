@@ -24,7 +24,7 @@
 #include "PrefabCommands.h"
 #include "ProjectBuildTask.h"
 #include "ProjectDescriptor.h"
-#include "ProjectSettingsPanel.h"
+#include "ProjectSettingsPanel/UI/ProjectSettingsPanel.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "ViewportPanel.h"
