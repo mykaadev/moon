@@ -1,13 +1,16 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HistoryPanel/Data/HistoryData.h"
 
 // The History panel (Scene.History): the edit world's transactions, the newest first, with
 // who made each one, how many commands it ran and when. A click shows its commands. The
 // transactions that were undone are faded and struck through above a line that marks where
 // the world is now; Undo and Redo move that line
 //
-// Owner of:   which transactions show their commands
+// It only draws; its state is FHistoryData, read and changed through the FHistory library
+//
+// Owner of:   the panel's state (through the library only)
 // Writes:     Start, Stop
 // Reads:      nothing
 // Events:     none
@@ -32,13 +35,10 @@ private:
     /** Draws the transaction at Index, Row rows from the top; true when it was clicked */
     [[nodiscard]] bool DrawRow(int32 Index, int32 Row, bool bUndone);
 
-    /** How long ago Time was, such as "now", "4 min" or "2 h" */
-    [[nodiscard]] static FString FormatAge(double Time);
-
 private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** The transactions that show their commands, by their time */
-    TArray<double> Expanded;
+    /** The panel's state, which only the FHistory library reads and writes */
+    FHistoryData Data;
 };

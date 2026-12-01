@@ -4,7 +4,7 @@
 #include "Application/Game.h"
 #include "Commands.h"
 #include "Editor.h"
-#include "EditorMenus.h"
+#include "Common/UI/EditorMenus.h"
 #include "SceneDialogs.h"
 #include "SceneDocument.h"
 #include "Rendering/Renderer.h"

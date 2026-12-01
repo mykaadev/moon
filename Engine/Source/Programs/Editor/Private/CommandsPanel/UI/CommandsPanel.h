@@ -1,12 +1,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CommandsPanel/Data/CommandsData.h"
 
 // The Commands panel (Agent.Commands): the latest commands, the newest first, with when they ran,
 // who ran them, the line and what it did, and the way to the full History. Its tab counts the
 // commands that ran since it last showed
 //
-// Owner of:   how many runs the panel has shown
+// It only draws; its state is FCommandsData, read and changed through the FRecentCommands library
+//
+// Owner of:   the panel's state (through the library only)
 // Writes:     Start, Stop
 // Reads:      nothing
 // Events:     none
@@ -28,13 +31,10 @@ private:
     /** Draws the panel */
     void Draw();
 
-    /** How long ago Time was, such as "now", "4 min" or "2 h" */
-    [[nodiscard]] static FString FormatAge(double Time);
-
 private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** How many command runs the panel has shown */
-    int32 SeenRuns = 0;
+    /** The panel's state, which only the FRecentCommands library reads and writes */
+    FCommandsData Data;
 };

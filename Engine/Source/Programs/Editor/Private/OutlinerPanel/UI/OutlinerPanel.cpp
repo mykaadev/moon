@@ -8,7 +8,7 @@
 #include "Assets/AssetManager.h"
 #include "Commands.h"
 #include "Editor.h"
-#include "EditorMenus.h"
+#include "Common/UI/EditorMenus.h"
 #include "FileSystem/Path.h"
 #include "SceneDialogs.h"
 #include "SceneDocument.h"

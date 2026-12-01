@@ -1,4 +1,7 @@
-#include "CommandsPanel.h"
+#include "CommandsPanel/UI/CommandsPanel.h"
+
+#include "Common/Library/EditorText.h"
+#include "CommandsPanel/Library/RecentCommands.h"
 
 #include "Application/Application.h"
 #include "Commands.h"
@@ -30,7 +33,7 @@ void SCommandsPanel::Start()
         },
         .GetCount = [this]()
         {
-            return FMath::Max(Editor.GetCommands().GetRecentRuns().Num() - SeenRuns, 0);
+            return FRecentCommands::CountNew(Data, Editor);
         },
     });
 }
@@ -57,7 +60,7 @@ void SCommandsPanel::Draw()
             const FCommandRecord& Run = Runs[Index];
             SUI::TableRow();
             SUI::TableColumn();
-            SUI::TextInFont(FormatAge(Run.Time), EUIFont::MonoSmall, EUITone::Faint);
+            SUI::TextInFont(FEditorText::FormatAge(Run.Time), EUIFont::MonoSmall, EUITone::Faint);
             SUI::TableColumn();
             SUI::Tag(Run.Source == EChangeSource::Console ? FStringView("Console") : FStringView("You"), Run.Source == EChangeSource::Console ? EUITone::Prefab : EUITone::Accent);
             SUI::TableColumn();
@@ -71,25 +74,11 @@ void SCommandsPanel::Draw()
     {
         SUI::TextInFont("No command ran yet.", EUIFont::Small, EUITone::Faint);
     }
-    SeenRuns = Runs.Num();
+    FRecentCommands::MarkSeen(Data, Editor);
     SUI::TextInFont("Every change is a command, whoever made it.", EUIFont::Small, EUITone::Faint);
     SUI::SameLine();
     if (SUI::Button("Full History \xE2\x80\xBA", EUIButton::Ghost))
     {
         Editor.GetApplication().GetUI().FocusPanel("Scene.History");
     }
-}
-
-FString SCommandsPanel::FormatAge(double Time)
-{
-    const double Seconds = static_cast<double>(FTrace::Now()) * 1.0e-9 - Time;
-    if (Seconds < 60.0)
-    {
-        return FString("now");
-    }
-    if (Seconds < 3600.0)
-    {
-        return FString::Format("{} min", static_cast<int32>(Seconds / 60.0));
-    }
-    return FString::Format("{} h", static_cast<int32>(Seconds / 3600.0));
 }

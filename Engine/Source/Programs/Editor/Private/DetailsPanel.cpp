@@ -5,7 +5,7 @@
 #include "AssetRegistry.h"
 #include "Assets/AssetManager.h"
 #include "Editor.h"
-#include "EditorMenus.h"
+#include "Common/UI/EditorMenus.h"
 #include "FileSystem/Path.h"
 #include "SceneDocument.h"
 #include "Platform/PlatformShell.h"

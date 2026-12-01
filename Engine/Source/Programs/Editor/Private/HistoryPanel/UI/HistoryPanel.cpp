@@ -1,4 +1,7 @@
-#include "HistoryPanel.h"
+#include "HistoryPanel/UI/HistoryPanel.h"
+
+#include "Common/Library/EditorText.h"
+#include "HistoryPanel/Library/History.h"
 
 #include "Application/Application.h"
 #include "Editor.h"
@@ -47,19 +50,19 @@ void SHistoryPanel::Draw()
     SUI::SameLine();
     SUI::AlignRight(UndoWidth + RedoWidth + SUI::GetItemSpacing().X);
     {
-        const SUIDisabledScope Disabled(!Editor.GetCommands().CanRun("edit.undo"));
+        const SUIDisabledScope Disabled(!FHistory::CanUndo(Editor));
         if (SUI::Button("Undo", EUIButton::Outline, EUIIcon::Undo))
         {
-            Editor.RunCommand("edit.undo");
+            FHistory::Undo(Editor);
         }
     }
     SUI::Tooltip("Take back the last change (Ctrl Z)");
     SUI::SameLine();
     {
-        const SUIDisabledScope Disabled(!Editor.GetCommands().CanRun("edit.redo"));
+        const SUIDisabledScope Disabled(!FHistory::CanRedo(Editor));
         if (SUI::Button("Redo", EUIButton::Outline, EUIIcon::Redo))
         {
-            Editor.RunCommand("edit.redo");
+            FHistory::Redo(Editor);
         }
     }
     SUI::Tooltip("Make the change that was undone again (Ctrl Y)");
@@ -79,15 +82,7 @@ void SHistoryPanel::Draw()
         const double Time = Transactions.GetInfo(Index).Time;
         if (DrawRow(Index, Row, Index >= Done))
         {
-            const int32 Found = Expanded.Find(Time);
-            if (Found >= 0)
-            {
-                Expanded.RemoveAt(Found);
-            }
-            else
-            {
-                Expanded.Add(Time);
-            }
+            FHistory::ToggleExpanded(Data, Time);
         }
         if (Index == Done && Done < Transactions.Num())
         {
@@ -108,7 +103,7 @@ bool SHistoryPanel::DrawRow(int32 Index, int32 Row, bool bUndone)
 {
     const FTransactionInfo& Info = Editor.GetTransactions().GetInfo(Index);
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const bool bExpanded = Expanded.Contains(Info.Time);
+    const bool bExpanded = FHistory::IsExpanded(Data, Info.Time);
 
     // One line: who, what, how many commands and when; undone ones are faded and struck through
     const float Height = SUI::Scaled(22.0f);
@@ -132,7 +127,7 @@ bool SHistoryPanel::DrawRow(int32 Index, int32 Row, bool bUndone)
         X += ChipWidth + Gap;
     }
 
-    const FString Detail = FString::Format("{} {} \xC2\xB7 {}", Info.Commands.Num(), Info.Commands.Num() == 1 ? "command" : "commands", FormatAge(Info.Time));
+    const FString Detail = FString::Format("{} {} \xC2\xB7 {}", Info.Commands.Num(), Info.Commands.Num() == 1 ? "command" : "commands", FEditorText::FormatAge(Info.Time));
     float DetailWidth = 0.0f;
     {
         const SUIFontScope Font(EUIFont::Small);
@@ -165,18 +160,4 @@ bool SHistoryPanel::DrawRow(int32 Index, int32 Row, bool bUndone)
         SUI::Space(2.0f);
     }
     return bClicked;
-}
-
-FString SHistoryPanel::FormatAge(double Time)
-{
-    const double Seconds = static_cast<double>(FTrace::Now()) * 1.0e-9 - Time;
-    if (Seconds < 60.0)
-    {
-        return FString("now");
-    }
-    if (Seconds < 3600.0)
-    {
-        return FString::Format("{} min", static_cast<int32>(Seconds / 60.0));
-    }
-    return FString::Format("{} h", static_cast<int32>(Seconds / 3600.0));
 }

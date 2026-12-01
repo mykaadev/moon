@@ -1,6 +1,6 @@
 engine_module(EditorProgram
-    PUBLIC_DEPS  Engine GameProgram
-    PRIVATE_DEPS Projects Authoring ProjectBuild
+    PUBLIC_DEPS  Engine GameProgram Authoring
+    PRIVATE_DEPS Projects ProjectBuild
 )
 
 # Build & Run calls the engine's build script

@@ -1,6 +1,6 @@
 #include "EditorToolbar.h"
 
-#include "AgentPanel.h"
+#include "AgentPanel/Library/AgentSession.h"
 #include "Application/Application.h"
 #include "Application/ViewMenu.h"
 #include "Commands.h"
@@ -41,7 +41,7 @@ void SEditorToolbar::Draw()
         const bool bBuilding = Editor.GetBuild() != nullptr && Editor.GetBuild()->IsBuilding();
         const FStringView BuildLabel = bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run");
         const float PaletteWidth = SUI::Scaled(200.0f);
-        const float AgentWidth = SUI::MeasureText(SAgentPanel::GetChipText(), EUIFont::Small) + SUI::Scaled(36.0f);
+        const float AgentWidth = SUI::MeasureText(FAgentSession::GetChipText(), EUIFont::Small) + SUI::Scaled(36.0f);
         const float EndWidth = PaletteWidth + AgentWidth + SUI::GetButtonWidth("Insights", EUIIcon::History) + SUI::GetButtonWidth(Configuration) + SUI::GetButtonWidth(SaveLabel, EUIIcon::Save)
             + SUI::GetButtonWidth(BuildLabel, EUIIcon::Package) + SUI::GetItemSpacing().X * 6.0f + SUI::GetLayoutStatusWidth();
         DrawPlayControls(EndWidth);
@@ -263,12 +263,12 @@ void SEditorToolbar::DrawAgentChip(float Width)
     const SUIFontScope Font(EUIFont::Small);
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f;
     Chip.Text({SUI::Scaled(9.0f), TextTop}, SUI::IconText(EUIIcon::Agent), Colors.ChipAgentText);
-    Chip.Text({SUI::Scaled(27.0f), TextTop}, SAgentPanel::GetChipText(), Colors.ChipAgentText.WithAlpha(SAgentPanel::IsConnected() ? 255 : 170));
+    Chip.Text({SUI::Scaled(27.0f), TextTop}, FAgentSession::GetChipText(), Colors.ChipAgentText.WithAlpha(FAgentSession::IsConnected() ? 255 : 170));
     if (Chip.WasClicked())
     {
         Editor.GetApplication().GetUI().FocusPanel("Tools.Agent");
     }
-    SUI::Tooltip(SAgentPanel::IsConnected() ? "An agent is connected; open the Agent Session" : "No agent is connected; open the Agent Session");
+    SUI::Tooltip(FAgentSession::IsConnected() ? "An agent is connected; open the Agent Session" : "No agent is connected; open the Agent Session");
 }
 
 void SEditorToolbar::ShowBuildFailed()

@@ -1,4 +1,6 @@
-#include "ProblemsPanel.h"
+#include "ProblemsPanel/UI/ProblemsPanel.h"
+
+#include "ProblemsPanel/Library/Problems.h"
 
 #include "Application/Application.h"
 #include "Commands.h"
@@ -29,7 +31,7 @@ void SProblemsPanel::Start()
         },
         .GetCount = [this]()
         {
-            return Editor.GetProblems().Num();
+            return FProblems::Get(Editor).Num();
         },
     });
 }
@@ -41,7 +43,7 @@ void SProblemsPanel::Stop()
 
 void SProblemsPanel::Draw()
 {
-    const TArray<FSceneProblem> Found = Editor.GetProblems();
+    const TArray<FSceneProblem> Found = FProblems::Get(Editor);
     if (Found.IsEmpty())
     {
         SUI::Message(EUITone::Ok, "No problems: every reference points at something that exists.");
@@ -62,16 +64,16 @@ void SProblemsPanel::Draw()
         SUI::SameLine();
         if (SUI::Button(FString::Format("Select##Problem{}", Index), EUIButton::Ghost))
         {
-            Editor.Select(Problem.Entity);
+            FProblems::Select(Editor, Problem);
         }
         if (!Problem.FixLine.IsEmpty())
         {
             SUI::SameLine();
             if (SUI::Button(FString::Format("{}##Problem{}", Problem.FixLabel, Index), EUIButton::Outline))
             {
-                if (const TResult<FCommandResult> Fixed = Editor.GetCommands().RunLine(Problem.FixLine, EChangeSource::Editor); Fixed.IsError())
+                if (const TOptional<FString> Error = FProblems::Fix(Editor, Problem))
                 {
-                    SUI::Notify(EUINotify::Warning, Fixed.GetError().Message);
+                    SUI::Notify(EUINotify::Warning, Error.GetValue());
                 }
             }
             SUI::Tooltip(Problem.FixLine);
