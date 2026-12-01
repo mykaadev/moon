@@ -8,7 +8,7 @@
 #include "EditorMenus.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
-#include "LevelDialogs.h"
+#include "SceneDialogs.h"
 #include "Platform/PlatformShell.h"
 #include "Rendering/Texture.h"
 #include "Transactions.h"
@@ -16,7 +16,7 @@
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "WorldCommands.h"
 
 // The id of the Content Browser panel
@@ -79,7 +79,7 @@ EUITone SContentBrowserPanel::GetTone(EAssetType Type)
         return EUITone::Normal;
     case EAssetType::InputActions:
         return EUITone::Warning;
-    case EAssetType::Level:
+    case EAssetType::Scene:
         return EUITone::Accent;
     case EAssetType::Prefab:
         return EUITone::Prefab;
@@ -89,7 +89,7 @@ EUITone SContentBrowserPanel::GetTone(EAssetType Type)
 
 FString SContentBrowserPanel::GetFolderOf(const FAssetEntry& Entry) const
 {
-    // A level's folder is the level itself, so it sits in the folder above
+    // A scene's folder is the scene itself, so it sits in the folder above
     const FString Path = FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry());
     const FString Directory = FPath::GetDirectory(Path);
     return FAssetCommands::IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
@@ -148,13 +148,13 @@ FString SContentBrowserPanel::Describe(const FAssetEntry& Entry)
         return FString("input contexts, actions and bindings");
     case EAssetType::Prefab:
     {
-        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FLevel::GetObjectsDirectory(Entry.SourcePath));
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(Entry.SourcePath));
         const int32 Count = Files.IsOk() ? Files->Num() : 0;
         return FString::Format("{} {}", Count, Count == 1 ? "entity" : "entities");
     }
-    case EAssetType::Level:
+    case EAssetType::Scene:
     {
-        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FLevel::GetObjectsDirectory(Entry.SourcePath));
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(Entry.SourcePath));
         const int32 Count = Files.IsOk() ? Files->Num() : 0;
         return FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
     }
@@ -232,7 +232,7 @@ void SContentBrowserPanel::DrawToolBar(const TArray<FAssetEntry>& Entries)
     {
         TypeFilter.Reset();
     }
-    for (const EAssetType Type : {EAssetType::Level, EAssetType::Prefab, EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions})
+    for (const EAssetType Type : {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions})
     {
         bool bPresent = false;
         for (const FAssetEntry& Entry : Entries)
@@ -338,9 +338,9 @@ void SContentBrowserPanel::DrawTiles(const TArray<FAssetEntry>& Entries, float W
         {
             (void)Editor.RunCommand("prefab.place", FCommandArguments().Set("prefab", Entry.Id.ToString()));
         }
-        else if (Entry.Type == EAssetType::Level && !Editor.IsPlaying())
+        else if (Entry.Type == EAssetType::Scene && !Editor.IsPlaying())
         {
-            Editor.GetLevelDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
+            Editor.GetSceneDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
         }
     }
     if (Shown == 0)
@@ -444,7 +444,7 @@ bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
         Note.Clear();
     }
     SUI::Tooltip(Entry.Type == EAssetType::Texture ? FString::Format("{}\nDouble-click to place it as a sprite", Entry.SourcePath)
-                                                   : (Entry.Type == EAssetType::Level ? FString::Format("{}\nDouble-click to open it", Entry.SourcePath)
+                                                   : (Entry.Type == EAssetType::Scene ? FString::Format("{}\nDouble-click to open it", Entry.SourcePath)
                                                                                       : (Entry.Type == EAssetType::Prefab ? FString::Format("{}\nDouble-click to place an instance", Entry.SourcePath) : Entry.SourcePath)));
     return Canvas.WasDoubleClicked();
 }
@@ -531,7 +531,7 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
         SUI::TextWrapped(Note, bNoteFailed ? EUITone::Error : EUITone::Ok);
     }
 
-    // Rename, Duplicate, Move… and Delete; the open level and a playing game keep their files
+    // Rename, Duplicate, Move… and Delete; the open scene and a playing game keep their files
     SUI::Space(4.0f);
     {
         const SUIDisabledScope Disabled(Editor.IsPlaying());
@@ -703,16 +703,16 @@ void SContentBrowserPanel::DrawAssetMenu(const FAssetEntry& Entry)
     // What the menu is about, then opening, editing, creating, finding, and the delete last
     const FStringView TypeName = Entry.Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Entry.Type);
     SEditorMenus::Header(FString::Format("{} \xC2\xB7 {}", FPath::GetFileName(Entry.SourcePath), TypeName));
-    if (Entry.Type == EAssetType::Level)
+    if (Entry.Type == EAssetType::Scene)
     {
-        if (SUI::MenuItem("Open Level", "", false, !Editor.IsPlaying()))
+        if (SUI::MenuItem("Open Scene", "", false, !Editor.IsPlaying()))
         {
-            Editor.GetLevelDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
+            Editor.GetSceneDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
         }
     }
     else if (Entry.Type == EAssetType::Prefab)
     {
-        if (SUI::MenuItem("Place in Level", "", false, !Editor.IsPlaying()))
+        if (SUI::MenuItem("Place in Scene", "", false, !Editor.IsPlaying()))
         {
             (void)Editor.RunCommand("prefab.place", FCommandArguments().Set("prefab", Entry.Id.ToString()));
         }

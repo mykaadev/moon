@@ -123,13 +123,13 @@ Rows are striped, and the header stays in view while the list scrolls. A column 
 ## Step 4: Tell the user what happened
 
 ```cpp
-SUI::Notify(EUINotify::Success, "Saved the level.");          // a message in the corner, for a few seconds
+SUI::Notify(EUINotify::Success, "Saved the scene.");          // a message in the corner, for a few seconds
 SUI::Message(EUITone::Error, "The name is already taken.");   // an icon and text, in place
 
-if (SUI::Button("Delete", EUIButton::Danger)) { SUI::OpenConfirm("DeleteLevel"); }
-if (SUI::ConfirmDialog("DeleteLevel", "Delete Arena?", "Two levels reference it.", "Delete") == EUIConfirm::Confirmed)
+if (SUI::Button("Delete", EUIButton::Danger)) { SUI::OpenConfirm("DeleteScene"); }
+if (SUI::ConfirmDialog("DeleteScene", "Delete Arena?", "Two scenes reference it.", "Delete") == EUIConfirm::Confirmed)
 {
-    DeleteLevel();
+    DeleteScene();
 }
 ```
 

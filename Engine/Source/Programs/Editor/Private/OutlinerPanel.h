@@ -3,20 +3,20 @@
 #include "CoreMinimal.h"
 #include "World/World.h"
 
-// The Outliner panel (Level.Outliner), as the Main board draws it: a Filter menu (show only
+// The Outliner panel (Scene.Outliner), as the Main board draws it: a Filter menu (show only
 // unsaved entities, entities with problems or prefab instances; types; folders and the Id
 // column), a search by name, type or id, and + to add an entity; chips for the filters on;
 // then a table with the visibility in the viewport, the label with its folder or parent
 // tree, the type and the id. A dot marks an unsaved entity and a sign an entity with a
 // problem. The foot counts what shows, what is unsaved and what is selected. A right-click
 // opens a menu of commands for an entity, a folder or the empty space; F2 renames the selected
-// entity in place. Beside it, the Scenes panel lists the project's levels
+// entity in place. Beside it, the Scenes panel lists the project's scenes
 //
 // Owner of:   the search, the filters, what is folded, the right-clicked row, the name being typed
 // Writes:     Start, Stop
 // Reads:      nothing
 // Events:     none
-// Uses:       the editor, its level and problems, the UI layer
+// Uses:       the editor, its scene and problems, the UI layer
 // Saved:      nothing
 class SOutlinerPanel final
 {
@@ -51,7 +51,7 @@ private:
     /** Draws the panel */
     void Draw();
 
-    /** Draws the Scenes panel: the project's levels */
+    /** Draws the Scenes panel: the project's scenes */
     void DrawScenes();
 
     /** Draws the Filter menu's content */

@@ -8,8 +8,8 @@
 #include "EditorDrawer.h"
 #include "EditorStatusBar.h"
 #include "FileSystem/Path.h"
-#include "LevelDialogs.h"
-#include "LevelDocument.h"
+#include "SceneDialogs.h"
+#include "SceneDocument.h"
 #include "Platform/PlatformShell.h"
 #include "ProjectBuildTask.h"
 #include "ProjectSettingsPanel.h"
@@ -36,7 +36,7 @@ void SEditorToolbar::Draw()
         DrawMenus();
 
         // The play controls sit in the middle of the room that the end of the bar leaves
-        const int32 Unsaved = Editor.GetLevel().GetUnsavedCount();
+        const int32 Unsaved = Editor.GetScene().GetUnsavedCount();
         const FString SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save");
         const FString Configuration = FString::Format("{}  {}", Editor.GetBuildConfiguration(), SUI::IconText(EUIIcon::ChevronDown));
         const bool bBuilding = Editor.GetBuild() != nullptr && Editor.GetBuild()->IsBuilding();
@@ -75,10 +75,10 @@ void SEditorToolbar::Draw()
             const SUIDisabledScope Disabled(Unsaved == 0);
             if (SUI::Button(SaveLabel, EUIButton::Outline, EUIIcon::Save))
             {
-                Editor.GetLevelDialogs().SaveAll();
+                Editor.GetSceneDialogs().SaveAll();
             }
         }
-        SUI::Tooltip(Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetLevel().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetLevel().GetName()));
+        SUI::Tooltip(Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetScene().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetScene().GetName()));
         SUI::SameLine();
         if (SUI::Button(BuildLabel, bBuilding ? EUIButton::Danger : EUIButton::Primary, EUIIcon::Package))
         {
@@ -96,30 +96,30 @@ void SEditorToolbar::DrawMenus()
 {
     if (SUI::BeginMenu("File"))
     {
-        // The level: a new one, one of the project's, saving it
-        MLevelDocument& Level = Editor.GetLevel();
-        SLevelDialogs& Dialogs = Editor.GetLevelDialogs();
+        // The scene: a new one, one of the project's, saving it
+        MSceneDocument& Scene = Editor.GetScene();
+        SSceneDialogs& Dialogs = Editor.GetSceneDialogs();
         const bool bCanEdit = !Editor.IsPlaying();
-        if (SUI::MenuItem("New Level", "", false, bCanEdit))
+        if (SUI::MenuItem("New Scene", "", false, bCanEdit))
         {
             Dialogs.New();
         }
-        if (SUI::BeginMenu("Open Level", bCanEdit))
+        if (SUI::BeginMenu("Open Scene", bCanEdit))
         {
-            const TArray<FString> Levels = Level.ListLevels();
-            for (const FString& Reference : Levels)
+            const TArray<FString> Scenes = Scene.ListScenes();
+            for (const FString& Reference : Scenes)
             {
-                if (SUI::MenuItem(Reference, "", Reference == Level.GetReference()))
+                if (SUI::MenuItem(Reference, "", Reference == Scene.GetReference()))
                 {
                     Dialogs.Open(Reference);
                 }
             }
-            if (Levels.IsEmpty())
+            if (Scenes.IsEmpty())
             {
-                (void)SUI::MenuItem("No levels yet", "", false, false);
+                (void)SUI::MenuItem("No scenes yet", "", false, false);
             }
             SUI::Separator();
-            if (SUI::MenuItem("Open Level\xE2\x80\xA6", "Ctrl O"))
+            if (SUI::MenuItem("Open Scene\xE2\x80\xA6", "Ctrl O"))
             {
                 Dialogs.ShowOpen();
             }
@@ -129,11 +129,11 @@ void SEditorToolbar::DrawMenus()
         {
             Dialogs.SaveAll();
         }
-        if (SUI::MenuItem("Save Level as\xE2\x80\xA6", "", false, bCanEdit))
+        if (SUI::MenuItem("Save Scene as\xE2\x80\xA6", "", false, bCanEdit))
         {
             Dialogs.ShowSaveAs();
         }
-        CommandMenuItem("level.setStartup");
+        CommandMenuItem("scene.setStartup");
         SUI::Separator();
         CommandMenuItem("file.quit");
         SUI::EndMenu();
@@ -162,7 +162,7 @@ void SEditorToolbar::DrawMenus()
         }
         if (SUI::MenuItem("History"))
         {
-            Editor.GetApplication().GetUI().FocusPanel("Level.History");
+            Editor.GetApplication().GetUI().FocusPanel("Scene.History");
         }
         SUI::EndMenu();
     }
@@ -205,7 +205,7 @@ void SEditorToolbar::DrawMenus()
     if (SUI::BeginMenu("Tools"))
     {
         CommandMenuItem("palette.open", "Run a Command\xE2\x80\xA6");
-        for (const FStringView Panel : {"Level.History", "Tools.Agent", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"})
+        for (const FStringView Panel : {"Scene.History", "Tools.Agent", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"})
         {
             if (const FUIPanelDesc* const Desc = Editor.GetApplication().GetUI().GetPanels().FindDesc(Panel); Desc != nullptr && SUI::MenuItem(Desc->Title))
             {

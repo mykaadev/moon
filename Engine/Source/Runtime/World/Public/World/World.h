@@ -72,7 +72,7 @@ public: // Functions
     /** The lasting id of an authored entity, or the empty id */
     [[nodiscard]] FEntityId GetId() const;
 
-    /** Gives the entity a lasting id, as levels, the editor and undo do; the empty id takes it away */
+    /** Gives the entity a lasting id, as scenes, the editor and undo do; the empty id takes it away */
     void SetId(FEntityId Id) const;
 
     /** False for an entity that is switched off, or under one that is: it is not drawn, and its behaviors do not run */
@@ -226,7 +226,7 @@ public: // Functions
     /** Destroys Entity and its children at the end of the current step, or at once outside a step */
     void DestroyEntity(FEntity Entity);
 
-    /** Destroys every entity now, ending their behaviors, as a tool does before it opens another level. Not during a step */
+    /** Destroys every entity now, ending their behaviors, as a tool does before it opens another scene. Not during a step */
     void Clear();
 
     /** Adds a system to a tick group; in a group, systems run in the order they were added */

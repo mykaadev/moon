@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Misc/Guid.h"
 
-// The lasting identity of an authored entity: an entity placed in a level keeps it through
+// The lasting identity of an authored entity: an entity placed in a scene keeps it through
 // saving, loading, undo and Play, and files and references name the entity by it. Entities
 // that gameplay makes at run time have none
 //

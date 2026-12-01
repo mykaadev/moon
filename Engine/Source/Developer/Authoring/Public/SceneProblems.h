@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 #include "World/World.h"
 
-// Something wrong with an entity of a level, and the command that fixes it
-struct FLevelProblem final
+// Something wrong with an entity of a scene, and the command that fixes it
+struct FSceneProblem final
 {
     /** The entity */
     FEntity Entity;
@@ -29,16 +29,16 @@ struct FLevelProblem final
 // - an entity reference whose entity is not in the world;
 // - a sprite on an entity without a transform, which is never drawn.
 //
-//     const TArray<FLevelProblem> Problems = FLevelProblems::Find(World, Types, Assets);
-class FLevelProblems final
+//     const TArray<FSceneProblem> Problems = FSceneProblems::Find(World, Types, Assets);
+class FSceneProblems final
 {
 public: // Functions
-    FLevelProblems() = delete;
+    FSceneProblems() = delete;
 
     /** The problems of the entities of World, in the order of the entities */
-    [[nodiscard]] static TArray<FLevelProblem> Find(MWorld& World, const class MComponentRegistry& Types, const class MAssetRegistry& Assets);
+    [[nodiscard]] static TArray<FSceneProblem> Find(MWorld& World, const class MComponentRegistry& Types, const class MAssetRegistry& Assets);
 
 private:
     /** Adds the problems of the properties of Struct in Object, their paths after Prefix */
-    static void FindInProperties(FEntity Entity, const struct FStructInfo& Struct, const void* Object, FStringView Prefix, const class MAssetRegistry& Assets, TArray<FLevelProblem>& Problems);
+    static void FindInProperties(FEntity Entity, const struct FStructInfo& Struct, const void* Object, FStringView Prefix, const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
 };

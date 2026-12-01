@@ -7,7 +7,7 @@
 /** A function that creates the game of a project */
 using FCreateGameFunction = TUniquePtr<MGame> (*)();
 
-/** A function that registers the game's components, so tools and levels know them */
+/** A function that registers the game's components, so tools and scenes know them */
 using FRegisterComponentsFunction = void (*)(MComponentRegistry& Types);
 
 /**
@@ -20,7 +20,7 @@ using FRegisterComponentsFunction = void (*)(MComponentRegistry& Types);
 
 /**
  * The entry point of a game executable: parses the command line, opens the application,
- * registers the game's components, and runs the game, in the project's startup level when it
+ * registers the game's components, and runs the game, in the project's startup scene when it
  * has one. Returns the process exit code.
  *
  * The project file is <ProjectName>.project two folders above the executable. The assets

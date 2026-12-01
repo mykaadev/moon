@@ -16,7 +16,7 @@ enum class EViewportTool : uint8
     Scale,
 };
 
-// How the viewport draws the level
+// How the viewport draws the scene
 enum class EViewMode : uint8
 {
     Lit,        // final colors
@@ -26,9 +26,9 @@ enum class EViewMode : uint8
     Complexity, // cost per pixel
 };
 
-// The Viewport panel (Level.Viewport), as the Main board draws it: a strip with the open
-// level and the kind of its view; a bar with the tools (Select, Move, Rotate, Scale), the
-// snaps (16 cm, 15 degrees, 0.25), the view modes and the Show menu; then the level, seen
+// The Viewport panel (Scene.Viewport), as the Main board draws it: a strip with the open
+// scene and the kind of its view; a bar with the tools (Select, Move, Rotate, Scale), the
+// snaps (16 cm, 15 degrees, 0.25), the view modes and the Show menu; then the scene, seen
 // from one of seven views (Perspective, Top, Bottom, Front, Back, Right, Left), with a grid,
 // the sprites, a marker for every entity, camera frames and the gizmo of the tool. The
 // navigation gizmo and the view menu sit at the bottom left. While the game plays, it shows
@@ -108,11 +108,11 @@ private: // Types
     };
 
 private:
-    /** Draws the panel: the level strip, the tool bar, the picture with its overlays, and the mouse's work */
+    /** Draws the panel: the scene strip, the tool bar, the picture with its overlays, and the mouse's work */
     void Draw();
 
-    /** Draws the strip with the open level */
-    void DrawLevelStrip();
+    /** Draws the strip with the open scene */
+    void DrawSceneStrip();
 
     /** Draws the bar of tools, snaps, view modes and the Show menu */
     void DrawToolBar();
@@ -196,7 +196,7 @@ private: // Variables
     /** The folder name typed in the menu's Group into Folder */
     FString GroupFolder;
 
-    /** The level document's open count when the view last followed a level's plane */
+    /** The scene document's open count when the view last followed a scene's plane */
     uint64 SeenOpenCount = UINT64_MAX;
     bool bShowSprites = true;
     bool bShowIcons = true;

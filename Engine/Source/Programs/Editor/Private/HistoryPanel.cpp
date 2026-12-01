@@ -8,7 +8,7 @@
 #include "UI/UIContext.h"
 
 // The id of the History panel
-static constexpr FStringView HistoryPanelId = "Level.History";
+static constexpr FStringView HistoryPanelId = "Scene.History";
 
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -20,7 +20,7 @@ void SHistoryPanel::Start()
     Editor.GetApplication().GetUI().GetPanels().Register({
         .Id = FString(HistoryPanelId),
         .Title = "History",
-        .Group = "Level",
+        .Group = "Scene",
         .Icon = EUIIcon::History,
         .DefaultDock = EUIDock::RightBottom,
         .Draw = [this]()

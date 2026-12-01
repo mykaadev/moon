@@ -466,13 +466,13 @@ void SProjectSettingsPanel::DrawProjectFile(FStringView InSection)
         }
         else
         {
-            // The level the game starts in, and the data it reads first
+            // The scene the game starts in, and the data it reads first
             const auto AssetMenu = [&Registry, &bChanged](FStringView Id, FAssetId& Value, EAssetType Type)
             {
                 const FAssetEntry* const Entry = Value.IsValid() ? Registry.Find(Value) : nullptr;
                 const FString Label = !Value.IsValid() ? FString("None") : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString::Format("Missing \xC2\xB7 {}", Value.ToString().Left(8)));
                 const FString MenuId = FString::Format("{}.Menu", Id);
-                if (SUI::Button(FString::Format("{}##{}", Label, Id), EUIButton::Secondary, Type == EAssetType::Level ? EUIIcon::Scene : EUIIcon::File))
+                if (SUI::Button(FString::Format("{}##{}", Label, Id), EUIButton::Secondary, Type == EAssetType::Scene ? EUIIcon::Scene : EUIIcon::File))
                 {
                     SUI::OpenPopupMenu(MenuId);
                 }
@@ -494,14 +494,14 @@ void SProjectSettingsPanel::DrawProjectFile(FStringView InSection)
                     SUI::EndPopupMenu();
                 }
             };
-            SUI::Property("Startup Level");
-            AssetMenu("StartupLevel", Project.StartupLevel, EAssetType::Level);
-            SUI::Tooltip("The level the game starts in, and the editor opens; File \xE2\x86\x92 Set as Startup Level picks the open one");
+            SUI::Property("Startup Scene");
+            AssetMenu("StartupScene", Project.StartupScene, EAssetType::Scene);
+            SUI::Tooltip("The scene the game starts in, and the editor opens; File \xE2\x86\x92 Set as Startup Scene picks the open one");
             SUI::Property("Startup Data");
             AssetMenu("StartupData", Project.StartupData, EAssetType::Data);
             SUI::Tooltip("The data file the game reads when it starts");
             SUI::Property("Default 2D Plane");
-            SUI::Text("each level's own, in World Settings", EUITone::Faint);
+            SUI::Text("each scene's own, in World Settings", EUITone::Faint);
         }
         SUI::EndProperties();
     }

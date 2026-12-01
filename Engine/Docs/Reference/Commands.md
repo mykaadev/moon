@@ -47,17 +47,17 @@ A component is named by its name for people or its type, `Sprite` or `FSpriteCom
 
 ## The asset commands
 
-`FAssetCommands` (Authoring, `AssetCommands.h`) changes the project's assets as files. An asset is named by its id or by its path in `Content`, such as `Sprites/Ship.png`; a level also by its folder, `Levels/Arena`. They change files, not the world, so they have no undo, and they cannot run while the game plays.
+`FAssetCommands` (Authoring, `AssetCommands.h`) changes the project's assets as files. An asset is named by its id or by its path in `Content`, such as `Sprites/Ship.png`; a scene also by its folder, `Scenes/Arena`. They change files, not the world, so they have no undo, and they cannot run while the game plays.
 
 | Id | Title | Inputs | Does |
 | --- | --- | --- | --- |
 | `asset.import` | Import Asset | `file` (required), `folder` | copies a file (`.png`, `.ttf`, `.toml`, `.input`) into a folder of Content and gives it a `.meta` file with a new id; a name that is taken gets `_2` |
-| `asset.rename` | Rename Asset | `asset`, `name` (required) | renames the file and its `.meta` file, which keeps the id; a level's folder and file both take the name |
-| `asset.duplicate` | Duplicate Asset | `asset` | copies the asset beside it as `<name>_2`, with a new id; a level copies its folder and objects |
+| `asset.rename` | Rename Asset | `asset`, `name` (required) | renames the file and its `.meta` file, which keeps the id; a scene's folder and file both take the name |
+| `asset.duplicate` | Duplicate Asset | `asset` | copies the asset beside it as `<name>_2`, with a new id; a scene copies its folder and objects |
 | `asset.move` | Move Asset | `asset`, `folder` | moves the asset, and its `.meta` file, to a folder of Content (the top without `folder`); it keeps its id |
 | `asset.delete` | Delete Asset | `asset`, `force` | moves the files to the project's `Saved/Deleted` folder. While something points at the asset it refuses and names the references; `--force` deletes anyway |
 
-The open level cannot be renamed, moved or deleted. `FAssetCommands::FindReferences(Id, Context)` returns every place that points at an asset, each with where it is (`Levels/Arena › Ship`, `GameData.toml`, `MoonMiner.project`) and the field (`Sprite.Texture`); `FindDependencies` returns what an asset points at.
+The open scene cannot be renamed, moved or deleted. `FAssetCommands::FindReferences(Id, Context)` returns every place that points at an asset, each with where it is (`Scenes/Arena › Ship`, `GameData.toml`, `MoonMiner.project`) and the field (`Sprite.Texture`); `FindDependencies` returns what an asset points at.
 
 ## The prefab commands
 
@@ -74,8 +74,8 @@ The open level cannot be renamed, moved or deleted. `FAssetCommands::FindReferen
 | `play.pause` | Pause or Resume | | pauses the game, or lets it run again |
 | `play.step` | Step One Frame | | while paused, one fixed step |
 | `play.stop` | Stop | Esc | ends the game and throws its world away |
-| `file.quit` | Quit | | closes the editor, after asking when the level has unsaved objects |
-| `level.new`, `level.open`, `level.saveAs`, `file.saveAll`, `level.setStartup` | | Ctrl O, Ctrl S | the [level commands](Levels.md#commands) |
+| `file.quit` | Quit | | closes the editor, after asking when the scene has unsaved objects |
+| `scene.new`, `scene.open`, `scene.saveAs`, `file.saveAll`, `scene.setStartup` | | Ctrl O, Ctrl S | the [scene commands](Scenes.md#commands) |
 | `entity.create`, `entity.delete`, `entity.duplicate` | | Ctrl Shift N, Del, Ctrl D | as above, on the selection |
 | `outliner.rename` | Rename | F2 | renames the selected entity in place, in the Outliner |
 | `view.focus` | Focus on Selection | F | moves the view so the selected entity is in its middle |
@@ -84,7 +84,7 @@ The open level cannot be renamed, moved or deleted. `FAssetCommands::FindReferen
 | `build.cancel` | Cancel Build | | stops the running build |
 | `drawer.toggle` | Toggle Drawer | Ctrl Space | hides or shows the drawer |
 | `drawer.show` | Show in Drawer | | opens the drawer on `--tab=Content`, `Output`, `Commands` or `Problems` |
-| `panel.show` | Show Panel | | opens a panel and brings it to the front: `--panel=Level.WorldSettings` |
+| `panel.show` | Show Panel | | opens a panel and brings it to the front: `--panel=Scene.WorldSettings` |
 | `content.browse` | Browse to Asset | | shows an asset in the drawer's Content tab, selected: `--asset=Sprites/Ship.png` |
 | `settings.open` | Project Settings | | opens [Project Settings](Editor.md#project-settings) on a section: `--section=physics` |
 | `tool.select`, `tool.move`, `tool.rotate`, `tool.scale` | Select Tool … | Q, W, E, R | the viewport's tool |
@@ -161,7 +161,7 @@ Commands.Run("component.add", FCommandArguments().Set("component", "Sprite"), EC
 | --- | --- |
 | **Edit** menu | Undo and Redo with the title of what they take back, Duplicate, Delete, Run a Command…, History |
 | **Run a command…** in the menu bar, or Ctrl K | the command palette: a search over titles, ids and categories; the chosen command's description, its inputs as a schema, an inputs field, and the same line for the console; Enter, Run or a double click runs it |
-| **History** (`Level.History`) | the transactions, the newest first, with who made each one, how many commands and when; a click shows the command lines; undone ones are struck through above a line that marks where the world is |
+| **History** (`Scene.History`) | the transactions, the newest first, with who made each one, how many commands and when; a click shows the command lines; undone ones are struck through above a line that marks where the world is |
 | **Details** | each edit is a transaction from the press on a field to its release, with the `property.set`, `property.reset` or `entity.rename` line that makes the same change |
 
 The play world keeps no history: while the game plays, Details changes it at once, and Stop throws the changes away.

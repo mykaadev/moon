@@ -1,4 +1,4 @@
-# The default layout: the viewport in the middle, the level on the right, output and assets below
+# The default layout: the viewport in the middle, the scene on the right, output and assets below
 #
 # A preset of the engine, compiled into every program; the Window menu lists it under Layouts.
 # Splits divide the space in two: "X" puts the children side by side, "Y" one above the other,
@@ -41,7 +41,7 @@ Children = [8, 9]
 
 [[Node]]
 Id = 6
-Tabs = ["Level.Viewport"]
+Tabs = ["Scene.Viewport"]
 Central = true
 Docks = ["Center"]
 
@@ -53,10 +53,10 @@ Docks = ["Bottom"]
 
 [[Node]]
 Id = 8
-Tabs = ["Level.Outliner"]
+Tabs = ["Scene.Outliner"]
 Docks = ["RightTop"]
 
 [[Node]]
 Id = 9
-Tabs = ["Level.Details", "Level.WorldSettings"]
+Tabs = ["Scene.Details", "Scene.WorldSettings"]
 Docks = ["RightBottom", "Right"]

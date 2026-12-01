@@ -82,8 +82,8 @@ public: // Variables
     /** The data asset that is read at startup. Invalid when there is none */
     FAssetId StartupData;
 
-    /** The level whose entities are in the world before the client's OnStart. Invalid when there is none */
-    FAssetId StartupLevel;
+    /** The scene whose entities are in the world before the client's OnStart. Invalid when there is none */
+    FAssetId StartupScene;
 
     /** The command line that the application started with */
     FCommandLine CommandLine;
@@ -111,7 +111,7 @@ public: // Variables
 // assets, the ImGui context and the UI layer, and runs the frame loop for an MApplicationClient
 //
 // Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the settings, the console, the game's world and its renderer, the component types, the ImGui context, the UI context, frame timing
-// Writes:     RequestExit, LoadLevel
+// Writes:     RequestExit, LoadScene
 // Reads:      GetInput, GetRenderer, GetAssets, GetUI, GetSettings, GetConsole, GetWorld, GetComponentTypes, GetStartupData, GetCommandLine, GetTitle, GetFrameCount, GetFrameRate, GetFixedDeltaTime, GetFixedStepAlpha
 // Events:     the client callbacks, in frame order
 // Uses:       Core, the platform layer
@@ -164,7 +164,7 @@ public: // Functions
     /** The component types that tools can show, edit and save; a game registers its own in OnStart */
     [[nodiscard]] MComponentRegistry& GetComponentTypes() { return ComponentTypes; }
 
-    /** The project's prefabs: levels read their instances through it, and a game places prefabs with Instantiate */
+    /** The project's prefabs: scenes read their instances through it, and a game places prefabs with Instantiate */
     [[nodiscard]] class MPrefabLibrary& GetPrefabs() { return *Prefabs; }
 
     /** Stops or resumes stepping the game's world; the client's own callbacks still run. An editor pauses a game this way */
@@ -185,8 +185,8 @@ public: // Functions
     /** Sets Name to Value in the user's settings and saves them, so the choice lasts between runs; a failure shows as a notice */
     void SetUserSetting(FStringView Name, FStringView Value);
 
-    /** Adds the entities of the level asset Level to the world. Returns how many. The startup level loads this way before the client's OnStart */
-    TResult<int32> LoadLevel(FAssetId Level);
+    /** Adds the entities of the scene asset Scene to the world. Returns how many. The startup scene loads this way before the client's OnStart */
+    TResult<int32> LoadScene(FAssetId Scene);
 
     /** The values of the startup data asset of the project, or null when the project has none */
     [[nodiscard]] const FDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }

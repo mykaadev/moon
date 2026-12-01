@@ -9,7 +9,7 @@
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/Prefab.h"
 #include "World/WorldRenderer.h"
 
@@ -314,12 +314,12 @@ MApplication::~MApplication()
 
 int32 MApplication::Run(MApplicationClient& Client)
 {
-    // The startup level's entities are there when the game starts
-    if (Desc.StartupLevel.IsValid())
+    // The startup scene's entities are there when the game starts
+    if (Desc.StartupScene.IsValid())
     {
-        if (const TResult<int32> Loaded = LoadLevel(Desc.StartupLevel); Loaded.IsError())
+        if (const TResult<int32> Loaded = LoadScene(Desc.StartupScene); Loaded.IsError())
         {
-            FLog::Error(LogApplication, "The startup level cannot load: {}", Loaded.GetError().Message);
+            FLog::Error(LogApplication, "The startup scene cannot load: {}", Loaded.GetError().Message);
         }
     }
     Client.OnStart(*this);
@@ -488,22 +488,22 @@ void MApplication::SetUserSetting(FStringView Name, FStringView Value)
     }
 }
 
-TResult<int32> MApplication::LoadLevel(FAssetId Level)
+TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
-    const TResult<FString> LevelFile = Assets->FindSourcePath(Level, EAssetType::Level);
-    if (LevelFile.IsError())
+    const TResult<FString> SceneFile = Assets->FindSourcePath(Scene, EAssetType::Scene);
+    if (SceneFile.IsError())
     {
-        return LevelFile.GetError();
+        return SceneFile.GetError();
     }
-    const TResult<int32> Loaded = FLevel::Load(*GameWorld, ComponentTypes, *LevelFile, Prefabs.Get());
+    const TResult<int32> Loaded = FScene::Load(*GameWorld, ComponentTypes, *SceneFile, Prefabs.Get());
     if (Loaded.IsOk())
     {
-        // The level's background shows where nothing is drawn
-        if (const FEntity LevelSettings = FLevel::FindSettings(*GameWorld); LevelSettings.IsValid())
+        // The scene's background shows where nothing is drawn
+        if (const FEntity SceneSettings = FScene::FindSettings(*GameWorld); SceneSettings.IsValid())
         {
-            Renderer->SetClearColor(LevelSettings.Get<FLevelSettingsComponent>().Background);
+            Renderer->SetClearColor(SceneSettings.Get<FSceneSettingsComponent>().Background);
         }
-        FLog::Info(LogApplication, "Loaded the level {} ({} entities).", FPath::GetBaseFileName(*LevelFile), *Loaded);
+        FLog::Info(LogApplication, "Loaded the scene {} ({} entities).", FPath::GetBaseFileName(*SceneFile), *Loaded);
     }
     return Loaded;
 }

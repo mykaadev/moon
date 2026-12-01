@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 // The status bar along the bottom edge of the editor: what the editor is doing (Ready,
-// Playing, Paused, Building with its progress, Build failed), the level and its number of
+// Playing, Paused, Building with its progress, Build failed), the scene and its number of
 // entities, then the build of the editor (its configuration and compiler) and the branch
 // of the project's repository
 //

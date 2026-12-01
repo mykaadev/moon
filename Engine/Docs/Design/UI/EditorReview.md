@@ -1,6 +1,6 @@
 # Editor review against the boards
 
-Every element that the canvas plans for the level editor's main window, from the [Main](Canvas/Main.dc.html), [PanelsLayouts](Canvas/PanelsLayouts.dc.html), [Inspector](Canvas/Inspector.dc.html), [Assets](Canvas/Assets.dc.html), [Commands](Canvas/Commands.dc.html), [ContextMenus](Canvas/ContextMenus.dc.html) and [ProjectSettings](Canvas/ProjectSettings.dc.html) boards, with its state in the code. Started on 2026-12-01 from screenshots of the running editor; the earlier [UI review](Review.md) covered the Launcher and the overlay, not the editor. Each pass builds a group of rows, checks it on a screenshot, and updates this page. A row is **Built** only once a screenshot shows it working.
+Every element that the canvas plans for the scene editor's main window, from the [Main](Canvas/Main.dc.html), [PanelsLayouts](Canvas/PanelsLayouts.dc.html), [Inspector](Canvas/Inspector.dc.html), [Assets](Canvas/Assets.dc.html), [Commands](Canvas/Commands.dc.html), [ContextMenus](Canvas/ContextMenus.dc.html) and [ProjectSettings](Canvas/ProjectSettings.dc.html) boards, with its state in the code. Started on 2026-12-01 from screenshots of the running editor; the earlier [UI review](Review.md) covered the Launcher and the overlay, not the editor. Each pass builds a group of rows, checks it on a screenshot, and updates this page. A row is **Built** only once a screenshot shows it working.
 
 Where two boards differ, the Main board decides for the editor, and the other board follows: the PanelsLayouts board's "Level design" preset now has the content and the log in Main's drawer, not in panels.
 
@@ -19,7 +19,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Save with the number of unsaved objects | Main | Built |
 | Build & Run | Main | Built (pass 1): builds the game only, then starts it; Cancel Build while it runs |
 | Layout status | PanelsLayouts | Built |
-| Status bar: state chip (Ready, Playing, Paused), level and entity count, configuration and compiler, branch | Main | Built (pass 1), with Building and Build failed |
+| Status bar: state chip (Ready, Playing, Paused), scene and entity count, configuration and compiler, branch | Main | Built (pass 1), with Building and Build failed |
 
 ## Bottom drawer
 
@@ -35,7 +35,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 
 | Element | Board | State |
 | --- | --- | --- |
-| Level tabs with view kind ("top-down · ortho") and + | Main | Built (pass 2): one tab, the open level; + opens another. Several open levels at once come later |
+| Scene tabs with view kind ("top-down · ortho") and + | Main | Built (pass 2): one tab, the open scene; + opens another. Several open scenes at once come later |
 | Tools Select, Move, Rotate, Scale (Q, W, E, R) and their gizmos | Main | Built (pass 2); the gizmos draw, and their drags are written but not yet tried by hand |
 | Snaps: location 16, rotation 15°, scale 0.25 | Main | Built (pass 2) |
 | View modes Lit, Unlit, Wireframe, Lighting, Complexity | Main | Built (pass 2): Unlit equals Lit until lights exist; Complexity counts sprites drawn on each pixel, as there is one sprite shader |
@@ -51,7 +51,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 
 | Element | Board | State |
 | --- | --- | --- |
-| Scenes tab beside the Outliner | Main | Built (pass 3): the project's levels |
+| Scenes tab beside the Outliner | Main | Built (pass 3): the project's scenes |
 | World tag (Edit world, Play world) | Main | Built (pass 3), beside the search |
 | Filter menu: Unsaved, Has problems, Prefab instances; types; Show folders, Show Id column | Main | Built (pass 3); Prefab Instances works since prefabs exist |
 | Filter chips with Clear all | Main | Built (pass 3) |
@@ -66,7 +66,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 
 | Element | Board | State |
 | --- | --- | --- |
-| Tabs Details and World Settings, "How fields map ›" | Main | Built (pass 4); World Settings edits the level's settings object |
+| Tabs Details and World Settings, "How fields map ›" | Main | Built (pass 4); World Settings edits the scene's settings object |
 | Play banner ("Play world · edits here are temporary") | Main | Built (pass 4) |
 | Name, Active, Id | Main | Built (pass 4): Active is saved, undoable, and stops drawing and behaviors; the id copies |
 | Search properties, Changed, Add | Main | Built (pass 4) |
@@ -87,7 +87,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Breadcrumb, type filters, search, Import… | Assets | Built (pass 5); Import copies one file from a native dialog |
 | Folder tree with counts | Main, Assets | Built (pass 5) |
 | Tiles with pictures or type glyphs | Assets | Built |
-| Details of the selected asset: path, GUID, identity, references, depends on | Assets | Built (pass 5): references from the open level as it is, other levels, data and input files, and the project file |
+| Details of the selected asset: path, GUID, identity, references, depends on | Assets | Built (pass 5): references from the open scene as it is, other scenes, data and input files, and the project file |
 | Rename, Duplicate, Move…, Delete with broken references | Assets | Built (pass 5) as asset.* commands. The board's "Undo restores the file" became "the files go to Saved/Deleted": asset changes are file changes, outside the undo history |
 
 ## Menus and prompts
@@ -110,4 +110,4 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Search over every section, Modified, Write to Project, platform or User | ProjectSettings | Built (pass 6); Editor Preferences always write to the user's file |
 | A row: value, the layer it comes from as a chip, reset, and the layers unfolded | ProjectSettings | Built (pass 6): bools as checkboxes, a few options as a segmented control, other values as fields that apply on Enter; read-only values behind a lock; cheats tagged |
 | Keyboard shortcuts, rebindable, with conflicts | ProjectSettings | Built (pass 6): each command's keys are a keys.<command> setting in the user's file, so the console and files can change them too; shared keys show red with the other commands |
-| Project file: name, version, description, startup level and data | ProjectSettings | Built (pass 6); the name stays read-only, since it names the project's folder and files. The default 2D plane is each level's, in World Settings |
+| Project file: name, version, description, startup scene and data | ProjectSettings | Built (pass 6); the name stays read-only, since it names the project's folder and files. The default 2D plane is each scene's, in World Settings |

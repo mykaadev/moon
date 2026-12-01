@@ -25,14 +25,14 @@ void SEditorDrawer::ShowTab(ETab InTab)
     bOpen = true;
 }
 
-const TArray<FLevelProblem>& SEditorDrawer::GetProblems()
+const TArray<FSceneProblem>& SEditorDrawer::GetProblems()
 {
     // Found again after each change, and once a second for changes made outside commands
     MApplication& Application = Editor.GetApplication();
     const uint64 Frame = Application.GetFrameCount();
     if (ProblemsAt != Editor.GetTransactions().GetChangeCount() || Frame >= ProblemsFrame + 60)
     {
-        Problems = FLevelProblems::Find(Editor.GetTransactions().GetWorld(), Application.GetComponentTypes(), Application.GetAssets().GetRegistry());
+        Problems = FSceneProblems::Find(Editor.GetTransactions().GetWorld(), Application.GetComponentTypes(), Application.GetAssets().GetRegistry());
         ProblemsAt = Editor.GetTransactions().GetChangeCount();
         ProblemsFrame = Frame;
     }
@@ -175,13 +175,13 @@ void SEditorDrawer::DrawCommands()
     SUI::SameLine();
     if (SUI::Button("Full History \xE2\x80\xBA", EUIButton::Ghost))
     {
-        Editor.GetApplication().GetUI().FocusPanel("Level.History");
+        Editor.GetApplication().GetUI().FocusPanel("Scene.History");
     }
 }
 
 void SEditorDrawer::DrawProblems()
 {
-    const TArray<FLevelProblem> Found = GetProblems();
+    const TArray<FSceneProblem> Found = GetProblems();
     if (Found.IsEmpty())
     {
         SUI::Message(EUITone::Ok, "No problems: every reference points at something that exists.");
@@ -189,7 +189,7 @@ void SEditorDrawer::DrawProblems()
     }
     for (int32 Index = 0; Index < Found.Num(); ++Index)
     {
-        const FLevelProblem& Problem = Found[Index];
+        const FSceneProblem& Problem = Found[Index];
         if (!Problem.Entity.IsValid())
         {
             continue;

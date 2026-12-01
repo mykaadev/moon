@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The History panel (Level.History): the edit world's transactions, the newest first, with
+// The History panel (Scene.History): the edit world's transactions, the newest first, with
 // who made each one, how many commands it ran and when. A click shows its commands. The
 // transactions that were undone are faded and struck through above a line that marks where
 // the world is now; Undo and Redo move that line

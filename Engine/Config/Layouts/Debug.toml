@@ -41,7 +41,7 @@ Children = [8, 9]
 
 [[Node]]
 Id = 6
-Tabs = ["Level.Viewport"]
+Tabs = ["Scene.Viewport"]
 Central = true
 Docks = ["Center"]
 
@@ -53,12 +53,12 @@ Docks = ["Bottom"]
 
 [[Node]]
 Id = 8
-Tabs = ["Level.Outliner"]
+Tabs = ["Scene.Outliner"]
 Docks = ["RightTop"]
 
 [[Node]]
 Id = 9
-Tabs = ["Level.Details"]
+Tabs = ["Scene.Details"]
 Docks = ["RightBottom", "Right"]
 
 [[Floating]]

@@ -49,33 +49,33 @@ struct FEntityInactiveComponent final
 {
 };
 
-// The 2D plane of a level
-enum class ELevelPlane : uint8
+// The 2D plane of a scene
+enum class EScenePlane : uint8
 {
     TopDown, // the world's XY plane, seen from above
     Side,    // the world's YZ plane, seen from the front
 };
 
-// The settings of a level, held by one entity of the level, as a world's settings are in
-// the editor's World Settings panel: the level's 2D plane, the color behind everything, and
+// The settings of a scene, held by one entity of the scene, as a world's settings are in
+// the editor's World Settings panel: the scene's 2D plane, the color behind everything, and
 // notes for people. The editor makes the entity; the Outliner does not list it
-struct MSTRUCT(DisplayName("World Settings")) FLevelSettingsComponent final
+struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
 {
     /** The 2D plane: the editor looks at it from above or from the front */
-    MPROPERTY(EditAnywhere, Tooltip("The level's 2D plane: top-down on XY, or a side view on YZ"))
-    ELevelPlane Plane = ELevelPlane::TopDown;
+    MPROPERTY(EditAnywhere, Tooltip("The scene's 2D plane: top-down on XY, or a side view on YZ"))
+    EScenePlane Plane = EScenePlane::TopDown;
 
     /** The color where nothing is drawn */
     MPROPERTY(EditAnywhere, Tooltip("The color behind everything, where nothing is drawn"))
     FColor Background = FColor::FromHex(0x111317);
 
-    /** Notes about the level */
-    MPROPERTY(EditAnywhere, Tooltip("Notes about the level, for people"))
+    /** Notes about the scene */
+    MPROPERTY(EditAnywhere, Tooltip("Notes about the scene, for people"))
     FString Notes{};
 };
 
 // Marks an entity made from a prefab: the prefab, and the object of the prefab it came from.
-// A level saves such an entity's values as differences from that object, so a change to the
+// A scene saves such an entity's values as differences from that object, so a change to the
 // prefab reaches every instance that did not change the value itself
 struct FPrefabLinkComponent final
 {
@@ -103,7 +103,7 @@ struct FParentComponent final
     FEntity Parent{};
 };
 
-// A picture drawn flat on the level's plane, at the entity's world transform. The engine
+// A picture drawn flat on the scene's plane, at the entity's world transform. The engine
 // draws sprites; gameplay sets them up
 struct FSpriteComponent final
 {
@@ -129,7 +129,7 @@ struct FSpriteComponent final
 };
 
 // What the player sees: the engine draws the world from the active camera with the highest
-// priority, looking down at the level's plane
+// priority, looking down at the scene's plane
 struct FCameraComponent final
 {
     /** How much of the world fits on the shorter side of the screen, in centimeters */

@@ -32,12 +32,12 @@ struct FDetailsEdit final
     TArray<FDetailsChange> Changes{};
 };
 
-// The Details panel (Level.Details), as the Main board draws it: a banner while the game
+// The Details panel (Scene.Details), as the Main board draws it: a banner while the game
 // plays; the selected entity's name, its Active switch and its id; a search over property
 // names, a Changed filter and Add; then each reflected component, foldable, with how many of
 // its values differ from the defaults, its properties under their categories, and a button
 // that removes it. A selected Outliner folder shows its name and what folders are instead.
-// Beside it, World Settings (Level.WorldSettings) edits the open level's settings. Edits
+// Beside it, World Settings (Scene.WorldSettings) edits the open scene's settings. Edits
 // apply at once. In the edit world each edit is a transaction, from the press on a field to
 // its release, with the commands that make the same change; the play world keeps no history
 //
@@ -45,7 +45,7 @@ struct FDetailsEdit final
 // Writes:     Start, Stop
 // Reads:      nothing
 // Events:     none
-// Uses:       the editor, its level, the property grid, the UI layer
+// Uses:       the editor, its scene, the property grid, the UI layer
 // Saved:      nothing
 class SDetailsPanel final
 {
@@ -63,7 +63,7 @@ private:
     /** Draws the panel */
     void Draw();
 
-    /** Draws World Settings: the open level's settings */
+    /** Draws World Settings: the open scene's settings */
     void DrawWorldSettings();
 
     /** Draws the selected folder: its name, which can be changed, and what it holds */

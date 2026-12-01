@@ -8,7 +8,7 @@
 // One place that points at an asset
 struct FAssetReference final
 {
-    /** Where the reference is, such as "Levels/Arena › Ship" or "MoonMiner.project" */
+    /** Where the reference is, such as "Scenes/Arena › Ship" or "MoonMiner.project" */
     FString Where;
 
     /** The field that holds it, such as "Sprite.Texture" */
@@ -21,13 +21,13 @@ struct FAssetCommandContext final
     /** The project's assets */
     const MAssetRegistry* Assets = nullptr;
 
-    /** The open level, whose entities count as they are now, unsaved changes included; may be null */
-    const class MLevelDocument* Level = nullptr;
+    /** The open scene, whose entities count as they are now, unsaved changes included; may be null */
+    const class MSceneDocument* Scene = nullptr;
 
-    /** The registered components, to read the open level's entities */
+    /** The registered components, to read the open scene's entities */
     const class MComponentRegistry* Types = nullptr;
 
-    /** The project file, whose startup level is a reference */
+    /** The project file, whose startup scene is a reference */
     FString ProjectFile;
 
     /** False while assets must not change, such as while a game plays. Null: they always can */
@@ -40,14 +40,14 @@ struct FAssetCommandContext final
 // The commands that change the project's assets as files: asset.import, asset.rename,
 // asset.duplicate, asset.move and asset.delete. Import copies a file into Content and gives it
 // a .meta file with a new id. An asset keeps its id through a rename or a move, because the
-// id lives in its .meta file, which goes with it; a duplicate gets a new id. A level or a
+// id lives in its .meta file, which goes with it; a duplicate gets a new id. A scene or a
 // prefab moves with its folder and its objects. Delete moves the files to the project's Saved/Deleted
 // folder, and refuses while something still points at the asset, unless --force is given.
-// The open level cannot be renamed, moved or deleted. These commands change files, not the
+// The open scene cannot be renamed, moved or deleted. These commands change files, not the
 // world, so they have no undo. An asset is named by its id or by its path in Content, such as
 // "Sprites/Ship.png"
 //
-//     FAssetCommands::Register(Commands, {.Assets = &Registry, .Level = &Level, .Types = &Types, .ProjectFile = File});
+//     FAssetCommands::Register(Commands, {.Assets = &Registry, .Scene = &Scene, .Types = &Types, .ProjectFile = File});
 //     Commands.RunLine("asset.rename --asset=Sprites/Ship.png --name=Lander", EChangeSource::Console);
 class FAssetCommands final
 {
@@ -60,16 +60,16 @@ public: // Functions
     /** Removes them */
     static void Unregister(MCommands& Commands);
 
-    /** Every place that points at Id: the open level's entities, the other levels' objects, data and input files, and the project file */
+    /** Every place that points at Id: the open scene's entities, the other scenes' objects, data and input files, and the project file */
     [[nodiscard]] static TArray<FAssetReference> FindReferences(FAssetId Id, const FAssetCommandContext& Context);
 
-    /** The assets that the asset Id points at: for a level, those its objects use; for a data or input file, those it names */
+    /** The assets that the asset Id points at: for a scene, those its objects use; for a data or input file, those it names */
     [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAssetCommandContext& Context);
 
     /** The asset that Text names: its id, or its path in Content such as "Sprites/Ship.png" */
     [[nodiscard]] static TResult<FAssetEntry> FindAsset(FStringView Text, const MAssetRegistry& Assets);
 
-    /** True for an asset that is a folder of objects with its file inside: a level or a prefab */
+    /** True for an asset that is a folder of objects with its file inside: a scene or a prefab */
     [[nodiscard]] static bool IsFolderAsset(EAssetType Type);
 
     /** The path of Entry in Content, such as "Sprites/Ship.png" */
@@ -86,11 +86,11 @@ public: // Functions
     [[nodiscard]] static TArray<FTextReference> FindInText(FStringView Text, FStringView IdText);
 
 private:
-    /** The texts of the objects of the level Entry: the open level's entities as they are now, or its object files */
-    [[nodiscard]] static TArray<FString> ReadLevelTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context);
+    /** The texts of the objects of the scene Entry: the open scene's entities as they are now, or its object files */
+    [[nodiscard]] static TArray<FString> ReadSceneTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context);
 
-    /** True when Entry is the open level */
-    [[nodiscard]] static bool IsOpenLevel(const FAssetEntry& Entry, const FAssetCommandContext& Context);
+    /** True when Entry is the open scene */
+    [[nodiscard]] static bool IsOpenScene(const FAssetEntry& Entry, const FAssetCommandContext& Context);
 
     /** asset.import */
     [[nodiscard]] static TResult<FCommandResult> Import(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
@@ -110,7 +110,7 @@ private:
     /** asset.delete */
     [[nodiscard]] static TResult<FCommandResult> Delete(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
 
-    /** Moves Entry's files so its source becomes NewSource; a level's folder follows. Keeps the id */
+    /** Moves Entry's files so its source becomes NewSource; a scene's folder follows. Keeps the id */
     [[nodiscard]] static TResult<void> MoveFiles(const FAssetEntry& Entry, FStringView NewSource);
 
     /** Copies the directory From to To, which must not exist */
@@ -122,6 +122,6 @@ private:
     /** True when Name can name a file: not empty, and without slashes, colons or dots alone */
     [[nodiscard]] static bool IsValidName(FStringView Name);
 
-    /** The asset that --asset names, refused for the open level when bNotOpenLevel */
-    [[nodiscard]] static TResult<FAssetEntry> GetAsset(const FCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenLevel);
+    /** The asset that --asset names, refused for the open scene when bNotOpenScene */
+    [[nodiscard]] static TResult<FAssetEntry> GetAsset(const FCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene);
 };

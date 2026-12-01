@@ -44,7 +44,7 @@ struct MSTRUCT(DisplayName("Health")) FHealthComponent final
 | `Rotation` | `FQuat` | roll, pitch and yaw, in degrees |
 | `Color` | `FColor` | a swatch that opens a picker, and its `#RRGGBBAA` text, which can be typed |
 | `AssetId` | `FAssetId` | the asset's file name, and a menu of the project's assets |
-| `EntityRef` | [`FEntityRef`](Levels.md#entity-ids-and-references) | the entity's name, and a menu of the world's entities |
+| `EntityRef` | [`FEntityRef`](Scenes.md#entity-ids-and-references) | the entity's name, and a menu of the world's entities |
 | `Enum` | any `enum class` | the value's name with spaces ("Very Large"), and a menu of the enum's values |
 | `Struct` | a struct with properties of its own, such as `FTransform` | its properties, indented |
 
@@ -117,7 +117,7 @@ Saving and reading again gives the same text, byte for byte; the engine's tests 
 
 ## Components in tools
 
-The application's [component registry](World.md#worlds-in-tools), `Application.GetComponentTypes()`, lists the component types that tools can show, edit and save. The world's own components are in it from the start: name, transform, sprite and camera. A game registers its own in a static function of its game class, which `IMPLEMENT_GAME` finds; the engine calls it before the game's startup level loads, and the editor when it opens:
+The application's [component registry](World.md#worlds-in-tools), `Application.GetComponentTypes()`, lists the component types that tools can show, edit and save. The world's own components are in it from the start: name, transform, sprite and camera. A game registers its own in a static function of its game class, which `IMPLEMENT_GAME` finds; the engine calls it before the game's startup scene loads, and the editor when it opens:
 
 ```cpp
 static void RegisterComponents(MComponentRegistry& Types)
@@ -134,4 +134,4 @@ The build uses GCC 16.2 with `-freflection`. An IDE's code model that lacks GCC'
 
 ## What comes next
 
-[Levels](Levels.md) save each entity as property text, a table per component; [commands and undo](Commands.md#transactions) keep each change the same way. Next: schema versions, when a component's layout first changes.
+[Scenes](Scenes.md) save each entity as property text, a table per component; [commands and undo](Commands.md#transactions) keep each change the same way. Next: schema versions, when a component's layout first changes.

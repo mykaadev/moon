@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The top-down 2D setup: a level on the world's XY plane, seen from above. A 2D position
+// The top-down 2D setup: a scene on the world's XY plane, seen from above. A 2D position
 // (x to the screen's right, y to its top) is the world point X = y, Y = x, and a 2D angle,
 // counterclockwise from the screen's right, is the yaw 90 degrees minus that angle
 class FTopDownPlane final

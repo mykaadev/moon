@@ -1,6 +1,6 @@
 # 16. Making a Prefab
 
-**Guide 16 of 16** · Previous: [15. Making a Level](15-MakingALevel.md) · [All guides](../README.md#guides)
+**Guide 16 of 16** · Previous: [15. Making a Scene](15-MakingAScene.md) · [All guides](../README.md#guides)
 
 A prefab is a group of entities you build once and place many times, like a rock with its crystal. In this guide you make a prefab from an entity in the editor, place a few instances, change one, and send the change to all of them. Then you place the prefab from game code, as Moon Miner does.
 
@@ -12,7 +12,7 @@ Open your project in the editor. Make an entity with a sprite, or use one you ha
 prefab.create --entity=Rock
 ```
 
-The editor writes `Content/Prefabs/Rock/`, a folder like a level's, with `Rock.prefab`, its `.meta` file and an `Objects` folder holding one file per entity. Your entity is now the prefab's first **instance**: the Outliner shows its type as **Prefab**, with the prefab icon, and Details shows a **PREFAB** bar with the prefab's name.
+The editor writes `Content/Prefabs/Rock/`, a folder like a scene's, with `Rock.prefab`, its `.meta` file and an `Objects` folder holding one file per entity. Your entity is now the prefab's first **instance**: the Outliner shows its type as **Prefab**, with the prefab icon, and Details shows a **PREFAB** bar with the prefab's name.
 
 ## 2. Place more instances
 
@@ -28,7 +28,7 @@ Press **Apply** in the PREFAB bar. The instance's values go into the prefab's fi
 
 ## 5. Look at the files
 
-Save the level (**Ctrl S**) and open the object file of an instance. Its header names the prefab and the prefab's object it came from, and its tables hold only what differs:
+Save the scene (**Ctrl S**) and open the object file of an instance. Its header names the prefab and the prefab's object it came from, and its tables hold only what differs:
 
 ```toml
 [Object]

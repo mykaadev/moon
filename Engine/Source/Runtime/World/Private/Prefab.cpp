@@ -4,7 +4,7 @@
 #include "AssetType.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 
 MPrefabLibrary::MPrefabLibrary(const MAssetRegistry& InAssets, const MComponentRegistry& InTypes)
     : Assets(InAssets), Types(InTypes), Sources(MWorld::Create())
@@ -43,12 +43,12 @@ TResult<void> MPrefabLibrary::Load(FAssetId Prefab)
     {
         return File.GetError();
     }
-    TResult<TArray<FString>> Texts = FLevel::ReadObjectFiles(*File);
+    TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(*File);
     if (Texts.IsError())
     {
         return Texts.GetError();
     }
-    TResult<TArray<FEntity>> Entities = FLevel::ReadObjects(*Sources, Types, *Texts);
+    TResult<TArray<FEntity>> Entities = FScene::ReadObjects(*Sources, Types, *Texts);
     if (Entities.IsError())
     {
         return MakeError("The prefab {} cannot be read: {}", *File, Entities.GetError().Message);
@@ -117,7 +117,7 @@ TResult<FEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, FEn
             Text = Text.Replace(Source.ToString(), NewId);
         }
     }
-    TResult<TArray<FEntity>> Made = FLevel::ReadObjects(World, Types, Texts);
+    TResult<TArray<FEntity>> Made = FScene::ReadObjects(World, Types, Texts);
     if (Made.IsError())
     {
         return Made.GetError();

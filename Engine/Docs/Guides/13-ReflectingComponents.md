@@ -40,7 +40,7 @@ public:
 };
 ```
 
-`IMPLEMENT_GAME` finds it, and the engine calls it before the game starts and before its first level loads; the editor calls it when it opens. Registering tells the tools that the component exists, so they can show it, add it and save it in levels. A type without any `MPROPERTY` cannot be registered; the build says so.
+`IMPLEMENT_GAME` finds it, and the engine calls it before the game starts and before its first scene loads; the editor calls it when it opens. Registering tells the tools that the component exists, so they can show it, add it and save it in scenes. A type without any `MPROPERTY` cannot be registered; the build says so.
 
 ## Step 3: See it while the game plays
 

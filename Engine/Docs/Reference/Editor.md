@@ -17,16 +17,16 @@ Debug and Development builds have an editor; Shipping builds are for players and
 
 | Part | Is |
 | --- | --- |
-| Menu bar | **Moon** and the project's name, then the menus: **File** (New Level, Open Level, Save All, Save Level as…, Set as Startup Level, Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Window** (every panel, and the [layouts](UI.md#layouts)), **View** (density, UI scale, the drawer), **Entity** (create, duplicate, delete, add and remove components), **Build** (Build & Run, Build, Cancel Build, the configuration), **Tools** (Run a Command…, History, Agent Session, Insights, Console Variables, Input) and **Help** (Documentation, Engine Guide, Keyboard Shortcuts, About Moon). The play controls sit in the middle of the free room. At the end: **Run a command…**, the **Agent** chip, **Insights**, the build configuration (**Development ▾**), **Save** with the number of unsaved objects, **Build & Run**, and the layout in use. Menu items show their commands' shortcuts and grey out while a command cannot run |
-| **Viewport** (`Level.Viewport`) | the shown world, drawn into a picture |
-| **Outliner** (`Level.Outliner`) | the shown world's entities as a table: an eye that hides one in the viewport (in the editor only, not saved), the label with its folder and children under it, the type (Prefab for an instance's root, Camera, Sprite, Entity) and the first part of the id. A dot marks an unsaved entity, a sign one with a problem; a prefab instance's entities have the prefab's color. **Filter** shows only unsaved entities, ones with problems or [prefab](Prefabs.md) instances, leaves out types, and turns folders and the Id column on or off; the filters on show as chips. The search finds names, types and ids. The foot counts what shows, what is unsaved and what is selected |
-| **Scenes** (`Level.Scenes`) | the project's levels, the open one marked; a click opens one, after asking about unsaved work |
-| **Details** (`Level.Details`) | the selected entity: its name, Active and id, then each of its components, with their properties; or the selected Outliner folder. See [Details](#details) |
-| **World Settings** (`Level.WorldSettings`) | the open level's [settings](Levels.md#world-settings): its 2D plane, its background color and notes |
-| **History** (`Level.History`) | the edit world's changes, the newest first, with Undo and Redo; opened from **Edit → History** |
+| Menu bar | **Moon** and the project's name, then the menus: **File** (New Scene, Open Scene, Save All, Save Scene as…, Set as Startup Scene, Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Window** (every panel, and the [layouts](UI.md#layouts)), **View** (density, UI scale, the drawer), **Entity** (create, duplicate, delete, add and remove components), **Build** (Build & Run, Build, Cancel Build, the configuration), **Tools** (Run a Command…, History, Agent Session, Insights, Console Variables, Input) and **Help** (Documentation, Engine Guide, Keyboard Shortcuts, About Moon). The play controls sit in the middle of the free room. At the end: **Run a command…**, the **Agent** chip, **Insights**, the build configuration (**Development ▾**), **Save** with the number of unsaved objects, **Build & Run**, and the layout in use. Menu items show their commands' shortcuts and grey out while a command cannot run |
+| **Viewport** (`Scene.Viewport`) | the shown world, drawn into a picture |
+| **Outliner** (`Scene.Outliner`) | the shown world's entities as a table: an eye that hides one in the viewport (in the editor only, not saved), the label with its folder and children under it, the type (Prefab for an instance's root, Camera, Sprite, Entity) and the first part of the id. A dot marks an unsaved entity, a sign one with a problem; a prefab instance's entities have the prefab's color. **Filter** shows only unsaved entities, ones with problems or [prefab](Prefabs.md) instances, leaves out types, and turns folders and the Id column on or off; the filters on show as chips. The search finds names, types and ids. The foot counts what shows, what is unsaved and what is selected |
+| **Scenes** (`Scene.Scenes`) | the project's scenes, the open one marked; a click opens one, after asking about unsaved work |
+| **Details** (`Scene.Details`) | the selected entity: its name, Active and id, then each of its components, with their properties; or the selected Outliner folder. See [Details](#details) |
+| **World Settings** (`Scene.WorldSettings`) | the open scene's [settings](Scenes.md#world-settings): its 2D plane, its background color and notes |
+| **History** (`Scene.History`) | the edit world's changes, the newest first, with Undo and Redo; opened from **Edit → History** |
 | **Agent Session** (`Tools.Agent`) | whether an AI agent is connected, and what it may do without asking: Ask Every Time, Ask for Deletes or Allow All. No agent connects to the editor until the MCP adapter (roadmap step 8); an agent can already work on the project through the [CLI](CLI.md)'s session mode |
 | The drawer | along the bottom, with four tabs: **Content** (the project's assets), **Output** (the log), **Commands** (the latest commands, with when, who and what they did, and the way to the full History) and **Problems** (references that point at nothing, and sprites without a transform, each with Select and a fix). A count beside a tab tells how many are new or waiting. **Ctrl Space** hides it to its tabs and shows it again |
-| The status bar | what the editor does (Ready, Playing, Paused, Building with its progress, Build failed), the level and its number of entities, the editor's own configuration and compiler, and the branch of the project's repository |
+| The status bar | what the editor does (Ready, Playing, Paused, Building with its progress, Build failed), the scene and its number of entities, the editor's own configuration and compiler, and the branch of the project's repository |
 | **Content Browser** (`Assets.ContentBrowser`), **Output Log**, **Stats**, **Insights**, **Console Variables**, **Input** | panels that **Window** opens; the drawer already shows the [Content Browser](#the-content-browser) and the Output Log. The console opens with **`** as in a game |
 
 The editor starts with the "Level design" layout: the viewport in the middle, the Outliner over the Details on the right, the drawer below. **Window → Reset to Level design** brings it back. The editor keeps its own layout and settings, apart from the game's (`<Project>Editor.toml` in the user's folder).
@@ -40,17 +40,17 @@ The editor starts with the "Level design" layout: the viewport in the middle, th
 | | Stopped | Playing |
 | --- | --- | --- |
 | The shown world | the **edit world**, the editor's own | the **play world**: the game's world |
-| What fills it | the open [level](Levels.md), and what you add, change and delete | a copy of the edit world, then the game's code in its `OnStart`, as when it runs alone |
+| What fills it | the open [scene](Scenes.md), and what you add, change and delete | a copy of the edit world, then the game's code in its `OnStart`, as when it runs alone |
 | The viewport's camera | the editor's: from above, pan and zoom | the world's own camera, with the game's backdrop and overlay |
-| When it ends | when another level opens or the editor closes; **Save All** keeps it | at **Stop**: the play world is thrown away |
+| When it ends | when another scene opens or the editor closes; **Save All** keeps it | at **Stop**: the play world is thrown away |
 
-**Play** gives the game a fresh world with a copy of the edit world's entities, as the level would load, creates the game with the project's `CreateGame` and calls its `OnStart`. While it plays, the editor passes the frame callbacks to the game, and the application steps the play world. **Pause** stops both; **Step** runs one fixed step of both; **Stop** calls the game's `OnShutdown`, throws the play world away and clears the input actions the game added, so the next Play starts clean. The edit world stays as it was through all of it.
+**Play** gives the game a fresh world with a copy of the edit world's entities, as the scene would load, creates the game with the project's `CreateGame` and calls its `OnStart`. While it plays, the editor passes the frame callbacks to the game, and the application steps the play world. **Pause** stops both; **Step** runs one fixed step of both; **Stop** calls the game's `OnShutdown`, throws the play world away and clears the input actions the game added, so the next Play starts clean. The edit world stays as it was through all of it.
 
 A game runs in the editor without changes. It needs only to undo in `OnShutdown` what it registered in `OnStart` (panels, console commands, settings), as a game should anyway.
 
 ## The viewport
 
-The viewport follows the Main board. Along its top: the open level, with how the view sees it ("top-down · ortho"), and **+**, which opens another level. Below: the tools, the snaps, the view modes and **Show**.
+The viewport follows the Main board. Along its top: the open scene, with how the view sees it ("top-down · ortho"), and **+**, which opens another scene. Below: the tools, the snaps, the view modes and **Show**.
 
 | Part | Does |
 | --- | --- |
@@ -62,7 +62,7 @@ The viewport follows the Main board. Along its top: the open level, with how the
 | View menu (beside it) | **Perspective** (5), **Top** (7), **Bottom** (Ctrl 7), **Front** (1), **Back** (Ctrl 1), **Right** (3), **Left** (Ctrl 3); under it, how to move |
 | Mouse | right or middle drag pans the orthographic views; in perspective, right drag orbits and middle drag pans; the wheel zooms toward the mouse; a click selects the sprite under it, or the nearest marker |
 
-Top looks down the world's Z axis with +X up and +Y to the right, as the 2D plane of a top-down level; the grid lines lie a meter apart (ten when zoomed out), the axes in their colors (X red, Y green, Z blue). A camera's frame is drawn dashed, with its name and the size it shows. While the game plays, the viewport shows it through its own camera, in an amber frame, with a banner ("Playing in editor · changes are discarded on Stop") and the play stats: frames per second, the fixed step, the frame, the entities and the sprites drawn.
+Top looks down the world's Z axis with +X up and +Y to the right, as the 2D plane of a top-down scene; the grid lines lie a meter apart (ten when zoomed out), the axes in their colors (X red, Y green, Z blue). A camera's frame is drawn dashed, with its name and the size it shows. While the game plays, the viewport shows it through its own camera, in an amber frame, with a banner ("Playing in editor · changes are discarded on Stop") and the play stats: frames per second, the fixed step, the frame, the entities and the sprites drawn.
 
 ## Details
 
@@ -81,9 +81,9 @@ Edits apply at once; a moved entity jumps to its new place instead of sliding th
 
 In the edit world, each edit is one undoable transaction, from the press on a field to its release, with the command line that makes the same change (`property.set`, `property.reset` or `entity.rename`). The play world keeps no history; Stop throws its changes away.
 
-## Levels
+## Scenes
 
-The editor opens the project's startup level, or the one `-Level=Levels/Arena` names, or an untitled level. **Ctrl S** saves the objects that changed; an untitled level asks for a name first, and becomes `Content/Levels/<Name>`. Before New Level, another level or quitting would lose unsaved objects, the editor asks **Save changes before closing?** with Save All, Don't Save and Cancel. [Levels](Levels.md) describes the files.
+The editor opens the project's startup scene, or the one `-Scene=Scenes/Arena` names, or an untitled scene. **Ctrl S** saves the objects that changed; an untitled scene asks for a name first, and becomes `Content/Scenes/<Name>`. Before New Scene, another scene or quitting would lose unsaved objects, the editor asks **Save changes before closing?** with Save All, Don't Save and Cancel. [Scenes](Scenes.md) describes the files.
 
 ## Undo, the palette and History
 
@@ -95,12 +95,12 @@ The project's `Content` folder, as the Assets board draws it. It shows in the dr
 
 | Part | Does |
 | --- | --- |
-| The bar | the folder as a breadcrumb (a click goes up), a chip for each kind of asset the project has (All, Level, Texture, Font, Data, Input), the search by name or id, and **Import…**, which copies a file into the shown folder as a new asset |
-| The folders | Content and every folder that holds assets, with how many are in it and under it; a level's folder is the level, so it is not listed |
-| The tiles | the assets of the folder and the folders under it: a picture for each texture, the kind for the others. **Double-click a texture** to place it as a sprite in the middle of the view, one centimeter per pixel (one undoable change of four commands); **double-click a level** to open it |
-| The selected asset | its kind and a line about it (a texture's size, a level's number of object files), its path, its id with a copy button, and the `.meta` file that keeps the id. **Rename**, **Duplicate**, **Move…** (to a folder, or a new one) and **Delete**. **Referenced by** lists what points at it: the open level's entities as they are now, the other levels' objects, data and input files, and the project file, each with the field. **Depends on** lists what it points at |
+| The bar | the folder as a breadcrumb (a click goes up), a chip for each kind of asset the project has (All, Scene, Texture, Font, Data, Input), the search by name or id, and **Import…**, which copies a file into the shown folder as a new asset |
+| The folders | Content and every folder that holds assets, with how many are in it and under it; a scene's folder is the scene, so it is not listed |
+| The tiles | the assets of the folder and the folders under it: a picture for each texture, the kind for the others. **Double-click a texture** to place it as a sprite in the middle of the view, one centimeter per pixel (one undoable change of four commands); **double-click a scene** to open it |
+| The selected asset | its kind and a line about it (a texture's size, a scene's number of object files), its path, its id with a copy button, and the `.meta` file that keeps the id. **Rename**, **Duplicate**, **Move…** (to a folder, or a new one) and **Delete**. **Referenced by** lists what points at it: the open scene's entities as they are now, the other scenes' objects, data and input files, and the project file, each with the field. **Depends on** lists what it points at |
 
-Rename and Move keep the asset's id, so nothing that points at it breaks. A delete asks first; when references would break, it lists them and offers **Delete Anyway**. The files go to the project's `Saved/Deleted` folder, from where they can be put back by hand: asset changes are file changes, which the undo history does not hold. The open level cannot be renamed, moved or deleted. Each action runs an [asset command](Commands.md#the-asset-commands), so the console and the palette can do the same. `content.browse --asset=Sprites/Ship.png` shows an asset here.
+Rename and Move keep the asset's id, so nothing that points at it breaks. A delete asks first; when references would break, it lists them and offers **Delete Anyway**. The files go to the project's `Saved/Deleted` folder, from where they can be put back by hand: asset changes are file changes, which the undo history does not hold. The open scene cannot be renamed, moved or deleted. Each action runs an [asset command](Commands.md#the-asset-commands), so the console and the palette can do the same. `content.browse --asset=Sprites/Ship.png` shows an asset here.
 
 ## Right-click menus
 
@@ -108,11 +108,11 @@ A right-click opens a menu of what is under the mouse, built from [commands](Com
 
 | Where | Items |
 | --- | --- |
-| An entity in the Outliner | Rename (F2, in place), Duplicate, Copy, Paste as Child; Create Child (an empty entity, a sprite, or an instance of a prefab), Move to Folder (a folder of the level, out of its folder, or a new one), Prefab (Make Prefab from This, or for an instance: Select Prefab Asset, Revert Overrides, Apply Overrides to Prefab, Unpack); Focus in Viewport, Show References, Switch Off or On; Delete |
+| An entity in the Outliner | Rename (F2, in place), Duplicate, Copy, Paste as Child; Create Child (an empty entity, a sprite, or an instance of a prefab), Move to Folder (a folder of the scene, out of its folder, or a new one), Prefab (Make Prefab from This, or for an instance: Select Prefab Asset, Revert Overrides, Apply Overrides to Prefab, Unpack); Focus in Viewport, Show References, Switch Off or On; Delete |
 | A folder in the Outliner | Rename Folder… (in Details), Fold or Unfold, Remove Folder, Keep Entities |
 | The Outliner's empty space | Create Entity, Create Sprite, Paste, Show Folders, Unfold All |
 | The viewport | what is under the mouse is selected first. Place Here (an empty entity, a sprite, a camera or a prefab at the clicked spot); Align to Grid, Reset Rotation, Snap to Floor; Group into Folder, Make Prefab from Selection; Focus on Selection, Pilot Camera Here, Bookmark This View |
-| An asset in the Content Browser | Open Level, or Open in Default App; Show in Folder, Rename, Duplicate; Reimport, Reimport with New File…, Create; Show References, Copy GUID; Delete |
+| An asset in the Content Browser | Open Scene, or Open in Default App; Show in Folder, Rename, Duplicate; Reimport, Reimport with New File…, Create; Show References, Copy GUID; Delete |
 | A property's label in Details | Reset to Default (with the default), Copy Value, Paste Value (from the clipboard's text), Copy Property Path; Show in C++ Source, which opens the file where the member is declared and names the line; Revert to Prefab Value (with the prefab's value), for an entity of a prefab instance |
 
 ## Project Settings
@@ -121,7 +121,7 @@ A right-click opens a menu of what is under the mouse, built from [commands](Com
 
 | Part | Does |
 | --- | --- |
-| The sections | **General** (the project's name, version and description) and **Maps & Startup** (the startup level and data) from the project file; then a section for each area of registered [settings](Settings.md), such as Logging (`log`), Physics (`p`) and Rendering (`r`); under Editor Preferences, **Appearance** (`ui`), **Editor** (`editor`) and **Keyboard Shortcuts** |
+| The sections | **General** (the project's name, version and description) and **Maps & Startup** (the startup scene and data) from the project file; then a section for each area of registered [settings](Settings.md), such as Logging (`log`), Physics (`p`) and Rendering (`r`); under Editor Preferences, **Appearance** (`ui`), **Editor** (`editor`) and **Keyboard Shortcuts** |
 | The bar | a search over every section, **Modified** for only the values that a layer changed, and **Write to**: the project's file, the platform's file or the user's own. Editor Preferences always go to the user's file |
 | A setting | its value (a checkbox, a choice of options, or a field that applies on Enter), the layer it comes from as a chip, an arrow that takes the target layer's value away, and an arrow that unfolds what each layer holds, the one in use bright. A read-only value shows behind a lock and applies at the next start |
 | Keyboard Shortcuts | every command with keys, its id and its keys. Click the keys, then press new ones; Esc cancels, Backspace takes the keys away. Keys that two commands share show red, with the other command's name |
@@ -147,11 +147,11 @@ Every [command](Commands.md#the-editors-commands) runs from the console by its i
 | `MEditor` | the [application client](EngineModule.md#mapplicationclient-and-mgame) that owns the edit world, its history and the commands, the game while it plays, the selection and the panels |
 | `SEditorToolbar`, `SViewportPanel`, `SOutlinerPanel`, `SDetailsPanel`, `SContentBrowserPanel`, `SHistoryPanel`, `SCommandPalette` | the menu bar, the panels and the palette, each in `Programs/Editor/Private` |
 | `MTransactions`, `MCommands`, `FWorldCommands` | the [undo history and the commands](Commands.md), in the Authoring module; the editor owns one of each for the edit world |
-| `MLevelDocument`, `FLevelCommands`, `SLevelDialogs` | the open [level](Levels.md), its commands, and the dialogs that open, save and ask before work is lost |
+| `MSceneDocument`, `FSceneCommands`, `SSceneDialogs` | the open [scene](Scenes.md), its commands, and the dialogs that open, save and ask before work is lost |
 | `<Project>Editor` | made by [`engine_project`](BuildSystem.md#engine_project) from a generated `main()`, EditorProgram and the project's modules |
 
 The application gives an editor what it needs: `FApplicationDesc::DeveloperTools = EDeveloperTools::Docked` keeps the developer panels without the overlay's menu bar, `DefaultLayout` picks the starting layout, `bDrawWorld = false` lets the client draw the world itself, and `SetWorldRunning`, `StepWorld` and `ResetWorld` pause, step and replace the game's world ([Engine Module](EngineModule.md#while-running)). The viewport draws into a [render target](EngineModule.md#mrenderer) and shows it with `SUI::Image`.
 
 ## What comes next
 
-Later: mouse input for games in the viewport, several levels in tabs, prefabs, reimport and crash recovery. [The editor review](../Design/UI/EditorReview.md) lists every element of the boards and its state.
+Later: mouse input for games in the viewport, several scenes in tabs, prefabs, reimport and crash recovery. [The editor review](../Design/UI/EditorReview.md) lists every element of the boards and its state.

@@ -4,7 +4,7 @@
 #include "FileSystem/Path.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/Prefab.h"
 
 #include <doctest/doctest.h>
@@ -15,7 +15,7 @@ class FPrefabTestContent final
 public: // Functions
     FPrefabTestContent()
     {
-        // The prefab's objects, made in a world of their own and written as a level's are
+        // The prefab's objects, made in a world of their own and written as a scene's are
         const TUniquePtr<MWorld> Source = MWorld::Create();
         const FEntity Rock = Source->CreateEntity("Rock");
         Rock.SetId(FEntityId::New());
@@ -26,11 +26,11 @@ public: // Functions
         Crystal.Add<FTransformComponent>();
         Crystal.Add<FSpriteComponent>({.Size = {16.0f, 16.0f}});
         REQUIRE(Crystal.SetParent(Rock));
-        REQUIRE(FFileSystem::CreateDirectories(FLevel::GetObjectsDirectory(PrefabFile)).IsOk());
+        REQUIRE(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(PrefabFile)).IsOk());
         REQUIRE(FFileSystem::WriteTextFile(PrefabFile, MPrefabLibrary::MakePrefabFileText()).IsOk());
         for (const FEntity Entity : {Rock, Crystal})
         {
-            REQUIRE(FFileSystem::WriteTextFile(FLevel::GetObjectFile(PrefabFile, Entity.GetId()), FLevel::WriteObject(Entity, Types)).IsOk());
+            REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(PrefabFile, Entity.GetId()), FScene::WriteObject(Entity, Types)).IsOk());
         }
         RockSource = Rock.GetId();
         FAssetMeta Meta;
@@ -79,7 +79,7 @@ TEST_CASE("A prefab instance has new ids, links to the prefab, and keeps its chi
     CHECK(Test.Library->Instantiate(*World, FAssetId::New()).IsError());
 }
 
-TEST_CASE("A level saves only an instance's differences, and a prefab change reaches the values it did not change")
+TEST_CASE("A scene saves only an instance's differences, and a prefab change reaches the values it did not change")
 {
     FPrefabTestContent Test;
     const TUniquePtr<MWorld> World = MWorld::Create();
@@ -89,26 +89,26 @@ TEST_CASE("A level saves only an instance's differences, and a prefab change rea
     Changed.Get<FTransformComponent>().Local.Location = {100.0f, 0.0f, 0.0f};
 
     // The untouched instance writes no component tables; the changed one writes its tint and place
-    const FString UntouchedText = FLevel::WriteObject(Untouched, Test.Types, Test.Library.Get());
+    const FString UntouchedText = FScene::WriteObject(Untouched, Test.Types, Test.Library.Get());
     CHECK(UntouchedText.Contains(FString::Format("Prefab = \"{}\"", Test.PrefabId.ToString())));
     CHECK_FALSE(UntouchedText.Contains("[Components."));
-    const FString ChangedText = FLevel::WriteObject(Changed, Test.Types, Test.Library.Get());
+    const FString ChangedText = FScene::WriteObject(Changed, Test.Types, Test.Library.Get());
     CHECK(ChangedText.Contains("[Components.Sprite]\nTint = \"#FF0000FF\""));
     CHECK_FALSE(ChangedText.Contains("Size"));
 
     // The prefab's tint changes on disk; read back, only the untouched instance follows it
     const FEntity Source = Test.Library->FindSource(Test.PrefabId, Test.RockSource);
     Source.Get<FSpriteComponent>().Tint = FColor::FromHex(0x00FF00);
-    REQUIRE(FFileSystem::WriteTextFile(FLevel::GetObjectFile(Test.PrefabFile, Test.RockSource), FLevel::WriteObject(Source, Test.Types)).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(Test.PrefabFile, Test.RockSource), FScene::WriteObject(Source, Test.Types)).IsOk());
     Test.Library->Forget(Test.PrefabId);
     const TUniquePtr<MWorld> Loaded = MWorld::Create();
     const FString Texts[] = {ChangedText, UntouchedText};
-    const TResult<TArray<FEntity>> Read = FLevel::ReadObjects(*Loaded, Test.Types, Texts, Test.Library.Get());
+    const TResult<TArray<FEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library.Get());
     REQUIRE(Read.IsOk());
     CHECK((*Read)[0].Get<FSpriteComponent>().Tint == FColor::FromHex(0xFF0000));
     CHECK((*Read)[0].Get<FSpriteComponent>().Size == FVector2{64.0f, 64.0f});
     CHECK((*Read)[0].Get<FTransformComponent>().Local.Location.X == 100.0f);
     CHECK((*Read)[1].Get<FSpriteComponent>().Tint == FColor::FromHex(0x00FF00));
     CHECK((*Read)[1].Get<FPrefabLinkComponent>().Source == Test.RockSource);
-    CHECK(FLevel::WriteObject((*Read)[0], Test.Types, Test.Library.Get()) == ChangedText);
+    CHECK(FScene::WriteObject((*Read)[0], Test.Types, Test.Library.Get()) == ChangedText);
 }

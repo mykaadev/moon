@@ -25,7 +25,7 @@ struct FUIPanelDesc final
     /** The title on the panel's tab */
     FString Title;
 
-    /** The group the panel is listed under in the Window menu, such as "Debug", "Level" or "Assets" */
+    /** The group the panel is listed under in the Window menu, such as "Debug", "Scene" or "Assets" */
     FString Group = "General";
 
     /** The icon in menus */
@@ -37,7 +37,7 @@ struct FUIPanelDesc final
     /** True when the panel is open the first time a user sees it */
     bool bOpenByDefault = false;
 
-    /** False for a panel that must stay open, such as the level viewport of an editor */
+    /** False for a panel that must stay open, such as the scene viewport of an editor */
     bool bCanClose = true;
 
     /** True for a panel that leaves the keyboard to the program while it has focus, such as a viewport that plays a game */

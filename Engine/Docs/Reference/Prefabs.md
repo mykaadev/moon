@@ -1,10 +1,10 @@
 # Prefabs
 
-A prefab is a hierarchy of entities to place many times: a rock with its crystal, a turret with its parts. You make it once, place instances of it in levels, and a change to the prefab reaches every instance, except where an instance changed that value itself. Prefabs are made of entities, not C++ classes, so the same reflection, files and commands as [levels](Levels.md) work on them.
+A prefab is a hierarchy of entities to place many times: a rock with its crystal, a turret with its parts. You make it once, place instances of it in scenes, and a change to the prefab reaches every instance, except where an instance changed that value itself. Prefabs are made of entities, not C++ classes, so the same reflection, files and commands as [scenes](Scenes.md) work on them.
 
 ## Files
 
-A prefab is a folder in `Content`, as a level is: the prefab file, which is the asset, and one object file per entity.
+A prefab is a folder in `Content`, as a scene is: the prefab file, which is the asset, and one object file per entity.
 
 ```text
 Content/Prefabs/Rock/
@@ -15,13 +15,13 @@ Content/Prefabs/Rock/
    └─ 91b7e2c4-0d6f-4a3b-8e15-6c2a9f7d4b03.toml       a child
 ```
 
-The object files have the same form as a level's. The root has no parent and sits at the origin, so an instance goes where it is placed.
+The object files have the same form as a scene's. The root has no parent and sits at the origin, so an instance goes where it is placed.
 
 ## Instances
 
 An instance is a copy of the prefab's entities, each with a new id. Each one carries an `FPrefabLinkComponent`: the prefab's asset id, and the id of the prefab's object it came from. The instance's **root** is the farthest parent linked to the same prefab.
 
-A level saves an instance's entity with `Prefab` and `Source` in its header, and only the values that differ from the prefab's object; a component that differs in nothing has no table:
+A scene saves an instance's entity with `Prefab` and `Source` in its header, and only the values that differ from the prefab's object; a component that differs in nothing has no table:
 
 ```toml
 [Object]
@@ -49,7 +49,7 @@ Reading it, the entity starts as a copy of the prefab's object, then takes its o
 | `Prefabs.Forget(PrefabId)` | reads the prefab's files again at the next use |
 | `MPrefabLibrary::FindInstanceRoot(Entity)`, `GetInstanceEntities(Root)` | an instance's root, and every entity of the instance |
 
-`FLevel::WriteObject`, `ReadObjects` and `Load` take the library as their last argument: with it, an instance writes and reads only its differences. `Application.LoadLevel` and the editor pass it.
+`FScene::WriteObject`, `ReadObjects` and `Load` take the library as their last argument: with it, an instance writes and reads only its differences. `Application.LoadScene` and the editor pass it.
 
 ## Commands
 
@@ -57,11 +57,11 @@ Reading it, the entity starts as a copy of the prefab's object, then takes its o
 | --- | --- | --- | --- |
 | `prefab.create` | Make Prefab | `entity` (required), `name`, `folder` | makes `Content/Prefabs/<name>` from an entity and the entities under it; they become its first instance. Fails for entities that are part of an instance already |
 | `prefab.place` | Place Prefab | `prefab` (required), `location`, `parent` | places an instance, such as `--prefab=Prefabs/Rock --location=[300, 0, 0]` |
-| `prefab.apply` | Apply Overrides to Prefab | `entity` (required) | writes an instance's values into its prefab's files; the other instances in the open level follow them at once where they did not change a value |
+| `prefab.apply` | Apply Overrides to Prefab | `entity` (required) | writes an instance's values into its prefab's files; the other instances in the open scene follow them at once where they did not change a value |
 | `prefab.revert` | Revert to Prefab | `entity` (required), `path` | takes an entity of an instance back to the prefab's values, or one property such as `--path=Sprite.Tint` |
 | `prefab.unpack` | Unpack Prefab | `entity` (required) | makes an instance's entities plain entities |
 
-An instance's root keeps its own place: its `Transform` is never applied to the prefab nor reverted. Making and applying a prefab write files, which undo does not take back; placing, reverting, unpacking, and the links that making adds, can be undone. A prefab is named by its id, its file's path in `Content`, or its folder, such as `Prefabs/Rock`; the [asset commands](Commands.md#the-asset-commands) rename, move, duplicate and delete prefabs as they do levels, with their folders.
+An instance's root keeps its own place: its `Transform` is never applied to the prefab nor reverted. Making and applying a prefab write files, which undo does not take back; placing, reverting, unpacking, and the links that making adds, can be undone. A prefab is named by its id, its file's path in `Content`, or its folder, such as `Prefabs/Rock`; the [asset commands](Commands.md#the-asset-commands) rename, move, duplicate and delete prefabs as they do scenes, with their folders.
 
 ## Not yet
 

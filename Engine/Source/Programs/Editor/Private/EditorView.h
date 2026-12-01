@@ -26,7 +26,7 @@ struct FViewPoint final
 
 // The camera of the editor's viewport: one of the six orthographic views along the world's
 // axes, or a perspective view that orbits a target. Top looks down the world's Z axis with
-// world +X up and +Y to the right, as the 2D plane of a top-down level; Front looks along
+// world +X up and +Y to the right, as the 2D plane of a top-down scene; Front looks along
 // +X, with +Y to the right and +Z up
 //
 //     const FViewPoint Point = View.Project(Location, PictureSize);

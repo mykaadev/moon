@@ -3,11 +3,11 @@
 #include "CoreMinimal.h"
 #include "World/World.h"
 
-// Levels on disk. A level is a folder: the level file, which is the asset that names the
-// level, and one file per authored entity in its Objects folder, named by the entity's id:
+// Scenes on disk. A scene is a folder: the scene file, which is the asset that names the
+// scene, and one file per authored entity in its Objects folder, named by the entity's id:
 //
-//     Content/Levels/Arena/Arena.level
-//     Content/Levels/Arena/Objects/ea3b9f24-4ea5-42b4-83fe-a34c820cba11.toml
+//     Content/Scenes/Arena/Arena.scene
+//     Content/Scenes/Arena/Objects/ea3b9f24-4ea5-42b4-83fe-a34c820cba11.toml
 //
 // An object file holds the entity's id, name, parent and Outliner folder, then each
 // registered component's values that differ from the defaults, as property text:
@@ -29,23 +29,23 @@
 // as Prefab and Source, and its tables hold only the values that differ from that object's; a
 // table that differs in nothing is left out. Writing the same entity always gives the same text
 //
-//     TResult<int32> Loaded = FLevel::Load(World, Application.GetComponentTypes(), LevelFile);
-class FLevel final
+//     TResult<int32> Loaded = FScene::Load(World, Application.GetComponentTypes(), SceneFile);
+class FScene final
 {
 public: // Functions
-    FLevel() = delete;
+    FScene() = delete;
 
-    /** The Objects folder of the level whose file is LevelFile */
-    [[nodiscard]] static FString GetObjectsDirectory(FStringView LevelFile);
+    /** The Objects folder of the scene whose file is SceneFile */
+    [[nodiscard]] static FString GetObjectsDirectory(FStringView SceneFile);
 
-    /** The file of the object with Id in the level LevelFile */
-    [[nodiscard]] static FString GetObjectFile(FStringView LevelFile, FEntityId Id);
+    /** The file of the object with Id in the scene SceneFile */
+    [[nodiscard]] static FString GetObjectFile(FStringView SceneFile, FEntityId Id);
 
-    /** True for a file that is an object of a level or a prefab: a .toml file in an Objects folder beside a .level or .prefab file */
+    /** True for a file that is an object of a scene or a prefab: a .toml file in an Objects folder beside a .scene or .prefab file */
     [[nodiscard]] static bool IsObjectFile(FStringView Path);
 
-    /** The text of a new level file */
-    [[nodiscard]] static FString MakeLevelFileText();
+    /** The text of a new scene file */
+    [[nodiscard]] static FString MakeSceneFileText();
 
     /** The name a component's table has in object files, such as "Sprite" for FSpriteComponent */
     [[nodiscard]] static FString GetComponentKey(const struct FStructInfo& Struct);
@@ -63,20 +63,20 @@ public: // Functions
      */
     static TResult<TArray<FEntity>> ReadObjects(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 
-    /** The texts of the object files of the level LevelFile, sorted by file name. Fails when the level file is missing */
-    [[nodiscard]] static TResult<TArray<FString>> ReadObjectFiles(FStringView LevelFile);
+    /** The texts of the object files of the scene SceneFile, sorted by file name. Fails when the scene file is missing */
+    [[nodiscard]] static TResult<TArray<FString>> ReadObjectFiles(FStringView SceneFile);
 
-    /** Adds the entities of the level LevelFile to World, reading prefab instances through Prefabs when given. Returns how many */
-    static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView LevelFile, class MPrefabLibrary* Prefabs = nullptr);
+    /** Adds the entities of the scene SceneFile to World, reading prefab instances through Prefabs when given. Returns how many */
+    static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView SceneFile, class MPrefabLibrary* Prefabs = nullptr);
 
-    /** The entity of World that holds the level's settings, or an invalid handle */
+    /** The entity of World that holds the scene's settings, or an invalid handle */
     [[nodiscard]] static FEntity FindSettings(MWorld& World);
 
     /** The version of the object file format that this engine writes */
     static constexpr int32 FileFormat = 1;
 
-    /** The extension of level files, without the dot */
-    static constexpr FStringView FileExtension = "level";
+    /** The extension of scene files, without the dot */
+    static constexpr FStringView FileExtension = "scene";
 
     /** The extension of object files, without the dot */
     static constexpr FStringView ObjectExtension = "toml";

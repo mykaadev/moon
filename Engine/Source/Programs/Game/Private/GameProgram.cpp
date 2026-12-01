@@ -48,7 +48,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& Command
     Desc.ContentDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Content");
     Desc.ConfigDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Config");
     Desc.StartupData = Project->StartupData;
-    Desc.StartupLevel = Project->StartupLevel;
+    Desc.StartupScene = Project->StartupScene;
     if (const TResult<void> Applied = Desc.ApplyCommandLine(CommandLine); Applied.IsError())
     {
         return Applied.GetError();
@@ -73,7 +73,7 @@ int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName,
         return 1;
     }
 
-    // The game's components are known before the startup level loads
+    // The game's components are known before the startup scene loads
     RegisterComponentsFunction(Application.GetValue()->GetComponentTypes());
 
     // Declared after the application, so that it is destroyed first

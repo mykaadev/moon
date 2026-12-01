@@ -284,7 +284,7 @@ Children = [2, 3]
 
 [[Node]]
 Id = 2
-Tabs = ["Level.Viewport"]
+Tabs = ["Scene.Viewport"]
 Central = true                   # the central area, where the game shows through
 Docks = ["Center"]
 

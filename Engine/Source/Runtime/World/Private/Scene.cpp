@@ -1,4 +1,4 @@
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/Prefab.h"
 
 #include "FileSystem/FileSystem.h"
@@ -7,10 +7,10 @@
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
 
-static constexpr FLogCategory LogLevel{"Level"};
+static constexpr FLogCategory LogScene{"Scene"};
 
 // The [Object] table of an object file
-struct FLevelObjectHeader final
+struct FSceneObjectHeader final
 {
     /** The entity's lasting id */
     MPROPERTY()
@@ -45,28 +45,28 @@ struct FLevelObjectHeader final
     FString Source{};
 };
 
-FEntity FLevel::FindSettings(MWorld& World)
+FEntity FScene::FindSettings(MWorld& World)
 {
     FEntity Found;
-    World.Each<FLevelSettingsComponent>(
-        [&Found](FEntity Entity, FLevelSettingsComponent&)
+    World.Each<FSceneSettingsComponent>(
+        [&Found](FEntity Entity, FSceneSettingsComponent&)
         {
             Found = Found.IsValid() ? Found : Entity;
         });
     return Found;
 }
 
-FString FLevel::GetObjectsDirectory(FStringView LevelFile)
+FString FScene::GetObjectsDirectory(FStringView SceneFile)
 {
-    return FPath::Combine(FPath::GetDirectory(LevelFile), "Objects");
+    return FPath::Combine(FPath::GetDirectory(SceneFile), "Objects");
 }
 
-FString FLevel::GetObjectFile(FStringView LevelFile, FEntityId Id)
+FString FScene::GetObjectFile(FStringView SceneFile, FEntityId Id)
 {
-    return FPath::Combine(GetObjectsDirectory(LevelFile), FString::Format("{}.{}", Id.ToString(), ObjectExtension));
+    return FPath::Combine(GetObjectsDirectory(SceneFile), FString::Format("{}.{}", Id.ToString(), ObjectExtension));
 }
 
-bool FLevel::IsObjectFile(FStringView Path)
+bool FScene::IsObjectFile(FStringView Path)
 {
     const FString Directory = FPath::GetDirectory(Path);
     if (!FPath::GetExtension(Path).Equals(ObjectExtension, ECaseSensitivity::Insensitive) || FPath::GetFileName(Directory) != "Objects")
@@ -88,12 +88,12 @@ bool FLevel::IsObjectFile(FStringView Path)
     return false;
 }
 
-FString FLevel::MakeLevelFileText()
+FString FScene::MakeSceneFileText()
 {
-    return FString::Format("[Level]\nFormat = {}\n", FileFormat);
+    return FString::Format("[Scene]\nFormat = {}\n", FileFormat);
 }
 
-FString FLevel::GetComponentKey(const FStructInfo& Struct)
+FString FScene::GetComponentKey(const FStructInfo& Struct)
 {
     FStringView Key = Struct.Name;
     if (Key.Len() > 1 && Key[0] == 'F')
@@ -107,12 +107,12 @@ FString FLevel::GetComponentKey(const FStructInfo& Struct)
     return FString(Key);
 }
 
-FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types, MPrefabLibrary* Prefabs)
+FString FScene::WriteObject(FEntity Entity, const MComponentRegistry& Types, MPrefabLibrary* Prefabs)
 {
     // The header, then a table for each registered component but the name, in registration order
     const FEntity Parent = Entity.GetParent();
     const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
-    const FLevelObjectHeader Header{
+    const FSceneObjectHeader Header{
         .Id = Entity.GetId().ToString(),
         .Name = FString(Entity.GetName()),
         .Format = FileFormat,
@@ -122,7 +122,7 @@ FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types, MPr
         .Prefab = Link != nullptr ? Link->Prefab.ToString() : FString(),
         .Source = Link != nullptr ? Link->Source.ToString() : FString(),
     };
-    FString Text = FString::Format("[Object]\n{}", FPropertyText::Write(FReflection::GetStruct<FLevelObjectHeader>(), &Header));
+    FString Text = FString::Format("[Object]\n{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header));
 
     // A prefab's entity writes only what differs from the prefab's object
     const FEntity Base = Link != nullptr && Prefabs != nullptr ? Prefabs->FindSource(Link->Prefab, Link->Source) : FEntity();
@@ -148,15 +148,15 @@ FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types, MPr
     return Text;
 }
 
-TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs)
+TResult<TArray<FEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs)
 {
     // First the entities with their components, then the parents, which may come later
     TArray<FEntity> Entities;
     TArray<FString> Parents;
     for (const FString& Object : Objects)
     {
-        FLevelObjectHeader Header;
-        if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FLevelObjectHeader>(), &Header, Object, "Object"); Read.IsError())
+        FSceneObjectHeader Header;
+        if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSceneObjectHeader>(), &Header, Object, "Object"); Read.IsError())
         {
             return MakeError("An object cannot be read: {}", Read.GetError().Message);
         }
@@ -188,7 +188,7 @@ TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegi
             const FEntity Base = Prefabs != nullptr ? Prefabs->FindSource(Prefab.GetValue(), Source.GetValue()) : FEntity();
             if (Prefabs != nullptr && !Base.IsValid())
             {
-                FLog::Warning(LogLevel, "'{}' was made from a prefab, {}, that cannot be found. It keeps only its own values.", Header.Name, Header.Prefab);
+                FLog::Warning(LogScene, "'{}' was made from a prefab, {}, that cannot be found. It keeps only its own values.", Header.Name, Header.Prefab);
             }
             for (const FComponentType& Type : Types.GetTypes())
             {
@@ -215,7 +215,7 @@ TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegi
             }
             if (Found == nullptr)
             {
-                FLog::Warning(LogLevel, "'{}' has a component '{}' that no registered type is named. It is skipped.", Header.Name, Key);
+                FLog::Warning(LogScene, "'{}' has a component '{}' that no registered type is named. It is skipped.", Header.Name, Key);
                 continue;
             }
             if (Found->Find(Entity) == nullptr)
@@ -240,21 +240,21 @@ TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegi
         const FEntity Parent = ParentId.IsSet() ? World.FindById(ParentId.GetValue()) : FEntity();
         if (!Parent.IsValid() || !Entities[Index].SetParent(Parent))
         {
-            FLog::Warning(LogLevel, "'{}' names a parent, {}, that is not in the level. It stays without one.", Entities[Index].GetName(), Parents[Index]);
+            FLog::Warning(LogScene, "'{}' names a parent, {}, that is not in the scene. It stays without one.", Entities[Index].GetName(), Parents[Index]);
         }
     }
     World.RefreshTransforms();
     return Entities;
 }
 
-TResult<TArray<FString>> FLevel::ReadObjectFiles(FStringView LevelFile)
+TResult<TArray<FString>> FScene::ReadObjectFiles(FStringView SceneFile)
 {
-    if (!FFileSystem::IsFile(LevelFile))
+    if (!FFileSystem::IsFile(SceneFile))
     {
-        return MakeError("There is no level file '{}'.", LevelFile);
+        return MakeError("There is no scene file '{}'.", SceneFile);
     }
     TArray<FString> Texts;
-    const FString Directory = GetObjectsDirectory(LevelFile);
+    const FString Directory = GetObjectsDirectory(SceneFile);
     if (!FFileSystem::IsDirectory(Directory))
     {
         return Texts;
@@ -281,9 +281,9 @@ TResult<TArray<FString>> FLevel::ReadObjectFiles(FStringView LevelFile)
     return Texts;
 }
 
-TResult<int32> FLevel::Load(MWorld& World, const MComponentRegistry& Types, FStringView LevelFile, MPrefabLibrary* Prefabs)
+TResult<int32> FScene::Load(MWorld& World, const MComponentRegistry& Types, FStringView SceneFile, MPrefabLibrary* Prefabs)
 {
-    const TResult<TArray<FString>> Texts = ReadObjectFiles(LevelFile);
+    const TResult<TArray<FString>> Texts = ReadObjectFiles(SceneFile);
     if (Texts.IsError())
     {
         return Texts.GetError();
@@ -291,7 +291,7 @@ TResult<int32> FLevel::Load(MWorld& World, const MComponentRegistry& Types, FStr
     const TResult<TArray<FEntity>> Entities = ReadObjects(World, Types, *Texts, Prefabs);
     if (Entities.IsError())
     {
-        return MakeError("The level '{}' cannot load: {}", FPath::GetBaseFileName(LevelFile), Entities.GetError().Message);
+        return MakeError("The scene '{}' cannot load: {}", FPath::GetBaseFileName(SceneFile), Entities.GetError().Message);
     }
     return Entities->Num();
 }

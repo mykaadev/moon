@@ -15,14 +15,14 @@ From the [Engine Guide](EngineGuide.md):
 - Transforms form parent-child hierarchies, reject cycles, and keep local and world transforms apart.
 - Structural changes during iteration are queued and applied afterwards.
 - The world owns entity and component lifetimes; no raw ECS handle is ever saved.
-- Coordinates: +X forward, +Y right, +Z up, centimeters; runtime rotations are quaternions. A top-down 2D level is the XY plane: a 2D point (x, y) is the world point X = y, Y = x, and a 2D angle θ is the yaw 90° − θ.
+- Coordinates: +X forward, +Y right, +Z up, centimeters; runtime rotations are quaternions. A top-down 2D scene is the XY plane: a 2D point (x, y) is the world point X = y, Y = x, and a 2D angle θ is the yaw 90° − θ.
 - The renderer reads data extracted from the world, and never edits it.
 
 ## How Unreal steps its worlds
 
 The owner asked to compare with Unreal before deciding who steps the world:
 
-- **The engine owns the worlds.** `UGameEngine` (and `UEditorEngine` in the editor) keeps each `UWorld` in an `FWorldContext`, which also tracks the current play-in-editor world and travelling between levels. World contexts are internal to the engine classes.
+- **The engine owns the worlds.** `UGameEngine` (and `UEditorEngine` in the editor) keeps each `UWorld` in an `FWorldContext`, which also tracks the current play-in-editor world and travelling between scenes. World contexts are internal to the engine classes.
 - **The engine ticks them.** Each frame the engine calls `UWorld::Tick`; game code never does. Inside, actors and components run the tick functions they registered, grouped into **tick groups** in a fixed order: `TG_PrePhysics`, the physics groups, `TG_PostPhysics`, and later groups. Tick dependencies order work inside a group. Objects outside the world tick through `FTickableGameObject` or tickable world subsystems.
 - **The renderer draws the world by itself**, from its own scene that the components feed; game code draws only the HUD and UI on top.
 - **The tick is variable:** one delta per frame, with physics substeps. Moon keeps its fixed steps, which make simulation and tests deterministic.
@@ -74,7 +74,7 @@ void MMyGame::OnRender(MRenderer& Renderer)
 | `MBehavior` | per-entity gameplay with `OnStart`, `OnFixedUpdate`, `OnUpdate`, `OnDestroy`, and `GetEntity()`; the world owns it |
 | `FTransformComponent` | local location, rotation and scale, and a parent; the world computes world transforms after each fixed step and keeps the previous step's for blending |
 | `FNameComponent` | a name for people and for `Find` |
-| `FSpriteComponent` | a texture (`FAssetId`), a size in centimeters, a tint and a draw order; drawn on the level's plane |
+| `FSpriteComponent` | a texture (`FAssetId`), a size in centimeters, a tint and a draw order; drawn on the scene's plane |
 
 The frame, with the world stepped by the loop:
 
@@ -90,7 +90,7 @@ Settings, input and the console stay where they are: systems and behaviors read 
 
 ```cpp
 TUniquePtr<MWorld> World = MWorld::Create();
-FMiningLevel::Spawn(*World, Seed);
+FMiningScene::Spawn(*World, Seed);
 for (int32 Step = 0; Step < 600; ++Step)
 {
     World->FixedUpdate(1.0f / 60.0f);

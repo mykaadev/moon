@@ -3,12 +3,12 @@
 #include "Commands.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
-#include "LevelDocument.h"
+#include "SceneDocument.h"
 #include "PrefabCommands.h"
 #include "Transactions.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/Prefab.h"
 #include "WorldCommands.h"
 
@@ -16,7 +16,7 @@
 
 static constexpr FLogCategory LogPrefabCommandTests{"PrefabCommandTests"};
 
-// A content folder with a level document, the world's, level's and prefab commands, as an editor has
+// A content folder with a scene document, the world's, scene's and prefab commands, as an editor has
 class FPrefabCommandTest final
 {
 public: // Functions
@@ -27,9 +27,9 @@ public: // Functions
         REQUIRE(Created.IsOk());
         Registry = Created.StealValue();
         Prefabs = MakeUnique<MPrefabLibrary>(*Registry, Types);
-        Level = MakeUnique<MLevelDocument>(Transactions, Types, Content, Prefabs.Get());
+        Scene = MakeUnique<MSceneDocument>(Transactions, Types, Content, Prefabs.Get());
         FWorldCommands::Register(Commands, {.Types = &Types, .Prefabs = Prefabs.Get()});
-        FLevelCommands::Register(Commands, *Level, {}, [this]()
+        FSceneCommands::Register(Commands, *Scene, {}, [this]()
             { REQUIRE(Registry->Rescan().IsOk()); });
         FPrefabCommands::Register(Commands,
             {
@@ -92,7 +92,7 @@ public: // Variables
     MCommands Commands{Transactions};
     TUniquePtr<MAssetRegistry> Registry;
     TUniquePtr<MPrefabLibrary> Prefabs;
-    TUniquePtr<MLevelDocument> Level;
+    TUniquePtr<MSceneDocument> Scene;
 };
 
 TEST_CASE("Making a prefab writes its files and makes the entities its first instance")
@@ -147,21 +147,21 @@ TEST_CASE("Applying an instance reaches every other instance where it did not ch
     CHECK(Test.Fail(FString::Format("prefab.apply --entity=#{}", Own.GetNumber())).Contains("not part of a prefab"));
 }
 
-TEST_CASE("A level saves an instance as differences from its prefab, and opens it again")
+TEST_CASE("A scene saves an instance as differences from its prefab, and opens it again")
 {
     FPrefabCommandTest Test;
     Test.MakeRock();
     const FEntity Placed = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
-    Test.Run("level.saveAs --name=Field");
-    const FString Text = *FFileSystem::ReadTextFile(FLevel::GetObjectFile(Test.Level->GetLevelFile(), Placed.GetId()));
+    Test.Run("scene.saveAs --name=Field");
+    const FString Text = *FFileSystem::ReadTextFile(FScene::GetObjectFile(Test.Scene->GetSceneFile(), Placed.GetId()));
     CHECK(Text.Contains("Prefab = \""));
     CHECK(Text.Contains("Local.Location = [300.0, 0.0, 0.0]"));
     CHECK_FALSE(Text.Contains("[Components.Sprite]"));
 
-    Test.Run("level.open --level=Levels/Field");
+    Test.Run("scene.open --scene=Scenes/Field");
     const FEntity Opened = Test.Find("Rock 2");
     CHECK(Opened.Get<FSpriteComponent>().Tint == FColor::FromHex(0x808080));
     CHECK(Opened.Get<FTransformComponent>().Local.Location.X == 300.0f);
     CHECK(MPrefabLibrary::GetInstanceEntities(Opened).Num() == 2);
-    CHECK(Test.Level->GetUnsavedCount() == 0);
+    CHECK(Test.Scene->GetUnsavedCount() == 0);
 }

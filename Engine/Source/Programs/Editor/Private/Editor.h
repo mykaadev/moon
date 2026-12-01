@@ -9,24 +9,24 @@
 #include "World/World.h"
 
 // The editor of a project. While stopped, it shows and edits its own world, which holds the
-// open level. Play copies that world into the application's world and runs the game in it,
+// open scene. Play copies that world into the application's world and runs the game in it,
 // inside the viewport; Stop throws that world away. The panels always work on the shown world.
 //
 // Every change to the edit world is a command, run through the command registry from the
 // menus, the keys, the panels, the command palette and the console, and lands in the undo
 // history. Changes to the play world are not kept: Stop throws them away
 //
-// Owner of:   the edit world, its level and undo history, the commands, the game while it plays, the selection, the toolbar, the panels, the command palette and the level dialogs
-// Writes:     Play, TogglePause, Step, Stop, Select, RunCommand, AddEntity, DestroySelection, OpenCommandPalette, OnLevelFilesAdded
-// Reads:      GetShownWorld, GetSelection, IsPlaying, IsPaused, GetGame, GetCommands, GetTransactions, GetLevel, GetLevelDialogs, GetProjectName, GetApplication
+// Owner of:   the edit world, its scene and undo history, the commands, the game while it plays, the selection, the toolbar, the panels, the command palette and the scene dialogs
+// Writes:     Play, TogglePause, Step, Stop, Select, RunCommand, AddEntity, DestroySelection, OpenCommandPalette, OnSceneFilesAdded
+// Reads:      GetShownWorld, GetSelection, IsPlaying, IsPaused, GetGame, GetCommands, GetTransactions, GetScene, GetSceneDialogs, GetProjectName, GetApplication
 // Events:     none
 // Uses:       the application, whose world is the play world; the game's CreateGame
-// Saved:      nothing yet; levels will save the edit world
+// Saved:      nothing yet; scenes will save the edit world
 class MEditor final : public MApplicationClient
 {
 public: // Functions
-    /** An editor for the project ProjectName, which plays the game that InCreateGame makes, and opens InStartupLevel first when it is valid */
-    MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame, FAssetId InStartupLevel);
+    /** An editor for the project ProjectName, which plays the game that InCreateGame makes, and opens InStartupScene first when it is valid */
+    MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame, FAssetId InStartupScene);
 
     /** Checks that OnShutdown ran */
     ~MEditor() override;
@@ -102,14 +102,14 @@ public: // Functions
     /** The edit world's undo history */
     [[nodiscard]] MTransactions& GetTransactions() const { return *Transactions; }
 
-    /** The level open in the edit world */
-    [[nodiscard]] class MLevelDocument& GetLevel() const { return *Level; }
+    /** The scene open in the edit world */
+    [[nodiscard]] class MSceneDocument& GetScene() const { return *Scene; }
 
-    /** The level dialogs: Open Level, Save Level as, and the question before changes are lost */
-    [[nodiscard]] class SLevelDialogs& GetLevelDialogs() const { return *LevelDialogs; }
+    /** The scene dialogs: Open Scene, Save Scene as, and the question before changes are lost */
+    [[nodiscard]] class SSceneDialogs& GetSceneDialogs() const { return *SceneDialogs; }
 
-    /** Makes new files in the content folder assets, such as a level just saved, so the Content Browser lists them */
-    void OnLevelFilesAdded();
+    /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
+    void OnSceneFilesAdded();
 
     /** The Content Browser, which the drawer shows */
     [[nodiscard]] class SContentBrowserPanel& GetContentBrowser() const { return *ContentBrowser; }
@@ -156,7 +156,7 @@ public: // Functions
     /** The project file */
     [[nodiscard]] FString GetProjectFile() const;
 
-    /** What the asset commands use: the registry, the open level, the components and the project file */
+    /** What the asset commands use: the registry, the open scene, the components and the project file */
     [[nodiscard]] struct FAssetCommandContext GetAssetContext();
 
     /** The Project Settings window */
@@ -172,11 +172,11 @@ private: // Functions
     /** Makes a keys.<command> setting for each command with keys, so people can change them; a changed value becomes the command's keys */
     void RegisterShortcutSettings();
 
-    /** Opens the level that -Level names, or else the project's startup level */
-    void OpenFirstLevel();
+    /** Opens the scene that -Scene names, or else the project's startup scene */
+    void OpenFirstScene();
 
-    /** Writes the open level into the project file as its startup level */
-    TResult<FCommandResult> SetStartupLevel();
+    /** Writes the open scene into the project file as its startup scene */
+    TResult<FCommandResult> SetStartupScene();
 
     /** Follows the running build: its errors go to the log, and its end to a notice */
     void UpdateBuild();
@@ -188,8 +188,8 @@ private: // Variables
     /** Makes the game when Play starts */
     FCreateGameFunction CreateGame = nullptr;
 
-    /** The level the project starts in */
-    FAssetId StartupLevel;
+    /** The scene the project starts in */
+    FAssetId StartupScene;
 
     /** The application, from OnStart to OnShutdown */
     class MApplication* Application = nullptr;
@@ -203,8 +203,8 @@ private: // Variables
     /** The commands */
     TUniquePtr<MCommands> Commands;
 
-    /** The level open in the edit world */
-    TUniquePtr<class MLevelDocument> Level;
+    /** The scene open in the edit world */
+    TUniquePtr<class MSceneDocument> Scene;
 
     /** The ids of the console commands that run registered commands */
     TArray<FString> ConsoleCommands;
@@ -245,8 +245,8 @@ private: // Variables
     /** The command palette */
     TUniquePtr<class SCommandPalette> Palette;
 
-    /** The level dialogs */
-    TUniquePtr<class SLevelDialogs> LevelDialogs;
+    /** The scene dialogs */
+    TUniquePtr<class SSceneDialogs> SceneDialogs;
 
     /** The status bar */
     TUniquePtr<class SEditorStatusBar> StatusBar;

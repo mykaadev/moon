@@ -8,7 +8,7 @@ MComponentRegistry::MComponentRegistry()
     Register<FTransformComponent>();
     Register<FSpriteComponent>();
     Register<FCameraComponent>();
-    Register<FLevelSettingsComponent>();
+    Register<FSceneSettingsComponent>();
 }
 
 const FComponentType* MComponentRegistry::Find(FStringView Name) const

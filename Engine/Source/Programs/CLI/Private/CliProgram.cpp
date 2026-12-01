@@ -5,7 +5,7 @@
 #include "AssetRegistry.h"
 #include "Commands.h"
 #include "FileSystem/Path.h"
-#include "LevelDocument.h"
+#include "SceneDocument.h"
 #include "PrefabCommands.h"
 #include "ProjectDescriptor.h"
 #include "Transactions.h"
@@ -19,7 +19,7 @@
 
 static constexpr FLogCategory LogCli{"CLI"};
 
-// What a CLI run works on: the project's assets and components, the open level, and the
+// What a CLI run works on: the project's assets and components, the open scene, and the
 // registry of commands, as the editor has them, without a window
 class FCliSession final
 {
@@ -48,7 +48,7 @@ public: // Functions
         Assets = Registry.StealValue();
         RegisterComponents(Types);
         Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
-        Level = MakeUnique<MLevelDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
+        Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
 
         // The same commands as the editor's; a command without --entity uses the last entity made or named
         const auto Rescan = [this]()
@@ -71,29 +71,29 @@ public: // Functions
                 { return Selection; },
                 .Select = Select,
             });
-        FLevelCommands::Register(Commands, *Level, {}, Rescan);
-        FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Level = Level.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
+        FSceneCommands::Register(Commands, *Scene, {}, Rescan);
+        FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
         FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
         return {};
     }
 
-    /** Opens the level Reference, or the startup level StartupLevel when it is empty, or a new level when there is neither */
-    TResult<void> OpenLevel(FStringView Reference, FAssetId StartupLevel)
+    /** Opens the scene Reference, or the startup scene StartupScene when it is empty, or a new scene when there is neither */
+    TResult<void> OpenScene(FStringView Reference, FAssetId StartupScene)
     {
         FString Wanted(Reference);
-        if (Wanted.IsEmpty() && StartupLevel.IsValid())
+        if (Wanted.IsEmpty() && StartupScene.IsValid())
         {
-            if (const FAssetEntry* const Entry = Assets->Find(StartupLevel))
+            if (const FAssetEntry* const Entry = Assets->Find(StartupScene))
             {
                 Wanted = FPath::GetDirectory(FAssetCommands::GetContentPath(*Entry, *Assets));
             }
         }
         if (Wanted.IsEmpty())
         {
-            Level->New();
+            Scene->New();
             return {};
         }
-        if (const TResult<int32> Opened = Level->Open(Wanted); Opened.IsError())
+        if (const TResult<int32> Opened = Scene->Open(Wanted); Opened.IsError())
         {
             return Opened.GetError();
         }
@@ -123,8 +123,8 @@ public: // Functions
         return true;
     }
 
-    /** The open level */
-    [[nodiscard]] MLevelDocument& GetLevel() const { return *Level; }
+    /** The open scene */
+    [[nodiscard]] MSceneDocument& GetScene() const { return *Scene; }
 
 private:
     /** Every command by category, or one command's inputs */
@@ -225,10 +225,10 @@ private: // Variables
     MTransactions Transactions{*World, Types};
     MCommands Commands{Transactions};
 
-    /** The project's assets, its prefabs and the open level */
+    /** The project's assets, its prefabs and the open scene */
     TUniquePtr<MAssetRegistry> Assets;
     TUniquePtr<MPrefabLibrary> Prefabs;
-    TUniquePtr<MLevelDocument> Level;
+    TUniquePtr<MSceneDocument> Scene;
 
     /** The entity that commands use when --entity is left out */
     FEntity Selection;
@@ -257,7 +257,7 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, 
         FLog::Error(LogCli, "{}", Started.GetError().Message);
         return 1;
     }
-    if (const TResult<void> Opened = Session.OpenLevel(CommandLine.GetValue("Level").Get(FString()), Desc->StartupLevel); Opened.IsError())
+    if (const TResult<void> Opened = Session.OpenScene(CommandLine.GetValue("Scene").Get(FString()), Desc->StartupScene); Opened.IsError())
     {
         FLog::Error(LogCli, "{}", Opened.GetError().Message);
         return 1;
@@ -291,14 +291,14 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, 
     }
 
     // Changes left unsaved are saved with -Save, or named, so they are not lost by surprise
-    MLevelDocument& Level = Session.GetLevel();
-    if (CommandLine.HasFlag("Save") && Level.GetUnsavedCount() > 0)
+    MSceneDocument& Scene = Session.GetScene();
+    if (CommandLine.HasFlag("Save") && Scene.GetUnsavedCount() > 0)
     {
         bAllWorked = Session.Run("file.saveAll") && bAllWorked;
     }
-    else if (Level.GetUnsavedCount() > 0)
+    else if (Scene.GetUnsavedCount() > 0)
     {
-        FLog::Warning(LogCli, "{} {} of {} not saved: run file.saveAll, or add -Save.", Level.GetUnsavedCount(), Level.GetUnsavedCount() == 1 ? "change was" : "changes were", Level.GetName());
+        FLog::Warning(LogCli, "{} {} of {} not saved: run file.saveAll, or add -Save.", Scene.GetUnsavedCount(), Scene.GetUnsavedCount() == 1 ? "change was" : "changes were", Scene.GetName());
     }
     return bAllWorked ? 0 : 1;
 }

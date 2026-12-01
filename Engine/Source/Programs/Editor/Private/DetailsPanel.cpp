@@ -7,7 +7,7 @@
 #include "Editor.h"
 #include "EditorMenus.h"
 #include "FileSystem/Path.h"
-#include "LevelDocument.h"
+#include "SceneDocument.h"
 #include "Platform/PlatformShell.h"
 #include "PropertyGrid.h"
 #include "Reflection/PropertyText.h"
@@ -15,13 +15,13 @@
 #include "UI/UIContext.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/Prefab.h"
 #include "WorldCommands.h"
 
 // The ids of the panels
-static constexpr FStringView DetailsPanelId = "Level.Details";
-static constexpr FStringView WorldSettingsPanelId = "Level.WorldSettings";
+static constexpr FStringView DetailsPanelId = "Scene.Details";
+static constexpr FStringView WorldSettingsPanelId = "Scene.WorldSettings";
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -34,7 +34,7 @@ void SDetailsPanel::Start()
     Panels.Register({
         .Id = FString(DetailsPanelId),
         .Title = "Details",
-        .Group = "Level",
+        .Group = "Scene",
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::RightBottom,
         .bOpenByDefault = true,
@@ -46,7 +46,7 @@ void SDetailsPanel::Start()
     Panels.Register({
         .Id = FString(WorldSettingsPanelId),
         .Title = "World Settings",
-        .Group = "Level",
+        .Group = "Scene",
         .Icon = EUIIcon::Scene,
         .DefaultDock = EUIDock::RightBottom,
         .bOpenByDefault = true,
@@ -259,7 +259,7 @@ void SDetailsPanel::DrawFieldMap()
         {"FColor", "a swatch and its #RRGGBBAA text"},
         {"an enum", "a menu of its values"},
         {"FAssetId", "a menu of the project's assets"},
-        {"FEntityRef", "a menu of the level's entities"},
+        {"FEntityRef", "a menu of the scene's entities"},
         {"a struct with MPROPERTY members", "its properties, indented"},
     };
     SUI::SectionLabel("How fields map");
@@ -442,16 +442,16 @@ void SDetailsPanel::DrawFolder(FStringView Folder)
 
 void SDetailsPanel::DrawWorldSettings()
 {
-    // The open level, then its settings entity's values
-    MLevelDocument& Level = Editor.GetLevel();
-    SUI::Heading(Level.IsUntitled() ? FStringView("Untitled level") : Level.GetReference());
-    SUI::TextInFont(Level.IsUntitled() ? FString("Not saved yet: Save Level as gives it a folder") : FString::Format("Content/{}", Level.GetReference()), EUIFont::Small, EUITone::Faint);
+    // The open scene, then its settings entity's values
+    MSceneDocument& Scene = Editor.GetScene();
+    SUI::Heading(Scene.IsUntitled() ? FStringView("Untitled scene") : Scene.GetReference());
+    SUI::TextInFont(Scene.IsUntitled() ? FString("Not saved yet: Save Scene as gives it a folder") : FString::Format("Content/{}", Scene.GetReference()), EUIFont::Small, EUITone::Faint);
     if (Editor.IsPlaying())
     {
         SUI::Message(EUITone::Warning, "Playing: these are the play world's settings, and changes are gone when Play stops.");
     }
     MWorld& World = Editor.GetShownWorld();
-    const FEntity Settings = FLevel::FindSettings(World);
+    const FEntity Settings = FScene::FindSettings(World);
     if (!Settings.IsValid())
     {
         SUI::TextWrapped("The world has no settings.", EUITone::Faint);
@@ -470,7 +470,7 @@ void SDetailsPanel::DrawWorldSettings()
     Search = SavedSearch;
     bChangedOnly = bSavedChangedOnly;
     SUI::Space(4.0f);
-    SUI::TextInFont("Saved with the level, in its World Settings object.", EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont("Saved with the scene, in its World Settings object.", EUIFont::Small, EUITone::Faint);
     if (Edit.IsSet() && Edit->Entity == Settings && !SUI::IsAnyItemActive())
     {
         EndEdit();
@@ -547,7 +547,7 @@ void SDetailsPanel::AddOrRemove(FEntity Entity, const FComponentType& Type, bool
 
 void SDetailsPanel::DrawAddComponent(FEntity Entity)
 {
-    // A menu of the registered components that the entity does not have yet; level settings belong to the level only
+    // A menu of the registered components that the entity does not have yet; scene settings belong to the scene only
     static constexpr FStringView MenuId = "AddComponent";
     if (SUI::Button("Add", EUIButton::Secondary, EUIIcon::Plus))
     {
@@ -561,7 +561,7 @@ void SDetailsPanel::DrawAddComponent(FEntity Entity)
     SUI::SectionLabel("Add component");
     for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
     {
-        if (Type.Find(Entity) == nullptr && Type.Struct->Name != "FLevelSettingsComponent" && SUI::MenuItem(Type.Struct->DisplayName))
+        if (Type.Find(Entity) == nullptr && Type.Struct->Name != "FSceneSettingsComponent" && SUI::MenuItem(Type.Struct->DisplayName))
         {
             AddOrRemove(Entity, Type, true);
         }

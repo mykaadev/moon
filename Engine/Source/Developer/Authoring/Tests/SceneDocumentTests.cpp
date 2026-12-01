@@ -1,20 +1,20 @@
 #include "Commands.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
-#include "LevelDocument.h"
+#include "SceneDocument.h"
 #include "Transactions.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "WorldCommands.h"
 
 #include <doctest/doctest.h>
 
-// A content folder with a level document and the commands, as an editor has
-class FLevelDocumentTest final
+// A content folder with a scene document and the commands, as an editor has
+class FSceneDocumentTest final
 {
 public: // Functions
-    FLevelDocumentTest()
+    FSceneDocumentTest()
     {
         REQUIRE(FFileSystem::CreateDirectories(Content).IsOk());
         FWorldCommands::Register(Commands,
@@ -25,13 +25,13 @@ public: // Functions
                 .Select = [this](FEntity Entity)
                 { Selection = Entity; },
             });
-        FLevelCommands::Register(Commands, Level, {});
+        FSceneCommands::Register(Commands, Scene, {});
     }
 
-    ~FLevelDocumentTest() { (void)FFileSystem::DeleteDirectoryRecursively(Content); }
+    ~FSceneDocumentTest() { (void)FFileSystem::DeleteDirectoryRecursively(Content); }
 
-    FLevelDocumentTest(const FLevelDocumentTest&) = delete;
-    FLevelDocumentTest& operator=(const FLevelDocumentTest&) = delete;
+    FSceneDocumentTest(const FSceneDocumentTest&) = delete;
+    FSceneDocumentTest& operator=(const FSceneDocumentTest&) = delete;
 
     /** Runs Line and checks that it worked */
     FCommandResult Run(FStringView Line)
@@ -51,10 +51,10 @@ public: // Functions
         return Result.GetError().Message;
     }
 
-    /** The object files of the level Arena */
+    /** The object files of the scene Arena */
     [[nodiscard]] int32 CountObjectFiles() const
     {
-        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FLevel::GetObjectsDirectory(MLevelDocument::GetLevelFile(Content, "Levels/Arena")));
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(MSceneDocument::GetSceneFile(Content, "Scenes/Arena")));
         return Files.IsOk() ? Files->Num() : -1;
     }
 
@@ -64,77 +64,77 @@ public: // Variables
     MComponentRegistry Types;
     MTransactions Transactions{*World, Types};
     MCommands Commands{Transactions};
-    MLevelDocument Level{Transactions, Types, Content};
+    MSceneDocument Scene{Transactions, Types, Content};
     FEntity Selection;
 };
 
-TEST_CASE("A level is saved with a name, then only its changed objects are written")
+TEST_CASE("A scene is saved with a name, then only its changed objects are written")
 {
-    FLevelDocumentTest Test;
-    CHECK(Test.Level.IsUntitled());
-    CHECK(Test.Level.GetName() == "Untitled");
+    FSceneDocumentTest Test;
+    CHECK(Test.Scene.IsUntitled());
+    CHECK(Test.Scene.GetName() == "Untitled");
     Test.Run("entity.create --name=Base");
     Test.Run("component.add --component=Sprite");
     Test.Run("entity.create --name=Rock");
-    CHECK(Test.Level.GetUnsavedCount() == 2);
+    CHECK(Test.Scene.GetUnsavedCount() == 2);
     CHECK(Test.Fail("file.saveAll").Contains("no file yet"));
-    CHECK(Test.Fail("level.saveAs --name=9lives").Contains("cannot name a level"));
+    CHECK(Test.Fail("scene.saveAs --name=9lives").Contains("cannot name a scene"));
 
-    Test.Run("level.saveAs --name=Arena");
-    CHECK(Test.Level.GetName() == "Arena");
-    CHECK(Test.Level.GetReference() == "Levels/Arena");
-    CHECK(Test.Level.GetUnsavedCount() == 0);
+    Test.Run("scene.saveAs --name=Arena");
+    CHECK(Test.Scene.GetName() == "Arena");
+    CHECK(Test.Scene.GetReference() == "Scenes/Arena");
+    CHECK(Test.Scene.GetUnsavedCount() == 0);
     CHECK(Test.CountObjectFiles() == 2);
-    CHECK(FFileSystem::IsFile(FPath::Combine(Test.Content, "Levels/Arena/Arena.level")));
-    CHECK(Test.Level.ListLevels() == TArray<FString>{"Levels/Arena"});
-    CHECK(Test.Fail("level.saveAs --name=Arena").Contains("exists already"));
+    CHECK(FFileSystem::IsFile(FPath::Combine(Test.Content, "Scenes/Arena/Arena.scene")));
+    CHECK(Test.Scene.ListScenes() == TArray<FString>{"Scenes/Arena"});
+    CHECK(Test.Fail("scene.saveAs --name=Arena").Contains("exists already"));
 
     // A change writes one file; a deletion removes one; undo makes it unsaved again
     Test.Run("property.set --entity=Base --path=Sprite.DrawOrder --value=4");
-    CHECK(Test.Level.GetUnsavedCount() == 1);
+    CHECK(Test.Scene.GetUnsavedCount() == 1);
     CHECK(Test.Run("file.saveAll").Message.Contains("1 file"));
     CHECK(Test.Run("file.saveAll").Message.Contains("nothing to save"));
     Test.Run("entity.delete --entities=Rock");
-    CHECK(Test.Level.GetUnsavedCount() == 1);
+    CHECK(Test.Scene.GetUnsavedCount() == 1);
     Test.Run("file.saveAll");
     CHECK(Test.CountObjectFiles() == 1);
     REQUIRE(Test.Transactions.Undo());
-    CHECK(Test.Level.GetUnsavedCount() == 1);
+    CHECK(Test.Scene.GetUnsavedCount() == 1);
 }
 
-TEST_CASE("Opening a level replaces the world and the history, and unsaved changes need --discard")
+TEST_CASE("Opening a scene replaces the world and the history, and unsaved changes need --discard")
 {
-    FLevelDocumentTest Test;
+    FSceneDocumentTest Test;
     const FEntity Base = Test.Run("entity.create --name=Base --location=[0, 300, 0]").Entity;
     const FEntityId BaseId = Base.GetId();
     Test.Run("entity.create --name=Flame --parent=Base");
-    Test.Run("level.saveAs --name=Arena");
+    Test.Run("scene.saveAs --name=Arena");
     Test.Run("entity.create --name=Stray");
-    CHECK(Test.Fail("level.open --level=Levels/Arena").Contains("unsaved"));
-    CHECK(Test.Fail("level.open --level=Levels/Nowhere --discard").Contains("no level file"));
+    CHECK(Test.Fail("scene.open --scene=Scenes/Arena").Contains("unsaved"));
+    CHECK(Test.Fail("scene.open --scene=Scenes/Nowhere --discard").Contains("no scene file"));
     CHECK(Test.World->GetEntityCount() == 3);
 
-    CHECK(Test.Run("level.open --level=Levels/Arena --discard").Message.Contains("2 entities"));
+    CHECK(Test.Run("scene.open --scene=Scenes/Arena --discard").Message.Contains("2 entities"));
     CHECK(Test.World->GetEntityCount() == 3);
-    CHECK(Test.Level.GetSettings().IsValid());
+    CHECK(Test.Scene.GetSettings().IsValid());
 
-    // A level saved with its settings opens with them, and with no second settings object
+    // A scene saved with its settings opens with them, and with no second settings object
     Test.Run("property.set --entity=World Settings --path=World Settings.Notes --value=\"Craters\"");
     Test.Run("file.saveAll");
-    CHECK(Test.Run("level.open --level=Levels/Arena").Message.Contains("3 entities"));
+    CHECK(Test.Run("scene.open --scene=Scenes/Arena").Message.Contains("3 entities"));
     CHECK(Test.World->GetEntityCount() == 3);
-    CHECK(Test.Level.GetSettings().Get<FLevelSettingsComponent>().Notes == "Craters");
-    CHECK(Test.Level.GetUnsavedCount() == 0);
+    CHECK(Test.Scene.GetSettings().Get<FSceneSettingsComponent>().Notes == "Craters");
+    CHECK(Test.Scene.GetUnsavedCount() == 0);
     CHECK(Test.Transactions.Num() == 0);
-    CHECK(Test.Level.GetUnsavedCount() == 0);
+    CHECK(Test.Scene.GetUnsavedCount() == 0);
     const FEntity Opened = Test.World->FindById(BaseId);
     REQUIRE(Opened.IsValid());
     CHECK(Opened.Get<FTransformComponent>().Local.Location == FVector{0.0f, 300.0f, 0.0f});
     CHECK(Test.World->Find("Flame").GetParent() == Opened);
 
-    Test.Run("level.new");
-    CHECK(Test.Level.IsUntitled());
+    Test.Run("scene.new");
+    CHECK(Test.Scene.IsUntitled());
     CHECK(Test.World->GetEntityCount() == 1);
-    CHECK(Test.Level.GetSettings().Has<FLevelSettingsComponent>());
-    CHECK(Test.Level.GetUnsavedCount() == 0);
+    CHECK(Test.Scene.GetSettings().Has<FSceneSettingsComponent>());
+    CHECK(Test.Scene.GetUnsavedCount() == 0);
 }

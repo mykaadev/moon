@@ -10,7 +10,7 @@
 #include "Transactions.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/Prefab.h"
 #include "WorldCommands.h"
 
@@ -135,7 +135,7 @@ public: // Functions
         TArray<FEntityId> NewIds;
         for (const FEntity Entity : Entities)
         {
-            Texts.Add(FLevel::WriteObject(Entity, *Context.Types));
+            Texts.Add(FScene::WriteObject(Entity, *Context.Types));
             NewIds.Add(FEntityId::New());
         }
         TArray<FString> RootLines;
@@ -155,7 +155,7 @@ public: // Functions
             }
         }
         const TUniquePtr<MWorld> Scratch = MWorld::Create();
-        const TResult<TArray<FEntity>> Copies = FLevel::ReadObjects(*Scratch, *Context.Types, Texts);
+        const TResult<TArray<FEntity>> Copies = FScene::ReadObjects(*Scratch, *Context.Types, Texts);
         if (Copies.IsError())
         {
             return Copies.GetError();
@@ -167,7 +167,7 @@ public: // Functions
         }
 
         // The prefab's files, and its .meta with a new id
-        if (const TResult<void> Made = FFileSystem::CreateDirectories(FLevel::GetObjectsDirectory(File)); Made.IsError())
+        if (const TResult<void> Made = FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)); Made.IsError())
         {
             return Made.GetError();
         }
@@ -177,7 +177,7 @@ public: // Functions
         }
         for (const FEntity Copy : *Copies)
         {
-            if (const TResult<void> Written = FFileSystem::WriteTextFile(FLevel::GetObjectFile(File, Copy.GetId()), FLevel::WriteObject(Copy, *Context.Types)); Written.IsError())
+            if (const TResult<void> Written = FFileSystem::WriteTextFile(FScene::GetObjectFile(File, Copy.GetId()), FScene::WriteObject(Copy, *Context.Types)); Written.IsError())
             {
                 return Written.GetError();
             }
@@ -324,7 +324,7 @@ public: // Functions
                 continue;
             }
             CopyComponents(Member, Base, Member == Root, true);
-            if (const TResult<void> Saved = FFileSystem::WriteTextFile(FLevel::GetObjectFile(*File, Base.GetId()), FLevel::WriteObject(Base, *Context.Types)); Saved.IsError())
+            if (const TResult<void> Saved = FFileSystem::WriteTextFile(FScene::GetObjectFile(*File, Base.GetId()), FScene::WriteObject(Base, *Context.Types)); Saved.IsError())
             {
                 return Saved.GetError();
             }

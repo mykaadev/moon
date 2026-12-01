@@ -20,7 +20,7 @@ Description = "A place to try engine features."
 | `Version` | no | the game's own version, default `0.1.0` |
 | `Description` | no | shown to people |
 | `StartupData` | no | the asset id of the data file the game reads at startup; see [Assets](Assets.md#startup-data) |
-| `StartupLevel` | no | the asset id of the level the game starts in and the editor opens; see [Levels](Levels.md#the-startup-level). The editor's **File → Set as Startup Level** writes it |
+| `StartupScene` | no | the asset id of the scene the game starts in and the editor opens; see [Scenes](Scenes.md#the-startup-scene). The editor's **File → Set as Startup Scene** writes it |
 
 `FProjectDescriptor::Load(Path)` reads and validates it; `Save(Path)` writes it. [Guide 2](../Guides/02-CreatingAProject.md) creates a project with one.
 

@@ -5,15 +5,15 @@
 #include "Commands.h"
 #include "Editor.h"
 #include "EditorMenus.h"
-#include "LevelDialogs.h"
-#include "LevelDocument.h"
+#include "SceneDialogs.h"
+#include "SceneDocument.h"
 #include "Rendering/Renderer.h"
 #include "Rendering/Texture.h"
 #include "UI/UI.h"
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/TopDownPlane.h"
 #include "World/WorldRenderer.h"
 #include "WorldCommands.h"
@@ -21,7 +21,7 @@
 #include <cmath>
 
 // The id of the Viewport panel
-static constexpr FStringView ViewportPanelId = "Level.Viewport";
+static constexpr FStringView ViewportPanelId = "Scene.Viewport";
 
 // The snaps
 static constexpr float SnapLocation = 16.0f;
@@ -80,7 +80,7 @@ void SViewportPanel::Start()
     Application.GetUI().GetPanels().Register({
         .Id = FString(ViewportPanelId),
         .Title = "Viewport",
-        .Group = "Level",
+        .Group = "Scene",
         .Icon = EUIIcon::Scene,
         .DefaultDock = EUIDock::Center,
         .bOpenByDefault = true,
@@ -114,7 +114,7 @@ void SViewportPanel::Start()
         .Id = "view.mode",
         .Title = "View Mode",
         .Category = "Viewport",
-        .Description = "Chooses how the viewport draws the level: Lit, Unlit, Wireframe, Lighting or Complexity.",
+        .Description = "Chooses how the viewport draws the scene: Lit, Unlit, Wireframe, Lighting or Complexity.",
         .Inputs = {{.Name = "mode", .Type = "Lit | Unlit | Wireframe | Lighting | Complexity", .bRequired = true}},
         .Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
         {
@@ -150,8 +150,8 @@ void SViewportPanel::Start()
             .Id = FString::Format("view.{}", FString(FEditorViewCamera::GetName(ViewToSet)).ToLower()),
             .Title = FString::Format("{} View", FEditorViewCamera::GetName(ViewToSet)),
             .Category = "Viewport",
-            .Description = ViewToSet == EEditorView::Perspective ? FString("Looks at the level in perspective, orbiting the middle of the view.")
-                                                                 : FString::Format("Looks at the level from the {}, without perspective.", FString(FEditorViewCamera::GetName(ViewToSet)).ToLower()),
+            .Description = ViewToSet == EEditorView::Perspective ? FString("Looks at the scene in perspective, orbiting the middle of the view.")
+                                                                 : FString::Format("Looks at the scene from the {}, without perspective.", FString(FEditorViewCamera::GetName(ViewToSet)).ToLower()),
             .Shortcut = FString(FEditorViewCamera::GetShortcut(ViewToSet)),
             .Run = [this, ViewToSet](const FCommandArguments&) -> TResult<FCommandResult>
             {
@@ -212,15 +212,15 @@ void SViewportPanel::SaveShowFlags()
 
 void SViewportPanel::Draw()
 {
-    // A level that opens shows its 2D plane: top-down from above, a side view from the front
-    if (Editor.GetLevel().GetOpenCount() != SeenOpenCount)
+    // A scene that opens shows its 2D plane: top-down from above, a side view from the front
+    if (Editor.GetScene().GetOpenCount() != SeenOpenCount)
     {
-        SeenOpenCount = Editor.GetLevel().GetOpenCount();
-        const FEntity LevelSettings = Editor.GetLevel().GetSettings();
-        const bool bSide = LevelSettings.IsValid() && LevelSettings.Get<FLevelSettingsComponent>().Plane == ELevelPlane::Side;
+        SeenOpenCount = Editor.GetScene().GetOpenCount();
+        const FEntity SceneSettings = Editor.GetScene().GetSettings();
+        const bool bSide = SceneSettings.IsValid() && SceneSettings.Get<FSceneSettingsComponent>().Plane == EScenePlane::Side;
         SetView(bSide ? EEditorView::Front : EEditorView::Top);
     }
-    DrawLevelStrip();
+    DrawSceneStrip();
     DrawToolBar();
 
     const float Density = SUI::GetPixelDensity();
@@ -390,16 +390,16 @@ void SViewportPanel::DrawContextMenu()
     SEditorMenus::Unavailable("Bookmark This View", "View bookmarks are not built yet");
 }
 
-void SViewportPanel::DrawLevelStrip()
+void SViewportPanel::DrawSceneStrip()
 {
-    // One tab: the open level and how the view sees it; + opens another level
+    // One tab: the open scene and how the view sees it; + opens another scene
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Height = SUI::Scaled(26.0f);
-    const FString Name = Editor.GetLevel().GetName();
+    const FString Name = Editor.GetScene().GetName();
     const FString Kind = View.View == EEditorView::Top ? FString("top-down \xC2\xB7 ortho") : (View.IsOrthographic() ? FString::Format("{} \xC2\xB7 ortho", FString(FEditorViewCamera::GetName(View.View)).ToLower()) : FString("3D \xC2\xB7 perspective"));
     const float TabWidth = SUI::MeasureText(Name) + SUI::MeasureText(Kind, EUIFont::Small) + SUI::Scaled(46.0f);
     {
-        const SUICanvas Strip("LevelStrip", {SUI::GetAvailableSize().X, Height});
+        const SUICanvas Strip("SceneStrip", {SUI::GetAvailableSize().X, Height});
         const FVector2 Size = Strip.GetSize();
         Strip.FillRect({0.0f, 0.0f}, Size, Colors.Base);
         Strip.FillRect({0.0f, 0.0f}, {TabWidth, Size.Y}, Colors.Panel);
@@ -413,10 +413,10 @@ void SViewportPanel::DrawLevelStrip()
         Strip.Text({TabWidth + SUI::Scaled(10.0f), TextTop}, "+", Strip.IsHovered() && Strip.GetMousePosition().X > TabWidth ? Colors.Text : Colors.TextMuted);
         if (Strip.WasClicked() && Strip.GetMousePosition().X > TabWidth && Strip.GetMousePosition().X < TabWidth + SUI::Scaled(28.0f) && !Editor.IsPlaying())
         {
-            Editor.GetLevelDialogs().ShowOpen();
+            Editor.GetSceneDialogs().ShowOpen();
         }
     }
-    SUI::Tooltip(Editor.IsPlaying() ? "The level being played" : "The open level; + opens another one");
+    SUI::Tooltip(Editor.IsPlaying() ? "The scene being played" : "The open scene; + opens another one");
 }
 
 void SViewportPanel::DrawToolBar()
@@ -1068,8 +1068,8 @@ void SViewportPanel::Render(MRenderer& Renderer)
 
     // The edit world as the view sees it: the grid, then the sprites in the view mode
     World.RefreshTransforms();
-    const FEntity LevelSettings = FLevel::FindSettings(World);
-    Renderer.Clear(LevelSettings.IsValid() ? LevelSettings.Get<FLevelSettingsComponent>().Background : SUI::GetStyle().Colors.Base);
+    const FEntity SceneSettings = FScene::FindSettings(World);
+    Renderer.Clear(SceneSettings.IsValid() ? SceneSettings.Get<FSceneSettingsComponent>().Background : SUI::GetStyle().Colors.Base);
     Renderer.SetCamera(FCamera2D());
     if (bShowGrid)
     {

@@ -19,7 +19,7 @@ The window has the viewport in the middle, the Content Browser on the left, the 
 
 ## Step 2: Add an entity
 
-The edit world starts empty: until levels exist, a game builds its world in code, so there is nothing to show yet. Press **+** in the Outliner, or **Entity → Add Empty Entity**. "Entity 1" appears in the Outliner and as a small circle in the middle of the viewport; it is selected, so the circle is larger and blue.
+The edit world starts empty: until scenes exist, a game builds its world in code, so there is nothing to show yet. Press **+** in the Outliner, or **Entity → Add Empty Entity**. "Entity 1" appears in the Outliner and as a small circle in the middle of the viewport; it is selected, so the circle is larger and blue.
 
 In Details, rename it, then drag over the **Location** numbers under Transform: the circle moves as you drag. Drag the viewport with the right mouse button to pan, and turn the wheel to zoom toward the mouse. Click on empty space to select nothing, and on the circle to select it again.
 
@@ -41,7 +41,7 @@ The console works here as in a game: press **`** and type `play.pause`, `play.st
 
 ## Step 6: Stop
 
-Press **Stop**. The play world is thrown away with every change you made to it, and your edit world shows again, with your entity and your ship. Nothing is saved yet: levels come in a later step of the engine, and then the edit world is what you save and what Play starts from.
+Press **Stop**. The play world is thrown away with every change you made to it, and your edit world shows again, with your entity and your ship. Nothing is saved yet: scenes come in a later step of the engine, and then the edit world is what you save and what Play starts from.
 
 ## Next
 

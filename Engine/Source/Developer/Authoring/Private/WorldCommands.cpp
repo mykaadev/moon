@@ -4,7 +4,7 @@
 #include "Reflection/PropertyText.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/Prefab.h"
 
 // The command functions, which share the context
@@ -218,7 +218,7 @@ public: // Functions
         {
             return Entity.GetError();
         }
-        return FCommandResult{.Message = FLevel::WriteObject(*Entity, *Context.Types, Context.Prefabs).TrimStartAndEnd(), .Entity = *Entity};
+        return FCommandResult{.Message = FScene::WriteObject(*Entity, *Context.Types, Context.Prefabs).TrimStartAndEnd(), .Entity = *Entity};
     }
 
     /** entity.references */
@@ -243,7 +243,7 @@ public: // Functions
             {
                 continue;
             }
-            for (const FAssetCommands::FTextReference& Found : FAssetCommands::FindInText(FLevel::WriteObject(Entity, *Context.Types), IdText))
+            for (const FAssetCommands::FTextReference& Found : FAssetCommands::FindInText(FScene::WriteObject(Entity, *Context.Types), IdText))
             {
                 if (!Found.Field.StartsWith("Object."))
                 {
@@ -280,7 +280,7 @@ public: // Functions
             {
                 Entity.SetId(FEntityId::New());
             }
-            Texts.Add(FLevel::WriteObject(Entity, *Context.Types));
+            Texts.Add(FScene::WriteObject(Entity, *Context.Types));
         }
         const FString Text = FString::Format("{}\n{}", ClipboardHeader, FString::Join(Texts, ObjectSeparator));
         if (Context.SetClipboard)
@@ -328,7 +328,7 @@ public: // Functions
                 Object = Object.Replace(OldId, NewId);
             }
         }
-        TResult<TArray<FEntity>> Made = FLevel::ReadObjects(GetWorld(), *Context.Types, Texts);
+        TResult<TArray<FEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts);
         if (Made.IsError())
         {
             return Made.GetError();

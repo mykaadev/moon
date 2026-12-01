@@ -14,7 +14,7 @@
 // kind, path and id, the .meta file that keeps the id, Rename, Duplicate, Move… and Delete,
 // what points at it and what it points at. A delete that would break references asks first
 // and lists them. Double-clicking a texture places it as a sprite in the middle of the view;
-// double-clicking a level opens it
+// double-clicking a scene opens it
 //
 // Owner of:   the folder, the filters, the selected asset, the textures it shows as pictures
 // Writes:     Start, Stop
@@ -88,7 +88,7 @@ private:
     /** The folders of Content that hold assets, with their counts, sorted by path */
     [[nodiscard]] TArray<FFolder> GatherFolders(const TArray<FAssetEntry>& Entries) const;
 
-    /** The folder of Entry in Content: the directory of its file, or for a level the directory of its folder */
+    /** The folder of Entry in Content: the directory of its file, or for a scene the directory of its folder */
     [[nodiscard]] FString GetFolderOf(const FAssetEntry& Entry) const;
 
     /** A short line about Entry for people, such as "32 × 48 px" or "14 object files" */

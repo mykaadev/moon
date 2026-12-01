@@ -12,7 +12,7 @@
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/Prefab.h"
 #include "World/TopDownPlane.h"
 
@@ -161,7 +161,7 @@ private: // Variables
 class MMoonMinerGame final : public MGame
 {
 public: // Functions
-    /** The game's components, which the editor shows and edits in Details, and levels save */
+    /** The game's components, which the editor shows and edits in Details, and scenes save */
     static void RegisterComponents(MComponentRegistry& Types)
     {
         Types.Register<FShipComponent>();
@@ -197,7 +197,7 @@ public: // Functions
         Run = MakeUnique<FMiningRun>(*GameWorld);
         Look.Run = Run.Get();
 
-        // The startup level's view names the camera and the framing; without a level, the game makes its own camera
+        // The startup scene's view names the camera and the framing; without a scene, the game makes its own camera
         GameWorld->Each<FMoonMinerViewComponent>(
             [this](FEntity, FMoonMinerViewComponent& View)
             {
@@ -257,8 +257,8 @@ public: // Functions
         });
 #endif
 
-        // The level's World Settings give the background; without a level, space is the game's own color
-        if (!FLevel::FindSettings(*GameWorld).IsValid())
+        // The scene's World Settings give the background; without a scene, space is the game's own color
+        if (!FScene::FindSettings(*GameWorld).IsValid())
         {
             Application.GetRenderer().SetClearColor(SpaceColor);
         }
@@ -701,7 +701,7 @@ private:
 #endif
 
 private: // Variables
-    /** World that the shorter side of the window shows during a run and on the title screen, in centimeters; the level's view sets them */
+    /** World that the shorter side of the window shows during a run and on the title screen, in centimeters; the scene's view sets them */
     float FlyingViewSize = 1500.0f;
     float TitleViewSize = 3200.0f;
 

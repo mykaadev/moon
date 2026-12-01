@@ -18,13 +18,13 @@ Children = [2, 3]
 
 [[Node]]
 Id = 2
-Tabs = ["Level.Viewport"]
+Tabs = ["Scene.Viewport"]
 Central = true
 Docks = ["Center"]
 
 [[Node]]
 Id = 3
-Tabs = ["Level.Details"]
+Tabs = ["Scene.Details"]
 Docks = ["RightTop", "RightBottom", "Right"]
 
 [Panels]

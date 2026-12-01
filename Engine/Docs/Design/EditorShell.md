@@ -1,13 +1,13 @@
 # Editor shell
 
-The first editor: a window per project that shows the game's world, lists its entities, edits their names and transforms, lists the project's assets, and plays the game inside a viewport. It is the second step of the foundations order (after the [UI review](UI/Review.md), before reflection, commands and levels), and it follows the canvas's [Main board](UI/README.md) for its layout and look.
+The first editor: a window per project that shows the game's world, lists its entities, edits their names and transforms, lists the project's assets, and plays the game inside a viewport. It is the second step of the foundations order (after the [UI review](UI/Review.md), before reflection, commands and scenes), and it follows the canvas's [Main board](UI/README.md) for its layout and look.
 
 ## Decisions
 
 | Question | Decision | Why |
 | --- | --- | --- |
 | One editor, or one per project? | `<Project>Editor`, built with the project's gameplay modules, as the [Engine Guide](EngineGuide.md#project-executables) planned | everything links statically, so the editor must be built with the game to know its code |
-| What is in the edit world before levels exist? | it starts **empty**; entities can be added by hand to try the panels | games build their worlds in code in `OnStart`; [levels](Levels.md), built later, now fill the edit world |
+| What is in the edit world before scenes exist? | it starts **empty**; entities can be added by hand to try the panels | games build their worlds in code in `OnStart`; [scenes](Scenes.md), built later, now fill the edit world |
 | How does Play work? | a **new play world**, filled by the game's own `OnStart`, runs in the viewport; the Outliner and Details show it live, with Pause and Step; Stop throws it away | no game code changes; the edit world stays as it was |
 | Where does the viewport draw? | into a render target texture that the Viewport panel shows | the viewport is a dockable panel, as on the board |
 | Which layout? | the "Level design" preset: the viewport in the middle, the Content Browser on the left, the Outliner over the Details on the right, the Output Log below | the preset was made for this board |
@@ -19,9 +19,9 @@ The first editor: a window per project that shows the game's world, lists its en
 └─ RunEditorProgram (Programs/Editor)          finds the project, creates the application
    └─ MEditor : MApplicationClient              owns the edit world, the play session, the panels
       ├─ SEditorToolbar                         the menu bar: Moon, the project, menus; Play · Step · Stop
-      ├─ SViewportPanel   (Level.Viewport)      render target, editor camera, pan, zoom, pick
-      ├─ SOutlinerPanel   (Level.Outliner)      the shown world's entities, selection
-      ├─ SDetailsPanel    (Level.Details)       name, transform, the list of components
+      ├─ SViewportPanel   (Scene.Viewport)      render target, editor camera, pan, zoom, pick
+      ├─ SOutlinerPanel   (Scene.Outliner)      the shown world's entities, selection
+      ├─ SDetailsPanel    (Scene.Details)       name, transform, the list of components
       ├─ SContentBrowser  (Assets.ContentBrowser) the project's assets
       └─ the developer tools' panels            Output Log, Stats, Insights, Console Variables, Input
 ```
@@ -45,4 +45,4 @@ Built on 2026-12-01, in the passes below. The [Editor reference](../Reference/Ed
 
 ## Later
 
-Level tabs and saving (levels, step 5), transform gizmos and snapping, view modes and the Show menu, the navigation gizmo and 3D views (3D step), the command palette, the agent status and undo (commands, step 4 of the foundations order), the configuration picker and Build & Run from the editor.
+Scene tabs and saving (scenes, step 5), transform gizmos and snapping, view modes and the Show menu, the navigation gizmo and 3D views (3D step), the command palette, the agent status and undo (commands, step 4 of the foundations order), the configuration picker and Build & Run from the editor.

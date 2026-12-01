@@ -1,4 +1,4 @@
-#include "LevelProblems.h"
+#include "SceneProblems.h"
 
 #include "AssetRegistry.h"
 #include "Reflection/Reflection.h"
@@ -7,9 +7,9 @@
 #include "World/EntityRef.h"
 #include "WorldCommands.h"
 
-TArray<FLevelProblem> FLevelProblems::Find(MWorld& World, const MComponentRegistry& Types, const MAssetRegistry& Assets)
+TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegistry& Types, const MAssetRegistry& Assets)
 {
-    TArray<FLevelProblem> Problems;
+    TArray<FSceneProblem> Problems;
     World.Each<FNameComponent>(
         [&](FEntity Entity, FNameComponent&)
         {
@@ -34,7 +34,7 @@ TArray<FLevelProblem> FLevelProblems::Find(MWorld& World, const MComponentRegist
     return Problems;
 }
 
-void FLevelProblems::FindInProperties(FEntity Entity, const FStructInfo& Struct, const void* Object, FStringView Prefix, const MAssetRegistry& Assets, TArray<FLevelProblem>& Problems)
+void FSceneProblems::FindInProperties(FEntity Entity, const FStructInfo& Struct, const void* Object, FStringView Prefix, const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
@@ -62,7 +62,7 @@ void FLevelProblems::FindInProperties(FEntity Entity, const FStructInfo& Struct,
             const FEntityRef& Reference = *static_cast<const FEntityRef*>(Value);
             if (Reference.IsSet() && !Reference.Resolve(*Entity.GetWorld()).IsValid())
             {
-                Message = FString::Format("points at the entity {}, which is not in the level.", Reference.Id.ToString());
+                Message = FString::Format("points at the entity {}, which is not in the scene.", Reference.Id.ToString());
             }
         }
         if (!Message.IsEmpty())

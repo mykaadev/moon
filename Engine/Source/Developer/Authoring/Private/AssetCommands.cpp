@@ -4,9 +4,9 @@
 #include "AssetType.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
-#include "LevelDocument.h"
+#include "SceneDocument.h"
 #include "World/ComponentRegistry.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 #include "World/World.h"
 
 void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& Context)
@@ -94,7 +94,7 @@ FString FAssetCommands::GetContentPath(const FAssetEntry& Entry, const MAssetReg
 
 TResult<FAssetEntry> FAssetCommands::FindAsset(FStringView Text, const MAssetRegistry& Assets)
 {
-    // An id, or a path in Content; a level also answers to its folder, such as Levels/Arena
+    // An id, or a path in Content; a scene also answers to its folder, such as Scenes/Arena
     if (const TOptional<FAssetId> Id = FAssetId::Parse(Text); Id.IsSet())
     {
         if (const FAssetEntry* const Entry = Assets.Find(Id.GetValue()))
@@ -117,12 +117,12 @@ TResult<FAssetEntry> FAssetCommands::FindAsset(FStringView Text, const MAssetReg
 
 bool FAssetCommands::IsFolderAsset(EAssetType Type)
 {
-    return Type == EAssetType::Level || Type == EAssetType::Prefab;
+    return Type == EAssetType::Scene || Type == EAssetType::Prefab;
 }
 
-bool FAssetCommands::IsOpenLevel(const FAssetEntry& Entry, const FAssetCommandContext& Context)
+bool FAssetCommands::IsOpenScene(const FAssetEntry& Entry, const FAssetCommandContext& Context)
 {
-    return Entry.Type == EAssetType::Level && Context.Level != nullptr && !Context.Level->IsUntitled() && FPath::Normalize(Context.Level->GetLevelFile()) == FPath::Normalize(Entry.SourcePath);
+    return Entry.Type == EAssetType::Scene && Context.Scene != nullptr && !Context.Scene->IsUntitled() && FPath::Normalize(Context.Scene->GetSceneFile()) == FPath::Normalize(Entry.SourcePath);
 }
 
 TArray<FAssetCommands::FTextReference> FAssetCommands::FindInText(FStringView Text, FStringView IdText)
@@ -159,19 +159,19 @@ TArray<FAssetCommands::FTextReference> FAssetCommands::FindInText(FStringView Te
     return Found;
 }
 
-TArray<FString> FAssetCommands::ReadLevelTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context)
+TArray<FString> FAssetCommands::ReadSceneTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context)
 {
-    // The open level as it is now, with its unsaved changes; any other level from its files
+    // The open scene as it is now, with its unsaved changes; any other scene from its files
     TArray<FString> Texts;
-    if (IsOpenLevel(Entry, Context) && Context.Types != nullptr)
+    if (IsOpenScene(Entry, Context) && Context.Types != nullptr)
     {
-        for (const FEntity Entity : Context.Level->GetWorld().GetAuthoredEntities())
+        for (const FEntity Entity : Context.Scene->GetWorld().GetAuthoredEntities())
         {
-            Texts.Add(FLevel::WriteObject(Entity, *Context.Types));
+            Texts.Add(FScene::WriteObject(Entity, *Context.Types));
         }
         return Texts;
     }
-    if (TResult<TArray<FString>> Read = FLevel::ReadObjectFiles(Entry.SourcePath); Read.IsOk())
+    if (TResult<TArray<FString>> Read = FScene::ReadObjectFiles(Entry.SourcePath); Read.IsOk())
     {
         Texts = Read.StealValue();
     }
@@ -187,7 +187,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
     }
     const FString IdText = Id.ToString();
 
-    // The levels' objects, and the data and input files
+    // The scenes' objects, and the data and input files
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
         if (Entry.Id == Id)
@@ -196,12 +196,12 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
         }
         if (IsFolderAsset(Entry.Type))
         {
-            const FString Level = FPath::GetDirectory(GetContentPath(Entry, *Context.Assets));
-            for (const FString& Text : ReadLevelTexts(Entry, Context))
+            const FString Scene = FPath::GetDirectory(GetContentPath(Entry, *Context.Assets));
+            for (const FString& Text : ReadSceneTexts(Entry, Context))
             {
                 for (const FTextReference& Found : FindInText(Text, IdText))
                 {
-                    References.Add({FString::Format("{} \xE2\x80\xBA {}", Level, Found.ObjectName), Found.Field});
+                    References.Add({FString::Format("{} \xE2\x80\xBA {}", Scene, Found.ObjectName), Found.Field});
                 }
             }
         }
@@ -217,19 +217,19 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
         }
     }
 
-    // An untitled open level has no file yet, but its entities count
-    if (Context.Level != nullptr && Context.Level->IsUntitled() && Context.Types != nullptr)
+    // An untitled open scene has no file yet, but its entities count
+    if (Context.Scene != nullptr && Context.Scene->IsUntitled() && Context.Types != nullptr)
     {
-        for (const FEntity Entity : Context.Level->GetWorld().GetAuthoredEntities())
+        for (const FEntity Entity : Context.Scene->GetWorld().GetAuthoredEntities())
         {
-            for (const FTextReference& Found : FindInText(FLevel::WriteObject(Entity, *Context.Types), IdText))
+            for (const FTextReference& Found : FindInText(FScene::WriteObject(Entity, *Context.Types), IdText))
             {
-                References.Add({FString::Format("Untitled level \xE2\x80\xBA {}", Found.ObjectName), Found.Field});
+                References.Add({FString::Format("Untitled scene \xE2\x80\xBA {}", Found.ObjectName), Found.Field});
             }
         }
     }
 
-    // The project file names the startup level
+    // The project file names the startup scene
     if (!Context.ProjectFile.IsEmpty())
     {
         if (const TResult<FString> Text = FFileSystem::ReadTextFile(Context.ProjectFile); Text.IsOk())
@@ -254,7 +254,7 @@ TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAssetComma
     TArray<FString> Texts;
     if (IsFolderAsset(Entry->Type))
     {
-        Texts = ReadLevelTexts(*Entry, Context);
+        Texts = ReadSceneTexts(*Entry, Context);
     }
     else if (Entry->Type == EAssetType::Data || Entry->Type == EAssetType::InputActions)
     {
@@ -294,16 +294,16 @@ FString FAssetCommands::FindFreePath(FStringView Directory, FStringView Base, FS
     return Path;
 }
 
-TResult<FAssetEntry> FAssetCommands::GetAsset(const FCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenLevel)
+TResult<FAssetEntry> FAssetCommands::GetAsset(const FCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene)
 {
     if (Context.Assets == nullptr)
     {
         return MakeError("The project has no assets.");
     }
     TResult<FAssetEntry> Entry = FindAsset(*Arguments.Find("asset"), *Context.Assets);
-    if (Entry.IsOk() && bNotOpenLevel && IsOpenLevel(Entry.GetValue(), Context))
+    if (Entry.IsOk() && bNotOpenScene && IsOpenScene(Entry.GetValue(), Context))
     {
-        return MakeError("{} is the open level: open another level first.", GetContentPath(Entry.GetValue(), *Context.Assets));
+        return MakeError("{} is the open scene: open another scene first.", GetContentPath(Entry.GetValue(), *Context.Assets));
     }
     return Entry;
 }
@@ -312,7 +312,7 @@ TResult<void> FAssetCommands::MoveFiles(const FAssetEntry& Entry, FStringView Ne
 {
     if (IsFolderAsset(Entry.Type))
     {
-        // The level's folder moves, then the level file and its .meta take the folder's name
+        // The scene's folder moves, then the scene file and its .meta take the folder's name
         const FString OldFolder = FPath::GetDirectory(Entry.SourcePath);
         const FString NewFolder = FPath::GetDirectory(NewSource);
         if (const TResult<void> Made = FFileSystem::CreateDirectories(FPath::GetDirectory(NewFolder)); Made.IsError())
@@ -408,7 +408,7 @@ TResult<FCommandResult> FAssetCommands::Import(const FCommandArguments& Argument
     const TOptional<EAssetType> Type = FAssetTypes::FromFileExtension(FPath::GetExtension(File));
     if (!Type.IsSet() || IsFolderAsset(Type.GetValue()))
     {
-        return MakeError("'{}' is not a kind of file that can be imported: give an image (.png), a font (.ttf), data (.toml) or input (.input). Levels and prefabs are made in the editor.", FPath::GetFileName(File));
+        return MakeError("'{}' is not a kind of file that can be imported: give an image (.png), a font (.ttf), data (.toml) or input (.input). Scenes and prefabs are made in the editor.", FPath::GetFileName(File));
     }
     const TResult<FString> Folder = GetFolder(Arguments, Context);
     if (Folder.IsError())
@@ -485,7 +485,7 @@ TResult<FCommandResult> FAssetCommands::Duplicate(const FCommandArguments& Argum
     FString NewSource;
     if (IsFolderAsset(Entry->Type))
     {
-        // A copy of the whole folder, whose level file and .meta then take the new name
+        // A copy of the whole folder, whose scene file and .meta then take the new name
         const FString OldFolder = FPath::GetDirectory(Entry->SourcePath);
         const FString NewFolder = FindFreePath(FPath::GetDirectory(OldFolder), Base, "");
         if (const TResult<void> Copied = CopyDirectory(OldFolder, NewFolder); Copied.IsError())
@@ -590,8 +590,8 @@ TResult<FCommandResult> FAssetCommands::Delete(const FCommandArguments& Argument
     FString NewSource;
     if (IsFolderAsset(Entry->Type))
     {
-        const FString LevelPath = FPath::GetDirectory(Path);
-        const FString Folder = FindFreePath(FPath::Combine(Deleted, FPath::GetDirectory(LevelPath)), FPath::GetFileName(LevelPath), "");
+        const FString ScenePath = FPath::GetDirectory(Path);
+        const FString Folder = FindFreePath(FPath::Combine(Deleted, FPath::GetDirectory(ScenePath)), FPath::GetFileName(ScenePath), "");
         NewSource = FPath::Combine(Folder, FPath::GetFileName(Entry->SourcePath));
     }
     else

@@ -1,4 +1,4 @@
-# Level design: the level in the middle, the Outliner over the Details on the right. The
+# Level design: the scene in the middle, the Outliner over the Details on the right. The
 # editor's drawer below holds the content, the output, the commands and the problems
 #
 # A preset of the engine, compiled into every program; the Window menu lists it under Layouts.
@@ -19,7 +19,7 @@ Children = [2, 3]
 
 [[Node]]
 Id = 2
-Tabs = ["Level.Viewport"]
+Tabs = ["Scene.Viewport"]
 Central = true
 Docks = ["Center", "Left", "Bottom"]
 
@@ -31,16 +31,16 @@ Children = [4, 5]
 
 [[Node]]
 Id = 4
-Tabs = ["Level.Outliner", "Level.Scenes"]
-Active = "Level.Outliner"
+Tabs = ["Scene.Outliner", "Scene.Scenes"]
+Active = "Scene.Outliner"
 Docks = ["RightTop"]
 
 [[Node]]
 Id = 5
-Tabs = ["Level.Details", "Level.WorldSettings", "Level.History", "Tools.Agent"]
-Active = "Level.Details"
+Tabs = ["Scene.Details", "Scene.WorldSettings", "Scene.History", "Tools.Agent"]
+Active = "Scene.Details"
 Docks = ["RightBottom", "Right"]
 
 [Panels]
-Open = ["Level.Viewport", "Level.Outliner", "Level.Scenes", "Level.Details", "Level.WorldSettings"]
-Closed = ["Assets.ContentBrowser", "Debug.Output", "Debug.Stats", "Debug.Insights", "Level.History", "Tools.Agent"]
+Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Scenes", "Scene.Details", "Scene.WorldSettings"]
+Closed = ["Assets.ContentBrowser", "Debug.Output", "Debug.Stats", "Debug.Insights", "Scene.History", "Tools.Agent"]

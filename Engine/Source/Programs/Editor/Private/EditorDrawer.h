@@ -1,18 +1,18 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "LevelProblems.h"
+#include "SceneProblems.h"
 
 // The drawer along the bottom of the editor: tabs for the Content (the project's assets),
 // the Output (the log), the recent Commands, with who ran them, and the Problems of the
-// level, with a fix for each. A count beside a tab says how many are new or waiting. Hide or
+// scene, with a fix for each. A count beside a tab says how many are new or waiting. Hide or
 // show it with Ctrl Space; hidden, only its tabs show
 //
 // Owner of:   the chosen tab, whether the drawer is open, the problems found last
 // Writes:     Draw, Toggle, ShowTab
 // Reads:      IsOpen, GetProblems
 // Events:     none
-// Uses:       the editor's Content Browser, the Output Log panel, the commands, the level, the UI layer
+// Uses:       the editor's Content Browser, the Output Log panel, the commands, the scene, the UI layer
 // Saved:      nothing
 class SEditorDrawer final
 {
@@ -43,7 +43,7 @@ public: // Functions
     [[nodiscard]] bool IsOpen() const { return bOpen; }
 
     /** The problems of the edit world, found again when it changes */
-    [[nodiscard]] const TArray<FLevelProblem>& GetProblems();
+    [[nodiscard]] const TArray<FSceneProblem>& GetProblems();
 
 private:
     /** Draws the tab strip and the hide button; true when the content shows */
@@ -72,7 +72,7 @@ private: // Variables
     int32 SeenRuns = 0;
 
     /** The problems found last */
-    TArray<FLevelProblem> Problems;
+    TArray<FSceneProblem> Problems;
 
     /** The history's change count when the problems were found */
     uint64 ProblemsAt = UINT64_MAX;

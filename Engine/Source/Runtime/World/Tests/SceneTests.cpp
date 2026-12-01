@@ -3,42 +3,42 @@
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
 #include "World/EntityRef.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 
 #include <doctest/doctest.h>
 
-// A level folder in a temporary directory, deleted at the end of the test
-class FLevelTestFolder final
+// A scene folder in a temporary directory, deleted at the end of the test
+class FSceneTestFolder final
 {
 public: // Functions
-    FLevelTestFolder()
-        : Root(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()))), LevelFile(FPath::Combine(Root, "Levels/Arena/Arena.level"))
+    FSceneTestFolder()
+        : Root(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()))), SceneFile(FPath::Combine(Root, "Scenes/Arena/Arena.scene"))
     {
-        REQUIRE(FFileSystem::CreateDirectories(FLevel::GetObjectsDirectory(LevelFile)).IsOk());
-        REQUIRE(FFileSystem::WriteTextFile(LevelFile, FLevel::MakeLevelFileText()).IsOk());
+        REQUIRE(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(SceneFile)).IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(SceneFile, FScene::MakeSceneFileText()).IsOk());
     }
 
-    ~FLevelTestFolder() { (void)FFileSystem::DeleteDirectoryRecursively(Root); }
+    ~FSceneTestFolder() { (void)FFileSystem::DeleteDirectoryRecursively(Root); }
 
-    FLevelTestFolder(const FLevelTestFolder&) = delete;
-    FLevelTestFolder& operator=(const FLevelTestFolder&) = delete;
+    FSceneTestFolder(const FSceneTestFolder&) = delete;
+    FSceneTestFolder& operator=(const FSceneTestFolder&) = delete;
 
     /** Writes the object file of each authored entity of World */
     void Save(MWorld& World, const MComponentRegistry& Types) const
     {
         for (const FEntity Entity : World.GetAuthoredEntities())
         {
-            REQUIRE(FFileSystem::WriteTextFile(FLevel::GetObjectFile(LevelFile, Entity.GetId()), FLevel::WriteObject(Entity, Types)).IsOk());
+            REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(SceneFile, Entity.GetId()), FScene::WriteObject(Entity, Types)).IsOk());
         }
     }
 
 public: // Variables
     FString Root;
-    FString LevelFile;
+    FString SceneFile;
 };
 
 // A component that points at another entity
-struct FLevelTestTarget final
+struct FSceneTestTarget final
 {
     MPROPERTY(EditAnywhere)
     FEntityRef Target;
@@ -67,11 +67,11 @@ TEST_CASE("Entities have lasting ids that the world finds, and references follow
     CHECK_FALSE(FEntityRef().Resolve(*World).IsValid());
 }
 
-TEST_CASE("A level saves each authored entity as its own file, and loads back to the same files, byte for byte")
+TEST_CASE("A scene saves each authored entity as its own file, and loads back to the same files, byte for byte")
 {
-    const FLevelTestFolder Folder;
+    const FSceneTestFolder Folder;
     MComponentRegistry Types;
-    Types.Register<FLevelTestTarget>();
+    Types.Register<FSceneTestTarget>();
 
     // A ship with a flame under it, and a turret that points at the ship
     TUniquePtr<MWorld> World = MWorld::Create();
@@ -86,19 +86,19 @@ TEST_CASE("A level saves each authored entity as its own file, and loads back to
     Flame.SetFolder("Ships");
     const FEntity Turret = World->CreateEntity("Turret");
     Turret.SetId(FEntityId::New());
-    Turret.Add<FLevelTestTarget>({.Target = FEntityRef::To(Ship)});
+    Turret.Add<FSceneTestTarget>({.Target = FEntityRef::To(Ship)});
     const FEntity Spark = World->CreateEntity("Spark");
     Folder.Save(*World, Types);
 
-    const FString ShipText = FLevel::WriteObject(Ship, Types);
+    const FString ShipText = FScene::WriteObject(Ship, Types);
     CHECK(ShipText.StartsWith(FString::Format("[Object]\nId = \"{}\"\nName = \"Ship\"\nFormat = 1\n", Ship.GetId().ToString())));
     CHECK(ShipText.Contains("[Components.Transform]\nLocal.Location = [0.0, 120.0, 0.0]\n"));
     CHECK(ShipText.Contains("[Components.Sprite]\nSize = [125.0, 125.0]\nTint = \"#FF8000FF\"\n"));
-    CHECK(FLevel::WriteObject(Flame, Types).Contains(FString::Format("Parent = \"{}\"", Ship.GetId().ToString())));
+    CHECK(FScene::WriteObject(Flame, Types).Contains(FString::Format("Parent = \"{}\"", Ship.GetId().ToString())));
 
     // Only the authored entities load, with their components, parents and references
     TUniquePtr<MWorld> Loaded = MWorld::Create();
-    const TResult<int32> Count = FLevel::Load(*Loaded, Types, Folder.LevelFile);
+    const TResult<int32> Count = FScene::Load(*Loaded, Types, Folder.SceneFile);
     REQUIRE(Count.IsOk());
     CHECK(*Count == 3);
     CHECK_FALSE(Loaded->Find(Spark.GetName()).IsValid());
@@ -109,23 +109,23 @@ TEST_CASE("A level saves each authored entity as its own file, and loads back to
     CHECK(LoadedShip.GetName() == "Ship");
     CHECK(LoadedFlame.GetParent() == LoadedShip);
     CHECK(LoadedFlame.GetFolder() == "Ships");
-    CHECK(FLevel::WriteObject(LoadedFlame, Types).Contains("Folder = \"Ships\""));
+    CHECK(FScene::WriteObject(LoadedFlame, Types).Contains("Folder = \"Ships\""));
     CHECK(LoadedShip.Get<FSpriteComponent>().Tint == FColor{255, 128, 0, 255});
     CHECK_FALSE(LoadedFlame.Has<FSpriteComponent>());
-    CHECK(Loaded->FindById(Turret.GetId()).Get<FLevelTestTarget>().Target.Resolve(*Loaded) == LoadedShip);
+    CHECK(Loaded->FindById(Turret.GetId()).Get<FSceneTestTarget>().Target.Resolve(*Loaded) == LoadedShip);
 
     // Saved again, every file is the same
     for (const FEntity Entity : Loaded->GetAuthoredEntities())
     {
-        const TResult<FString> OnDisk = FFileSystem::ReadTextFile(FLevel::GetObjectFile(Folder.LevelFile, Entity.GetId()));
+        const TResult<FString> OnDisk = FFileSystem::ReadTextFile(FScene::GetObjectFile(Folder.SceneFile, Entity.GetId()));
         REQUIRE(OnDisk.IsOk());
-        CHECK(FLevel::WriteObject(Entity, Types) == *OnDisk);
+        CHECK(FScene::WriteObject(Entity, Types) == *OnDisk);
     }
 
-    CHECK(FLevel::IsObjectFile(FLevel::GetObjectFile(Folder.LevelFile, Ship.GetId())));
-    CHECK_FALSE(FLevel::IsObjectFile(Folder.LevelFile));
-    CHECK(FLevel::Load(*Loaded, Types, Folder.LevelFile).IsError());
-    CHECK(FLevel::Load(*Loaded, Types, FPath::Combine(Folder.Root, "Levels/Missing/Missing.level")).IsError());
+    CHECK(FScene::IsObjectFile(FScene::GetObjectFile(Folder.SceneFile, Ship.GetId())));
+    CHECK_FALSE(FScene::IsObjectFile(Folder.SceneFile));
+    CHECK(FScene::Load(*Loaded, Types, Folder.SceneFile).IsError());
+    CHECK(FScene::Load(*Loaded, Types, FPath::Combine(Folder.Root, "Scenes/Missing/Missing.scene")).IsError());
 }
 
 TEST_CASE("Loading skips components that no type is registered for, and refuses what is not an object")
@@ -134,14 +134,14 @@ TEST_CASE("Loading skips components that no type is registered for, and refuses 
     TUniquePtr<MWorld> World = MWorld::Create();
     const FString Id = FEntityId::New().ToString();
     const TArray<FString> Objects{FString::Format("[Object]\nId = \"{}\"\nName = \"Coin\"\nFormat = 1\n\n[Components.Health]\nHealth = 3.0\n\n[Components.Sprite]\n", Id)};
-    const TResult<TArray<FEntity>> Read = FLevel::ReadObjects(*World, Types, Objects);
+    const TResult<TArray<FEntity>> Read = FScene::ReadObjects(*World, Types, Objects);
     REQUIRE(Read.IsOk());
     REQUIRE(Read->Num() == 1);
     CHECK((*Read)[0].Has<FSpriteComponent>());
     CHECK((*Read)[0].GetName() == "Coin");
 
     const TArray<FString> Broken{FString("[Object]\nName = \"Nobody\"\n")};
-    CHECK(FLevel::ReadObjects(*World, Types, Broken).IsError());
+    CHECK(FScene::ReadObjects(*World, Types, Broken).IsError());
     const TArray<FString> Newer{FString::Format("[Object]\nId = \"{}\"\nFormat = 9\n", FEntityId::New().ToString())};
-    CHECK(FLevel::ReadObjects(*World, Types, Newer).GetError().Message.Contains("newer"));
+    CHECK(FScene::ReadObjects(*World, Types, Newer).GetError().Message.Contains("newer"));
 }

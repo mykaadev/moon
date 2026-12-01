@@ -129,16 +129,16 @@ The application draws the game's world every frame:
 clear → the active camera → the game's OnRenderBackground → the world's sprites → the game's OnRender → tool UI
 ```
 
-- `FSpriteComponent` draws a texture flat on the level's plane at the entity's world transform: `Texture` (an asset id), `Size` in centimeters (X along the entity's forward axis, the texture's width; Y along its right axis), `Tint`, `DrawOrder` (higher on top) and `bVisible`. Positions and rotations blend between the last two steps, so motion is smooth at any frame rate.
+- `FSpriteComponent` draws a texture flat on the scene's plane at the entity's world transform: `Texture` (an asset id), `Size` in centimeters (X along the entity's forward axis, the texture's width; Y along its right axis), `Tint`, `DrawOrder` (higher on top) and `bVisible`. Positions and rotations blend between the last two steps, so motion is smooth at any frame rate.
 - `FCameraComponent` on an entity with a transform makes it a camera: `ViewSize` is how much of the world, in centimeters, fits on the short side of the screen; the active camera with the highest `Priority` is used. Without a camera, the renderer's camera stays as the game set it.
 - Today's renderer draws the top-down plane: `FTopDownPlane` converts between the world and 2D positions (2D x is world Y, 2D y is world X) and angles (a 2D angle θ is the yaw 90° − θ). A sprite that faces +X in the world faces up on the screen.
 - `OnRenderBackground` is for backdrops drawn under the world, such as a starfield; `OnRender` for what goes on top, such as rings, debug shapes and the HUD.
 
 ## Worlds in tools
 
-The engine's components are [reflected](Reflection.md): name, transform (its `Local`), sprite and camera. The application's component registry, `Application.GetComponentTypes()`, lists them for tools and [levels](Levels.md), and a game registers its own components there in a static `RegisterComponents` ([how](Reflection.md#components-in-tools)).
+The engine's components are [reflected](Reflection.md): name, transform (its `Local`), sprite and camera. The application's component registry, `Application.GetComponentTypes()`, lists them for tools and [scenes](Scenes.md), and a game registers its own components there in a static `RegisterComponents` ([how](Reflection.md#components-in-tools)).
 
-An entity placed in a level has a lasting id: `Entity.GetId()`, `World.FindById(Id)` and `World.GetAuthoredEntities()`; components point at other entities with `FEntityRef`. [Levels](Levels.md#entity-ids-and-references) describes them. `World.Clear()` destroys every entity, as the editor does before it opens another level.
+An entity placed in a scene has a lasting id: `Entity.GetId()`, `World.FindById(Id)` and `World.GetAuthoredEntities()`; components point at other entities with `FEntityRef`. [Scenes](Scenes.md#entity-ids-and-references) describes them. `World.Clear()` destroys every entity, as the editor does before it opens another scene.
 
 Tools find an entity by its number with `World.GetEntity(Number)`, and `World.RestoreEntity(Number, Name)` makes a destroyed entity again with the number it had, so an undo brings back the same handle; it returns an invalid handle while the number is in use.
 

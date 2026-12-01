@@ -161,7 +161,7 @@ struct FDebrisComponent final
     FDebris Piece{};
 };
 
-// How the game frames the moon, on one entity of the startup level: the camera that follows
+// How the game frames the moon, on one entity of the startup scene: the camera that follows
 // the ship, and how much of the moon the shorter side of the window shows, in centimeters
 struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
 {

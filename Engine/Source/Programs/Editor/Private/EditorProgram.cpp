@@ -26,9 +26,9 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
     Desc->DefaultLayout = "Level design";
     Desc->bDrawWorld = false;
 
-    // The editor opens the startup level in its edit world; Play copies it into the play world
-    const FAssetId StartupLevel = Desc->StartupLevel;
-    Desc->StartupLevel = FAssetId();
+    // The editor opens the startup scene in its edit world; Play copies it into the play world
+    const FAssetId StartupScene = Desc->StartupScene;
+    Desc->StartupScene = FAssetId();
 
     const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc.GetValue());
     if (Application.IsError())
@@ -37,10 +37,10 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
         return 1;
     }
 
-    // The game's components are known before any level opens
+    // The game's components are known before any scene opens
     RegisterComponentsFunction(Application.GetValue()->GetComponentTypes());
 
     // Declared after the application, so that it is destroyed first
-    MEditor Editor(ProjectName, CreateGameFunction, StartupLevel);
+    MEditor Editor(ProjectName, CreateGameFunction, StartupScene);
     return Application.GetValue()->Run(Editor);
 }

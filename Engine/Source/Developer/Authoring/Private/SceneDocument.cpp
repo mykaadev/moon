@@ -1,4 +1,4 @@
-#include "LevelDocument.h"
+#include "SceneDocument.h"
 
 #include "AssetImporter.h"
 
@@ -7,54 +7,54 @@
 #include "Reflection/PropertyText.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
-#include "World/Level.h"
+#include "World/Scene.h"
 
 // The name in an object file's [Object] table
-struct FLevelDocumentObjectName final
+struct FSceneDocumentObjectName final
 {
     /** The entity's name */
     MPROPERTY()
     FString Name{};
 };
 
-MLevelDocument::MLevelDocument(MTransactions& InTransactions, const MComponentRegistry& InTypes, FStringView InContentDirectory, MPrefabLibrary* InPrefabs)
+MSceneDocument::MSceneDocument(MTransactions& InTransactions, const MComponentRegistry& InTypes, FStringView InContentDirectory, MPrefabLibrary* InPrefabs)
     : Transactions(InTransactions), Types(InTypes), ContentDirectory(InContentDirectory), Prefabs(InPrefabs)
 {
 }
 
-void MLevelDocument::New()
+void MSceneDocument::New()
 {
     Clear();
     EnsureSettings();
     ++OpenCount;
 }
 
-void MLevelDocument::Clear()
+void MSceneDocument::Clear()
 {
     Transactions.GetWorld().Clear();
     Transactions.Clear();
-    LevelFile.Clear();
+    SceneFile.Clear();
     Saved = TMap<FString, FString>();
 }
 
-TResult<int32> MLevelDocument::Open(FStringView Reference)
+TResult<int32> MSceneDocument::Open(FStringView Reference)
 {
-    const FString File = GetLevelFile(ContentDirectory, Reference);
-    const TResult<TArray<FString>> Texts = FLevel::ReadObjectFiles(File);
+    const FString File = GetSceneFile(ContentDirectory, Reference);
+    const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(File);
     if (Texts.IsError())
     {
         return Texts.GetError();
     }
 
-    // The world empties first; a level that fails to load leaves it empty and untitled. The level's own settings come with its objects
+    // The world empties first; a scene that fails to load leaves it empty and untitled. The scene's own settings come with its objects
     Clear();
-    const TResult<TArray<FEntity>> Entities = FLevel::ReadObjects(Transactions.GetWorld(), Types, *Texts, Prefabs);
+    const TResult<TArray<FEntity>> Entities = FScene::ReadObjects(Transactions.GetWorld(), Types, *Texts, Prefabs);
     if (Entities.IsError())
     {
         New();
-        return MakeError("The level '{}' cannot open: {}", Reference, Entities.GetError().Message);
+        return MakeError("The scene '{}' cannot open: {}", Reference, Entities.GetError().Message);
     }
-    LevelFile = File;
+    SceneFile = File;
     Saved = WriteObjects();
     EnsureSettings();
     CountedAt = UINT64_MAX;
@@ -62,32 +62,32 @@ TResult<int32> MLevelDocument::Open(FStringView Reference)
     return Entities->Num();
 }
 
-TResult<int32> MLevelDocument::Save()
+TResult<int32> MSceneDocument::Save()
 {
     if (IsUntitled())
     {
-        return MakeError("The level has no file yet: save it with a name, as level.saveAs --name=Arena does.");
+        return MakeError("The scene has no file yet: save it with a name, as scene.saveAs --name=Arena does.");
     }
     return WriteChanges();
 }
 
-TResult<int32> MLevelDocument::SaveAs(FStringView Name)
+TResult<int32> MSceneDocument::SaveAs(FStringView Name)
 {
     if (const TResult<void> Valid = ValidateName(Name); Valid.IsError())
     {
         return Valid.GetError();
     }
-    const FString Reference = FString::Format("Levels/{}", Name);
-    const FString File = GetLevelFile(ContentDirectory, Reference);
+    const FString Reference = FString::Format("Scenes/{}", Name);
+    const FString File = GetSceneFile(ContentDirectory, Reference);
     if (FFileSystem::Exists(FPath::GetDirectory(File)))
     {
         return MakeError("'{}' exists already; choose another name.", Reference);
     }
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(FLevel::GetObjectsDirectory(File)); Made.IsError())
+    if (const TResult<void> Made = FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)); Made.IsError())
     {
         return Made.GetError();
     }
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FLevel::MakeLevelFileText()); Written.IsError())
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FScene::MakeSceneFileText()); Written.IsError())
     {
         return Written.GetError();
     }
@@ -95,28 +95,28 @@ TResult<int32> MLevelDocument::SaveAs(FStringView Name)
     {
         return Imported.GetError();
     }
-    LevelFile = File;
+    SceneFile = File;
     Saved = TMap<FString, FString>();
     return WriteChanges();
 }
 
-FString MLevelDocument::GetName() const
+FString MSceneDocument::GetName() const
 {
-    return IsUntitled() ? FString("Untitled") : FPath::GetBaseFileName(LevelFile);
+    return IsUntitled() ? FString("Untitled") : FPath::GetBaseFileName(SceneFile);
 }
 
-FString MLevelDocument::GetReference() const
+FString MSceneDocument::GetReference() const
 {
     if (IsUntitled())
     {
         return FString();
     }
-    const FString Folder = FPath::Normalize(FPath::GetDirectory(LevelFile));
+    const FString Folder = FPath::Normalize(FPath::GetDirectory(SceneFile));
     const FString Content = FPath::Normalize(ContentDirectory);
     return Folder.StartsWith(Content) && Folder.Len() > Content.Len() + 1 ? Folder.Mid(Content.Len() + 1) : Folder;
 }
 
-int32 MLevelDocument::GetUnsavedCount()
+int32 MSceneDocument::GetUnsavedCount()
 {
     // Counted again only after the world changed
     if (CountedAt == Transactions.GetChangeCount())
@@ -144,13 +144,13 @@ int32 MLevelDocument::GetUnsavedCount()
     return Count;
 }
 
-bool MLevelDocument::IsUnsaved(FEntity Entity)
+bool MSceneDocument::IsUnsaved(FEntity Entity)
 {
     (void)GetUnsavedCount();
     return Entity.IsValid() && Entity.GetId().IsValid() && UnsavedIds.Contains(Entity.GetId().ToString());
 }
 
-TArray<FString> MLevelDocument::GetUnsavedNames() const
+TArray<FString> MSceneDocument::GetUnsavedNames() const
 {
     TArray<FString> Names;
     const TMap<FString, FString> Now = WriteObjects();
@@ -169,8 +169,8 @@ TArray<FString> MLevelDocument::GetUnsavedNames() const
     {
         if (Now.Find(Id) == nullptr)
         {
-            FLevelDocumentObjectName Header;
-            (void)FPropertyText::Read(FReflection::GetStruct<FLevelDocumentObjectName>(), &Header, Text, "Object");
+            FSceneDocumentObjectName Header;
+            (void)FPropertyText::Read(FReflection::GetStruct<FSceneDocumentObjectName>(), &Header, Text, "Object");
             Names.Add(FString::Format("{} (deleted)", Header.Name));
         }
     }
@@ -178,17 +178,17 @@ TArray<FString> MLevelDocument::GetUnsavedNames() const
     return Names;
 }
 
-MWorld& MLevelDocument::GetWorld() const
+MWorld& MSceneDocument::GetWorld() const
 {
     return Transactions.GetWorld();
 }
 
-FEntity MLevelDocument::GetSettings() const
+FEntity MSceneDocument::GetSettings() const
 {
-    return FLevel::FindSettings(Transactions.GetWorld());
+    return FScene::FindSettings(Transactions.GetWorld());
 }
 
-void MLevelDocument::EnsureSettings()
+void MSceneDocument::EnsureSettings()
 {
     if (GetSettings().IsValid())
     {
@@ -196,42 +196,42 @@ void MLevelDocument::EnsureSettings()
     }
     const FEntity Settings = Transactions.GetWorld().CreateEntity("World Settings");
     Settings.SetId(FEntityId::New());
-    Settings.Add<FLevelSettingsComponent>();
-    Saved.Add(Settings.GetId().ToString(), FLevel::WriteObject(Settings, Types, Prefabs));
+    Settings.Add<FSceneSettingsComponent>();
+    Saved.Add(Settings.GetId().ToString(), FScene::WriteObject(Settings, Types, Prefabs));
     CountedAt = UINT64_MAX;
 }
 
-TArray<FString> MLevelDocument::ListLevels() const
+TArray<FString> MSceneDocument::ListScenes() const
 {
-    TArray<FString> Levels;
+    TArray<FString> Scenes;
     const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ContentDirectory, true);
     if (Files.IsError())
     {
-        return Levels;
+        return Scenes;
     }
     const FString Content = FPath::Normalize(ContentDirectory);
     for (const FString& File : *Files)
     {
-        if (!FPath::GetExtension(File).Equals(FLevel::FileExtension, ECaseSensitivity::Insensitive))
+        if (!FPath::GetExtension(File).Equals(FScene::FileExtension, ECaseSensitivity::Insensitive))
         {
             continue;
         }
         const FString Folder = FPath::Normalize(FPath::GetDirectory(File));
         if (FPath::GetFileName(Folder) == FPath::GetBaseFileName(File) && Folder.StartsWith(Content) && Folder.Len() > Content.Len() + 1)
         {
-            Levels.Add(Folder.Mid(Content.Len() + 1));
+            Scenes.Add(Folder.Mid(Content.Len() + 1));
         }
     }
-    Levels.Sort();
-    return Levels;
+    Scenes.Sort();
+    return Scenes;
 }
 
-FString MLevelDocument::GetLevelFile(FStringView ContentDirectory, FStringView Reference)
+FString MSceneDocument::GetSceneFile(FStringView ContentDirectory, FStringView Reference)
 {
-    return FPath::Combine(FPath::Combine(ContentDirectory, Reference), FString::Format("{}.{}", FPath::GetFileName(Reference), FLevel::FileExtension));
+    return FPath::Combine(FPath::Combine(ContentDirectory, Reference), FString::Format("{}.{}", FPath::GetFileName(Reference), FScene::FileExtension));
 }
 
-TResult<void> MLevelDocument::ValidateName(FStringView Name)
+TResult<void> MSceneDocument::ValidateName(FStringView Name)
 {
     bool bValid = !Name.IsEmpty() && Name.Len() <= 64 && FChar::IsAlpha(Name[0]);
     for (const char Character : Name)
@@ -240,22 +240,22 @@ TResult<void> MLevelDocument::ValidateName(FStringView Name)
     }
     if (!bValid)
     {
-        return MakeError("'{}' cannot name a level: use letters, digits, _ and -, starting with a letter.", Name);
+        return MakeError("'{}' cannot name a scene: use letters, digits, _ and -, starting with a letter.", Name);
     }
     return {};
 }
 
-TMap<FString, FString> MLevelDocument::WriteObjects() const
+TMap<FString, FString> MSceneDocument::WriteObjects() const
 {
     TMap<FString, FString> Texts;
     for (const FEntity Entity : Transactions.GetWorld().GetAuthoredEntities())
     {
-        Texts.Add(Entity.GetId().ToString(), FLevel::WriteObject(Entity, Types, Prefabs));
+        Texts.Add(Entity.GetId().ToString(), FScene::WriteObject(Entity, Types, Prefabs));
     }
     return Texts;
 }
 
-TResult<int32> MLevelDocument::WriteChanges()
+TResult<int32> MSceneDocument::WriteChanges()
 {
     // Each file is replaced at once, so a failure leaves whole files; what was written counts as saved
     const TMap<FString, FString> Now = WriteObjects();
@@ -267,7 +267,7 @@ TResult<int32> MLevelDocument::WriteChanges()
         {
             continue;
         }
-        const FString File = FPath::Combine(FLevel::GetObjectsDirectory(LevelFile), FString::Format("{}.{}", Id, FLevel::ObjectExtension));
+        const FString File = FPath::Combine(FScene::GetObjectsDirectory(SceneFile), FString::Format("{}.{}", Id, FScene::ObjectExtension));
         if (const TResult<void> Written = FFileSystem::WriteTextFile(File, Text); Written.IsError())
         {
             return Written.GetError();
@@ -285,7 +285,7 @@ TResult<int32> MLevelDocument::WriteChanges()
     }
     for (const FString& Id : Deleted)
     {
-        const FString File = FPath::Combine(FLevel::GetObjectsDirectory(LevelFile), FString::Format("{}.{}", Id, FLevel::ObjectExtension));
+        const FString File = FPath::Combine(FScene::GetObjectsDirectory(SceneFile), FString::Format("{}.{}", Id, FScene::ObjectExtension));
         if (const TResult<void> Removed = FFileSystem::DeleteFile(File); Removed.IsError())
         {
             return Removed.GetError();
@@ -297,101 +297,101 @@ TResult<int32> MLevelDocument::WriteChanges()
     return Changed;
 }
 
-void FLevelCommands::Register(MCommands& Commands, MLevelDocument& Level, const TFunction<bool()>& CanEdit, const TFunction<void()>& OnLevelAdded)
+void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const TFunction<bool()>& CanEdit, const TFunction<void()>& OnSceneAdded)
 {
-    // Leaving a level with unsaved changes takes --discard
-    const auto CheckDiscard = [&Level](const FCommandArguments& Arguments) -> TResult<void>
+    // Leaving a scene with unsaved changes takes --discard
+    const auto CheckDiscard = [&Scene](const FCommandArguments& Arguments) -> TResult<void>
     {
         const FString* const Discard = Arguments.Find("discard");
-        if (Level.GetUnsavedCount() > 0 && (Discard == nullptr || *Discard != "true"))
+        if (Scene.GetUnsavedCount() > 0 && (Discard == nullptr || *Discard != "true"))
         {
-            return MakeError("{} has {} unsaved {}: save with file.saveAll, or add --discard.", Level.GetName(), Level.GetUnsavedCount(), Level.GetUnsavedCount() == 1 ? "object" : "objects");
+            return MakeError("{} has {} unsaved {}: save with file.saveAll, or add --discard.", Scene.GetName(), Scene.GetUnsavedCount(), Scene.GetUnsavedCount() == 1 ? "object" : "objects");
         }
         return {};
     };
-    const FCommandInput Discard{.Name = "discard", .Type = "bool", .Description = "Leave the level even with unsaved changes"};
+    const FCommandInput Discard{.Name = "discard", .Type = "bool", .Description = "Leave the scene even with unsaved changes"};
 
     Commands.Register({
-        .Id = "level.new",
-        .Title = "New Level",
-        .Category = "Level",
-        .Description = "Starts an empty level without a file. The undo history starts again.",
+        .Id = "scene.new",
+        .Title = "New Scene",
+        .Category = "Scene",
+        .Description = "Starts an empty scene without a file. The undo history starts again.",
         .Inputs = {Discard},
         .CanRun = CanEdit,
-        .Run = [&Level, CheckDiscard](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [&Scene, CheckDiscard](const FCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             if (const TResult<void> Checked = CheckDiscard(Arguments); Checked.IsError())
             {
                 return Checked.GetError();
             }
-            Level.New();
-            return FCommandResult{.Message = "Started a new level."};
+            Scene.New();
+            return FCommandResult{.Message = "Started a new scene."};
         },
     });
     Commands.Register({
-        .Id = "level.open",
-        .Title = "Open Level",
-        .Category = "Level",
-        .Description = "Loads a level into the edit world, in place of the open one. The undo history starts again.",
+        .Id = "scene.open",
+        .Title = "Open Scene",
+        .Category = "Scene",
+        .Description = "Loads a scene into the edit world, in place of the open one. The undo history starts again.",
         .Shortcut = "Ctrl O",
-        .Inputs = {{.Name = "level", .Type = "FString", .bRequired = true, .Description = "The level's folder in Content, such as Levels/Arena"}, Discard},
+        .Inputs = {{.Name = "scene", .Type = "FString", .bRequired = true, .Description = "The scene's folder in Content, such as Scenes/Arena"}, Discard},
         .CanRun = CanEdit,
-        .Run = [&Level, CheckDiscard](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [&Scene, CheckDiscard](const FCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             if (const TResult<void> Checked = CheckDiscard(Arguments); Checked.IsError())
             {
                 return Checked.GetError();
             }
-            const TResult<int32> Opened = Level.Open(*Arguments.Find("level"));
+            const TResult<int32> Opened = Scene.Open(*Arguments.Find("scene"));
             if (Opened.IsError())
             {
                 return Opened.GetError();
             }
-            return FCommandResult{.Message = FString::Format("Opened {} ({} entities).", Level.GetName(), *Opened)};
+            return FCommandResult{.Message = FString::Format("Opened {} ({} entities).", Scene.GetName(), *Opened)};
         },
     });
     Commands.Register({
-        .Id = "level.saveAs",
-        .Title = "Save Level as",
-        .Category = "Level",
-        .Description = "Gives the level a file, Levels/Name/Name.level, and writes every object.",
+        .Id = "scene.saveAs",
+        .Title = "Save Scene as",
+        .Category = "Scene",
+        .Description = "Gives the scene a file, Scenes/Name/Name.scene, and writes every object.",
         .Inputs = {{.Name = "name", .Type = "FString", .bRequired = true, .Description = "Letters, digits, _ and -, starting with a letter"}},
         .CanRun = CanEdit,
-        .Run = [&Level, OnLevelAdded](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [&Scene, OnSceneAdded](const FCommandArguments& Arguments) -> TResult<FCommandResult>
         {
-            const TResult<int32> Written = Level.SaveAs(*Arguments.Find("name"));
+            const TResult<int32> Written = Scene.SaveAs(*Arguments.Find("name"));
             if (Written.IsError())
             {
                 return Written.GetError();
             }
-            if (OnLevelAdded)
+            if (OnSceneAdded)
             {
-                OnLevelAdded();
+                OnSceneAdded();
             }
-            return FCommandResult{.Message = FString::Format("Saved {} as {} ({} objects).", Level.GetName(), Level.GetReference(), *Written)};
+            return FCommandResult{.Message = FString::Format("Saved {} as {} ({} objects).", Scene.GetName(), Scene.GetReference(), *Written)};
         },
     });
     Commands.Register({
         .Id = "file.saveAll",
         .Title = "Save All",
         .Category = "File",
-        .Description = "Writes the level's objects that changed, and removes the files of the deleted ones.",
+        .Description = "Writes the scene's objects that changed, and removes the files of the deleted ones.",
         .Shortcut = "Ctrl S",
-        .Run = [&Level](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [&Scene](const FCommandArguments&) -> TResult<FCommandResult>
         {
-            const TResult<int32> Written = Level.Save();
+            const TResult<int32> Written = Scene.Save();
             if (Written.IsError())
             {
                 return Written.GetError();
             }
-            return FCommandResult{.Message = *Written == 0 ? FString::Format("{} has nothing to save.", Level.GetName()) : FString::Format("Saved {} ({} {}).", Level.GetName(), *Written, *Written == 1 ? "file" : "files")};
+            return FCommandResult{.Message = *Written == 0 ? FString::Format("{} has nothing to save.", Scene.GetName()) : FString::Format("Saved {} ({} {}).", Scene.GetName(), *Written, *Written == 1 ? "file" : "files")};
         },
     });
 }
 
-void FLevelCommands::Unregister(MCommands& Commands)
+void FSceneCommands::Unregister(MCommands& Commands)
 {
-    for (const FStringView Id : {"level.new", "level.open", "level.saveAs", "file.saveAll"})
+    for (const FStringView Id : {"scene.new", "scene.open", "scene.saveAs", "file.saveAll"})
     {
         Commands.Unregister(Id);
     }

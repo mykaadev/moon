@@ -11,7 +11,7 @@
 //     Version = "0.1.0"
 //     Description = "A place to try things out."
 //     StartupData = "5b0f8c8e-2f5e-4c4b-9d0a-6c1e9d6a2f10"
-//     StartupLevel = "0e7c2d51-6a8b-4f1e-9b3c-2d4a5e6f7a8b"
+//     StartupScene = "0e7c2d51-6a8b-4f1e-9b3c-2d4a5e6f7a8b"
 //
 // The file is named after the project (Sandbox.project) and is in the root folder of
 // the project
@@ -51,8 +51,8 @@ public: // Variables
     /** The data asset that the game reads at startup. Invalid when the project has none */
     FAssetId StartupData;
 
-    /** The level that the game starts in, and that the editor opens. Invalid when the project has none */
-    FAssetId StartupLevel;
+    /** The scene that the game starts in, and that the editor opens. Invalid when the project has none */
+    FAssetId StartupScene;
 
 private:
     /** The longest project name, in characters */

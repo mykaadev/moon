@@ -5,13 +5,13 @@
 #include "World/World.h"
 
 // The project's prefabs: hierarchies of entities to place many times. A prefab is a folder,
-// as a level is: the prefab file, which is the asset, and one object file per entity:
+// as a scene is: the prefab file, which is the asset, and one object file per entity:
 //
 //     Content/Prefabs/Rock/Rock.prefab
 //     Content/Prefabs/Rock/Objects/2f6c1d0e-8a43-4b5f-9a21-7c0d3e9b5a14.toml
 //
 // An instance is a copy of the prefab's entities, each with new ids and an
-// FPrefabLinkComponent that names the prefab and the object it came from. Levels save an
+// FPrefabLinkComponent that names the prefab and the object it came from. Scenes save an
 // instance's values as differences from those objects, so a change to the prefab reaches
 // every instance that did not change the value itself. The library reads each prefab once,
 // into a world of its own, so the objects can be compared and copied
@@ -23,7 +23,7 @@
 // Writes:     Instantiate, Forget
 // Reads:      FindSource, GetObjects, GetFile
 // Events:     none
-// Uses:       the asset registry, the component registry, levels
+// Uses:       the asset registry, the component registry, scenes
 // Saved:      nothing; the prefab files are the saved data
 class MPrefabLibrary final
 {

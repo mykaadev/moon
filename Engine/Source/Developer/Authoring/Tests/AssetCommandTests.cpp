@@ -5,7 +5,7 @@
 #include "Commands.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
-#include "LevelDocument.h"
+#include "SceneDocument.h"
 #include "Transactions.h"
 #include "World/ComponentRegistry.h"
 #include "WorldCommands.h"
@@ -14,7 +14,7 @@
 
 static constexpr FLogCategory LogAssetCommandTests{"AssetCommandTests"};
 
-// A project folder with a sprite, a level that uses it and the asset commands, as an editor has
+// A project folder with a sprite, a scene that uses it and the asset commands, as an editor has
 class FAssetCommandTest final
 {
 public: // Functions
@@ -25,17 +25,17 @@ public: // Functions
         REQUIRE(FAssetImporter::ImportNewFiles(Content).IsOk());
         Rescan();
         FWorldCommands::Register(Commands, {.Types = &Types});
-        FLevelCommands::Register(Commands, Level, {}, [this]()
+        FSceneCommands::Register(Commands, Scene, {}, [this]()
             { (void)FAssetImporter::ImportNewFiles(Content); Rescan(); });
         FAssetCommands::Register(Commands, GetContext());
 
-        // The level Arena: a ship whose sprite is the picture; then a new level, so Arena is not the open one
+        // The scene Arena: a ship whose sprite is the picture; then a new scene, so Arena is not the open one
         Run("entity.create --name=Ship");
         Run("component.add --entity=Ship --component=Sprite");
         Run(FString::Format("property.set --entity=Ship --path=Sprite.Texture --value=\"{}\"", GetShipId().ToString()));
-        Run("level.saveAs --name=Arena");
-        Run("level.new");
-        REQUIRE(FFileSystem::WriteTextFile(ProjectFile, FString::Format("[Project]\nStartupLevel = \"{}\"\n", Find("Levels/Arena").Id.ToString())).IsOk());
+        Run("scene.saveAs --name=Arena");
+        Run("scene.new");
+        REQUIRE(FFileSystem::WriteTextFile(ProjectFile, FString::Format("[Project]\nStartupScene = \"{}\"\n", Find("Scenes/Arena").Id.ToString())).IsOk());
     }
 
     ~FAssetCommandTest() { (void)FFileSystem::DeleteDirectoryRecursively(Project); }
@@ -46,7 +46,7 @@ public: // Functions
     /** What the commands use */
     [[nodiscard]] FAssetCommandContext GetContext()
     {
-        return {.Assets = Registry.Get(), .Level = &Level, .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = [this]()
+        return {.Assets = Registry.Get(), .Scene = &Scene, .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = [this]()
             { Rescan(); }};
     }
 
@@ -105,22 +105,22 @@ public: // Variables
     MComponentRegistry Types;
     MTransactions Transactions{*World, Types};
     MCommands Commands{Transactions};
-    MLevelDocument Level{Transactions, Types, Content};
+    MSceneDocument Scene{Transactions, Types, Content};
 };
 
-TEST_CASE("References to an asset are found in levels and the project file, with their fields")
+TEST_CASE("References to an asset are found in scenes and the project file, with their fields")
 {
     FAssetCommandTest Test;
     const TArray<FAssetReference> Ship = FAssetCommands::FindReferences(Test.GetShipId(), Test.GetContext());
     REQUIRE(Ship.Num() == 1);
-    CHECK(Ship[0].Where == "Levels/Arena \xE2\x80\xBA Ship");
+    CHECK(Ship[0].Where == "Scenes/Arena \xE2\x80\xBA Ship");
     CHECK(Ship[0].Field == "Sprite.Texture");
 
-    const FAssetEntry Arena = Test.Find("Levels/Arena");
-    const TArray<FAssetReference> Level = FAssetCommands::FindReferences(Arena.Id, Test.GetContext());
-    REQUIRE(Level.Num() == 1);
-    CHECK(Level[0].Where == "Test.project");
-    CHECK(Level[0].Field == "Project.StartupLevel");
+    const FAssetEntry Arena = Test.Find("Scenes/Arena");
+    const TArray<FAssetReference> Scene = FAssetCommands::FindReferences(Arena.Id, Test.GetContext());
+    REQUIRE(Scene.Num() == 1);
+    CHECK(Scene[0].Where == "Test.project");
+    CHECK(Scene[0].Field == "Project.StartupScene");
     CHECK(FAssetCommands::FindDependencies(Arena.Id, Test.GetContext()) == TArray<FAssetId>{Test.GetShipId()});
 }
 
@@ -136,13 +136,13 @@ TEST_CASE("Renaming and moving an asset keeps its id, so references still find i
     CHECK(Test.Find("Sprites/Ships/Lander.png").Id == Ship);
     CHECK(FAssetCommands::FindReferences(Ship, Test.GetContext()).Num() == 1);
 
-    // A level moves with its folder and objects, and keeps its id
-    const FAssetId Arena = Test.Find("Levels/Arena").Id;
-    Test.Run("asset.rename --asset=Levels/Arena --name=Crater");
-    CHECK(Test.Find("Levels/Crater/Crater.level").Id == Arena);
-    Test.Run("level.open --level=Levels/Crater");
+    // A scene moves with its folder and objects, and keeps its id
+    const FAssetId Arena = Test.Find("Scenes/Arena").Id;
+    Test.Run("asset.rename --asset=Scenes/Arena --name=Crater");
+    CHECK(Test.Find("Scenes/Crater/Crater.scene").Id == Arena);
+    Test.Run("scene.open --scene=Scenes/Crater");
     CHECK(Test.World->GetEntityCount() == 2);
-    CHECK(Test.Fail("asset.delete --asset=Levels/Crater").Contains("open level"));
+    CHECK(Test.Fail("asset.delete --asset=Scenes/Crater").Contains("open scene"));
     CHECK(Test.Fail(FString::Format("asset.rename --asset={} --name=Bad/Name", Ship.ToString())).Contains("slashes"));
 }
 
@@ -152,8 +152,8 @@ TEST_CASE("A duplicate has a new id; a delete with references takes --force and 
     Test.Run("asset.duplicate --asset=Sprites/Ship.png");
     const FAssetEntry Copy = Test.Find("Sprites/Ship_2.png");
     CHECK(Copy.Id != Test.GetShipId());
-    Test.Run("asset.duplicate --asset=Levels/Arena");
-    CHECK(Test.Find("Levels/Arena_2/Arena_2.level").Id != Test.Find("Levels/Arena").Id);
+    Test.Run("asset.duplicate --asset=Scenes/Arena");
+    CHECK(Test.Find("Scenes/Arena_2/Arena_2.scene").Id != Test.Find("Scenes/Arena").Id);
 
     CHECK(Test.Fail("asset.delete --asset=Sprites/Ship.png").Contains("2 references will break"));
     Test.Run("asset.delete --asset=Sprites/Ship_2.png");

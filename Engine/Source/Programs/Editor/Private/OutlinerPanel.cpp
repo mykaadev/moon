@@ -9,8 +9,8 @@
 #include "EditorDrawer.h"
 #include "EditorMenus.h"
 #include "FileSystem/Path.h"
-#include "LevelDialogs.h"
-#include "LevelDocument.h"
+#include "SceneDialogs.h"
+#include "SceneDocument.h"
 #include "Transactions.h"
 #include "UI/UI.h"
 #include "UI/UICanvas.h"
@@ -20,8 +20,8 @@
 #include "WorldCommands.h"
 
 // The ids of the panels
-static constexpr FStringView OutlinerPanelId = "Level.Outliner";
-static constexpr FStringView ScenesPanelId = "Level.Scenes";
+static constexpr FStringView OutlinerPanelId = "Scene.Outliner";
+static constexpr FStringView ScenesPanelId = "Scene.Scenes";
 
 SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -34,7 +34,7 @@ void SOutlinerPanel::Start()
     Panels.Register({
         .Id = FString(OutlinerPanelId),
         .Title = "Outliner",
-        .Group = "Level",
+        .Group = "Scene",
         .Icon = EUIIcon::Entity,
         .DefaultDock = EUIDock::RightTop,
         .bOpenByDefault = true,
@@ -46,7 +46,7 @@ void SOutlinerPanel::Start()
     Panels.Register({
         .Id = FString(ScenesPanelId),
         .Title = "Scenes",
-        .Group = "Level",
+        .Group = "Scene",
         .Icon = EUIIcon::Scene,
         .DefaultDock = EUIDock::RightTop,
         .bOpenByDefault = true,
@@ -111,16 +111,16 @@ bool SOutlinerPanel::IsNeeded(const FRow& Row, const TArray<FRow>& Rows)
 void SOutlinerPanel::Draw()
 {
     MWorld& World = Editor.GetShownWorld();
-    MLevelDocument& Level = Editor.GetLevel();
-    const TArray<FLevelProblem>& Problems = Editor.GetDrawer().GetProblems();
+    MSceneDocument& Scene = Editor.GetScene();
+    const TArray<FSceneProblem>& Problems = Editor.GetDrawer().GetProblems();
 
     // Every entity, by label, with whether it passes the search and the filters
     TArray<FRow> Rows;
     World.Each<FNameComponent>(
         [&Rows](FEntity Entity, FNameComponent&)
         {
-            // The level's settings show in World Settings, not here
-            if (!Entity.Has<FLevelSettingsComponent>())
+            // The scene's settings show in World Settings, not here
+            if (!Entity.Has<FSceneSettingsComponent>())
             {
                 Rows.Add({Entity, Entity.GetParent(), GetKind(Entity)});
             }
@@ -140,9 +140,9 @@ void SOutlinerPanel::Draw()
     int32 Unsaved = 0;
     for (FRow& Row : Rows)
     {
-        const bool bUnsaved = !Editor.IsPlaying() && Level.IsUnsaved(Row.Entity);
+        const bool bUnsaved = !Editor.IsPlaying() && Scene.IsUnsaved(Row.Entity);
         bool bProblem = false;
-        for (const FLevelProblem& Problem : Problems)
+        for (const FSceneProblem& Problem : Problems)
         {
             bProblem = bProblem || Problem.Entity == Row.Entity;
         }
@@ -344,7 +344,7 @@ void SOutlinerPanel::DrawFilterMenu(const TArray<FRow>& Rows)
     int32 UnsavedCount = 0;
     for (const FRow& Row : Rows)
     {
-        UnsavedCount += Editor.GetLevel().IsUnsaved(Row.Entity) ? 1 : 0;
+        UnsavedCount += Editor.GetScene().IsUnsaved(Row.Entity) ? 1 : 0;
     }
     SUI::SectionLabel("Show only");
     if (SUI::MenuItem(FString::Format("Unsaved Changes  ({})", UnsavedCount), "", bOnlyUnsaved))
@@ -365,7 +365,7 @@ void SOutlinerPanel::DrawFilterMenu(const TArray<FRow>& Rows)
         bOnlyPrefabs = !bOnlyPrefabs;
     }
 
-    // The kinds that the level has, with their counts
+    // The kinds that the scene has, with their counts
     SUI::Separator();
     SUI::SectionLabel("Types");
     for (const FStringView Kind : {FStringView("Camera"), FStringView("Sprite"), FStringView("Entity")})
@@ -517,13 +517,13 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
     {
         SUI::Text(Entity.GetName(), bHidden ? EUITone::Faint : EUITone::Normal);
     }
-    if (Renaming != Entity && !Editor.IsPlaying() && Editor.GetLevel().IsUnsaved(Entity))
+    if (Renaming != Entity && !Editor.IsPlaying() && Editor.GetScene().IsUnsaved(Entity))
     {
         SUI::SameLine(5.0f);
         SUI::Dot(Colors.Accent);
         SUI::Tooltip("Unsaved changes");
     }
-    for (const FLevelProblem& Problem : Editor.GetDrawer().GetProblems())
+    for (const FSceneProblem& Problem : Editor.GetDrawer().GetProblems())
     {
         if (Problem.Entity == Entity)
         {
@@ -563,31 +563,31 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
 
 void SOutlinerPanel::DrawScenes()
 {
-    // The project's levels: the open one marked, the startup one starred; a click opens one
-    MLevelDocument& Level = Editor.GetLevel();
-    const TArray<FString> Levels = Level.ListLevels();
-    SUI::TextInFont(FString::Format("{} {} in Content/Levels", Levels.Num(), Levels.Num() == 1 ? "level" : "levels"), EUIFont::Small, EUITone::Faint);
-    for (const FString& Reference : Levels)
+    // The project's scenes: the open one marked, the startup one starred; a click opens one
+    MSceneDocument& Scene = Editor.GetScene();
+    const TArray<FString> Scenes = Scene.ListScenes();
+    SUI::TextInFont(FString::Format("{} {} in Content/Scenes", Scenes.Num(), Scenes.Num() == 1 ? "scene" : "scenes"), EUIFont::Small, EUITone::Faint);
+    for (const FString& Reference : Scenes)
     {
-        const bool bOpen = Reference == Level.GetReference();
+        const bool bOpen = Reference == Scene.GetReference();
         if (SUI::MenuItem(Reference, bOpen ? "open" : "", bOpen, !Editor.IsPlaying()) && !bOpen)
         {
-            Editor.GetLevelDialogs().Open(Reference);
+            Editor.GetSceneDialogs().Open(Reference);
         }
     }
-    if (Level.IsUntitled())
+    if (Scene.IsUntitled())
     {
-        SUI::Text("The open level is not saved yet.", EUITone::Faint);
+        SUI::Text("The open scene is not saved yet.", EUITone::Faint);
     }
     SUI::Space(4.0f);
-    if (SUI::Button("New Level", EUIButton::Ghost, EUIIcon::Plus))
+    if (SUI::Button("New Scene", EUIButton::Ghost, EUIIcon::Plus))
     {
-        Editor.GetLevelDialogs().New();
+        Editor.GetSceneDialogs().New();
     }
     SUI::SameLine();
-    if (SUI::Button("Save Level as\xE2\x80\xA6", EUIButton::Ghost))
+    if (SUI::Button("Save Scene as\xE2\x80\xA6", EUIButton::Ghost))
     {
-        Editor.GetLevelDialogs().ShowSaveAs();
+        Editor.GetSceneDialogs().ShowSaveAs();
     }
 }
 
@@ -681,7 +681,7 @@ void SOutlinerPanel::DrawEntityMenu(FEntity Entity)
 
 void SOutlinerPanel::DrawMoveMenu(FEntity Entity)
 {
-    // The folders the level has, out of its folder, or a new one
+    // The folders the scene has, out of its folder, or a new one
     const FString Reference = FWorldCommands::GetReference(Entity);
     TArray<FString> Folders;
     Editor.GetShownWorld().Each<FNameComponent>(
@@ -736,7 +736,7 @@ void SOutlinerPanel::DrawFolderMenu(FStringView Folder)
     if (SUI::MenuItem("Rename Folder\xE2\x80\xA6"))
     {
         Editor.SelectFolder(Folder);
-        (void)Editor.RunCommand("panel.show", FCommandArguments().Set("panel", "Level.Details"));
+        (void)Editor.RunCommand("panel.show", FCommandArguments().Set("panel", "Scene.Details"));
     }
     SUI::Tooltip("Details shows the folder's name, which renames it for every entity in it");
     const bool bFolded = FoldedFolders.Contains(FString(Folder));
