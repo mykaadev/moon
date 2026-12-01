@@ -2,7 +2,7 @@
 
 The screens and the visual language of the editor and the tools were designed on a shared design canvas, "Moon Engine — Interface Concepts", and approved there. `Canvas/` is a copy of its design files, kept with the code so that the design and the implementation can be compared at any time.
 
-- **Copied from** version `1796073934-0303` of the canvas, on 2026-11-30. The live canvas may be newer; when they differ, the live canvas wins.
+- **Copied from** version `1796079838-ff0f` of the canvas, on 2026-12-01. The live canvas may be newer; when they differ, the live canvas wins.
 - **Format:** each `*.dc.html` file is one artboard: HTML markup with the screen's data and behavior in a script at its end. `canvas.json` is the index: titles, positions and the notes with decisions and open questions. The files need the canvas viewer to render, but they read well as text: the tokens, labels, data and proposed APIs are all in them.
 - **Do not edit the copy.** Change the design on the canvas, then copy the files again.
 
@@ -21,8 +21,14 @@ The screens and the visual language of the editor and the tools were designed on
 | `Insights.dc.html` | the profiler: frames, timeline, timers | 2 |
 | `Audit.dc.html` | what the editor still needs, by roadmap step | all |
 | `SpriteEditor.dc.html`, `FlipbookEditor.dc.html`, `TilemapEditor.dc.html` | 2D asset editors | 5–6 |
-| `Console.dc.html` | the in-game console and console variables | 2 |
-| `InputActions.dc.html`, `ProjectSettings.dc.html`, `TestRunner.dc.html` | input actions, layered settings, the test runner | 2 |
+| `Console.dc.html` | the in-game console and console variables | 2 (built) |
+| `ContextMenus.dc.html` | right-click menus from commands, and prompts: unsaved work, deletes, reimport, crash recovery, failing builds | 5 |
+| `DebugDraw.dc.html` | debug drawing from systems: colliders, contacts, paths, with Show flags | 4 |
+| `MemoryInsights.dc.html` | Insights' memory view: memory by tag, snapshots, biggest allocations | 4 |
+| `ReferenceViewer.dc.html` | the graph of what an asset uses and what uses it | 5 |
+| `SoundEditor.dc.html` | sound asset preview | 4 |
+| `HUDDesigner.dc.html` | the in-game UI (HUD) designer | 4 |
+| `InputActions.dc.html`, `ProjectSettings.dc.html`, `TestRunner.dc.html` | input actions (actions built), layered settings (settings built; the window comes with the editor), the test runner (backlog) | 2 |
 | `ImportDialog.dc.html`, `DataAssetEditor.dc.html` | import settings, data asset editor | 3 |
 | `PrefabEditor*.dc.html`, `MaterialEditor*.dc.html`, `ShaderEditor.dc.html` | asset editors, 2D and 3D | 5–7 |
 | `Ship.dc.html` | build and ship pipeline | 8 |

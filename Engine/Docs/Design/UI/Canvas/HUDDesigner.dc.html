@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUD designer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.checker{background-color:#22262E;background-image:repeating-conic-gradient(#2A2F38 0 25%,transparent 0 50%);background-size:16px 16px}
+.sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
+.ph{height:26px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#15181D;border-bottom:1px solid #23272F;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;min-height:22px}
+.lab{display:flex;align-items:center;height:22px;padding:0 6px 0 10px;border-right:1px solid #23272F;color:#A0A7B4;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.val{padding:1px 6px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:3px;font-weight:600}
+.seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115}
+.seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
+.doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
+.doctab:hover{background:#1D2027}
+</style>
+</helmet>
+
+<div class="ui" style="width: 100%; height: 900px; min-height: 900px; background: #111317; display: flex; flex-direction: column">
+  <div role="toolbar" aria-label="HUD tools" style="min-height: 34px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; background: #15181D; border-bottom: 1px solid #23272F">
+    <button class="tb" style="border: 1px solid #2B303A">Save</button>
+    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
+    <span class="badge" style="background: #1D2740; color: #A9C2F8">Game UI</span>
+    <span class="mono" style="font-size: 11px; color: #A0A7B4">UI/HUD_Mine.ui</span>
+    <div class="seg" style="margin-left: 10px"><sc-for list="{{ screens }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+    <div style="flex: 1 1 20px"></div>
+    <span style="color: #858D9B">Preview at</span>
+    <div class="seg"><sc-for list="{{ resolutions }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" title="{{ o.tip }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ safe }}" onChange="{{ toggleSafe }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Safe area</label>
+  </div>
+
+  <div style="flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; overflow: hidden">
+    <section aria-label="Widget tree" style="flex: 0 1 230px; min-width: 200px; display: flex; flex-direction: column; background: #181B21; border-right: 1px solid #23272F">
+      <div class="ph">Widgets<div style="flex: 1"></div><button class="tb" style="height: 18px; padding: 0 6px; font-size: 11px">+ Add</button></div>
+      <sc-for list="{{ tree }}" as="t" hint-placeholder-count="6">
+        <button class="hov" onClick="{{ t.pick }}" style="height: 24px; display: flex; align-items: center; gap: 7px; padding: 0 10px 0 {{ t.indent }}px; text-align: left; background: {{ t.bg }}">
+          <span style="flex: 1; font-weight: {{ t.weight }}">{{ t.name }}</span>
+          <span style="font-size: 10.5px; color: #858D9B">{{ t.type }}</span>
+        </button>
+      </sc-for>
+      <div class="sec" style="margin-top: 8px">Preview values</div>
+      <sc-for list="{{ previews }}" as="p" hint-placeholder-count="3">
+        <div class="row" style="background: {{ p.bg }}"><span class="lab">{{ p.label }}</span><div class="val" style="display: flex; gap: 6px; align-items: center"><input type="range" aria-label="{{ p.label }}" min="0" max="{{ p.max }}" value="{{ p.v }}" onChange="{{ p.set }}" style="flex: 1; min-width: 0; accent-color: {{ accent }}"><span class="mono" style="width: 34px; font-size: 11px; text-align: right">{{ p.v }}</span></div></div>
+      </sc-for>
+      <div style="padding: 8px 10px; color: #858D9B; font-size: 11px; line-height: 1.45">Preview values only feed the designer. In the game the bindings read the live components.</div>
+    </section>
+
+    <section aria-label="Canvas" class="checker" style="flex: 999 1 560px; min-width: 0; position: relative; overflow: hidden">
+      <div style="position: absolute; left: 50%; top: 50%; width: {{ cw }}px; height: {{ ch }}px; transform: translate(-50%, -50%); background: #4A4D54; background-image: radial-gradient(circle at 30% 40%, rgba(0,0,0,.15) 0 40px, transparent 41px), radial-gradient(circle at 70% 70%, rgba(0,0,0,.12) 0 60px, transparent 61px); outline: 1px solid #3A404C; overflow: hidden">
+        <sc-if value="{{ safe }}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: {{ safeInset }}px; border: 1px dashed rgba(230,176,97,.6)"></div></sc-if>
+        <sc-for list="{{ widgets }}" as="w" hint-placeholder-count="6">
+          <button onClick="{{ w.pick }}" aria-label="Select {{ w.name }}" style="position: absolute; left: {{ w.x }}px; top: {{ w.y }}px; width: {{ w.w }}px; height: {{ w.h }}px; outline: {{ w.outline }}; outline-offset: 2px; text-align: left; display: {{ w.display }}">
+            <sc-if value="{{ w.isCounter }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; border-radius: 6px; background: rgba(12,14,17,.75); display: flex; align-items: center; gap: {{ w.gap }}px; padding: 0 {{ w.pad }}px; font-size: {{ w.fs }}px; font-weight: 700; color: #8FD3E0"><span style="width: {{ w.icon }}px; height: {{ w.icon }}px; transform: rotate(45deg); background: #8FD3E0"></span>{{ w.text }}</span></sc-if>
+            <sc-if value="{{ w.isBar }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; border-radius: 4px; background: rgba(12,14,17,.75); overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ w.pct }}%; background: {{ w.color }}"></span><span style="position: absolute; inset: 0; display: flex; align-items: center; padding-left: 6px; font-size: {{ w.fs }}px; font-weight: 600; color: #fff">{{ w.text }}</span></span></sc-if>
+            <sc-if value="{{ w.isMap }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; border-radius: 6px; background: rgba(12,14,17,.75); border: 2px solid #6A7A92"><span style="position: absolute; left: 45%; top: 45%; width: 8%; height: 8%; border-radius: 50%; background: #6FA8FF"></span><span style="position: absolute; left: 70%; top: 30%; width: 5%; height: 5%; transform: rotate(45deg); background: #8FD3E0"></span><span style="position: absolute; left: 20%; top: 65%; width: 18%; height: 14%; background: #3D4A5C"></span></span></sc-if>
+            <sc-if value="{{ w.isPrompt }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; border-radius: 6px; background: rgba(12,14,17,.8); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: {{ w.fs }}px; color: #E4E7EC"><span style="padding: 0 5px; border-radius: 3px; background: #E4E7EC; color: #111317; font-weight: 700">E</span>{{ w.text }}</span></sc-if>
+            <sc-if value="{{ w.isText }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; font-size: {{ w.fs }}px; font-weight: 700; color: #F2CC8F; text-shadow: 0 1px 2px #000">{{ w.text }}</span></sc-if>
+            <sc-if value="{{ w.isMenu }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; border-radius: 8px; background: rgba(12,14,17,.9); border: 1px solid #353B47; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: {{ w.gap }}px; font-size: {{ w.fs }}px; color: #E4E7EC"><span style="font-weight: 700">Paused</span><span>Resume</span><span>Settings</span><span>Quit to menu</span></span></sc-if>
+          </button>
+        </sc-for>
+        <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="position: absolute; left: {{ ax }}px; top: {{ ay }}px; width: 10px; height: 10px; margin: -5px 0 0 -5px; transform: rotate(45deg); background: #E6B061"></div>
+          <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"><path d="{{ anchorLine }}" stroke="#E6B061" fill="none" style="stroke-width: 1; stroke-dasharray: 4 3"></path></svg>
+        </sc-if>
+      </div>
+      <div class="mono" style="position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; border-radius: 3px; background: rgba(12,14,17,.85); font-size: 10.5px; color: #A0A7B4">{{ resInfo }}</div>
+    </section>
+
+    <section aria-label="Details" style="flex: 0 1 320px; min-width: 270px; display: flex; flex-direction: column; background: #181B21; border-left: 1px solid #23272F">
+      <div class="ph">Details · {{ selName }}</div>
+      <div class="scroll" style="flex: 1; min-height: 0">
+        <div class="sec">Layout</div>
+        <div class="row" style="background: #181B21; min-height: 76px"><span class="lab">Anchor</span><div class="val">
+          <div style="display: grid; grid-template-columns: repeat(3, 20px); gap: 3px; padding: 4px 0">
+            <sc-for list="{{ anchors }}" as="a" hint-placeholder-count="9"><button onClick="{{ a.pick }}" aria-label="Anchor {{ a.name }}" title="{{ a.name }}" style="width: 20px; height: 20px; border-radius: 3px; border: 1px solid {{ a.border }}; background: {{ a.bg }}"></button></sc-for>
+          </div>
+        </div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Offset (px)</span><div class="val" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px"><input class="fld mono" aria-label="Offset X" value="{{ ox }}" onChange="{{ setOx }}"><input class="fld mono" aria-label="Offset Y" value="{{ oy }}" onChange="{{ setOy }}"></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Size (px)</span><div class="val" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px"><input class="fld mono" aria-label="Width" value="{{ sw }}" onChange="{{ setW }}"><input class="fld mono" aria-label="Height" value="{{ sh }}" onChange="{{ setH }}"></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Scale with screen</span><div class="val"><span style="font-size: 11.5px; color: #A0A7B4">by height (1080 = 1×)</span></div></div>
+        <div class="sec">Bindings</div>
+        <div class="row" style="background: #181B21"><span class="lab">{{ bindLabel }}</span><div class="val"><input class="fld mono" aria-label="Binding" value="{{ bind }}" onChange="{{ setBind }}"></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Visible when</span><div class="val"><input class="fld mono" aria-label="Visible when" value="{{ vis }}" onChange="{{ setVis }}"></div></div>
+        <div style="padding: 8px 10px; color: #858D9B; font-size: 11px; line-height: 1.45">Bindings are paths into reflected components (Miner.Oxygen). They are checked when the UI asset is validated, so a renamed property shows up in Problems.</div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = {
+    screen: 'HUD', res: 0, safe: true, sel: 'oxygen', oxygen: 72, heat: 35, ore: 14, credits: 1260, interact: true,
+    w: {
+      ore: { name: 'OreCounter', type: 'Counter', anchor: [0, 0], off: [48, 40], size: [220, 60], bind: '{Miner.Ore}', vis: '' , screen: 'HUD' },
+      oxygen: { name: 'OxygenBar', type: 'Progress bar', anchor: [0, 0], off: [48, 116], size: [320, 26], bind: 'Miner.Oxygen / Miner.MaxOxygen', vis: '', screen: 'HUD' },
+      map: { name: 'Minimap', type: 'Minimap', anchor: [2, 0], off: [-48, 40], size: [260, 260], bind: 'World.Tilemap', vis: '', screen: 'HUD' },
+      credits: { name: 'Credits', type: 'Text', anchor: [2, 0], off: [-48, 312], size: [260, 40], bind: '{Miner.Credits} cr', vis: '', screen: 'HUD' },
+      heat: { name: 'DrillHeat', type: 'Progress bar', anchor: [1, 2], off: [0, -56], size: [420, 22], bind: 'Drill.Heat', vis: 'Drill.IsEquipped', screen: 'HUD' },
+      prompt: { name: 'InteractPrompt', type: 'Prompt', anchor: [1, 1], off: [0, 150], size: [260, 48], bind: 'Mine {Target.DisplayName}', vis: 'Miner.CanInteract', screen: 'HUD' },
+      pause: { name: 'PauseMenu', type: 'Menu', anchor: [1, 1], off: [0, 0], size: [420, 340], bind: 'Commands: game.resume, ui.settings, game.quit', vis: '', screen: 'Pause' }
+    }
+  };
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const ROW = ['#181B21', '#1C1F26'];
+    const RES = [[1920, 1080, '1080p', '16:9 desktop'], [2560, 1080, '21:9', 'Ultrawide'], [1440, 1080, '4:3', 'Old monitors'], [1280, 800, 'Deck', '16:10 handheld']];
+    const [W, H] = RES[s.res];
+    const k = Math.min(760 / W, 470 / H);
+    const ui = H / 1080;
+    const ids = Object.keys(s.w).filter((id) => s.w[id].screen === s.screen);
+    const sel = s.w[s.sel] && s.w[s.sel].screen === s.screen ? s.sel : ids[0];
+    const vals = { oxygen: s.oxygen, heat: s.heat };
+    const widgets = ids.map((id) => {
+      const d = s.w[id];
+      const sw = Number(d.size[0]) * ui, sh = Number(d.size[1]) * ui;
+      const ax = d.anchor[0] / 2 * W, ay = d.anchor[1] / 2 * H;
+      const x = ax + Number(d.off[0]) * ui - d.anchor[0] / 2 * sw, y = ay + Number(d.off[1]) * ui - d.anchor[1] / 2 * sh;
+      const visible = d.vis === 'Miner.CanInteract' ? s.interact : true;
+      const text = d.type === 'Counter' ? String(s.ore) : d.type === 'Text' ? s.credits.toLocaleString() + ' cr' : d.type === 'Prompt' ? 'Mine Helium-3' : id === 'oxygen' ? 'O₂ ' + s.oxygen + ' %' : 'Drill heat ' + s.heat + ' %';
+      return {
+        name: d.name, text, x: (x * k).toFixed(1), y: (y * k).toFixed(1), w: (sw * k).toFixed(1), h: (sh * k).toFixed(1), display: visible ? 'block' : 'none',
+        outline: id === sel ? '2px solid ' + accent : '1px dashed rgba(255,255,255,.12)', fs: Math.max(8, 20 * ui * k).toFixed(1), gap: (10 * ui * k).toFixed(1), pad: (12 * ui * k).toFixed(1), icon: (16 * ui * k).toFixed(1),
+        pct: vals[id] ?? 0, color: id === 'heat' ? (s.heat > 80 ? '#EE7D86' : '#E6B061') : (s.oxygen < 25 ? '#EE7D86' : '#6FA8FF'),
+        isCounter: d.type === 'Counter', isBar: d.type === 'Progress bar', isMap: d.type === 'Minimap', isPrompt: d.type === 'Prompt', isText: d.type === 'Text', isMenu: d.type === 'Menu',
+        pick: () => this.setState({ sel: id }), _ax: ax, _ay: ay, _cx: x + sw / 2, _cy: y + sh / 2
+      };
+    });
+    const sw = widgets.find((w, i) => ids[i] === sel);
+    const d = s.w[sel];
+    const upd = (patch) => this.setState({ w: Object.assign({}, s.w, { [sel]: Object.assign({}, d, patch) }) });
+    const names = [['Top left', 0, 0], ['Top', 1, 0], ['Top right', 2, 0], ['Left', 0, 1], ['Center', 1, 1], ['Right', 2, 1], ['Bottom left', 0, 2], ['Bottom', 1, 2], ['Bottom right', 2, 2]];
+    const anchors = names.map(([name, ax, ay]) => { const on = d.anchor[0] === ax && d.anchor[1] === ay; return { name, border: on ? accent : '#353B47', bg: on ? hexA(accent, 0.35) : '#0F1115', pick: () => upd({ anchor: [ax, ay], off: [ax === 0 ? 48 : ax === 2 ? -48 : 0, ay === 0 ? 40 : ay === 2 ? -56 : 0] }) }; });
+    const tree = [{ name: s.screen === 'HUD' ? 'HUD_Mine' : 'PauseScreen', type: 'Canvas', indent: 10, weight: 600, bg: '#20242C', pick: () => {} }].concat(ids.map((id, i) => ({ name: s.w[id].name, type: s.w[id].type, indent: 24, weight: id === sel ? 600 : 400, bg: id === sel ? hexA(accent, 0.18) : ROW[i % 2], pick: () => this.setState({ sel: id }) })));
+    const previews = (s.screen === 'HUD' ? [['Oxygen %', 'oxygen', 100], ['Drill heat %', 'heat', 100], ['Ore', 'ore', 99]] : [['Ore', 'ore', 99]]).map(([label, key, max], i) => ({ label, max, v: s[key], bg: ROW[i % 2], set: (ev) => this.setState({ [key]: Number(ev.target.value) }) }));
+    const seg = (list, cur, fn) => list.map((o, i) => ({ label: o[0], tip: o[1], on: cur === i, bg: cur === i ? '#2A2F39' : 'transparent', fg: cur === i ? '#E4E7EC' : '#858D9B', pick: () => fn(i) }));
+    return {
+      accent, widgets, tree, previews, anchors,
+      screens: [['HUD', ''], ['Pause', '']].map(([n]) => ({ label: n, on: s.screen === n, bg: s.screen === n ? '#2A2F39' : 'transparent', fg: s.screen === n ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ screen: n, sel: n === 'HUD' ? 'oxygen' : 'pause' }) })),
+      resolutions: seg(RES.map((r) => [r[2], r[3] + ' · ' + r[0] + '×' + r[1]]), s.res, (i) => this.setState({ res: i })),
+      cw: (W * k).toFixed(0), ch: (H * k).toFixed(0), safe: s.safe, toggleSafe: () => this.setState({ safe: !s.safe }), safeInset: (H * 0.05 * k).toFixed(1),
+      hasSel: !!sw, ax: sw ? (sw._ax * k).toFixed(1) : 0, ay: sw ? (sw._ay * k).toFixed(1) : 0,
+      anchorLine: sw ? 'M' + (sw._ax * k).toFixed(1) + ',' + (sw._ay * k).toFixed(1) + ' L' + (sw._cx * k).toFixed(1) + ',' + (sw._cy * k).toFixed(1) : '',
+      resInfo: W + ' × ' + H + ' · UI scale ' + ui.toFixed(2) + '× · anchors keep widgets in their corners',
+      selName: d.name, ox: d.off[0], oy: d.off[1], sw: d.size[0], sh: d.size[1],
+      setOx: (ev) => upd({ off: [ev.target.value, d.off[1]] }), setOy: (ev) => upd({ off: [d.off[0], ev.target.value] }),
+      setW: (ev) => upd({ size: [ev.target.value, d.size[1]] }), setH: (ev) => upd({ size: [d.size[0], ev.target.value] }),
+      bindLabel: d.type === 'Progress bar' ? 'Fill' : (d.type === 'Menu' ? 'Items' : (d.type === 'Minimap' ? 'Source' : 'Text')), bind: d.bind, setBind: (ev) => upd({ bind: ev.target.value }),
+      vis: d.vis, setVis: (ev) => upd({ vis: ev.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

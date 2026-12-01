@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Context menus and prompts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.checker{background-color:#22262E;background-image:repeating-conic-gradient(#2A2F38 0 25%,transparent 0 50%);background-size:16px 16px}
+.sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
+.ph{height:26px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#15181D;border-bottom:1px solid #23272F;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;min-height:22px}
+.lab{display:flex;align-items:center;height:22px;padding:0 6px 0 10px;border-right:1px solid #23272F;color:#A0A7B4;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.val{padding:1px 6px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:3px;font-weight:600}
+.seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115}
+.seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
+.doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
+.doctab:hover{background:#1D2027}
+</style>
+</helmet>
+
+<div class="ui" style="width: 100%; height: 900px; min-height: 900px; background: #111317; display: flex; flex-wrap: wrap">
+  <section aria-label="Situations" class="scroll" style="flex: 0 1 270px; min-width: 230px; height: 900px; background: #181B21; border-right: 1px solid #23272F">
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+      <div>
+        <div class="sec">{{ g.name }}</div>
+        <sc-for list="{{ g.items }}" as="i" hint-placeholder-count="5">
+          <button class="hov" onClick="{{ i.pick }}" style="width: 100%; height: 32px; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; text-align: left; background: {{ i.bg }}">
+            <span style="font-weight: {{ i.weight }}">{{ i.label }}</span>
+            <span style="font-size: 10.5px; color: #858D9B">{{ i.sub }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-for>
+  </section>
+
+  <section aria-label="Preview" style="flex: 999 1 560px; min-width: 0; height: 900px; position: relative; overflow: hidden; background: #111317">
+    <div aria-hidden="true" style="position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 300px; grid-template-rows: 1fr 160px; gap: 2px; padding: 2px; opacity: {{ bgOp }}">
+      <div style="background: #151A24; background-image: linear-gradient(rgba(134,169,244,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(134,169,244,.06) 1px, transparent 1px); background-size: 32px 32px"></div>
+      <div style="grid-row: span 2; background: #181B21; display: flex; flex-direction: column; gap: 2px; padding: 4px"><sc-for list="{{ fakeRows }}" as="r" hint-placeholder-count="12"><span style="height: 20px; border-radius: 2px; background: {{ r }}"></span></sc-for></div>
+      <div style="background: #181B21"></div>
+    </div>
+    <sc-if value="{{ isPrompt }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(8,9,11,.6)"></div></sc-if>
+
+    <sc-if value="{{ isMenu }}" hint-placeholder-val="{{ true }}">
+      <div style="position: absolute; left: {{ mx }}px; top: {{ my }}px">
+        <div aria-hidden="true" style="position: absolute; left: -10px; top: -10px; width: 12px; height: 12px; border-left: 2px solid #E4E7EC; border-top: 2px solid #E4E7EC; transform: rotate(-12deg)"></div>
+        <div role="menu" aria-label="{{ title }}" style="width: 250px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
+          <div style="padding: 3px 10px 5px; font-size: 10.5px; color: #858D9B">{{ menuHeader }}</div>
+          <sc-for list="{{ items }}" as="m" hint-placeholder-count="8">
+            <div>
+              <sc-if value="{{ m.sep }}" hint-placeholder-val="{{ false }}"><div style="height: 1px; margin: 4px 0; background: #2B303A"></div></sc-if>
+              <button class="hov" role="menuitem" onClick="{{ m.pick }}" title="{{ m.why }}" aria-haspopup="{{ m.hasSub }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; opacity: {{ m.op }}; color: {{ m.fg }}; background: {{ m.bg }}">
+                <span style="flex: 1">{{ m.label }}</span>
+                <sc-if value="{{ m.plugin }}" hint-placeholder-val="{{ false }}"><span style="font-size: 9.5px; padding: 0 5px; border-radius: 3px; background: #2A2440; color: #C2B0F4">plugin</span></sc-if>
+                <span class="mono" style="font-size: 10px; color: #858D9B">{{ m.key }}</span>
+                <span style="width: 8px; color: #858D9B">{{ m.arrow }}</span>
+              </button>
+            </div>
+          </sc-for>
+        </div>
+        <sc-if value="{{ hasSub }}" hint-placeholder-val="{{ false }}">
+          <div role="menu" style="position: absolute; left: 252px; top: {{ subTop }}px; width: 200px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
+            <sc-for list="{{ sub }}" as="m" hint-placeholder-count="4">
+              <button class="hov" role="menuitem" onClick="{{ m.pick }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left"><span style="flex: 1">{{ m.label }}</span><span class="mono" style="font-size: 10px; color: #858D9B">{{ m.key }}</span></button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isPrompt }}" hint-placeholder-val="{{ false }}">
+      <div role="alertdialog" aria-label="{{ title }}" style="position: absolute; left: 50%; top: 42%; width: 460px; transform: translate(-50%, -50%); border-radius: 6px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 24px 60px rgba(0,0,0,.6); overflow: hidden">
+        <div style="padding: 14px 16px 6px; display: flex; gap: 10px; align-items: flex-start">
+          <span style="width: 22px; height: 22px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-weight: 700; background: {{ pIconBg }}; color: {{ pIconFg }}">{{ pIcon }}</span>
+          <div style="flex: 1"><div style="font-weight: 600; font-size: 13px">{{ pTitle }}</div><div style="color: #A0A7B4; margin-top: 4px; line-height: 1.45">{{ pBody }}</div></div>
+        </div>
+        <sc-if value="{{ hasList }}" hint-placeholder-val="{{ false }}">
+          <div class="mono" style="margin: 6px 16px 0 48px; padding: 6px 8px; border-radius: 3px; background: #0F1115; border: 1px solid #23272F; font-size: 11px; line-height: 1.6; color: #C5CAD3; white-space: pre">{{ pList }}</div>
+        </sc-if>
+        <div style="padding: 12px 16px; display: flex; gap: 6px; justify-content: flex-end; align-items: center">
+          <span style="flex: 1; font-size: 10.5px; color: #858D9B">Enter = default · Esc = cancel</span>
+          <sc-for list="{{ buttons }}" as="b" hint-placeholder-count="3">
+            <button onClick="{{ b.pick }}" class="tb" style="height: 26px; padding: 0 12px; font-weight: {{ b.weight }}; background: {{ b.bg }}; color: {{ b.fg }}; border: 1px solid {{ b.border }}">{{ b.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ result }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 7px 12px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; color: #E4E7EC; font-size: 11.5px; white-space: nowrap">{{ result }}</div>
+    </sc-if>
+  </section>
+
+  <section aria-label="Rules" style="flex: 0 1 330px; min-width: 270px; height: 900px; display: flex; flex-direction: column; background: #181B21; border-left: 1px solid #23272F">
+    <div class="ph">{{ title }}</div>
+    <div class="scroll" style="flex: 1; min-height: 0">
+      <sc-for list="{{ facts }}" as="f" hint-placeholder-count="3">
+        <div class="row" style="background: {{ f.bg }}"><span class="lab">{{ f.k }}</span><div class="val"><span class="{{ f.cls }}" style="font-size: 11.5px">{{ f.v }}</span></div></div>
+      </sc-for>
+      <div class="sec" style="margin-top: 6px">Rules for every menu and prompt</div>
+      <sc-for list="{{ rules }}" as="r" hint-placeholder-count="6">
+        <div style="padding: 6px 10px; font-size: 11.5px; color: #A0A7B4; line-height: 1.45; background: {{ r.bg }}">{{ r.t }}</div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { sel: 'outliner', sub: -1, result: '' };
+
+  defs() {
+    const M = (label, key, cmd, extra) => Object.assign({ label, key: key || '', cmd }, extra || {});
+    return {
+      outliner: { kind: 'menu', label: 'Outliner · entity', sub: 'right-click Slime_01', ext: 'Outliner.Context', header: 'Slime_01 · Slime (prefab)', x: 260, y: 140, items: [
+        M('Rename', 'F2', 'entity.rename'), M('Duplicate', 'Ctrl D', 'entity.duplicate'), M('Copy', 'Ctrl C', 'edit.copy'), M('Paste as child', 'Ctrl V', 'edit.paste', { disabled: true, why: 'Clipboard is empty' }),
+        M('Create child', '', '', { sep: true, sub: [M('Empty entity', '', 'entity.create'), M('Sprite', '', 'entity.create.sprite'), M('From prefab…', '', 'entity.create.prefab')] }),
+        M('Move to folder', '', '', { sub: [M('Enemies', '', 'entity.move'), M('New folder…', '', 'folder.create')] }),
+        M('Prefab', '', '', { sep: true, sub: [M('Open prefab', '', 'prefab.open'), M('Revert overrides', '', 'prefab.revert'), M('Apply overrides to prefab', '', 'prefab.apply'), M('Unpack', '', 'prefab.unpack')] }),
+        M('Focus in viewport', 'F', 'viewport.focus', { sep: true }), M('Show references', 'Alt Shift R', 'asset.references'),
+        M('Preview loot drops', '', 'loot.preview', { plugin: true, sep: true }),
+        M('Delete', 'Del', 'entity.delete', { danger: true, sep: true })
+      ] },
+      content: { kind: 'menu', label: 'Content browser · asset', sub: 'right-click tiles_moon.png', ext: 'ContentBrowser.Context', header: 'tiles_moon.png · Texture', x: 120, y: 360, items: [
+        M('Open', 'Enter', 'asset.open'), M('Show in folder', '', 'asset.reveal'), M('Rename', 'F2', 'asset.rename'), M('Duplicate', 'Ctrl D', 'asset.duplicate'),
+        M('Reimport', '', 'asset.reimport', { sep: true }), M('Reimport with new file…', '', 'asset.reimport.replace'),
+        M('Create', '', '', { sep: true, sub: [M('Sprite sheet from this', '', 'sprite.create'), M('Tileset from this', '', 'tileset.create'), M('Material using this', '', 'material.create')] }),
+        M('Show references', 'Alt Shift R', 'asset.references', { sep: true }), M('Copy GUID', '', 'asset.copyGuid'),
+        M('Delete', 'Del', 'asset.delete', { danger: true, sep: true })
+      ] },
+      viewport: { kind: 'menu', label: 'Viewport · right-click', sub: 'empty spot or selection', ext: 'Viewport.Context', header: 'At 620, 480 · 2 selected', x: 280, y: 220, items: [
+        M('Place here', '', '', { sub: [M('Last used: Ore_Helium3', '', 'entity.place'), M('Sprite', '', 'entity.place.sprite'), M('Light', '', 'entity.place.light'), M('Camera', '', 'entity.place.camera')] }),
+        M('Snap to floor', 'End', 'transform.snapFloor', { sep: true }), M('Align to grid', '', 'transform.alignGrid'), M('Reset rotation', '', 'transform.resetRotation'),
+        M('Group into folder', 'Ctrl G', 'folder.group', { sep: true }), M('Make prefab from selection', '', 'prefab.create'),
+        M('Pilot camera here', '', 'viewport.pilot', { sep: true }), M('Bookmark this view', 'Ctrl 1', 'viewport.bookmark')
+      ] },
+      tab: { kind: 'menu', label: 'Panel tab', sub: '⋯ or right-click a tab', ext: 'Panel.Tab', header: 'Details', x: 420, y: 120, items: [
+        M('Close', 'Ctrl W', 'panel.close'), M('Close other tabs', '', 'panel.closeOthers'),
+        M('Move to', '', '', { sep: true, sub: [M('Left', '', 'panel.move.left'), M('Right', '', 'panel.move.right'), M('Bottom', '', 'panel.move.bottom')] }), M('Float', '', 'panel.float'),
+        M('Reset to default place', '', 'panel.reset', { sep: true })
+      ] },
+      details: { kind: 'menu', label: 'Details · property', sub: 'right-click Health', ext: 'Details.Property', header: 'Health.Health · float', x: 380, y: 260, items: [
+        M('Reset to default (100)', '', 'property.reset'), M('Copy value', 'Ctrl C', 'property.copy'), M('Paste value', 'Ctrl V', 'property.paste'),
+        M('Copy property path', '', 'property.copyPath', { sep: true }), M('Show in C++ source', '', 'property.source'),
+        M('Revert to prefab value', '', 'prefab.revertProperty', { sep: true, disabled: true, why: 'Not an override on this instance' })
+      ] },
+      unsaved: { kind: 'prompt', label: 'Closing with unsaved work', sub: 'quit or close a level', icon: '!', tone: 'warn', title: 'Save changes before closing?', body: '3 objects in Mine_01 and 1 asset have unsaved changes.', list: 'Levels/Mine_01  Miner, Ore_He3_01, Rock_02\nUI/HUD_Mine.ui', buttons: [['Save all', 'primary'], ["Don't save", 'danger'], ['Cancel', 'ghost']] },
+      del: { kind: 'prompt', label: 'Delete with references', sub: 'asset or entity still used', icon: '!', tone: 'danger', title: 'Delete tiles_moon.png?', body: '2 assets reference it by GUID. They will show in Problems until fixed. Undo restores the file and its GUID.', list: 'Tilemaps/Mine_01.tilemap  Tileset\nTilemaps/Mine_02.tilemap  Tileset', buttons: [['Delete anyway', 'danger'], ['Show references', 'ghost'], ['Cancel', 'ghost']] },
+      reimport: { kind: 'prompt', label: 'Source file changed', sub: 'watched folder, editor focused', icon: 'i', tone: 'info', title: 'hero_sheet.png changed on disk', body: 'Reimport now? Frame names, pivots and the GUID are kept.', list: '', buttons: [['Reimport', 'primary'], ['Always for this folder', 'ghost'], ['Not now', 'ghost']] },
+      recover: { kind: 'prompt', label: 'Crash recovery', sub: 'next start after a crash', icon: '!', tone: 'warn', title: 'The editor closed unexpectedly', body: 'Autosave from 2 minutes before the crash is available for Mine_01. The crash log was saved.', list: 'Saved/Autosave/Mine_01-20-41.toml\nSaved/Logs/Crash-2026-11-30-20-43.log', buttons: [['Restore autosave', 'primary'], ['Open crash log', 'ghost'], ['Discard', 'ghost']] },
+      buildfail: { kind: 'prompt', label: 'Play with a failing build', sub: 'gameplay code changed', icon: '×', tone: 'danger', title: 'Gameplay code does not compile', body: 'Play uses the last good build, from 20:31. 1 error in MoonMiner.', list: 'MinerBehavior.cpp:42  error: no member named Oxygen', buttons: [['Play last good build', 'primary'], ['Open error', 'ghost'], ['Cancel', 'ghost']] }
+    };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const accent = this.props.accent ?? '#86A9F4';
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const ROW = ['#181B21', '#1C1F26'];
+    const D = this.defs();
+    const cur = D[s.sel];
+    const groupsDef = [['Context menus', ['outliner', 'content', 'viewport', 'tab', 'details']], ['Prompts', ['unsaved', 'del', 'reimport', 'recover', 'buildfail']]];
+    const groups = groupsDef.map(([name, ids]) => ({ name, items: ids.map((id, i) => ({ label: D[id].label, sub: D[id].sub, weight: s.sel === id ? 600 : 400, bg: s.sel === id ? hexA(accent, 0.18) : ROW[i % 2], pick: () => this.setState({ sel: id, sub: -1, result: '' }) })) }));
+    const run = (m) => this.setState({ result: m.cmd ? 'Runs command ' + m.cmd + ' · one undoable transaction' : '', sub: -1 });
+    let items = [], sub = [], subTop = 0;
+    if (cur.kind === 'menu') {
+      let y = 26;
+      items = cur.items.map((m, i) => {
+        if (m.sep) y += 9;
+        const top = y; y += 24;
+        const open = s.sub === i;
+        return { label: m.label, key: m.key, sep: !!m.sep, plugin: !!m.plugin, why: m.why || (m.cmd ? 'command: ' + m.cmd : ''), hasSub: !!m.sub, arrow: m.sub ? '▸' : '', op: m.disabled ? 0.4 : 1, fg: m.danger ? '#F5A3AA' : '#E4E7EC', bg: open ? '#262A33' : 'transparent',
+          pick: () => { if (m.disabled) return; if (m.sub) { this.setState({ sub: open ? -1 : i, result: '' }); return; } run(m); }, _top: top };
+      });
+      if (s.sub >= 0 && cur.items[s.sub] && cur.items[s.sub].sub) { sub = cur.items[s.sub].sub.map((m) => ({ label: m.label, key: m.key, pick: () => run(m) })); subTop = items[s.sub]._top - 4; }
+    }
+    const tone = { warn: ['#3A2E14', '#F2CC8F'], danger: ['#3A1A1E', '#F5A3AA'], info: ['#1D2740', '#A9C2F8'] };
+    const btnStyle = { primary: [accent, '#0D1220', accent, 600], danger: ['#C24A55', '#fff', '#C24A55', 600], ghost: ['#252932', '#E4E7EC', '#333944', 500] };
+    const buttons = cur.kind === 'prompt' ? cur.buttons.map(([label, kind]) => { const b = btnStyle[kind]; return { label, bg: b[0], fg: b[1], border: b[2], weight: b[3], pick: () => this.setState({ result: 'Chose “' + label + '”' + (kind === 'danger' ? ' · undoable' : '') }) }; }) : [];
+    const facts = (cur.kind === 'menu'
+      ? [['Opened by', cur.sub, ''], ['Extension point', cur.ext, 'mono'], ['Items', cur.items.length + ' · every one is a command', '']]
+      : [['When', cur.sub, ''], ['Default button', cur.buttons[0][0], ''], ['Headless / CLI', 'never asks: uses a flag or fails with a clear error', '']]).map(([k, v, cls], i) => ({ k, v, cls, bg: ROW[i % 2] }));
+    const rules = [
+      'Menus are built from commands, so labels, shortcuts and enabled state match the palette, the toolbar and the CLI.',
+      'Order: main actions, edit, create, view, plugins, then destructive actions last, in red.',
+      'Disabled items stay visible; hovering tells you why.',
+      'Plugins add items through extension points; their items carry a “plugin” badge.',
+      'Prompts name exactly what is affected, say whether it can be undone, and put the safe choice on Esc.',
+      'A prompt never appears in headless runs: the CLI takes a flag (e.g. --force) or fails with a clear message.'
+    ].map((t, i) => ({ t, bg: ROW[i % 2] }));
+    return {
+      accent, groups, items, sub, subTop, buttons, facts, rules,
+      title: cur.label, isMenu: cur.kind === 'menu', isPrompt: cur.kind === 'prompt', hasSub: sub.length > 0,
+      mx: cur.x || 0, my: cur.y || 0, menuHeader: cur.header || '',
+      pTitle: cur.title || '', pBody: cur.body || '', pList: cur.list || '', hasList: !!cur.list, pIcon: cur.icon || '', pIconBg: cur.tone ? tone[cur.tone][0] : 'transparent', pIconFg: cur.tone ? tone[cur.tone][1] : '#fff',
+      bgOp: cur.kind === 'prompt' ? 0.7 : 1, fakeRows: Array.from({ length: 14 }, (_, i) => i % 2 ? '#1C1F26' : '#20242C'),
+      result: s.result || false
+    };
+  }
+}
+</script>
+</body>
+</html>
