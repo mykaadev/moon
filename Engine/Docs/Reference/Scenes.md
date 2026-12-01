@@ -45,7 +45,7 @@ Each scene holds one object named "World Settings" with an `FSceneSettingsCompon
 
 ## Entity ids and references
 
-Every entity in a scene has a lasting **id**, an `FEntityId` (a GUID). It keeps it through saving, loading, undo and Play; its handle, `FEntity`, lasts only as long as the world it is in. Entities that gameplay makes at run time have no id and are never saved.
+Every entity in a scene has a lasting **id**, an `FEntityId` (a GUID). It keeps it through saving, loading, undo and Play; its handle, `MEntity`, lasts only as long as the world it is in. Entities that gameplay makes at run time have no id and are never saved.
 
 | Call | Does |
 | --- | --- |
@@ -54,7 +54,7 @@ Every entity in a scene has a lasting **id**, an `FEntityId` (a GUID). It keeps 
 | `World.GetAuthoredEntities()` | every entity with an id |
 | `FEntityId::New()`, `FEntityId::Parse(Text)`, `Id.ToString()` | make and read ids |
 
-A component that points at another entity holds an `FEntityRef`, never an `FEntity`: the reference survives saving and Play, and files write the id. It is a [reflected property](Reflection.md#what-a-property-may-hold); Details shows the entity's name, with a menu of the world's entities.
+A component that points at another entity holds an `FEntityRef`, never an `MEntity`: the reference survives saving and Play, and files write the id. It is a [reflected property](Reflection.md#what-a-property-may-hold); Details shows the entity's name, with a menu of the world's entities.
 
 ```cpp
 struct FTurretComponent final
@@ -63,7 +63,7 @@ struct FTurretComponent final
     FEntityRef Target;
 };
 
-if (const FEntity Target = Turret.Target.Resolve(World); Target.IsValid()) { ... }
+if (const MEntity Target = Turret.Target.Resolve(World); Target.IsValid()) { ... }
 Turret.Target = FEntityRef::To(Ship);
 ```
 

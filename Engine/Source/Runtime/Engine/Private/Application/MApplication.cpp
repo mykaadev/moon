@@ -585,7 +585,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
     if (Loaded.IsOk())
     {
         // The scene's background shows where nothing is drawn
-        if (const FEntity SceneSettings = FScene::FindSettings(*GameWorld); SceneSettings.IsValid())
+        if (const MEntity SceneSettings = FScene::FindSettings(*GameWorld); SceneSettings.IsValid())
         {
             Renderer->SetClearColor(SceneSettings.Get<FSceneSettingsComponent>().Background);
         }

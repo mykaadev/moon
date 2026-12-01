@@ -8,10 +8,10 @@
 struct FContact2D final
 {
     /** One of them; the sensor, when there is one */
-    FEntity A;
+    MEntity A;
 
     /** The other */
-    FEntity B;
+    MEntity B;
 
     /** Where they touch, in centimeters on the 2D plane; for a sensor, where the body is */
     FVector2 Point;
@@ -51,10 +51,10 @@ public: // Functions
     [[nodiscard]] TArrayView<const FContact2D> GetContacts() const { return Contacts; }
 
     /** True while A and B touch, or while one of them is a sensor that the other is inside */
-    [[nodiscard]] bool IsTouching(FEntity A, FEntity B) const;
+    [[nodiscard]] bool IsTouching(MEntity A, MEntity B) const;
 
     /** The entities that touch Entity now, or that are inside it when it is a sensor, in the order they began to */
-    [[nodiscard]] TArray<FEntity> GetTouching(FEntity Entity) const;
+    [[nodiscard]] TArray<MEntity> GetTouching(MEntity Entity) const;
 
     /** How many bodies there are now */
     [[nodiscard]] int32 GetBodyCount() const { return Bodies.Num(); }
@@ -70,7 +70,7 @@ private: // Types
     struct FBody
     {
         /** The entity */
-        FEntity Entity;
+        MEntity Entity;
 
         /** The physics body and its shape, as stored ids; the shape is 0 when there is no collider */
         uint64 BodyId = 0;
@@ -109,10 +109,10 @@ private:
     void DrawDebug(MWorld& World, float FixedDeltaTime);
 
     /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
-    [[nodiscard]] FEntity FindShapeEntity(MWorld& World, uint64 ShapeId) const;
+    [[nodiscard]] MEntity FindShapeEntity(MWorld& World, uint64 ShapeId) const;
 
     /** Adds or removes the pair A, B from what touches */
-    void SetTouching(FEntity A, FEntity B, bool bTouching);
+    void SetTouching(MEntity A, MEntity B, bool bTouching);
 
     /** True when A and B make the same body: everything but the velocities is the same */
     [[nodiscard]] static bool HasSameSettings(const FBody2DComponent& A, const FBody2DComponent& B);

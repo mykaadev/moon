@@ -173,7 +173,7 @@ public: // Functions
         const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
         if (Editor.IsPlaying())
         {
-            const FEntity Sprite = Editor.AddEntity(Editor.GetViewCenter());
+            const MEntity Sprite = Editor.AddEntity(Editor.GetViewCenter());
             Sprite.Get<FNameComponent>().Name = Name;
             Sprite.Add<FSpriteComponent>({.Texture = Entry.Id, .Size = Size});
             return;

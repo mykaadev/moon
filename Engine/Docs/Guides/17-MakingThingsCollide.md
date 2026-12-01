@@ -46,7 +46,7 @@ public:
 
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override
     {
-        World.Each<FBallComponent, FBody2DComponent>([this, FixedDeltaTime](FEntity, FBallComponent&, FBody2DComponent& Body)
+        World.Each<FBallComponent, FBody2DComponent>([this, FixedDeltaTime](MEntity, FBallComponent&, FBody2DComponent& Body)
         {
             Body.Velocity += Aim * (800.0f * FixedDeltaTime);
         });
@@ -74,7 +74,7 @@ public:
     {
         for (const FContact2D& Contact : World.GetSubsystem<MPhysics2D>()->GetContacts())
         {
-            const FEntity Ball = Contact.A.Has<FBallComponent>() ? Contact.A : Contact.B;
+            const MEntity Ball = Contact.A.Has<FBallComponent>() ? Contact.A : Contact.B;
             if (Ball.Has<FBallComponent>())
             {
                 Ball.Get<FSpriteComponent>().Tint = FColor::FromHex(0xFF8040);

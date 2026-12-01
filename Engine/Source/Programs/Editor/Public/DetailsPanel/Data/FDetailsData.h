@@ -22,13 +22,13 @@ struct FDetailsChange final
 struct FDetailsEdit final
 {
     /** The entity */
-    FEntity Entity{};
+    MEntity Entity{};
 
     /** How commands named the entity when the edit began */
     FString Reference{};
 
     /** The other selected entities, which take the same changes */
-    TArray<FEntity> Others{};
+    TArray<MEntity> Others{};
 
     /** True when the name changed */
     bool bRenamed = false;
@@ -120,7 +120,7 @@ struct FWorldSettingsView final
     bool bPlaying = false;
 
     /** The settings entity, or an invalid one when the world has none */
-    FEntity Settings{};
+    MEntity Settings{};
 };
 
 // Details' own menu actions
@@ -146,17 +146,17 @@ struct FDetailsData final
     TOptional<FDetailsEdit> Edit{};
 
     /** While several entities are edited together, the ones besides the primary, which an edit that begins takes in too */
-    TArray<FEntity> EditOthers{};
+    TArray<MEntity> EditOthers{};
 
     /** The paths whose "Multiple Values" was clicked, for the selection RevealedFor */
     TArray<FString> RevealedPaths{};
-    TArray<FEntity> RevealedFor{};
+    TArray<MEntity> RevealedFor{};
 
     /** The paths changed while the current component's grid drew, which go to the other selected entities */
     TArray<FString> ChangedNow{};
 
     /** The property whose label was right-clicked, for its menu, and whether the menu opens next */
-    FEntity ContextEntity{};
+    MEntity ContextEntity{};
     FString ContextPath{};
     bool bOpenPropertyMenu = false;
 

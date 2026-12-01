@@ -81,7 +81,7 @@ bool MPhysics2D::HasSameSettings(const FBody2DComponent& A, const FBody2DCompone
 void MPhysics2D::TakeFromEntities(MWorld& World)
 {
     // The scene's gravity
-    const FEntity SceneSettings = FScene::FindSettings(World);
+    const MEntity SceneSettings = FScene::FindSettings(World);
     const FVector2 WantedGravity = SceneSettings.IsValid() ? SceneSettings.Get<FSceneSettingsComponent>().Gravity : FVector2{};
     if (WantedGravity != Gravity)
     {
@@ -95,7 +95,7 @@ void MPhysics2D::TakeFromEntities(MWorld& World)
         Body.bWanted = false;
     }
     World.Each<FTransformComponent>(
-        [this](FEntity Entity, FTransformComponent& Transform)
+        [this](MEntity Entity, FTransformComponent& Transform)
         {
             const FBody2DComponent* const Settings = Entity.Find<FBody2DComponent>();
             const FCollider2DComponent* const Collider = Entity.Find<FCollider2DComponent>();
@@ -250,17 +250,17 @@ void MPhysics2D::WriteToEntities()
     }
 }
 
-FEntity MPhysics2D::FindShapeEntity(MWorld& World, uint64 ShapeId) const
+MEntity MPhysics2D::FindShapeEntity(MWorld& World, uint64 ShapeId) const
 {
     const b2ShapeId Shape = b2LoadShapeId(ShapeId);
     if (!b2Shape_IsValid(Shape))
     {
-        return FEntity();
+        return MEntity();
     }
     return World.GetEntity(FBox2D::FromUserData(b2Body_GetUserData(b2Shape_GetBody(Shape))));
 }
 
-void MPhysics2D::SetTouching(FEntity A, FEntity B, bool bTouching)
+void MPhysics2D::SetTouching(MEntity A, MEntity B, bool bTouching)
 {
     for (int32 Index = 0; Index < Touching.Num(); ++Index)
     {
@@ -289,8 +289,8 @@ void MPhysics2D::ReadEvents(MWorld& World)
     for (int32 Index = 0; Index < Touches.beginCount; ++Index)
     {
         const b2ContactBeginTouchEvent& Event = Touches.beginEvents[Index];
-        const FEntity A = FindShapeEntity(World, b2StoreShapeId(Event.shapeIdA));
-        const FEntity B = FindShapeEntity(World, b2StoreShapeId(Event.shapeIdB));
+        const MEntity A = FindShapeEntity(World, b2StoreShapeId(Event.shapeIdA));
+        const MEntity B = FindShapeEntity(World, b2StoreShapeId(Event.shapeIdB));
         if (!A.IsValid() || !B.IsValid())
         {
             continue;
@@ -322,8 +322,8 @@ void MPhysics2D::ReadEvents(MWorld& World)
     const b2SensorEvents Sensors = b2World_GetSensorEvents(Id);
     for (int32 Index = 0; Index < Sensors.beginCount; ++Index)
     {
-        const FEntity Sensor = FindShapeEntity(World, b2StoreShapeId(Sensors.beginEvents[Index].sensorShapeId));
-        const FEntity Visitor = FindShapeEntity(World, b2StoreShapeId(Sensors.beginEvents[Index].visitorShapeId));
+        const MEntity Sensor = FindShapeEntity(World, b2StoreShapeId(Sensors.beginEvents[Index].sensorShapeId));
+        const MEntity Visitor = FindShapeEntity(World, b2StoreShapeId(Sensors.beginEvents[Index].visitorShapeId));
         if (Sensor.IsValid() && Visitor.IsValid())
         {
             const b2Vec2 SensorCenter = b2Body_GetPosition(b2Shape_GetBody(Sensors.beginEvents[Index].sensorShapeId));
@@ -339,7 +339,7 @@ void MPhysics2D::ReadEvents(MWorld& World)
     }
 }
 
-bool MPhysics2D::IsTouching(FEntity A, FEntity B) const
+bool MPhysics2D::IsTouching(MEntity A, MEntity B) const
 {
     for (const FContact2D& Pair : Touching)
     {
@@ -351,9 +351,9 @@ bool MPhysics2D::IsTouching(FEntity A, FEntity B) const
     return false;
 }
 
-TArray<FEntity> MPhysics2D::GetTouching(FEntity Entity) const
+TArray<MEntity> MPhysics2D::GetTouching(MEntity Entity) const
 {
-    TArray<FEntity> Found;
+    TArray<MEntity> Found;
     for (const FContact2D& Pair : Touching)
     {
         if (Pair.A == Entity)

@@ -59,7 +59,7 @@ public: // Functions
                 FLog::Warning(LogCli, "The content folder cannot be read again: {}", Scanned.GetError().Message);
             }
         };
-        const auto Select = [this](FEntity Entity)
+        const auto Select = [this](MEntity Entity)
         {
             Selection = Entity;
         };
@@ -230,7 +230,7 @@ private: // Variables
     TUniquePtr<MSceneDocument> Scene;
 
     /** The entity that commands use when --entity is left out */
-    FEntity Selection;
+    MEntity Selection;
 };
 
 int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FRegisterComponentsFunction RegisterComponentsFunction)

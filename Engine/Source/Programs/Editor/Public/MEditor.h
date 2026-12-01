@@ -64,22 +64,22 @@ public: // Functions
     [[nodiscard]] MWorld& GetShownWorld();
 
     /** The primary selected entity, the one picked last, or an invalid handle when nothing is selected */
-    [[nodiscard]] FEntity GetSelection() const;
+    [[nodiscard]] MEntity GetSelection() const;
 
     /** Every selected entity that still exists, the primary one last */
-    [[nodiscard]] TArray<FEntity> GetSelectedEntities() const;
+    [[nodiscard]] TArray<MEntity> GetSelectedEntities() const;
 
     /** True when Entity is one of the selected entities */
-    [[nodiscard]] bool IsSelected(FEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
+    [[nodiscard]] bool IsSelected(MEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
 
     /** Selects Entity alone, or nothing when it is invalid */
-    void Select(FEntity Entity);
+    void Select(MEntity Entity);
 
     /** Adds Entity to the selection as the primary one, or takes it out when it is selected; for Ctrl and a click */
-    void ToggleSelected(FEntity Entity);
+    void ToggleSelected(MEntity Entity);
 
     /** Selects Entities, the last one primary; for Shift and a click over a range */
-    void SelectMany(TArrayView<const FEntity> Entities);
+    void SelectMany(TArrayView<const MEntity> Entities);
 
     /** Selects the Outliner folder Folder instead of an entity */
     void SelectFolder(FStringView Folder)
@@ -92,10 +92,10 @@ public: // Functions
     [[nodiscard]] const FString& GetSelectedFolder() const { return SelectedFolder; }
 
     /** True when Entity, or one of its parents, is hidden in the editor's viewport */
-    [[nodiscard]] bool IsHiddenInEditor(FEntity Entity) const;
+    [[nodiscard]] bool IsHiddenInEditor(MEntity Entity) const;
 
     /** Hides Entity in the editor's viewport, or shows it again. The game still shows it, and nothing is saved */
-    void ToggleHiddenInEditor(FEntity Entity);
+    void ToggleHiddenInEditor(MEntity Entity);
 
     /** Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The result, or nothing after a failure */
     TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {});
@@ -143,7 +143,7 @@ public: // Functions
     [[nodiscard]] const TArray<FString>& GetBuildErrors() const { return BuildErrors; }
 
     /** Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing, at once while playing */
-    FEntity AddEntity(const FVector& Location);
+    MEntity AddEntity(const FVector& Location);
 
     /** The world point at the middle of the viewport, where new entities go */
     [[nodiscard]] FVector GetViewCenter() const;
@@ -223,7 +223,7 @@ private: // Variables
     bool bPaused = false;
 
     /** The selected entities, the primary one last */
-    TArray<FEntity> Selected;
+    TArray<MEntity> Selected;
 
     /** The selected Outliner folder */
     FString SelectedFolder;

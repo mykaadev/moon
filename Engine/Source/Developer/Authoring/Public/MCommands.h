@@ -66,7 +66,7 @@ struct FCommandResult final
     FString Message{};
 
     /** The entity that the command made or changed, when it is about one */
-    FEntity Entity{};
+    MEntity Entity{};
 };
 
 // One run of a command, for the list of recent commands

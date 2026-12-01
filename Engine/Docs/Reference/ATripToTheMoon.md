@@ -141,9 +141,9 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
    {
        Records = &Application.GetSession().AddSubsystem<MMoonMinerRecords>(ETickGroup::PostPhysics);
    }
-   GameWorld->Each<FMoonMinerViewComponent>([this](FEntity, FMoonMinerViewComponent& View)
+   GameWorld->Each<FMoonMinerViewComponent>([this](MEntity, FMoonMinerViewComponent& View)
    {
-       const FEntity Camera = View.Camera.Resolve(*GameWorld);
+       const MEntity Camera = View.Camera.Resolve(*GameWorld);
        ...  // the camera, and the flying and title framing
    });
    ```

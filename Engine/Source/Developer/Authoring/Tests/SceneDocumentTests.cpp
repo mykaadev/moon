@@ -22,7 +22,7 @@ public: // Functions
                 .Types = &Types,
                 .GetSelection = [this]()
                 { return Selection; },
-                .Select = [this](FEntity Entity)
+                .Select = [this](MEntity Entity)
                 { Selection = Entity; },
             });
         FSceneCommands::Register(Commands, Scene, {});
@@ -65,7 +65,7 @@ public: // Variables
     MTransactions Transactions{*World, Types};
     MCommands Commands{Transactions};
     MSceneDocument Scene{Transactions, Types, Content};
-    FEntity Selection;
+    MEntity Selection;
 };
 
 TEST_CASE("A scene is saved with a name, then only its changed objects are written")
@@ -105,7 +105,7 @@ TEST_CASE("A scene is saved with a name, then only its changed objects are writt
 TEST_CASE("Opening a scene replaces the world and the history, and unsaved changes need --discard")
 {
     FSceneDocumentTest Test;
-    const FEntity Base = Test.Run("entity.create --name=Base --location=[0, 300, 0]").Entity;
+    const MEntity Base = Test.Run("entity.create --name=Base --location=[0, 300, 0]").Entity;
     const FEntityId BaseId = Base.GetId();
     Test.Run("entity.create --name=Flame --parent=Base");
     Test.Run("scene.saveAs --name=Arena");
@@ -127,7 +127,7 @@ TEST_CASE("Opening a scene replaces the world and the history, and unsaved chang
     CHECK(Test.Scene.GetUnsavedCount() == 0);
     CHECK(Test.Transactions.Num() == 0);
     CHECK(Test.Scene.GetUnsavedCount() == 0);
-    const FEntity Opened = Test.World->FindById(BaseId);
+    const MEntity Opened = Test.World->FindById(BaseId);
     REQUIRE(Opened.IsValid());
     CHECK(Opened.Get<FTransformComponent>().Local.Location == FVector{0.0f, 300.0f, 0.0f});
     CHECK(Test.World->Find("Flame").GetParent() == Opened);

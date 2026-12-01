@@ -48,7 +48,7 @@ Four choices decide how a world runs:
 MWorld& World = Application.GetWorld();
 World.AddBehaviour<MMovement>(ETickGroup::PrePhysics);   // in a group, behaviours run in the order they are added
 
-FEntity Ship = World.CreateEntity("Ship");
+MEntity Ship = World.CreateEntity("Ship");
 Ship.Add<FTransformComponent>({.Location = {0.0f, 0.0f, 0.0f}});
 Ship.Add<FVelocityComponent>();
 Ship.Add<FSpriteComponent>({.Texture = ShipTexture, .Size = {90.0f, 90.0f}});
@@ -63,7 +63,7 @@ void MMyGame::OnRender(MRenderer& Renderer)
 | Part | Is |
 | --- | --- |
 | `MWorld` | owns entities, components, behaviours and world subsystems; `CreateEntity`, `DestroyEntity`, `AddBehaviour`, `AddSubsystem`, `GetSubsystem`, `Each<...>`, `Find(Name)`; `FixedUpdate` and `Update` are for the application and for tests |
-| `FEntity` | a handle: an index, a generation and the world. `IsValid()` turns false when the entity is destroyed, so stale handles never reach a new entity |
+| `MEntity` | a handle: an index, a generation and the world. `IsValid()` turns false when the entity is destroyed, so stale handles never reach a new entity |
 | components | plain structs ending in `Component`; `Entity.Add<T>()`, `Get<T>()`, `Find<T>()` (null when missing), `Has<T>()`, `Remove<T>()` |
 | `Each<A, B>(Function)` | runs Function for every entity with A and B; adding or destroying entities inside is queued until the loop ends |
 | `MBehaviour` | a class with `OnStart(MWorld&)`, `OnFixedUpdate(MWorld&, float)` and `OnUpdate(MWorld&, float)`, in a tick group; the world owns it |
@@ -113,7 +113,7 @@ Today the rules are one class, `MMiningRun`, with arrays of rocks and debris, an
 
 ## What the build changed
 
-- **EnTT in headers.** `FEntity::Add<T>` and `MWorld::Each<A, B>` are templates, so World's headers include EnTT for them. The rule kept is the one that matters to games: no EnTT type appears in a function or member they use.
+- **EnTT in headers.** `MEntity::Add<T>` and `MWorld::Each<A, B>` are templates, so World's headers include EnTT for them. The rule kept is the one that matters to games: no EnTT type appears in a function or member they use.
 - **2D state stayed the truth for Moon Miner** at first. Its rules kept 2D positions and angles, and a behaviour wrote the transforms from them. The arithmetic was unchanged, which is what made the recorded test pass bit for bit. The [2D physics](Physics2D.md) later made the transforms the truth: the physics moves the bodies and writes the transforms, and the rules steer them by their velocities.
 - **Additions:** `FTopDownPlane` for the top-down mapping, `bTeleport` on transforms for jumps that must not blend, `MApplicationClient::OnRenderBackground` for backdrops under the world, and `MWorldRenderer` (an object, so it keeps the textures it draws).
 

@@ -20,7 +20,7 @@ The fifth and last step of the foundations order (after [commands and undo](Comm
 
 ```text
 World (runtime)
-├─ FEntityId, FEntityIdComponent      lasting ids; FEntity::GetId/SetId, MWorld::FindById, GetAuthoredEntities
+├─ FEntityId, FEntityIdComponent      lasting ids; MEntity::GetId/SetId, MWorld::FindById, GetAuthoredEntities
 ├─ FEntityRef                         a reflected reference to an entity by its id
 └─ FScene                             object files: WriteObject, ReadObjects, ReadObjectFiles, Load
 

@@ -2,14 +2,14 @@
 
 #include "World/Components.h"
 
-bool FEntity::IsValid() const
+bool MEntity::IsValid() const
 {
     return World != nullptr && World->Registry.valid(GetStorageHandle());
 }
 
-bool FEntity::SetParent(FEntity Parent) const
+bool MEntity::SetParent(MEntity Parent) const
 {
-    ENGINE_CHECKF(IsValid(), "FEntity::SetParent was called on an invalid entity.");
+    ENGINE_CHECKF(IsValid(), "MEntity::SetParent was called on an invalid entity.");
     if (!Parent.IsValid())
     {
         Remove<FParentComponent>();
@@ -18,7 +18,7 @@ bool FEntity::SetParent(FEntity Parent) const
     ENGINE_CHECKF(Parent.World == World, "An entity's parent must be in the same world.");
 
     // Walk up from the new parent; meeting this entity would make a loop
-    for (FEntity Ancestor = Parent; Ancestor.IsValid(); Ancestor = Ancestor.GetParent())
+    for (MEntity Ancestor = Parent; Ancestor.IsValid(); Ancestor = Ancestor.GetParent())
     {
         if (Ancestor == *this)
         {
@@ -29,17 +29,17 @@ bool FEntity::SetParent(FEntity Parent) const
     return true;
 }
 
-FEntity FEntity::GetParent() const
+MEntity MEntity::GetParent() const
 {
     const FParentComponent* const Parent = Find<FParentComponent>();
-    return Parent != nullptr && Parent->Parent.IsValid() ? Parent->Parent : FEntity();
+    return Parent != nullptr && Parent->Parent.IsValid() ? Parent->Parent : MEntity();
 }
 
-FEntity FEntity::FindChild(FStringView Name) const
+MEntity MEntity::FindChild(FStringView Name) const
 {
-    FEntity Found;
+    MEntity Found;
     World->Each<FParentComponent>(
-        [this, Name, &Found](FEntity Child, FParentComponent& Parent)
+        [this, Name, &Found](MEntity Child, FParentComponent& Parent)
         {
             if (!Found.IsValid() && Parent.Parent == *this && Child.GetName() == Name)
             {
@@ -49,21 +49,21 @@ FEntity FEntity::FindChild(FStringView Name) const
     return Found;
 }
 
-FStringView FEntity::GetName() const
+FStringView MEntity::GetName() const
 {
     const FNameComponent* const Name = Find<FNameComponent>();
     return Name != nullptr ? Name->Name.View() : FStringView();
 }
 
-FEntityId FEntity::GetId() const
+FEntityId MEntity::GetId() const
 {
     const FEntityIdComponent* const Id = Find<FEntityIdComponent>();
     return Id != nullptr ? Id->Id : FEntityId();
 }
 
-bool FEntity::IsActive() const
+bool MEntity::IsActive() const
 {
-    for (FEntity Current = *this; Current.IsValid(); Current = Current.GetParent())
+    for (MEntity Current = *this; Current.IsValid(); Current = Current.GetParent())
     {
         if (Current.Has<FEntityInactiveComponent>())
         {
@@ -73,7 +73,7 @@ bool FEntity::IsActive() const
     return IsValid();
 }
 
-void FEntity::SetActive(bool bActive) const
+void MEntity::SetActive(bool bActive) const
 {
     if (bActive)
     {
@@ -85,18 +85,18 @@ void FEntity::SetActive(bool bActive) const
     }
 }
 
-bool FEntity::IsActiveSelf() const
+bool MEntity::IsActiveSelf() const
 {
     return IsValid() && !Has<FEntityInactiveComponent>();
 }
 
-FStringView FEntity::GetFolder() const
+FStringView MEntity::GetFolder() const
 {
     const FEntityFolderComponent* const Folder = Find<FEntityFolderComponent>();
     return Folder != nullptr ? Folder->Folder.View() : FStringView();
 }
 
-void FEntity::SetFolder(FStringView Folder) const
+void MEntity::SetFolder(FStringView Folder) const
 {
     if (Folder.IsEmpty())
     {
@@ -112,7 +112,7 @@ void FEntity::SetFolder(FStringView Folder) const
     }
 }
 
-void FEntity::SetId(FEntityId Id) const
+void MEntity::SetId(FEntityId Id) const
 {
     if (!Id.IsValid())
     {
@@ -128,7 +128,7 @@ void FEntity::SetId(FEntityId Id) const
     }
 }
 
-void FEntity::Destroy() const
+void MEntity::Destroy() const
 {
     if (World != nullptr)
     {
@@ -146,14 +146,14 @@ MWorld::~MWorld()
     Behaviours.Clear();
 }
 
-FEntity MWorld::CreateEntity(FStringView Name)
+MEntity MWorld::CreateEntity(FStringView Name)
 {
-    const FEntity Entity(this, static_cast<uint32>(Registry.create()));
+    const MEntity Entity(this, static_cast<uint32>(Registry.create()));
     Registry.emplace<FNameComponent>(Entity.GetStorageHandle(), FNameComponent{FString(Name)});
     return Entity;
 }
 
-FEntity MWorld::RestoreEntity(uint32 Number, FStringView Name)
+MEntity MWorld::RestoreEntity(uint32 Number, FStringView Name)
 {
     // The storage takes the number when its place is free, and makes a new one otherwise
     const entt::entity Wanted = static_cast<entt::entity>(Number);
@@ -163,32 +163,32 @@ FEntity MWorld::RestoreEntity(uint32 Number, FStringView Name)
         Registry.destroy(Made);
         return {};
     }
-    const FEntity Entity(this, Number);
+    const MEntity Entity(this, Number);
     Registry.emplace<FNameComponent>(Made, FNameComponent{FString(Name)});
     return Entity;
 }
 
-FEntity MWorld::GetEntity(uint32 Number)
+MEntity MWorld::GetEntity(uint32 Number)
 {
-    const FEntity Entity(this, Number);
-    return Entity.IsValid() ? Entity : FEntity();
+    const MEntity Entity(this, Number);
+    return Entity.IsValid() ? Entity : MEntity();
 }
 
 void MWorld::Clear()
 {
     ENGINE_CHECKF(!bStepping && IterationDepth == 0, "MWorld::Clear was called during a step.");
-    TArray<FEntity> Entities;
+    TArray<MEntity> Entities;
     for (const entt::entity Handle : Registry.view<FNameComponent>())
     {
-        Entities.Add(FEntity(this, static_cast<uint32>(Handle)));
+        Entities.Add(MEntity(this, static_cast<uint32>(Handle)));
     }
-    for (const FEntity Entity : Entities)
+    for (const MEntity Entity : Entities)
     {
         DestroyNow(Entity);
     }
 }
 
-FEntity MWorld::FindById(FEntityId Id)
+MEntity MWorld::FindById(FEntityId Id)
 {
     if (!Id.IsValid())
     {
@@ -198,35 +198,35 @@ FEntity MWorld::FindById(FEntityId Id)
     {
         if (Registry.get<FEntityIdComponent>(Handle).Id == Id)
         {
-            return FEntity(this, static_cast<uint32>(Handle));
+            return MEntity(this, static_cast<uint32>(Handle));
         }
     }
     return {};
 }
 
-TArray<FEntity> MWorld::GetAuthoredEntities()
+TArray<MEntity> MWorld::GetAuthoredEntities()
 {
-    TArray<FEntity> Entities;
+    TArray<MEntity> Entities;
     for (const entt::entity Handle : Registry.view<FEntityIdComponent>())
     {
-        Entities.Add(FEntity(this, static_cast<uint32>(Handle)));
+        Entities.Add(MEntity(this, static_cast<uint32>(Handle)));
     }
     return Entities;
 }
 
-FEntity MWorld::Find(FStringView Name)
+MEntity MWorld::Find(FStringView Name)
 {
     for (const entt::entity Handle : Registry.view<FNameComponent>())
     {
         if (Registry.get<FNameComponent>(Handle).Name == Name)
         {
-            return FEntity(this, static_cast<uint32>(Handle));
+            return MEntity(this, static_cast<uint32>(Handle));
         }
     }
     return {};
 }
 
-void MWorld::DestroyEntity(FEntity Entity)
+void MWorld::DestroyEntity(MEntity Entity)
 {
     if (!Entity.IsValid() || Entity.World != this)
     {
@@ -254,7 +254,7 @@ void MWorld::RefreshTransforms()
     }
 }
 
-TArray<FString> MWorld::GetComponentNames(FEntity Entity) const
+TArray<FString> MWorld::GetComponentNames(MEntity Entity) const
 {
     TArray<FString> Names;
     if (!Entity.IsValid())
@@ -389,15 +389,15 @@ void MWorld::UpdateWorldTransforms()
 void MWorld::ApplyPendingDestroys()
 {
     // Destroying runs OnDestroy, which may queue more; those wait for the next step
-    TArray<FEntity> Destroys = MoveTemp(PendingDestroys);
+    TArray<MEntity> Destroys = MoveTemp(PendingDestroys);
     PendingDestroys.Clear();
-    for (const FEntity Entity : Destroys)
+    for (const MEntity Entity : Destroys)
     {
         DestroyNow(Entity);
     }
 }
 
-void MWorld::DestroyNow(FEntity Entity)
+void MWorld::DestroyNow(MEntity Entity)
 {
     if (!Entity.IsValid())
     {
@@ -405,15 +405,15 @@ void MWorld::DestroyNow(FEntity Entity)
     }
 
     // Children go with their parent
-    TArray<FEntity> Children;
+    TArray<MEntity> Children;
     for (const entt::entity Handle : Registry.view<FParentComponent>())
     {
         if (Registry.get<FParentComponent>(Handle).Parent == Entity)
         {
-            Children.Add(FEntity(this, static_cast<uint32>(Handle)));
+            Children.Add(MEntity(this, static_cast<uint32>(Handle)));
         }
     }
-    for (const FEntity Child : Children)
+    for (const MEntity Child : Children)
     {
         DestroyNow(Child);
     }

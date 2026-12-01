@@ -17,16 +17,16 @@ struct FWorldCommandContext final
     TFunction<bool()> CanEdit{};
 
     /** The entity that commands use when --entity is left out, such as the selected one */
-    TFunction<FEntity()> GetSelection{};
+    TFunction<MEntity()> GetSelection{};
 
     /** The entities that commands which take --entities use when it is left out, such as every selected one. Null: the one GetSelection gives */
-    TFunction<TArray<FEntity>()> GetSelectedEntities{};
+    TFunction<TArray<MEntity>()> GetSelectedEntities{};
 
     /** Told about the entity that a command made, or an invalid one after a deletion */
-    TFunction<void(FEntity)> Select{};
+    TFunction<void(MEntity)> Select{};
 
     /** Told about the entities that a command made together, such as copies of each selected entity, the last one primary. Null: Select with the last one */
-    TFunction<void(TArrayView<const FEntity>)> SelectMany{};
+    TFunction<void(TArrayView<const MEntity>)> SelectMany{};
 
     /** Where entity.create puts an entity when --location is left out */
     TFunction<FVector()> GetNewLocation{};
@@ -75,13 +75,13 @@ public: // Functions
     static void Unregister(MCommands& Commands);
 
     /** The entity that Reference names in World: a name, or "#" and a number */
-    [[nodiscard]] static TResult<FEntity> FindEntity(MWorld& World, FStringView Reference);
+    [[nodiscard]] static TResult<MEntity> FindEntity(MWorld& World, FStringView Reference);
 
     /** How commands name Entity: its name when no entity before it has the same one, "#" and its number otherwise */
-    [[nodiscard]] static FString GetReference(FEntity Entity);
+    [[nodiscard]] static FString GetReference(MEntity Entity);
 
     /** The property that Path names on Entity: a component, by its type name or its name for people, then property names, such as "Sprite.Tint" or "FTransformComponent.Local.Location" */
-    [[nodiscard]] static TResult<FPropertyTarget> FindProperty(const class MComponentRegistry& Types, FEntity Entity, FStringView Path);
+    [[nodiscard]] static TResult<FPropertyTarget> FindProperty(const class MComponentRegistry& Types, MEntity Entity, FStringView Path);
 
     /** The component type that Name names: by its type name, its name for people, or its key in object files, such as "FBody2DComponent", "Body 2D" or "Body2D" */
     [[nodiscard]] static const struct FComponentType* FindComponentType(const class MComponentRegistry& Types, FStringView Name);

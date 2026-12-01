@@ -49,7 +49,7 @@ TResult<int32> MSceneDocument::Open(FStringView Reference)
 
     // The world empties first; a scene that fails to load leaves it empty and untitled. The scene's own settings come with its objects
     Clear();
-    const TResult<TArray<FEntity>> Entities = FScene::ReadObjects(Transactions.GetWorld(), Types, *Texts, Prefabs);
+    const TResult<TArray<MEntity>> Entities = FScene::ReadObjects(Transactions.GetWorld(), Types, *Texts, Prefabs);
     if (Entities.IsError())
     {
         New();
@@ -145,11 +145,11 @@ int32 MSceneDocument::GetUnsavedCount()
     return Count;
 }
 
-bool MSceneDocument::IsUnsaved(FEntity Entity)
+bool MSceneDocument::IsUnsaved(MEntity Entity)
 {
     (void)GetUnsavedCount();
     // An entity inside an instance is saved in its root's object
-    const FEntity Object = MPrefabLibrary::IsSavedAsObject(Entity) ? Entity : MPrefabLibrary::FindInstanceRoot(Entity);
+    const MEntity Object = MPrefabLibrary::IsSavedAsObject(Entity) ? Entity : MPrefabLibrary::FindInstanceRoot(Entity);
     return Object.IsValid() && Object.GetId().IsValid() && UnsavedIds.Contains(Object.GetId().ToString());
 }
 
@@ -157,7 +157,7 @@ TArray<FString> MSceneDocument::GetUnsavedNames() const
 {
     TArray<FString> Names;
     const TMap<FString, FString> Now = WriteObjects();
-    for (const FEntity Entity : FScene::GetObjectEntities(Transactions.GetWorld()))
+    for (const MEntity Entity : FScene::GetObjectEntities(Transactions.GetWorld()))
     {
         const FString* const Before = Saved.Find(Entity.GetId().ToString());
         const FString* const Text = Now.Find(Entity.GetId().ToString());
@@ -186,7 +186,7 @@ MWorld& MSceneDocument::GetWorld() const
     return Transactions.GetWorld();
 }
 
-FEntity MSceneDocument::GetSettings() const
+MEntity MSceneDocument::GetSettings() const
 {
     return FScene::FindSettings(Transactions.GetWorld());
 }
@@ -197,7 +197,7 @@ void MSceneDocument::EnsureSettings()
     {
         return;
     }
-    const FEntity Settings = Transactions.GetWorld().CreateEntity("World Settings");
+    const MEntity Settings = Transactions.GetWorld().CreateEntity("World Settings");
     Settings.SetId(FEntityId::New());
     Settings.Add<FSceneSettingsComponent>();
     Saved.Add(Settings.GetId().ToString(), FScene::WriteObject(Settings, Types, Prefabs));
@@ -251,7 +251,7 @@ TResult<void> MSceneDocument::ValidateName(FStringView Name)
 TMap<FString, FString> MSceneDocument::WriteObjects() const
 {
     TMap<FString, FString> Texts;
-    for (const FEntity Entity : FScene::GetObjectEntities(Transactions.GetWorld()))
+    for (const MEntity Entity : FScene::GetObjectEntities(Transactions.GetWorld()))
     {
         Texts.Add(Entity.GetId().ToString(), FScene::WriteObject(Entity, Types, Prefabs));
     }

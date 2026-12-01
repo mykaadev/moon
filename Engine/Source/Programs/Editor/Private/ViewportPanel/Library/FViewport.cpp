@@ -117,7 +117,7 @@ public: // Functions
     }
 
     /** The entity under the picture point Screen, in its pixels: the sprite on top, otherwise the nearest marker */
-    [[nodiscard]] static FEntity Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen)
+    [[nodiscard]] static MEntity Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen)
     {
         const TArray<FSpriteQuad> Quads = FViewport::GatherSprites(Data, Editor, [](FAssetId) { return static_cast<const MTexture*>(nullptr); });
         for (int32 Index = Quads.Num() - 1; Index >= 0; --Index)
@@ -147,10 +147,10 @@ public: // Functions
             }
         }
         const float Reach = 9.0f * Data.Density;
-        FEntity Best;
+        MEntity Best;
         float BestDistance = Reach;
         Editor.GetShownWorld().Each<FTransformComponent>(
-            [&](FEntity Entity, FTransformComponent& Transform)
+            [&](MEntity Entity, FTransformComponent& Transform)
             {
                 if (Editor.IsHiddenInEditor(Entity))
                 {
@@ -168,13 +168,13 @@ public: // Functions
     }
 
     /** The entity nearest the picture point Mouse while the game plays, through the game's camera */
-    [[nodiscard]] static FEntity PickInPlay(const FViewportData& Data, MEditor& Editor, FVector2 Mouse)
+    [[nodiscard]] static MEntity PickInPlay(const FViewportData& Data, MEditor& Editor, FVector2 Mouse)
     {
         const FVector2 PlanePoint = Data.PlayCamera.ScreenToWorld(Mouse, Data.PictureSize);
-        FEntity Best;
+        MEntity Best;
         float BestDistance = 0.0f;
         Editor.GetShownWorld().Each<FTransformComponent>(
-            [&](FEntity Entity, FTransformComponent& Transform)
+            [&](MEntity Entity, FTransformComponent& Transform)
             {
                 const float Distance = (PlanePoint - FTopDownPlane::ToPlane(Transform.World.Location)).Length();
                 float Radius = 9.0f * Data.Density / Data.PlayCamera.PixelsPerCentimeter;
@@ -297,7 +297,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
             // The middle of the selected entities' places
             FVector Sum = FVector::Zero();
             int32 Count = 0;
-            for (const FEntity Entity : Editor.GetSelectedEntities())
+            for (const MEntity Entity : Editor.GetSelectedEntities())
             {
                 if (const FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
                 {
@@ -354,7 +354,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
     if (Editor.GetScene().GetOpenCount() != Data.SeenOpenCount)
     {
         Data.SeenOpenCount = Editor.GetScene().GetOpenCount();
-        const FEntity SceneSettings = Editor.GetScene().GetSettings();
+        const MEntity SceneSettings = Editor.GetScene().GetSettings();
         const bool bSide = SceneSettings.IsValid() && SceneSettings.Get<FSceneSettingsComponent>().Plane == EScenePlane::Side;
         SetView(Data, bSide ? EEditorView::Front : EEditorView::Top);
     }
@@ -397,7 +397,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         {
             Editor.Select(FViewportSteps::PickInPlay(Data, Editor, Mouse));
         }
-        else if (const FEntity Hit = FViewportSteps::Pick(Data, Editor, Mouse); Input.bCtrl)
+        else if (const MEntity Hit = FViewportSteps::Pick(Data, Editor, Mouse); Input.bCtrl)
         {
             Editor.ToggleSelected(Hit);
         }
@@ -411,7 +411,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     if (!bPlaying && Input.bRightClicked && !bOverNavigation)
     {
         Data.ContextPoint = Data.View.Unproject(Mouse, Data.PictureSize);
-        if (const FEntity Hit = FViewportSteps::Pick(Data, Editor, Mouse); Hit.IsValid() && !Editor.IsSelected(Hit))
+        if (const MEntity Hit = FViewportSteps::Pick(Data, Editor, Mouse); Hit.IsValid() && !Editor.IsSelected(Hit))
         {
             Editor.Select(Hit);
         }
@@ -423,7 +423,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
 bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewportInput& Input)
 {
     // The gizmo works on the selection in the edit world, or the play world while paused
-    const FEntity Entity = Editor.GetSelection();
+    const MEntity Entity = Editor.GetSelection();
     FTransformComponent* const Transform = Entity.IsValid() ? Entity.Find<FTransformComponent>() : nullptr;
     const bool bUsable = Transform != nullptr && Data.Tool != EViewportTool::Select && (!Editor.IsPlaying() || Editor.IsPaused());
     if (!bUsable)
@@ -480,10 +480,10 @@ bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewpor
             // A move carries the other selected entities along; one whose parent is selected too moves with its parent
             Data.DragOthers.SetNum(0);
             Data.DragOthersStart.SetNum(0);
-            for (const FEntity Other : Editor.GetSelectedEntities())
+            for (const MEntity Other : Editor.GetSelectedEntities())
             {
                 bool bParentSelected = false;
-                for (FEntity Parent = Other.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
+                for (MEntity Parent = Other.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
                 {
                     bParentSelected = bParentSelected || Editor.IsSelected(Parent);
                 }
@@ -513,7 +513,7 @@ bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewpor
                 Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[{}, {}, {}]", Reference, Local.Location.X, Local.Location.Y, Local.Location.Z));
                 Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Rotation --value=[{}, {}, {}, {}]", Reference, Local.Rotation.X, Local.Rotation.Y, Local.Rotation.Z, Local.Rotation.W));
                 Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Scale --value=[{}, {}, {}]", Reference, Local.Scale.X, Local.Scale.Y, Local.Scale.Z));
-                for (const FEntity Other : Data.DragOthers)
+                for (const MEntity Other : Data.DragOthers)
                 {
                     if (Other.IsValid())
                     {
@@ -541,7 +541,7 @@ bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewpor
         const FString What = Data.DragOthers.IsEmpty() ? FString(Entity.GetName()) : FString::Format("{} entities", Data.DragOthers.Num() + 1);
         Editor.GetTransactions().Begin(FString::Format("{} {}", Titles[static_cast<int32>(Data.Tool)], What), EChangeSource::Editor);
         Editor.GetTransactions().Modify(Entity);
-        for (const FEntity Other : Data.DragOthers)
+        for (const MEntity Other : Data.DragOthers)
         {
             Editor.GetTransactions().Modify(Other);
         }
@@ -616,7 +616,7 @@ bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewpor
     }
 
     // The local transform that gives that world transform under the parent
-    const FEntity Parent = Entity.GetParent();
+    const MEntity Parent = Entity.GetParent();
     const FTransformComponent* const ParentTransform = Parent.IsValid() ? Parent.Find<FTransformComponent>() : nullptr;
     const FTransform Local = ParentTransform != nullptr ? World.GetRelativeTo(ParentTransform->World) : World;
     Transform->Local.Location = Local.Location;
@@ -627,14 +627,14 @@ bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewpor
     const FVector Moved3 = World.Location - Data.DragStartWorld.Location;
     for (int32 Index = 0; Index < Data.DragOthers.Num(); ++Index)
     {
-        const FEntity Other = Data.DragOthers[Index];
+        const MEntity Other = Data.DragOthers[Index];
         if (!Other.IsValid())
         {
             continue;
         }
         FTransform OtherWorld = Data.DragOthersStart[Index];
         OtherWorld.Location += Moved3;
-        const FEntity OtherParent = Other.GetParent();
+        const MEntity OtherParent = Other.GetParent();
         const FTransformComponent* const OtherParentTransform = OtherParent.IsValid() ? OtherParent.Find<FTransformComponent>() : nullptr;
         FTransformComponent& OtherTransform = Other.Get<FTransformComponent>();
         OtherTransform.Local.Location = (OtherParentTransform != nullptr ? OtherWorld.GetRelativeTo(OtherParentTransform->World) : OtherWorld).Location;
@@ -713,7 +713,7 @@ TArray<FMenuItem> FViewport::BuildContextMenu(const FViewportData& Data, MEditor
 {
     // Where, and what is selected
     TArray<FMenuItem> Items;
-    const FEntity Selected = Editor.GetSelection();
+    const MEntity Selected = Editor.GetSelection();
     const FVector Point = Data.ContextPoint;
     const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z);
     const int32 SelectedCount = Editor.GetSelectedEntities().Num();
@@ -847,7 +847,7 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
     // Each sprite lies on its plane: the texture's width along the entity's forward axis, as the world renderer draws it
     TArray<FSpriteQuad> Quads;
     Editor.GetShownWorld().Each<FSpriteComponent, FTransformComponent>(
-        [&](FEntity Entity, FSpriteComponent& Sprite, FTransformComponent& Transform)
+        [&](MEntity Entity, FSpriteComponent& Sprite, FTransformComponent& Transform)
         {
             if (!Sprite.bVisible || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
             {
@@ -980,13 +980,13 @@ TArray<FGridLine> FViewport::GetGridLines(const FViewportData& Data, FColor Line
 
 FColor FViewport::GetBackground(MEditor& Editor, FColor Base)
 {
-    const FEntity SceneSettings = FScene::FindSettings(Editor.GetShownWorld());
+    const MEntity SceneSettings = FScene::FindSettings(Editor.GetShownWorld());
     return SceneSettings.IsValid() ? SceneSettings.Get<FSceneSettingsComponent>().Background : Base;
 }
 
 bool FViewport::GetPlaySelection(const FViewportData& Data, MEditor& Editor, FVector2& OutPlace, float& OutRadius)
 {
-    const FEntity Selected = Editor.GetSelection();
+    const MEntity Selected = Editor.GetSelection();
     if (!Selected.IsValid() || !Selected.Has<FTransformComponent>())
     {
         return false;
@@ -1016,7 +1016,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     if (Data.bShowCameraFrames)
     {
         World.Each<FCameraComponent, FTransformComponent>(
-            [&](FEntity Entity, FCameraComponent& Camera, FTransformComponent& Transform)
+            [&](MEntity Entity, FCameraComponent& Camera, FTransformComponent& Transform)
             {
                 const float HalfHeight = Camera.ViewSize * 0.5f;
                 const float HalfWidth = HalfHeight * 16.0f / 9.0f;
@@ -1040,7 +1040,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     if (Data.bShowIcons || Data.bShowBounds)
     {
         World.Each<FTransformComponent>(
-            [&](FEntity Entity, FTransformComponent& Transform)
+            [&](MEntity Entity, FTransformComponent& Transform)
             {
                 const bool bSelected = Editor.IsSelected(Entity);
                 const FViewPoint Point = FViewportSteps::ToCanvas(Data, Transform.World.Location);
@@ -1071,7 +1071,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     }
 
     // The gizmo of the tool on the selection: arrows, a ring, or boxes
-    const FEntity Selection = Editor.GetSelection();
+    const MEntity Selection = Editor.GetSelection();
     const FTransformComponent* const Transform = Selection.IsValid() ? Selection.Find<FTransformComponent>() : nullptr;
     if (Transform != nullptr && Data.Tool != EViewportTool::Select)
     {

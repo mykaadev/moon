@@ -74,7 +74,7 @@ Use `GetContacts` for things that happen once, such as a hit sound. Use `IsTouch
 ```cpp
 TUniquePtr<MWorld> World = MWorld::Create();
 MPhysics2D& Physics = World->AddSubsystem<MPhysics2D>(ETickGroup::Physics);
-const FEntity Ball = World->CreateEntity("Ball");
+const MEntity Ball = World->CreateEntity("Ball");
 Ball.Add<FTransformComponent>();
 Ball.Add<FBody2DComponent>({.Velocity = {600.0f, 0.0f}});
 Ball.Add<FCollider2DComponent>({.Radius = 25.0f, .Restitution = 0.5f});

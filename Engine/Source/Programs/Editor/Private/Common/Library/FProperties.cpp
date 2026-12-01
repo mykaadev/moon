@@ -48,7 +48,7 @@ public: // Functions
         }
         if (Property.Kind == EPropertyKind::EntityRef)
         {
-            const FEntity Entity = Context.World != nullptr ? static_cast<const FEntityRef*>(Value)->Resolve(*Context.World) : FEntity();
+            const MEntity Entity = Context.World != nullptr ? static_cast<const FEntityRef*>(Value)->Resolve(*Context.World) : MEntity();
             return Entity.IsValid() ? FString(Entity.GetName()) : FString("None");
         }
         return FPropertyText::WriteValue(Property, Value);
@@ -198,7 +198,7 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
     {
         // The entity's name, and a menu of the world's authored entities
         const FEntityRef& Reference = *static_cast<const FEntityRef*>(Row.Value);
-        const FEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : FEntity();
+        const MEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : MEntity();
         View.bMissing = Reference.IsSet() && !Entity.IsValid();
         View.Label = !Reference.IsSet() ? FString("None") : (Entity.IsValid() ? FString(Entity.GetName()) : FString("Missing entity"));
         View.Tooltip = View.bMissing ? FString("No entity of this world has this id") : FString("An entity, kept by its id, so it survives renames, saving and Play");
@@ -206,7 +206,7 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
         View.Chosen = Reference.IsSet() ? IndexNone : 0;
         if (Context.World != nullptr)
         {
-            for (const FEntity Candidate : Context.World->GetAuthoredEntities())
+            for (const MEntity Candidate : Context.World->GetAuthoredEntities())
             {
                 View.Chosen = Candidate == Entity ? View.Choices.Num() : View.Chosen;
                 View.Choices.Add(FString::Format("{}##{}", Candidate.GetName(), Candidate.GetNumber()));
@@ -244,7 +244,7 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         FEntityRef Picked;
         if (Index > 0 && Context.World != nullptr)
         {
-            const TArray<FEntity> Entities = Context.World->GetAuthoredEntities();
+            const TArray<MEntity> Entities = Context.World->GetAuthoredEntities();
             if (Index - 1 < Entities.Num())
             {
                 Picked = FEntityRef::To(Entities[Index - 1]);

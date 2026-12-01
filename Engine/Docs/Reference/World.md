@@ -8,7 +8,7 @@ void MMyGame::OnStart(MApplication& Application)
     MWorld& World = Application.GetWorld();
     World.AddBehaviour<MDrift>(ETickGroup::PrePhysics);
 
-    const FEntity Rock = World.CreateEntity("Rock");
+    const MEntity Rock = World.CreateEntity("Rock");
     Rock.Add<FTransformComponent>();
     Rock.Add<FDriftComponent>({.Velocity = {50.0f, 0.0f, 0.0f}});
     Rock.Add<FSpriteComponent>({.Texture = RockTexture, .Size = {150.0f, 150.0f}});
@@ -20,7 +20,7 @@ void MMyGame::OnStart(MApplication& Application)
 | Part | Header | Is |
 | --- | --- | --- |
 | `MWorld` | `World/World.h` | the entities, their components, their behaviours and the world's subsystems |
-| `FEntity` | `World/World.h` | a handle to an entity |
+| `MEntity` | `World/World.h` | a handle to an entity |
 | `MBehaviour`, `ETickGroup` | `World/World.h` | the logic, and when in a step it runs |
 | `MSubsystem`, `MSession` | `World/World.h` | a behaviour there is one of, found by its type; the subsystems that live across the session |
 | `FNameComponent`, `FTransformComponent`, `FParentComponent`, `FSpriteComponent`, `FCameraComponent` | `World/Components.h` | the engine's components |
@@ -53,13 +53,13 @@ The World module depends on Core and Assets. It knows nothing of windows, input 
 ## Loops: `Each`
 
 ```cpp
-World.Each<FTransformComponent, FDriftComponent>([DeltaTime](FEntity Entity, FTransformComponent& Transform, FDriftComponent& Drift)
+World.Each<FTransformComponent, FDriftComponent>([DeltaTime](MEntity Entity, FTransformComponent& Transform, FDriftComponent& Drift)
 {
     Transform.Local.Location += Drift.Velocity * DeltaTime;
 });
 ```
 
-`Each<A, B>` runs the function for every entity that has all the listed components. The order is fixed for a given history of the world, but it is not the order of creation: when order matters, as for rules that must give the same results every time, keep the entities in a `TArray<FEntity>` and walk that, as Moon Miner's run does.
+`Each<A, B>` runs the function for every entity that has all the listed components. The order is fixed for a given history of the world, but it is not the order of creation: when order matters, as for rules that must give the same results every time, keep the entities in a `TArray<MEntity>` and walk that, as Moon Miner's run does.
 
 ## Behaviours and tick groups
 
@@ -71,7 +71,7 @@ class MDrift final : public MBehaviour
 public:
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override
     {
-        World.Each<FTransformComponent, FDriftComponent>([FixedDeltaTime](FEntity, FTransformComponent& Transform, FDriftComponent& Drift)
+        World.Each<FTransformComponent, FDriftComponent>([FixedDeltaTime](MEntity, FTransformComponent& Transform, FDriftComponent& Drift)
         {
             Transform.Local.Location += Drift.Velocity * FixedDeltaTime;
         });
@@ -166,7 +166,7 @@ A test makes a world of its own and steps it:
 ```cpp
 TUniquePtr<MWorld> World = MWorld::Create();
 World->AddBehaviour<MDrift>(ETickGroup::PrePhysics);
-const FEntity Rock = World->CreateEntity("Rock");
+const MEntity Rock = World->CreateEntity("Rock");
 Rock.Add<FTransformComponent>();
 Rock.Add<FDriftComponent>({.Velocity = {50.0f, 0.0f, 0.0f}});
 World->FixedUpdate(1.0f);

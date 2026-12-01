@@ -105,7 +105,7 @@ Commands.Register({
     .Run = [&Commands](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         MWorld& World = Commands.GetTransactions().GetWorld();
-        const TResult<FEntity> Entity = FWorldCommands::FindEntity(World, *Arguments.Find("entity"));
+        const TResult<MEntity> Entity = FWorldCommands::FindEntity(World, *Arguments.Find("entity"));
         if (Entity.IsError())
         {
             return Entity.GetError();

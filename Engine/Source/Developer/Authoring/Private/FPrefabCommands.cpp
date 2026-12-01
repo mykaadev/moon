@@ -33,7 +33,7 @@ public: // Functions
     [[nodiscard]] MTransactions& GetTransactions() const { return Commands.GetTransactions(); }
 
     /** The entity that the input Input names */
-    [[nodiscard]] TResult<FEntity> GetEntity(const MCommandArguments& Arguments, FStringView Input = "entity") const
+    [[nodiscard]] TResult<MEntity> GetEntity(const MCommandArguments& Arguments, FStringView Input = "entity") const
     {
         const FString* const Reference = Arguments.Find(Input);
         if (Reference == nullptr)
@@ -44,12 +44,12 @@ public: // Functions
     }
 
     /** Root, then every authored entity under it */
-    [[nodiscard]] TArray<FEntity> GetHierarchy(FEntity Root) const
+    [[nodiscard]] TArray<MEntity> GetHierarchy(MEntity Root) const
     {
-        TArray<FEntity> Entities{Root};
-        for (const FEntity Entity : GetWorld().GetAuthoredEntities())
+        TArray<MEntity> Entities{Root};
+        for (const MEntity Entity : GetWorld().GetAuthoredEntities())
         {
-            for (FEntity Parent = Entity.GetParent(); Parent.IsValid() && Entity != Root; Parent = Parent.GetParent())
+            for (MEntity Parent = Entity.GetParent(); Parent.IsValid() && Entity != Root; Parent = Parent.GetParent())
             {
                 if (Parent == Root)
                 {
@@ -79,7 +79,7 @@ public: // Functions
      * FromIds names the id at the same place in ToIds; a root keeps its own transform. A
      * component that To lacks is added when bAddMissing
      */
-    void CopyComponents(FEntity From, FEntity To, bool bKeepTransform, bool bAddMissing, const TArray<FString>& FromIds, const TArray<FString>& ToIds) const
+    void CopyComponents(MEntity From, MEntity To, bool bKeepTransform, bool bAddMissing, const TArray<FString>& FromIds, const TArray<FString>& ToIds) const
     {
         for (const FComponentType& Type : Context.Types->GetTypes())
         {
@@ -130,7 +130,7 @@ public: // Functions
     /** prefab.create */
     [[nodiscard]] TResult<FCommandResult> Create(const MCommandArguments& Arguments) const
     {
-        const TResult<FEntity> Root = GetEntity(Arguments);
+        const TResult<MEntity> Root = GetEntity(Arguments);
         if (Root.IsError())
         {
             return Root.GetError();
@@ -153,8 +153,8 @@ public: // Functions
         {
             return MakeError("'{}' is inside the instance '{}': make the prefab from the instance's root, or unpack the instance first with prefab.unpack.", Root->GetName(), MPrefabLibrary::FindInstanceRoot(*Root).GetName());
         }
-        const TArray<FEntity> Entities = GetHierarchy(*Root);
-        for (const FEntity Entity : Entities)
+        const TArray<MEntity> Entities = GetHierarchy(*Root);
+        for (const MEntity Entity : Entities)
         {
             if (!Entity.GetId().IsValid())
             {
@@ -169,7 +169,7 @@ public: // Functions
 
         // Copies with new ids in a world of their own: the root without a parent or a folder, at the origin
         TArray<FString> Texts;
-        for (const FEntity Entity : Entities)
+        for (const MEntity Entity : Entities)
         {
             if (MPrefabLibrary::IsSavedAsObject(Entity))
             {
@@ -180,7 +180,7 @@ public: // Functions
         const FStringView HeaderKeys[] = {"Parent = ", "Folder = "};
         Texts[0] = RemoveHeaderLines(Texts[0], HeaderKeys);
         const TUniquePtr<MWorld> Scratch = MWorld::Create();
-        const TResult<TArray<FEntity>> Copies = FScene::ReadObjects(*Scratch, *Context.Types, Texts, Context.Prefabs);
+        const TResult<TArray<MEntity>> Copies = FScene::ReadObjects(*Scratch, *Context.Types, Texts, Context.Prefabs);
         if (Copies.IsError())
         {
             return Copies.GetError();
@@ -200,7 +200,7 @@ public: // Functions
         {
             return Written.GetError();
         }
-        for (const FEntity Copy : FScene::GetObjectEntities(*Scratch))
+        for (const MEntity Copy : FScene::GetObjectEntities(*Scratch))
         {
             if (const TResult<void> Written = FFileSystem::WriteTextFile(FScene::GetObjectFile(File, Copy.GetId()), FScene::WriteObject(Copy, *Context.Types, Context.Prefabs)); Written.IsError())
             {
@@ -222,20 +222,20 @@ public: // Functions
         // The entities become the first instance: an instance of the new prefab takes their place, with the root's id, name, folder and place
         const FString RootName(Root->GetName());
         const FString RootFolder(Root->GetFolder());
-        const FEntity Parent = Root->GetParent();
+        const MEntity Parent = Root->GetParent();
         const FEntityId RootId = Root->GetId();
         const TOptional<FTransform> Place = Root->Has<FTransformComponent>() ? TOptional<FTransform>(Root->Get<FTransformComponent>().Local) : TOptional<FTransform>();
-        for (const FEntity Entity : Entities)
+        for (const MEntity Entity : Entities)
         {
             GetTransactions().Modify(Entity);
         }
         Root->Destroy();
-        const TResult<FEntity> Instance = Context.Prefabs->Instantiate(GetWorld(), Meta.Id, Parent, RootId);
+        const TResult<MEntity> Instance = Context.Prefabs->Instantiate(GetWorld(), Meta.Id, Parent, RootId);
         if (Instance.IsError())
         {
             return MakeError("Made the prefab {}/{}, but cannot place it: {}", Folder, Name, Instance.GetError().Message);
         }
-        for (const FEntity Member : MPrefabLibrary::GetInstanceEntities(*Instance))
+        for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(*Instance))
         {
             GetTransactions().Created(Member);
         }
@@ -266,10 +266,10 @@ public: // Functions
         {
             return MakeError("{} is neither a prefab nor a scene.", FAssetCommands::GetContentPath(*Entry, *Context.Assets));
         }
-        FEntity Parent;
+        MEntity Parent;
         if (Arguments.Find("parent") != nullptr)
         {
-            const TResult<FEntity> Found = GetEntity(Arguments, "parent");
+            const TResult<MEntity> Found = GetEntity(Arguments, "parent");
             if (Found.IsError())
             {
                 return Found.GetError();
@@ -294,12 +294,12 @@ public: // Functions
             Location = FVector{static_cast<float>(Numbers[0].GetValue()), static_cast<float>(Numbers[1].GetValue()), static_cast<float>(Numbers[2].GetValue())};
         }
 
-        const TResult<FEntity> Root = Context.Prefabs->Instantiate(GetWorld(), Entry->Id, Parent);
+        const TResult<MEntity> Root = Context.Prefabs->Instantiate(GetWorld(), Entry->Id, Parent);
         if (Root.IsError())
         {
             return Root.GetError();
         }
-        for (const FEntity Entity : MPrefabLibrary::GetInstanceEntities(*Root))
+        for (const MEntity Entity : MPrefabLibrary::GetInstanceEntities(*Root))
         {
             GetTransactions().Created(Entity);
         }
@@ -323,12 +323,12 @@ public: // Functions
     /** prefab.apply */
     [[nodiscard]] TResult<FCommandResult> Apply(const MCommandArguments& Arguments) const
     {
-        const TResult<FEntity> Entity = GetEntity(Arguments);
+        const TResult<MEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
         {
             return Entity.GetError();
         }
-        const FEntity Root = MPrefabLibrary::FindInstanceRoot(*Entity);
+        const MEntity Root = MPrefabLibrary::FindInstanceRoot(*Entity);
         if (!Root.IsValid())
         {
             return MakeError("'{}' is not part of a prefab instance.", Entity->GetName());
@@ -352,15 +352,15 @@ public: // Functions
         // What each entity of the other instances changed, against its prefab as it is now; a prefab that holds this one changes with it
         struct FFollower
         {
-            FEntity Entity;
+            MEntity Entity;
             FPrefabLinkComponent Link;
             TArray<FString> Differences;
         };
         TArray<FFollower> Followers;
         GetWorld().Each<FPrefabLinkComponent>(
-            [this, Root, &Followers](FEntity Other, FPrefabLinkComponent& Link)
+            [this, Root, &Followers](MEntity Other, FPrefabLinkComponent& Link)
             {
-                const FEntity Base = Link.Root != Root.GetId() ? Context.Prefabs->FindPath(Link.Prefab, Link.Path) : FEntity();
+                const MEntity Base = Link.Root != Root.GetId() ? Context.Prefabs->FindPath(Link.Prefab, Link.Path) : MEntity();
                 if (!Base.IsValid())
                 {
                     return;
@@ -379,9 +379,9 @@ public: // Functions
         TArray<FString> PrefabIds;
         TArray<FString> InstanceIds;
         GetIds(Prefab, Root.GetId(), PrefabIds, InstanceIds);
-        for (const FEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
+        for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
         {
-            const FEntity Target = Context.Prefabs->FindPath(Prefab, Member.Get<FPrefabLinkComponent>().Path);
+            const MEntity Target = Context.Prefabs->FindPath(Prefab, Member.Get<FPrefabLinkComponent>().Path);
             if (!Target.IsValid())
             {
                 continue;
@@ -396,7 +396,7 @@ public: // Functions
 
         // Then the prefab's files, from its world; a nested instance writes only what this prefab changes on it
         int32 Written = 0;
-        for (const FEntity Object : FScene::GetObjectEntities(*PrefabWorld))
+        for (const MEntity Object : FScene::GetObjectEntities(*PrefabWorld))
         {
             if (const TResult<void> Saved = FFileSystem::WriteTextFile(FScene::GetObjectFile(*File, Object.GetId()), FScene::WriteObject(Object, *Context.Types, Context.Prefabs)); Saved.IsError())
             {
@@ -409,7 +409,7 @@ public: // Functions
         // The other instances take their prefabs' new values, then their own changes again
         for (const FFollower& Follower : Followers)
         {
-            const FEntity Base = Context.Prefabs->FindPath(Follower.Link.Prefab, Follower.Link.Path);
+            const MEntity Base = Context.Prefabs->FindPath(Follower.Link.Prefab, Follower.Link.Path);
             if (!Base.IsValid() || !Follower.Entity.IsValid())
             {
                 continue;
@@ -435,7 +435,7 @@ public: // Functions
     /** prefab.revert */
     [[nodiscard]] TResult<FCommandResult> Revert(const MCommandArguments& Arguments) const
     {
-        const TResult<FEntity> Entity = GetEntity(Arguments);
+        const TResult<MEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
         {
             return Entity.GetError();
@@ -445,7 +445,7 @@ public: // Functions
         {
             return MakeError("'{}' is not part of a prefab instance.", Entity->GetName());
         }
-        const FEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
+        const MEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
         if (!Base.IsValid())
         {
             return MakeError("The prefab of '{}' cannot be found.", Entity->GetName());
@@ -486,12 +486,12 @@ public: // Functions
     /** prefab.unpack */
     [[nodiscard]] TResult<FCommandResult> Unpack(const MCommandArguments& Arguments) const
     {
-        const TResult<FEntity> Entity = GetEntity(Arguments);
+        const TResult<MEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
         {
             return Entity.GetError();
         }
-        const FEntity Root = MPrefabLibrary::FindInstanceRoot(*Entity);
+        const MEntity Root = MPrefabLibrary::FindInstanceRoot(*Entity);
         if (!Root.IsValid())
         {
             return MakeError("'{}' is not part of a prefab instance.", Entity->GetName());
@@ -499,11 +499,11 @@ public: // Functions
 
         // One level: an entity of an instance nested in the prefab stays part of that instance; the rest become plain entities
         const FAssetId Prefab = Root.Get<FPrefabLinkComponent>().Prefab;
-        const TArray<FEntity> Members = MPrefabLibrary::GetInstanceEntities(Root);
+        const TArray<MEntity> Members = MPrefabLibrary::GetInstanceEntities(Root);
         TArray<TOptional<FPrefabLinkComponent>> Links;
-        for (const FEntity Member : Members)
+        for (const MEntity Member : Members)
         {
-            const FEntity Inner = Context.Prefabs->FindPath(Prefab, Member.Get<FPrefabLinkComponent>().Path);
+            const MEntity Inner = Context.Prefabs->FindPath(Prefab, Member.Get<FPrefabLinkComponent>().Path);
             const FPrefabLinkComponent* const InnerLink = Inner.IsValid() ? Inner.Find<FPrefabLinkComponent>() : nullptr;
             if (InnerLink == nullptr)
             {

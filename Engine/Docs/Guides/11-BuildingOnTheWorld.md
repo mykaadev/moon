@@ -21,12 +21,12 @@ void MMyGame::OnStart(MApplication& Application)
 
     for (int32 Index = 0; Index < 10; ++Index)
     {
-        const FEntity Rock = World.CreateEntity("Rock");
+        const MEntity Rock = World.CreateEntity("Rock");
         Rock.Add<FTransformComponent>({.Local = {{static_cast<float>(Index) * 300.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
         Rock.Add<FSpriteComponent>({.Texture = RockTexture, .Size = {150.0f, 150.0f}});
     }
 
-    const FEntity Camera = World.CreateEntity("Camera");
+    const MEntity Camera = World.CreateEntity("Camera");
     Camera.Add<FTransformComponent>();
     Camera.Add<FCameraComponent>({.ViewSize = 3000.0f});
 }
@@ -52,7 +52,7 @@ class MDrift final : public MBehaviour
 public:
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override
     {
-        World.Each<FTransformComponent, FDriftComponent>([FixedDeltaTime](FEntity, FTransformComponent& Transform, FDriftComponent& Drift)
+        World.Each<FTransformComponent, FDriftComponent>([FixedDeltaTime](MEntity, FTransformComponent& Transform, FDriftComponent& Drift)
         {
             Transform.Local.Location += Drift.Velocity * FixedDeltaTime;
         });
@@ -83,7 +83,7 @@ struct FPlayerComponent final
 Ship.Get<FPlayerComponent>().Move = Application.GetInput().GetAxis2D(MoveAction);
 ```
 
-A `PrePhysics` behaviour then turns `Move` into motion, and a `Late` behaviour can point the camera at the ship. Keep the ship's `FEntity` in a member: handles stay safe, and `IsValid()` turns false if it is destroyed.
+A `PrePhysics` behaviour then turns `Move` into motion, and a `Late` behaviour can point the camera at the ship. Keep the ship's `MEntity` in a member: handles stay safe, and `IsValid()` turns false if it is destroyed.
 
 ## Step 4: A blinking light, and a score that lasts
 
@@ -105,7 +105,7 @@ class MBlink final : public MBehaviour
 public:
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override
     {
-        World.Each<FBlinkComponent, FSpriteComponent>([FixedDeltaTime](FEntity, FBlinkComponent& Blink, FSpriteComponent& Sprite)
+        World.Each<FBlinkComponent, FSpriteComponent>([FixedDeltaTime](MEntity, FBlinkComponent& Blink, FSpriteComponent& Sprite)
         {
             Blink.Seconds += FixedDeltaTime;
             Sprite.bVisible = FMath::Sin(Blink.Seconds * Blink.Rate * 6.28f) > 0.0f;
@@ -113,7 +113,7 @@ public:
     }
 };
 
-const FEntity Light = World.CreateEntity("Light");
+const MEntity Light = World.CreateEntity("Light");
 Light.Add<FTransformComponent>();
 Light.Add<FSpriteComponent>({.Texture = LightTexture, .Size = {40.0f, 40.0f}, .DrawOrder = 5});
 Light.Add<FBlinkComponent>({.Rate = 2.0f});
@@ -155,7 +155,7 @@ TEST_CASE("Rocks drift at their velocity")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     World->AddBehaviour<MDrift>(ETickGroup::PrePhysics);
-    const FEntity Rock = World->CreateEntity("Rock");
+    const MEntity Rock = World->CreateEntity("Rock");
     Rock.Add<FTransformComponent>();
     Rock.Add<FDriftComponent>({.Velocity = {50.0f, 0.0f, 0.0f}});
 

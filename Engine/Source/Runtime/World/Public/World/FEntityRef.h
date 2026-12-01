@@ -12,15 +12,15 @@
 //     MPROPERTY(EditAnywhere)
 //     FEntityRef Target;
 //     ...
-//     if (const FEntity Entity = Turret.Target.Resolve(World); Entity.IsValid()) { ... }
+//     if (const MEntity Entity = Turret.Target.Resolve(World); Entity.IsValid()) { ... }
 struct FEntityRef final
 {
 public: // Functions
     /** A reference to Entity, or an empty one when Entity has no id */
-    [[nodiscard]] static FEntityRef To(FEntity Entity) { return FEntityRef{Entity.IsValid() ? Entity.GetId() : FEntityId()}; }
+    [[nodiscard]] static FEntityRef To(MEntity Entity) { return FEntityRef{Entity.IsValid() ? Entity.GetId() : FEntityId()}; }
 
     /** The entity in World, or an invalid handle when it is empty or the entity is gone */
-    [[nodiscard]] FEntity Resolve(MWorld& World) const { return Id.IsValid() ? World.FindById(Id) : FEntity(); }
+    [[nodiscard]] MEntity Resolve(MWorld& World) const { return Id.IsValid() ? World.FindById(Id) : MEntity(); }
 
     /** False for an empty reference */
     [[nodiscard]] constexpr bool IsSet() const { return Id.IsValid(); }

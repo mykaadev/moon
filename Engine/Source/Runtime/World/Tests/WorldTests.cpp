@@ -28,7 +28,7 @@ public: // Functions
     void OnFixedUpdate(MWorld& World, float) override
     {
         Log.Add(Name);
-        World.Each<FCounterComponent>([](FEntity, FCounterComponent& Counter)
+        World.Each<FCounterComponent>([](MEntity, FCounterComponent& Counter)
             { ++Counter.Count; });
     }
 
@@ -43,7 +43,7 @@ private: // Variables
 TEST_CASE("Entities hold components, are found by name, and their handles turn invalid when destroyed")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Rock = World->CreateEntity("Rock");
+    const MEntity Rock = World->CreateEntity("Rock");
     CHECK(Rock.IsValid());
     CHECK(Rock.GetName() == "Rock");
     Rock.Add<FCounterComponent>({.Count = 4});
@@ -61,7 +61,7 @@ TEST_CASE("Entities hold components, are found by name, and their handles turn i
     CHECK(World->GetEntityCount() == 0);
 
     // A new entity may reuse the storage, but never answers to the old handle
-    const FEntity Next = World->CreateEntity("Next");
+    const MEntity Next = World->CreateEntity("Next");
     CHECK(Next.IsValid());
     CHECK_FALSE(Rock.IsValid());
     CHECK(Next != Rock);
@@ -70,10 +70,10 @@ TEST_CASE("Entities hold components, are found by name, and their handles turn i
 TEST_CASE("Tools list an entity's components by their type names")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Rock = World->CreateEntity("Rock");
+    const MEntity Rock = World->CreateEntity("Rock");
     Rock.Add<FTransformComponent>();
     Rock.Add<FCounterComponent>();
-    const FEntity Ship = World->CreateEntity("Ship");
+    const MEntity Ship = World->CreateEntity("Ship");
 
     const TArray<FString> Names = World->GetComponentNames(Rock);
     REQUIRE(Names.Num() == 3);
@@ -95,7 +95,7 @@ TEST_CASE("The component registry finds, adds and removes reflected components b
     CHECK(Sprite->Struct->DisplayName == "Sprite");
     CHECK(Registry.Find("FCounterComponent") == nullptr);
 
-    const FEntity Rock = World->CreateEntity("Rock");
+    const MEntity Rock = World->CreateEntity("Rock");
     CHECK(Sprite->Find(Rock) == nullptr);
     Sprite->Add(Rock);
     REQUIRE(Sprite->Find(Rock) != nullptr);
@@ -129,7 +129,7 @@ TEST_CASE("A step runs the behaviours of each tick group in order, in the order 
     World->AddBehaviour<MCount>(ETickGroup::PrePhysics, Log, "pre");
     World->AddBehaviour<MCount>(ETickGroup::PostPhysics, Log, "post");
     World->AddBehaviour<MCount>(ETickGroup::PrePhysics, Log, "pre2");
-    const FEntity Door = World->CreateEntity("Door");
+    const MEntity Door = World->CreateEntity("Door");
     Door.Add<FCounterComponent>();
     CHECK(Log.IsEmpty());
 
@@ -184,13 +184,13 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
 TEST_CASE("Destroying inside a step waits for its end, and takes the children along")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Ship = World->CreateEntity("Ship");
-    const FEntity Flame = World->CreateEntity("Flame");
+    const MEntity Ship = World->CreateEntity("Ship");
+    const MEntity Flame = World->CreateEntity("Flame");
     REQUIRE(Flame.SetParent(Ship));
     Ship.Add<FCounterComponent>();
 
     int32 SeenInLoop = 0;
-    World->Each<FCounterComponent>([&SeenInLoop](FEntity Entity, FCounterComponent&)
+    World->Each<FCounterComponent>([&SeenInLoop](MEntity Entity, FCounterComponent&)
         {
         Entity.Destroy();
         SeenInLoop += Entity.IsValid() ? 1 : 0; });
@@ -202,8 +202,8 @@ TEST_CASE("Destroying inside a step waits for its end, and takes the children al
 TEST_CASE("World transforms follow the parent, children are found by name, loops are refused, and the step before is kept")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Ship = World->CreateEntity("Ship");
-    const FEntity Flame = World->CreateEntity("Flame");
+    const MEntity Ship = World->CreateEntity("Ship");
+    const MEntity Flame = World->CreateEntity("Flame");
     Ship.Add<FTransformComponent>({.Local = {{100.0f, 0.0f, 0.0f}, FRotator{0.0f, 90.0f, 0.0f}.ToQuat(), FVector::One()}});
     Flame.Add<FTransformComponent>({.Local = {{-50.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
     REQUIRE(Flame.SetParent(Ship));
@@ -222,7 +222,7 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({200.0f, -50.0f, 0.0f}));
     CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals({100.0f, -50.0f, 0.0f}));
 
-    REQUIRE(Flame.SetParent(FEntity()));
+    REQUIRE(Flame.SetParent(MEntity()));
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({-50.0f, 0.0f, 0.0f}));
 
@@ -247,13 +247,13 @@ TEST_CASE("The top-down plane maps 2D right to world +Y, 2D up to world +X, and 
 TEST_CASE("A destroyed entity can be made again with its number, but not while the number is in use")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Rock = World->CreateEntity("Rock");
+    const MEntity Rock = World->CreateEntity("Rock");
     const uint32 Number = Rock.GetNumber();
     CHECK_FALSE(World->RestoreEntity(Number, "Copy").IsValid());
 
     Rock.Destroy();
     CHECK_FALSE(Rock.IsValid());
-    const FEntity Again = World->RestoreEntity(Number, "Rock");
+    const MEntity Again = World->RestoreEntity(Number, "Rock");
     REQUIRE(Again.IsValid());
     CHECK(Again == Rock);
     CHECK(Again.GetName() == "Rock");
@@ -281,10 +281,10 @@ TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the 
     CHECK(Debug.GetShapes().IsEmpty());
 
     // Colliders come from their components: a sensor is a trigger, a collider without a body is static
-    const FEntity Wall = World->CreateEntity("Wall");
+    const MEntity Wall = World->CreateEntity("Wall");
     Wall.Add<FTransformComponent>();
     Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box});
-    const FEntity Zone = World->CreateEntity("Zone");
+    const MEntity Zone = World->CreateEntity("Zone");
     Zone.Add<FTransformComponent>();
     Zone.Add<FCollider2DComponent>({.bSensor = true});
     World->RefreshTransforms();

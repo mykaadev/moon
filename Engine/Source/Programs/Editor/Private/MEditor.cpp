@@ -195,11 +195,11 @@ void MEditor::Play()
 
     // The play world starts as a copy of the edit world, as a saved scene would load
     TArray<FString> Objects;
-    for (const FEntity Entity : FScene::GetObjectEntities(*EditWorld))
+    for (const MEntity Entity : FScene::GetObjectEntities(*EditWorld))
     {
         Objects.Add(FScene::WriteObject(Entity, Application->GetComponentTypes(), &Application->GetPrefabs()));
     }
-    if (const TResult<TArray<FEntity>> Copied = FScene::ReadObjects(Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->GetPrefabs()); Copied.IsError())
+    if (const TResult<TArray<MEntity>> Copied = FScene::ReadObjects(Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->GetPrefabs()); Copied.IsError())
     {
         FLog::Error(LogEditor, "The scene cannot be copied into the play world: {}", Copied.GetError().Message);
     }
@@ -252,17 +252,17 @@ MWorld& MEditor::GetShownWorld()
     return Game.IsValid() ? Application->GetWorld() : *EditWorld;
 }
 
-FEntity MEditor::AddEntity(const FVector& Location)
+MEntity MEditor::AddEntity(const FVector& Location)
 {
     if (!IsPlaying())
     {
         const TOptional<FCommandResult> Result = RunCommand("entity.create", MCommandArguments().Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
-        return Result.IsSet() ? Result->Entity : FEntity();
+        return Result.IsSet() ? Result->Entity : MEntity();
     }
 
     // The play world keeps no history
     MWorld& World = GetShownWorld();
-    const FEntity Entity = World.CreateEntity(FWorldCommands::MakeUniqueName(World, "Entity"));
+    const MEntity Entity = World.CreateEntity(FWorldCommands::MakeUniqueName(World, "Entity"));
     Entity.Add<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
     Select(Entity);
     return Entity;
@@ -273,7 +273,7 @@ FVector MEditor::GetViewCenter() const
     return Viewport->GetViewCenter();
 }
 
-FEntity MEditor::GetSelection() const
+MEntity MEditor::GetSelection() const
 {
     for (int32 Index = Selected.Num() - 1; Index >= 0; --Index)
     {
@@ -282,13 +282,13 @@ FEntity MEditor::GetSelection() const
             return Selected[Index];
         }
     }
-    return FEntity();
+    return MEntity();
 }
 
-TArray<FEntity> MEditor::GetSelectedEntities() const
+TArray<MEntity> MEditor::GetSelectedEntities() const
 {
-    TArray<FEntity> Entities;
-    for (const FEntity Entity : Selected)
+    TArray<MEntity> Entities;
+    for (const MEntity Entity : Selected)
     {
         if (Entity.IsValid())
         {
@@ -298,7 +298,7 @@ TArray<FEntity> MEditor::GetSelectedEntities() const
     return Entities;
 }
 
-void MEditor::Select(FEntity Entity)
+void MEditor::Select(MEntity Entity)
 {
     Selected.SetNum(0);
     if (Entity.IsValid())
@@ -308,7 +308,7 @@ void MEditor::Select(FEntity Entity)
     SelectedFolder.Clear();
 }
 
-void MEditor::ToggleSelected(FEntity Entity)
+void MEditor::ToggleSelected(MEntity Entity)
 {
     if (!Entity.IsValid())
     {
@@ -321,10 +321,10 @@ void MEditor::ToggleSelected(FEntity Entity)
     SelectedFolder.Clear();
 }
 
-void MEditor::SelectMany(TArrayView<const FEntity> Entities)
+void MEditor::SelectMany(TArrayView<const MEntity> Entities)
 {
     Selected.SetNum(0);
-    for (const FEntity Entity : Entities)
+    for (const MEntity Entity : Entities)
     {
         if (Entity.IsValid())
         {
@@ -350,7 +350,7 @@ const TArray<FSceneProblem>& MEditor::GetProblems()
 void MEditor::DestroySelection()
 {
     // Every selected entity; in the edit world through the command, which can be undone
-    const TArray<FEntity> Entities = GetSelectedEntities();
+    const TArray<MEntity> Entities = GetSelectedEntities();
     if (Entities.IsEmpty())
     {
         return;
@@ -360,7 +360,7 @@ void MEditor::DestroySelection()
         RunCommand("entity.delete");
         return;
     }
-    for (const FEntity Entity : Entities)
+    for (const MEntity Entity : Entities)
     {
         if (Entity.IsValid())
         {
@@ -382,9 +382,9 @@ TOptional<FCommandResult> MEditor::RunCommand(FStringView Id, const MCommandArgu
     return MoveTemp(*Result);
 }
 
-bool MEditor::IsHiddenInEditor(FEntity Entity) const
+bool MEditor::IsHiddenInEditor(MEntity Entity) const
 {
-    for (FEntity Current = Entity; Current.IsValid(); Current = Current.GetParent())
+    for (MEntity Current = Entity; Current.IsValid(); Current = Current.GetParent())
     {
         if (HiddenInEditor.Contains(Current.GetNumber()))
         {
@@ -394,7 +394,7 @@ bool MEditor::IsHiddenInEditor(FEntity Entity) const
     return false;
 }
 
-void MEditor::ToggleHiddenInEditor(FEntity Entity)
+void MEditor::ToggleHiddenInEditor(MEntity Entity)
 {
     const int32 Found = HiddenInEditor.Find(Entity.GetNumber());
     if (Found >= 0)
@@ -609,9 +609,9 @@ void MEditor::RegisterCommands()
             { return GetSelection(); },
             .GetSelectedEntities = [this]()
             { return GetSelectedEntities(); },
-            .Select = [this](FEntity Entity)
+            .Select = [this](MEntity Entity)
             { Select(Entity); },
-            .SelectMany = [this](TArrayView<const FEntity> Entities)
+            .SelectMany = [this](TArrayView<const MEntity> Entities)
             { SelectMany(Entities); },
             .GetNewLocation = [this]()
             { return GetViewCenter(); },
@@ -632,7 +632,7 @@ void MEditor::RegisterCommands()
             { return !IsPlaying(); },
             .OnChanged = [this]()
             { OnSceneFilesAdded(); },
-            .Select = [this](FEntity Entity)
+            .Select = [this](MEntity Entity)
             { Select(Entity); },
             .GetNewLocation = [this]()
             { return GetViewCenter(); },
@@ -900,14 +900,14 @@ void MEditor::RegisterCommands()
             }
             if (Names.IsEmpty())
             {
-                Select(FEntity());
+                Select(MEntity());
                 InConsole.Print("select needs a name, such as select Ship, or several, such as select Rock, Ship.", EConsoleTone::Warning);
                 return;
             }
-            TArray<FEntity> Found;
+            TArray<MEntity> Found;
             for (const FString& Name : Names.Split(",", true))
             {
-                const TResult<FEntity> Entity = FWorldCommands::FindEntity(GetShownWorld(), Name.View().TrimStartAndEnd());
+                const TResult<MEntity> Entity = FWorldCommands::FindEntity(GetShownWorld(), Name.View().TrimStartAndEnd());
                 if (Entity.IsError())
                 {
                     InConsole.Print(Entity.GetError().Message, EConsoleTone::Warning);

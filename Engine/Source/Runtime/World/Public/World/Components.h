@@ -36,7 +36,7 @@ struct FTransformComponent final
     bool bTeleport = false;
 };
 
-// The lasting id of an authored entity. Set it through FEntity::SetId
+// The lasting id of an authored entity. Set it through MEntity::SetId
 struct FEntityIdComponent final
 {
     /** The id */
@@ -44,7 +44,7 @@ struct FEntityIdComponent final
 };
 
 // Marks an entity that is switched off: it is not drawn, nor are its children, and
-// behaviours that check FEntity::IsActive leave it alone. Set it through FEntity::SetActive
+// behaviours that check MEntity::IsActive leave it alone. Set it through MEntity::SetActive
 struct FEntityInactiveComponent final
 {
 };
@@ -96,7 +96,7 @@ struct FPrefabLinkComponent final
 
 // The Outliner folder of an entity, such as "Enemies". Folders only organise the editor's
 // Outliner: they have no transform and do not change the game. Set it through
-// FEntity::SetFolder
+// MEntity::SetFolder
 struct FEntityFolderComponent final
 {
     /** The folder */
@@ -104,11 +104,11 @@ struct FEntityFolderComponent final
 };
 
 // Places an entity under another one: it moves with its parent. Set it through
-// FEntity::SetParent, which refuses loops
+// MEntity::SetParent, which refuses loops
 struct FParentComponent final
 {
     /** The parent */
-    FEntity Parent{};
+    MEntity Parent{};
 };
 
 // A picture drawn flat on the scene's plane, at the entity's world transform. The engine

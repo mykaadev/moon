@@ -49,7 +49,7 @@ public: // Functions
     [[nodiscard]] int32 GetUnsavedCount();
 
     /** True when Entity differs from its file, or has none yet */
-    [[nodiscard]] bool IsUnsaved(FEntity Entity);
+    [[nodiscard]] bool IsUnsaved(MEntity Entity);
 
     /** The names of the objects that differ from their files, sorted, such as for a question before they are lost */
     [[nodiscard]] TArray<FString> GetUnsavedNames() const;
@@ -58,7 +58,7 @@ public: // Functions
     [[nodiscard]] uint64 GetOpenCount() const { return OpenCount; }
 
     /** The entity that holds the scene's settings */
-    [[nodiscard]] FEntity GetSettings() const;
+    [[nodiscard]] MEntity GetSettings() const;
 
     /** The world that holds the scene */
     [[nodiscard]] MWorld& GetWorld() const;

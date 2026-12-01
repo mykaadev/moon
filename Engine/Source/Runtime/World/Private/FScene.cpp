@@ -60,7 +60,7 @@ public: // Functions
     FSceneText() = delete;
 
     /** The tables of Entity's components under Prefix, such as "Components": with a Base, only what differs from it, and none for a component that differs in nothing */
-    [[nodiscard]] static FString WriteComponents(FEntity Entity, FEntity Base, const MComponentRegistry& Types, FStringView Prefix)
+    [[nodiscard]] static FString WriteComponents(MEntity Entity, MEntity Base, const MComponentRegistry& Types, FStringView Prefix)
     {
         FString Text;
         for (const FComponentType& Type : Types.GetTypes())
@@ -86,7 +86,7 @@ public: // Functions
     }
 
     /** Reads the component tables under Prefix of Object into Entity, adding the components it does not have */
-    [[nodiscard]] static TResult<void> ReadComponents(FEntity Entity, const MComponentRegistry& Types, FStringView Object, FStringView Prefix)
+    [[nodiscard]] static TResult<void> ReadComponents(MEntity Entity, const MComponentRegistry& Types, FStringView Object, FStringView Prefix)
     {
         const TResult<TArray<FString>> Keys = FPropertyText::GetTableNames(Object, Prefix);
         for (const FString& Key : Keys.IsOk() ? *Keys : TArray<FString>())
@@ -114,12 +114,12 @@ public: // Functions
     }
 
     /** Reads the Overrides tables of Object into the entities of the instance whose root is Root */
-    [[nodiscard]] static TResult<void> ReadOverrides(FEntity Root, const MComponentRegistry& Types, FStringView Object)
+    [[nodiscard]] static TResult<void> ReadOverrides(MEntity Root, const MComponentRegistry& Types, FStringView Object)
     {
         const TResult<TArray<FString>> Paths = FPropertyText::GetTableNames(Object, "Overrides");
         for (const FString& Path : Paths.IsOk() ? *Paths : TArray<FString>())
         {
-            const FEntity Entity = Root.GetWorld()->FindById(MPrefabLibrary::GetInstanceId(Root.GetId(), Path));
+            const MEntity Entity = Root.GetWorld()->FindById(MPrefabLibrary::GetInstanceId(Root.GetId(), Path));
             const FPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.Find<FPrefabLinkComponent>() : nullptr;
             if (Link == nullptr || Link->Root != Root.GetId())
             {
@@ -143,11 +143,11 @@ public: // Functions
     }
 };
 
-FEntity FScene::FindSettings(MWorld& World)
+MEntity FScene::FindSettings(MWorld& World)
 {
-    FEntity Found;
+    MEntity Found;
     World.Each<FSceneSettingsComponent>(
-        [&Found](FEntity Entity, FSceneSettingsComponent&)
+        [&Found](MEntity Entity, FSceneSettingsComponent&)
         {
             Found = Found.IsValid() ? Found : Entity;
         });
@@ -205,10 +205,10 @@ FString FScene::GetComponentKey(const FStructInfo& Struct)
     return FString(Key);
 }
 
-FString FScene::WriteEntity(FEntity Entity, const MComponentRegistry& Types)
+FString FScene::WriteEntity(MEntity Entity, const MComponentRegistry& Types)
 {
     // The header, then a table for each registered component but the name, in registration order
-    const FEntity Parent = Entity.GetParent();
+    const MEntity Parent = Entity.GetParent();
     const FSceneObjectHeader Header{
         .Id = Entity.GetId().ToString(),
         .Name = FString(Entity.GetName()),
@@ -218,10 +218,10 @@ FString FScene::WriteEntity(FEntity Entity, const MComponentRegistry& Types)
         .bActive = Entity.IsActiveSelf(),
         .Prefab = FString(),
     };
-    return FString::Format("[Object]\n{}{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header), FSceneText::WriteComponents(Entity, FEntity(), Types, "Components"));
+    return FString::Format("[Object]\n{}{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header), FSceneText::WriteComponents(Entity, MEntity(), Types, "Components"));
 }
 
-FString FScene::WriteObject(FEntity Entity, const MComponentRegistry& Types, MPrefabLibrary* Prefabs)
+FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPrefabLibrary* Prefabs)
 {
     const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
     if (Link == nullptr || !Link->Path.IsEmpty() || Prefabs == nullptr)
@@ -230,7 +230,7 @@ FString FScene::WriteObject(FEntity Entity, const MComponentRegistry& Types, MPr
     }
 
     // An instance's root: the prefab in the header, then what differs from the prefab's root
-    const FEntity Parent = Entity.GetParent();
+    const MEntity Parent = Entity.GetParent();
     const FSceneObjectHeader Header{
         .Id = Entity.GetId().ToString(),
         .Name = FString(Entity.GetName()),
@@ -243,10 +243,10 @@ FString FScene::WriteObject(FEntity Entity, const MComponentRegistry& Types, MPr
     FString Text = FString::Format("[Object]\n{}{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header), FSceneText::WriteComponents(Entity, Prefabs->FindPath(Link->Prefab, ""), Types, "Components"));
 
     // Then what the instance changed on its other entities, by their path in the prefab
-    for (const FEntity Member : MPrefabLibrary::GetInstanceEntities(Entity))
+    for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Entity))
     {
         const FString& Path = Member.Get<FPrefabLinkComponent>().Path;
-        const FEntity Base = Path.IsEmpty() ? FEntity() : Prefabs->FindPath(Link->Prefab, Path);
+        const MEntity Base = Path.IsEmpty() ? MEntity() : Prefabs->FindPath(Link->Prefab, Path);
         if (!Base.IsValid())
         {
             continue;
@@ -263,10 +263,10 @@ FString FScene::WriteObject(FEntity Entity, const MComponentRegistry& Types, MPr
     return Text;
 }
 
-TArray<FEntity> FScene::GetObjectEntities(MWorld& World)
+TArray<MEntity> FScene::GetObjectEntities(MWorld& World)
 {
-    TArray<FEntity> Entities;
-    for (const FEntity Entity : World.GetAuthoredEntities())
+    TArray<MEntity> Entities;
+    for (const MEntity Entity : World.GetAuthoredEntities())
     {
         if (MPrefabLibrary::IsSavedAsObject(Entity))
         {
@@ -315,10 +315,10 @@ TArray<FEntityId> FScene::RenewIds(TArray<FString>& Texts, MPrefabLibrary* Prefa
     return NewIds;
 }
 
-TResult<TArray<FEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs)
+TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs)
 {
     // First the entities with their components, then the parents, which may come later
-    TArray<FEntity> Entities;
+    TArray<MEntity> Entities;
     TArray<FString> Parents;
     for (const FString& Object : Objects)
     {
@@ -342,11 +342,11 @@ TResult<TArray<FEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegi
         }
 
         // An instance's object makes the whole instance from its prefab, then takes its own values; without the prefab, only its own values are left
-        FEntity Entity;
+        MEntity Entity;
         bool bInstance = false;
         if (const TOptional<FAssetId> Prefab = FAssetId::Parse(Header.Prefab); Prefab.IsSet())
         {
-            const TResult<FEntity> Made = Prefabs != nullptr ? Prefabs->Instantiate(World, Prefab.GetValue(), FEntity(), Id.GetValue()) : TResult<FEntity>(MakeError("no prefabs were given"));
+            const TResult<MEntity> Made = Prefabs != nullptr ? Prefabs->Instantiate(World, Prefab.GetValue(), MEntity(), Id.GetValue()) : TResult<MEntity>(MakeError("no prefabs were given"));
             if (Made.IsOk())
             {
                 Entity = *Made;
@@ -392,7 +392,7 @@ TResult<TArray<FEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegi
             continue;
         }
         const TOptional<FEntityId> ParentId = FEntityId::Parse(Parents[Index]);
-        const FEntity Parent = ParentId.IsSet() ? World.FindById(ParentId.GetValue()) : FEntity();
+        const MEntity Parent = ParentId.IsSet() ? World.FindById(ParentId.GetValue()) : MEntity();
         if (!Parent.IsValid() || !Entities[Index].SetParent(Parent))
         {
             FLog::Warning(LogScene, "'{}' names a parent, {}, that is not in the scene. It stays without one.", Entities[Index].GetName(), Parents[Index]);
@@ -443,7 +443,7 @@ TResult<int32> FScene::Load(MWorld& World, const MComponentRegistry& Types, FStr
     {
         return Texts.GetError();
     }
-    const TResult<TArray<FEntity>> Entities = ReadObjects(World, Types, *Texts, Prefabs);
+    const TResult<TArray<MEntity>> Entities = ReadObjects(World, Types, *Texts, Prefabs);
     if (Entities.IsError())
     {
         return MakeError("The scene '{}' cannot load: {}", FPath::GetBaseFileName(SceneFile), Entities.GetError().Message);

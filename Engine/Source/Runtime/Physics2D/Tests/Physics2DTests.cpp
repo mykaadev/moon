@@ -13,14 +13,14 @@ public: // Functions
         : World(MWorld::Create())
         , Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics))
     {
-        const FEntity Settings = World->CreateEntity("World Settings");
+        const MEntity Settings = World->CreateEntity("World Settings");
         Settings.Add<FSceneSettingsComponent>({.Gravity = Gravity});
     }
 
     /** An entity at Position on the 2D plane, in centimeters */
-    [[nodiscard]] FEntity Make(FStringView Name, FVector2 Position) const
+    [[nodiscard]] MEntity Make(FStringView Name, FVector2 Position) const
     {
-        const FEntity Entity = World->CreateEntity(Name);
+        const MEntity Entity = World->CreateEntity(Name);
         Entity.Add<FTransformComponent>();
         Entity.Get<FTransformComponent>().Local.Location = FTopDownPlane::FromPlane(Position);
         return Entity;
@@ -36,7 +36,7 @@ public: // Functions
     }
 
     /** Where Entity is on the 2D plane, in centimeters */
-    [[nodiscard]] static FVector2 GetPosition(FEntity Entity) { return FTopDownPlane::ToPlane(Entity.Get<FTransformComponent>().Local.Location); }
+    [[nodiscard]] static FVector2 GetPosition(MEntity Entity) { return FTopDownPlane::ToPlane(Entity.Get<FTransformComponent>().Local.Location); }
 
 public: // Variables
     /** The world */
@@ -50,10 +50,10 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
 {
     const FPhysicsTest Test({0.0f, -980.0f});
     // A floor turned to face right, so its length lies along the 2D x axis
-    const FEntity Floor = Test.Make("Floor", {0.0f, 0.0f});
+    const MEntity Floor = Test.Make("Floor", {0.0f, 0.0f});
     Floor.Get<FTransformComponent>().Local.Rotation = FTopDownPlane::FromPlaneAngle(0.0f);
     Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {2000.0f, 100.0f}});
-    const FEntity Ball = Test.Make("Ball", {0.0f, 500.0f});
+    const MEntity Ball = Test.Make("Ball", {0.0f, 500.0f});
     Ball.Add<FBody2DComponent>();
     Ball.Add<FCollider2DComponent>({.Radius = 50.0f});
 
@@ -73,7 +73,7 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
 TEST_CASE("A kinematic body moves at its velocity, and a transform that gameplay sets moves a body at once")
 {
     const FPhysicsTest Test;
-    const FEntity Platform = Test.Make("Platform", {0.0f, 0.0f});
+    const MEntity Platform = Test.Make("Platform", {0.0f, 0.0f});
     Platform.Add<FBody2DComponent>({.Type = EBody2DType::Kinematic, .Velocity = {100.0f, 0.0f}, .AngularVelocity = 90.0f});
     Test.Step(60);
     CHECK(FPhysicsTest::GetPosition(Platform).X == doctest::Approx(100.0f).epsilon(0.001));
@@ -91,9 +91,9 @@ TEST_CASE("A bounce keeps the restitution's share of the speed, and the contact 
 {
     const FPhysicsTest Test;
     // A wall that is not turned faces up: 1000 long up the screen, 100 across
-    const FEntity Wall = Test.Make("Wall", {300.0f, 0.0f});
+    const MEntity Wall = Test.Make("Wall", {300.0f, 0.0f});
     Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {1000.0f, 100.0f}});
-    const FEntity Ball = Test.Make("Ball", {0.0f, 0.0f});
+    const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f});
     Ball.Add<FBody2DComponent>({.Velocity = {600.0f, 0.0f}});
     Ball.Add<FCollider2DComponent>({.Radius = 25.0f, .Friction = 0.0f, .Restitution = 0.5f});
 
@@ -119,9 +119,9 @@ TEST_CASE("A bounce keeps the restitution's share of the speed, and the contact 
 TEST_CASE("A sensor notices a body that goes through it, and touches nothing")
 {
     const FPhysicsTest Test;
-    const FEntity Zone = Test.Make("Zone", {200.0f, 0.0f});
+    const MEntity Zone = Test.Make("Zone", {200.0f, 0.0f});
     Zone.Add<FCollider2DComponent>({.Radius = 60.0f, .bSensor = true});
-    const FEntity Ship = Test.Make("Ship", {0.0f, 0.0f});
+    const MEntity Ship = Test.Make("Ship", {0.0f, 0.0f});
     Ship.Add<FBody2DComponent>({.Velocity = {600.0f, 0.0f}});
     Ship.Add<FCollider2DComponent>({.Radius = 20.0f});
 
@@ -145,9 +145,9 @@ TEST_CASE("A sensor notices a body that goes through it, and touches nothing")
 TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
 {
     const FPhysicsTest Test;
-    const FEntity Rock = Test.Make("Rock", {0.0f, 0.0f});
+    const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f});
     Rock.Add<FCollider2DComponent>();
-    const FEntity Ship = Test.Make("Ship", {500.0f, 0.0f});
+    const MEntity Ship = Test.Make("Ship", {500.0f, 0.0f});
     Ship.Add<FBody2DComponent>({.Velocity = {10.0f, 0.0f}});
     Test.Step();
     CHECK(Test.Physics.GetBodyCount() == 2);

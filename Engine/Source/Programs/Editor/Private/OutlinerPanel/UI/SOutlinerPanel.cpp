@@ -301,7 +301,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
     SUI::TextInFont(Row.IdText, EUIFont::MonoSmall, EUITone::Faint);
 }
 
-void SOutlinerPanel::DrawRenameField(FEntity Entity)
+void SOutlinerPanel::DrawRenameField(MEntity Entity)
 {
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
     FString Draft = FOutliner::GetRenameDraft(Data);

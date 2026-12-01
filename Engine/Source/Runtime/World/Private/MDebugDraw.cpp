@@ -136,7 +136,7 @@ void MDebugDraw::AddColliderShapes(MWorld& World, float Alpha, TArray<FDebugShap
         return;
     }
     World.Each<FCollider2DComponent, FTransformComponent>(
-        [this, Alpha, &Out](FEntity Entity, const FCollider2DComponent& Collider, const FTransformComponent& Transform)
+        [this, Alpha, &Out](MEntity Entity, const FCollider2DComponent& Collider, const FTransformComponent& Transform)
         {
             // A sensor is a trigger; a collider with a body that moves is a moving body; any other is static
             const FBody2DComponent* const Body = Entity.Find<FBody2DComponent>();

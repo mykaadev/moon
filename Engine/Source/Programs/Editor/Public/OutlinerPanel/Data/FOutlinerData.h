@@ -11,10 +11,10 @@
 struct FOutlinerRow final
 {
     /** The entity */
-    FEntity Entity{};
+    MEntity Entity{};
 
     /** Its parent, or an invalid handle */
-    FEntity Parent{};
+    MEntity Parent{};
 
     /** Its kind for people: Prefab, Camera, Sprite or Entity */
     FStringView Kind{};
@@ -40,7 +40,7 @@ struct FOutlinerList final
 // An entity's row as the panel draws it
 struct FOutlinerEntityView final
 {
-    FEntity Entity{};
+    MEntity Entity{};
     FString Name{};
     FStringView Kind{};
     EUIIcon Icon{};
@@ -135,14 +135,14 @@ struct FOutlinerData final
     TArray<FString> FoldedFolders{};
 
     /** The entities' rows in the order they are drawn this frame, for a Shift click that selects a range */
-    TArray<FEntity> RowOrder{};
+    TArray<MEntity> RowOrder{};
 
     /** The entity being renamed in place, the name being typed, and whether the field takes the keyboard next */
-    FEntity Renaming{};
+    MEntity Renaming{};
     FString RenameDraft{};
     bool bRenameFocus = false;
 
     /** The entities a menu's Move to New Folder acts on, and the new folder name typed */
-    TArray<FEntity> MoveTargets{};
+    TArray<MEntity> MoveTargets{};
     FString NewFolder{};
 };

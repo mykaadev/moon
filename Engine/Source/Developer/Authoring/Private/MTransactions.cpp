@@ -26,7 +26,7 @@ void MTransactions::Begin(FStringView Title, EChangeSource Source)
     ++Depth;
 }
 
-void MTransactions::Modify(FEntity Entity)
+void MTransactions::Modify(MEntity Entity)
 {
     if (Depth == 0 || !Entity.IsValid() || Entity.GetWorld() != &World)
     {
@@ -34,11 +34,11 @@ void MTransactions::Modify(FEntity Entity)
     }
 
     // The entity and everything under it, since destroying it takes its children along
-    TArray<FEntity> Family{Entity};
+    TArray<MEntity> Family{Entity};
     World.Each<FNameComponent>(
-        [&Family, Entity](FEntity Other, FNameComponent&)
+        [&Family, Entity](MEntity Other, FNameComponent&)
         {
-            for (FEntity Parent = Other.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
+            for (MEntity Parent = Other.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
             {
                 if (Parent == Entity)
                 {
@@ -47,7 +47,7 @@ void MTransactions::Modify(FEntity Entity)
                 }
             }
         });
-    for (const FEntity Member : Family)
+    for (const MEntity Member : Family)
     {
         if (!IsKept(Member.GetNumber()))
         {
@@ -56,7 +56,7 @@ void MTransactions::Modify(FEntity Entity)
     }
 }
 
-void MTransactions::Created(FEntity Entity)
+void MTransactions::Created(MEntity Entity)
 {
     if (Depth == 0 || !Entity.IsValid() || Entity.GetWorld() != &World || IsKept(Entity.GetNumber()))
     {
@@ -147,7 +147,7 @@ void MTransactions::Clear()
 MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
 {
     FEntityState State{.Number = Number};
-    const FEntity Entity = World.GetEntity(Number);
+    const MEntity Entity = World.GetEntity(Number);
     if (!Entity.IsValid())
     {
         return State;
@@ -163,7 +163,7 @@ MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
         State.PrefabRoot = Link->Root;
     }
     State.bActiveSelf = Entity.IsActiveSelf();
-    if (const FEntity Parent = Entity.GetParent(); Parent.IsValid())
+    if (const MEntity Parent = Entity.GetParent(); Parent.IsValid())
     {
         State.bHasParent = true;
         State.ParentNumber = Parent.GetNumber();
@@ -199,7 +199,7 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
     // Then the components: each property that is kept goes back to its default, then reads the text
     for (const FEntityState& State : States)
     {
-        const FEntity Entity = World.GetEntity(State.Number);
+        const MEntity Entity = World.GetEntity(State.Number);
         if (!State.bAlive || !Entity.IsValid())
         {
             continue;
@@ -238,7 +238,7 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
     // Last the ids and the parents, once every entity exists
     for (const FEntityState& State : States)
     {
-        const FEntity Entity = World.GetEntity(State.Number);
+        const MEntity Entity = World.GetEntity(State.Number);
         if (!State.bAlive || !Entity.IsValid())
         {
             continue;
@@ -270,7 +270,7 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
         {
             Entity.SetActive(State.bActiveSelf);
         }
-        const FEntity Parent = State.bHasParent ? World.GetEntity(State.ParentNumber) : FEntity();
+        const MEntity Parent = State.bHasParent ? World.GetEntity(State.ParentNumber) : MEntity();
         if (Entity.GetParent() != Parent)
         {
             Entity.SetParent(Parent);

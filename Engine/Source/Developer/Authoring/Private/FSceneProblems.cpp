@@ -11,7 +11,7 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
 {
     TArray<FSceneProblem> Problems;
     World.Each<FNameComponent>(
-        [&](FEntity Entity, FNameComponent&)
+        [&](MEntity Entity, FNameComponent&)
         {
             for (const FComponentType& Type : Types.GetTypes())
             {
@@ -34,7 +34,7 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
     return Problems;
 }
 
-void FSceneProblems::FindInProperties(FEntity Entity, const FStructInfo& Struct, const void* Object, FStringView Prefix, const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
+void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct, const void* Object, FStringView Prefix, const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {

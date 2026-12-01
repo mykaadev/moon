@@ -100,10 +100,10 @@ public: // Functions
     [[nodiscard]] static FWorldSettingsView GetWorldSettings(FDetailsData& Data, class MEditor& Editor);
 
     /** The settings entity's components, never filtered */
-    [[nodiscard]] static FDetailsComponentsView GetSettingsComponents(FDetailsData& Data, class MEditor& Editor, FEntity Settings);
+    [[nodiscard]] static FDetailsComponentsView GetSettingsComponents(FDetailsData& Data, class MEditor& Editor, MEntity Settings);
 
     /** Ends an edit of the settings when no field is held */
-    static void EndSettingsFrame(FDetailsData& Data, class MEditor& Editor, FEntity Settings, bool bFieldHeld);
+    static void EndSettingsFrame(FDetailsData& Data, class MEditor& Editor, MEntity Settings, bool bFieldHeld);
 
     // The property menu
 

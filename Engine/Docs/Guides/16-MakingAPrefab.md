@@ -53,7 +53,7 @@ That is why a change to the prefab reaches the instances: what an instance does 
 A game places prefabs while it runs with the application's prefab library. Moon Miner puts a crystal on every rock this way, and dresses its ship with the `Ship` prefab: the ship's sprite, with the `Flame` prefab nested inside it, which the game finds with `FindChild("Flame")`:
 
 ```cpp
-const TResult<FEntity> Crystal = Application.GetPrefabs().Instantiate(World, Art.CrystalPrefab, RockEntity);
+const TResult<MEntity> Crystal = Application.GetPrefabs().Instantiate(World, Art.CrystalPrefab, RockEntity);
 ```
 
 The prefab's id comes from the game's data file, `Content/GameData.toml`, as its sprites' ids do:

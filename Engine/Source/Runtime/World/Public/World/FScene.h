@@ -60,13 +60,13 @@ public: // Functions
     [[nodiscard]] static FString GetComponentKey(const struct FStructInfo& Struct);
 
     /** The object file of Entity, an entity with a lasting id. With Prefabs, an instance's root writes only what differs from its prefab, with the overrides of the instance's other entities; any other entity is written whole, as WriteEntity writes it */
-    [[nodiscard]] static FString WriteObject(FEntity Entity, const class MComponentRegistry& Types, class MPrefabLibrary* Prefabs = nullptr);
+    [[nodiscard]] static FString WriteObject(MEntity Entity, const class MComponentRegistry& Types, class MPrefabLibrary* Prefabs = nullptr);
 
     /** Entity as a plain object, with every component and no prefab: what a copy of the entity is made from */
-    [[nodiscard]] static FString WriteEntity(FEntity Entity, const class MComponentRegistry& Types);
+    [[nodiscard]] static FString WriteEntity(MEntity Entity, const class MComponentRegistry& Types);
 
     /** The entities of World that a scene saves as objects: those with a lasting id that are not inside an instance, and the instances' roots */
-    [[nodiscard]] static TArray<FEntity> GetObjectEntities(MWorld& World);
+    [[nodiscard]] static TArray<MEntity> GetObjectEntities(MWorld& World);
 
     /**
      * Gives each object in Texts a new id, and the instances among them new ids for their
@@ -83,7 +83,7 @@ public: // Functions
      * Prefabs, then gives it its own values and overrides. Returns the entities, in the order
      * of Objects: for an instance, its root
      */
-    static TResult<TArray<FEntity>> ReadObjects(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
+    static TResult<TArray<MEntity>> ReadObjects(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 
     /** The texts of the object files of the scene SceneFile, sorted by file name. Fails when the scene file is missing */
     [[nodiscard]] static TResult<TArray<FString>> ReadObjectFiles(FStringView SceneFile);
@@ -92,7 +92,7 @@ public: // Functions
     static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView SceneFile, class MPrefabLibrary* Prefabs = nullptr);
 
     /** The entity of World that holds the scene's settings, or an invalid handle */
-    [[nodiscard]] static FEntity FindSettings(MWorld& World);
+    [[nodiscard]] static MEntity FindSettings(MWorld& World);
 
     /** The version of the object file format that this engine writes */
     static constexpr int32 FileFormat = 1;

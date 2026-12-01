@@ -174,19 +174,19 @@ struct FMiningRunComponent final
     MRandomStream Random{0};
 
     /** The ship's entity */
-    FEntity Ship{};
+    MEntity Ship{};
 
     /** The rocks that still hold ore, in the order the rules handle them */
-    TArray<FEntity> Rocks{};
+    TArray<MEntity> Rocks{};
 
     /** The debris pieces, in the order the rules handle them */
-    TArray<FEntity> Debris{};
+    TArray<MEntity> Debris{};
 
     /** The four walls at the world's edge, which the ship bounces off */
-    TArray<FEntity> Walls{};
+    TArray<MEntity> Walls{};
 
     /** The rock that the laser mines, or an invalid entity */
-    FEntity MiningRock{};
+    MEntity MiningRock{};
 
     /** Time spent on the current ore, in seconds */
     MPROPERTY(VisibleAnywhere)
@@ -265,7 +265,7 @@ public: // Functions
     [[nodiscard]] const FMiningRunComponent& GetState() const;
 
     /** The base's entity */
-    [[nodiscard]] FEntity GetBase() const { return Base; }
+    [[nodiscard]] MEntity GetBase() const { return Base; }
 
     /** The rock that the laser is mining, or nothing */
     [[nodiscard]] TOptional<FOreRock> GetMiningTarget() const;
@@ -399,8 +399,8 @@ private: // Variables
     MWorld& World;
 
     /** The run's entity, with its FMiningRunComponent */
-    FEntity RunEntity;
+    MEntity RunEntity;
 
     /** The base's entity */
-    FEntity Base;
+    MEntity Base;
 };

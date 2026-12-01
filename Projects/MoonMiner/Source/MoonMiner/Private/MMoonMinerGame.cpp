@@ -44,7 +44,7 @@ enum class EMoonMinerState : uint8
 struct FMoonMinerCrystalComponent final
 {
     /** The crystal's entity */
-    FEntity Crystal{};
+    MEntity Crystal{};
 };
 
 // What the sounds of a run depend on. The game writes it; its sound behaviour reads it
@@ -117,7 +117,7 @@ public: // Functions
         const MPhysics2D* const Physics = World.GetSubsystem<MPhysics2D>();
         for (const FContact2D& Contact : Physics != nullptr && bLive ? Physics->GetContacts() : TArrayView<const FContact2D>())
         {
-            const FEntity Other = Contact.A == Run.Ship ? Contact.B : (Contact.B == Run.Ship ? Contact.A : FEntity());
+            const MEntity Other = Contact.A == Run.Ship ? Contact.B : (Contact.B == Run.Ship ? Contact.A : MEntity());
             if (Other.IsValid() && !Other.Has<FDebrisComponent>())
             {
                 State.Audio->Play(State.Content->BumpSound, {.Volume = FMath::Clamp(Ship.Velocity.Length() / 600.0f, 0.25f, 1.0f) * 0.8f});
@@ -151,13 +151,13 @@ struct FMoonMinerLookState final
     const MMiningRun* Run = nullptr;
 
     /** The camera's entity */
-    FEntity Camera{};
+    MEntity Camera{};
 
     /** The ship's flame, a child of the ship */
-    FEntity Flame{};
+    MEntity Flame{};
 
     /** The ship's look: an instance of the Ship prefab under the ship, with the flame inside it */
-    FEntity ShipLook{};
+    MEntity ShipLook{};
 
     /** True while the camera follows the ship; false keeps it on the base */
     bool bFollowShip = false;
@@ -231,10 +231,10 @@ public: // Functions
 
         // The crystal shrinks as the rock runs out of ore, and stays upright while the rock spins
         const FQuat Upright = FTopDownPlane::FromPlaneAngle(0.0f);
-        for (const FEntity RockEntity : RunState.Rocks)
+        for (const MEntity RockEntity : RunState.Rocks)
         {
             const FRockComponent& Rock = RockEntity.Get<FRockComponent>();
-            const FEntity Crystal = RockEntity.Get<FMoonMinerCrystalComponent>().Crystal;
+            const MEntity Crystal = RockEntity.Get<FMoonMinerCrystalComponent>().Crystal;
             const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
             const float Size = Rock.Radius * (0.6f + 0.6f * OreFraction);
             Crystal.Get<FSpriteComponent>().Size = {Size, Size};
@@ -341,9 +341,9 @@ public: // Functions
 
         // The startup scene's view names the camera and the framing; without a scene, the game makes its own camera
         GameWorld->Each<FMoonMinerViewComponent>(
-            [this](FEntity, FMoonMinerViewComponent& View)
+            [this](MEntity, FMoonMinerViewComponent& View)
             {
-                const FEntity Camera = View.Camera.Resolve(*GameWorld);
+                const MEntity Camera = View.Camera.Resolve(*GameWorld);
                 if (!Look.Camera.IsValid() && Camera.IsValid() && Camera.Has<FCameraComponent>())
                 {
                     Look.Camera = Camera;
@@ -563,24 +563,24 @@ private:
         const FMiningRunComponent& RunState = Run->GetState();
 
         Run->GetBase().Add<FSpriteComponent>({.Texture = Art.Base, .Size = {BaseSpriteSize, BaseSpriteSize}, .DrawOrder = 0});
-        for (const FEntity RockEntity : RunState.Rocks)
+        for (const MEntity RockEntity : RunState.Rocks)
         {
             const FRockComponent& Rock = RockEntity.Get<FRockComponent>();
             const float Size = Rock.Radius * 2.0f / RockSpriteCoverage;
             RockEntity.Add<FSpriteComponent>({.Texture = Art.GetRockSprite(Rock.Size), .Size = {Size, Size}, .DrawOrder = 10});
 
             // The crystal is an instance of the Crystal prefab, under the rock
-            const TResult<FEntity> Crystal = Prefabs->Instantiate(*GameWorld, Art.CrystalPrefab, RockEntity);
-            RockEntity.Add<FMoonMinerCrystalComponent>({.Crystal = Crystal.IsOk() ? *Crystal : FEntity()});
+            const TResult<MEntity> Crystal = Prefabs->Instantiate(*GameWorld, Art.CrystalPrefab, RockEntity);
+            RockEntity.Add<FMoonMinerCrystalComponent>({.Crystal = Crystal.IsOk() ? *Crystal : MEntity()});
         }
-        for (const FEntity Piece : RunState.Debris)
+        for (const MEntity Piece : RunState.Debris)
         {
             Piece.Add<FSpriteComponent>({.Texture = Art.Debris, .Size = {DebrisSpriteSize, DebrisSpriteSize}, .DrawOrder = 20});
         }
         // The ship's look is an instance of the Ship prefab, under the ship: its sprite, and the Flame prefab nested inside it
-        const TResult<FEntity> ShipLook = Prefabs->Instantiate(*GameWorld, Art.ShipPrefab, RunState.Ship);
-        Look.ShipLook = ShipLook.IsOk() ? *ShipLook : FEntity();
-        Look.Flame = Look.ShipLook.IsValid() ? Look.ShipLook.FindChild("Flame") : FEntity();
+        const TResult<MEntity> ShipLook = Prefabs->Instantiate(*GameWorld, Art.ShipPrefab, RunState.Ship);
+        Look.ShipLook = ShipLook.IsOk() ? *ShipLook : MEntity();
+        Look.Flame = Look.ShipLook.IsValid() ? Look.ShipLook.FindChild("Flame") : MEntity();
         if (Look.ShipLook.IsValid())
         {
             Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;

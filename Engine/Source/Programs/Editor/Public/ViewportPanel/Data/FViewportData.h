@@ -56,7 +56,7 @@ struct FViewportInput final
 // A sprite to draw: its corners on the picture, and how far it is
 struct FSpriteQuad final
 {
-    FEntity Entity{};
+    MEntity Entity{};
     const class MTexture* Texture = nullptr;
 
     /** The corners on the picture, in the order of the texture's corners: top-left, top-right, bottom-right, bottom-left */
@@ -216,13 +216,13 @@ struct FViewportData final
 
     /** The gizmo part being dragged, the entity, where the drag started, and the transforms then */
     EGizmoPart Dragging = EGizmoPart::None;
-    FEntity DragEntity{};
+    MEntity DragEntity{};
     FVector2 DragStart{};
     FTransform DragStartWorld{};
     FTransform DragStartLocal{};
 
     /** The other selected entities that a move carries along, with their world transforms when the drag began */
-    TArray<FEntity> DragOthers{};
+    TArray<MEntity> DragOthers{};
     TArray<FTransform> DragOthersStart{};
 
     /** True when the drag's transaction is open */

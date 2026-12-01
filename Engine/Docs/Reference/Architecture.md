@@ -69,7 +69,7 @@ Authoring            ──► Assets ──► Core
 | --- | --- | --- |
 | **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | nothing | engine types (`TArray`, `FString`, ...), logging, checks, results, files and paths, GUIDs, command line, threading, math, random numbers |
 | **[Assets](Assets.md)** | Core, toml++ (private) | `FAssetId`, `FAssetMeta` (.meta files), `MAssetRegistry`, `MDataAsset` (data files) |
-| **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `FEntity`, components (the physics' `FBody2DComponent` and `FCollider2DComponent` included), `MBehaviour` and tick groups, `MSubsystem` and `MSession`, `FTopDownPlane` |
+| **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `MEntity`, components (the physics' `FBody2DComponent` and `FCollider2DComponent` included), `MBehaviour` and tick groups, `MSubsystem` and `MSession`, `FTopDownPlane` |
 | **[Physics2D](Physics2D.md)** | Core, World; Box2D (private) | `MPhysics2D`, the world subsystem that moves bodies and reports contacts, `FContact2D` |
 | **[UI](UI.md)** | Core; ImGui (private) | `SUI` widgets, `MUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon` |
 | **[Engine](EngineModule.md)** | Core, Assets, World, Physics2D, UI, ImGui; SDL3, stb_truetype and toml++ (private) | `MApplication` and the frame loop, the game's world with its physics, and `MWorldRenderer`, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, `MAudio` with `MSound`, ImGui and UI setup, processes, file dialogs, shell, platform paths |

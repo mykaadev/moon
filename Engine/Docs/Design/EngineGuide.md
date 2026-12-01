@@ -25,7 +25,7 @@ The engine is a self-contained folder; games are separate projects anywhere on d
 Engine/
   Source/
     Runtime/        Core, Assets, World, Physics2D, UI, Engine, Projects
-    Programs/       Game (shared main logic), Launcher; later Editor, CLI
+    Programs/       Game (shared main logic), Launcher, Editor, CLI
   Templates/        new-project templates
   Config/           engine data compiled into programs, such as the layout presets
   CMake/, ThirdParty/, Docs/
@@ -37,17 +37,17 @@ Dependency direction (arrows point to what is used):
 
 ```text
 Launcher ─────────► Engine, Projects
-Editor (later) ───► Authoring (later) ──► Engine ──► Core
-CLI (later) ──────► Authoring
+Editor ───────────► Authoring ──► Engine ──► Core
+CLI ──────────────► Authoring
 <Game> ───────────► GameProgram ──► Engine
 Gameplay modules ─► Engine
 ```
 
-- **Core:** engine types, logging, checks, results, files, GUIDs, math; later reflection and serialization.
-- **Engine:** application loop, window, input, rendering, debug UI, platform services; later worlds, assets, audio.
+- **Core:** engine types, logging, checks, results, files, GUIDs, math, reflection and property text.
+- **Engine:** application loop, window, input, rendering, audio, assets, debug UI, platform services.
 - **Projects:** project descriptors and templates.
-- **Authoring** (later): editable documents, commands, transactions, importing, validation, cooking.
-- **Programs:** the game program, the Launcher, later the Editor and a CLI.
+- **Authoring:** editable documents, commands, transactions, importing, validation, cooking.
+- **Programs:** the game program, the Launcher, the Editor and a CLI.
 
 ### Project executables
 
@@ -57,7 +57,7 @@ Everything links statically and no code is loaded at run time. The Editor and CL
 | --- | --- | --- |
 | `<Project>` | GameProgram + gameplay modules | yes |
 | `<Project>Editor` | EditorProgram + gameplay modules | yes: the [editor](../Reference/Editor.md), in Debug and Development |
-| `<Project>CLI` | CLIProgram + gameplay modules | later |
+| `<Project>CLI` | CLIProgram + gameplay modules | yes: the [CLI](../Reference/CLI.md) |
 
 A project build includes the engine as a subfolder and compiles only the engine targets it uses. The [Architecture reference](../Reference/Architecture.md) explains the details.
 
@@ -91,13 +91,13 @@ The engine provides a vocabulary for making games while staying recognizable C++
 | Containers, strings, optional, smart pointers, functions | one vocabulary, checked access | done |
 | `TResult`, `FError`, `ENGINE_CHECK` | errors for situations, checks for bugs | done |
 | `FGuid` | stable identity, independent of memory addresses and paths | done |
-| `FVector2`, `FVector`, `FColor`, `FMath` | consistent math and conventions | done; `FQuat`, `FRotator`, `FTransform` later |
+| `FVector2`, `FVector`, `FColor`, `FMath` | consistent math and conventions | done, with `FQuat`, `FRotator` and `FTransform` |
 | `FLog` | consistent diagnostics | done |
 | `FPath`, `FFileSystem` | UTF-8 paths, error-returning file access | done |
-| `FEntity`, `FEntityRef`, `FEntityId` | validated world-local and persistent entity access | done ([Scenes](../Reference/Scenes.md#entity-ids-and-references)) |
+| `MEntity`, `FEntityRef`, `FEntityId` | validated world-local and persistent entity access | done ([Scenes](../Reference/Scenes.md#entity-ids-and-references)) |
 | `TAssetRef<T>`, `TAssetHandle<T>`, `FAssetId` | typed asset identity and managed access | later |
-| `MWorld` | entity lifetime, queries, simulation | later |
-| `MInput` | keys now; named actions later | partial |
+| `MWorld` | entity lifetime, queries, simulation | done |
+| `MInput`, `MInputActions` | keys, and named actions with contexts and bindings | done |
 
 **Abstraction rule:** add a boundary when it hides a real implementation detail or establishes an engine invariant. Do not create an interface, factory and manager for every class. Third-party types stay out of public engine headers.
 
@@ -287,8 +287,8 @@ Workflow: build (`Build.sh`) → validate → cook → package → run.
 | Text | stb_truetype | in use |
 | ECS | EnTT 4.0, inside the World module | in use |
 | 2D physics | Box2D | in use: the [Physics2D](../Reference/Physics2D.md) module |
-| Audio | miniaudio | when a game needs it |
-| 3D rendering | our renderer on SDL_GPU, shaders in HLSL compiled offline | with 3D |
+| Audio | SDL3 audio streams, with Moon's own mixer | in use |
+| 3D rendering | our renderer on SDL_GPU; every shader in Slang, compiled offline | with 3D |
 | 3D physics | Box3D | with 3D |
 | Model import | fastgltf | with 3D |
 | Profiling | [Moon Insights](Insights.md): our own capture API and viewer on the UI layer | capture and overlay panel in use; viewer in step 2 |

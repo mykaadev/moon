@@ -37,7 +37,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
     // Every entity, by label, with whether it passes the search and the filters
     FOutlinerList List;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&List](FEntity Entity, FNameComponent&)
+        [&List](MEntity Entity, FNameComponent&)
         {
             // The scene's settings show in World Settings, not here
             if (!Entity.Has<FSceneSettingsComponent>())
@@ -139,7 +139,7 @@ public: // Functions
     /** How the panel draws Row */
     [[nodiscard]] static FOutlinerEntityView Describe(const FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, const TArray<FOutlinerRow>& Rows)
     {
-        const FEntity Entity = Row.Entity;
+        const MEntity Entity = Row.Entity;
         FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Kind = Row.Kind};
         View.Icon = Row.Kind == "Prefab" ? EUIIcon::Prefab : (Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity));
         View.bSelected = Editor.IsSelected(Entity);
@@ -213,7 +213,7 @@ TArray<FOutlinerLine> FOutliner::BuildLines(FOutlinerData& Data, MEditor& Editor
     return Lines;
 }
 
-FStringView FOutliner::GetKind(FEntity Entity)
+FStringView FOutliner::GetKind(MEntity Entity)
 {
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>(); Link != nullptr && Link->Path.IsEmpty())
     {
@@ -302,7 +302,7 @@ void FOutliner::AddEntity(MEditor& Editor)
     Editor.AddEntity(Editor.GetViewCenter());
 }
 
-void FOutliner::Click(const FOutlinerData& Data, MEditor& Editor, FEntity Entity, bool bCtrl, bool bShift)
+void FOutliner::Click(const FOutlinerData& Data, MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift)
 {
     if (bCtrl)
     {
@@ -318,7 +318,7 @@ void FOutliner::Click(const FOutlinerData& Data, MEditor& Editor, FEntity Entity
     // The rows between the primary one and the clicked one, in the order they are drawn
     const int32 From = Data.RowOrder.Find(Editor.GetSelection());
     const int32 To = Data.RowOrder.Find(Entity);
-    TArray<FEntity> Range;
+    TArray<MEntity> Range;
     if (From != IndexNone && To != IndexNone)
     {
         for (int32 Shown = FMath::Min(From, To); Shown <= FMath::Max(From, To); ++Shown)
@@ -333,7 +333,7 @@ void FOutliner::Click(const FOutlinerData& Data, MEditor& Editor, FEntity Entity
     Editor.SelectMany(Range);
 }
 
-void FOutliner::RightClick(MEditor& Editor, FEntity Entity)
+void FOutliner::RightClick(MEditor& Editor, MEntity Entity)
 {
     if (!Editor.IsSelected(Entity))
     {
@@ -346,12 +346,12 @@ void FOutliner::ClickFolder(MEditor& Editor, FStringView Folder)
     Editor.SelectFolder(Folder);
 }
 
-void FOutliner::ToggleHidden(MEditor& Editor, FEntity Entity)
+void FOutliner::ToggleHidden(MEditor& Editor, MEntity Entity)
 {
     Editor.ToggleHiddenInEditor(Entity);
 }
 
-void FOutliner::ToggleFolded(FOutlinerData& Data, FEntity Entity)
+void FOutliner::ToggleFolded(FOutlinerData& Data, MEntity Entity)
 {
     if (Data.FoldedEntities.Remove(Entity.GetNumber()) == 0)
     {
@@ -404,14 +404,14 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
     return Items;
 }
 
-TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Editor, FEntity Entity)
+TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Editor, MEntity Entity)
 {
     // What the menu acts on: every selected entity when Entity is one of several selected
-    const TArray<FEntity> Selected = Editor.GetSelectedEntities();
-    const TArray<FEntity> Targets = Selected.Num() > 1 && Editor.IsSelected(Entity) ? Selected : TArray<FEntity>{Entity};
+    const TArray<MEntity> Selected = Editor.GetSelectedEntities();
+    const TArray<MEntity> Targets = Selected.Num() > 1 && Editor.IsSelected(Entity) ? Selected : TArray<MEntity>{Entity};
     const bool bMany = Targets.Num() > 1;
     TArray<FString> TargetReferences;
-    for (const FEntity Target : Targets)
+    for (const MEntity Target : Targets)
     {
         TargetReferences.Add(FWorldCommands::GetReference(Target));
     }
@@ -445,7 +445,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     Items.Add(FMenus::SubmenuBegin("Move to Folder", !Editor.IsPlaying()));
     TArray<FString> Folders;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&Folders](FEntity Other, FNameComponent&)
+        [&Folders](MEntity Other, FNameComponent&)
         {
             if (!Other.GetFolder().IsEmpty())
             {
@@ -510,7 +510,7 @@ TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor&
 {
     TArray<FString> Members;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&Members, Folder](FEntity Entity, FNameComponent&)
+        [&Members, Folder](MEntity Entity, FNameComponent&)
         {
             if (Entity.GetFolder() == Folder)
             {
@@ -594,7 +594,7 @@ FMenus::FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, 
     case EOutlinerAction::MoveToNewFolder:
     {
         TArray<FString> References;
-        for (const FEntity Target : Data.MoveTargets)
+        for (const MEntity Target : Data.MoveTargets)
         {
             References.Add(FWorldCommands::GetReference(Target));
         }
@@ -634,8 +634,8 @@ bool FOutliner::TakeRenameFocus(FOutlinerData& Data)
 
 void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, bool bSubmitted)
 {
-    const FEntity Entity = Data.Renaming;
-    Data.Renaming = FEntity();
+    const MEntity Entity = Data.Renaming;
+    Data.Renaming = MEntity();
     if (bSubmitted && Entity.IsValid() && !Data.RenameDraft.IsEmpty() && Data.RenameDraft != Entity.GetName())
     {
         (void)Editor.RunCommand("entity.rename", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("name", Data.RenameDraft));

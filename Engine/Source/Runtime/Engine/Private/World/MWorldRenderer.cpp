@@ -22,7 +22,7 @@ void MWorldRenderer::ApplyCamera(MWorld& World, MRenderer& Renderer, float Alpha
 {
     const FCameraComponent* Best = nullptr;
     FTransform BestTransform;
-    World.Each<FCameraComponent, FTransformComponent>([&Best, &BestTransform, Alpha](FEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
+    World.Each<FCameraComponent, FTransformComponent>([&Best, &BestTransform, Alpha](MEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
     {
         if (Camera.bActive && (Best == nullptr || Camera.Priority > Best->Priority))
         {
@@ -57,7 +57,7 @@ void MWorldRenderer::DrawSprites(MWorld& World, MRenderer& Renderer, float Alpha
         uint32 Number = 0;
     };
     TArray<FSpriteToDraw> Sprites;
-    World.Each<FSpriteComponent, FTransformComponent>([&Sprites, Alpha](FEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
+    World.Each<FSpriteComponent, FTransformComponent>([&Sprites, Alpha](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
     {
         if (Sprite.bVisible && Sprite.Texture.IsValid() && Entity.IsActive())
         {

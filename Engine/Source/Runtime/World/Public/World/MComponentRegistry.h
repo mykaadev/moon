@@ -12,13 +12,13 @@ struct FComponentType final
     const FStructInfo* Struct = nullptr;
 
     /** The component of Entity, or null when it has none */
-    void* (*Find)(FEntity Entity) = nullptr;
+    void* (*Find)(MEntity Entity) = nullptr;
 
     /** Gives Entity the component with its default values. The entity must not have one yet */
-    void (*Add)(FEntity Entity) = nullptr;
+    void (*Add)(MEntity Entity) = nullptr;
 
     /** Removes the component from Entity, when it has one */
-    void (*Remove)(FEntity Entity) = nullptr;
+    void (*Remove)(MEntity Entity) = nullptr;
 };
 
 // The component types that tools can show, edit and save, in the order they were registered.
@@ -56,21 +56,21 @@ public: // Functions
 private:
     /** The component of Entity, or null */
     template <typename ComponentType>
-    [[nodiscard]] static void* FindOn(FEntity Entity)
+    [[nodiscard]] static void* FindOn(MEntity Entity)
     {
         return Entity.Find<ComponentType>();
     }
 
     /** Gives Entity the component with its default values */
     template <typename ComponentType>
-    static void AddTo(FEntity Entity)
+    static void AddTo(MEntity Entity)
     {
         Entity.Add<ComponentType>(ComponentType{});
     }
 
     /** Removes the component from Entity */
     template <typename ComponentType>
-    static void RemoveFrom(FEntity Entity)
+    static void RemoveFrom(MEntity Entity)
     {
         Entity.Remove<ComponentType>();
     }

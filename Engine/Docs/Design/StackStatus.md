@@ -142,7 +142,7 @@ Each line is one piece of the stack.
 ## Rendering 3D
 
 - [ ] **Renderer on SDL_GPU** (Vulkan, Direct3D 12, Metal) · engine: no · docs: [Engine Guide](EngineGuide.md#renderer), [catalogue](FeatureCatalogue.md#3d-renderer-with-pbr-materials)
-- [ ] **Shader pipeline** (HLSL compiled offline to SPIR-V, DXIL, MSL) and hot reload · engine: no · docs: [catalogue](FeatureCatalogue.md#shader-pipeline-and-hot-reload)
+- [ ] **Shader pipeline** (Slang compiled offline to SPIR-V, DXIL and Metal) and hot reload · engine: no · docs: [catalogue](FeatureCatalogue.md#shader-pipeline-and-hot-reload)
 - [ ] **PBR materials and the material editor** · engine: no · editor: no (MaterialEditor boards) · docs: [catalogue](FeatureCatalogue.md#node-graph-material-editor)
 - [ ] **Lights, shadows, post-processing** · engine: no · docs: [catalogue](FeatureCatalogue.md#rendering-3d)
 - [ ] **glTF import and the static mesh viewer** · engine: no · editor: no · docs: [catalogue](FeatureCatalogue.md#gltf-import)
@@ -252,5 +252,5 @@ Each tool is a [tool folder](../Reference/CodingStandard.md#tool-layout) in the 
 - [x] **Reference pages** for every built module · docs: [index](../README.md#reference)
 - [x] **Design pages** and the [design canvas](UI/README.md) · docs: [index](../README.md#design)
 - [x] **Moon Miner README and one-page design** · docs: [Moon Miner](../../../Projects/MoonMiner/README.md)
-- [ ] **Engine Guide tables brought up to date**: section 4 still lists `FQuat`, `FRotator`, `FTransform` and `MWorld` as later, section 2 lists the Editor and CLI as later, and section 13 lists miniaudio for audio, which runs on SDL3's audio streams · docs: [Engine Guide](EngineGuide.md#13-dependencies)
+- [x] **Engine Guide tables up to date**: sections 2, 4 and 13 list what exists today · docs: [Engine Guide](EngineGuide.md#13-dependencies)
 - [ ] **A guide for the command-line tool**: no guide walks through `<Project>CLI` yet; the [reference](../Reference/CLI.md) does · docs: none

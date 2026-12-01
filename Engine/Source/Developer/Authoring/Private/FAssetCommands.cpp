@@ -165,7 +165,7 @@ TArray<FString> FAssetCommands::ReadSceneTexts(const FAssetEntry& Entry, const F
     TArray<FString> Texts;
     if (IsOpenScene(Entry, Context) && Context.Types != nullptr)
     {
-        for (const FEntity Entity : FScene::GetObjectEntities(Context.Scene->GetWorld()))
+        for (const MEntity Entity : FScene::GetObjectEntities(Context.Scene->GetWorld()))
         {
             Texts.Add(FScene::WriteObject(Entity, *Context.Types, Context.Scene->GetPrefabs()));
         }
@@ -220,7 +220,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
     // An untitled open scene has no file yet, but its entities count
     if (Context.Scene != nullptr && Context.Scene->IsUntitled() && Context.Types != nullptr)
     {
-        for (const FEntity Entity : Context.Scene->GetWorld().GetAuthoredEntities())
+        for (const MEntity Entity : Context.Scene->GetWorld().GetAuthoredEntities())
         {
             for (const FTextReference& Found : FindInText(FScene::WriteObject(Entity, *Context.Types), IdText))
             {

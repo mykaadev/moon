@@ -36,7 +36,7 @@ public: // Functions
     [[nodiscard]] static TArray<FOutlinerLine> BuildLines(FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
 
     /** The kind of Entity for people: Prefab for an instance's root, then Camera, Sprite or Entity */
-    [[nodiscard]] static FStringView GetKind(FEntity Entity);
+    [[nodiscard]] static FStringView GetKind(MEntity Entity);
 
     /** What the panel says when there is nothing to list, or empty when the list has rows that show */
     [[nodiscard]] static FString GetEmptyMessage(class MEditor& Editor, const FOutlinerList& List);
@@ -80,19 +80,19 @@ public: // Functions
     // What the user does to rows
 
     /** A click on Entity's row: alone; with Ctrl it joins or leaves the selection; with Shift, the rows from the primary one to it */
-    static void Click(const FOutlinerData& Data, class MEditor& Editor, FEntity Entity, bool bCtrl, bool bShift);
+    static void Click(const FOutlinerData& Data, class MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift);
 
     /** A right click on Entity's row: it is selected, unless it is part of the selection already, so its menu acts on all of it */
-    static void RightClick(class MEditor& Editor, FEntity Entity);
+    static void RightClick(class MEditor& Editor, MEntity Entity);
 
     /** A click, or a right click, on Folder's row: the folder is selected */
     static void ClickFolder(class MEditor& Editor, FStringView Folder);
 
     /** Hides Entity in the editor's viewport, or shows it again */
-    static void ToggleHidden(class MEditor& Editor, FEntity Entity);
+    static void ToggleHidden(class MEditor& Editor, MEntity Entity);
 
     /** Folds Entity's children, or Folder's content, or unfolds them */
-    static void ToggleFolded(FOutlinerData& Data, FEntity Entity);
+    static void ToggleFolded(FOutlinerData& Data, MEntity Entity);
     static void ToggleFolded(FOutlinerData& Data, FStringView Folder);
 
     // Menus
@@ -101,7 +101,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
 
     /** The menu of Entity's row, which acts on every selected entity when Entity is one of several selected */
-    [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(FOutlinerData& Data, class MEditor& Editor, FEntity Entity);
+    [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(FOutlinerData& Data, class MEditor& Editor, MEntity Entity);
 
     /** The menu of Folder's row */
     [[nodiscard]] static TArray<FMenuItem> BuildFolderMenu(const FOutlinerData& Data, class MEditor& Editor, FStringView Folder);

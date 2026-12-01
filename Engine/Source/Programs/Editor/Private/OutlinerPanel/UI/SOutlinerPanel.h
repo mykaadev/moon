@@ -43,7 +43,7 @@ private:
     void DrawFolderRow(const FOutlinerFolderView& Folder);
 
     /** Draws the field that renames Entity in place */
-    void DrawRenameField(FEntity Entity);
+    void DrawRenameField(MEntity Entity);
 
 private: // Variables
     /** The editor */
@@ -53,7 +53,7 @@ private: // Variables
     FOutlinerData Data;
 
     /** What was right-clicked, and the menu to open in this frame, until it opens */
-    FEntity ContextEntity;
+    MEntity ContextEntity;
     FString ContextFolder;
     FStringView OpenMenu;
 };

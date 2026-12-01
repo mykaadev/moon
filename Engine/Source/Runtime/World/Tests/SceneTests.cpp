@@ -26,7 +26,7 @@ public: // Functions
     /** Writes the object file of each authored entity of World */
     void Save(MWorld& World, const MComponentRegistry& Types) const
     {
-        for (const FEntity Entity : World.GetAuthoredEntities())
+        for (const MEntity Entity : World.GetAuthoredEntities())
         {
             REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(SceneFile, Entity.GetId()), FScene::WriteObject(Entity, Types)).IsOk());
         }
@@ -50,7 +50,7 @@ struct FSceneTestTarget final
 TEST_CASE("Entities have lasting ids that the world finds, and references follow them")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Rock = World->CreateEntity("Rock");
+    const MEntity Rock = World->CreateEntity("Rock");
     CHECK_FALSE(Rock.GetId().IsValid());
     CHECK(World->GetAuthoredEntities().IsEmpty());
     const FEntityId Id = FEntityId::New();
@@ -75,19 +75,19 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
 
     // A ship with a flame under it, and a turret that points at the ship
     TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Ship = World->CreateEntity("Ship");
+    const MEntity Ship = World->CreateEntity("Ship");
     Ship.SetId(FEntityId::New());
     Ship.Add<FTransformComponent>({.Local = {{0.0f, 120.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
     Ship.Add<FSpriteComponent>({.Size = {125.0f, 125.0f}, .Tint = FColor{255, 128, 0, 255}});
-    const FEntity Flame = World->CreateEntity("Flame");
+    const MEntity Flame = World->CreateEntity("Flame");
     Flame.SetId(FEntityId::New());
     Flame.Add<FTransformComponent>({.Local = {{-40.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
     Flame.SetParent(Ship);
     Flame.SetFolder("Ships");
-    const FEntity Turret = World->CreateEntity("Turret");
+    const MEntity Turret = World->CreateEntity("Turret");
     Turret.SetId(FEntityId::New());
     Turret.Add<FSceneTestTarget>({.Target = FEntityRef::To(Ship)});
-    const FEntity Spark = World->CreateEntity("Spark");
+    const MEntity Spark = World->CreateEntity("Spark");
     Folder.Save(*World, Types);
 
     const FString ShipText = FScene::WriteObject(Ship, Types);
@@ -102,8 +102,8 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
     REQUIRE(Count.IsOk());
     CHECK(*Count == 3);
     CHECK_FALSE(Loaded->Find(Spark.GetName()).IsValid());
-    const FEntity LoadedShip = Loaded->FindById(Ship.GetId());
-    const FEntity LoadedFlame = Loaded->FindById(Flame.GetId());
+    const MEntity LoadedShip = Loaded->FindById(Ship.GetId());
+    const MEntity LoadedFlame = Loaded->FindById(Flame.GetId());
     REQUIRE(LoadedShip.IsValid());
     REQUIRE(LoadedFlame.IsValid());
     CHECK(LoadedShip.GetName() == "Ship");
@@ -115,7 +115,7 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
     CHECK(Loaded->FindById(Turret.GetId()).Get<FSceneTestTarget>().Target.Resolve(*Loaded) == LoadedShip);
 
     // Saved again, every file is the same
-    for (const FEntity Entity : Loaded->GetAuthoredEntities())
+    for (const MEntity Entity : Loaded->GetAuthoredEntities())
     {
         const TResult<FString> OnDisk = FFileSystem::ReadTextFile(FScene::GetObjectFile(Folder.SceneFile, Entity.GetId()));
         REQUIRE(OnDisk.IsOk());
@@ -134,7 +134,7 @@ TEST_CASE("Loading skips components that no type is registered for, and refuses 
     TUniquePtr<MWorld> World = MWorld::Create();
     const FString Id = FEntityId::New().ToString();
     const TArray<FString> Objects{FString::Format("[Object]\nId = \"{}\"\nName = \"Coin\"\nFormat = 1\n\n[Components.Health]\nHealth = 3.0\n\n[Components.Sprite]\n", Id)};
-    const TResult<TArray<FEntity>> Read = FScene::ReadObjects(*World, Types, Objects);
+    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*World, Types, Objects);
     REQUIRE(Read.IsOk());
     REQUIRE(Read->Num() == 1);
     CHECK((*Read)[0].Has<FSpriteComponent>());

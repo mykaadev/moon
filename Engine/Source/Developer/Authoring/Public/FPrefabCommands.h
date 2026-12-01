@@ -22,7 +22,7 @@ struct FPrefabCommandContext final
     TFunction<void()> OnChanged{};
 
     /** Told about the entity that a command placed */
-    TFunction<void(FEntity)> Select{};
+    TFunction<void(MEntity)> Select{};
 
     /** Where prefab.place puts an instance when --location is left out */
     TFunction<FVector()> GetNewLocation{};

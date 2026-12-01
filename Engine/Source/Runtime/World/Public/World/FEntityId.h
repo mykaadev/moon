@@ -9,7 +9,7 @@
 //
 //     const FEntityId Id = FEntityId::New();
 //     Rock.SetId(Id);
-//     FEntity Found = World.FindById(Id);
+//     MEntity Found = World.FindById(Id);
 struct FEntityId final
 {
 public: // Functions

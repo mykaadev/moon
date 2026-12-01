@@ -7,7 +7,7 @@
 struct FSceneProblem final
 {
     /** The entity */
-    FEntity Entity;
+    MEntity Entity;
 
     /** The property or component it is about, such as "Sprite.Texture" */
     FString Path;
@@ -40,5 +40,5 @@ public: // Functions
 
 private:
     /** Adds the problems of the properties of Struct in Object, their paths after Prefix */
-    static void FindInProperties(FEntity Entity, const struct FStructInfo& Struct, const void* Object, FStringView Prefix, const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
+    static void FindInProperties(MEntity Entity, const struct FStructInfo& Struct, const void* Object, FStringView Prefix, const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
 };

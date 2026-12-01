@@ -62,10 +62,10 @@ public: // Functions
     void Begin(FStringView Title, EChangeSource Source);
 
     /** Keeps the state of Entity and its children before they change. Does nothing outside a transaction, or for an entity of another world */
-    void Modify(FEntity Entity);
+    void Modify(MEntity Entity);
 
     /** Notes that Entity, just made, did not exist before, so undoing removes it */
-    void Created(FEntity Entity);
+    void Created(MEntity Entity);
 
     /** Adds a command line to the open transaction, for History */
     void AddCommand(FStringView Line);

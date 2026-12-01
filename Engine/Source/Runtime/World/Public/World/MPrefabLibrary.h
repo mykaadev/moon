@@ -20,7 +20,7 @@
 // its own, so instances can be made and compared with it
 //
 //     MPrefabLibrary Prefabs(Assets, Types);
-//     TResult<FEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
+//     TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
 class MPrefabLibrary final
 {
 public: // Functions
@@ -34,7 +34,7 @@ public: // Functions
     MPrefabLibrary& operator=(const MPrefabLibrary&) = delete;
 
     /** The entity at Path in Prefab, with everything the prefab sets on it, in the library's world for the prefab; invalid when the prefab or the path is missing */
-    [[nodiscard]] FEntity FindPath(FAssetId Prefab, FStringView Path);
+    [[nodiscard]] MEntity FindPath(FAssetId Prefab, FStringView Path);
 
     /** Every entity of Prefab, by its path; the root's path is empty. Empty when the prefab cannot be read */
     [[nodiscard]] TArray<FString> GetPaths(FAssetId Prefab);
@@ -49,7 +49,7 @@ public: // Functions
     [[nodiscard]] MWorld* GetWorld(FAssetId Prefab);
 
     /** The path of Entity, an entity of Prefab's world, in the prefab; empty for the root */
-    [[nodiscard]] FString GetPathOf(FAssetId Prefab, FEntity Entity);
+    [[nodiscard]] FString GetPathOf(FAssetId Prefab, MEntity Entity);
 
     /** True when Prefab is a scene placed as an instance, whose root is made, not read */
     [[nodiscard]] bool IsScene(FAssetId Prefab) const;
@@ -60,25 +60,25 @@ public: // Functions
      * entity references between them following. The root goes under Parent when one is given.
      * Returns the root
      */
-    TResult<FEntity> Instantiate(MWorld& World, FAssetId Prefab, FEntity Parent = {}, FEntityId RootId = {});
+    TResult<MEntity> Instantiate(MWorld& World, FAssetId Prefab, MEntity Parent = {}, FEntityId RootId = {});
 
     /** Forgets every prefab read so far, so the next use reads their files again, as after a prefab's files changed */
     void Forget();
 
     /** The root of the instance that Entity belongs to; invalid when Entity is not part of one */
-    [[nodiscard]] static FEntity FindInstanceRoot(FEntity Entity);
+    [[nodiscard]] static MEntity FindInstanceRoot(MEntity Entity);
 
     /** The entities of the instance whose root is Root, the root first */
-    [[nodiscard]] static TArray<FEntity> GetInstanceEntities(FEntity Root);
+    [[nodiscard]] static TArray<MEntity> GetInstanceEntities(MEntity Root);
 
     /** True for an entity that a scene saves as an object of its own: one that is not inside an instance, or an instance's root */
-    [[nodiscard]] static bool IsSavedAsObject(FEntity Entity);
+    [[nodiscard]] static bool IsSavedAsObject(MEntity Entity);
 
     /** The id that the entity at Path of the instance with the root RootId has */
     [[nodiscard]] static FEntityId GetInstanceId(FEntityId RootId, FStringView Path);
 
     /** The path of Entity, an entity of a prefab's world whose root has the id PrefabRoot */
-    [[nodiscard]] static FString MakePath(FEntity Entity, FEntityId PrefabRoot);
+    [[nodiscard]] static FString MakePath(MEntity Entity, FEntityId PrefabRoot);
 
     /** The text of a new prefab file */
     [[nodiscard]] static FString MakePrefabFileText();
@@ -97,7 +97,7 @@ private: // Types
         TUniquePtr<MWorld> World;
 
         /** Its entities by path */
-        TMap<FString, FEntity> Paths;
+        TMap<FString, MEntity> Paths;
 
         /** The paths, sorted, so the root comes first */
         TArray<FString> PathList;

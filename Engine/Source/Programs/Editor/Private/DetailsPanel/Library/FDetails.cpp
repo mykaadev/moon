@@ -25,7 +25,7 @@ public: // Functions
     FDetailsSteps() = delete;
 
     /** Opens a transaction for an edit of Entity, with the other entities edited together, unless one is open or the game plays */
-    static void BeginEdit(FDetailsData& Data, MEditor& Editor, FEntity Entity, FStringView Title)
+    static void BeginEdit(FDetailsData& Data, MEditor& Editor, MEntity Entity, FStringView Title)
     {
         if (Data.Edit.IsSet() || Editor.IsPlaying())
         {
@@ -34,7 +34,7 @@ public: // Functions
         MTransactions& Transactions = Editor.GetTransactions();
         Transactions.Begin(Title, EChangeSource::Editor);
         Transactions.Modify(Entity);
-        for (const FEntity Other : Data.EditOthers)
+        for (const MEntity Other : Data.EditOthers)
         {
             Transactions.Modify(Other);
         }
@@ -64,9 +64,9 @@ public: // Functions
 
             // The same changes on every entity edited together, each with the value it ended with
             TArray<FString> Lines;
-            TArray<FEntity> Edited{Ended.Entity};
+            TArray<MEntity> Edited{Ended.Entity};
             Edited.Append(Ended.Others);
-            for (const FEntity Target : Edited)
+            for (const MEntity Target : Edited)
             {
                 if (!Target.IsValid())
                 {
@@ -95,7 +95,7 @@ public: // Functions
     }
 
     /** Adds or removes a component: in the play world at once, in the edit world through the command, which can be undone */
-    static void AddOrRemove(MEditor& Editor, FEntity Entity, const FComponentType& Type, bool bAdd)
+    static void AddOrRemove(MEditor& Editor, MEntity Entity, const FComponentType& Type, bool bAdd)
     {
         if (Editor.IsPlaying())
         {
@@ -113,7 +113,7 @@ public: // Functions
     }
 
     /** The components of Entity as blocks, with the property grid's context and the edit hooks */
-    [[nodiscard]] static FDetailsComponentsView BuildComponents(FDetailsData& Data, MEditor& Editor, FEntity Entity, bool bRemovable, bool bFiltered)
+    [[nodiscard]] static FDetailsComponentsView BuildComponents(FDetailsData& Data, MEditor& Editor, MEntity Entity, bool bRemovable, bool bFiltered)
     {
         FDetailsComponentsView View;
         MApplication& Application = Editor.GetApplication();
@@ -125,7 +125,7 @@ public: // Functions
 
         // An instance's values compare with its prefab's; its root's place is its own
         const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
-        const FEntity PrefabSource = Link != nullptr ? Application.GetPrefabs().FindPath(Link->Prefab, Link->Path) : FEntity();
+        const MEntity PrefabSource = Link != nullptr ? Application.GetPrefabs().FindPath(Link->Prefab, Link->Path) : MEntity();
         const bool bInstanceRoot = PrefabSource.IsValid() && Link->Path.IsEmpty();
         for (const FComponentType& Type : Types.GetTypes())
         {
@@ -179,7 +179,7 @@ public: // Functions
         {
             for (const FString& Name : Editor.GetShownWorld().GetComponentNames(Entity))
             {
-                if (!Shown.Contains(Name) && !Name.Contains("FEntity") && !Name.Contains("FParentComponent"))
+                if (!Shown.Contains(Name) && !Name.Contains("MEntity") && !Name.Contains("FParentComponent"))
                 {
                     View.Others.Add(Name);
                 }
@@ -203,9 +203,9 @@ public: // Functions
 
 void FDetails::BeginFrame(FDetailsData& Data, MEditor& Editor)
 {
-    const FEntity Entity = Editor.GetSelection();
-    const TArray<FEntity> Selected = Editor.GetSelectedEntities();
-    const FEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
+    const MEntity Entity = Editor.GetSelection();
+    const TArray<MEntity> Selected = Editor.GetSelectedEntities();
+    const MEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
     if (Data.Edit.IsSet() && Data.Edit->Entity != Entity && Data.Edit->Entity != Settings)
     {
         FDetailsSteps::EndEdit(Data, Editor);
@@ -242,7 +242,7 @@ FStringView FDetails::GetPlayingBanner(MEditor& Editor)
 
 FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
 {
-    const FEntity Entity = Editor.GetSelection();
+    const MEntity Entity = Editor.GetSelection();
     FDetailsHeaderView View;
     View.Icon = Entity.Has<FCameraComponent>() ? EUIIcon::Scene : (Entity.Has<FSpriteComponent>() ? EUIIcon::Sprite : EUIIcon::Entity);
     View.Name = FString(Entity.GetName());
@@ -254,7 +254,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
 
     // Where the entity is: its parent, its world and its folder
     const FStringView WorldName = Editor.IsPlaying() ? "play world" : "edit world";
-    const FEntity Parent = Entity.GetParent();
+    const MEntity Parent = Entity.GetParent();
     View.Place = Parent.IsValid() ? FString::Format("Child of {} \xC2\xB7 {}", Parent.GetName(), WorldName) : FString(WorldName);
     if (!Entity.GetFolder().IsEmpty())
     {
@@ -266,7 +266,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
     {
         const MAssetRegistry& Registry = Editor.GetApplication().GetAssets().GetRegistry();
         const FAssetEntry* const Prefab = Registry.Find(Link->Prefab);
-        const FEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
+        const MEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
         const bool bScene = Prefab != nullptr && Prefab->Type == EAssetType::Scene;
         View.bPrefab = true;
         View.PrefabTag = FString(bScene ? FStringView("SCENE") : FStringView("PREFAB"));
@@ -284,7 +284,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
 
 void FDetails::Rename(FDetailsData& Data, MEditor& Editor, FStringView Name)
 {
-    const FEntity Entity = Editor.GetSelection();
+    const MEntity Entity = Editor.GetSelection();
     FDetailsSteps::BeginEdit(Data, Editor, Entity, "Rename Entity");
     if (Data.Edit.IsSet())
     {
@@ -295,7 +295,7 @@ void FDetails::Rename(FDetailsData& Data, MEditor& Editor, FStringView Name)
 
 void FDetails::SetActive(MEditor& Editor, bool bActive)
 {
-    const FEntity Entity = Editor.GetSelection();
+    const MEntity Entity = Editor.GetSelection();
     if (Editor.IsPlaying())
     {
         Entity.SetActive(bActive);
@@ -340,7 +340,7 @@ void FDetails::Unpack(MEditor& Editor)
 TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
 {
     // The registered components that the entity does not have yet; scene settings belong to the scene only
-    const FEntity Entity = Editor.GetSelection();
+    const MEntity Entity = Editor.GetSelection();
     TArray<FMenuItem> Items{FMenus::Section("Add component")};
     for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
     {
@@ -380,13 +380,13 @@ void FDetails::RemoveComponent(MEditor& Editor, const FDetailsComponentView& Vie
 void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
 {
     // What changed goes to the other selected entities, which then show it as one value; the play world too, which keeps no history
-    const TArray<FEntity> Selected = Editor.GetSelectedEntities();
-    const FEntity Primary = Editor.GetSelection();
+    const TArray<MEntity> Selected = Editor.GetSelectedEntities();
+    const MEntity Primary = Editor.GetSelection();
     const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
     for (const FString& Path : Data.ChangedNow)
     {
         const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Types, Primary, Path);
-        for (const FEntity Other : Selected)
+        for (const MEntity Other : Selected)
         {
             if (Other == Primary)
             {
@@ -406,7 +406,7 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     Data.ChangedNow.SetNum(0);
 
     // A moved entity jumps to its new place instead of sliding there
-    for (const FEntity Entity : Selected)
+    for (const MEntity Entity : Selected)
     {
         if (FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
         {
@@ -423,7 +423,7 @@ void FDetails::DeleteSelection(MEditor& Editor)
 
 FDetailsManyView FDetails::GetMany(MEditor& Editor)
 {
-    const TArray<FEntity> Selected = Editor.GetSelectedEntities();
+    const TArray<MEntity> Selected = Editor.GetSelectedEntities();
     TArray<FString> Names;
     for (int32 Index = 0; Index < Selected.Num() && Index < 5; ++Index)
     {
@@ -439,9 +439,9 @@ FDetailsManyView FDetails::GetMany(MEditor& Editor)
 FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor& Editor)
 {
     // The primary's components that every selected entity has; an edit takes the others in
-    const TArray<FEntity> Selected = Editor.GetSelectedEntities();
-    const FEntity Primary = Editor.GetSelection();
-    for (const FEntity Entity : Selected)
+    const TArray<MEntity> Selected = Editor.GetSelectedEntities();
+    const MEntity Primary = Editor.GetSelection();
+    for (const MEntity Entity : Selected)
     {
         if (Entity != Primary)
         {
@@ -454,7 +454,7 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
     for (int32 Index = View.Components.Num() - 1; Index >= 0; --Index)
     {
         FDetailsComponentView& Block = View.Components[Index];
-        const bool bAllHave = !Selected.ContainsByPredicate([&Block, &Types](FEntity Entity)
+        const bool bAllHave = !Selected.ContainsByPredicate([&Block, &Types](MEntity Entity)
         {
             const FComponentType* const Type = Types.GetTypes().FindByPredicate([&Block](const FComponentType& Candidate) { return Candidate.Struct == Block.Struct; });
             return Type == nullptr || Type->Find(Entity) == nullptr;
@@ -477,9 +477,9 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
                 return false;
             }
             const MComponentRegistry& Registry = Editor.GetApplication().GetComponentTypes();
-            const FEntity Main = Editor.GetSelection();
+            const MEntity Main = Editor.GetSelection();
             const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Registry, Main, Full);
-            for (const FEntity Other : Editor.GetSelectedEntities())
+            for (const MEntity Other : Editor.GetSelectedEntities())
             {
                 if (Other == Main)
                 {
@@ -506,7 +506,7 @@ FDetailsFolderView FDetails::GetFolder(FDetailsData& Data, MEditor& Editor)
     const FString Folder = Editor.GetSelectedFolder();
     int32 Count = 0;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&Count, &Folder](FEntity Entity, FNameComponent&)
+        [&Count, &Folder](MEntity Entity, FNameComponent&)
         {
             Count += Entity.GetFolder() == Folder ? 1 : 0;
         });
@@ -534,7 +534,7 @@ void FDetails::RenameFolder(FDetailsData& Data, MEditor& Editor)
 FWorldSettingsView FDetails::GetWorldSettings(FDetailsData& Data, MEditor& Editor)
 {
     MSceneDocument& Scene = Editor.GetScene();
-    const FEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
+    const MEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
     if (Data.Edit.IsSet() && Data.Edit->Entity != Settings && Editor.GetSelection() != Data.Edit->Entity)
     {
         FDetailsSteps::EndEdit(Data, Editor);
@@ -547,12 +547,12 @@ FWorldSettingsView FDetails::GetWorldSettings(FDetailsData& Data, MEditor& Edito
     };
 }
 
-FDetailsComponentsView FDetails::GetSettingsComponents(FDetailsData& Data, MEditor& Editor, FEntity Settings)
+FDetailsComponentsView FDetails::GetSettingsComponents(FDetailsData& Data, MEditor& Editor, MEntity Settings)
 {
     return FDetailsSteps::BuildComponents(Data, Editor, Settings, false, false);
 }
 
-void FDetails::EndSettingsFrame(FDetailsData& Data, MEditor& Editor, FEntity Settings, bool bFieldHeld)
+void FDetails::EndSettingsFrame(FDetailsData& Data, MEditor& Editor, MEntity Settings, bool bFieldHeld)
 {
     if (Data.Edit.IsSet() && Data.Edit->Entity == Settings && !bFieldHeld)
     {
@@ -633,7 +633,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
     // The prefab's value, when it differs
     Items.Add(FMenus::Separator());
     const FPrefabLinkComponent* const Link = Data.ContextEntity.Find<FPrefabLinkComponent>();
-    const FEntity Source = Link != nullptr ? Editor.GetApplication().GetPrefabs().FindPath(Link->Prefab, Link->Path) : FEntity();
+    const MEntity Source = Link != nullptr ? Editor.GetApplication().GetPrefabs().FindPath(Link->Prefab, Link->Path) : MEntity();
     const TResult<FPropertyTarget> PrefabValue = Source.IsValid() ? FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Source, Data.ContextPath) : TResult<FPropertyTarget>(MakeError("none"));
     if (PrefabValue.IsOk() && !bStruct && !FReflection::IsEqual(Property, Target->Object, PrefabValue->Object))
     {

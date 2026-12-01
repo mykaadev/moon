@@ -26,13 +26,13 @@ public: // Functions
     [[nodiscard]] MTransactions& GetTransactions() const { return Commands.GetTransactions(); }
 
     /** The entity that --entity names, or the selection without it */
-    [[nodiscard]] TResult<FEntity> GetEntity(const MCommandArguments& Arguments, FStringView Input = "entity") const
+    [[nodiscard]] TResult<MEntity> GetEntity(const MCommandArguments& Arguments, FStringView Input = "entity") const
     {
         if (const FString* const Reference = Arguments.Find(Input))
         {
             return FWorldCommands::FindEntity(GetWorld(), *Reference);
         }
-        const FEntity Selected = Context.GetSelection ? Context.GetSelection() : FEntity();
+        const MEntity Selected = Context.GetSelection ? Context.GetSelection() : MEntity();
         if (!Selected.IsValid() || Selected.GetWorld() != &GetWorld())
         {
             return MakeError("Nothing is selected; name the entity with --{}.", Input);
@@ -41,7 +41,7 @@ public: // Functions
     }
 
     /** Tells the tool about Entity */
-    void Select(FEntity Entity) const
+    void Select(MEntity Entity) const
     {
         if (Context.Select)
         {
@@ -63,10 +63,10 @@ public: // Functions
                 return Read.GetError();
             }
         }
-        FEntity Parent;
+        MEntity Parent;
         if (Arguments.Find("parent") != nullptr)
         {
-            const TResult<FEntity> Found = GetEntity(Arguments, "parent");
+            const TResult<MEntity> Found = GetEntity(Arguments, "parent");
             if (Found.IsError())
             {
                 return Found.GetError();
@@ -74,7 +74,7 @@ public: // Functions
             Parent = *Found;
         }
         const FString* const Name = Arguments.Find("name");
-        const FEntity Entity = GetWorld().CreateEntity(FWorldCommands::MakeUniqueName(GetWorld(), Name != nullptr && !Name->IsEmpty() ? FStringView(*Name) : FStringView("Entity")));
+        const MEntity Entity = GetWorld().CreateEntity(FWorldCommands::MakeUniqueName(GetWorld(), Name != nullptr && !Name->IsEmpty() ? FStringView(*Name) : FStringView("Entity")));
         GetTransactions().Created(Entity);
         Entity.SetId(FEntityId::New());
         Entity.Add<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
@@ -87,7 +87,7 @@ public: // Functions
     /** entity.rename */
     [[nodiscard]] TResult<FCommandResult> Rename(const MCommandArguments& Arguments) const
     {
-        const TResult<FEntity> Entity = GetEntity(Arguments);
+        const TResult<MEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
         {
             return Entity.GetError();
@@ -101,14 +101,14 @@ public: // Functions
     /** entity.delete */
     [[nodiscard]] TResult<FCommandResult> Delete(const MCommandArguments& Arguments) const
     {
-        const TResult<TArray<FEntity>> Found = GetEntities(Arguments);
+        const TResult<TArray<MEntity>> Found = GetEntities(Arguments);
         if (Found.IsError())
         {
             return Found.GetError();
         }
-        TArray<FEntity> Entities = *Found;
+        TArray<MEntity> Entities = *Found;
         // An instance's entities come from its prefab, so they go only with the whole instance
-        for (const FEntity Entity : Entities)
+        for (const MEntity Entity : Entities)
         {
             const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
             if (Link != nullptr && !Link->Path.IsEmpty() && MPrefabLibrary::FindInstanceRoot(Entity).IsValid())
@@ -116,16 +116,16 @@ public: // Functions
                 return MakeError("'{}' is part of the instance '{}': switch it off with entity.setActive, delete the whole instance, or unpack it first with prefab.unpack.", Entity.GetName(), MPrefabLibrary::FindInstanceRoot(Entity).GetName());
             }
         }
-        for (const FEntity Entity : Entities)
+        for (const MEntity Entity : Entities)
         {
             GetTransactions().Modify(Entity);
         }
         const FString First(Entities[0].GetName());
-        for (const FEntity Entity : Entities)
+        for (const MEntity Entity : Entities)
         {
             Entity.Destroy();
         }
-        Select(FEntity());
+        Select(MEntity());
         return FCommandResult{.Message = Entities.Num() == 1 ? FString::Format("Deleted '{}'.", First) : FString::Format("Deleted {} entities.", Entities.Num())};
     }
 
@@ -133,10 +133,10 @@ public: // Functions
     [[nodiscard]] TResult<FCommandResult> Duplicate(const MCommandArguments& Arguments) const
     {
         // The named entity, or every selected one
-        TArray<FEntity> Sources;
+        TArray<MEntity> Sources;
         if (Arguments.Find("entity") != nullptr)
         {
-            const TResult<FEntity> Source = GetEntity(Arguments);
+            const TResult<MEntity> Source = GetEntity(Arguments);
             if (Source.IsError())
             {
                 return Source.GetError();
@@ -145,17 +145,17 @@ public: // Functions
         }
         else
         {
-            const TResult<TArray<FEntity>> Selected = GetEntities(Arguments);
+            const TResult<TArray<MEntity>> Selected = GetEntities(Arguments);
             if (Selected.IsError())
             {
                 return Selected.GetError();
             }
             Sources = *Selected;
         }
-        TArray<FEntity> Copies;
-        for (const FEntity Source : Sources)
+        TArray<MEntity> Copies;
+        for (const MEntity Source : Sources)
         {
-            const TResult<FEntity> Copy = DuplicateOne(Source);
+            const TResult<MEntity> Copy = DuplicateOne(Source);
             if (Copy.IsError())
             {
                 return Copy.GetError();
@@ -176,7 +176,7 @@ public: // Functions
     }
 
     /** A copy of Source beside it, recorded as made in the open transaction */
-    [[nodiscard]] TResult<FEntity> DuplicateOne(FEntity Source) const
+    [[nodiscard]] TResult<MEntity> DuplicateOne(MEntity Source) const
     {
         // An instance's root makes a whole new instance, with the same changes to its prefab
         const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source.GetName());
@@ -185,13 +185,13 @@ public: // Functions
         {
             TArray<FString> Texts{FScene::WriteObject(Source, *Context.Types, Context.Prefabs)};
             (void)FScene::RenewIds(Texts, Context.Prefabs);
-            const TResult<TArray<FEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts, Context.Prefabs);
+            const TResult<TArray<MEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts, Context.Prefabs);
             if (Made.IsError())
             {
                 return Made.GetError();
             }
-            const FEntity Copy = (*Made)[0];
-            for (const FEntity Member : MPrefabLibrary::GetInstanceEntities(Copy))
+            const MEntity Copy = (*Made)[0];
+            for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Copy))
             {
                 GetTransactions().Created(Member);
             }
@@ -200,7 +200,7 @@ public: // Functions
         }
 
         // A new entity with a copy of each registered component, beside the original
-        const FEntity Copy = GetWorld().CreateEntity(Name);
+        const MEntity Copy = GetWorld().CreateEntity(Name);
         GetTransactions().Created(Copy);
         Copy.SetId(FEntityId::New());
         for (const FComponentType& Type : Context.Types->GetTypes())
@@ -232,7 +232,7 @@ public: // Functions
         // One line per entity: its name and number, its id, its components, then where it is
         TArray<FString> Lines;
         GetWorld().Each<FNameComponent>(
-            [this, &Lines](FEntity Entity, FNameComponent&)
+            [this, &Lines](MEntity Entity, FNameComponent&)
             {
                 TArray<FString> Components;
                 for (const FComponentType& Type : Context.Types->GetTypes())
@@ -264,7 +264,7 @@ public: // Functions
     /** entity.show */
     [[nodiscard]] TResult<FCommandResult> Show(const MCommandArguments& Arguments) const
     {
-        const TResult<FEntity> Entity = GetEntity(Arguments);
+        const TResult<MEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
         {
             return Entity.GetError();
@@ -275,7 +275,7 @@ public: // Functions
     /** entity.references */
     [[nodiscard]] TResult<FCommandResult> References(const MCommandArguments& Arguments) const
     {
-        const TResult<FEntity> Target = GetEntity(Arguments);
+        const TResult<MEntity> Target = GetEntity(Arguments);
         if (Target.IsError())
         {
             return Target.GetError();
@@ -288,7 +288,7 @@ public: // Functions
         // Every other authored entity's components, as they would be saved; a child's parent is not a reference
         const FString IdText = Target->GetId().ToString();
         TArray<FString> Places;
-        for (const FEntity Entity : GetWorld().GetAuthoredEntities())
+        for (const MEntity Entity : GetWorld().GetAuthoredEntities())
         {
             if (Entity == *Target)
             {
@@ -312,21 +312,21 @@ public: // Functions
     /** edit.copy */
     [[nodiscard]] TResult<FCommandResult> Copy(const MCommandArguments& Arguments)
     {
-        const TResult<TArray<FEntity>> Entities = GetEntities(Arguments);
+        const TResult<TArray<MEntity>> Entities = GetEntities(Arguments);
         if (Entities.IsError())
         {
             return Entities.GetError();
         }
 
         // Each entity and the entities under it, once each, as object text
-        TArray<FEntity> Copied;
-        for (const FEntity Root : *Entities)
+        TArray<MEntity> Copied;
+        for (const MEntity Root : *Entities)
         {
             AddWithChildren(Root, Copied);
         }
         // An instance is its root's object, which brings the rest of the instance; an entity copied without its instance's root is copied plain
         TArray<FString> Texts;
-        for (const FEntity Entity : Copied)
+        for (const MEntity Entity : Copied)
         {
             if (!MPrefabLibrary::IsSavedAsObject(Entity) && Copied.Contains(MPrefabLibrary::FindInstanceRoot(Entity)))
             {
@@ -355,7 +355,7 @@ public: // Functions
         {
             return MakeError("The clipboard holds no entities: copy some with edit.copy first.");
         }
-        TResult<FEntity> Parent = FEntity();
+        TResult<MEntity> Parent = MEntity();
         if (Arguments.Find("parent") != nullptr)
         {
             Parent = GetEntity(Arguments, "parent");
@@ -368,18 +368,18 @@ public: // Functions
         // New ids for every object and every instance's entities, also where the objects name each other, such as a child's parent
         TArray<FString> Texts = FString(Text.View().Mid(ClipboardHeader.Len())).Split(ObjectSeparator, true);
         (void)FScene::RenewIds(Texts, Context.Prefabs);
-        TResult<TArray<FEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts, Context.Prefabs);
+        TResult<TArray<MEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts, Context.Prefabs);
         if (Made.IsError())
         {
             return Made.GetError();
         }
 
         // The pasted roots go under --parent, or stay beside the originals, with names of their own
-        FEntity First;
+        MEntity First;
         int32 Count = 0;
-        for (const FEntity Entity : *Made)
+        for (const MEntity Entity : *Made)
         {
-            for (const FEntity Member : Entity.Has<FPrefabLinkComponent>() ? MPrefabLibrary::GetInstanceEntities(Entity) : TArray<FEntity>{Entity})
+            for (const MEntity Member : Entity.Has<FPrefabLinkComponent>() ? MPrefabLibrary::GetInstanceEntities(Entity) : TArray<MEntity>{Entity})
             {
                 GetTransactions().Created(Member);
                 ++Count;
@@ -405,14 +405,14 @@ public: // Functions
     }
 
     /** Adds Entity, then the entities under it, to List, each once */
-    void AddWithChildren(FEntity Entity, TArray<FEntity>& List) const
+    void AddWithChildren(MEntity Entity, TArray<MEntity>& List) const
     {
         if (List.Contains(Entity))
         {
             return;
         }
         List.Add(Entity);
-        for (const FEntity Child : GetWorld().GetAuthoredEntities())
+        for (const MEntity Child : GetWorld().GetAuthoredEntities())
         {
             if (Child.GetParent() == Entity)
             {
@@ -429,14 +429,14 @@ public: // Functions
     mutable FString Clipboard;
 
     /** The entities that --entities names, or every selected entity without it */
-    [[nodiscard]] TResult<TArray<FEntity>> GetEntities(const MCommandArguments& Arguments) const
+    [[nodiscard]] TResult<TArray<MEntity>> GetEntities(const MCommandArguments& Arguments) const
     {
-        TArray<FEntity> Entities;
+        TArray<MEntity> Entities;
         if (const FString* const List = Arguments.Find("entities"))
         {
             for (const FString& Reference : List->Split(",", true))
             {
-                const TResult<FEntity> Found = FWorldCommands::FindEntity(GetWorld(), Reference.View().TrimStartAndEnd());
+                const TResult<MEntity> Found = FWorldCommands::FindEntity(GetWorld(), Reference.View().TrimStartAndEnd());
                 if (Found.IsError())
                 {
                     return Found.GetError();
@@ -449,7 +449,7 @@ public: // Functions
         // Without a list, every selected entity of this world
         if (Context.GetSelectedEntities)
         {
-            for (const FEntity Entity : Context.GetSelectedEntities())
+            for (const MEntity Entity : Context.GetSelectedEntities())
             {
                 if (Entity.IsValid() && Entity.GetWorld() == &GetWorld())
                 {
@@ -461,7 +461,7 @@ public: // Functions
                 return Entities;
             }
         }
-        const TResult<FEntity> Selected = GetEntity(Arguments, "entities");
+        const TResult<MEntity> Selected = GetEntity(Arguments, "entities");
         if (Selected.IsError())
         {
             return Selected.GetError();
@@ -473,14 +473,14 @@ public: // Functions
     /** entity.move */
     [[nodiscard]] TResult<FCommandResult> MoveToFolder(const MCommandArguments& Arguments) const
     {
-        const TResult<TArray<FEntity>> Entities = GetEntities(Arguments);
+        const TResult<TArray<MEntity>> Entities = GetEntities(Arguments);
         if (Entities.IsError())
         {
             return Entities.GetError();
         }
         const FString* const Folder = Arguments.Find("folder");
         const FString Target = Folder != nullptr ? Folder->TrimStartAndEnd() : FString();
-        for (const FEntity Entity : *Entities)
+        for (const MEntity Entity : *Entities)
         {
             GetTransactions().Modify(Entity);
             Entity.SetFolder(Target);
@@ -493,7 +493,7 @@ public: // Functions
     /** entity.setActive */
     [[nodiscard]] TResult<FCommandResult> SetActive(const MCommandArguments& Arguments) const
     {
-        const TResult<FEntity> Entity = GetEntity(Arguments);
+        const TResult<MEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
         {
             return Entity.GetError();
@@ -519,7 +519,7 @@ public: // Functions
         }
         int32 Count = 0;
         GetWorld().Each<FEntityFolderComponent>(
-            [&](FEntity Entity, FEntityFolderComponent& Component)
+            [&](MEntity Entity, FEntityFolderComponent& Component)
             {
                 if (Component.Folder == Folder)
                 {
@@ -532,7 +532,7 @@ public: // Functions
             return MakeError("No entity is in the folder '{}'.", Folder);
         }
         GetWorld().Each<FEntityFolderComponent>(
-            [&](FEntity, FEntityFolderComponent& Component)
+            [&](MEntity, FEntityFolderComponent& Component)
             {
                 if (Component.Folder == Folder)
                 {
@@ -545,7 +545,7 @@ public: // Functions
     /** component.add and component.remove */
     [[nodiscard]] TResult<FCommandResult> AddOrRemove(const MCommandArguments& Arguments, bool bAdd) const
     {
-        const TResult<FEntity> Entity = GetEntity(Arguments);
+        const TResult<MEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
         {
             return Entity.GetError();
@@ -572,7 +572,7 @@ public: // Functions
         // An instance keeps the components its prefab gives it, so the prefab's changes still reach them
         if (const FPrefabLinkComponent* const Link = Entity->Find<FPrefabLinkComponent>(); !bAdd && Link != nullptr && Context.Prefabs != nullptr)
         {
-            const FEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
+            const MEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
             if (Base.IsValid() && Type->Find(Base) != nullptr)
             {
                 return MakeError("{} comes from the prefab of '{}': remove it in the prefab, or unpack the instance first with prefab.unpack.", Type->Struct->DisplayName, Entity->GetName());
@@ -595,7 +595,7 @@ public: // Functions
     /** property.set and property.reset */
     [[nodiscard]] TResult<FCommandResult> SetOrReset(const MCommandArguments& Arguments, bool bSet) const
     {
-        const TResult<FEntity> Entity = GetEntity(Arguments);
+        const TResult<MEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
         {
             return Entity.GetError();
@@ -627,7 +627,7 @@ public: // Functions
         FString Text = *Arguments.Find("value");
         if (Property.Kind == EPropertyKind::EntityRef && !Text.IsEmpty() && !FEntityId::Parse(Text.Replace("\"", "")).IsSet())
         {
-            const TResult<FEntity> Named = FWorldCommands::FindEntity(GetWorld(), Text.Replace("\"", ""));
+            const TResult<MEntity> Named = FWorldCommands::FindEntity(GetWorld(), Text.Replace("\"", ""));
             if (Named.IsError())
             {
                 return Named.GetError();
@@ -907,19 +907,19 @@ void FWorldCommands::Unregister(MCommands& Commands)
     }
 }
 
-TResult<FEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference)
+TResult<MEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference)
 {
     if (Reference.StartsWith("#"))
     {
         const TOptional<int64> Number = FString(Reference.Mid(1)).ToInt64();
-        const FEntity Entity = Number.IsSet() && Number.GetValue() >= 0 && Number.GetValue() <= UINT32_MAX ? World.GetEntity(static_cast<uint32>(Number.GetValue())) : FEntity();
+        const MEntity Entity = Number.IsSet() && Number.GetValue() >= 0 && Number.GetValue() <= UINT32_MAX ? World.GetEntity(static_cast<uint32>(Number.GetValue())) : MEntity();
         if (!Entity.IsValid())
         {
             return MakeError("No entity has the number {}.", Reference);
         }
         return Entity;
     }
-    const FEntity Entity = World.Find(Reference);
+    const MEntity Entity = World.Find(Reference);
     if (!Entity.IsValid())
     {
         return MakeError("No entity is named '{}'.", Reference);
@@ -927,7 +927,7 @@ TResult<FEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference
     return Entity;
 }
 
-FString FWorldCommands::GetReference(FEntity Entity)
+FString FWorldCommands::GetReference(MEntity Entity)
 {
     if (!Entity.IsValid())
     {
@@ -949,7 +949,7 @@ const FComponentType* FWorldCommands::FindComponentType(const MComponentRegistry
     return nullptr;
 }
 
-TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& Types, FEntity Entity, FStringView Path)
+TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& Types, MEntity Entity, FStringView Path)
 {
     const TArray<FString> Names = FString(Path).Split(".");
     if (Names.Num() < 2)

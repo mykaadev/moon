@@ -21,14 +21,14 @@ enum class ETickGroup : uint8
 // A handle to an entity of a world. It stays safe after the entity is destroyed: IsValid
 // turns false, and a new entity never answers to an old handle
 //
-//     FEntity Ship = World.CreateEntity("Ship");
+//     MEntity Ship = World.CreateEntity("Ship");
 //     Ship.Add<FTransformComponent>();
 //     Ship.Get<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
-class FEntity final
+class MEntity final
 {
 public: // Functions
     /** An invalid handle */
-    FEntity() = default;
+    MEntity() = default;
 
     /** True while the entity exists */
     [[nodiscard]] bool IsValid() const;
@@ -58,13 +58,13 @@ public: // Functions
     void Remove() const;
 
     /** Makes Parent the parent of this entity, keeping its local transform. Returns false, and changes nothing, when that would make a loop. An invalid Parent detaches the entity */
-    bool SetParent(FEntity Parent) const;
+    bool SetParent(MEntity Parent) const;
 
     /** The parent, or an invalid handle */
-    [[nodiscard]] FEntity GetParent() const;
+    [[nodiscard]] MEntity GetParent() const;
 
     /** The first child of this entity named Name, in the world's order, or an invalid handle */
-    [[nodiscard]] FEntity FindChild(FStringView Name) const;
+    [[nodiscard]] MEntity FindChild(FStringView Name) const;
 
     /** The name given when the entity was created */
     [[nodiscard]] FStringView GetName() const;
@@ -100,14 +100,14 @@ public: // Functions
     [[nodiscard]] uint32 GetNumber() const { return Handle; }
 
     /** Equal when both refer to the same entity of the same world */
-    [[nodiscard]] bool operator==(const FEntity& Other) const = default;
+    [[nodiscard]] bool operator==(const MEntity& Other) const = default;
 
 private:
     // The world makes handles
     friend class MWorld;
 
     /** A handle to Handle in InWorld */
-    FEntity(MWorld* InWorld, uint32 InHandle)
+    MEntity(MWorld* InWorld, uint32 InHandle)
         : World(InWorld), Handle(InHandle)
     {
     }
@@ -202,7 +202,7 @@ private: // Variables
 //
 //     TUniquePtr<MWorld> World = MWorld::Create();
 //     World->AddBehaviour<MMovement>(ETickGroup::PrePhysics);
-//     FEntity Rock = World->CreateEntity("Rock");
+//     MEntity Rock = World->CreateEntity("Rock");
 //     Rock.Add<FTransformComponent>();
 //     World->FixedUpdate(1.0f / 60.0f);
 class MWorld final
@@ -218,25 +218,25 @@ public: // Functions
     MWorld& operator=(const MWorld&) = delete;
 
     /** Makes an entity with a name, for people and for Find */
-    FEntity CreateEntity(FStringView Name);
+    MEntity CreateEntity(FStringView Name);
 
     /** Makes an entity again with the number it had (GetNumber), for tools that undo its destruction. Returns an invalid handle when that number, or another entity in its place, is in use */
-    FEntity RestoreEntity(uint32 Number, FStringView Name);
+    MEntity RestoreEntity(uint32 Number, FStringView Name);
 
     /** The first entity named Name, or an invalid handle */
-    [[nodiscard]] FEntity Find(FStringView Name);
+    [[nodiscard]] MEntity Find(FStringView Name);
 
     /** The living entity with Number (GetNumber), or an invalid handle */
-    [[nodiscard]] FEntity GetEntity(uint32 Number);
+    [[nodiscard]] MEntity GetEntity(uint32 Number);
 
     /** The entity with the lasting id Id, or an invalid handle */
-    [[nodiscard]] FEntity FindById(FEntityId Id);
+    [[nodiscard]] MEntity FindById(FEntityId Id);
 
     /** Every entity with a lasting id, in no set order */
-    [[nodiscard]] TArray<FEntity> GetAuthoredEntities();
+    [[nodiscard]] TArray<MEntity> GetAuthoredEntities();
 
     /** Destroys Entity and its children at the end of the current step, or at once outside a step */
-    void DestroyEntity(FEntity Entity);
+    void DestroyEntity(MEntity Entity);
 
     /** Destroys every entity now, as a tool does before it opens another scene. Not during a step */
     void Clear();
@@ -256,7 +256,7 @@ public: // Functions
     /** The session whose subsystems this world runs too, before its own behaviours; the application sets it */
     void SetSession(MSession* InSession) { Session = InSession; }
 
-    /** Runs Function(FEntity, ComponentTypes&...) for every entity that has all the components. Destroying entities inside is safe: it waits for the end of the step */
+    /** Runs Function(MEntity, ComponentTypes&...) for every entity that has all the components. Destroying entities inside is safe: it waits for the end of the step */
     template <typename... ComponentTypes, typename FunctionType>
     void Each(FunctionType&& Function);
 
@@ -267,7 +267,7 @@ public: // Functions
     void RefreshTransforms();
 
     /** The type names of Entity's components, such as "FSpriteComponent", sorted, for tools that list them */
-    [[nodiscard]] TArray<FString> GetComponentNames(FEntity Entity) const;
+    [[nodiscard]] TArray<FString> GetComponentNames(MEntity Entity) const;
 
     /** Takes one fixed step: new behaviours start, then PrePhysics behaviours, PostPhysics behaviours, world transforms, Late behaviours, then queued destruction. The application calls it; so do tests */
     void FixedUpdate(float FixedDeltaTime);
@@ -277,7 +277,7 @@ public: // Functions
 
 private:
     // Handles reach the storage
-    friend class FEntity;
+    friend class MEntity;
 
     /** Constructor */
     MWorld() = default;
@@ -295,7 +295,7 @@ private:
     void ApplyPendingDestroys();
 
     /** Destroys Entity and its children now */
-    void DestroyNow(FEntity Entity);
+    void DestroyNow(MEntity Entity);
 
 private: // Variables
     /** The entities and their components */
@@ -308,7 +308,7 @@ private: // Variables
     MSession* Session = nullptr;
 
     /** Entities to destroy at the end of the step */
-    TArray<FEntity> PendingDestroys;
+    TArray<MEntity> PendingDestroys;
 
     /** True during FixedUpdate and Update, when destruction waits */
     bool bStepping = false;
@@ -321,9 +321,9 @@ private: // Variables
 };
 
 template <typename ComponentType, typename... ArgumentTypes>
-ComponentType& FEntity::Add(ArgumentTypes&&... Arguments) const
+ComponentType& MEntity::Add(ArgumentTypes&&... Arguments) const
 {
-    ENGINE_CHECKF(IsValid(), "FEntity::Add was called on an invalid entity.");
+    ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
     ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
     if constexpr (std::is_aggregate_v<ComponentType>)
     {
@@ -336,15 +336,15 @@ ComponentType& FEntity::Add(ArgumentTypes&&... Arguments) const
 }
 
 template <typename ComponentType>
-ComponentType& FEntity::Add(ComponentType Value) const
+ComponentType& MEntity::Add(ComponentType Value) const
 {
-    ENGINE_CHECKF(IsValid(), "FEntity::Add was called on an invalid entity.");
+    ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
     ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
     return World->Registry.emplace<ComponentType>(GetStorageHandle(), MoveTemp(Value));
 }
 
 template <typename ComponentType>
-ComponentType& FEntity::Get() const
+ComponentType& MEntity::Get() const
 {
     ComponentType* const Component = Find<ComponentType>();
     ENGINE_CHECKF(Component != nullptr, "The entity {} has no such component.", Handle);
@@ -352,19 +352,19 @@ ComponentType& FEntity::Get() const
 }
 
 template <typename ComponentType>
-ComponentType* FEntity::Find() const
+ComponentType* MEntity::Find() const
 {
     return IsValid() ? World->Registry.try_get<ComponentType>(GetStorageHandle()) : nullptr;
 }
 
 template <typename ComponentType>
-bool FEntity::Has() const
+bool MEntity::Has() const
 {
     return IsValid() && World->Registry.all_of<ComponentType>(GetStorageHandle());
 }
 
 template <typename ComponentType>
-void FEntity::Remove() const
+void MEntity::Remove() const
 {
     if (IsValid())
     {
@@ -438,7 +438,7 @@ void MWorld::Each(FunctionType&& Function)
     ++IterationDepth;
     for (const entt::entity Handle : Registry.view<ComponentTypes...>())
     {
-        Function(FEntity(this, static_cast<uint32>(Handle)), Registry.get<ComponentTypes>(Handle)...);
+        Function(MEntity(this, static_cast<uint32>(Handle)), Registry.get<ComponentTypes>(Handle)...);
     }
     --IterationDepth;
 

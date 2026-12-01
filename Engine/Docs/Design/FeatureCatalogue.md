@@ -4,8 +4,16 @@ A catalogue of planned and possible features, larger than the [Backlog](Backlog.
 
 This page names other engines and products on purpose: what people already use shapes what they expect from Moon.
 
+## Principles
+
+- **Keep it simple.** Moon is not trying to have every feature. An entry is built in its smallest form that serves Moon Miner and the editor, and grows only when a game needs more.
+- **Libraries are models first.** When a library is small (a single file, or a few thousand lines), Moon writes its own version and uses the library as a model: it reads how the library solves the problem, then writes a simpler version in Moon's style. No code is copied. Moon's version must work as well as the model and be at least as fast; when the model is faster, Moon's version learns why and does the same.
+- **Large, hard libraries are used.** Moon uses a library only when it is large and solves a hard problem well, such as a platform layer, a physics engine, a shader compiler or a mesh optimizer.
+- **One way to do each thing.** Each area has one choice, not a list of alternatives. Shaders are written in Slang. Game UI is built on Moon's own UI layer. Gameplay is C++, with Lua as an option.
+
 ## Contents
 
+- [Principles](#principles)
 - [Tech stack](#tech-stack): [in use](#libraries-in-use), [toolchain](#toolchain), [candidates](#candidate-libraries)
 - [How to read an entry](#how-to-read-an-entry)
 - [Animation and tweening](#animation-and-tweening): [tween library](#tween-library), [curve editor](#curve-editor), [sprite flipbooks](#sprite-flipbook-animation), [skeletal animation](#skeletal-animation)
@@ -48,50 +56,37 @@ Every external library in the build today, pinned by version and hash in `Engine
 
 ### Candidate libraries
 
-Libraries that planned work may bring in. None is in the build. "Planned" means the [Engine Guide](EngineGuide.md#13-dependencies) already names it; the others are options to weigh when their feature starts. The rule stays the same: a library comes in with the work that needs it, and only when it removes incidental work rather than the part worth learning.
+Libraries that planned work may bring in. None is in the build. **Use** means the library comes into the build with the work that needs it. **Model** means Moon writes its own, simpler version and reads the library only to learn from it, with no code copied ([Principles](#principles)).
 
-| Library | What it is | For | License | Status | Link |
+| Library | What it is | For | License | Plan | Link |
 | --- | --- | --- | --- | --- | --- |
-| SDL_GPU | SDL3's GPU API: one thin layer over Vulkan, Direct3D 12 and Metal | the [3D renderer](#3d-renderer-with-pbr-materials) and the 2D renderer after it | zlib (part of SDL3) | planned | [SDL3 GPU wiki](https://wiki.libsdl.org/SDL3/CategoryGPU) |
-| SDL_shadercross | compiles HLSL and SPIR-V to every SDL_GPU backend's format | the [shader pipeline](#shader-pipeline-and-hot-reload) | zlib | candidate | [libsdl-org/SDL_shadercross](https://github.com/libsdl-org/SDL_shadercross) |
-| DirectX Shader Compiler (DXC) | Microsoft's HLSL compiler, to DXIL and SPIR-V | the [shader pipeline](#shader-pipeline-and-hot-reload) | LLVM Release License | candidate | [microsoft/DirectXShaderCompiler](https://github.com/microsoft/DirectXShaderCompiler) |
-| SPIRV-Cross | translates SPIR-V to MSL, GLSL and HLSL, and reflects shader inputs | the [shader pipeline](#shader-pipeline-and-hot-reload) | Apache 2.0 | candidate | [KhronosGroup/SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) |
-| Slang | a shading language and compiler with modules and generics, HLSL-compatible | an alternative to plain HLSL | Apache 2.0 with LLVM exception | alternative | [shader-slang/slang](https://github.com/shader-slang/slang) |
-| fastgltf | a fast C++17 glTF 2.0 parser | [glTF import](#gltf-import) | MIT | planned | [spnda/fastgltf](https://github.com/spnda/fastgltf) |
-| cgltf | a single-file C glTF 2.0 parser | [glTF import](#gltf-import) | MIT | alternative | [jkuhlmann/cgltf](https://github.com/jkuhlmann/cgltf) |
-| ufbx | a single-file FBX loader | FBX import, if artists need it | MIT or public domain | candidate | [ufbx/ufbx](https://github.com/ufbx/ufbx) |
-| meshoptimizer | mesh optimization: vertex cache, simplification, meshlets and cluster hierarchies | [LOD](#level-of-detail), [virtualized geometry](#virtualized-cluster-geometry), import | MIT | candidate | [zeux/meshoptimizer](https://github.com/zeux/meshoptimizer) |
-| xatlas | builds lightmap UV layouts | baked [global illumination](#global-illumination-options) | MIT | candidate | [jpcy/xatlas](https://github.com/jpcy/xatlas) |
-| KTX-Software | reads and writes KTX2, the Khronos texture container | [texture compression](#texture-compression-and-streaming) | Apache 2.0 | candidate | [KhronosGroup/KTX-Software](https://github.com/KhronosGroup/KTX-Software) |
-| Basis Universal | a compressed texture format that turns into each GPU's format at load | [texture compression](#texture-compression-and-streaming) | Apache 2.0 | candidate | [BinomialLLC/basis_universal](https://github.com/BinomialLLC/basis_universal) |
-| Box3D | Box2D's 3D sibling, by the same author | [3D physics](#3d-physics) | MIT | planned | [erincatto/box3d](https://github.com/erincatto/box3d) |
-| Jolt Physics | a mature, multi-threaded 3D physics engine | [3D physics](#3d-physics), as a fallback | MIT | alternative | [jrouwe/JoltPhysics](https://github.com/jrouwe/JoltPhysics) |
-| Recast and Detour | navigation mesh building (Recast) and path queries (Detour) | [navigation](#navigation-meshes-and-pathfinding) | zlib | candidate | [recastnavigation](https://github.com/recastnavigation/recastnavigation) |
-| miniaudio | a single-file audio library: devices, decoding, mixing, spatial sound | [audio mixing and music](#audio-mixing-and-music) | public domain or MIT-0 | named in the Engine Guide; audio runs on SDL3 today | [mackron/miniaudio](https://github.com/mackron/miniaudio) |
-| dr_libs | single-file WAV, FLAC and MP3 decoders | music and compressed sounds without all of miniaudio | public domain or MIT-0 | candidate | [mackron/dr_libs](https://github.com/mackron/dr_libs) |
-| Tracy | a frame profiler with a remote viewer | a model for [Moon Insights](#profiling); Moon keeps its own viewer | BSD 3-clause | reference | [wolfpld/tracy](https://github.com/wolfpld/tracy) |
-| Optick | a game profiler with a viewer | a model for [Moon Insights](#profiling) | MIT | reference | [bombomby/optick](https://github.com/bombomby/optick) |
-| imgui-node-editor | node graphs for Dear ImGui: nodes, pins, links, zoom and pan | the [material editor](#node-graph-material-editor) and other graphs | MIT | candidate | [thedmd/imgui-node-editor](https://github.com/thedmd/imgui-node-editor) |
-| imnodes | a smaller node-graph library for Dear ImGui | the same, with less to learn | MIT | alternative | [Nelarius/imnodes](https://github.com/Nelarius/imnodes) |
-| ImPlot | plots and charts for Dear ImGui | Insights graphs, [curve editor](#curve-editor) drawing | MIT | candidate | [epezent/implot](https://github.com/epezent/implot) |
-| ImGuizmo | gizmos, a curve editor (`ImCurveEdit`) and a sequencer for Dear ImGui | a reference for the [curve editor](#curve-editor) and timelines; Moon has its own gizmos | MIT | reference | [CedricGuillemet/ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) |
-| ozz-animation | skeletal animation runtime: sampling, blending, compression | [skeletal animation](#skeletal-animation) | MIT | candidate | [guillaumeblanc/ozz-animation](https://github.com/guillaumeblanc/ozz-animation) |
-| msdfgen | multi-channel signed distance field fonts, sharp at any size | [runtime UI](#runtime-ui-and-hud-designer) text | MIT | candidate | [Chlumsky/msdfgen](https://github.com/Chlumsky/msdfgen) |
-| HarfBuzz | text shaping: turns text into positioned glyphs for any script | [localization](#localization) | Old MIT | candidate | [harfbuzz/harfbuzz](https://github.com/harfbuzz/harfbuzz) |
-| RmlUi | HTML/CSS-like game UI | an option for [runtime UI](#runtime-ui-and-hud-designer) | MIT | alternative | [mikke89/RmlUi](https://github.com/mikke89/RmlUi) |
-| Clay | a small flex-box layout library | layout for [runtime UI](#runtime-ui-and-hud-designer) | zlib | alternative | [nicbarker/clay](https://github.com/nicbarker/clay) |
-| efsw | cross-platform file watching | [hot reload of assets](#hot-reload-of-assets) | MIT | candidate | [SpartanJ/efsw](https://github.com/SpartanJ/efsw) |
-| dmon | a single-file file watcher | the same, smaller | BSD 2-clause | alternative | [septag/dmon](https://github.com/septag/dmon) |
-| BehaviorTree.CPP | a C++ behaviour tree library with an XML format | a reference for [behaviour trees](#behaviour-trees-and-state-machines) | MIT | reference | [BehaviorTree/BehaviorTree.CPP](https://github.com/BehaviorTree/BehaviorTree.CPP) |
-| Effekseer | a particle effect runtime and editor | a reference for [particles](#particles-and-vfx) | MIT | reference | [effekseer/Effekseer](https://github.com/effekseer/Effekseer) |
-| tweeny | a C++ tweening library | a reference for the [tween library](#tween-library) | MIT | reference | [mobius3/tweeny](https://github.com/mobius3/tweeny) |
-| GameNetworkingSockets | Valve's reliable and unreliable messages over UDP | [networking](#networking) | BSD 3-clause | later | [ValveSoftware/GameNetworkingSockets](https://github.com/ValveSoftware/GameNetworkingSockets) |
-| ENet | a small reliable UDP library | [networking](#networking) | MIT | later | [lsalzman/enet](https://github.com/lsalzman/enet) |
-| yojimbo | a client/server networking library for action games | [networking](#networking) | BSD 3-clause | later | [mas-bandwidth/yojimbo](https://github.com/mas-bandwidth/yojimbo) |
-| Lua with sol2 | a small scripting language, and a C++ binding for it | [scripting](#scripting) | MIT, MIT | decision | [lua.org](https://www.lua.org), [ThePhD/sol2](https://github.com/ThePhD/sol2) |
-| Luau | Roblox's typed, sandboxed Lua dialect | [scripting](#scripting) | MIT | decision | [luau-lang/luau](https://github.com/luau-lang/luau) |
-| Wren | a small class-based scripting language | [scripting](#scripting) | MIT | decision | [wren-lang/wren](https://github.com/wren-lang/wren) |
-| AngelScript | a C++-like scripting language | [scripting](#scripting) | zlib | decision | [angelcode.com](https://www.angelcode.com/angelscript/) |
+| SDL_GPU | SDL3's GPU API: one thin layer over Vulkan, Direct3D 12 and Metal | the [3D renderer](#3d-renderer-with-pbr-materials) and the 2D renderer after it | zlib (part of SDL3) | use | [SDL3 GPU wiki](https://wiki.libsdl.org/SDL3/CategoryGPU) |
+| Slang | a shading language and compiler, HLSL-compatible, with modules and generics; it compiles to SPIR-V, HLSL, DXIL, GLSL and Metal, and reflects shader inputs | every shader: the one shading language of the [shader pipeline](#shader-pipeline-and-hot-reload) | Apache 2.0 with LLVM exception | use | [shader-slang/slang](https://github.com/shader-slang/slang) |
+| fastgltf | a fast C++ glTF 2.0 parser | [glTF import](#gltf-import) | MIT | use | [spnda/fastgltf](https://github.com/spnda/fastgltf) |
+| meshoptimizer | mesh optimization: vertex cache, simplification, meshlets and cluster hierarchies | [LOD](#level-of-detail), [virtualized geometry](#virtualized-cluster-geometry), import | MIT | use | [zeux/meshoptimizer](https://github.com/zeux/meshoptimizer) |
+| Basis Universal | a compressed texture format that turns into each GPU's format at load | [texture compression](#texture-compression-and-streaming); Moon reads the KTX2 container itself | Apache 2.0 | use | [BinomialLLC/basis_universal](https://github.com/BinomialLLC/basis_universal) |
+| Box3D | Box2D's 3D sibling, by the same author | [3D physics](#3d-physics) | MIT | use | [erincatto/box3d](https://github.com/erincatto/box3d) |
+| Recast and Detour | navigation mesh building (Recast) and path queries (Detour) | [navigation](#navigation-meshes-and-pathfinding) | zlib | use | [recastnavigation](https://github.com/recastnavigation/recastnavigation) |
+| dr_libs | single-file FLAC and MP3 decoders | compressed sounds and music; WAV stays Moon's own | public domain or MIT-0 | use | [mackron/dr_libs](https://github.com/mackron/dr_libs) |
+| msdfgen | multi-channel signed distance field fonts, sharp at any size | text in the [game UI](#runtime-ui-and-hud-designer) | MIT | use | [Chlumsky/msdfgen](https://github.com/Chlumsky/msdfgen) |
+| HarfBuzz | text shaping: turns text into positioned glyphs for any script | [localization](#localization), only for scripts that need shaping | Old MIT | use, later | [harfbuzz/harfbuzz](https://github.com/harfbuzz/harfbuzz) |
+| Lua | a small scripting language | optional [scripting](#scripting); bindings come from Moon's reflection | MIT | use, later | [lua.org](https://www.lua.org) |
+| GameNetworkingSockets | Valve's reliable and unreliable messages over UDP | [networking](#networking) | BSD 3-clause | use, later | [ValveSoftware/GameNetworkingSockets](https://github.com/ValveSoftware/GameNetworkingSockets) |
+| tweeny | a C++ tweening library | the [tween library](#tween-library) | MIT | model | [mobius3/tweeny](https://github.com/mobius3/tweeny) |
+| imgui-node-editor | node graphs for Dear ImGui: nodes, pins, links, zoom and pan | the node-graph widget of the UI layer, for the [material editor](#node-graph-material-editor) and other graphs | MIT | model | [thedmd/imgui-node-editor](https://github.com/thedmd/imgui-node-editor) |
+| imnodes | a smaller node-graph library for Dear ImGui | the same widget, as a second model | MIT | model | [Nelarius/imnodes](https://github.com/Nelarius/imnodes) |
+| ImPlot | plots and charts for Dear ImGui | Insights graphs and the [curve editor](#curve-editor), drawn on the UI layer's canvas | MIT | model | [epezent/implot](https://github.com/epezent/implot) |
+| ImGuizmo | gizmos, a curve editor (`ImCurveEdit`) and a sequencer for Dear ImGui | the [curve editor](#curve-editor) and timelines; Moon has its own gizmos | MIT | model | [CedricGuillemet/ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) |
+| ozz-animation | skeletal animation runtime: sampling, blending, compression | [skeletal animation](#skeletal-animation) | MIT | model | [guillaumeblanc/ozz-animation](https://github.com/guillaumeblanc/ozz-animation) |
+| miniaudio | a single-file audio library: devices, decoding, mixing, spatial sound | the mixer of [audio mixing and music](#audio-mixing-and-music); devices stay on SDL3 | public domain or MIT-0 | model | [mackron/miniaudio](https://github.com/mackron/miniaudio) |
+| dmon and efsw | file watchers | the file watcher for [hot reload of assets](#hot-reload-of-assets) | BSD 2-clause, MIT | model | [septag/dmon](https://github.com/septag/dmon), [SpartanJ/efsw](https://github.com/SpartanJ/efsw) |
+| Tracy and Optick | frame profilers with viewers | [Moon Insights](#profiling), which keeps its own viewer | BSD 3-clause, MIT | model | [wolfpld/tracy](https://github.com/wolfpld/tracy), [bombomby/optick](https://github.com/bombomby/optick) |
+| BehaviorTree.CPP | a C++ behaviour tree library | [behaviour trees](#behaviour-trees-and-state-machines) | MIT | model | [BehaviorTree/BehaviorTree.CPP](https://github.com/BehaviorTree/BehaviorTree.CPP) |
+| Effekseer | a particle effect runtime and editor | [particles](#particles-and-vfx) | MIT | model | [effekseer/Effekseer](https://github.com/effekseer/Effekseer) |
+| sol2 | a C++ binding layer for Lua | how bindings can look; Moon generates its own from reflection | MIT | model | [ThePhD/sol2](https://github.com/ThePhD/sol2) |
+| ENet | a small reliable UDP library | [networking](#networking) | MIT | model | [lsalzman/enet](https://github.com/lsalzman/enet) |
+
+Left out on purpose, so there is one way to do each thing: other shader compilers (DXC, SPIRV-Cross, SDL_shadercross), because Slang covers them; other game UI libraries (RmlUi, Clay), because game UI uses Moon's own UI layer; other script languages (Luau, Wren, AngelScript); a second glTF parser, FBX import, a second physics engine, lightmap packing and a second networking library.
 
 ## How to read an entry
 
@@ -112,7 +107,7 @@ Every entry has the same fields.
 ### Tween library
 
 - **What it is:** a tween changes a value from A to B over time along an easing function (a curve that shapes the change: slow start, overshoot, bounce). The library tweens any value: numbers, vectors, colors, rotations, and reflected properties by path, such as `Transform.Local.Location`. Tweens chain into **sequences** (one after another, or several at once, with gaps and callbacks) and **timelines** (tweens placed at times on tracks). Each tween has a handle to pause, resume, reverse, complete or kill it; it can loop (restart or ping-pong), wait, run on scaled or unscaled time, and in the fixed step or the frame. One library serves three users: gameplay (a door opens, a pickup bobs, the camera shakes), game UI (a menu slides in, a score pops) and the editor (panels fade, the viewport camera glides to a focused entity).
-- **Why Moon needs it:** Moon Miner's "juice" (the small motions that make a game feel alive: the ore counter pulsing when ore is banked, the oxygen bar flashing when low, screen shake on a hit, the title screen easing in) is all written by hand today, or missing. Without a shared library every game and tool writes its own timers and lerps, each with its own bugs around pausing, cancelling and destroyed entities. The editor's transitions (Focus on Selection, view changes) need the same thing. Moon's library is written from scratch, not ported: it carries over what an earlier Unreal tween plugin got right (a one-line call, safe handles, chaining) and builds it on Moon's own pieces: the world's tick groups, reflection for property paths, and deterministic fixed steps so tests can replay tweens bit for bit.
+- **Why Moon needs it:** Moon Miner's "juice" (the small motions that make a game feel alive: the ore counter pulsing when ore is banked, the oxygen bar flashing when low, screen shake on a hit, the title screen easing in) is all written by hand today, or missing. Without a shared library every game and tool writes its own timers and lerps, each with its own bugs around pausing, cancelling and destroyed entities. The editor's transitions (Focus on Selection, view changes) need the same thing. Moon's library is written from scratch, not ported: it carries over what NsTween, an earlier tween plugin for Unreal, got right (a one-line call, safe handles, chaining). tweeny, DOTween and PrimeTween are models only: where one of them is faster (PrimeTween allocates no memory per tween, for example), Moon's version learns how and does the same in its own simpler code, with nothing copied and builds it on Moon's own pieces: the world's tick groups, reflection for property paths, and deterministic fixed steps so tests can replay tweens bit for bit.
 - **Who uses it and what they are used to:** Unity people expect **DOTween** (`transform.DOMove(...)`, sequences, `SetEase`), one of the most widely used add-ons on the Asset Store, with a paid Pro edition that adds a visual editor; **LeanTween** and **PrimeTween** (no per-tween memory allocations) are the other common choices, and **Feel** bundles tweens with camera shake and other "game feel" effects. Godot has a built-in `Tween` (`create_tween().tween_property(...)`, chained, with `set_trans` and `set_ease`). Unreal offers Blueprint **Timelines**, and many tween plugins on Fab, such as Horizon Tween and Fresh Cooked Tweens; BUITween animates UMG widgets. On the web, GSAP's timelines set the bar. What users look for: one-line calls, sequences, an easing picker with previews, tweens that stop safely when their object dies, no garbage, and pausing that works.
 - **Prior art and references:** [DOTween](https://dotween.demigiant.com) ([Asset Store](https://assetstore.unity.com/packages/tools/animation/dotween-hotween-v2-27676), [Pro](https://assetstore.unity.com/packages/tools/animation/dotween-pro-32416)), [LeanTween](https://assetstore.unity.com/packages/tools/animation/leantween-3595), [PrimeTween](https://assetstore.unity.com/packages/tools/animation/primetween-high-performance-animations-and-sequences-252960), [Feel](https://assetstore.unity.com/packages/tools/particles-effects/feel-183370), [Godot Tween](https://docs.godotengine.org/en/stable/classes/class_tween.html), [Unreal Timelines](https://dev.epicgames.com/documentation/en-us/unreal-engine/timelines-in-unreal-engine), [Horizon Tween](https://www.fab.com/listings/3c888660-731e-4a8a-8f28-4e5ce2a54492), [Fresh Cooked Tweens](https://forums.unrealengine.com/t/fresh-cooked-tweens-im-open-source-ing-my-tweening-library-for-you-all/615810), [BUITween](https://github.com/benui-dev/UE-BUITween), [tweeny](https://github.com/mobius3/tweeny), [GSAP](https://gsap.com), Robert Penner's [easing equations](https://robertpenner.com/easing/), [easings.net](https://easings.net) (a visual cheat sheet).
 - **Depends on:** the world's tick groups and subsystems (built); reflection paths (built); the [curve editor](#curve-editor) for custom easing and the timeline view; the [runtime UI](#runtime-ui-and-hud-designer) for UI tweens.
@@ -195,10 +190,10 @@ Every entry has the same fields.
 
 ### Shader pipeline and hot reload
 
-- **What it is:** shaders are written once in HLSL and compiled offline to SPIR-V (Vulkan), DXIL (Direct3D 12) and MSL (Metal), with their inputs reflected so materials know their parameters. In development, a changed shader file recompiles and swaps in while the game runs.
+- **What it is:** shaders are written once in Slang, Moon's one shading language. Slang reads HLSL-style code, so HLSL examples carry over, and it compiles to SPIR-V (Vulkan), DXIL (Direct3D 12), Metal and GLSL. It also reflects each shader's inputs, so materials know their parameters. In development, a changed shader file recompiles and swaps in while the game runs.
 - **Why Moon needs it:** SDL_GPU takes compiled shaders per backend; without a pipeline nothing draws. Hot reload keeps the change-and-look loop short. The Shader editor board is designed.
 - **Who uses it and what they are used to:** Unreal compiles shaders in the background with a progress count and a shared cache; Unity compiles variants and shows pink shaders until they are ready; Godot compiles on load with a cache. People expect no stalls, clear errors pointing at the line, and no restarts.
-- **Prior art and references:** [SDL_shadercross](https://github.com/libsdl-org/SDL_shadercross), [DXC](https://github.com/microsoft/DirectXShaderCompiler), [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross), [Slang](https://github.com/shader-slang/slang).
+- **Prior art and references:** [Slang](https://github.com/shader-slang/slang), [SDL3 GPU](https://wiki.libsdl.org/SDL3/CategoryGPU).
 - **Depends on:** the SDL_GPU renderer; background tasks with progress (`FUITask`); [file watching](#hot-reload-of-assets); cooking for shipped shaders.
 - **Rough size:** L.
 - **Suggested roadmap step:** 7.
@@ -209,7 +204,7 @@ Every entry has the same fields.
 - **Why Moon needs it:** artists and designers make materials without HLSL, and agents can edit a graph as data through commands. The MaterialEditor boards are designed. A node-graph widget also serves later graphs: behaviour trees, animation state machines, sound graphs.
 - **Who uses it and what they are used to:** Unreal's Material Editor is the reference people know; Unity has **Shader Graph**, and **Amplify Shader Editor** is a long-time Asset Store bestseller; Godot has Visual Shaders. People expect live previews on each node, parameter promotion, and material instances.
 - **Prior art and references:** [Unreal Material Editor](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-material-editor-user-guide), [Unity Shader Graph](https://docs.unity3d.com/Packages/com.unity.shadergraph@17.0/manual/index.html), [Amplify Shader Editor](https://assetstore.unity.com/packages/tools/visual-scripting/amplify-shader-editor-68570), [Godot Visual Shaders](https://docs.godotengine.org/en/stable/tutorials/shaders/visual_shaders.html), [imgui-node-editor](https://github.com/thedmd/imgui-node-editor), [imnodes](https://github.com/Nelarius/imnodes).
-- **Depends on:** the [PBR renderer](#3d-renderer-with-pbr-materials); the [shader pipeline](#shader-pipeline-and-hot-reload); a node-graph widget in the UI layer (wrapping imgui-node-editor or imnodes, with no ImGui type in public headers).
+- **Depends on:** the [PBR renderer](#3d-renderer-with-pbr-materials); the [shader pipeline](#shader-pipeline-and-hot-reload); a node-graph widget of Moon's own in the UI layer, modelled on imgui-node-editor and imnodes and kept small: nodes, pins, links, zoom, pan and selection.
 - **Rough size:** L (graph widget, code generation, previews).
 - **Suggested roadmap step:** 7 for parameter materials and instances; the node graph late in 7 or after V0.1.
 
@@ -423,11 +418,11 @@ Every entry has the same fields.
 
 ### Runtime UI and HUD designer
 
-- **What it is:** the in-game UI (menus, HUDs, dialogs) as data: widgets laid out with anchors and layout boxes, styled, bound to game values, animated by [tweens](#tween-library), navigable by gamepad; and an editor to design it (the HUDDesigner board). It is separate from the editor's UI layer on Dear ImGui, which is for tools.
+- **What it is:** the in-game UI (menus, HUDs, dialogs) as data: widgets laid out with anchors and layout boxes, styled, bound to game values, animated by [tweens](#tween-library), navigable by gamepad; and an editor to design it (the HUDDesigner board). It is built on Moon's own UI layer, the same one the editor uses, in the way Unreal's UMG sits on Slate: the UI layer gives the widgets, layout and styling, and the game UI adds anchors, binding, gamepad focus and a designer. There is no second UI library.
 - **Why Moon needs it:** Moon Miner's HUD colors, layout and key names are in C++ ([Backlog](Backlog.md#moon-miner)), so art changes need a rebuild and the hints do not follow rebinding. Every game needs menus, and the [input remapping UI](#input-remapping-ui) and settings menus need widgets.
-- **Who uses it and what they are used to:** Unreal's **UMG** with the Widget Designer, and Common UI for gamepad navigation; Unity's UI Toolkit (and the older uGUI); Godot's Control nodes. Middleware such as **Noesis GUI** (XAML) and libraries such as RmlUi (HTML/CSS) exist for engines without one. People expect anchors that scale to any screen, a preview at several resolutions, and data binding.
-- **Prior art and references:** [UMG quick start](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine), [Common UI](https://dev.epicgames.com/documentation/en-us/unreal-engine/common-ui-plugin-for-advanced-user-interfaces-in-unreal-engine), [Unity UI Toolkit](https://docs.unity3d.com/Manual/UIElements.html), [Godot UI](https://docs.godotengine.org/en/stable/tutorials/ui/index.html), [RmlUi](https://github.com/mikke89/RmlUi), [Clay](https://github.com/nicbarker/clay), [Noesis GUI](https://www.noesisengine.com), [msdfgen](https://github.com/Chlumsky/msdfgen).
-- **Depends on:** the renderer's text and images (built, 2D); typed asset references; the tween library; input actions for navigation (built).
+- **Who uses it and what they are used to:** Unreal's **UMG** with the Widget Designer, and Common UI for gamepad navigation; Unity's UI Toolkit (and the older uGUI); Godot's Control nodes. Middleware such as **Noesis GUI** (XAML) exists for engines without one. People expect anchors that scale to any screen, a preview at several resolutions, and data binding.
+- **Prior art and references:** [UMG quick start](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine), [Common UI](https://dev.epicgames.com/documentation/en-us/unreal-engine/common-ui-plugin-for-advanced-user-interfaces-in-unreal-engine), [Unity UI Toolkit](https://docs.unity3d.com/Manual/UIElements.html), [Godot UI](https://docs.godotengine.org/en/stable/tutorials/ui/index.html), [Slate](https://dev.epicgames.com/documentation/en-us/unreal-engine/slate-user-interface-programming-framework-for-unreal-engine), [Noesis GUI](https://www.noesisengine.com), [msdfgen](https://github.com/Chlumsky/msdfgen).
+- **Depends on:** the UI layer (built, for tools; it needs to draw in the game's window and with the game's fonts); the renderer's text and images (built, 2D); typed asset references; the tween library; input actions for navigation (built).
 - **Rough size:** L for the runtime; L for the designer.
 - **Suggested roadmap step:** 4 for the runtime and Moon Miner's HUD as data; the designer in 6.
 
@@ -497,13 +492,13 @@ Every entry has the same fields.
 
 ### Scripting
 
-- **What it is:** a decision, not a planned feature: whether gameplay may be written in a language other than C++, and which. Options: C++ only (today); an embedded language (Lua or Luau, Wren, AngelScript); C# through .NET hosting; visual scripting (graphs).
-- **Why Moon needs it:** a decision is needed because it shapes reflection, the editor and the build. C++ only keeps one language and full speed, but every change needs a rebuild. A script language gives fast iteration and safe sandboxes for mods and agents, at the cost of bindings and a second debugger. Visual scripting is [not for V0.1](EngineGuide.md#15-not-for-v01); live C++ hot reload is also out.
-- **Who uses it and what they are used to:** Unreal has Blueprints and C++, and some studios add AngelScript (Hazelight's fork); Unity uses C#; Godot has GDScript, C# and GDExtension; Roblox uses Luau. Many people choose an engine by its scripting.
-- **Prior art and references:** [Lua](https://www.lua.org) with [sol2](https://github.com/ThePhD/sol2), [Luau](https://github.com/luau-lang/luau), [Wren](https://github.com/wren-lang/wren), [AngelScript](https://www.angelcode.com/angelscript/), [Unreal AngelScript](https://angelscript.hazelight.se), [GDScript](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html), [hosting .NET](https://learn.microsoft.com/en-us/dotnet/core/tutorials/netcore-hosting).
-- **Depends on:** reflection (built) to generate bindings; the command registry (built) for what scripts may do.
-- **Rough size:** L for one embedded language with bindings; XL for visual scripting.
-- **Suggested roadmap step:** a decision; not before V0.1 ships.
+- **What it is:** gameplay is written in C++. Two additions keep iteration fast: **hot compile**, which rebuilds the game module and swaps it in while the editor runs, keeping the world's state; and, as an option, **Lua** for small scripts (level events, UI logic, mods), with bindings generated from Moon's reflection.
+- **Why Moon needs it:** today every gameplay change needs a rebuild and a restart of the editor. Hot compile shortens that loop without a second language. Lua gives a sandbox for mods and quick scripts, where a crash in a script cannot take the editor down.
+- **Who uses it and what they are used to:** Unreal has C++ with Live Coding, plus Blueprints; Unity uses C# with fast domain reloads; Godot has GDScript; Roblox and many studios embed Lua. People expect a change to show in seconds, and errors that point at the line.
+- **Prior art and references:** [Unreal Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime), [Lua](https://www.lua.org), [sol2](https://github.com/ThePhD/sol2) (a model for bindings).
+- **Depends on:** reflection (built), so the world's state survives a swap and bindings need no hand-written glue; game modules as shared libraries in Development builds; the command registry (built) for what scripts may do.
+- **Rough size:** M for hot compile; M for Lua with generated bindings.
+- **Suggested roadmap step:** hot compile in 6, with the editor; Lua after V0.1, if a game wants it.
 
 ## Summary
 
@@ -546,4 +541,4 @@ Every entry has the same fields.
 | [Plugins and extensions](#plugins-and-extensions) | tools | M | 8 |
 | [Project-less editor](#project-less-editor) | editor | S | decision before 6 |
 | [Networking](#networking) | later | XL | after V0.1 |
-| [Scripting](#scripting) | decision | L–XL | decision |
+| [Scripting](#scripting) | gameplay | M + M | hot compile 6; Lua after V0.1 |
