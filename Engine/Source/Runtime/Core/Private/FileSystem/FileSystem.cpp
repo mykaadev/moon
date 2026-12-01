@@ -121,6 +121,12 @@ TResult<void> FFileSystem::WriteTextFile(FStringView Path, FStringView Text)
     return {};
 }
 
+TResult<void> FFileSystem::WriteBinaryFile(FStringView Path, TArrayView<const uint8> Bytes)
+{
+    // The text writer writes its bytes as they are
+    return WriteTextFile(Path, FStringView(reinterpret_cast<const char*>(Bytes.GetData()), Bytes.Num()));
+}
+
 TResult<void> FFileSystem::CopyFile(FStringView Source, FStringView Destination)
 {
     std::error_code Error;

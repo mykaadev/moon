@@ -72,7 +72,7 @@ Authoring            ──► Assets ──► Core
 | **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `FEntity`, components (the physics' `FBody2DComponent` and `FCollider2DComponent` included), `MBehaviour` and tick groups, `MSubsystem` and `MSession`, `FTopDownPlane` |
 | **[Physics2D](Physics2D.md)** | Core, World; Box2D (private) | `MPhysics2D`, the world subsystem that moves bodies and reports contacts, `FContact2D` |
 | **[UI](UI.md)** | Core; ImGui (private) | `SUI` widgets, `SUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon` |
-| **[Engine](EngineModule.md)** | Core, Assets, World, Physics2D, UI, ImGui; SDL3, stb_truetype and toml++ (private) | `MApplication` and the frame loop, the game's world with its physics, and `MWorldRenderer`, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, ImGui and UI setup, processes, file dialogs, shell, platform paths |
+| **[Engine](EngineModule.md)** | Core, Assets, World, Physics2D, UI, ImGui; SDL3, stb_truetype and toml++ (private) | `MApplication` and the frame loop, the game's world with its physics, and `MWorldRenderer`, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, `MAudio` with `MSound`, ImGui and UI setup, processes, file dialogs, shell, platform paths |
 | **[Projects](ProjectsAndLauncher.md)** | Core, Assets; toml++ (private) | `FProjectDescriptor` (.project files), `FProjectTemplate` |
 | **Authoring** | Assets | [`FAssetImporter`](Assets.md#importing-fassetimporter): gives new content files their `.meta` files |
 | **GameProgram** | Engine; Projects (private) | `RunGameProgram`: [finds and reads the `.project` file](ProjectsAndLauncher.md#how-a-game-finds-its-project), opens the application, runs the game |

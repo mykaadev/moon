@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Containers/Array.h"
+#include "Containers/ArrayView.h"
 #include "Misc/Result.h"
 #include "Strings/String.h"
 #include "Strings/StringView.h"
@@ -38,6 +39,9 @@ public: // Functions
      * first, which then replaces the file, so a crash never leaves a half-written file
      */
     static TResult<void> WriteTextFile(FStringView Path, FStringView Text);
+
+    /** Replaces the contents of the file with Bytes, through a temporary file as WriteTextFile does */
+    static TResult<void> WriteBinaryFile(FStringView Path, TArrayView<const uint8> Bytes);
 
     /** Reads a whole file as bytes, such as an image or a font */
     [[nodiscard]] static TResult<TArray<uint8>> ReadBinaryFile(FStringView Path);

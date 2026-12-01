@@ -105,6 +105,7 @@ The [coding standard](CodingStandard.md#data-and-configuration) says code never 
 | `ui.Density` | `Compact`, `Comfortable` | `Compact` | row height and padding of tool panels |
 | `ui.Scale` | float | 1 | the size of tool panels on top of the display scale, from 0.5 to 3 |
 | `p.TimeScale` | float, cheat | 1 | game time for each second of real time: 0.5 is half speed, 0 pauses; `slomo` sets it |
+| `audio.Volume` | float | 1 | how loud every sound plays, from 0 (silent) to 1 ([Audio](Audio.md#in-the-application)) |
 
 The `FApplicationDesc` fields are the defaults a program chooses; the layers override them.
 

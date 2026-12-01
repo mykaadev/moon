@@ -1,6 +1,6 @@
 # 4. Adding Content
 
-**Guide 4 of 17** · Previous: [3. Writing Game Code](03-WritingGameCode.md) · Next: [5. Building Tool UI](05-BuildingToolUI.md) · [All guides](../README.md#guides)
+**Guide 4 of 18** · Previous: [3. Writing Game Code](03-WritingGameCode.md) · Next: [5. Building Tool UI](05-BuildingToolUI.md) · [All guides](../README.md#guides)
 
 This guide adds an image and a font to a game, and draws them. It takes about five minutes. The [Assets](../Reference/Assets.md) reference explains the parts in more detail.
 
@@ -15,7 +15,7 @@ Projects/MyGame/Content/Sprites/Ship.png
 Projects/MyGame/Content/Fonts/MyFont.ttf
 ```
 
-Images are PNG files. Fonts are TrueType (`.ttf`) files. When a font comes with a license file, put it next to the font. The [asset types](../Reference/Assets.md#asset-types-eassettype) table lists every kind of file the engine loads.
+Images are PNG files. Sounds are WAV files, which [guide 18](18-PlayingSounds.md) plays. Fonts are TrueType (`.ttf`) files. When a font comes with a license file, put it next to the font. The [asset types](../Reference/Assets.md#asset-types-eassettype) table lists every kind of file the engine loads.
 
 ## Step 2: Import
 

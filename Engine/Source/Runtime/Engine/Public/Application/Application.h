@@ -110,7 +110,7 @@ public: // Variables
 // Runs an application: owns the platform layer, the window, input, the renderer, the
 // assets, the ImGui context and the UI layer, and runs the frame loop for an MApplicationClient
 //
-// Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the settings, the console, the game's world and its renderer, the component types, the ImGui context, the UI context, frame timing
+// Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the settings, the console, the game's world and its renderer, the audio, the component types, the ImGui context, the UI context, frame timing
 // Writes:     RequestExit, LoadScene
 // Reads:      GetInput, GetRenderer, GetAssets, GetUI, GetSettings, GetConsole, GetWorld, GetComponentTypes, GetStartupData, GetCommandLine, GetTitle, GetFrameCount, GetFrameRate, GetFixedDeltaTime, GetFixedStepAlpha
 // Events:     the client callbacks, in frame order
@@ -145,6 +145,9 @@ public: // Functions
 
     /** Loads the assets of the project by id */
     [[nodiscard]] class MAssetManager& GetAssets() { return *Assets; }
+
+    /** The audio, which plays sounds; the setting audio.Volume is its master volume */
+    [[nodiscard]] class MAudio& GetAudio() { return *Audio; }
 
     /** The UI layer: its style, fonts and notifications */
     [[nodiscard]] class SUIContext& GetUI() { return *UIContext; }
@@ -290,6 +293,9 @@ private: // Variables
     /** p.TimeScale: game time for each second of real time, a cheat */
     TSetting<float> TimeScaleSetting;
 
+    /** audio.Volume: how loud every sound plays, from 0 to 1 */
+    TSetting<float> VolumeSetting;
+
     /** The console, which changes the settings */
     MConsole Console{Settings};
 
@@ -310,6 +316,9 @@ private: // Variables
 
     /** Loads the assets of the project */
     TUniquePtr<class MAssetManager> Assets;
+
+    /** Plays sounds */
+    TUniquePtr<class MAudio> Audio;
 
     /** The project's prefabs */
     /** The session subsystems, which every world of the application runs */

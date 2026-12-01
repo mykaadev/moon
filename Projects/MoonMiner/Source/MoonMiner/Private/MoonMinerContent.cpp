@@ -4,6 +4,7 @@
 
 #include "Application/Application.h"
 #include "Assets/AssetManager.h"
+#include "Audio/Sound.h"
 #include "Rendering/Font.h"
 #include "Rendering/Texture.h"
 
@@ -58,6 +59,24 @@ public: // Functions
             return FAssetId();
         }
         return Id.GetValue();
+    }
+
+    /** The sound that the data names at Key, or empty after adding the problem */
+    [[nodiscard]] TSharedPtr<MSound> LoadSound(FStringView Key)
+    {
+        const TResult<FAssetId> Id = Data.GetAssetId(Key);
+        if (Id.IsError())
+        {
+            Problems.Add(Id.GetError().Message);
+            return nullptr;
+        }
+        TResult<TSharedPtr<MSound>> Sound = Assets.LoadSound(Id.GetValue());
+        if (Sound.IsError())
+        {
+            Problems.Add(FString::Format("{}: {}", Key, Sound.GetError().Message));
+            return nullptr;
+        }
+        return Sound.StealValue();
     }
 
     /** The font that the data names at Key, at PixelHeight, or empty after adding the problem */
@@ -119,6 +138,14 @@ TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
     Content.SmallFont = Loader.LoadFont("Fonts.Hud", 16.0f);
     Content.HudFont = Loader.LoadFont("Fonts.Hud", 22.0f);
     Content.TitleFont = Loader.LoadFont("Fonts.Hud", 64.0f);
+    Content.ThrustSound = Loader.LoadSound("Sounds.Thrust");
+    Content.LaserSound = Loader.LoadSound("Sounds.Laser");
+    Content.OreSound = Loader.LoadSound("Sounds.Ore");
+    Content.BankSound = Loader.LoadSound("Sounds.Bank");
+    Content.HitSound = Loader.LoadSound("Sounds.Hit");
+    Content.BumpSound = Loader.LoadSound("Sounds.Bump");
+    Content.StartSound = Loader.LoadSound("Sounds.Start");
+    Content.OverSound = Loader.LoadSound("Sounds.Over");
 
     if (!Loader.GetProblems().IsEmpty())
     {

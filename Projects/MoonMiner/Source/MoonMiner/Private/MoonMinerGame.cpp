@@ -1,11 +1,14 @@
 #include "Application/Application.h"
 #include "Application/Game.h"
+#include "Audio/Audio.h"
+#include "Audio/Sound.h"
 #include "Console/Console.h"
 #include "CoreMinimal.h"
 #include "Input/Input.h"
 #include "MiningAutopilot.h"
 #include "MiningRun.h"
 #include "MoonMinerContent.h"
+#include "Physics2D/Physics2D.h"
 #include "Rendering/Font.h"
 #include "Rendering/Renderer.h"
 #include "Rendering/Texture.h"
@@ -41,6 +44,103 @@ struct FMoonMinerCrystalComponent final
 {
     /** The crystal's entity */
     FEntity Crystal{};
+};
+
+// What the sounds of a run depend on. The game writes it; its sound behaviour reads it
+struct FMoonMinerSoundState final
+{
+    /** Plays the sounds */
+    MAudio* Audio = nullptr;
+
+    /** The sounds */
+    const FMoonMinerContent* Content = nullptr;
+
+    /** The run whose sounds play */
+    const FMiningRun* Run = nullptr;
+
+    /** True while a run is played; the title screen's run is silent */
+    bool bEnabled = false;
+
+    /** The engine's loop and the laser's loop, while they play */
+    FSoundHandle Engine{};
+    FSoundHandle Laser{};
+
+    /** What the run had at the last step, to hear what changed */
+    int32 CarriedOre = 0;
+    int32 BankedOre = 0;
+    float HitFlashTime = 0.0f;
+};
+
+// Plays the sounds of a run from what changed in each step: the engine and the laser loop while
+// they run; one ore, banked ore and a debris hit play once, and so does each bump that the
+// physics reports between the ship and a rock or a wall
+class MMoonMinerSounds final : public MBehaviour
+{
+public: // Functions
+    /** A behaviour that follows State */
+    explicit MMoonMinerSounds(FMoonMinerSoundState& InState)
+        : State(InState)
+    {
+    }
+
+    /** Starts and stops the loops, and plays what happened in the step */
+    void OnFixedUpdate(MWorld& World, float) override
+    {
+        if (State.Audio == nullptr || State.Content == nullptr || State.Run == nullptr)
+        {
+            return;
+        }
+        const FMiningRunComponent& Run = State.Run->GetState();
+        const bool bLive = State.bEnabled && Run.End == ERunEnd::None;
+        const FShip Ship = State.Run->GetShip();
+        SetLoop(State.Engine, State.Content->ThrustSound, bLive && Ship.bThrusting, 0.45f);
+        SetLoop(State.Laser, State.Content->LaserSound, bLive && Run.MiningRock.IsValid(), 0.35f);
+
+        if (bLive && Run.CarriedOre > State.CarriedOre)
+        {
+            State.Audio->Play(State.Content->OreSound, {.Volume = 0.6f});
+        }
+        if (bLive && Run.BankedOre > State.BankedOre)
+        {
+            State.Audio->Play(State.Content->BankSound, {.Volume = 0.7f});
+        }
+        if (bLive && Run.HitFlashTime > State.HitFlashTime)
+        {
+            State.Audio->Play(State.Content->HitSound, {.Volume = 0.9f});
+        }
+        State.CarriedOre = Run.CarriedOre;
+        State.BankedOre = Run.BankedOre;
+        State.HitFlashTime = Run.HitFlashTime;
+
+        // A bump is louder the faster the ship goes; debris are sensors, whose touch is a hit instead
+        const MPhysics2D* const Physics = World.GetSubsystem<MPhysics2D>();
+        for (const FContact2D& Contact : Physics != nullptr && bLive ? Physics->GetContacts() : TArrayView<const FContact2D>())
+        {
+            const FEntity Other = Contact.A == Run.Ship ? Contact.B : (Contact.B == Run.Ship ? Contact.A : FEntity());
+            if (Other.IsValid() && !Other.Has<FDebrisComponent>())
+            {
+                State.Audio->Play(State.Content->BumpSound, {.Volume = FMath::Clamp(Ship.Velocity.Length() / 600.0f, 0.25f, 1.0f) * 0.8f});
+            }
+        }
+    }
+
+private:
+    /** Starts the loop Sound in Handle when bOn, and stops it when not */
+    void SetLoop(FSoundHandle& Handle, const TSharedPtr<MSound>& Sound, bool bOn, float Volume) const
+    {
+        if (bOn && !State.Audio->IsPlaying(Handle))
+        {
+            Handle = State.Audio->Play(Sound, {.Volume = Volume, .bLoop = true});
+        }
+        else if (!bOn && State.Audio->IsPlaying(Handle))
+        {
+            State.Audio->Stop(Handle);
+        }
+    }
+
+private: // Variables
+    /** What the sounds follow */
+    FMoonMinerSoundState& State;
 };
 
 // What the look of the world depends on. The game writes it; its look behaviour reads it
@@ -209,8 +309,10 @@ public: // Functions
         Prefabs = &Application.GetPrefabs();
         FMiningRun::AddBehaviours(*GameWorld);
         GameWorld->AddBehaviour<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
+        GameWorld->AddBehaviour<MMoonMinerSounds>(ETickGroup::PostPhysics, Sounds);
         Run = MakeUnique<FMiningRun>(*GameWorld);
         Look.Run = Run.Get();
+        Sounds = {.Audio = &Application.GetAudio(), .Content = &Content.GetValue(), .Run = Run.Get()};
         Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
         if (Records == nullptr)
         {
@@ -422,6 +524,12 @@ private:
     /** Shows another screen, and turns on the input context that it reads */
     void SetState(MInput& Input, EMoonMinerState NewState)
     {
+        // A run starting or ending is heard; only a played run makes sounds
+        if (NewState != State && Sounds.Audio != nullptr && NewState != EMoonMinerState::Title)
+        {
+            Sounds.Audio->Play(NewState == EMoonMinerState::Playing ? Content.GetValue().StartSound : Content.GetValue().OverSound, {.Volume = 0.6f});
+        }
+        Sounds.bEnabled = NewState == EMoonMinerState::Playing;
         Look.bCameraJump = Look.bCameraJump || (State == EMoonMinerState::Title) != (NewState == EMoonMinerState::Title);
         State = NewState;
         Look.bFollowShip = State != EMoonMinerState::Title;
@@ -444,6 +552,9 @@ private:
     void ResetRun(uint64 Seed)
     {
         Run->Reset(Seed);
+        Sounds.CarriedOre = 0;
+        Sounds.BankedOre = 0;
+        Sounds.HitFlashTime = 0.0f;
         const FMoonMinerContent& Art = Content.GetValue();
         const FMiningRunComponent& RunState = Run->GetState();
 
@@ -805,6 +916,9 @@ private: // Variables
 
     /** What the look behaviour follows */
     FMoonMinerLookState Look;
+
+    /** What the sound behaviour follows */
+    FMoonMinerSoundState Sounds;
 
     /** Which screen the game shows */
     EMoonMinerState State = EMoonMinerState::Title;

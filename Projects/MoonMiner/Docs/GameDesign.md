@@ -2,7 +2,7 @@
 
 **Pitch:** a small mining ship drifts around a field of moon rocks. Mine ore, dodge debris, and bring the ore home before the oxygen runs out. One run lasts at most three minutes; the score is the ore that you bank.
 
-**Purpose for the engine:** the first game of roadmap step 1. It needs sprites, text, a camera that follows the player, circle collision, game states, and content that is referenced by asset id. Since roadmap step 4, its ship, rocks and debris move on the engine's 2D physics, which bounces the ship off rocks and walls and finds the debris hits.
+**Purpose for the engine:** the first game of roadmap step 1. It needs sprites, text, a camera that follows the player, circle collision, game states, and content that is referenced by asset id. Since roadmap step 4, its ship, rocks and debris move on the engine's 2D physics, which bounces the ship off rocks and walls and finds the debris hits. It also plays sounds: the engine and the laser as loops, and a blip, a chime, a hit and a bump for ore, banking, debris and collisions.
 
 ## Player experience
 

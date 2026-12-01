@@ -1,6 +1,6 @@
 # 17. Making Things Collide
 
-**Guide 17 of 17** · Previous: [16. Making a Prefab](16-MakingAPrefab.md) · [All guides](../README.md#guides)
+**Guide 17 of 18** · Previous: [16. Making a Prefab](16-MakingAPrefab.md) · Next: [18. Playing Sounds](18-PlayingSounds.md) · [All guides](../README.md#guides)
 
 Physics moves things and makes them bounce off each other, so your game code does not have to. In this guide you give a ball a body and a collider in the editor, build walls for it, watch it bounce when you play, then steer it and react to its hits from code.
 
@@ -108,4 +108,4 @@ The physics gives the same results for the same steps every time, so a test can 
 
 ## Next
 
-This is the last guide. [2D Physics](../Reference/Physics2D.md) describes every component and call; the [Engine Guide](../Design/EngineGuide.md#14-roadmap) shows what comes next.
+[18. Playing Sounds](18-PlayingSounds.md): play a sound when the ball bumps a wall. [2D Physics](../Reference/Physics2D.md) describes every component and call.

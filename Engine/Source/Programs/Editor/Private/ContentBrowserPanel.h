@@ -3,6 +3,7 @@
 #include "AssetCommands.h"
 #include "AssetId.h"
 #include "AssetType.h"
+#include "Audio/Audio.h"
 #include "CoreMinimal.h"
 #include "Platform/FileDialog.h"
 #include "UI/UIStyle.h"
@@ -100,6 +101,12 @@ private:
     /** Adds an entity in the middle of the view with a sprite of the texture Entry, Size centimeters: in the edit world as one transaction of commands, in the play world at once */
     void PlaceSprite(const FAssetEntry& Entry, FVector2 Size);
 
+    /** Plays the sound Entry once, to hear it, ending the one heard before */
+    void PlaySound(const FAssetEntry& Entry);
+
+    /** The sound Entry, loaded once while the panel exists; null when it cannot load */
+    [[nodiscard]] TSharedPtr<class MSound> FindSound(const FAssetEntry& Entry);
+
 private: // Variables
     /** The editor */
     class MEditor& Editor;
@@ -118,6 +125,12 @@ private: // Variables
 
     /** The textures shown as pictures, kept while the panel exists */
     TMap<FAssetId, TSharedPtr<class MTexture>> Pictures;
+
+    /** The sounds heard or described, kept while the panel exists */
+    TMap<FAssetId, TSharedPtr<class MSound>> Sounds;
+
+    /** The sound playing to be heard */
+    FSoundHandle Hearing;
 
     /** What points at the selected asset, what it points at, and the line about it */
     TArray<FAssetReference> References;

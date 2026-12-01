@@ -3,6 +3,7 @@
 #include "Application/ApplicationClient.h"
 #include "Application/DeveloperTools.h"
 #include "Assets/AssetManager.h"
+#include "Audio/Audio.h"
 #include "FileSystem/Path.h"
 #include "Physics2D/Physics2D.h"
 #include "Platform/PlatformPaths.h"
@@ -123,6 +124,8 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
+    Application->Audio = MAudio::Create();
+    Application->Audio->SetMasterVolume(Application->VolumeSetting.Get());
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->GameWorld = MWorld::Create();
     Application->GameWorld->SetSession(&Application->Session);
@@ -249,6 +252,18 @@ TResult<void> MApplication::InitializeSettings()
                                                     .bCheat = true,
                                                 },
         1.0f);
+    VolumeSetting = Settings.Register<float>({
+                                                 .Name = "audio.Volume",
+                                                 .Description = "How loud every sound plays, from 0 (silent) to 1",
+                                                 .OnChanged = [this]()
+                                                 {
+                                                     if (Audio.IsValid())
+                                                     {
+                                                         Audio->SetMasterVolume(VolumeSetting.Get());
+                                                     }
+                                                 },
+                                             },
+        1.0f);
     Console.RegisterCommand({
         .Name = "slomo",
         .Arguments = "<scale>",
@@ -301,6 +316,7 @@ MApplication::~MApplication()
     // it is already empty: the game's own world ended at the end of Run
     GameWorld.Reset();
     WorldRenderer.Reset();
+    Audio.Reset();
     ShutdownImGui();
     Assets.Reset();
     Renderer.Reset();
@@ -397,6 +413,7 @@ int32 MApplication::Run(MApplicationClient& Client)
                 ENGINE_TRACE_SCOPE("World.Update");
                 GameWorld->Update(GameDeltaTime);
             }
+            Audio->Update(DeltaTime);
 #if !ENGINE_BUILD_SHIPPING
             if (DeveloperTools.IsValid())
             {
@@ -468,6 +485,8 @@ int32 MApplication::Run(MApplicationClient& Client)
 
 void MApplication::ResetWorld()
 {
+    // The sounds of the old world end with it
+    Audio->StopAll();
     GameWorld = MWorld::Create();
     GameWorld->SetSession(&Session);
     GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics);

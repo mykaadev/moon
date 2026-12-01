@@ -97,7 +97,7 @@ The project's `Content` folder, as the Assets board draws it. It shows in the dr
 | --- | --- |
 | The bar | the folder as a breadcrumb (a click goes up), a chip for each kind of asset the project has (All, Scene, Texture, Font, Data, Input), the search by name or id, and **Import…**, which copies a file into the shown folder as a new asset |
 | The folders | Content and every folder that holds assets, with how many are in it and under it; a scene's folder is the scene, so it is not listed |
-| The tiles | the assets of the folder and the folders under it: a picture for each texture, the kind for the others. **Double-click a texture** to place it as a sprite in the middle of the view, one centimeter per pixel (one undoable change of four commands); **double-click a scene** to open it |
+| The tiles | the assets of the folder and the folders under it: a picture for each texture, the kind for the others. **Double-click a texture** to place it as a sprite in the middle of the view, one centimeter per pixel (one undoable change of four commands); **double-click a scene** to open it; **double-click a sound** to hear it |
 | The selected asset | its kind and a line about it (a texture's size, a scene's number of object files), its path, its id with a copy button, and the `.meta` file that keeps the id. **Rename**, **Duplicate**, **Move…** (to a folder, or a new one) and **Delete**. **Referenced by** lists what points at it: the open scene's entities as they are now, the other scenes' objects, data and input files, and the project file, each with the field. **Depends on** lists what it points at |
 
 Rename and Move keep the asset's id, so nothing that points at it breaks. A delete asks first; when references would break, it lists them and offers **Delete Anyway**. The files go to the project's `Saved/Deleted` folder, from where they can be put back by hand: asset changes are file changes, which the undo history does not hold. The open scene cannot be renamed, moved or deleted. Each action runs an [asset command](Commands.md#the-asset-commands), so the console and the palette can do the same. `content.browse --asset=Sprites/Ship.png` shows an asset here.
@@ -112,7 +112,7 @@ A right-click opens a menu of what is under the mouse, built from [commands](Com
 | A folder in the Outliner | Rename Folder… (in Details), Fold or Unfold, Remove Folder, Keep Entities |
 | The Outliner's empty space | Create Entity, Create Sprite, Paste, Show Folders, Unfold All |
 | The viewport | what is under the mouse is selected first. Place Here (an empty entity, a sprite, a camera or a prefab at the clicked spot); Align to Grid, Reset Rotation, Snap to Floor; Group into Folder, Make Prefab from Selection; Focus on Selection, Pilot Camera Here, Bookmark This View |
-| An asset in the Content Browser | Open Scene, or Open in Default App; Show in Folder, Rename, Duplicate; Reimport, Reimport with New File…, Create; Show References, Copy GUID; Delete |
+| An asset in the Content Browser | Open Scene, Place in Scene, Play Sound, or Open in Default App; Show in Folder, Rename, Duplicate; Reimport, Reimport with New File…, Create; Show References, Copy GUID; Delete |
 | A property's label in Details | Reset to Default (with the default), Copy Value, Paste Value (from the clipboard's text), Copy Property Path; Show in C++ Source, which opens the file where the member is declared and names the line; Revert to Prefab Value (with the prefab's value), for an entity of a prefab instance |
 
 ## Project Settings

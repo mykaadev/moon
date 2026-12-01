@@ -57,7 +57,8 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetInput()` | the [input](Input.md): actions, contexts, and the keys, mouse and gamepad of this frame |
 | `AddInputActions(Id)` | loads an `.input` asset and adds its contexts and actions to the input |
 | `GetRenderer()` | the renderer |
-| `GetAssets()` | the asset manager: textures, fonts and data by asset id |
+| `GetAssets()` | the asset manager: textures, fonts, sounds and data by asset id |
+| `GetAudio()` | the [audio](Audio.md), which plays sounds; `audio.Volume` is its master volume |
 | `GetUI()` | the [UI context](UI.md#the-context): style, fonts, notifications |
 | `SetUserSetting(Name, Value)` | change a setting in the user's layer and save the user's file, as a menu choice does; `SViewMenu::DrawItems(Application)` draws the density and UI scale choices of a View menu |
 | `GetSettings()` | the [settings](Settings.md): the engine's, such as `r.VSync`, and the game's own |
@@ -183,6 +184,7 @@ Loads the project's assets by asset id. `Application.GetAssets()` returns it.
 | --- | --- |
 | `LoadTexture(Id)` | `TResult<TSharedPtr<MTexture>>`; the same object again while anything holds it |
 | `LoadFont(Id, PixelHeight)` | `TResult<TSharedPtr<MFont>>`; one font object per id and pixel height |
+| `LoadSound(Id)` | `TResult<TSharedPtr<MSound>>`, a `.wav` file's samples; the same object again while anything holds it ([Audio](Audio.md)) |
 | `LoadData(Id)` | `TResult<FDataAsset>`, read from the file each time |
 | `GetRegistry()` | the index of every asset of the project |
 

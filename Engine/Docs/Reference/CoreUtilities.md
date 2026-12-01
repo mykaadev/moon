@@ -123,6 +123,7 @@ When the right side of `Combine` is absolute, it wins: `Combine("A", "/B")` is `
 | `ReadTextFile(Path)` | `TResult<FString>` |
 | `ReadBinaryFile(Path)` | `TResult<TArray<uint8>>`, for images, fonts and other non-text files |
 | `WriteTextFile(Path, Text)` | `TResult<void>`; writes to a temporary file, then swaps it in, so a crash never leaves half a file |
+| `WriteBinaryFile(Path, Bytes)` | `TResult<void>`; the same for bytes, such as a generated sound or image |
 | `CreateDirectories(Path)` | `TResult<void>`; creates missing parents, succeeds if it exists |
 | `CopyFile(From, To)` | `TResult<void>`; replaces the destination |
 | `DeleteDirectoryRecursively(Path)` | `TResult<void>`; succeeds if it does not exist |

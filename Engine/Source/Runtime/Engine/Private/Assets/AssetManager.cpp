@@ -4,6 +4,7 @@
 #include "Input/InputActionSet.h"
 
 #include "AssetRegistry.h"
+#include "Audio/Sound.h"
 #include "Rendering/Font.h"
 #include "Rendering/Renderer.h"
 #include "Rendering/Texture.h"
@@ -52,6 +53,30 @@ TResult<TSharedPtr<MTexture>> MAssetManager::LoadTexture(FAssetId Id)
     TSharedPtr<MTexture> Texture(Loaded.StealValue());
     Textures.Add(Id, TWeakPtr<MTexture>(Texture));
     return Texture;
+}
+
+TResult<TSharedPtr<MSound>> MAssetManager::LoadSound(FAssetId Id)
+{
+    if (const TWeakPtr<MSound>* const Cached = Sounds.Find(Id))
+    {
+        if (TSharedPtr<MSound> Alive = Cached->Pin())
+        {
+            return Alive;
+        }
+    }
+    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Sound);
+    if (SourcePath.IsError())
+    {
+        return SourcePath.GetError();
+    }
+    TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue());
+    if (Loaded.IsError())
+    {
+        return Loaded.GetError();
+    }
+    TSharedPtr<MSound> Sound(Loaded.StealValue());
+    Sounds.Add(Id, TWeakPtr<MSound>(Sound));
+    return Sound;
 }
 
 TResult<TSharedPtr<MFont>> MAssetManager::LoadFont(FAssetId Id, float PixelHeight)

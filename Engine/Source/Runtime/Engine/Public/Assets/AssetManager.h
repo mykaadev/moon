@@ -5,14 +5,14 @@
 #include "CoreMinimal.h"
 #include "DataAsset.h"
 
-// Loads the assets of the project by id. Each texture or font is loaded once: loading it
+// Loads the assets of the project by id. Each texture, font or sound is loaded once: loading it
 // again returns the same object while anything still holds it
 //
 //     TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
 //
-// Owner of:   the asset registry, the cache of loaded textures and fonts
-// Writes:     LoadTexture, LoadFont
+// Owner of:   the asset registry, the cache of loaded textures, fonts and sounds
+// Writes:     LoadTexture, LoadFont, LoadSound
 // Reads:      LoadData, GetRegistry
 // Events:     none
 // Uses:       Assets, the renderer to create textures and fonts
@@ -31,6 +31,9 @@ public: // Functions
 
     /** The font asset Id, rendered at PixelHeight */
     [[nodiscard]] TResult<TSharedPtr<class MFont>> LoadFont(FAssetId Id, float PixelHeight);
+
+    /** The sound asset Id, a .wav file */
+    [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(FAssetId Id);
 
     /** The values of the data asset Id, read from its file on each call */
     [[nodiscard]] TResult<FDataAsset> LoadData(FAssetId Id) const;
@@ -85,4 +88,7 @@ private: // Variables
 
     /** Loaded fonts, by asset and pixel height */
     TMap<FFontKey, TWeakPtr<class MFont>> Fonts;
+
+    /** Loaded sounds, by asset */
+    TMap<FAssetId, TWeakPtr<class MSound>> Sounds;
 };

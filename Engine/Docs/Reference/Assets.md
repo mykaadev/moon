@@ -57,6 +57,7 @@ Type = "Texture"
 | `InputActions` | `.input` | `FInputActionSet` ([Input](Input.md#the-input-file)) |
 | `Scene` | `.scene` | the entities of its `Objects` folder, with `Application.LoadScene` ([Scenes](Scenes.md)) |
 | `Prefab` | `.prefab` | the entities of its `Objects` folder, placed as instances with `Application.GetPrefabs().Instantiate` ([Prefabs](Prefabs.md)) |
+| `Sound` | `.wav` | `MSound` ([Audio](Audio.md)) |
 
 Other files in `Content/` (such as a `README.md` or a license text) are not assets and are ignored. `FAssetTypes` converts between types, their names and file extensions.
 

@@ -4,13 +4,13 @@
 #include "CoreMinimal.h"
 #include "MiningRun.h"
 
-// The art of Moon Miner. The startup data of the project names each piece by asset id, under
-// [Sprites] and [Fonts]. The world's sprites are asset ids, which the engine draws; the HUD's
-// arrow and the fonts are loaded here, for the game to draw
+// The art and sound of Moon Miner. The startup data of the project names each piece by asset
+// id, under [Sprites], [Prefabs], [Sounds] and [Fonts]. The world's sprites are asset ids, which
+// the engine draws; the HUD's arrow, the fonts and the sounds are loaded here, for the game
 struct FMoonMinerContent final
 {
 public: // Functions
-    /** Checks every texture and loads every font that the startup data names. Fails with every missing or wrong entry at once */
+    /** Checks every texture and prefab, and loads every font and sound that the startup data names. Fails with every missing or wrong entry at once */
     [[nodiscard]] static TResult<FMoonMinerContent> Load(class MApplication& Application);
 
     /** The sprite of a rock of Size */
@@ -58,4 +58,28 @@ public: // Variables
 
     /** Large titles */
     TSharedPtr<class MFont> TitleFont;
+
+    /** The engine's rumble, a loop */
+    TSharedPtr<class MSound> ThrustSound;
+
+    /** The mining laser's hum, a loop */
+    TSharedPtr<class MSound> LaserSound;
+
+    /** One ore mined */
+    TSharedPtr<class MSound> OreSound;
+
+    /** Ore banked at the base */
+    TSharedPtr<class MSound> BankSound;
+
+    /** Debris hitting the ship */
+    TSharedPtr<class MSound> HitSound;
+
+    /** The ship bumping into a rock or a wall */
+    TSharedPtr<class MSound> BumpSound;
+
+    /** A run starting */
+    TSharedPtr<class MSound> StartSound;
+
+    /** A run ending */
+    TSharedPtr<class MSound> OverSound;
 };

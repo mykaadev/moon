@@ -51,7 +51,7 @@ A component is named by its name for people or its type, `Sprite` or `FSpriteCom
 
 | Id | Title | Inputs | Does |
 | --- | --- | --- | --- |
-| `asset.import` | Import Asset | `file` (required), `folder` | copies a file (`.png`, `.ttf`, `.toml`, `.input`) into a folder of Content and gives it a `.meta` file with a new id; a name that is taken gets `_2` |
+| `asset.import` | Import Asset | `file` (required), `folder` | copies a file (`.png`, `.wav`, `.ttf`, `.toml`, `.input`) into a folder of Content and gives it a `.meta` file with a new id; a name that is taken gets `_2` |
 | `asset.rename` | Rename Asset | `asset`, `name` (required) | renames the file and its `.meta` file, which keeps the id; a scene's folder and file both take the name |
 | `asset.duplicate` | Duplicate Asset | `asset` | copies the asset beside it as `<name>_2`, with a new id; a scene copies its folder and objects |
 | `asset.move` | Move Asset | `asset`, `folder` | moves the asset, and its `.meta` file, to a folder of Content (the top without `folder`); it keeps its id |

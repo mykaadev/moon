@@ -25,6 +25,7 @@ Step-by-step pages: what to do, in what order.
 | 15 | [Making a Scene](Guides/15-MakingAScene.md) | save the edit world as a scene, look at its files, start the game in it, and point one entity at another |
 | 16 | [Making a Prefab](Guides/16-MakingAPrefab.md) | make a prefab from an entity, place instances, apply one instance's change to all, nest prefabs, place a scene in a scene, and place a prefab from code |
 | 17 | [Making Things Collide](Guides/17-MakingThingsCollide.md) | give entities bodies and colliders, build walls, add gravity, steer bodies and react to their hits from code |
+| 18 | [Playing Sounds](Guides/18-PlayingSounds.md) | add a sound, hear it in the editor, play it once and in a loop, play it when bodies touch |
 
 ## Reference
 
@@ -43,10 +44,11 @@ How each part works. Look things up here; you do not need to read these in order
 | [Scenes](Reference/Scenes.md) | scene folders and object files, entity ids and references, the startup scene, saving in the editor |
 | [Prefabs](Reference/Prefabs.md) | hierarchies of entities placed many times; instances that save only what differs; nesting, variants and scene instances; the prefab commands |
 | [2D Physics](Reference/Physics2D.md) | bodies, colliders and sensors; one physics step; units and the plane; contacts |
+| [Audio](Reference/Audio.md) | sound assets, playing sounds once and in loops, the master volume, playing without an audio device |
 | [The command-line tool](Reference/CLI.md) | `<Project>CLI`: the editor's commands without a window, one after another or in a session, with JSON results |
 | [Input](Reference/Input.md) | actions, contexts and bindings in `.input` files; keyboard, mouse and gamepad |
 | [Settings](Reference/Settings.md) | typed settings in layers: defaults, project and platform files, the user's file, the command line, the console |
-| [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, processes, file dialogs |
+| [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, audio, processes, file dialogs |
 | [UI](Reference/UI.md) | the UI layer: style, fonts, icons and the widgets that every tool and debug panel uses |
 | [Assets](Reference/Assets.md) | asset ids, `.meta` files, the registry, data files, startup data, importing |
 | [Projects and the Launcher](Reference/ProjectsAndLauncher.md) | `.project` files, templates, how the Launcher opens a project |

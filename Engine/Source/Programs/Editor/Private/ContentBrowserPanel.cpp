@@ -3,6 +3,7 @@
 #include "Application/Application.h"
 #include "AssetRegistry.h"
 #include "Assets/AssetManager.h"
+#include "Audio/Sound.h"
 #include "Commands.h"
 #include "Editor.h"
 #include "EditorMenus.h"
@@ -84,6 +85,8 @@ EUITone SContentBrowserPanel::GetTone(EAssetType Type)
         return EUITone::Accent;
     case EAssetType::Prefab:
         return EUITone::Prefab;
+    case EAssetType::Sound:
+        return EUITone::Accent;
     }
     return EUITone::Muted;
 }
@@ -147,6 +150,11 @@ FString SContentBrowserPanel::Describe(const FAssetEntry& Entry)
         return FString("authored values");
     case EAssetType::InputActions:
         return FString("input contexts, actions and bindings");
+    case EAssetType::Sound:
+    {
+        const TSharedPtr<MSound> Sound = FindSound(Entry);
+        return Sound.IsValid() ? FString::Format("{:.2f} s sound", Sound->GetDuration()) : FString("a sound that cannot be read");
+    }
     case EAssetType::Prefab:
     {
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(Entry.SourcePath));
@@ -233,7 +241,7 @@ void SContentBrowserPanel::DrawToolBar(const TArray<FAssetEntry>& Entries)
     {
         TypeFilter.Reset();
     }
-    for (const EAssetType Type : {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions})
+    for (const EAssetType Type : {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions})
     {
         bool bPresent = false;
         for (const FAssetEntry& Entry : Entries)
@@ -338,6 +346,10 @@ void SContentBrowserPanel::DrawTiles(const TArray<FAssetEntry>& Entries, float W
         else if (Entry.Type == EAssetType::Prefab && !Editor.IsPlaying())
         {
             (void)Editor.RunCommand("prefab.place", FCommandArguments().Set("prefab", Entry.Id.ToString()));
+        }
+        else if (Entry.Type == EAssetType::Sound)
+        {
+            PlaySound(Entry);
         }
         else if (Entry.Type == EAssetType::Scene && !Editor.IsPlaying())
         {
@@ -446,7 +458,8 @@ bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
     }
     SUI::Tooltip(Entry.Type == EAssetType::Texture ? FString::Format("{}\nDouble-click to place it as a sprite", Entry.SourcePath)
                                                    : (Entry.Type == EAssetType::Scene ? FString::Format("{}\nDouble-click to open it", Entry.SourcePath)
-                                                                                      : (Entry.Type == EAssetType::Prefab ? FString::Format("{}\nDouble-click to place an instance", Entry.SourcePath) : Entry.SourcePath)));
+                                                                                      : (Entry.Type == EAssetType::Prefab ? FString::Format("{}\nDouble-click to place an instance", Entry.SourcePath)
+                                                                                                                                          : (Entry.Type == EAssetType::Sound ? FString::Format("{}\nDouble-click to hear it", Entry.SourcePath) : Entry.SourcePath))));
     return Canvas.WasDoubleClicked();
 }
 
@@ -699,6 +712,31 @@ void SContentBrowserPanel::PlaceSprite(const FAssetEntry& Entry, FVector2 Size)
     (void)Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Size").Set("value", FString::Format("[{}, {}]", Size.X, Size.Y)));
 }
 
+TSharedPtr<MSound> SContentBrowserPanel::FindSound(const FAssetEntry& Entry)
+{
+    if (const TSharedPtr<MSound>* const Found = Sounds.Find(Entry.Id))
+    {
+        return *Found;
+    }
+    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().GetAssets().LoadSound(Entry.Id);
+    const TSharedPtr<MSound> Sound = Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MSound>();
+    Sounds.Add(Entry.Id, Sound);
+    return Sound;
+}
+
+void SContentBrowserPanel::PlaySound(const FAssetEntry& Entry)
+{
+    MAudio& Audio = Editor.GetApplication().GetAudio();
+    Audio.Stop(Hearing);
+    const TSharedPtr<MSound> Sound = FindSound(Entry);
+    if (!Sound.IsValid())
+    {
+        SUI::Notify(EUINotify::Warning, FString::Format("{} cannot be read.", FPath::GetFileName(Entry.SourcePath)));
+        return;
+    }
+    Hearing = Audio.Play(Sound);
+}
+
 void SContentBrowserPanel::DrawAssetMenu(const FAssetEntry& Entry)
 {
     // What the menu is about, then opening, editing, creating, finding, and the delete last
@@ -718,6 +756,14 @@ void SContentBrowserPanel::DrawAssetMenu(const FAssetEntry& Entry)
             (void)Editor.RunCommand("prefab.place", FCommandArguments().Set("prefab", Entry.Id.ToString()));
         }
         SUI::Tooltip(bOpen ? "This scene is open: a scene cannot hold itself." : "Places this scene as an instance: its entities under a new root, without its World Settings. command: prefab.place");
+    }
+    else if (Entry.Type == EAssetType::Sound)
+    {
+        if (SUI::MenuItem("Play Sound"))
+        {
+            PlaySound(Entry);
+        }
+        SUI::Tooltip("Plays the sound once, to hear it");
     }
     else if (Entry.Type == EAssetType::Prefab)
     {
