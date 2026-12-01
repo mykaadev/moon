@@ -13,7 +13,7 @@ Reviewed on 2026-12-01 against canvas version `1796079838-ff0f`. The "Canvas" ro
 | Difference | Decision | Why |
 | --- | --- | --- |
 | The display's pixel density counted twice in the UI scale, so the UI was about 25 % too large on high-density screens | Code | The renderer already turns window coordinates into pixels |
-| Chips and tags drew the tone's color over a 16 % tint of itself | Code | The StyleGuide gives each tone a designed pair, such as `#16301F` / `#8FDCAB` for success; `FUI::Badge` (pills) and the new `FUI::Tag` (squared) use them |
+| Chips and tags drew the tone's color over a 16 % tint of itself | Code | The StyleGuide gives each tone a designed pair, such as `#16301F` / `#8FDCAB` for success; `SUI::Badge` (pills) and the new `SUI::Tag` (squared) use them |
 | Tab bars showed ImGui's tab-list arrow, close buttons and a collapse arrow | Code | A tab is only its title; the tab menu and the Window menu close panels |
 | The active tab's accent line showed only in the focused stack | Code | Every stack marks its active tab |
 | Tabs: one font and color for all, a 20 px strip, the menu on right-click only | Canvas | ImGui's docking draws every tab alike and has no room for a ⋯ button in a tab; ContextMenus already says right-click |

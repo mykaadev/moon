@@ -353,8 +353,8 @@ int32 MApplication::Run(MApplicationClient& Client)
 
             // The game fills the window's central area: what the menu bar and the docked panels leave free
             const ImVec2 PixelScale = ImGui::GetIO().DisplayFramebufferScale;
-            const FVector2 GamePosition = FUI::GetCentralPosition();
-            const FVector2 GameSize = FUI::GetCentralSize();
+            const FVector2 GamePosition = SUI::GetCentralPosition();
+            const FVector2 GameSize = SUI::GetCentralSize();
             Renderer->SetViewport({GamePosition.X * PixelScale.x, GamePosition.Y * PixelScale.y}, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y});
             const float Alpha = GetFixedStepAlpha();
             WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
@@ -517,7 +517,7 @@ TResult<void> MApplication::InitializeImGui()
     // is taken out of the display scale; otherwise it would count twice
     const float PixelDensity = FMath::Max(SDL_GetWindowPixelDensity(Window), 1.0f);
     const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window) / PixelDensity, 1.0f);
-    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(GetSettingsStyle(), DisplayScale);
+    TResult<TUniquePtr<SUIContext>> NewUIContext = SUIContext::Create(GetSettingsStyle(), DisplayScale);
     if (NewUIContext.IsError())
     {
         return NewUIContext.GetError();
@@ -539,7 +539,7 @@ TResult<void> MApplication::InitializeImGui()
 #if !ENGINE_BUILD_SHIPPING
     if (Desc.DeveloperKey.IsSet())
     {
-        DeveloperTools = MakeUnique<MDeveloperTools>(*this, Desc.DeveloperKey.GetValue(), Desc.ConsoleKey);
+        DeveloperTools = MakeUnique<SDeveloperTools>(*this, Desc.DeveloperKey.GetValue(), Desc.ConsoleKey);
         DeveloperTools->Start();
         UIContext->SetPanelsVisible(false);
 

@@ -109,7 +109,7 @@ public: // Functions
     [[nodiscard]] class MAssetManager& GetAssets() { return *Assets; }
 
     /** The UI layer: its style, fonts and notifications */
-    [[nodiscard]] class MUIContext& GetUI() { return *UIContext; }
+    [[nodiscard]] class SUIContext& GetUI() { return *UIContext; }
 
     /** The settings: the engine's, such as r.VSync, and those the game registers */
     [[nodiscard]] MSettings& GetSettings() { return Settings; }
@@ -244,7 +244,7 @@ private: // Variables
     TOptional<FDataAsset> StartupData;
 
     /** The UI layer. Lives inside the ImGui context lifetime */
-    TUniquePtr<class MUIContext> UIContext;
+    TUniquePtr<class SUIContext> UIContext;
 
     /** The game's world, the one world context of a game */
     TUniquePtr<MWorld> GameWorld;
@@ -254,7 +254,7 @@ private: // Variables
 
 #if !ENGINE_BUILD_SHIPPING
     /** The developer overlay, when the application has a developer key */
-    TUniquePtr<class MDeveloperTools> DeveloperTools;
+    TUniquePtr<class SDeveloperTools> DeveloperTools;
 #endif
 
     /** True once RequestExit was called */

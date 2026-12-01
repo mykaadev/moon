@@ -5,10 +5,10 @@
 #include <imgui.h>
 
 // Converts engine types to and from ImGui types, inside the UI module only
-class FUIImGui final
+class SUIImGui final
 {
 public: // Functions
-    FUIImGui() = delete;
+    SUIImGui() = delete;
 
     /** Color as ImGui's floating-point color */
     [[nodiscard]] static ImVec4 ToVec4(FColor Color)

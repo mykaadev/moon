@@ -5,7 +5,7 @@
 // The icons of the UI. Each value is the character of the icon in the icon font, which is
 // merged into the text fonts, so an icon can sit inside any label
 //
-//     FUI::Button("Build", EUIButton::Primary, EUIIcon::Build);
+//     SUI::Button("Build", EUIButton::Primary, EUIIcon::Build);
 enum class EUIIcon : uint16
 {
     None = 0, // No icon

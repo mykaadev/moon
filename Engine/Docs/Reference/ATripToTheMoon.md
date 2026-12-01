@@ -17,7 +17,7 @@ main()                                  <Project>/Intermediate/<Configuration>/G
    │  ├─ MAssetManager::Create          the asset registry
    │  ├─ MWorld::Create, MWorldRenderer
    │  ├─ the startup data               Content/GameData.toml
-   │  └─ InitializeImGui                ImGui, MUIContext, MDeveloperTools
+   │  └─ InitializeImGui                ImGui, SUIContext, SDeveloperTools
    ├─ CreateGame                        IMPLEMENT_GAME(MMoonMinerGame)
    └─ MApplication::Run
       ├─ MMoonMinerGame::OnStart        content, input actions, systems, entities
@@ -108,9 +108,9 @@ Then the application makes the game's [world](World.md), empty, and the `MWorldR
 
 ## 6. ImGui, the UI layer and the developer tools
 
-`InitializeImGui` creates the ImGui context with docking on. Then `MUIContext::Create` ([UIContext.cpp](../../Source/Runtime/UI/Private/UIContext.cpp)) makes the [UI context](UI.md#the-context), with the style that `ui.Density` and `ui.Scale` ask for, scaled for the display. Unless the run is automated, the UI context reads the user's [panel layout](UI.md#layouts) from `Layouts/MoonMiner.toml` in the user's data folder.
+`InitializeImGui` creates the ImGui context with docking on. Then `SUIContext::Create` ([UIContext.cpp](../../Source/Runtime/UI/Private/UIContext.cpp)) makes the [UI context](UI.md#the-context), with the style that `ui.Density` and `ui.Scale` ask for, scaled for the display. Unless the run is automated, the UI context reads the user's [panel layout](UI.md#layouts) from `Layouts/MoonMiner.toml` in the user's data folder.
 
-In Debug and Development [builds](BuildSystem.md#build-configurations), it then makes `MDeveloperTools` ([DeveloperTools.cpp](../../Source/Runtime/Engine/Private/Application/DeveloperTools.cpp)). Its `Start` registers the Stats, Output Log, Insights, Console Variables and Input panels, and the `stat` console commands. The [developer overlay](EngineModule.md#the-developer-overlay) starts hidden, unless `-Layout` or `-ShowPanels` asks for it. The ImGui platform and renderer backends start last, and `Create` logs `Opened 'MoonMiner' (1280x720) ...`.
+In Debug and Development [builds](BuildSystem.md#build-configurations), it then makes `SDeveloperTools` ([DeveloperTools.cpp](../../Source/Runtime/Engine/Private/Application/DeveloperTools.cpp)). Its `Start` registers the Stats, Output Log, Insights, Console Variables and Input panels, and the `stat` console commands. The [developer overlay](EngineModule.md#the-developer-overlay) starts hidden, unless `-Layout` or `-ShowPanels` asks for it. The ImGui platform and renderer backends start last, and `Create` logs `Opened 'MoonMiner' (1280x720) ...`.
 
 ## 7. The game object
 

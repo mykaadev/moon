@@ -15,17 +15,17 @@
 // Events:     none
 // Uses:       the application's input and UI
 // Saved:      nothing
-class MDeveloperInput final
+class SDeveloperInput final
 {
 public: // Functions
     /** Constructor */
-    explicit MDeveloperInput(class MApplication& InApplication);
+    explicit SDeveloperInput(class MApplication& InApplication);
 
     /** Checks that Stop was called */
-    ~MDeveloperInput();
+    ~SDeveloperInput();
 
-    MDeveloperInput(const MDeveloperInput&) = delete;
-    MDeveloperInput& operator=(const MDeveloperInput&) = delete;
+    SDeveloperInput(const SDeveloperInput&) = delete;
+    SDeveloperInput& operator=(const SDeveloperInput&) = delete;
 
     /** Adds the Input panel */
     void Start();

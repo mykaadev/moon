@@ -646,22 +646,22 @@ private:
     /** Shows the state of the run, for development */
     void DrawDebugPanel()
     {
-        if (FUI::BeginProperties("Run"))
+        if (SUI::BeginProperties("Run"))
         {
             const FShip& Ship = Run->GetShip();
-            FUI::Property("Next seed");
-            FUI::TextMono(FString::Format("{}", NextSeed));
-            FUI::Property("Ship");
-            FUI::TextMono(FString::Format("{:.0f}, {:.0f} cm", Ship.Position.X, Ship.Position.Y));
-            FUI::Property("Speed");
-            FUI::Text(FString::Format("{:.0f} cm/s", Ship.Velocity.Length()));
-            FUI::Property("Oxygen");
-            FUI::Text(FString::Format("{:.1f}", Run->GetOxygen()), Run->GetOxygen() < 25.0f ? EUITone::Warning : EUITone::Normal);
-            FUI::Property("Rocks left");
-            FUI::Text(FString::Format("{}", Run->GetRocks().Num()));
-            FUI::Property("Ore carried / banked");
-            FUI::Text(FString::Format("{} / {}", Run->GetCarriedOre(), Run->GetBankedOre()));
-            FUI::EndProperties();
+            SUI::Property("Next seed");
+            SUI::TextMono(FString::Format("{}", NextSeed));
+            SUI::Property("Ship");
+            SUI::TextMono(FString::Format("{:.0f}, {:.0f} cm", Ship.Position.X, Ship.Position.Y));
+            SUI::Property("Speed");
+            SUI::Text(FString::Format("{:.0f} cm/s", Ship.Velocity.Length()));
+            SUI::Property("Oxygen");
+            SUI::Text(FString::Format("{:.1f}", Run->GetOxygen()), Run->GetOxygen() < 25.0f ? EUITone::Warning : EUITone::Normal);
+            SUI::Property("Rocks left");
+            SUI::Text(FString::Format("{}", Run->GetRocks().Num()));
+            SUI::Property("Ore carried / banked");
+            SUI::Text(FString::Format("{} / {}", Run->GetCarriedOre(), Run->GetBankedOre()));
+            SUI::EndProperties();
         }
     }
 #endif

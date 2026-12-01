@@ -42,13 +42,13 @@ void OnShutdown(MApplication& Application) override
 #if !ENGINE_BUILD_SHIPPING
 void DrawPlayerPanel()
 {
-    if (FUI::BeginProperties("Player"))
+    if (SUI::BeginProperties("Player"))
     {
-        FUI::Property("Position");
-        FUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
-        FUI::Property("Health");
-        FUI::Text(FString::Format("{}", Health));
-        FUI::EndProperties();
+        SUI::Property("Position");
+        SUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
+        SUI::Property("Health");
+        SUI::Text(FString::Format("{}", Health));
+        SUI::EndProperties();
     }
 }
 #endif
@@ -63,23 +63,23 @@ void DrawPlayerPanel()
 
 Widgets are immediate mode: you draw them every frame, and there is nothing to create or destroy.
 
-A tool that is not a game, or a window that should float outside the overlay, can draw a window directly: `if (FUI::BeginWindow("Tool")) { ... } FUI::EndWindow();`. Call `EndWindow` in every case.
+A tool that is not a game, or a window that should float outside the overlay, can draw a window directly: `if (SUI::BeginWindow("Tool")) { ... } SUI::EndWindow();`. Call `EndWindow` in every case.
 
 ## Step 2: Controls
 
 ```cpp
-if (FUI::Button("Respawn", EUIButton::Secondary, EUIIcon::Refresh))
+if (SUI::Button("Respawn", EUIButton::Secondary, EUIIcon::Refresh))
 {
     Respawn();
 }
-FUI::Checkbox("Show colliders", bShowColliders);
-FUI::Switch("Slow motion", bSlowMotion);
+SUI::Checkbox("Show colliders", bShowColliders);
+SUI::Switch("Slow motion", bSlowMotion);
 
 static constexpr FStringView Views[] = {"Lit", "Unlit", "Wireframe"};
-FUI::Segmented("View", Views, SelectedView);
+SUI::Segmented("View", Views, SelectedView);
 
-FUI::TextField("Filter", Filter, "Type a name");
-FUI::DragFloat("Zoom", Zoom, {.Min = 0.1f, .Max = 4.0f, .Speed = 0.01f, .Unit = "x"});
+SUI::TextField("Filter", Filter, "Type a name");
+SUI::DragFloat("Zoom", Zoom, {.Min = 0.1f, .Max = 4.0f, .Speed = 0.01f, .Unit = "x"});
 ```
 
 - A widget that changes something returns true in that frame.
@@ -91,8 +91,8 @@ Turn a group of widgets off with a scope:
 
 ```cpp
 {
-    FUIDisabledScope Disabled(IsBuilding());
-    if (FUI::Button("Build", EUIButton::Primary, EUIIcon::Build)) { Build(); }
+    SUIDisabledScope Disabled(IsBuilding());
+    if (SUI::Button("Build", EUIButton::Primary, EUIIcon::Build)) { Build(); }
 }
 ```
 
@@ -100,34 +100,34 @@ Turn a group of widgets off with a scope:
 
 ```cpp
 static constexpr FUIColumn Columns[] = {{"Name"}, {"Type", 120.0f}};
-if (FUI::BeginTable("Entities", Columns, FUI::Scaled(240.0f)))
+if (SUI::BeginTable("Entities", Columns, SUI::Scaled(240.0f)))
 {
     for (int32 Index = 0; Index < Rows.Num(); ++Index)
     {
-        FUI::TableRow();
-        FUI::TableColumn();
-        if (FUI::SelectableRow(Rows[Index].Name, Index == Selected))
+        SUI::TableRow();
+        SUI::TableColumn();
+        if (SUI::SelectableRow(Rows[Index].Name, Index == Selected))
         {
             Selected = Index;
         }
-        FUI::Text(Rows[Index].Name);
-        FUI::TableColumn();
-        FUI::Text(Rows[Index].Type, EUITone::Muted);
+        SUI::Text(Rows[Index].Name);
+        SUI::TableColumn();
+        SUI::Text(Rows[Index].Type, EUITone::Muted);
     }
-    FUI::EndTable();
+    SUI::EndTable();
 }
 ```
 
-Rows are striped, and the header stays in view while the list scrolls. A column with a width keeps it; the others share what is left. `FUI::WasDoubleClicked()` right after `SelectableRow` tells you that the row was double-clicked.
+Rows are striped, and the header stays in view while the list scrolls. A column with a width keeps it; the others share what is left. `SUI::WasDoubleClicked()` right after `SelectableRow` tells you that the row was double-clicked.
 
 ## Step 4: Tell the user what happened
 
 ```cpp
-FUI::Notify(EUINotify::Success, "Saved the level.");          // a message in the corner, for a few seconds
-FUI::Message(EUITone::Error, "The name is already taken.");   // an icon and text, in place
+SUI::Notify(EUINotify::Success, "Saved the level.");          // a message in the corner, for a few seconds
+SUI::Message(EUITone::Error, "The name is already taken.");   // an icon and text, in place
 
-if (FUI::Button("Delete", EUIButton::Danger)) { FUI::OpenConfirm("DeleteLevel"); }
-if (FUI::ConfirmDialog("DeleteLevel", "Delete Arena?", "Two levels reference it.", "Delete") == EUIConfirm::Confirmed)
+if (SUI::Button("Delete", EUIButton::Danger)) { SUI::OpenConfirm("DeleteLevel"); }
+if (SUI::ConfirmDialog("DeleteLevel", "Delete Arena?", "Two levels reference it.", "Delete") == EUIConfirm::Confirmed)
 {
     DeleteLevel();
 }
@@ -142,9 +142,9 @@ For a graph, a timeline or a gizmo, draw into a canvas. Coordinates are pixels f
 ```cpp
 #include "UI/UICanvas.h"
 
-const FUICanvas Canvas("Speed", {FUI::GetAvailableSize().X, FUI::Scaled(60.0f)});
+const SUICanvas Canvas("Speed", {SUI::GetAvailableSize().X, SUI::Scaled(60.0f)});
 const FVector2 Size = Canvas.GetSize();
-const FUIColors& Colors = FUI::GetStyle().Colors;
+const FUIColors& Colors = SUI::GetStyle().Colors;
 Canvas.FillRect({0.0f, 0.0f}, Size, Colors.Field);
 for (int32 Index = 0; Index < Speeds.Num(); ++Index)
 {
@@ -153,7 +153,7 @@ for (int32 Index = 0; Index < Speeds.Num(); ++Index)
 }
 if (Canvas.IsHovered())
 {
-    FUI::Tooltip("Speed over the last seconds");
+    SUI::Tooltip("Speed over the last seconds");
 }
 ```
 
@@ -164,35 +164,35 @@ The canvas reacts to the mouse like one widget: `IsHovered()`, `WasClicked()`, `
 A program whose whole window is UI, like the Launcher, fills the window and divides it into panels:
 
 ```cpp
-FUI::BeginFullWindow("MyTool");
-const FVector2 Available = FUI::GetAvailableSize();
+SUI::BeginFullWindow("MyTool");
+const FVector2 Available = SUI::GetAvailableSize();
 
-FUI::BeginPanel("Sidebar", {FUI::Scaled(200.0f), Available.Y}, EUISurface::Chrome, false);
-if (FUI::NavItem(EUIIcon::Folder, "Projects", View == EView::Projects)) { View = EView::Projects; }
-FUI::EndPanel();
+SUI::BeginPanel("Sidebar", {SUI::Scaled(200.0f), Available.Y}, EUISurface::Chrome, false);
+if (SUI::NavItem(EUIIcon::Folder, "Projects", View == EView::Projects)) { View = EView::Projects; }
+SUI::EndPanel();
 
-FUI::SameLine(0.0f);
-FUI::BeginPanel("Main", {0.0f, Available.Y}, EUISurface::Base, false);
-FUI::Title("Projects");
-FUI::BeginPanel("Output", {0.0f, FUI::Scaled(160.0f)});
-FUI::PanelHeader("Output", "Building\xE2\x80\xA6");
-FUI::BeginLog("Log", {0.0f, 0.0f}, EUILog::Plain);
-for (const FString& Line : LogLines) { FUI::LogLine(Line); }
-FUI::EndLog(true);
-FUI::EndPanel();
-FUI::EndPanel();
+SUI::SameLine(0.0f);
+SUI::BeginPanel("Main", {0.0f, Available.Y}, EUISurface::Base, false);
+SUI::Title("Projects");
+SUI::BeginPanel("Output", {0.0f, SUI::Scaled(160.0f)});
+SUI::PanelHeader("Output", "Building\xE2\x80\xA6");
+SUI::BeginLog("Log", {0.0f, 0.0f}, EUILog::Plain);
+for (const FString& Line : LogLines) { SUI::LogLine(Line); }
+SUI::EndLog(true);
+SUI::EndPanel();
+SUI::EndPanel();
 
-FUI::EndFullWindow();
+SUI::EndFullWindow();
 ```
 
 The Launcher's code, in `Engine/Source/Programs/Launcher`, is a complete example.
 
 ## Rules that keep the UI consistent
 
-- **Two kinds of size.** Spacings and the fixed sizes of widgets are design pixels: `FUI::Space(8.0f)`, a column width, an initials tile. The UI scales them for the display. Region sizes (panels, logs, field widths) are screen pixels: compute them from `FUI::GetAvailableSize()` and `FUI::Scaled()`.
+- **Two kinds of size.** Spacings and the fixed sizes of widgets are design pixels: `SUI::Space(8.0f)`, a column width, an initials tile. The UI scales them for the display. Region sizes (panels, logs, field widths) are screen pixels: compute them from `SUI::GetAvailableSize()` and `SUI::Scaled()`.
 - **Labels are identities.** Two widgets with the same label in one panel need `"Label##Unique"`; the text after `##` is not shown.
 - **One primary button per view**, for the action most people want next.
-- **Every action has a command-line twin.** When an action can also run from a terminal, show the command with `FUI::CommandLine`, as the Launcher does.
+- **Every action has a command-line twin.** When an action can also run from a terminal, show the command with `SUI::CommandLine`, as the Launcher does.
 - **The accent means one thing**: focus, selection, the primary action, or "differs from the default". Do not use it for decoration.
 
 ## Next

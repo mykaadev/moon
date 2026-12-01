@@ -4,7 +4,7 @@
 
 TEST_CASE("Panels open by default until the user's saved choice says otherwise")
 {
-    FUIPanelRegistry First;
+    SUIPanelRegistry First;
     First.Register({.Id = "Stats", .Title = "Stats", .bOpenByDefault = true});
     First.Register({.Id = "Log", .Title = "Log", .bOpenByDefault = false});
     CHECK(First.IsOpen("Stats"));
@@ -15,7 +15,7 @@ TEST_CASE("Panels open by default until the user's saved choice says otherwise")
     First.SetOpen("Log", true);
     const FUIPanelState Saved = First.SaveState();
 
-    FUIPanelRegistry Next;
+    SUIPanelRegistry Next;
     Next.LoadState(Saved);
     Next.Register({.Id = "Stats", .Title = "Stats", .bOpenByDefault = true});
     Next.Register({.Id = "Log", .Title = "Log", .bOpenByDefault = false});
@@ -27,7 +27,7 @@ TEST_CASE("Panels open by default until the user's saved choice says otherwise")
 
 TEST_CASE("A panel that registers again keeps the state it had")
 {
-    FUIPanelRegistry Registry;
+    SUIPanelRegistry Registry;
     Registry.Register({.Id = "Game.Debug", .Title = "Debug", .bOpenByDefault = true});
     Registry.SetOpen("Game.Debug", false);
     Registry.Unregister("Game.Debug");

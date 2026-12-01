@@ -12,7 +12,7 @@ The look is the approved **Moon UI language** from the [interface design canvas]
 
 | Decision | Why |
 | --- | --- |
-| Immediate-mode widgets on Dear ImGui, wrapped in `FUI` | ImGui fits the frame loop and is already in every application. Wrapping it gives one style, one vocabulary, and engine types in the API |
+| Immediate-mode widgets on Dear ImGui, wrapped in `SUI` | ImGui fits the frame loop and is already in every application. Wrapping it gives one style, one vocabulary, and engine types in the API |
 | No ImGui type in public headers | Tools and plugins depend on the engine's API, not on ImGui's, so ImGui can be upgraded or replaced behind it |
 | A `UI` runtime module below `Engine` (`Core ← UI ← Engine`) | Every application gets the style when it starts; games can use it for debug panels; the module needs no window or renderer of its own |
 | The UI context lives on the ImGui context (`ImGuiIO::UserData`) | The coding standard accepts the ImGui context as a global by design. Widgets find the context there, so calls take no context argument, and no new global exists |
@@ -20,15 +20,15 @@ The look is the approved **Moon UI language** from the [interface design canvas]
 | Subsets of Inter, JetBrains Mono and Lucide, committed with their licenses | 183 KB in total, instead of 34 MB of font archives downloaded into every build folder |
 | Sizes in design pixels; regions in screen pixels | Spacings read like the design (`Space(8)`); region sizes come from the space that is left, which is already in pixels |
 | ImGui's docking branch, pinned by hash | The editor needs dockable panels and saved layouts. The branch is the same release with docking added |
-| Every action that has a command shows it (`FUI::CommandLine`) | Agent-native: what a person does in the UI, an agent or a script can do from a terminal |
+| Every action that has a command shows it (`SUI::CommandLine`) | Agent-native: what a person does in the UI, an agent or a script can do from a terminal |
 
 ## What is built
 
 - `FUIStyle` with the color tokens and the compact and comfortable metrics of the design, the user's scale on top of the display scale.
-- `MUIContext`: fonts, style, notifications; created by `MApplication`.
-- `FUI` widgets: text in tones and fonts, buttons in four kinds, icon buttons, sidebar items, checkboxes, switches, segmented controls, text and search fields, number fields with units, cards, badges, initials tiles, tooltips, progress bars, striped tables with selectable rows, property grids, striped logs, tabs, floating windows, full-window layouts, panels with title strips, notifications, confirm dialogs, command-line twins.
+- `SUIContext`: fonts, style, notifications; created by `MApplication`.
+- `SUI` widgets: text in tones and fonts, buttons in four kinds, icon buttons, sidebar items, checkboxes, switches, segmented controls, text and search fields, number fields with units, cards, badges, initials tiles, tooltips, progress bars, striped tables with selectable rows, property grids, striped logs, tabs, floating windows, full-window layouts, panels with title strips, notifications, confirm dialogs, command-line twins.
 - The Launcher v2 layout from the design: sidebar, project list with status badges, details, configuration control, build log, new-project form with template cards and live name checks.
-- The panel registry (`FUIPanelRegistry`): panels with ids, groups, icons and default docks; a dock space over the window with the center left to the game; the default layout built with ImGui's DockBuilder; menu widgets and the Window menu; which panels are open, saved per user as TOML.
+- The panel registry (`SUIPanelRegistry`): panels with ids, groups, icons and default docks; a dock space over the window with the center left to the game; the default layout built with ImGui's DockBuilder; menu widgets and the Window menu; which panels are open, saved per user as TOML.
 - Layouts, as approved on the canvas (`PanelsLayouts`): the dock tree saved as TOML (a flat list of split and tab-stack nodes, floating panels, open panels); the presets Default, Level design, Debug and Minimal in `Engine/Config/Layouts`, compiled in; **Save layout as…** for named layouts; "Layout: Name · modified" in the menu bar; the tab menu (close, close others, move to left, right or bottom, float, reset to default place); the Window menu brings an open panel to the front. Panel ids that are not registered stay in the file. [Layouts](../Reference/UI.md#layouts) has the format.
 - The developer overlay of games (F1): a menu bar, the engine's Stats, Output Log and Insights panels, and the games' own panels, Sandbox and Moon Miner.
 

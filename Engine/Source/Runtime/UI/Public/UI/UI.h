@@ -9,19 +9,19 @@
 // they all look and behave the same. Widgets are immediate mode: call them each frame in
 // OnUpdate, and a widget that changes a value returns true in that frame
 //
-//     if (FUI::Button("Build & Run", EUIButton::Primary, EUIIcon::Play)) { Build(); }
-//     FUI::Checkbox("Show colliders", bShowColliders);
-//     FUI::DragFloat("Speed", Speed, {.Min = 0.0f, .Unit = "cm/s"});
+//     if (SUI::Button("Build & Run", EUIButton::Primary, EUIIcon::Play)) { Build(); }
+//     SUI::Checkbox("Show colliders", bShowColliders);
+//     SUI::DragFloat("Speed", Speed, {.Min = 0.0f, .Unit = "cm/s"});
 //
 // Spacings and the fixed sizes of widgets are in design pixels, which the UI scales for
 // the display. Sizes of regions (panels, logs, cards, field widths) are in screen pixels,
 // usually computed from GetAvailableSize() and Scaled(). Labels are the visible text and
 // also the identity of a widget in its panel: two widgets with the same label in one panel
 // need "Label##Unique" to tell them apart
-class FUI final
+class SUI final
 {
 public: // Functions
-    FUI() = delete;
+    SUI() = delete;
 
     // Text
 
@@ -348,8 +348,8 @@ public: // Functions
 
 private:
     // The scopes turn widgets off and on, and switch fonts
-    friend class FUIDisabledScope;
-    friend class FUIFontScope;
+    friend class SUIDisabledScope;
+    friend class SUIFontScope;
 
     /** Starts drawing text in Font */
     static void PushFont(EUIFont Font);
@@ -370,37 +370,37 @@ private:
 // Draws all text in Font while it exists
 //
 //     {
-//         FUIFontScope Mono(EUIFont::Mono);
-//         FUI::Text(AssetId.ToString());
+//         SUIFontScope Mono(EUIFont::Mono);
+//         SUI::Text(AssetId.ToString());
 //     }
-class FUIFontScope final
+class SUIFontScope final
 {
 public: // Functions
     /** Constructor */
-    explicit FUIFontScope(EUIFont Font);
+    explicit SUIFontScope(EUIFont Font);
 
     /** Returns to the previous font */
-    ~FUIFontScope();
+    ~SUIFontScope();
 
-    FUIFontScope(const FUIFontScope&) = delete;
-    FUIFontScope& operator=(const FUIFontScope&) = delete;
+    SUIFontScope(const SUIFontScope&) = delete;
+    SUIFontScope& operator=(const SUIFontScope&) = delete;
 };
 
 // Turns off every widget drawn while it exists, when bDisabled is true
 //
 //     {
-//         FUIDisabledScope Disabled(IsBuilding());
-//         if (FUI::Button("Build")) { Build(); }
+//         SUIDisabledScope Disabled(IsBuilding());
+//         if (SUI::Button("Build")) { Build(); }
 //     }
-class FUIDisabledScope final
+class SUIDisabledScope final
 {
 public: // Functions
     /** Constructor */
-    explicit FUIDisabledScope(bool bDisabled);
+    explicit SUIDisabledScope(bool bDisabled);
 
     /** Turns the widgets back on */
-    ~FUIDisabledScope();
+    ~SUIDisabledScope();
 
-    FUIDisabledScope(const FUIDisabledScope&) = delete;
-    FUIDisabledScope& operator=(const FUIDisabledScope&) = delete;
+    SUIDisabledScope(const SUIDisabledScope&) = delete;
+    SUIDisabledScope& operator=(const SUIDisabledScope&) = delete;
 };

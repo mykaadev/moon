@@ -118,11 +118,11 @@ In Debug and Development builds, **F1** shows the developer overlay: a menu bar,
         .Title = "My Game",
         .Draw = [this]()
         {
-            if (FUI::BeginProperties("Stats"))
+            if (SUI::BeginProperties("Stats"))
             {
-                FUI::Property("Speed");
-                FUI::Text(FString::Format("{:.0f} px/s", Speed));
-                FUI::EndProperties();
+                SUI::Property("Speed");
+                SUI::Text(FString::Format("{:.0f} px/s", Speed));
+                SUI::EndProperties();
             }
         },
     });

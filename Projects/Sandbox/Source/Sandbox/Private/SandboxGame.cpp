@@ -115,17 +115,17 @@ private:
     /** Shows the square state, for development */
     void DrawDebugPanel()
     {
-        if (!FUI::BeginProperties("Square"))
+        if (!SUI::BeginProperties("Square"))
         {
             return;
         }
-        FUI::Property("Position");
-        FUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
-        FUI::Property("Speed");
-        FUI::Text(FString::Format("{:.0f} px/s", Speed));
-        FUI::Property("Alternate color");
-        FUI::Text(bUseAlternateColor ? "On" : "Off");
-        FUI::EndProperties();
+        SUI::Property("Position");
+        SUI::TextMono(FString::Format("{:.0f}, {:.0f}", Position.X, Position.Y));
+        SUI::Property("Speed");
+        SUI::Text(FString::Format("{:.0f} px/s", Speed));
+        SUI::Property("Alternate color");
+        SUI::Text(bUseAlternateColor ? "On" : "Off");
+        SUI::EndProperties();
     }
 #endif
 

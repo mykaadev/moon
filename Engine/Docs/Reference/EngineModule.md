@@ -172,7 +172,7 @@ Every application has a Dear ImGui context and the engine's [UI layer](UI.md) on
 - Panels built in `OnUpdate` or `OnRender` are drawn on top of the frame.
 - Docking is on, so panels can be docked into each other. Where the panels are is saved per user as a [layout](UI.md#layouts).
 
-Draw with the `FUI` widgets (`#include "UI/UI.h"`); [guide 5](../Guides/05-BuildingToolUI.md) shows how. Debug panels go inside `#if !ENGINE_BUILD_SHIPPING`. ImGui's own API still works for a widget the layer does not have yet, but new tools use the layer.
+Draw with the `SUI` widgets (`#include "UI/UI.h"`); [guide 5](../Guides/05-BuildingToolUI.md) shows how. Debug panels go inside `#if !ENGINE_BUILD_SHIPPING`. ImGui's own API still works for a widget the layer does not have yet, but new tools use the layer.
 
 ## The developer overlay
 

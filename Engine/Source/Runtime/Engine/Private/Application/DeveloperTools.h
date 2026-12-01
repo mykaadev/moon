@@ -17,17 +17,17 @@
 // Events:     receives the log lines
 // Uses:       the application, the UI layer, the log
 // Saved:      nothing; the UI layer saves which panels are open
-class MDeveloperTools final : public ILogListener
+class SDeveloperTools final : public ILogListener
 {
 public: // Functions
     /** Tools that show with InToggleKey, with a console that opens with InConsoleKey when it is set */
-    MDeveloperTools(class MApplication& InApplication, EKey InToggleKey, TOptional<EKey> InConsoleKey);
+    SDeveloperTools(class MApplication& InApplication, EKey InToggleKey, TOptional<EKey> InConsoleKey);
 
     /** Checks that Stop was called */
-    ~MDeveloperTools() override;
+    ~SDeveloperTools() override;
 
-    MDeveloperTools(const MDeveloperTools&) = delete;
-    MDeveloperTools& operator=(const MDeveloperTools&) = delete;
+    SDeveloperTools(const SDeveloperTools&) = delete;
+    SDeveloperTools& operator=(const SDeveloperTools&) = delete;
 
     //~ Begin ILogListener
     void OnLogLine(const FLogLine& Line) override;
@@ -84,10 +84,10 @@ private: // Variables
     EKey ToggleKey;
 
     /** The console, its stats and the Console Variables panel */
-    MDeveloperConsole Console;
+    SDeveloperConsole Console;
 
     /** The Input panel */
-    MDeveloperInput InputPanel;
+    SDeveloperInput InputPanel;
 
     /** True between Start and Stop */
     bool bStarted = false;

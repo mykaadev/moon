@@ -6,20 +6,20 @@
 // at the cursor and reacts to the mouse as one widget. Coordinates are pixels from its
 // top-left corner, and drawing is clipped to it
 //
-//     FUICanvas Canvas("FrameGraph", {FUI::GetAvailableSize().X, FUI::Scaled(80.0f)});
-//     Canvas.FillRect({0.0f, 40.0f}, {6.0f, 80.0f}, FUI::GetStyle().Colors.Ok);
+//     SUICanvas Canvas("FrameGraph", {SUI::GetAvailableSize().X, SUI::Scaled(80.0f)});
+//     Canvas.FillRect({0.0f, 40.0f}, {6.0f, 80.0f}, SUI::GetStyle().Colors.Ok);
 //     if (Canvas.WasClicked()) { SelectAt(Canvas.GetMousePosition()); }
-class FUICanvas final
+class SUICanvas final
 {
 public: // Functions
     /** Constructor */
-    FUICanvas(FStringView Id, FVector2 InSize);
+    SUICanvas(FStringView Id, FVector2 InSize);
 
     /** Ends drawing into the canvas */
-    ~FUICanvas();
+    ~SUICanvas();
 
-    FUICanvas(const FUICanvas&) = delete;
-    FUICanvas& operator=(const FUICanvas&) = delete;
+    SUICanvas(const SUICanvas&) = delete;
+    SUICanvas& operator=(const SUICanvas&) = delete;
 
     /** The size of the canvas, in pixels */
     [[nodiscard]] FVector2 GetSize() const { return Size; }

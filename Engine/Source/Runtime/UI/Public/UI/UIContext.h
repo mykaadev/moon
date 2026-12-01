@@ -8,7 +8,7 @@
 
 // The UI layer of one application: its style, its fonts, its panels and their layout, and
 // its notifications. The application creates it right after the ImGui context and destroys
-// it before; every FUI widget then draws with it
+// it before; every SUI widget then draws with it
 //
 //     Application.GetUI().SetStyle(FUIStyle::Make(EUIDensity::Comfortable));
 //     Application.GetUI().Notify(EUINotify::Success, "Project created.");
@@ -21,17 +21,17 @@
 // Events:     none
 // Uses:       Core, the ImGui context
 // Saved:      the layout file of the application (where panels are, which are open) and the layouts the user saves
-class MUIContext final
+class SUIContext final
 {
 public: // Functions
     /** Loads the fonts into the current ImGui context and applies Style. Fails when no ImGui context exists */
-    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(const FUIStyle& Style, float DisplayScale);
+    [[nodiscard]] static TResult<TUniquePtr<SUIContext>> Create(const FUIStyle& Style, float DisplayScale);
 
     /** Saves the layout and detaches from the ImGui context */
-    ~MUIContext();
+    ~SUIContext();
 
-    MUIContext(const MUIContext&) = delete;
-    MUIContext& operator=(const MUIContext&) = delete;
+    SUIContext(const SUIContext&) = delete;
+    SUIContext& operator=(const SUIContext&) = delete;
 
     /** Changes the look, for example the density or the user's scale */
     void SetStyle(const FUIStyle& InStyle);
@@ -46,10 +46,10 @@ public: // Functions
     [[nodiscard]] float GetScale() const { return DisplayScale * Style.Scale; }
 
     /** The panels that the UI draws, docked or floating */
-    [[nodiscard]] FUIPanelRegistry& GetPanels() { return Panels; }
+    [[nodiscard]] SUIPanelRegistry& GetPanels() { return Panels; }
 
     /** The panels that the UI draws, docked or floating */
-    [[nodiscard]] const FUIPanelRegistry& GetPanels() const { return Panels; }
+    [[nodiscard]] const SUIPanelRegistry& GetPanels() const { return Panels; }
 
     /** Shows or hides all panels at once, for example with a developer key */
     void SetPanelsVisible(bool bVisible);
@@ -101,7 +101,7 @@ public: // Functions
 
 private:
     // The widgets read the fonts, the style and the panels
-    friend class FUI;
+    friend class SUI;
 
     /** One notification on screen */
     struct FNotification final
@@ -117,13 +117,13 @@ private:
     };
 
     /** Constructor */
-    MUIContext(const FUIStyle& InStyle, float InDisplayScale);
+    SUIContext(const FUIStyle& InStyle, float InDisplayScale);
 
     /** Writes the style into the ImGui style */
     void ApplyStyle();
 
     /** The context of the current ImGui context. Checks that one exists */
-    [[nodiscard]] static MUIContext& Get();
+    [[nodiscard]] static SUIContext& Get();
 
     /** The ImGui font of Font. The ImGui font atlas owns it */
     [[nodiscard]] struct ImFont* GetFont(EUIFont Font) const;
@@ -235,7 +235,7 @@ private: // Variables
     TArray<FNotification> Notifications;
 
     /** The panels that the UI draws */
-    FUIPanelRegistry Panels;
+    SUIPanelRegistry Panels;
 
     /** True while the panels are shown */
     bool bPanelsVisible = true;

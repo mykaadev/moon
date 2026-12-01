@@ -75,12 +75,12 @@ private:
     }
 };
 
-void MUIContext::SetPanelsVisible(bool bVisible)
+void SUIContext::SetPanelsVisible(bool bVisible)
 {
     bPanelsVisible = bVisible;
 }
 
-const FUIPanel* MUIContext::FindPanel(FStringView Id) const
+const FUIPanel* SUIContext::FindPanel(FStringView Id) const
 {
     return Panels.GetPanels().FindByPredicate([Id](const FUIPanel& Panel)
     {
@@ -88,7 +88,7 @@ const FUIPanel* MUIContext::FindPanel(FStringView Id) const
     });
 }
 
-void MUIContext::FocusPanel(FStringView Id)
+void SUIContext::FocusPanel(FStringView Id)
 {
     // A panel that registers later opens in front
     const FUIPanel* const Panel = FindPanel(Id);
@@ -111,7 +111,7 @@ void MUIContext::FocusPanel(FStringView Id)
     PanelsToFocus.Add(FString(Id));
 }
 
-bool MUIContext::IsPanelInFront(FStringView Id) const
+bool SUIContext::IsPanelInFront(FStringView Id) const
 {
     const FUIPanel* const Panel = FindPanel(Id);
     if (Panel == nullptr || !Panel->bOpen)
@@ -126,12 +126,12 @@ bool MUIContext::IsPanelInFront(FStringView Id) const
     return Window->DockNode == nullptr ? !Window->Collapsed : Window->DockNode->VisibleWindow == Window;
 }
 
-void MUIContext::MovePanel(FStringView Id, EUIDock Dock)
+void SUIContext::MovePanel(FStringView Id, EUIDock Dock)
 {
     PendingMoves.Add(FString(Id), Dock);
 }
 
-void MUIContext::ApplyLayout(FStringView Name)
+void SUIContext::ApplyLayout(FStringView Name)
 {
     TResult<FUILayout> Layout = FindLayout(Name);
     if (Layout.IsError())
@@ -146,12 +146,12 @@ void MUIContext::ApplyLayout(FStringView Name)
     bLayoutModified = false;
 }
 
-void MUIContext::ResetLayout()
+void SUIContext::ResetLayout()
 {
     ApplyLayout("Default");
 }
 
-TResult<void> MUIContext::SaveLayoutAs(FStringView Name)
+TResult<void> SUIContext::SaveLayoutAs(FStringView Name)
 {
     const FString Trimmed = FString(Name).TrimStartAndEnd();
     if (Trimmed.IsEmpty())
@@ -194,7 +194,7 @@ TResult<void> MUIContext::SaveLayoutAs(FStringView Name)
     return {};
 }
 
-TArray<FString> MUIContext::GetLayoutNames() const
+TArray<FString> SUIContext::GetLayoutNames() const
 {
     TArray<FString> Names;
     for (const FStringView Name : FUIPresetLayouts::GetNames())
@@ -222,7 +222,7 @@ TArray<FString> MUIContext::GetLayoutNames() const
     return Names;
 }
 
-bool MUIContext::IsPresetLayout(FStringView Name)
+bool SUIContext::IsPresetLayout(FStringView Name)
 {
     for (const FStringView Preset : FUIPresetLayouts::GetNames())
     {
@@ -234,7 +234,7 @@ bool MUIContext::IsPresetLayout(FStringView Name)
     return false;
 }
 
-void MUIContext::OpenSaveLayoutDialog()
+void SUIContext::OpenSaveLayoutDialog()
 {
     bSaveLayoutDialogRequested = true;
     if (!IsPresetLayout(LayoutName))
@@ -251,7 +251,7 @@ void MUIContext::OpenSaveLayoutDialog()
     SaveLayoutName = FString::Format("My layout {}", Number);
 }
 
-TResult<void> MUIContext::SetSettingsFile(FStringView Path)
+TResult<void> SUIContext::SetSettingsFile(FStringView Path)
 {
     SettingsPath = FString(Path);
     if (!FFileSystem::IsFile(Path))
@@ -282,7 +282,7 @@ TResult<void> MUIContext::SetSettingsFile(FStringView Path)
     return {};
 }
 
-void MUIContext::DrawPanels()
+void SUIContext::DrawPanels()
 {
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     const ImGuiID DockSpaceId = ImHashStr(DockSpaceName);
@@ -363,7 +363,7 @@ void MUIContext::DrawPanels()
     UpdateLayoutModified();
 }
 
-void MUIContext::PlacePanels(uint32 DockSpaceId)
+void SUIContext::PlacePanels(uint32 DockSpaceId)
 {
     // Panels that the layout does not place go where the layout keeps their id, or else to their default dock, once
     for (const FUIPanel& Panel : Panels.GetPanels())
@@ -413,17 +413,17 @@ void MUIContext::PlacePanels(uint32 DockSpaceId)
         const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
         const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Panel->Desc).GetCStr());
         const FVector2 Size{360.0f, 260.0f};
-        FVector2 Position = FUIImGui::FromVec2(Viewport->WorkSize) / GetScale() * 0.5f - Size * 0.5f;
+        FVector2 Position = SUIImGui::FromVec2(Viewport->WorkSize) / GetScale() * 0.5f - Size * 0.5f;
         if (Window != nullptr)
         {
-            Position = FUIImGui::FromVec2(ImVec2(Window->Pos.x - Viewport->Pos.x, Window->Pos.y - Viewport->Pos.y)) / GetScale() + FVector2{24.0f, 24.0f};
+            Position = SUIImGui::FromVec2(ImVec2(Window->Pos.x - Viewport->Pos.x, Window->Pos.y - Viewport->Pos.y)) / GetScale() + FVector2{24.0f, 24.0f};
         }
         PendingFloating.Add(Id, FUILayoutFloating{Id, Position, Size});
     }
     PendingMoves.Clear();
 }
 
-void MUIContext::UpdateLayoutModified()
+void SUIContext::UpdateLayoutModified()
 {
     // Docking settles over the first frames after a build; the shape after that is the layout as chosen
     ++FramesSinceLayoutBuilt;
@@ -450,10 +450,10 @@ void MUIContext::UpdateLayoutModified()
     }
 }
 
-void MUIContext::DrawTabMenu(const FUIPanel& Panel)
+void SUIContext::DrawTabMenu(const FUIPanel& Panel)
 {
     // Right after Begin, the last item is the panel's tab or title bar. The menu's window takes the border while it begins
-    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Style.Colors.PopupLine));
+    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Style.Colors.PopupLine));
     const bool bMenuOpen = ImGui::BeginPopupContextItem("##TabMenu");
     ImGui::PopStyleColor();
     if (!bMenuOpen)
@@ -478,14 +478,14 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
     };
 
     {
-        const FUIFontScope Scope(EUIFont::Small);
-        FUI::Text(Panel.Desc.Title, EUITone::Faint);
+        const SUIFontScope Scope(EUIFont::Small);
+        SUI::Text(Panel.Desc.Title, EUITone::Faint);
     }
-    if (FUI::MenuItem("Close", "", false, Panel.Desc.bCanClose))
+    if (SUI::MenuItem("Close", "", false, Panel.Desc.bCanClose))
     {
         Panels.SetOpen(Id, false);
     }
-    if (FUI::MenuItem("Close other tabs", "", false, bHasOtherTabs))
+    if (SUI::MenuItem("Close other tabs", "", false, bHasOtherTabs))
     {
         for (const FUIPanel& Other : Panels.GetPanels())
         {
@@ -496,32 +496,32 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
             }
         }
     }
-    FUI::Separator();
-    if (FUI::MenuItem("Move to left", "", false, !IsAt({EUIDock::Left})))
+    SUI::Separator();
+    if (SUI::MenuItem("Move to left", "", false, !IsAt({EUIDock::Left})))
     {
         MovePanel(Id, EUIDock::Left);
     }
-    if (FUI::MenuItem("Move to right", "", false, !IsAt({EUIDock::Right, EUIDock::RightBottom})))
+    if (SUI::MenuItem("Move to right", "", false, !IsAt({EUIDock::Right, EUIDock::RightBottom})))
     {
         MovePanel(Id, EUIDock::RightBottom);
     }
-    if (FUI::MenuItem("Move to bottom", "", false, !IsAt({EUIDock::Bottom})))
+    if (SUI::MenuItem("Move to bottom", "", false, !IsAt({EUIDock::Bottom})))
     {
         MovePanel(Id, EUIDock::Bottom);
     }
-    if (FUI::MenuItem("Float", "", false, !IsAt({EUIDock::Floating})))
+    if (SUI::MenuItem("Float", "", false, !IsAt({EUIDock::Floating})))
     {
         MovePanel(Id, EUIDock::Floating);
     }
-    FUI::Separator();
-    if (FUI::MenuItem("Reset to default place", "", false, !IsAt({Panel.Desc.DefaultDock})))
+    SUI::Separator();
+    if (SUI::MenuItem("Reset to default place", "", false, !IsAt({Panel.Desc.DefaultDock})))
     {
         MovePanel(Id, Panel.Desc.DefaultDock);
     }
     ImGui::EndPopup();
 }
 
-void MUIContext::DrawSaveLayoutDialog()
+void SUIContext::DrawSaveLayoutDialog()
 {
     static constexpr const char* DialogName = "Save layout as";
     if (bSaveLayoutDialogRequested)
@@ -535,39 +535,39 @@ void MUIContext::DrawSaveLayoutDialog()
         return;
     }
 
-    if (!FUI::BeginDialog(DialogName))
+    if (!SUI::BeginDialog(DialogName))
     {
         bSaveLayoutDialogOpen = false;
         return;
     }
 
     // A compact dialog: the title, the name (red with the reason when it cannot be saved), and the keys and buttons
-    FUI::Heading("Save layout as");
+    SUI::Heading("Save layout as");
     if (ImGui::IsWindowAppearing())
     {
         ImGui::SetKeyboardFocusHere();
         SaveLayoutError.Clear();
     }
-    FUI::SetNextWidth(FUI::Scaled(FUI::DialogWidth * 0.75f));
-    if (FUI::TextField("LayoutName", SaveLayoutName, "Name", EUIFont::Text, SaveLayoutError.IsEmpty() ? EUITone::Normal : EUITone::Error))
+    SUI::SetNextWidth(SUI::Scaled(SUI::DialogWidth * 0.75f));
+    if (SUI::TextField("LayoutName", SaveLayoutName, "Name", EUIFont::Text, SaveLayoutError.IsEmpty() ? EUITone::Normal : EUITone::Error))
     {
         SaveLayoutError.Clear();
     }
     if (!SaveLayoutError.IsEmpty())
     {
-        FUI::TextInFont(SaveLayoutError, EUIFont::Small, EUITone::Error);
+        SUI::TextInFont(SaveLayoutError, EUIFont::Small, EUITone::Error);
     }
-    FUI::Space(4.0f);
+    SUI::Space(4.0f);
     {
-        const FUIFontScope Small(EUIFont::Small);
-        FUI::AlignToFields();
-        FUI::Text("Enter saves \xC2\xB7 Esc cancels", EUITone::Faint);
+        const SUIFontScope Small(EUIFont::Small);
+        SUI::AlignToFields();
+        SUI::Text("Enter saves \xC2\xB7 Esc cancels", EUITone::Faint);
     }
-    FUI::SameLine();
-    FUI::AlignRight(FUI::GetButtonWidth("Cancel") + FUI::GetButtonWidth("Save") + FUI::GetItemSpacing().X);
-    const bool bCancel = FUI::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
-    FUI::SameLine();
-    const bool bSave = FUI::Button("Save", EUIButton::Primary) || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
+    SUI::SameLine();
+    SUI::AlignRight(SUI::GetButtonWidth("Cancel") + SUI::GetButtonWidth("Save") + SUI::GetItemSpacing().X);
+    const bool bCancel = SUI::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
+    SUI::SameLine();
+    const bool bSave = SUI::Button("Save", EUIButton::Primary) || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
     if (bCancel)
     {
         bSaveLayoutDialogOpen = false;
@@ -586,10 +586,10 @@ void MUIContext::DrawSaveLayoutDialog()
             ImGui::CloseCurrentPopup();
         }
     }
-    FUI::EndDialog();
+    SUI::EndDialog();
 }
 
-FString MUIContext::GetSavedLayoutPath(FStringView Name) const
+FString SUIContext::GetSavedLayoutPath(FStringView Name) const
 {
     // The home folder reads as ~, as people write it
     const FString Path = FPath::Combine(GetSavedLayoutDirectory(), FString::Format("{}.toml", Name));
@@ -601,7 +601,7 @@ FString MUIContext::GetSavedLayoutPath(FStringView Name) const
     return Path;
 }
 
-void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
+void SUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
 {
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGui::DockBuilderRemoveNode(DockSpaceId);
@@ -658,7 +658,7 @@ void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
     ImGui::DockBuilderFinish(DockSpaceId);
 }
 
-void MUIContext::BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 DockNode, TArray<FString>& ActiveTabs)
+void SUIContext::BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 DockNode, TArray<FString>& ActiveTabs)
 {
     const FUILayoutNode* const Node = Layout.FindNode(NodeId);
     if (Node == nullptr)
@@ -730,7 +730,7 @@ void MUIContext::BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 D
     }
 }
 
-void MUIContext::KeepLayoutTabs(const FUILayout& Layout, int32 NodeId, uint32 DockNode)
+void SUIContext::KeepLayoutTabs(const FUILayout& Layout, int32 NodeId, uint32 DockNode)
 {
     const FUILayoutNode* const Node = Layout.FindNode(NodeId);
     if (Node == nullptr)
@@ -749,7 +749,7 @@ void MUIContext::KeepLayoutTabs(const FUILayout& Layout, int32 NodeId, uint32 Do
     }
 }
 
-bool MUIContext::IsLayoutNodeUsed(const FUILayout& Layout, int32 NodeId) const
+bool SUIContext::IsLayoutNodeUsed(const FUILayout& Layout, int32 NodeId) const
 {
     const FUILayoutNode* const Node = Layout.FindNode(NodeId);
     if (Node == nullptr)
@@ -770,7 +770,7 @@ bool MUIContext::IsLayoutNodeUsed(const FUILayout& Layout, int32 NodeId) const
     });
 }
 
-uint32 MUIContext::EnsureDockNode(uint32 DockSpaceId, EUIDock Dock)
+uint32 SUIContext::EnsureDockNode(uint32 DockSpaceId, EUIDock Dock)
 {
     const int32 Slot = static_cast<int32>(Dock);
     if (DockNodes[Slot] != 0 && ImGui::DockBuilderGetNode(DockNodes[Slot]) != nullptr)
@@ -824,7 +824,7 @@ uint32 MUIContext::EnsureDockNode(uint32 DockSpaceId, EUIDock Dock)
     return Node;
 }
 
-FUILayout MUIContext::CaptureLayout() const
+FUILayout SUIContext::CaptureLayout() const
 {
     const ImGuiDockNode* const Root = ImGui::GetCurrentContext() != nullptr ? ImGui::DockBuilderGetNode(ImHashStr(DockSpaceName)) : nullptr;
     if (!bDockTreeBuilt || Root == nullptr)
@@ -876,7 +876,7 @@ FUILayout MUIContext::CaptureLayout() const
     return Layout;
 }
 
-int32 MUIContext::CaptureLayoutNode(const ImGuiDockNode& Node, FUILayout& Layout, TMap<uint32, int32>& Leaves) const
+int32 SUIContext::CaptureLayoutNode(const ImGuiDockNode& Node, FUILayout& Layout, TMap<uint32, int32>& Leaves) const
 {
     // Ids follow the order the nodes are visited, root first, so the file stays stable
     const int32 Index = Layout.Nodes.Num();
@@ -944,7 +944,7 @@ int32 MUIContext::CaptureLayoutNode(const ImGuiDockNode& Node, FUILayout& Layout
     return Id;
 }
 
-FString MUIContext::GetLayoutShape() const
+FString SUIContext::GetLayoutShape() const
 {
     const FUILayout Layout = CaptureLayout();
     FString Shape;
@@ -969,7 +969,7 @@ FString MUIContext::GetLayoutShape() const
     return Shape;
 }
 
-TOptional<EUIDock> MUIContext::GetPanelDock(const FUIPanelDesc& Desc) const
+TOptional<EUIDock> SUIContext::GetPanelDock(const FUIPanelDesc& Desc) const
 {
     const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Desc).GetCStr());
     if (Window == nullptr)
@@ -990,7 +990,7 @@ TOptional<EUIDock> MUIContext::GetPanelDock(const FUIPanelDesc& Desc) const
     return {};
 }
 
-TResult<FUILayout> MUIContext::FindLayout(FStringView Name) const
+TResult<FUILayout> SUIContext::FindLayout(FStringView Name) const
 {
     for (const FStringView Preset : FUIPresetLayouts::GetNames())
     {
@@ -1014,7 +1014,7 @@ TResult<FUILayout> MUIContext::FindLayout(FStringView Name) const
     return FUILayout::Parse(Text.GetValue(), File);
 }
 
-FString MUIContext::GetSavedLayoutDirectory() const
+FString SUIContext::GetSavedLayoutDirectory() const
 {
     if (SettingsPath.IsEmpty())
     {
@@ -1023,7 +1023,7 @@ FString MUIContext::GetSavedLayoutDirectory() const
     return FPath::Combine(FPath::GetDirectory(SettingsPath), FPath::GetBaseFileName(SettingsPath));
 }
 
-void MUIContext::SaveSettings()
+void SUIContext::SaveSettings()
 {
     bSettingsDirty = false;
     SecondsDirty = 0.0f;
@@ -1047,38 +1047,38 @@ void MUIContext::SaveSettings()
     SavedPanelRevision = Panels.GetRevision();
 }
 
-FString MUIContext::GetWindowName(const FUIPanelDesc& Desc)
+FString SUIContext::GetWindowName(const FUIPanelDesc& Desc)
 {
     return FString::Format("{}###{}", Desc.Title, Desc.Id);
 }
 
-FStringView MUIContext::GetPanelId(FStringView WindowName)
+FStringView SUIContext::GetPanelId(FStringView WindowName)
 {
     const int32 Separator = WindowName.Find("###");
     return Separator == IndexNone ? FStringView() : WindowName.RightChop(Separator + 3);
 }
 
-FVector2 FUI::GetCentralPosition()
+FVector2 SUI::GetCentralPosition()
 {
-    const MUIContext& Context = MUIContext::Get();
+    const SUIContext& Context = SUIContext::Get();
     if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
     {
         if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(ImHashStr(DockSpaceName)))
         {
-            return FUIImGui::FromVec2(Central->Pos);
+            return SUIImGui::FromVec2(Central->Pos);
         }
     }
     return GetWorkPosition();
 }
 
-FVector2 FUI::GetCentralSize()
+FVector2 SUI::GetCentralSize()
 {
-    const MUIContext& Context = MUIContext::Get();
+    const SUIContext& Context = SUIContext::Get();
     if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
     {
         if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(ImHashStr(DockSpaceName)))
         {
-            return FUIImGui::FromVec2(Central->Size);
+            return SUIImGui::FromVec2(Central->Size);
         }
     }
     return GetWorkSize();

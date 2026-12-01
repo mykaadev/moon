@@ -69,7 +69,7 @@ struct FUIPanel final
 //
 //     Application.GetUI().GetPanels().Register({.Id = "MyGame.Stats", .Title = "Stats", .Draw = [this]() { DrawStats(); }});
 //     Application.GetUI().GetPanels().Unregister("MyGame.Stats");   // in OnShutdown
-class FUIPanelRegistry final
+class SUIPanelRegistry final
 {
 public: // Functions
     /** Adds a panel. Checks that its id is new */

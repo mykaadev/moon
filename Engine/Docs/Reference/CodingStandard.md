@@ -41,13 +41,15 @@ This rule has high priority. It replaces the Unreal Blueprint rule.
 |---|---|---|
 | `F` | Value or data type, or a class of static functions | `FVector`, `FString`, `FGuid`, `FMath`, `FPath` |
 | `M` | Class that owns resources or has a lifecycle | `MApplication`, `MRenderer`, `MProcess` |
+| `S` | Class whose whole job is UI: widgets, panels, menus, the UI context, the developer overlay's tools | `SUI`, `SUIContext`, `SUICanvas`, `SDeveloperConsole` |
 | `T` | Template | `TArray`, `TOptional`, `TResult` |
 | `E` | Enum, always `enum class` | `EKey`, `ELogLevel` |
 | `I` | Abstract interface | `IAssetImporter` |
 | `C` | Concept | `CHasTypeHash` |
 | `b` | Boolean variable | `bIsVisible`, `bExitRequested` |
 
-- Order of precedence: a template is `T`, an interface `I`, an enum `E`. Otherwise data is `F` and a class with state is `M`.
+- Order of precedence: a template is `T`, an interface `I`, an enum `E`. A class whose whole job is drawing or running UI is `S`. Otherwise data is `F` and a class with state is `M`.
+- The data that UI classes use stays `F`: `FUIStyle`, `FUIColumn`, `FUILayout`, `FUIPanelDesc`. A class that does UI and also owns other things, such as the Launcher's client, which owns its settings file and build tasks, keeps `M`; when the UI part grows, it moves into an `S` class of its own.
 - Use PascalCase for types, functions, variables, parameters, constants, and enum values. Exceptions: `main`, and the functions that the standard library calls (`begin`, `end`, `format`, `parse`).
 - Name a file after its main type, without the prefix: `FProjectDescriptor` goes in `ProjectDescriptor.h`. One main type goes in each header.
 - End a template parameter name with `Type`: `ElementType`, `ArgTypes`, `PredicateType`.

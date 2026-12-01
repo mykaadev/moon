@@ -19,17 +19,17 @@
 // Events:     none
 // Uses:       the application's console, settings and UI
 // Saved:      the user's settings, when the user saves the console's changes to them
-class MDeveloperConsole final
+class SDeveloperConsole final
 {
 public: // Functions
     /** A console that opens with ToggleKey, or that only has its panel and commands when ToggleKey is empty */
-    MDeveloperConsole(class MApplication& InApplication, TOptional<EKey> InToggleKey);
+    SDeveloperConsole(class MApplication& InApplication, TOptional<EKey> InToggleKey);
 
     /** Checks that Stop was called */
-    ~MDeveloperConsole();
+    ~SDeveloperConsole();
 
-    MDeveloperConsole(const MDeveloperConsole&) = delete;
-    MDeveloperConsole& operator=(const MDeveloperConsole&) = delete;
+    SDeveloperConsole(const SDeveloperConsole&) = delete;
+    SDeveloperConsole& operator=(const SDeveloperConsole&) = delete;
 
     /** Adds the stat commands and the Console Variables panel */
     void Start();

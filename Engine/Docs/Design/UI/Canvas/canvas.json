@@ -377,7 +377,7 @@
     "q8": {
       "fill": "orange",
       "size": 24,
-      "text": "Discuss — the new screens\n\n• Confirmed: top-down (XY, Top view) and side view (YZ, Front view) are both first-class 2D setups.\n• Step 0.5 is finished in code; the UI module and widget library would be new work. FUI names are a proposal.\n• Test runner: Build.sh --test, the suites, smoke tests and -Play -Seed -Autopilot already exist; only the panel and screenshot compare are new.\n• Console variables are the same typed settings as Project Settings, so one system serves both.",
+      "text": "Discuss — the new screens\n\n• Confirmed: top-down (XY, Top view) and side view (YZ, Front view) are both first-class 2D setups.\n• Step 0.5 is finished in code, and the UI layer is built: SUI widgets, SUIContext, SUIPanelRegistry. UI classes start with S; UI data (FUIStyle, FUIPanelDesc) keeps F.\n• Test runner: Build.sh --test, the suites, smoke tests and -Play -Seed -Autopilot already exist; only the panel and screenshot compare are new.\n• Console variables are the same typed settings as Project Settings, so one system serves both.",
       "w": 380,
       "x": 7600,
       "y": 7877

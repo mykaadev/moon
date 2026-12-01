@@ -67,7 +67,7 @@ Authoring            ──► Assets ──► Core
 | **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | nothing | engine types (`TArray`, `FString`, ...), logging, checks, results, files and paths, GUIDs, command line, threading, math, random numbers |
 | **[Assets](Assets.md)** | Core, toml++ (private) | `FAssetId`, `FAssetMeta` (.meta files), `MAssetRegistry`, `FDataAsset` (data files) |
 | **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `FEntity`, components, `MSystem` and tick groups, `MBehavior`, `FTopDownPlane` |
-| **[UI](UI.md)** | Core; ImGui (private) | `FUI` widgets, `MUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon` |
+| **[UI](UI.md)** | Core; ImGui (private) | `SUI` widgets, `SUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon` |
 | **[Engine](EngineModule.md)** | Core, Assets, World, UI, ImGui; SDL3, stb_truetype and toml++ (private) | `MApplication` and the frame loop, the game's world and `MWorldRenderer`, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, ImGui and UI setup, processes, file dialogs, shell, platform paths |
 | **[Projects](ProjectsAndLauncher.md)** | Core, Assets; toml++ (private) | `FProjectDescriptor` (.project files), `FProjectTemplate` |
 | **Authoring** | Assets | [`FAssetImporter`](Assets.md#importing-fassetimporter): gives new content files their `.meta` files |
