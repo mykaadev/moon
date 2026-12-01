@@ -17,3 +17,13 @@ TEST_CASE("FColor::GetContrastRatio matches the WCAG reference values")
     CHECK(FColor::GetContrastRatio(FColor::White(), FColor::FromHex(0x767676)) == doctest::Approx(4.54f).epsilon(0.005));
     CHECK(FColor::GetContrastRatio(FColor::Red(), FColor::Red()) == doctest::Approx(1.0f));
 }
+
+TEST_CASE("Colors come from a hue, a saturation and a value")
+{
+    CHECK(FColor::FromHsv(0.0f, 1.0f, 1.0f) == FColor{255, 0, 0, 255});
+    CHECK(FColor::FromHsv(120.0f, 1.0f, 1.0f) == FColor{0, 255, 0, 255});
+    CHECK(FColor::FromHsv(240.0f, 1.0f, 1.0f) == FColor{0, 0, 255, 255});
+    CHECK(FColor::FromHsv(60.0f, 1.0f, 1.0f) == FColor{255, 255, 0, 255});
+    CHECK(FColor::FromHsv(360.0f, 1.0f, 1.0f) == FColor{255, 0, 0, 255});
+    CHECK(FColor::FromHsv(0.0f, 0.0f, 0.5f, 10) == FColor{128, 128, 128, 10});
+}

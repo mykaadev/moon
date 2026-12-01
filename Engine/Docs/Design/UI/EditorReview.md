@@ -35,17 +35,17 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 
 | Element | Board | State |
 | --- | --- | --- |
-| Level tabs with view kind ("top-down · ortho") and + | Main | Pass 2 |
-| Tools Select, Move, Rotate, Scale (Q, W, E, R) and their gizmos | Main | Pass 2 |
-| Snaps: location 16, rotation 15°, scale 0.25 | Main | Pass 2 |
-| View modes Lit, Unlit, Wireframe, Lighting, Complexity | Main | Pass 2 |
-| Show menu | Main, Audit | Pass 2 |
+| Level tabs with view kind ("top-down · ortho") and + | Main | Built (pass 2): one tab, the open level; + opens another. Several open levels at once come later |
+| Tools Select, Move, Rotate, Scale (Q, W, E, R) and their gizmos | Main | Built (pass 2); the gizmos draw, and their drags are written but not yet tried by hand |
+| Snaps: location 16, rotation 15°, scale 0.25 | Main | Built (pass 2) |
+| View modes Lit, Unlit, Wireframe, Lighting, Complexity | Main | Built (pass 2): Unlit equals Lit until lights exist; Complexity counts sprites drawn on each pixel, as there is one sprite shader |
+| Show menu | Main, Audit | Built (pass 2): grid, sprites, icons, camera frames, bounds, saved per user; colliders greyed until physics |
 | Grid and axes | Main | Built |
-| Camera frame with "Camera · 1920 × 1080" | Main | Pass 2 |
-| Icons for cameras (and lights in 3D) | Main | Pass 2 |
-| Play banner and stats (fps, fixed steps, frame, entities, draws) | Main | Pass 2: only a corner text |
-| Navigation gizmo and the view menu (Perspective, Top, Bottom, Front, Back, Right, Left) | Main | Pass 2 |
-| Navigation hint ("drag: pan · wheel: zoom") | Main | Pass 2 |
+| Camera frame with "Camera · 1920 × 1080" | Main | Built (pass 2) |
+| Icons for cameras (and lights in 3D) | Main | Built (pass 2) for cameras; lights come with 3D |
+| Play banner and stats (fps, fixed steps, frame, entities, draws) | Main | Built (pass 2) |
+| Navigation gizmo and the view menu (Perspective, Top, Bottom, Front, Back, Right, Left) | Main | Built (pass 2), with keys 5, 7, 1, 3 and Ctrl; hidden while the game plays through its own camera |
+| Navigation hint ("drag: pan · wheel: zoom") | Main | Built (pass 2) |
 
 ## Outliner
 

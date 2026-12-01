@@ -48,14 +48,19 @@ A game runs in the editor without changes. It needs only to undo in `OnShutdown`
 
 ## The viewport
 
-| Do | To |
-| --- | --- |
-| drag with the right or middle button | pan (stopped) |
-| turn the wheel | zoom toward the mouse (stopped) |
-| click | select the entity under the mouse: a sprite, or the marker of an entity without one |
-| click in it, then use the keys | play: while the viewport has focus, keys go to the game |
+The viewport follows the Main board. Along its top: the open level, with how the view sees it ("top-down · ortho"), and **+**, which opens another level. Below: the tools, the snaps, the view modes and **Show**.
 
-The viewport shows the 2D plane from above, as the [world renderer](World.md#drawing-sprites-and-cameras) draws it: world +X up and +Y right, a line every meter (every ten when zoomed out), brighter lines on the axes. Every entity shows as a small circle; the selected one is larger, in the accent color, with a second circle as large as its sprite. While playing, the viewport has an amber frame and only the selected entity is marked. The corner says which world it shows.
+| Part | Does |
+| --- | --- |
+| **Select**, **Move**, **Rotate**, **Scale** (Q, W, E, R) | the tool for the selection: Move shows an arrow along each world axis, Rotate a ring around the axis the view looks along, Scale a box at the end of each of the entity's own axes and one in the middle for all three. Drag a handle; the change is one undoable transaction with the `property.set` lines of the new transform. While paused in play, the gizmo moves the play world's entity, without history |
+| Snaps **16**, **15°**, **0.25** | moves land on a 16 cm grid, turns on 15 degrees, scales on quarters; click to switch each one on or off |
+| **Lit**, **Unlit**, **Wireframe**, **Lighting**, **Complexity** | how sprites draw: their pictures (Lit and Unlit are the same until lights exist), their edges, flat grey, or colored by how many sprites lie under each one, with a legend |
+| **Show** | the grid, the sprites, the icons (a marker per entity, a camera shape for cameras), camera frames, the selection's bounds; the choice lasts between runs. Colliders come with physics |
+| Navigation gizmo (bottom left) | the three axes as the view sees them; click a ball to look along that axis |
+| View menu (beside it) | **Perspective** (5), **Top** (7), **Bottom** (Ctrl 7), **Front** (1), **Back** (Ctrl 1), **Right** (3), **Left** (Ctrl 3); under it, how to move |
+| Mouse | right or middle drag pans the orthographic views; in perspective, right drag orbits and middle drag pans; the wheel zooms toward the mouse; a click selects the sprite under it, or the nearest marker |
+
+Top looks down the world's Z axis with +X up and +Y to the right, as the 2D plane of a top-down level; the grid lines lie a meter apart (ten when zoomed out), the axes in their colors (X red, Y green, Z blue). A camera's frame is drawn dashed, with its name and the size it shows. While the game plays, the viewport shows it through its own camera, in an amber frame, with a banner ("Playing in editor · changes are discarded on Stop") and the play stats: frames per second, the fixed step, the frame, the entities and the sprites drawn.
 
 ## Details
 

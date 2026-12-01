@@ -43,6 +43,9 @@ struct FColor final
         return {static_cast<uint8>((Rgb >> 16) & 0xFF), static_cast<uint8>((Rgb >> 8) & 0xFF), static_cast<uint8>(Rgb & 0xFF), Alpha};
     }
 
+    /** The color of a hue, in degrees around the color wheel (0 red, 120 green, 240 blue), with Saturation and Value from 0 to 1 */
+    [[nodiscard]] static FColor FromHsv(float HueDegrees, float Saturation, float Value, uint8 Alpha = 255);
+
     /** The color Alpha of the way from From to To, channel by channel, Alpha from 0 to 1 */
     [[nodiscard]] static constexpr FColor Lerp(FColor From, FColor To, float Alpha)
     {

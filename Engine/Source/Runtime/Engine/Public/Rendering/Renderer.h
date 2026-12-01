@@ -3,6 +3,19 @@
 #include "CoreMinimal.h"
 #include "Rendering/Camera2D.h"
 
+// A corner of a triangle that MRenderer::DrawTriangles draws
+struct FRenderVertex final
+{
+    /** Where it is, in screen pixels */
+    FVector2 Position;
+
+    /** Its color, which multiplies the texture */
+    FColor Color = FColor::White();
+
+    /** The point of the texture, from 0 to 1 across and down */
+    FVector2 TextureCoordinate{};
+};
+
 // Draws each frame. Two coordinate spaces:
 //   screen  pixels, origin at the top-left corner, Y pointing down: the HUD and menus
 //   world   centimeters, Y pointing up, seen through the camera: the game world
@@ -68,6 +81,12 @@ public: // Functions
 
     /** Draws the outline of a circle in world space */
     void DrawWorldCircle(FVector2 Center, float Radius, FColor Color);
+
+    /** Draws triangles in screen space: each three Indices name the corners of one, among Vertices. With a Texture, each vertex's TextureCoordinate (0 to 1) picks the point of it, and its Color multiplies it */
+    void DrawTriangles(const class MTexture* Texture, TArrayView<const struct FRenderVertex> Vertices, TArrayView<const int32> Indices);
+
+    /** Draws a line in screen space, Thickness pixels wide */
+    void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
 private:
     // The application creates the renderer, drives its frames and draws ImGui with it

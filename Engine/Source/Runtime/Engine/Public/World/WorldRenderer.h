@@ -30,8 +30,7 @@ public: // Functions
     /** Draws the visible sprites, lowest draw order first, blended Alpha of the way from the last step to this one */
     void DrawSprites(class MWorld& World, class MRenderer& Renderer, float Alpha);
 
-private:
-    /** The texture Id, loaded once; null when it cannot be loaded */
+    /** The texture Id, loaded once; null when it cannot be loaded. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
     [[nodiscard]] const class MTexture* FindTexture(FAssetId Id);
 
 private: // Variables

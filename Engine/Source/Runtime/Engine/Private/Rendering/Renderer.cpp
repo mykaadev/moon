@@ -261,6 +261,48 @@ void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
     SDL_RenderLines(SdlRenderer, Points.GetData(), Points.Num());
 }
 
+void MRenderer::DrawTriangles(const MTexture* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices)
+{
+    TArray<SDL_Vertex> Points;
+    Points.Reserve(Vertices.Num());
+    for (const FRenderVertex& Vertex : Vertices)
+    {
+        Points.Add(SDL_Vertex{
+            .position = SDL_FPoint{Vertex.Position.X, Vertex.Position.Y},
+            .color = SDL_FColor{Vertex.Color.R / 255.0f, Vertex.Color.G / 255.0f, Vertex.Color.B / 255.0f, Vertex.Color.A / 255.0f},
+            .tex_coord = SDL_FPoint{Vertex.TextureCoordinate.X, Vertex.TextureCoordinate.Y},
+        });
+    }
+    if (Texture != nullptr)
+    {
+        SDL_SetTextureColorMod(Texture->SdlTexture, 255, 255, 255);
+        SDL_SetTextureAlphaMod(Texture->SdlTexture, 255);
+    }
+    SDL_RenderGeometry(SdlRenderer, Texture != nullptr ? Texture->SdlTexture : nullptr, Points.GetData(), Points.Num(), Indices.GetData(), Indices.Num());
+}
+
+void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness)
+{
+    if (Thickness <= 1.0f)
+    {
+        SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
+        SDL_RenderLine(SdlRenderer, From.X, From.Y, To.X, To.Y);
+        return;
+    }
+
+    // A thick line is a thin rectangle along it
+    const FVector2 Along = To - From;
+    const float Length = Along.Length();
+    if (Length <= 0.0f)
+    {
+        return;
+    }
+    const FVector2 Side = FVector2{-Along.Y, Along.X} * (Thickness * 0.5f / Length);
+    const FRenderVertex Corners[] = {{From + Side, Color}, {To + Side, Color}, {To - Side, Color}, {From - Side, Color}};
+    static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
+    DrawTriangles(nullptr, Corners, Indices);
+}
+
 void MRenderer::BeginFrame()
 {
     SDL_SetRenderScale(SdlRenderer, 1.0f, 1.0f);

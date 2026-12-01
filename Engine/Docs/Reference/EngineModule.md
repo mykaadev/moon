@@ -149,6 +149,8 @@ Rotations are in radians, counterclockwise as you see them on the screen, in bot
 | `SetCamera(Camera)`, `GetCamera()` | the camera that world-space drawing uses |
 | `DrawSprite(Texture, Center, WorldSize, Rotation, Tint)` | world space: an image centered on Center, WorldSize centimeters large |
 | `DrawWorldCircle(Center, Radius, Color)` | world space: the outline of a circle |
+| `DrawTriangles(Texture, Vertices, Indices)` | screen space: triangles of `FRenderVertex` corners (position, color, texture coordinate), textured or plain; the editor draws sprites seen from any side this way |
+| `DrawLine(From, To, Color, Thickness)` | screen space: a line |
 
 It uses SDL's 2D renderer (OpenGL, Vulkan or Direct3D, chosen by SDL). A 3D renderer comes later.
 

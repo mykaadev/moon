@@ -1,5 +1,7 @@
 #include "Math/Color.h"
 
+#include "Math/Math.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -27,4 +29,45 @@ float FColor::GetContrastRatio(FColor First, FColor Second)
     const float FirstLuminance = First.GetRelativeLuminance();
     const float SecondLuminance = Second.GetRelativeLuminance();
     return (std::max(FirstLuminance, SecondLuminance) + 0.05f) / (std::min(FirstLuminance, SecondLuminance) + 0.05f);
+}
+
+FColor FColor::FromHsv(float HueDegrees, float Saturation, float Value, uint8 Alpha)
+{
+    const float Hue = FMath::Clamp(HueDegrees - FMath::Floor(HueDegrees / 360.0f) * 360.0f, 0.0f, 359.999f) / 60.0f;
+    const float Chroma = Value * Saturation;
+    const float Second = Chroma * (1.0f - FMath::Abs(Hue - FMath::Floor(Hue / 2.0f) * 2.0f - 1.0f));
+    const float Base = Value - Chroma;
+    float Red = 0.0f, Green = 0.0f, Blue = 0.0f;
+    switch (static_cast<int32>(Hue))
+    {
+    case 0:
+        Red = Chroma;
+        Green = Second;
+        break;
+    case 1:
+        Red = Second;
+        Green = Chroma;
+        break;
+    case 2:
+        Green = Chroma;
+        Blue = Second;
+        break;
+    case 3:
+        Green = Second;
+        Blue = Chroma;
+        break;
+    case 4:
+        Red = Second;
+        Blue = Chroma;
+        break;
+    default:
+        Red = Chroma;
+        Blue = Second;
+        break;
+    }
+    const auto ToChannel = [Base](float Channel)
+    {
+        return static_cast<uint8>(FMath::Clamp(FMath::Round((Channel + Base) * 255.0f), 0.0f, 255.0f));
+    };
+    return {ToChannel(Red), ToChannel(Green), ToChannel(Blue), Alpha};
 }

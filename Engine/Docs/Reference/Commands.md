@@ -56,6 +56,9 @@ A component is named by its name for people or its type, `Sprite` or `FSpriteCom
 | `build.cancel` | Cancel Build | | stops the running build |
 | `drawer.toggle` | Toggle Drawer | Ctrl Space | hides or shows the drawer |
 | `drawer.show` | Show in Drawer | | opens the drawer on `--tab=Content`, `Output`, `Commands` or `Problems` |
+| `tool.select`, `tool.move`, `tool.rotate`, `tool.scale` | Select Tool … | Q, W, E, R | the viewport's tool |
+| `view.perspective`, `view.top`, `view.bottom`, `view.front`, `view.back`, `view.right`, `view.left` | Perspective View … | 5, 7, Ctrl 7, 1, Ctrl 1, 3, Ctrl 3 | where the viewport looks from |
+| `view.mode` | View Mode | | `--mode=Lit`, `Unlit`, `Wireframe`, `Lighting` or `Complexity` |
 
 Shortcuts are written as the names of their keys, modifiers first: `Ctrl Shift N`, `Del`, `F2`, `Alt P`. They do nothing while a text field has the keyboard; while the game has it, only the play controls listen, so Esc still stops the game.
 
