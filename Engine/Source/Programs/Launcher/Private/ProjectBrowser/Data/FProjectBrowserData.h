@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Platform/MFileDialog.h"
 #include "ProjectBrowser/Data/FLauncherSettings.h"
-#include "MProjectBuildTask.h"
+#include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Data/FProjectTemplate.h"
 #include "UI/FUIStyle.h"
 #include "UI/UITypes.h"

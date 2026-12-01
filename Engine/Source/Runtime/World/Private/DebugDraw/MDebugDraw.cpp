@@ -1,8 +1,8 @@
-#include "World/MDebugDraw.h"
+#include "DebugDraw/MDebugDraw.h"
 
-#include "World/Components.h"
-#include "World/Physics2DComponents.h"
-#include "World/FTopDownPlane.h"
+#include "Components/Data/Components.h"
+#include "Components/Data/Physics2DComponents.h"
+#include "World/Library/FTopDownPlane.h"
 
 MDebugDraw::MDebugDraw()
 {

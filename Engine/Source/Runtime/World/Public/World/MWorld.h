@@ -1,201 +1,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "World/FEntityId.h"
+#include "World/Data/FBehaviourEntry.h"
+#include "World/MEntity.h"
+#include "World/MSession.h"
+#include "World/MSubsystem.h"
+#include "World/WorldTypes.h"
 
 // The entity storage. Its types never appear in a function or member that games use; the
 // templates below need it in the header
 #include <entt/entt.hpp>
-
-class MWorld;
-
-// When in a step a behaviour runs. The groups run in this order
-enum class ETickGroup : uint8
-{
-    PrePhysics,  // Controls, movement, gameplay rules
-    Physics,     // The physics simulation, which moves the bodies and finds their contacts
-    PostPhysics, // Work that needs where things ended up, such as collisions and scores
-    Late,        // After the world transforms are up to date, such as cameras
-};
-
-// A handle to an entity of a world. It stays safe after the entity is destroyed: IsValid
-// turns false, and a new entity never answers to an old handle
-//
-//     MEntity Ship = World.CreateEntity("Ship");
-//     Ship.Add<FTransformComponent>();
-//     Ship.Get<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
-class MEntity final
-{
-public: // Functions
-    /** An invalid handle */
-    MEntity() = default;
-
-    /** True while the entity exists */
-    [[nodiscard]] bool IsValid() const;
-
-    /** Adds a component made from Arguments and returns it. The entity must not have one yet */
-    template <typename ComponentType, typename... ArgumentTypes>
-    ComponentType& Add(ArgumentTypes&&... Arguments) const;
-
-    /** Adds Value as a component, such as Add<FNameComponent>({.Name = "Rock"}). The entity must not have one yet */
-    template <typename ComponentType>
-    ComponentType& Add(ComponentType Value) const;
-
-    /** The component of the entity. Checks that it has one */
-    template <typename ComponentType>
-    [[nodiscard]] ComponentType& Get() const;
-
-    /** The component of the entity, or null when it has none */
-    template <typename ComponentType>
-    [[nodiscard]] ComponentType* Find() const;
-
-    /** True when the entity has the component */
-    template <typename ComponentType>
-    [[nodiscard]] bool Has() const;
-
-    /** Removes the component, when the entity has one */
-    template <typename ComponentType>
-    void Remove() const;
-
-    /** Makes Parent the parent of this entity, keeping its local transform. Returns false, and changes nothing, when that would make a loop. An invalid Parent detaches the entity */
-    bool SetParent(MEntity Parent) const;
-
-    /** The parent, or an invalid handle */
-    [[nodiscard]] MEntity GetParent() const;
-
-    /** The first child of this entity named Name, in the world's order, or an invalid handle */
-    [[nodiscard]] MEntity FindChild(FStringView Name) const;
-
-    /** The name given when the entity was created */
-    [[nodiscard]] FStringView GetName() const;
-
-    /** The lasting id of an authored entity, or the empty id */
-    [[nodiscard]] FEntityId GetId() const;
-
-    /** Gives the entity a lasting id, as scenes, the editor and undo do; the empty id takes it away */
-    void SetId(FEntityId Id) const;
-
-    /** False for an entity that is switched off, or under one that is: it is not drawn, and behaviours that check this leave it alone */
-    [[nodiscard]] bool IsActive() const;
-
-    /** The entity's own switch, whatever its parents say */
-    [[nodiscard]] bool IsActiveSelf() const;
-
-    /** Switches the entity on or off; an entity is on when made */
-    void SetActive(bool bActive) const;
-
-    /** The Outliner folder the entity is in, or empty */
-    [[nodiscard]] FStringView GetFolder() const;
-
-    /** Puts the entity in the Outliner folder Folder; empty takes it out of any */
-    void SetFolder(FStringView Folder) const;
-
-    /** Destroys the entity and its children at the end of the current step, or at once outside a step */
-    void Destroy() const;
-
-    /** The world of the entity, or null for an invalid handle */
-    [[nodiscard]] MWorld* GetWorld() const { return World; }
-
-    /** A number for logs, unique among the living entities of the world */
-    [[nodiscard]] uint32 GetNumber() const { return Handle; }
-
-    /** Equal when both refer to the same entity of the same world */
-    [[nodiscard]] bool operator==(const MEntity& Other) const = default;
-
-private:
-    // The world makes handles
-    friend class MWorld;
-
-    /** A handle to Handle in InWorld */
-    MEntity(MWorld* InWorld, uint32 InHandle)
-        : World(InWorld), Handle(InHandle)
-    {
-    }
-
-    /** The handle as the storage knows it */
-    [[nodiscard]] entt::entity GetStorageHandle() const { return static_cast<entt::entity>(Handle); }
-
-private: // Variables
-    /** The world, or null */
-    MWorld* World = nullptr;
-
-    /** The entity's number and generation, as the storage knows them */
-    uint32 Handle = static_cast<uint32>(entt::entity(entt::null));
-};
-
-// Gameplay logic. A behaviour runs over the entities that have the components it needs, each
-// step of its tick group: moving everything that has a velocity, mining the rock under the
-// laser, opening the doors that a player stands near. Components hold the data; behaviours
-// change it. A world runs its behaviours in their tick group, in the order they were added
-class MBehaviour
-{
-public: // Functions
-    /** Virtual, so the world can destroy any behaviour */
-    virtual ~MBehaviour() = default;
-
-    /** Runs once, before the behaviour's first step */
-    virtual void OnStart([[maybe_unused]] MWorld& World) {}
-
-    /** Runs once for each fixed step */
-    virtual void OnFixedUpdate([[maybe_unused]] MWorld& World, [[maybe_unused]] float FixedDeltaTime) {}
-
-    /** Runs once for each frame, with real time */
-    virtual void OnUpdate([[maybe_unused]] MWorld& World, [[maybe_unused]] float DeltaTime) {}
-};
-
-// A behaviour that there is one of, which other code finds by its type: a score keeper, a spawn
-// director, a save system. A world subsystem lives as long as its world; a session subsystem
-// lives across the whole session, through every world the program makes, such as when Play
-// stops or another scene opens. Both run each step, as every behaviour does
-class MSubsystem : public MBehaviour
-{
-};
-
-// A behaviour that a world or the session runs, with its tick group
-struct FBehaviourEntry final
-{
-    /** When it runs */
-    ETickGroup Group = ETickGroup::PrePhysics;
-
-    /** The behaviour */
-    TUniquePtr<MBehaviour> Behaviour;
-
-    /** For a subsystem, a key unique to its type; null for any other behaviour */
-    const void* SubsystemType = nullptr;
-
-    /** True once OnStart has run */
-    bool bStarted = false;
-};
-
-// A key unique to each subsystem type: the address of a constant that each type has its own of
-template <typename SubsystemType>
-inline constexpr char SubsystemTypeKey = 0;
-
-// The subsystems that live across the whole session. Every world that the application steps
-// runs them, in their tick group, before the world's own behaviours; they keep their state when
-// a world ends. The application owns the session:
-//
-//     Application.GetSession().AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics);
-//     MScoreKeeper* Scores = World.GetSubsystem<MScoreKeeper>();
-class MSession final
-{
-public: // Functions
-    /** Adds the session subsystem SubsystemType to Group, made with Arguments; there is one of each type */
-    template <typename SubsystemType, typename... ArgumentTypes>
-    SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
-
-    /** The session subsystem of SubsystemType, or null */
-    template <typename SubsystemType>
-    [[nodiscard]] SubsystemType* GetSubsystem() const;
-
-private:
-    // Worlds run the session's subsystems
-    friend class MWorld;
-
-private: // Variables
-    /** The subsystems, in the order they were added */
-    TArray<FBehaviourEntry> Subsystems;
-};
 
 // Entities, their components, and the behaviours that run over them. The
 // application owns the game's world and steps it; tests make worlds of their own:
@@ -327,11 +141,11 @@ ComponentType& MEntity::Add(ArgumentTypes&&... Arguments) const
     ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
     if constexpr (std::is_aggregate_v<ComponentType>)
     {
-        return World->Registry.emplace<ComponentType>(GetStorageHandle(), ComponentType{Forward<ArgumentTypes>(Arguments)...});
+        return World->Registry.emplace<ComponentType>(static_cast<entt::entity>(Handle), ComponentType{Forward<ArgumentTypes>(Arguments)...});
     }
     else
     {
-        return World->Registry.emplace<ComponentType>(GetStorageHandle(), Forward<ArgumentTypes>(Arguments)...);
+        return World->Registry.emplace<ComponentType>(static_cast<entt::entity>(Handle), Forward<ArgumentTypes>(Arguments)...);
     }
 }
 
@@ -340,7 +154,7 @@ ComponentType& MEntity::Add(ComponentType Value) const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
     ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
-    return World->Registry.emplace<ComponentType>(GetStorageHandle(), MoveTemp(Value));
+    return World->Registry.emplace<ComponentType>(static_cast<entt::entity>(Handle), MoveTemp(Value));
 }
 
 template <typename ComponentType>
@@ -354,13 +168,13 @@ ComponentType& MEntity::Get() const
 template <typename ComponentType>
 ComponentType* MEntity::Find() const
 {
-    return IsValid() ? World->Registry.try_get<ComponentType>(GetStorageHandle()) : nullptr;
+    return IsValid() ? World->Registry.try_get<ComponentType>(static_cast<entt::entity>(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
 bool MEntity::Has() const
 {
-    return IsValid() && World->Registry.all_of<ComponentType>(GetStorageHandle());
+    return IsValid() && World->Registry.all_of<ComponentType>(static_cast<entt::entity>(Handle));
 }
 
 template <typename ComponentType>
@@ -368,7 +182,7 @@ void MEntity::Remove() const
 {
     if (IsValid())
     {
-        World->Registry.remove<ComponentType>(GetStorageHandle());
+        World->Registry.remove<ComponentType>(static_cast<entt::entity>(Handle));
     }
 }
 
@@ -406,30 +220,6 @@ SubsystemType* MWorld::GetSubsystem() const
         }
     }
     return Session != nullptr ? Session->GetSubsystem<SubsystemType>() : nullptr;
-}
-
-template <typename SubsystemType, typename... ArgumentTypes>
-SubsystemType& MSession::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
-{
-    static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "AddSubsystem takes a class that derives from MSubsystem.");
-    ENGINE_CHECKF(GetSubsystem<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
-    TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
-    SubsystemType& Result = *Subsystem;
-    Subsystems.Add({.Group = Group, .Behaviour = MoveTemp(Subsystem), .SubsystemType = &SubsystemTypeKey<SubsystemType>});
-    return Result;
-}
-
-template <typename SubsystemType>
-SubsystemType* MSession::GetSubsystem() const
-{
-    for (const FBehaviourEntry& Entry : Subsystems)
-    {
-        if (Entry.SubsystemType == &SubsystemTypeKey<SubsystemType>)
-        {
-            return static_cast<SubsystemType*>(Entry.Behaviour.Get());
-        }
-    }
-    return nullptr;
 }
 
 template <typename... ComponentTypes, typename FunctionType>

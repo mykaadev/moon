@@ -5,8 +5,8 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "MSceneDocument.h"
 #include "UI/SUI.h"
-#include "World/Components.h"
-#include "World/MPrefabLibrary.h"
+#include "Components/Data/Components.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "FWorldCommands.h"
 
 void FOutliner::RegisterCommands(FOutlinerData& Data, MEditor& Editor)

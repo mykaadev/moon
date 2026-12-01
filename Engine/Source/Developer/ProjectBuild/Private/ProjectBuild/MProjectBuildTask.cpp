@@ -1,4 +1,4 @@
-#include "MProjectBuildTask.h"
+#include "ProjectBuild/MProjectBuildTask.h"
 
 #include "FAssetImporter.h"
 #include "FileSystem/FFileSystem.h"
@@ -8,7 +8,7 @@
 
 static constexpr FLogCategory LogProjectBuild{"Build"};
 
-TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, ETarget Target, bool bOnlyTheGame)
+TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame)
 {
     const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile);
     if (Descriptor.IsError())
@@ -64,7 +64,7 @@ MProjectBuildTask::~MProjectBuildTask() = default;
 
 void MProjectBuildTask::Update()
 {
-    if (State != EState::Building)
+    if (State != EBuildState::Building)
     {
         return;
     }
@@ -80,16 +80,16 @@ void MProjectBuildTask::Update()
     AppendLog(BuildProcess->ReadOutput());
     if (ExitCode.GetValue() != 0)
     {
-        State = EState::Failed;
+        State = EBuildState::Failed;
         Status = FString::Format("The build of {} failed with exit code {}. The log below says why.", ProjectName, ExitCode.GetValue());
         AppendLog(FString::Format("\n{}\n", Status));
         FLog::Warning(LogProjectBuild, "{}", Status);
         return;
     }
 
-    if (Target == ETarget::None)
+    if (Target == EBuildTarget::None)
     {
-        State = EState::Succeeded;
+        State = EBuildState::Succeeded;
         Status = FString::Format("Built {} ({}).", ProjectName, Configuration);
         AppendLog(FString::Format("\n{}\n", Status));
         FLog::Info(LogProjectBuild, "{}", Status);
@@ -107,7 +107,7 @@ FString MProjectBuildTask::TakeNewOutput()
 
 float MProjectBuildTask::GetProgress() const
 {
-    if (State == EState::Succeeded || State == EState::Launched)
+    if (State == EBuildState::Succeeded || State == EBuildState::Launched)
     {
         return 1.0f;
     }
@@ -141,12 +141,12 @@ float MProjectBuildTask::GetProgress() const
 
 void MProjectBuildTask::Cancel()
 {
-    if (State != EState::Building)
+    if (State != EBuildState::Building)
     {
         return;
     }
     BuildProcess->Kill();
-    State = EState::Canceled;
+    State = EBuildState::Canceled;
     Status = FString::Format("Canceled the build of {}.", ProjectName);
     FLog::Warning(LogProjectBuild, "{}", Status);
     AppendLog(FString::Format("\n{}\n", Status));
@@ -154,7 +154,7 @@ void MProjectBuildTask::Cancel()
 
 void MProjectBuildTask::LaunchTarget()
 {
-    const FString BaseName = Target == ETarget::Editor ? FString::Format("{}Editor", ProjectName) : ProjectName;
+    const FString BaseName = Target == EBuildTarget::Editor ? FString::Format("{}Editor", ProjectName) : ProjectName;
 #if defined(_WIN32)
     const FString ExecutableName = FString::Format("{}.exe", BaseName);
 #else
@@ -164,7 +164,7 @@ void MProjectBuildTask::LaunchTarget()
 
     if (!FFileSystem::IsFile(Executable))
     {
-        State = EState::Failed;
+        State = EBuildState::Failed;
         Status = FString::Format("The build finished, but '{}' does not exist.", Executable);
         AppendLog(FString::Format("\n{}\n", Status));
         return;
@@ -175,13 +175,13 @@ void MProjectBuildTask::LaunchTarget()
     Program.WorkingDirectory = ProjectDirectory;
     if (const TResult<void> Launched = MProcess::Launch(Program); Launched.IsError())
     {
-        State = EState::Failed;
+        State = EBuildState::Failed;
         Status = Launched.GetError().Message;
         AppendLog(FString::Format("\n{}\n", Status));
         return;
     }
 
-    State = EState::Launched;
+    State = EBuildState::Launched;
     Status = FString::Format("Built and started {}.", ExecutableName);
     AppendLog(FString::Format("\n{}\n", Status));
     FLog::Info(LogProjectBuild, "{}", Status);

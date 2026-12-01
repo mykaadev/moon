@@ -4,7 +4,7 @@
 #include "EAssetType.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "World/FScene.h"
+#include "Scenes/Library/FScene.h"
 
 static constexpr FLogCategory LogAssetImporter{"Authoring"};
 

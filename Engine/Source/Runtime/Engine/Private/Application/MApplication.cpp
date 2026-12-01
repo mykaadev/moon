@@ -10,10 +10,10 @@
 #include "Rendering/MRenderer.h"
 #include "UI/SUI.h"
 #include "UI/MUIContext.h"
-#include "World/Components.h"
-#include "World/MDebugDraw.h"
-#include "World/FScene.h"
-#include "World/MPrefabLibrary.h"
+#include "Components/Data/Components.h"
+#include "DebugDraw/MDebugDraw.h"
+#include "Scenes/Library/FScene.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "World/MWorldRenderer.h"
 
 #include <SDL3/SDL.h>

@@ -1,15 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Components/ComponentsTypes.h"
 #include "Reflection/PropertyMarkers.h"
-
-// How a body moves
-enum class EBody2DType : uint8
-{
-    Static,    // Never moves; others bump into it, such as walls
-    Kinematic, // Moves at its velocity, pushes dynamic bodies, and nothing pushes it back
-    Dynamic,   // Moves at its velocity, and bounces off what it touches
-};
 
 // Makes an entity a body of the 2D physics: it moves at its velocity, and with a Collider 2D,
 // it touches other bodies. The physics reads where the body is from the entity's transform,
@@ -49,13 +42,6 @@ struct MSTRUCT(DisplayName("Body 2D")) FBody2DComponent final
     /** True for a small, fast body that must not pass through thin walls; it costs more */
     MPROPERTY(EditAnywhere, Tooltip("For small, fast bodies that must not pass through thin walls; costs more"))
     bool bBullet = false;
-};
-
-// The shape of a collider
-enum class ECollider2DShape : uint8
-{
-    Circle, // A circle of Radius
-    Box,    // A rectangle of Size
 };
 
 // The shape that a 2D body touches with. On an entity without a Body 2D, the collider is a

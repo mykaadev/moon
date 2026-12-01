@@ -53,13 +53,13 @@ bool FProjectBrowser::Update(FProjectBrowserData& Data)
     {
         return false;
     }
-    if (Data.OpenTask->GetState() == MProjectBuildTask::EState::Failed)
+    if (Data.OpenTask->GetState() == EBuildState::Failed)
     {
         Data.FailedProjectDirectory = Data.OpenTask->GetProjectDirectory();
         Data.Notices.Add({EUINotify::Error, Data.OpenTask->GetStatus()});
         return false;
     }
-    if (Data.OpenTask->GetState() == MProjectBuildTask::EState::Launched)
+    if (Data.OpenTask->GetState() == EBuildState::Launched)
     {
         // The project's program runs on its own; the launcher's work is done
         FLog::Info(LogLauncher, "{} The Launcher closes.", Data.OpenTask->GetStatus());
@@ -145,14 +145,14 @@ void FProjectBrowser::SetConfiguration(FProjectBrowserData& Data, int32 Index)
     SaveSettings(Data);
 }
 
-void FProjectBrowser::OpenProject(FProjectBrowserData& Data, FStringView ProjectFile, MProjectBuildTask::ETarget Target)
+void FProjectBrowser::OpenProject(FProjectBrowserData& Data, FStringView ProjectFile, EBuildTarget Target)
 {
     if (IsBuilding(Data))
     {
         return;
     }
     // Shipping builds are for players and have no editor, so the editor opens from a Development build
-    const bool bEditor = Target == MProjectBuildTask::ETarget::Editor;
+    const bool bEditor = Target == EBuildTarget::Editor;
     const FString Configuration = bEditor && Data.Settings.BuildConfiguration == "Shipping" ? FString("Development") : Data.Settings.BuildConfiguration;
     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(Data.EngineDirectory, ProjectFile, Configuration, Target);
     if (Task.IsError())
@@ -358,23 +358,23 @@ FOutputView FProjectBrowser::GetOutput(const FProjectBrowserData& Data)
         Output.bCanCancel = IsBuilding(Data);
         switch (Data.OpenTask->GetState())
         {
-        case MProjectBuildTask::EState::Building:
+        case EBuildState::Building:
             Output.State = FString::Format("Building {} ({})\xE2\x80\xA6", FPath::GetFileName(Data.OpenTask->GetProjectDirectory()), Data.OpenTask->GetConfiguration());
             Output.StateTone = EUITone::Normal;
             break;
-        case MProjectBuildTask::EState::Succeeded:
-        case MProjectBuildTask::EState::Launched:
-            Output.State = Data.OpenTask->GetTarget() == MProjectBuildTask::ETarget::Editor ? "Build succeeded \xC2\xB7 editor started" : "Build succeeded \xC2\xB7 game started";
+        case EBuildState::Succeeded:
+        case EBuildState::Launched:
+            Output.State = Data.OpenTask->GetTarget() == EBuildTarget::Editor ? "Build succeeded \xC2\xB7 editor started" : "Build succeeded \xC2\xB7 game started";
             Output.StateTone = EUITone::Ok;
             Output.BarTone = EUITone::Ok;
             Output.Progress = 1.0f;
             break;
-        case MProjectBuildTask::EState::Failed:
+        case EBuildState::Failed:
             Output.State = "Build failed";
             Output.StateTone = EUITone::Error;
             Output.BarTone = EUITone::Error;
             break;
-        case MProjectBuildTask::EState::Canceled:
+        case EBuildState::Canceled:
             Output.State = "Canceled";
             Output.StateTone = EUITone::Warning;
             Output.BarTone = EUITone::Warning;

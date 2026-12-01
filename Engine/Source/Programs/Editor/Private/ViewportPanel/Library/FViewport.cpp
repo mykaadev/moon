@@ -7,11 +7,11 @@
 #include "MSceneDocument.h"
 #include "MTransactions.h"
 #include "UI/SUI.h"
-#include "World/Components.h"
-#include "World/MDebugDraw.h"
-#include "World/MPrefabLibrary.h"
-#include "World/FScene.h"
-#include "World/FTopDownPlane.h"
+#include "Components/Data/Components.h"
+#include "DebugDraw/MDebugDraw.h"
+#include "Prefabs/MPrefabLibrary.h"
+#include "Scenes/Library/FScene.h"
+#include "World/Library/FTopDownPlane.h"
 #include "FWorldCommands.h"
 
 // The snaps

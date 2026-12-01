@@ -2,8 +2,8 @@
 
 #include "MAssetRegistry.h"
 #include "Reflection/FReflection.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
 #include "World/FEntityRef.h"
 #include "FWorldCommands.h"
 

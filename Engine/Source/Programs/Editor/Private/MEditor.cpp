@@ -23,15 +23,15 @@
 #include "MSceneDocument.h"
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
 #include "FPrefabCommands.h"
-#include "MProjectBuildTask.h"
+#include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Library/FProjects.h"
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 #include "UI/SUI.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
-#include "World/Components.h"
-#include "World/FScene.h"
-#include "World/MPrefabLibrary.h"
+#include "Components/Data/Components.h"
+#include "Scenes/Library/FScene.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "FWorldCommands.h"
 
 static constexpr FLogCategory LogEditor{"Editor"};
@@ -432,7 +432,7 @@ void MEditor::StartBuild(bool bRun)
         SUI::Notify(EUINotify::Info, "A build is running already.");
         return;
     }
-    TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(), BuildConfiguration.Get(), bRun ? MProjectBuildTask::ETarget::Game : MProjectBuildTask::ETarget::None, true);
+    TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(), BuildConfiguration.Get(), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
     if (Started.IsError())
     {
         FLog::Error(LogBuild, "{}", Started.GetError().Message);
@@ -515,10 +515,10 @@ void MEditor::UpdateBuild()
     {
         switch (Build->GetState())
         {
-        case MProjectBuildTask::EState::Failed:
+        case EBuildState::Failed:
             FMainWindow::ShowBuildFailed(*this);
             break;
-        case MProjectBuildTask::EState::Canceled:
+        case EBuildState::Canceled:
             break;
         default:
             SUI::Notify(EUINotify::Success, Build->GetStatus());

@@ -1,11 +1,11 @@
-#include "World/FScene.h"
-#include "World/MPrefabLibrary.h"
+#include "Scenes/Library/FScene.h"
+#include "Prefabs/MPrefabLibrary.h"
 
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "Reflection/FPropertyText.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
 
 static constexpr FLogCategory LogScene{"Scene"};
 

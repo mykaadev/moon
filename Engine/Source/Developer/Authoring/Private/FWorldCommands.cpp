@@ -2,10 +2,10 @@
 
 #include "FAssetCommands.h"
 #include "Reflection/FPropertyText.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
-#include "World/FScene.h"
-#include "World/MPrefabLibrary.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
+#include "Scenes/Library/FScene.h"
+#include "Prefabs/MPrefabLibrary.h"
 
 // The command functions, which share the context
 class FWorldCommandRunner final

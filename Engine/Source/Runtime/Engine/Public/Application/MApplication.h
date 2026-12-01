@@ -7,7 +7,7 @@
 #include "Misc/MCommandLine.h"
 #include "Console/MConsole.h"
 #include "Settings/MSettings.h"
-#include "World/MComponentRegistry.h"
+#include "Components/MComponentRegistry.h"
 #include "World/MWorld.h"
 #include "UI/FUIStyle.h"
 

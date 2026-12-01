@@ -7,7 +7,7 @@
 #include "FileSystem/FPath.h"
 #include "MSceneDocument.h"
 #include "MTransactions.h"
-#include "World/MComponentRegistry.h"
+#include "Components/MComponentRegistry.h"
 #include "FWorldCommands.h"
 
 #include <doctest/doctest.h>

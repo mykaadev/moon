@@ -308,7 +308,7 @@ void SProjectBrowser::DrawProjectDetails(FProjectBrowserData& Data, MApplication
         const SUIDisabledScope Disabled(!Project->bExists || FProjectBrowser::IsBuilding(Data));
         if (SUI::WideButton("Open in Editor", EUIButton::Secondary, EUIIcon::None, MoreWidth))
         {
-            FProjectBrowser::OpenProject(Data, Project->File, MProjectBuildTask::ETarget::Editor);
+            FProjectBrowser::OpenProject(Data, Project->File, EBuildTarget::Editor);
         }
     }
     SUI::Tooltip("Builds the project and opens its editor. Shipping builds have no editor, so a Development build opens.");

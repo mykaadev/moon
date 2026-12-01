@@ -11,7 +11,7 @@ You need: a game with a texture in its startup data, as in [guide 4](04-AddingCo
 The application owns the game's world. In `OnStart`, make entities and give them components:
 
 ```cpp
-#include "World/Components.h"
+#include "Components/Data/Components.h"
 #include "World/World.h"
 
 void MMyGame::OnStart(MApplication& Application)

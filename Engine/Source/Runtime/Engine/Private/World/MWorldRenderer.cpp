@@ -4,9 +4,9 @@
 #include "Rendering/FCamera2D.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
-#include "World/Components.h"
-#include "World/MDebugDraw.h"
-#include "World/FTopDownPlane.h"
+#include "Components/Data/Components.h"
+#include "DebugDraw/MDebugDraw.h"
+#include "World/Library/FTopDownPlane.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};

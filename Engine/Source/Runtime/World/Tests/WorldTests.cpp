@@ -1,8 +1,8 @@
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
-#include "World/MDebugDraw.h"
-#include "World/Physics2DComponents.h"
-#include "World/FTopDownPlane.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
+#include "DebugDraw/MDebugDraw.h"
+#include "Components/Data/Physics2DComponents.h"
+#include "World/Library/FTopDownPlane.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>

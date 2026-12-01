@@ -15,8 +15,8 @@
 #include "Settings/MSettings.h"
 #include "MTransactions.h"
 #include "UI/SUI.h"
-#include "World/Components.h"
-#include "World/FScene.h"
+#include "Components/Data/Components.h"
+#include "Scenes/Library/FScene.h"
 #include "FWorldCommands.h"
 
 // The user settings that keep the panel's columns and view options

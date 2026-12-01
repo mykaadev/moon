@@ -1,37 +1,19 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ProjectBuild/ProjectBuildTypes.h"
 
 // Builds a game project with the build script of the engine, then starts the game or the
 // editor of the project when the build succeeds, or nothing. The Launcher opens projects
 // with it, and the editor's Build & Run builds and starts the game. Update advances it; call
 // it each frame
 //
-//     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(EngineDirectory, ProjectFile, "Development", MProjectBuildTask::ETarget::Game);
+//     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(EngineDirectory, ProjectFile, "Development", EBuildTarget::Game);
 class MProjectBuildTask final
 {
-public:
-    /** Where the task is */
-    enum class EState : uint8
-    {
-        Building,
-        Succeeded, // Built, with nothing to start
-        Launched,
-        Failed,
-        Canceled,
-    };
-
 public: // Functions
-    /** What the task starts once the build finishes */
-    enum class ETarget : uint8
-    {
-        None,   // nothing: only the build
-        Game,   // <Project>, the game
-        Editor, // <Project>Editor, the project's editor
-    };
-
     /** Validates the project file and starts its build with the given configuration; Target starts when it finishes. With bOnlyTheGame, only the game is built, so a running editor of the project is left alone */
-    [[nodiscard]] static TResult<TUniquePtr<MProjectBuildTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, ETarget Target, bool bOnlyTheGame = false);
+    [[nodiscard]] static TResult<TUniquePtr<MProjectBuildTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame = false);
 
     /** Stops tracking the build */
     ~MProjectBuildTask();
@@ -46,10 +28,10 @@ public: // Functions
     void Cancel();
 
     /** Where the task is */
-    [[nodiscard]] EState GetState() const { return State; }
+    [[nodiscard]] EBuildState GetState() const { return State; }
 
     /** True while the build runs */
-    [[nodiscard]] bool IsBuilding() const { return State == EState::Building; }
+    [[nodiscard]] bool IsBuilding() const { return State == EBuildState::Building; }
 
     /** Everything that the build printed, then a final line about the outcome */
     [[nodiscard]] const FString& GetLog() const { return Log; }
@@ -67,7 +49,7 @@ public: // Functions
     [[nodiscard]] const FString& GetProjectDirectory() const { return ProjectDirectory; }
 
     /** What starts once the build finishes */
-    [[nodiscard]] ETarget GetTarget() const { return Target; }
+    [[nodiscard]] EBuildTarget GetTarget() const { return Target; }
 
     /** The build configuration */
     [[nodiscard]] const FString& GetConfiguration() const { return Configuration; }
@@ -96,13 +78,13 @@ private: // Variables
     FString Configuration;
 
     /** What starts once the build finishes */
-    ETarget Target = ETarget::Game;
+    EBuildTarget Target = EBuildTarget::Game;
 
     /** The running build */
     TUniquePtr<class MProcess> BuildProcess;
 
     /** Where the task is */
-    EState State = EState::Building;
+    EBuildState State = EBuildState::Building;
 
     /** The build output */
     FString Log;

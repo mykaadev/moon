@@ -1,11 +1,11 @@
-#include "World/MPrefabLibrary.h"
+#include "Prefabs/MPrefabLibrary.h"
 
 #include "MAssetRegistry.h"
 #include "EAssetType.h"
 #include "FileSystem/FPath.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
-#include "World/FScene.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
+#include "Scenes/Library/FScene.h"
 
 MPrefabLibrary::MPrefabLibrary(const MAssetRegistry& InAssets, const MComponentRegistry& InTypes)
     : Assets(InAssets), Types(InTypes)

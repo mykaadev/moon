@@ -2,8 +2,8 @@
 
 #include "Profiling/FTrace.h"
 #include "Reflection/FPropertyText.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
 
 static constexpr FLogCategory LogTransactions{"Transactions"};
 

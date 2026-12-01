@@ -3,9 +3,9 @@
 #include "FileSystem/FPath.h"
 #include "MSceneDocument.h"
 #include "MTransactions.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
-#include "World/FScene.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
+#include "Scenes/Library/FScene.h"
 #include "FWorldCommands.h"
 
 #include <doctest/doctest.h>

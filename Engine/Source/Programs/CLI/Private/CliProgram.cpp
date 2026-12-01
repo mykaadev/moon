@@ -9,8 +9,8 @@
 #include "FPrefabCommands.h"
 #include "Projects/Data/FProjectDescriptor.h"
 #include "MTransactions.h"
-#include "World/MComponentRegistry.h"
-#include "World/MPrefabLibrary.h"
+#include "Components/MComponentRegistry.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "FWorldCommands.h"
 
 #include <cstdio>

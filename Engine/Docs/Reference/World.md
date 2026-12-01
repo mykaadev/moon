@@ -19,13 +19,19 @@ void MMyGame::OnStart(MApplication& Application)
 
 | Part | Header | Is |
 | --- | --- | --- |
-| `MWorld` | `World/World.h` | the entities, their components, their behaviours and the world's subsystems |
-| `MEntity` | `World/World.h` | a handle to an entity |
-| `MBehaviour`, `ETickGroup` | `World/World.h` | the logic, and when in a step it runs |
-| `MSubsystem`, `MSession` | `World/World.h` | a behaviour there is one of, found by its type; the subsystems that live across the session |
-| `FNameComponent`, `FTransformComponent`, `FParentComponent`, `FSpriteComponent`, `FCameraComponent` | `World/Components.h` | the engine's components |
-| `FTopDownPlane` | `World/TopDownPlane.h` | between 2D positions and angles and the top-down world plane |
-| `MWorldRenderer` | `World/WorldRenderer.h` (Engine) | draws a world's sprites from its camera |
+| `MWorld` | `World/MWorld.h` | the entities, their components, their behaviours and the world's subsystems |
+| `MEntity` | `World/MEntity.h` | a handle to an entity |
+| `MBehaviour`, `ETickGroup` | `World/MBehaviour.h`, `World/WorldTypes.h` | the logic, and when in a step it runs |
+| `MSubsystem`, `MSession` | `World/MSubsystem.h`, `World/MSession.h` | a behaviour there is one of, found by its type; the subsystems that live across the session |
+| `FNameComponent`, `FTransformComponent`, `FParentComponent`, `FSpriteComponent`, `FCameraComponent` | `Components/Data/Components.h` | the engine's components; their enums are in `Components/ComponentsTypes.h` |
+| `MComponentRegistry` | `Components/MComponentRegistry.h` | the component types that tools can show, edit and save |
+| `FScene` | `Scenes/Library/FScene.h` | where a scene's files are, and reading and writing them |
+| `MPrefabLibrary` | `Prefabs/MPrefabLibrary.h` | loaded prefabs, and placing them |
+| `MDebugDraw` | `DebugDraw/MDebugDraw.h` | debug shapes in categories that people switch on and off |
+| `FTopDownPlane` | `World/Library/FTopDownPlane.h` | between 2D positions and angles and the top-down world plane |
+| `MWorldRenderer` | `World/MWorldRenderer.h` (Engine) | draws a world's sprites from its camera |
+
+The module follows the [module layout](CodingStandard.md#module-layout): one folder per area (`World`, `Components`, `Scenes`, `Prefabs`, `DebugDraw`), each with its `Types` header. Code that only names a type includes the `Types` header or the type's own header; only `World/MWorld.h` brings in the entity storage.
 
 The World module depends on Core and Assets. It knows nothing of windows, input or rendering, so a world also runs headless, in tests and tools. EnTT stores the entities inside it; no EnTT type appears in any function or member that games use.
 

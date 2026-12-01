@@ -201,7 +201,7 @@ The overlay's Insights panel shows these steps as [trace zones](CoreUtilities.md
 
 ## 10. Inside a world step
 
-`MWorld::FixedUpdate` ([MWorld.cpp](../../Source/Runtime/World/Private/MWorld.cpp)) is one fixed step of the world:
+`MWorld::FixedUpdate` ([MWorld.cpp](../../Source/Runtime/World/Private/World/MWorld.cpp)) is one fixed step of the world:
 
 ```cpp
 bStepping = true;

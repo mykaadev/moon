@@ -5,8 +5,8 @@
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "MSceneDocument.h"
-#include "World/MComponentRegistry.h"
-#include "World/FScene.h"
+#include "Components/MComponentRegistry.h"
+#include "Scenes/Library/FScene.h"
 #include "World/MWorld.h"
 
 void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& Context)

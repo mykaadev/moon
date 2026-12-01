@@ -1,9 +1,9 @@
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
 #include "World/FEntityRef.h"
-#include "World/FScene.h"
+#include "Scenes/Library/FScene.h"
 
 #include <doctest/doctest.h>
 

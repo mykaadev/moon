@@ -47,7 +47,7 @@ public: // Functions
     static void SetConfiguration(FProjectBrowserData& Data, int32 Index);
 
     /** Builds the project and starts its game, or its editor */
-    static void OpenProject(FProjectBrowserData& Data, FStringView ProjectFile, MProjectBuildTask::ETarget Target = MProjectBuildTask::ETarget::Game);
+    static void OpenProject(FProjectBrowserData& Data, FStringView ProjectFile, EBuildTarget Target = EBuildTarget::Game);
 
     /** Asks for a .project file to open */
     static void OpenOther(FProjectBrowserData& Data, class MApplication& Application);

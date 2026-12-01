@@ -12,10 +12,10 @@
 #include "MSceneDocument.h"
 #include "MTransactions.h"
 #include "UI/SUI.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
-#include "World/MPrefabLibrary.h"
-#include "World/FScene.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
+#include "Prefabs/MPrefabLibrary.h"
+#include "Scenes/Library/FScene.h"
 #include "FWorldCommands.h"
 
 // The steps the public functions share

@@ -1,7 +1,7 @@
 #include "MCommands.h"
 #include "MTransactions.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
 #include "FWorldCommands.h"
 
 #include <doctest/doctest.h>

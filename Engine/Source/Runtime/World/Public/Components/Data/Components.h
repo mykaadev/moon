@@ -2,7 +2,8 @@
 
 #include "FAssetId.h"
 #include "CoreMinimal.h"
-#include "World/MWorld.h"
+#include "Components/ComponentsTypes.h"
+#include "World/MEntity.h"
 
 // The name of an entity, for people and for MWorld::Find. Every entity has one
 struct FNameComponent final
@@ -47,13 +48,6 @@ struct FEntityIdComponent final
 // behaviours that check MEntity::IsActive leave it alone. Set it through MEntity::SetActive
 struct FEntityInactiveComponent final
 {
-};
-
-// The 2D plane of a scene
-enum class EScenePlane : uint8
-{
-    TopDown, // the world's XY plane, seen from above
-    Side,    // the world's YZ plane, seen from the front
 };
 
 // The settings of a scene, held by one entity of the scene, as a world's settings are in

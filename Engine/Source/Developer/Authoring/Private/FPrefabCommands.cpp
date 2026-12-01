@@ -8,10 +8,10 @@
 #include "FileSystem/FPath.h"
 #include "Reflection/FPropertyText.h"
 #include "MTransactions.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
-#include "World/FScene.h"
-#include "World/MPrefabLibrary.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
+#include "Scenes/Library/FScene.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "FWorldCommands.h"
 
 // The command functions, which share the context

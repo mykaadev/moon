@@ -1,24 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "World/Physics2DComponents.h"
+#include "Components/Data/Physics2DComponents.h"
+#include "Physics2D/Physics2DTypes.h"
 #include "World/MWorld.h"
-
-// Two bodies that began to touch during a step, or a body that went into a sensor
-struct FContact2D final
-{
-    /** One of them; the sensor, when there is one */
-    MEntity A;
-
-    /** The other */
-    MEntity B;
-
-    /** Where they touch, in centimeters on the 2D plane; for a sensor, where the body is */
-    FVector2 Point;
-
-    /** The direction from A to B where they touch, of length 1, on the 2D plane */
-    FVector2 Normal;
-};
 
 // The 2D physics of a world. Each entity with a Body 2D or a Collider 2D, and a transform,
 // has a body, which moves and collides once each fixed step, in the Physics tick group.

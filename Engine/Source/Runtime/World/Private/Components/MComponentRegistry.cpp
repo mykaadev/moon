@@ -1,7 +1,7 @@
-#include "World/MComponentRegistry.h"
+#include "Components/MComponentRegistry.h"
 
-#include "World/Components.h"
-#include "World/Physics2DComponents.h"
+#include "Components/Data/Components.h"
+#include "Components/Data/Physics2DComponents.h"
 
 MComponentRegistry::MComponentRegistry()
 {

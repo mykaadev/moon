@@ -1,6 +1,6 @@
 #include "Physics2D/MPhysics2D.h"
-#include "World/Components.h"
-#include "World/FTopDownPlane.h"
+#include "Components/Data/Components.h"
+#include "World/Library/FTopDownPlane.h"
 
 #include <doctest/doctest.h>
 

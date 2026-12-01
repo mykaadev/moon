@@ -5,10 +5,10 @@
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "Reflection/FPropertyText.h"
-#include "World/MComponentRegistry.h"
-#include "World/Components.h"
-#include "World/MPrefabLibrary.h"
-#include "World/FScene.h"
+#include "Components/MComponentRegistry.h"
+#include "Components/Data/Components.h"
+#include "Prefabs/MPrefabLibrary.h"
+#include "Scenes/Library/FScene.h"
 
 // The name in an object file's [Object] table
 struct FSceneDocumentObjectName final

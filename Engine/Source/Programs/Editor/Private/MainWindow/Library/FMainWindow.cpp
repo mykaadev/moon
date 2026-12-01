@@ -8,7 +8,7 @@
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "Platform/FPlatformShell.h"
-#include "MProjectBuildTask.h"
+#include "ProjectBuild/MProjectBuildTask.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "MSceneDocument.h"
 #include "MTransactions.h"
@@ -291,7 +291,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     {
         View.State = FString::Format("Building {:.0f}%", Build->GetProgress() * 100.0f);
     }
-    else if (Build != nullptr && Build->GetState() == MProjectBuildTask::EState::Failed)
+    else if (Build != nullptr && Build->GetState() == EBuildState::Failed)
     {
         View.State = "Build failed";
         View.StateTone = EUITone::Error;

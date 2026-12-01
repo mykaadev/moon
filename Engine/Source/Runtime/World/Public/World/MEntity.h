@@ -1,0 +1,110 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "World/FEntityId.h"
+#include "World/WorldTypes.h"
+
+// A handle to an entity of a world. It stays safe after the entity is destroyed: IsValid
+// turns false, and a new entity never answers to an old handle
+//
+//     MEntity Ship = World.CreateEntity("Ship");
+//     Ship.Add<FTransformComponent>();
+//     Ship.Get<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
+class MEntity final
+{
+public: // Functions
+    /** An invalid handle */
+    MEntity() = default;
+
+    /** True while the entity exists */
+    [[nodiscard]] bool IsValid() const;
+
+    /** Adds a component made from Arguments and returns it. The entity must not have one yet */
+    template <typename ComponentType, typename... ArgumentTypes>
+    ComponentType& Add(ArgumentTypes&&... Arguments) const;
+
+    /** Adds Value as a component, such as Add<FNameComponent>({.Name = "Rock"}). The entity must not have one yet */
+    template <typename ComponentType>
+    ComponentType& Add(ComponentType Value) const;
+
+    /** The component of the entity. Checks that it has one */
+    template <typename ComponentType>
+    [[nodiscard]] ComponentType& Get() const;
+
+    /** The component of the entity, or null when it has none */
+    template <typename ComponentType>
+    [[nodiscard]] ComponentType* Find() const;
+
+    /** True when the entity has the component */
+    template <typename ComponentType>
+    [[nodiscard]] bool Has() const;
+
+    /** Removes the component, when the entity has one */
+    template <typename ComponentType>
+    void Remove() const;
+
+    /** Makes Parent the parent of this entity, keeping its local transform. Returns false, and changes nothing, when that would make a loop. An invalid Parent detaches the entity */
+    bool SetParent(MEntity Parent) const;
+
+    /** The parent, or an invalid handle */
+    [[nodiscard]] MEntity GetParent() const;
+
+    /** The first child of this entity named Name, in the world's order, or an invalid handle */
+    [[nodiscard]] MEntity FindChild(FStringView Name) const;
+
+    /** The name given when the entity was created */
+    [[nodiscard]] FStringView GetName() const;
+
+    /** The lasting id of an authored entity, or the empty id */
+    [[nodiscard]] FEntityId GetId() const;
+
+    /** Gives the entity a lasting id, as scenes, the editor and undo do; the empty id takes it away */
+    void SetId(FEntityId Id) const;
+
+    /** False for an entity that is switched off, or under one that is: it is not drawn, and behaviours that check this leave it alone */
+    [[nodiscard]] bool IsActive() const;
+
+    /** The entity's own switch, whatever its parents say */
+    [[nodiscard]] bool IsActiveSelf() const;
+
+    /** Switches the entity on or off; an entity is on when made */
+    void SetActive(bool bActive) const;
+
+    /** The Outliner folder the entity is in, or empty */
+    [[nodiscard]] FStringView GetFolder() const;
+
+    /** Puts the entity in the Outliner folder Folder; empty takes it out of any */
+    void SetFolder(FStringView Folder) const;
+
+    /** Destroys the entity and its children at the end of the current step, or at once outside a step */
+    void Destroy() const;
+
+    /** The world of the entity, or null for an invalid handle */
+    [[nodiscard]] MWorld* GetWorld() const { return World; }
+
+    /** A number for logs, unique among the living entities of the world */
+    [[nodiscard]] uint32 GetNumber() const { return Handle; }
+
+    /** Equal when both refer to the same entity of the same world */
+    [[nodiscard]] bool operator==(const MEntity& Other) const = default;
+
+private:
+    // The world makes handles
+    friend class MWorld;
+
+    /** A handle to Handle in InWorld */
+    MEntity(MWorld* InWorld, uint32 InHandle)
+        : World(InWorld), Handle(InHandle)
+    {
+    }
+
+private: // Variables
+    /** The handle of no entity, as the storage knows it */
+    static constexpr uint32 NullHandle = 0xFFFFFFFFu;
+
+    /** The world, or null */
+    MWorld* World = nullptr;
+
+    /** The entity's number and generation, as the storage knows them */
+    uint32 Handle = NullHandle;
+};

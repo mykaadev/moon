@@ -1,10 +1,13 @@
 #include "World/MWorld.h"
 
-#include "World/Components.h"
+#include "Components/Data/Components.h"
+
+// MEntity keeps its handle as a number, so its header needs no storage types; the number of no entity must match the storage's
+static_assert(static_cast<uint32>(entt::entity(entt::null)) == 0xFFFFFFFFu);
 
 bool MEntity::IsValid() const
 {
-    return World != nullptr && World->Registry.valid(GetStorageHandle());
+    return World != nullptr && World->Registry.valid(static_cast<entt::entity>(Handle));
 }
 
 bool MEntity::SetParent(MEntity Parent) const
@@ -25,7 +28,7 @@ bool MEntity::SetParent(MEntity Parent) const
             return false;
         }
     }
-    World->Registry.emplace_or_replace<FParentComponent>(GetStorageHandle(), FParentComponent{Parent});
+    World->Registry.emplace_or_replace<FParentComponent>(static_cast<entt::entity>(Handle), FParentComponent{Parent});
     return true;
 }
 
@@ -149,7 +152,7 @@ MWorld::~MWorld()
 MEntity MWorld::CreateEntity(FStringView Name)
 {
     const MEntity Entity(this, static_cast<uint32>(Registry.create()));
-    Registry.emplace<FNameComponent>(Entity.GetStorageHandle(), FNameComponent{FString(Name)});
+    Registry.emplace<FNameComponent>(static_cast<entt::entity>(Entity.Handle), FNameComponent{FString(Name)});
     return Entity;
 }
 
@@ -266,7 +269,7 @@ TArray<FString> MWorld::GetComponentNames(MEntity Entity) const
     for (const auto [Id, Storage] : Registry.storage())
     {
         const std::string_view TypeName = Storage.info().name();
-        if (Storage.contains(Entity.GetStorageHandle()) && TypeName.find("entt::") == std::string_view::npos)
+        if (Storage.contains(static_cast<entt::entity>(Entity.Handle)) && TypeName.find("entt::") == std::string_view::npos)
         {
             Names.Add(FString(FStringView(TypeName.data(), static_cast<int32>(TypeName.size()))));
         }
@@ -364,7 +367,7 @@ void MWorld::UpdateWorldTransforms()
         const FParentComponent* const Parent = Registry.try_get<FParentComponent>(Handle);
         if (Parent != nullptr && Parent->Parent.IsValid() && Parent->Parent.Has<FTransformComponent>())
         {
-            Transform.World = Transform.Local * Self(Parent->Parent.GetStorageHandle(), Self);
+            Transform.World = Transform.Local * Self(static_cast<entt::entity>(Parent->Parent.Handle), Self);
         }
         else
         {
@@ -418,5 +421,5 @@ void MWorld::DestroyNow(MEntity Entity)
         DestroyNow(Child);
     }
 
-    Registry.destroy(Entity.GetStorageHandle());
+    Registry.destroy(static_cast<entt::entity>(Entity.Handle));
 }

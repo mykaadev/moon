@@ -1,9 +1,9 @@
 #include "Physics2D/MPhysics2D.h"
 
-#include "World/Components.h"
-#include "World/MDebugDraw.h"
-#include "World/FScene.h"
-#include "World/FTopDownPlane.h"
+#include "Components/Data/Components.h"
+#include "DebugDraw/MDebugDraw.h"
+#include "Scenes/Library/FScene.h"
+#include "World/Library/FTopDownPlane.h"
 
 #include <box2d/box2d.h>
 
