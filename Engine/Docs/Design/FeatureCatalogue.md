@@ -11,7 +11,7 @@ This page names other engines and products on purpose: what people already use s
 - **Licenses first.** Every library, model, font and asset follows [Licenses](../Reference/Licenses.md): only permissive licenses, their texts shipped with every program, and no code copied from a model.
 - **Only the files we need.** A library that ships as a single header or a few files is fetched as those files, not as its whole repository.
 - **Large, hard libraries are used.** Moon uses a library only when it is large and solves a hard problem well, such as a platform layer, a physics engine, a shader compiler or a mesh optimizer.
-- **One way to do each thing.** Each area has one choice, not a list of alternatives. Shaders are written in Slang. Game UI is Moon's own retained widget layer, and tools use `SUI`. Gameplay is C++, with Lua as an option.
+- **One way to do each thing.** Each area has one choice, not a list of alternatives. Shaders are written in Slang. Tools and games share one UI library: Dear ImGui, under Moon's own UI layer. Gameplay is C++, with Lua as an option.
 
 ## Contents
 
@@ -75,8 +75,7 @@ Libraries that planned work may bring in. None is in the build. **Use** means th
 | HarfBuzz | text shaping: turns text into positioned glyphs for any script | [localization](#localization), only for scripts that need shaping | Old MIT | use, later | [harfbuzz/harfbuzz](https://github.com/harfbuzz/harfbuzz) |
 | Lua 5.5 | a small scripting language | optional [scripting](#scripting); bindings come from Moon's reflection | MIT | use, later | [lua.org](https://www.lua.org) |
 | tweeny and LitMotion | a C++ tweening library, and a fast allocation-free one for Unity | the [tween library](#tween-library); PrimeTween and DOTween are studied only through their docs, since their licenses do not allow reading their code | MIT, MIT | model | [mobius3/tweeny](https://github.com/mobius3/tweeny), [annulusgames/LitMotion](https://github.com/annulusgames/LitMotion) |
-| Clay | a single-header layout library: fixed, fit, grow and percent sizing, floating elements | the layout pass of the [game UI](#runtime-ui-and-hud-designer) | zlib | model | [nicbarker/clay](https://github.com/nicbarker/clay) |
-| cr.h | a single-header library that reloads a program's code from a shared library | [hot compile](#scripting) | MIT | model | [fungos/cr](https://github.com/fungos/cr) |
+| Clay | a single-header layout library: fixed, fit, grow and percent sizing, floating elements | the anchored layout that Moon's UI layer adds for [game UI](#runtime-ui-and-hud-designer) | zlib | model | [nicbarker/clay](https://github.com/nicbarker/clay) |
 | enkiTS | a small task scheduler | Moon's own job system, later | zlib | model | [dougbinks/enkiTS](https://github.com/dougbinks/enkiTS) |
 | imgui-node-editor | node graphs for Dear ImGui: nodes, pins, links, zoom and pan | the node-graph widget of the UI layer, for the [material editor](#node-graph-material-editor) and other graphs | MIT | model | [thedmd/imgui-node-editor](https://github.com/thedmd/imgui-node-editor) |
 | imnodes | a smaller node-graph library for Dear ImGui | the same widget, as a second model | MIT | model | [Nelarius/imnodes](https://github.com/Nelarius/imnodes) |
@@ -423,7 +422,7 @@ Every entry has the same fields.
 
 ### Runtime UI and HUD designer
 
-- **What it is:** the in-game UI (menus, HUDs, dialogs) as data: widgets laid out with anchors and layout boxes, styled, bound to game values, animated by [tweens](#tween-library), navigable by gamepad; and an editor to design it (the HUDDesigner board). It is Moon's own retained widget layer, in the shape of Slate and UMG: widgets live between frames in panels with layout slots, lay out again only when something changes, have reflected properties for binding, tweens and the designer, and save as widget assets. Clay is the model for the layout pass. The editor's tools stay on `SUI` and Dear ImGui, which is not made for players ([Tech Stack Evaluation](TechStackEvaluation.md#game-ui)); whether the editor later moves onto the widget layer too is an open question.
+- **What it is:** the in-game UI (menus, HUDs, dialogs) as data: widgets laid out with anchors and layout boxes, styled, bound to game values, animated by [tweens](#tween-library), navigable by gamepad; and an editor to design it (the HUDDesigner board). It uses the same UI library as the editor: Dear ImGui, under Moon's own UI layer. The layer adds what players need and Dear ImGui lacks: anchored layout with Clay's sizing rules as the model, style assets, values that tweens change before drawing, game-like gamepad focus with a back stack, and widget assets (data) that the layer reads and draws each frame, so the designer edits screens as data ([decision](TechStackEvaluation.md#decided)).
 - **Why Moon needs it:** Moon Miner's HUD colors, layout and key names are in C++ ([Backlog](Backlog.md#moon-miner)), so art changes need a rebuild and the hints do not follow rebinding. Every game needs menus, and the [input remapping UI](#input-remapping-ui) and settings menus need widgets.
 - **Who uses it and what they are used to:** Unreal's **UMG** with the Widget Designer, and Common UI for gamepad navigation; Unity's UI Toolkit (and the older uGUI); Godot's Control nodes. Middleware such as **Noesis GUI** (XAML) exists for engines without one. People expect anchors that scale to any screen, a preview at several resolutions, and data binding.
 - **Prior art and references:** [UMG quick start](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine), [Common UI](https://dev.epicgames.com/documentation/en-us/unreal-engine/common-ui-plugin-for-advanced-user-interfaces-in-unreal-engine), [Unity UI Toolkit](https://docs.unity3d.com/Manual/UIElements.html), [Godot UI](https://docs.godotengine.org/en/stable/tutorials/ui/index.html), [Slate](https://dev.epicgames.com/documentation/en-us/unreal-engine/slate-user-interface-programming-framework-for-unreal-engine), [Noesis GUI](https://www.noesisengine.com), [msdfgen](https://github.com/Chlumsky/msdfgen).
@@ -497,14 +496,14 @@ Every entry has the same fields.
 
 ### Scripting
 
-- **What it is:** gameplay is written in C++. Two additions keep iteration fast: **hot compile**, which rebuilds the game module and swaps it in while the editor runs, keeping the world's state; and, as an option, **Lua** for small scripts (level events, UI logic, mods), with bindings generated from Moon's reflection.
-- **Why Moon needs it:** today every gameplay change needs a rebuild and a restart of the editor. Hot compile shortens that loop without a second language. Lua gives a sandbox for mods and quick scripts, where a crash in a script cannot take the editor down.
-- **Who uses it and what they are used to:** Unreal has C++ with Live Coding, plus Blueprints; Unity uses C# with fast domain reloads; Godot has GDScript; Roblox and many studios embed Lua. People expect a change to show in seconds, and errors that point at the line.
-- **Prior art and references:** [Unreal Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime), [Lua](https://www.lua.org), [sol2](https://github.com/ThePhD/sol2) (a model for bindings).
-- **Depends on:** reflection (built), so the world's state survives a swap and bindings need no hand-written glue; game modules as shared libraries in Development builds; the command registry (built) for what scripts may do.
-- **Rough size:** M for hot compile; M for Lua with generated bindings.
+- **What it is:** gameplay is written in C++. A change to C++ means a rebuild, then a **fast restart** that reopens the same scene and selection, so the loop stays short. There is no live C++ reload ([why](TechStackEvaluation.md#decided)). Later, **Lua** may come in for small scripts (level events, UI logic, mods), with bindings generated from Moon's reflection and scripts that reload while the game runs.
+- **Why Moon needs it:** a fast restart removes most of the cost of a rebuild without the risks of swapping machine code in a running program. Lua gives a sandbox for mods and quick scripts, where a script error cannot take the editor down, and its scripts reload safely because the Lua VM owns every reference to them.
+- **Who uses it and what they are used to:** Unreal has C++ with Live Coding (which changes function bodies only), plus Blueprints; Unity uses C# with domain reloads; Godot has GDScript; Roblox and many studios embed Lua. People expect a change to show in seconds, and errors that point at the line.
+- **Prior art and references:** [Lua](https://www.lua.org), [sol2](https://github.com/ThePhD/sol2) (a model for bindings).
+- **Depends on:** reflection (built), so bindings need no hand-written glue; the command registry (built) for what scripts may do; the editor remembering the open scene and selection across a restart.
 - **Moon Miner stays C++.** Its code is never converted to Lua. If Lua comes in, a second, Lua version of Moon Miner may sit beside the C++ one, so the two can be compared.
-- **Suggested roadmap step:** hot compile in 6, with the editor; Lua after V0.1, if a game wants it.
+- **Rough size:** S for the fast restart; M for Lua with generated bindings and reloading.
+- **Suggested roadmap step:** the fast restart in 6, with the editor; Lua after V0.1.
 
 ## Summary
 
@@ -547,4 +546,4 @@ Every entry has the same fields.
 | [Plugins and extensions](#plugins-and-extensions) | tools | M | 8 |
 | [Project-less editor](#project-less-editor) | editor | S | decision before 6 |
 | [Networking](#networking) | later | XL | after V0.1 |
-| [Scripting](#scripting) | gameplay | M + M | hot compile 6; Lua after V0.1 |
+| [Scripting](#scripting) | gameplay | S + M | fast restart 6; Lua after V0.1 |

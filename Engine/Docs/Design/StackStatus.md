@@ -178,7 +178,7 @@ Each line is one piece of the stack.
 
 ## Editor
 
-Each tool is a [tool folder](../Reference/CodingStandard.md#tool-layout) in the editor program, with a drawing panel, a library and its data.
+Each tool is a [tool folder](../Reference/CodingStandard.md#module-layout) in the editor program, with a drawing panel, a library and its data.
 
 - [x] **Main window** (menu bar, play controls, Build & Run, status bar) · editor: yes · Moon Miner: yes · docs: [Editor](../Reference/Editor.md#the-window)
 - [x] **Viewport** (tools and gizmos, snaps, view modes, Show menu, navigation gizmo, view menu, play banner) · editor: yes · Moon Miner: yes · docs: [Editor](../Reference/Editor.md#the-viewport). The Lighting and Complexity modes have no system behind them yet ([Backlog](Backlog.md#authoring-and-editor))

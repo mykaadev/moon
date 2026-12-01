@@ -7,7 +7,7 @@ Facts (versions, dates, licenses, sizes) were checked on 2026-12-01 against each
 ## Contents
 
 - [Decisions](#decisions)
-- [Open questions](#open-questions)
+- [Decided](#decided)
 - [Game UI](#game-ui)
 - [Rendering](#rendering)
 - [Runtime systems](#runtime-systems)
@@ -17,8 +17,7 @@ Facts (versions, dates, licenses, sizes) were checked on 2026-12-01 against each
 
 | Area | Decision | Choice |
 | --- | --- | --- |
-| Game UI | own | a retained widget layer in the shape of Slate and UMG: widgets in slots, layout only when dirty, reflected properties, bindings, widget assets and a designer; Clay as the model for layout. **Open question 1** |
-| Editor and tools UI | keep | Dear ImGui behind `SUI`, with no ImGui type in public headers |
+| UI, for tools and games | keep, and own | **one UI library: Dear ImGui, under Moon's own UI layer (`SUI`)**. The layer grows what games need: anchored layout (Clay as the model), style assets, tweens, gamepad focus and widget assets saved as data and drawn each frame, so a designer can edit them. *Decided; differs from the research below* |
 | GPU API | use | SDL_GPU, already part of SDL3 |
 | Shaders | use | Slang, offline only (`slangc` at build and cook time); hot reload runs it as a child process |
 | 2D rendering | keep, then own | SDL_Renderer now, with sorting and batching; in step 7, SDL_Renderer on the GPU device as a bridge, then Moon's own sprite pass |
@@ -35,7 +34,7 @@ Facts (versions, dates, licenses, sizes) were checked on 2026-12-01 against each
 | Tweens | own | models with open code: tweeny, LitMotion. PrimeTween and DOTween only by their docs and behaviour, because their licenses do not allow reading their code |
 | Flipbooks and skeletal animation | own | flipbooks in step 4; skeletal after step 7, with ozz-animation as the model |
 | Navigation and AI | own, and use | grid A*, state machines and later behaviour trees are Moon's own; Recast and Detour for navmeshes, fetching only their folders |
-| Scripting | own, then use | gameplay in C++; hot compile reloads the game module as a shared library, with state kept through reflection (cr.h as the model); Lua 5.5 later, bindings from reflection. **Open question 2** |
+| Scripting | keep, then use | gameplay in C++, rebuilt and followed by a fast restart that reopens the same scene; no live C++ reload. Lua 5.5 later, with reloading of scripts and bindings from reflection. *Decided* |
 | Networking | later | ENet. *Changed from GameNetworkingSockets* |
 | Jobs | later | Moon's own small job system, enkiTS as the model |
 | Platform | keep | SDL3; its dialogs, processes, async IO, storage, locale and checksums come before any library |
@@ -45,15 +44,17 @@ Facts (versions, dates, licenses, sizes) were checked on 2026-12-01 against each
 | Node graphs, plots and curves | own | one node-graph widget (models: imnodes, imgui-node-editor) and one graph widget (models: ImPlot, ImCurveEdit) |
 | Packaging | own | a simple `.mpak` archive, uncompressed at first; a 64-bit hash modelled on XXH64 |
 | Crashes, logs, localization, MCP | own | all small; ICU, Crashpad and HarfBuzz stay out until a game needs them |
-| Build and Windows | keep | CMake, Ninja, ccache, mold. Windows builds use GCC 16 with MinGW-w64, the only compiler with C++26 reflection. **Open question 3** |
+| Build and Windows | keep | CMake, Ninja, ccache, mold. Windows builds use GCC 16 with MinGW-w64, the only compiler with C++26 reflection, until Microsoft's compiler supports it. *Decided* |
 
-## Open questions
+## Decided
 
-1. **One UI layer or two.** The research recommends two: `SUI` on Dear ImGui for tools, and a new retained widget layer for players. Unreal uses one, Slate, for both, with UMG on top. Moon could aim for one later: the editor's panels would move onto the widget layer one at a time, behind `SUI`'s API. The cost is large; the gain is one system, and an editor that can host widgets made in the designer.
-2. **Hot compile before V0.1.** The Engine Guide lists "live C++ hot reload" as [not for V0.1](EngineGuide.md#15-not-for-v01), while the catalogue suggests hot compile in step 6. Reloading the game module with state kept through reflection is the simple form; it needs game modules as shared libraries in Development builds.
-3. **Windows on GCC.** Only GCC 16 has C++26 reflection today; upstream Clang and MSVC do not. GCC on Windows (MinGW-w64) works, but writes DWARF, not PDB, so the Visual Studio debugger cannot debug Moon; gdb, lldb and RenderDoc can. The alternative is a second path for `MPROPERTY` (a code generator), which breaks "one way to do each thing".
+1. **One UI library.** Dear ImGui under Moon's own `SUI` layer serves tools and games. One library is simpler to learn and to read than two, and many people know Dear ImGui already. What Dear ImGui lacks for players (anchors, animation, artist styling, game-like gamepad focus, a designer) belongs in Moon's layer: it lays widgets out with Clay's sizing rules as the model, applies style assets, lets tweens change widget values before they are drawn, adds a focus and back stack on top of Dear ImGui's navigation, and reads widget assets (data) each frame, so the editor can edit screens as data. The limits are known: very rich UI (large drag-and-drop inventories, long lists, right-to-left text) would stretch it, Dear ImGui ships inside games, and the layer decides what input Dear ImGui sees during play. Clay stays a model, not a dependency; microui is too small to build on. The [Game UI](#game-ui) research below recommended a separate retained widget layer; it is kept for its findings on layout, focus, text and the designer, which apply to the layer as decided.
+2. **No live C++ reload.** C++ compiles to machine code at fixed addresses, and a running program is full of pointers into that code: the virtual function tables of objects, callbacks, functions copied into their callers. Replacing the code means finding and fixing every such pointer, and rebuilding every object whose class changed shape, or the program crashes later in an unrelated place. Moon also links game code into one executable, so there is nothing separate to swap. Commercial tools manage function bodies only, with deep compiler and linker work. Lua has none of these problems: a script is data that the Lua VM runs, so reloading it means running the new script. So C++ changes mean a rebuild and a fast restart that reopens the same scene, and Lua, when it comes, reloads its scripts.
+3. **Windows on GCC.** Only GCC 16 has C++26 reflection, which `MPROPERTY` needs. On Windows, Moon builds with GCC through MinGW-w64 and makes normal Windows programs. Debugging there uses gdb or lldb (for example in VS Code), since Visual Studio's debugger cannot read GCC's debug information. When Microsoft's compiler or Clang gains reflection, Moon can move to it.
 
 ## Game UI
+
+> **Decided differently:** tools and games share Dear ImGui under Moon's own layer ([Decided](#decided), point 1). This research is kept for its findings on layout, focus, text, tweens and the designer, which the layer uses.
 
 Game UI covers what players see: menus, the HUD, settings and dialogs. It must work with a gamepad and a mouse. It must scale to any resolution, animate with the tween library, take an artist's style, and be designed in an editor. Tools UI is what developers see: the editor, the Launcher, Insights and debug panels.
 
@@ -425,6 +426,8 @@ Today: SDL3 audio streams, a small own mixer, `.wav` only ([Audio](../Reference/
 **What would change this:** a 2D game with large open areas and many agent sizes (Recast can also build from 2D shapes extruded to 3D); a game that needs crowds early.
 
 ### 7. Scripting: hot compile and Lua
+
+> **Decided differently:** no live C++ reload; a rebuild and a fast restart instead, and reloading only for Lua scripts ([Decided](#decided), point 2).
 
 Today every engine and game module is a static library (`EngineModule.cmake`), so hot compile first needs the game module as a shared library in Development builds.
 
