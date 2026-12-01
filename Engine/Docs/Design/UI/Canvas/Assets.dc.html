@@ -136,12 +136,12 @@ input{font:inherit;color:inherit}
         <sc-if value="{{ confirming }}" hint-placeholder-val="{{ false }}">
           <div role="alertdialog" aria-label="Confirm delete" style="padding: 12px; border-radius: 6px; background: #2A1518; border: 1px solid #5A2A30; display: flex; flex-direction: column; gap: 8px">
             <div style="font-weight: 600; color: #F5A3AA">{{ d.refCount }} references will break</div>
-            <div style="font-size: 12px; color: #E4C5C8">They keep pointing at this GUID and show up in Problems until you fix them. Undo restores the file and its GUID.</div>
+            <div style="font-size: 12px; color: #E4C5C8">They keep pointing at this GUID and show up in Problems until you fix them. The files go to the project’s Saved/Deleted folder, from where they can be put back.</div>
             <div class="mono" style="display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: #E4C5C8">
               <sc-for list="{{ d.refs }}" as="r" hint-placeholder-count="2"><div>• {{ r.what }}</div></sc-for>
             </div>
             <div style="display: flex; gap: 6px">
-              <button class="btn" onClick="{{ doDelete }}" style="background: #C24A55; border-color: #C24A55; color: #fff; font-weight: 600">Delete anyway</button>
+              <button class="btn" onClick="{{ doDelete }}" style="background: #C24A55; border-color: #C24A55; color: #fff; font-weight: 600">Delete Anyway</button>
               <button class="btn" onClick="{{ cancelDelete }}">Cancel</button>
             </div>
           </div>

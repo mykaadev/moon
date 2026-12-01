@@ -336,7 +336,7 @@ void SDeveloperConsole::DrawVariablesPanel()
 void SDeveloperConsole::DrawVariablesFooter()
 {
     MSettings& Settings = Application.GetSettings();
-    static constexpr FStringView SaveLabel = "Save changes to User";
+    static constexpr FStringView SaveLabel = "Save Changes to User";
     const bool bHasUserFile = !Settings.GetFile(ESettingLayer::User).IsEmpty();
     const float ButtonWidth = SUI::GetButtonWidth(SaveLabel);
 

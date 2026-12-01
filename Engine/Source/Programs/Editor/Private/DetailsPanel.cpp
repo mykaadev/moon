@@ -185,7 +185,7 @@ void SDetailsPanel::DrawToolBar(FEntity Entity)
     DrawAddComponent(Entity);
 
     // How the markers in code turn into these fields
-    if (SUI::Button("How fields map \xE2\x80\xBA", EUIButton::Ghost))
+    if (SUI::Button("How Fields Map \xE2\x80\xBA", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("Details.FieldMap");
     }
@@ -392,7 +392,7 @@ void SDetailsPanel::DrawWorldSettings()
     // The open level, then its settings entity's values
     MLevelDocument& Level = Editor.GetLevel();
     SUI::Heading(Level.IsUntitled() ? FStringView("Untitled level") : Level.GetReference());
-    SUI::TextInFont(Level.IsUntitled() ? FString("Not saved yet: Save Level As gives it a folder") : FString::Format("Content/{}", Level.GetReference()), EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont(Level.IsUntitled() ? FString("Not saved yet: Save Level as gives it a folder") : FString::Format("Content/{}", Level.GetReference()), EUIFont::Small, EUITone::Faint);
     if (Editor.IsPlaying())
     {
         SUI::Message(EUITone::Warning, "Playing: these are the play world's settings, and changes are gone when Play stops.");

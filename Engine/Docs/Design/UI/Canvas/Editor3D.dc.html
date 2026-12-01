@@ -243,7 +243,7 @@ input{font:inherit;color:inherit}
           <sc-for list="{{ chips }}" as="c" hint-placeholder-count="1">
             <button onClick="{{ c.clear }}" aria-label="Remove filter {{ c.label }}" style="display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 9px; font-size: 10.5px; background: {{ chipBg }}; color: #C9D6F5">{{ c.label }} <span aria-hidden="true">×</span></button>
           </sc-for>
-          <button onClick="{{ clearFilters }}" style="height: 18px; padding: 0 4px; font-size: 10.5px; color: #858D9B; text-decoration: underline">Clear all</button>
+          <button onClick="{{ clearFilters }}" style="height: 18px; padding: 0 4px; font-size: 10.5px; color: #858D9B; text-decoration: underline">Clear All</button>
         </div>
       </sc-if>
 
@@ -308,7 +308,7 @@ input{font:inherit;color:inherit}
           </div>
         </sc-for>
         <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
-          <div style="padding: 16px 10px; color: #858D9B; text-align: center">Nothing matches. <button onClick="{{ clearFilters }}" style="color: {{ accent }}; text-decoration: underline">Clear filters</button></div>
+          <div style="padding: 16px 10px; color: #858D9B; text-align: center">Nothing matches. <button onClick="{{ clearFilters }}" style="color: {{ accent }}; text-decoration: underline">Clear Filters</button></div>
         </sc-if>
       </div>
       <div style="height: 22px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B">
@@ -520,7 +520,7 @@ input{font:inherit;color:inherit}
             <span style="color: #A0A7B4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ c.detail }}</span>
           </div>
         </sc-for>
-        <div style="padding: 5px 10px; font-size: 11px; color: #858D9B">Every change is a command, whoever made it. <a href="Commands.dc.html">Full history ›</a></div>
+        <div style="padding: 5px 10px; font-size: 11px; color: #858D9B">Every change is a command, whoever made it. <a href="Commands.dc.html">Full History ›</a></div>
       </div>
     </sc-if>
 
@@ -861,14 +861,14 @@ class Component extends DCLogic {
   setPart(e, c, fl, k, p, raw) {
     const vals = Object.assign({}, this.state.vals, { [k]: raw });
     const path = this.nameOf(e) + ' › ' + c.name.replace(/ /g, '') + '.' + fl.label.replace(/ /g, '');
-    this.setState({ vals, cmds: this.pushCmd(k, 'SetProperty', path + '  →  ' + raw) });
+    this.setState({ vals, cmds: this.pushCmd(k, 'property.set', path + '  →  ' + raw) });
   }
 
   resetField(e, c, ci, fl, fi) {
     const vals = Object.assign({}, this.state.vals);
     fl.parts.forEach((p, pi) => { vals[this.key(e.id, ci, fi, pi)] = p.d; });
     const path = this.nameOf(e) + ' › ' + c.name.replace(/ /g, '') + '.' + fl.label.replace(/ /g, '');
-    this.setState({ vals, cmds: this.pushCmd('reset' + Date.now(), 'ResetToDefault', path) });
+    this.setState({ vals, cmds: this.pushCmd('reset' + Date.now(), 'property.reset', path) });
   }
 
   dirtySet() {
@@ -949,9 +949,9 @@ class Component extends DCLogic {
       };
     });
     const kindCount = (k) => real.filter((e) => e.kind === k).length;
-    const showOpts = [['modified', 'Unsaved changes', Object.keys(dirty).length], ['problems', 'Has problems', real.filter((e) => e.warn && !fixed).length], ['prefabs', 'Prefab instances', real.filter((e) => e.prefab).length]].map(([k, label, count]) => ({ label, count, on: s.show[k], toggle: () => this.setState({ show: Object.assign({}, s.show, { [k]: !s.show[k] }) }) }));
+    const showOpts = [['modified', 'Unsaved Changes', Object.keys(dirty).length], ['problems', 'Has Problems', real.filter((e) => e.warn && !fixed).length], ['prefabs', 'Prefab Instances', real.filter((e) => e.prefab).length]].map(([k, label, count]) => ({ label, count, on: s.show[k], toggle: () => this.setState({ show: Object.assign({}, s.show, { [k]: !s.show[k] }) }) }));
     const kindOpts = [...new Set(real.map((e) => e.kind))].map((k) => ({ label: k, count: kindCount(k), on: s.kinds[k], toggle: () => this.setState({ kinds: Object.assign({}, s.kinds, { [k]: !s.kinds[k] }) }) }));
-    const viewOpts = [['folders', 'Show folders'], ['ids', 'Show Id column']].map(([k, label]) => ({ label, on: s.view[k], toggle: () => this.setState({ view: Object.assign({}, s.view, { [k]: !s.view[k] }) }) }));
+    const viewOpts = [['folders', 'Show Folders'], ['ids', 'Show Id Column']].map(([k, label]) => ({ label, on: s.view[k], toggle: () => this.setState({ view: Object.assign({}, s.view, { [k]: !s.view[k] }) }) }));
     const chips = [];
     if (s.show.modified) chips.push({ label: 'Unsaved', clear: () => this.setState({ show: Object.assign({}, s.show, { modified: false }) }) });
     if (s.show.problems) chips.push({ label: 'Problems', clear: () => this.setState({ show: Object.assign({}, s.show, { problems: false }) }) });
@@ -1016,7 +1016,7 @@ class Component extends DCLogic {
     const lf = s.logFilter.trim().toLowerCase();
     const shownLogs = (s.logCleared ? logs.filter((l) => l.cat === 'LogPlay') : logs).filter((l) => (s.logLevel !== 'Warnings' || (l.lvl || 0) >= 1) && (s.logLevel !== 'Errors' || l.lvl === 2) && (!lf || (l.cat + ' ' + l.msg).toLowerCase().includes(lf))).map((l, i) => Object.assign({}, l, { bg: ROW[i % 2] }));
     const src = { You: ['#1D2740', '#A9C2F8'], CLI: ['#15292E', '#8FD3E0'], Agent: ['#261F3A', '#C2B0F4'] };
-    const seed = [['2 min', 'Agent', 'CreateEntity', 'Slime_02 from Prefabs/Slime under Enemies'], ['5 min', 'CLI', 'SetProperty', 'Player › Health.Health  100 → 80'], ['8 min', 'You', 'MoveEntities', '3 entities by (0, 160, 0) · 1 transaction']];
+    const seed = [['2 min', 'Agent', 'entity.create', 'Slime_02 from Prefabs/Slime under Enemies'], ['5 min', 'CLI', 'property.set', 'Player › Health.Health  100 → 80'], ['8 min', 'You', 'entity.move', 'Slime_01, Slime_02, Slime_03 → folder Enemies']];
     const cmds = s.cmds.map((c) => ({ when: 'now', src: 'You', cmd: c.cmd, detail: c.detail })).concat(seed.map(([when, sname, cmd, detail]) => ({ when, src: sname, cmd, detail }))).map((c, i) => Object.assign(c, { srcBg: src[c.src][0], srcFg: src[c.src][1], bg: ROW[i % 2] }));
 
     const tools = [['select', 'Select', 'Q'], ['move', 'Move', 'W'], ['rotate', 'Rotate', 'E'], ['scale', 'Scale', 'R']].map(([id, label, key]) => ({ label, key, on: s.tool === id, bg: s.tool === id ? hexA(accent, 0.22) : 'transparent', fg: s.tool === id ? accent : '#A0A7B4', isSelect: id === 'select', isMove: id === 'move', isRotate: id === 'rotate', isScale: id === 'scale', pick: () => this.setState({ tool: id }) }));
@@ -1044,8 +1044,8 @@ class Component extends DCLogic {
       propQuery: s.propQuery, onPropQuery: (ev) => this.setState({ propQuery: ev.target.value }),
       modOnly: s.modOnly, toggleModOnly: () => this.setState({ modOnly: !s.modOnly }), modOnlyBorder: s.modOnly ? accent : '#2B303A', modOnlyFg: s.modOnly ? '#E4E7EC' : '#A0A7B4',
       noFields: comps.length === 0,
-      onRename: (ev) => this.setState({ names: Object.assign({}, s.names, { [sel.id]: ev.target.value }), cmds: this.pushCmd('rename' + sel.id, 'RenameEntity', (sel.guid || sel.id).slice(0, 8) + '…  →  "' + ev.target.value + '" (id unchanged)') }),
-      onSave: () => this.setState({ cmds: this.pushCmd('save' + Date.now(), 'SaveObjects', dirtyCount + ' object files written atomically') }),
+      onRename: (ev) => this.setState({ names: Object.assign({}, s.names, { [sel.id]: ev.target.value }), cmds: this.pushCmd('rename' + sel.id, 'entity.rename', (sel.guid || sel.id).slice(0, 8) + '…  →  "' + ev.target.value + '" (id unchanged)') }),
+      onSave: () => this.setState({ cmds: this.pushCmd('save' + Date.now(), 'file.saveAll', dirtyCount + ' object files written atomically') }),
       playing: s.playing,
       playLabel: s.playing && !s.paused ? 'Pause' : (s.paused ? 'Resume' : 'Play'),
       showPlayIcon: !(s.playing && !s.paused), showPauseIcon: s.playing && !s.paused,
@@ -1087,9 +1087,9 @@ class Component extends DCLogic {
       logCount: shownLogs.length + ' of ' + logs.length + ' lines',
       logSegs: ['All', 'Warnings', 'Errors'].map((o) => ({ label: o, on: s.logLevel === o, bg: s.logLevel === o ? '#2A2F39' : 'transparent', fg: s.logLevel === o ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ logLevel: o }) })),
       tabContent: s.drawer && s.tab === 'content', tabOutput: s.drawer && s.tab === 'output', tabCommands: s.drawer && s.tab === 'commands', tabProblems: s.drawer && s.tab === 'problems',
-      drawer: s.drawer, drawerH: s.drawer ? 220 : 27, drawerLabel: s.drawer ? 'Hide drawer ▾' : 'Show drawer ▴', toggleDrawer: () => this.setState({ drawer: !s.drawer }),
+      drawer: s.drawer, drawerH: s.drawer ? 220 : 27, drawerLabel: s.drawer ? 'Hide Drawer ▾' : 'Show Drawer ▴', toggleDrawer: () => this.setState({ drawer: !s.drawer }),
       selectCoin: () => this.setState({ level: 'arena', sel: 'coin3' }),
-      fixCoin: () => this.setState({ fix: true, level: 'arena', sel: 'coin3', cmds: this.pushCmd('fix', 'SetProperty', 'Coin_03 › Sprite.Texture  coin_old.png → coin.png') }),
+      fixCoin: () => this.setState({ fix: true, level: 'arena', sel: 'coin3', cmds: this.pushCmd('fix', 'property.set', 'Coin_03 › Sprite.Texture  coin_old.png → coin.png') }),
       statusBg: s.playing ? '#5A4318' : hexA(accent, 0.18), statusFg: s.playing ? '#F8DDAA' : '#C9D6F5',
       statusText: s.playing ? (s.paused ? 'Paused' : 'Playing') : 'Ready',
       levelName: { arena: 'Arena', courtyard: 'Courtyard', mine: 'Mine_01' }[s.level]

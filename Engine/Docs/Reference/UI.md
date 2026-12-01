@@ -137,7 +137,7 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 | Call | Notes |
 | --- | --- |
 | `ToolButton(Label, Icon, Tone, MinWidth)` | a quiet toolbar button whose icon and label take the tone's color, such as the editor's Play |
-| `Button(Label, Kind, Icon)`, `WideButton(Label, Kind, Icon, Reserve)`, `IconButton(Icon, Tooltip, Kind)` | kinds: `Primary` (one per view), `Secondary`, `Ghost`, `Danger`, `Outline` (a thin border, for toolbars), `Alert` (an outlined action about a problem, such as "Next hitch"); `WideButton` fills the width less `Reserve` pixels |
+| `Button(Label, Kind, Icon)`, `WideButton(Label, Kind, Icon, Reserve)`, `IconButton(Icon, Tooltip, Kind)` | kinds: `Primary` (one per view), `Secondary`, `Ghost`, `Danger`, `Outline` (a thin border, for toolbars), `Alert` (an outlined action about a problem, such as "Next Hitch"); `WideButton` fills the width less `Reserve` pixels |
 | `NavItem(Icon, Label, bSelected)` | a sidebar entry |
 | `Checkbox(Label, bValue)`, `Switch(Label, bValue)` | |
 | `Segmented(Id, Options, Selected, Tooltips, Width)`, `GetSegmentedWidth(Options)` | options side by side; with a width, they share it equally |
@@ -188,7 +188,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `OpenPopupMenu(Id)`, `BeginPopupMenu(Id)` / `EndPopupMenu()` | a menu that opens from a button, such as ⋯ |
 | `MenuItem(Label, Shortcut, bChecked, bEnabled)` | an item: an accent check column on the left, the label, and the shortcut as a quiet note on the right; true when chosen |
 | `PanelMenuItems()` | a check item for each registered panel, under a capital label for each group: a closed panel opens, an open panel behind another tab comes to the front, the panel in front closes |
-| `LayoutMenuItems()` | the LAYOUTS section of a Window menu: presets and saved layouts with a dot on the current one and "engine" or "yours", **Save layout as…**, and **Reset to** the program's default layout ("Default" in a game, "Level design" in the editor) |
+| `LayoutMenuItems()` | the LAYOUTS section of a Window menu: presets and saved layouts with a dot on the current one and "engine" or "yours", **Save Layout as…**, and **Reset to** the program's default layout ("Default" in a game, "Level design" in the editor) |
 | `LayoutStatus()`, `GetLayoutStatusWidth()` | "Layout: Name · modified" at the end of a menu bar, and the width it takes |
 
 ### Feedback
@@ -263,7 +263,7 @@ Application.GetUI().GetPanels().Register({
 - **Open state.** A panel opens by default when `bOpenByDefault` is set. After that, the user's choice wins, and a panel that registers later still gets its saved state.
 - **Closing.** A tab is only its title, with no close button: the tab menu and the Window menu close panels, except one with `.bCanClose = false`, such as the viewport of an editor. Every tab stack marks its tab in front with an accent line.
 - **Keys.** A panel with `.bPassesKeys = true` leaves the keyboard to the program while it has focus, as the editor's viewport does for the game it plays; other panels take arrow keys for moving between widgets.
-- **Tab menu.** Right-click a panel's tab or title bar: the panel's name, then **Close**, **Close other tabs**, **Move to left**, **Move to right**, **Move to bottom**, **Float**, **Reset to default place**. Items for where the panel already is are off, and **Close other tabs** is off when the stack holds no other tab.
+- **Tab menu.** Right-click a panel's tab or title bar: the panel's name, then **Close**, **Close Other Tabs**, **Move to Left**, **Move to Right**, **Move to Bottom**, **Float**, **Reset to Default Place**. Items for where the panel already is are off, and **Close Other Tabs** is off when the stack holds no other tab.
 - **Draw callbacks** must not register or unregister panels.
 
 ### Layouts
@@ -305,7 +305,7 @@ Closed = []
 
 - **The user's layout.** `MApplication` keeps it at `~/.local/share/Engine/Layouts/<Title>.toml` (Linux), writes it a second after each change and on exit, and reads it at start. Automated runs (`-ExitAfterFrames`) neither read nor write it, so screenshots show the layout they ask for. Files in the older format, with only `[Panels]`, still load.
 - **Presets.** `Default`, `Level design`, `Debug` and `Minimal` live in `Engine/Config/Layouts/` and are compiled into every program. A preset opens the panels it names; other panels open as their description wants, and its `[Panels]` section can close some. The parts of a preset that hold no registered panel are left out, and the rest takes the space, so the editor presets also suit a game.
-- **Saved layouts.** **Save layout as…** writes the current layout to `~/.local/share/Engine/Layouts/<Title>/<Name>.toml`; the Window menu lists it after the presets, marked "yours". The preset names are taken.
+- **Saved layouts.** **Save Layout as…** writes the current layout to `~/.local/share/Engine/Layouts/<Title>/<Name>.toml`; the Window menu lists it after the presets, marked "yours". The preset names are taken.
 - **Modified.** Moving, docking, floating, opening or closing a panel marks the layout as modified; resizing does not. Choosing or saving a layout clears the mark.
 - **Unknown panels.** Ids that no registered panel has, such as the panels of a plugin that is off, stay in the file. When such a panel registers later in the session, it goes back to its place.
 - **Readable sizes.** When a layout is built, a column beside the central area is at least 280 design pixels wide and a row at least 160 high, up to half the space. A floating panel is kept inside the window.

@@ -75,7 +75,7 @@ input{font:inherit;color:inherit}
           <span style="width: 12px; color: {{ accent }}">{{ p.mark }}</span><span style="flex: 1">{{ p.name }}</span><span style="font-size: 10.5px; color: #6B7280">{{ p.src }}</span>
         </button>
       </sc-for>
-      <button class="hov" onClick="{{ saveAs }}" style="width: 100%; height: 24px; display: flex; align-items: center; padding: 0 12px 0 32px; text-align: left">Save layout as…</button>
+      <button class="hov" onClick="{{ saveAs }}" style="width: 100%; height: 24px; display: flex; align-items: center; padding: 0 12px 0 32px; text-align: left">Save Layout as…</button>
       <button class="hov" onClick="{{ resetLayout }}" style="width: 100%; height: 24px; display: flex; align-items: center; padding: 0 12px 0 32px; text-align: left">Reset to Default</button>
       <div style="padding: 8px 12px; font-size: 11px; color: #858D9B; line-height: 1.45">Ticking a closed panel opens it where it was last, or at its default dock if it never was. Ticking an open one focuses it; untick closes it.</div>
     </section>
@@ -94,6 +94,18 @@ input{font:inherit;color:inherit}
             <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #4A505C; font-size: 11px">{{ l.body }}</div>
           </div>
         </sc-for>
+        <sc-if value="{{ drawer }}" hint-placeholder-val="{{ false }}">
+          <div title="The editor's drawer: part of its frame, not a panel. Ctrl Space hides or shows it." style="position: absolute; left: calc({{ drawer.x }}% + 3px); top: calc({{ drawer.y }}% + 3px); width: calc({{ drawer.w }}% - 6px); height: calc({{ drawer.h }}% - 6px); display: flex; flex-direction: column; border-radius: 3px; background: #15181D; border: 1px dashed #3A404C; overflow: hidden">
+            <div style="height: 20px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid #23272F">
+              <sc-for list="{{ drawer.tabs }}" as="t" hint-placeholder-count="4">
+                <button onClick="{{ t.pick }}" style="display: flex; align-items: center; padding: 0 10px; font-size: 11.5px; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">{{ t.title }}</button>
+              </sc-for>
+              <span style="flex: 1"></span>
+              <span style="display: flex; align-items: center; padding: 0 8px; font-size: 10.5px; color: #6B7280">editor drawer · not a panel · Ctrl Space</span>
+            </div>
+            <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #4A505C; font-size: 11px">Content, Output, Commands and Problems live here in the level editor</div>
+          </div>
+        </sc-if>
         <sc-for list="{{ floats }}" as="f" hint-placeholder-count="1">
           <div style="position: absolute; left: {{ f.x }}%; top: {{ f.y }}%; width: 34%; height: 34%; display: flex; flex-direction: column; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 30px rgba(0,0,0,.55)">
             <div onContextMenu="{{ f.menu }}" title="Right-click for the tab menu" style="height: 20px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: #15181D; border-bottom: 1px solid #23272F; font-size: 11.5px"><span style="flex: 1">{{ f.title }}</span><span style="font-size: 10px; color: #858D9B">floating</span></div>
@@ -140,10 +152,10 @@ input{font:inherit;color:inherit}
 class Component extends DCLogic {
   registry() {
     return [
-      ['Level.Viewport', 'Viewport', 'LEVEL', 'center', ''], ['Level.Outliner', 'Outliner', 'LEVEL', 'rightTop', ''], ['Level.Details', 'Details', 'LEVEL', 'rightBottom', ''], ['Level.WorldSettings', 'World Settings', 'LEVEL', 'rightBottom', ''],
+      ['Level.Viewport', 'Viewport', 'LEVEL', 'center', ''], ['Level.Outliner', 'Outliner', 'LEVEL', 'rightTop', ''], ['Level.Scenes', 'Scenes', 'LEVEL', 'rightTop', ''], ['Level.Details', 'Details', 'LEVEL', 'rightBottom', ''], ['Level.WorldSettings', 'World Settings', 'LEVEL', 'rightBottom', ''], ['Level.History', 'History', 'LEVEL', 'rightBottom', ''],
       ['Assets.ContentBrowser', 'Content Browser', 'ASSETS', 'bottom', ''],
       ['Debug.Stats', 'Stats', 'DEBUG', 'rightBottom', ''], ['Debug.Output', 'Output Log', 'DEBUG', 'bottom', ''], ['Debug.Insights', 'Insights', 'DEBUG', 'float', ''], ['Debug.ConsoleVariables', 'Console Variables', 'DEBUG', 'bottom', ''], ['Debug.Input', 'Input', 'DEBUG', 'rightBottom', ''], ['Debug.Problems', 'Problems', 'DEBUG', 'bottom', ''],
-      ['Agent.Commands', 'Commands', 'AGENT', 'bottom', ''], ['Agent.Session', 'Agent Session', 'AGENT', 'rightBottom', ''],
+      ['Agent.Commands', 'Commands', 'TOOLS', 'bottom', ''], ['Tools.Agent', 'Agent Session', 'TOOLS', 'rightBottom', ''],
       ['Loot.Preview', 'Loot Preview', 'PLUGINS', 'bottom', '', true]
     ];
   }
@@ -151,14 +163,19 @@ class Component extends DCLogic {
   preset(name) {
     const P = {
       Default: { left: [], center: ['Level.Viewport'], bottom: ['Assets.ContentBrowser', 'Debug.Output', 'Agent.Commands', 'Debug.Problems'], rightTop: ['Level.Outliner'], rightBottom: ['Level.Details', 'Level.WorldSettings'], float: [] },
-      'Level design': { left: ['Assets.ContentBrowser'], center: ['Level.Viewport'], bottom: ['Debug.Output'], rightTop: ['Level.Outliner'], rightBottom: ['Level.Details'], float: [] },
+      'Level design': { left: [], center: ['Level.Viewport'], bottom: [], rightTop: ['Level.Outliner', 'Level.Scenes'], rightBottom: ['Level.Details', 'Level.WorldSettings', 'Level.History', 'Tools.Agent'], float: [] },
       Debug: { left: [], center: ['Level.Viewport'], bottom: ['Debug.Output', 'Debug.ConsoleVariables', 'Debug.Input'], rightTop: ['Level.Outliner'], rightBottom: ['Debug.Stats', 'Level.Details'], float: ['Debug.Insights'] },
       Minimal: { left: [], center: ['Level.Viewport'], bottom: [], rightTop: [], rightBottom: ['Level.Details'], float: [] }
     };
     return JSON.parse(JSON.stringify(P[name]));
   }
 
-  state = { name: 'Default', areas: this.preset('Default'), active: {}, ctx: null, dirty: false, toast: '', custom: [], naming: false, nameDraft: '', nameErr: '' };
+  // The level editor's frame has a drawer below the viewport; it is not a panel, so it is not in the layout file.
+  frame(name) {
+    return name === 'Level design' ? { drawer: ['Content', 'Output', 'Commands', 'Problems'], rightW: 25, rtH: 46 } : { drawer: [], rightW: 26, rtH: 40 };
+  }
+
+  state = { name: 'Default', areas: this.preset('Default'), frame: this.frame('Default'), drawerTab: 'Content', active: {}, ctx: null, dirty: false, toast: '', custom: [], naming: false, nameDraft: '', nameErr: '' };
 
   saveNamed() {
     const s = this.state;
@@ -166,7 +183,7 @@ class Component extends DCLogic {
     const presets = ['Default', 'Level design', 'Debug', 'Minimal'];
     if (!n) { this.setState({ nameErr: 'Enter a name.' }); return; }
     if (presets.some((p) => p.toLowerCase() === n.toLowerCase())) { this.setState({ nameErr: '“' + n + '” is a preset name. Pick another.' }); return; }
-    this['saved_' + n] = JSON.parse(JSON.stringify(s.areas));
+    this['saved_' + n] = JSON.parse(JSON.stringify(s.areas)); this['frame_' + n] = s.frame;
     this.setState({ naming: false, custom: s.custom.includes(n) ? s.custom : s.custom.concat([n]), name: n, dirty: false, toast: 'Saved “' + n + '” to ~/.local/share/Engine/Layouts/<Title>/' + n + '.toml' });
   }
 
@@ -188,18 +205,22 @@ class Component extends DCLogic {
     const A = s.areas;
     const def = (id) => (R.find((r) => r[0] === id) || [])[3];
 
-    const groups = ['LEVEL', 'ASSETS', 'DEBUG', 'AGENT', 'PLUGINS'];
+    const groups = ['LEVEL', 'ASSETS', 'DEBUG', 'TOOLS', 'PLUGINS'];
     const menu = groups.map((g) => ({ name: g, items: R.filter((r) => r[2] === g).map(([id, t, , d, key, plugin]) => {
       const open = !!this.where(id, A);
       return { title: t, key, plugin: !!plugin, open, check: open ? '✓' : '', toggle: () => open ? this.move(id, null) : this.move(id, d) };
     }) }));
 
     const leftW = A.left.length ? 20 : 0;
-    const rightW = A.rightTop.length || A.rightBottom.length ? 26 : 0;
+    const F = s.frame;
+    const rightW = A.rightTop.length || A.rightBottom.length ? F.rightW : 0;
     const mainW = 100 - leftW - rightW;
-    const bottomH = A.bottom.length ? 32 : 0;
-    const rtH = A.rightTop.length ? (A.rightBottom.length ? 40 : 100) : 0;
-    const rects = { left: [0, 0, leftW, 100], center: [leftW, 0, mainW, 100 - bottomH], bottom: [leftW, 100 - bottomH, mainW, bottomH], rightTop: [100 - rightW, 0, rightW, rtH], rightBottom: [100 - rightW, rtH, rightW, 100 - rtH] };
+    const drawerH = F.drawer.length ? 26 : 0;
+    const bottomH = A.bottom.length ? 28 : 0;
+    const rtH = A.rightTop.length ? (A.rightBottom.length ? F.rtH : 100) : 0;
+    const rects = { left: [0, 0, leftW, 100], center: [leftW, 0, mainW, 100 - bottomH - drawerH], bottom: [leftW, 100 - bottomH - drawerH, mainW, bottomH], rightTop: [100 - rightW, 0, rightW, rtH], rightBottom: [100 - rightW, rtH, rightW, 100 - rtH] };
+    const drawerTab = F.drawer.includes(s.drawerTab) ? s.drawerTab : F.drawer[0];
+    const drawer = F.drawer.length ? { x: leftW, y: 100 - drawerH, w: mainW, h: drawerH, tabs: F.drawer.map((t) => ({ title: t, fg: t === drawerTab ? '#E4E7EC' : '#858D9B', line: t === drawerTab ? accent : 'transparent', bg: t === drawerTab ? '#181B21' : 'transparent', pick: () => this.setState({ drawerTab: t }) })) } : false;
     const leaves = Object.keys(rects).filter((a) => A[a].length).map((a) => {
       const act = A[a].includes(s.active[a]) ? s.active[a] : A[a][0];
       const [x, y, w, h] = rects[a];
@@ -217,24 +238,24 @@ class Component extends DCLogic {
       const item = (label, fn, disabled, sep) => ({ label, pick: fn, disabled: !!disabled, op: disabled ? 0.4 : 1, sep: sep ? '1px solid #2B303A' : 'none' });
       ctxItems = [
         item('Close', () => this.move(id, null), id === 'Level.Viewport'),
-        item('Close other tabs', () => { const areas = JSON.parse(JSON.stringify(A)); areas[area] = [id]; this.setState({ areas, ctx: null, dirty: true }); }, !others.length || area === 'float'),
-        item('Move to left', () => this.move(id, 'left'), area === 'left', true),
-        item('Move to right', () => this.move(id, 'rightBottom'), area === 'rightBottom'),
-        item('Move to bottom', () => this.move(id, 'bottom'), area === 'bottom'),
+        item('Close Other Tabs', () => { const areas = JSON.parse(JSON.stringify(A)); areas[area] = [id]; this.setState({ areas, ctx: null, dirty: true }); }, !others.length || area === 'float'),
+        item('Move to Left', () => this.move(id, 'left'), area === 'left', true),
+        item('Move to Right', () => this.move(id, 'rightBottom'), area === 'rightBottom'),
+        item('Move to Bottom', () => this.move(id, 'bottom'), area === 'bottom'),
         item('Float', () => this.move(id, 'float'), area === 'float'),
-        item('Reset to default place', () => this.move(id, def(id)), area === def(id), true)
+        item('Reset to Default Place', () => this.move(id, def(id)), area === def(id), true)
       ];
     }
 
     const presetNames = ['Default', 'Level design', 'Debug', 'Minimal'].concat(s.custom);
-    const presets = presetNames.map((n) => ({ name: n, on: s.name === n, mark: s.name === n ? '●' : '', src: s.custom.includes(n) ? 'yours' : 'engine', pick: () => this.setState({ name: n, areas: s.custom.includes(n) ? JSON.parse(JSON.stringify(this['saved_' + n] || A)) : this.preset(n), dirty: false, ctx: null, active: {} }) }));
+    const presets = presetNames.map((n) => ({ name: n, on: s.name === n, mark: s.name === n ? '●' : '', src: s.custom.includes(n) ? 'yours' : 'engine', pick: () => this.setState({ name: n, areas: s.custom.includes(n) ? JSON.parse(JSON.stringify(this['saved_' + n] || A)) : this.preset(n), frame: s.custom.includes(n) ? (this['frame_' + n] || F) : this.frame(n), dirty: false, ctx: null, active: {} }) }));
 
     const nodes = [];
     let nid = 0;
     const leaf = (a) => { const id = ++nid; nodes.push({ id, area: a, tabs: A[a], active: A[a].includes(s.active[a]) ? s.active[a] : A[a][0] }); return id; };
     const docksOf = { center: ['Center'], bottom: ['Bottom'], left: ['Left'], rightTop: ['RightTop'], rightBottom: ['RightBottom', 'Right'] };
     const split = (axis, ratio, mk1, mk2) => { const id = ++nid; const n = { id, axis, ratio }; nodes.push(n); n.children = [mk1(), mk2()]; return id; };
-    const right = () => A.rightTop.length && A.rightBottom.length ? split('Y', 0.4, () => leaf('rightTop'), () => leaf('rightBottom')) : leaf(A.rightTop.length ? 'rightTop' : 'rightBottom');
+    const right = () => A.rightTop.length && A.rightBottom.length ? split('Y', F.rtH / 100, () => leaf('rightTop'), () => leaf('rightBottom')) : leaf(A.rightTop.length ? 'rightTop' : 'rightBottom');
     const main = () => A.bottom.length ? split('Y', 0.68, () => leaf('center'), () => leaf('bottom')) : leaf('center');
     const rest = () => rightW ? split('X', +(mainW / (mainW + rightW)).toFixed(2), main, right) : main();
     if (leftW) split('X', 0.2, () => leaf('left'), rest); else rest();
@@ -244,7 +265,7 @@ class Component extends DCLogic {
     nodes.forEach((n) => {
       lines.push('', '[[Node]]', 'Id = ' + n.id);
       if (n.axis) lines.push('Split = ' + q(n.axis), 'Ratio = ' + n.ratio, 'Children = [' + n.children.join(', ') + ']');
-      else { lines.push('Tabs = [' + n.tabs.map(q).join(', ') + ']'); if (n.area === 'center') lines.push('Central = true'); else lines.push('Active = ' + q(n.active)); lines.push('Docks = [' + docksOf[n.area].map(q).join(', ') + ']'); }
+      else { lines.push('Tabs = [' + n.tabs.map(q).join(', ') + ']'); if (n.area === 'center') lines.push('Central = true'); else lines.push('Active = ' + q(n.active)); const docks = n.area === 'center' ? ['Center'].concat(leftW ? [] : ['Left'], A.bottom.length ? [] : ['Bottom']) : docksOf[n.area]; lines.push('Docks = [' + docks.map(q).join(', ') + ']'); }
     });
     A.float.forEach((id, i) => lines.push('', '[[Floating]]', 'Panel = ' + q(id), 'Rect = [' + (240 + i * 40) + ', ' + (160 + i * 40) + ', 900, 420]'));
     const closed = R.map((r) => r[0]).filter((id) => !this.where(id, A));
@@ -252,7 +273,7 @@ class Component extends DCLogic {
     lines.push('', '[Panels]', 'Open = [' + open.map(q).join(', ') + ']', 'Closed = [' + closed.map(q).join(', ') + ']');
 
     return {
-      accent, menu, leaves, floats, presets, ctxItems,
+      accent, menu, leaves, floats, presets, ctxItems, drawer,
       ctxOpen: !!s.ctx, ctxX: s.ctx ? Math.min(s.ctx.x + 2, 78) : 0, ctxY: s.ctx ? s.ctx.y : 0, ctxTitle: s.ctx ? title(s.ctx.id) : '',
       layoutName: s.name, dirtyMark: s.dirty ? ' · modified' : '',
       toml: lines.join('\n'),
@@ -264,7 +285,7 @@ class Component extends DCLogic {
       cancelName: () => this.setState({ naming: false }),
       confirmName: () => this.saveNamed(),
       onNameKey: (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); this.saveNamed(); } if (ev.key === 'Escape') this.setState({ naming: false }); },
-      resetLayout: () => this.setState({ name: 'Default', areas: this.preset('Default'), dirty: false, ctx: null, active: {}, toast: 'Layout reset to Default.' })
+      resetLayout: () => this.setState({ name: 'Default', areas: this.preset('Default'), frame: this.frame('Default'), dirty: false, ctx: null, active: {}, toast: 'Layout reset to Default.' })
     };
   }
 }

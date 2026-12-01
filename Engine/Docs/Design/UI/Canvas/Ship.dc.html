@@ -227,7 +227,7 @@ class Component extends DCLogic {
       configs: seg(['Debug', 'Development', 'Shipping'], 'config'),
       platforms: seg(['Linux', 'Windows'], 'platform'),
       running: s.running, runOpacity: s.running ? 0.5 : 1,
-      runLabel: s.running ? 'Running…' : (s.ran ? 'Run again' : 'Run pipeline'),
+      runLabel: s.running ? 'Running…' : (s.ran ? 'Run Again' : 'Run Pipeline'),
       onRun: () => this.run(),
       showIssues: v === 1 && s.status[1] !== 'wait' && s.status[1] !== 'run', showLog: !(v === 1 && s.status[1] !== 'wait' && s.status[1] !== 'run'),
       fix: () => this.setState({ fixed: true }),

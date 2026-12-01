@@ -31,7 +31,7 @@ Shipping builds have no console, and keep cheats such as `slomo` off.
 
 Press **F1**, then choose **Window → Console Variables**. The panel lists every setting with its value, its default, the layer it comes from (Default, Project, Platform, User, Command line or Console), and whether it is a cheat or read at start. Change a value in the table: it goes into the console layer, like a typed change.
 
-Console changes last until the game quits. To keep them, press **Save changes to User**: they move into your user settings file, `~/.local/share/Engine/Settings/<Game>.toml`, which the game reads at every start.
+Console changes last until the game quits. To keep them, press **Save Changes to User**: they move into your user settings file, `~/.local/share/Engine/Settings/<Game>.toml`, which the game reads at every start.
 
 The **View** menu writes your UI density and scale there too, so they stay as you left them.
 

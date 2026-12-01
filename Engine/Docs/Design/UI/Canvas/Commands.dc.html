@@ -149,7 +149,7 @@ input{font:inherit;color:inherit}
           <sc-if value="{{ noPending }}" hint-placeholder-val="{{ false }}">
             <div style="display: flex; align-items: center; gap: 8px">
               <span style="font-size: 12px; color: #858D9B; flex: 1">No request waiting.</span>
-              <button class="btn" onClick="{{ simulate }}">Simulate an agent request</button>
+              <button class="btn" onClick="{{ simulate }}">Simulate an Agent Request</button>
             </div>
           </sc-if>
 
@@ -175,19 +175,38 @@ class Component extends DCLogic {
       { src: 'Agent', title: 'Spawn enemy wave on platform', when: '4 min', cmds: ['entity.create Slime_02 prefab=Prefabs/Slime parent=Enemies', 'property.set Slime_02 Transform.Position (0, 1120, 520)', 'property.set Slime_02 EnemyAI.PatrolDistance 200 → 320'] },
       { src: 'CLI', title: 'Set Player health', when: '9 min', cmds: ['property.set Player Health.Health 100 → 80'] },
       { src: 'You', title: 'Rename Slime → Slime_01', when: '12 min', cmds: ['entity.rename d2f7a9c4… "Slime" → "Slime_01"'] },
-      { src: 'You', title: 'Import hero.png', when: '20 min', cmds: ['asset.import Sprites/hero.png', 'asset.writeMeta hero.png.meta (new GUID 51b0…c7e2)'] }
+      { src: 'You', title: 'Rename folder Enemy → Enemies', when: '20 min', cmds: ['folder.rename Enemy → Enemies (4 entities)'] }
     ]
   };
 
   registry() {
     return [
-      { id: 'entity.create', title: 'Create Entity', cat: 'Entity', key: 'Ctrl Shift N', undo: true, desc: 'Adds an entity to the open scene, optionally from a prefab.', inputs: [['name', 'FString', true], ['prefab', 'TAssetRef<FPrefab>'], ['parent', 'FEntityRef']], result: '{ "entity": "FEntityRef" }', cli: '--name=Slime_03 --prefab=Prefabs/Slime --parent=Enemies' },
+      { id: 'entity.create', title: 'Create Entity', cat: 'Entity', key: 'Ctrl Shift N', undo: true, desc: 'Adds an entity to the open level, optionally from a prefab.', inputs: [['name', 'FString', true], ['prefab', 'TAssetRef<FPrefab>'], ['parent', 'FEntityRef']], result: '{ "entity": "FEntityRef" }', cli: '--name=Slime_03 --prefab=Prefabs/Slime --parent=Enemies' },
       { id: 'entity.rename', title: 'Rename Entity', cat: 'Entity', key: 'F2', undo: true, desc: 'Changes the display name. The id, and every reference to it, stay the same.', inputs: [['entity', 'FEntityRef', true], ['name', 'FString', true]], result: '{}', cli: '--entity=Player --name=Hero' },
       { id: 'entity.delete', title: 'Delete Entities', cat: 'Entity', key: 'Del', undo: true, destructive: true, desc: 'Removes entities and their children. References to them are reported, not silently cleared.', inputs: [['entities', 'TArray<FEntityRef>', true]], result: '{ "brokenReferences": "TArray<FEntityRef>" }', cli: '--entities=Slime_02' },
       { id: 'property.set', title: 'Set Property', cat: 'Property', key: '', undo: true, desc: 'Writes one reflected property. ClampMin/ClampMax and types are checked first.', inputs: [['entity', 'FEntityRef', true], ['path', 'FString', true], ['value', 'reflected type', true]], result: '{ "old": "…", "new": "…" }', cli: '--entity=Player --path=Health.Health --value=80' },
       { id: 'property.reset', title: 'Reset to Default', cat: 'Property', key: '', undo: true, desc: 'Removes the override so the type default applies again.', inputs: [['entity', 'FEntityRef', true], ['path', 'FString', true]], result: '{}', cli: '--entity=Player --path=Health.Health' },
-      { id: 'asset.move', title: 'Move or Rename Asset', cat: 'Asset', key: '', undo: true, desc: 'Moves the file and its .meta. The GUID never changes, so nothing breaks.', inputs: [['asset', 'FAssetId', true], ['to', 'FPath', true]], result: '{ "path": "FPath" }', cli: '--asset=Sprites/hero.png --to=Sprites/Player/hero.png' },
-      { id: 'scene.open', title: 'Open Scene', cat: 'Scene', key: 'Ctrl O', undo: false, desc: 'Loads a scene into the editor world.', inputs: [['scene', 'TAssetRef<FScene>', true]], result: '{ "objects": "int32" }', cli: '--scene=Levels/Arena' },
+      { id: 'entity.move', title: 'Move to Folder', cat: 'Entity', key: '', undo: true, desc: 'Puts entities in an Outliner folder. Folders only organise the Outliner; they have no transform and are not part of the game.', inputs: [['entities', 'TArray<FEntityRef>'], ['folder', 'FString']], result: '{}', cli: '--entities=Slime_01,Slime_02 --folder=Enemies' },
+      { id: 'folder.rename', title: 'Rename Folder', cat: 'Entity', key: '', undo: true, desc: 'Renames an Outliner folder, for every entity in it.', inputs: [['folder', 'FString', true], ['name', 'FString', true]], result: '{}', cli: '--folder=Enemies --name=Slimes' },
+      { id: 'entity.setActive', title: 'Set Active', cat: 'Entity', key: '', undo: true, desc: 'Switches an entity on or off. An entity that is off is not drawn, and its behaviors and its children’s do not run.', inputs: [['entity', 'FEntityRef', true], ['active', 'bool', true]], result: '{}', cli: '--entity=Slime_02 --active=false' },
+      { id: 'entity.references', title: 'Show References', cat: 'Entity', key: 'Alt Shift R', undo: false, desc: 'Lists the entities whose components point at an entity.', inputs: [['entity', 'FEntityRef', true]], result: '{ "referencers": "TArray<FEntityRef>" }', cli: '--entity=Player' },
+      { id: 'outliner.rename', title: 'Rename', cat: 'Entity', key: 'F2', undo: true, desc: 'Renames the selected entity in place, in the Outliner.', inputs: [], result: '{}', cli: '' },
+      { id: 'edit.copy', title: 'Copy', cat: 'Edit', key: 'Ctrl C', undo: false, desc: 'Puts entities and their children on the clipboard, as the text of their objects.', inputs: [['entities', 'TArray<FEntityRef>']], result: '{}', cli: '--entities=Slime_01' },
+      { id: 'edit.paste', title: 'Paste', cat: 'Edit', key: 'Ctrl V', undo: true, desc: 'Makes the copied entities again, with new ids, beside the originals or under --parent.', inputs: [['parent', 'FEntityRef']], result: '{ "entities": "TArray<FEntityRef>" }', cli: '--parent=Enemies' },
+      { id: 'asset.import', title: 'Import Asset', cat: 'Asset', key: '', undo: false, desc: 'Copies a file into a folder of Content and makes it an asset with a new id: an image, a font, a data or an input file.', inputs: [['file', 'FPath', true], ['folder', 'folder in Content']], result: '{ "asset": "FAssetId" }', cli: '--file=~/Art/slime.png --folder=Sprites' },
+      { id: 'asset.rename', title: 'Rename Asset', cat: 'Asset', key: '', undo: false, desc: 'Renames the file and its .meta, so it keeps its id and every reference to it. A file change, outside the undo history.', inputs: [['asset', 'FAssetId', true], ['name', 'FString', true]], result: '{ "path": "FPath" }', cli: '--asset=Sprites/hero.png --name=player' },
+      { id: 'asset.duplicate', title: 'Duplicate Asset', cat: 'Asset', key: '', undo: false, desc: 'Copies an asset beside it, named with _2 after it, with a new id.', inputs: [['asset', 'FAssetId', true]], result: '{ "asset": "FAssetId" }', cli: '--asset=Sprites/coin.png' },
+      { id: 'asset.move', title: 'Move Asset', cat: 'Asset', key: '', undo: false, desc: 'Moves an asset to another folder of Content. The id never changes, so nothing breaks. A file change, outside the undo history.', inputs: [['asset', 'FAssetId', true], ['folder', 'folder in Content']], result: '{ "path": "FPath" }', cli: '--asset=Sprites/hero.png --folder=Sprites/Player' },
+      { id: 'asset.delete', title: 'Delete Asset', cat: 'Asset', key: '', undo: false, destructive: true, desc: 'Moves the files to the project’s Saved/Deleted folder, from where they can be put back. Refuses while something points at it, unless --force.', inputs: [['asset', 'FAssetId', true], ['force', 'bool']], result: '{}', cli: '--asset=Sprites/coin_old.png' },
+      { id: 'level.new', title: 'New Level', cat: 'Level', key: '', undo: false, desc: 'Starts an empty level without a file. The undo history starts again.', inputs: [['discard', 'bool']], result: '{}', cli: '' },
+      { id: 'level.open', title: 'Open Level', cat: 'Level', key: 'Ctrl O', undo: false, desc: 'Loads a level into the edit world, in place of the open one. The undo history starts again.', inputs: [['level', 'FString', true], ['discard', 'bool']], result: '{ "objects": "int32" }', cli: '--level=Levels/Arena' },
+      { id: 'level.saveAs', title: 'Save Level As', cat: 'Level', key: '', undo: false, desc: 'Gives the level a file, Levels/Name/Name.level, and writes every object.', inputs: [['name', 'FString', true]], result: '{ "file": "FPath" }', cli: '--name=Arena_02' },
+      { id: 'level.setStartup', title: 'Set as Startup Level', cat: 'Level', key: '', undo: false, desc: 'Makes the open level the one the game starts in and the editor opens, in the project file.', inputs: [], result: '{}', cli: '' },
+      { id: 'file.saveAll', title: 'Save All', cat: 'File', key: 'Ctrl S', undo: false, desc: 'Writes the level’s objects that changed, and removes the files of the deleted ones.', inputs: [], result: '{ "written": "int32" }', cli: '' },
+      { id: 'view.focus', title: 'Focus on Selection', cat: 'View', key: 'F', undo: false, desc: 'Moves the view so the selected entity is in its middle.', inputs: [], result: '{}', cli: '' },
+      { id: 'content.browse', title: 'Browse to Asset', cat: 'View', key: '', undo: false, desc: 'Shows an asset in the Content browser of the drawer, selected, with its references.', inputs: [['asset', 'FAssetId', true]], result: '{}', cli: '--asset=Sprites/coin.png' },
+      { id: 'panel.show', title: 'Show Panel', cat: 'View', key: '', undo: false, desc: 'Opens a panel and brings it to the front.', inputs: [['panel', 'panel id', true]], result: '{}', cli: '--panel=Level.WorldSettings' },
+      { id: 'settings.open', title: 'Project Settings', cat: 'Edit', key: '', undo: false, desc: 'Opens Project Settings and Editor Preferences on a section; left out, General.', inputs: [['section', 'FString']], result: '{}', cli: '--section=Rendering' },
       { id: 'play.start', title: 'Play in Editor', cat: 'Play', key: 'Alt P', undo: false, desc: 'Copies the editor world into a play world and runs it.', inputs: [['paused', 'bool']], result: '{ "session": "int32" }', cli: '' },
       { id: 'play.step', title: 'Step Frames', cat: 'Play', key: '', undo: false, desc: 'Advances a paused play world by whole fixed steps. Deterministic for tests and agents.', inputs: [['frames', 'int32', true]], result: '{ "frame": "int64" }', cli: '--frames=120' },
       { id: 'input.send', title: 'Send Input', cat: 'Play', key: '', undo: false, desc: 'Presses or releases a named action in the play world.', inputs: [['action', 'FName', true], ['pressed', 'bool', true], ['frames', 'int32']], result: '{}', cli: '--action=Jump --pressed=true --frames=10' },
@@ -200,7 +219,7 @@ class Component extends DCLogic {
   agentRequests() {
     return [
       ['entity.delete --entities=Slime_02', 'Slime_02 overlaps the platform edge; removing the duplicate.', 'Delete Slime_02'],
-      ['asset.move --asset=Sprites/coin_old.png --to=Sprites/Legacy/coin_old.png', 'Grouping unused sprites before the cook step.', 'Move coin_old.png'],
+      ['entity.move --entities=Coin_01,Coin_02,Coin_03 --folder=Pickups', 'Grouping the coins before the Coin Row prefab replaces them.', 'Move 3 coins to Pickups'],
       ['entity.delete --entities=Coin_01,Coin_02,Coin_03', 'Replacing coins with a Coin Row prefab.', 'Delete 3 coins']
     ];
   }
@@ -218,7 +237,7 @@ class Component extends DCLogic {
     const q = s.query.trim().toLowerCase();
     const list = reg.filter((c) => !q || (c.title + ' ' + c.id + ' ' + c.cat).toLowerCase().includes(q));
     const curIdx = Math.min(s.cur, Math.max(list.length - 1, 0));
-    const catFg = { Entity: '#86A9F4', Property: '#8FD3E0', Asset: '#A9D18E', Scene: '#E6B061', Play: '#F2A27E', Schema: '#C2B0F4', Build: '#C5CAD3' };
+    const catFg = { Entity: '#86A9F4', Property: '#8FD3E0', Asset: '#A9D18E', Level: '#E6B061', File: '#E6B061', Edit: '#A0A7B4', View: '#A0A7B4', Play: '#F2A27E', Schema: '#C2B0F4', Build: '#C5CAD3' };
 
     const run = (c) => {
       const tx = { src: 'You', title: c.title, when: 'now', cmds: [c.id + ' ' + c.cli] };
@@ -236,7 +255,7 @@ class Component extends DCLogic {
     const cur = {
       title: c.title, desc: c.desc, schema,
       cli: 'SandboxCLI ' + c.id + (c.cli ? ' ' + c.cli : ''),
-      undoText: c.undo ? 'undoable' : 'no document change', undoBg: c.undo ? '#16301F' : '#2A2F39', undoFg: c.undo ? '#8FDCAB' : '#C5CAD3'
+      undoText: c.undo ? 'undoable' : (c.cat === 'Asset' ? 'file change · outside the undo history' : 'not in the undo history'), undoBg: c.undo ? '#16301F' : '#2A2F39', undoFg: c.undo ? '#8FDCAB' : '#C5CAD3'
     };
 
     const src = { You: ['#1D2740', '#A9C2F8'], CLI: ['#15292E', '#8FD3E0'], Agent: ['#261F3A', '#C2B0F4'] };
@@ -252,7 +271,7 @@ class Component extends DCLogic {
     const reqs = this.agentRequests();
     const req = reqs[s.pendingIdx % reqs.length];
     const approveReq = () => this.setState(Object.assign(this.addTx({ src: 'Agent', title: req[2] + ' (approved)', when: 'now', cmds: [req[0]] }), { pending: false, pendingIdx: s.pendingIdx + 1 }));
-    const policies = [['ask', 'Ask every time'], ['destructive', 'Ask for deletes'], ['all', 'Allow all']].map(([id, label]) => ({
+    const policies = [['ask', 'Ask Every Time'], ['destructive', 'Ask for Deletes'], ['all', 'Allow All']].map(([id, label]) => ({
       label, on: s.policy === id, bg: s.policy === id ? '#2A2F39' : 'transparent', fg: s.policy === id ? '#E4E7EC' : '#A0A7B4',
       pick: () => { if (id === 'all' && s.pending) { approveReq(); this.setState({ policy: id }); } else this.setState({ policy: id }); }
     }));

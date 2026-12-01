@@ -127,7 +127,7 @@ void SEditorDrawer::DrawTabs()
     }
 
     // At the end: hide or show
-    const FString ToggleLabel = FString::Format("{}  {}", bOpen ? "Hide drawer" : "Show drawer", SUI::IconText(bOpen ? EUIIcon::ChevronDown : EUIIcon::ChevronRight));
+    const FString ToggleLabel = FString::Format("{}  {}", bOpen ? "Hide Drawer" : "Show Drawer", SUI::IconText(bOpen ? EUIIcon::ChevronDown : EUIIcon::ChevronRight));
     SUI::AlignRight(SUI::GetButtonWidth(ToggleLabel));
     if (SUI::Button(ToggleLabel, EUIButton::Ghost))
     {
@@ -173,7 +173,7 @@ void SEditorDrawer::DrawCommands()
     }
     SUI::TextInFont("Every change is a command, whoever made it.", EUIFont::Small, EUITone::Faint);
     SUI::SameLine();
-    if (SUI::Button("Full history \xE2\x80\xBA", EUIButton::Ghost))
+    if (SUI::Button("Full History \xE2\x80\xBA", EUIButton::Ghost))
     {
         Editor.GetApplication().GetUI().FocusPanel("Level.History");
     }

@@ -63,7 +63,7 @@ void SAgentPanel::Draw()
     SUI::Space(6.0f);
     SUI::SectionLabel("Permission");
     static constexpr FStringView Ids[] = {"ask", "destructive", "all"};
-    static constexpr FStringView Labels[] = {"Ask every time", "Ask for deletes", "Allow all"};
+    static constexpr FStringView Labels[] = {"Ask Every Time", "Ask for Deletes", "Allow All"};
     int32 Selected = 1;
     for (int32 Index = 0; Index < 3; ++Index)
     {

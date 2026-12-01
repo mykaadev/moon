@@ -86,10 +86,10 @@ void SLevelDialogs::Draw()
     DrawSavePrompt();
     const MLevelDocument& Level = Editor.GetLevel();
 
-    // Save Level As: a name, which becomes Levels/Name
+    // Save Level as: a name, which becomes Levels/Name
     if (SUI::BeginDialog(SaveAsDialogId))
     {
-        SUI::Title("Save Level As");
+        SUI::Title("Save Level as");
         SUI::TextWrapped("The level is saved in the project's Content folder, as Levels/Name, with one file per entity.", EUITone::Muted);
         SUI::Space(6.0f);
         SUI::SetNextWidth(SUI::Scaled(SUI::DialogWidth));
@@ -126,7 +126,7 @@ void SLevelDialogs::Draw()
         const TArray<FString> Levels = Level.ListLevels();
         if (Levels.IsEmpty())
         {
-            SUI::TextWrapped("The project has no levels yet. Save the open one with Save Level As.", EUITone::Faint);
+            SUI::TextWrapped("The project has no levels yet. Save the open one with Save Level as.", EUITone::Faint);
         }
         for (const FString& Reference : Levels)
         {
@@ -168,12 +168,12 @@ void SLevelDialogs::DrawSavePrompt()
     SUI::Space(4.0f);
     SUI::TextInFont(List, EUIFont::MonoSmall, EUITone::Muted);
 
-    // Save all, Don't save, Cancel; Enter saves and Esc cancels
+    // Save All, Don't Save, Cancel; Enter saves and Esc cancels
     SUI::Space(12.0f);
-    SUI::AlignRight(SUI::GetButtonWidth("Save all") + SUI::GetButtonWidth("Don't save") + SUI::GetButtonWidth("Cancel") + SUI::GetItemSpacing().X * 2.0f);
-    const bool bSave = SUI::Button("Save all", EUIButton::Primary) || SUI::IsShortcutPressed("Enter", true);
+    SUI::AlignRight(SUI::GetButtonWidth("Save all") + SUI::GetButtonWidth("Don't Save") + SUI::GetButtonWidth("Cancel") + SUI::GetItemSpacing().X * 2.0f);
+    const bool bSave = SUI::Button("Save All", EUIButton::Primary) || SUI::IsShortcutPressed("Enter", true);
     SUI::SameLine();
-    const bool bDiscard = SUI::Button("Don't save", EUIButton::Danger);
+    const bool bDiscard = SUI::Button("Don't Save", EUIButton::Danger);
     SUI::SameLine();
     const bool bCancel = SUI::Button("Cancel", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true);
     if (bSave || bDiscard || bCancel)

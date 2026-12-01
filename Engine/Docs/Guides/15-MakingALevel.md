@@ -66,7 +66,7 @@ static void RegisterComponents(MComponentRegistry& Types)
 
 ## Step 5: Keep your work
 
-Change something and close the editor's window. It asks **Save changes before closing?**, lists the objects that would be lost, and offers **Save all**, **Don't save** and **Cancel**. Opening another level or starting a new one asks the same.
+Change something and close the editor's window. It asks **Save changes before closing?**, lists the objects that would be lost, and offers **Save All**, **Don't Save** and **Cancel**. Opening another level or starting a new one asks the same.
 
 ## Next
 

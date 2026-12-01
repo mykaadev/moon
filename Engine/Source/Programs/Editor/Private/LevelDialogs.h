@@ -2,8 +2,8 @@
 
 #include "CoreMinimal.h"
 
-// The editor's level dialogs: Open Level, with a list of the project's levels; Save Level As,
-// which asks for a name; and "Save changes before closing?", with Save all, Don't save and
+// The editor's level dialogs: Open Level, with a list of the project's levels; Save Level as,
+// which asks for a name; and "Save changes before closing?", with Save All, Don't Save and
 // Cancel, before a new level, another level or quitting would lose unsaved work. Each one ends
 // in a level command
 //
@@ -34,7 +34,7 @@ public: // Functions
     /** Saves the level, or asks for a name when it has no file yet */
     void SaveAll();
 
-    /** Shows the Save Level As dialog */
+    /** Shows the Save Level as dialog */
     void ShowSaveAs();
 
     /** Draws the open dialog; call it every frame */
@@ -73,7 +73,7 @@ private: // Variables
     /** The dialog to open in the next Draw, or empty */
     FString OpenNext;
 
-    /** The name typed in Save Level As */
+    /** The name typed in Save Level as */
     FString Name;
 
     /** The level chosen in Open Level */

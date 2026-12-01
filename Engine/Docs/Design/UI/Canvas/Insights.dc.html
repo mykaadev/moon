@@ -46,16 +46,16 @@ input{font:inherit;color:inherit}
     <button class="tb" onClick="{{ toggleRec }}" style="border: 1px solid #2B303A; color: {{ recFg }}">
       <span style="width: 9px; height: 9px; border-radius: {{ recRadius }}; background: {{ recFg }}"></span>{{ recLabel }}
     </button>
-    <button class="tb" style="border: 1px solid #2B303A">Open trace…</button>
+    <button class="tb" style="border: 1px solid #2B303A">Open Trace…</button>
     <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
     <button class="tb" onClick="{{ zoomOut }}" aria-label="Zoom out" title="Zoom out" style="border: 1px solid #2B303A; padding: 0">−</button>
     <button class="tb" onClick="{{ zoomIn }}" aria-label="Zoom in" title="Zoom in" style="border: 1px solid #2B303A; padding: 0">+</button>
-    <button class="tb" onClick="{{ zoomFit }}" style="border: 1px solid #2B303A">Fit frame</button>
+    <button class="tb" onClick="{{ zoomFit }}" style="border: 1px solid #2B303A">Fit Frame</button>
     <button class="tb" onClick="{{ panL }}" aria-label="Earlier" title="Earlier" style="padding: 0">◀</button>
     <button class="tb" onClick="{{ panR }}" aria-label="Later" title="Later" style="padding: 0">▶</button>
     <span class="mono" style="font-size: 11px; color: #858D9B; padding-left: 4px">{{ windowText }}</span>
     <div style="flex: 1 1 20px"></div>
-    <button class="tb" onClick="{{ nextHitch }}" style="border: 1px solid #5A2A30; color: #F5A3AA">Next hitch ›</button>
+    <button class="tb" onClick="{{ nextHitch }}" style="border: 1px solid #5A2A30; color: #F5A3AA">Next Hitch ›</button>
     <a href="Main.dc.html" class="tb">Back to editor</a>
   </div>
 
@@ -428,7 +428,7 @@ class Component extends DCLogic {
       nextHitch,
       tabTimers: s.tab === 'timers', tabCounters: s.tab === 'counters', tabLog: s.tab === 'log',
       panelTitle, hasBudget, hasChildren: children.length > 0, hint,
-      rec: s.rec, toggleRec: () => this.setState({ rec: !s.rec }), recLabel: s.rec ? 'Stop recording' : 'Record', recFg: s.rec ? '#EE7D86' : '#C5CAD3', recRadius: s.rec ? '2px' : '5px',
+      rec: s.rec, toggleRec: () => this.setState({ rec: !s.rec }), recLabel: s.rec ? 'Stop Recording' : 'Record', recFg: s.rec ? '#EE7D86' : '#C5CAD3', recRadius: s.rec ? '2px' : '5px',
       liveDot: s.rec ? '#7DCB9A' : '#858D9B', liveText: s.rec ? 'live · recording' : 'connected · paused'
     };
   }

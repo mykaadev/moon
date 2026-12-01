@@ -234,7 +234,7 @@ SUIMenus::Extend("Outliner.Context", "Plugins", "loot.preview");</pre>
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
       <div class="sec">Notifications and background tasks<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #3A2E14; color: #F2CC8F">Partly built</span></div>
       <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
-        <div style="display: flex; gap: 6px"><button class="tb" onClick="{{ startTask }}" style="border: 1px solid #2B303A">Start “Compile shaders”</button><button class="tb" onClick="{{ notifyErr }}" style="border: 1px solid #2B303A">Show an error</button></div>
+        <div style="display: flex; gap: 6px"><button class="tb" onClick="{{ startTask }}" style="border: 1px solid #2B303A">Start “Compile shaders”</button><button class="tb" onClick="{{ notifyErr }}" style="border: 1px solid #2B303A">Show an Error</button></div>
         <sc-for list="{{ toasts }}" as="t" hint-placeholder-count="1">
           <div role="status" style="padding: 7px 9px; border-radius: 4px; background: #1D2027; border: 1px solid {{ t.border }}; display: flex; flex-direction: column; gap: 5px">
             <div style="display: flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 4px; background: {{ t.dot }}"></span><span style="flex: 1">{{ t.text }}</span><span class="mono" style="font-size: 10.5px; color: #858D9B">{{ t.right }}</span></div>
@@ -250,7 +250,7 @@ Task.Step();</pre>
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
       <div class="sec">Confirm dialog<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
       <div style="padding: 10px; position: relative; min-height: 90px">
-        <button class="tb" onClick="{{ openDlg }}" style="border: 1px solid #5A2A30; color: #F5A3AA">Delete 3 entities…</button>
+        <button class="tb" onClick="{{ openDlg }}" style="border: 1px solid #5A2A30; color: #F5A3AA">Delete 3 Entities…</button>
         <span style="margin-left: 8px; color: #858D9B">{{ dlgResult }}</span>
         <sc-if value="{{ dlgOpen }}" hint-placeholder-val="{{ false }}">
           <div role="alertdialog" aria-label="Delete entities" style="position: absolute; left: 10px; right: 10px; top: 8px; padding: 10px; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 36px rgba(0,0,0,.6)">
@@ -319,7 +319,7 @@ SUI::Message(EUITone::Warning, "Toolchain detection is not built yet.");</pre>
         <sc-for list="{{ logLines }}" as="l" hint-placeholder-count="5"><div style="height: 21px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: {{ l.bg }}"><span style="color: #5C6370">{{ l.t }}</span><span style="color: {{ l.fg }}">{{ l.m }}</span></div></sc-for>
       </div>
       <div style="padding: 6px 10px; display: flex; align-items: center; gap: 8px; border-top: 1px solid #23272F">
-        <button class="tb" onClick="{{ addLog }}" style="height: 20px; border: 1px solid #2B303A">Add line</button>
+        <button class="tb" onClick="{{ addLog }}" style="height: 20px; border: 1px solid #2B303A">Add Line</button>
         <label style="display: flex; align-items: center; gap: 5px"><input type="checkbox" checked="{{ follow }}" onChange="{{ toggleFollow }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Follow newest</label>
       </div>
       <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">SUI::BeginLog("Build");
@@ -384,7 +384,7 @@ class Component extends DCLogic {
     const cols = [['name', 'Timer', 'left'], ['count', 'Count', 'right'], ['ms', 'Inclusive', 'right']].map(([k, label, align]) => ({ label: label + (sk === k ? (sd > 0 ? ' ▲' : ' ▼') : ''), align, fg: sk === k ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ sort: [k, sk === k ? -sd : -1] }) }));
     const tabs = ['Content', 'Output', 'Commands'].map((t) => ({ label: t, on: s.tab === t, fg: s.tab === t ? '#E4E7EC' : '#A0A7B4', bg: s.tab === t ? '#181B21' : 'transparent', line: s.tab === t ? accent : 'transparent', pick: () => this.setState({ tab: t }) }));
     const toolbar = [['Select', 'Q'], ['Move', 'W'], ['Rotate', 'E'], ['Scale', 'R']].map(([label, key]) => ({ label, tip: label + ' (' + key + ')', on: s.tool === label, bg: s.tool === label ? hexA(accent, 0.22) : 'transparent', fg: s.tool === label ? accent : '#A0A7B4', pick: () => this.setState({ tool: label }) }));
-    const menu = [['Rename', 'F2', '', false], ['Duplicate', 'Ctrl D', '', false], ['Delete', 'Del', '', false], ['Open prefab', '', '1px solid #2B303A', false], ['Revert to prefab', '', '', false], ['Preview loot drops', '', '1px solid #2B303A', true]].map(([label, key, sep, plugin]) => ({ label, key, sep: sep || 'none', plugin }));
+    const menu = [['Rename', 'F2', '', false], ['Duplicate', 'Ctrl D', '', false], ['Delete', 'Del', '', false], ['Open Prefab', '', '1px solid #2B303A', false], ['Revert to Prefab', '', '', false], ['Preview Loot Drops', '', '1px solid #2B303A', true]].map(([label, key, sep, plugin]) => ({ label, key, sep: sep || 'none', plugin }));
     const toasts = s.toasts.map((t) => ({ text: t.text, right: t.right, dot: t.kind === 'error' ? '#EE7D86' : (t.pct >= 100 ? '#7DCB9A' : accent), border: t.kind === 'error' ? '#5A2A30' : '#353B47', progress: t.kind === 'task', pct: t.pct }));
     const logDefs = [['20:41:02', 'Configuring MoonMiner (Development)', '#A0A7B4'], ['20:41:05', '[41/41] Linking Binaries/Development/MoonMiner', '#C5CAD3'], ['20:41:05', 'Build succeeded in 6.4 s', '#7DCB9A']];
     for (let k = 3; k < s.logN; k++) logDefs.push(['20:41:' + String(6 + k).padStart(2, '0'), 'Log line ' + k, '#C5CAD3']);

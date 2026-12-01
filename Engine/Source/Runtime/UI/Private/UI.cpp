@@ -1627,7 +1627,7 @@ void SUI::LayoutMenuItems()
             Context.ApplyLayout(Name);
         }
     }
-    if (MenuItem("Save layout as\xE2\x80\xA6"))
+    if (MenuItem("Save Layout as\xE2\x80\xA6"))
     {
         Context.OpenSaveLayoutDialog();
     }

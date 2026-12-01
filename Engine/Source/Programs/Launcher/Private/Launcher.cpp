@@ -722,7 +722,7 @@ bool MLauncher::DrawTemplateDetails(const FProjectTemplate& Template, float Widt
     SUI::TextWrapped(Template.Description, EUITone::Muted);
     SUI::TextInFont(Folder, EUIFont::MonoSmall, EUITone::Faint);
     SUI::Tooltip(Template.Directory);
-    const bool bUse = SUI::Button("Use this template");
+    const bool bUse = SUI::Button("Use This Template");
     SUI::EndPanel();
     return bUse;
 }

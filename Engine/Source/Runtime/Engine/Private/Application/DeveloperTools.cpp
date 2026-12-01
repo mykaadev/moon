@@ -241,7 +241,7 @@ void SDeveloperTools::DrawInsightsPanel()
         } });
 
     const bool bRecording = FTrace::IsRecording();
-    if (SUI::Button(bRecording ? "Stop recording" : "Record", bRecording ? EUIButton::Alert : EUIButton::Outline, bRecording ? EUIIcon::Stop : EUIIcon::None))
+    if (SUI::Button(bRecording ? "Stop Recording" : "Record", bRecording ? EUIButton::Alert : EUIButton::Outline, bRecording ? EUIIcon::Stop : EUIIcon::None))
     {
         FTrace::SetRecording(!bRecording);
         if (!bRecording)
@@ -261,7 +261,7 @@ void SDeveloperTools::DrawInsightsPanel()
     }
 
     // The next frame slower than the 60 fps budget, starting again from the first at the end
-    static constexpr FStringView NextHitchLabel = "Next hitch \xE2\x80\xBA";
+    static constexpr FStringView NextHitchLabel = "Next Hitch \xE2\x80\xBA";
     SUI::SameLine();
     SUI::AlignRight(SUI::GetButtonWidth(NextHitchLabel));
     if (SUI::Button(NextHitchLabel, EUIButton::Alert))

@@ -93,6 +93,7 @@ input{font:inherit;color:inherit}
                 <span title="{{ r.desc }}" style="display: flex; align-items: center; gap: 6px; padding: 0 8px 0 12px; height: 26px; border-right: 1px solid #23272F; overflow: hidden">
                   <span style="width: 4px; height: 4px; flex: none; border-radius: 2px; background: {{ r.dot }}"></span>
                   <span style="color: {{ r.labelFg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.label }}</span>
+                  <sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-label="Read-only" style="width: 12px; height: 12px; flex: none; color: #858D9B"><path d="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"></path></svg></sc-if>
                   <sc-if value="{{ r.where }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; color: #6B7280">{{ r.where }}</span></sc-if>
                 </span>
                 <div style="padding: 2px 8px; min-width: 0">
@@ -132,48 +133,38 @@ input{font:inherit;color:inherit}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  state = { sec: 'Rendering', q: '', modOnly: false, target: 'Project', open: {}, capture: '', vals: null, keys: null };
+  state = { sec: 'Physics', q: '', modOnly: false, target: 'Project', open: {}, capture: '', vals: null, keys: null };
 
   layers() { return [['Engine', 'registered by code'], ['Project', 'Config/Project.toml'], ['Linux', 'Config/Platforms/Linux.toml'], ['User', '~/.local/share/Engine/User.toml'], ['Cmd', 'command line']]; }
 
   settings() {
     return [
-      ['General', 'Project Name', 'text', { Engine: 'MyGame', Project: 'Moon Miner' }, 'Shown in window titles and packages'],
+      ['General', 'Project Name', 'lock', { Project: 'MoonMiner' }, 'Names the project’s folder and files; the Launcher makes projects with it'],
       ['General', 'Version', 'text', { Engine: '0.1.0', Project: '0.3.0' }, 'The game’s own version'],
-      ['General', 'Company', 'text', { Engine: '' }, 'Used for save-game and log folders'],
-      ['Maps & Startup', 'Startup Level', 'text', { Engine: 'None', Project: 'Levels/Mine_01' }, 'First level the game opens'],
-      ['Maps & Startup', 'Editor Startup Level', 'text', { Engine: 'None', Project: 'Levels/Mine_01', User: 'Levels/Sandbox_Test' }, 'Level the editor opens'],
-      ['Maps & Startup', 'Default Camera', 'enum:Perspective|Orthographic', { Engine: 'Perspective', Project: 'Orthographic' }, 'Projection for new levels'],
-      ['Maps & Startup', 'Default 2D Plane', 'enum:Top-down (XY)|Side (YZ)', { Engine: 'Side (YZ)', Project: 'Top-down (XY)' }, 'Plane for sprites and tilemaps in new levels'],
-      ['Rendering', 'VSync', 'bool', { Engine: 'true' }, 'Wait for the display refresh'],
-      ['Rendering', 'Max FPS', 'text', { Engine: '0', Linux: '144' }, '0 means no cap'],
-      ['Rendering', 'Render Scale', 'text', { Engine: '1.0', Cmd: '0.75' }, 'Fraction of the window size'],
-      ['Rendering', 'Pixel Snap (2D)', 'bool', { Engine: 'false', Project: 'true' }, 'Snap sprites to whole texels'],
-      ['Rendering', 'Anti-aliasing', 'enum:None|FXAA|MSAA 4×', { Engine: 'FXAA', Project: 'None' }, 'Pixel art usually wants None'],
-      ['Physics', 'Fixed Step Rate', 'text', { Engine: '60' }, 'Fixed steps per second'],
+      ['General', 'Description', 'text', { Engine: '', Project: 'Mine helium-3 on the Moon before the oxygen runs out.' }, 'Shown in the Launcher'],
+      ['Maps & Startup', 'Startup Level', 'text', { Engine: 'None', Project: 'Levels/Mine_01' }, 'The level the game starts in and the editor opens; Set as Startup Level writes it'],
+      ['Maps & Startup', 'Startup Data', 'text', { Engine: 'None', Project: 'Data/MoonMiner.data' }, 'Data asset loaded before the first level'],
+      ['Logging', 'Level', 'enum:Verbose|Info|Warning|Error', { Engine: 'Info' }, 'The least important log messages that are written'],
+      ['MoonMiner', 'Show Colliders', 'bool', { Engine: 'false' }, 'Registered by the game: draws collision shapes'],
+      ['MoonMiner', 'Draw Stars', 'bool', { Engine: 'true' }, 'Registered by the game: the star field behind the Moon'],
+      ['Physics', 'Fixed Step Rate', 'lock', { Engine: '60', Project: '60' }, 'Fixed steps per second; read at start'],
       ['Physics', 'Max Steps Per Frame', 'text', { Engine: '5' }, 'Catch-up limit after a slow frame'],
-      ['Physics', 'Gravity (cm/s²)', 'text', { Engine: '0, 0, -980', Project: '0, 0, 0' }, 'Top-down game: no gravity'],
-      ['Input', 'Default Actions', 'text', { Engine: 'None', Project: 'Input/IA_MoonMiner' }, 'Input actions asset loaded at start'],
-      ['Input', 'Mouse Sensitivity', 'text', { Engine: '1.0', User: '1.4' }, 'Per-user preference'],
-      ['Packaging', 'Build Configuration', 'enum:Development|Shipping', { Engine: 'Development', Project: 'Shipping' }, 'Used by Build & Ship'],
-      ['Packaging', 'Include Levels', 'text', { Engine: 'Startup only', Project: 'Levels/Mine_*' }, 'Levels cooked into the package'],
-      ['Linux', 'Package Format', 'enum:Folder|AppImage', { Engine: 'Folder', Linux: 'AppImage' }, 'Linux package layout'],
-      ['Windows', 'Console Window', 'bool', { Engine: 'false' }, 'Show a console next to the game'],
-      ['Appearance', 'UI Scale', 'text', { Engine: '1.0', User: '1.25' }, 'Multiplies the display scale'],
+      ['Physics', 'Time Scale', 'text', { Engine: '1.0', Cmd: '0.5' }, 'Slows or speeds up the game'],
+      ['Rendering', 'VSync', 'bool', { Engine: 'true', Linux: 'false' }, 'Wait for the display refresh'],
       ['Appearance', 'Density', 'enum:Compact|Comfortable', { Engine: 'Compact' }, 'Row height and padding'],
-      ['Appearance', 'Accent', 'text', { Engine: '#86A9F4' }, 'Focus and selection colour'],
-      ['Viewport', 'Camera Speed', 'text', { Engine: '1.0', User: '2.0' }, 'Fly and pan speed'],
-      ['Viewport', 'Invert Orbit', 'bool', { Engine: 'false' }, 'Drag direction when orbiting'],
-      ['Viewport', 'Grid Size (cm)', 'text', { Engine: '16', Project: '32' }, 'Snap grid; Moon Miner tiles are 64 cm']
+      ['Appearance', 'Scale', 'enum:100 %|125 %|150 %', { Engine: '100 %', User: '125 %' }, 'Multiplies the display scale'],
+      ['Editor', 'Build Configuration', 'enum:Debug|Development|Shipping', { Engine: 'Development' }, 'The configuration that Build and Build & Run use'],
+      ['Editor', 'Agent Policy', 'enum:ask|destructive|all', { Engine: 'destructive' }, 'What an AI agent may do in the editor without asking']
     ];
   }
 
   sections() {
-    return [['Project', ['General', 'Maps & Startup', 'Rendering', 'Physics', 'Input', 'Packaging']], ['Platforms', ['Linux', 'Windows']], ['Editor Preferences', ['Appearance', 'Viewport', 'Keyboard Shortcuts']]];
+    // The project file's two sections, then one for each area of registered settings, sorted; the editor's own last
+    return [['Project', ['General', 'Maps & Startup', 'Logging', 'MoonMiner', 'Physics', 'Rendering']], ['Editor Preferences', ['Appearance', 'Editor', 'Keyboard Shortcuts']]];
   }
 
   shortcutDefs() {
-    return [['Select tool', 'tool.select', 'Q'], ['Move tool', 'tool.move', 'W'], ['Rotate tool', 'tool.rotate', 'E'], ['Scale tool', 'tool.scale', 'R'], ['Play / Pause', 'play.toggle', 'Alt P'], ['Stop', 'play.stop', 'Esc'], ['Undo', 'edit.undo', 'Ctrl Z'], ['Redo', 'edit.redo', 'Ctrl Y'], ['Duplicate', 'entity.duplicate', 'Ctrl D'], ['Command palette', 'palette.open', 'Ctrl K'], ['Top view', 'view.top', '7'], ['Front view', 'view.front', '1'], ['Toggle drawer', 'drawer.toggle', 'Ctrl Space'], ['Save all', 'file.saveAll', 'Ctrl S']];
+    return [['Select Tool', 'tool.select', 'Q'], ['Move Tool', 'tool.move', 'W'], ['Rotate Tool', 'tool.rotate', 'E'], ['Scale Tool', 'tool.scale', 'R'], ['Play', 'play.start', 'Alt P'], ['Stop', 'play.stop', 'Esc'], ['Undo', 'edit.undo', 'Ctrl Z'], ['Redo', 'edit.redo', 'Ctrl Y'], ['Copy', 'edit.copy', 'Ctrl C'], ['Paste', 'edit.paste', 'Ctrl V'], ['Duplicate', 'entity.duplicate', 'Ctrl D'], ['Rename', 'outliner.rename', 'F2'], ['Focus on Selection', 'view.focus', 'F'], ['Show References', 'entity.references', 'Alt Shift R'], ['Run a Command', 'palette.open', 'Ctrl K'], ['Drawer', 'drawer.toggle', 'Ctrl Space'], ['Open Level', 'level.open', 'Ctrl O'], ['Save All', 'file.saveAll', 'Ctrl S'], ['Build & Run', 'build.run', 'Ctrl B']];
   }
 
   renderVals() {
@@ -183,7 +174,8 @@ class Component extends DCLogic {
     const ROW = ['#181B21', '#1C1F26'];
     const L = this.layers();
     const vals = s.vals || this.settings().map((x) => Object.assign({}, x[3]));
-    const editorSec = { Appearance: 1, Viewport: 1, 'Keyboard Shortcuts': 1 };
+    const editorSec = { Appearance: 1, Editor: 1, 'Keyboard Shortcuts': 1 };
+    const fileSec = { General: 1, 'Maps & Startup': 1 };
     const look = { Engine: ['#20242C', '#A0A7B4'], Project: ['#1D2740', '#A9C2F8'], Linux: ['#2A2F39', '#E4E7EC'], User: ['#16301F', '#8FDCAB'], Cmd: ['#15292E', '#8FD3E0'] };
     const label = { Engine: 'Default', Project: 'Project', Linux: 'Linux', User: 'User', Cmd: 'Command line' };
     const eff = (v) => { let src = 'Engine', val = v.Engine; L.forEach(([k]) => { if (k in v) { src = k; val = v[k]; } }); return { src, val }; };
@@ -197,14 +189,14 @@ class Component extends DCLogic {
       const e = eff(v);
       const changed = e.src !== 'Engine';
       if (s.modOnly && !changed) return;
-      const target = editorSec[sec] ? 'User' : (sec === 'Linux' ? 'Linux' : s.target);
+      const target = editorSec[sec] ? 'User' : (fileSec[sec] ? 'Project' : s.target);
       const write = (nv) => { const nvals = vals.map((x) => Object.assign({}, x)); nvals[i][target] = nv; this.setState({ vals: nvals }); };
       const isEnum = kind.startsWith('enum:');
       const opts = isEnum ? kind.slice(5).split('|').map((o) => ({ label: o, on: e.val === o, bg: e.val === o ? '#2A2F39' : 'transparent', fg: e.val === o ? '#E4E7EC' : '#858D9B', pick: () => write(o) })) : [];
       const top = e.src;
       const stack = L.filter(([k]) => k in v).map(([k, file]) => ({ name: label[k], file, v: String(v[k]) === '' ? '(empty)' : String(v[k]), fg: look[k][1], valFg: k === top ? '#E4E7EC' : '#6B7280', deco: k === top ? 'none' : 'line-through' }));
       rows.push({
-        label: name, desc, where: q ? sec : false, v: e.val, bool: e.val === 'true', isBool: kind === 'bool', isText: kind === 'text', isEnum, opts, ro: e.src === 'Cmd',
+        label: name, desc, where: q ? sec : false, v: e.val, bool: e.val === 'true', isBool: kind === 'bool', isText: kind === 'text' || kind === 'lock', isEnum, opts, ro: e.src === 'Cmd' || kind === 'lock', lock: kind === 'lock',
         dot: changed ? accent : 'transparent', labelFg: changed ? '#E4E7EC' : '#A0A7B4',
         src: label[e.src], srcBg: look[e.src][0], srcFg: look[e.src][1],
         open: !!s.open[i], toggle: () => this.setState({ open: Object.assign({}, s.open, { [i]: !s.open[i] }) }), stack,
@@ -230,7 +222,7 @@ class Component extends DCLogic {
       const dup = keys.findIndex((x, j) => j !== i && x === k && k !== '—');
       const cap = s.capture === id;
       return {
-        label: lab, id, key: cap ? 'Press keys…' : k, bg: dup >= 0 ? 'rgba(238,125,134,.08)' : ROW[i % 2],
+        label: lab, id: 'keys.' + id, key: cap ? 'Press keys…' : k, bg: dup >= 0 ? 'rgba(238,125,134,.08)' : ROW[i % 2],
         keyBg: cap ? hexA(accent, 0.2) : '#0F1115', keyBorder: cap ? accent : (dup >= 0 ? '#B4535C' : '#2B303A'), keyFg: cap ? accent : '#E4E7EC',
         conflict: dup >= 0 ? '!' : '', conflictTip: dup >= 0 ? 'Also used by ' + this.shortcutDefs()[dup][0] : '',
         capture: () => this.setState({ capture: cap ? '' : id }),
@@ -245,7 +237,7 @@ class Component extends DCLogic {
       };
     });
 
-    const blurbs = { General: 'Who the game is. Written to Config/Project.toml.', 'Maps & Startup': 'Which levels open, and how new levels are set up.', Rendering: 'Frame pacing and image quality.', Physics: 'Simulation rate and world gravity.', Input: 'Default input actions and per-user tuning.', Packaging: 'What Build & Ship produces.', Linux: 'Only applies when the game runs on Linux.', Windows: 'Only applies when the game runs on Windows.', Appearance: 'Editor look. Always saved to your User layer.', Viewport: 'Editor viewport behaviour. Saved to your User layer.', 'Keyboard Shortcuts': 'Every command can be rebound. Conflicts are marked in red.' };
+    const blurbs = { General: 'Who the game is. Saved in MoonMiner.project; the name stays read-only.', 'Maps & Startup': 'Which level the game starts in and the editor opens. Saved in MoonMiner.project. The default 2D plane is each level’s own, in World Settings.', Logging: 'Settings registered with the log. prefix.', MoonMiner: 'The game’s own settings, registered by its code.', Rendering: 'Settings registered with the r. prefix.', Physics: 'Settings registered with the p. prefix.', Appearance: 'Editor look. Always saved to your own file.', Editor: 'Editor behaviour. Always saved to your own file.', 'Keyboard Shortcuts': 'Each command’s keys are a keys.<command> setting in your own file, so the console and files can change them too. Shared keys show red.' };
     const isShort = s.sec === 'Keyboard Shortcuts' && !q;
     const targets = [['Project', 'Shared with the team, in source control'], ['Linux', 'Only for Linux builds'], ['User', 'Only you, never shipped']].map(([t, tip]) => ({ label: t === 'Linux' ? 'Platform: Linux' : t, tip, on: s.target === t, bg: s.target === t ? '#2A2F39' : 'transparent', fg: s.target === t ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ target: t }) }));
     return {
@@ -254,7 +246,7 @@ class Component extends DCLogic {
       modOnly: s.modOnly, toggleMod: () => this.setState({ modOnly: !s.modOnly }), modBorder: s.modOnly ? accent : '#2B303A',
       title: q ? 'Search results' : s.sec, blurb: q ? rows.length + ' settings match “' + s.q + '”' : blurbs[s.sec],
       isShortcuts: isShort, isList: !isShort, empty: !isShort && rows.length === 0,
-      targetFile: 'Saving to ' + (editorSec[s.sec] ? '~/.local/share/Engine/User.toml' : (s.sec === 'Linux' ? 'Config/Platforms/Linux.toml' : L.find((l) => l[0] === s.target)[1]))
+      targetFile: 'Saving to ' + (editorSec[s.sec] ? '~/.local/share/Engine/User.toml' : (fileSec[s.sec] ? 'MoonMiner.project' : L.find((l) => l[0] === s.target)[1]))
     };
   }
 }

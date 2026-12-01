@@ -190,7 +190,7 @@ void SOutlinerPanel::Draw()
             }
             SUI::SameLine(4.0f);
         }
-        if (SUI::Button("Clear all", EUIButton::Ghost))
+        if (SUI::Button("Clear All", EUIButton::Ghost))
         {
             bOnlyUnsaved = false;
             bOnlyProblems = false;
@@ -304,7 +304,7 @@ void SOutlinerPanel::Draw()
     {
         SUI::Text("Nothing matches.", EUITone::Faint);
         SUI::SameLine();
-        if (SUI::Button("Clear filters", EUIButton::Ghost))
+        if (SUI::Button("Clear Filters", EUIButton::Ghost))
         {
             bOnlyUnsaved = false;
             bOnlyProblems = false;
@@ -330,15 +330,15 @@ void SOutlinerPanel::DrawFilterMenu(const TArray<FRow>& Rows)
         UnsavedCount += Editor.GetLevel().IsUnsaved(Row.Entity) ? 1 : 0;
     }
     SUI::SectionLabel("Show only");
-    if (SUI::MenuItem(FString::Format("Unsaved changes  ({})", UnsavedCount), "", bOnlyUnsaved))
+    if (SUI::MenuItem(FString::Format("Unsaved Changes  ({})", UnsavedCount), "", bOnlyUnsaved))
     {
         bOnlyUnsaved = !bOnlyUnsaved;
     }
-    if (SUI::MenuItem(FString::Format("Has problems  ({})", Editor.GetDrawer().GetProblems().Num()), "", bOnlyProblems))
+    if (SUI::MenuItem(FString::Format("Has Problems  ({})", Editor.GetDrawer().GetProblems().Num()), "", bOnlyProblems))
     {
         bOnlyProblems = !bOnlyProblems;
     }
-    (void)SUI::MenuItem("Prefab instances  (0)", "", false, false);
+    (void)SUI::MenuItem("Prefab Instances  (0)", "", false, false);
     SUI::Tooltip("Prefabs come with the CLI and asset step of the roadmap");
 
     // The kinds that the level has, with their counts
@@ -371,11 +371,11 @@ void SOutlinerPanel::DrawFilterMenu(const TArray<FRow>& Rows)
 
     SUI::Separator();
     SUI::SectionLabel("View");
-    if (SUI::MenuItem("Show folders", "", bShowFolders))
+    if (SUI::MenuItem("Show Folders", "", bShowFolders))
     {
         bShowFolders = !bShowFolders;
     }
-    if (SUI::MenuItem("Show Id column", "", bShowIds))
+    if (SUI::MenuItem("Show Id Column", "", bShowIds))
     {
         bShowIds = !bShowIds;
     }
@@ -560,7 +560,7 @@ void SOutlinerPanel::DrawScenes()
         Editor.GetLevelDialogs().New();
     }
     SUI::SameLine();
-    if (SUI::Button("Save Level As\xE2\x80\xA6", EUIButton::Ghost))
+    if (SUI::Button("Save Level as\xE2\x80\xA6", EUIButton::Ghost))
     {
         Editor.GetLevelDialogs().ShowSaveAs();
     }

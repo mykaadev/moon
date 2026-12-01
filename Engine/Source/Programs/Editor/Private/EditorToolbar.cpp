@@ -129,7 +129,7 @@ void SEditorToolbar::DrawMenus()
         {
             Dialogs.SaveAll();
         }
-        if (SUI::MenuItem("Save Level As\xE2\x80\xA6", "", false, bCanEdit))
+        if (SUI::MenuItem("Save Level as\xE2\x80\xA6", "", false, bCanEdit))
         {
             Dialogs.ShowSaveAs();
         }
@@ -297,8 +297,8 @@ void SEditorToolbar::DrawDialogs()
             SUI::TextInFont(Errors[Index], EUIFont::MonoSmall, EUITone::Muted);
         }
         SUI::Space(12.0f);
-        SUI::AlignRight(SUI::GetButtonWidth("Show output") + SUI::GetButtonWidth("Close") + SUI::GetItemSpacing().X);
-        if (SUI::Button("Show output", EUIButton::Primary))
+        SUI::AlignRight(SUI::GetButtonWidth("Show Output") + SUI::GetButtonWidth("Close") + SUI::GetItemSpacing().X);
+        if (SUI::Button("Show Output", EUIButton::Primary))
         {
             Editor.GetDrawer().ShowTab(SEditorDrawer::ETab::Output);
             SUI::CloseDialog();

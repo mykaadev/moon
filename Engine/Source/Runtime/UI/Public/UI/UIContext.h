@@ -155,7 +155,7 @@ private:
     /** Draws the menu of a panel's tab: close, move, float */
     void DrawTabMenu(const FUIPanel& Panel);
 
-    /** Draws the dialog of Save layout as, while it is open */
+    /** Draws the dialog of Save Layout as, while it is open */
     void DrawSaveLayoutDialog();
 
     /** Where the saved layout Name is written, with the home folder as ~ */
@@ -306,13 +306,13 @@ private: // Variables
     /** Floating panels to place in the next frame, by panel id */
     TMap<FString, FUILayoutFloating> PendingFloating;
 
-    /** True while the Save layout as dialog is open */
+    /** True while the Save Layout as dialog is open */
     bool bSaveLayoutDialogOpen = false;
 
     /** True when the dialog must open in the next frame */
     bool bSaveLayoutDialogRequested = false;
 
-    /** The name typed into the Save layout as dialog */
+    /** The name typed into the Save Layout as dialog */
     FString SaveLayoutName;
 
     /** Why the last Save of the dialog failed, shown under the name, or empty */

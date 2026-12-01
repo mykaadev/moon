@@ -105,11 +105,11 @@ The game program registers the game's components, then the application loads the
 
 | Part | Does |
 | --- | --- |
-| **File** menu | New Level, Open Level (the project's levels, and Open Level… with Ctrl O), Save All (Ctrl S), Save Level As…, Set as Startup Level |
+| **File** menu | New Level, Open Level (the project's levels, and Open Level… with Ctrl O), Save All (Ctrl S), Save Level as…, Set as Startup Level |
 | **Save N** in the menu bar | how many objects differ from their files; it saves them |
 | the Outliner | the level's name before the number of entities |
 | the Content Browser | a level's tile; a double click opens it |
-| "Save changes before closing?" | before New Level, another level or quitting would lose unsaved objects: **Save all**, **Don't save** or **Cancel**, with the names of the unsaved objects |
+| "Save changes before closing?" | before New Level, another level or quitting would lose unsaved objects: **Save All**, **Don't Save** or **Cancel**, with the names of the unsaved objects |
 | **Play** | copies the edit world into the play world, as the level would load, then runs the game's `OnStart` |
 
 Opening or starting a level clears the edit world and the undo history. `-Level=Levels/Arena` opens a level other than the startup level when the editor starts.
@@ -120,7 +120,7 @@ Opening or starting a level clears the edit world and the undo history. `-Level=
 | --- | --- | --- | --- |
 | `level.new` | New Level | `discard` | starts an empty level without a file |
 | `level.open` | Open Level | `level` (required), `discard` | opens a level, such as `--level=Levels/Arena` |
-| `level.saveAs` | Save Level As | `name` (required) | gives the level the folder `Levels/<name>`, makes it an asset, and writes every object |
+| `level.saveAs` | Save Level as | `name` (required) | gives the level the folder `Levels/<name>`, makes it an asset, and writes every object |
 | `file.saveAll` | Save All | | writes the objects that changed, and removes the files of deleted ones |
 | `level.setStartup` | Set as Startup Level | | writes the open level into the project file |
 

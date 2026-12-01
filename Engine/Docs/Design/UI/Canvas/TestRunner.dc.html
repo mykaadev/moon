@@ -44,9 +44,9 @@ input{font:inherit;color:inherit}
 <div class="ui" style="width: 100%; height: 900px; min-height: 900px; background: #111317; display: flex; flex-direction: column">
   <div role="toolbar" aria-label="Tests" style="min-height: 34px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; background: #15181D; border-bottom: 1px solid #23272F">
     <span style="font-weight: 600; padding-right: 6px">Tests</span>
-    <button class="tb" onClick="{{ runAll }}" disabled="{{ running }}" style="background: {{ accent }}; color: #0D1220; font-weight: 600; opacity: {{ runOpacity }}">▶ Run all</button>
-    <button class="tb" onClick="{{ runSel }}" disabled="{{ running }}" style="border: 1px solid #2B303A">Run checked</button>
-    <button class="tb" onClick="{{ runFailed }}" disabled="{{ noFailed }}" style="border: 1px solid #5A2A30; color: #F5A3AA; opacity: {{ failedOpacity }}">Run failed</button>
+    <button class="tb" onClick="{{ runAll }}" disabled="{{ running }}" style="background: {{ accent }}; color: #0D1220; font-weight: 600; opacity: {{ runOpacity }}">▶ Run All</button>
+    <button class="tb" onClick="{{ runSel }}" disabled="{{ running }}" style="border: 1px solid #2B303A">Run Checked</button>
+    <button class="tb" onClick="{{ runFailed }}" disabled="{{ noFailed }}" style="border: 1px solid #5A2A30; color: #F5A3AA; opacity: {{ failedOpacity }}">Run Failed</button>
     <button class="tb" onClick="{{ stop }}" disabled="{{ notRunning }}" style="border: 1px solid #2B303A; opacity: {{ stopOpacity }}">Stop</button>
     <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
     <div class="seg" role="radiogroup" aria-label="Configuration"><sc-for list="{{ configs }}" as="o" hint-placeholder-count="2"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" title="{{ o.tip }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>

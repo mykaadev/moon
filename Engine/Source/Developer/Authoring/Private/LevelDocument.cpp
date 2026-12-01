@@ -352,7 +352,7 @@ void FLevelCommands::Register(MCommands& Commands, MLevelDocument& Level, const 
     });
     Commands.Register({
         .Id = "level.saveAs",
-        .Title = "Save Level As",
+        .Title = "Save Level as",
         .Category = "Level",
         .Description = "Gives the level a file, Levels/Name/Name.level, and writes every object.",
         .Inputs = {{.Name = "name", .Type = "FString", .bRequired = true, .Description = "Letters, digits, _ and -, starting with a letter"}},

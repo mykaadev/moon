@@ -644,7 +644,7 @@ void SContentBrowserPanel::DrawDeleteConfirm(const FAssetEntry& Entry)
             SUI::TextInFont(FString::Format("\xE2\x80\xA2 {} ({})", Reference.Where, Reference.Field), EUIFont::Small, EUITone::Normal);
         }
     }
-    if (SUI::Button(References.IsEmpty() ? FStringView("Delete") : FStringView("Delete anyway"), EUIButton::Danger))
+    if (SUI::Button(References.IsEmpty() ? FStringView("Delete") : FStringView("Delete Anyway"), EUIButton::Danger))
     {
         RunOnSelected("asset.delete", FCommandArguments().Set("force", "true"));
         bConfirmingDelete = false;

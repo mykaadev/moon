@@ -498,7 +498,7 @@ void SUIContext::DrawTabMenu(const FUIPanel& Panel)
     {
         Panels.SetOpen(Id, false);
     }
-    if (SUI::MenuItem("Close other tabs", "", false, bHasOtherTabs))
+    if (SUI::MenuItem("Close Other Tabs", "", false, bHasOtherTabs))
     {
         for (const FUIPanel& Other : Panels.GetPanels())
         {
@@ -510,15 +510,15 @@ void SUIContext::DrawTabMenu(const FUIPanel& Panel)
         }
     }
     SUI::Separator();
-    if (SUI::MenuItem("Move to left", "", false, !IsAt({EUIDock::Left})))
+    if (SUI::MenuItem("Move to Left", "", false, !IsAt({EUIDock::Left})))
     {
         MovePanel(Id, EUIDock::Left);
     }
-    if (SUI::MenuItem("Move to right", "", false, !IsAt({EUIDock::Right, EUIDock::RightBottom})))
+    if (SUI::MenuItem("Move to Right", "", false, !IsAt({EUIDock::Right, EUIDock::RightBottom})))
     {
         MovePanel(Id, EUIDock::RightBottom);
     }
-    if (SUI::MenuItem("Move to bottom", "", false, !IsAt({EUIDock::Bottom})))
+    if (SUI::MenuItem("Move to Bottom", "", false, !IsAt({EUIDock::Bottom})))
     {
         MovePanel(Id, EUIDock::Bottom);
     }
@@ -527,7 +527,7 @@ void SUIContext::DrawTabMenu(const FUIPanel& Panel)
         MovePanel(Id, EUIDock::Floating);
     }
     SUI::Separator();
-    if (SUI::MenuItem("Reset to default place", "", false, !IsAt({Panel.Desc.DefaultDock})))
+    if (SUI::MenuItem("Reset to Default Place", "", false, !IsAt({Panel.Desc.DefaultDock})))
     {
         MovePanel(Id, Panel.Desc.DefaultDock);
     }
@@ -536,7 +536,7 @@ void SUIContext::DrawTabMenu(const FUIPanel& Panel)
 
 void SUIContext::DrawSaveLayoutDialog()
 {
-    static constexpr const char* DialogName = "Save layout as";
+    static constexpr const char* DialogName = "Save Layout as";
     if (bSaveLayoutDialogRequested)
     {
         ImGui::OpenPopup(DialogName);
@@ -555,7 +555,7 @@ void SUIContext::DrawSaveLayoutDialog()
     }
 
     // A compact dialog: the title, the name (red with the reason when it cannot be saved), and the keys and buttons
-    SUI::Heading("Save layout as");
+    SUI::Heading("Save Layout as");
     if (ImGui::IsWindowAppearing())
     {
         ImGui::SetKeyboardFocusHere();

@@ -105,7 +105,7 @@ public: // Functions
     /** The level open in the edit world */
     [[nodiscard]] class MLevelDocument& GetLevel() const { return *Level; }
 
-    /** The level dialogs: Open Level, Save Level As, and the question before changes are lost */
+    /** The level dialogs: Open Level, Save Level as, and the question before changes are lost */
     [[nodiscard]] class SLevelDialogs& GetLevelDialogs() const { return *LevelDialogs; }
 
     /** Makes new files in the content folder assets, such as a level just saved, so the Content Browser lists them */

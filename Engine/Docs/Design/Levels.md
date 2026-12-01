@@ -13,7 +13,7 @@ The fifth and last step of the foundations order (after [commands and undo](Comm
 | What does Save write? | only the objects whose text differs from what was loaded or saved, each replaced at once; files of deleted entities are removed | the deterministic writer makes comparing texts exact, so nothing else tracks changes |
 | How does Play start? | the edit world is written and read into the play world, then the game's `OnStart` runs | as Unreal copies the editor world for play in editor; going through the files' text makes Play load exactly what a saved level would |
 | How does the game know its components before its level loads? | a static `RegisterComponents` on the game class, which `IMPLEMENT_GAME` hands to the program | `OnStart` comes after the level loads, and the editor needs the game's components before any Play. Unreal registers types when modules load; one static function is the simple form |
-| What of unsaved work? | the board's prompt, "Save changes before closing?", with Save all, Don't save and Cancel, before New, Open or quitting; closing the window asks the client first | the ContextMenus board; work is never lost without a question |
+| What of unsaved work? | the board's prompt, "Save changes before closing?", with Save All, Don't Save and Cancel, before New, Open or quitting; closing the window asks the client first | the ContextMenus board; work is never lost without a question |
 | Where does it live? | files and loading in the World module, which the game uses; the open level, Save and the commands in Authoring, which only tools link | a shipped game loads levels but never saves them |
 
 ## The parts
@@ -33,7 +33,7 @@ Authoring (tools)
 
 EditorProgram
 ├─ MEditor                            opens the startup level; Play copies the edit world; level.setStartup
-└─ SLevelDialogs                      Open Level, Save Level As, "Save changes before closing?"
+└─ SLevelDialogs                      Open Level, Save Level as, "Save changes before closing?"
 ```
 
 ## Next

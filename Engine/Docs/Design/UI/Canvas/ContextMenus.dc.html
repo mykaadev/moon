@@ -84,7 +84,7 @@ input{font:inherit;color:inherit}
         <sc-if value="{{ hasSub }}" hint-placeholder-val="{{ false }}">
           <div role="menu" style="position: absolute; left: 252px; top: {{ subTop }}px; width: 200px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
             <sc-for list="{{ sub }}" as="m" hint-placeholder-count="4">
-              <button class="hov" role="menuitem" onClick="{{ m.pick }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left"><span style="flex: 1">{{ m.label }}</span><span class="mono" style="font-size: 10px; color: #858D9B">{{ m.key }}</span></button>
+              <button class="hov" role="menuitem" onClick="{{ m.pick }}" title="{{ m.why }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; opacity: {{ m.op }}"><span style="flex: 1">{{ m.label }}</span><span class="mono" style="font-size: 10px; color: #858D9B">{{ m.key }}</span></button>
             </sc-for>
           </div>
         </sc-if>
@@ -135,43 +135,43 @@ class Component extends DCLogic {
   defs() {
     const M = (label, key, cmd, extra) => Object.assign({ label, key: key || '', cmd }, extra || {});
     return {
-      outliner: { kind: 'menu', label: 'Outliner · entity', sub: 'right-click Slime_01', ext: 'Outliner.Context', header: 'Slime_01 · Slime (prefab)', x: 260, y: 140, items: [
-        M('Rename', 'F2', 'entity.rename'), M('Duplicate', 'Ctrl D', 'entity.duplicate'), M('Copy', 'Ctrl C', 'edit.copy'), M('Paste as child', 'Ctrl V', 'edit.paste', { disabled: true, why: 'Clipboard is empty' }),
-        M('Create child', '', '', { sep: true, sub: [M('Empty entity', '', 'entity.create'), M('Sprite', '', 'entity.create.sprite'), M('From prefab…', '', 'entity.create.prefab')] }),
-        M('Move to folder', '', '', { sub: [M('Enemies', '', 'entity.move'), M('New folder…', '', 'folder.create')] }),
-        M('Prefab', '', '', { sep: true, sub: [M('Open prefab', '', 'prefab.open'), M('Revert overrides', '', 'prefab.revert'), M('Apply overrides to prefab', '', 'prefab.apply'), M('Unpack', '', 'prefab.unpack')] }),
-        M('Focus in viewport', 'F', 'viewport.focus', { sep: true }), M('Show references', 'Alt Shift R', 'asset.references'),
-        M('Preview loot drops', '', 'loot.preview', { plugin: true, sep: true }),
+      outliner: { kind: 'menu', label: 'Outliner · entity', sub: 'right-click Slime_01', ext: 'Outliner.Context', header: 'Slime_01 · Enemies', x: 260, y: 140, items: [
+        M('Rename', 'F2', 'outliner.rename'), M('Duplicate', 'Ctrl D', 'entity.duplicate'), M('Copy', 'Ctrl C', 'edit.copy'), M('Paste as Child', 'Ctrl V', 'edit.paste', { disabled: true, why: 'The clipboard holds no entities: copy some first' }),
+        M('Create Child', '', '', { sep: true, sub: [M('Empty Entity', '', 'entity.create'), M('Sprite', '', 'entity.create'), M('From Prefab…', '', '', { disabled: true, why: 'Prefabs are not built yet: they come with the asset step of the roadmap' })] }),
+        M('Move to Folder', '', '', { sub: [M('Enemies', '', 'entity.move'), M('Out of Its Folder', '', 'entity.move')] }),
+        M('Prefab', '', '', { sep: true, disabled: true, why: 'Prefabs are not built yet: they come with the asset step of the roadmap' }),
+        M('Focus in Viewport', 'F', 'view.focus', { sep: true }), M('Show References', 'Alt Shift R', 'entity.references'), M('Switch Off', '', 'entity.setActive'),
+        M('Preview Loot Drops', '', 'loot.preview', { plugin: true, sep: true, disabled: true, why: 'Waits for plugins: a plugin adds its own items here' }),
         M('Delete', 'Del', 'entity.delete', { danger: true, sep: true })
       ] },
       content: { kind: 'menu', label: 'Content browser · asset', sub: 'right-click tiles_moon.png', ext: 'ContentBrowser.Context', header: 'tiles_moon.png · Texture', x: 120, y: 360, items: [
-        M('Open', 'Enter', 'asset.open'), M('Show in folder', '', 'asset.reveal'), M('Rename', 'F2', 'asset.rename'), M('Duplicate', 'Ctrl D', 'asset.duplicate'),
-        M('Reimport', '', 'asset.reimport', { sep: true }), M('Reimport with new file…', '', 'asset.reimport.replace'),
-        M('Create', '', '', { sep: true, sub: [M('Sprite sheet from this', '', 'sprite.create'), M('Tileset from this', '', 'tileset.create'), M('Material using this', '', 'material.create')] }),
-        M('Show references', 'Alt Shift R', 'asset.references', { sep: true }), M('Copy GUID', '', 'asset.copyGuid'),
+        M('Open', 'Enter', 'asset.open'), M('Show in Folder', '', 'asset.reveal'), M('Rename', 'F2', 'asset.rename'), M('Duplicate', 'Ctrl D', 'asset.duplicate'),
+        M('Reimport', '', '', { sep: true, disabled: true, why: 'Assets load fresh from their files when the editor starts; reimport with import settings is not built yet' }), M('Reimport with New File…', '', '', { disabled: true, why: 'Reimport with import settings is not built yet' }),
+        M('Create', '', '', { sep: true, sub: [M('Sprite Sheet from This', '', '', { disabled: true, why: 'Sprite sheets are not built yet' }), M('Tileset from This', '', '', { disabled: true, why: 'Tilemaps are not built yet' }), M('Material Using This', '', '', { disabled: true, why: 'Materials are not built yet' })] }),
+        M('Show References', 'Alt Shift R', 'asset.references', { sep: true }), M('Copy GUID', '', 'asset.copyGuid'),
         M('Delete', 'Del', 'asset.delete', { danger: true, sep: true })
       ] },
       viewport: { kind: 'menu', label: 'Viewport · right-click', sub: 'empty spot or selection', ext: 'Viewport.Context', header: 'At 620, 480 · 2 selected', x: 280, y: 220, items: [
-        M('Place here', '', '', { sub: [M('Last used: Ore_Helium3', '', 'entity.place'), M('Sprite', '', 'entity.place.sprite'), M('Light', '', 'entity.place.light'), M('Camera', '', 'entity.place.camera')] }),
-        M('Snap to floor', 'End', 'transform.snapFloor', { sep: true }), M('Align to grid', '', 'transform.alignGrid'), M('Reset rotation', '', 'transform.resetRotation'),
-        M('Group into folder', 'Ctrl G', 'folder.group', { sep: true }), M('Make prefab from selection', '', 'prefab.create'),
-        M('Pilot camera here', '', 'viewport.pilot', { sep: true }), M('Bookmark this view', 'Ctrl 1', 'viewport.bookmark')
+        M('Place Here', '', '', { sub: [M('Empty Entity', '', 'entity.create'), M('Sprite', '', 'entity.create'), M('Camera', '', 'entity.create'), M('Light', '', '', { disabled: true, why: 'Lights are not built yet: the 2D renderer has no lighting' })] }),
+        M('Snap to Floor', 'End', '', { sep: true, disabled: true, why: 'Needs collision, which is not built yet' }), M('Align to Grid', '', 'property.set'), M('Reset Rotation', '', 'property.reset'),
+        M('Group into Folder', '', '', { sep: true, sub: [M('Enemies', '', 'entity.move'), M('New Folder…', '', 'entity.move')] }), M('Make Prefab from Selection', '', '', { disabled: true, why: 'Prefabs are not built yet: they come with the asset step of the roadmap' }),
+        M('Focus', 'F', 'view.focus', { sep: true }), M('Pilot Camera Here', '', '', { disabled: true, why: 'Looking through a camera entity is not built yet' }), M('Bookmark This View', '', '', { disabled: true, why: 'View bookmarks are not built yet' })
       ] },
       tab: { kind: 'menu', label: 'Panel tab', sub: 'right-click a tab or title bar', ext: 'Panel.Tab', header: 'Details', x: 420, y: 120, items: [
-        M('Close', '', 'panel.close'), M('Close other tabs', '', 'panel.closeOthers'),
-        M('Move to left', '', 'panel.move.left', { sep: true }), M('Move to right', '', 'panel.move.right', { disabled: true, why: 'Already on the right' }), M('Move to bottom', '', 'panel.move.bottom'), M('Float', '', 'panel.float'),
-        M('Reset to default place', '', 'panel.reset', { sep: true, disabled: true, why: 'Already in its default place' })
+        M('Close', '', 'panel.close'), M('Close Other Tabs', '', 'panel.closeOthers'),
+        M('Move to Left', '', 'panel.move.left', { sep: true }), M('Move to Right', '', 'panel.move.right', { disabled: true, why: 'Already on the right' }), M('Move to Bottom', '', 'panel.move.bottom'), M('Float', '', 'panel.float'),
+        M('Reset to Default Place', '', 'panel.reset', { sep: true, disabled: true, why: 'Already in its default place' })
       ] },
       details: { kind: 'menu', label: 'Details · property', sub: 'right-click Health', ext: 'Details.Property', header: 'Health.Health · float', x: 380, y: 260, items: [
-        M('Reset to default (100)', '', 'property.reset'), M('Copy value', 'Ctrl C', 'property.copy'), M('Paste value', 'Ctrl V', 'property.paste'),
-        M('Copy property path', '', 'property.copyPath', { sep: true }), M('Show in C++ source', '', 'property.source'),
-        M('Revert to prefab value', '', 'prefab.revertProperty', { sep: true, disabled: true, why: 'Not an override on this instance' })
+        M('Reset to Default (100)', '', 'property.reset'), M('Copy Value', '', ''), M('Paste Value (80)', '', 'property.set'),
+        M('Copy Property Path', '', '', { sep: true }), M('Show in C++ Source', '', ''),
+        M('Revert to Prefab Value', '', '', { sep: true, disabled: true, why: 'Not an override on a prefab instance: prefabs are not built yet' })
       ] },
-      unsaved: { kind: 'prompt', label: 'Closing with unsaved work', sub: 'quit or close a level', icon: '!', tone: 'warn', title: 'Save changes before closing?', body: '3 objects in Mine_01 and 1 asset have unsaved changes.', list: 'Levels/Mine_01  Miner, Ore_He3_01, Rock_02\nUI/HUD_Mine.ui', buttons: [['Save all', 'primary'], ["Don't save", 'danger'], ['Cancel', 'ghost']] },
-      del: { kind: 'prompt', label: 'Delete with references', sub: 'asset or entity still used', icon: '!', tone: 'danger', title: 'Delete tiles_moon.png?', body: '2 assets reference it by GUID. They will show in Problems until fixed. Undo restores the file and its GUID.', list: 'Tilemaps/Mine_01.tilemap  Tileset\nTilemaps/Mine_02.tilemap  Tileset', buttons: [['Delete anyway', 'danger'], ['Show references', 'ghost'], ['Cancel', 'ghost']] },
-      reimport: { kind: 'prompt', label: 'Source file changed', sub: 'watched folder, editor focused', icon: 'i', tone: 'info', title: 'hero_sheet.png changed on disk', body: 'Reimport now? Frame names, pivots and the GUID are kept.', list: '', buttons: [['Reimport', 'primary'], ['Always for this folder', 'ghost'], ['Not now', 'ghost']] },
-      recover: { kind: 'prompt', label: 'Crash recovery', sub: 'next start after a crash', icon: '!', tone: 'warn', title: 'The editor closed unexpectedly', body: 'Autosave from 2 minutes before the crash is available for Mine_01. The crash log was saved.', list: 'Saved/Autosave/Mine_01-20-41.toml\nSaved/Logs/Crash-2026-11-30-20-43.log', buttons: [['Restore autosave', 'primary'], ['Open crash log', 'ghost'], ['Discard', 'ghost']] },
-      buildfail: { kind: 'prompt', label: 'Play with a failing build', sub: 'gameplay code changed', icon: '×', tone: 'danger', title: 'Gameplay code does not compile', body: 'Play uses the last good build, from 20:31. 1 error in MoonMiner.', list: 'MinerBehavior.cpp:42  error: no member named Oxygen', buttons: [['Play last good build', 'primary'], ['Open error', 'ghost'], ['Cancel', 'ghost']] }
+      unsaved: { kind: 'prompt', label: 'Closing with unsaved work', sub: 'quit or close a level', icon: '!', tone: 'warn', title: 'Save changes before closing?', body: '3 objects in Mine_01 and 1 asset have unsaved changes.', list: 'Levels/Mine_01  Miner, Ore_He3_01, Rock_02\nUI/HUD_Mine.ui', buttons: [['Save All', 'primary'], ["Don't Save", 'danger'], ['Cancel', 'ghost']] },
+      del: { kind: 'prompt', label: 'Delete with references', sub: 'asset or entity still used', icon: '!', tone: 'danger', title: 'Delete tiles_moon.png?', body: '2 assets reference it by GUID. They will show in Problems until fixed. The files go to the project’s Saved/Deleted folder, from where they can be put back.', list: 'Tilemaps/Mine_01.tilemap  Tileset\nTilemaps/Mine_02.tilemap  Tileset', buttons: [['Delete Anyway', 'danger'], ['Show References', 'ghost'], ['Cancel', 'ghost']] },
+      reimport: { kind: 'prompt', label: 'Source file changed', sub: 'watched folder, editor focused', icon: 'i', tone: 'info', title: 'hero_sheet.png changed on disk', body: 'Reimport now? Frame names, pivots and the GUID are kept.', list: '', buttons: [['Reimport', 'primary'], ['Always for This Folder', 'ghost'], ['Not Now', 'ghost']] },
+      recover: { kind: 'prompt', label: 'Crash recovery', sub: 'next start after a crash', icon: '!', tone: 'warn', title: 'The editor closed unexpectedly', body: 'Autosave from 2 minutes before the crash is available for Mine_01. The crash log was saved.', list: 'Saved/Autosave/Mine_01-20-41.toml\nSaved/Logs/Crash-2026-11-30-20-43.log', buttons: [['Restore Autosave', 'primary'], ['Open Crash Log', 'ghost'], ['Discard', 'ghost']] },
+      buildfail: { kind: 'prompt', label: 'Play with a failing build', sub: 'gameplay code changed', icon: '×', tone: 'danger', title: 'Gameplay code does not compile', body: 'Play uses the last good build, from 20:31. 1 error in MoonMiner.', list: 'MinerBehavior.cpp:42  error: no member named Oxygen', buttons: [['Play Last Good Build', 'primary'], ['Open Error', 'ghost'], ['Cancel', 'ghost']] }
     };
   }
 
@@ -184,7 +184,8 @@ class Component extends DCLogic {
     const cur = D[s.sel];
     const groupsDef = [['Context menus', ['outliner', 'content', 'viewport', 'tab', 'details']], ['Prompts', ['unsaved', 'del', 'reimport', 'recover', 'buildfail']]];
     const groups = groupsDef.map(([name, ids]) => ({ name, items: ids.map((id, i) => ({ label: D[id].label, sub: D[id].sub, weight: s.sel === id ? 600 : 400, bg: s.sel === id ? hexA(accent, 0.18) : ROW[i % 2], pick: () => this.setState({ sel: id, sub: -1, result: '' }) })) }));
-    const run = (m) => this.setState({ result: m.cmd ? 'Runs command ' + m.cmd + ' · one undoable transaction' : '', sub: -1 });
+    const undoable = ['entity.', 'property.', 'folder.', 'edit.paste', 'outliner.rename'];
+    const run = (m) => { if (m.disabled) return; this.setState({ result: m.cmd ? 'Runs command ' + m.cmd + (m.cmd.startsWith('asset.') ? ' · a file change, outside the undo history' : (undoable.some((u) => m.cmd.startsWith(u)) ? ' · one undoable transaction' : '')) : 'Runs in the editor, no command', sub: -1 }); };
     let items = [], sub = [], subTop = 0;
     if (cur.kind === 'menu') {
       let y = 26;
@@ -195,11 +196,11 @@ class Component extends DCLogic {
         return { label: m.label, key: m.key, sep: !!m.sep, plugin: !!m.plugin, why: m.why || (m.cmd ? 'command: ' + m.cmd : ''), hasSub: !!m.sub, arrow: m.sub ? '▸' : '', op: m.disabled ? 0.4 : 1, fg: m.danger ? '#F5A3AA' : '#E4E7EC', bg: open ? '#262A33' : 'transparent',
           pick: () => { if (m.disabled) return; if (m.sub) { this.setState({ sub: open ? -1 : i, result: '' }); return; } run(m); }, _top: top };
       });
-      if (s.sub >= 0 && cur.items[s.sub] && cur.items[s.sub].sub) { sub = cur.items[s.sub].sub.map((m) => ({ label: m.label, key: m.key, pick: () => run(m) })); subTop = items[s.sub]._top - 4; }
+      if (s.sub >= 0 && cur.items[s.sub] && cur.items[s.sub].sub) { sub = cur.items[s.sub].sub.map((m) => ({ label: m.label, key: m.key, why: m.why || (m.cmd ? 'command: ' + m.cmd : ''), op: m.disabled ? 0.4 : 1, pick: () => run(m) })); subTop = items[s.sub]._top - 4; }
     }
     const tone = { warn: ['#3A2E14', '#F2CC8F'], danger: ['#3A1A1E', '#F5A3AA'], info: ['#1D2740', '#A9C2F8'] };
     const btnStyle = { primary: [accent, '#0D1220', accent, 600], danger: ['#C24A55', '#fff', '#C24A55', 600], ghost: ['#252932', '#E4E7EC', '#333944', 500] };
-    const buttons = cur.kind === 'prompt' ? cur.buttons.map(([label, kind]) => { const b = btnStyle[kind]; return { label, bg: b[0], fg: b[1], border: b[2], weight: b[3], pick: () => this.setState({ result: 'Chose “' + label + '”' + (kind === 'danger' ? ' · undoable' : '') }) }; }) : [];
+    const buttons = cur.kind === 'prompt' ? cur.buttons.map(([label, kind]) => { const b = btnStyle[kind]; return { label, bg: b[0], fg: b[1], border: b[2], weight: b[3], pick: () => this.setState({ result: 'Chose “' + label + '”' + (kind === 'danger' && s.sel === 'del' ? ' · asset.delete --force: the files go to Saved/Deleted' : '') }) }; }) : [];
     const facts = (cur.kind === 'menu'
       ? [['Opened by', cur.sub, ''], ['Extension point', cur.ext, 'mono'], ['Items', cur.items.length + ' · every one is a command', '']]
       : [['When', cur.sub, ''], ['Default button', cur.buttons[0][0], ''], ['Headless / CLI', 'never asks: uses a flag or fails with a clear error', '']]).map(([k, v, cls], i) => ({ k, v, cls, bg: ROW[i % 2] }));
