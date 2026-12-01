@@ -8,10 +8,11 @@
 // column), a search by name, type or id, and + to add an entity; chips for the filters on;
 // then a table with the visibility in the viewport, the label with its folder or parent
 // tree, the type and the id. A dot marks an unsaved entity and a sign an entity with a
-// problem. The foot counts what shows, what is unsaved and what is selected. Beside it, the
-// Scenes panel lists the project's levels
+// problem. The foot counts what shows, what is unsaved and what is selected. A right-click
+// opens a menu of commands for an entity, a folder or the empty space; F2 renames the selected
+// entity in place. Beside it, the Scenes panel lists the project's levels
 //
-// Owner of:   the search, the filters, what is folded
+// Owner of:   the search, the filters, what is folded, the right-clicked row, the name being typed
 // Writes:     Start, Stop
 // Reads:      nothing
 // Events:     none
@@ -56,6 +57,24 @@ private:
     /** Draws the Filter menu's content */
     void DrawFilterMenu(const TArray<FRow>& Rows);
 
+    /** Draws the right-click menu of an entity */
+    void DrawEntityMenu(FEntity Entity);
+
+    /** Draws the right-click menu of a folder */
+    void DrawFolderMenu(FStringView Folder);
+
+    /** Draws the right-click menu of the empty space */
+    void DrawEmptyMenu();
+
+    /** Draws the Move to Folder submenu for Entity */
+    void DrawMoveMenu(FEntity Entity);
+
+    /** Starts renaming the selected entity in place */
+    void StartRename();
+
+    /** Draws the field that renames Entity in place, and renames it when the field is done */
+    void DrawRenameField(FEntity Entity);
+
     /** Draws the row of Row, Depth steps in, then its children */
     void DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, int32 Depth, int32& Index);
 
@@ -96,4 +115,19 @@ private: // Variables
 
     /** True to sort the labels from Z to A */
     bool bDescending = false;
+
+    /** What was right-clicked, until its menu opens: an entity, a folder, or the empty space */
+    FEntity ContextEntity;
+    FString ContextFolder;
+    bool bOpenEntityMenu = false;
+    bool bOpenFolderMenu = false;
+    bool bOpenEmptyMenu = false;
+
+    /** The entity being renamed in place, its name being typed, and whether the field takes the keyboard next */
+    FEntity Renaming;
+    FString RenameDraft;
+    bool bRenameFocus = false;
+
+    /** The new folder name typed in the Move to Folder menu */
+    FString NewFolder;
 };

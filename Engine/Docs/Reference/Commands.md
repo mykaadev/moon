@@ -33,6 +33,9 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `entity.move` | Move to Folder | `entities`, `folder` | puts entities in an Outliner folder, or takes them out without `folder`; folders only organise the Outliner |
 | `folder.rename` | Rename Folder | `folder`, `name` (required) | renames a folder for every entity in it |
 | `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, and its behaviors and its children's do not run |
+| `entity.references` | Show References | `entity` | lists the entities whose components point at an entity (Alt Shift R) |
+| `edit.copy` | Copy | `entities` | puts entities and their children on the clipboard as object text (Ctrl C) |
+| `edit.paste` | Paste | `parent` | makes the copied entities again with new ids, beside the originals or under `parent` (Ctrl V) |
 | `component.add` | Add Component | `entity`, `component` (required) | gives the entity a registered component with its default values |
 | `component.remove` | Remove Component | `entity`, `component` (required) | takes it away; every entity keeps its name component |
 | `property.set` | Set Property | `entity`, `path`, `value` (required) | writes one property that `EditAnywhere` marks; the value's form and `ClampMin` and `ClampMax` are checked first, and a wrong value leaves the property as it was |
@@ -68,6 +71,8 @@ The open level cannot be renamed, moved or deleted. `FAssetCommands::FindReferen
 | `file.quit` | Quit | | closes the editor, after asking when the level has unsaved objects |
 | `level.new`, `level.open`, `level.saveAs`, `file.saveAll`, `level.setStartup` | | Ctrl O, Ctrl S | the [level commands](Levels.md#commands) |
 | `entity.create`, `entity.delete`, `entity.duplicate` | | Ctrl Shift N, Del, Ctrl D | as above, on the selection |
+| `outliner.rename` | Rename | F2 | renames the selected entity in place, in the Outliner |
+| `view.focus` | Focus on Selection | F | moves the view so the selected entity is in its middle |
 | `build.run` | Build & Run | Ctrl B | builds the game with the chosen configuration and starts it |
 | `build.build` | Build | Ctrl Shift B | builds the game without starting it |
 | `build.cancel` | Cancel Build | | stops the running build |

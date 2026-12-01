@@ -94,7 +94,10 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 
 | Element | Board | State |
 | --- | --- | --- |
-| Right-click menus from commands (Outliner, viewport, Content) | ContextMenus | Pass 6 |
+| Right-click menus from commands (Outliner, viewport, Content) | ContextMenus | Built (pass 6), and for Details properties and Outliner folders and empty space. Items for missing systems (prefabs, lights, reimport, sprite sheets, view bookmarks, piloting) are greyed with why. The board's plugin item waits for plugins; the panel tab menu is the UI layer's |
+| Copy, paste, in-place rename (F2), Focus (F), Show references | ContextMenus | Built (pass 6) as edit.copy, edit.paste, outliner.rename, view.focus and entity.references |
+| Source file changed: reimport prompt | ContextMenus | Not built: needs file watching and reimport settings. Assets load fresh when the editor starts |
+| Crash recovery | ContextMenus | Not built: needs autosave first |
 | Save changes before closing? | ContextMenus | Built |
 | Delete with references | ContextMenus | Built (pass 5), in the Content details |
 | Failing build | ContextMenus | Built (pass 1) for Build & Run: the first errors and Show output. The board's "Play last good build" has no meaning here: gameplay code is built into the editor |

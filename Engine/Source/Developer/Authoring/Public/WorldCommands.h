@@ -21,6 +21,12 @@ struct FWorldCommandContext final
 
     /** Where entity.create puts an entity when --location is left out */
     TFunction<FVector()> GetNewLocation{};
+
+    /** The system clipboard's text, for edit.paste. Null: commands keep their own clipboard */
+    TFunction<FString()> GetClipboard{};
+
+    /** Puts text on the system clipboard, for edit.copy. Null: commands keep their own clipboard */
+    TFunction<void(FStringView)> SetClipboard{};
 };
 
 // A property that a path such as "Transform.Local.Location" names on an entity
@@ -40,8 +46,10 @@ struct FPropertyTarget final
 };
 
 // The commands that change the entities of a world: entity.create, entity.rename,
-// entity.delete, entity.duplicate, entity.move (to an Outliner folder), entity.setActive, folder.rename,
-// component.add, component.remove, property.set and property.reset. They change the world of the registry's transactions, so each one can be
+// entity.delete, entity.duplicate, entity.move (to an Outliner folder), entity.setActive,
+// entity.references, folder.rename, component.add, component.remove, property.set,
+// property.reset, edit.copy and edit.paste. Copy puts entities and their children on the
+// clipboard as object text; paste makes them again with new ids. They change the world of the registry's transactions, so each one can be
 // undone. An entity is named by its name, the first one with it, or by "#" and its number
 //
 //     FWorldCommands::Register(Commands, {.Types = &Application.GetComponentTypes()});

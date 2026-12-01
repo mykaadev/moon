@@ -129,6 +129,10 @@ public: // Variables
     /** The member's previous name, which old files may still use, or empty */
     FString Redirect;
 
+    /** The source file and line where the member is declared, or empty and 0 without reflection */
+    FString SourceFile;
+    int32 SourceLine = 0;
+
     /** What it holds */
     EPropertyKind Kind = EPropertyKind::Bool;
 
@@ -291,6 +295,39 @@ public: // Functions
         Copy(Property, Object, Struct.Defaults);
     }
 
+    /** The name of Kind for people, such as "Vector2" or "Entity reference" */
+    [[nodiscard]] static constexpr FStringView GetKindName(EPropertyKind Kind)
+    {
+        switch (Kind)
+        {
+        case EPropertyKind::Bool:
+            return "Bool";
+        case EPropertyKind::Int32:
+            return "Int32";
+        case EPropertyKind::Float:
+            return "Float";
+        case EPropertyKind::String:
+            return "String";
+        case EPropertyKind::Vector2:
+            return "Vector2";
+        case EPropertyKind::Vector:
+            return "Vector";
+        case EPropertyKind::Rotation:
+            return "Rotation";
+        case EPropertyKind::Color:
+            return "Color";
+        case EPropertyKind::AssetId:
+            return "Asset";
+        case EPropertyKind::EntityRef:
+            return "Entity reference";
+        case EPropertyKind::Enum:
+            return "Enum";
+        case EPropertyKind::Struct:
+            return "Struct";
+        }
+        return "";
+    }
+
     /** True when Property holds its default value in Object */
     [[nodiscard]] static bool IsDefault(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object)
     {
@@ -448,6 +485,9 @@ FStructInfo FReflection::Describe()
             Property.Category = GetText<Member, FPropertySpecifiers::ETextKind::Category>();
             Property.Tooltip = GetText<Member, FPropertySpecifiers::ETextKind::Tooltip>();
             Property.Redirect = GetText<Member, FPropertySpecifiers::ETextKind::Redirect>();
+            constexpr std::source_location Location = std::meta::source_location_of(Member);
+            Property.SourceFile = FString(FStringView(Location.file_name()));
+            Property.SourceLine = static_cast<int32>(Location.line());
 
             constexpr bool bEditable = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FEditAnywhere).empty();
             constexpr bool bVisible = bEditable || !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FVisibleAnywhere).empty();

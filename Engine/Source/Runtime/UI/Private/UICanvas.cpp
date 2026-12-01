@@ -1,5 +1,6 @@
 #include "UI/UICanvas.h"
 
+#include "UI/UI.h"
 #include "UIImGui.h"
 
 SUICanvas::SUICanvas(FStringView Id, FVector2 InSize)
@@ -14,6 +15,7 @@ SUICanvas::SUICanvas(FStringView Id, FVector2 InSize)
     bClicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
     bActive = ImGui::IsItemActive();
     bDoubleClicked = bHovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+    bRightClicked = SUI::WasRightClicked();
     ImGui::PushClipRect(SUIImGui::ToVec2(Origin), SUIImGui::ToVec2(Origin + Size), true);
 }
 

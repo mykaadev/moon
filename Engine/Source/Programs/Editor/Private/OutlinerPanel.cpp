@@ -4,12 +4,14 @@
 #include "Commands.h"
 #include "Editor.h"
 #include "EditorDrawer.h"
+#include "EditorMenus.h"
 #include "LevelDialogs.h"
 #include "LevelDocument.h"
 #include "UI/UI.h"
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "WorldCommands.h"
 
 // The ids of the panels
 static constexpr FStringView OutlinerPanelId = "Level.Outliner";
@@ -47,10 +49,25 @@ void SOutlinerPanel::Start()
             DrawScenes();
         },
     });
+    Editor.GetCommands().Register({
+        .Id = "outliner.rename",
+        .Title = "Rename",
+        .Category = "Entity",
+        .Description = "Renames the selected entity in place, in the Outliner.",
+        .Shortcut = "F2",
+        .CanRun = [this]()
+        { return !Editor.IsPlaying() && Editor.GetSelection().IsValid(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            StartRename();
+            return FCommandResult{};
+        },
+    });
 }
 
 void SOutlinerPanel::Stop()
 {
+    Editor.GetCommands().Unregister("outliner.rename");
     SUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     Panels.Unregister(OutlinerPanelId);
     Panels.Unregister(ScenesPanelId);
@@ -250,6 +267,35 @@ void SOutlinerPanel::Draw()
         }
         SUI::EndTable();
     }
+
+    // The menus open here, outside the table, so they keep one id whichever row opened them
+    if (SUI::WasBackgroundRightClicked())
+    {
+        bOpenEmptyMenu = true;
+    }
+    if (bOpenEntityMenu || bOpenFolderMenu || bOpenEmptyMenu)
+    {
+        SUI::OpenPopupMenu(bOpenEntityMenu ? "Outliner.Entity" : (bOpenFolderMenu ? "Outliner.Folder" : "Outliner.Empty"));
+        bOpenEntityMenu = bOpenFolderMenu = bOpenEmptyMenu = false;
+    }
+    if (SUI::BeginPopupMenu("Outliner.Entity"))
+    {
+        if (ContextEntity.IsValid())
+        {
+            DrawEntityMenu(ContextEntity);
+        }
+        SUI::EndPopupMenu();
+    }
+    if (SUI::BeginPopupMenu("Outliner.Folder"))
+    {
+        DrawFolderMenu(ContextFolder);
+        SUI::EndPopupMenu();
+    }
+    if (SUI::BeginPopupMenu("Outliner.Empty"))
+    {
+        DrawEmptyMenu();
+        SUI::EndPopupMenu();
+    }
     if (Rows.IsEmpty())
     {
         SUI::TextWrapped(Editor.IsPlaying() ? "The game's world is empty." : "The edit world is empty. Add an entity with +, or press Play to run the game.", EUITone::Faint);
@@ -348,6 +394,12 @@ void SOutlinerPanel::DrawFolderRow(FStringView Folder, int32 Count, int32& Index
     {
         Editor.SelectFolder(Folder);
     }
+    if (SUI::WasRightClicked())
+    {
+        Editor.SelectFolder(Folder);
+        ContextFolder = FString(Folder);
+        bOpenFolderMenu = true;
+    }
     SUI::TableColumn();
     const bool bFolded = FoldedFolders.Contains(FString(Folder));
     if (SUI::IconButton(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, bFolded ? "Show what it holds" : "Fold it"))
@@ -386,6 +438,12 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
     if (SUI::SelectableRow(FString::Format("Entity.{}", Entity.GetNumber()), Entity == Editor.GetSelection()))
     {
         Editor.Select(Entity);
+    }
+    if (SUI::WasRightClicked())
+    {
+        Editor.Select(Entity);
+        ContextEntity = Entity;
+        bOpenEntityMenu = true;
     }
 
     // Visible in the viewport: an eye that hides it there, in the editor only
@@ -426,8 +484,15 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
     }
     SUI::Icon(Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity), Entity == Editor.GetSelection() ? EUITone::Accent : EUITone::Faint);
     SUI::SameLine(6.0f);
-    SUI::Text(Entity.GetName(), bHidden ? EUITone::Faint : EUITone::Normal);
-    if (!Editor.IsPlaying() && Editor.GetLevel().IsUnsaved(Entity))
+    if (Renaming == Entity)
+    {
+        DrawRenameField(Entity);
+    }
+    else
+    {
+        SUI::Text(Entity.GetName(), bHidden ? EUITone::Faint : EUITone::Normal);
+    }
+    if (Renaming != Entity && !Editor.IsPlaying() && Editor.GetLevel().IsUnsaved(Entity))
     {
         SUI::SameLine(5.0f);
         SUI::Dot(Colors.Accent);
@@ -498,5 +563,180 @@ void SOutlinerPanel::DrawScenes()
     if (SUI::Button("Save Level As\xE2\x80\xA6", EUIButton::Ghost))
     {
         Editor.GetLevelDialogs().ShowSaveAs();
+    }
+}
+
+void SOutlinerPanel::StartRename()
+{
+    Renaming = Editor.GetSelection();
+    RenameDraft = FString(Renaming.IsValid() ? Renaming.GetName() : FStringView());
+    bRenameFocus = Renaming.IsValid();
+}
+
+void SOutlinerPanel::DrawRenameField(FEntity Entity)
+{
+    const EUIFieldEvent Event = SUI::RenameField(FString::Format("Rename.{}", Entity.GetNumber()), RenameDraft, bRenameFocus);
+    bRenameFocus = false;
+    if (Event == EUIFieldEvent::None)
+    {
+        return;
+    }
+    Renaming = FEntity();
+    if (Event == EUIFieldEvent::Submitted && !RenameDraft.IsEmpty() && RenameDraft != Entity.GetName())
+    {
+        (void)Editor.RunCommand("entity.rename", FCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("name", RenameDraft));
+    }
+}
+
+void SOutlinerPanel::DrawEntityMenu(FEntity Entity)
+{
+    // What the menu is about, then the main actions, editing, creating, viewing, and the delete last
+    const FString Reference = FWorldCommands::GetReference(Entity);
+    SEditorMenus::Header(FString::Format("{} \xC2\xB7 {}", Entity.GetName(), GetKind(Entity)));
+    SEditorMenus::Command(Editor, "outliner.rename");
+    SEditorMenus::Command(Editor, "entity.duplicate", FCommandArguments().Set("entity", Reference), "Duplicate");
+    SEditorMenus::Command(Editor, "edit.copy", FCommandArguments().Set("entities", Reference));
+    if (SUI::GetClipboard().StartsWith("# Moon entities"))
+    {
+        SEditorMenus::Command(Editor, "edit.paste", FCommandArguments().Set("parent", Reference), "Paste as Child");
+    }
+    else
+    {
+        SEditorMenus::Unavailable("Paste as Child", "The clipboard holds no entities: copy some first", "Ctrl V");
+    }
+
+    SUI::Separator();
+    if (SUI::BeginMenu("Create Child", !Editor.IsPlaying()))
+    {
+        const FString Empty[] = {FString::Format("entity.create --parent={}", Reference)};
+        SEditorMenus::Commands(Editor, "entity.create", "Empty Entity", Empty);
+        const FString Sprite[] = {FString::Format("entity.create --parent={} --name=Sprite", Reference), FString("component.add --component=Sprite")};
+        SEditorMenus::Commands(Editor, "entity.create", "Sprite", Sprite);
+        SEditorMenus::Unavailable("From Prefab\xE2\x80\xA6", "Prefabs are not built yet: they come with the asset step of the roadmap");
+        SUI::EndMenu();
+    }
+    if (SUI::BeginMenu("Move to Folder", !Editor.IsPlaying()))
+    {
+        DrawMoveMenu(Entity);
+        SUI::EndMenu();
+    }
+    if (SUI::BeginMenu("Prefab"))
+    {
+        const FStringView Why = "This entity is not a prefab instance: prefabs are not built yet";
+        SEditorMenus::Unavailable("Open Prefab", Why);
+        SEditorMenus::Unavailable("Revert Overrides", Why);
+        SEditorMenus::Unavailable("Apply Overrides to Prefab", Why);
+        SEditorMenus::Unavailable("Unpack", Why);
+        SUI::EndMenu();
+    }
+
+    SUI::Separator();
+    SEditorMenus::Command(Editor, "view.focus", {}, "Focus in Viewport");
+    SEditorMenus::Command(Editor, "entity.references", FCommandArguments().Set("entity", Reference));
+    SEditorMenus::Command(Editor, "entity.setActive", FCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"), Entity.IsActiveSelf() ? "Switch Off" : "Switch On");
+
+    SUI::Separator();
+    SEditorMenus::Command(Editor, "entity.delete", FCommandArguments().Set("entities", Reference), "Delete", EUITone::Error);
+}
+
+void SOutlinerPanel::DrawMoveMenu(FEntity Entity)
+{
+    // The folders the level has, out of its folder, or a new one
+    const FString Reference = FWorldCommands::GetReference(Entity);
+    TArray<FString> Folders;
+    Editor.GetShownWorld().Each<FNameComponent>(
+        [&Folders](FEntity Other, FNameComponent&)
+        {
+            if (!Other.GetFolder().IsEmpty())
+            {
+                Folders.AddUnique(FString(Other.GetFolder()));
+            }
+        });
+    Folders.Sort();
+    for (const FString& Folder : Folders)
+    {
+        if (Folder != Entity.GetFolder())
+        {
+            SEditorMenus::Command(Editor, "entity.move", FCommandArguments().Set("entities", Reference).Set("folder", Folder), Folder);
+        }
+    }
+    if (!Entity.GetFolder().IsEmpty())
+    {
+        SEditorMenus::Command(Editor, "entity.move", FCommandArguments().Set("entities", Reference), "Out of Its Folder");
+    }
+    if (Entity.GetParent().IsValid())
+    {
+        SUI::TextInFont("A child stays under its parent; only roots show in folders.", EUIFont::Small, EUITone::Faint);
+    }
+    SUI::Separator();
+    SUI::TextInFont("New folder", EUIFont::Small, EUITone::Faint);
+    SUI::SetNextWidth(SUI::Scaled(140.0f));
+    (void)SUI::TextField("NewFolder", NewFolder, "Enemies");
+    SUI::SameLine();
+    if (SUI::Button("Move", EUIButton::Primary) && !NewFolder.IsEmpty())
+    {
+        (void)Editor.RunCommand("entity.move", FCommandArguments().Set("entities", Reference).Set("folder", NewFolder));
+        NewFolder.Clear();
+        SUI::ClosePopup();
+    }
+}
+
+void SOutlinerPanel::DrawFolderMenu(FStringView Folder)
+{
+    SEditorMenus::Header(FString::Format("Folder \xC2\xB7 {}", Folder));
+    TArray<FString> Members;
+    Editor.GetShownWorld().Each<FNameComponent>(
+        [&Members, Folder](FEntity Entity, FNameComponent&)
+        {
+            if (Entity.GetFolder() == Folder)
+            {
+                Members.Add(FWorldCommands::GetReference(Entity));
+            }
+        });
+    if (SUI::MenuItem("Rename Folder\xE2\x80\xA6"))
+    {
+        Editor.SelectFolder(Folder);
+        (void)Editor.RunCommand("panel.show", FCommandArguments().Set("panel", "Level.Details"));
+    }
+    SUI::Tooltip("Details shows the folder's name, which renames it for every entity in it");
+    const bool bFolded = FoldedFolders.Contains(FString(Folder));
+    if (SUI::MenuItem(bFolded ? "Unfold" : "Fold"))
+    {
+        if (bFolded)
+        {
+            FoldedFolders.RemoveAt(FoldedFolders.Find(FString(Folder)));
+        }
+        else
+        {
+            FoldedFolders.Add(FString(Folder));
+        }
+    }
+    SUI::Separator();
+    SEditorMenus::Command(Editor, "entity.move", FCommandArguments().Set("entities", FString::Join(Members, ",")), "Remove Folder, Keep Entities", EUITone::Error);
+}
+
+void SOutlinerPanel::DrawEmptyMenu()
+{
+    SEditorMenus::Header("Outliner");
+    SEditorMenus::Command(Editor, "entity.create", {}, "Create Entity");
+    const FString Sprite[] = {FString("entity.create --name=Sprite"), FString("component.add --component=Sprite")};
+    SEditorMenus::Commands(Editor, "entity.create", "Create Sprite", Sprite);
+    if (SUI::GetClipboard().StartsWith("# Moon entities"))
+    {
+        SEditorMenus::Command(Editor, "edit.paste");
+    }
+    else
+    {
+        SEditorMenus::Unavailable("Paste", "The clipboard holds no entities: copy some first", "Ctrl V");
+    }
+    SUI::Separator();
+    if (SUI::MenuItem("Show Folders", "", bShowFolders))
+    {
+        bShowFolders = !bShowFolders;
+    }
+    if (SUI::MenuItem("Unfold All"))
+    {
+        FoldedEntities.SetNum(0);
+        FoldedFolders.SetNum(0);
     }
 }

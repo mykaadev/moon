@@ -137,6 +137,9 @@ public: // Functions
     /** Draws a one-line field for typed commands, in the monospace font and without a frame. Reports Enter and Escape. OnKey gets Tab, Up and Down, and returns the text to put in the field, or nothing to leave it. With bFocus, the field takes the keyboard */
     static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey);
 
+    /** Draws a field for renaming in place, its text selected when bFocus gives it the keyboard. Submitted on Enter or when it loses the keyboard, Cancelled on Escape */
+    static EUIFieldEvent RenameField(FStringView Id, FString& Value, bool bFocus);
+
     /** Draws a search field with an icon and a clear button. True in the frame the text changes */
     static bool SearchBox(FStringView Id, FString& Text, FStringView Hint = "Search");
 
@@ -362,6 +365,9 @@ public: // Functions
     /** Draws a menu item with an optional shortcut text and check mark. True in the frame it is chosen */
     [[nodiscard]] static bool MenuItem(FStringView Label, FStringView Shortcut = "", bool bChecked = false, bool bEnabled = true);
 
+    /** Draws a menu item whose label has the color of Tone, such as Error for a destructive action. True in the frame it is chosen */
+    [[nodiscard]] static bool ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bool bEnabled = true);
+
     /** Draws a check item for each registered panel, grouped by panel group. Choosing a closed panel opens it, an open panel behind another tab brings it to the front, and the panel in front closes */
     static void PanelMenuItems();
 
@@ -378,6 +384,15 @@ public: // Functions
 
     /** Puts Text on the system clipboard */
     static void CopyToClipboard(FStringView Text);
+
+    /** The text on the system clipboard, or empty */
+    [[nodiscard]] static FString GetClipboard();
+
+    /** True in the frame the right mouse button is released over the last widget without dragging: a right-click that opens a menu */
+    [[nodiscard]] static bool WasRightClicked();
+
+    /** True in the frame of a right-click on the panel's empty space, away from its widgets */
+    [[nodiscard]] static bool WasBackgroundRightClicked();
 
     /** Shows Text when the mouse rests on the last widget */
     static void Tooltip(FStringView Text);

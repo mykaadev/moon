@@ -72,17 +72,17 @@ public: // Functions
     /** The path of Entry in Content, such as "Sprites/Ship.png" */
     [[nodiscard]] static FString GetContentPath(const FAssetEntry& Entry, const MAssetRegistry& Assets);
 
-private:
-    /** One reference found in a text: the object's name, when the text is an object file, and the field */
+    /** One place in a text where an id appears: the object's name, when the text is an object file, and the field */
     struct FTextReference
     {
         FString ObjectName;
         FString Field;
     };
 
-    /** The places in Text, a TOML file, where IdText appears */
+    /** The places in Text, a TOML file such as an object file, where IdText appears */
     [[nodiscard]] static TArray<FTextReference> FindInText(FStringView Text, FStringView IdText);
 
+private:
     /** The texts of the objects of the level Entry: the open level's entities as they are now, or its object files */
     [[nodiscard]] static TArray<FString> ReadLevelTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context);
 

@@ -109,7 +109,7 @@ public: // Functions
     };
 
     /** Draws a menu row: an accent mark column, the title, and a quiet note on the right. Returns true when it is chosen */
-    [[nodiscard]] static bool MenuRow(FStringView Id, EMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled)
+    [[nodiscard]] static bool MenuRow(FStringView Id, EMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled, EUITone Tone = EUITone::Normal)
     {
         const FUIStyle& Style = SUI::GetStyle();
         const float Pitch = SUI::Scaled(Style.Metrics.RowHeight + 2.0f);
@@ -147,7 +147,7 @@ public: // Functions
             DrawList->AddCircleFilled(ImVec2(Start.x + MarkWidth * 0.5f, Middle), SUI::Scaled(3.0f), AccentColor);
         }
         const float TextTop = Middle - ImGui::GetTextLineHeight() * 0.5f;
-        DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), SUIImGui::ToU32(bEnabled ? Style.Colors.Text : Style.Colors.TextFaint), SUIImGui::Begin(Title), SUIImGui::End(Title));
+        DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), SUIImGui::ToU32(bEnabled ? Style.GetToneColor(Tone) : Style.Colors.TextFaint), SUIImGui::Begin(Title), SUIImGui::End(Title));
         if (!Note.IsEmpty())
         {
             const SUIFontScope Scope(EUIFont::Small);
@@ -689,6 +689,27 @@ public: // Functions
         return 0;
     }
 };
+
+EUIFieldEvent SUI::RenameField(FStringView Id, FString& Value, bool bFocus)
+{
+    TStaticArray<char, MaxTextFieldLength + 1> Buffer;
+    const int32 Length = FMath::Min(Value.Len(), MaxTextFieldLength);
+    std::memcpy(Buffer.GetData(), Value.GetCStr(), static_cast<size_t>(Length));
+    Buffer[Length] = '\0';
+    const FString Label = FString::Format("##{}", Id);
+    if (bFocus)
+    {
+        ImGui::SetKeyboardFocusHere();
+    }
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    const bool bSubmitted = ImGui::InputText(Label.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+    Value = FString(FStringView(Buffer.GetData()));
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape) && (ImGui::IsItemActive() || ImGui::IsItemDeactivated()))
+    {
+        return EUIFieldEvent::Cancelled;
+    }
+    return bSubmitted || ImGui::IsItemDeactivated() ? EUIFieldEvent::Submitted : EUIFieldEvent::None;
+}
 
 EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey)
 {
@@ -1293,6 +1314,25 @@ void SUI::CopyToClipboard(FStringView Text)
     ImGui::SetClipboardText(FString(Text).GetCStr());
 }
 
+FString SUI::GetClipboard()
+{
+    const char* const Text = ImGui::GetClipboardText();
+    return Text != nullptr ? FString(Text) : FString();
+}
+
+bool SUI::WasBackgroundRightClicked()
+{
+    const float Limit = ImGui::GetIO().MouseDragThreshold;
+    return ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && !ImGui::IsAnyItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Right) && ImGui::GetIO().MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < Limit * Limit;
+}
+
+bool SUI::WasRightClicked()
+{
+    // A drag of a few pixels still counts as a click; a longer one pans or orbits instead
+    const float Limit = ImGui::GetIO().MouseDragThreshold;
+    return ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseReleased(ImGuiMouseButton_Right) && ImGui::GetIO().MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < Limit * Limit;
+}
+
 void SUI::EndProperties()
 {
     ImGui::EndTable();
@@ -1442,10 +1482,27 @@ void SUI::MenuBarBrand(FStringView Name)
 bool SUI::BeginMenu(FStringView Label, bool bEnabled)
 {
     // The menu's window takes the border while it begins
+    // Inside a menu, the label lines up with the items' titles, after their mark column
     const FString Text(Label);
+    const bool bInMenu = ImGui::GetCurrentWindow()->DC.LayoutType == ImGuiLayoutType_Vertical;
+    const float Indent = Scaled(12.0f) + Scaled(8.0f);
+    if (bInMenu)
+    {
+        ImGui::Indent(Indent);
+    }
     ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(GetStyle().Colors.PopupLine));
     const bool bOpen = ImGui::BeginMenu(Text.GetCStr(), bEnabled);
     ImGui::PopStyleColor();
+    if (bInMenu)
+    {
+        // The indent belongs to the outer menu; the submenu's own window starts without it
+        ImGuiWindow* const Outer = bOpen ? ImGui::GetCurrentWindow()->ParentWindow : ImGui::GetCurrentWindow();
+        if (Outer != nullptr)
+        {
+            Outer->DC.Indent.x -= Indent;
+            Outer->DC.CursorPos.x = Outer->Pos.x + Outer->DC.Indent.x + Outer->DC.ColumnsOffset.x;
+        }
+    }
     return bOpen;
 }
 
@@ -1477,6 +1534,11 @@ void SUI::EndPopupMenu()
 bool SUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled)
 {
     return SUIDraw::MenuRow(Label, bChecked ? SUIDraw::EMenuMark::Check : SUIDraw::EMenuMark::None, Label, Shortcut, bEnabled);
+}
+
+bool SUI::ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bool bEnabled)
+{
+    return SUIDraw::MenuRow(Label, SUIDraw::EMenuMark::None, Label, Shortcut, bEnabled, Tone);
 }
 
 void SUI::PanelMenuItems()

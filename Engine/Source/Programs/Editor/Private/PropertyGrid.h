@@ -31,6 +31,9 @@ struct FPropertyGridContext final
 
     /** Only the properties that differ from their defaults */
     bool bChangedOnly = false;
+
+    /** Told when a property's label is right-clicked, with the property's path from the drawn struct, such as "Local.Location"; may be null */
+    TFunction<void(FStringView Path)> OnContextMenu{};
 };
 
 // Draws the properties of a reflected struct as rows of labels and fields, grouped by their

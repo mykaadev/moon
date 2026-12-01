@@ -256,3 +256,21 @@ TEST_CASE("An entity switched off stays in the world, and switching undoes")
     CHECK(Ship.IsActive());
     CHECK(Flame.IsActive());
 }
+
+TEST_CASE("Copied entities paste with new ids and their children, and the paste undoes")
+{
+    FCommandTestWorld Test;
+    Test.Run("entity.create --name=Ship");
+    Test.Run("entity.create --name=Flame --parent=Ship");
+    Test.Run("entity.create --name=Base");
+    CHECK(Test.Run("edit.copy --entities=Ship").Message == "Copied 2 entities.");
+    const FCommandResult Pasted = Test.Run("edit.paste --parent=Base");
+    CHECK(Pasted.Message == "Pasted 2 entities.");
+    CHECK(Pasted.Entity.GetName() == "Ship 2");
+    CHECK(Pasted.Entity.GetParent().GetName() == "Base");
+    CHECK(Pasted.Entity.GetId() != FWorldCommands::FindEntity(*Test.World, "Ship")->GetId());
+    CHECK(Test.World->GetEntityCount() == 5);
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Test.World->GetEntityCount() == 3);
+    CHECK(Test.Run("entity.references --entity=Ship").Message.Contains("Nothing points at"));
+}

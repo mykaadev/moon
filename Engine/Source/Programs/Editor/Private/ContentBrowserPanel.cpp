@@ -5,9 +5,11 @@
 #include "Assets/AssetManager.h"
 #include "Commands.h"
 #include "Editor.h"
+#include "EditorMenus.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
 #include "LevelDialogs.h"
+#include "Platform/PlatformShell.h"
 #include "Rendering/Texture.h"
 #include "Transactions.h"
 #include "UI/UI.h"
@@ -333,6 +335,21 @@ void SContentBrowserPanel::DrawTiles(const TArray<FAssetEntry>& Entries, float W
     {
         SUI::TextWrapped(Entries.IsEmpty() ? "The project has no assets yet. Import a file, or put files in its Content folder." : "Nothing here matches the filter.", EUITone::Faint);
     }
+
+    // The right-clicked asset's menu, opened in the same region as its tile
+    if (bOpenAssetMenu)
+    {
+        SUI::OpenPopupMenu("Content.Asset");
+        bOpenAssetMenu = false;
+    }
+    if (SUI::BeginPopupMenu("Content.Asset"))
+    {
+        if (const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Selected))
+        {
+            DrawAssetMenu(*Entry);
+        }
+        SUI::EndPopupMenu();
+    }
     SUI::EndRegion();
 }
 
@@ -395,6 +412,17 @@ bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
     {
         const SUIFontScope Section(EUIFont::Section);
         Canvas.Text({Padding, NameTop + SUI::GetLineHeight(EUIFont::Small)}, TypeName, SUI::GetStyle().GetToneColor(Tone));
+    }
+    if (Canvas.WasRightClicked())
+    {
+        if (Selected != Entry.Id)
+        {
+            bRenaming = false;
+            bConfirmingDelete = false;
+            Note.Clear();
+        }
+        Selected = Entry.Id;
+        bOpenAssetMenu = true;
     }
     if (Canvas.WasClicked() && Selected != Entry.Id)
     {
@@ -654,4 +682,77 @@ void SContentBrowserPanel::PlaceSprite(const FAssetEntry& Entry, FVector2 Size)
     (void)Editor.RunCommand("component.add", FCommandArguments().Set("entity", Reference).Set("component", "Sprite"));
     (void)Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Texture").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
     (void)Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Size").Set("value", FString::Format("[{}, {}]", Size.X, Size.Y)));
+}
+
+void SContentBrowserPanel::DrawAssetMenu(const FAssetEntry& Entry)
+{
+    // What the menu is about, then opening, editing, creating, finding, and the delete last
+    const FStringView TypeName = Entry.Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Entry.Type);
+    SEditorMenus::Header(FString::Format("{} \xC2\xB7 {}", FPath::GetFileName(Entry.SourcePath), TypeName));
+    if (Entry.Type == EAssetType::Level)
+    {
+        if (SUI::MenuItem("Open Level", "", false, !Editor.IsPlaying()))
+        {
+            Editor.GetLevelDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
+        }
+    }
+    else if (SUI::MenuItem("Open in Default App"))
+    {
+        if (const TResult<void> Opened = FPlatformShell::OpenFile(Entry.SourcePath); Opened.IsError())
+        {
+            SUI::Notify(EUINotify::Warning, Opened.GetError().Message);
+        }
+    }
+    if (SUI::MenuItem("Show in Folder"))
+    {
+        const FString Directory = Entry.Type == EAssetType::Level ? FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath)) : FPath::GetDirectory(Entry.SourcePath);
+        if (const TResult<void> Opened = FPlatformShell::OpenFile(Directory); Opened.IsError())
+        {
+            SUI::Notify(EUINotify::Warning, Opened.GetError().Message);
+        }
+    }
+    const bool bCanEdit = !Editor.IsPlaying();
+    if (SUI::MenuItem("Rename", "", false, bCanEdit))
+    {
+        bRenaming = true;
+        bConfirmingDelete = false;
+        Draft = FPath::GetBaseFileName(Entry.SourcePath);
+    }
+    SUI::Tooltip("command: asset.rename");
+    if (SUI::MenuItem("Duplicate", "", false, bCanEdit))
+    {
+        RunOnSelected("asset.duplicate", {});
+    }
+    SUI::Tooltip("command: asset.duplicate");
+
+    SUI::Separator();
+    SEditorMenus::Unavailable("Reimport", "Assets load fresh from their files when the editor starts; reimport with import settings is not built yet");
+    SEditorMenus::Unavailable("Reimport with New File\xE2\x80\xA6", "Reimport with import settings is not built yet");
+    if (SUI::BeginMenu("Create"))
+    {
+        SEditorMenus::Unavailable("Sprite Sheet from This", "Sprite sheets are not built yet");
+        SEditorMenus::Unavailable("Tileset from This", "Tilemaps are not built yet");
+        SEditorMenus::Unavailable("Material Using This", "Materials are not built yet");
+        SUI::EndMenu();
+    }
+
+    SUI::Separator();
+    if (SUI::MenuItem("Show References"))
+    {
+        ReferencesAt = UINT64_MAX;
+    }
+    SUI::Tooltip("The details beside the tiles list what points at the asset");
+    if (SUI::MenuItem("Copy GUID"))
+    {
+        SUI::CopyToClipboard(Entry.Id.ToString());
+        SUI::Notify(EUINotify::Success, "Copied the id.");
+    }
+
+    SUI::Separator();
+    if (SUI::ToneMenuItem("Delete", "", EUITone::Error, bCanEdit))
+    {
+        bConfirmingDelete = true;
+        bRenaming = false;
+    }
+    SUI::Tooltip("command: asset.delete; asks first when references would break");
 }

@@ -509,6 +509,10 @@ void MEditor::RegisterCommands()
             { Select(Entity); },
             .GetNewLocation = [this]()
             { return GetViewCenter(); },
+            .GetClipboard = []()
+            { return SUI::GetClipboard(); },
+            .SetClipboard = [](FStringView Text)
+            { SUI::CopyToClipboard(Text); },
         });
 
     // The asset commands change files; the registry scans the content folder again after each

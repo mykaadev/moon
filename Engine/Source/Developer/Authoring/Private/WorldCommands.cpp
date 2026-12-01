@@ -1,8 +1,10 @@
 #include "WorldCommands.h"
 
+#include "AssetCommands.h"
 #include "Reflection/PropertyText.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
+#include "World/Level.h"
 
 // The command functions, which share the context
 class FWorldCommandRunner final
@@ -171,6 +173,168 @@ public: // Functions
         Select(Copy);
         return FCommandResult{.Message = FString::Format("Duplicated '{}' as '{}'.", Source->GetName(), Name), .Entity = Copy};
     }
+
+    /** entity.references */
+    [[nodiscard]] TResult<FCommandResult> References(const FCommandArguments& Arguments) const
+    {
+        const TResult<FEntity> Target = GetEntity(Arguments);
+        if (Target.IsError())
+        {
+            return Target.GetError();
+        }
+        if (!Target->GetId().IsValid())
+        {
+            return FCommandResult{.Message = FString::Format("'{}' has no id, so nothing can point at it.", Target->GetName()), .Entity = *Target};
+        }
+
+        // Every other authored entity's components, as they would be saved; a child's parent is not a reference
+        const FString IdText = Target->GetId().ToString();
+        TArray<FString> Places;
+        for (const FEntity Entity : GetWorld().GetAuthoredEntities())
+        {
+            if (Entity == *Target)
+            {
+                continue;
+            }
+            for (const FAssetCommands::FTextReference& Found : FAssetCommands::FindInText(FLevel::WriteObject(Entity, *Context.Types), IdText))
+            {
+                if (!Found.Field.StartsWith("Object."))
+                {
+                    Places.Add(FString::Format("{} ({})", Entity.GetName(), Found.Field));
+                }
+            }
+        }
+        if (Places.IsEmpty())
+        {
+            return FCommandResult{.Message = FString::Format("Nothing points at '{}'.", Target->GetName()), .Entity = *Target};
+        }
+        return FCommandResult{.Message = FString::Format("'{}' is referenced by {}.", Target->GetName(), FString::Join(Places, ", ")), .Entity = *Target};
+    }
+
+    /** edit.copy */
+    [[nodiscard]] TResult<FCommandResult> Copy(const FCommandArguments& Arguments)
+    {
+        const TResult<TArray<FEntity>> Entities = GetEntities(Arguments);
+        if (Entities.IsError())
+        {
+            return Entities.GetError();
+        }
+
+        // Each entity and the entities under it, once each, as object text
+        TArray<FEntity> Copied;
+        for (const FEntity Root : *Entities)
+        {
+            AddWithChildren(Root, Copied);
+        }
+        TArray<FString> Texts;
+        for (const FEntity Entity : Copied)
+        {
+            if (!Entity.GetId().IsValid())
+            {
+                Entity.SetId(FEntityId::New());
+            }
+            Texts.Add(FLevel::WriteObject(Entity, *Context.Types));
+        }
+        const FString Text = FString::Format("{}\n{}", ClipboardHeader, FString::Join(Texts, ObjectSeparator));
+        if (Context.SetClipboard)
+        {
+            Context.SetClipboard(Text);
+        }
+        Clipboard = Text;
+        return FCommandResult{.Message = FString::Format("Copied {} {}.", Copied.Num(), Copied.Num() == 1 ? "entity" : "entities")};
+    }
+
+    /** edit.paste */
+    [[nodiscard]] TResult<FCommandResult> Paste(const FCommandArguments& Arguments) const
+    {
+        const FString Text = Context.GetClipboard ? Context.GetClipboard() : Clipboard;
+        if (!Text.StartsWith(ClipboardHeader))
+        {
+            return MakeError("The clipboard holds no entities: copy some with edit.copy first.");
+        }
+        TResult<FEntity> Parent = FEntity();
+        if (Arguments.Find("parent") != nullptr)
+        {
+            Parent = GetEntity(Arguments, "parent");
+            if (Parent.IsError())
+            {
+                return Parent.GetError();
+            }
+        }
+
+        // New ids for every object, also where the objects name each other, such as a child's parent
+        TArray<FString> Texts = FString(Text.View().Mid(ClipboardHeader.Len())).Split(ObjectSeparator, true);
+        TArray<FString> OldIds;
+        for (const FString& Object : Texts)
+        {
+            const int32 Start = Object.View().Find("Id = \"");
+            if (Start != IndexNone)
+            {
+                OldIds.Add(FString(Object.View().Mid(Start + 6, 36)));
+            }
+        }
+        for (const FString& OldId : OldIds)
+        {
+            const FString NewId = FEntityId::New().ToString();
+            for (FString& Object : Texts)
+            {
+                Object = Object.Replace(OldId, NewId);
+            }
+        }
+        TResult<TArray<FEntity>> Made = FLevel::ReadObjects(GetWorld(), *Context.Types, Texts);
+        if (Made.IsError())
+        {
+            return Made.GetError();
+        }
+
+        // The pasted roots go under --parent, or stay beside the originals, with names of their own
+        FEntity First;
+        for (const FEntity Entity : *Made)
+        {
+            GetTransactions().Created(Entity);
+            const bool bRoot = !Entity.GetParent().IsValid() || !Made->Contains(Entity.GetParent());
+            if (!bRoot)
+            {
+                continue;
+            }
+            First = First.IsValid() ? First : Entity;
+            const FString Base(Entity.GetName());
+            Entity.Get<FNameComponent>().Name.Clear();
+            Entity.Get<FNameComponent>().Name = FWorldCommands::MakeUniqueName(GetWorld(), Base);
+            if (Parent->IsValid())
+            {
+                Entity.SetParent(*Parent);
+                Entity.SetFolder("");
+            }
+        }
+        GetWorld().RefreshTransforms();
+        Select(First);
+        return FCommandResult{.Message = FString::Format("Pasted {} {}.", Made->Num(), Made->Num() == 1 ? "entity" : "entities"), .Entity = First};
+    }
+
+    /** Adds Entity, then the entities under it, to List, each once */
+    void AddWithChildren(FEntity Entity, TArray<FEntity>& List) const
+    {
+        if (List.Contains(Entity))
+        {
+            return;
+        }
+        List.Add(Entity);
+        for (const FEntity Child : GetWorld().GetAuthoredEntities())
+        {
+            if (Child.GetParent() == Entity)
+            {
+                AddWithChildren(Child, List);
+            }
+        }
+    }
+
+    /** The first line of copied entities on the clipboard, and the line between two objects */
+    static constexpr FStringView ClipboardHeader = "# Moon entities";
+    static constexpr FStringView ObjectSeparator = "\n# ---\n";
+
+    /** The clipboard when the context has none */
+    mutable FString Clipboard;
 
     /** The entities that --entities names, or the selection without it */
     [[nodiscard]] TResult<TArray<FEntity>> GetEntities(const FCommandArguments& Arguments) const
@@ -447,6 +611,45 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
             return Runner->Duplicate(Arguments);
         },
     });
+    const FCommandInput Entities{.Name = "entities", .Type = "names", .Description = "Names or numbers, separated by commas; left out, the selection"};
+    Commands.Register({
+        .Id = "entity.references",
+        .Title = "Show References",
+        .Category = "Entity",
+        .Description = "Lists the entities whose components point at an entity.",
+        .Shortcut = "Alt Shift R",
+        .Inputs = {Entity},
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->References(Arguments);
+        },
+    });
+    Commands.Register({
+        .Id = "edit.copy",
+        .Title = "Copy",
+        .Category = "Edit",
+        .Description = "Puts entities and their children on the clipboard, as the text of their objects.",
+        .Shortcut = "Ctrl C",
+        .Inputs = {Entities},
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->Copy(Arguments);
+        },
+    });
+    Commands.Register({
+        .Id = "edit.paste",
+        .Title = "Paste",
+        .Category = "Edit",
+        .Description = "Makes the copied entities again, with new ids, beside the originals or under --parent.",
+        .Shortcut = "Ctrl V",
+        .Inputs = {{.Name = "parent", .Type = "entity", .Description = "The entity to paste under"}},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->Paste(Arguments);
+        },
+    });
     Commands.Register({
         .Id = "entity.move",
         .Title = "Move to Folder",
@@ -544,7 +747,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
 
 void FWorldCommands::Unregister(MCommands& Commands)
 {
-    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "entity.move", "entity.setActive", "folder.rename", "component.add", "component.remove", "property.set", "property.reset"})
+    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "entity.move", "entity.setActive", "entity.references", "edit.copy", "edit.paste", "folder.rename", "component.add", "component.remove", "property.set", "property.reset"})
     {
         Commands.Unregister(Id);
     }

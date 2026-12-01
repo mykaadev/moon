@@ -6,11 +6,11 @@
 #include "FileSystem/Path.h"
 #include "Platform/PlatformPaths.h"
 #include "Rendering/Renderer.h"
+#include "UI/UI.h"
+#include "UI/UIContext.h"
 #include "World/Components.h"
 #include "World/Level.h"
 #include "World/WorldRenderer.h"
-#include "UI/UI.h"
-#include "UI/UIContext.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -58,6 +58,28 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const FCommandLine& InCommandLi
             return MakeError("-Screenshot needs -ExitAfterFrames, which picks the frame to save.");
         }
         ScreenshotPath = Screenshot.GetValue();
+    }
+
+    // -Click=40:1200,300,right;50:600,400 clicks at those frames, so automated runs can open menus
+    if (const TOptional<FString> Clicks = InCommandLine.GetValue("Click"))
+    {
+        if (!ExitAfterFrames.IsSet())
+        {
+            return MakeError("-Click needs -ExitAfterFrames: it is for automated runs.");
+        }
+        for (const FString& Click : Clicks->Split(";", true))
+        {
+            const TArray<FString> FrameAndRest = Click.Split(":", true);
+            const TArray<FString> Parts = FrameAndRest.Num() == 2 ? FrameAndRest[1].Split(",", true) : TArray<FString>();
+            const TOptional<int64> Frame = FrameAndRest.IsEmpty() ? TOptional<int64>() : FrameAndRest[0].View().ToInt64();
+            const TOptional<double> X = Parts.Num() >= 2 ? Parts[0].View().ToDouble() : TOptional<double>();
+            const TOptional<double> Y = Parts.Num() >= 2 ? Parts[1].View().ToDouble() : TOptional<double>();
+            if (!Frame.IsSet() || !X.IsSet() || !Y.IsSet() || Frame.GetValue() < 0)
+            {
+                return MakeError("-Click takes frame:x,y or frame:x,y,right, separated by ';', such as -Click=40:1200,300,right. '{}' is not one.", Click);
+            }
+            ScriptedClicks.Add({.Frame = static_cast<uint64>(Frame.GetValue()), .Position = {static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue())}, .bRight = Parts.Num() >= 3 && Parts[2] == "right"});
+        }
     }
     return {};
 }
@@ -158,63 +180,70 @@ TResult<void> MApplication::InitializeSettings()
     Settings.LoadCommandLine(Desc.CommandLine);
 
     VSyncSetting = Settings.Register<bool>({
-        .Name = "r.VSync",
-        .Description = "Wait for the display between frames",
-        .OnChanged = [this]()
-        {
-            if (Renderer.IsValid())
-            {
-                Renderer->SetVSync(VSyncSetting.Get());
-            }
-        },
-    }, Desc.bVSync);
+                                               .Name = "r.VSync",
+                                               .Description = "Wait for the display between frames",
+                                               .OnChanged = [this]()
+                                               {
+                                                   if (Renderer.IsValid())
+                                                   {
+                                                       Renderer->SetVSync(VSyncSetting.Get());
+                                                   }
+                                               },
+                                           },
+        Desc.bVSync);
     FixedStepRateSetting = Settings.Register<float>({
-        .Name = "p.FixedStepRate",
-        .Description = "Fixed simulation steps per second",
-        .bReadOnly = true,
-    }, Desc.FixedUpdateRate);
+                                                        .Name = "p.FixedStepRate",
+                                                        .Description = "Fixed simulation steps per second",
+                                                        .bReadOnly = true,
+                                                    },
+        Desc.FixedUpdateRate);
     MaxStepsSetting = Settings.Register<int32>({
-        .Name = "p.MaxStepsPerFrame",
-        .Description = "The most fixed steps in one frame, to catch up after a slow frame",
-    }, Desc.MaxFixedStepsPerFrame);
+                                                   .Name = "p.MaxStepsPerFrame",
+                                                   .Description = "The most fixed steps in one frame, to catch up after a slow frame",
+                                               },
+        Desc.MaxFixedStepsPerFrame);
     LogLevelSetting = Settings.Register<FString>({
-        .Name = "log.Level",
-        .Description = "The least important log messages that are written",
-        .Options = {"Verbose", "Info", "Warning", "Error"},
-        .OnChanged = [this]()
-        {
-            ApplyLogLevel();
-        },
-    }, FString(LogLevelNames[static_cast<int32>(FLog::GetMinimumLevel())]));
+                                                     .Name = "log.Level",
+                                                     .Description = "The least important log messages that are written",
+                                                     .Options = {"Verbose", "Info", "Warning", "Error"},
+                                                     .OnChanged = [this]()
+                                                     {
+                                                         ApplyLogLevel();
+                                                     },
+                                                 },
+        FString(LogLevelNames[static_cast<int32>(FLog::GetMinimumLevel())]));
     UIDensitySetting = Settings.Register<FString>({
-        .Name = "ui.Density",
-        .Description = "Compact or comfortable rows in tool panels",
-        .Options = {"Compact", "Comfortable"},
-        .OnChanged = [this]()
-        {
-            if (UIContext.IsValid())
-            {
-                UIContext->SetStyle(GetSettingsStyle());
-            }
-        },
-    }, FString("Compact"));
+                                                      .Name = "ui.Density",
+                                                      .Description = "Compact or comfortable rows in tool panels",
+                                                      .Options = {"Compact", "Comfortable"},
+                                                      .OnChanged = [this]()
+                                                      {
+                                                          if (UIContext.IsValid())
+                                                          {
+                                                              UIContext->SetStyle(GetSettingsStyle());
+                                                          }
+                                                      },
+                                                  },
+        FString("Compact"));
     UIScaleSetting = Settings.Register<float>({
-        .Name = "ui.Scale",
-        .Description = "The size of tool panels on top of the display scale, such as 1.25",
-        .OnChanged = [this]()
-        {
-            if (UIContext.IsValid())
-            {
-                UIContext->SetStyle(GetSettingsStyle());
-            }
-        },
-    }, 1.0f);
+                                                  .Name = "ui.Scale",
+                                                  .Description = "The size of tool panels on top of the display scale, such as 1.25",
+                                                  .OnChanged = [this]()
+                                                  {
+                                                      if (UIContext.IsValid())
+                                                      {
+                                                          UIContext->SetStyle(GetSettingsStyle());
+                                                      }
+                                                  },
+                                              },
+        1.0f);
 
     TimeScaleSetting = Settings.Register<float>({
-        .Name = "p.TimeScale",
-        .Description = "Game time for each second of real time: 0.5 is half speed, 0 pauses",
-        .bCheat = true,
-    }, 1.0f);
+                                                    .Name = "p.TimeScale",
+                                                    .Description = "Game time for each second of real time: 0.5 is half speed, 0 pauses",
+                                                    .bCheat = true,
+                                                },
+        1.0f);
     Console.RegisterCommand({
         .Name = "slomo",
         .Arguments = "<scale>",
@@ -311,6 +340,7 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             ENGINE_TRACE_SCOPE("PollEvents");
             PollEvents();
+            ApplyScriptedClicks();
         }
 
         // Closing the window asks the client first, which may keep running to ask about unsaved work
@@ -684,6 +714,24 @@ void MApplication::ShutdownImGui()
     }
     ImGui::DestroyContext();
     bImGuiInitialized = false;
+}
+
+void MApplication::ApplyScriptedClicks()
+{
+    ImGuiIO& UIInput = ImGui::GetIO();
+    for (const FApplicationDesc::FScriptedClick& Click : Desc.ScriptedClicks)
+    {
+        const ImGuiMouseButton Button = Click.bRight ? ImGuiMouseButton_Right : ImGuiMouseButton_Left;
+        if (Click.Frame == FrameCount)
+        {
+            UIInput.AddMousePosEvent(Click.Position.X, Click.Position.Y);
+            UIInput.AddMouseButtonEvent(Button, true);
+        }
+        else if (Click.Frame + 1 == FrameCount)
+        {
+            UIInput.AddMouseButtonEvent(Button, false);
+        }
+    }
 }
 
 void MApplication::BeginImGuiFrame()

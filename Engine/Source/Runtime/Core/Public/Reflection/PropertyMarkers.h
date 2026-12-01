@@ -30,6 +30,7 @@
 
 #if ENGINE_WITH_REFLECTION
     #include <meta>
+    #include <source_location>
     #include <string_view>
 
 // The specifiers that MPROPERTY and MSTRUCT take. Their names are looked up here, so they

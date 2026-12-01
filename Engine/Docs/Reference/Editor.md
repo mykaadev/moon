@@ -101,6 +101,19 @@ The project's `Content` folder, as the Assets board draws it. It shows in the dr
 
 Rename and Move keep the asset's id, so nothing that points at it breaks. A delete asks first; when references would break, it lists them and offers **Delete anyway**. The files go to the project's `Saved/Deleted` folder, from where they can be put back by hand: asset changes are file changes, which the undo history does not hold. The open level cannot be renamed, moved or deleted. Each action runs an [asset command](Commands.md#the-asset-commands), so the console and the palette can do the same. `content.browse --asset=Sprites/Ship.png` shows an asset here.
 
+## Right-click menus
+
+A right-click opens a menu of what is under the mouse, built from [commands](Commands.md) as the ContextMenus board asks: each item shows its command's title and shortcut, greys out with the reason when it cannot run (such as while the game plays), and its tooltip names the command. Main actions come first, then editing, creating and viewing, and deletes last, in red. Items for systems that are not built yet, such as prefabs, lights and reimport, stay visible, greyed, with why.
+
+| Where | Items |
+| --- | --- |
+| An entity in the Outliner | Rename (F2, in place), Duplicate, Copy, Paste as Child; Create Child (an empty entity or a sprite), Move to Folder (a folder of the level, out of its folder, or a new one), Prefab; Focus in Viewport, Show References, Switch Off or On; Delete |
+| A folder in the Outliner | Rename Folder… (in Details), Fold or Unfold, Remove Folder, Keep Entities |
+| The Outliner's empty space | Create Entity, Create Sprite, Paste, Show Folders, Unfold All |
+| The viewport | what is under the mouse is selected first. Place Here (an empty entity, a sprite or a camera at the clicked spot); Align to Grid, Reset Rotation, Snap to Floor; Group into Folder, Make Prefab from Selection; Focus on Selection, Pilot Camera Here, Bookmark This View |
+| An asset in the Content Browser | Open Level, or Open in Default App; Show in Folder, Rename, Duplicate; Reimport, Reimport with New File…, Create; Show References, Copy GUID; Delete |
+| A property's label in Details | Reset to Default (with the default), Copy Value, Paste Value (from the clipboard's text), Copy Property Path; Show in C++ Source, which opens the file where the member is declared and names the line; Revert to Prefab Value |
+
 ## Commands
 
 Every [command](Commands.md#the-editors-commands) runs from the console by its id, with `--name=value` arguments, and from `-Exec`, for example `-Exec="play.start;play.pause;play.step"` or `-Exec="entity.create --name=Rock;component.add --component=Sprite"`. The play controls:

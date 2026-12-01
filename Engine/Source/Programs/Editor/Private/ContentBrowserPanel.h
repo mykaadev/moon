@@ -76,6 +76,9 @@ private:
     /** Draws the confirmation of a delete, with the references that will break */
     void DrawDeleteConfirm(const FAssetEntry& Entry);
 
+    /** Draws the right-click menu of the selected asset */
+    void DrawAssetMenu(const FAssetEntry& Entry);
+
     /** Runs the asset command Id on the selected asset with Arguments; keeps its message as the note */
     void RunOnSelected(FStringView Id, FCommandArguments Arguments);
 
@@ -141,4 +144,7 @@ private: // Variables
 
     /** The dialog that picks a file to import */
     MFileDialog ImportDialog;
+
+    /** True when a tile was right-clicked, until its menu opens */
+    bool bOpenAssetMenu = false;
 };

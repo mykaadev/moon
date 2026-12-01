@@ -4,7 +4,10 @@
 #include "AssetRegistry.h"
 #include "Assets/AssetManager.h"
 #include "Editor.h"
+#include "EditorMenus.h"
+#include "FileSystem/Path.h"
 #include "LevelDocument.h"
+#include "Platform/PlatformShell.h"
 #include "PropertyGrid.h"
 #include "Reflection/PropertyText.h"
 #include "UI/UI.h"
@@ -234,7 +237,7 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
 {
     MApplication& Application = Editor.GetApplication();
     const MComponentRegistry& Types = Application.GetComponentTypes();
-    const FPropertyGridContext Context{.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Search = Search.View(), .bChangedOnly = bChangedOnly};
+    FPropertyGridContext Context{.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Search = Search.View(), .bChangedOnly = bChangedOnly};
     TArray<FString> Shown;
     bool bChanged = false;
     bool bAnyShown = false;
@@ -296,6 +299,12 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
 
         // Each change goes into a transaction before it is written; the property's path names it
         const FString ComponentName = Type.Struct->DisplayName;
+        ComponentContext.OnContextMenu = [this, Entity, ComponentName](FStringView Path)
+        {
+            ContextEntity = Entity;
+            ContextPath = FString::Format("{}.{}", ComponentName, Path);
+            bOpenPropertyMenu = true;
+        };
         const FPropertyEditFunction OnBeforeEdit = [this, Entity, &ComponentName](const FPropertyEdit& Change)
         {
             BeginEdit(Entity, Change.bReset ? FString::Format("Reset {}.{}", ComponentName, Change.Path) : FString::Format("Edit {}", ComponentName));
@@ -305,6 +314,17 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
             }
         };
         bChanged = SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, ComponentContext, OnBeforeEdit) || bChanged;
+    }
+    // A right-clicked label's menu opens here, outside the grids
+    if (bOpenPropertyMenu)
+    {
+        SUI::OpenPopupMenu("Details.Property");
+        bOpenPropertyMenu = false;
+    }
+    if (SUI::BeginPopupMenu("Details.Property"))
+    {
+        DrawPropertyMenu();
+        SUI::EndPopupMenu();
     }
     if (!bAnyShown && (!Search.IsEmpty() || bChangedOnly))
     {
@@ -494,4 +514,88 @@ void SDetailsPanel::DrawAddComponent(FEntity Entity)
         }
     }
     SUI::EndPopupMenu();
+}
+
+void SDetailsPanel::DrawPropertyMenu()
+{
+    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), ContextEntity, ContextPath);
+    if (Target.IsError())
+    {
+        SUI::Text(Target.GetError().Message, EUITone::Faint);
+        return;
+    }
+    const FPropertyInfo& Property = *Target->Property;
+    const void* const Value = Property.GetAddress(Target->Object);
+    const bool bStruct = Property.Kind == EPropertyKind::Struct;
+    const FString KindName = bStruct ? Property.Struct->DisplayName : (Property.Kind == EPropertyKind::Enum ? Property.Enum->Name : FString(FReflection::GetKindName(Property.Kind)));
+    SEditorMenus::Header(FString::Format("{} \xC2\xB7 {}", ContextPath, KindName));
+
+    // Back to the default, which the label names
+    const FString Reference = FWorldCommands::GetReference(ContextEntity);
+    const bool bDefault = FReflection::IsDefault(*Target->Owner, Property, Target->Object);
+    FString DefaultText = bStruct || Target->Owner->Defaults == nullptr ? FString() : FPropertyText::WriteValue(Property, Property.GetAddress(const_cast<void*>(Target->Owner->Defaults)));
+    if ((Property.Kind == EPropertyKind::AssetId || Property.Kind == EPropertyKind::EntityRef) && (DefaultText == "\"\"" || DefaultText.Contains("00000000-0000")))
+    {
+        DefaultText = "None";
+    }
+    else if (DefaultText.Len() > 24)
+    {
+        DefaultText = FString::Format("{}\xE2\x80\xA6", DefaultText.Left(24));
+    }
+    const FString ResetLabel = DefaultText.IsEmpty() ? FString("Reset to Default") : FString::Format("Reset to Default ({})", DefaultText);
+    if (bDefault)
+    {
+        SEditorMenus::Unavailable(ResetLabel, "The value is the default already");
+    }
+    else
+    {
+        SEditorMenus::Command(Editor, "property.reset", FCommandArguments().Set("entity", Reference).Set("path", ContextPath), ResetLabel);
+    }
+
+    // The value as text, as files and commands write it
+    if (!bStruct)
+    {
+        if (SUI::MenuItem("Copy Value"))
+        {
+            SUI::CopyToClipboard(FPropertyText::WriteValue(Property, Value));
+        }
+        const FString Clipboard(SUI::GetClipboard().View().TrimStartAndEnd());
+        if (Clipboard.IsEmpty() || !Property.bEditable)
+        {
+            SEditorMenus::Unavailable("Paste Value", Property.bEditable ? FStringView("The clipboard is empty") : FStringView("The property is read-only"));
+        }
+        else
+        {
+            SEditorMenus::Command(Editor, "property.set", FCommandArguments().Set("entity", Reference).Set("path", ContextPath).Set("value", Clipboard), FString::Format("Paste Value ({})", Clipboard.Len() > 24 ? FString::Format("{}\xE2\x80\xA6", Clipboard.Left(24)) : Clipboard));
+        }
+    }
+
+    // Where it comes from
+    SUI::Separator();
+    if (SUI::MenuItem("Copy Property Path"))
+    {
+        SUI::CopyToClipboard(ContextPath);
+    }
+    SUI::Tooltip("The path that property.set and property.reset take");
+    if (Property.SourceFile.IsEmpty())
+    {
+        SEditorMenus::Unavailable("Show in C++ Source", "This build has no reflection, so it does not know where the member is declared");
+    }
+    else if (SUI::MenuItem("Show in C++ Source"))
+    {
+        if (const TResult<void> Opened = FPlatformShell::OpenFile(Property.SourceFile); Opened.IsError())
+        {
+            SUI::Notify(EUINotify::Warning, Opened.GetError().Message);
+        }
+        else
+        {
+            SUI::Notify(EUINotify::Info, FString::Format("{} is declared at line {} of {}.", Property.Name, Property.SourceLine, FPath::GetFileName(Property.SourceFile)));
+        }
+    }
+    if (!Property.SourceFile.IsEmpty())
+    {
+        SUI::Tooltip(FString::Format("{}:{}", Property.SourceFile, Property.SourceLine));
+    }
+    SUI::Separator();
+    SEditorMenus::Unavailable("Revert to Prefab Value", "Not an override on a prefab instance: prefabs are not built yet");
 }

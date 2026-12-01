@@ -4,6 +4,7 @@
 #include "Application/Game.h"
 #include "Commands.h"
 #include "Editor.h"
+#include "EditorMenus.h"
 #include "LevelDialogs.h"
 #include "LevelDocument.h"
 #include "Rendering/Renderer.h"
@@ -129,6 +130,20 @@ void SViewportPanel::Start()
             return MakeError("There is no view mode '{}': use Lit, Unlit, Wireframe, Lighting or Complexity.", *Arguments.Find("mode"));
         },
     });
+    Commands.Register({
+        .Id = "view.focus",
+        .Title = "Focus on Selection",
+        .Category = "Viewport",
+        .Description = "Moves the view so the selected entity is in its middle.",
+        .Shortcut = "F",
+        .CanRun = [this]()
+        { return Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            View.Target = Editor.GetSelection().Get<FTransformComponent>().World.Location;
+            return FCommandResult{};
+        },
+    });
     for (const EEditorView ViewToSet : ViewportViews)
     {
         Commands.Register({
@@ -155,6 +170,7 @@ void SViewportPanel::Stop()
         Editor.GetCommands().Unregister(Info.Id);
     }
     Editor.GetCommands().Unregister("view.mode");
+    Editor.GetCommands().Unregister("view.focus");
     for (const EEditorView ViewToRemove : ViewportViews)
     {
         Editor.GetCommands().Unregister(FString::Format("view.{}", FString(FEditorViewCamera::GetName(ViewToRemove)).ToLower()));
@@ -276,6 +292,90 @@ void SViewportPanel::Draw()
             Editor.Select(PickEntity(Editor.GetShownWorld(), Mouse));
         }
     }
+
+    // A right-click without a drag opens the menu of what is under the mouse, or of the spot
+    if (!bPlaying && Canvas.WasRightClicked() && !bOverNavigation)
+    {
+        ContextPoint = View.Unproject(Mouse, WantedPictureSize);
+        if (const FEntity Hit = PickEntity(Editor.GetShownWorld(), Mouse); Hit.IsValid())
+        {
+            Editor.Select(Hit);
+        }
+        SUI::OpenPopupMenu("Viewport.Context");
+    }
+    if (SUI::BeginPopupMenu("Viewport.Context"))
+    {
+        DrawContextMenu();
+        SUI::EndPopupMenu();
+    }
+}
+
+void SViewportPanel::DrawContextMenu()
+{
+    // Where, and what is selected
+    const FEntity Selected = Editor.GetSelection();
+    const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", ContextPoint.X, ContextPoint.Y, ContextPoint.Z);
+    SEditorMenus::Header(FString::Format("At {:.0f}, {:.0f} \xC2\xB7 {}", ContextPoint.X, ContextPoint.Y, Selected.IsValid() ? FString(Selected.GetName()) : FString("nothing selected")));
+
+    // Placing at the spot
+    if (SUI::BeginMenu("Place Here", !Editor.IsPlaying()))
+    {
+        const FString Empty[] = {FString::Format("entity.create --location={}", At)};
+        SEditorMenus::Commands(Editor, "entity.create", "Empty Entity", Empty);
+        const FString Sprite[] = {FString::Format("entity.create --name=Sprite --location={}", At), FString("component.add --component=Sprite")};
+        SEditorMenus::Commands(Editor, "entity.create", "Sprite", Sprite);
+        const FString Camera[] = {FString::Format("entity.create --name=Camera --location={}", At), FString("component.add --component=Camera")};
+        SEditorMenus::Commands(Editor, "entity.create", "Camera", Camera);
+        SEditorMenus::Unavailable("Light", "Lights are not built yet: the 2D renderer has no lighting");
+        SUI::EndMenu();
+    }
+
+    // The selection's transform
+    SUI::Separator();
+    const FTransformComponent* const Transform = Selected.IsValid() ? Selected.Find<FTransformComponent>() : nullptr;
+    if (Transform != nullptr)
+    {
+        const FString Reference = FWorldCommands::GetReference(Selected);
+        const FVector Location = Transform->Local.Location;
+        const auto Snap = [](float Value)
+        {
+            return FMath::Round(Value / SnapLocation) * SnapLocation;
+        };
+        const FString Align[] = {FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[{}, {}, {}]", Reference, Snap(Location.X), Snap(Location.Y), Snap(Location.Z))};
+        SEditorMenus::Commands(Editor, "property.set", "Align to Grid", Align);
+        SUI::Tooltip(FString::Format("Moves it to the nearest point of the {:.0f} cm grid", SnapLocation));
+        SEditorMenus::Command(Editor, "property.reset", FCommandArguments().Set("entity", Reference).Set("path", "Transform.Local.Rotation"), "Reset Rotation");
+    }
+    else
+    {
+        SEditorMenus::Unavailable("Align to Grid", "Select an entity with a transform first");
+        SEditorMenus::Unavailable("Reset Rotation", "Select an entity with a transform first");
+    }
+    SEditorMenus::Unavailable("Snap to Floor", "Needs collision, which is not built yet", "End");
+
+    // Folders and prefabs
+    SUI::Separator();
+    if (SUI::BeginMenu("Group into Folder", Selected.IsValid() && !Editor.IsPlaying()))
+    {
+        SUI::TextInFont("Folder name", EUIFont::Small, EUITone::Faint);
+        SUI::SetNextWidth(SUI::Scaled(140.0f));
+        (void)SUI::TextField("GroupFolder", GroupFolder, "Enemies");
+        SUI::SameLine();
+        if (SUI::Button("Group", EUIButton::Primary) && !GroupFolder.IsEmpty())
+        {
+            (void)Editor.RunCommand("entity.move", FCommandArguments().Set("entities", FWorldCommands::GetReference(Selected)).Set("folder", GroupFolder));
+            GroupFolder.Clear();
+            SUI::ClosePopup();
+        }
+        SUI::EndMenu();
+    }
+    SEditorMenus::Unavailable("Make Prefab from Selection", "Prefabs are not built yet: they come with the asset step of the roadmap");
+
+    // The view
+    SUI::Separator();
+    SEditorMenus::Command(Editor, "view.focus");
+    SEditorMenus::Unavailable("Pilot Camera Here", "Looking through a camera entity is not built yet");
+    SEditorMenus::Unavailable("Bookmark This View", "View bookmarks are not built yet");
 }
 
 void SViewportPanel::DrawLevelStrip()

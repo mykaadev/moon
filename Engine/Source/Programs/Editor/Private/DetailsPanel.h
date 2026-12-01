@@ -81,6 +81,9 @@ private:
     /** Draws how reflection's markers turn into fields */
     static void DrawFieldMap();
 
+    /** Draws the right-click menu of the property ContextPath of ContextEntity */
+    void DrawPropertyMenu();
+
     /** Opens a transaction titled Title for a change to Entity, unless one is open or the game plays */
     void BeginEdit(FEntity Entity, FStringView Title);
 
@@ -105,6 +108,11 @@ private: // Variables
 
     /** The names of the folded components */
     TArray<FString> Folded;
+
+    /** The right-clicked property: its entity and its path, such as "Sprite.Size", until its menu closes */
+    FEntity ContextEntity;
+    FString ContextPath;
+    bool bOpenPropertyMenu = false;
 
     /** The folder name being typed, and the folder it was for */
     FString FolderName;

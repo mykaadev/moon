@@ -60,6 +60,22 @@ public: // Variables
     /** With ExitAfterFrames, the last frame is also saved to this PNG file */
     FString ScreenshotPath;
 
+    /** A mouse click that an automated run makes, at a frame and a window point */
+    struct FScriptedClick final
+    {
+        /** The frame the button goes down; it comes up in the next */
+        uint64 Frame = 0;
+
+        /** Where, in window points */
+        FVector2 Position{};
+
+        /** True for the right button, false for the left */
+        bool bRight = false;
+    };
+
+    /** With ExitAfterFrames, clicks to make, from -Click=frame:x,y[,right];... */
+    TArray<FScriptedClick> ScriptedClicks;
+
     /** The folder with the assets of the project. Empty for an application without assets */
     FString ContentDirectory;
 
@@ -215,6 +231,9 @@ private:
 
     /** Sends platform events to ImGui and to the input state */
     void PollEvents();
+
+    /** Gives the UI the scripted clicks of this frame */
+    void ApplyScriptedClicks();
 
     /** True for the key with the platform Scancode when it is the developer key or the console key */
     [[nodiscard]] bool IsToolKey(uint32 Scancode) const;

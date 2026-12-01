@@ -135,6 +135,9 @@ private:
     /** The entity under the picture point Screen, or an invalid handle */
     [[nodiscard]] FEntity PickEntity(MWorld& World, FVector2 Screen);
 
+    /** Draws the right-click menu: placing at the clicked spot, the selection's transform, folders and the view */
+    void DrawContextMenu();
+
     /** Where Location shows on the canvas, in UI pixels */
     [[nodiscard]] FViewPoint ToCanvas(const FVector& Location) const;
 
@@ -186,6 +189,12 @@ private: // Variables
 
     /** The shown things */
     bool bShowGrid = true;
+
+    /** The world point that was right-clicked, where Place Here puts entities */
+    FVector ContextPoint{};
+
+    /** The folder name typed in the menu's Group into Folder */
+    FString GroupFolder;
 
     /** The level document's open count when the view last followed a level's plane */
     uint64 SeenOpenCount = UINT64_MAX;

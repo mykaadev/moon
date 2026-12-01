@@ -102,6 +102,10 @@ bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const
             if (Property.Kind == EPropertyKind::Struct)
             {
                 SUI::Property(FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName), CountChanged(*Property.Struct, Value) > 0);
+                if (Context.OnContextMenu && SUI::WasRightClicked())
+                {
+                    Context.OnContextMenu(Path);
+                }
                 SUI::Text(Property.Struct->DisplayName, EUITone::Faint);
                 FPropertyGridContext Inner = Context;
                 Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
@@ -112,6 +116,10 @@ bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const
             // The label, with a dot when the value differs from its default
             const bool bDefault = FReflection::IsDefault(Struct, Property, Object);
             SUI::Property(FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName), !bDefault);
+            if (Context.OnContextMenu && SUI::WasRightClicked())
+            {
+                Context.OnContextMenu(Path);
+            }
             if (!Property.Tooltip.IsEmpty())
             {
                 SUI::Tooltip(Property.Tooltip);
