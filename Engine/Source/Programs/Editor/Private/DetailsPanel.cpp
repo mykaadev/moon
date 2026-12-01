@@ -9,7 +9,8 @@
 #include "FileSystem/Path.h"
 #include "SceneDocument.h"
 #include "Platform/PlatformShell.h"
-#include "PropertyGrid.h"
+#include "Common/Library/Properties.h"
+#include "Common/UI/PropertyGrid.h"
 #include "Reflection/PropertyText.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
@@ -169,7 +170,7 @@ void SDetailsPanel::DrawMany(TArrayView<const FEntity> Selected)
         // The header: fold and name, with the changed mark when the primary's values differ from the defaults
         const bool bFolded = Folded.Contains(Type.Struct->Name);
         SUI::Separator();
-        if (SPropertyGrid::CountChanged(*Type.Struct, Component) > 0)
+        if (FProperties::CountChanged(*Type.Struct, Component) > 0)
         {
             SUI::MarkRowChanged();
         }
@@ -470,7 +471,7 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
         ComponentContext.Search = bNameMatches ? FStringView() : Context.Search;
         const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
         ComponentContext.Base = PrefabSource.IsValid() && !bRootPlace ? Type.Find(PrefabSource) : nullptr;
-        if (bFilters && !SPropertyGrid::HasShown(*Type.Struct, Component, ComponentContext))
+        if (bFilters && !FProperties::HasShown(*Type.Struct, Component, ComponentContext))
         {
             continue;
         }
@@ -479,7 +480,7 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
         // The header: fold, name, remove; a component with changed values has the changed mark at its left edge
         const bool bFolded = Folded.Contains(Type.Struct->Name) && !bFilters;
         SUI::Separator();
-        if (SPropertyGrid::CountChanged(*Type.Struct, Component, ComponentContext.Base) > 0)
+        if (FProperties::CountChanged(*Type.Struct, Component, ComponentContext.Base) > 0)
         {
             SUI::MarkRowChanged();
         }
