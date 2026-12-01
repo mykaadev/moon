@@ -112,6 +112,10 @@ The `FApplicationDesc` fields are the defaults a program chooses; the layers ove
 
 [The console](EngineModule.md#the-console) reads and changes settings by name, and its **Console Variables** panel lists them all with their layers. [Guide 9](../Guides/09-SettingsAndConsole.md) walks through both.
 
-## What comes next
+The editor's **Project Settings** window (**Edit → Project Settings…** and **Editor Preferences…**, or `settings.open --section=physics`) shows every setting by section, with the layer its value comes from, what each layer holds, and a choice of the layer that changes go to: the project's file, the platform's file, or the user's own. It saves the layer's file after each change. See [the editor](Editor.md#project-settings).
 
-The editor's Project Settings and Editor Preferences windows will show the same settings by layer and save them to the layer's file, as designed on the [canvas](../Design/UI/README.md).
+`FSettingInfo::LayerValues` holds what each layer has for a setting, indexed by `ESettingLayer`, the default first.
+
+## The editor's keys
+
+Each editor command that has keys has a setting named `keys.<command>`, such as `keys.entity.duplicate = "Ctrl D"`. Changing it, in the user's file, the console, or Project Settings' **Keyboard Shortcuts**, changes the keys at once. An empty value takes the keys away.

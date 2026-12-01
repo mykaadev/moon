@@ -575,6 +575,7 @@ void SOutlinerPanel::StartRename()
 
 void SOutlinerPanel::DrawRenameField(FEntity Entity)
 {
+    SUI::SetNextWidth(SUI::GetAvailableSize().X);
     const EUIFieldEvent Event = SUI::RenameField(FString::Format("Rename.{}", Entity.GetNumber()), RenameDraft, bRenameFocus);
     bRenameFocus = false;
     if (Event == EUIFieldEvent::None)

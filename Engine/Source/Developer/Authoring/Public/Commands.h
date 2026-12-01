@@ -152,6 +152,9 @@ public: // Functions
     /** Removes the command with Id, when there is one */
     void Unregister(FStringView Id);
 
+    /** Gives the command Id the keys Shortcut, such as "Ctrl D", or none when empty. False when there is no such command */
+    bool SetShortcut(FStringView Id, FStringView Shortcut);
+
     /** The command with Id, or null */
     [[nodiscard]] const FCommandDesc* Find(FStringView Id) const;
 

@@ -1,6 +1,6 @@
 # Editor review against the boards
 
-Every element that the canvas plans for the level editor's main window, from the [Main](Canvas/Main.dc.html), [PanelsLayouts](Canvas/PanelsLayouts.dc.html), [Inspector](Canvas/Inspector.dc.html), [Assets](Canvas/Assets.dc.html), [Commands](Canvas/Commands.dc.html) and [ContextMenus](Canvas/ContextMenus.dc.html) boards, with its state in the code. Started on 2026-12-01 from screenshots of the running editor; the earlier [UI review](Review.md) covered the Launcher and the overlay, not the editor. Each pass builds a group of rows, checks it on a screenshot, and updates this page. A row is **Built** only once a screenshot shows it working.
+Every element that the canvas plans for the level editor's main window, from the [Main](Canvas/Main.dc.html), [PanelsLayouts](Canvas/PanelsLayouts.dc.html), [Inspector](Canvas/Inspector.dc.html), [Assets](Canvas/Assets.dc.html), [Commands](Canvas/Commands.dc.html), [ContextMenus](Canvas/ContextMenus.dc.html) and [ProjectSettings](Canvas/ProjectSettings.dc.html) boards, with its state in the code. Started on 2026-12-01 from screenshots of the running editor; the earlier [UI review](Review.md) covered the Launcher and the overlay, not the editor. Each pass builds a group of rows, checks it on a screenshot, and updates this page. A row is **Built** only once a screenshot shows it working.
 
 Where two boards differ, the Main board decides for the editor, and the other board follows: the PanelsLayouts board's "Level design" preset now has the content and the log in Main's drawer, not in panels.
 
@@ -101,3 +101,13 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Save changes before closing? | ContextMenus | Built |
 | Delete with references | ContextMenus | Built (pass 5), in the Content details |
 | Failing build | ContextMenus | Built (pass 1) for Build & Run: the first errors and Show output. The board's "Play last good build" has no meaning here: gameplay code is built into the editor |
+
+## Project Settings
+
+| Element | Board | State |
+| --- | --- | --- |
+| Sections: Project, then Editor Preferences | ProjectSettings | Built (pass 6): General and Maps & Startup from the project file, then a section for each area of registered settings (Logging, Physics, Rendering, and a game's own); Appearance, Editor and Keyboard Shortcuts. The board's Packaging and Windows sections wait for their settings: sections come from what code registers |
+| Search over every section, Modified, Write to Project, platform or User | ProjectSettings | Built (pass 6); Editor Preferences always write to the user's file |
+| A row: value, the layer it comes from as a chip, reset, and the layers unfolded | ProjectSettings | Built (pass 6): bools as checkboxes, a few options as a segmented control, other values as fields that apply on Enter; read-only values behind a lock; cheats tagged |
+| Keyboard shortcuts, rebindable, with conflicts | ProjectSettings | Built (pass 6): each command's keys are a keys.<command> setting in the user's file, so the console and files can change them too; shared keys show red with the other commands |
+| Project file: name, version, description, startup level and data | ProjectSettings | Built (pass 6); the name stays read-only, since it names the project's folder and files. The default 2D plane is each level's, in World Settings |

@@ -701,7 +701,6 @@ EUIFieldEvent SUI::RenameField(FStringView Id, FString& Value, bool bFocus)
     {
         ImGui::SetKeyboardFocusHere();
     }
-    ImGui::SetNextItemWidth(-FLT_MIN);
     const bool bSubmitted = ImGui::InputText(Label.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
     Value = FString(FStringView(Buffer.GetData()));
     if (ImGui::IsKeyPressed(ImGuiKey_Escape) && (ImGui::IsItemActive() || ImGui::IsItemDeactivated()))
@@ -1320,6 +1319,38 @@ FString SUI::GetClipboard()
     return Text != nullptr ? FString(Text) : FString();
 }
 
+FString SUI::TakePressedShortcut()
+{
+    // The names that shortcuts use, as the key parser reads them
+    TArray<FString> Names;
+    for (char Letter = 'A'; Letter <= 'Z'; ++Letter)
+    {
+        Names.Add(FString(FStringView(&Letter, 1)));
+    }
+    for (char Digit = '0'; Digit <= '9'; ++Digit)
+    {
+        Names.Add(FString(FStringView(&Digit, 1)));
+    }
+    for (int32 Number = 1; Number <= 12; ++Number)
+    {
+        Names.Add(FString::Format("F{}", Number));
+    }
+    for (const FStringView Named : {"Del", "Esc", "Enter", "Space", "Tab", "Backspace", "Insert", "Home", "End", "PageUp", "PageDown", "Up", "Down", "Left", "Right"})
+    {
+        Names.Add(FString(Named));
+    }
+    const ImGuiIO& Input = ImGui::GetIO();
+    for (const FString& Name : Names)
+    {
+        const ImGuiKey Key = SUIDraw::FindKey(Name);
+        if (Key != ImGuiKey_None && ImGui::IsKeyPressed(Key, false))
+        {
+            return FString::Format("{}{}{}{}", Input.KeyCtrl ? "Ctrl " : "", Input.KeyShift ? "Shift " : "", Input.KeyAlt ? "Alt " : "", Name);
+        }
+    }
+    return FString();
+}
+
 bool SUI::WasBackgroundRightClicked()
 {
     const float Limit = ImGui::GetIO().MouseDragThreshold;
@@ -1828,6 +1859,16 @@ SUIFontScope::SUIFontScope(EUIFont Font)
 SUIFontScope::~SUIFontScope()
 {
     SUI::PopFont();
+}
+
+SUIIdScope::SUIIdScope(FStringView Id)
+{
+    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+}
+
+SUIIdScope::~SUIIdScope()
+{
+    ImGui::PopID();
 }
 
 SUIDisabledScope::SUIDisabledScope(bool bDisabled)

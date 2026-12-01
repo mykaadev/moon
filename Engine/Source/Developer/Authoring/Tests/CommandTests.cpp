@@ -274,3 +274,11 @@ TEST_CASE("Copied entities paste with new ids and their children, and the paste 
     CHECK(Test.World->GetEntityCount() == 3);
     CHECK(Test.Run("entity.references --entity=Ship").Message.Contains("Nothing points at"));
 }
+
+TEST_CASE("A command's keys can change")
+{
+    FCommandTestWorld Test;
+    CHECK(Test.Commands.SetShortcut("entity.duplicate", "Ctrl Shift D"));
+    CHECK(Test.Commands.Find("entity.duplicate")->Shortcut == "Ctrl Shift D");
+    CHECK_FALSE(Test.Commands.SetShortcut("no.such.command", "X"));
+}

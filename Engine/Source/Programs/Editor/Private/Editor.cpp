@@ -21,6 +21,7 @@
 #include "OutlinerPanel.h"
 #include "ProjectBuildTask.h"
 #include "ProjectDescriptor.h"
+#include "ProjectSettingsPanel.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "ViewportPanel.h"
@@ -67,15 +68,18 @@ void MEditor::OnStart(MApplication& InApplication)
     StatusBar = MakeUnique<SEditorStatusBar>(*this);
     Drawer = MakeUnique<SEditorDrawer>(*this);
     AgentPanel = MakeUnique<SAgentPanel>(*this);
+    ProjectSettings = MakeUnique<SProjectSettingsPanel>(*this);
     Viewport->Start();
     Outliner->Start();
     Details->Start();
     ContentBrowser->Start();
     History->Start();
     AgentPanel->Start();
+    ProjectSettings->Start();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
 
     RegisterCommands();
+    RegisterShortcutSettings();
     OpenFirstLevel();
 
     // -Play starts the game at once, for scripts and screenshots
@@ -135,6 +139,12 @@ void MEditor::OnShutdown(MApplication& InApplication)
     ConsoleCommands.SetNum(0);
     CancelBuild();
     InApplication.GetSettings().Unregister("editor.BuildConfiguration");
+    for (const FString& Name : ShortcutSettings)
+    {
+        InApplication.GetSettings().Unregister(Name);
+    }
+    ShortcutSettings.SetNum(0);
+    ProjectSettings->Stop();
     AgentPanel->Stop();
     History->Stop();
     ContentBrowser->Stop();
@@ -802,8 +812,48 @@ void MEditor::RegisterCommands()
     ConsoleCommands.Add("select");
 }
 
+void MEditor::RegisterShortcutSettings()
+{
+    // keys.entity.duplicate = "Ctrl D": files, the console and Project Settings can change it
+    MSettings& Settings = Application->GetSettings();
+    TArray<FString> Ids;
+    for (const FCommandDesc& Command : Commands->GetCommands())
+    {
+        if (!Command.Shortcut.IsEmpty())
+        {
+            Ids.Add(Command.Id);
+        }
+    }
+    for (const FString& Id : Ids)
+    {
+        const FString Name = FString::Format("keys.{}", Id);
+        const FCommandDesc* const Command = Commands->Find(Id);
+        const TSetting<FString> Keys = Settings.Register<FString>(
+            {
+                .Name = Name,
+                .Description = FString::Format("The keys of {}: modifiers then a key, such as Ctrl Shift D; empty for none", Command->Title),
+                .OnChanged = [this, Id, Name]()
+                {
+                    if (const TOptional<FSettingInfo> Info = Application->GetSettings().FindSetting(Name))
+                    {
+                        Commands->SetShortcut(Id, Info->Value);
+                    }
+                },
+            },
+            Command->Shortcut);
+        Commands->SetShortcut(Id, Keys.Get());
+        ShortcutSettings.Add(Name);
+    }
+}
+
 void MEditor::RunShortcuts()
 {
+    // While Project Settings records new keys, they run nothing
+    if (ProjectSettings->IsRecordingKeys())
+    {
+        return;
+    }
+
     // While the game has the keyboard, only the play controls listen, so Esc still stops it
     const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
     for (const FCommandDesc& Command : Commands->GetCommands())

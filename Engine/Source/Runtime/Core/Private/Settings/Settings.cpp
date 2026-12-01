@@ -197,9 +197,7 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         Values.Add(Value);
     }
     Values.Sort([](const FLayerValue& Left, const FLayerValue& Right)
-    {
-        return Left.Name.ToLower() < Right.Name.ToLower();
-    });
+        { return Left.Name.ToLower() < Right.Name.ToLower(); });
 
     std::ostringstream Stream;
     Stream << "# Settings of the " << std::string(GetLayerName(Layer).ToStdView()) << " layer. Each table is an area: [r] VSync = false sets r.VSync\n";
@@ -341,9 +339,7 @@ TArray<FSettingInfo> MSettings::GetSettings() const
         Infos.Add(MakeInfo(*Entry));
     }
     Infos.Sort([](const FSettingInfo& Left, const FSettingInfo& Right)
-    {
-        return Left.Name.ToLower() < Right.Name.ToLower();
-    });
+        { return Left.Name.ToLower() < Right.Name.ToLower(); });
     return Infos;
 }
 
@@ -537,6 +533,13 @@ FSettingInfo MSettings::MakeInfo(const FEntry& Entry) const
     Info.bCheat = Entry.Desc.bCheat;
     Info.DefaultValue = Entry.DefaultText;
     Info.Source = Entry.Source;
+    Info.LayerValues.Add(Entry.DefaultText);
+    const FString Key = MakeKey(Entry.Desc.Name);
+    for (int32 Layer = 1; Layer < LayerCount; ++Layer)
+    {
+        const FLayerValue* const Found = Layers[Layer].Find(Key);
+        Info.LayerValues.Add(Found != nullptr ? TOptional<FString>(Found->Text) : TOptional<FString>());
+    }
     switch (Entry.Type)
     {
     case ESettingType::Bool:  Info.Value = ToText(Entry.BoolValue); break;

@@ -101,6 +101,9 @@ struct FSettingInfo final
 
     /** The layer that the value comes from */
     ESettingLayer Source = ESettingLayer::Default;
+
+    /** What each layer holds for it, indexed by ESettingLayer: the default first, then each layer's text, or nothing where a layer has no value */
+    TArray<TOptional<FString>> LayerValues;
 };
 
 // A registered setting, for reading its value. Reading is as cheap as reading a member.

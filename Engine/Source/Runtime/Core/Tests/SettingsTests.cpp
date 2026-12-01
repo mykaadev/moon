@@ -71,9 +71,10 @@ TEST_CASE("OnChanged runs when the value changes, not when it is registered or s
     MSettings Settings;
     int32 Changes = 0;
     const TSetting<bool> GodMode = Settings.Register<bool>({.Name = "game.GodMode", .bCheat = true, .OnChanged = [&Changes]()
-    {
-        ++Changes;
-    }}, false);
+                                                               {
+                                                                   ++Changes;
+                                                               }},
+        false);
     CHECK(Changes == 0);
 #if ENGINE_BUILD_SHIPPING
     // Shipping builds refuse cheats and keep their default
@@ -137,4 +138,20 @@ TEST_CASE("A broken settings file is refused with its line, and a missing one is
     CHECK(Settings.LoadFile(ESettingLayer::Platform, FPath::Combine(Directory.GetPath(), "Missing.toml")).IsOk());
     CHECK_FALSE(Settings.HasValues(ESettingLayer::Platform));
     CHECK(Settings.GetFile(ESettingLayer::Platform).EndsWith("Missing.toml"));
+}
+
+TEST_CASE("A setting's info tells what each layer holds")
+{
+    MSettings Settings;
+    (void)Settings.Register<int32>({.Name = "p.MaxStepsPerFrame"}, 5);
+    REQUIRE(Settings.SetValue("p.MaxStepsPerFrame", "3", ESettingLayer::Project).IsOk());
+    REQUIRE(Settings.SetValue("p.MaxStepsPerFrame", "8", ESettingLayer::User).IsOk());
+    const TOptional<FSettingInfo> Info = Settings.FindSetting("p.MaxStepsPerFrame");
+    REQUIRE(Info.IsSet());
+    REQUIRE(Info->LayerValues.Num() == 6);
+    CHECK(Info->LayerValues[0].GetValue() == "5");
+    CHECK(Info->LayerValues[static_cast<int32>(ESettingLayer::Project)].GetValue() == "3");
+    CHECK_FALSE(Info->LayerValues[static_cast<int32>(ESettingLayer::Platform)].IsSet());
+    CHECK(Info->LayerValues[static_cast<int32>(ESettingLayer::User)].GetValue() == "8");
+    CHECK(Info->Source == ESettingLayer::User);
 }

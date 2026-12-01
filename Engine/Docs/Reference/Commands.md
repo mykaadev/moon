@@ -80,6 +80,7 @@ The open level cannot be renamed, moved or deleted. `FAssetCommands::FindReferen
 | `drawer.show` | Show in Drawer | | opens the drawer on `--tab=Content`, `Output`, `Commands` or `Problems` |
 | `panel.show` | Show Panel | | opens a panel and brings it to the front: `--panel=Level.WorldSettings` |
 | `content.browse` | Browse to Asset | | shows an asset in the drawer's Content tab, selected: `--asset=Sprites/Ship.png` |
+| `settings.open` | Project Settings | | opens [Project Settings](Editor.md#project-settings) on a section: `--section=physics` |
 | `tool.select`, `tool.move`, `tool.rotate`, `tool.scale` | Select Tool … | Q, W, E, R | the viewport's tool |
 | `view.perspective`, `view.top`, `view.bottom`, `view.front`, `view.back`, `view.right`, `view.left` | Perspective View … | 5, 7, Ctrl 7, 1, Ctrl 1, 3, Ctrl 3 | where the viewport looks from |
 | `view.mode` | View Mode | | `--mode=Lit`, `Unlit`, `Wireframe`, `Lighting` or `Complexity` |

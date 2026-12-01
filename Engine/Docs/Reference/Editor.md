@@ -114,6 +114,17 @@ A right-click opens a menu of what is under the mouse, built from [commands](Com
 | An asset in the Content Browser | Open Level, or Open in Default App; Show in Folder, Rename, Duplicate; Reimport, Reimport with New File…, Create; Show References, Copy GUID; Delete |
 | A property's label in Details | Reset to Default (with the default), Copy Value, Paste Value (from the clipboard's text), Copy Property Path; Show in C++ Source, which opens the file where the member is declared and names the line; Revert to Prefab Value |
 
+## Project Settings
+
+**Edit → Project Settings…** (or **Editor Preferences…**) opens the window of the ProjectSettings board as a tab beside the viewport; `settings.open --section=rendering` opens it on a section.
+
+| Part | Does |
+| --- | --- |
+| The sections | **General** (the project's name, version and description) and **Maps & Startup** (the startup level and data) from the project file; then a section for each area of registered [settings](Settings.md), such as Logging (`log`), Physics (`p`) and Rendering (`r`); under Editor Preferences, **Appearance** (`ui`), **Editor** (`editor`) and **Keyboard Shortcuts** |
+| The bar | a search over every section, **Modified** for only the values that a layer changed, and **Write to**: the project's file, the platform's file or the user's own. Editor Preferences always go to the user's file |
+| A setting | its value (a checkbox, a choice of options, or a field that applies on Enter), the layer it comes from as a chip, an arrow that takes the target layer's value away, and an arrow that unfolds what each layer holds, the one in use bright. A read-only value shows behind a lock and applies at the next start |
+| Keyboard Shortcuts | every command with keys, its id and its keys. Click the keys, then press new ones; Esc cancels, Backspace takes the keys away. Keys that two commands share show red, with the other command's name |
+
 ## Commands
 
 Every [command](Commands.md#the-editors-commands) runs from the console by its id, with `--name=value` arguments, and from `-Exec`, for example `-Exec="play.start;play.pause;play.step"` or `-Exec="entity.create --name=Rock;component.add --component=Sprite"`. The play controls:
@@ -142,4 +153,4 @@ The application gives an editor what it needs: `FApplicationDesc::DeveloperTools
 
 ## What comes next
 
-Later: the content browser of the Assets board, context menus, Project Settings, mouse input for games in the viewport, several levels in tabs, and prefabs. [The editor review](../Design/UI/EditorReview.md) lists every element of the boards and its state.
+Later: mouse input for games in the viewport, several levels in tabs, prefabs, reimport and crash recovery. [The editor review](../Design/UI/EditorReview.md) lists every element of the boards and its state.

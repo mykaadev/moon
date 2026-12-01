@@ -153,8 +153,14 @@ public: // Functions
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const;
 
+    /** The project file */
+    [[nodiscard]] FString GetProjectFile() const;
+
     /** What the asset commands use: the registry, the open level, the components and the project file */
     [[nodiscard]] struct FAssetCommandContext GetAssetContext();
+
+    /** The Project Settings window */
+    [[nodiscard]] class SProjectSettingsPanel& GetProjectSettings() const { return *ProjectSettings; }
 
 private: // Functions
     /** Registers the editor's commands, and each command in the console */
@@ -162,6 +168,9 @@ private: // Functions
 
     /** Runs the commands whose shortcuts were pressed. While the game has the keyboard, only the play controls listen */
     void RunShortcuts();
+
+    /** Makes a keys.<command> setting for each command with keys, so people can change them; a changed value becomes the command's keys */
+    void RegisterShortcutSettings();
 
     /** Opens the level that -Level names, or else the project's startup level */
     void OpenFirstLevel();
@@ -171,10 +180,6 @@ private: // Functions
 
     /** Follows the running build: its errors go to the log, and its end to a notice */
     void UpdateBuild();
-
-    /** The project file */
-    [[nodiscard]] FString GetProjectFile() const;
-
 
 private: // Variables
     /** The name of the project */
@@ -251,6 +256,12 @@ private: // Variables
 
     /** The Agent Session panel */
     TUniquePtr<class SAgentPanel> AgentPanel;
+
+    /** The Project Settings window */
+    TUniquePtr<class SProjectSettingsPanel> ProjectSettings;
+
+    /** The names of the keys settings */
+    TArray<FString> ShortcutSettings;
 
     /** The latest build */
     TUniquePtr<class MProjectBuildTask> Build;

@@ -137,7 +137,7 @@ public: // Functions
     /** Draws a one-line field for typed commands, in the monospace font and without a frame. Reports Enter and Escape. OnKey gets Tab, Up and Down, and returns the text to put in the field, or nothing to leave it. With bFocus, the field takes the keyboard */
     static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey);
 
-    /** Draws a field for renaming in place, its text selected when bFocus gives it the keyboard. Submitted on Enter or when it loses the keyboard, Cancelled on Escape */
+    /** Draws a field for renaming in place, as wide as SetNextWidth says, its text selected when bFocus gives it the keyboard. Submitted on Enter or when it loses the keyboard, Cancelled on Escape */
     static EUIFieldEvent RenameField(FStringView Id, FString& Value, bool bFocus);
 
     /** Draws a search field with an icon and a clear button. True in the frame the text changes */
@@ -391,6 +391,9 @@ public: // Functions
     /** True in the frame the right mouse button is released over the last widget without dragging: a right-click that opens a menu */
     [[nodiscard]] static bool WasRightClicked();
 
+    /** The keys pressed in this frame as a shortcut, such as "Ctrl Shift D", or empty when no key besides Ctrl, Shift and Alt went down */
+    [[nodiscard]] static FString TakePressedShortcut();
+
     /** True in the frame of a right-click on the panel's empty space, away from its widgets */
     [[nodiscard]] static bool WasBackgroundRightClicked();
 
@@ -490,4 +493,25 @@ public: // Functions
 
     SUIDisabledScope(const SUIDisabledScope&) = delete;
     SUIDisabledScope& operator=(const SUIDisabledScope&) = delete;
+};
+
+// Keeps the widgets made while it lives apart from widgets with the same labels elsewhere,
+// such as the buttons of each row of a list
+//
+//     for (const FItem& Item : Items)
+//     {
+//         const SUIIdScope Scope(Item.Name);
+//         if (SUI::IconButton(EUIIcon::Delete, "Delete")) { ... }
+//     }
+class SUIIdScope final
+{
+public: // Functions
+    /** Starts the scope named Id */
+    explicit SUIIdScope(FStringView Id);
+
+    /** Ends it */
+    ~SUIIdScope();
+
+    SUIIdScope(const SUIIdScope&) = delete;
+    SUIIdScope& operator=(const SUIIdScope&) = delete;
 };

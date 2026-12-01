@@ -85,6 +85,19 @@ void MCommands::Register(FCommandDesc Command)
     Commands.Add(MoveTemp(Command));
 }
 
+bool MCommands::SetShortcut(FStringView Id, FStringView Shortcut)
+{
+    for (FCommandDesc& Command : Commands)
+    {
+        if (Command.Id == Id)
+        {
+            Command.Shortcut = FString(Shortcut);
+            return true;
+        }
+    }
+    return false;
+}
+
 void MCommands::Unregister(FStringView Id)
 {
     for (int32 Index = 0; Index < Commands.Num(); ++Index)

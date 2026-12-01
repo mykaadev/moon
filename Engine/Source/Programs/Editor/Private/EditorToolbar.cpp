@@ -12,6 +12,7 @@
 #include "LevelDocument.h"
 #include "Platform/PlatformShell.h"
 #include "ProjectBuildTask.h"
+#include "ProjectSettingsPanel.h"
 #include "UI/UI.h"
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
@@ -144,10 +145,21 @@ void SEditorToolbar::DrawMenus()
         CommandMenuItem("edit.undo", Transactions.CanUndo() ? FString::Format("Undo {}", Transactions.GetInfo(Transactions.GetDoneCount() - 1).Title) : FString("Undo"));
         CommandMenuItem("edit.redo", Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title) : FString("Redo"));
         SUI::Separator();
+        CommandMenuItem("edit.copy", "Copy");
+        CommandMenuItem("edit.paste", "Paste");
         CommandMenuItem("entity.duplicate", "Duplicate");
         CommandMenuItem("entity.delete", "Delete");
         SUI::Separator();
         CommandMenuItem("palette.open", "Run a Command\xE2\x80\xA6");
+        SUI::Separator();
+        if (SUI::MenuItem("Project Settings\xE2\x80\xA6"))
+        {
+            Editor.GetProjectSettings().Show("General");
+        }
+        if (SUI::MenuItem("Editor Preferences\xE2\x80\xA6"))
+        {
+            Editor.GetProjectSettings().Show("Appearance");
+        }
         if (SUI::MenuItem("History"))
         {
             Editor.GetApplication().GetUI().FocusPanel("Level.History");
