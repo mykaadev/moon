@@ -1,6 +1,6 @@
-#include "Containers/Array.h"
-#include "Containers/ArrayView.h"
-#include "Containers/StaticArray.h"
+#include "Containers/TArray.h"
+#include "Containers/TArrayView.h"
+#include "Containers/TStaticArray.h"
 #include "TestHelpers.h"
 
 TEST_CASE("TArray adds, finds and removes elements")

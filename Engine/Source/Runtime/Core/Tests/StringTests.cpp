@@ -1,5 +1,5 @@
-#include "Strings/String.h"
-#include "Strings/StringView.h"
+#include "Strings/FString.h"
+#include "Strings/FStringView.h"
 #include "TestHelpers.h"
 
 TEST_CASE("FString builds and compares text")

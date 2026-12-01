@@ -1,4 +1,4 @@
-#include "Profiling/Trace.h"
+#include "Profiling/FTrace.h"
 
 #include <doctest/doctest.h>
 

@@ -1,10 +1,10 @@
 #pragma once
 
-#include "FileSystem/FileSystem.h"
-#include "FileSystem/Path.h"
-#include "Misc/Guid.h"
-#include "Strings/String.h"
-#include "Strings/StringView.h"
+#include "FileSystem/FFileSystem.h"
+#include "FileSystem/FPath.h"
+#include "Misc/FGuid.h"
+#include "Strings/FString.h"
+#include "Strings/FStringView.h"
 
 #include <doctest/doctest.h>
 

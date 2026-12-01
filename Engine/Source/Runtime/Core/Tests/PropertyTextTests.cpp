@@ -1,4 +1,4 @@
-#include "Reflection/PropertyText.h"
+#include "Reflection/FPropertyText.h"
 
 #include <doctest/doctest.h>
 

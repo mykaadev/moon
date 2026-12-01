@@ -1,6 +1,6 @@
-#include "Containers/Map.h"
-#include "Containers/Set.h"
-#include "Misc/Guid.h"
+#include "Containers/TMap.h"
+#include "Containers/TSet.h"
+#include "Misc/FGuid.h"
 #include "TestHelpers.h"
 
 TEST_CASE("TMap adds, finds, replaces and removes")

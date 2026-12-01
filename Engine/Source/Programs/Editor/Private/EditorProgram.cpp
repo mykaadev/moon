@@ -1,8 +1,8 @@
 #include "EditorProgram.h"
 
-#include "Application/Application.h"
-#include "Editor.h"
-#include "Misc/CommandLine.h"
+#include "Application/MApplication.h"
+#include "MEditor.h"
+#include "Misc/MCommandLine.h"
 
 static constexpr FLogCategory LogEditorProgram{"EditorProgram"};
 

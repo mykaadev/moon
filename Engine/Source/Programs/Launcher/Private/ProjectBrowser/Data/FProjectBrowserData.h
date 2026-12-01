@@ -1,11 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Platform/FileDialog.h"
+#include "Platform/MFileDialog.h"
 #include "ProjectBrowser/Data/FLauncherSettings.h"
-#include "ProjectBuildTask.h"
-#include "ProjectTemplate.h"
-#include "UI/UIStyle.h"
+#include "MProjectBuildTask.h"
+#include "FProjectTemplate.h"
+#include "UI/FUIStyle.h"
 #include "UI/UITypes.h"
 
 // The page the launcher shows

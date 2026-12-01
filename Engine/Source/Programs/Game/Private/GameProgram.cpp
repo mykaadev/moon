@@ -1,10 +1,10 @@
 #include "GameProgram.h"
 
-#include "Application/Application.h"
-#include "FileSystem/Path.h"
-#include "Misc/CommandLine.h"
-#include "Platform/PlatformPaths.h"
-#include "ProjectDescriptor.h"
+#include "Application/MApplication.h"
+#include "FileSystem/FPath.h"
+#include "Misc/MCommandLine.h"
+#include "Platform/FPlatformPaths.h"
+#include "FProjectDescriptor.h"
 
 static constexpr FLogCategory LogGameProgram{"GameProgram"};
 

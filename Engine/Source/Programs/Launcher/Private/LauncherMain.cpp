@@ -1,11 +1,11 @@
-#include "Application/Application.h"
-#include "AssetImporter.h"
+#include "Application/MApplication.h"
+#include "FAssetImporter.h"
 #include "CoreMinimal.h"
-#include "FileSystem/FileSystem.h"
-#include "FileSystem/Path.h"
+#include "FileSystem/FFileSystem.h"
+#include "FileSystem/FPath.h"
 #include "MLauncher.h"
-#include "Misc/CommandLine.h"
-#include "Platform/PlatformPaths.h"
+#include "Misc/MCommandLine.h"
+#include "Platform/FPlatformPaths.h"
 
 static constexpr FLogCategory LogLauncherMain{"Launcher"};
 

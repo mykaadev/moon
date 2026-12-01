@@ -1,7 +1,7 @@
-#include "AssetMeta.h"
-#include "AssetRegistry.h"
+#include "FAssetMeta.h"
+#include "MAssetRegistry.h"
 #include "AssetsTestHelpers.h"
-#include "Reflection/PropertyText.h"
+#include "Reflection/FPropertyText.h"
 
 TEST_CASE("An asset keeps its id and type through a .meta save and load")
 {

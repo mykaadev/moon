@@ -1,0 +1,86 @@
+#include "MAssetRegistry.h"
+
+#include "FAssetMeta.h"
+#include "FileSystem/FFileSystem.h"
+
+TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(FStringView ContentDirectory)
+{
+    TUniquePtr<MAssetRegistry> Registry(new MAssetRegistry(ContentDirectory));
+    if (const TResult<void> Scanned = Registry->Rescan(); Scanned.IsError())
+    {
+        return Scanned.GetError();
+    }
+    return Registry;
+}
+
+MAssetRegistry::MAssetRegistry(FStringView InContentDirectory)
+    : ContentDirectory(InContentDirectory)
+{
+}
+
+TArray<FAssetEntry> MAssetRegistry::GetEntries() const
+{
+    TArray<FAssetEntry> Sorted;
+    Sorted.Reserve(Entries.Num());
+    for (const auto& [Id, Entry] : Entries)
+    {
+        Sorted.Add(Entry);
+    }
+    Sorted.Sort([](const FAssetEntry& Left, const FAssetEntry& Right)
+    {
+        return Left.SourcePath < Right.SourcePath;
+    });
+    return Sorted;
+}
+
+TResult<void> MAssetRegistry::Rescan()
+{
+    Entries.Clear();
+    if (!FFileSystem::IsDirectory(ContentDirectory))
+    {
+        return {};
+    }
+
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ContentDirectory, true);
+    if (Files.IsError())
+    {
+        return Files.GetError();
+    }
+
+    TArray<FString> Problems;
+    for (const FString& File : Files.GetValue())
+    {
+        if (!FAssetMeta::IsMetaPath(File))
+        {
+            continue;
+        }
+
+        const TResult<FAssetMeta> Meta = FAssetMeta::Load(File);
+        if (Meta.IsError())
+        {
+            Problems.Add(Meta.GetError().Message);
+            continue;
+        }
+
+        const FString SourcePath = File.LeftChop(FAssetMeta::FileExtension.Len() + 1);
+        if (!FFileSystem::IsFile(SourcePath))
+        {
+            Problems.Add(FString::Format("'{}' describes '{}', which does not exist. Restore the file or delete the .meta file.", File, SourcePath));
+            continue;
+        }
+
+        if (const FAssetEntry* const Existing = Entries.Find(Meta->Id))
+        {
+            Problems.Add(FString::Format("'{}' and '{}' have the same asset id {}. Give one of them a new id.", Existing->SourcePath, SourcePath, Meta->Id));
+            continue;
+        }
+
+        Entries.Add(Meta->Id, FAssetEntry{Meta->Id, Meta->Type, SourcePath});
+    }
+
+    if (!Problems.IsEmpty())
+    {
+        return MakeError("The content in '{}' has {} problem(s):\n{}", ContentDirectory, Problems.Num(), FString::Join(Problems, "\n"));
+    }
+    return {};
+}

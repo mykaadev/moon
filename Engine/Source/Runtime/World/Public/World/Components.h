@@ -1,8 +1,8 @@
 #pragma once
 
-#include "AssetId.h"
+#include "FAssetId.h"
 #include "CoreMinimal.h"
-#include "World/World.h"
+#include "World/MWorld.h"
 
 // The name of an entity, for people and for MWorld::Find. Every entity has one
 struct FNameComponent final

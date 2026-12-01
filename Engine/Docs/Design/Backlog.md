@@ -2,6 +2,8 @@
 
 Work that is designed or wanted, but waits so that the foundations and the editor come first. Each item says where it came from and what it needs. When an item is picked up, it moves to the [roadmap](EngineGuide.md#14-roadmap) or a design page.
 
+Larger features, with what comparable engines offer and the libraries that could help, are in the [Feature Catalogue](FeatureCatalogue.md).
+
 ## Tools
 
 | Item | From | Needs |
@@ -59,7 +61,6 @@ Places where the code takes a shortcut or works around a missing piece, found by
 | --- | --- | --- | --- |
 | **Making a prefab breaks references to the children**: they come back with ids derived from the root, not their old ids; reverting one reference property copies the prefab's own id | `prefab.create`, `prefab.revert --path` | an entity reference elsewhere in the scene points at nothing | remap the old ids to the new ones across the scene, and revert references through the same id map |
 | **Details compares several entities with their defaults only**: with several selected, the changed marks and the arrow back ignore prefab values | `SDetailsPanel::DrawMany` | resetting a value of several prefab instances sets the type's default, not each prefab's value | give each entity its own base, and reset each to its own |
-| **The Shift range uses the rows as the last frame drew them** | `SOutlinerPanel::DrawEntityRow` | a click in the frame a row appears or folds selects a range one frame old | keep the row order as data the Outliner builds before it draws |
 | **Components are copied by removing, adding and reading text** | `CopyComponents` in the prefab commands | values that are not written as text reset; a failed read leaves defaults without an error | copy property by property, remapping references, and report failures |
 | **The root of a new prefab loses its parent by deleting text lines** | `RemoveHeaderLines` in `prefab.create` | a change to how objects are written keeps the parent in the prefab | clear the parent and folder on the copy before writing |
 | **Apply changes other instances outside undo**, and the editor polls for such changes | `prefab.apply`; the editor counts frames to look for problems again | undoing an earlier step brings old prefab values back as overrides; the unsaved count goes stale | record apply's changes in a transaction, and count every world change |
@@ -77,10 +78,10 @@ Places where the code takes a shortcut or works around a missing piece, found by
 
 | Shortcut | Where | Risk | Proper fix |
 | --- | --- | --- | --- |
-| **The rocks, debris and base are dressed in C++**: their sprites, sizes and draw orders are constants; a failed prefab placement is stored without an error | `ResetRun` in MoonMinerGame.cpp | art changes need a rebuild; a broken prefab fails a later frame | prefabs for each, as the ship has, and an error when placing fails |
+| **The rocks, debris and base are dressed in C++**: their sprites, sizes and draw orders are constants; a failed prefab placement is stored without an error | `ResetRun` in MMoonMinerGame.cpp | art changes need a rebuild; a broken prefab fails a later frame | prefabs for each, as the ship has, and an error when placing fails |
 | **The look writes over authored values every step**: the camera's view size, the crystal and flame sizes | `MMoonMinerLook` | editing those values in a prefab or the scene changes nothing in play | scale from the authored values, and keep the tuning in reflected properties |
-| **The rules' tuning is constants**, with more numbers inline | `FMiningRun` (MiningRun.h, MiningRun.cpp) | tuning needs a rebuild, and tools cannot change it | a reflected rules-settings struct held on an authored component or a data asset |
+| **The rules' tuning is constants**, with more numbers inline | `MMiningRun` (MMiningRun.h, MMiningRun.cpp) | tuning needs a rebuild, and tools cannot change it | a reflected rules-settings struct held on an authored component or a data asset |
 | **Content is looked up by string keys** in an untyped data file; the HUD font loads at three fixed sizes | `FMoonMinerContent::Load` | a wrong key or type shows only at start; each sprite is read twice | typed asset references as a reflected property kind (`TAssetRef<T>`) |
 | **Sounds find events by comparing the run's state between steps**; the volumes are constants; loops keep playing while Play is paused | `MMoonMinerSounds` | a change to a visual timer silences a sound; a paused game hums | events from the run, volumes in data, and loops that stop when the world stops |
-| **The HUD's colors, layout and key names are in code**, and the key names do not match the input file | the HUD drawing in MoonMinerGame.cpp | rebinding leaves the title screen wrong | hints built from the input actions' bindings; colors and layout in a HUD style |
+| **The HUD's colors, layout and key names are in code**, and the key names do not match the input file | the HUD drawing in MMoonMinerGame.cpp | rebinding leaves the title screen wrong | hints built from the input actions' bindings; colors and layout in a HUD style |
 | **The run is found by scanning for any run component**, which can also be added to an authored entity | `FMiningRules::FindRun` | an authored run component can be picked up in play and fail a check | keep the active run in a world subsystem, and do not register runtime-only components |

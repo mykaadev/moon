@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Application/ApplicationClient.h"
+#include "Application/MApplicationClient.h"
 #include "CoreMinimal.h"
 #include "ProjectBrowser/Data/FProjectBrowserData.h"
 

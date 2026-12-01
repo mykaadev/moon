@@ -1,11 +1,11 @@
-#include "AssetMeta.h"
-#include "AssetRegistry.h"
-#include "FileSystem/FileSystem.h"
-#include "FileSystem/Path.h"
-#include "World/ComponentRegistry.h"
+#include "FAssetMeta.h"
+#include "MAssetRegistry.h"
+#include "FileSystem/FFileSystem.h"
+#include "FileSystem/FPath.h"
+#include "World/MComponentRegistry.h"
 #include "World/Components.h"
-#include "World/Scene.h"
-#include "World/Prefab.h"
+#include "World/FScene.h"
+#include "World/MPrefabLibrary.h"
 
 #include <doctest/doctest.h>
 

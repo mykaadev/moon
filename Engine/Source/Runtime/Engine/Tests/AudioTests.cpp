@@ -1,7 +1,7 @@
-#include "Audio/Audio.h"
-#include "Audio/Sound.h"
-#include "FileSystem/FileSystem.h"
-#include "FileSystem/Path.h"
+#include "Audio/MAudio.h"
+#include "Audio/MSound.h"
+#include "FileSystem/FFileSystem.h"
+#include "FileSystem/FPath.h"
 
 #include <doctest/doctest.h>
 

@@ -1,0 +1,150 @@
+#include "Profiling/FTrace.h"
+
+#include "Misc/FCheck.h"
+
+#include <algorithm>
+#include <chrono>
+
+MMutex FTrace::Mutex;
+TArray<FTraceFrame> FTrace::Frames;
+FTraceFrame FTrace::Current;
+TAtomic<bool> FTrace::bIsRecording = !ENGINE_BUILD_SHIPPING;
+TAtomic<int32> FTrace::NextThreadNumber = 1;
+thread_local const char* FTrace::OpenNames[FTrace::MaxDepth] = {};
+thread_local uint64 FTrace::OpenStarts[FTrace::MaxDepth] = {};
+thread_local int32 FTrace::OpenCount = 0;
+thread_local int32 FTrace::ThreadNumber = -1;
+
+double FTraceFrame::GetMilliseconds() const
+{
+    return static_cast<double>(EndNanoseconds - StartNanoseconds) / 1.0e6;
+}
+
+TArray<FTraceTimer> FTraceFrame::ComputeTimers() const
+{
+    // The time of each zone's children, found by looking for zones one level deeper
+    // that lie inside it on the same thread
+    TArray<FTraceTimer> Timers;
+    for (const FTraceZone& Zone : Zones)
+    {
+        uint64 ChildNanoseconds = 0;
+        for (const FTraceZone& Other : Zones)
+        {
+            if (Other.Thread == Zone.Thread && Other.Depth == Zone.Depth + 1 && Other.StartNanoseconds >= Zone.StartNanoseconds && Other.EndNanoseconds <= Zone.EndNanoseconds)
+            {
+                ChildNanoseconds += Other.EndNanoseconds - Other.StartNanoseconds;
+            }
+        }
+        const uint64 Duration = Zone.EndNanoseconds - Zone.StartNanoseconds;
+        const double Inclusive = static_cast<double>(Duration) / 1.0e6;
+        const double Exclusive = static_cast<double>(Duration - std::min(ChildNanoseconds, Duration)) / 1.0e6;
+
+        const FStringView Name(Zone.Name);
+        FTraceTimer* Timer = Timers.FindByPredicate([Name](const FTraceTimer& Candidate)
+            { return Candidate.Name == Name; });
+        if (Timer == nullptr)
+        {
+            Timers.Add(FTraceTimer{.Name = Name});
+            Timer = &Timers.Last();
+        }
+        Timer->Count += 1;
+        Timer->InclusiveMilliseconds += Inclusive;
+        Timer->ExclusiveMilliseconds += Exclusive;
+        Timer->MaxMilliseconds = std::max(Timer->MaxMilliseconds, Inclusive);
+    }
+    Timers.Sort([](const FTraceTimer& First, const FTraceTimer& Second)
+        { return First.InclusiveMilliseconds > Second.InclusiveMilliseconds; });
+    return Timers;
+}
+
+void FTrace::BeginFrame()
+{
+    const uint64 Time = Now();
+    const MScopeLock Lock(Mutex);
+
+    // The thread that marks frames is thread 0
+    ThreadNumber = 0;
+    if (Current.Index > 0 && bIsRecording)
+    {
+        Current.EndNanoseconds = Time;
+        if (Frames.Num() >= MaxFrames)
+        {
+            Frames.RemoveAt(0);
+        }
+        Frames.Add(MoveTemp(Current));
+    }
+    const uint64 NextIndex = Current.Index + 1;
+    Current = FTraceFrame();
+    Current.Index = NextIndex;
+    Current.StartNanoseconds = Time;
+}
+
+void FTrace::BeginZone(const char* Name)
+{
+    ENGINE_CHECKF(OpenCount < MaxDepth, "Trace zones are nested deeper than {}.", MaxDepth);
+    OpenNames[OpenCount] = Name;
+    OpenStarts[OpenCount] = Now();
+    ++OpenCount;
+}
+
+void FTrace::EndZone()
+{
+    ENGINE_CHECKF(OpenCount > 0, "A trace zone ended that never began.");
+    --OpenCount;
+    if (!bIsRecording)
+    {
+        return;
+    }
+
+    FTraceZone Zone;
+    Zone.Name = OpenNames[OpenCount];
+    Zone.StartNanoseconds = OpenStarts[OpenCount];
+    Zone.EndNanoseconds = Now();
+    Zone.Depth = OpenCount;
+    Zone.Thread = GetThreadNumber();
+
+    const MScopeLock Lock(Mutex);
+    Current.Zones.Add(Zone);
+}
+
+void FTrace::Counter(const char* Name, double Value)
+{
+    if (!bIsRecording)
+    {
+        return;
+    }
+    const MScopeLock Lock(Mutex);
+    Current.Counters.Add(FTraceCounter{Name, Value});
+}
+
+void FTrace::SetRecording(bool bRecording)
+{
+    bIsRecording = bRecording;
+}
+
+void FTrace::ReadFrames(const TFunction<void(TArrayView<const FTraceFrame>)>& Visitor)
+{
+    const MScopeLock Lock(Mutex);
+    Visitor(TArrayView<const FTraceFrame>(Frames.GetData(), Frames.Num()));
+}
+
+void FTrace::Clear()
+{
+    const MScopeLock Lock(Mutex);
+    Frames.Clear();
+}
+
+uint64 FTrace::Now()
+{
+    static const std::chrono::steady_clock::time_point Start = std::chrono::steady_clock::now();
+    return static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - Start).count());
+}
+
+int32 FTrace::GetThreadNumber()
+{
+    if (ThreadNumber < 0)
+    {
+        ThreadNumber = NextThreadNumber.FetchAdd(1);
+    }
+    return ThreadNumber;
+}

@@ -1,4 +1,4 @@
-#include "UI/UIPanels.h"
+#include "UI/MUIPanelRegistry.h"
 
 #include <doctest/doctest.h>
 

@@ -1,9 +1,9 @@
 #include "ProjectBrowser/UI/SProjectBrowser.h"
 
-#include "Application/Application.h"
+#include "Application/MApplication.h"
 #include "ProjectBrowser/Library/FProjectBrowser.h"
-#include "UI/UI.h"
-#include "UI/UICanvas.h"
+#include "UI/SUI.h"
+#include "UI/SUICanvas.h"
 
 void SProjectBrowser::Draw(FProjectBrowserData& Data, MApplication& Application)
 {

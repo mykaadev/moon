@@ -134,13 +134,13 @@ See [Engine Module](EngineModule.md#massetmanager). In short: `LoadTexture`, `Lo
 
 | Type | Module | Header |
 | --- | --- | --- |
-| `FAssetId` | Assets | `AssetId.h` |
-| `EAssetType`, `FAssetTypes` | Assets | `AssetType.h` |
-| `FAssetMeta` | Assets | `AssetMeta.h` |
-| `MAssetRegistry`, `FAssetEntry` | Assets | `AssetRegistry.h` |
-| `MDataAsset` | Assets | `DataAsset.h` |
-| `FAssetImporter` | Authoring | `AssetImporter.h` |
-| `FAssetCommands`, `FAssetReference` | Authoring | `AssetCommands.h` |
+| `FAssetId` | Assets | `FAssetId.h` |
+| `EAssetType`, `FAssetTypes` | Assets | `EAssetType.h` |
+| `FAssetMeta` | Assets | `FAssetMeta.h` |
+| `MAssetRegistry`, `FAssetEntry` | Assets | `MAssetRegistry.h` |
+| `MDataAsset` | Assets | `MDataAsset.h` |
+| `FAssetImporter` | Authoring | `FAssetImporter.h` |
+| `FAssetCommands`, `FAssetReference` | Authoring | `FAssetCommands.h` |
 | `MAssetManager` | Engine | `Assets/AssetManager.h` |
 
 The Assets module has no window or GPU code, so tools and tests can use it without opening a window. [Architecture: Modules](Architecture.md#modules) shows where it sits.

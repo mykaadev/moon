@@ -1,6 +1,6 @@
-#include "Misc/Guid.h"
-#include "Misc/Result.h"
-#include "Templates/UniquePtr.h"
+#include "Misc/FGuid.h"
+#include "Misc/TResult.h"
+#include "Templates/TUniquePtr.h"
 #include "TestHelpers.h"
 
 /** Text as a positive number, or an error that says why it is not one */

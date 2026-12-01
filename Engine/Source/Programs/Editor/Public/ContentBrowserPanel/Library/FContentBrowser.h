@@ -1,0 +1,133 @@
+#pragma once
+
+#include "Common/Data/FMenuItem.h"
+#include "Common/Library/FMenus.h"
+#include "ContentBrowserPanel/Data/FContentBrowserData.h"
+#include "CoreMinimal.h"
+
+// The Content Browser's library: the project's Content folder as a breadcrumb, kind chips,
+// folders and tiles; the selected asset's identity and references; and everything done to
+// assets: opening, placing, hearing, importing, renaming, duplicating, moving and deleting them,
+// each through an asset command. Also the browser's columns and view options, kept as settings
+class FContentBrowser final
+{
+public: // Functions
+    FContentBrowser() = delete;
+
+    /** The id of the panel */
+    static constexpr FStringView PanelId = "Assets.ContentBrowser";
+
+    /** Reads the columns and view options from the settings into Data */
+    static void Start(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Removes the settings, and lets the pictures and sounds go */
+    static void Stop(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Each frame, before drawing: forgets a selected asset that is gone, and imports a file the dialog picked */
+    [[nodiscard]] static FMenus::FRunResult Update(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Shows the folder of the asset Id and selects it */
+    static void BrowseTo(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
+
+    // The bar
+
+    /** The breadcrumb, and going to one of its folders */
+    [[nodiscard]] static TArray<FContentCrumbView> GetCrumbs(const FContentBrowserData& Data);
+    static void GoToFolder(FContentBrowserData& Data, FStringView Path) { Data.Folder = FString(Path); }
+
+    /** The kind chips: All, then each kind the project has; and choosing one */
+    [[nodiscard]] static TArray<FContentTypeChipView> GetTypeChips(const FContentBrowserData& Data, class MEditor& Editor);
+    static void ChooseType(FContentBrowserData& Data, const FContentTypeChipView& Chip);
+
+    /** The search, and typing it */
+    [[nodiscard]] static const FString& GetSearch(const FContentBrowserData& Data) { return Data.Search; }
+    static void SetSearch(FContentBrowserData& Data, FStringView Text) { Data.Search = FString(Text); }
+
+    /** True when a file can be imported now, what Import… says about where it goes, and opening its dialog */
+    [[nodiscard]] static bool CanImport(const FContentBrowserData& Data, class MEditor& Editor);
+    [[nodiscard]] static FString GetImportTooltip(const FContentBrowserData& Data);
+    static void Import(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** The view options menu: folder rows and tile sizes */
+    [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FContentBrowserData& Data);
+
+    // The columns
+
+    /** The widths of the folders and the details, in scaled pixels, for the room there is */
+    [[nodiscard]] static float GetFoldersWidth(const FContentBrowserData& Data, float Room);
+    [[nodiscard]] static float GetDetailsWidth(const FContentBrowserData& Data, float Room);
+
+    /** The narrowest the folders and the details may be, in scaled pixels, and the room the tiles keep */
+    [[nodiscard]] static float GetMinFolders();
+    [[nodiscard]] static float GetMinDetails();
+    [[nodiscard]] static float GetMinTiles();
+
+    /** Keeps a column's new width while it is dragged; with bDone, saves it for the next run */
+    static void SetFoldersWidth(FContentBrowserData& Data, class MEditor& Editor, float Width, bool bDone);
+    static void SetDetailsWidth(FContentBrowserData& Data, class MEditor& Editor, float Width, bool bDone);
+
+    // The folders and the tiles
+
+    /** The folders, as a tree in path order, with the shown one marked; and showing one */
+    [[nodiscard]] static TArray<FContentFolderView> GetFolders(const FContentBrowserData& Data, class MEditor& Editor);
+    static void ChooseFolder(FContentBrowserData& Data, FStringView Path) { Data.Folder = FString(Path); }
+
+    /** How tall a folder row is, in pixels before scaling */
+    [[nodiscard]] static float GetFolderRowHeight(const FContentBrowserData& Data);
+
+    /** The tiles of the assets that pass the folder and the filters, loading the pictures they need */
+    [[nodiscard]] static TArray<FContentTileView> GetTiles(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** The narrowest a tile may be, and its picture's height, in pixels before scaling */
+    [[nodiscard]] static float GetTileMinWidth(const FContentBrowserData& Data);
+    [[nodiscard]] static float GetPictureHeight(const FContentBrowserData& Data);
+
+    /** What the tiles say when none shows */
+    [[nodiscard]] static FStringView GetNoTilesText(class MEditor& Editor);
+
+    /** A click on a tile selects its asset; a right click too, before its menu */
+    static void Select(FContentBrowserData& Data, FAssetId Id);
+
+    /** A double click on a tile: places a texture as a sprite or a prefab as an instance, plays a sound, opens a scene */
+    [[nodiscard]] static FMenus::FRunResult Open(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
+
+    /** The menu of the selected asset */
+    [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Runs what was chosen in the asset menu or the view menu */
+    [[nodiscard]] static FMenus::FRunResult RunMenuItem(FContentBrowserData& Data, class MEditor& Editor, const FMenuItem& Item);
+
+    // The selected asset
+
+    /** Its identity, what was said about the last change, its rename and delete, and what points at it and what it points at */
+    [[nodiscard]] static FContentDetailsView GetDetails(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Starts typing a new name, keeps what is typed, renames, or stops */
+    static void StartRename(FContentBrowserData& Data, class MEditor& Editor);
+    static void SetDraft(FContentBrowserData& Data, FStringView Text);
+    static void ConfirmRename(FContentBrowserData& Data, class MEditor& Editor);
+    static void CancelRename(FContentBrowserData& Data) { Data.bRenaming = false; }
+
+    /** Duplicates the asset */
+    static void Duplicate(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Starts choosing where to move the asset: the typed folder starts as its own */
+    static void StartMove(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** The folders the asset can move to, the typed one, and moving it */
+    [[nodiscard]] static TArray<FContentMoveChoiceView> GetMoveChoices(const FContentBrowserData& Data, class MEditor& Editor);
+    [[nodiscard]] static const FString& GetMoveTarget(const FContentBrowserData& Data) { return Data.MoveTarget; }
+    static void SetMoveTarget(FContentBrowserData& Data, FStringView Text) { Data.MoveTarget = FString(Text); }
+    static void MoveTo(FContentBrowserData& Data, class MEditor& Editor, FStringView Folder);
+
+    /** Asks before a delete, deletes, or takes the question back */
+    static void AskDelete(FContentBrowserData& Data);
+    static void ConfirmDelete(FContentBrowserData& Data, class MEditor& Editor);
+    static void CancelDelete(FContentBrowserData& Data) { Data.bConfirmingDelete = false; }
+
+    /** Puts the asset's id on the clipboard */
+    [[nodiscard]] static FMenus::FRunResult CopyId(const FContentBrowserData& Data);
+
+    /** Selects the asset Id, one that the selected one points at */
+    static void SelectDependency(FContentBrowserData& Data, FAssetId Id) { Data.Selected = Id; }
+};

@@ -1,6 +1,6 @@
 #include "MLauncher.h"
 
-#include "Application/Application.h"
+#include "Application/MApplication.h"
 #include "ProjectBrowser/Library/FProjectBrowser.h"
 #include "ProjectBrowser/UI/SProjectBrowser.h"
 

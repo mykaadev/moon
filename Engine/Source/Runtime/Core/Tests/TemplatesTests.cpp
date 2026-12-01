@@ -1,7 +1,7 @@
-#include "Templates/Function.h"
-#include "Templates/Optional.h"
-#include "Templates/SharedPtr.h"
-#include "Templates/UniquePtr.h"
+#include "Templates/TFunction.h"
+#include "Templates/TOptional.h"
+#include "Templates/TSharedPtr.h"
+#include "Templates/TUniquePtr.h"
 #include "TestHelpers.h"
 
 TEST_CASE("TOptional holds a value or nothing")

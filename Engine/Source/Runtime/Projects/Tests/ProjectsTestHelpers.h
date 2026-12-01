@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "FileSystem/FileSystem.h"
-#include "FileSystem/Path.h"
+#include "FileSystem/FFileSystem.h"
+#include "FileSystem/FPath.h"
 
 #include <doctest/doctest.h>
 

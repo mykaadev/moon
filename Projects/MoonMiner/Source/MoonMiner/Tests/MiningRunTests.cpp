@@ -1,6 +1,6 @@
-#include "MiningAutopilot.h"
-#include "MiningRun.h"
-#include "World/World.h"
+#include "FMiningAutopilot.h"
+#include "MMiningRun.h"
+#include "World/MWorld.h"
 
 #include <doctest/doctest.h>
 

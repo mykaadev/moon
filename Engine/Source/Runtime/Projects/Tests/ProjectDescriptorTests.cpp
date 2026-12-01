@@ -1,4 +1,4 @@
-#include "ProjectDescriptor.h"
+#include "FProjectDescriptor.h"
 #include "ProjectsTestHelpers.h"
 
 TEST_CASE("Project names must be usable as folders, classes and targets")

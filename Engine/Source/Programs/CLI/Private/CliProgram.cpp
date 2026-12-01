@@ -1,17 +1,17 @@
 #include "CliProgram.h"
 
-#include "AssetCommands.h"
-#include "AssetImporter.h"
-#include "AssetRegistry.h"
-#include "Commands.h"
-#include "FileSystem/Path.h"
-#include "SceneDocument.h"
-#include "PrefabCommands.h"
-#include "ProjectDescriptor.h"
-#include "Transactions.h"
-#include "World/ComponentRegistry.h"
-#include "World/Prefab.h"
-#include "WorldCommands.h"
+#include "FAssetCommands.h"
+#include "FAssetImporter.h"
+#include "MAssetRegistry.h"
+#include "MCommands.h"
+#include "FileSystem/FPath.h"
+#include "MSceneDocument.h"
+#include "FPrefabCommands.h"
+#include "FProjectDescriptor.h"
+#include "MTransactions.h"
+#include "World/MComponentRegistry.h"
+#include "World/MPrefabLibrary.h"
+#include "FWorldCommands.h"
 
 #include <cstdio>
 #include <iostream>
@@ -67,8 +67,7 @@ public: // Functions
             {
                 .Types = &Types,
                 .Prefabs = Prefabs.Get(),
-                .GetSelection = [this]()
-                { return Selection; },
+                .GetSelection = [this]() { return Selection; },
                 .Select = Select,
             });
         FSceneCommands::Register(Commands, *Scene, {}, Rescan);

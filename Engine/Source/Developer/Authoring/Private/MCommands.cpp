@@ -1,0 +1,222 @@
+#include "MCommands.h"
+
+#include "Profiling/FTrace.h"
+
+TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Words)
+{
+    MCommandArguments Arguments;
+    for (const FString& Word : Words)
+    {
+        if (Word.StartsWith("--"))
+        {
+            const FStringView Pair = Word.View().Mid(2);
+            const int32 Equals = Pair.Find("=");
+            if (Equals == 0 || Pair.IsEmpty())
+            {
+                return MakeError("'{}' has no name; write --name=value.", Word);
+            }
+            if (Equals < 0)
+            {
+                Arguments.Values.Add({.Name = FString(Pair), .Value = "true"});
+            }
+            else
+            {
+                Arguments.Values.Add({.Name = FString(Pair.Left(Equals)), .Value = FString(Pair.Mid(Equals + 1))});
+            }
+            continue;
+        }
+        if (Arguments.Values.IsEmpty())
+        {
+            return MakeError("'{}' needs a name before it, such as --name={}.", Word, Word);
+        }
+        FString& Value = Arguments.Values.Last().Value;
+        Value.Append(Value.IsEmpty() ? FStringView() : FStringView(" "));
+        Value.Append(Word);
+    }
+    return Arguments;
+}
+
+MCommandArguments& MCommandArguments::Set(FStringView Name, FStringView Value)
+{
+    for (FCommandArgument& Argument : Values)
+    {
+        if (Argument.Name == Name)
+        {
+            Argument.Value = FString(Value);
+            return *this;
+        }
+    }
+    Values.Add({.Name = FString(Name), .Value = FString(Value)});
+    return *this;
+}
+
+const FString* MCommandArguments::Find(FStringView Name) const
+{
+    for (const FCommandArgument& Argument : Values)
+    {
+        if (Argument.Name == Name)
+        {
+            return &Argument.Value;
+        }
+    }
+    return nullptr;
+}
+
+FString MCommandArguments::ToString() const
+{
+    FString Text;
+    for (const FCommandArgument& Argument : Values)
+    {
+        Text.Append(Text.IsEmpty() ? FStringView() : FStringView(" "));
+        Text.Append(FString::Format("--{}={}", Argument.Name, Argument.Value));
+    }
+    return Text;
+}
+
+MCommands::MCommands(MTransactions& InTransactions)
+    : Transactions(InTransactions)
+{
+}
+
+void MCommands::Register(FCommandDesc Command)
+{
+    ENGINE_CHECKF(Find(Command.Id) == nullptr, "The command '{}' is registered twice.", Command.Id);
+    ENGINE_CHECKF(static_cast<bool>(Command.Run), "The command '{}' has nothing to run.", Command.Id);
+    Commands.Add(MoveTemp(Command));
+}
+
+bool MCommands::SetShortcut(FStringView Id, FStringView Shortcut)
+{
+    for (FCommandDesc& Command : Commands)
+    {
+        if (Command.Id == Id)
+        {
+            Command.Shortcut = FString(Shortcut);
+            return true;
+        }
+    }
+    return false;
+}
+
+void MCommands::Unregister(FStringView Id)
+{
+    for (int32 Index = 0; Index < Commands.Num(); ++Index)
+    {
+        if (Commands[Index].Id == Id)
+        {
+            Commands.RemoveAt(Index);
+            return;
+        }
+    }
+}
+
+const FCommandDesc* MCommands::Find(FStringView Id) const
+{
+    for (const FCommandDesc& Command : Commands)
+    {
+        if (Command.Id == Id)
+        {
+            return &Command;
+        }
+    }
+    return nullptr;
+}
+
+bool MCommands::CanRun(FStringView Id) const
+{
+    const FCommandDesc* const Command = Find(Id);
+    return Command != nullptr && (!Command->CanRun || Command->CanRun());
+}
+
+TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& Arguments, EChangeSource Source)
+{
+    const FString Line = Arguments.GetValues().IsEmpty() ? FString(Id) : FString::Format("{} {}", Id, Arguments.ToString());
+    const FCommandDesc* const Command = Find(Id);
+    if (Command == nullptr)
+    {
+        return Remember(Line, Source, MakeError("There is no command '{}'.", Id));
+    }
+
+    // The arguments must be inputs of the command, and the required inputs must be there
+    for (const FCommandArgument& Argument : Arguments.GetValues())
+    {
+        bool bKnown = false;
+        for (const FCommandInput& Input : Command->Inputs)
+        {
+            bKnown = bKnown || Input.Name == Argument.Name;
+        }
+        if (!bKnown)
+        {
+            return Remember(Line, Source, MakeError("{} has no input --{}. Use: {}", Id, Argument.Name, GetUsage(*Command)));
+        }
+    }
+    for (const FCommandInput& Input : Command->Inputs)
+    {
+        if (Input.bRequired && Arguments.Find(Input.Name) == nullptr)
+        {
+            return Remember(Line, Source, MakeError("{} needs --{}. Use: {}", Id, Input.Name, GetUsage(*Command)));
+        }
+    }
+    if (Command->CanRun && !Command->CanRun())
+    {
+        return Remember(Line, Source, MakeError("{} cannot run now.", Command->Title));
+    }
+
+    // The function may register or remove commands, so it runs from a copy
+    const TFunction<TResult<FCommandResult>(const MCommandArguments&)> Function = Command->Run;
+    if (!Command->bUndoable)
+    {
+        return Remember(Line, Source, Function(Arguments));
+    }
+    TResult<FCommandResult> Result = MakeError("");
+    {
+        const MScopedTransaction Transaction(Transactions, Command->Title, Source);
+        Result = Function(Arguments);
+        if (Result.IsOk())
+        {
+            Transactions.AddCommand(Line);
+        }
+    }
+    return Remember(Line, Source, MoveTemp(Result));
+}
+
+TResult<FCommandResult> MCommands::Remember(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result)
+{
+    RecentRuns.Add({
+        .Time = static_cast<double>(FTrace::Now()) * 1.0e-9,
+        .Source = Source,
+        .Line = FString(Line),
+        .Result = Result.IsOk() ? Result->Message : Result.GetError().Message,
+        .bSucceeded = Result.IsOk(),
+    });
+    if (RecentRuns.Num() > MaxRecentRuns)
+    {
+        RecentRuns.RemoveAt(0);
+    }
+    return Result;
+}
+
+TResult<FCommandResult> MCommands::RunLine(FStringView Line, EChangeSource Source)
+{
+    const TArray<FString> Words = FString(Line).Split(" ", true);
+    if (Words.IsEmpty())
+    {
+        return MakeError("The line has no command.");
+    }
+    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1));
+    if (Arguments.IsError())
+    {
+        return Arguments.GetError();
+    }
+    return Run(Words[0], *Arguments, Source);
+}
+
+FString MCommands::GetUsage(const FCommandDesc& Command)
+{
+    FString Usage(Command.Id);
+    for (const FCommandInput& Input : Command.Inputs)
+    {
+        Usage.Append(Input.bRequired ? FString::Format(" --{}=<{}>", Input.Name, Input.Type) : FString::Format(" [--{}=<{}>]", Input.Name, Input.Type));
+    }
+    return Usage;
+}

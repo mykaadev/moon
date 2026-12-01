@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/Reflection.h"
+#include "Reflection/FReflection.h"
 
 // A change that the property grid is about to make
 struct FPropertyEdit final

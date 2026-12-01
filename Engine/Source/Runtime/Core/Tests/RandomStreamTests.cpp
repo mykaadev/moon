@@ -1,4 +1,4 @@
-#include "Math/RandomStream.h"
+#include "Math/MRandomStream.h"
 #include "TestHelpers.h"
 
 // Reference values of the published SplitMix64 sequence for seed 0. They protect the

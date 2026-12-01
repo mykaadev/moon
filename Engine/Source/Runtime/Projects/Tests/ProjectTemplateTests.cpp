@@ -1,5 +1,5 @@
-#include "ProjectDescriptor.h"
-#include "ProjectTemplate.h"
+#include "FProjectDescriptor.h"
+#include "FProjectTemplate.h"
 #include "ProjectsTestHelpers.h"
 
 /** Writes a small template into Root/Templates/Tiny and returns the Templates folder */
@@ -72,7 +72,7 @@ TEST_CASE("The engine's Blank template creates a loadable project")
     CHECK(FProjectDescriptor::Load(ProjectFile.GetValue()).IsOk());
 
     const FString ProjectDirectory = FPath::GetDirectory(ProjectFile.GetValue());
-    CHECK(FFileSystem::IsFile(FPath::Combine(ProjectDirectory, "Source/BlankCheck/Private/BlankCheckGame.cpp")));
+    CHECK(FFileSystem::IsFile(FPath::Combine(ProjectDirectory, "Source/BlankCheck/Private/MBlankCheckGame.cpp")));
 
     // No placeholder may survive in any created file
     const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ProjectDirectory, true);

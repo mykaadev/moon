@@ -1,0 +1,96 @@
+#include "FileSystem/FPath.h"
+
+#include "FileSystem/FStdPathConversion.h"
+
+#include <system_error>
+
+FString FPath::Combine(FStringView Left, FStringView Right)
+{
+    if (Left.IsEmpty() || IsAbsolute(Right))
+    {
+        return FString(Right);
+    }
+    if (Right.IsEmpty())
+    {
+        return FString(Left);
+    }
+
+    FString Result(Left);
+    if (!Result.EndsWith("/") && !Result.EndsWith("\\"))
+    {
+        Result.AppendChar('/');
+    }
+    Result.Append(Right);
+    return Result;
+}
+
+FString FPath::GetFileName(FStringView Path)
+{
+    const FString Generic = FStdPathConversion::FromStdPath(FStdPathConversion::ToStdPath(Path));
+    const int32 Slash = Generic.View().FindLastChar('/');
+    return Slash == IndexNone ? Generic : Generic.RightChop(Slash + 1);
+}
+
+FString FPath::GetBaseFileName(FStringView Path)
+{
+    const FString FileName = GetFileName(Path);
+    const int32 Dot = FileName.View().FindLastChar('.');
+    return Dot <= 0 ? FileName : FileName.Left(Dot);
+}
+
+FString FPath::GetExtension(FStringView Path)
+{
+    const FString FileName = GetFileName(Path);
+    const int32 Dot = FileName.View().FindLastChar('.');
+    return Dot <= 0 ? FString() : FileName.RightChop(Dot + 1);
+}
+
+FString FPath::GetDirectory(FStringView Path)
+{
+    const FString Generic = FStdPathConversion::FromStdPath(FStdPathConversion::ToStdPath(Path));
+    const int32 Slash = Generic.View().FindLastChar('/');
+    if (Slash == IndexNone)
+    {
+        return FString();
+    }
+    if (Slash == 0)
+    {
+        return FString("/");
+    }
+    return Generic.Left(Slash);
+}
+
+FString FPath::Normalize(FStringView Path)
+{
+    if (Path.IsEmpty())
+    {
+        return FString();
+    }
+
+    FString Result = FStdPathConversion::FromStdPath(FStdPathConversion::ToStdPath(Path).lexically_normal());
+    while (Result.Len() > 1 && Result.EndsWith("/"))
+    {
+        Result = Result.LeftChop(1);
+    }
+    return Result;
+}
+
+bool FPath::IsAbsolute(FStringView Path)
+{
+    if (Path.StartsWith("/") || Path.StartsWith("\\"))
+    {
+        return true;
+    }
+    return FStdPathConversion::ToStdPath(Path).is_absolute();
+}
+
+FString FPath::MakeAbsolute(FStringView Path)
+{
+    std::error_code Error;
+    const std::filesystem::path Absolute = std::filesystem::absolute(FStdPathConversion::ToStdPath(Path), Error);
+    if (Error)
+    {
+        return Normalize(Path);
+    }
+    return Normalize(FStdPathConversion::FromStdPath(Absolute));
+}

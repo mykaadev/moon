@@ -1,11 +1,11 @@
 #include "ProjectBrowser/Library/FProjectBrowser.h"
 
-#include "FileSystem/FileSystem.h"
-#include "FileSystem/Path.h"
-#include "Platform/PlatformPaths.h"
-#include "Platform/PlatformShell.h"
+#include "FileSystem/FFileSystem.h"
+#include "FileSystem/FPath.h"
+#include "Platform/FPlatformPaths.h"
+#include "Platform/FPlatformShell.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
-#include "ProjectDescriptor.h"
+#include "FProjectDescriptor.h"
 
 #include <chrono>
 #include <ctime>
@@ -446,7 +446,7 @@ FString FProjectBrowser::GetNewProjectTree(const FProjectBrowserData& Data)
         "\xE2\x94\x9C\xE2\x94\x80 Content/\n"
         "\xE2\x94\x94\xE2\x94\x80 Source/{0}/\n"
         "   \xE2\x94\x9C\xE2\x94\x80 CMakeLists.txt\n"
-        "   \xE2\x94\x94\xE2\x94\x80 Private/{0}Game.cpp   class M{0}Game",
+        "   \xE2\x94\x94\xE2\x94\x80 Private/M{0}Game.cpp   class M{0}Game",
         Name);
 }
 

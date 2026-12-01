@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Application/Application.h"
-#include "Application/Game.h"
+#include "Application/MApplication.h"
+#include "Application/MGame.h"
 #include "CoreMinimal.h"
 
 /** A function that creates the game of a project */

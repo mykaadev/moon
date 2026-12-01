@@ -1,0 +1,844 @@
+#include "Application/MApplication.h"
+
+#include "Application/MApplicationClient.h"
+#include "Application/SDeveloperTools.h"
+#include "Assets/MAssetManager.h"
+#include "Audio/MAudio.h"
+#include "FileSystem/FPath.h"
+#include "Physics2D/MPhysics2D.h"
+#include "Platform/FPlatformPaths.h"
+#include "Rendering/MRenderer.h"
+#include "UI/SUI.h"
+#include "UI/MUIContext.h"
+#include "World/Components.h"
+#include "World/MDebugDraw.h"
+#include "World/FScene.h"
+#include "World/MPrefabLibrary.h"
+#include "World/MWorldRenderer.h"
+
+#include <SDL3/SDL.h>
+#include <imgui.h>
+#include <imgui_impl_sdl3.h>
+#include <imgui_impl_sdlrenderer3.h>
+
+static constexpr FLogCategory LogApplication{"Application"};
+
+// The values of the setting log.Level, in the order of ELogLevel
+static constexpr FStringView LogLevelNames[] = {"Verbose", "Info", "Warning", "Error"};
+
+#if defined(__SANITIZE_ADDRESS__)
+// Debug builds run LeakSanitizer when the program exits. Graphics drivers keep a few
+// allocations until the process ends and are unloaded first, so their stacks show as
+// "<unknown module>". Only those are ignored; leaks with known stacks are still reported
+extern "C" const char* __lsan_default_suppressions()
+{
+    return "leak:<unknown module>\n";
+}
+
+extern "C" const char* __lsan_default_options()
+{
+    return "print_suppressions=0";
+}
+#endif
+
+TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLine)
+{
+    CommandLine = InCommandLine;
+
+    if (InCommandLine.HasFlag("ExitAfterFrames"))
+    {
+        const TOptional<int64> Frames = InCommandLine.GetInt("ExitAfterFrames");
+        if (!Frames.IsSet() || Frames.GetValue() <= 0)
+        {
+            return MakeError("-ExitAfterFrames needs a positive whole number, for example -ExitAfterFrames=60.");
+        }
+        ExitAfterFrames = static_cast<uint64>(Frames.GetValue());
+    }
+
+    if (const TOptional<FString> Screenshot = InCommandLine.GetValue("Screenshot"))
+    {
+        if (!ExitAfterFrames.IsSet())
+        {
+            return MakeError("-Screenshot needs -ExitAfterFrames, which picks the frame to save.");
+        }
+        ScreenshotPath = Screenshot.GetValue();
+    }
+
+    // -Click=40:1200,300,right;50:600,400 clicks at those frames, so automated runs can open menus
+    if (const TOptional<FString> Clicks = InCommandLine.GetValue("Click"))
+    {
+        if (!ExitAfterFrames.IsSet())
+        {
+            return MakeError("-Click needs -ExitAfterFrames: it is for automated runs.");
+        }
+        for (const FString& Click : Clicks->Split(";", true))
+        {
+            const TArray<FString> FrameAndRest = Click.Split(":", true);
+            const TArray<FString> Parts = FrameAndRest.Num() == 2 ? FrameAndRest[1].Split(",", true) : TArray<FString>();
+            const TOptional<int64> Frame = FrameAndRest.IsEmpty() ? TOptional<int64>() : FrameAndRest[0].View().ToInt64();
+            const TOptional<double> X = Parts.Num() >= 2 ? Parts[0].View().ToDouble() : TOptional<double>();
+            const TOptional<double> Y = Parts.Num() >= 2 ? Parts[1].View().ToDouble() : TOptional<double>();
+            if (!Frame.IsSet() || !X.IsSet() || !Y.IsSet() || Frame.GetValue() < 0)
+            {
+                return MakeError("-Click takes frame:x,y or frame:x,y,right, separated by ';', such as -Click=40:1200,300,right. '{}' is not one.", Click);
+            }
+            ScriptedClicks.Add({.Frame = static_cast<uint64>(Frame.GetValue()), .Position = {static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue())}, .bRight = Parts.Num() >= 3 && Parts[2] == "right"});
+        }
+    }
+    return {};
+}
+
+TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
+{
+    ENGINE_CHECKF(Desc.FixedUpdateRate > 0.0f, "FixedUpdateRate must be positive.");
+
+    TUniquePtr<MApplication> Application(new MApplication(Desc));
+    if (const TResult<void> SettingsResult = Application->InitializeSettings(); SettingsResult.IsError())
+    {
+        return SettingsResult.GetError();
+    }
+
+    // From here on, an early return is safe: the destructor releases what exists
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
+    {
+        return MakeError("Cannot start SDL: {}.", SDL_GetError());
+    }
+    Application->bPlatformInitialized = true;
+
+    const SDL_WindowFlags WindowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    Application->Window = SDL_CreateWindow(Desc.Title.GetCStr(), Desc.WindowWidth, Desc.WindowHeight, WindowFlags);
+    if (Application->Window == nullptr)
+    {
+        return MakeError("Cannot create the window: {}.", SDL_GetError());
+    }
+
+    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Application->Window, Application->VSyncSetting.Get());
+    if (NewRenderer.IsError())
+    {
+        return NewRenderer.GetError();
+    }
+    Application->Renderer = NewRenderer.StealValue();
+
+    TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer);
+    if (NewAssets.IsError())
+    {
+        return NewAssets.GetError();
+    }
+    Application->Assets = NewAssets.StealValue();
+    Application->Audio = MAudio::Create();
+    Application->Audio->SetMasterVolume(Application->VolumeSetting.Get());
+#if !ENGINE_BUILD_SHIPPING
+    Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics).SetShownList(Application->DebugShowSetting.Get());
+#endif
+    Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
+    Application->GameWorld = MWorld::Create();
+    Application->GameWorld->SetSession(&Application->Session);
+    Application->GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics);
+    Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
+
+    if (Desc.StartupData.IsValid())
+    {
+        TResult<MDataAsset> Startup = Application->Assets->LoadData(Desc.StartupData);
+        if (Startup.IsError())
+        {
+            return MakeError("Cannot read the startup data of the project: {}", Startup.GetError().Message);
+        }
+        Application->StartupData = Startup.StealValue();
+    }
+
+    if (const TResult<void> ImGuiResult = Application->InitializeImGui(); ImGuiResult.IsError())
+    {
+        return ImGuiResult.GetError();
+    }
+
+    const char* const VideoDriver = SDL_GetCurrentVideoDriver();
+    FLog::Info(LogApplication, "Opened '{}' ({}x{}) with the {} video driver.",
+        Desc.Title, Desc.WindowWidth, Desc.WindowHeight, VideoDriver != nullptr ? VideoDriver : "unknown");
+
+    return Application;
+}
+
+MApplication::MApplication(const FApplicationDesc& InDesc)
+    : Desc(InDesc)
+{
+}
+
+TResult<void> MApplication::InitializeSettings()
+{
+    // The files come first, so each setting gets its value when it registers. A broken file is reported and skipped
+    const FString UserFileName = Desc.UserFileName.IsEmpty() ? Desc.Title : Desc.UserFileName;
+    const auto LoadFile = [this](ESettingLayer Layer, const FString& Path)
+    {
+        if (const TResult<void> Loaded = Settings.LoadFile(Layer, Path); Loaded.IsError())
+        {
+            FLog::Warning(LogApplication, "{} The {} settings are skipped.", Loaded.GetError().Message, MSettings::GetLayerName(Layer));
+        }
+    };
+    if (!Desc.ConfigDirectory.IsEmpty())
+    {
+        LoadFile(ESettingLayer::Project, FPath::Combine(Desc.ConfigDirectory, "Project.toml"));
+        LoadFile(ESettingLayer::Platform, FPath::Combine(Desc.ConfigDirectory, FString::Format("Platforms/{}.toml", SDL_GetPlatform())));
+    }
+#if !ENGINE_BUILD_SHIPPING
+    // Shipping builds never read the user's development settings, and automated runs start from the same values every time
+    if (!Desc.ExitAfterFrames.IsSet())
+    {
+        if (const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine"); UserData.IsOk())
+        {
+            LoadFile(ESettingLayer::User, FPath::Combine(UserData.GetValue(), FString::Format("Settings/{}.toml", UserFileName)));
+        }
+    }
+#endif
+    Settings.LoadCommandLine(Desc.CommandLine);
+
+    VSyncSetting = Settings.Register<bool>({
+                                               .Name = "r.VSync",
+                                               .Description = "Wait for the display between frames",
+                                               .OnChanged = [this]()
+                                               {
+                                                   if (Renderer.IsValid())
+                                                   {
+                                                       Renderer->SetVSync(VSyncSetting.Get());
+                                                   }
+                                               },
+                                           },
+        Desc.bVSync);
+    FixedStepRateSetting = Settings.Register<float>({
+                                                        .Name = "p.FixedStepRate",
+                                                        .Description = "Fixed simulation steps per second",
+                                                        .bReadOnly = true,
+                                                    },
+        Desc.FixedUpdateRate);
+    MaxStepsSetting = Settings.Register<int32>({
+                                                   .Name = "p.MaxStepsPerFrame",
+                                                   .Description = "The most fixed steps in one frame, to catch up after a slow frame",
+                                               },
+        Desc.MaxFixedStepsPerFrame);
+    LogLevelSetting = Settings.Register<FString>({
+                                                     .Name = "log.Level",
+                                                     .Description = "The least important log messages that are written",
+                                                     .Options = {"Verbose", "Info", "Warning", "Error"},
+                                                     .OnChanged = [this]()
+                                                     {
+                                                         ApplyLogLevel();
+                                                     },
+                                                 },
+        FString(LogLevelNames[static_cast<int32>(FLog::GetMinimumLevel())]));
+    UIDensitySetting = Settings.Register<FString>({
+                                                      .Name = "ui.Density",
+                                                      .Description = "Compact or comfortable rows in tool panels",
+                                                      .Options = {"Compact", "Comfortable"},
+                                                      .OnChanged = [this]()
+                                                      {
+                                                          if (UIContext.IsValid())
+                                                          {
+                                                              UIContext->SetStyle(GetSettingsStyle());
+                                                          }
+                                                      },
+                                                  },
+        FString("Compact"));
+    UIScaleSetting = Settings.Register<float>({
+                                                  .Name = "ui.Scale",
+                                                  .Description = "The size of tool panels on top of the display scale, such as 1.25",
+                                                  .OnChanged = [this]()
+                                                  {
+                                                      if (UIContext.IsValid())
+                                                      {
+                                                          UIContext->SetStyle(GetSettingsStyle());
+                                                      }
+                                                  },
+                                              },
+        1.0f);
+
+    TimeScaleSetting = Settings.Register<float>({
+                                                    .Name = "p.TimeScale",
+                                                    .Description = "Game time for each second of real time: 0.5 is half speed, 0 pauses",
+                                                    .bCheat = true,
+                                                },
+        1.0f);
+    DebugShowSetting = Settings.Register<FString>({
+                                                      .Name = "debug.Show",
+                                                      .Description = "The debug drawing that is on, such as colliders,contacts; the console's show switches it",
+                                                      .OnChanged = [this]()
+                                                      {
+                                                          if (MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>())
+                                                          {
+                                                              Debug->SetShownList(DebugShowSetting.Get());
+                                                          }
+                                                      },
+                                                  },
+        FString());
+    VolumeSetting = Settings.Register<float>({
+                                                 .Name = "audio.Volume",
+                                                 .Description = "How loud every sound plays, from 0 (silent) to 1",
+                                                 .OnChanged = [this]()
+                                                 {
+                                                     if (Audio.IsValid())
+                                                     {
+                                                         Audio->SetMasterVolume(VolumeSetting.Get());
+                                                     }
+                                                 },
+                                             },
+        1.0f);
+#if !ENGINE_BUILD_SHIPPING
+    Console.RegisterCommand({
+        .Name = "show",
+        .Arguments = "[category | all | none]",
+        .Description = "Switch a kind of debug drawing on or off, such as colliders or contacts; alone, list them",
+        .Run = [this](MConsole& Target, TArrayView<const FString> Arguments)
+        {
+            MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
+            if (Debug == nullptr)
+            {
+                return;
+            }
+            if (Arguments.IsEmpty())
+            {
+                for (const FDebugCategory& Category : Debug->GetCategories())
+                {
+                    Target.Print(FString::Format("{} {} ({}, {})", Debug->IsShown(Category.Name) ? "on " : "off", Category.Name, Category.Label, Category.Group));
+                }
+                return;
+            }
+            const FString& Name = Arguments[0];
+            if (Name.Equals("all", ECaseSensitivity::Insensitive) || Name.Equals("none", ECaseSensitivity::Insensitive))
+            {
+                for (const FDebugCategory& Category : Debug->GetCategories())
+                {
+                    Debug->SetShown(Category.Name, Name.Equals("all", ECaseSensitivity::Insensitive));
+                }
+            }
+            else if (Debug->FindCategory(Name) == nullptr)
+            {
+                Target.Print(FString::Format("No debug drawing is named '{}'. 'show' lists them.", Name), EConsoleTone::Error);
+                return;
+            }
+            else
+            {
+                Debug->SetShown(Name, !Debug->IsShown(Name));
+            }
+            (void)Settings.SetValue("debug.Show", Debug->GetShownList(), ESettingLayer::Console);
+            Target.Print(FString::Format("debug.Show = {}", Debug->GetShownList().IsEmpty() ? FString("(none)") : Debug->GetShownList()), EConsoleTone::Success);
+        },
+    });
+#endif
+    Console.RegisterCommand({
+        .Name = "slomo",
+        .Arguments = "<scale>",
+        .Description = "Set p.TimeScale: 0.5 is half speed, 1 is normal",
+        .bCheat = true,
+        .Run = [this](MConsole& Target, TArrayView<const FString> Arguments)
+        {
+            const FString Scale = Arguments.IsEmpty() ? FString("1") : Arguments[0];
+            if (const TResult<void> Set = Settings.SetValue("p.TimeScale", Scale, ESettingLayer::Console); Set.IsError())
+            {
+                Target.Print(Set.GetError().Message, EConsoleTone::Error);
+                return;
+            }
+            Target.Print(FString::Format("p.TimeScale = {}", TimeScaleSetting.Get()), EConsoleTone::Success);
+        },
+    });
+
+    // A setting's first value does not run OnChanged, so the log level is applied here
+    if (Settings.FindSetting("log.Level")->Source != ESettingLayer::Default)
+    {
+        ApplyLogLevel();
+    }
+    if (FixedStepRateSetting.Get() <= 0.0f)
+    {
+        return MakeError("p.FixedStepRate must be above 0, not {}.", FixedStepRateSetting.Get());
+    }
+    return {};
+}
+
+void MApplication::ApplyLogLevel()
+{
+    for (int32 Index = 0; Index < static_cast<int32>(std::size(LogLevelNames)); ++Index)
+    {
+        if (LogLevelSetting.Get() == LogLevelNames[Index])
+        {
+            FLog::SetMinimumLevel(static_cast<ELogLevel>(Index));
+        }
+    }
+}
+
+FUIStyle MApplication::GetSettingsStyle() const
+{
+    const EUIDensity Density = UIDensitySetting.Get() == "Comfortable" ? EUIDensity::Comfortable : EUIDensity::Compact;
+    return FUIStyle::Make(Density, FMath::Clamp(UIScaleSetting.Get(), 0.5f, 3.0f));
+}
+
+MApplication::~MApplication()
+{
+    // The world first, while the engine objects its systems may use still exist. After Run,
+    // it is already empty: the game's own world ended at the end of Run
+    GameWorld.Reset();
+    WorldRenderer.Reset();
+    Audio.Reset();
+    ShutdownImGui();
+    Assets.Reset();
+    Renderer.Reset();
+    if (Window != nullptr)
+    {
+        SDL_DestroyWindow(Window);
+    }
+    if (bPlatformInitialized)
+    {
+        Input.CloseGamepad();
+        SDL_Quit();
+    }
+}
+
+int32 MApplication::Run(MApplicationClient& Client)
+{
+    // The startup scene's entities are there when the game starts
+    if (Desc.StartupScene.IsValid())
+    {
+        if (const TResult<int32> Loaded = LoadScene(Desc.StartupScene); Loaded.IsError())
+        {
+            FLog::Error(LogApplication, "The startup scene cannot load: {}", Loaded.GetError().Message);
+        }
+    }
+    Client.OnStart(*this);
+
+    // -Exec="stat fps;show colliders" runs console commands once the game has registered its own
+    if (const TOptional<FString> Commands = Desc.CommandLine.GetValue("Exec"))
+    {
+        for (const FString& Command : Commands->Split(";", true))
+        {
+            Console.Execute(Command);
+            FLog::Info(LogApplication, "-Exec: {}", Console.GetLines()[Console.GetLines().Num() - 1].Text);
+        }
+    }
+
+    uint64 PreviousTime = SDL_GetTicksNS();
+    while (!bExitRequested)
+    {
+        ENGINE_TRACE_FRAME();
+        Input.BeginFrame();
+        {
+            ENGINE_TRACE_SCOPE("PollEvents");
+            PollEvents();
+            ApplyScriptedClicks();
+        }
+
+        // Closing the window asks the client first, which may keep running to ask about unsaved work
+        if (bCloseRequested)
+        {
+            bCloseRequested = false;
+            if (Client.OnCloseRequested(*this))
+            {
+                RequestExit();
+            }
+        }
+        if (bExitRequested)
+        {
+            break;
+        }
+
+        // A minimized window shows nothing, so wait instead of spinning
+        if ((SDL_GetWindowFlags(Window) & SDL_WINDOW_MINIMIZED) != 0)
+        {
+            SDL_Delay(10);
+            PreviousTime = SDL_GetTicksNS();
+            continue;
+        }
+
+        const uint64 CurrentTime = SDL_GetTicksNS();
+        const float DeltaTime = FMath::Min(static_cast<float>(static_cast<double>(CurrentTime - PreviousTime) / 1.0e9), MaxDeltaTime);
+        PreviousTime = CurrentTime;
+        ++FrameRateFrames;
+        FrameRateTime += DeltaTime;
+        if (FrameRateTime >= FrameRateWindow)
+        {
+            FrameRate = static_cast<float>(FrameRateFrames) / FrameRateTime;
+            FrameRateFrames = 0;
+            FrameRateTime = 0.0f;
+        }
+
+        // Actions follow real time, so holding a key for half a second takes half a second at any p.TimeScale
+        Input.UpdateActions(DeltaTime);
+
+        // Game time follows p.TimeScale; the frame rate above and the tools use real time
+        const float GameDeltaTime = DeltaTime * FMath::Clamp(TimeScaleSetting.Get(), 0.0f, 10.0f);
+        BeginImGuiFrame();
+        RunFixedSteps(Client, GameDeltaTime);
+        {
+            ENGINE_TRACE_SCOPE("Update");
+            Client.OnUpdate(*this, GameDeltaTime);
+            if (bWorldRunning)
+            {
+                ENGINE_TRACE_SCOPE("World.Update");
+                GameWorld->Update(GameDeltaTime);
+            }
+            Audio->Update(DeltaTime);
+#if !ENGINE_BUILD_SHIPPING
+            if (DeveloperTools.IsValid())
+            {
+                DeveloperTools->Update();
+            }
+#endif
+        }
+        {
+            ENGINE_TRACE_SCOPE("Render");
+            Renderer->BeginFrame();
+            if (Desc.bDrawWorld)
+            {
+                // The game fills the window's central area: what the menu bar and the docked panels leave free
+                const ImVec2 PixelScale = ImGui::GetIO().DisplayFramebufferScale;
+                const FVector2 GamePosition = SUI::GetCentralPosition();
+                const FVector2 GameSize = SUI::GetCentralSize();
+                Renderer->SetViewport({GamePosition.X * PixelScale.x, GamePosition.Y * PixelScale.y}, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y});
+                const float Alpha = GetFixedStepAlpha();
+                WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
+                Client.OnRenderBackground(*Renderer);
+                WorldRenderer->DrawSprites(*GameWorld, *Renderer, Alpha);
+                if (const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>())
+                {
+                    WorldRenderer->DrawDebug(*GameWorld, *Renderer, Alpha, *Debug);
+                }
+                Client.OnRender(*Renderer);
+                Renderer->ResetViewport();
+            }
+            else
+            {
+                Client.OnRenderBackground(*Renderer);
+                Client.OnRender(*Renderer);
+            }
+        }
+        {
+            ENGINE_TRACE_SCOPE("UI");
+            RenderImGui();
+        }
+
+        ++FrameCount;
+        const bool bLastFrame = Desc.ExitAfterFrames.IsSet() && FrameCount >= Desc.ExitAfterFrames.GetValue();
+        if (bLastFrame && !Desc.ScreenshotPath.IsEmpty())
+        {
+            if (const TResult<void> Saved = Renderer->SaveScreenshot(Desc.ScreenshotPath); Saved.IsError())
+            {
+                FLog::Error(LogApplication, "{}", Saved.GetError().Message);
+            }
+            else
+            {
+                FLog::Info(LogApplication, "Saved the last frame to '{}'.", Desc.ScreenshotPath);
+            }
+        }
+
+        {
+            ENGINE_TRACE_SCOPE("Present");
+            Renderer->EndFrame();
+        }
+        if (bLastFrame)
+        {
+            RequestExit();
+        }
+    }
+
+    Client.OnShutdown(*this);
+
+    // The game's world ends while the client still exists: its behaviours may
+    // use the client, which the program destroys before the application. An empty world
+    // takes its place until the application goes
+    ResetWorld();
+    FLog::Info(LogApplication, "Exiting after {} frames.", FrameCount);
+    return ExitCode;
+}
+
+void MApplication::ResetWorld()
+{
+    // The sounds of the old world end with it
+    Audio->StopAll();
+    GameWorld = MWorld::Create();
+    GameWorld->SetSession(&Session);
+    GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics);
+    bWorldStepPending = false;
+}
+
+void MApplication::SetUserSetting(FStringView Name, FStringView Value)
+{
+    if (const TResult<void> Set = Settings.SetValue(Name, Value, ESettingLayer::User); Set.IsError())
+    {
+        UIContext->Notify(EUINotify::Error, Set.GetError().Message);
+        return;
+    }
+
+    // Automated runs have no user file, and keep the change for this run only
+    if (Settings.GetFile(ESettingLayer::User).IsEmpty())
+    {
+        return;
+    }
+    if (const TResult<void> Saved = Settings.SaveFile(ESettingLayer::User); Saved.IsError())
+    {
+        UIContext->Notify(EUINotify::Error, Saved.GetError().Message);
+    }
+}
+
+TResult<int32> MApplication::LoadScene(FAssetId Scene)
+{
+    const TResult<FString> SceneFile = Assets->FindSourcePath(Scene, EAssetType::Scene);
+    if (SceneFile.IsError())
+    {
+        return SceneFile.GetError();
+    }
+    const TResult<int32> Loaded = FScene::Load(*GameWorld, ComponentTypes, *SceneFile, Prefabs.Get());
+    if (Loaded.IsOk())
+    {
+        // The scene's background shows where nothing is drawn
+        if (const FEntity SceneSettings = FScene::FindSettings(*GameWorld); SceneSettings.IsValid())
+        {
+            Renderer->SetClearColor(SceneSettings.Get<FSceneSettingsComponent>().Background);
+        }
+        FLog::Info(LogApplication, "Loaded the scene {} ({} entities).", FPath::GetBaseFileName(*SceneFile), *Loaded);
+    }
+    return Loaded;
+}
+
+void MApplication::RequestExit(int32 InExitCode)
+{
+    bExitRequested = true;
+    if (ExitCode == 0)
+    {
+        ExitCode = InExitCode;
+    }
+}
+
+void MApplication::PollEvents()
+{
+    const ImGuiIO& ImGuiInput = ImGui::GetIO();
+
+    SDL_Event Event;
+    while (SDL_PollEvent(&Event))
+    {
+        ImGui_ImplSDL3_ProcessEvent(&Event);
+
+        switch (Event.type)
+        {
+        case SDL_EVENT_QUIT:
+            bCloseRequested = true;
+            break;
+
+        case SDL_EVENT_KEY_DOWN:
+        case SDL_EVENT_KEY_UP:
+            // Keys typed into an ImGui text field do not reach gameplay, except the keys of the
+            // developer tools, which close what took the keyboard. Key repeat of the operating
+            // system is ignored, because gameplay wants the physical state
+            if (!Event.key.repeat && (!ImGuiInput.WantCaptureKeyboard || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode))))
+            {
+                Input.OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
+            }
+            break;
+
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            // Clicks on the tools' panels do not reach gameplay; releases always do
+            if (!ImGuiInput.WantCaptureMouse || !Event.button.down)
+            {
+                Input.OnMouseButtonEvent(Event.button.button, Event.button.down);
+            }
+            break;
+
+        case SDL_EVENT_GAMEPAD_ADDED:
+            Input.OnGamepadAdded(static_cast<uint32>(Event.gdevice.which));
+            break;
+
+        case SDL_EVENT_GAMEPAD_REMOVED:
+            Input.OnGamepadRemoved(static_cast<uint32>(Event.gdevice.which));
+            break;
+
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            // Keys and buttons released while another window has focus never send an event
+            Input.ReleaseAll();
+            break;
+
+        default:
+            break;
+        }
+    }
+}
+
+TResult<void> MApplication::AddInputActions(FAssetId Id)
+{
+    const TResult<FInputActionSet> Set = Assets->LoadInputActions(Id);
+    if (Set.IsError())
+    {
+        return Set.GetError();
+    }
+    return Input.AddActions(Set.GetValue());
+}
+
+bool MApplication::IsToolKey(uint32 Scancode) const
+{
+    const TOptional<EKey> Key = MInput::FindKey(Scancode);
+    return Key.IsSet() && (Key == Desc.DeveloperKey || Key == Desc.ConsoleKey);
+}
+
+void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
+{
+    const float FixedDeltaTime = GetFixedDeltaTime();
+    FixedStepAccumulator += DeltaTime;
+
+    int32 Steps = 0;
+    while (FixedStepAccumulator >= FixedDeltaTime && Steps < FMath::Max(MaxStepsSetting.Get(), 1))
+    {
+        ENGINE_TRACE_SCOPE("FixedUpdate");
+        Client.OnFixedUpdate(*this, FixedDeltaTime);
+        if (IsWorldSteppingNow())
+        {
+            ENGINE_TRACE_SCOPE("World.FixedUpdate");
+            GameWorld->FixedUpdate(FixedDeltaTime);
+            bWorldStepPending = false;
+        }
+        FixedStepAccumulator -= FixedDeltaTime;
+        ++Steps;
+    }
+
+    // Too far behind: drop whole steps and keep the fraction for interpolation
+    while (FixedStepAccumulator >= FixedDeltaTime)
+    {
+        FixedStepAccumulator -= FixedDeltaTime;
+    }
+}
+
+TResult<void> MApplication::InitializeImGui()
+{
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    bImGuiInitialized = true;
+
+    ImGuiIO& Io = ImGui::GetIO();
+    Io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
+    Io.IniFilename = nullptr;
+
+    // The UI layer brings the fonts and the style, scaled by the display's content scale so that
+    // the UI has the same physical size everywhere. The UI works in window coordinates, and the
+    // renderer already turns those into pixels on a high-density display, so the pixel density
+    // is taken out of the display scale; otherwise it would count twice
+    const float PixelDensity = FMath::Max(SDL_GetWindowPixelDensity(Window), 1.0f);
+    const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window) / PixelDensity, 1.0f);
+    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(GetSettingsStyle(), DisplayScale);
+    if (NewUIContext.IsError())
+    {
+        return NewUIContext.GetError();
+    }
+    UIContext = NewUIContext.StealValue();
+
+    // Which panels are open is kept per user; automated runs start from the defaults and keep nothing
+    if (!Desc.ExitAfterFrames.IsSet())
+    {
+        const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+        const FString UserFileName = Desc.UserFileName.IsEmpty() ? Desc.Title : Desc.UserFileName;
+        const TResult<void> Loaded = UserData.IsOk() ? UIContext->SetSettingsFile(FPath::Combine(UserData.GetValue(), FString::Format("Layouts/{}.toml", UserFileName))) : TResult<void>(UserData.GetError());
+        if (Loaded.IsError())
+        {
+            FLog::Warning(LogApplication, "{} The panels start with their defaults.", Loaded.GetError().Message);
+        }
+    }
+
+#if !ENGINE_BUILD_SHIPPING
+    if (Desc.DeveloperTools != EDeveloperTools::None)
+    {
+        // The overlay toggles with its key and draws its menu bar; docked panels always show
+        const bool bOverlay = Desc.DeveloperTools == EDeveloperTools::Overlay;
+        DeveloperTools = MakeUnique<SDeveloperTools>(*this, bOverlay ? Desc.DeveloperKey : TOptional<EKey>(), Desc.ConsoleKey);
+        DeveloperTools->Start();
+        UIContext->SetPanelsVisible(!bOverlay);
+    }
+#endif
+    UIContext->SetDefaultLayout(Desc.DefaultLayout);
+
+    // -Layout=Debug shows the panels with that layout
+    if (const TOptional<FString> Layout = Desc.CommandLine.GetValue("Layout"))
+    {
+        UIContext->ApplyLayout(Layout.GetValue());
+        UIContext->SetPanelsVisible(true);
+    }
+
+    // -ShowPanels=Debug.Insights,MyGame.Player shows the panels with those open and in front
+    if (const TOptional<FString> Shown = Desc.CommandLine.GetValue("ShowPanels"))
+    {
+        FUIPanelState State;
+        State.Open = Shown.GetValue().Split(",", true);
+        UIContext->GetPanels().LoadState(State);
+        for (const FString& Id : State.Open)
+        {
+            UIContext->FocusPanel(Id);
+        }
+        UIContext->SetPanelsVisible(true);
+    }
+
+    if (!ImGui_ImplSDL3_InitForSDLRenderer(Window, Renderer->SdlRenderer))
+    {
+        return MakeError("Cannot start the ImGui platform backend.");
+    }
+    if (!ImGui_ImplSDLRenderer3_Init(Renderer->SdlRenderer))
+    {
+        return MakeError("Cannot start the ImGui renderer backend.");
+    }
+    return {};
+}
+
+void MApplication::ShutdownImGui()
+{
+    if (!bImGuiInitialized)
+    {
+        return;
+    }
+#if !ENGINE_BUILD_SHIPPING
+    if (DeveloperTools.IsValid())
+    {
+        DeveloperTools->Stop();
+        DeveloperTools.Reset();
+    }
+#endif
+    UIContext.Reset();
+    if (ImGui::GetIO().BackendRendererUserData != nullptr)
+    {
+        ImGui_ImplSDLRenderer3_Shutdown();
+    }
+    if (ImGui::GetIO().BackendPlatformUserData != nullptr)
+    {
+        ImGui_ImplSDL3_Shutdown();
+    }
+    ImGui::DestroyContext();
+    bImGuiInitialized = false;
+}
+
+void MApplication::ApplyScriptedClicks()
+{
+    ImGuiIO& UIInput = ImGui::GetIO();
+    for (const FApplicationDesc::FScriptedClick& Click : Desc.ScriptedClicks)
+    {
+        // The mouse arrives a frame before it presses, as a hand's would, so widgets that wait a frame for the hover take the click
+        const ImGuiMouseButton Button = Click.bRight ? ImGuiMouseButton_Right : ImGuiMouseButton_Left;
+        if (Click.Frame == FrameCount + 1)
+        {
+            UIInput.AddMousePosEvent(Click.Position.X, Click.Position.Y);
+        }
+        else if (Click.Frame == FrameCount)
+        {
+            UIInput.AddMousePosEvent(Click.Position.X, Click.Position.Y);
+            UIInput.AddMouseButtonEvent(Button, true);
+        }
+        else if (Click.Frame + 1 == FrameCount)
+        {
+            UIInput.AddMouseButtonEvent(Button, false);
+        }
+    }
+}
+
+void MApplication::BeginImGuiFrame()
+{
+    ImGui_ImplSDLRenderer3_NewFrame();
+    ImGui_ImplSDL3_NewFrame();
+    ImGui::NewFrame();
+}
+
+void MApplication::RenderImGui()
+{
+    UIContext->DrawOverlays();
+    ImGui::Render();
+    const ImGuiIO& Io = ImGui::GetIO();
+    SDL_SetRenderScale(Renderer->SdlRenderer, Io.DisplayFramebufferScale.x, Io.DisplayFramebufferScale.y);
+    ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), Renderer->SdlRenderer);
+}
