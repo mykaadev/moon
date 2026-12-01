@@ -21,17 +21,17 @@
 // Events:     none
 // Uses:       Core, the ImGui context
 // Saved:      the layout file of the application (where panels are, which are open) and the layouts the user saves
-class SUIContext final
+class MUIContext final
 {
 public: // Functions
     /** Loads the fonts into the current ImGui context and applies Style. Fails when no ImGui context exists */
-    [[nodiscard]] static TResult<TUniquePtr<SUIContext>> Create(const FUIStyle& Style, float DisplayScale);
+    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(const FUIStyle& Style, float DisplayScale);
 
     /** Saves the layout and detaches from the ImGui context */
-    ~SUIContext();
+    ~MUIContext();
 
-    SUIContext(const SUIContext&) = delete;
-    SUIContext& operator=(const SUIContext&) = delete;
+    MUIContext(const MUIContext&) = delete;
+    MUIContext& operator=(const MUIContext&) = delete;
 
     /** Changes the look, for example the density or the user's scale */
     void SetStyle(const FUIStyle& InStyle);
@@ -46,10 +46,10 @@ public: // Functions
     [[nodiscard]] float GetScale() const { return DisplayScale * Style.Scale; }
 
     /** The panels that the UI draws, docked or floating */
-    [[nodiscard]] SUIPanelRegistry& GetPanels() { return Panels; }
+    [[nodiscard]] MUIPanelRegistry& GetPanels() { return Panels; }
 
     /** The panels that the UI draws, docked or floating */
-    [[nodiscard]] const SUIPanelRegistry& GetPanels() const { return Panels; }
+    [[nodiscard]] const MUIPanelRegistry& GetPanels() const { return Panels; }
 
     /** Shows or hides all panels at once, for example with a developer key */
     void SetPanelsVisible(bool bVisible);
@@ -126,13 +126,13 @@ private:
     };
 
     /** Constructor */
-    SUIContext(const FUIStyle& InStyle, float InDisplayScale);
+    MUIContext(const FUIStyle& InStyle, float InDisplayScale);
 
     /** Writes the style into the ImGui style */
     void ApplyStyle();
 
     /** The context of the current ImGui context. Checks that one exists */
-    [[nodiscard]] static SUIContext& Get();
+    [[nodiscard]] static MUIContext& Get();
 
     /** The ImGui font of Font. The ImGui font atlas owns it */
     [[nodiscard]] struct ImFont* GetFont(EUIFont Font) const;
@@ -244,7 +244,7 @@ private: // Variables
     TArray<FNotification> Notifications;
 
     /** The panels that the UI draws */
-    SUIPanelRegistry Panels;
+    MUIPanelRegistry Panels;
 
     /** True while the panels are shown */
     bool bPanelsVisible = true;

@@ -26,10 +26,10 @@ static constexpr unsigned char IconData[] = {
 };
 
 // Loads the embedded fonts into the ImGui font atlas
-class SUIFontLoader final
+class FUIFontLoader final
 {
 public: // Functions
-    SUIFontLoader() = delete;
+    FUIFontLoader() = delete;
 
     /** Adds a text font with the icon font merged in. Null when the atlas refuses the data */
     [[nodiscard]] static ImFont* AddTextFont(const unsigned char* Data, int32 Size, const char* Name)
@@ -95,10 +95,10 @@ private: // Variables
     static constexpr float IconOffsetPerLine = 0.12f;
 
     // The UI context loads the fonts at the reference size
-    friend class SUIContext;
+    friend class MUIContext;
 };
 
-TResult<TUniquePtr<SUIContext>> SUIContext::Create(const FUIStyle& Style, float DisplayScale)
+TResult<TUniquePtr<MUIContext>> MUIContext::Create(const FUIStyle& Style, float DisplayScale)
 {
     if (ImGui::GetCurrentContext() == nullptr)
     {
@@ -106,10 +106,10 @@ TResult<TUniquePtr<SUIContext>> SUIContext::Create(const FUIStyle& Style, float 
     }
     ENGINE_CHECKF(ImGui::GetIO().UserData == nullptr, "The ImGui context already has a UI context.");
 
-    TUniquePtr<SUIContext> Context(new SUIContext(Style, DisplayScale));
-    Context->TextFont = SUIFontLoader::AddTextFont(InterRegularData, static_cast<int32>(sizeof(InterRegularData)), "Inter");
-    Context->StrongFont = SUIFontLoader::AddTextFont(InterSemiBoldData, static_cast<int32>(sizeof(InterSemiBoldData)), "Inter SemiBold");
-    Context->MonoFont = SUIFontLoader::AddFont(MonoData, static_cast<int32>(sizeof(MonoData)), "JetBrains Mono", SUIFontLoader::ReferenceSize, false);
+    TUniquePtr<MUIContext> Context(new MUIContext(Style, DisplayScale));
+    Context->TextFont = FUIFontLoader::AddTextFont(InterRegularData, static_cast<int32>(sizeof(InterRegularData)), "Inter");
+    Context->StrongFont = FUIFontLoader::AddTextFont(InterSemiBoldData, static_cast<int32>(sizeof(InterSemiBoldData)), "Inter SemiBold");
+    Context->MonoFont = FUIFontLoader::AddFont(MonoData, static_cast<int32>(sizeof(MonoData)), "JetBrains Mono", FUIFontLoader::ReferenceSize, false);
     if (Context->TextFont == nullptr || Context->StrongFont == nullptr || Context->MonoFont == nullptr)
     {
         return MakeError("Cannot load the UI fonts into the ImGui font atlas.");
@@ -122,12 +122,12 @@ TResult<TUniquePtr<SUIContext>> SUIContext::Create(const FUIStyle& Style, float 
     return Context;
 }
 
-SUIContext::SUIContext(const FUIStyle& InStyle, float InDisplayScale)
+MUIContext::MUIContext(const FUIStyle& InStyle, float InDisplayScale)
     : Style(InStyle), DisplayScale(InDisplayScale)
 {
 }
 
-SUIContext::~SUIContext()
+MUIContext::~MUIContext()
 {
     SaveSettings();
     if (ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData == this)
@@ -136,20 +136,20 @@ SUIContext::~SUIContext()
     }
 }
 
-void SUIContext::SetStyle(const FUIStyle& InStyle)
+void MUIContext::SetStyle(const FUIStyle& InStyle)
 {
     Style = InStyle;
     ApplyStyle();
 }
 
-void SUIContext::SetDisplayScale(float InDisplayScale)
+void MUIContext::SetDisplayScale(float InDisplayScale)
 {
     ENGINE_CHECKF(InDisplayScale > 0.0f, "The display scale must be positive.");
     DisplayScale = InDisplayScale;
     ApplyStyle();
 }
 
-void SUIContext::Notify(EUINotify Kind, FStringView Text)
+void MUIContext::Notify(EUINotify Kind, FStringView Text)
 {
     if (Notifications.Num() >= MaxNotifications)
     {
@@ -162,7 +162,7 @@ void SUIContext::Notify(EUINotify Kind, FStringView Text)
     Notifications.Add(MoveTemp(Notification));
 }
 
-void SUIContext::DrawOverlays()
+void MUIContext::DrawOverlays()
 {
     if (bPanelsVisible && Panels.HasOpenPanels())
     {
@@ -207,7 +207,7 @@ void SUIContext::DrawOverlays()
     const float DotSize = 7.0f * Scale;
     const float DotGap = 6.0f * Scale;
     ImGui::SetNextWindowPos(ImVec2(Viewport->WorkPos.x + Viewport->WorkSize.x - Margin, Viewport->WorkPos.y + Viewport->WorkSize.y - Margin), ImGuiCond_Always, ImVec2(1.0f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, SUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 6.0f * Scale));
@@ -230,11 +230,11 @@ void SUIContext::DrawOverlays()
             const ImVec2 Max(Min.x + CardWidth, Min.y + TextSize.y + Padding.y * 2.0f);
             const bool bError = Notification.Kind == EUINotify::Error;
             const float Rounding = 4.0f * Scale;
-            DrawList->AddRectFilled(Min, Max, SUIImGui::ToU32(Style.Colors.Raised), Rounding);
-            DrawList->AddRect(Min, Max, SUIImGui::ToU32(bError ? Style.Colors.DangerLine : Style.Colors.PopupLine), Rounding);
+            DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Style.Colors.Raised), Rounding);
+            DrawList->AddRect(Min, Max, FUIImGui::ToU32(bError ? Style.Colors.DangerLine : Style.Colors.PopupLine), Rounding);
             const float LineMiddle = Min.y + Padding.y + ImGui::GetTextLineHeight() * 0.5f;
-            DrawList->AddCircleFilled(ImVec2(Min.x + Padding.x + DotSize * 0.5f, LineMiddle), DotSize * 0.5f, SUIImGui::ToU32(Style.GetToneColor(GetNotifyTone(Notification.Kind))));
-            DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(Min.x + Padding.x + DotSize + DotGap, Min.y + Padding.y), SUIImGui::ToU32(Style.Colors.Text),
+            DrawList->AddCircleFilled(ImVec2(Min.x + Padding.x + DotSize * 0.5f, LineMiddle), DotSize * 0.5f, FUIImGui::ToU32(Style.GetToneColor(GetNotifyTone(Notification.Kind))));
+            DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(Min.x + Padding.x + DotSize + DotGap, Min.y + Padding.y), FUIImGui::ToU32(Style.Colors.Text),
                 Notification.Text.GetCStr(), nullptr, WrapWidth);
             ImGui::Dummy(ImVec2(Max.x - Min.x, Max.y - Min.y));
         }
@@ -244,7 +244,7 @@ void SUIContext::DrawOverlays()
     ImGui::PopStyleColor();
 }
 
-EUITone SUIContext::GetNotifyTone(EUINotify Kind)
+EUITone MUIContext::GetNotifyTone(EUINotify Kind)
 {
     switch (Kind)
     {
@@ -256,18 +256,18 @@ EUITone SUIContext::GetNotifyTone(EUINotify Kind)
     return EUITone::Accent;
 }
 
-void SUIContext::ApplyStyle()
+void MUIContext::ApplyStyle()
 {
     const FUIMetrics& Metrics = Style.Metrics;
     const FUIColors& Colors = Style.Colors;
 
     ImGuiStyle& Target = ImGui::GetStyle();
     Target = ImGuiStyle();
-    Target.WindowPadding = SUIImGui::ToVec2(Metrics.WindowPadding);
-    Target.FramePadding = SUIImGui::ToVec2(Metrics.FramePadding);
-    Target.ItemSpacing = SUIImGui::ToVec2(Metrics.ItemSpacing);
+    Target.WindowPadding = FUIImGui::ToVec2(Metrics.WindowPadding);
+    Target.FramePadding = FUIImGui::ToVec2(Metrics.FramePadding);
+    Target.ItemSpacing = FUIImGui::ToVec2(Metrics.ItemSpacing);
     Target.ItemInnerSpacing = ImVec2(4.0f, 4.0f);
-    Target.CellPadding = SUIImGui::ToVec2(Metrics.CellPadding);
+    Target.CellPadding = FUIImGui::ToVec2(Metrics.CellPadding);
     Target.IndentSpacing = 14.0f;
     Target.ScrollbarSize = Metrics.ScrollbarSize;
     Target.ScrollbarRounding = Metrics.ScrollbarSize * 0.5f;
@@ -285,80 +285,80 @@ void SUIContext::ApplyStyle()
     Target.TabBorderSize = 0.0f;
     Target.TabBarBorderSize = 1.0f;
     Target.TabBarOverlineSize = 2.0f;
-    Target.FontSizeBase = SUIFontLoader::TextLineHeight(Metrics.TextSize);
+    Target.FontSizeBase = FUIFontLoader::TextLineHeight(Metrics.TextSize);
 
     // Selected rows show the accent at 22% opacity
     const FColor Selected = Colors.Accent.WithAlpha(56);
     ImVec4* const Slots = Target.Colors;
-    Slots[ImGuiCol_Text] = SUIImGui::ToVec4(Colors.Text);
-    Slots[ImGuiCol_TextDisabled] = SUIImGui::ToVec4(Colors.TextFaint);
-    Slots[ImGuiCol_WindowBg] = SUIImGui::ToVec4(Colors.Panel);
-    Slots[ImGuiCol_ChildBg] = SUIImGui::ToVec4(FColor::Transparent());
-    Slots[ImGuiCol_PopupBg] = SUIImGui::ToVec4(Colors.Raised);
-    Slots[ImGuiCol_Border] = SUIImGui::ToVec4(Colors.Line);
-    Slots[ImGuiCol_BorderShadow] = SUIImGui::ToVec4(FColor::Transparent());
-    Slots[ImGuiCol_FrameBg] = SUIImGui::ToVec4(Colors.Field);
-    Slots[ImGuiCol_FrameBgHovered] = SUIImGui::ToVec4(Colors.PanelHeader);
-    Slots[ImGuiCol_FrameBgActive] = SUIImGui::ToVec4(Colors.Field);
-    Slots[ImGuiCol_TitleBg] = SUIImGui::ToVec4(Colors.Chrome);
-    Slots[ImGuiCol_TitleBgActive] = SUIImGui::ToVec4(Colors.Chrome);
-    Slots[ImGuiCol_TitleBgCollapsed] = SUIImGui::ToVec4(Colors.Chrome);
-    Slots[ImGuiCol_MenuBarBg] = SUIImGui::ToVec4(Colors.Chrome);
-    Slots[ImGuiCol_ScrollbarBg] = SUIImGui::ToVec4(FColor::Transparent());
-    Slots[ImGuiCol_ScrollbarGrab] = SUIImGui::ToVec4(Colors.Line);
-    Slots[ImGuiCol_ScrollbarGrabHovered] = SUIImGui::ToVec4(Colors.ControlLine);
-    Slots[ImGuiCol_ScrollbarGrabActive] = SUIImGui::ToVec4(Colors.TextFaint);
-    Slots[ImGuiCol_CheckMark] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_CheckboxSelectedBg] = SUIImGui::ToVec4(Colors.Field);
-    Slots[ImGuiCol_SliderGrab] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_SliderGrabActive] = SUIImGui::ToVec4(FColor::Lerp(Colors.Accent, FColor::White(), 0.25f));
-    Slots[ImGuiCol_Button] = SUIImGui::ToVec4(Colors.Control);
-    Slots[ImGuiCol_ButtonHovered] = SUIImGui::ToVec4(FColor::Lerp(Colors.Control, FColor::White(), 0.06f));
-    Slots[ImGuiCol_ButtonActive] = SUIImGui::ToVec4(Colors.ControlActive);
-    Slots[ImGuiCol_Header] = SUIImGui::ToVec4(Selected);
-    Slots[ImGuiCol_HeaderHovered] = SUIImGui::ToVec4(Colors.Hover);
-    Slots[ImGuiCol_HeaderActive] = SUIImGui::ToVec4(Colors.Accent.WithAlpha(77));
-    Slots[ImGuiCol_Separator] = SUIImGui::ToVec4(Colors.LineSoft);
-    Slots[ImGuiCol_SeparatorHovered] = SUIImGui::ToVec4(Colors.Accent.WithAlpha(150));
-    Slots[ImGuiCol_SeparatorActive] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_ResizeGrip] = SUIImGui::ToVec4(FColor::Transparent());
-    Slots[ImGuiCol_ResizeGripHovered] = SUIImGui::ToVec4(Colors.Accent.WithAlpha(100));
-    Slots[ImGuiCol_ResizeGripActive] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_InputTextCursor] = SUIImGui::ToVec4(Colors.Text);
-    Slots[ImGuiCol_Tab] = SUIImGui::ToVec4(Colors.PanelHeader);
-    Slots[ImGuiCol_TabHovered] = SUIImGui::ToVec4(Colors.Hover);
-    Slots[ImGuiCol_TabSelected] = SUIImGui::ToVec4(Colors.Panel);
-    Slots[ImGuiCol_TabSelectedOverline] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_TabDimmed] = SUIImGui::ToVec4(Colors.PanelHeader);
-    Slots[ImGuiCol_TabDimmedSelected] = SUIImGui::ToVec4(Colors.Panel);
-    Slots[ImGuiCol_TabDimmedSelectedOverline] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_DockingPreview] = SUIImGui::ToVec4(Colors.Accent.WithAlpha(120));
-    Slots[ImGuiCol_DockingEmptyBg] = SUIImGui::ToVec4(Colors.Base);
-    Slots[ImGuiCol_PlotLines] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_PlotLinesHovered] = SUIImGui::ToVec4(Colors.Warning);
-    Slots[ImGuiCol_PlotHistogram] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_PlotHistogramHovered] = SUIImGui::ToVec4(Colors.Warning);
-    Slots[ImGuiCol_TableHeaderBg] = SUIImGui::ToVec4(Colors.PanelHeader);
-    Slots[ImGuiCol_TableBorderStrong] = SUIImGui::ToVec4(Colors.Line);
-    Slots[ImGuiCol_TableBorderLight] = SUIImGui::ToVec4(Colors.LineSoft);
-    Slots[ImGuiCol_TableRowBg] = SUIImGui::ToVec4(Colors.Panel);
-    Slots[ImGuiCol_TableRowBgAlt] = SUIImGui::ToVec4(Colors.RowAlt);
-    Slots[ImGuiCol_TextLink] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_TextSelectedBg] = SUIImGui::ToVec4(Colors.Accent.WithAlpha(90));
-    Slots[ImGuiCol_TreeLines] = SUIImGui::ToVec4(Colors.Line);
-    Slots[ImGuiCol_DragDropTarget] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_DragDropTargetBg] = SUIImGui::ToVec4(Colors.Accent.WithAlpha(40));
-    Slots[ImGuiCol_UnsavedMarker] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_NavCursor] = SUIImGui::ToVec4(Colors.Accent);
-    Slots[ImGuiCol_NavWindowingHighlight] = SUIImGui::ToVec4(Colors.Accent.WithAlpha(180));
-    Slots[ImGuiCol_NavWindowingDimBg] = SUIImGui::ToVec4(FColor::Black().WithAlpha(120));
-    Slots[ImGuiCol_ModalWindowDimBg] = SUIImGui::ToVec4(FColor::Black().WithAlpha(140));
+    Slots[ImGuiCol_Text] = FUIImGui::ToVec4(Colors.Text);
+    Slots[ImGuiCol_TextDisabled] = FUIImGui::ToVec4(Colors.TextFaint);
+    Slots[ImGuiCol_WindowBg] = FUIImGui::ToVec4(Colors.Panel);
+    Slots[ImGuiCol_ChildBg] = FUIImGui::ToVec4(FColor::Transparent());
+    Slots[ImGuiCol_PopupBg] = FUIImGui::ToVec4(Colors.Raised);
+    Slots[ImGuiCol_Border] = FUIImGui::ToVec4(Colors.Line);
+    Slots[ImGuiCol_BorderShadow] = FUIImGui::ToVec4(FColor::Transparent());
+    Slots[ImGuiCol_FrameBg] = FUIImGui::ToVec4(Colors.Field);
+    Slots[ImGuiCol_FrameBgHovered] = FUIImGui::ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_FrameBgActive] = FUIImGui::ToVec4(Colors.Field);
+    Slots[ImGuiCol_TitleBg] = FUIImGui::ToVec4(Colors.Chrome);
+    Slots[ImGuiCol_TitleBgActive] = FUIImGui::ToVec4(Colors.Chrome);
+    Slots[ImGuiCol_TitleBgCollapsed] = FUIImGui::ToVec4(Colors.Chrome);
+    Slots[ImGuiCol_MenuBarBg] = FUIImGui::ToVec4(Colors.Chrome);
+    Slots[ImGuiCol_ScrollbarBg] = FUIImGui::ToVec4(FColor::Transparent());
+    Slots[ImGuiCol_ScrollbarGrab] = FUIImGui::ToVec4(Colors.Line);
+    Slots[ImGuiCol_ScrollbarGrabHovered] = FUIImGui::ToVec4(Colors.ControlLine);
+    Slots[ImGuiCol_ScrollbarGrabActive] = FUIImGui::ToVec4(Colors.TextFaint);
+    Slots[ImGuiCol_CheckMark] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_CheckboxSelectedBg] = FUIImGui::ToVec4(Colors.Field);
+    Slots[ImGuiCol_SliderGrab] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_SliderGrabActive] = FUIImGui::ToVec4(FColor::Lerp(Colors.Accent, FColor::White(), 0.25f));
+    Slots[ImGuiCol_Button] = FUIImGui::ToVec4(Colors.Control);
+    Slots[ImGuiCol_ButtonHovered] = FUIImGui::ToVec4(FColor::Lerp(Colors.Control, FColor::White(), 0.06f));
+    Slots[ImGuiCol_ButtonActive] = FUIImGui::ToVec4(Colors.ControlActive);
+    Slots[ImGuiCol_Header] = FUIImGui::ToVec4(Selected);
+    Slots[ImGuiCol_HeaderHovered] = FUIImGui::ToVec4(Colors.Hover);
+    Slots[ImGuiCol_HeaderActive] = FUIImGui::ToVec4(Colors.Accent.WithAlpha(77));
+    Slots[ImGuiCol_Separator] = FUIImGui::ToVec4(Colors.LineSoft);
+    Slots[ImGuiCol_SeparatorHovered] = FUIImGui::ToVec4(Colors.Accent.WithAlpha(150));
+    Slots[ImGuiCol_SeparatorActive] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_ResizeGrip] = FUIImGui::ToVec4(FColor::Transparent());
+    Slots[ImGuiCol_ResizeGripHovered] = FUIImGui::ToVec4(Colors.Accent.WithAlpha(100));
+    Slots[ImGuiCol_ResizeGripActive] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_InputTextCursor] = FUIImGui::ToVec4(Colors.Text);
+    Slots[ImGuiCol_Tab] = FUIImGui::ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_TabHovered] = FUIImGui::ToVec4(Colors.Hover);
+    Slots[ImGuiCol_TabSelected] = FUIImGui::ToVec4(Colors.Panel);
+    Slots[ImGuiCol_TabSelectedOverline] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_TabDimmed] = FUIImGui::ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_TabDimmedSelected] = FUIImGui::ToVec4(Colors.Panel);
+    Slots[ImGuiCol_TabDimmedSelectedOverline] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_DockingPreview] = FUIImGui::ToVec4(Colors.Accent.WithAlpha(120));
+    Slots[ImGuiCol_DockingEmptyBg] = FUIImGui::ToVec4(Colors.Base);
+    Slots[ImGuiCol_PlotLines] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_PlotLinesHovered] = FUIImGui::ToVec4(Colors.Warning);
+    Slots[ImGuiCol_PlotHistogram] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_PlotHistogramHovered] = FUIImGui::ToVec4(Colors.Warning);
+    Slots[ImGuiCol_TableHeaderBg] = FUIImGui::ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_TableBorderStrong] = FUIImGui::ToVec4(Colors.Line);
+    Slots[ImGuiCol_TableBorderLight] = FUIImGui::ToVec4(Colors.LineSoft);
+    Slots[ImGuiCol_TableRowBg] = FUIImGui::ToVec4(Colors.Panel);
+    Slots[ImGuiCol_TableRowBgAlt] = FUIImGui::ToVec4(Colors.RowAlt);
+    Slots[ImGuiCol_TextLink] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_TextSelectedBg] = FUIImGui::ToVec4(Colors.Accent.WithAlpha(90));
+    Slots[ImGuiCol_TreeLines] = FUIImGui::ToVec4(Colors.Line);
+    Slots[ImGuiCol_DragDropTarget] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_DragDropTargetBg] = FUIImGui::ToVec4(Colors.Accent.WithAlpha(40));
+    Slots[ImGuiCol_UnsavedMarker] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_NavCursor] = FUIImGui::ToVec4(Colors.Accent);
+    Slots[ImGuiCol_NavWindowingHighlight] = FUIImGui::ToVec4(Colors.Accent.WithAlpha(180));
+    Slots[ImGuiCol_NavWindowingDimBg] = FUIImGui::ToVec4(FColor::Black().WithAlpha(120));
+    Slots[ImGuiCol_ModalWindowDimBg] = FUIImGui::ToVec4(FColor::Black().WithAlpha(140));
 
     Target.ScaleAllSizes(GetScale());
     Target.FontScaleDpi = GetScale();
 }
 
-ImFont* SUIContext::GetFont(EUIFont Font) const
+ImFont* MUIContext::GetFont(EUIFont Font) const
 {
     switch (Font)
     {
@@ -373,24 +373,24 @@ ImFont* SUIContext::GetFont(EUIFont Font) const
     return TextFont;
 }
 
-float SUIContext::GetFontSize(EUIFont Font) const
+float MUIContext::GetFontSize(EUIFont Font) const
 {
     switch (Font)
     {
-    case EUIFont::Text:       return SUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
-    case EUIFont::Strong:     return SUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
-    case EUIFont::Mono:       return SUIFontLoader::MonoLineHeight(Style.Metrics.MonoSize);
-    case EUIFont::Title:      return SUIFontLoader::TextLineHeight(Style.Metrics.TitleSize);
-    case EUIFont::Section:    return SUIFontLoader::TextLineHeight(Style.Metrics.SectionSize);
-    case EUIFont::Small:      return SUIFontLoader::TextLineHeight(Style.Metrics.SmallSize);
-    case EUIFont::MonoSmall:  return SUIFontLoader::MonoLineHeight(Style.Metrics.MonoSmallSize);
+    case EUIFont::Text:       return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
+    case EUIFont::Strong:     return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
+    case EUIFont::Mono:       return FUIFontLoader::MonoLineHeight(Style.Metrics.MonoSize);
+    case EUIFont::Title:      return FUIFontLoader::TextLineHeight(Style.Metrics.TitleSize);
+    case EUIFont::Section:    return FUIFontLoader::TextLineHeight(Style.Metrics.SectionSize);
+    case EUIFont::Small:      return FUIFontLoader::TextLineHeight(Style.Metrics.SmallSize);
+    case EUIFont::MonoSmall:  return FUIFontLoader::MonoLineHeight(Style.Metrics.MonoSmallSize);
     }
-    return SUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
+    return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
 }
 
-SUIContext& SUIContext::Get()
+MUIContext& MUIContext::Get()
 {
-    SUIContext* const Context = static_cast<SUIContext*>(ImGui::GetIO().UserData);
+    MUIContext* const Context = static_cast<MUIContext*>(ImGui::GetIO().UserData);
     ENGINE_CHECKF(Context != nullptr, "A UI widget was drawn without a UI context. The application creates it after the ImGui context.");
     return *Context;
 }

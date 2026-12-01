@@ -797,7 +797,7 @@ void MEditor::RegisterCommands()
         .Shortcut = "Ctrl Space",
         .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
         {
-            SUIContext& UI = Application->GetUI();
+            MUIContext& UI = Application->GetUI();
             if (UI.IsPanelShown("Assets.ContentBrowser"))
             {
                 UI.GetPanels().SetOpen("Assets.ContentBrowser", false);
@@ -836,7 +836,7 @@ void MEditor::RegisterCommands()
         .Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             const FString& Id = *Arguments.Find("panel");
-            SUIContext& UI = Application->GetUI();
+            MUIContext& UI = Application->GetUI();
             if (UI.GetPanels().FindDesc(Id) == nullptr)
             {
                 return MakeError("No panel has the id '{}'. The Window menu lists the panels.", Id);

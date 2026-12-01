@@ -29,7 +29,7 @@ SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
 
 void SOutlinerPanel::Start()
 {
-    SUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     Panels.Register({
         .Id = FString(OutlinerPanelId),
         .OldIds = {"Level.Outliner"},
@@ -76,7 +76,7 @@ void SOutlinerPanel::Start()
 void SOutlinerPanel::Stop()
 {
     Editor.GetCommands().Unregister("outliner.rename");
-    SUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     Panels.Unregister(OutlinerPanelId);
     Panels.Unregister(ScenesPanelId);
 }

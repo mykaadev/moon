@@ -150,7 +150,7 @@ public: // Functions
     [[nodiscard]] class MAudio& GetAudio() { return *Audio; }
 
     /** The UI layer: its style, fonts and notifications */
-    [[nodiscard]] class SUIContext& GetUI() { return *UIContext; }
+    [[nodiscard]] class MUIContext& GetUI() { return *UIContext; }
 
     /** The settings: the engine's, such as r.VSync, and those the game registers */
     [[nodiscard]] MSettings& GetSettings() { return Settings; }
@@ -333,7 +333,7 @@ private: // Variables
     TOptional<FDataAsset> StartupData;
 
     /** The UI layer. Lives inside the ImGui context lifetime */
-    TUniquePtr<class SUIContext> UIContext;
+    TUniquePtr<class MUIContext> UIContext;
 
     /** The game's world, the one world context of a game */
     TUniquePtr<MWorld> GameWorld;

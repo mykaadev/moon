@@ -38,7 +38,7 @@ void SDeveloperTools::Start()
 {
     FLog::AddListener(*this);
 
-    SUIPanelRegistry& Panels = Application.GetUI().GetPanels();
+    MUIPanelRegistry& Panels = Application.GetUI().GetPanels();
     Panels.Register({
         .Id = FString(StatsPanelId),
         .Title = "Stats",
@@ -97,7 +97,7 @@ void SDeveloperTools::Stop()
 
 void SDeveloperTools::Update()
 {
-    SUIContext& UI = Application.GetUI();
+    MUIContext& UI = Application.GetUI();
     if (ToggleKey.IsSet() && Application.GetInput().WasKeyPressed(ToggleKey.GetValue()))
     {
         UI.SetPanelsVisible(!UI.ArePanelsVisible());

@@ -30,7 +30,7 @@ SDetailsPanel::SDetailsPanel(MEditor& InEditor)
 
 void SDetailsPanel::Start()
 {
-    SUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     Panels.Register({
         .Id = FString(DetailsPanelId),
         .OldIds = {"Level.Details"},
@@ -61,7 +61,7 @@ void SDetailsPanel::Start()
 
 void SDetailsPanel::Stop()
 {
-    SUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     Panels.Unregister(DetailsPanelId);
     Panels.Unregister(WorldSettingsPanelId);
 }

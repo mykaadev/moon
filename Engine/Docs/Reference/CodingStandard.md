@@ -41,15 +41,15 @@ This rule has high priority.
 |---|---|---|
 | `F` | Value or data type, or a class of static functions | `FVector`, `FString`, `FGuid`, `FMath`, `FPath` |
 | `M` | Class that owns resources or has a lifecycle | `MApplication`, `MRenderer`, `MProcess` |
-| `S` | Class whose whole job is UI: widgets, panels, menus, the UI context, the developer overlay's tools | `SUI`, `SUIContext`, `SUICanvas`, `SDeveloperConsole` |
+| `S` | Class that builds UI: it draws widgets, panels, windows, dialogs or menus | `SUI`, `SUICanvas`, `SOutlinerPanel`, `SDeveloperConsole` |
 | `T` | Template | `TArray`, `TOptional`, `TResult` |
 | `E` | Enum, always `enum class` | `EKey`, `ELogLevel` |
 | `I` | Abstract interface | `IAssetImporter` |
 | `C` | Concept | `CHasTypeHash` |
 | `b` | Boolean variable | `bIsVisible`, `bExitRequested` |
 
-- Order of precedence: a template is `T`, an interface `I`, an enum `E`. A class whose whole job is drawing or running UI is `S`. Otherwise data is `F` and a class with state is `M`.
-- The data that UI classes use stays `F`: `FUIStyle`, `FUIColumn`, `FUILayout`, `FUIPanelDesc`. A class that does UI and also owns other things, such as the Launcher's client, which owns its settings file and build tasks, keeps `M`; when the UI part grows, it moves into an `S` class of its own.
+- Order of precedence: a template is `T`, an interface `I`, an enum `E`. A class that draws UI is `S`, and only such a class: a registry, a loader, the state behind the UI or a helper that computes is not `S`, even in the UI module. Otherwise data and classes of static functions are `F`, and a class that owns resources or has a lifecycle is `M`.
+- The data that UI classes use stays `F`: `FUIStyle`, `FUIColumn`, `FUILayout`, `FUIPanelDesc`. A class that draws and also owns other things, such as the Launcher's client, which owns its settings file and build tasks, keeps `M`; its drawing moves into an `S` class of its own, and its logic into a library ([Tool layout](#tool-layout)).
 - Use PascalCase for types, functions, variables, parameters, constants, and enum values. Exceptions: `main`, and the functions that the standard library calls (`begin`, `end`, `format`, `parse`).
 - Name a file after its main type, without the prefix: `FProjectDescriptor` goes in `ProjectDescriptor.h`. One main type goes in each header.
 - End a template parameter name with `Type`: `ElementType`, `ArgTypes`, `PredicateType`.
@@ -246,6 +246,26 @@ Classify each part of a change before you edit:
 - A module uses only the modules below it, in the dependency direction of the guide. A cycle between modules is a bug. Runtime code never includes authoring or editor code.
 - A core runtime module has no optional plugin dependency.
 - Each engine feature names the game or the tool that needs it.
+
+## Tool Layout
+
+A tool of a program, such as a panel of the editor, lives in a folder named after it, with three folders inside:
+
+```text
+Programs/Editor/Private/OutlinerPanel/
+    UI/        SOutlinerPanel: draws the tool; it reads and changes the tool only through the library
+    Library/   FOutliner: static functions, the tool's public API and its internal steps
+    Data/      FOutlinerData: the tool's state, the one source of truth for the tool
+```
+
+| Folder | Holds | Rules |
+| --- | --- | --- |
+| `UI/` | `S` classes | Draw, and pass what the user did to the library. They never read or write the data themselves |
+| `Library/` | `F` classes of static functions | The only code that reads and writes the tool's data. A function takes the data it works on as a parameter; the library keeps no state of its own |
+| `Data/` | `F` structs | Plain data: no logic beyond trivial accessors. The library reads and writes it; nothing else does |
+
+- What another tool or the program needs from a tool goes through the tool's library, never its data or its UI.
+- A tool too small to need its data, such as a dialog with no state, has only `UI/` and `Library/`.
 
 ## CMake
 

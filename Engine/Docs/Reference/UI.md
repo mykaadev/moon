@@ -7,8 +7,8 @@ The UI module is the engine's UI layer: one style, three fonts, an icon set and 
 | Part | Header | Does |
 | --- | --- | --- |
 | `SUI` | `UI/UI.h` | the widgets: text, buttons, fields, tables, properties, logs, tabs, panels, notifications, dialogs |
-| `SUIContext` | `UI/UIContext.h` | the style, the fonts, the panels and the notifications of one application |
-| `SUIPanelRegistry`, `FUIPanelDesc`, `EUIDock` | `UI/UIPanels.h` | the panels the UI draws, docked or floating, and which are open |
+| `MUIContext` | `UI/UIContext.h` | the style, the fonts, the panels and the notifications of one application |
+| `MUIPanelRegistry`, `FUIPanelDesc`, `EUIDock` | `UI/UIPanels.h` | the panels the UI draws, docked or floating, and which are open |
 | `FUILayout`, `FUILayoutNode`, `FUILayoutFloating` | `UI/UILayout.h` | a layout: the dock tree, the floating panels and the open panels, read and written as TOML |
 | `FUIStyle`, `FUIColors`, `FUIMetrics` | `UI/UIStyle.h` | the look: color tokens, sizes, density, scale |
 | `EUIIcon` | `UI/UIIcon.h` | the icons, as characters of the icon font |
@@ -19,7 +19,7 @@ No ImGui type appears in these headers. The module depends on Core, and uses ImG
 
 ## The context
 
-`MApplication` creates the `SUIContext` right after the ImGui context, with the style of the `ui.Density` and `ui.Scale` settings and the display scale, and destroys it before the ImGui context. `Application.GetUI()` returns it.
+`MApplication` creates the `MUIContext` right after the ImGui context, with the style of the `ui.Density` and `ui.Scale` settings and the display scale, and destroys it before the ImGui context. `Application.GetUI()` returns it.
 
 | Call | Does |
 | --- | --- |
@@ -258,7 +258,7 @@ Application.GetUI().GetPanels().Register({
 });
 ```
 
-| `SUIPanelRegistry` call | Does |
+| `MUIPanelRegistry` call | Does |
 | --- | --- |
 | `Register(Desc)` | adds a panel; its id must be new |
 | `Unregister(Id)` | removes it, and remembers whether it was open |

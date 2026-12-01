@@ -25,10 +25,10 @@ The look is the approved **Moon UI language** from the [interface design canvas]
 ## What is built
 
 - `FUIStyle` with the color tokens and the compact and comfortable metrics of the design, the user's scale on top of the display scale.
-- `SUIContext`: fonts, style, notifications; created by `MApplication`.
+- `MUIContext`: fonts, style, notifications; created by `MApplication`.
 - `SUI` widgets: text in tones and fonts, buttons in four kinds, icon buttons, sidebar items, checkboxes, switches, segmented controls, text and search fields, number fields with units, cards, badges, initials tiles, tooltips, progress bars, striped tables with selectable rows, property grids, striped logs, tabs, floating windows, full-window layouts, panels with title strips, notifications, confirm dialogs, command-line twins.
 - The Launcher v2 layout from the design: sidebar, project list with status badges, details, configuration control, build log, new-project form with template cards and live name checks.
-- The panel registry (`SUIPanelRegistry`): panels with ids, groups, icons and default docks; a dock space over the window with the center left to the game; the default layout built with ImGui's DockBuilder; menu widgets and the Window menu; which panels are open, saved per user as TOML.
+- The panel registry (`MUIPanelRegistry`): panels with ids, groups, icons and default docks; a dock space over the window with the center left to the game; the default layout built with ImGui's DockBuilder; menu widgets and the Window menu; which panels are open, saved per user as TOML.
 - Layouts, as approved on the canvas (`PanelsLayouts`): the dock tree saved as TOML (a flat list of split and tab-stack nodes, floating panels, open panels); the presets Default, Level design, Debug and Minimal in `Engine/Config/Layouts`, compiled in; **Save Layout as…** for named layouts; "Layout: Name · modified" in the menu bar; the tab menu (close, close others, move to left, right or bottom, float, reset to default place); the Window menu brings an open panel to the front. Panel ids that are not registered stay in the file. [Layouts](../Reference/UI.md#layouts) has the format.
 - The developer overlay of games (F1): a menu bar, the engine's Stats, Output Log and Insights panels, and the games' own panels, Sandbox and Moon Miner.
 

@@ -1,6 +1,6 @@
 #include "UI/UIPanels.h"
 
-void SUIPanelRegistry::Register(FUIPanelDesc Desc)
+void MUIPanelRegistry::Register(FUIPanelDesc Desc)
 {
     ENGINE_CHECKF(!Desc.Id.IsEmpty(), "A panel needs an id.");
     ENGINE_CHECKF(Panels.FindByPredicate([&Desc](const FUIPanel& Panel)
@@ -27,7 +27,7 @@ void SUIPanelRegistry::Register(FUIPanelDesc Desc)
     ++Revision;
 }
 
-void SUIPanelRegistry::Unregister(FStringView Id)
+void MUIPanelRegistry::Unregister(FStringView Id)
 {
     const int32 Index = Panels.IndexOfByPredicate([Id](const FUIPanel& Panel)
         { return Panel.Desc.HasId(Id); });
@@ -44,7 +44,7 @@ void SUIPanelRegistry::Unregister(FStringView Id)
     ++Revision;
 }
 
-void SUIPanelRegistry::SetOpen(FStringView Id, bool bOpen)
+void MUIPanelRegistry::SetOpen(FStringView Id, bool bOpen)
 {
     FUIPanel* const Panel = Panels.FindByPredicate([Id](const FUIPanel& Candidate)
         { return Candidate.Desc.HasId(Id); });
@@ -55,7 +55,7 @@ void SUIPanelRegistry::SetOpen(FStringView Id, bool bOpen)
     }
 }
 
-const FUIPanelDesc* SUIPanelRegistry::FindDesc(FStringView Id) const
+const FUIPanelDesc* MUIPanelRegistry::FindDesc(FStringView Id) const
 {
     for (const FUIPanel& Panel : Panels)
     {
@@ -67,20 +67,20 @@ const FUIPanelDesc* SUIPanelRegistry::FindDesc(FStringView Id) const
     return nullptr;
 }
 
-bool SUIPanelRegistry::IsOpen(FStringView Id) const
+bool MUIPanelRegistry::IsOpen(FStringView Id) const
 {
     const FUIPanel* const Panel = Panels.FindByPredicate([Id](const FUIPanel& Candidate)
         { return Candidate.Desc.HasId(Id); });
     return Panel != nullptr && Panel->bOpen;
 }
 
-bool SUIPanelRegistry::HasOpenPanels() const
+bool MUIPanelRegistry::HasOpenPanels() const
 {
     return Panels.ContainsByPredicate([](const FUIPanel& Panel)
         { return Panel.bOpen; });
 }
 
-FUIPanelState SUIPanelRegistry::SaveState() const
+FUIPanelState MUIPanelRegistry::SaveState() const
 {
     TSet<FString> Open = SavedOpen;
     TSet<FString> Closed = SavedClosed;
@@ -98,7 +98,7 @@ FUIPanelState SUIPanelRegistry::SaveState() const
     return State;
 }
 
-void SUIPanelRegistry::LoadState(const FUIPanelState& State)
+void MUIPanelRegistry::LoadState(const FUIPanelState& State)
 {
     for (const FString& Id : State.Open)
     {
@@ -114,7 +114,7 @@ void SUIPanelRegistry::LoadState(const FUIPanelState& State)
     }
 }
 
-void SUIPanelRegistry::ResetState()
+void MUIPanelRegistry::ResetState()
 {
     SavedOpen.Clear();
     SavedClosed.Clear();

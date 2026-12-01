@@ -30,7 +30,7 @@ public: // Functions
     [[nodiscard]] static ImWchar GetFirst(FStringView Text)
     {
         unsigned int Character = 0;
-        ImTextCharFromUtf8(&Character, SUIImGui::Begin(Text), SUIImGui::End(Text));
+        ImTextCharFromUtf8(&Character, FUIImGui::Begin(Text), FUIImGui::End(Text));
         return static_cast<ImWchar>(Character);
     }
 
@@ -86,7 +86,7 @@ public: // Functions
         const ImFontGlyph* const Glyph = ImGui::GetFontBaked()->FindGlyph(GetFirst(Text));
         const ImVec2 Middle = Glyph != nullptr ? GetVisibleMiddle(*Glyph) : ImVec2(ImGui::GetFontSize() * 0.5f, ImGui::GetFontSize() * 0.5f);
         const ImVec2 Position(FMath::Round(Center.x - Middle.x), FMath::Round(Center.y - Middle.y));
-        DrawList.AddText(Position, Color, SUIImGui::Begin(Text), SUIImGui::End(Text));
+        DrawList.AddText(Position, Color, FUIImGui::Begin(Text), FUIImGui::End(Text));
     }
 };
 
@@ -167,7 +167,7 @@ public: // Functions
     static void Chip(FStringView Text, const FUIChipColors& Colors, float Rounding)
     {
         const SUIFontScope Scope(EUIFont::Section);
-        const ImVec2 TextSize = ImGui::CalcTextSize(SUIImGui::Begin(Text), SUIImGui::End(Text));
+        const ImVec2 TextSize = ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text));
         const ImVec2 Padding(SUI::Scaled(7.0f), SUI::Scaled(2.0f));
         const ImVec2 Size(TextSize.x + Padding.x * 2.0f, TextSize.y + Padding.y * 2.0f);
 
@@ -175,8 +175,8 @@ public: // Functions
         const ImVec2 Min(ImGui::GetCursorScreenPos().x, ImGui::GetCursorScreenPos().y + FMath::Max(0.0f, (ImGui::GetFrameHeight() - Size.y) * 0.5f));
         const ImVec2 Max(Min.x + Size.x, Min.y + Size.y);
         ImDrawList* const DrawList = ImGui::GetWindowDrawList();
-        DrawList->AddRectFilled(Min, Max, SUIImGui::ToU32(Colors.Background), Rounding <= 0.5f ? Size.y * Rounding : Rounding);
-        DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), SUIImGui::ToU32(Colors.Text), SUIImGui::Begin(Text), SUIImGui::End(Text));
+        DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Colors.Background), Rounding <= 0.5f ? Size.y * Rounding : Rounding);
+        DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), FUIImGui::ToU32(Colors.Text), FUIImGui::Begin(Text), FUIImGui::End(Text));
         ImGui::Dummy(ImVec2(Size.x, FMath::Max(Size.y, ImGui::GetFrameHeight())));
     }
 
@@ -196,26 +196,26 @@ public: // Functions
         const float Height = Pitch - ImGui::GetStyle().ItemSpacing.y;
         const float MarkWidth = SUI::Scaled(12.0f);
         const float Gap = SUI::Scaled(8.0f);
-        const float TitleWidth = ImGui::CalcTextSize(SUIImGui::Begin(Title), SUIImGui::End(Title)).x;
+        const float TitleWidth = ImGui::CalcTextSize(FUIImGui::Begin(Title), FUIImGui::End(Title)).x;
         float NoteWidth = 0.0f;
         if (!Note.IsEmpty())
         {
             const SUIFontScope Scope(EUIFont::Small);
-            NoteWidth = ImGui::CalcTextSize(SUIImGui::Begin(Note), SUIImGui::End(Note)).x;
+            NoteWidth = ImGui::CalcTextSize(FUIImGui::Begin(Note), FUIImGui::End(Note)).x;
         }
 
         // The row is as wide as its parts, so the menu grows to fit, and its highlight fills the menu
         const ImVec2 Start = ImGui::GetCursorScreenPos();
         const float Right = Start.x + FMath::Max(ImGui::GetContentRegionAvail().x, MarkWidth + Gap + TitleWidth);
         const float Width = MarkWidth + Gap + TitleWidth + (Note.IsEmpty() ? 0.0f : Gap * 3.0f + NoteWidth);
-        ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+        ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
         const ImGuiSelectableFlags Flags = static_cast<ImGuiSelectableFlags>(ImGuiSelectableFlags_SpanAvailWidth) | (bEnabled ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled);
         const bool bChosen = ImGui::Selectable("##Row", false, Flags, ImVec2(Width, Height));
         ImGui::PopID();
 
         ImDrawList* const DrawList = ImGui::GetWindowDrawList();
         const float Middle = Start.y + Height * 0.5f;
-        const ImU32 AccentColor = SUIImGui::ToU32(bEnabled ? Style.Colors.Accent : Style.Colors.TextFaint);
+        const ImU32 AccentColor = FUIImGui::ToU32(bEnabled ? Style.Colors.Accent : Style.Colors.TextFaint);
         if (Mark == EMenuMark::Check)
         {
             const FString Glyph = SUI::IconText(EUIIcon::Check);
@@ -227,11 +227,11 @@ public: // Functions
             DrawList->AddCircleFilled(ImVec2(Start.x + MarkWidth * 0.5f, Middle), SUI::Scaled(3.0f), AccentColor);
         }
         const float TextTop = Middle - ImGui::GetTextLineHeight() * 0.5f;
-        DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), SUIImGui::ToU32(bEnabled ? Style.GetToneColor(Tone) : Style.Colors.TextFaint), SUIImGui::Begin(Title), SUIImGui::End(Title));
+        DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), FUIImGui::ToU32(bEnabled ? Style.GetToneColor(Tone) : Style.Colors.TextFaint), FUIImGui::Begin(Title), FUIImGui::End(Title));
         if (!Note.IsEmpty())
         {
             const SUIFontScope Scope(EUIFont::Small);
-            DrawList->AddText(ImVec2(Right - NoteWidth, Middle - ImGui::GetTextLineHeight() * 0.5f), SUIImGui::ToU32(Style.Colors.TextQuiet), SUIImGui::Begin(Note), SUIImGui::End(Note));
+            DrawList->AddText(ImVec2(Right - NoteWidth, Middle - ImGui::GetTextLineHeight() * 0.5f), FUIImGui::ToU32(Style.Colors.TextQuiet), FUIImGui::Begin(Note), FUIImGui::End(Note));
         }
         return bChosen;
     }
@@ -247,8 +247,8 @@ public: // Functions
     /** Draws Text with the given color, without a new line */
     static void ColoredText(FStringView Text, FColor Color)
     {
-        ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(Color));
-        ImGui::TextUnformatted(SUIImGui::Begin(Text), SUIImGui::End(Text));
+        ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Color));
+        ImGui::TextUnformatted(FUIImGui::Begin(Text), FUIImGui::End(Text));
         ImGui::PopStyleColor();
     }
 
@@ -379,8 +379,8 @@ void SUI::EndFramedGroup(FColor Fill, FColor Border)
     const ImVec2 Max = ImGui::GetItemRectMax();
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     DrawList->ChannelsSetCurrent(0);
-    DrawList->AddRectFilled(Min, Max, SUIImGui::ToU32(Fill), Scaled(4.0f));
-    DrawList->AddRect(Min, Max, SUIImGui::ToU32(Border), Scaled(4.0f));
+    DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Fill), Scaled(4.0f));
+    DrawList->AddRect(Min, Max, FUIImGui::ToU32(Border), Scaled(4.0f));
     DrawList->ChannelsMerge();
 }
 
@@ -391,7 +391,7 @@ void SUI::AlignToFields()
 
 void SUI::TextClipped(FStringView Text, float Width, EUITone Tone)
 {
-    if (ImGui::CalcTextSize(SUIImGui::Begin(Text), SUIImGui::End(Text)).x <= Width)
+    if (ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text)).x <= Width)
     {
         SUI::Text(Text, Tone);
         return;
@@ -399,7 +399,7 @@ void SUI::TextClipped(FStringView Text, float Width, EUITone Tone)
 
     // Drop whole characters from the end until the text and the ellipsis fit
     static constexpr FStringView Ellipsis = "\xE2\x80\xA6";
-    const float EllipsisWidth = ImGui::CalcTextSize(SUIImGui::Begin(Ellipsis), SUIImGui::End(Ellipsis)).x;
+    const float EllipsisWidth = ImGui::CalcTextSize(FUIImGui::Begin(Ellipsis), FUIImGui::End(Ellipsis)).x;
     int32 Length = Text.Len();
     while (Length > 0)
     {
@@ -409,7 +409,7 @@ void SUI::TextClipped(FStringView Text, float Width, EUITone Tone)
             --Length;
         }
         const FStringView Part = Text.Left(Length);
-        if (ImGui::CalcTextSize(SUIImGui::Begin(Part), SUIImGui::End(Part)).x + EllipsisWidth <= Width)
+        if (ImGui::CalcTextSize(FUIImGui::Begin(Part), FUIImGui::End(Part)).x + EllipsisWidth <= Width)
         {
             break;
         }
@@ -452,7 +452,7 @@ void SUI::Icon(EUIIcon Icon, EUITone Tone)
     {
         return;
     }
-    FUIGlyphs::DrawCentered(*Window->DrawList, ImVec2(Start.x + Size.x * 0.5f, Start.y + ImGui::GetFontSize() * 0.5f), Glyph, ImGui::GetColorU32(SUIImGui::ToVec4(GetStyle().GetToneColor(Tone))));
+    FUIGlyphs::DrawCentered(*Window->DrawList, ImVec2(Start.x + Size.x * 0.5f, Start.y + ImGui::GetFontSize() * 0.5f), Glyph, ImGui::GetColorU32(FUIImGui::ToVec4(GetStyle().GetToneColor(Tone))));
 }
 
 void SUI::Message(EUITone Tone, FStringView Text)
@@ -473,7 +473,7 @@ void SUI::Badge(FStringView Text, EUITone Tone)
 
 void SUI::Image(uint64 TextureId, FVector2 Size)
 {
-    ImGui::Image(ImTextureRef(static_cast<ImTextureID>(TextureId)), SUIImGui::ToVec2(Size));
+    ImGui::Image(ImTextureRef(static_cast<ImTextureID>(TextureId)), FUIImGui::ToVec2(Size));
 }
 
 void SUI::Swatch(FColor Color)
@@ -482,7 +482,7 @@ void SUI::Swatch(FColor Color)
     const float Size = Scaled(8.0f);
     const ImVec2 Start = ImGui::GetCursorScreenPos();
     const float Top = Start.y + ImGui::GetCurrentWindow()->DC.CurrLineTextBaseOffset + (ImGui::GetTextLineHeight() - Size) * 0.5f;
-    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(Start.x, Top), ImVec2(Start.x + Size, Top + Size), SUIImGui::ToU32(Color), Scaled(2.0f));
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(Start.x, Top), ImVec2(Start.x + Size, Top + Size), FUIImGui::ToU32(Color), Scaled(2.0f));
     ImGui::Dummy(ImVec2(Size, ImGui::GetTextLineHeight()));
 }
 
@@ -491,7 +491,7 @@ void SUI::Dot(FColor Color)
     const float Size = Scaled(7.0f);
     const ImVec2 Start = ImGui::GetCursorScreenPos();
     const float Middle = Start.y + ImGui::GetCurrentWindow()->DC.CurrLineTextBaseOffset + ImGui::GetTextLineHeight() * 0.5f;
-    ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(Start.x + Size * 0.5f, Middle), Size * 0.5f, SUIImGui::ToU32(Color));
+    ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(Start.x + Size * 0.5f, Middle), Size * 0.5f, FUIImGui::ToU32(Color));
     ImGui::Dummy(ImVec2(Size, ImGui::GetTextLineHeight()));
 }
 
@@ -499,15 +499,15 @@ void SUI::TagOnLastItem(FStringView Text, EUITone Tone)
 {
     const FUIChipColors Chip = GetStyle().GetChipColors(Tone);
     const SUIFontScope Scope(EUIFont::Section);
-    const ImVec2 TextSize = ImGui::CalcTextSize(SUIImGui::Begin(Text), SUIImGui::End(Text));
+    const ImVec2 TextSize = ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text));
     const ImVec2 Padding(Scaled(5.0f), Scaled(1.0f));
     const ImVec2 ItemMin = ImGui::GetItemRectMin();
     const ImVec2 ItemMax = ImGui::GetItemRectMax();
     const ImVec2 Max(ItemMax.x - Scaled(8.0f), (ItemMin.y + ItemMax.y + TextSize.y) * 0.5f + Padding.y);
     const ImVec2 Min(Max.x - TextSize.x - Padding.x * 2.0f, Max.y - TextSize.y - Padding.y * 2.0f);
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
-    DrawList->AddRectFilled(Min, Max, SUIImGui::ToU32(Chip.Background), Scaled(3.0f));
-    DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), SUIImGui::ToU32(Chip.Text), SUIImGui::Begin(Text), SUIImGui::End(Text));
+    DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Chip.Background), Scaled(3.0f));
+    DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), FUIImGui::ToU32(Chip.Text), FUIImGui::Begin(Text), FUIImGui::End(Text));
 }
 
 void SUI::Tag(FStringView Text, EUITone Tone)
@@ -521,12 +521,12 @@ void SUI::InitialsTile(FStringView Initials, FColor Color, float Size)
     const ImVec2 Min = ImGui::GetCursorScreenPos();
     const ImVec2 Max(Min.x + Pixels, Min.y + Pixels);
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
-    DrawList->AddRectFilled(Min, Max, SUIImGui::ToU32(Color), Scaled(4.0f));
+    DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Color), Scaled(4.0f));
 
     const SUIFontScope Scope(EUIFont::Strong);
-    const ImVec2 TextSize = ImGui::CalcTextSize(SUIImGui::Begin(Initials), SUIImGui::End(Initials));
+    const ImVec2 TextSize = ImGui::CalcTextSize(FUIImGui::Begin(Initials), FUIImGui::End(Initials));
     const ImVec2 TextPosition(Min.x + (Pixels - TextSize.x) * 0.5f, Min.y + (Pixels - TextSize.y) * 0.5f);
-    DrawList->AddText(TextPosition, SUIImGui::ToU32(GetStyle().Colors.Text), SUIImGui::Begin(Initials), SUIImGui::End(Initials));
+    DrawList->AddText(TextPosition, FUIImGui::ToU32(GetStyle().Colors.Text), FUIImGui::Begin(Initials), FUIImGui::End(Initials));
     ImGui::Dummy(ImVec2(Pixels, Pixels));
 }
 
@@ -542,11 +542,11 @@ bool SUI::Card(FStringView Id, FStringView Title, FStringView Description, bool 
         const SUIFontScope Scope(EUIFont::Strong);
         TitleHeight = ImGui::GetTextLineHeight();
     }
-    const float DescriptionHeight = ImGui::CalcTextSize(SUIImGui::Begin(Description), SUIImGui::End(Description), false, TextWidth).y;
+    const float DescriptionHeight = ImGui::CalcTextSize(FUIImGui::Begin(Description), FUIImGui::End(Description), false, TextWidth).y;
     const ImVec2 Size(CardWidth, Padding.y * 2.0f + TitleHeight + Scaled(3.0f) + DescriptionHeight);
 
     const ImVec2 Min = ImGui::GetCursorScreenPos();
-    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+    ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     const bool bClicked = ImGui::InvisibleButton("##Card", Size);
     ImGui::PopID();
     const bool bHovered = ImGui::IsItemHovered();
@@ -554,14 +554,14 @@ bool SUI::Card(FStringView Id, FStringView Title, FStringView Description, bool 
     const ImVec2 Max(Min.x + Size.x, Min.y + Size.y);
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     const float Rounding = Scaled(5.0f);
-    DrawList->AddRectFilled(Min, Max, SUIImGui::ToU32(bSelected ? Colors.Accent.WithAlpha(26) : (bHovered ? Colors.Raised : Colors.Panel)), Rounding);
-    DrawList->AddRect(Min, Max, SUIImGui::ToU32(bSelected ? Colors.Accent : Colors.Line), Rounding, ImDrawFlags_None, bSelected ? Scaled(1.5f) : 1.0f);
+    DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(bSelected ? Colors.Accent.WithAlpha(26) : (bHovered ? Colors.Raised : Colors.Panel)), Rounding);
+    DrawList->AddRect(Min, Max, FUIImGui::ToU32(bSelected ? Colors.Accent : Colors.Line), Rounding, ImDrawFlags_None, bSelected ? Scaled(1.5f) : 1.0f);
     {
         const SUIFontScope Scope(EUIFont::Strong);
-        DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), SUIImGui::ToU32(Colors.Text), SUIImGui::Begin(Title), SUIImGui::End(Title));
+        DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), FUIImGui::ToU32(Colors.Text), FUIImGui::Begin(Title), FUIImGui::End(Title));
     }
-    DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(Min.x + Padding.x, Min.y + Padding.y + TitleHeight + Scaled(3.0f)), SUIImGui::ToU32(Colors.TextMuted),
-        SUIImGui::Begin(Description), SUIImGui::End(Description), TextWidth);
+    DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(Min.x + Padding.x, Min.y + Padding.y + TitleHeight + Scaled(3.0f)), FUIImGui::ToU32(Colors.TextMuted),
+        FUIImGui::Begin(Description), FUIImGui::End(Description), TextWidth);
     return bClicked;
 }
 
@@ -578,11 +578,11 @@ bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWid
     const FString Text = Label.IsEmpty() ? FString::Format("{}##{}", IconText(Icon), static_cast<int32>(Icon)) : FString::Format("{}  {}", IconText(Icon), Label);
     const FUIColors& Colors = GetStyle().Colors;
     const FColor TextColor = Tone == EUITone::Normal ? Colors.TextCode : GetStyle().GetToneColor(Tone);
-    ImGui::PushStyleColor(ImGuiCol_Button, SUIImGui::ToVec4(FColor::Transparent()));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, SUIImGui::ToVec4(Colors.Hover));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, SUIImGui::ToVec4(Colors.ControlActive));
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(FColor::Transparent()));
-    ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(TextColor));
+    ImGui::PushStyleColor(ImGuiCol_Button, FUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, FUIImGui::ToVec4(Colors.Hover));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, FUIImGui::ToVec4(Colors.ControlActive));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(TextColor));
     const SUIFontScope Scope(Label.IsEmpty() ? EUIFont::Text : EUIFont::Strong);
     const float Width = FMath::Max(MinWidth, ImGui::CalcTextSize(Text.GetCStr(), nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f);
     const bool bPressed = ImGui::Button(Text.GetCStr(), ImVec2(Width, 0.0f));
@@ -603,7 +603,7 @@ bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind)
     const bool bPressed = StyledButton(FString::Format("##{}", Tooltip), Kind, FVector2{Size, Size});
     const ImVec2 Min = ImGui::GetItemRectMin();
     const ImVec2 Max = ImGui::GetItemRectMax();
-    FUIGlyphs::DrawCentered(*ImGui::GetWindowDrawList(), ImVec2((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f), IconText(Icon), ImGui::GetColorU32(SUIImGui::ToVec4(GetButtonColors(Kind).Text)));
+    FUIGlyphs::DrawCentered(*ImGui::GetWindowDrawList(), ImVec2((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f), IconText(Icon), ImGui::GetColorU32(FUIImGui::ToVec4(GetButtonColors(Kind).Text)));
     SUI::Tooltip(Tooltip);
     return bPressed;
 }
@@ -611,10 +611,10 @@ bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind)
 bool SUI::NavItem(EUIIcon Icon, FStringView Label, bool bSelected)
 {
     const FUIColors& Colors = GetStyle().Colors;
-    ImGui::PushStyleColor(ImGuiCol_Header, SUIImGui::ToVec4(Colors.Accent.WithAlpha(41)));
-    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, SUIImGui::ToVec4(Colors.Hover));
-    ImGui::PushStyleColor(ImGuiCol_HeaderActive, SUIImGui::ToVec4(Colors.Accent.WithAlpha(60)));
-    ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(bSelected ? Colors.Text : Colors.TextMuted));
+    ImGui::PushStyleColor(ImGuiCol_Header, FUIImGui::ToVec4(Colors.Accent.WithAlpha(41)));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, FUIImGui::ToVec4(Colors.Hover));
+    ImGui::PushStyleColor(ImGuiCol_HeaderActive, FUIImGui::ToVec4(Colors.Accent.WithAlpha(60)));
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(bSelected ? Colors.Text : Colors.TextMuted));
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
     const FString Text = FString::Format("{}   {}", IconText(Icon), Label);
     const bool bPressed = ImGui::Selectable(Text.GetCStr(), bSelected, ImGuiSelectableFlags_None, ImVec2(0.0f, Scaled(GetStyle().Metrics.RowHeight + 4.0f)));
@@ -674,13 +674,13 @@ FUIButtonColors SUI::GetButtonColors(EUIButton Kind)
 bool SUI::StyledButton(FStringView Label, EUIButton Kind, FVector2 Size)
 {
     const FUIButtonColors Colors = GetButtonColors(Kind);
-    ImGui::PushStyleColor(ImGuiCol_Button, SUIImGui::ToVec4(Colors.Fill));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, SUIImGui::ToVec4(Colors.Hovered));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, SUIImGui::ToVec4(Colors.Pressed));
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Colors.Border));
-    ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(Colors.Text));
+    ImGui::PushStyleColor(ImGuiCol_Button, FUIImGui::ToVec4(Colors.Fill));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, FUIImGui::ToVec4(Colors.Hovered));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, FUIImGui::ToVec4(Colors.Pressed));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.Border));
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Colors.Text));
     const FString Text(Label);
-    const bool bPressed = ImGui::Button(Text.GetCStr(), SUIImGui::ToVec2(Size));
+    const bool bPressed = ImGui::Button(Text.GetCStr(), FUIImGui::ToVec2(Size));
     ImGui::PopStyleColor(5);
     return bPressed;
 }
@@ -700,7 +700,7 @@ bool SUI::Switch(FStringView Label, bool& bValue)
     const ImVec2 Min = ImGui::GetCursorScreenPos();
     const float Top = Min.y + (ImGui::GetFrameHeight() - TrackSize.y) * 0.5f;
 
-    ImGui::PushID(SUIImGui::Begin(Label), SUIImGui::End(Label));
+    ImGui::PushID(FUIImGui::Begin(Label), FUIImGui::End(Label));
     const bool bPressed = ImGui::InvisibleButton("##Switch", ImVec2(TrackSize.x, ImGui::GetFrameHeight()));
     ImGui::PopID();
     if (bPressed)
@@ -710,10 +710,10 @@ bool SUI::Switch(FStringView Label, bool& bValue)
 
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     const FColor Track = bValue ? Colors.Accent : (ImGui::IsItemHovered() ? Colors.TextFaint : Colors.ControlLine);
-    DrawList->AddRectFilled(ImVec2(Min.x, Top), ImVec2(Min.x + TrackSize.x, Top + TrackSize.y), SUIImGui::ToU32(Track), TrackSize.y * 0.5f);
+    DrawList->AddRectFilled(ImVec2(Min.x, Top), ImVec2(Min.x + TrackSize.x, Top + TrackSize.y), FUIImGui::ToU32(Track), TrackSize.y * 0.5f);
     const float KnobRadius = TrackSize.y * 0.5f - Scaled(2.0f);
     const float KnobX = bValue ? Min.x + TrackSize.x - TrackSize.y * 0.5f : Min.x + TrackSize.y * 0.5f;
-    DrawList->AddCircleFilled(ImVec2(KnobX, Top + TrackSize.y * 0.5f), KnobRadius, SUIImGui::ToU32(bValue ? Colors.OnAccent : Colors.Text));
+    DrawList->AddCircleFilled(ImVec2(KnobX, Top + TrackSize.y * 0.5f), KnobRadius, FUIImGui::ToU32(bValue ? Colors.OnAccent : Colors.Text));
 
     ImGui::SameLine(0.0f, Scaled(8.0f));
     ImGui::AlignTextToFramePadding();
@@ -727,7 +727,7 @@ float SUI::GetSegmentedWidth(TArrayView<const FStringView> Options)
     float Width = Inset;
     for (const FStringView Option : Options)
     {
-        Width += ImGui::CalcTextSize(SUIImGui::Begin(Option), SUIImGui::End(Option)).x + ImGui::GetStyle().FramePadding.x * 2.0f + Inset;
+        Width += ImGui::CalcTextSize(FUIImGui::Begin(Option), FUIImGui::End(Option)).x + ImGui::GetStyle().FramePadding.x * 2.0f + Inset;
     }
     return Width;
 }
@@ -744,20 +744,20 @@ bool SUI::Segmented(FStringView Id, TArrayView<const FStringView> Options, int32
     const float SharedWidth = (TotalWidth - Inset * static_cast<float>(Options.Num() + 1)) / static_cast<float>(FMath::Max(Options.Num(), 1));
     const ImVec2 Min = ImGui::GetCursorScreenPos();
     const float Height = ImGui::GetFrameHeight();
-    ImGui::GetWindowDrawList()->AddRectFilled(Min, ImVec2(Min.x + TotalWidth, Min.y + Height), SUIImGui::ToU32(Colors.Field), Style.FrameRounding);
+    ImGui::GetWindowDrawList()->AddRectFilled(Min, ImVec2(Min.x + TotalWidth, Min.y + Height), FUIImGui::ToU32(Colors.Field), Style.FrameRounding);
 
     bool bChanged = false;
-    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+    ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(Inset, 0.0f));
     ImGui::SetCursorScreenPos(ImVec2(Min.x + Inset, Min.y + Inset));
     for (int32 Index = 0; Index < Options.Num(); ++Index)
     {
         const bool bOn = Index == Selected;
-        ImGui::PushStyleColor(ImGuiCol_Button, SUIImGui::ToVec4(bOn ? Colors.ControlActive : FColor::Transparent()));
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, SUIImGui::ToVec4(bOn ? Colors.ControlActive : Colors.Hover));
-        ImGui::PushStyleColor(ImGuiCol_ButtonActive, SUIImGui::ToVec4(Colors.ControlActive));
-        ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(bOn ? Colors.Text : Colors.TextMuted));
+        ImGui::PushStyleColor(ImGuiCol_Button, FUIImGui::ToVec4(bOn ? Colors.ControlActive : FColor::Transparent()));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, FUIImGui::ToVec4(bOn ? Colors.ControlActive : Colors.Hover));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, FUIImGui::ToVec4(Colors.ControlActive));
+        ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(bOn ? Colors.Text : Colors.TextMuted));
         ImGui::PushID(Index);
         const FString Label(Options[Index]);
         const ImVec2 ButtonSize(Width > 0.0f ? SharedWidth : ImGui::CalcTextSize(Label.GetCStr()).x + Style.FramePadding.x * 2.0f, Height - Inset * 2.0f);
@@ -797,8 +797,8 @@ bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Fo
     const FString Label = FString::Format("##{}", Id);
     const FString HintText(Hint);
     // An error also colors the border, so the field that needs fixing stands out
-    ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(Tone == EUITone::Normal ? GetStyle().Colors.Text : GetStyle().GetToneColor(Tone)));
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Tone == EUITone::Error ? GetStyle().Colors.Error.WithAlpha(180) : GetStyle().Colors.Line));
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Tone == EUITone::Normal ? GetStyle().Colors.Text : GetStyle().GetToneColor(Tone)));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Tone == EUITone::Error ? GetStyle().Colors.Error.WithAlpha(180) : GetStyle().Colors.Line));
     const bool bChanged = ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()));
     ImGui::PopStyleColor(2);
     if (bChanged)
@@ -809,10 +809,10 @@ bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Fo
 }
 
 // Hands the keys of a command field to its owner, inside ImGui's text editing
-class SUICommandFieldKeys final
+class FUICommandFieldKeys final
 {
 public: // Functions
-    SUICommandFieldKeys() = delete;
+    FUICommandFieldKeys() = delete;
 
     /** Called by ImGui for Tab, Up and Down; replaces the text when the owner returns some */
     static int HandleKey(ImGuiInputTextCallbackData* Data)
@@ -869,12 +869,12 @@ EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint
     const ImGuiInputTextFlags Flags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion | ImGuiInputTextFlags_CallbackHistory;
 
     // A command line has no frame: it sits on the surface it types into
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, SUIImGui::ToVec4(FColor::Transparent()));
-    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, SUIImGui::ToVec4(FColor::Transparent()));
-    ImGui::PushStyleColor(ImGuiCol_FrameBgActive, SUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, FUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, FUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgActive, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
     const bool bSubmitted = ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), Flags,
-        &SUICommandFieldKeys::HandleKey, const_cast<TFunction<TOptional<FString>(EUIFieldKey)>*>(&OnKey));
+        &FUICommandFieldKeys::HandleKey, const_cast<TFunction<TOptional<FString>(EUIFieldKey)>*>(&OnKey));
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(3);
     Value = FString(FStringView(Buffer.GetData()));
@@ -898,7 +898,7 @@ bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint)
     if (bHasText)
     {
         ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
-        ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+        ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
         if (IconButton(EUIIcon::Close, "Clear the search"))
         {
             Text.Clear();
@@ -944,7 +944,7 @@ bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options)
     {
         const ImVec2 Min = ImGui::GetItemRectMin();
         const ImVec2 Max = ImGui::GetItemRectMax();
-        ImGui::GetWindowDrawList()->AddRectFilled(Min, ImVec2(Min.x + Scaled(2.0f), Max.y), SUIImGui::ToU32(Options.Edge), ImGui::GetStyle().FrameRounding, ImDrawFlags_RoundCornersLeft);
+        ImGui::GetWindowDrawList()->AddRectFilled(Min, ImVec2(Min.x + Scaled(2.0f), Max.y), FUIImGui::ToU32(Options.Edge), ImGui::GetStyle().FrameRounding, ImDrawFlags_RoundCornersLeft);
     }
     return bChanged;
 }
@@ -959,7 +959,7 @@ bool SUI::SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 
 bool SUI::ColorHexField(FStringView Id, FColor& Value)
 {
     // The swatch opens a picker; the text takes "#RRGGBB" or "#RRGGBBAA"
-    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+    ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     bool bChanged = false;
     const float Width = ImGui::CalcItemWidth();
     const float Swatch = ImGui::GetFrameHeight();
@@ -1015,8 +1015,8 @@ bool SUI::ColorHexField(FStringView Id, FColor& Value)
 
 void SUI::BeginRegion(FStringView Id, FVector2 Size, bool bBorder)
 {
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(GetStyle().Colors.LineSoft));
-    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.LineSoft));
+    ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     ImGui::BeginChild("##Region", ImVec2(Size.X, Size.Y), bBorder ? ImGuiChildFlags_Borders : ImGuiChildFlags_None);
 }
 
@@ -1061,17 +1061,17 @@ void SUI::EndGroup()
 
 FVector2 SUI::GetAvailableSize()
 {
-    return SUIImGui::FromVec2(ImGui::GetContentRegionAvail());
+    return FUIImGui::FromVec2(ImGui::GetContentRegionAvail());
 }
 
 float SUI::Scaled(float Size)
 {
-    return Size * SUIContext::Get().GetScale();
+    return Size * MUIContext::Get().GetScale();
 }
 
 float SUI::MeasureText(FStringView Text)
 {
-    return ImGui::CalcTextSize(SUIImGui::Begin(Text), SUIImGui::End(Text)).x;
+    return ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text)).x;
 }
 
 float SUI::MeasureText(FStringView Text, EUIFont Font)
@@ -1088,12 +1088,12 @@ float SUI::GetLineHeight(EUIFont Font)
 
 FVector2 SUI::GetWorkPosition()
 {
-    return SUIImGui::FromVec2(ImGui::GetMainViewport()->WorkPos);
+    return FUIImGui::FromVec2(ImGui::GetMainViewport()->WorkPos);
 }
 
 FVector2 SUI::GetWorkSize()
 {
-    return SUIImGui::FromVec2(ImGui::GetMainViewport()->WorkSize);
+    return FUIImGui::FromVec2(ImGui::GetMainViewport()->WorkSize);
 }
 
 float SUI::GetPixelDensity()
@@ -1104,7 +1104,7 @@ float SUI::GetPixelDensity()
 float SUI::MeasureTextHeight(FStringView Text, float Width)
 {
     const SUIFontScope Scope(EUIFont::Text);
-    return ImGui::CalcTextSize(SUIImGui::Begin(Text), SUIImGui::End(Text), false, Width).y;
+    return ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text), false, Width).y;
 }
 
 float SUI::GetFieldHeight(EUIFont Font)
@@ -1120,7 +1120,7 @@ float SUI::GetButtonWidth(FStringView Label, EUIIcon Icon)
 
 FVector2 SUI::GetItemSpacing()
 {
-    return SUIImGui::FromVec2(ImGui::GetStyle().ItemSpacing);
+    return FUIImGui::FromVec2(ImGui::GetStyle().ItemSpacing);
 }
 
 bool SUI::BeginWindow(FStringView Title, bool* bOpen)
@@ -1144,31 +1144,31 @@ void SUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOver
 {
     const FUIColors& Colors = GetStyle().Colors;
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(SUIImGui::ToVec2(Position));
-    ImGui::SetNextWindowSize(SUIImGui::ToVec2(Size));
+    ImGui::SetNextWindowPos(FUIImGui::ToVec2(Position));
+    ImGui::SetNextWindowSize(FUIImGui::ToVec2(Size));
     ImGui::SetNextWindowViewport(Viewport->ID);
     switch (Kind)
     {
     case EUIOverlay::Strip:
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, SUIImGui::ToVec4(Colors.Chrome.WithAlpha(240)));
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(Colors.Chrome.WithAlpha(240)));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
         break;
     case EUIOverlay::Corner:
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, SUIImGui::ToVec4(Colors.Chrome.WithAlpha(217)));
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(Colors.Chrome.WithAlpha(217)));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Scaled(3.0f));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Scaled(9.0f), Scaled(6.0f)));
         break;
     case EUIOverlay::Popup:
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, SUIImGui::ToVec4(Colors.Raised));
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(Colors.Raised));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Scaled(4.0f));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, Scaled(2.0f)));
         break;
     }
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Colors.PopupLine));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.PopupLine));
     ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking;
     if (Size.X <= 0.0f || Size.Y <= 0.0f)
     {
@@ -1188,7 +1188,7 @@ void SUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOver
     {
         const ImVec2 Min = ImGui::GetWindowPos();
         const ImVec2 Max(Min.x + ImGui::GetWindowWidth(), Min.y + ImGui::GetWindowHeight());
-        ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(Min.x, Max.y - Scaled(2.0f)), Max, SUIImGui::ToU32(Colors.Accent));
+        ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(Min.x, Max.y - Scaled(2.0f)), Max, FUIImGui::ToU32(Colors.Accent));
     }
     ImGui::PushItemWidth(-FLT_MIN);
 }
@@ -1207,7 +1207,7 @@ void SUI::BeginFullWindow(FStringView Id, EUISurface Surface)
     ImGui::SetNextWindowViewport(Viewport->ID);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, SUIImGui::ToVec4(SUIDraw::SurfaceColor(GetStyle().Colors, Surface)));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(SUIDraw::SurfaceColor(GetStyle().Colors, Surface)));
     const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings
         | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoNavFocus;
     const FString Name(Id);
@@ -1226,11 +1226,11 @@ void SUI::EndFullWindow()
 void SUI::BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface, bool bBorder)
 {
     const FUIColors& Colors = GetStyle().Colors;
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, SUIImGui::ToVec4(SUIDraw::SurfaceColor(Colors, Surface)));
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Colors.LineSoft));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, FUIImGui::ToVec4(SUIDraw::SurfaceColor(Colors, Surface)));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.LineSoft));
     const ImGuiChildFlags Flags = ImGuiChildFlags_AlwaysUseWindowPadding | (bBorder ? ImGuiChildFlags_Borders : ImGuiChildFlags_None);
-    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
-    ImGui::BeginChild("##Panel", SUIImGui::ToVec2(Size), Flags);
+    ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
+    ImGui::BeginChild("##Panel", FUIImGui::ToVec2(Size), Flags);
     ImGui::PopStyleColor(2);
     ImGui::PushItemWidth(-FLT_MIN);
 }
@@ -1256,17 +1256,17 @@ void SUI::PanelHeader(FStringView Title, FStringView Detail)
     const ImVec2 Min(WindowPosition.x, Top);
     const ImVec2 Max(WindowPosition.x + WindowWidth, Top + Height);
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
-    DrawList->AddRectFilled(Min, Max, SUIImGui::ToU32(Colors.PanelHeader), bAtTop ? Style.ChildRounding : 0.0f, ImDrawFlags_RoundCornersTop);
-    DrawList->AddLine(ImVec2(Min.x, Max.y - 1.0f), ImVec2(Max.x, Max.y - 1.0f), SUIImGui::ToU32(Colors.LineSoft));
+    DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Colors.PanelHeader), bAtTop ? Style.ChildRounding : 0.0f, ImDrawFlags_RoundCornersTop);
+    DrawList->AddLine(ImVec2(Min.x, Max.y - 1.0f), ImVec2(Max.x, Max.y - 1.0f), FUIImGui::ToU32(Colors.LineSoft));
 
     const SUIFontScope Scope(EUIFont::Strong);
     const float TextTop = Top + (Height - ImGui::GetTextLineHeight()) * 0.5f;
-    DrawList->AddText(ImVec2(Min.x + Style.WindowPadding.x + Scaled(2.0f), TextTop), SUIImGui::ToU32(Colors.Text), SUIImGui::Begin(Title), SUIImGui::End(Title));
+    DrawList->AddText(ImVec2(Min.x + Style.WindowPadding.x + Scaled(2.0f), TextTop), FUIImGui::ToU32(Colors.Text), FUIImGui::Begin(Title), FUIImGui::End(Title));
     if (!Detail.IsEmpty())
     {
         const SUIFontScope DetailScope(EUIFont::Text);
-        const float DetailWidth = ImGui::CalcTextSize(SUIImGui::Begin(Detail), SUIImGui::End(Detail)).x;
-        DrawList->AddText(ImVec2(Max.x - Style.WindowPadding.x - Scaled(2.0f) - DetailWidth, TextTop), SUIImGui::ToU32(Colors.TextFaint), SUIImGui::Begin(Detail), SUIImGui::End(Detail));
+        const float DetailWidth = ImGui::CalcTextSize(FUIImGui::Begin(Detail), FUIImGui::End(Detail)).x;
+        DrawList->AddText(ImVec2(Max.x - Style.WindowPadding.x - Scaled(2.0f) - DetailWidth, TextTop), FUIImGui::ToU32(Colors.TextFaint), FUIImGui::Begin(Detail), FUIImGui::End(Detail));
     }
 
     ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, Max.y + Style.ItemSpacing.y));
@@ -1300,7 +1300,7 @@ bool SUI::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float 
     {
         ImGui::TableSetupScrollFreeze(0, 1);
         const SUIFontScope Scope(EUIFont::Small);
-        ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(GetStyle().Colors.TextFaint));
+        ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(GetStyle().Colors.TextFaint));
         ImGui::TableHeadersRow();
         ImGui::PopStyleColor();
     }
@@ -1404,7 +1404,7 @@ void SUI::IndentGuides(int32 Depth, float Step)
         return;
     }
     const float Left = ImGui::GetCursorScreenPos().x;
-    const ImU32 Color = SUIImGui::ToU32(GetStyle().Colors.Line);
+    const ImU32 Color = FUIImGui::ToU32(GetStyle().Colors.Line);
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     for (int32 Level = 0; Level < Depth; ++Level)
     {
@@ -1417,7 +1417,7 @@ bool SUI::Splitter(FStringView Id, float& Size, float Min, float Max, float Heig
 {
     // A grip as wide as the gap between the areas; the line in it shows on hover and while dragged
     const float Width = ImGui::GetStyle().ItemSpacing.x;
-    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+    ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     ImGui::InvisibleButton("##Splitter", ImVec2(Width, Height));
     ImGui::PopID();
     const bool bActive = ImGui::IsItemActive();
@@ -1436,7 +1436,7 @@ bool SUI::Splitter(FStringView Id, float& Size, float Min, float Max, float Heig
         const ImVec2 TopLeft = ImGui::GetItemRectMin();
         const float X = FMath::Round(TopLeft.x + Width * 0.5f);
         const FUIColors& Colors = GetStyle().Colors;
-        ImGui::GetWindowDrawList()->AddLine(ImVec2(X, TopLeft.y), ImVec2(X, TopLeft.y + Height), SUIImGui::ToU32(bActive ? Colors.Accent : Colors.Line), Scaled(2.0f));
+        ImGui::GetWindowDrawList()->AddLine(ImVec2(X, TopLeft.y), ImVec2(X, TopLeft.y + Height), FUIImGui::ToU32(bActive ? Colors.Accent : Colors.Line), Scaled(2.0f));
     }
     return ImGui::IsItemDeactivated();
 }
@@ -1595,7 +1595,7 @@ void SUI::MarkRowChanged()
     const float Middle = RowTable != nullptr ? RowTable->RowPosY1 + RowTable->RowMinHeight * 0.5f : ImGui::GetCursorScreenPos().y + ImGui::GetFrameHeight() * 0.5f;
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     DrawList->PushClipRect(Panel->Rect().Min, Panel->Rect().Max, false);
-    DrawList->AddCircleFilled(ImVec2(Center, Middle), Scaled(2.5f), SUIImGui::ToU32(GetStyle().Colors.Accent));
+    DrawList->AddCircleFilled(ImVec2(Center, Middle), Scaled(2.5f), FUIImGui::ToU32(GetStyle().Colors.Accent));
     DrawList->PopClipRect();
 }
 
@@ -1682,10 +1682,10 @@ void SUI::BeginLog(FStringView Id, FVector2 Size, EUILog Kind)
 {
     const FUIColors& Colors = GetStyle().Colors;
     const bool bBoxed = Kind == EUILog::Boxed;
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, SUIImGui::ToVec4(bBoxed ? Colors.Field : FColor::Transparent()));
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Colors.LineSoft));
-    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
-    ImGui::BeginChild("##Log", SUIImGui::ToVec2(Size), bBoxed ? ImGuiChildFlags_Borders : ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, FUIImGui::ToVec4(bBoxed ? Colors.Field : FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.LineSoft));
+    ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
+    ImGui::BeginChild("##Log", FUIImGui::ToVec2(Size), bBoxed ? ImGuiChildFlags_Borders : ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
     ImGui::PopStyleColor(2);
 
     // The lines read how to draw from the log's window
@@ -1709,11 +1709,11 @@ void SUI::LogEntry(FStringView Time, FStringView Category, FStringView Message, 
     const int32 Index = static_cast<int32>(ImGui::GetCursorPosY() / LineHeight);
     if (Kind == EUILog::Rows)
     {
-        ImGui::GetWindowDrawList()->AddRectFilled(Min, Max, SUIImGui::ToU32(Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
+        ImGui::GetWindowDrawList()->AddRectFilled(Min, Max, FUIImGui::ToU32(Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
     }
     else if (Kind == EUILog::Boxed && Index % 2 == 1)
     {
-        ImGui::GetWindowDrawList()->AddRectFilled(Min, Max, SUIImGui::ToU32(Colors.Panel));
+        ImGui::GetWindowDrawList()->AddRectFilled(Min, Max, FUIImGui::ToU32(Colors.Panel));
     }
 
     const FColor NormalColor = Kind == EUILog::Plain ? Colors.Text : Colors.TextCode;
@@ -1725,13 +1725,13 @@ void SUI::LogEntry(FStringView Time, FStringView Category, FStringView Message, 
     {
         ImGui::SetCursorScreenPos(ImVec2(X, Top));
         SUIDraw::ColoredText(Time, Colors.TextQuiet);
-        X += ImGui::CalcTextSize(SUIImGui::Begin(Time), SUIImGui::End(Time)).x + Scaled(10.0f);
+        X += ImGui::CalcTextSize(FUIImGui::Begin(Time), FUIImGui::End(Time)).x + Scaled(10.0f);
     }
     if (!Category.IsEmpty())
     {
         ImGui::SetCursorScreenPos(ImVec2(X, Top));
         SUIDraw::ColoredText(Category, Tone == EUITone::Normal ? Colors.TextFaint : Color);
-        X += FMath::Max(Scaled(88.0f), ImGui::CalcTextSize(SUIImGui::Begin(Category), SUIImGui::End(Category)).x) + Scaled(10.0f);
+        X += FMath::Max(Scaled(88.0f), ImGui::CalcTextSize(FUIImGui::Begin(Category), FUIImGui::End(Category)).x) + Scaled(10.0f);
     }
     ImGui::SetCursorScreenPos(ImVec2(X, Top));
     SUIDraw::ColoredText(Message, Color);
@@ -1795,9 +1795,9 @@ bool SUI::BeginBottomBar(FStringView Id, float Height, EUISurface Surface)
 {
     // A side bar of the main viewport: ImGui takes its height out of the work area that the dock space fills
     const FUIColors& Colors = GetStyle().Colors;
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, SUIImGui::ToVec4(SUIDraw::SurfaceColor(Colors, Surface)));
-    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, SUIImGui::ToVec4(SUIDraw::SurfaceColor(Colors, Surface)));
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Colors.Line));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(SUIDraw::SurfaceColor(Colors, Surface)));
+    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, FUIImGui::ToVec4(SUIDraw::SurfaceColor(Colors, Surface)));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.Line));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Scaled(8.0f), Scaled(3.0f)));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
     const FString Name = FString::Format("##{}", Id);
@@ -1830,7 +1830,7 @@ bool SUI::BeginMenu(FStringView Label, bool bEnabled)
     {
         ImGui::Indent(Indent);
     }
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(GetStyle().Colors.PopupLine));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
     const bool bOpen = ImGui::BeginMenu(Text.GetCStr(), bEnabled);
     ImGui::PopStyleColor();
     if (bInMenu)
@@ -1860,7 +1860,7 @@ void SUI::OpenPopupMenu(FStringView Id)
 bool SUI::BeginPopupMenu(FStringView Id)
 {
     const FString Name(Id);
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(GetStyle().Colors.PopupLine));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
     const bool bOpen = ImGui::BeginPopup(Name.GetCStr());
     ImGui::PopStyleColor();
     return bOpen;
@@ -1883,8 +1883,8 @@ bool SUI::ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bo
 
 void SUI::PanelMenuItems()
 {
-    SUIContext& Context = SUIContext::Get();
-    SUIPanelRegistry& Panels = Context.GetPanels();
+    MUIContext& Context = MUIContext::Get();
+    MUIPanelRegistry& Panels = Context.GetPanels();
 
     // Groups in the order their first panel registered
     TArray<FString> Groups;
@@ -1925,13 +1925,13 @@ void SUI::PanelMenuItems()
 
 void SUI::LayoutMenuItems()
 {
-    SUIContext& Context = SUIContext::Get();
+    MUIContext& Context = MUIContext::Get();
     Separator();
     SUIDraw::MenuSection("Layouts");
     for (const FString& Name : Context.GetLayoutNames())
     {
         const SUIDraw::EMenuMark Mark = Name == Context.GetLayoutName() ? SUIDraw::EMenuMark::Dot : SUIDraw::EMenuMark::None;
-        if (SUIDraw::MenuRow(FString::Format("Layout.{}", Name), Mark, Name, SUIContext::IsPresetLayout(Name) ? "engine" : "yours", true))
+        if (SUIDraw::MenuRow(FString::Format("Layout.{}", Name), Mark, Name, MUIContext::IsPresetLayout(Name) ? "engine" : "yours", true))
         {
             Context.ApplyLayout(Name);
         }
@@ -1949,7 +1949,7 @@ void SUI::LayoutMenuItems()
 
 float SUI::GetLayoutStatusWidth()
 {
-    const SUIContext& Context = SUIContext::Get();
+    const MUIContext& Context = MUIContext::Get();
     float Width = MeasureText("Layout:", EUIFont::Small) + Scaled(4.0f) + MeasureText(Context.GetLayoutName(), EUIFont::Small) + ImGui::GetStyle().ItemSpacing.x;
     if (Context.IsLayoutModified())
     {
@@ -1960,7 +1960,7 @@ float SUI::GetLayoutStatusWidth()
 
 void SUI::LayoutStatus()
 {
-    const SUIContext& Context = SUIContext::Get();
+    const MUIContext& Context = MUIContext::Get();
     const FString Name = Context.GetLayoutName();
     const FStringView Modified = "\xC2\xB7 modified";
     const float Width = GetLayoutStatusWidth();
@@ -1988,7 +1988,7 @@ void SUI::Tooltip(FStringView Text)
     {
         ImGui::BeginTooltip();
         ImGui::PushTextWrapPos(Scaled(320.0f));
-        ImGui::TextUnformatted(SUIImGui::Begin(Text), SUIImGui::End(Text));
+        ImGui::TextUnformatted(FUIImGui::Begin(Text), FUIImGui::End(Text));
         ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
     }
@@ -1997,7 +1997,7 @@ void SUI::Tooltip(FStringView Text)
 void SUI::ProgressBar(float Fraction, FStringView Overlay)
 {
     const FString Text(Overlay);
-    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, SUIImGui::ToVec4(GetStyle().Colors.Accent));
+    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, FUIImGui::ToVec4(GetStyle().Colors.Accent));
     ImGui::ProgressBar(FMath::Clamp(Fraction, 0.0f, 1.0f), ImVec2(-FLT_MIN, 0.0f), Overlay.IsEmpty() ? nullptr : Text.GetCStr());
     ImGui::PopStyleColor();
 }
@@ -2011,11 +2011,11 @@ void SUI::CommandLine(FStringView Command)
     std::memcpy(Buffer.GetData(), Command.GetData(), static_cast<size_t>(Length));
     Buffer[Length] = '\0';
 
-    ImGui::PushID(SUIImGui::Begin(Command), SUIImGui::End(Command));
+    ImGui::PushID(FUIImGui::Begin(Command), FUIImGui::End(Command));
     const float CopyWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x;
     {
         const SUIFontScope Scope(EUIFont::Mono);
-        ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(GetStyle().Colors.TextCode));
+        ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(GetStyle().Colors.TextCode));
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - CopyWidth);
         ImGui::InputText("##Command", Buffer.GetData(), static_cast<size_t>(Buffer.Num()), ImGuiInputTextFlags_ReadOnly);
         ImGui::PopStyleColor();
@@ -2031,7 +2031,7 @@ void SUI::CommandLine(FStringView Command)
 
 void SUI::Notify(EUINotify Kind, FStringView Text)
 {
-    SUIContext::Get().Notify(Kind, Text);
+    MUIContext::Get().Notify(Kind, Text);
 }
 
 void SUI::OpenConfirm(FStringView Id)
@@ -2062,7 +2062,7 @@ bool SUI::BeginDialog(FStringView Id)
     ImGui::SetNextWindowPos(Viewport->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Scaled(16.0f), Scaled(14.0f)));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Scaled(6.0f));
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(GetStyle().Colors.PopupLine));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
     const FString Name(Id);
     const ImGuiWindowFlags Flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking;
     const bool bOpen = ImGui::BeginPopupModal(Name.GetCStr(), nullptr, Flags);
@@ -2136,7 +2136,7 @@ FString SUI::IconText(EUIIcon Icon)
 
 const FUIStyle& SUI::GetStyle()
 {
-    return SUIContext::Get().GetStyle();
+    return MUIContext::Get().GetStyle();
 }
 
 void SUI::BeginDisabled(bool bDisabled)
@@ -2151,7 +2151,7 @@ void SUI::EndDisabled()
 
 void SUI::PushFont(EUIFont Font)
 {
-    const SUIContext& Context = SUIContext::Get();
+    const MUIContext& Context = MUIContext::Get();
     ImGui::PushFont(Context.GetFont(Font), Context.GetFontSize(Font));
 }
 
@@ -2172,7 +2172,7 @@ SUIFontScope::~SUIFontScope()
 
 SUIIdScope::SUIIdScope(FStringView Id)
 {
-    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+    ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
 }
 
 SUIIdScope::~SUIIdScope()

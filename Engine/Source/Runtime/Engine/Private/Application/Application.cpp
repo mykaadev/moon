@@ -716,7 +716,7 @@ TResult<void> MApplication::InitializeImGui()
     // is taken out of the display scale; otherwise it would count twice
     const float PixelDensity = FMath::Max(SDL_GetWindowPixelDensity(Window), 1.0f);
     const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window) / PixelDensity, 1.0f);
-    TResult<TUniquePtr<SUIContext>> NewUIContext = SUIContext::Create(GetSettingsStyle(), DisplayScale);
+    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(GetSettingsStyle(), DisplayScale);
     if (NewUIContext.IsError())
     {
         return NewUIContext.GetError();
