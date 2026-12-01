@@ -8,8 +8,20 @@ void SUIPanelRegistry::Register(FUIPanelDesc Desc)
             == nullptr,
         "A panel with the id '{}' is already registered.", Desc.Id);
 
+    // A state saved under an old id counts for the panel
+    const auto IsSavedIn = [&Desc](const TSet<FString>& Saved)
+    {
+        for (const FString& Id : Saved)
+        {
+            if (Desc.HasId(Id))
+            {
+                return true;
+            }
+        }
+        return false;
+    };
     FUIPanel Panel;
-    Panel.bOpen = SavedOpen.Contains(Desc.Id) || (!SavedClosed.Contains(Desc.Id) && Desc.bOpenByDefault);
+    Panel.bOpen = IsSavedIn(SavedOpen) || (!IsSavedIn(SavedClosed) && Desc.bOpenByDefault);
     Panel.Desc = MoveTemp(Desc);
     Panels.Add(MoveTemp(Panel));
     ++Revision;
@@ -18,7 +30,7 @@ void SUIPanelRegistry::Register(FUIPanelDesc Desc)
 void SUIPanelRegistry::Unregister(FStringView Id)
 {
     const int32 Index = Panels.IndexOfByPredicate([Id](const FUIPanel& Panel)
-        { return Panel.Desc.Id == Id; });
+        { return Panel.Desc.HasId(Id); });
     if (Index == IndexNone)
     {
         return;
@@ -35,7 +47,7 @@ void SUIPanelRegistry::Unregister(FStringView Id)
 void SUIPanelRegistry::SetOpen(FStringView Id, bool bOpen)
 {
     FUIPanel* const Panel = Panels.FindByPredicate([Id](const FUIPanel& Candidate)
-        { return Candidate.Desc.Id == Id; });
+        { return Candidate.Desc.HasId(Id); });
     if (Panel != nullptr && Panel->bOpen != bOpen)
     {
         Panel->bOpen = bOpen;
@@ -47,7 +59,7 @@ const FUIPanelDesc* SUIPanelRegistry::FindDesc(FStringView Id) const
 {
     for (const FUIPanel& Panel : Panels)
     {
-        if (Panel.Desc.Id == Id)
+        if (Panel.Desc.HasId(Id))
         {
             return &Panel.Desc;
         }
@@ -58,7 +70,7 @@ const FUIPanelDesc* SUIPanelRegistry::FindDesc(FStringView Id) const
 bool SUIPanelRegistry::IsOpen(FStringView Id) const
 {
     const FUIPanel* const Panel = Panels.FindByPredicate([Id](const FUIPanel& Candidate)
-        { return Candidate.Desc.Id == Id; });
+        { return Candidate.Desc.HasId(Id); });
     return Panel != nullptr && Panel->bOpen;
 }
 

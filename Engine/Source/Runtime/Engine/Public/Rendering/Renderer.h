@@ -82,6 +82,9 @@ public: // Functions
     /** Draws the outline of a circle in world space */
     void DrawWorldCircle(FVector2 Center, float Radius, FColor Color);
 
+    /** Draws a line in world space, one pixel wide */
+    void DrawWorldLine(FVector2 From, FVector2 To, FColor Color);
+
     /** Draws triangles in screen space: each three Indices name the corners of one, among Vertices. With a Texture, each vertex's TextureCoordinate (0 to 1) picks the point of it, and its Color multiplies it */
     void DrawTriangles(const class MTexture* Texture, TArrayView<const struct FRenderVertex> Vertices, TArrayView<const int32> Indices);
 

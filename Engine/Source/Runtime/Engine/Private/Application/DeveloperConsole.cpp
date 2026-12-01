@@ -298,6 +298,10 @@ void SDeveloperConsole::DrawVariablesPanel()
             }
             SUI::TableRow();
             SUI::TableColumn();
+            if (Setting.Value != Setting.DefaultValue)
+            {
+                SUI::MarkRowChanged();
+            }
             SUI::TextMono(Setting.Name);
             SUI::Tooltip(Setting.Description);
             SUI::TableColumn();
@@ -406,10 +410,9 @@ void SDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
     }
 
     // Numbers and text apply as soon as they are valid; while they are not, the field keeps what is typed.
-    // A value that differs from the default shows in amber
+    // A value that differs from the default has the changed mark on its row
     FString Text = Setting.Value;
-    const EUITone Tone = Setting.Value != Setting.DefaultValue ? EUITone::Warning : EUITone::Normal;
-    if (SUI::TextField(Setting.Name, Text, "", EUIFont::Mono, Tone) && Settings.FindSetting(Setting.Name).IsSet())
+    if (SUI::TextField(Setting.Name, Text, "", EUIFont::Mono, EUITone::Normal) && Settings.FindSetting(Setting.Name).IsSet())
     {
         (void)Settings.SetValue(Setting.Name, Text, ESettingLayer::Console);
     }

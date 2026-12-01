@@ -20,7 +20,7 @@ Double-click the prefab in the Content tab of the drawer: an instance appears in
 
 ## 3. Change one instance
 
-Select one instance and change a value in Details, such as the sprite's **Tint**. A dot appears before the label, and the component's header says "1 changed": Details compares an instance with its prefab, not with the defaults. The arrow at the end of the row takes the value back to the prefab's. The root's **Transform** compares with the defaults instead, because each instance keeps its own place.
+Select one instance and change a value in Details, such as the sprite's **Tint**. A blue dot appears at the left of the row, and of the component's header: Details compares an instance with its prefab, not with the defaults. The arrow at the end of the row takes the value back to the prefab's. The root's **Transform** compares with the defaults instead, because each instance keeps its own place.
 
 ## 4. Apply it to every instance
 

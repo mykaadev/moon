@@ -44,6 +44,7 @@ How each part works. Look things up here; you do not need to read these in order
 | [Scenes](Reference/Scenes.md) | scene folders and object files, entity ids and references, the startup scene, saving in the editor |
 | [Prefabs](Reference/Prefabs.md) | hierarchies of entities placed many times; instances that save only what differs; nesting, variants and scene instances; the prefab commands |
 | [2D Physics](Reference/Physics2D.md) | bodies, colliders and sensors; one physics step; units and the plane; contacts |
+| [Debug Drawing](Reference/DebugDraw.md) | categories of debug shapes that the console, a setting and the viewport switch; the physics' colliders and contacts; drawing from gameplay |
 | [Audio](Reference/Audio.md) | sound assets, playing sounds once and in loops, the master volume, playing without an audio device |
 | [The command-line tool](Reference/CLI.md) | `<Project>CLI`: the editor's commands without a window, one after another or in a session, with JSON results |
 | [Input](Reference/Input.md) | actions, contexts and bindings in `.input` files; keyboard, mouse and gamepad |
@@ -67,6 +68,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 | [Commands and undo](Design/CommandsAndUndo.md) | one command registry for menus, keys, the palette and the console; snapshots for undo |
 | [Scenes](Design/Scenes.md) | one file per entity, lasting ids, Play from the edited scene |
 | [World](Design/World.md) | the design of the world: who owns and steps it, behaviours and subsystems, and why |
+| [The editor, step 6](Design/Editor.md) | what step 6 adds to the editor, in passes, and the decisions of each |
 | [2D Physics](Design/Physics2D.md) | where the physics components live, the transform as the truth, the Physics tick group, units |
 | [Moon Insights](Design/Insights.md) | the profiler: capture API, the Insights panel, the plan for the viewer |
 | [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |

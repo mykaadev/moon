@@ -58,7 +58,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Search by name, type or id | Main | Built (pass 3) |
 | Create entity | Main | Built |
 | Columns: visibility, Label, Type, Id | Main | Built (pass 3); the label sorts A to Z or Z to A |
-| Rows: eye, caret, icon (folder, prefab, entity), unsaved dot, problem mark | Main | Built (pass 3); the eye hides in the viewport only and is not saved |
+| Rows: eye, caret, icon (folder, prefab, entity), unsaved mark, problem mark | Main | Built (pass 3); the eye hides in the viewport only and is not saved. The unsaved mark is the changed mark at the row's left edge, as everywhere |
 | Folders | Main | Built (pass 3): saved in object files, kept by undo, entity.move and folder.rename; Details shows a selected folder (pass 4) |
 | Footer: "N of M entities · K unsaved", "1 selected" | Main | Built (pass 3) |
 
@@ -70,7 +70,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Play banner ("Play world · edits here are temporary") | Main | Built (pass 4) |
 | Name, Active, Id | Main | Built (pass 4): Active is saved, undoable, and stops drawing and behaviors; the id copies |
 | Search properties, Changed, Add | Main | Built (pass 4) |
-| Components that fold, with "N changed" | Main | Built (pass 4) |
+| Components that fold, with "N changed" | Main | Built (pass 4); changed since: the count badge is the changed mark at the header's left edge, the one mark for every changed row |
 | Category headers | Inspector | Built (pass 4); Moon Miner's rocks use Motion and Ore |
 | Changed dot and brighter label | Main, Inspector | Built (pass 4) |
 | Vectors with X, Y, Z (and Roll, Pitch, Yaw) colors | Main | Built (pass 4) |

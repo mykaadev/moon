@@ -19,7 +19,7 @@ property.set --entity=Ball --path=Collider2D.Radius --value=50
 property.set --entity=Ball --path=Body2D.Velocity --value=[600, 0]
 ```
 
-Nothing moves yet: the edit world never steps. Press **Play**. The ball rolls off to the right, through everything.
+Nothing moves yet: the edit world never steps. To see the colliders, open the viewport's **Show** menu and switch on **Static Colliders** and **Moving Bodies**, or type `show colliders` and `show bodies` in the console. Press **Play**. The ball rolls off to the right, through everything.
 
 ## 2. Build walls
 

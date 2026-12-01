@@ -141,6 +141,9 @@ private:
     /** Where Location shows on the canvas, in UI pixels */
     [[nodiscard]] FViewPoint ToCanvas(const FVector& Location) const;
 
+    /** Draws Shape, a debug shape on the scene's plane, as lines in the view */
+    void DrawDebugShape(const class SUICanvas& Canvas, const struct FDebugShape& Shape) const;
+
     /** The world axis that a rotation turns around in this view */
     [[nodiscard]] FVector GetRotationAxis() const;
 

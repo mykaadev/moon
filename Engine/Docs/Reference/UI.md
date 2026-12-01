@@ -172,9 +172,10 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 
 | Call | Does |
 | --- | --- |
-| `BeginTable(Id, Columns, Height, bShowHeader)`, `TableRow`, `TableColumn`, `EndTable` | a striped table with a fixed header in small faint text, and no column lines |
-| `SelectableRow(Id, bSelected, Height)`, `WasDoubleClicked()` | a selectable row; widgets drawn after it sit on top |
-| `BeginProperties(Id)`, `Property(Label)`, `EndProperties` | a label/value grid with striped rows |
+| `BeginTable(Id, Columns, Height, bShowHeader)`, `TableRow`, `TableColumn`, `EndTable` | a striped table with a fixed header in small faint text, and no column lines. A row is tall enough for a field with the cell padding above and below, so it never grows; `TableColumn` starts each cell at the row's middle, so fields, icons and text, in any font size, line up across the row |
+| `SelectableRow(Id, bSelected, Height)`, `WasDoubleClicked()` | a selectable row; widgets drawn after it sit on top. In a table, the selected or hovered color is the row's background, over the whole row and its gutter |
+| `BeginProperties(Id)`, `Property(Label, bChanged)`, `EndProperties` | a label/value grid with striped rows; a changed property gets the changed mark |
+| `MarkRowChanged()` | the one mark for a row that changed or is not saved: a blue dot over the row's left edge, in the middle of the panel's left margin, so every mark in every panel lines up at the same distance from the panel's edge. In a table, that margin is the row's gutter: it takes the row's stripe, selection and hover colors, and the mark lies on top. It takes no room; call it after the row's `SelectableRow` |
 | `BeginLog(Id, Size, Kind)`, `LogLine(Text, Tone)`, `LogEntry(Time, Category, Message, Tone)`, `EndLog(bFollow)` | monospace lines that follow the newest line. `EUILog`: `Boxed` (a sunken box with stripes), `Rows` (20 px striped rows on the panel, the Output Log), `Plain` (lines on the surface below, the console). `LogEntry` writes a quiet time, an 88 px category column and the message |
 | `BeginTabs`, `BeginTab`, `EndTab`, `EndTabs` | tabs |
 

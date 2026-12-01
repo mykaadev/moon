@@ -12,6 +12,12 @@ struct FContact2D final
 
     /** The other */
     FEntity B;
+
+    /** Where they touch, in centimeters on the 2D plane; for a sensor, where the body is */
+    FVector2 Point;
+
+    /** The direction from A to B where they touch, of length 1, on the 2D plane */
+    FVector2 Normal;
 };
 
 // The 2D physics of a world. Each entity with a Body 2D or a Collider 2D, and a transform,
@@ -106,6 +112,9 @@ private:
     /** Reads the contacts and sensor events of the step */
     void ReadEvents(MWorld& World);
 
+    /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
+    void DrawDebug(MWorld& World, float FixedDeltaTime);
+
     /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
     [[nodiscard]] FEntity FindShapeEntity(MWorld& World, uint64 ShapeId) const;
 
@@ -130,6 +139,22 @@ private: // Variables
 
     /** The pairs that touch now, in the order they began to */
     TArray<FContact2D> Touching;
+
+    /** A contact that began a short time ago, still drawn */
+    struct FRecentContact
+    {
+        /** Where and which way */
+        FContact2D Contact;
+
+        /** Seconds before it stops being drawn */
+        float TimeLeft = 0.0f;
+    };
+
+    /** The contacts that began a short time ago, for debug drawing */
+    TArray<FRecentContact> RecentContacts;
+
+    /** How long a contact stays drawn, in seconds */
+    static constexpr float ContactDrawTime = 0.5f;
 
     /** The gravity the physics world has, in centimeters per second squared */
     FVector2 Gravity;

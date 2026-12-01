@@ -264,6 +264,15 @@ public: // Functions
     /** Starts the next row of the table */
     static void TableRow();
 
+    /**
+     * Marks the row that starts here as changed or not saved: a blue dot over the row's left
+     * edge, in the middle of the panel's left margin, so it takes no room and moves nothing.
+     * Every changed or unsaved row in every panel shows this one mark, at the same distance
+     * from the panel's edge. In a table, the margin takes the row's color; call it after the
+     * row's SelectableRow, so the mark lies on top
+     */
+    static void MarkRowChanged();
+
     /** Moves to the next cell of the row */
     static void TableColumn();
 

@@ -227,8 +227,9 @@ In Debug and Development builds, the console key (**`**, the key left of 1) open
 | `clear` | removes the output |
 | `stat fps`, `stat unit`, `stat none` | show or hide the frame rate, the frame, game, render and UI times and the fixed steps of the last frame against `p.MaxStepsPerFrame`, or neither, in the top-right corner of the game |
 | `slomo <scale>` | sets the cheat `p.TimeScale`: 0.5 is half speed, 0 pauses |
+| `show [category \| all \| none]` | switches a kind of [debug drawing](DebugDraw.md) on or off, such as `show colliders`; alone, lists them. Not in Shipping builds |
 
-The overlay's **Console Variables** panel (`Debug.ConsoleVariables`) lists every setting with its value (in amber when it differs from the default), default, layer and flags, and edits values in the console layer. **Save Changes to User** moves the console's changes into the user's settings file; it is off when the run keeps no user settings, as in automated runs.
+The overlay's **Console Variables** panel (`Debug.ConsoleVariables`) lists every setting with its value (with the changed mark when it differs from the default), default, layer and flags, and edits values in the console layer. **Save Changes to User** moves the console's changes into the user's settings file; it is off when the run keeps no user settings, as in automated runs.
 
 `-Exec="stat unit;show colliders"` runs commands after the game's `OnStart`, and logs each answer.
 

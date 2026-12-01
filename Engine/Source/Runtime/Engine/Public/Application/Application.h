@@ -296,6 +296,9 @@ private: // Variables
     /** audio.Volume: how loud every sound plays, from 0 to 1 */
     TSetting<float> VolumeSetting;
 
+    /** debug.Show: the debug drawing categories that are on, separated by commas */
+    TSetting<FString> DebugShowSetting;
+
     /** The console, which changes the settings */
     MConsole Console{Settings};
 

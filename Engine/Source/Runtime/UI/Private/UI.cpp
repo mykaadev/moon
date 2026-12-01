@@ -205,8 +205,20 @@ void SUI::TextMono(FStringView Text, EUITone Tone)
 
 void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone)
 {
+    // On a line aligned to fields, text in another size keeps the line's middle; the next item on the line keeps the line's own
+    const float LineFontSize = ImGui::GetFontSize();
     const SUIFontScope Scope(Font);
+    ImGuiWindow* const Window = ImGui::GetCurrentWindow();
+    const float LineOffset = Window->DC.CurrLineTextBaseOffset;
+    if (LineOffset > 0.0f)
+    {
+        Window->DC.CurrLineTextBaseOffset = LineOffset + (LineFontSize - ImGui::GetFontSize()) * 0.5f;
+    }
     SUIDraw::ColoredText(Text, GetStyle().GetToneColor(Tone));
+    if (LineOffset > 0.0f)
+    {
+        Window->DC.PrevLineTextBaseOffset = LineOffset;
+    }
 }
 
 void SUI::Title(FStringView Text)
@@ -1173,24 +1185,93 @@ float SUI::GetTableHeight(int32 Rows, bool bShowHeader)
     return Row * static_cast<float>(FMath::Max(Rows, 1)) + Header + Scaled(4.0f);
 }
 
+// The part of a table row left of the table, in the panel's margin: the column of the changed
+// mark. It takes the row's color, so the mark sits on the row like the rest of its content
+class FUIRowGutter final
+{
+public: // Functions
+    FUIRowGutter() = delete;
+
+    /** Fills the current row's gutter with Color; nothing outside a table, or for a transparent color */
+    static void Paint(ImU32 Color)
+    {
+        const ImGuiTable* const Table = ImGui::GetCurrentTable();
+        if (Table == nullptr || (Color & IM_COL32_A_MASK) == 0)
+        {
+            return;
+        }
+        ImGuiWindow* const Window = ImGui::GetCurrentWindow();
+        const float Left = Window->RootWindow->Rect().Min.x;
+        const float Right = Table->OuterRect.Min.x;
+        if (Right <= Left)
+        {
+            return;
+        }
+        ImDrawList* const DrawList = Window->DrawList;
+        DrawList->PushClipRect(ImVec2(Left, Table->BgClipRect.Min.y), ImVec2(Right, Table->BgClipRect.Max.y), false);
+        DrawList->AddRectFilled(ImVec2(Left, Table->RowPosY1), ImVec2(Right, Table->RowPosY1 + Table->RowMinHeight), Color);
+        DrawList->PopClipRect();
+    }
+};
+
 void SUI::TableRow()
 {
-    ImGui::TableNextRow(ImGuiTableRowFlags_None, Scaled(GetStyle().Metrics.RowHeight));
+    // Tall enough for a field and the cell padding above and below it, so a row never grows and its middle is exact
+    const float FieldRow = ImGui::GetFrameHeight() + ImGui::GetStyle().CellPadding.y * 2.0f;
+    ImGui::TableNextRow(ImGuiTableRowFlags_None, FMath::Max(Scaled(GetStyle().Metrics.RowHeight), FieldRow));
+
+    // The stripe reaches into the gutter, as the table draws it on the row
+    const ImGuiTable* const Table = ImGui::GetCurrentTable();
+    if (Table != nullptr && (Table->Flags & ImGuiTableFlags_RowBg) != 0)
+    {
+        FUIRowGutter::Paint(ImGui::GetColorU32((Table->RowBgColorCounter & 1) != 0 ? ImGuiCol_TableRowBgAlt : ImGuiCol_TableRowBg));
+    }
 }
 
 void SUI::TableColumn()
 {
+    // The content sits in the middle of the row: a field or a button fills the frame height there, and text lines up with it
     ImGui::TableNextColumn();
+    if (const ImGuiTable* const Table = ImGui::GetCurrentTable())
+    {
+        const float Top = Table->RowPosY1 + FMath::Max(0.0f, (Table->RowMinHeight - ImGui::GetFrameHeight()) * 0.5f);
+        ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, Top));
+    }
     ImGui::AlignTextToFramePadding();
 }
 
 bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height)
 {
+    // The highlight covers the whole row, from its top padding, while the content after it stays in the middle
     const ImVec2 Start = ImGui::GetCursorPos();
-    const float RowHeight = Scaled(Height > 0.0f ? Height : GetStyle().Metrics.RowHeight) - ImGui::GetStyle().CellPadding.y * 2.0f;
+    float RowHeight = Scaled(Height > 0.0f ? Height : GetStyle().Metrics.RowHeight) - ImGui::GetStyle().CellPadding.y * 2.0f;
+    if (const ImGuiTable* const Table = ImGui::GetCurrentTable(); Table != nullptr && Height <= 0.0f)
+    {
+        ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, Table->RowPosY1 + Table->RowCellPaddingY));
+        RowHeight = Table->RowMinHeight - Table->RowCellPaddingY * 2.0f;
+    }
     const FString Label = FString::Format("##{}", Id);
     const ImGuiSelectableFlags Flags = ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick;
+
+    // In a table, the selectable only takes the clicks: the row's background shows its state, over the whole row and its gutter
+    const bool bInTable = ImGui::GetCurrentTable() != nullptr;
+    if (bInTable)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Header, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, IM_COL32(0, 0, 0, 0));
+    }
     const bool bClicked = ImGui::Selectable(Label.GetCStr(), bSelected, Flags, ImVec2(0.0f, RowHeight));
+    if (bInTable)
+    {
+        ImGui::PopStyleColor(3);
+        const ImGuiCol State = ImGui::IsItemActive() ? ImGuiCol_HeaderActive : (ImGui::IsItemHovered() ? ImGuiCol_HeaderHovered : (bSelected ? ImGuiCol_Header : ImGuiCol_COUNT));
+        if (State != ImGuiCol_COUNT)
+        {
+            ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, ImGui::GetColorU32(State));
+            FUIRowGutter::Paint(ImGui::GetColorU32(State));
+        }
+    }
     ImGui::SetCursorPos(Start);
     ImGui::AlignTextToFramePadding();
     return bClicked;
@@ -1277,29 +1358,38 @@ bool SUI::BeginProperties(FStringView Id)
 void SUI::Property(FStringView Label)
 {
     TableRow();
-    ImGui::TableNextColumn();
-    ImGui::AlignTextToFramePadding();
+    TableColumn();
     Text(Label, EUITone::Muted);
-    ImGui::TableNextColumn();
-    ImGui::AlignTextToFramePadding();
+    TableColumn();
     ImGui::SetNextItemWidth(-FLT_MIN);
+}
+
+void SUI::MarkRowChanged()
+{
+    // Always the same distance from the panel's left edge, in the middle of its margin, whether the
+    // row is in the panel itself, in a table, or in a list inside the panel: every mark lines up
+    ImGuiWindow* const Panel = ImGui::GetCurrentWindow()->RootWindow;
+    const float Margin = Panel->WindowPadding.x >= Scaled(6.0f) ? Panel->WindowPadding.x : Scaled(10.0f);
+    const float Center = Panel->Rect().Min.x + Margin * 0.5f;
+    // In a table, the middle of the row; elsewhere, the middle of the frame-high line that starts here
+    const ImGuiTable* const Table = ImGui::GetCurrentTable();
+    const float Middle = Table != nullptr ? Table->RowPosY1 + Table->RowMinHeight * 0.5f : ImGui::GetCursorScreenPos().y + ImGui::GetFrameHeight() * 0.5f;
+    ImDrawList* const DrawList = ImGui::GetWindowDrawList();
+    DrawList->PushClipRect(Panel->Rect().Min, Panel->Rect().Max, false);
+    DrawList->AddCircleFilled(ImVec2(Center, Middle), Scaled(2.5f), SUIImGui::ToU32(GetStyle().Colors.Accent));
+    DrawList->PopClipRect();
 }
 
 void SUI::Property(FStringView Label, bool bChanged)
 {
     TableRow();
-    ImGui::TableNextColumn();
-    ImGui::AlignTextToFramePadding();
-    const ImVec2 Cursor = ImGui::GetCursorScreenPos();
-    const float Radius = Scaled(2.5f);
+    TableColumn();
     if (bChanged)
     {
-        ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(Cursor.x + Radius, Cursor.y + ImGui::GetTextLineHeight() * 0.5f + ImGui::GetStyle().FramePadding.y), Radius, SUIImGui::ToU32(GetStyle().Colors.Accent));
+        MarkRowChanged();
     }
-    ImGui::SetCursorScreenPos(ImVec2(Cursor.x + Radius * 2.0f + Scaled(5.0f), Cursor.y));
     Text(Label, bChanged ? EUITone::Normal : EUITone::Muted);
-    ImGui::TableNextColumn();
-    ImGui::AlignTextToFramePadding();
+    TableColumn();
     ImGui::SetNextItemWidth(-FLT_MIN);
 }
 

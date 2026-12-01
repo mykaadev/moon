@@ -1,5 +1,7 @@
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
+#include "World/DebugDraw.h"
+#include "World/Physics2DComponents.h"
 #include "World/TopDownPlane.h"
 #include "World/World.h"
 
@@ -259,4 +261,38 @@ TEST_CASE("A destroyed entity can be made again with its number, but not while t
     CHECK(World->GetEntity(Number) == Rock);
     Rock.Destroy();
     CHECK_FALSE(World->GetEntity(Number).IsValid());
+}
+
+TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the next fixed step")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay", .Color = FColor::FromHex(0xF2A27E)});
+    Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
+    CHECK(Debug.GetShapes().IsEmpty());
+
+    Debug.SetShownList("AI.Paths, contacts");
+    CHECK(Debug.IsShown("ai.paths"));
+    CHECK(Debug.GetShownList() == "ai.paths,contacts");
+    Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
+    REQUIRE(Debug.GetShapes().Num() == 1);
+    CHECK(Debug.GetShapes()[0].Color == FColor::FromHex(0xF2A27E));
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Debug.GetShapes().IsEmpty());
+
+    // Colliders come from their components: a sensor is a trigger, a collider without a body is static
+    const FEntity Wall = World->CreateEntity("Wall");
+    Wall.Add<FTransformComponent>();
+    Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box});
+    const FEntity Zone = World->CreateEntity("Zone");
+    Zone.Add<FTransformComponent>();
+    Zone.Add<FCollider2DComponent>({.bSensor = true});
+    World->RefreshTransforms();
+    TArray<FDebugShape> Shapes;
+    Debug.AddColliderShapes(*World, 1.0f, Shapes);
+    CHECK(Shapes.IsEmpty());
+    Debug.SetShown(MDebugDraw::Triggers, true);
+    Debug.AddColliderShapes(*World, 1.0f, Shapes);
+    REQUIRE(Shapes.Num() == 1);
+    CHECK(Shapes[0].Kind == EDebugShape::Circle);
 }

@@ -15,6 +15,7 @@
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "World/DebugDraw.h"
 #include "World/Scene.h"
 #include "World/Prefab.h"
 #include "World/TopDownPlane.h"
@@ -198,6 +199,10 @@ private: // Variables
 // rules never read what it writes
 class MMoonMinerLook final : public MBehaviour
 {
+public: // Variables
+    /** The debug drawing category of the mining range */
+    static constexpr FStringView MiningRangeCategory = "mining.range";
+
 public: // Functions
     /** A behaviour that follows Look */
     explicit MMoonMinerLook(FMoonMinerLookState& InLook)
@@ -206,7 +211,7 @@ public: // Functions
     }
 
     /** Moves the camera, shows the ship and the flame, and sizes the crystals, after each step of the rules */
-    void OnFixedUpdate(MWorld&, float) override
+    void OnFixedUpdate(MWorld& World, float) override
     {
         if (Look.Run == nullptr)
         {
@@ -234,6 +239,18 @@ public: // Functions
             const float Size = Rock.Radius * (0.6f + 0.6f * OreFraction);
             Crystal.Get<FSpriteComponent>().Size = {Size, Size};
             Crystal.Get<FTransformComponent>().Local.Rotation = RockEntity.Get<FTransformComponent>().Local.Rotation.Inverse() * Upright;
+        }
+
+        // The mining range, for development: how far the laser reaches from the ship, and a line to the rock it would mine
+        MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
+        if (Debug != nullptr && Debug->IsShown(MiningRangeCategory) && Look.bShowShip)
+        {
+            const FVector ShipLocation = FTopDownPlane::FromPlane(Ship.Position);
+            Debug->Circle(MiningRangeCategory, ShipLocation, FMiningRun::MiningRange);
+            if (const TOptional<FOreRock> Rock = Look.Run->GetRockInRange(); Rock.IsSet())
+            {
+                Debug->Line(MiningRangeCategory, ShipLocation, FTopDownPlane::FromPlane(Rock->Position));
+            }
         }
     }
 
@@ -366,20 +383,12 @@ public: // Functions
                 DrawDebugPanel();
             },
         });
-        ShowColliders = Application.GetSettings().Register<bool>({
-                                                                     .Name = "MoonMiner.ShowColliders",
-                                                                     .Description = "Draw the collision circles of the ship, the rocks and the debris",
-                                                                 },
-            false);
-        Application.GetConsole().RegisterCommand({
-            .Name = "show colliders",
-            .Description = "Show or hide the collision circles: MoonMiner.ShowColliders",
-            .Run = [this, &Settings = Application.GetSettings()](MConsole& Console, TArrayView<const FString>)
-            {
-                (void)Settings.SetValue("MoonMiner.ShowColliders", ShowColliders.Get() ? "false" : "true", ESettingLayer::Console);
-                Console.Print(FString::Format("Collision circles {}.", ShowColliders.Get() ? "on" : "off"), EConsoleTone::Success);
-            },
-        });
+
+        // The game's own debug drawing, which the console's show and the viewport's Show menu switch with the engine's
+        if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
+        {
+            Debug->AddCategory({.Name = FString(MMoonMinerLook::MiningRangeCategory), .Label = "Mining Range", .Group = "Moon Miner", .Color = FColor::FromHex(0xF2A27E)});
+        }
 #endif
 
         // The scene's World Settings give the background; without a scene, space is the game's own color
@@ -463,12 +472,6 @@ public: // Functions
         {
             ENGINE_TRACE_SCOPE("MoonMiner.DrawWorld");
             DrawRings(Renderer);
-#if !ENGINE_BUILD_SHIPPING
-            if (ShowColliders.Get())
-            {
-                DrawColliders(Renderer);
-            }
-#endif
         }
         ENGINE_TRACE_SCOPE("MoonMiner.DrawScreen");
 
@@ -484,8 +487,6 @@ public: // Functions
     {
 #if !ENGINE_BUILD_SHIPPING
         Application.GetUI().GetPanels().Unregister("MoonMiner.Run");
-        Application.GetConsole().UnregisterCommand("show colliders");
-        Application.GetSettings().Unregister("MoonMiner.ShowColliders");
 #else
         (void)Application;
 #endif
@@ -796,24 +797,6 @@ private:
     }
 
 #if !ENGINE_BUILD_SHIPPING
-    /** Draws the circles that the rules test for collisions, for development */
-    void DrawColliders(MRenderer& Renderer) const
-    {
-        for (const FOreRock& Rock : Run->GetRocks())
-        {
-            Renderer.DrawWorldCircle(Blend(Rock.PreviousPosition, Rock.Position), Rock.Radius, ColliderColor);
-        }
-        for (const FDebris& Piece : Run->GetDebris())
-        {
-            Renderer.DrawWorldCircle(Blend(Piece.PreviousPosition, Piece.Position), FMiningRun::DebrisRadius, ColliderColor);
-        }
-        if (State != EMoonMinerState::Title)
-        {
-            const FShip Ship = Run->GetShip();
-            Renderer.DrawWorldCircle(Blend(Ship.PreviousPosition, Ship.Position), FMiningRun::ShipRadius, ColliderColor);
-        }
-    }
-
     /** Shows the state of the run, for development */
     void DrawDebugPanel()
     {
@@ -969,11 +952,6 @@ private: // Variables
     /** True when the ship flies itself */
     bool bAutopilot = false;
 
-    /** MoonMiner.ShowColliders: draw the collision circles */
-    TSetting<bool> ShowColliders;
-
-    /** The color of the collision circles */
-    static constexpr FColor ColliderColor{125, 203, 154, 220};
 #endif
 };
 

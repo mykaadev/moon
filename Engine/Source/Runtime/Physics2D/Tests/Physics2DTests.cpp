@@ -103,7 +103,12 @@ TEST_CASE("A bounce keeps the restitution's share of the speed, and the contact 
         Test.Step();
         for (const FContact2D& Contact : Test.Physics.GetContacts())
         {
-            Reported += (Contact.A == Ball && Contact.B == Wall) || (Contact.A == Wall && Contact.B == Ball) ? 1 : 0;
+            const bool bPair = (Contact.A == Ball && Contact.B == Wall) || (Contact.A == Wall && Contact.B == Ball);
+            Reported += bPair ? 1 : 0;
+
+            // Where they touch: the wall's face, 50 cm before its center; the direction runs along the 2D x axis
+            CHECK(Contact.Point.X == doctest::Approx(250.0f).epsilon(0.02));
+            CHECK(FMath::Abs(Contact.Normal.X) == doctest::Approx(1.0f).epsilon(0.01));
         }
     }
     CHECK(Reported == 1);

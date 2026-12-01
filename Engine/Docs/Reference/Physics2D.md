@@ -60,7 +60,7 @@ public:
 
 | Call | Gives |
 | --- | --- |
-| `Physics.GetContacts()` | the pairs that began to touch in the last step: two bodies, or a sensor (`A`) and the body that went into it (`B`). Each pair is reported once, when it begins |
+| `Physics.GetContacts()` | the pairs that began to touch in the last step: two bodies, or a sensor (`A`) and the body that went into it (`B`). Each pair is reported once, when it begins, with `Point`, where they touch on the 2D plane (for a sensor, where the body is), and `Normal`, the direction from A to B |
 | `Physics.IsTouching(A, B)` | true while A and B touch, or while one is a sensor that the other is inside |
 | `Physics.GetTouching(Entity)` | every entity that touches Entity now, or is inside it when it is a sensor |
 | `Physics.GetBodyCount()` | how many bodies there are |
@@ -85,4 +85,4 @@ The editor's edit world has no physics, so bodies stay where they are put until 
 
 ## What comes next
 
-The side-view plane, ray and shape queries, joints, collision layers, and drawing the colliders in the editor's view. 3D physics comes with 3D, on Box3D.
+The side-view plane, ray and shape queries, joints and collision layers. To see the bodies, switch on their [debug drawing](DebugDraw.md): `show colliders`, `show bodies`, `show triggers`, `show contacts`, `show velocities`. 3D physics comes with 3D, on Box3D.

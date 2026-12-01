@@ -33,6 +33,7 @@ void SDetailsPanel::Start()
     SUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     Panels.Register({
         .Id = FString(DetailsPanelId),
+        .OldIds = {"Level.Details"},
         .Title = "Details",
         .Group = "Scene",
         .Icon = EUIIcon::Settings,
@@ -45,6 +46,7 @@ void SDetailsPanel::Start()
     });
     Panels.Register({
         .Id = FString(WorldSettingsPanelId),
+        .OldIds = {"Level.WorldSettings"},
         .Title = "World Settings",
         .Group = "Scene",
         .Icon = EUIIcon::Scene,
@@ -317,9 +319,13 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
         }
         bAnyShown = true;
 
-        // The header: fold, name, how many values changed, remove
+        // The header: fold, name, remove; a component with changed values has the changed mark at its left edge
         const bool bFolded = Folded.Contains(Type.Struct->Name) && !bFilters;
         SUI::Separator();
+        if (SPropertyGrid::CountChanged(*Type.Struct, Component, ComponentContext.Base) > 0)
+        {
+            SUI::MarkRowChanged();
+        }
         if (SUI::IconButton(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, bFolded ? "Show its properties" : "Fold it"))
         {
             const int32 Found = Folded.Find(Type.Struct->Name);
@@ -334,12 +340,6 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
         }
         SUI::SameLine(2.0f);
         SUI::Heading(Type.Struct->DisplayName);
-        const int32 ChangedCount = SPropertyGrid::CountChanged(*Type.Struct, Component, ComponentContext.Base);
-        if (ChangedCount > 0)
-        {
-            SUI::SameLine(8.0f);
-            SUI::Tag(FString::Format("{} changed", ChangedCount), EUITone::Accent);
-        }
         if (bRemovable)
         {
             SUI::SameLine();

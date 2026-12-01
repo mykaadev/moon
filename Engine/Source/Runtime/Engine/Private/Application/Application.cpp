@@ -11,6 +11,7 @@
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "World/DebugDraw.h"
 #include "World/Scene.h"
 #include "World/Prefab.h"
 #include "World/WorldRenderer.h"
@@ -126,6 +127,9 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Application->Assets = NewAssets.StealValue();
     Application->Audio = MAudio::Create();
     Application->Audio->SetMasterVolume(Application->VolumeSetting.Get());
+#if !ENGINE_BUILD_SHIPPING
+    Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics).SetShownList(Application->DebugShowSetting.Get());
+#endif
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->GameWorld = MWorld::Create();
     Application->GameWorld->SetSession(&Application->Session);
@@ -252,6 +256,18 @@ TResult<void> MApplication::InitializeSettings()
                                                     .bCheat = true,
                                                 },
         1.0f);
+    DebugShowSetting = Settings.Register<FString>({
+                                                      .Name = "debug.Show",
+                                                      .Description = "The debug drawing that is on, such as colliders,contacts; the console's show switches it",
+                                                      .OnChanged = [this]()
+                                                      {
+                                                          if (MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>())
+                                                          {
+                                                              Debug->SetShownList(DebugShowSetting.Get());
+                                                          }
+                                                      },
+                                                  },
+        FString());
     VolumeSetting = Settings.Register<float>({
                                                  .Name = "audio.Volume",
                                                  .Description = "How loud every sound plays, from 0 (silent) to 1",
@@ -264,6 +280,48 @@ TResult<void> MApplication::InitializeSettings()
                                                  },
                                              },
         1.0f);
+#if !ENGINE_BUILD_SHIPPING
+    Console.RegisterCommand({
+        .Name = "show",
+        .Arguments = "[category | all | none]",
+        .Description = "Switch a kind of debug drawing on or off, such as colliders or contacts; alone, list them",
+        .Run = [this](MConsole& Target, TArrayView<const FString> Arguments)
+        {
+            MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
+            if (Debug == nullptr)
+            {
+                return;
+            }
+            if (Arguments.IsEmpty())
+            {
+                for (const FDebugCategory& Category : Debug->GetCategories())
+                {
+                    Target.Print(FString::Format("{} {} ({}, {})", Debug->IsShown(Category.Name) ? "on " : "off", Category.Name, Category.Label, Category.Group));
+                }
+                return;
+            }
+            const FString& Name = Arguments[0];
+            if (Name.Equals("all", ECaseSensitivity::Insensitive) || Name.Equals("none", ECaseSensitivity::Insensitive))
+            {
+                for (const FDebugCategory& Category : Debug->GetCategories())
+                {
+                    Debug->SetShown(Category.Name, Name.Equals("all", ECaseSensitivity::Insensitive));
+                }
+            }
+            else if (Debug->FindCategory(Name) == nullptr)
+            {
+                Target.Print(FString::Format("No debug drawing is named '{}'. 'show' lists them.", Name), EConsoleTone::Error);
+                return;
+            }
+            else
+            {
+                Debug->SetShown(Name, !Debug->IsShown(Name));
+            }
+            (void)Settings.SetValue("debug.Show", Debug->GetShownList(), ESettingLayer::Console);
+            Target.Print(FString::Format("debug.Show = {}", Debug->GetShownList().IsEmpty() ? FString("(none)") : Debug->GetShownList()), EConsoleTone::Success);
+        },
+    });
+#endif
     Console.RegisterCommand({
         .Name = "slomo",
         .Arguments = "<scale>",
@@ -435,6 +493,10 @@ int32 MApplication::Run(MApplicationClient& Client)
                 WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
                 Client.OnRenderBackground(*Renderer);
                 WorldRenderer->DrawSprites(*GameWorld, *Renderer, Alpha);
+                if (const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>())
+                {
+                    WorldRenderer->DrawDebug(*GameWorld, *Renderer, Alpha, *Debug);
+                }
                 Client.OnRender(*Renderer);
                 Renderer->ResetViewport();
             }

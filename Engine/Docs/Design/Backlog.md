@@ -32,3 +32,53 @@ Work that is designed or wanted, but waits so that the foundations and the edito
 | Item | From | Needs |
 | --- | --- | --- |
 | A **project-less editor**, to edit engine content without a game | the editor discussion | a decision before step 6; the plan builds one editor per project |
+
+## Shortcuts to evaluate
+
+Places where the code takes a shortcut or works around a missing piece, found by an audit of the engine, the editor and Moon Miner. Each says where it is, why it is a shortcut, what can go wrong, and the proper fix. They are kept here to be weighed, not fixed in passing.
+
+### Engine runtime
+
+| Shortcut | Where | Risk | Proper fix |
+| --- | --- | --- | --- |
+| **Instances are made through text**: each entity of a prefab is written as object text, every old id is replaced with the new one by string search, and the text is read back | `MPrefabLibrary::Instantiate` (World/Private/Prefab.cpp) | a string property that contains an id is changed too; every object is parsed several times, and the replace grows with the square of the prefab's size | copy components through reflection, and remap `FEntityRef` and parent values through an id map |
+| **Ids are renewed by replacing text** for paste, duplicate and prefab creation | `FScene::RenewIds` (World/Private/Scene.cpp) | the same as above; an object whose header does not read keeps its id and fails later with a misleading message | read each object into its parts, remap the id fields, then write |
+| **An instance whose prefab cannot load loses its overrides when saved**: it is read as a plain entity, and saving writes all its values and none of its overrides | `FScene::ReadObjects`, `FScene::WriteObject` | a prefab renamed or broken for a while deletes the instance's changes from disk | keep the unread overrides and write them back unchanged, or refuse to save that object until its prefab reads |
+| **Lookups by id, name and parent scan the whole world** | `MWorld::FindById`, `Find`, `FindChild`, `DestroyNow` | loading, pasting and placing grow with the square of the entity count | keep an id map and a children index that the world updates |
+| **The physics reads and writes the local transform as a place in the world** | `MPhysics2D` (Physics2D/Private/Physics2D.cpp) | a body on an entity with a parent is simulated in the wrong place, and written back there | convert through the world transform, or report bodies with parents as a problem |
+| **The side-view plane is only half built**: scenes can choose it, but drawing, physics and picking always use the top-down plane | `EScenePlane::Side` and every use of `FTopDownPlane` | a side-view scene draws and collides on the wrong plane | send every plane conversion through the scene's plane, or hide `Side` until it works |
+| **Component lists come from compiler type names**, filtered by substrings | `MWorld::GetComponentNames`, the Details panel's other components | names differ between compilers; a game component whose name contains "FEntity" disappears | mark internal components in the registry and list storages by type |
+| **The ECS library is in a public header** | `World/World.h` | every file that includes it compiles the library, and its types can reach game code | keep the storage behind a private implementation |
+| **Entity numbers ride in the physics' user-data pointers** | `FBox2D::ToUserData` | a change to the handle's layout breaks contact lookup with no compile error | keep a map from body to entity |
+| **The screenshot and scripted-click options are in Shipping builds** | `MApplication::ApplyCommandLine`, `ApplyScriptedClicks` | a shipped game accepts scripted input and writes screenshots | compile them out of Shipping |
+
+### Authoring and editor
+
+| Shortcut | Where | Risk | Proper fix |
+| --- | --- | --- | --- |
+| **Making a prefab breaks references to the children**: they come back with ids derived from the root, not their old ids; reverting one reference property copies the prefab's own id | `prefab.create`, `prefab.revert --path` | an entity reference elsewhere in the scene points at nothing | remap the old ids to the new ones across the scene, and revert references through the same id map |
+| **Components are copied by removing, adding and reading text** | `CopyComponents` in the prefab commands | values that are not written as text reset; a failed read leaves defaults without an error | copy property by property, remapping references, and report failures |
+| **The root of a new prefab loses its parent by deleting text lines** | `RemoveHeaderLines` in `prefab.create` | a change to how objects are written keeps the parent in the prefab | clear the parent and folder on the copy before writing |
+| **Apply changes other instances outside undo**, and the editor polls for such changes | `prefab.apply`; the editor's drawer counts frames to look again | undoing an earlier step brings old prefab values back as overrides; the unsaved count goes stale | record apply's changes in a transaction, and count every world change |
+| **Undo brings entities back by their storage slot** | `MTransactions`, `MWorld::RestoreEntity` | when another entity holds the slot, the scene comes back half restored; old handles turn valid again | key undo states by `FEntityId` and make new handles |
+| **References between assets are found by searching text** | `FAssetCommands::FindInText`, `FindDependencies`, `entity.references` | lines inside multi-line values get wrong keys; an id inside a note counts as a reference; every edit reads every scene file while an asset is selected | an index of references built from reflected properties |
+| **A name is cleared so the uniqueness check skips the entity itself** | `edit.paste`, `prefab.place`, `MakeUniqueName` | it relies on exact name matching, and each try scans the world | pass the entity to leave out, and keep a name index |
+| **property.set writes first and rolls back from text**; the limit check reads vectors as float arrays | `SetOrReset`, `IsWithinLimits` in the world commands | a bad value for a whole struct can stay half written; the array read is undefined behavior | read into a temporary of the property's type, check it, then assign; check limits per member |
+| **The unsaved count writes the whole scene as text after each change** | `MSceneDocument::GetUnsavedCount`, `GetUnsavedNames` | each edit costs more as the scene grows; a scene opened without settings gets new settings each time, never written | dirty marks from transactions; write new settings on the next save |
+| **Play in the editor repeats the application's draw sequence**, and the play world never gets the scene's background | `SViewportPanel` (Play), `MEditor::Play` | the editor's Play looks different from the game; two places to change | one shared world-frame draw, and scene settings applied after any copy |
+| **The Outliner compares every row with every other row and every problem, each frame** | `SOutlinerPanel` | the editor stutters with a few thousand entities | build the child map, problem set and unsaved set once per change |
+| **View modes without the systems behind them**: Lighting paints sprites gray, Complexity estimates overdraw from bounding boxes | the viewport's view modes | they read as real diagnostics and are slow on large scenes | hide modes that have no system behind them |
+| **The same parsing and text written in several places** | `--location` in two commands, the clipboard header, the build progress | the copies accept different input and drift apart | one parser and one constant each |
+| **In automated runs, the editor opens with the Output Log over the viewport**, and `panel.show` does not bring the viewport forward; the Level design preset seems not to apply | the editor's startup with `-ExitAfterFrames` | screenshots of the editor show the wrong panel; the cause is not found yet | find why the preset's open and closed lists do not apply |
+
+### Moon Miner
+
+| Shortcut | Where | Risk | Proper fix |
+| --- | --- | --- | --- |
+| **The rocks, debris and base are dressed in C++**: their sprites, sizes and draw orders are constants; a failed prefab placement is stored without an error | `ResetRun` in MoonMinerGame.cpp | art changes need a rebuild; a broken prefab fails a later frame | prefabs for each, as the ship has, and an error when placing fails |
+| **The look writes over authored values every step**: the camera's view size, the crystal and flame sizes | `MMoonMinerLook` | editing those values in a prefab or the scene changes nothing in play | scale from the authored values, and keep the tuning in reflected properties |
+| **The rules' tuning is constants**, with more numbers inline | `FMiningRun` (MiningRun.h, MiningRun.cpp) | tuning needs a rebuild, and tools cannot change it | a reflected rules-settings struct held on an authored component or a data asset |
+| **Content is looked up by string keys** in an untyped data file; the HUD font loads at three fixed sizes | `FMoonMinerContent::Load` | a wrong key or type shows only at start; each sprite is read twice | typed asset references as a reflected property kind (`TAssetRef<T>`) |
+| **Sounds find events by comparing the run's state between steps**; the volumes are constants; loops keep playing while Play is paused | `MMoonMinerSounds` | a change to a visual timer silences a sound; a paused game hums | events from the run, volumes in data, and loops that stop when the world stops |
+| **The HUD's colors, layout and key names are in code**, and the key names do not match the input file | the HUD drawing in MoonMinerGame.cpp | rebinding leaves the title screen wrong | hints built from the input actions' bindings; colors and layout in a HUD style |
+| **The run is found by scanning for any run component**, which can also be added to an authored entity | `FMiningRules::FindRun` | an authored run component can be picked up in play and fail a check | keep the active run in a world subsystem, and do not register runtime-only components |

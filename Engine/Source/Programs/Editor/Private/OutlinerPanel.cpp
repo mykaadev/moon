@@ -33,6 +33,7 @@ void SOutlinerPanel::Start()
     SUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     Panels.Register({
         .Id = FString(OutlinerPanelId),
+        .OldIds = {"Level.Outliner"},
         .Title = "Outliner",
         .Group = "Scene",
         .Icon = EUIIcon::Entity,
@@ -45,6 +46,7 @@ void SOutlinerPanel::Start()
     });
     Panels.Register({
         .Id = FString(ScenesPanelId),
+        .OldIds = {"Level.Scenes"},
         .Title = "Scenes",
         .Group = "Scene",
         .Icon = EUIIcon::Scene,
@@ -455,7 +457,6 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
     {
         return;
     }
-    const FUIColors& Colors = SUI::GetStyle().Colors;
     const FEntity Entity = Row.Entity;
     SUI::TableRow();
     SUI::TableColumn();
@@ -469,6 +470,10 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
         ContextEntity = Entity;
         bOpenEntityMenu = true;
     }
+    if (!Editor.IsPlaying() && Editor.GetScene().IsUnsaved(Entity))
+    {
+        SUI::MarkRowChanged();
+    }
 
     // Visible in the viewport: an eye that hides it there, in the editor only
     const bool bHidden = Editor.IsHiddenInEditor(Entity);
@@ -477,7 +482,7 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
         Editor.ToggleHiddenInEditor(Entity);
     }
 
-    // The label: a fold arrow when it has children, the icon, the name, a dot when unsaved, a sign for a problem
+    // The label: a fold arrow when it has children, the icon, the name, a sign for a problem; an unsaved row has the changed mark at its left edge
     SUI::TableColumn();
     bool bHasChildren = false;
     for (const FRow& Child : Rows)
@@ -516,12 +521,6 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
     else
     {
         SUI::Text(Entity.GetName(), bHidden ? EUITone::Faint : EUITone::Normal);
-    }
-    if (Renaming != Entity && !Editor.IsPlaying() && Editor.GetScene().IsUnsaved(Entity))
-    {
-        SUI::SameLine(5.0f);
-        SUI::Dot(Colors.Accent);
-        SUI::Tooltip("Unsaved changes");
     }
     for (const FSceneProblem& Problem : Editor.GetDrawer().GetProblems())
     {

@@ -13,6 +13,7 @@
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "World/DebugDraw.h"
 #include "World/Prefab.h"
 #include "World/Scene.h"
 #include "World/TopDownPlane.h"
@@ -80,6 +81,7 @@ void SViewportPanel::Start()
 
     Application.GetUI().GetPanels().Register({
         .Id = FString(ViewportPanelId),
+        .OldIds = {"Level.Viewport"},
         .Title = "Viewport",
         .Group = "Scene",
         .Icon = EUIIcon::Scene,
@@ -487,12 +489,68 @@ void SViewportPanel::DrawToolBar()
                 bChanged = true;
             }
         }
-        (void)SUI::MenuItem("Colliders", "", false, false);
-        SUI::Tooltip("No physics yet: colliders come with Box2D");
+
+        // The debug drawing, by group; the same switches as the console's show, kept in debug.Show
+        if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+        {
+            FString Group;
+            for (const FDebugCategory& Category : Debug->GetCategories())
+            {
+                if (Category.Group != Group)
+                {
+                    Group = Category.Group;
+                    SEditorMenus::Header(Group);
+                }
+                if (SUI::MenuItem(Category.Label, "", Debug->IsShown(Category.Name)))
+                {
+                    Debug->SetShown(Category.Name, !Debug->IsShown(Category.Name));
+                    Editor.GetApplication().SetUserSetting("debug.Show", Debug->GetShownList());
+                }
+                SUI::Tooltip(FString::Format("show {}", Category.Name));
+            }
+        }
         SUI::EndPopupMenu();
         if (bChanged)
         {
             SaveShowFlags();
+        }
+    }
+}
+
+void SViewportPanel::DrawDebugShape(const SUICanvas& Canvas, const FDebugShape& Shape) const
+{
+    // Each shape as projected lines, so it lies on the scene's plane in any view
+    TArray<FVector> Points;
+    const FVector2 Center = FTopDownPlane::ToPlane(Shape.From);
+    switch (Shape.Kind)
+    {
+        case EDebugShape::Line:
+            Points = {Shape.From, Shape.To};
+            break;
+        case EDebugShape::Circle:
+            for (int32 Index = 0; Index <= 32; ++Index)
+            {
+                Points.Add(FTopDownPlane::FromPlane(Center + FVector2::FromAngle(2.0f * FMath::Pi * static_cast<float>(Index) / 32.0f) * Shape.Radius, Shape.From.Z));
+            }
+            break;
+        case EDebugShape::Box:
+        {
+            const FVector2 Along = FVector2::FromAngle(FTopDownPlane::ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
+            const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
+            for (const FVector2 Corner : {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across, Center + Along + Across})
+            {
+                Points.Add(FTopDownPlane::FromPlane(Corner, Shape.From.Z));
+            }
+            break;
+        }
+    }
+    for (int32 Index = 1; Index < Points.Num(); ++Index)
+    {
+        const FViewPoint From = ToCanvas(Points[Index - 1]);
+        const FViewPoint To = ToCanvas(Points[Index]);
+        if (From.Depth > 0.0f && To.Depth > 0.0f)
+        {
+            Canvas.Line(From.Screen, To.Screen, Shape.Color, 1.0f);
         }
     }
 }
@@ -748,6 +806,17 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
             Line += SUI::GetLineHeight(EUIFont::MonoSmall);
         }
         return;
+    }
+
+    // The colliders whose debug drawing is on, as the game would show them
+    if (const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+    {
+        TArray<FDebugShape> Shapes;
+        Debug->AddColliderShapes(World, 1.0f, Shapes);
+        for (const FDebugShape& Shape : Shapes)
+        {
+            DrawDebugShape(Canvas, Shape);
+        }
     }
 
     // Camera frames, with the camera's name and the size it shows
@@ -1050,6 +1119,10 @@ void SViewportPanel::Render(MRenderer& Renderer)
         WorldRenderer->ApplyCamera(World, Renderer, Alpha);
         Game->OnRenderBackground(Renderer);
         WorldRenderer->DrawSprites(World, Renderer, Alpha);
+        if (const MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>())
+        {
+            WorldRenderer->DrawDebug(World, Renderer, Alpha, *Debug);
+        }
         Game->OnRender(Renderer);
         PlayCamera = Renderer.GetCamera();
         DrawnSprites = 0;

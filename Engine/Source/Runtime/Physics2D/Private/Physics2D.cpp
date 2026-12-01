@@ -1,6 +1,7 @@
 #include "Physics2D/Physics2D.h"
 
 #include "World/Components.h"
+#include "World/DebugDraw.h"
 #include "World/Scene.h"
 #include "World/TopDownPlane.h"
 
@@ -69,6 +70,7 @@ void MPhysics2D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
     b2World_Step(b2LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
     WriteToEntities();
     ReadEvents(World);
+    DrawDebug(World, FixedDeltaTime);
 }
 
 bool MPhysics2D::HasSameSettings(const FBody2DComponent& A, const FBody2DComponent& B)
@@ -274,7 +276,7 @@ void MPhysics2D::SetTouching(FEntity A, FEntity B, bool bTouching)
     }
     if (bTouching)
     {
-        Touching.Add({.A = A, .B = B});
+        Touching.Add({.A = A, .B = B, .Point = FVector2{}, .Normal = FVector2{}});
     }
 }
 
@@ -286,13 +288,32 @@ void MPhysics2D::ReadEvents(MWorld& World)
     const b2ContactEvents Touches = b2World_GetContactEvents(Id);
     for (int32 Index = 0; Index < Touches.beginCount; ++Index)
     {
-        const FEntity A = FindShapeEntity(World, b2StoreShapeId(Touches.beginEvents[Index].shapeIdA));
-        const FEntity B = FindShapeEntity(World, b2StoreShapeId(Touches.beginEvents[Index].shapeIdB));
-        if (A.IsValid() && B.IsValid())
+        const b2ContactBeginTouchEvent& Event = Touches.beginEvents[Index];
+        const FEntity A = FindShapeEntity(World, b2StoreShapeId(Event.shapeIdA));
+        const FEntity B = FindShapeEntity(World, b2StoreShapeId(Event.shapeIdB));
+        if (!A.IsValid() || !B.IsValid())
         {
-            Contacts.Add({.A = A, .B = B});
-            SetTouching(A, B, true);
+            continue;
         }
+
+        // Where they touch: the first point of the contact, or between the two bodies when it has none
+        const b2BodyId BodyA = b2Shape_GetBody(Event.shapeIdA);
+        const b2BodyId BodyB = b2Shape_GetBody(Event.shapeIdB);
+        const b2Vec2 CenterA = b2Body_GetPosition(BodyA);
+        const b2Vec2 CenterB = b2Body_GetPosition(BodyB);
+        b2Vec2 Point{(CenterA.x + CenterB.x) * 0.5f, (CenterA.y + CenterB.y) * 0.5f};
+        b2Vec2 Normal = b2Normalize(b2Sub(CenterB, CenterA));
+        if (b2Contact_IsValid(Event.contactId))
+        {
+            const b2ContactData Data = b2Contact_GetData(Event.contactId);
+            if (Data.manifold.pointCount > 0)
+            {
+                Point = b2OffsetPos(b2Body_GetWorldCenter(BodyA), Data.manifold.points[0].anchorA);
+                Normal = Data.manifold.normal;
+            }
+        }
+        Contacts.Add({.A = A, .B = B, .Point = FBox2D::FromMeters(Point), .Normal = FVector2{Normal.x, Normal.y}});
+        SetTouching(A, B, true);
     }
     for (int32 Index = 0; Index < Touches.endCount; ++Index)
     {
@@ -305,7 +326,10 @@ void MPhysics2D::ReadEvents(MWorld& World)
         const FEntity Visitor = FindShapeEntity(World, b2StoreShapeId(Sensors.beginEvents[Index].visitorShapeId));
         if (Sensor.IsValid() && Visitor.IsValid())
         {
-            Contacts.Add({.A = Sensor, .B = Visitor});
+            const b2Vec2 SensorCenter = b2Body_GetPosition(b2Shape_GetBody(Sensors.beginEvents[Index].sensorShapeId));
+            const b2Vec2 VisitorCenter = b2Body_GetPosition(b2Shape_GetBody(Sensors.beginEvents[Index].visitorShapeId));
+            const b2Vec2 Normal = b2Normalize(b2Sub(VisitorCenter, SensorCenter));
+            Contacts.Add({.A = Sensor, .B = Visitor, .Point = FBox2D::FromMeters(VisitorCenter), .Normal = FVector2{Normal.x, Normal.y}});
             SetTouching(Sensor, Visitor, true);
         }
     }
@@ -342,4 +366,47 @@ TArray<FEntity> MPhysics2D::GetTouching(FEntity Entity) const
         }
     }
     return Found;
+}
+
+void MPhysics2D::DrawDebug(MWorld& World, float FixedDeltaTime)
+{
+    // Contacts stay drawn a little while, so a bump that lasts one step can be seen
+    for (int32 Index = RecentContacts.Num() - 1; Index >= 0; --Index)
+    {
+        RecentContacts[Index].TimeLeft -= FixedDeltaTime;
+        if (RecentContacts[Index].TimeLeft <= 0.0f)
+        {
+            RecentContacts.RemoveAt(Index);
+        }
+    }
+    for (const FContact2D& Contact : Contacts)
+    {
+        RecentContacts.Add({.Contact = Contact, .TimeLeft = ContactDrawTime});
+    }
+    MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
+    if (Debug == nullptr)
+    {
+        return;
+    }
+
+    // A dot where they touched, with a line along the direction from A to B
+    for (const FRecentContact& Recent : RecentContacts)
+    {
+        const FVector Point = FTopDownPlane::FromPlane(Recent.Contact.Point);
+        Debug->Circle(MDebugDraw::Contacts, Point, 6.0f);
+        Debug->Line(MDebugDraw::Contacts, Point, FTopDownPlane::FromPlane(Recent.Contact.Point + Recent.Contact.Normal * 30.0f));
+    }
+
+    // Each moving body's velocity, as the way it goes in a quarter of a second
+    if (Debug->IsShown(MDebugDraw::Velocities))
+    {
+        for (const FBody& Body : Bodies)
+        {
+            if (Body.Settings.IsSet() && Body.Settings->Type != EBody2DType::Static)
+            {
+                const FVector2 Position = FTopDownPlane::ToPlane(Body.Transform.Location);
+                Debug->Line(MDebugDraw::Velocities, Body.Transform.Location, FTopDownPlane::FromPlane(Position + Body.Velocity * 0.25f, Body.Transform.Location.Z));
+            }
+        }
+    }
 }

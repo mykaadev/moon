@@ -84,7 +84,7 @@ const FUIPanel* SUIContext::FindPanel(FStringView Id) const
 {
     return Panels.GetPanels().FindByPredicate([Id](const FUIPanel& Panel)
     {
-        return Panel.Desc.Id == Id;
+        return Panel.Desc.HasId(Id);
     });
 }
 
@@ -390,10 +390,12 @@ void SUIContext::PlacePanels(uint32 DockSpaceId)
         uint32 KeptNode = 0;
         for (auto& [Node, Tabs] : UnknownTabs)
         {
-            if (Tabs.Contains(Panel.Desc.Id) && ImGui::DockBuilderGetNode(Node) != nullptr)
+            const int32 Index = Tabs.IndexOfByPredicate([&Panel](const FString& Tab)
+                { return Panel.Desc.HasId(Tab); });
+            if (Index != IndexNone && ImGui::DockBuilderGetNode(Node) != nullptr)
             {
                 KeptNode = Node;
-                Tabs.Remove(Panel.Desc.Id);
+                Tabs.RemoveAt(Index);
                 break;
             }
         }
@@ -645,14 +647,15 @@ void SUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
     }
     for (const FUILayoutFloating& Floating : Layout.Floating)
     {
-        if (FindPanel(Floating.Panel) == nullptr)
+        const FUIPanel* const FloatingPanel = FindPanel(Floating.Panel);
+        if (FloatingPanel == nullptr)
         {
             UnknownFloating.Add(Floating);
             continue;
         }
-        Panels.SetOpen(Floating.Panel, true);
-        PendingFloating.Add(Floating.Panel, Floating);
-        PlacedPanels.Add(Floating.Panel);
+        Panels.SetOpen(FloatingPanel->Desc.Id, true);
+        PendingFloating.Add(FloatingPanel->Desc.Id, Floating);
+        PlacedPanels.Add(FloatingPanel->Desc.Id);
     }
 
     // A layout that lists which panels are open has the last word, except over panels asked to come to the front
@@ -734,12 +737,12 @@ void SUIContext::BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 D
             continue;
         }
         ImGui::DockBuilderDockWindow(GetWindowName(Panel->Desc).GetCStr(), DockNode);
-        Panels.SetOpen(Tab, true);
-        PlacedPanels.Add(Tab);
+        Panels.SetOpen(Panel->Desc.Id, true);
+        PlacedPanels.Add(Panel->Desc.Id);
     }
-    if (!Node->Active.IsEmpty() && FindPanel(Node->Active) != nullptr)
+    if (const FUIPanel* const Active = Node->Active.IsEmpty() ? nullptr : FindPanel(Node->Active))
     {
-        ActiveTabs.Add(Node->Active);
+        ActiveTabs.Add(Active->Desc.Id);
     }
 }
 

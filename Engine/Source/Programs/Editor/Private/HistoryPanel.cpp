@@ -19,6 +19,7 @@ void SHistoryPanel::Start()
 {
     Editor.GetApplication().GetUI().GetPanels().Register({
         .Id = FString(HistoryPanelId),
+        .OldIds = {"Level.History"},
         .Title = "History",
         .Group = "Scene",
         .Icon = EUIIcon::History,

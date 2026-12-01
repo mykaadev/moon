@@ -22,6 +22,9 @@ struct FUIPanelDesc final
     /** Unique id, such as "MoonMiner.Run". Saved layouts refer to it, so keep it stable */
     FString Id;
 
+    /** The ids the panel had before a rename: layouts and states saved with one of them still place and open the panel */
+    TArray<FString> OldIds{};
+
     /** The title on the panel's tab */
     FString Title;
 
@@ -45,6 +48,9 @@ struct FUIPanelDesc final
 
     /** Draws the content, each frame while the panel is open. It must not register or unregister panels */
     TFunction<void()> Draw{};
+
+    /** True when Name is the panel's id, or one it had before */
+    [[nodiscard]] bool HasId(FStringView Name) const { return Id == Name || OldIds.Contains(FString(Name)); }
 };
 
 // Which panels are open, as saved between runs

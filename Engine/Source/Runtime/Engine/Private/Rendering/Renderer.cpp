@@ -261,6 +261,15 @@ void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
     SDL_RenderLines(SdlRenderer, Points.GetData(), Points.Num());
 }
 
+void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color)
+{
+    const FVector2 ViewportSize = GetOutputSize();
+    const FVector2 Start = Camera.WorldToScreen(From, ViewportSize);
+    const FVector2 End = Camera.WorldToScreen(To, ViewportSize);
+    SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
+    SDL_RenderLine(SdlRenderer, Start.X, Start.Y, End.X, End.Y);
+}
+
 void MRenderer::DrawTriangles(const MTexture* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices)
 {
     TArray<SDL_Vertex> Points;
