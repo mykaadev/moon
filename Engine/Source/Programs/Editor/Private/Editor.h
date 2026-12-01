@@ -1,17 +1,22 @@
 #pragma once
 
 #include "Application/ApplicationClient.h"
+#include "Commands.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"
 #include "World/World.h"
 
 // The editor of a project. While stopped, it shows and edits its own world, which starts
 // empty until levels can fill it. Play runs the game in the application's world, inside the
-// viewport; Stop throws that world away. The panels always work on the shown world
+// viewport; Stop throws that world away. The panels always work on the shown world.
 //
-// Owner of:   the edit world, the game while it plays, the selection, the toolbar and the panels
-// Writes:     Play, TogglePause, Step, Stop, Select, AddEntity, DestroySelection
-// Reads:      GetShownWorld, GetSelection, IsPlaying, IsPaused, GetGame, GetProjectName, GetApplication
+// Every change to the edit world is a command, run through the command registry from the
+// menus, the keys, the panels, the command palette and the console, and lands in the undo
+// history. Changes to the play world are not kept: Stop throws them away
+//
+// Owner of:   the edit world, its undo history, the commands, the game while it plays, the selection, the toolbar, the panels and the command palette
+// Writes:     Play, TogglePause, Step, Stop, Select, RunCommand, AddEntity, DestroySelection, OpenCommandPalette
+// Reads:      GetShownWorld, GetSelection, IsPlaying, IsPaused, GetGame, GetCommands, GetTransactions, GetProjectName, GetApplication
 // Events:     none
 // Uses:       the application, whose world is the play world; the game's CreateGame
 // Saved:      nothing yet; levels will save the edit world
@@ -65,20 +70,39 @@ public: // Functions
     /** Selects Entity, or nothing when it is invalid */
     void Select(FEntity Entity) { Selection = Entity; }
 
-    /** Adds an entity with a transform to the shown world at Location, and selects it */
+    /** Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The result, or nothing after a failure */
+    TOptional<FCommandResult> RunCommand(FStringView Id, const FCommandArguments& Arguments = {});
+
+    /** The commands */
+    [[nodiscard]] MCommands& GetCommands() const { return *Commands; }
+
+    /** The edit world's undo history */
+    [[nodiscard]] MTransactions& GetTransactions() const { return *Transactions; }
+
+    /** Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing, at once while playing */
     FEntity AddEntity(const FVector& Location);
 
     /** The world point at the middle of the viewport, where new entities go */
     [[nodiscard]] FVector GetViewCenter() const;
 
-    /** Destroys the selected entity and its children */
+    /** Destroys the selected entity and its children: with entity.delete while editing, at once while playing */
     void DestroySelection();
+
+    /** Opens the command palette */
+    void OpenCommandPalette();
 
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
 
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const;
+
+private: // Functions
+    /** Registers the editor's commands, and each command in the console */
+    void RegisterCommands();
+
+    /** Runs the commands whose shortcuts were pressed. While the game has the keyboard, only the play controls listen */
+    void RunShortcuts();
 
 private: // Variables
     /** The name of the project */
@@ -93,6 +117,15 @@ private: // Variables
     /** The world the editor edits while stopped */
     TUniquePtr<MWorld> EditWorld;
 
+    /** The edit world's undo history */
+    TUniquePtr<MTransactions> Transactions;
+
+    /** The commands */
+    TUniquePtr<MCommands> Commands;
+
+    /** The ids of the console commands that run registered commands */
+    TArray<FString> ConsoleCommands;
+
     /** The game while it plays */
     TUniquePtr<class MGame> Game;
 
@@ -101,9 +134,6 @@ private: // Variables
 
     /** The selected entity */
     FEntity Selection;
-
-    /** The number in the name of the next entity added by hand */
-    int32 NextEntityNumber = 1;
 
     /** The menu bar with the play controls */
     TUniquePtr<class SEditorToolbar> Toolbar;
@@ -119,4 +149,10 @@ private: // Variables
 
     /** The Content Browser panel */
     TUniquePtr<class SContentBrowserPanel> ContentBrowser;
+
+    /** The History panel */
+    TUniquePtr<class SHistoryPanel> History;
+
+    /** The command palette */
+    TUniquePtr<class SCommandPalette> Palette;
 };

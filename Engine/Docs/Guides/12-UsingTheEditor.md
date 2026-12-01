@@ -1,6 +1,6 @@
 # 12. Using the Editor
 
-**Guide 12 of 13** · Previous: [11. Building on the World](11-BuildingOnTheWorld.md) · Next: [13. Reflecting Components](13-ReflectingComponents.md) · [All guides](../README.md#guides)
+**Guide 12 of 14** · Previous: [11. Building on the World](11-BuildingOnTheWorld.md) · Next: [13. Reflecting Components](13-ReflectingComponents.md) · [All guides](../README.md#guides)
 
 Every project has an editor next to its game. In this guide you open Moon Miner's editor, add entities and move them, place a sprite from the project's assets, then play the game inside the editor, pause it, step it frame by frame and look at its live entities.
 
@@ -37,7 +37,7 @@ Click in the viewport, then press **Enter** and fly with the arrow keys: while t
 
 Press **Pause**. The game stops; select the ship in the Outliner, and Details shows its components, Moon Miner's own Ship component included, with the ship's position, velocity and controls. Press **Step** (the button next to Resume) a few times: each press runs one fixed step, so the ship moves a sixtieth of a second at a time. Move a rock in Details; it jumps there at once. Press **Resume** to let the game run again; the rock goes back, because Moon Miner keeps its own positions and writes them into the world every step.
 
-The console works here as in a game: press **`** and type `pause`, `step`, `stop` or `play`.
+The console works here as in a game: press **`** and type `play.pause`, `play.step`, `play.stop` or `play.start`; **Esc** stops the game too.
 
 ## Step 6: Stop
 

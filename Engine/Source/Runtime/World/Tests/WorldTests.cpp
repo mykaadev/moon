@@ -243,4 +243,7 @@ TEST_CASE("A destroyed entity can be made again with its number, but not while t
     CHECK(Again == Rock);
     CHECK(Again.GetName() == "Rock");
     CHECK(World->GetEntityCount() == 1);
+    CHECK(World->GetEntity(Number) == Rock);
+    Rock.Destroy();
+    CHECK_FALSE(World->GetEntity(Number).IsValid());
 }

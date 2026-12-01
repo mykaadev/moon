@@ -199,6 +199,17 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `Notify(Kind, Text)` | a notification in the corner |
 | `OpenConfirm(Id)`, `ConfirmDialog(Id, Title, Text, ConfirmLabel, Kind)` | a modal question; returns `Confirmed` or `Cancelled` when answered |
 | `BeginDialog(Id)` / `EndDialog()`, `DialogButtons(ConfirmLabel, Kind, bCanConfirm)` | a dialog of your own, opened with `OpenConfirm`: a title, the content, then the last row with "Enter = default · Esc = cancel", Cancel and the confirm button on the right. Enter takes the confirm button, or Cancel when the confirm button destroys something |
+| `CloseDialog()` | closes the dialog being drawn, such as a palette after it ran a command |
+
+### Keyboard and focus
+
+| Call | Does |
+| --- | --- |
+| `IsShortcutPressed(Shortcut, bWhileTyping)` | true in the frame the keys are pressed with exactly those modifiers. `Shortcut` names the keys with spaces between, modifiers first: `"Ctrl Shift N"`, `"Del"`, `"F2"`, `"Alt P"`, `"Esc"`, `"Up"`. False while a text field has the keyboard, unless `bWhileTyping` |
+| `WantsKeyboard()` | true while the UI keeps the keyboard; false while keys go to the program, such as a game in a panel that passes keys |
+| `IsAnyItemActive()` | true while a widget is held or typed into, such as a number being dragged: an edit lasts until it is false |
+| `FocusNext()` | gives the keyboard to the next widget, such as a dialog's search field |
+| `KeepLastVisible()` | scrolls just enough to show the last widget, such as a row chosen with the arrows |
 
 ### Canvas
 

@@ -1,0 +1,127 @@
+# Commands and Undo
+
+Every change to the edit world is a command: something with an id, typed inputs and a title, that a person, the console or a tool runs the same way, and that lands in the undo history. The command registry and the history live in the Authoring module (`Engine/Source/Developer/Authoring`), which only tools link. [Guide 14](../Guides/14-CommandsAndUndo.md) builds a small scene with commands and undoes it; the [design notes](../Design/CommandsAndUndo.md) explain the choices.
+
+## Running a command
+
+A command line is the id, then `--name=value` arguments:
+
+```text
+entity.create --name=Rock --location=[0, 120, 0]
+property.set --entity=Rock --path=Sprite.Tint --value="#FF8000FF"
+entity.delete --entities=Rock,Pebble
+```
+
+| Rule | Example |
+| --- | --- |
+| A value may hold spaces: a word without dashes continues the value before it | `--name=Big Rock` |
+| `--name` alone means `true` | `--quiet` |
+| An entity is named by its name (the first entity with it) or by `#` and its number | `--entity=Ship`, `--entity=#1048577` |
+| Without `--entity`, a command uses the selected entity | `entity.duplicate` |
+| Values are written as saved files write them ([property text](Reflection.md#saving-as-text)) | `1.5`, `[0, 120, 0]`, `"#FF8000FF"`, `"Text"` |
+
+The same line runs from the editor's console, from `-Exec` (several lines joined with `;`), and from the command palette's inputs field. Before a command runs, its arguments are checked: an unknown input or a missing required one fails with the command's usage, and so does a command that cannot run now, such as `entity.create` while the game plays.
+
+## The world's commands
+
+| Id | Title | Inputs | Does |
+| --- | --- | --- | --- |
+| `entity.create` | Create Entity | `name`, `parent`, `location` | adds an entity with a transform, named "Entity" or the name given, with a number after it when another entity has it |
+| `entity.rename` | Rename Entity | `entity`, `name` (required) | changes the name |
+| `entity.delete` | Delete Entities | `entities`: names or numbers, separated by commas | removes the entities and their children |
+| `entity.duplicate` | Duplicate Entity | `entity` | adds a copy with every registered component, under the same parent, named "Rock 2" after "Rock" |
+| `component.add` | Add Component | `entity`, `component` (required) | gives the entity a registered component with its default values |
+| `component.remove` | Remove Component | `entity`, `component` (required) | takes it away; every entity keeps its name component |
+| `property.set` | Set Property | `entity`, `path`, `value` (required) | writes one property that `EditAnywhere` marks; the value's form and `ClampMin` and `ClampMax` are checked first, and a wrong value leaves the property as it was |
+| `property.reset` | Reset to Default | `entity`, `path` (required) | sets the property back to its type's default |
+
+A component is named by its name for people or its type, `Sprite` or `FSpriteComponent`; a path is the component, then property names, such as `Sprite.Tint` or `Transform.Local.Location`. Every one of them is undoable.
+
+## The editor's commands
+
+| Id | Title | Keys | Does |
+| --- | --- | --- | --- |
+| `edit.undo` | Undo | Ctrl Z | takes back the last change to the edit world |
+| `edit.redo` | Redo | Ctrl Y | makes the last undone change again |
+| `palette.open` | Run a Command | Ctrl K | opens the command palette |
+| `play.start` | Play in Editor | Alt P | runs the game in the viewport |
+| `play.pause` | Pause or Resume | | pauses the game, or lets it run again |
+| `play.step` | Step One Frame | | while paused, one fixed step |
+| `play.stop` | Stop | Esc | ends the game and throws its world away |
+| `file.quit` | Quit | | closes the editor |
+| `entity.create`, `entity.delete`, `entity.duplicate` | | Ctrl Shift N, Del, Ctrl D | as above, on the selection |
+
+Shortcuts are written as the names of their keys, modifiers first: `Ctrl Shift N`, `Del`, `F2`, `Alt P`. They do nothing while a text field has the keyboard; while the game has it, only the play controls listen, so Esc still stops the game.
+
+## Writing a command
+
+```cpp
+Commands.Register({
+    .Id = "entity.hide",
+    .Title = "Hide Entity",
+    .Category = "Entity",
+    .Description = "Makes the entity's sprite invisible.",
+    .Inputs = {{.Name = "entity", .Type = "entity", .bRequired = true}},
+    .bUndoable = true,
+    .Run = [&Commands](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        MWorld& World = Commands.GetTransactions().GetWorld();
+        const TResult<FEntity> Entity = FWorldCommands::FindEntity(World, *Arguments.Find("entity"));
+        if (Entity.IsError())
+        {
+            return Entity.GetError();
+        }
+        Commands.GetTransactions().Modify(*Entity);   // before the change
+        Entity->Get<FSpriteComponent>().bVisible = false;
+        return FCommandResult{.Message = "Hidden.", .Entity = *Entity};
+    },
+});
+```
+
+| `FCommandDesc` field | Is |
+| --- | --- |
+| `Id` | an area and a verb: `entity.create` |
+| `Title`, `Category`, `Description` | for people: the palette, menus and History |
+| `Shortcut` | the keys that run it, or empty |
+| `Inputs` | `FCommandInput`s: `Name`, `Type` (for people and tools), `bRequired`, `Description` |
+| `bUndoable` | it changes the document, so it runs inside a transaction titled with its `Title`, and its line goes into History |
+| `bDestructive` | it removes things; the palette marks it "deletes" |
+| `CanRun` | false while it cannot run; null when it always can |
+| `Run` | the work; its inputs are checked first, and it checks their values |
+
+| `MCommands` | Does |
+| --- | --- |
+| `Register(Command)`, `Unregister(Id)` | adds or removes a command; an id is registered once |
+| `Run(Id, Arguments, Source)`, `RunLine(Line, Source)` | checks, then runs; returns the `FCommandResult` or the error |
+| `CanRun(Id)`, `Find(Id)`, `GetCommands()` | for menus, the palette and tools |
+| `GetUsage(Command)` | the line to type, such as `entity.rename [--entity=<entity>] --name=<FString>` |
+
+## Transactions
+
+`MTransactions` is the undo history of one world. A change happens inside a transaction: `Begin` it, call `Modify` on each entity before changing it, or `Created` after making one, make the change, and `End` it. `FScopedTransaction` ends it at the end of a scope. Transactions nest: a command run while one is open joins it, so several commands undo as one, as when the Content Browser places a texture.
+
+```cpp
+const FScopedTransaction Transaction(Transactions, "Place Ship.png", EChangeSource::Editor);
+Commands.Run("entity.create", FCommandArguments().Set("name", "Ship"), EChangeSource::Editor);
+Commands.Run("component.add", FCommandArguments().Set("component", "Sprite"), EChangeSource::Editor);
+```
+
+| What a transaction keeps | |
+| --- | --- |
+| for each entity it was told about, and its children | whether it exists, its name, its parent, and the text of each registered component, before and after |
+| what it does not keep | transient properties, and components that are not registered: undoing a deletion brings back the registered components only |
+| when it is kept | at the outermost `End`, when an entity changed; a transaction that changed nothing is dropped, and a new one forgets the undone ones |
+| how many | the last 100 |
+
+`Undo` sets every entity back as it was before the last transaction, and `Redo` as it was after; an entity that was deleted comes back with the number it had ([`MWorld::RestoreEntity`](World.md#worlds-in-tools)), so later transactions and commands still find it. `GetInfo(Index)` gives History its `FTransactionInfo`: the title, the source (`Editor` or `Console`), the time and the command lines; `GetDoneCount()` says how many are done.
+
+## In the editor
+
+| Part | Does |
+| --- | --- |
+| **Edit** menu | Undo and Redo with the title of what they take back, Duplicate, Delete, Run a Command…, History |
+| **Run a command…** in the menu bar, or Ctrl K | the command palette: a search over titles, ids and categories; the chosen command's description, its inputs as a schema, an inputs field, and the same line for the console; Enter, Run or a double click runs it |
+| **History** (`Level.History`) | the transactions, the newest first, with who made each one, how many commands and when; a click shows the command lines; undone ones are struck through above a line that marks where the world is |
+| **Details** | each edit is a transaction from the press on a field to its release, with the `property.set`, `property.reset` or `entity.rename` line that makes the same change |
+
+The play world keeps no history: while the game plays, Details changes it at once, and Stop throws the changes away.

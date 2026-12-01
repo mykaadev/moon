@@ -1,0 +1,558 @@
+#include "WorldCommands.h"
+
+#include "Reflection/PropertyText.h"
+#include "World/ComponentRegistry.h"
+#include "World/Components.h"
+
+// The command functions, which share the context
+class FWorldCommandRunner final
+{
+public: // Functions
+    explicit FWorldCommandRunner(MCommands& InCommands, const FWorldCommandContext& InContext)
+        : Commands(InCommands), Context(InContext)
+    {
+    }
+
+    /** True while the world may change */
+    [[nodiscard]] bool CanEdit() const { return !Context.CanEdit || Context.CanEdit(); }
+
+    /** The world */
+    [[nodiscard]] MWorld& GetWorld() const { return Commands.GetTransactions().GetWorld(); }
+
+    /** The undo history */
+    [[nodiscard]] MTransactions& GetTransactions() const { return Commands.GetTransactions(); }
+
+    /** The entity that --entity names, or the selection without it */
+    [[nodiscard]] TResult<FEntity> GetEntity(const FCommandArguments& Arguments, FStringView Input = "entity") const
+    {
+        if (const FString* const Reference = Arguments.Find(Input))
+        {
+            return FWorldCommands::FindEntity(GetWorld(), *Reference);
+        }
+        const FEntity Selected = Context.GetSelection ? Context.GetSelection() : FEntity();
+        if (!Selected.IsValid() || Selected.GetWorld() != &GetWorld())
+        {
+            return MakeError("Nothing is selected; name the entity with --{}.", Input);
+        }
+        return Selected;
+    }
+
+    /** Tells the tool about Entity */
+    void Select(FEntity Entity) const
+    {
+        if (Context.Select)
+        {
+            Context.Select(Entity);
+        }
+    }
+
+    /** entity.create */
+    [[nodiscard]] TResult<FCommandResult> Create(const FCommandArguments& Arguments) const
+    {
+        FVector Location = Context.GetNewLocation ? Context.GetNewLocation() : FVector::Zero();
+        if (const FString* const Text = Arguments.Find("location"))
+        {
+            FPropertyInfo LocationProperty;
+            LocationProperty.Name = "location";
+            LocationProperty.Kind = EPropertyKind::Vector;
+            if (const TResult<void> Read = FPropertyText::ReadValue(LocationProperty, &Location, *Text); Read.IsError())
+            {
+                return Read.GetError();
+            }
+        }
+        FEntity Parent;
+        if (Arguments.Find("parent") != nullptr)
+        {
+            const TResult<FEntity> Found = GetEntity(Arguments, "parent");
+            if (Found.IsError())
+            {
+                return Found.GetError();
+            }
+            Parent = *Found;
+        }
+        const FString* const Name = Arguments.Find("name");
+        const FEntity Entity = GetWorld().CreateEntity(FWorldCommands::MakeUniqueName(GetWorld(), Name != nullptr && !Name->IsEmpty() ? FStringView(*Name) : FStringView("Entity")));
+        GetTransactions().Created(Entity);
+        Entity.Add<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
+        Entity.SetParent(Parent);
+        GetWorld().RefreshTransforms();
+        Select(Entity);
+        return FCommandResult{.Message = FString::Format("Created '{}'.", Entity.GetName()), .Entity = Entity};
+    }
+
+    /** entity.rename */
+    [[nodiscard]] TResult<FCommandResult> Rename(const FCommandArguments& Arguments) const
+    {
+        const TResult<FEntity> Entity = GetEntity(Arguments);
+        if (Entity.IsError())
+        {
+            return Entity.GetError();
+        }
+        const FString Old(Entity->GetName());
+        GetTransactions().Modify(*Entity);
+        Entity->Get<FNameComponent>().Name = *Arguments.Find("name");
+        return FCommandResult{.Message = FString::Format("Renamed '{}' to '{}'.", Old, Entity->GetName()), .Entity = *Entity};
+    }
+
+    /** entity.delete */
+    [[nodiscard]] TResult<FCommandResult> Delete(const FCommandArguments& Arguments) const
+    {
+        TArray<FEntity> Entities;
+        if (const FString* const List = Arguments.Find("entities"))
+        {
+            for (const FString& Reference : List->Split(",", true))
+            {
+                const TResult<FEntity> Found = FWorldCommands::FindEntity(GetWorld(), Reference.View().TrimStartAndEnd());
+                if (Found.IsError())
+                {
+                    return Found.GetError();
+                }
+                Entities.AddUnique(*Found);
+            }
+        }
+        else
+        {
+            const TResult<FEntity> Selected = GetEntity(Arguments, "entities");
+            if (Selected.IsError())
+            {
+                return Selected.GetError();
+            }
+            Entities.Add(*Selected);
+        }
+        for (const FEntity Entity : Entities)
+        {
+            GetTransactions().Modify(Entity);
+        }
+        const FString First(Entities[0].GetName());
+        for (const FEntity Entity : Entities)
+        {
+            Entity.Destroy();
+        }
+        Select(FEntity());
+        return FCommandResult{.Message = Entities.Num() == 1 ? FString::Format("Deleted '{}'.", First) : FString::Format("Deleted {} entities.", Entities.Num())};
+    }
+
+    /** entity.duplicate */
+    [[nodiscard]] TResult<FCommandResult> Duplicate(const FCommandArguments& Arguments) const
+    {
+        const TResult<FEntity> Source = GetEntity(Arguments);
+        if (Source.IsError())
+        {
+            return Source.GetError();
+        }
+
+        // A new entity with a copy of each registered component, beside the original
+        const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source->GetName());
+        const FEntity Copy = GetWorld().CreateEntity(Name);
+        GetTransactions().Created(Copy);
+        for (const FComponentType& Type : Context.Types->GetTypes())
+        {
+            const void* const From = Type.Find(*Source);
+            if (From == nullptr)
+            {
+                continue;
+            }
+            if (Type.Find(Copy) == nullptr)
+            {
+                Type.Add(Copy);
+            }
+            void* const To = Type.Find(Copy);
+            for (const FPropertyInfo& Property : Type.Struct->Properties)
+            {
+                FReflection::Copy(Property, To, From);
+            }
+        }
+        Copy.Get<FNameComponent>().Name = Name;
+        Copy.SetParent(Source->GetParent());
+        GetWorld().RefreshTransforms();
+        Select(Copy);
+        return FCommandResult{.Message = FString::Format("Duplicated '{}' as '{}'.", Source->GetName(), Name), .Entity = Copy};
+    }
+
+    /** component.add and component.remove */
+    [[nodiscard]] TResult<FCommandResult> AddOrRemove(const FCommandArguments& Arguments, bool bAdd) const
+    {
+        const TResult<FEntity> Entity = GetEntity(Arguments);
+        if (Entity.IsError())
+        {
+            return Entity.GetError();
+        }
+        const FComponentType* const Type = FWorldCommands::FindComponentType(*Context.Types, *Arguments.Find("component"));
+        if (Type == nullptr)
+        {
+            return MakeError("No registered component is named '{}'.", *Arguments.Find("component"));
+        }
+        const bool bHas = Type->Find(*Entity) != nullptr;
+        if (bAdd && bHas)
+        {
+            return MakeError("'{}' has a {} component already.", Entity->GetName(), Type->Struct->DisplayName);
+        }
+        if (!bAdd && !bHas)
+        {
+            return MakeError("'{}' has no {} component.", Entity->GetName(), Type->Struct->DisplayName);
+        }
+        if (!bAdd && Type->Struct == &FReflection::GetStruct<FNameComponent>())
+        {
+            return MakeError("Every entity keeps its name; rename it instead.");
+        }
+        GetTransactions().Modify(*Entity);
+        if (bAdd)
+        {
+            Type->Add(*Entity);
+        }
+        else
+        {
+            Type->Remove(*Entity);
+        }
+        GetWorld().RefreshTransforms();
+        const FString Message = bAdd ? FString::Format("Added {} to '{}'.", Type->Struct->DisplayName, Entity->GetName()) : FString::Format("Removed {} from '{}'.", Type->Struct->DisplayName, Entity->GetName());
+        return FCommandResult{.Message = Message, .Entity = *Entity};
+    }
+
+    /** property.set and property.reset */
+    [[nodiscard]] TResult<FCommandResult> SetOrReset(const FCommandArguments& Arguments, bool bSet) const
+    {
+        const TResult<FEntity> Entity = GetEntity(Arguments);
+        if (Entity.IsError())
+        {
+            return Entity.GetError();
+        }
+        const FString& Path = *Arguments.Find("path");
+        const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(*Context.Types, *Entity, Path);
+        if (Target.IsError())
+        {
+            return Target.GetError();
+        }
+        const FPropertyInfo& Property = *Target->Property;
+        if (!Property.bEditable)
+        {
+            return MakeError("{} cannot be edited.", Path);
+        }
+        void* const Value = Property.GetAddress(Target->Object);
+        GetTransactions().Modify(*Entity);
+        if (!bSet)
+        {
+            FReflection::ResetToDefault(*Target->Owner, Property, Target->Object);
+            GetWorld().RefreshTransforms();
+            return FCommandResult{.Message = FString::Format("Reset {} of '{}'.", Path, Entity->GetName()), .Entity = *Entity};
+        }
+
+        // A value that is not of the property's form, or outside its limits, leaves it as it was
+        const bool bStruct = Property.Kind == EPropertyKind::Struct;
+        const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
+        const TResult<void> Read = FPropertyText::ReadValue(Property, Value, *Arguments.Find("value"));
+        if (Read.IsError() || !FWorldCommands::IsWithinLimits(Property, Value))
+        {
+            if (!bStruct)
+            {
+                (void)FPropertyText::ReadValue(Property, Value, Old);
+            }
+            if (Read.IsError())
+            {
+                return Read.GetError();
+            }
+            if (Property.ClampMin.IsSet() && Property.ClampMax.IsSet())
+            {
+                return MakeError("{} must be within {} and {}.", Path, Property.ClampMin.GetValue(), Property.ClampMax.GetValue());
+            }
+            if (Property.ClampMin.IsSet() || Property.ClampMax.IsSet())
+            {
+                return MakeError("{} must be {} {}.", Path, Property.ClampMin.IsSet() ? "at least" : "at most", Property.ClampMin.IsSet() ? Property.ClampMin.GetValue() : Property.ClampMax.GetValue());
+            }
+            return MakeError("{} must be a number.", Path);
+        }
+        GetWorld().RefreshTransforms();
+        const FString New = bStruct ? FString(*Arguments.Find("value")) : FPropertyText::WriteValue(Property, Value);
+        return FCommandResult{.Message = bStruct ? FString::Format("Set {} of '{}'.", Path, Entity->GetName()) : FString::Format("Set {} of '{}': {} \xE2\x86\x92 {}.", Path, Entity->GetName(), Old, New), .Entity = *Entity};
+    }
+
+private: // Variables
+    /** The registry, which holds the transactions */
+    MCommands& Commands;
+
+    /** What the tool gives */
+    FWorldCommandContext Context;
+};
+
+void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& Context)
+{
+    ENGINE_CHECKF(Context.Types != nullptr, "The world's commands need the component types.");
+    const TSharedPtr<FWorldCommandRunner> Runner = MakeShared<FWorldCommandRunner>(Commands, Context);
+    const TFunction<bool()> CanEdit = [Runner]()
+    {
+        return Runner->CanEdit();
+    };
+    const FCommandInput Entity{.Name = "entity", .Type = "entity", .Description = "The entity: its name, or # and its number. Without it, the selection"};
+    const FCommandInput Path{.Name = "path", .Type = "FString", .bRequired = true, .Description = "The component, then the property, such as Sprite.Tint or Transform.Local.Location"};
+    const FCommandInput Component{.Name = "component", .Type = "FString", .bRequired = true, .Description = "The component's name, such as Sprite, or its type, such as FSpriteComponent"};
+
+    Commands.Register({
+        .Id = "entity.create",
+        .Title = "Create Entity",
+        .Category = "Entity",
+        .Description = "Adds an entity with a transform to the world.",
+        .Shortcut = "Ctrl Shift N",
+        .Inputs = {
+            {.Name = "name", .Type = "FString", .Description = "Its name; a number follows when another entity has it. Without it, \"Entity\""},
+            {.Name = "parent", .Type = "entity", .Description = "The entity it goes under"},
+            {.Name = "location", .Type = "FVector", .Description = "Where it goes, such as [0, 120, 0]. Without it, the middle of the view"},
+        },
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->Create(Arguments);
+        },
+    });
+    Commands.Register({
+        .Id = "entity.rename",
+        .Title = "Rename Entity",
+        .Category = "Entity",
+        .Description = "Changes the name. The entity, and every reference to it, stay the same.",
+        .Inputs = {Entity, {.Name = "name", .Type = "FString", .bRequired = true}},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->Rename(Arguments);
+        },
+    });
+    Commands.Register({
+        .Id = "entity.delete",
+        .Title = "Delete Entities",
+        .Category = "Entity",
+        .Description = "Removes entities and their children.",
+        .Shortcut = "Del",
+        .Inputs = {{.Name = "entities", .Type = "TArray<entity>", .Description = "The entities, separated by commas. Without it, the selection"}},
+        .bUndoable = true,
+        .bDestructive = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->Delete(Arguments);
+        },
+    });
+    Commands.Register({
+        .Id = "entity.duplicate",
+        .Title = "Duplicate Entity",
+        .Category = "Entity",
+        .Description = "Adds a copy of an entity and its registered components, under the same parent.",
+        .Shortcut = "Ctrl D",
+        .Inputs = {Entity},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->Duplicate(Arguments);
+        },
+    });
+    Commands.Register({
+        .Id = "component.add",
+        .Title = "Add Component",
+        .Category = "Component",
+        .Description = "Gives an entity a registered component, with its default values.",
+        .Inputs = {Entity, Component},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->AddOrRemove(Arguments, true);
+        },
+    });
+    Commands.Register({
+        .Id = "component.remove",
+        .Title = "Remove Component",
+        .Category = "Component",
+        .Description = "Takes a component away from an entity. Every entity keeps its name.",
+        .Inputs = {Entity, Component},
+        .bUndoable = true,
+        .bDestructive = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->AddOrRemove(Arguments, false);
+        },
+    });
+    Commands.Register({
+        .Id = "property.set",
+        .Title = "Set Property",
+        .Category = "Property",
+        .Description = "Writes one reflected property that can be edited. The value's form and the ClampMin and ClampMax limits are checked first.",
+        .Inputs = {Entity, Path, {.Name = "value", .Type = "reflected value", .bRequired = true, .Description = "As saved files write it, such as 1.5, [0, 120, 0], \"#FF8000FF\" or \"Text\""}},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->SetOrReset(Arguments, true);
+        },
+    });
+    Commands.Register({
+        .Id = "property.reset",
+        .Title = "Reset to Default",
+        .Category = "Property",
+        .Description = "Sets a property back to its type's default value.",
+        .Inputs = {Entity, Path},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->SetOrReset(Arguments, false);
+        },
+    });
+}
+
+void FWorldCommands::Unregister(MCommands& Commands)
+{
+    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "component.add", "component.remove", "property.set", "property.reset"})
+    {
+        Commands.Unregister(Id);
+    }
+}
+
+TResult<FEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference)
+{
+    if (Reference.StartsWith("#"))
+    {
+        const TOptional<int64> Number = FString(Reference.Mid(1)).ToInt64();
+        const FEntity Entity = Number.IsSet() && Number.GetValue() >= 0 && Number.GetValue() <= UINT32_MAX ? World.GetEntity(static_cast<uint32>(Number.GetValue())) : FEntity();
+        if (!Entity.IsValid())
+        {
+            return MakeError("No entity has the number {}.", Reference);
+        }
+        return Entity;
+    }
+    const FEntity Entity = World.Find(Reference);
+    if (!Entity.IsValid())
+    {
+        return MakeError("No entity is named '{}'.", Reference);
+    }
+    return Entity;
+}
+
+FString FWorldCommands::GetReference(FEntity Entity)
+{
+    if (!Entity.IsValid())
+    {
+        return FString();
+    }
+    return Entity.GetWorld()->Find(Entity.GetName()) == Entity ? FString(Entity.GetName()) : FString::Format("#{}", Entity.GetNumber());
+}
+
+const FComponentType* FWorldCommands::FindComponentType(const MComponentRegistry& Types, FStringView Name)
+{
+    for (const FComponentType& Type : Types.GetTypes())
+    {
+        if (Type.Struct->Name == Name || Type.Struct->DisplayName == Name)
+        {
+            return &Type;
+        }
+    }
+    return nullptr;
+}
+
+TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& Types, FEntity Entity, FStringView Path)
+{
+    const TArray<FString> Names = FString(Path).Split(".");
+    if (Names.Num() < 2)
+    {
+        return MakeError("'{}' must name a component and a property, such as Sprite.Tint.", Path);
+    }
+    const FComponentType* const Type = FindComponentType(Types, Names[0]);
+    if (Type == nullptr)
+    {
+        return MakeError("No registered component is named '{}'.", Names[0]);
+    }
+    void* Object = Type->Find(Entity);
+    if (Object == nullptr)
+    {
+        return MakeError("'{}' has no {} component.", Entity.GetName(), Type->Struct->DisplayName);
+    }
+
+    // Each name after the component is a property; all but the last hold structs
+    FPropertyTarget Target{.Component = Type, .Owner = Type->Struct, .Object = Object};
+    for (int32 Index = 1; Index < Names.Num(); ++Index)
+    {
+        Target.Property = nullptr;
+        for (const FPropertyInfo& Property : Target.Owner->Properties)
+        {
+            Target.Property = Property.Name == Names[Index] ? &Property : Target.Property;
+        }
+        if (Target.Property == nullptr)
+        {
+            return MakeError("{} has no property named '{}'.", Target.Owner->DisplayName, Names[Index]);
+        }
+        if (Index + 1 < Names.Num())
+        {
+            if (Target.Property->Kind != EPropertyKind::Struct)
+            {
+                return MakeError("{} holds no properties of its own.", Names[Index]);
+            }
+            Target.Object = Target.Property->GetAddress(Target.Object);
+            Target.Owner = Target.Property->Struct;
+        }
+    }
+    return Target;
+}
+
+FString FWorldCommands::MakeUniqueName(MWorld& World, FStringView Base)
+{
+    if (!World.Find(Base).IsValid())
+    {
+        return FString(Base);
+    }
+
+    // A number at the end of the name counts on from there
+    int32 Digits = 0;
+    while (Digits < Base.Len() && FChar::IsDigit(Base[Base.Len() - 1 - Digits]))
+    {
+        ++Digits;
+    }
+    FStringView Stem = Base;
+    int32 Number = 2;
+    if (Digits > 0 && Digits < Base.Len() && Base[Base.Len() - 1 - Digits] == ' ')
+    {
+        Number = static_cast<int32>(Base.Right(Digits).ToInt64().Get(1)) + 1;
+        Stem = Base.Left(Base.Len() - Digits - 1);
+    }
+    for (;; ++Number)
+    {
+        const FString Name = FString::Format("{} {}", Stem, Number);
+        if (!World.Find(Name).IsValid())
+        {
+            return Name;
+        }
+    }
+}
+
+bool FWorldCommands::IsWithinLimits(const FPropertyInfo& Property, const void* Value)
+{
+    const float Min = Property.ClampMin.Get(-3.0e38f);
+    const float Max = Property.ClampMax.Get(3.0e38f);
+    const auto IsWithin = [Min, Max](const float* Values, int32 Count)
+    {
+        for (int32 Index = 0; Index < Count; ++Index)
+        {
+            if (!(Values[Index] >= Min && Values[Index] <= Max))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    switch (Property.Kind)
+    {
+    case EPropertyKind::Int32:
+    {
+        const float Number = static_cast<float>(*static_cast<const int32*>(Value));
+        return IsWithin(&Number, 1);
+    }
+    case EPropertyKind::Float:
+        return IsWithin(static_cast<const float*>(Value), 1);
+    case EPropertyKind::Vector2:
+        return IsWithin(&static_cast<const FVector2*>(Value)->X, 2);
+    case EPropertyKind::Vector:
+        return IsWithin(&static_cast<const FVector*>(Value)->X, 3);
+    default:
+        return true;
+    }
+}

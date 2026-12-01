@@ -5,18 +5,18 @@
 #include "FileSystem/Path.h"
 #include "UI/UI.h"
 
-bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object, const MAssetRegistry* Assets)
+bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object, const MAssetRegistry* Assets, const FPropertyEditFunction& OnBeforeEdit)
 {
     if (!SUI::BeginProperties(Id))
     {
         return false;
     }
-    const bool bChanged = DrawProperties(Id, Struct, Object, Assets, 0);
+    const bool bChanged = DrawProperties(Id, "", Struct, Object, Assets, 0, OnBeforeEdit);
     SUI::EndProperties();
     return bChanged;
 }
 
-bool SPropertyGrid::DrawProperties(FStringView Id, const FStructInfo& Struct, void* Object, const MAssetRegistry* Assets, int32 Depth)
+bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const FStructInfo& Struct, void* Object, const MAssetRegistry* Assets, int32 Depth, const FPropertyEditFunction& OnBeforeEdit)
 {
     bool bChanged = false;
     for (const FPropertyInfo& Property : Struct.Properties)
@@ -26,6 +26,7 @@ bool SPropertyGrid::DrawProperties(FStringView Id, const FStructInfo& Struct, vo
             continue;
         }
         const FString FieldId = FString::Format("{}.{}", Id, Property.Name);
+        const FString Path = FString::Format("{}{}", PathPrefix, Property.Name);
         void* const Value = Property.GetAddress(Object);
 
         // The label, indented inside structs
@@ -38,7 +39,7 @@ bool SPropertyGrid::DrawProperties(FStringView Id, const FStructInfo& Struct, vo
         if (Property.Kind == EPropertyKind::Struct)
         {
             SUI::Text(Property.Struct->DisplayName, EUITone::Faint);
-            bChanged = DrawProperties(FieldId, *Property.Struct, Value, Assets, Depth + 1) || bChanged;
+            bChanged = DrawProperties(FieldId, FString::Format("{}.", Path), *Property.Struct, Value, Assets, Depth + 1, OnBeforeEdit) || bChanged;
             continue;
         }
 
@@ -47,7 +48,14 @@ bool SPropertyGrid::DrawProperties(FStringView Id, const FStructInfo& Struct, vo
         const float ResetWidth = bDefault || !Property.bEditable ? 0.0f : SUI::GetFieldHeight() + SUI::GetItemSpacing().X;
         {
             const SUIDisabledScope Disabled(!Property.bEditable);
-            bChanged = DrawValue(FieldId, Property, Value, Assets, SUI::GetAvailableSize().X - ResetWidth) || bChanged;
+            const TFunction<void()> BeforeWrite = [&OnBeforeEdit, &Path]()
+            {
+                if (OnBeforeEdit)
+                {
+                    OnBeforeEdit({.Path = Path});
+                }
+            };
+            bChanged = DrawValue(FieldId, Property, Value, Assets, SUI::GetAvailableSize().X - ResetWidth, BeforeWrite) || bChanged;
         }
         if (ResetWidth > 0.0f)
         {
@@ -55,6 +63,10 @@ bool SPropertyGrid::DrawProperties(FStringView Id, const FStructInfo& Struct, vo
             SUI::AlignRight(SUI::GetFieldHeight());
             if (SUI::IconButton(EUIIcon::Reset, "Back to the default value"))
             {
+                if (OnBeforeEdit)
+                {
+                    OnBeforeEdit({.Path = Path, .bReset = true});
+                }
                 FReflection::ResetToDefault(Struct, Property, Object);
                 bChanged = true;
             }
@@ -63,44 +75,61 @@ bool SPropertyGrid::DrawProperties(FStringView Id, const FStructInfo& Struct, vo
     return bChanged;
 }
 
-bool SPropertyGrid::DrawValue(FStringView Id, const FPropertyInfo& Property, void* Value, const MAssetRegistry* Assets, float Width)
+bool SPropertyGrid::DrawValue(FStringView Id, const FPropertyInfo& Property, void* Value, const MAssetRegistry* Assets, float Width, const TFunction<void()>& BeforeWrite)
 {
+    // Each field edits a copy, which goes into the value after BeforeWrite, so the value from before can be kept
     const float Min = Property.ClampMin.Get(-3.0e38f);
     const float Max = Property.ClampMax.Get(3.0e38f);
     SUI::SetNextWidth(Width);
     switch (Property.Kind)
     {
     case EPropertyKind::Bool:
-        return SUI::Checkbox(FString::Format("##{}", Id), *static_cast<bool*>(Value));
+    {
+        bool bEdited = *static_cast<bool*>(Value);
+        return SUI::Checkbox(FString::Format("##{}", Id), bEdited) && Write(Value, bEdited, BeforeWrite);
+    }
     case EPropertyKind::Int32:
-        return SUI::DragInt(Id, *static_cast<int32*>(Value), Property.ClampMin.IsSet() ? static_cast<int32>(Min) : INT32_MIN, Property.ClampMax.IsSet() ? static_cast<int32>(Max) : INT32_MAX);
+    {
+        int32 Edited = *static_cast<int32*>(Value);
+        return SUI::DragInt(Id, Edited, Property.ClampMin.IsSet() ? static_cast<int32>(Min) : INT32_MIN, Property.ClampMax.IsSet() ? static_cast<int32>(Max) : INT32_MAX) && Write(Value, Edited, BeforeWrite);
+    }
     case EPropertyKind::Float:
-        return SUI::DragFloat(Id, *static_cast<float*>(Value), {.Min = Min, .Max = Max, .Speed = 0.1f, .Decimals = 2});
+    {
+        float Edited = *static_cast<float*>(Value);
+        return SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.1f, .Decimals = 2}) && Write(Value, Edited, BeforeWrite);
+    }
     case EPropertyKind::String:
-        return SUI::TextField(Id, *static_cast<FString*>(Value));
+    {
+        FString Edited = *static_cast<FString*>(Value);
+        return SUI::TextField(Id, Edited) && Write(Value, MoveTemp(Edited), BeforeWrite);
+    }
     case EPropertyKind::Vector2:
-        return DrawNumbers(Id, &static_cast<FVector2*>(Value)->X, 2, 1.0f, "", Property, Width);
+    {
+        FVector2 Edited = *static_cast<FVector2*>(Value);
+        return DrawNumbers(Id, &Edited.X, 2, 1.0f, "", Property, Width) && Write(Value, Edited, BeforeWrite);
+    }
     case EPropertyKind::Vector:
-        return DrawNumbers(Id, &static_cast<FVector*>(Value)->X, 3, 1.0f, "", Property, Width);
+    {
+        FVector Edited = *static_cast<FVector*>(Value);
+        return DrawNumbers(Id, &Edited.X, 3, 1.0f, "", Property, Width) && Write(Value, Edited, BeforeWrite);
+    }
     case EPropertyKind::Rotation:
     {
         // Roll, pitch and yaw in degrees; adding zero turns a negative zero into a plain one
-        FQuat& Rotation = *static_cast<FQuat*>(Value);
-        const FRotator Rotator = Rotation.ToRotator();
+        const FRotator Rotator = static_cast<const FQuat*>(Value)->ToRotator();
         float Angles[3] = {Rotator.Roll + 0.0f, Rotator.Pitch + 0.0f, Rotator.Yaw + 0.0f};
-        if (DrawNumbers(Id, Angles, 3, 0.5f, "\xC2\xB0", Property, Width))
-        {
-            Rotation = FRotator{.Pitch = Angles[1], .Yaw = Angles[2], .Roll = Angles[0]}.ToQuat();
-            return true;
-        }
-        return false;
+        return DrawNumbers(Id, Angles, 3, 0.5f, "\xC2\xB0", Property, Width) && Write(Value, FRotator{.Pitch = Angles[1], .Yaw = Angles[2], .Roll = Angles[0]}.ToQuat(), BeforeWrite);
     }
     case EPropertyKind::Color:
-        return SUI::ColorField(Id, *static_cast<FColor*>(Value));
+    {
+        FColor Edited = *static_cast<FColor*>(Value);
+        return SUI::ColorField(Id, Edited) && Write(Value, Edited, BeforeWrite);
+    }
     case EPropertyKind::AssetId:
     {
         // The asset's file name, and a menu of the project's assets
-        FAssetId& Asset = *static_cast<FAssetId*>(Value);
+        const FAssetId& Asset = *static_cast<const FAssetId*>(Value);
+        FAssetId Picked = Asset;
         const FAssetEntry* const Entry = Assets != nullptr && Asset.IsValid() ? Assets->Find(Asset) : nullptr;
         const FString Label = !Asset.IsValid() ? FString("None") : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString("Missing asset"));
         const FString MenuId = FString::Format("{}.Assets", Id);
@@ -113,7 +142,7 @@ bool SPropertyGrid::DrawValue(FStringView Id, const FPropertyInfo& Property, voi
         {
             if (SUI::MenuItem("None", "", !Asset.IsValid()))
             {
-                Asset = FAssetId();
+                Picked = FAssetId();
                 bPicked = true;
             }
             if (Assets != nullptr)
@@ -122,14 +151,14 @@ bool SPropertyGrid::DrawValue(FStringView Id, const FPropertyInfo& Property, voi
                 {
                     if (SUI::MenuItem(FPath::GetFileName(Candidate.SourcePath), "", Candidate.Id == Asset))
                     {
-                        Asset = Candidate.Id;
+                        Picked = Candidate.Id;
                         bPicked = true;
                     }
                 }
             }
             SUI::EndPopupMenu();
         }
-        return bPicked;
+        return bPicked && Write(Value, Picked, BeforeWrite);
     }
     case EPropertyKind::Struct:
         return false;

@@ -2,13 +2,17 @@
 
 #include "Application/Application.h"
 #include "Application/Game.h"
+#include "CommandPalette.h"
 #include "Console/Console.h"
 #include "ContentBrowserPanel.h"
 #include "DetailsPanel.h"
 #include "EditorToolbar.h"
+#include "HistoryPanel.h"
 #include "OutlinerPanel.h"
+#include "UI/UI.h"
 #include "ViewportPanel.h"
 #include "World/Components.h"
+#include "WorldCommands.h"
 
 static constexpr FLogCategory LogEditor{"Editor"};
 
@@ -26,65 +30,23 @@ void MEditor::OnStart(MApplication& InApplication)
 {
     Application = &InApplication;
     EditWorld = MWorld::Create();
+    Transactions = MakeUnique<MTransactions>(*EditWorld, InApplication.GetComponentTypes());
+    Commands = MakeUnique<MCommands>(*Transactions);
     Toolbar = MakeUnique<SEditorToolbar>(*this);
     Viewport = MakeUnique<SViewportPanel>(*this);
     Outliner = MakeUnique<SOutlinerPanel>(*this);
     Details = MakeUnique<SDetailsPanel>(*this);
     ContentBrowser = MakeUnique<SContentBrowserPanel>(*this);
+    History = MakeUnique<SHistoryPanel>(*this);
+    Palette = MakeUnique<SCommandPalette>(*this);
     Viewport->Start();
     Outliner->Start();
     Details->Start();
     ContentBrowser->Start();
+    History->Start();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
 
-    // Each play control has a command, for the console, scripts and agents
-    MConsole& Console = InApplication.GetConsole();
-    Console.RegisterCommand({
-        .Name = "play",
-        .Description = "Play the game in the viewport, in a world of its own",
-        .Run = [this](MConsole&, TArrayView<const FString>)
-        {
-            Play();
-        },
-    });
-    Console.RegisterCommand({
-        .Name = "pause",
-        .Description = "Pause the game, or let it run again",
-        .Run = [this](MConsole&, TArrayView<const FString>)
-        {
-            TogglePause();
-        },
-    });
-    Console.RegisterCommand({
-        .Name = "step",
-        .Description = "While paused, run the game for one fixed step",
-        .Run = [this](MConsole&, TArrayView<const FString>)
-        {
-            Step();
-        },
-    });
-    Console.RegisterCommand({
-        .Name = "stop",
-        .Description = "Stop the game and discard its world",
-        .Run = [this](MConsole&, TArrayView<const FString>)
-        {
-            Stop();
-        },
-    });
-    Console.RegisterCommand({
-        .Name = "select",
-        .Arguments = "<name>",
-        .Description = "Select the first entity of the shown world with that name",
-        .Run = [this](MConsole& InConsole, TArrayView<const FString> Arguments)
-        {
-            const FEntity Found = Arguments.IsEmpty() ? FEntity() : GetShownWorld().Find(Arguments[0]);
-            Select(Found);
-            if (!Found.IsValid())
-            {
-                InConsole.Print(Arguments.IsEmpty() ? FStringView("select needs a name, such as select Ship.") : FStringView("No entity has that name."), EConsoleTone::Warning);
-            }
-        },
-    });
+    RegisterCommands();
 
     // -Play starts the game at once, for scripts and screenshots
     if (InApplication.GetCommandLine().HasFlag("Play"))
@@ -104,7 +66,9 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
+    RunShortcuts();
     Toolbar->Draw();
+    Palette->Draw();
     if (Game.IsValid() && !bPaused)
     {
         Game->OnUpdate(InApplication, DeltaTime);
@@ -119,19 +83,25 @@ void MEditor::OnRender(MRenderer& Renderer)
 void MEditor::OnShutdown(MApplication& InApplication)
 {
     Stop();
-    for (const FStringView Command : {"play", "pause", "step", "stop", "select"})
+    for (const FString& Command : ConsoleCommands)
     {
         InApplication.GetConsole().UnregisterCommand(Command);
     }
+    ConsoleCommands.SetNum(0);
+    History->Stop();
     ContentBrowser->Stop();
     Details->Stop();
     Outliner->Stop();
     Viewport->Stop();
+    Palette.Reset();
+    History.Reset();
     ContentBrowser.Reset();
     Details.Reset();
     Outliner.Reset();
     Viewport.Reset();
     Toolbar.Reset();
+    Commands.Reset();
+    Transactions.Reset();
     EditWorld.Reset();
     Application = nullptr;
 }
@@ -198,8 +168,15 @@ MWorld& MEditor::GetShownWorld()
 
 FEntity MEditor::AddEntity(const FVector& Location)
 {
-    const FEntity Entity = GetShownWorld().CreateEntity(FString::Format("Entity {}", NextEntityNumber));
-    ++NextEntityNumber;
+    if (!IsPlaying())
+    {
+        const TOptional<FCommandResult> Result = RunCommand("entity.create", FCommandArguments().Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
+        return Result.IsSet() ? Result->Entity : FEntity();
+    }
+
+    // The play world keeps no history
+    MWorld& World = GetShownWorld();
+    const FEntity Entity = World.CreateEntity(FWorldCommands::MakeUniqueName(World, "Entity"));
     Entity.Add<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
     Selection = Entity;
     return Entity;
@@ -212,11 +189,226 @@ FVector MEditor::GetViewCenter() const
 
 void MEditor::DestroySelection()
 {
-    if (const FEntity Entity = GetSelection(); Entity.IsValid())
+    const FEntity Entity = GetSelection();
+    if (!Entity.IsValid())
     {
-        Entity.Destroy();
+        return;
     }
+    if (!IsPlaying())
+    {
+        RunCommand("entity.delete");
+        return;
+    }
+    Entity.Destroy();
     Selection = FEntity();
+}
+
+TOptional<FCommandResult> MEditor::RunCommand(FStringView Id, const FCommandArguments& Arguments)
+{
+    TResult<FCommandResult> Result = Commands->Run(Id, Arguments, EChangeSource::Editor);
+    if (Result.IsError())
+    {
+        FLog::Warning(LogEditor, "{}", Result.GetError().Message);
+        SUI::Notify(EUINotify::Warning, Result.GetError().Message);
+        return {};
+    }
+    return MoveTemp(*Result);
+}
+
+void MEditor::OpenCommandPalette()
+{
+    Palette->Open();
+}
+
+void MEditor::RegisterCommands()
+{
+    // The world's commands change the edit world, and only while the game does not play
+    FWorldCommands::Register(*Commands,
+        {
+            .Types = &Application->GetComponentTypes(),
+            .CanEdit = [this]()
+            { return !IsPlaying(); },
+            .GetSelection = [this]()
+            { return GetSelection(); },
+            .Select = [this](FEntity Entity)
+            { Select(Entity); },
+            .GetNewLocation = [this]()
+            { return GetViewCenter(); },
+        });
+
+    // Undo and redo, which the play world does not have
+    Commands->Register({
+        .Id = "edit.undo",
+        .Title = "Undo",
+        .Category = "Edit",
+        .Description = "Takes back the last change to the edit world.",
+        .Shortcut = "Ctrl Z",
+        .CanRun = [this]()
+        { return !IsPlaying() && Transactions->CanUndo(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            const FString Title = Transactions->GetInfo(Transactions->GetDoneCount() - 1).Title;
+            Transactions->Undo();
+            return FCommandResult{.Message = FString::Format("Undid {}.", Title)};
+        },
+    });
+    Commands->Register({
+        .Id = "edit.redo",
+        .Title = "Redo",
+        .Category = "Edit",
+        .Description = "Makes the last change that was undone again.",
+        .Shortcut = "Ctrl Y",
+        .CanRun = [this]()
+        { return !IsPlaying() && Transactions->CanRedo(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            const FString Title = Transactions->GetInfo(Transactions->GetDoneCount()).Title;
+            Transactions->Redo();
+            return FCommandResult{.Message = FString::Format("Redid {}.", Title)};
+        },
+    });
+    Commands->Register({
+        .Id = "palette.open",
+        .Title = "Run a Command",
+        .Category = "Edit",
+        .Description = "Opens the command palette, to find any command by name and run it.",
+        .Shortcut = "Ctrl K",
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            OpenCommandPalette();
+            return FCommandResult{};
+        },
+    });
+
+    // The play controls
+    Commands->Register({
+        .Id = "play.start",
+        .Title = "Play in Editor",
+        .Category = "Play",
+        .Description = "Runs the game in the viewport, in a world of its own. The edit world stays as it is.",
+        .Shortcut = "Alt P",
+        .CanRun = [this]()
+        { return !IsPlaying(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            Play();
+            return FCommandResult{.Message = FString::Format("Playing {}.", ProjectName)};
+        },
+    });
+    Commands->Register({
+        .Id = "play.pause",
+        .Title = "Pause or Resume",
+        .Category = "Play",
+        .Description = "Pauses the game, or lets it run again.",
+        .CanRun = [this]()
+        { return IsPlaying(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            TogglePause();
+            return FCommandResult{.Message = bPaused ? FString("Paused.") : FString("Running.")};
+        },
+    });
+    Commands->Register({
+        .Id = "play.step",
+        .Title = "Step One Frame",
+        .Category = "Play",
+        .Description = "While paused, runs the game for one fixed step.",
+        .CanRun = [this]()
+        { return IsPlaying() && bPaused; },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            Step();
+            return FCommandResult{};
+        },
+    });
+    Commands->Register({
+        .Id = "play.stop",
+        .Title = "Stop",
+        .Category = "Play",
+        .Description = "Ends the game and throws its world away; the edit world shows again.",
+        .Shortcut = "Esc",
+        .CanRun = [this]()
+        { return IsPlaying(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            Stop();
+            return FCommandResult{.Message = "Stopped."};
+        },
+    });
+    Commands->Register({
+        .Id = "file.quit",
+        .Title = "Quit",
+        .Category = "File",
+        .Description = "Closes the editor.",
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            Application->RequestExit();
+            return FCommandResult{};
+        },
+    });
+
+    // Each command also runs from the console, by its id, as the palette shows it
+    MConsole& Console = Application->GetConsole();
+    for (const FCommandDesc& Command : Commands->GetCommands())
+    {
+        const FString Id = Command.Id;
+        Console.RegisterCommand({
+            .Name = Id,
+            .Arguments = MCommands::GetUsage(Command).Mid(Id.Len()).TrimStartAndEnd(),
+            .Description = Command.Title,
+            .Run = [this, Id](MConsole& InConsole, TArrayView<const FString> Words)
+            {
+                const TResult<FCommandArguments> Arguments = FCommandArguments::Parse(Words);
+                const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console) : TResult<FCommandResult>(Arguments.GetError());
+                if (Result.IsError())
+                {
+                    InConsole.Print(Result.GetError().Message, EConsoleTone::Warning);
+                }
+                else if (!Result->Message.IsEmpty())
+                {
+                    InConsole.Print(Result->Message);
+                }
+            },
+        });
+        ConsoleCommands.Add(Id);
+    }
+
+    // Selecting is no change to the world, so it is a console command only
+    Console.RegisterCommand({
+        .Name = "select",
+        .Arguments = "<name>",
+        .Description = "Select the first entity of the shown world with that name",
+        .Run = [this](MConsole& InConsole, TArrayView<const FString> Arguments)
+        {
+            FString Name;
+            for (const FString& Word : Arguments)
+            {
+                Name.Append(Name.IsEmpty() ? FStringView() : FStringView(" "));
+                Name.Append(Word);
+            }
+            const FEntity Found = Arguments.IsEmpty() ? FEntity() : GetShownWorld().Find(Name);
+            Select(Found);
+            if (!Found.IsValid())
+            {
+                InConsole.Print(Arguments.IsEmpty() ? FStringView("select needs a name, such as select Ship.") : FStringView("No entity has that name."), EConsoleTone::Warning);
+            }
+        },
+    });
+    ConsoleCommands.Add("select");
+}
+
+void MEditor::RunShortcuts()
+{
+    // While the game has the keyboard, only the play controls listen, so Esc still stops it
+    const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
+    for (const FCommandDesc& Command : Commands->GetCommands())
+    {
+        if (!Command.Shortcut.IsEmpty() && (!bGameHasKeys || Command.Category == "Play") && SUI::IsShortcutPressed(Command.Shortcut) && Commands->CanRun(Command.Id))
+        {
+            RunCommand(Command.Id);
+            return;
+        }
+    }
 }
 
 MApplication& MEditor::GetApplication() const

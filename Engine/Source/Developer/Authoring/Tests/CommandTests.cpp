@@ -1,0 +1,224 @@
+#include "Commands.h"
+#include "Transactions.h"
+#include "World/ComponentRegistry.h"
+#include "World/Components.h"
+#include "WorldCommands.h"
+
+#include <doctest/doctest.h>
+
+// A world with the world's commands, as an editor has
+class FCommandTestWorld final
+{
+public: // Functions
+    FCommandTestWorld()
+    {
+        FWorldCommands::Register(Commands,
+            {
+                .Types = &Types,
+                .CanEdit = [this]()
+                { return bCanEdit; },
+                .GetSelection = [this]()
+                { return Selection; },
+                .Select = [this](FEntity Entity)
+                { Selection = Entity; },
+            });
+    }
+
+    /** Runs Line from the console and checks that it worked */
+    FCommandResult Run(FStringView Line)
+    {
+        TResult<FCommandResult> Result = Commands.RunLine(Line, EChangeSource::Console);
+        INFO(Line);
+        REQUIRE(Result.IsOk());
+        return *Result;
+    }
+
+    /** The message of the error that Line gives */
+    FString Fail(FStringView Line)
+    {
+        const TResult<FCommandResult> Result = Commands.RunLine(Line, EChangeSource::Console);
+        INFO(Line);
+        REQUIRE(Result.IsError());
+        return Result.GetError().Message;
+    }
+
+public: // Variables
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MComponentRegistry Types;
+    MTransactions Transactions{*World, Types};
+    MCommands Commands{Transactions};
+    FEntity Selection;
+    bool bCanEdit = true;
+};
+
+TEST_CASE("Arguments read --name=value words, and words without dashes continue a value")
+{
+    const TArray<FString> Words = FString("--name=Big Rock --location=[1, 2, 3] --quiet").Split(" ", true);
+    const TResult<FCommandArguments> Arguments = FCommandArguments::Parse(Words);
+    REQUIRE(Arguments.IsOk());
+    CHECK(*Arguments->Find("name") == "Big Rock");
+    CHECK(*Arguments->Find("location") == "[1, 2, 3]");
+    CHECK(*Arguments->Find("quiet") == "true");
+    CHECK(Arguments->Find("parent") == nullptr);
+    CHECK(Arguments->ToString() == "--name=Big Rock --location=[1, 2, 3] --quiet=true");
+    const TArray<FString> Loose = FString("Rock").Split(" ");
+    CHECK(FCommandArguments::Parse(Loose).IsError());
+}
+
+TEST_CASE("Commands check their inputs and whether they can run")
+{
+    FCommandTestWorld Test;
+    CHECK(Test.Fail("entity.fly").Contains("no command"));
+    CHECK(Test.Fail("entity.rename --name=Hero").Contains("Nothing is selected"));
+    CHECK(Test.Fail("entity.rename --entity=Ship").Contains("needs --name"));
+    CHECK(Test.Fail("entity.create --color=red").Contains("no input --color"));
+    Test.bCanEdit = false;
+    CHECK_FALSE(Test.Commands.CanRun("entity.create"));
+    CHECK(Test.Fail("entity.create").Contains("cannot run now"));
+    CHECK(Test.Transactions.Num() == 0);
+}
+
+TEST_CASE("Entity commands make, rename, duplicate and delete entities, and each one undoes")
+{
+    FCommandTestWorld Test;
+    const FEntity Rock = Test.Run("entity.create --name=Rock --location=[0, 120, 0]").Entity;
+    CHECK(Test.Selection == Rock);
+    CHECK(Rock.Get<FTransformComponent>().Local.Location == FVector{0.0f, 120.0f, 0.0f});
+    const FEntity Copy = Test.Run("entity.duplicate").Entity;
+    CHECK(Copy.GetName() == "Rock 2");
+    CHECK(Copy.Get<FTransformComponent>().Local.Location == FVector{0.0f, 120.0f, 0.0f});
+    CHECK(Test.Run("entity.create --name=Rock 2").Entity.GetName() == "Rock 3");
+    Test.Run("entity.rename --entity=Rock 3 --name=Pebble");
+    CHECK(Test.World->Find("Pebble").IsValid());
+
+    // History lists each command, the newest last
+    REQUIRE(Test.Transactions.Num() == 4);
+    CHECK(Test.Transactions.GetInfo(3).Title == "Rename Entity");
+    CHECK(Test.Transactions.GetInfo(3).Source == EChangeSource::Console);
+    REQUIRE(Test.Transactions.GetInfo(3).Commands.Num() == 1);
+    CHECK(Test.Transactions.GetInfo(3).Commands[0] == "entity.rename --entity=Rock 3 --name=Pebble");
+
+    CHECK(Test.Transactions.Undo());
+    CHECK(Test.World->Find("Rock 3").IsValid());
+    CHECK(Test.Transactions.Undo());
+    CHECK(Test.World->GetEntityCount() == 2);
+    CHECK(Test.Transactions.Undo());
+    CHECK(Test.World->GetEntityCount() == 1);
+    CHECK(Test.Transactions.Redo());
+    CHECK(Test.World->GetEntityCount() == 2);
+    CHECK(Copy.IsValid());
+    CHECK(Copy.GetName() == "Rock 2");
+
+    // A new change forgets what was undone
+    CHECK(Test.Transactions.CanRedo());
+    Test.Run("entity.rename --entity=Rock --name=Boulder");
+    CHECK_FALSE(Test.Transactions.CanRedo());
+    CHECK(Test.Transactions.Num() == 3);
+}
+
+TEST_CASE("Undoing a deletion brings back the entities, their numbers, components and parents")
+{
+    FCommandTestWorld Test;
+    const FEntity Ship = Test.Run("entity.create --name=Ship").Entity;
+    const FEntity Flame = Test.Run("entity.create --name=Flame --parent=Ship --location=[-40, 0, 0]").Entity;
+    Test.Run("component.add --entity=Flame --component=Sprite");
+    Test.Run("property.set --entity=Flame --path=Sprite.Tint --value=\"#FF8000FF\"");
+    Test.Run("entity.delete --entities=Ship");
+    CHECK_FALSE(Ship.IsValid());
+    CHECK_FALSE(Flame.IsValid());
+    CHECK(Test.World->GetEntityCount() == 0);
+    CHECK_FALSE(Test.Selection.IsValid());
+
+    REQUIRE(Test.Transactions.Undo());
+    REQUIRE(Ship.IsValid());
+    REQUIRE(Flame.IsValid());
+    CHECK(Flame.GetParent() == Ship);
+    CHECK(Flame.Get<FTransformComponent>().Local.Location == FVector{-40.0f, 0.0f, 0.0f});
+    CHECK(Flame.Get<FSpriteComponent>().Tint == FColor{255, 128, 0, 255});
+    CHECK_FALSE(Ship.Has<FSpriteComponent>());
+
+    // Further back: the tint, then the sprite, then the flame
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Flame.Get<FSpriteComponent>().Tint == FColor::White());
+    REQUIRE(Test.Transactions.Undo());
+    CHECK_FALSE(Flame.Has<FSpriteComponent>());
+    REQUIRE(Test.Transactions.Undo());
+    CHECK_FALSE(Flame.IsValid());
+    CHECK(Ship.IsValid());
+
+    // And forward again, to the deletion
+    while (Test.Transactions.Redo())
+    {
+    }
+    CHECK(Test.World->GetEntityCount() == 0);
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Flame.GetParent() == Ship);
+}
+
+TEST_CASE("Property commands check the value and its limits, and leave it alone when it is wrong")
+{
+    FCommandTestWorld Test;
+    const FEntity Ship = Test.Run("entity.create --name=Ship").Entity;
+    Test.Run("component.add --component=FSpriteComponent");
+    FSpriteComponent& Sprite = Ship.Get<FSpriteComponent>();
+
+    CHECK(Test.Run("property.set --path=Sprite.Size --value=[64, 32]").Message.Contains("[100.0, 100.0] \xE2\x86\x92 [64.0, 32.0]"));
+    CHECK(Sprite.Size == FVector2{64.0f, 32.0f});
+    CHECK(Test.Fail("property.set --path=Sprite.Size --value=[-1, 32]").Contains("must be at least 0"));
+    CHECK(Test.Fail("property.set --path=Sprite.Size --value=\"big\"").Contains("Size"));
+    CHECK(Sprite.Size == FVector2{64.0f, 32.0f});
+    CHECK(Test.Fail("property.set --path=Sprite.Shine --value=1").Contains("no property named 'Shine'"));
+    CHECK(Test.Fail("property.set --path=Camera.ViewSize --value=1").Contains("no Camera component"));
+    CHECK(Test.Fail("property.set --path=Sprite --value=1").Contains("component and a property"));
+
+    Test.Run("property.set --path=Transform.Local.Location --value=[5, 6, 7]");
+    CHECK(Ship.Get<FTransformComponent>().Local.Location == FVector{5.0f, 6.0f, 7.0f});
+    Test.Run("property.reset --path=Sprite.Size");
+    CHECK(Sprite.Size == FVector2{100.0f, 100.0f});
+
+    CHECK(Test.Fail("component.remove --component=Name").Contains("keeps its name"));
+    CHECK(Test.Fail("component.add --component=Sprite").Contains("already"));
+    Test.Run("component.remove --component=Sprite");
+    CHECK_FALSE(Ship.Has<FSpriteComponent>());
+    REQUIRE(Test.Transactions.Undo());
+    REQUIRE(Ship.Has<FSpriteComponent>());
+    CHECK(Ship.Get<FSpriteComponent>().Size == FVector2{100.0f, 100.0f});
+}
+
+TEST_CASE("Changes inside one transaction undo together, and a transaction that changed nothing is not kept")
+{
+    FCommandTestWorld Test;
+    const FEntity Ship = Test.Run("entity.create --name=Ship").Entity;
+    {
+        const FScopedTransaction Transaction(Test.Transactions, "Place Ship", EChangeSource::Editor);
+        Test.Run("component.add --component=Sprite");
+        Test.Run("property.set --path=Sprite.DrawOrder --value=30");
+    }
+    REQUIRE(Test.Transactions.Num() == 2);
+    const FTransactionInfo& Place = Test.Transactions.GetInfo(1);
+    CHECK(Place.Title == "Place Ship");
+    CHECK(Place.Source == EChangeSource::Editor);
+    CHECK(Place.Commands.Num() == 2);
+
+    {
+        const FScopedTransaction Nothing(Test.Transactions, "Look", EChangeSource::Editor);
+        Test.Transactions.Modify(Ship);
+    }
+    CHECK(Test.Transactions.Num() == 2);
+    Test.Transactions.Modify(Ship);
+    CHECK(Test.Transactions.Num() == 2);
+
+    REQUIRE(Test.Transactions.Undo());
+    CHECK_FALSE(Ship.Has<FSpriteComponent>());
+    CHECK(Test.Transactions.GetDoneCount() == 1);
+    CHECK(FWorldCommands::GetReference(Ship) == "Ship");
+
+    // With two entities named alike, one of them goes by its number; each reference finds its own entity
+    const FEntity Twin = Test.World->CreateEntity("Ship");
+    const FString ShipReference = FWorldCommands::GetReference(Ship);
+    const FString TwinReference = FWorldCommands::GetReference(Twin);
+    CHECK(ShipReference != TwinReference);
+    CHECK((ShipReference.StartsWith("#") || TwinReference.StartsWith("#")));
+    CHECK(FWorldCommands::FindEntity(*Test.World, ShipReference).GetValue() == Ship);
+    CHECK(FWorldCommands::FindEntity(*Test.World, TwinReference).GetValue() == Twin);
+}

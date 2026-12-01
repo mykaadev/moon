@@ -192,6 +192,9 @@ public: // Functions
     /** The first entity named Name, or an invalid handle */
     [[nodiscard]] FEntity Find(FStringView Name);
 
+    /** The living entity with Number (GetNumber), or an invalid handle */
+    [[nodiscard]] FEntity GetEntity(uint32 Number);
+
     /** Destroys Entity and its children at the end of the current step, or at once outside a step */
     void DestroyEntity(FEntity Entity);
 

@@ -16,7 +16,7 @@ The screens and the visual language of the editor and the tools were designed on
 | `PanelsLayouts.dc.html` | panels, the Window menu, layouts and presets, the layout file, the tab menu | UI layer (built) |
 | `Main.dc.html`, `Editor3D.dc.html` | the editor: one editor for 2D and 3D, viewport, Outliner, Details, drawer | 6 |
 | `Inspector.dc.html` | reflection → Details → saved TOML | 3 |
-| `Commands.dc.html` | commands, history, agent sessions | 5 |
+| `Commands.dc.html` | commands, history, agent sessions | 5 (the palette and History built with the foundations' commands and undo; agent sessions later) |
 | `Assets.dc.html` | the content browser and persistent identity | 3 |
 | `Insights.dc.html` | the profiler: frames, timeline, timers | 2 |
 | `Audit.dc.html` | what the editor still needs, by roadmap step | all |

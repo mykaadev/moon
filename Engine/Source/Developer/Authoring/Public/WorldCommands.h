@@ -1,0 +1,77 @@
+#pragma once
+
+#include "Commands.h"
+#include "CoreMinimal.h"
+#include "Reflection/Reflection.h"
+
+// What the world's commands need from the tool that runs them. Every function may be null
+struct FWorldCommandContext final
+{
+    /** The component types that commands can add, remove and set */
+    const class MComponentRegistry* Types = nullptr;
+
+    /** False while the world must not change, such as while a game plays. Null: it always can */
+    TFunction<bool()> CanEdit{};
+
+    /** The entity that commands use when --entity is left out, such as the selected one */
+    TFunction<FEntity()> GetSelection{};
+
+    /** Told about the entity that a command made, or an invalid one after a deletion */
+    TFunction<void(FEntity)> Select{};
+
+    /** Where entity.create puts an entity when --location is left out */
+    TFunction<FVector()> GetNewLocation{};
+};
+
+// A property that a path such as "Transform.Local.Location" names on an entity
+struct FPropertyTarget final
+{
+    /** The component's type */
+    const struct FComponentType* Component = nullptr;
+
+    /** The struct that holds the property: the component, or a struct inside it */
+    const FStructInfo* Owner = nullptr;
+
+    /** The property */
+    const FPropertyInfo* Property = nullptr;
+
+    /** The instance of Owner in the entity's component */
+    void* Object = nullptr;
+};
+
+// The commands that change the entities of a world: entity.create, entity.rename,
+// entity.delete, entity.duplicate, component.add, component.remove, property.set and
+// property.reset. They change the world of the registry's transactions, so each one can be
+// undone. An entity is named by its name, the first one with it, or by "#" and its number
+//
+//     FWorldCommands::Register(Commands, {.Types = &Application.GetComponentTypes()});
+//     Commands.RunLine("property.set --entity=Ship --path=Sprite.Tint --value=\"#FF8000FF\"", EChangeSource::Console);
+class FWorldCommands final
+{
+public: // Functions
+    FWorldCommands() = delete;
+
+    /** Registers the commands in Commands */
+    static void Register(MCommands& Commands, const FWorldCommandContext& Context);
+
+    /** Removes them */
+    static void Unregister(MCommands& Commands);
+
+    /** The entity that Reference names in World: a name, or "#" and a number */
+    [[nodiscard]] static TResult<FEntity> FindEntity(MWorld& World, FStringView Reference);
+
+    /** How commands name Entity: its name when no entity before it has the same one, "#" and its number otherwise */
+    [[nodiscard]] static FString GetReference(FEntity Entity);
+
+    /** The property that Path names on Entity: a component, by its type name or its name for people, then property names, such as "Sprite.Tint" or "FTransformComponent.Local.Location" */
+    [[nodiscard]] static TResult<FPropertyTarget> FindProperty(const class MComponentRegistry& Types, FEntity Entity, FStringView Path);
+
+    /** The component type that Name names, by its type name or its name for people, such as "Sprite" */
+    [[nodiscard]] static const struct FComponentType* FindComponentType(const class MComponentRegistry& Types, FStringView Name);
+
+    /** Base when no entity of World has that name, otherwise Base followed by the first number that makes it free, such as "Rock 2" */
+    [[nodiscard]] static FString MakeUniqueName(MWorld& World, FStringView Base);
+
+    /** True when the value of Property in Value is within its ClampMin and ClampMax */
+    [[nodiscard]] static bool IsWithinLimits(const FPropertyInfo& Property, const void* Value);
+};

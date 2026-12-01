@@ -38,6 +38,9 @@ private:
     /** Draws one asset as a tile Width pixels wide; true when it was double-clicked */
     [[nodiscard]] bool DrawTile(const struct FAssetEntry& Entry, float Width);
 
+    /** Adds an entity in the middle of the view with a sprite of the texture Entry, Size centimeters: in the edit world as one transaction of commands, in the play world at once */
+    void PlaceSprite(const struct FAssetEntry& Entry, FVector2 Size);
+
 private: // Variables
     /** The editor */
     class MEditor& Editor;

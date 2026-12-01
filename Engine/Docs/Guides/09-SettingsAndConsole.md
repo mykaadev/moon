@@ -1,6 +1,6 @@
 # 9. Settings and the Console
 
-**Guide 9 of 13** · Previous: [8. Adding a Third-Party Library](08-AddingAThirdPartyLibrary.md) · [All guides](../README.md#guides)
+**Guide 9 of 14** · Previous: [8. Adding a Third-Party Library](08-AddingAThirdPartyLibrary.md) · [All guides](../README.md#guides)
 
 Settings are values that people change without rebuilding: VSync, the log level, a debug view. The console is where you change them while the game runs, and where you run debug commands. In this guide you use both, then add a setting and a command to your own game.
 

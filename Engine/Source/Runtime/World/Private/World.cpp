@@ -86,6 +86,12 @@ FEntity MWorld::RestoreEntity(uint32 Number, FStringView Name)
     return Entity;
 }
 
+FEntity MWorld::GetEntity(uint32 Number)
+{
+    const FEntity Entity(this, Number);
+    return Entity.IsValid() ? Entity : FEntity();
+}
+
 FEntity MWorld::Find(FStringView Name)
 {
     for (const entt::entity Handle : Registry.view<FNameComponent>())

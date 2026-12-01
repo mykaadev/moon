@@ -1,6 +1,6 @@
 # Editor
 
-Each project has its own editor, `<Project>Editor`, built next to the game from the same gameplay modules. It shows a world from above, lists its entities, edits their names and transforms, lists the project's assets, and plays the game inside its viewport. [Guide 12](../Guides/12-UsingTheEditor.md) walks through it, and the [editor shell design](../Design/EditorShell.md) explains the decisions.
+Each project has its own editor, `<Project>Editor`, built next to the game from the same gameplay modules. It shows a world from above, lists its entities, edits their components, lists the project's assets, and plays the game inside its viewport. Every change to the edit world is a [command](Commands.md) and can be undone. [Guide 12](../Guides/12-UsingTheEditor.md) walks through it, and the [editor shell design](../Design/EditorShell.md) explains the decisions.
 
 ![The editor playing Moon Miner](../Images/Editor.png)
 
@@ -17,10 +17,11 @@ Debug and Development builds have an editor; Shipping builds are for players and
 
 | Part | Is |
 | --- | --- |
-| Menu bar | **Moon** and the project's name; **File** (Quit), **Entity** (Add Empty Entity, Delete), **Window** (every panel, and the [layouts](UI.md#layouts)); the play controls in the middle; **Insights** and the layout in use at the end |
+| Menu bar | **Moon** and the project's name; **File** (Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Entity** (Create Entity, Duplicate Entity, Delete Entities), **Window** (every panel, and the [layouts](UI.md#layouts)); the play controls in the middle; **Run a command…**, **Insights** and the layout in use at the end. Menu items show their commands' shortcuts and grey out while a command cannot run |
 | **Viewport** (`Level.Viewport`) | the shown world, drawn into a picture |
 | **Outliner** (`Level.Outliner`) | the shown world's entities, children under their parents, with a search |
-| **Details** (`Level.Details`) | the selected entity: its name, its transform, the names of its components |
+| **Details** (`Level.Details`) | the selected entity: its name and each of its components, with their properties |
+| **History** (`Level.History`) | the edit world's changes, the newest first, with Undo and Redo; opened from **Edit → History** |
 | **Content Browser** (`Assets.ContentBrowser`) | the project's assets, with a picture for each texture |
 | **Output Log**, **Stats**, **Insights**, **Console Variables**, **Input** | the [developer panels](EngineModule.md#the-developer-overlay), docked; the console opens with **`** as in a game |
 
@@ -52,7 +53,13 @@ The viewport shows the 2D plane from above, as the [world renderer](World.md#dra
 
 ## Details
 
-Details shows the selected entity's name, then each of its [reflected](Reflection.md) components, in the order they were registered, with a row for each visible property: a checkbox, number fields, roll, pitch and yaw for a rotation, a color picker, or a menu of assets for an asset id. Read-only properties are greyed; a value that differs from its default has an arrow that sets it back. Edits apply at once, to the edit world or to the play world; a moved entity jumps to its new place instead of sliding there. Components that are not reflected are listed by name. **Add Component** offers every registered component the entity does not have; **Delete Entity** destroys the entity and its children.
+Details shows the selected entity's name, then each of its [reflected](Reflection.md) components, in the order they were registered, with a row for each visible property: a checkbox, number fields, roll, pitch and yaw for a rotation, a color picker, or a menu of assets for an asset id. Read-only properties are greyed; a value that differs from its default has an arrow that sets it back. Edits apply at once; a moved entity jumps to its new place instead of sliding there. Components that are not reflected are listed by name. The **×** beside a component's name removes it; **Add Component** offers every registered component the entity does not have; **Delete Entity** destroys the entity and its children.
+
+In the edit world, each edit is one undoable transaction, from the press on a field to its release, with the command line that makes the same change (`property.set`, `property.reset` or `entity.rename`). The play world keeps no history; Stop throws its changes away.
+
+## Undo, the palette and History
+
+**Ctrl Z** undoes the last change to the edit world and **Ctrl Y** makes it again; the Edit menu names what they take back. **Ctrl K**, or **Run a command…** in the menu bar, opens the command palette: type part of a command's title or id, choose it with the arrows, type its inputs if it needs them, and press Enter. The History panel lists each change with who made it (You, or the Console), how many commands it ran and when; a click shows the commands. [Commands and Undo](Commands.md) lists every command and shortcut.
 
 ## The Content Browser
 
@@ -60,27 +67,29 @@ Every asset of the project's `Content` folder, as tiles: a picture for each text
 
 ## Commands
 
-| Command | Does |
-| --- | --- |
-| `play` | Play |
-| `pause` | Pause, or let the game run again |
-| `step` | while paused, one fixed step |
-| `stop` | Stop |
-| `select <name>` | select the first entity of the shown world with that name |
+Every [command](Commands.md#the-editors-commands) runs from the console by its id, with `--name=value` arguments, and from `-Exec`, for example `-Exec="play.start;play.pause;play.step"` or `-Exec="entity.create --name=Rock;component.add --component=Sprite"`. The play controls:
 
-They run from the console and from `-Exec`, for example `-Exec="play;pause;step"`.
+| Command | Keys | Does |
+| --- | --- | --- |
+| `play.start` | Alt P | Play |
+| `play.pause` | | Pause, or let the game run again |
+| `play.step` | | while paused, one fixed step |
+| `play.stop` | Esc | Stop; Esc works even while the game has the keyboard |
+
+`select <name>` selects the first entity of the shown world with that name; selecting changes nothing, so it is a console command only.
 
 ## How it is built
 
 | Part | Where |
 | --- | --- |
 | `RunEditorProgram` | `Engine/Source/Programs/Editor/Public/EditorProgram.h`: reads the project as the game does (`MakeProjectApplicationDesc`), then opens the application with the editor's settings |
-| `MEditor` | the [application client](EngineModule.md#mapplicationclient-and-mgame) that owns the edit world, the game while it plays, the selection and the panels |
-| `SEditorToolbar`, `SViewportPanel`, `SOutlinerPanel`, `SDetailsPanel`, `SContentBrowserPanel` | the menu bar and the panels, each in `Programs/Editor/Private` |
+| `MEditor` | the [application client](EngineModule.md#mapplicationclient-and-mgame) that owns the edit world, its history and the commands, the game while it plays, the selection and the panels |
+| `SEditorToolbar`, `SViewportPanel`, `SOutlinerPanel`, `SDetailsPanel`, `SContentBrowserPanel`, `SHistoryPanel`, `SCommandPalette` | the menu bar, the panels and the palette, each in `Programs/Editor/Private` |
+| `MTransactions`, `MCommands`, `FWorldCommands` | the [undo history and the commands](Commands.md), in the Authoring module; the editor owns one of each for the edit world |
 | `<Project>Editor` | made by [`engine_project`](BuildSystem.md#engine_project) from a generated `main()`, EditorProgram and the project's modules |
 
 The application gives an editor what it needs: `FApplicationDesc::DeveloperTools = EDeveloperTools::Docked` keeps the developer panels without the overlay's menu bar, `DefaultLayout` picks the starting layout, `bDrawWorld = false` lets the client draw the world itself, and `SetWorldRunning`, `StepWorld` and `ResetWorld` pause, step and replace the game's world ([Engine Module](EngineModule.md#while-running)). The viewport draws into a [render target](EngineModule.md#mrenderer) and shows it with `SUI::Image`.
 
 ## What comes next
 
-Levels save and load the edit world, and play copies it (foundations step 5). Reflection turns Details into a full inspector (step 3), and commands bring undo (step 4). Later: transform gizmos and snapping, view modes, the Show menu and the navigation gizmo, mouse input for games in the viewport, several levels in tabs, and Build & Run from the editor.
+Levels save and load the edit world, and play copies it (foundations step 5). Later: transform gizmos and snapping, view modes, the Show menu and the navigation gizmo, mouse input for games in the viewport, several levels in tabs, and Build & Run from the editor.

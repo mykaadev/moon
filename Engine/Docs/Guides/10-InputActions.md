@@ -1,6 +1,6 @@
 # 10. Input Actions
 
-**Guide 10 of 13** · Previous: [9. Settings and the Console](09-SettingsAndConsole.md) · [All guides](../README.md#guides)
+**Guide 10 of 14** · Previous: [9. Settings and the Console](09-SettingsAndConsole.md) · [All guides](../README.md#guides)
 
 [Guide 3](03-WritingGameCode.md#reading-input) read keys directly. A game that ships reads **actions** instead: "Jump", "Move", "Fire". A data file says which keys, mouse buttons and gamepad inputs drive each one, so the controls change without touching code, and a gamepad works next to the keyboard. In this guide you move a game from keys to actions.
 

@@ -5,10 +5,12 @@
 #include "Assets/AssetManager.h"
 #include "Editor.h"
 #include "PropertyGrid.h"
+#include "Reflection/PropertyText.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
+#include "WorldCommands.h"
 
 // The id of the Details panel
 static constexpr FStringView DetailsPanelId = "Level.Details";
@@ -42,6 +44,10 @@ void SDetailsPanel::Stop()
 void SDetailsPanel::Draw()
 {
     const FEntity Entity = Editor.GetSelection();
+    if (Edit.IsSet() && Edit->Entity != Entity)
+    {
+        EndEdit();
+    }
     if (!Entity.IsValid())
     {
         SUI::TextWrapped("Select an entity in the Outliner or the viewport.", EUITone::Faint);
@@ -52,6 +58,11 @@ void SDetailsPanel::Draw()
     FString Name(Entity.GetName());
     if (SUI::TextField("Name", Name, "Name"))
     {
+        BeginEdit(Entity, "Rename Entity");
+        if (Edit.IsSet())
+        {
+            Edit->bRenamed = true;
+        }
         Entity.Get<FNameComponent>().Name = Name;
     }
     const FStringView WorldName = Editor.IsPlaying() ? "play world" : "edit world";
@@ -74,7 +85,25 @@ void SDetailsPanel::Draw()
         }
         Shown.Add(Type.Struct->Name);
         SUI::SectionLabel(Type.Struct->DisplayName);
-        bChanged = SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, Assets) || bChanged;
+        SUI::SameLine();
+        SUI::AlignRight(SUI::GetFieldHeight());
+        if (SUI::IconButton(EUIIcon::Close, FString::Format("Remove {}", Type.Struct->DisplayName)))
+        {
+            AddOrRemove(Entity, Type, false);
+            continue;
+        }
+
+        // Each change goes into a transaction before it is written; the property's path names it
+        const FString ComponentName = Type.Struct->DisplayName;
+        const FPropertyEditFunction OnBeforeEdit = [this, Entity, &ComponentName](const FPropertyEdit& Change)
+        {
+            BeginEdit(Entity, Change.bReset ? FString::Format("Reset {}.{}", ComponentName, Change.Path) : FString::Format("Edit {}", ComponentName));
+            if (Edit.IsSet())
+            {
+                Edit->Changes.Add({.Path = FString::Format("{}.{}", ComponentName, Change.Path), .bReset = Change.bReset});
+            }
+        };
+        bChanged = SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, Assets, OnBeforeEdit) || bChanged;
     }
 
     // A moved entity jumps to its new place instead of sliding there
@@ -113,6 +142,80 @@ void SDetailsPanel::Draw()
         Editor.DestroySelection();
     }
     SUI::Tooltip("Destroys the entity and its children");
+
+    // An edit ends when no field is held any more
+    if (Edit.IsSet() && !SUI::IsAnyItemActive())
+    {
+        EndEdit();
+    }
+}
+
+void SDetailsPanel::BeginEdit(FEntity Entity, FStringView Title)
+{
+    // The play world keeps no history
+    if (Edit.IsSet() || Editor.IsPlaying())
+    {
+        return;
+    }
+    MTransactions& Transactions = Editor.GetTransactions();
+    Transactions.Begin(Title, EChangeSource::Editor);
+    Transactions.Modify(Entity);
+    Edit = FDetailsEdit{.Entity = Entity, .Reference = FWorldCommands::GetReference(Entity)};
+}
+
+void SDetailsPanel::EndEdit()
+{
+    // The commands that make the same change, with the values it ended with
+    MTransactions& Transactions = Editor.GetTransactions();
+    const FDetailsEdit Ended = MoveTemp(Edit.GetValue());
+    Edit.Reset();
+    if (!Transactions.IsOpen())
+    {
+        return;
+    }
+    if (Ended.Entity.IsValid())
+    {
+        if (Ended.bRenamed)
+        {
+            Transactions.AddCommand(FString::Format("entity.rename --entity={} --name={}", Ended.Reference, Ended.Entity.GetName()));
+        }
+        TArray<FString> Lines;
+        for (const FDetailsChange& Change : Ended.Changes)
+        {
+            const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Ended.Entity, Change.Path);
+            if (Target.IsError() || Target->Property->Kind == EPropertyKind::Struct)
+            {
+                continue;
+            }
+            const FString Line = Change.bReset ? FString::Format("property.reset --entity={} --path={}", Ended.Reference, Change.Path)
+                                               : FString::Format("property.set --entity={} --path={} --value={}", Ended.Reference, Change.Path,
+                                                     FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object)));
+            Lines.AddUnique(Line);
+        }
+        for (const FString& Line : Lines)
+        {
+            Transactions.AddCommand(Line);
+        }
+    }
+    Transactions.End();
+}
+
+void SDetailsPanel::AddOrRemove(FEntity Entity, const FComponentType& Type, bool bAdd)
+{
+    // The play world changes at once; the edit world through the command, which can be undone
+    if (Editor.IsPlaying())
+    {
+        if (bAdd)
+        {
+            Type.Add(Entity);
+        }
+        else
+        {
+            Type.Remove(Entity);
+        }
+        return;
+    }
+    Editor.RunCommand(bAdd ? "component.add" : "component.remove", FCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Type.Struct->DisplayName));
 }
 
 void SDetailsPanel::DrawAddComponent(FEntity Entity)
@@ -131,7 +234,7 @@ void SDetailsPanel::DrawAddComponent(FEntity Entity)
     {
         if (Type.Find(Entity) == nullptr && SUI::MenuItem(Type.Struct->DisplayName))
         {
-            Type.Add(Entity);
+            AddOrRemove(Entity, Type, true);
         }
     }
     SUI::EndPopupMenu();

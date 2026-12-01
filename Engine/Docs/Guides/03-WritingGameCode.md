@@ -1,6 +1,6 @@
 # 3. Writing Game Code
 
-**Guide 3 of 13** · Previous: [2. Creating a Project](02-CreatingAProject.md) · Next: [4. Adding Content](04-AddingContent.md) · [All guides](../README.md#guides)
+**Guide 3 of 14** · Previous: [2. Creating a Project](02-CreatingAProject.md) · Next: [4. Adding Content](04-AddingContent.md) · [All guides](../README.md#guides)
 
 Everything here happens in your game class, the one named in `IMPLEMENT_GAME`.
 

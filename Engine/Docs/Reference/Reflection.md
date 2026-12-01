@@ -128,4 +128,4 @@ The build uses GCC 16.2 with `-freflection`. An IDE's code model that lacks GCC'
 
 ## What comes next
 
-Commands with undo, then levels: levels save the edit world one entity at a time, a table per component, and bring entity references, so a child can name its parent in a file.
+Levels: they save the edit world one entity at a time, a table per component, and bring entity references, so a child can name its parent in a file. [Commands and undo](Commands.md#transactions) already keep each change as property text.

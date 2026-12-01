@@ -1,6 +1,6 @@
 # 13. Reflecting Components
 
-**Guide 13 of 13** · Previous: [12. Using the Editor](12-UsingTheEditor.md) · [All guides](../README.md#guides)
+**Guide 13 of 14** · Previous: [12. Using the Editor](12-UsingTheEditor.md) · Next: [14. Commands and Undo](14-CommandsAndUndo.md) · [All guides](../README.md#guides)
 
 The editor's Details panel shows a component's values when the component is reflected: its members are marked with `MPROPERTY` and its type is registered. In this guide you reflect the drift component of [guide 11](11-BuildingOnTheWorld.md), see it in the editor while the game plays, and add it to an entity by hand.
 
@@ -44,4 +44,4 @@ Press **Stop**, add an entity, and press **Add Component** under Details: the me
 
 ## Next
 
-This is the last guide. [Reflection](../Reference/Reflection.md) has every call, and the [Engine Guide](../Design/EngineGuide.md#14-roadmap) shows what comes next: saving reflected values, commands with undo, and levels.
+[14. Commands and Undo](14-CommandsAndUndo.md): build a scene with commands, and undo it. [Reflection](../Reference/Reflection.md) has every call, saving as text included.

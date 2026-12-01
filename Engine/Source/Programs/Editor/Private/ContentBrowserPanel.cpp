@@ -4,6 +4,7 @@
 #include "AssetRegistry.h"
 #include "AssetType.h"
 #include "Assets/AssetManager.h"
+#include "Commands.h"
 #include "Editor.h"
 #include "FileSystem/Path.h"
 #include "Rendering/Texture.h"
@@ -11,6 +12,7 @@
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "WorldCommands.h"
 
 // The id of the Content Browser panel
 static constexpr FStringView ContentBrowserPanelId = "Assets.ContentBrowser";
@@ -72,10 +74,7 @@ void SContentBrowserPanel::Draw()
         if (DrawTile(Entry, TileWidth) && Entry.Type == EAssetType::Texture)
         {
             const TSharedPtr<MTexture>* const Picture = Pictures.Find(Entry.Id);
-            const FVector2 Size = Picture != nullptr && Picture->IsValid() ? (*Picture)->GetSize() : FVector2{100.0f, 100.0f};
-            const FEntity Sprite = Editor.AddEntity(Editor.GetViewCenter());
-            Sprite.Get<FNameComponent>().Name = FPath::GetBaseFileName(Entry.SourcePath);
-            Sprite.Add<FSpriteComponent>({.Texture = Entry.Id, .Size = Size});
+            PlaceSprite(Entry, Picture != nullptr && Picture->IsValid() ? (*Picture)->GetSize() : FVector2{100.0f, 100.0f});
         }
     }
     if (Shown == 0)
@@ -146,4 +145,30 @@ bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
     }
     SUI::Tooltip(Entry.SourcePath);
     return Canvas.WasDoubleClicked();
+}
+
+void SContentBrowserPanel::PlaceSprite(const FAssetEntry& Entry, FVector2 Size)
+{
+    // The play world changes at once
+    const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
+    if (Editor.IsPlaying())
+    {
+        const FEntity Sprite = Editor.AddEntity(Editor.GetViewCenter());
+        Sprite.Get<FNameComponent>().Name = Name;
+        Sprite.Add<FSpriteComponent>({.Texture = Entry.Id, .Size = Size});
+        return;
+    }
+
+    // The edit world changes through four commands in one transaction, which undo together
+    const FScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", FPath::GetFileName(Entry.SourcePath)), EChangeSource::Editor);
+    const FVector Location = Editor.GetViewCenter();
+    const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", FCommandArguments().Set("name", Name).Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
+    if (!Created.IsSet())
+    {
+        return;
+    }
+    const FString Reference = FWorldCommands::GetReference(Created->Entity);
+    Editor.RunCommand("component.add", FCommandArguments().Set("entity", Reference).Set("component", "Sprite"));
+    Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Texture").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
+    Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Size").Set("value", FString::Format("[{}, {}]", Size.X, Size.Y)));
 }

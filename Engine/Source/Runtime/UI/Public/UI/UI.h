@@ -261,6 +261,21 @@ public: // Functions
     /** True when the last widget was double-clicked in this frame */
     [[nodiscard]] static bool WasDoubleClicked();
 
+    /** True while a widget is held or typed into, such as a number being dragged */
+    [[nodiscard]] static bool IsAnyItemActive();
+
+    /** True while the UI keeps the keyboard; false while keys go to the program, such as a game in a panel that passes keys */
+    [[nodiscard]] static bool WantsKeyboard();
+
+    /** True in the frame the keys of Shortcut are pressed with exactly its modifiers. Shortcut is the names of the keys with spaces between, modifiers first, such as "Ctrl Shift N", "Del", "F2" or "Alt P". False while a text field has the keyboard, unless bWhileTyping */
+    [[nodiscard]] static bool IsShortcutPressed(FStringView Shortcut, bool bWhileTyping = false);
+
+    /** Gives the keyboard to the next widget, such as the search field of a dialog that just opened */
+    static void FocusNext();
+
+    /** Scrolls the panel just enough to show the last widget, such as a row chosen with the arrow keys */
+    static void KeepLastVisible();
+
     /** Starts a property grid: labels on the left, values on the right, striped rows. When it returns true, fill it with Property, then call EndProperties */
     [[nodiscard]] static bool BeginProperties(FStringView Id);
 
@@ -357,6 +372,9 @@ public: // Functions
 
     /** Ends BeginDialog */
     static void EndDialog();
+
+    /** Closes the dialog being drawn, between BeginDialog and EndDialog */
+    static void CloseDialog();
 
     /** Draws a dialog's last row: the keys hint, then the confirm button and Cancel on the right. Enter takes the default and Esc cancels; the dialog closes on either choice */
     [[nodiscard]] static EUIConfirm DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind = EUIButton::Primary, bool bCanConfirm = true);

@@ -16,6 +16,59 @@ class SUIDraw final
 public: // Functions
     SUIDraw() = delete;
 
+    /** The key that Name names in a shortcut, such as "K", "7", "F2", "Del" or "Esc", or ImGuiKey_None */
+    [[nodiscard]] static ImGuiKey FindKey(FStringView Name)
+    {
+        if (Name.Len() == 1 && Name[0] >= 'A' && Name[0] <= 'Z')
+        {
+            return static_cast<ImGuiKey>(ImGuiKey_A + (Name[0] - 'A'));
+        }
+        if (Name.Len() == 1 && Name[0] >= '0' && Name[0] <= '9')
+        {
+            return static_cast<ImGuiKey>(ImGuiKey_0 + (Name[0] - '0'));
+        }
+        if (Name.Len() >= 2 && Name[0] == 'F')
+        {
+            const TOptional<int64> Number = Name.Mid(1).ToInt64();
+            if (Number.IsSet() && Number.GetValue() >= 1 && Number.GetValue() <= 12)
+            {
+                return static_cast<ImGuiKey>(ImGuiKey_F1 + static_cast<int32>(Number.GetValue()) - 1);
+            }
+        }
+        struct FNamedKey
+        {
+            const char* Name;
+            ImGuiKey Key;
+        };
+        static constexpr FNamedKey NamedKeys[] = {
+            {"Del", ImGuiKey_Delete},
+            {"Delete", ImGuiKey_Delete},
+            {"Esc", ImGuiKey_Escape},
+            {"Escape", ImGuiKey_Escape},
+            {"Enter", ImGuiKey_Enter},
+            {"Space", ImGuiKey_Space},
+            {"Tab", ImGuiKey_Tab},
+            {"Backspace", ImGuiKey_Backspace},
+            {"Insert", ImGuiKey_Insert},
+            {"Home", ImGuiKey_Home},
+            {"End", ImGuiKey_End},
+            {"PageUp", ImGuiKey_PageUp},
+            {"PageDown", ImGuiKey_PageDown},
+            {"Up", ImGuiKey_UpArrow},
+            {"Down", ImGuiKey_DownArrow},
+            {"Left", ImGuiKey_LeftArrow},
+            {"Right", ImGuiKey_RightArrow},
+        };
+        for (const FNamedKey& Named : NamedKeys)
+        {
+            if (Name == Named.Name)
+            {
+                return Named.Key;
+            }
+        }
+        return ImGuiKey_None;
+    }
+
     /** The background color of a surface */
     [[nodiscard]] static FColor SurfaceColor(const FUIColors& Colors, EUISurface Surface)
     {
@@ -1048,6 +1101,61 @@ bool SUI::WasDoubleClicked()
     return ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
 }
 
+bool SUI::IsAnyItemActive()
+{
+    return ImGui::IsAnyItemActive();
+}
+
+bool SUI::WantsKeyboard()
+{
+    return ImGui::GetIO().WantCaptureKeyboard;
+}
+
+void SUI::FocusNext()
+{
+    ImGui::SetKeyboardFocusHere();
+}
+
+void SUI::KeepLastVisible()
+{
+    ImGui::ScrollToItem(ImGuiScrollFlags_KeepVisibleEdgeY);
+}
+
+bool SUI::IsShortcutPressed(FStringView Shortcut, bool bWhileTyping)
+{
+    if (ImGui::GetIO().WantTextInput && !bWhileTyping)
+    {
+        return false;
+    }
+
+    // The modifiers must match exactly, so Ctrl Z is not Ctrl Shift Z
+    bool bCtrl = false;
+    bool bShift = false;
+    bool bAlt = false;
+    ImGuiKey Key = ImGuiKey_None;
+    for (const FString& Word : FString(Shortcut).Split(" ", true))
+    {
+        if (Word == "Ctrl")
+        {
+            bCtrl = true;
+        }
+        else if (Word == "Shift")
+        {
+            bShift = true;
+        }
+        else if (Word == "Alt")
+        {
+            bAlt = true;
+        }
+        else
+        {
+            Key = SUIDraw::FindKey(Word);
+        }
+    }
+    const ImGuiIO& IO = ImGui::GetIO();
+    return Key != ImGuiKey_None && IO.KeyCtrl == bCtrl && IO.KeyShift == bShift && IO.KeyAlt == bAlt && ImGui::IsKeyPressed(Key, false);
+}
+
 bool SUI::BeginProperties(FStringView Id)
 {
     const FString Name(Id);
@@ -1422,6 +1530,11 @@ bool SUI::BeginDialog(FStringView Id)
 void SUI::EndDialog()
 {
     ImGui::EndPopup();
+}
+
+void SUI::CloseDialog()
+{
+    ImGui::CloseCurrentPopup();
 }
 
 EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind, bool bCanConfirm)
