@@ -16,7 +16,7 @@ public: // Functions
     FMiningAutopilot() = delete;
 
     /** The controls for the next step of Run */
-    [[nodiscard]] static FShipControls Decide(const FMiningRun& Run);
+    [[nodiscard]] static FShipControls Decide(const MMiningRun& Run);
 
 private:
     /** Controls that turn toward Target and arrive there with almost no speed */

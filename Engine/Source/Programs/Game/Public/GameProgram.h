@@ -16,7 +16,7 @@ using FRegisterComponentsFunction = void (*)(MComponentRegistry& Types);
  * and startup data at the project, and applies the command line. -Verbose shows verbose
  * log messages from here on. Fails when the project file is missing or invalid
  */
-[[nodiscard]] TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& CommandLine, FStringView ProjectName);
+[[nodiscard]] TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& CommandLine, FStringView ProjectName);
 
 /**
  * The entry point of a game executable: parses the command line, opens the application,

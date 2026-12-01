@@ -208,22 +208,22 @@ private: // Variables
 
 // Begins a transaction and ends it when it goes out of scope
 //
-//     const FScopedTransaction Transaction(Transactions, "Delete Entities", EChangeSource::Editor);
-class FScopedTransaction final
+//     const MScopedTransaction Transaction(Transactions, "Delete Entities", EChangeSource::Editor);
+class MScopedTransaction final
 {
 public: // Functions
     /** Begins a transaction titled Title */
-    FScopedTransaction(MTransactions& InTransactions, FStringView Title, EChangeSource Source)
+    MScopedTransaction(MTransactions& InTransactions, FStringView Title, EChangeSource Source)
         : Transactions(InTransactions)
     {
         Transactions.Begin(Title, Source);
     }
 
     /** Ends it */
-    ~FScopedTransaction() { Transactions.End(); }
+    ~MScopedTransaction() { Transactions.End(); }
 
-    FScopedTransaction(const FScopedTransaction&) = delete;
-    FScopedTransaction& operator=(const FScopedTransaction&) = delete;
+    MScopedTransaction(const MScopedTransaction&) = delete;
+    MScopedTransaction& operator=(const MScopedTransaction&) = delete;
 
 private: // Variables
     /** The history */

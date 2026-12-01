@@ -2,12 +2,12 @@
 
 #include "Misc/Check.h"
 
-FRandomStream::FRandomStream(uint64 InSeed)
+MRandomStream::MRandomStream(uint64 InSeed)
     : Seed(InSeed), State(InSeed)
 {
 }
 
-uint64 FRandomStream::NextUInt64()
+uint64 MRandomStream::NextUInt64()
 {
     // SplitMix64: fast, statistically sound for games, and fully defined by integer
     // arithmetic, so the sequence is the same everywhere
@@ -18,18 +18,18 @@ uint64 FRandomStream::NextUInt64()
     return Mixed ^ (Mixed >> 31);
 }
 
-float FRandomStream::Fraction()
+float MRandomStream::Fraction()
 {
     // The top 24 bits fill the mantissa of a float exactly
     return static_cast<float>(NextUInt64() >> 40) * (1.0f / 16777216.0f);
 }
 
-float FRandomStream::FloatInRange(float Min, float Max)
+float MRandomStream::FloatInRange(float Min, float Max)
 {
     return Min + (Max - Min) * Fraction();
 }
 
-int32 FRandomStream::IntInRange(int32 Min, int32 Max)
+int32 MRandomStream::IntInRange(int32 Min, int32 Max)
 {
     ENGINE_CHECKF(Min <= Max, "IntInRange needs Min ({}) to be at most Max ({}).", Min, Max);
     const uint64 Range = static_cast<uint64>(static_cast<int64>(Max) - static_cast<int64>(Min)) + 1;
@@ -39,12 +39,12 @@ int32 FRandomStream::IntInRange(int32 Min, int32 Max)
     return static_cast<int32>(static_cast<int64>(Min) + static_cast<int64>((Bits * Range) >> 32));
 }
 
-bool FRandomStream::Chance(float Probability)
+bool MRandomStream::Chance(float Probability)
 {
     return Fraction() < Probability;
 }
 
-void FRandomStream::Reset()
+void MRandomStream::Reset()
 {
     State = Seed;
 }

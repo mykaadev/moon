@@ -9,7 +9,7 @@
 #include "Transactions.h"
 #include "UI/UI.h"
 
-FMenuItem FMenus::Command(MEditor& Editor, FStringView Id, const FCommandArguments& Arguments, FStringView Label, EUITone Tone)
+FMenuItem FMenus::Command(MEditor& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label, EUITone Tone)
 {
     FMenuItem Item{.Kind = EMenuItemKind::Command, .Label = FString(Label), .Tone = Tone, .CommandId = FString(Id), .Arguments = Arguments};
     const FCommandDesc* const Desc = Editor.GetCommands().Find(Id);
@@ -113,7 +113,7 @@ FMenuItem FMenus::Paste(MEditor& Editor, FStringView Label, FStringView Parent)
     {
         return Unavailable(Label, "The clipboard holds no entities: copy some first", "Ctrl V");
     }
-    FCommandArguments Arguments;
+    MCommandArguments Arguments;
     if (!Parent.IsEmpty())
     {
         Arguments.Set("parent", Parent);
@@ -137,7 +137,7 @@ FMenus::FRunResult FMenus::Run(MEditor& Editor, const FMenuItem& Item)
     if (Item.Kind == EMenuItemKind::Lines)
     {
         // One transaction, so one undo takes back every line; its title is the item's value when it has one
-        const FScopedTransaction Transaction(Editor.GetTransactions(), Item.Value.IsEmpty() ? Item.Label : Item.Value, EChangeSource::Editor);
+        const MScopedTransaction Transaction(Editor.GetTransactions(), Item.Value.IsEmpty() ? Item.Label : Item.Value, EChangeSource::Editor);
         for (const FString& Line : Item.Lines)
         {
             const TResult<FCommandResult> Result = Editor.GetCommands().RunLine(Line, EChangeSource::Editor);

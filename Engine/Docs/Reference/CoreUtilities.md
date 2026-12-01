@@ -146,10 +146,10 @@ Id.IsValid();                                          // false only for the all
 
 `FGuid` can be a `TMap`/`TSet` key and can be logged directly.
 
-## Command line: `FCommandLine`
+## Command line: `MCommandLine`
 
 ```cpp
-const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
+const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
 CommandLine.HasFlag("Verbose");                          // -Verbose
 TOptional<FString> Map = CommandLine.GetValue("Map");    // -Map=Forest
 TOptional<int64> Seed = CommandLine.GetInt("Seed");      // -Seed=42
@@ -163,9 +163,9 @@ A game does not parse the command line itself: it reads its own options with `Ap
 ## Threading
 
 ```cpp
-FMutex QueueMutex;
+MMutex QueueMutex;
 {
-    FScopeLock Lock(QueueMutex);      // locked until the end of the scope
+    MScopeLock Lock(QueueMutex);      // locked until the end of the scope
     Queue.Add(Item);
 }
 
@@ -181,7 +181,7 @@ The engine is single-threaded for now; these exist for logging and for the few p
 | --- | --- |
 | `FMath` | `Clamp`, `Min`, `Max`, `Abs`, `Lerp`, `IsNearlyEqual`, `IsNearlyZero`, `Sqrt`, `Sin`, `Cos`, `Atan2`, `Exp`, `Floor`, `DegreesToRadians`, `RadiansToDegrees`, `Pi` |
 | `FVector2` | 2D vector: screen positions and sizes, and 2D world positions |
-| `FRandomStream` | seeded random numbers: the same seed gives the same numbers on every platform |
+| `MRandomStream` | seeded random numbers: the same seed gives the same numbers on every platform |
 | `FVector` | 3D vector in world space |
 | `FRotator` | a rotation as people write it: `Pitch`, `Yaw`, `Roll` in degrees (Roll about X, Pitch about Y, Yaw about Z, applied in that order); `ToQuat()`, `GetForward()`, `NormalizeAxis` |
 | `FQuat` | a rotation for runtime code: `FromAxisAngle`, `*` (applies the right one first), `RotateVector`, `Inverse`, `Slerp`, `ToRotator()` |
@@ -190,10 +190,10 @@ The engine is single-threaded for now; these exist for logging and for the few p
 
 Vectors support `+ - * /`, `DotProduct`, `Length`, `GetSafeNormal()` (zero for a zero vector instead of dividing by zero), `Equals(Other, Tolerance)`. `FVector2` also has `Distance`, `DistanceSquared`, and angles: `FromAngle(Radians)` (a unit vector), `GetAngle()` and `Rotated(Radians)`. Angles turn counterclockwise from +X when Y points up, as in the 2D world.
 
-### `FRandomStream`
+### `MRandomStream`
 
 ```cpp
-FRandomStream Random(Seed);
+MRandomStream Random(Seed);
 const float Speed = Random.FloatInRange(300.0f, 550.0f);   // Min <= value < Max
 const int32 Size = Random.IntInRange(0, 2);                // 0, 1 or 2: both ends included
 if (Random.Chance(0.15f)) { ... }                          // true 15% of the time

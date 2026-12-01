@@ -97,7 +97,7 @@ CHECK(World->Find("Ship").Get<FOxygenComponent>().Oxygen < 100.0f);
 
 ## Moon Miner on the world
 
-Today the rules are one class, `FMiningRun`, with arrays of rocks and debris, and its tests check them. The port keeps the rules and moves the data:
+Today the rules are one class, `MMiningRun`, with arrays of rocks and debris, and its tests check them. The port keeps the rules and moves the data:
 
 | Today | On the world |
 | --- | --- |
@@ -105,7 +105,7 @@ Today the rules are one class, `FMiningRun`, with arrays of rocks and debris, an
 | `FOreRock` array | Rock entities: transform, velocity, spin, `FRockComponent` (size, radius, ore) |
 | `FDebris` array | Debris entities: transform, velocity, spin, `FDebrisComponent` |
 | the base | the Base entity: transform, `FBaseComponent` (radius) |
-| `FMiningRun::Step` | behaviours in a fixed order: controls → ship → rocks and debris → mining → collisions → oxygen and time → run end |
+| `MMiningRun::Step` | behaviours in a fixed order: controls → ship → rocks and debris → mining → collisions → oxygen and time → run end |
 | `FShipControls` from actions | the game writes `FShipComponent` controls from the input actions each step; the autopilot writes them instead |
 | `DrawWorld` | sprites on the entities, drawn by the engine; a look behaviour moves the camera and sizes the crystals and the flame; the game keeps the stars, the rings and the HUD |
 

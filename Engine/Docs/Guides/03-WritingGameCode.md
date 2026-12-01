@@ -167,7 +167,7 @@ TResult<FString> LoadName(FStringView Path)
 | `-Screenshot=shot.png` | with `-ExitAfterFrames`, save the last frame as a PNG |
 | `-Project=File` | the `.project` file, when the executable is not inside its project ([details](../Reference/ProjectsAndLauncher.md#how-a-game-finds-its-project)) |
 
-Your game can read options of its own with `Application.GetCommandLine()`, an [`FCommandLine`](../Reference/CoreUtilities.md#command-line-fcommandline):
+Your game can read options of its own with `Application.GetCommandLine()`, an [`MCommandLine`](../Reference/CoreUtilities.md#command-line-mcommandline):
 
 ```cpp
 if (Application.GetCommandLine().HasFlag("Play")) { StartRun(); }

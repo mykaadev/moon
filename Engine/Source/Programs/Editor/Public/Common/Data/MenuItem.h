@@ -38,7 +38,7 @@ struct FMenuItem final
 
     /** For a command: its id and arguments; for lines: the command lines */
     FString CommandId{};
-    FCommandArguments Arguments{};
+    MCommandArguments Arguments{};
     TArray<FString> Lines{};
 
     /** For an action or a field: which, in the numbers of the tool that built the menu, and its text */

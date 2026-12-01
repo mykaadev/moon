@@ -59,7 +59,7 @@ public: // Variables
 TEST_CASE("Arguments read --name=value words, and words without dashes continue a value")
 {
     const TArray<FString> Words = FString("--name=Big Rock --location=[1, 2, 3] --quiet").Split(" ", true);
-    const TResult<FCommandArguments> Arguments = FCommandArguments::Parse(Words);
+    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
     REQUIRE(Arguments.IsOk());
     CHECK(*Arguments->Find("name") == "Big Rock");
     CHECK(*Arguments->Find("location") == "[1, 2, 3]");
@@ -67,7 +67,7 @@ TEST_CASE("Arguments read --name=value words, and words without dashes continue 
     CHECK(Arguments->Find("parent") == nullptr);
     CHECK(Arguments->ToString() == "--name=Big Rock --location=[1, 2, 3] --quiet=true");
     const TArray<FString> Loose = FString("Rock").Split(" ");
-    CHECK(FCommandArguments::Parse(Loose).IsError());
+    CHECK(MCommandArguments::Parse(Loose).IsError());
 }
 
 TEST_CASE("Commands check their inputs and whether they can run")
@@ -195,7 +195,7 @@ TEST_CASE("Changes inside one transaction undo together, and a transaction that 
     FCommandTestWorld Test;
     const FEntity Ship = Test.Run("entity.create --name=Ship").Entity;
     {
-        const FScopedTransaction Transaction(Test.Transactions, "Place Ship", EChangeSource::Editor);
+        const MScopedTransaction Transaction(Test.Transactions, "Place Ship", EChangeSource::Editor);
         Test.Run("component.add --component=Sprite");
         Test.Run("property.set --path=Sprite.DrawOrder --value=30");
     }
@@ -206,7 +206,7 @@ TEST_CASE("Changes inside one transaction undo together, and a transaction that 
     CHECK(Place.Commands.Num() == 2);
 
     {
-        const FScopedTransaction Nothing(Test.Transactions, "Look", EChangeSource::Editor);
+        const MScopedTransaction Nothing(Test.Transactions, "Look", EChangeSource::Editor);
         Test.Transactions.Modify(Ship);
     }
     CHECK(Test.Transactions.Num() == 2);

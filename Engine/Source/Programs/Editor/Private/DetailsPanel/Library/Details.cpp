@@ -109,7 +109,7 @@ public: // Functions
             }
             return;
         }
-        (void)Editor.RunCommand(bAdd ? "component.add" : "component.remove", FCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Type.Struct->DisplayName));
+        (void)Editor.RunCommand(bAdd ? "component.add" : "component.remove", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Type.Struct->DisplayName));
     }
 
     /** The components of Entity as blocks, with the property grid's context and the edit hooks */
@@ -301,7 +301,7 @@ void FDetails::SetActive(MEditor& Editor, bool bActive)
         Entity.SetActive(bActive);
         return;
     }
-    (void)Editor.RunCommand("entity.setActive", FCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("active", bActive ? "true" : "false"));
+    (void)Editor.RunCommand("entity.setActive", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("active", bActive ? "true" : "false"));
 }
 
 FMenus::FRunResult FDetails::CopyId(MEditor& Editor)
@@ -314,18 +314,18 @@ void FDetails::SelectPrefabAsset(MEditor& Editor)
 {
     if (const FPrefabLinkComponent* const Link = Editor.GetSelection().Find<FPrefabLinkComponent>())
     {
-        (void)Editor.RunCommand("content.browse", FCommandArguments().Set("asset", Link->Prefab.ToString()));
+        (void)Editor.RunCommand("content.browse", MCommandArguments().Set("asset", Link->Prefab.ToString()));
     }
 }
 
 void FDetails::RevertToPrefab(MEditor& Editor)
 {
-    (void)Editor.RunCommand("prefab.revert", FCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection())));
+    (void)Editor.RunCommand("prefab.revert", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection())));
 }
 
 FMenus::FRunResult FDetails::ApplyToPrefab(MEditor& Editor)
 {
-    if (const TOptional<FCommandResult> Applied = Editor.RunCommand("prefab.apply", FCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection()))))
+    if (const TOptional<FCommandResult> Applied = Editor.RunCommand("prefab.apply", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection()))))
     {
         return {.Message = Applied->Message, .Kind = EUINotify::Success};
     }
@@ -334,7 +334,7 @@ FMenus::FRunResult FDetails::ApplyToPrefab(MEditor& Editor)
 
 void FDetails::Unpack(MEditor& Editor)
 {
-    (void)Editor.RunCommand("prefab.unpack", FCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection())));
+    (void)Editor.RunCommand("prefab.unpack", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection())));
 }
 
 TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
@@ -525,7 +525,7 @@ FDetailsFolderView FDetails::GetFolder(FDetailsData& Data, MEditor& Editor)
 void FDetails::RenameFolder(FDetailsData& Data, MEditor& Editor)
 {
     const FString Old = Editor.GetSelectedFolder();
-    if (Editor.RunCommand("folder.rename", FCommandArguments().Set("folder", Old).Set("name", Data.FolderName)).IsSet())
+    if (Editor.RunCommand("folder.rename", MCommandArguments().Set("folder", Old).Set("name", Data.FolderName)).IsSet())
     {
         Editor.SelectFolder(Data.FolderName);
     }
@@ -596,7 +596,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
     }
     else
     {
-        Items.Add(FMenus::Command(Editor, "property.reset", FCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath), ResetLabel));
+        Items.Add(FMenus::Command(Editor, "property.reset", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath), ResetLabel));
     }
 
     // The value as text, as files and commands write it
@@ -610,7 +610,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
         }
         else
         {
-            Items.Add(FMenus::Command(Editor, "property.set", FCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath).Set("value", Clipboard), FString::Format("Paste Value ({})", FDetailsSteps::Shorten(Clipboard))));
+            Items.Add(FMenus::Command(Editor, "property.set", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath).Set("value", Clipboard), FString::Format("Paste Value ({})", FDetailsSteps::Shorten(Clipboard))));
         }
     }
 
@@ -637,7 +637,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
     const TResult<FPropertyTarget> PrefabValue = Source.IsValid() ? FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Source, Data.ContextPath) : TResult<FPropertyTarget>(MakeError("none"));
     if (PrefabValue.IsOk() && !bStruct && !FReflection::IsEqual(Property, Target->Object, PrefabValue->Object))
     {
-        Items.Add(FMenus::Command(Editor, "prefab.revert", FCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath),
+        Items.Add(FMenus::Command(Editor, "prefab.revert", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath),
             FString::Format("Revert to Prefab Value ({})", FPropertyText::WriteValue(*PrefabValue->Property, PrefabValue->Property->GetAddress(PrefabValue->Object)))));
     }
     else

@@ -39,8 +39,8 @@ This rule has high priority.
 
 | Prefix | Use | Examples |
 |---|---|---|
-| `F` | Value or data type, or a class of static functions | `FVector`, `FString`, `FGuid`, `FMath`, `FPath` |
-| `M` | Class that owns resources or has a lifecycle | `MApplication`, `MRenderer`, `MProcess` |
+| `F` | Plain data (a struct of public fields), a small copyable value type, or a library of static functions | `FTransformComponent`, `FVector`, `FString`, `FGuid`, `FMath`, `FPath` |
+| `M` | Any other class: one that keeps state and works on it, owns resources or has a lifecycle | `MApplication`, `MRenderer`, `MProcess`, `MCommandLine`, `MRandomStream`, `MMutex` |
 | `S` | Class that builds UI: it draws widgets, panels, windows, dialogs or menus | `SUI`, `SUICanvas`, `SOutlinerPanel`, `SDeveloperConsole` |
 | `T` | Template | `TArray`, `TOptional`, `TResult` |
 | `E` | Enum, always `enum class` | `EKey`, `ELogLevel` |
@@ -48,10 +48,11 @@ This rule has high priority.
 | `C` | Concept | `CHasTypeHash` |
 | `b` | Boolean variable | `bIsVisible`, `bExitRequested` |
 
-- Order of precedence: a template is `T`, an interface `I`, an enum `E`. A class that draws UI is `S`, and only such a class: a registry, a loader, the state behind the UI or a helper that computes is not `S`, even in the UI module. Otherwise data and classes of static functions are `F`, and a class that owns resources or has a lifecycle is `M`.
+- Order of precedence: a template is `T`, an interface `I`, an enum `E`. A class that draws UI is `S`, and only such a class: a registry, a loader, the state behind the UI or a helper that computes is not `S`, even in the UI module. Otherwise plain data, value types and libraries of static functions are `F`, and every other class is `M`.
+- A value type is small, copied freely, and compared by its value: math types, strings, ids, colors and handles (`FVector`, `FString`, `FAssetId`, `FEntity`). Its functions work on the value itself. A class whose functions change state it keeps for longer, such as a camera that moves, a random stream, a parsed command line or a lock, is not a value type: it is `M`, even when it is small.
 - The data that UI classes use stays `F`: `FUIStyle`, `FUIColumn`, `FUILayout`, `FUIPanelDesc`. A class that draws and also owns other things, such as the Launcher's client, which owns its settings file and build tasks, keeps `M`; its drawing moves into an `S` class of its own, and its logic into a library ([Tool layout](#tool-layout)).
 - Use PascalCase for types, functions, variables, parameters, constants, and enum values. Exceptions: `main`, and the functions that the standard library calls (`begin`, `end`, `format`, `parse`).
-- Name a file after its main type, without the prefix: `FProjectDescriptor` goes in `ProjectDescriptor.h`. One main type goes in each header.
+- Name a file after its main type, with the prefix: `FProjectDescriptor` goes in `FProjectDescriptor.h`, `SProjectBrowser` in `SProjectBrowser.cpp`. One main type goes in each header.
 - End a template parameter name with `Type`: `ElementType`, `ArgTypes`, `PredicateType`.
 - Use `In` for a parameter that would hide a member: `MApplication(const FApplicationDesc& InDesc) : Desc(InDesc)`. The build uses `-Wshadow`, so the compiler enforces this. Use `Out` for an output reference parameter.
 - Name a function that returns `bool` as a question: `IsValid`, `HasFlag`, `CanJump`, `WasKeyPressed`.
@@ -142,7 +143,7 @@ private: // Variables
 
 ## Types
 
-- Public headers use engine types, never `std` types: `TArray`, `TArrayView`, `TMap`, `TSet`, `FString`, `FStringView`, `TOptional`, `TResult`, `TUniquePtr`, `TSharedPtr`, `TFunction`, `TAtomic`, `FMutex`. Core wraps the `std` types, so only Core headers include them.
+- Public headers use engine types, never `std` types: `TArray`, `TArrayView`, `TMap`, `TSet`, `FString`, `FStringView`, `TOptional`, `TResult`, `TUniquePtr`, `TSharedPtr`, `TFunction`, `TAtomic`, `MMutex`. Core wraps the `std` types, so only Core headers include them.
 - A `.cpp` file can use a `std` type or function when the engine has no equivalent.
 - Use `int32` for sizes and indices. Use the sized types (`int32`, `uint8`, `uint64`) for all integers, not `int` or `long`. Use plain `int` only where an outside API requires it, such as `main`.
 - Use `float` for gameplay math and `double` for long time sums.

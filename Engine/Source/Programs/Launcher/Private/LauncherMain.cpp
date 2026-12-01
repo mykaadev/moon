@@ -16,7 +16,7 @@ public: // Functions
     FLauncherCommandLine() = delete;
 
     /** Creates the project that -NewProject, -Location and -Template describe. Returns the process exit code */
-    static int32 CreateProject(const FCommandLine& CommandLine, FStringView EngineDirectory)
+    static int32 CreateProject(const MCommandLine& CommandLine, FStringView EngineDirectory)
     {
         const FString Name = CommandLine.GetValue("NewProject").Get("");
         const FString Location = CommandLine.GetValue("Location").Get(FFileSystem::GetCurrentDirectory());
@@ -50,7 +50,7 @@ public: // Functions
     }
 
     /** Gives the new content files of the project that -ImportContent names their .meta files. Returns the process exit code */
-    static int32 ImportContent(const FCommandLine& CommandLine)
+    static int32 ImportContent(const MCommandLine& CommandLine)
     {
         const FString ProjectFile = FPath::MakeAbsolute(CommandLine.GetValue("ImportContent").Get(""));
         if (!FFileSystem::IsFile(ProjectFile))
@@ -88,7 +88,7 @@ public: // Functions
  */
 int main(int ArgumentCount, char** Arguments)
 {
-    const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
+    const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
     if (CommandLine.HasFlag("Verbose"))
     {
         FLog::SetMinimumLevel(ELogLevel::Verbose);

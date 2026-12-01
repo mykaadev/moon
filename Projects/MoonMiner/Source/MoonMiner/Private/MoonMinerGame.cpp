@@ -57,7 +57,7 @@ struct FMoonMinerSoundState final
     const FMoonMinerContent* Content = nullptr;
 
     /** The run whose sounds play */
-    const FMiningRun* Run = nullptr;
+    const MMiningRun* Run = nullptr;
 
     /** True while a run is played; the title screen's run is silent */
     bool bEnabled = false;
@@ -148,7 +148,7 @@ private: // Variables
 struct FMoonMinerLookState final
 {
     /** The run whose entities the look follows */
-    const FMiningRun* Run = nullptr;
+    const MMiningRun* Run = nullptr;
 
     /** The camera's entity */
     FEntity Camera{};
@@ -246,7 +246,7 @@ public: // Functions
         if (Debug != nullptr && Debug->IsShown(MiningRangeCategory) && Look.bShowShip)
         {
             const FVector ShipLocation = FTopDownPlane::FromPlane(Ship.Position);
-            Debug->Circle(MiningRangeCategory, ShipLocation, FMiningRun::MiningRange);
+            Debug->Circle(MiningRangeCategory, ShipLocation, MMiningRun::MiningRange);
             if (const TOptional<FOreRock> Rock = Look.Run->GetRockInRange(); Rock.IsSet())
             {
                 Debug->Line(MiningRangeCategory, ShipLocation, FTopDownPlane::FromPlane(Rock->Position));
@@ -286,7 +286,7 @@ private: // Variables
 };
 
 // Moon Miner: mine moon rocks, dodge debris, and bring the ore home before the oxygen runs
-// out. The rules live in FMiningRun on the application's world; this class turns actions into
+// out. The rules live in MMiningRun on the application's world; this class turns actions into
 // controls, switches the screens, dresses the run's entities with sprites, and draws the stars
 // and the HUD
 //
@@ -327,10 +327,10 @@ public: // Functions
         // The rules and the look run on the application's world, which steps them
         GameWorld = &Application.GetWorld();
         Prefabs = &Application.GetPrefabs();
-        FMiningRun::AddBehaviours(*GameWorld);
+        MMiningRun::AddBehaviours(*GameWorld);
         GameWorld->AddBehaviour<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
         GameWorld->AddBehaviour<MMoonMinerSounds>(ETickGroup::PostPhysics, Sounds);
-        Run = MakeUnique<FMiningRun>(*GameWorld);
+        Run = MakeUnique<MMiningRun>(*GameWorld);
         Look.Run = Run.Get();
         Sounds = {.Audio = &Application.GetAudio(), .Content = &Content.GetValue(), .Run = Run.Get()};
         Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
@@ -361,7 +361,7 @@ public: // Functions
             Look.Camera.Add<FTransformComponent>();
         }
 
-        const FCommandLine& CommandLine = Application.GetCommandLine();
+        const MCommandLine& CommandLine = Application.GetCommandLine();
         NextSeed = static_cast<uint64>(CommandLine.GetInt("Seed").Get(1));
         ResetRun(NextSeed);
         SetState(Application.GetInput(), EMoonMinerState::Title);
@@ -627,7 +627,7 @@ private:
         for (int32 Index = 0; Index < StarCount; ++Index)
         {
             // Each star's place and brightness come from its index, so the sky never changes
-            FRandomStream Star(static_cast<uint64>(Index) + 7777);
+            MRandomStream Star(static_cast<uint64>(Index) + 7777);
             const FVector2 Position{Star.FloatInRange(-StarFieldHalfSize, StarFieldHalfSize), Star.FloatInRange(-StarFieldHalfSize, StarFieldHalfSize)};
             const FVector2 Screen{
                 (Position.X - Center.X) * Scale + Viewport.X * 0.5f,
@@ -646,7 +646,7 @@ private:
     /** Draws the base ring and the ring around the rock being mined, on top of the world's sprites */
     void DrawRings(MRenderer& Renderer) const
     {
-        Renderer.DrawWorldCircle(FVector2::Zero(), FMiningRun::BaseRadius, BaseRingColor);
+        Renderer.DrawWorldCircle(FVector2::Zero(), MMiningRun::BaseRadius, BaseRingColor);
         if (const TOptional<FOreRock> Target = Run->GetMiningTarget(); Target.IsSet())
         {
             const float Pulse = 0.5f + 0.5f * FMath::Sin(ElapsedTime * 12.0f);
@@ -661,12 +661,12 @@ private:
 
         if (Run->GetHitFlashTime() > 0.0f)
         {
-            const float Strength = Run->GetHitFlashTime() / FMiningRun::HitFlashLength;
+            const float Strength = Run->GetHitFlashTime() / MMiningRun::HitFlashLength;
             Renderer.FillRect(FVector2::Zero(), Viewport, FColor{220, 60, 60, static_cast<uint8>(90.0f * Strength)});
         }
 
         // Oxygen, top left
-        const float OxygenFraction = Run->GetOxygen() / FMiningRun::MaxOxygen;
+        const float OxygenFraction = Run->GetOxygen() / MMiningRun::MaxOxygen;
         const bool bLowOxygen = OxygenFraction < 0.25f;
         const bool bBlinkOff = bLowOxygen && FMath::Sin(ElapsedTime * 10.0f) < 0.0f;
         Renderer.DrawText(*Art.SmallFont, "OXYGEN", {HudMargin, HudMargin}, bBlinkOff ? DangerColor : MutedTextColor);
@@ -693,7 +693,7 @@ private:
         }
         else if (Run->IsShipInBase())
         {
-            Message = Run->GetOxygen() < FMiningRun::MaxOxygen ? "REFILLING OXYGEN" : "AT BASE";
+            Message = Run->GetOxygen() < MMiningRun::MaxOxygen ? "REFILLING OXYGEN" : "AT BASE";
             MessageColor = OxygenColor;
         }
         else if (Run->GetMiningTarget().IsSet())
@@ -718,7 +718,7 @@ private:
     {
         const FMoonMinerContent& Art = Content.GetValue();
         const FVector2 BaseOnScreen = Renderer.GetCamera().WorldToScreen(FVector2::Zero(), Viewport);
-        const float Reach = FMiningRun::BaseRadius * Renderer.GetCamera().PixelsPerCentimeter;
+        const float Reach = MMiningRun::BaseRadius * Renderer.GetCamera().PixelsPerCentimeter;
         if (BaseOnScreen.X > -Reach && BaseOnScreen.Y > -Reach && BaseOnScreen.X < Viewport.X + Reach && BaseOnScreen.Y < Viewport.Y + Reach)
         {
             return;
@@ -898,7 +898,7 @@ private: // Variables
     MWorld* GameWorld = nullptr;
 
     /** The current run, on the world */
-    TUniquePtr<FMiningRun> Run;
+    TUniquePtr<MMiningRun> Run;
 
     /** What the look behaviour follows */
     FMoonMinerLookState Look;

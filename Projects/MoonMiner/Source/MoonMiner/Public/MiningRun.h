@@ -171,7 +171,7 @@ struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
 struct FMiningRunComponent final
 {
     /** The random numbers of the run */
-    FRandomStream Random{0};
+    MRandomStream Random{0};
 
     /** The ship's entity */
     FEntity Ship{};
@@ -233,15 +233,15 @@ struct FMiningRunComponent final
 // FShipControls and draws the state. A run lies flat on the world's XY plane, seen from above;
 // its 2D positions have X to the right and Y up
 //
-//     FMiningRun::AddBehaviours(World);          // once
-//     FMiningRun Run(World);
+//     MMiningRun::AddBehaviours(World);          // once
+//     MMiningRun Run(World);
 //     Run.Reset(Seed);
 //     Run.SetControls(Controls);              // before each step; the world takes the steps
-class FMiningRun final
+class MMiningRun final
 {
 public: // Functions
     /** A run on World, which must have the behaviours of AddBehaviours */
-    explicit FMiningRun(MWorld& InWorld);
+    explicit MMiningRun(MWorld& InWorld);
 
     /** Adds the behaviours of the rules to World, in the order they run, and the 2D physics when World has none */
     static void AddBehaviours(MWorld& World);

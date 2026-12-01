@@ -33,7 +33,7 @@ public: // Functions
     [[nodiscard]] MTransactions& GetTransactions() const { return Commands.GetTransactions(); }
 
     /** The entity that the input Input names */
-    [[nodiscard]] TResult<FEntity> GetEntity(const FCommandArguments& Arguments, FStringView Input = "entity") const
+    [[nodiscard]] TResult<FEntity> GetEntity(const MCommandArguments& Arguments, FStringView Input = "entity") const
     {
         const FString* const Reference = Arguments.Find(Input);
         if (Reference == nullptr)
@@ -128,7 +128,7 @@ public: // Functions
     }
 
     /** prefab.create */
-    [[nodiscard]] TResult<FCommandResult> Create(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Create(const MCommandArguments& Arguments) const
     {
         const TResult<FEntity> Root = GetEntity(Arguments);
         if (Root.IsError())
@@ -255,7 +255,7 @@ public: // Functions
     }
 
     /** prefab.place */
-    [[nodiscard]] TResult<FCommandResult> Place(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Place(const MCommandArguments& Arguments) const
     {
         const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("prefab"), *Context.Assets);
         if (Entry.IsError())
@@ -321,7 +321,7 @@ public: // Functions
     }
 
     /** prefab.apply */
-    [[nodiscard]] TResult<FCommandResult> Apply(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Apply(const MCommandArguments& Arguments) const
     {
         const TResult<FEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
@@ -433,7 +433,7 @@ public: // Functions
     }
 
     /** prefab.revert */
-    [[nodiscard]] TResult<FCommandResult> Revert(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Revert(const MCommandArguments& Arguments) const
     {
         const TResult<FEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
@@ -484,7 +484,7 @@ public: // Functions
     }
 
     /** prefab.unpack */
-    [[nodiscard]] TResult<FCommandResult> Unpack(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Unpack(const MCommandArguments& Arguments) const
     {
         const TResult<FEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
@@ -555,7 +555,7 @@ void FPrefabCommands::Register(MCommands& Commands, const FPrefabCommandContext&
         .Inputs = {Entity, {.Name = "name", .Type = "FString", .Description = "The prefab's name; left out, the entity's"}, {.Name = "folder", .Type = "folder in Content", .Description = "Left out, Prefabs"}},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Create(Arguments);
         },
@@ -568,7 +568,7 @@ void FPrefabCommands::Register(MCommands& Commands, const FPrefabCommandContext&
         .Inputs = {{.Name = "prefab", .Type = "asset id or path", .bRequired = true, .Description = "A prefab or a scene, such as Prefabs/Rock or Scenes/Arena"}, {.Name = "location", .Type = "FVector"}, {.Name = "parent", .Type = "entity"}},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Place(Arguments);
         },
@@ -580,7 +580,7 @@ void FPrefabCommands::Register(MCommands& Commands, const FPrefabCommandContext&
         .Description = "Writes an instance's values into its prefab; every other instance follows them where it did not change a value itself. The prefab's files change, which undo does not take back.",
         .Inputs = {Entity},
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Apply(Arguments);
         },
@@ -593,7 +593,7 @@ void FPrefabCommands::Register(MCommands& Commands, const FPrefabCommandContext&
         .Inputs = {Entity, {.Name = "path", .Type = "property path", .Description = "Such as Sprite.Tint; left out, every value"}},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Revert(Arguments);
         },
@@ -606,7 +606,7 @@ void FPrefabCommands::Register(MCommands& Commands, const FPrefabCommandContext&
         .Inputs = {Entity},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Unpack(Arguments);
         },

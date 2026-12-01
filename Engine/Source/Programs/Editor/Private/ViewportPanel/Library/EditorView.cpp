@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-FVector FEditorViewCamera::GetForward() const
+FVector MEditorViewCamera::GetForward() const
 {
     switch (View)
     {
@@ -19,7 +19,7 @@ FVector FEditorViewCamera::GetForward() const
     return {FMath::Cos(PitchRadians) * FMath::Cos(YawRadians), FMath::Cos(PitchRadians) * FMath::Sin(YawRadians), -FMath::Sin(PitchRadians)};
 }
 
-FVector FEditorViewCamera::GetRight() const
+FVector MEditorViewCamera::GetRight() const
 {
     switch (View)
     {
@@ -34,7 +34,7 @@ FVector FEditorViewCamera::GetRight() const
     return FVector::CrossProduct({0.0f, 0.0f, 1.0f}, GetForward()).GetSafeNormal();
 }
 
-FVector FEditorViewCamera::GetUp() const
+FVector MEditorViewCamera::GetUp() const
 {
     switch (View)
     {
@@ -46,7 +46,7 @@ FVector FEditorViewCamera::GetUp() const
     return FVector::CrossProduct(GetForward(), GetRight());
 }
 
-FViewPoint FEditorViewCamera::Project(const FVector& Location, FVector2 PictureSize) const
+FViewPoint MEditorViewCamera::Project(const FVector& Location, FVector2 PictureSize) const
 {
     const FVector Forward = GetForward();
     const FVector Right = GetRight();
@@ -65,7 +65,7 @@ FViewPoint FEditorViewCamera::Project(const FVector& Location, FVector2 PictureS
     return {{Center.X + Focal * FVector::DotProduct(Offset, Right) / Safe, Center.Y - Focal * FVector::DotProduct(Offset, Up) / Safe}, Depth};
 }
 
-FVector FEditorViewCamera::Unproject(FVector2 Screen, FVector2 PictureSize) const
+FVector MEditorViewCamera::Unproject(FVector2 Screen, FVector2 PictureSize) const
 {
     const FVector2 Offset = Screen - PictureSize * 0.5f;
     if (IsOrthographic())
@@ -85,13 +85,13 @@ FVector FEditorViewCamera::Unproject(FVector2 Screen, FVector2 PictureSize) cons
     return Eye + Ray * Distance;
 }
 
-void FEditorViewCamera::Pan(FVector2 Delta)
+void MEditorViewCamera::Pan(FVector2 Delta)
 {
     const float Scale = IsOrthographic() ? 1.0f / PixelsPerCentimeter : Distance / 800.0f;
     Target = Target - GetRight() * (Delta.X * Scale) + GetUp() * (Delta.Y * Scale);
 }
 
-void FEditorViewCamera::Zoom(float Steps, FVector2 ScreenPoint, FVector2 PictureSize)
+void MEditorViewCamera::Zoom(float Steps, FVector2 ScreenPoint, FVector2 PictureSize)
 {
     if (!IsOrthographic())
     {
@@ -104,13 +104,13 @@ void FEditorViewCamera::Zoom(float Steps, FVector2 ScreenPoint, FVector2 Picture
     Target = Target + Before - After;
 }
 
-void FEditorViewCamera::Orbit(FVector2 Delta)
+void MEditorViewCamera::Orbit(FVector2 Delta)
 {
     Yaw += Delta.X * 0.35f;
     Pitch = FMath::Clamp(Pitch + Delta.Y * 0.25f, -10.0f, 89.0f);
 }
 
-FStringView FEditorViewCamera::GetName(EEditorView View)
+FStringView MEditorViewCamera::GetName(EEditorView View)
 {
     switch (View)
     {
@@ -125,7 +125,7 @@ FStringView FEditorViewCamera::GetName(EEditorView View)
     return "";
 }
 
-FStringView FEditorViewCamera::GetShortcut(EEditorView View)
+FStringView MEditorViewCamera::GetShortcut(EEditorView View)
 {
     switch (View)
     {

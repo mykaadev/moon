@@ -12,7 +12,7 @@ MyGame.project                   StartupData = the asset id of GameData.toml
 ```
 
 ```cpp
-const FDataAsset* Data = Application.GetStartupData();
+const MDataAsset* Data = Application.GetStartupData();
 TResult<FAssetId> ShipId = Data->GetAssetId("Sprites.Ship");
 TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId.GetValue());
 ```
@@ -53,7 +53,7 @@ Type = "Texture"
 | --- | --- | --- |
 | `Texture` | `.png` | `MTexture` |
 | `Font` | `.ttf` | `MFont` |
-| `Data` | `.toml` | `FDataAsset` |
+| `Data` | `.toml` | `MDataAsset` |
 | `InputActions` | `.input` | `FInputActionSet` ([Input](Input.md#the-input-file)) |
 | `Scene` | `.scene` | the entities of its `Objects` folder, with `Application.LoadScene` ([Scenes](Scenes.md)) |
 | `Prefab` | `.prefab` | the entities of its `Objects` folder, placed as instances with `Application.GetPrefabs().Instantiate` ([Prefabs](Prefabs.md)) |
@@ -84,7 +84,7 @@ It fails, and the game does not start, when:
 
 The error lists **every** problem at once, each with the file to fix.
 
-## Data files: `FDataAsset`
+## Data files: `MDataAsset`
 
 A data file is [TOML](https://toml.io). Keys of nested tables join with dots:
 
@@ -138,7 +138,7 @@ See [Engine Module](EngineModule.md#massetmanager). In short: `LoadTexture`, `Lo
 | `EAssetType`, `FAssetTypes` | Assets | `AssetType.h` |
 | `FAssetMeta` | Assets | `AssetMeta.h` |
 | `MAssetRegistry`, `FAssetEntry` | Assets | `AssetRegistry.h` |
-| `FDataAsset` | Assets | `DataAsset.h` |
+| `MDataAsset` | Assets | `DataAsset.h` |
 | `FAssetImporter` | Authoring | `AssetImporter.h` |
 | `FAssetCommands`, `FAssetReference` | Authoring | `AssetCommands.h` |
 | `MAssetManager` | Engine | `Assets/AssetManager.h` |

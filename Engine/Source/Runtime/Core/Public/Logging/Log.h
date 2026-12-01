@@ -141,7 +141,7 @@ private: // Variables
     static TAtomic<ELogLevel> MinimumLevel;
 
     /** Keeps lines from different threads apart, and guards the listeners */
-    static FMutex OutputMutex;
+    static MMutex OutputMutex;
 
     /** The registered listeners. They are not owned */
     static TArray<ILogListener*> Listeners;

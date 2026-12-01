@@ -37,7 +37,7 @@ void MFileDialog::OpenFolder(MApplication& Application, FStringView InDefaultLoc
 
 TOptional<FString> MFileDialog::TakeResult()
 {
-    const FScopeLock Lock(Mutex);
+    const MScopeLock Lock(Mutex);
     TOptional<FString> Taken = Result;
     Result.Reset();
     return Taken;
@@ -45,7 +45,7 @@ TOptional<FString> MFileDialog::TakeResult()
 
 TOptional<FString> MFileDialog::TakeError()
 {
-    const FScopeLock Lock(Mutex);
+    const MScopeLock Lock(Mutex);
     TOptional<FString> Taken = Error;
     Error.Reset();
     return Taken;
@@ -55,7 +55,7 @@ void MFileDialog::OnDialogClosed(void* UserData, const char* const* FileList, in
 {
     MFileDialog& Dialog = *static_cast<MFileDialog*>(UserData);
     {
-        const FScopeLock Lock(Dialog.Mutex);
+        const MScopeLock Lock(Dialog.Mutex);
         if (FileList == nullptr)
         {
             Dialog.Error = FString::Format("Cannot open the file dialog: {}.", SDL_GetError());

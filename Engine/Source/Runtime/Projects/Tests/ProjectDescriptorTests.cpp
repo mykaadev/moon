@@ -19,7 +19,7 @@ TEST_CASE("Project names must be usable as folders, classes and targets")
 
 TEST_CASE("A project descriptor survives a save and load")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FString File = FPath::Combine(Temporary.GetPath(), "Sandbox.project");
 
     FProjectDescriptor Original;
@@ -41,7 +41,7 @@ TEST_CASE("A project descriptor survives a save and load")
 
 TEST_CASE("Loading reports problems with the file")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
 
     const FString Broken = FPath::Combine(Temporary.GetPath(), "Broken.project");
     REQUIRE(FFileSystem::WriteTextFile(Broken, "[Project\nName = ").IsOk());

@@ -256,7 +256,7 @@ FEntity MEditor::AddEntity(const FVector& Location)
 {
     if (!IsPlaying())
     {
-        const TOptional<FCommandResult> Result = RunCommand("entity.create", FCommandArguments().Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
+        const TOptional<FCommandResult> Result = RunCommand("entity.create", MCommandArguments().Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
         return Result.IsSet() ? Result->Entity : FEntity();
     }
 
@@ -370,7 +370,7 @@ void MEditor::DestroySelection()
     Selected.SetNum(0);
 }
 
-TOptional<FCommandResult> MEditor::RunCommand(FStringView Id, const FCommandArguments& Arguments)
+TOptional<FCommandResult> MEditor::RunCommand(FStringView Id, const MCommandArguments& Arguments)
 {
     TResult<FCommandResult> Result = Commands->Run(Id, Arguments, EChangeSource::Editor);
     if (Result.IsError())
@@ -647,7 +647,7 @@ void MEditor::RegisterCommands()
         .Shortcut = "Ctrl Z",
         .CanRun = [this]()
         { return !IsPlaying() && Transactions->CanUndo(); },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             const FString Title = Transactions->GetInfo(Transactions->GetDoneCount() - 1).Title;
             Transactions->Undo();
@@ -662,7 +662,7 @@ void MEditor::RegisterCommands()
         .Shortcut = "Ctrl Y",
         .CanRun = [this]()
         { return !IsPlaying() && Transactions->CanRedo(); },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             const FString Title = Transactions->GetInfo(Transactions->GetDoneCount()).Title;
             Transactions->Redo();
@@ -675,7 +675,7 @@ void MEditor::RegisterCommands()
         .Category = "Edit",
         .Description = "Opens the command palette, to find any command by name and run it.",
         .Shortcut = "Ctrl K",
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             OpenCommandPalette();
             return FCommandResult{};
@@ -691,7 +691,7 @@ void MEditor::RegisterCommands()
         .Shortcut = "Alt P",
         .CanRun = [this]()
         { return !IsPlaying(); },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             Play();
             return FCommandResult{.Message = FString::Format("Playing {}.", ProjectName)};
@@ -704,7 +704,7 @@ void MEditor::RegisterCommands()
         .Description = "Pauses the game, or lets it run again.",
         .CanRun = [this]()
         { return IsPlaying(); },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             TogglePause();
             return FCommandResult{.Message = bPaused ? FString("Paused.") : FString("Running.")};
@@ -717,7 +717,7 @@ void MEditor::RegisterCommands()
         .Description = "While paused, runs the game for one fixed step.",
         .CanRun = [this]()
         { return IsPlaying() && bPaused; },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             Step();
             return FCommandResult{};
@@ -731,7 +731,7 @@ void MEditor::RegisterCommands()
         .Shortcut = "Esc",
         .CanRun = [this]()
         { return IsPlaying(); },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             Stop();
             return FCommandResult{.Message = "Stopped."};
@@ -744,7 +744,7 @@ void MEditor::RegisterCommands()
         .Description = "Makes the open scene the one the game starts in and the editor opens, in the project file.",
         .CanRun = [this]()
         { return !Scene->IsUntitled(); },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             return SetStartupScene();
         },
@@ -758,7 +758,7 @@ void MEditor::RegisterCommands()
         .Shortcut = "Ctrl B",
         .CanRun = [this]()
         { return !Build.IsValid() || !Build->IsBuilding(); },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             StartBuild(true);
             return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, BuildConfiguration.Get())};
@@ -772,7 +772,7 @@ void MEditor::RegisterCommands()
         .Shortcut = "Ctrl Shift B",
         .CanRun = [this]()
         { return !Build.IsValid() || !Build->IsBuilding(); },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             StartBuild(false);
             return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, BuildConfiguration.Get())};
@@ -785,7 +785,7 @@ void MEditor::RegisterCommands()
         .Description = "Stops the running build.",
         .CanRun = [this]()
         { return Build.IsValid() && Build->IsBuilding(); },
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             CancelBuild();
             return FCommandResult{.Message = "Canceled the build."};
@@ -797,7 +797,7 @@ void MEditor::RegisterCommands()
         .Category = "View",
         .Description = "Opens the Content Browser and brings it to the front, or closes it when it is in front already.",
         .Shortcut = "Ctrl Space",
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             MUIContext& UI = Application->GetUI();
             if (UI.IsPanelShown("Assets.ContentBrowser"))
@@ -817,7 +817,7 @@ void MEditor::RegisterCommands()
         .Category = "View",
         .Description = "Shows an asset in the Content Browser, selected, with its references.",
         .Inputs = {{.Name = "asset", .Type = "asset id or path", .bRequired = true}},
-        .Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("asset"), Application->GetAssets().GetRegistry());
             if (Entry.IsError())
@@ -835,7 +835,7 @@ void MEditor::RegisterCommands()
         .Category = "View",
         .Description = "Opens a panel and brings it to the front, such as --panel=Scene.WorldSettings.",
         .Inputs = {{.Name = "panel", .Type = "panel id", .bRequired = true}},
-        .Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             const FString& Id = *Arguments.Find("panel");
             MUIContext& UI = Application->GetUI();
@@ -852,7 +852,7 @@ void MEditor::RegisterCommands()
         .Title = "Quit",
         .Category = "File",
         .Description = "Closes the editor.",
-        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             FSceneDialogs::Quit(*this);
             return FCommandResult{};
@@ -870,7 +870,7 @@ void MEditor::RegisterCommands()
             .Description = Command.Title,
             .Run = [this, Id](MConsole& InConsole, TArrayView<const FString> Words)
             {
-                const TResult<FCommandArguments> Arguments = FCommandArguments::Parse(Words);
+                const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
                 const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console) : TResult<FCommandResult>(Arguments.GetError());
                 if (Result.IsError())
                 {

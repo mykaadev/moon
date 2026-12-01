@@ -5,7 +5,7 @@
 
 TEST_CASE("An asset keeps its id and type through a .meta save and load")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FString MetaPath = FAssetMeta::GetMetaPath(FPath::Combine(Temporary.GetPath(), "Ship.png"));
 
     FAssetMeta Original;
@@ -21,7 +21,7 @@ TEST_CASE("An asset keeps its id and type through a .meta save and load")
 
 TEST_CASE("The registry finds assets by id, also after a move")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FAssetId ShipId = FAssetId::New();
     Temporary.WriteFile("Sprites/Ship.png", "image bytes");
     Temporary.WriteFile("Sprites/Ship.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", ShipId));
@@ -47,7 +47,7 @@ TEST_CASE("The registry finds assets by id, also after a move")
 
 TEST_CASE("The registry reports duplicate ids and orphan .meta files")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FAssetId SharedId = FAssetId::New();
     Temporary.WriteFile("A.png", "a");
     Temporary.WriteFile("A.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", SharedId));
@@ -63,7 +63,7 @@ TEST_CASE("The registry reports duplicate ids and orphan .meta files")
 
 TEST_CASE("A missing content directory gives an empty registry")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(FPath::Combine(Temporary.GetPath(), "Missing"));
     REQUIRE(Registry.IsOk());
     CHECK(Registry.GetValue()->Num() == 0);

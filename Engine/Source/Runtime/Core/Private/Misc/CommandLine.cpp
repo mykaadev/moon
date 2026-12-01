@@ -1,8 +1,8 @@
 #include "Misc/CommandLine.h"
 
-FCommandLine FCommandLine::Parse(int32 ArgumentCount, const char* const* Arguments)
+MCommandLine MCommandLine::Parse(int32 ArgumentCount, const char* const* Arguments)
 {
-    FCommandLine CommandLine;
+    MCommandLine CommandLine;
 
     // The first argument is the path of the program itself
     for (int32 Index = 1; Index < ArgumentCount; ++Index)
@@ -36,12 +36,12 @@ FCommandLine FCommandLine::Parse(int32 ArgumentCount, const char* const* Argumen
     return CommandLine;
 }
 
-bool FCommandLine::HasFlag(FStringView Name) const
+bool MCommandLine::HasFlag(FStringView Name) const
 {
     return Find(Name) != nullptr;
 }
 
-TOptional<FString> FCommandLine::GetValue(FStringView Name) const
+TOptional<FString> MCommandLine::GetValue(FStringView Name) const
 {
     const FEntry* const Entry = Find(Name);
     if (Entry == nullptr || !Entry->bHasValue)
@@ -51,7 +51,7 @@ TOptional<FString> FCommandLine::GetValue(FStringView Name) const
     return Entry->Value;
 }
 
-TOptional<int64> FCommandLine::GetInt(FStringView Name) const
+TOptional<int64> MCommandLine::GetInt(FStringView Name) const
 {
     const TOptional<FString> Text = GetValue(Name);
     if (!Text.IsSet())
@@ -61,7 +61,7 @@ TOptional<int64> FCommandLine::GetInt(FStringView Name) const
     return Text->ToInt64();
 }
 
-const FCommandLine::FEntry* FCommandLine::Find(FStringView Name) const
+const MCommandLine::FEntry* MCommandLine::Find(FStringView Name) const
 {
     for (int32 Index = Entries.Num() - 1; Index >= 0; --Index)
     {
@@ -73,7 +73,7 @@ const FCommandLine::FEntry* FCommandLine::Find(FStringView Name) const
     return nullptr;
 }
 
-TArray<FString> FCommandLine::GetNames() const
+TArray<FString> MCommandLine::GetNames() const
 {
     TArray<FString> Names;
     for (const FEntry& Entry : Entries)

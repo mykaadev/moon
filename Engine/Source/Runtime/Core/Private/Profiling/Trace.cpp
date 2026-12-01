@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <chrono>
 
-FMutex FTrace::Mutex;
+MMutex FTrace::Mutex;
 TArray<FTraceFrame> FTrace::Frames;
 FTraceFrame FTrace::Current;
 TAtomic<bool> FTrace::bIsRecording = !ENGINE_BUILD_SHIPPING;
@@ -60,7 +60,7 @@ TArray<FTraceTimer> FTraceFrame::ComputeTimers() const
 void FTrace::BeginFrame()
 {
     const uint64 Time = Now();
-    const FScopeLock Lock(Mutex);
+    const MScopeLock Lock(Mutex);
 
     // The thread that marks frames is thread 0
     ThreadNumber = 0;
@@ -103,7 +103,7 @@ void FTrace::EndZone()
     Zone.Depth = OpenCount;
     Zone.Thread = GetThreadNumber();
 
-    const FScopeLock Lock(Mutex);
+    const MScopeLock Lock(Mutex);
     Current.Zones.Add(Zone);
 }
 
@@ -113,7 +113,7 @@ void FTrace::Counter(const char* Name, double Value)
     {
         return;
     }
-    const FScopeLock Lock(Mutex);
+    const MScopeLock Lock(Mutex);
     Current.Counters.Add(FTraceCounter{Name, Value});
 }
 
@@ -124,13 +124,13 @@ void FTrace::SetRecording(bool bRecording)
 
 void FTrace::ReadFrames(const TFunction<void(TArrayView<const FTraceFrame>)>& Visitor)
 {
-    const FScopeLock Lock(Mutex);
+    const MScopeLock Lock(Mutex);
     Visitor(TArrayView<const FTraceFrame>(Frames.GetData(), Frames.Num()));
 }
 
 void FTrace::Clear()
 {
-    const FScopeLock Lock(Mutex);
+    const MScopeLock Lock(Mutex);
     Frames.Clear();
 }
 

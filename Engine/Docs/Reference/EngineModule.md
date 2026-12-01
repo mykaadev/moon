@@ -71,7 +71,7 @@ Games never write this: the game program does it for them ([how a game is built]
 | `ResetWorld()` | replace the game's world with an empty one; the old world's behaviours and world subsystems end at once; the session's subsystems stay. The editor starts and ends play this way |
 | `LoadScene(SceneAsset)` | add the entities of a [scene](Scenes.md) to the game's world; returns how many |
 | `GetStartupData()` | the values of the project's startup data, or null when it has none |
-| `GetCommandLine()` | the command line, an [`FCommandLine`](CoreUtilities.md#command-line-fcommandline), for options of your own (`-Play`, `-Seed=3`) |
+| `GetCommandLine()` | the command line, an [`MCommandLine`](CoreUtilities.md#command-line-mcommandline), for options of your own (`-Play`, `-Seed=3`) |
 | `GetTitle()` | the program's name, as in its window title |
 | `GetFrameCount()` | frames completed |
 | `GetFrameRate()` | frames per second, measured over the last half second (0 before that) |
@@ -185,7 +185,7 @@ Loads the project's assets by asset id. `Application.GetAssets()` returns it.
 | `LoadTexture(Id)` | `TResult<TSharedPtr<MTexture>>`; the same object again while anything holds it |
 | `LoadFont(Id, PixelHeight)` | `TResult<TSharedPtr<MFont>>`; one font object per id and pixel height |
 | `LoadSound(Id)` | `TResult<TSharedPtr<MSound>>`, a `.wav` file's samples; the same object again while anything holds it ([Audio](Audio.md)) |
-| `LoadData(Id)` | `TResult<FDataAsset>`, read from the file each time |
+| `LoadData(Id)` | `TResult<MDataAsset>`, read from the file each time |
 | `GetRegistry()` | the index of every asset of the project |
 
 Each call fails with a message that names the id, the file and what is wrong: no asset has the id, or the asset is a font where a texture was asked for. [Assets](Assets.md) explains ids, `.meta` files and data files; [Adding Content](../Guides/04-AddingContent.md) shows the whole workflow.

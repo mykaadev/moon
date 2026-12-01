@@ -2,9 +2,9 @@
 
 #include "Profiling/Trace.h"
 
-TResult<FCommandArguments> FCommandArguments::Parse(TArrayView<const FString> Words)
+TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Words)
 {
-    FCommandArguments Arguments;
+    MCommandArguments Arguments;
     for (const FString& Word : Words)
     {
         if (Word.StartsWith("--"))
@@ -36,7 +36,7 @@ TResult<FCommandArguments> FCommandArguments::Parse(TArrayView<const FString> Wo
     return Arguments;
 }
 
-FCommandArguments& FCommandArguments::Set(FStringView Name, FStringView Value)
+MCommandArguments& MCommandArguments::Set(FStringView Name, FStringView Value)
 {
     for (FCommandArgument& Argument : Values)
     {
@@ -50,7 +50,7 @@ FCommandArguments& FCommandArguments::Set(FStringView Name, FStringView Value)
     return *this;
 }
 
-const FString* FCommandArguments::Find(FStringView Name) const
+const FString* MCommandArguments::Find(FStringView Name) const
 {
     for (const FCommandArgument& Argument : Values)
     {
@@ -62,7 +62,7 @@ const FString* FCommandArguments::Find(FStringView Name) const
     return nullptr;
 }
 
-FString FCommandArguments::ToString() const
+FString MCommandArguments::ToString() const
 {
     FString Text;
     for (const FCommandArgument& Argument : Values)
@@ -128,7 +128,7 @@ bool MCommands::CanRun(FStringView Id) const
     return Command != nullptr && (!Command->CanRun || Command->CanRun());
 }
 
-TResult<FCommandResult> MCommands::Run(FStringView Id, const FCommandArguments& Arguments, EChangeSource Source)
+TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& Arguments, EChangeSource Source)
 {
     const FString Line = Arguments.GetValues().IsEmpty() ? FString(Id) : FString::Format("{} {}", Id, Arguments.ToString());
     const FCommandDesc* const Command = Find(Id);
@@ -163,14 +163,14 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const FCommandArguments& 
     }
 
     // The function may register or remove commands, so it runs from a copy
-    const TFunction<TResult<FCommandResult>(const FCommandArguments&)> Function = Command->Run;
+    const TFunction<TResult<FCommandResult>(const MCommandArguments&)> Function = Command->Run;
     if (!Command->bUndoable)
     {
         return Remember(Line, Source, Function(Arguments));
     }
     TResult<FCommandResult> Result = MakeError("");
     {
-        const FScopedTransaction Transaction(Transactions, Command->Title, Source);
+        const MScopedTransaction Transaction(Transactions, Command->Title, Source);
         Result = Function(Arguments);
         if (Result.IsOk())
         {
@@ -203,7 +203,7 @@ TResult<FCommandResult> MCommands::RunLine(FStringView Line, EChangeSource Sourc
     {
         return MakeError("The line has no command.");
     }
-    const TResult<FCommandArguments> Arguments = FCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1));
+    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1));
     if (Arguments.IsError())
     {
         return Arguments.GetError();

@@ -239,7 +239,7 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
     return FFileSystem::WriteTextFile(Files[Index], FString(Stream.str()));
 }
 
-void MSettings::LoadCommandLine(const FCommandLine& CommandLine)
+void MSettings::LoadCommandLine(const MCommandLine& CommandLine)
 {
     TMap<FString, FLayerValue>& Values = Layers[static_cast<int32>(ESettingLayer::CommandLine)];
     Values.Clear();

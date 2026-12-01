@@ -185,7 +185,7 @@ public: // Functions
     TResult<void> SaveFile(ESettingLayer Layer) const;
 
     /** Puts the -area.Name=Value arguments of CommandLine into the command-line layer */
-    void LoadCommandLine(const FCommandLine& CommandLine);
+    void LoadCommandLine(const MCommandLine& CommandLine);
 
     /** Sets Name to the value in Text, in Layer. Fails with a reason for an unknown name, a read-only setting, or text that is not a value of its type */
     TResult<void> SetValue(FStringView Name, FStringView Text, ESettingLayer Layer);

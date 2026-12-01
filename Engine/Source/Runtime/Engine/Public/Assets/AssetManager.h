@@ -29,7 +29,7 @@ public: // Functions
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(FAssetId Id);
 
     /** The values of the data asset Id, read from its file on each call */
-    [[nodiscard]] TResult<FDataAsset> LoadData(FAssetId Id) const;
+    [[nodiscard]] TResult<MDataAsset> LoadData(FAssetId Id) const;
 
     /** Reads the .input asset Id: its contexts, actions and bindings. Fails when it is missing, is not an .input file, or does not parse */
     [[nodiscard]] TResult<struct FInputActionSet> LoadInputActions(FAssetId Id) const;

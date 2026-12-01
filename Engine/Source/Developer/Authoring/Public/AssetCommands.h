@@ -93,22 +93,22 @@ private:
     [[nodiscard]] static bool IsOpenScene(const FAssetEntry& Entry, const FAssetCommandContext& Context);
 
     /** asset.import */
-    [[nodiscard]] static TResult<FCommandResult> Import(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+    [[nodiscard]] static TResult<FCommandResult> Import(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
     /** The folder in Content that --folder names, as a full path; an error for a path that leaves Content */
-    [[nodiscard]] static TResult<FString> GetFolder(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+    [[nodiscard]] static TResult<FString> GetFolder(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
     /** asset.rename */
-    [[nodiscard]] static TResult<FCommandResult> Rename(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+    [[nodiscard]] static TResult<FCommandResult> Rename(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
     /** asset.duplicate */
-    [[nodiscard]] static TResult<FCommandResult> Duplicate(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+    [[nodiscard]] static TResult<FCommandResult> Duplicate(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
     /** asset.move */
-    [[nodiscard]] static TResult<FCommandResult> Move(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+    [[nodiscard]] static TResult<FCommandResult> Move(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
     /** asset.delete */
-    [[nodiscard]] static TResult<FCommandResult> Delete(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+    [[nodiscard]] static TResult<FCommandResult> Delete(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
     /** Moves Entry's files so its source becomes NewSource; a scene's folder follows. Keeps the id */
     [[nodiscard]] static TResult<void> MoveFiles(const FAssetEntry& Entry, FStringView NewSource);
@@ -123,5 +123,5 @@ private:
     [[nodiscard]] static bool IsValidName(FStringView Name);
 
     /** The asset that --asset names, refused for the open scene when bNotOpenScene */
-    [[nodiscard]] static TResult<FAssetEntry> GetAsset(const FCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene);
+    [[nodiscard]] static TResult<FAssetEntry> GetAsset(const MCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene);
 };

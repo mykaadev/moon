@@ -12,11 +12,11 @@
 //
 // Names are case-insensitive, and "--Name" works as well as "-Name". When a name appears
 // twice, the later value wins. Arguments that do not start with '-' are ignored
-class FCommandLine final
+class MCommandLine final
 {
 public: // Functions
     /** Reads the arguments that main receives */
-    [[nodiscard]] static FCommandLine Parse(int32 ArgumentCount, const char* const* Arguments);
+    [[nodiscard]] static MCommandLine Parse(int32 ArgumentCount, const char* const* Arguments);
 
     /** True when -Name or -Name=Value was given */
     [[nodiscard]] bool HasFlag(FStringView Name) const;

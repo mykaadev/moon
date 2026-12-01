@@ -13,11 +13,11 @@
 //
 // Every getter fails with a message that names the file and the key, so a typo in the data
 // is easy to find
-class FDataAsset final
+class MDataAsset final
 {
 public: // Functions
     /** Reads a data file */
-    [[nodiscard]] static TResult<FDataAsset> Load(FStringView FilePath);
+    [[nodiscard]] static TResult<MDataAsset> Load(FStringView FilePath);
 
     /** The asset id stored as text at Key */
     [[nodiscard]] TResult<FAssetId> GetAssetId(FStringView Key) const;

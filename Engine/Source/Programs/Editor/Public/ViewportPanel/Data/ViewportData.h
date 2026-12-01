@@ -185,7 +185,7 @@ enum class EViewportAction : uint8
 struct FViewportData final
 {
     /** The editor's camera, and the game's camera of the last picture while playing */
-    FEditorViewCamera View{};
+    MEditorViewCamera View{};
     FCamera2D PlayCamera{};
 
     /** The picture's size in pixels, and the pixels per UI pixel, from the last time the panel was drawn */

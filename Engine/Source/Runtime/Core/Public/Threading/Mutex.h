@@ -2,16 +2,16 @@
 
 #include <mutex>
 
-// Lets one thread at a time into a section of code. Prefer FScopeLock over calls to Lock
+// Lets one thread at a time into a section of code. Prefer MScopeLock over calls to Lock
 // and Unlock
-class FMutex final
+class MMutex final
 {
 public: // Functions
     /** Constructor */
-    FMutex() = default;
+    MMutex() = default;
 
-    FMutex(const FMutex&) = delete;
-    FMutex& operator=(const FMutex&) = delete;
+    MMutex(const MMutex&) = delete;
+    MMutex& operator=(const MMutex&) = delete;
 
     /** Waits until no other thread holds the mutex, then holds it */
     void Lock() { Mutex.lock(); }
@@ -30,26 +30,26 @@ private: // Variables
 // Holds a mutex locked for as long as the scope lasts
 //
 //     {
-//         FScopeLock Lock(QueueMutex);
+//         MScopeLock Lock(QueueMutex);
 //         Queue.Add(Item);
 //     }   // unlocked here
-class FScopeLock final
+class MScopeLock final
 {
 public: // Functions
     /** Constructor. Locks InMutex */
-    explicit FScopeLock(FMutex& InMutex)
+    explicit MScopeLock(MMutex& InMutex)
         : Mutex(InMutex)
     {
         Mutex.Lock();
     }
 
     /** Unlocks the mutex */
-    ~FScopeLock() { Mutex.Unlock(); }
+    ~MScopeLock() { Mutex.Unlock(); }
 
-    FScopeLock(const FScopeLock&) = delete;
-    FScopeLock& operator=(const FScopeLock&) = delete;
+    MScopeLock(const MScopeLock&) = delete;
+    MScopeLock& operator=(const MScopeLock&) = delete;
 
 private: // Variables
     /** The locked mutex. The code that creates the lock owns it */
-    FMutex& Mutex;
+    MMutex& Mutex;
 };

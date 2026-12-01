@@ -136,7 +136,7 @@ public: // Functions
     }
 
     /** Runs the asset command Id on the selected asset with Arguments; keeps its message as the note */
-    static void RunOnSelected(FContentBrowserData& Data, MEditor& Editor, FStringView Id, FCommandArguments Arguments)
+    static void RunOnSelected(FContentBrowserData& Data, MEditor& Editor, FStringView Id, MCommandArguments Arguments)
     {
         Arguments.Set("asset", Data.Selected.ToString());
         const TResult<FCommandResult> Result = Editor.GetCommands().Run(Id, Arguments, EChangeSource::Editor);
@@ -178,17 +178,17 @@ public: // Functions
             Sprite.Add<FSpriteComponent>({.Texture = Entry.Id, .Size = Size});
             return;
         }
-        const FScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", FPath::GetFileName(Entry.SourcePath)), EChangeSource::Editor);
+        const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", FPath::GetFileName(Entry.SourcePath)), EChangeSource::Editor);
         const FVector Location = Editor.GetViewCenter();
-        const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", FCommandArguments().Set("name", Name).Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
+        const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", MCommandArguments().Set("name", Name).Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
         if (!Created.IsSet())
         {
             return;
         }
         const FString Reference = FWorldCommands::GetReference(Created->Entity);
-        (void)Editor.RunCommand("component.add", FCommandArguments().Set("entity", Reference).Set("component", "Sprite"));
-        (void)Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Texture").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
-        (void)Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Size").Set("value", FString::Format("[{}, {}]", Size.X, Size.Y)));
+        (void)Editor.RunCommand("component.add", MCommandArguments().Set("entity", Reference).Set("component", "Sprite"));
+        (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Sprite.Texture").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
+        (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Sprite.Size").Set("value", FString::Format("[{}, {}]", Size.X, Size.Y)));
     }
 
     /** Plays the sound Entry once, ending the one heard before */
@@ -269,7 +269,7 @@ FMenus::FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& E
     // A file picked for import goes into the shown folder
     if (const TOptional<FString> Picked = Data.ImportDialog.TakeResult())
     {
-        FCommandArguments Arguments;
+        MCommandArguments Arguments;
         Arguments.Set("file", Picked.GetValue());
         if (!Data.Folder.IsEmpty())
         {
@@ -503,7 +503,7 @@ FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Edi
     }
     else if (Entry.Type == EAssetType::Prefab && !Editor.IsPlaying())
     {
-        (void)Editor.RunCommand("prefab.place", FCommandArguments().Set("prefab", Id.ToString()));
+        (void)Editor.RunCommand("prefab.place", MCommandArguments().Set("prefab", Id.ToString()));
     }
     else if (Entry.Type == EAssetType::Sound)
     {
@@ -587,7 +587,7 @@ FMenus::FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEdit
         FContentBrowserSteps::OpenScene(Editor, Entry);
         break;
     case EContentAction::PlaceInScene:
-        (void)Editor.RunCommand("prefab.place", FCommandArguments().Set("prefab", Entry.Id.ToString()));
+        (void)Editor.RunCommand("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()));
         break;
     case EContentAction::PlaySound:
         return FContentBrowserSteps::PlaySound(Data, Editor, Entry);
@@ -701,7 +701,7 @@ void FContentBrowser::SetDraft(FContentBrowserData& Data, FStringView Text)
 
 void FContentBrowser::ConfirmRename(FContentBrowserData& Data, MEditor& Editor)
 {
-    FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.rename", FCommandArguments().Set("name", Data.Draft));
+    FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.rename", MCommandArguments().Set("name", Data.Draft));
     Data.bRenaming = Data.bNoteFailed;
 }
 
@@ -735,7 +735,7 @@ void FContentBrowser::MoveTo(FContentBrowserData& Data, MEditor& Editor, FString
     const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected);
     if (Entry != nullptr && Folder != FContentBrowserSteps::GetFolderOf(Editor, *Entry))
     {
-        FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.move", FCommandArguments().Set("folder", Folder));
+        FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.move", MCommandArguments().Set("folder", Folder));
     }
 }
 
@@ -747,7 +747,7 @@ void FContentBrowser::AskDelete(FContentBrowserData& Data)
 
 void FContentBrowser::ConfirmDelete(FContentBrowserData& Data, MEditor& Editor)
 {
-    FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.delete", FCommandArguments().Set("force", "true"));
+    FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.delete", MCommandArguments().Set("force", "true"));
     Data.bConfirmingDelete = false;
 }
 

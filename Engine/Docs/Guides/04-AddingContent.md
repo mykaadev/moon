@@ -48,7 +48,7 @@ Ship = "4561e99d-4884-42d2-90c2-7254b49b691e"
 Hud = "f421e16c-6008-42ce-b551-ce51e5bc106c"
 ```
 
-Import again, so the data file gets its own `.meta` file. [Data files](../Reference/Assets.md#data-files-fdataasset) can also hold numbers, text and true/false values.
+Import again, so the data file gets its own `.meta` file. [Data files](../Reference/Assets.md#data-files-mdataasset) can also hold numbers, text and true/false values.
 
 ## Step 4: Make it the startup data
 
@@ -70,7 +70,7 @@ Load once, in `OnStart`, and keep the pointers:
 ```cpp
 void OnStart(MApplication& Application) override
 {
-    const FDataAsset* Data = Application.GetStartupData();
+    const MDataAsset* Data = Application.GetStartupData();
     if (Data == nullptr)
     {
         FLog::Error(LogMyGame, "The project has no StartupData.");

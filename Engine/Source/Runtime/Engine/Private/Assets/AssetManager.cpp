@@ -108,14 +108,14 @@ TResult<TSharedPtr<MFont>> MAssetManager::LoadFont(FAssetId Id, float PixelHeigh
     return Font;
 }
 
-TResult<FDataAsset> MAssetManager::LoadData(FAssetId Id) const
+TResult<MDataAsset> MAssetManager::LoadData(FAssetId Id) const
 {
     const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Data);
     if (SourcePath.IsError())
     {
         return SourcePath.GetError();
     }
-    return FDataAsset::Load(SourcePath.GetValue());
+    return MDataAsset::Load(SourcePath.GetValue());
 }
 
 TResult<FInputActionSet> MAssetManager::LoadInputActions(FAssetId Id) const

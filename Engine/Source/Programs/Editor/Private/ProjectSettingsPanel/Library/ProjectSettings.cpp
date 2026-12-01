@@ -206,7 +206,7 @@ void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Edi
         .Category = "Edit",
         .Description = "Opens Project Settings and Editor Preferences, on a section such as --section=Rendering or --section=\"Keyboard Shortcuts\".",
         .Inputs = {{.Name = "section", .Type = "FString", .Description = "The section to show; left out, General"}},
-        .Run = [&Data, &Editor](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             const FString* const Wanted = Arguments.Find("section");
             Show(Data, Editor, Wanted != nullptr ? FStringView(*Wanted) : FStringView("General"));

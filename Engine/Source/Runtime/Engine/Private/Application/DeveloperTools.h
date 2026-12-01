@@ -84,7 +84,7 @@ private: // Variables
     bool bStarted = false;
 
     /** Guards LogLines, which other threads can add to */
-    FMutex LogMutex;
+    MMutex LogMutex;
 
     /** The most recent log lines, oldest first */
     TArray<FLogLine> LogLines;

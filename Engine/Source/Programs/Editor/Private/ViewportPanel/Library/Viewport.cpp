@@ -257,7 +257,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
             .Category = "Viewport",
             .Description = FString::Format("Chooses the {} tool of the viewport.", Info.Title),
             .Shortcut = FString(Info.Key),
-            .Run = [&Data, ToolToSet](const FCommandArguments&) -> TResult<FCommandResult>
+            .Run = [&Data, ToolToSet](const MCommandArguments&) -> TResult<FCommandResult>
             {
                 SetTool(Data, ToolToSet);
                 return FCommandResult{};
@@ -270,7 +270,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         .Category = "Viewport",
         .Description = "Chooses how the viewport draws the scene: Lit, Unlit, Wireframe, Lighting or Complexity.",
         .Inputs = {{.Name = "mode", .Type = "Lit | Unlit | Wireframe | Lighting | Complexity", .bRequired = true}},
-        .Run = [&Data](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [&Data](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             static constexpr FStringView Names[] = {"Lit", "Unlit", "Wireframe", "Lighting", "Complexity"};
             for (int32 Index = 0; Index < 5; ++Index)
@@ -292,7 +292,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         .Shortcut = "F",
         .CanRun = [&Editor]()
         { return Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>(); },
-        .Run = [&Data, &Editor](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
         {
             // The middle of the selected entities' places
             FVector Sum = FVector::Zero();
@@ -312,13 +312,13 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
     for (const EEditorView ViewToSet : ViewportViews)
     {
         Commands.Register({
-            .Id = FString::Format("view.{}", FString(FEditorViewCamera::GetName(ViewToSet)).ToLower()),
-            .Title = FString::Format("{} View", FEditorViewCamera::GetName(ViewToSet)),
+            .Id = FString::Format("view.{}", FString(MEditorViewCamera::GetName(ViewToSet)).ToLower()),
+            .Title = FString::Format("{} View", MEditorViewCamera::GetName(ViewToSet)),
             .Category = "Viewport",
             .Description = ViewToSet == EEditorView::Perspective ? FString("Looks at the scene in perspective, orbiting the middle of the view.")
-                                                                 : FString::Format("Looks at the scene from the {}, without perspective.", FString(FEditorViewCamera::GetName(ViewToSet)).ToLower()),
-            .Shortcut = FString(FEditorViewCamera::GetShortcut(ViewToSet)),
-            .Run = [&Data, ViewToSet](const FCommandArguments&) -> TResult<FCommandResult>
+                                                                 : FString::Format("Looks at the scene from the {}, without perspective.", FString(MEditorViewCamera::GetName(ViewToSet)).ToLower()),
+            .Shortcut = FString(MEditorViewCamera::GetShortcut(ViewToSet)),
+            .Run = [&Data, ViewToSet](const MCommandArguments&) -> TResult<FCommandResult>
             {
                 SetView(Data, ViewToSet);
                 return FCommandResult{};
@@ -337,7 +337,7 @@ void FViewport::Stop(MEditor& Editor)
     Editor.GetCommands().Unregister("view.focus");
     for (const EEditorView View : ViewportViews)
     {
-        Editor.GetCommands().Unregister(FString::Format("view.{}", FString(FEditorViewCamera::GetName(View)).ToLower()));
+        Editor.GetCommands().Unregister(FString::Format("view.{}", FString(MEditorViewCamera::GetName(View)).ToLower()));
     }
     Editor.GetApplication().GetSettings().Unregister("editor.ViewportShow");
 }
@@ -646,10 +646,10 @@ bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewpor
 
 FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Editor)
 {
-    const FEditorViewCamera& View = Data.View;
+    const MEditorViewCamera& View = Data.View;
     return {
         .Name = Editor.GetScene().GetName(),
-        .Kind = View.View == EEditorView::Top ? FString("top-down \xC2\xB7 ortho") : (View.IsOrthographic() ? FString::Format("{} \xC2\xB7 ortho", FString(FEditorViewCamera::GetName(View.View)).ToLower()) : FString("3D \xC2\xB7 perspective")),
+        .Kind = View.View == EEditorView::Top ? FString("top-down \xC2\xB7 ortho") : (View.IsOrthographic() ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(View.View)).ToLower()) : FString("3D \xC2\xB7 perspective")),
         .bCanOpenOther = !Editor.IsPlaying(),
         .Tooltip = FString(Editor.IsPlaying() ? FStringView("The scene being played") : FStringView("The open scene; + opens another one")),
     };
@@ -748,7 +748,7 @@ TArray<FMenuItem> FViewport::BuildContextMenu(const FViewportData& Data, MEditor
         FMenuItem AlignItem = FMenus::Lines(Editor, "property.set", "Align to Grid", Align);
         AlignItem.Tooltip = FString::Format("Moves it to the nearest point of the {:.0f} cm grid", SnapLocation);
         Items.Add(MoveTemp(AlignItem));
-        Items.Add(FMenus::Command(Editor, "property.reset", FCommandArguments().Set("entity", Reference).Set("path", "Transform.Local.Rotation"), "Reset Rotation"));
+        Items.Add(FMenus::Command(Editor, "property.reset", MCommandArguments().Set("entity", Reference).Set("path", "Transform.Local.Rotation"), "Reset Rotation"));
     }
     else
     {
@@ -766,7 +766,7 @@ TArray<FMenuItem> FViewport::BuildContextMenu(const FViewportData& Data, MEditor
     Items.Add(FMenus::SubmenuEnd());
     if (Selected.IsValid() && MPrefabLibrary::IsSavedAsObject(Selected))
     {
-        Items.Add(FMenus::Command(Editor, "prefab.create", FCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)), "Make Prefab from Selection"));
+        Items.Add(FMenus::Command(Editor, "prefab.create", MCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)), "Make Prefab from Selection"));
     }
     else
     {
@@ -786,9 +786,9 @@ TArray<FMenuItem> FViewport::BuildViewMenu(const FViewportData& Data)
     TArray<FMenuItem> Items;
     for (const EEditorView Choice : ViewportViews)
     {
-        const FString Name = Choice == EEditorView::Perspective ? FString("Perspective") : FString::Format("{} (orthographic)", FEditorViewCamera::GetName(Choice));
+        const FString Name = Choice == EEditorView::Perspective ? FString("Perspective") : FString::Format("{} (orthographic)", MEditorViewCamera::GetName(Choice));
         FMenuItem Item = FMenus::Action(Name, static_cast<int32>(EViewportAction::SetView), Data.View.View == Choice, true, FString::Format("{}", static_cast<int32>(Choice)));
-        Item.Shortcut = FString(FEditorViewCamera::GetShortcut(Choice));
+        Item.Shortcut = FString(MEditorViewCamera::GetShortcut(Choice));
         Items.Add(MoveTemp(Item));
     }
     return Items;
@@ -834,7 +834,7 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
     case EViewportAction::GroupIntoFolder:
         if (!Data.GroupFolder.IsEmpty())
         {
-            (void)Editor.RunCommand("entity.move", FCommandArguments().Set("folder", Data.GroupFolder));
+            (void)Editor.RunCommand("entity.move", MCommandArguments().Set("folder", Data.GroupFolder));
             Data.GroupFolder.Clear();
         }
         break;
@@ -924,7 +924,7 @@ FColor FViewport::GetQuadColor(const FViewportData& Data, TArrayView<const FSpri
 TArray<FGridLine> FViewport::GetGridLines(const FViewportData& Data, FColor LineColor)
 {
     TArray<FGridLine> Lines;
-    const FEditorViewCamera& View = Data.View;
+    const MEditorViewCamera& View = Data.View;
     const FVector2 PictureSize{FMath::Floor(Data.PictureSize.X), FMath::Floor(Data.PictureSize.Y)};
     if (View.IsOrthographic())
     {
@@ -1167,7 +1167,7 @@ TArray<FNavigationBall> FViewport::GetNavigation(const FViewportData& Data)
 
 FString FViewport::GetViewLabel(const FViewportData& Data)
 {
-    return FString::Format("{}{}  {}", FEditorViewCamera::GetName(Data.View.View), Data.View.IsOrthographic() ? " \xC2\xB7 Ortho" : "", SUI::IconText(EUIIcon::ChevronDown));
+    return FString::Format("{}{}  {}", MEditorViewCamera::GetName(Data.View.View), Data.View.IsOrthographic() ? " \xC2\xB7 Ortho" : "", SUI::IconText(EUIIcon::ChevronDown));
 }
 
 FStringView FViewport::GetMoveHint(const FViewportData& Data)

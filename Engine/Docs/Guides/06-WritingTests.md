@@ -24,8 +24,8 @@ Game rules are easiest to test when they know nothing of keys and drawing. On th
 
 ```cpp
 TUniquePtr<MWorld> World = MWorld::Create();
-FMiningRun::AddBehaviours(*World);
-FMiningRun Run(*World);
+MMiningRun::AddBehaviours(*World);
+MMiningRun Run(*World);
 Run.Reset(1);
 Run.SetControls(Controls);
 World->FixedUpdate(1.0f / 60.0f);

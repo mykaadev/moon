@@ -30,20 +30,20 @@ struct FCommandArgument final
 };
 
 // The values given to a command, typed as words such as --name=Rock --location=[0, 120, 0]
-class FCommandArguments final
+class MCommandArguments final
 {
 public: // Functions
-    FCommandArguments() = default;
+    MCommandArguments() = default;
 
     /**
      * The arguments in Words. A word "--name=value" gives a value, "--name" alone gives
      * "true", and a word without dashes continues the value before it after a space, so
      * values may hold spaces. Fails when the first word has no dashes
      */
-    [[nodiscard]] static TResult<FCommandArguments> Parse(TArrayView<const FString> Words);
+    [[nodiscard]] static TResult<MCommandArguments> Parse(TArrayView<const FString> Words);
 
     /** Sets the value of Name, replacing one given before */
-    FCommandArguments& Set(FStringView Name, FStringView Value);
+    MCommandArguments& Set(FStringView Name, FStringView Value);
 
     /** The value of Name, or null when it was not given */
     [[nodiscard]] const FString* Find(FStringView Name) const;
@@ -120,7 +120,7 @@ struct FCommandDesc final
     TFunction<bool()> CanRun{};
 
     /** Does the work. Inputs are checked before it is called; it checks their values */
-    TFunction<TResult<FCommandResult>(const FCommandArguments& Arguments)> Run{};
+    TFunction<TResult<FCommandResult>(const MCommandArguments& Arguments)> Run{};
 };
 
 // The registry of commands, and the one way to run them: menus, shortcuts, the palette, the
@@ -158,7 +158,7 @@ public: // Functions
     [[nodiscard]] bool CanRun(FStringView Id) const;
 
     /** Checks the arguments against the command's inputs, then runs it; an undoable one inside a transaction from Source */
-    TResult<FCommandResult> Run(FStringView Id, const FCommandArguments& Arguments, EChangeSource Source);
+    TResult<FCommandResult> Run(FStringView Id, const MCommandArguments& Arguments, EChangeSource Source);
 
     /** Runs a typed line, such as "entity.create --name=Rock" */
     TResult<FCommandResult> RunLine(FStringView Line, EChangeSource Source);

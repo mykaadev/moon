@@ -43,7 +43,7 @@ private: // Variables
     TAtomic<bool> bOpen = false;
 
     /** Guards Result and Error, which the dialog can set from another thread */
-    FMutex Mutex;
+    MMutex Mutex;
 
     /** The chosen path, until it is taken */
     TOptional<FString> Result;

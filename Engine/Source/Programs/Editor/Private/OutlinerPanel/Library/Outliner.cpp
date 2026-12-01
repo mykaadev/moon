@@ -19,7 +19,7 @@ void FOutliner::RegisterCommands(FOutlinerData& Data, MEditor& Editor)
         .Shortcut = "F2",
         .CanRun = [&Editor]()
         { return CanRename(Editor); },
-        .Run = [&Data, &Editor](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
         {
             StartRename(Data, Editor);
             return FCommandResult{};
@@ -426,8 +426,8 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     {
         Items.Add(FMenus::Command(Editor, "outliner.rename"));
     }
-    Items.Add(FMenus::Command(Editor, "entity.duplicate", bMany ? FCommandArguments() : FCommandArguments().Set("entity", Reference), "Duplicate"));
-    Items.Add(FMenus::Command(Editor, "edit.copy", FCommandArguments().Set("entities", TargetList)));
+    Items.Add(FMenus::Command(Editor, "entity.duplicate", bMany ? MCommandArguments() : MCommandArguments().Set("entity", Reference), "Duplicate"));
+    Items.Add(FMenus::Command(Editor, "edit.copy", MCommandArguments().Set("entities", TargetList)));
     Items.Add(FMenus::Paste(Editor, "Paste as Child", Reference));
 
     Items.Add(FMenus::Separator());
@@ -457,12 +457,12 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     {
         if (Folder != Entity.GetFolder())
         {
-            Items.Add(FMenus::Command(Editor, "entity.move", FCommandArguments().Set("entities", TargetList).Set("folder", Folder), Folder));
+            Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().Set("entities", TargetList).Set("folder", Folder), Folder));
         }
     }
     if (!Entity.GetFolder().IsEmpty())
     {
-        Items.Add(FMenus::Command(Editor, "entity.move", FCommandArguments().Set("entities", TargetList), "Out of Its Folder"));
+        Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().Set("entities", TargetList), "Out of Its Folder"));
     }
     if (Entity.GetParent().IsValid())
     {
@@ -478,17 +478,17 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     Items.Add(FMenus::SubmenuBegin("Prefab"));
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
     {
-        Items.Add(FMenus::Command(Editor, "content.browse", FCommandArguments().Set("asset", Link->Prefab.ToString()), "Select Prefab Asset"));
-        Items.Add(FMenus::Command(Editor, "prefab.revert", FCommandArguments().Set("entity", Reference), "Revert Overrides"));
+        Items.Add(FMenus::Command(Editor, "content.browse", MCommandArguments().Set("asset", Link->Prefab.ToString()), "Select Prefab Asset"));
+        Items.Add(FMenus::Command(Editor, "prefab.revert", MCommandArguments().Set("entity", Reference), "Revert Overrides"));
         if (!Editor.GetApplication().GetPrefabs().IsScene(Link->Prefab))
         {
-            Items.Add(FMenus::Command(Editor, "prefab.apply", FCommandArguments().Set("entity", Reference)));
+            Items.Add(FMenus::Command(Editor, "prefab.apply", MCommandArguments().Set("entity", Reference)));
         }
-        Items.Add(FMenus::Command(Editor, "prefab.unpack", FCommandArguments().Set("entity", Reference), "Unpack"));
+        Items.Add(FMenus::Command(Editor, "prefab.unpack", MCommandArguments().Set("entity", Reference), "Unpack"));
     }
     else
     {
-        Items.Add(FMenus::Command(Editor, "prefab.create", FCommandArguments().Set("entity", Reference), "Make Prefab from This"));
+        Items.Add(FMenus::Command(Editor, "prefab.create", MCommandArguments().Set("entity", Reference), "Make Prefab from This"));
         const FStringView Why = "This entity is not part of a prefab instance";
         Items.Add(FMenus::Unavailable("Revert Overrides", Why));
         Items.Add(FMenus::Unavailable("Apply Overrides to Prefab", Why));
@@ -498,11 +498,11 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
 
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "view.focus", {}, "Focus in Viewport"));
-    Items.Add(FMenus::Command(Editor, "entity.references", FCommandArguments().Set("entity", Reference)));
-    Items.Add(FMenus::Command(Editor, "entity.setActive", FCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"), Entity.IsActiveSelf() ? "Switch Off" : "Switch On"));
+    Items.Add(FMenus::Command(Editor, "entity.references", MCommandArguments().Set("entity", Reference)));
+    Items.Add(FMenus::Command(Editor, "entity.setActive", MCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"), Entity.IsActiveSelf() ? "Switch Off" : "Switch On"));
 
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "entity.delete", FCommandArguments().Set("entities", TargetList), "Delete", EUITone::Error));
+    Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), "Delete", EUITone::Error));
     return Items;
 }
 
@@ -524,7 +524,7 @@ TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor&
     Items.Add(MoveTemp(Rename));
     Items.Add(FMenus::Action(Data.FoldedFolders.Contains(FString(Folder)) ? "Unfold" : "Fold", static_cast<int32>(EOutlinerAction::ToggleFolded), false, true, Folder));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "entity.move", FCommandArguments().Set("entities", FString::Join(Members, ",")), "Remove Folder, Keep Entities", EUITone::Error));
+    Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().Set("entities", FString::Join(Members, ",")), "Remove Folder, Keep Entities", EUITone::Error));
     return Items;
 }
 
@@ -600,14 +600,14 @@ FMenus::FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, 
         }
         if (!Data.NewFolder.IsEmpty())
         {
-            (void)Editor.RunCommand("entity.move", FCommandArguments().Set("entities", FString::Join(References, ",")).Set("folder", Data.NewFolder));
+            (void)Editor.RunCommand("entity.move", MCommandArguments().Set("entities", FString::Join(References, ",")).Set("folder", Data.NewFolder));
             Data.NewFolder.Clear();
         }
         break;
     }
     case EOutlinerAction::RenameFolder:
         Editor.SelectFolder(Item.Value);
-        (void)Editor.RunCommand("panel.show", FCommandArguments().Set("panel", "Scene.Details"));
+        (void)Editor.RunCommand("panel.show", MCommandArguments().Set("panel", "Scene.Details"));
         break;
     }
     return {};
@@ -638,7 +638,7 @@ void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, bool bSubmitted)
     Data.Renaming = FEntity();
     if (bSubmitted && Entity.IsValid() && !Data.RenameDraft.IsEmpty() && Data.RenameDraft != Entity.GetName())
     {
-        (void)Editor.RunCommand("entity.rename", FCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("name", Data.RenameDraft));
+        (void)Editor.RunCommand("entity.rename", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("name", Data.RenameDraft));
     }
 }
 

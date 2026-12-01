@@ -16,24 +16,24 @@ struct doctest::StringMaker<FString>
 
 // A new, empty directory in the temporary directory of the system, deleted when this
 // object is destroyed
-class FTemporaryDirectory final
+class MTemporaryDirectory final
 {
 public: // Functions
     /** Constructor */
-    FTemporaryDirectory()
+    MTemporaryDirectory()
         : Path(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid())))
     {
         REQUIRE(FFileSystem::CreateDirectories(Path).IsOk());
     }
 
     /** Deletes the directory and its contents */
-    ~FTemporaryDirectory()
+    ~MTemporaryDirectory()
     {
         (void)FFileSystem::DeleteDirectoryRecursively(Path);
     }
 
-    FTemporaryDirectory(const FTemporaryDirectory&) = delete;
-    FTemporaryDirectory& operator=(const FTemporaryDirectory&) = delete;
+    MTemporaryDirectory(const MTemporaryDirectory&) = delete;
+    MTemporaryDirectory& operator=(const MTemporaryDirectory&) = delete;
 
     /** The directory */
     [[nodiscard]] const FString& GetPath() const { return Path; }

@@ -98,7 +98,7 @@ public: // Functions
     void ToggleHiddenInEditor(FEntity Entity);
 
     /** Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The result, or nothing after a failure */
-    TOptional<FCommandResult> RunCommand(FStringView Id, const FCommandArguments& Arguments = {});
+    TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {});
 
     /** The commands */
     [[nodiscard]] MCommands& GetCommands() const { return *Commands; }

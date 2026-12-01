@@ -8,7 +8,7 @@ static constexpr FLogCategory LogEditorProgram{"EditorProgram"};
 
 int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction, FRegisterComponentsFunction RegisterComponentsFunction)
 {
-    const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
+    const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
     TResult<FApplicationDesc> Desc = MakeProjectApplicationDesc(CommandLine, ProjectName);
     if (Desc.IsError())
     {

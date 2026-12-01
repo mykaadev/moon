@@ -53,7 +53,7 @@ TEST_CASE("Values are checked against the type and the options of their setting"
 TEST_CASE("A read-only setting keeps the value it had when it was registered")
 {
     MSettings Settings;
-    FCommandLine CommandLine = FCommandLine::Parse(3, std::array<const char*, 3>{"Game", "-p.FixedStepRate=120", "-ExitAfterFrames=5"}.data());
+    MCommandLine CommandLine = MCommandLine::Parse(3, std::array<const char*, 3>{"Game", "-p.FixedStepRate=120", "-ExitAfterFrames=5"}.data());
     Settings.LoadCommandLine(CommandLine);
     const TSetting<int32> Rate = Settings.Register<int32>({.Name = "p.FixedStepRate", .bReadOnly = true}, 60);
     CHECK(Rate.Get() == 120);
@@ -62,7 +62,7 @@ TEST_CASE("A read-only setting keeps the value it had when it was registered")
     const TResult<void> Changed = Settings.SetValue("p.FixedStepRate", "30", ESettingLayer::Console);
     REQUIRE(Changed.IsError());
     CHECK(Changed.GetError().Message.Contains("read at start"));
-    Settings.LoadCommandLine(FCommandLine());
+    Settings.LoadCommandLine(MCommandLine());
     CHECK(Rate.Get() == 120);
 }
 
@@ -91,7 +91,7 @@ TEST_CASE("OnChanged runs when the value changes, not when it is registered or s
 
 TEST_CASE("A settings file keeps its values through a save and a load, including values no code has registered")
 {
-    const FTemporaryDirectory Directory;
+    const MTemporaryDirectory Directory;
     const FString File = FPath::Combine(Directory.GetPath(), "User.toml");
     {
         MSettings Settings;
@@ -126,7 +126,7 @@ TEST_CASE("A settings file keeps its values through a save and a load, including
 
 TEST_CASE("A broken settings file is refused with its line, and a missing one is an empty layer")
 {
-    const FTemporaryDirectory Directory;
+    const MTemporaryDirectory Directory;
     const FString Broken = FPath::Combine(Directory.GetPath(), "Broken.toml");
     REQUIRE(FFileSystem::WriteTextFile(Broken, "[r]\nVSync = \n").IsOk());
 

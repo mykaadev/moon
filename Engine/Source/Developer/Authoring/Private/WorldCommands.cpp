@@ -26,7 +26,7 @@ public: // Functions
     [[nodiscard]] MTransactions& GetTransactions() const { return Commands.GetTransactions(); }
 
     /** The entity that --entity names, or the selection without it */
-    [[nodiscard]] TResult<FEntity> GetEntity(const FCommandArguments& Arguments, FStringView Input = "entity") const
+    [[nodiscard]] TResult<FEntity> GetEntity(const MCommandArguments& Arguments, FStringView Input = "entity") const
     {
         if (const FString* const Reference = Arguments.Find(Input))
         {
@@ -50,7 +50,7 @@ public: // Functions
     }
 
     /** entity.create */
-    [[nodiscard]] TResult<FCommandResult> Create(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Create(const MCommandArguments& Arguments) const
     {
         FVector Location = Context.GetNewLocation ? Context.GetNewLocation() : FVector::Zero();
         if (const FString* const Text = Arguments.Find("location"))
@@ -85,7 +85,7 @@ public: // Functions
     }
 
     /** entity.rename */
-    [[nodiscard]] TResult<FCommandResult> Rename(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Rename(const MCommandArguments& Arguments) const
     {
         const TResult<FEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
@@ -99,7 +99,7 @@ public: // Functions
     }
 
     /** entity.delete */
-    [[nodiscard]] TResult<FCommandResult> Delete(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Delete(const MCommandArguments& Arguments) const
     {
         const TResult<TArray<FEntity>> Found = GetEntities(Arguments);
         if (Found.IsError())
@@ -130,7 +130,7 @@ public: // Functions
     }
 
     /** entity.duplicate */
-    [[nodiscard]] TResult<FCommandResult> Duplicate(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Duplicate(const MCommandArguments& Arguments) const
     {
         // The named entity, or every selected one
         TArray<FEntity> Sources;
@@ -227,7 +227,7 @@ public: // Functions
     }
 
     /** entity.list */
-    [[nodiscard]] TResult<FCommandResult> List(const FCommandArguments&) const
+    [[nodiscard]] TResult<FCommandResult> List(const MCommandArguments&) const
     {
         // One line per entity: its name and number, its id, its components, then where it is
         TArray<FString> Lines;
@@ -262,7 +262,7 @@ public: // Functions
     }
 
     /** entity.show */
-    [[nodiscard]] TResult<FCommandResult> Show(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Show(const MCommandArguments& Arguments) const
     {
         const TResult<FEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
@@ -273,7 +273,7 @@ public: // Functions
     }
 
     /** entity.references */
-    [[nodiscard]] TResult<FCommandResult> References(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> References(const MCommandArguments& Arguments) const
     {
         const TResult<FEntity> Target = GetEntity(Arguments);
         if (Target.IsError())
@@ -310,7 +310,7 @@ public: // Functions
     }
 
     /** edit.copy */
-    [[nodiscard]] TResult<FCommandResult> Copy(const FCommandArguments& Arguments)
+    [[nodiscard]] TResult<FCommandResult> Copy(const MCommandArguments& Arguments)
     {
         const TResult<TArray<FEntity>> Entities = GetEntities(Arguments);
         if (Entities.IsError())
@@ -348,7 +348,7 @@ public: // Functions
     }
 
     /** edit.paste */
-    [[nodiscard]] TResult<FCommandResult> Paste(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> Paste(const MCommandArguments& Arguments) const
     {
         const FString Text = Context.GetClipboard ? Context.GetClipboard() : Clipboard;
         if (!Text.StartsWith(ClipboardHeader))
@@ -429,7 +429,7 @@ public: // Functions
     mutable FString Clipboard;
 
     /** The entities that --entities names, or every selected entity without it */
-    [[nodiscard]] TResult<TArray<FEntity>> GetEntities(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<TArray<FEntity>> GetEntities(const MCommandArguments& Arguments) const
     {
         TArray<FEntity> Entities;
         if (const FString* const List = Arguments.Find("entities"))
@@ -471,7 +471,7 @@ public: // Functions
     }
 
     /** entity.move */
-    [[nodiscard]] TResult<FCommandResult> MoveToFolder(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> MoveToFolder(const MCommandArguments& Arguments) const
     {
         const TResult<TArray<FEntity>> Entities = GetEntities(Arguments);
         if (Entities.IsError())
@@ -491,7 +491,7 @@ public: // Functions
     }
 
     /** entity.setActive */
-    [[nodiscard]] TResult<FCommandResult> SetActive(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> SetActive(const MCommandArguments& Arguments) const
     {
         const TResult<FEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
@@ -509,7 +509,7 @@ public: // Functions
     }
 
     /** folder.rename */
-    [[nodiscard]] TResult<FCommandResult> RenameFolder(const FCommandArguments& Arguments) const
+    [[nodiscard]] TResult<FCommandResult> RenameFolder(const MCommandArguments& Arguments) const
     {
         const FString& Folder = *Arguments.Find("folder");
         const FString Name = Arguments.Find("name")->TrimStartAndEnd();
@@ -543,7 +543,7 @@ public: // Functions
     }
 
     /** component.add and component.remove */
-    [[nodiscard]] TResult<FCommandResult> AddOrRemove(const FCommandArguments& Arguments, bool bAdd) const
+    [[nodiscard]] TResult<FCommandResult> AddOrRemove(const MCommandArguments& Arguments, bool bAdd) const
     {
         const TResult<FEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
@@ -593,7 +593,7 @@ public: // Functions
     }
 
     /** property.set and property.reset */
-    [[nodiscard]] TResult<FCommandResult> SetOrReset(const FCommandArguments& Arguments, bool bSet) const
+    [[nodiscard]] TResult<FCommandResult> SetOrReset(const MCommandArguments& Arguments, bool bSet) const
     {
         const TResult<FEntity> Entity = GetEntity(Arguments);
         if (Entity.IsError())
@@ -697,7 +697,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         },
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Create(Arguments);
         },
@@ -710,7 +710,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Inputs = {Entity, {.Name = "name", .Type = "FString", .bRequired = true}},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Rename(Arguments);
         },
@@ -725,7 +725,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .bUndoable = true,
         .bDestructive = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Delete(Arguments);
         },
@@ -739,7 +739,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Inputs = {Entity},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Duplicate(Arguments);
         },
@@ -750,7 +750,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Title = "List Entities",
         .Category = "Entity",
         .Description = "Lists the world's entities: name and number, id, components, parent, folder.",
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->List(Arguments);
         },
@@ -761,7 +761,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Category = "Entity",
         .Description = "Shows an entity as its object file would hold it.",
         .Inputs = {Entity},
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Show(Arguments);
         },
@@ -773,7 +773,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Description = "Lists the entities whose components point at an entity.",
         .Shortcut = "Alt Shift R",
         .Inputs = {Entity},
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->References(Arguments);
         },
@@ -785,7 +785,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Description = "Puts entities and their children on the clipboard, as the text of their objects.",
         .Shortcut = "Ctrl C",
         .Inputs = {Entities},
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Copy(Arguments);
         },
@@ -799,7 +799,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Inputs = {{.Name = "parent", .Type = "entity", .Description = "The entity to paste under"}},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->Paste(Arguments);
         },
@@ -813,7 +813,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
             {.Name = "folder", .Type = "FString", .Description = "The folder, such as Enemies. Without it, the entities leave their folder"}},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->MoveToFolder(Arguments);
         },
@@ -826,7 +826,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Inputs = {Entity, {.Name = "active", .Type = "bool", .bRequired = true}},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->SetActive(Arguments);
         },
@@ -839,7 +839,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Inputs = {{.Name = "folder", .Type = "FString", .bRequired = true}, {.Name = "name", .Type = "FString", .bRequired = true}},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->RenameFolder(Arguments);
         },
@@ -852,7 +852,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Inputs = {Entity, Component},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->AddOrRemove(Arguments, true);
         },
@@ -866,7 +866,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .bUndoable = true,
         .bDestructive = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->AddOrRemove(Arguments, false);
         },
@@ -879,7 +879,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Inputs = {Entity, Path, {.Name = "value", .Type = "reflected value", .bRequired = true, .Description = "As saved files write it, such as 1.5, [0, 120, 0], \"#FF8000FF\" or \"Text\""}},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->SetOrReset(Arguments, true);
         },
@@ -892,7 +892,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Inputs = {Entity, Path},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = [Runner](const FCommandArguments& Arguments)
+        .Run = [Runner](const MCommandArguments& Arguments)
         {
             return Runner->SetOrReset(Arguments, false);
         },

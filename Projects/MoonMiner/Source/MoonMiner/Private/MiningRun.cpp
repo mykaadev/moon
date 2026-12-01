@@ -62,29 +62,29 @@ public: // Functions
         FBody2DComponent& Body = ShipEntity.Get<FBody2DComponent>();
         const FShipControls& Controls = Ship.Controls;
 
-        Body.AngularVelocity = FMath::Clamp(Controls.Turn, -1.0f, 1.0f) * FMiningRun::ShipTurnRateDegrees;
+        Body.AngularVelocity = FMath::Clamp(Controls.Turn, -1.0f, 1.0f) * MMiningRun::ShipTurnRateDegrees;
 
         Ship.bThrusting = Controls.bThrust;
         if (Controls.bThrust)
         {
-            Body.Velocity += FVector2::FromAngle(GetAngle(ShipEntity)) * (FMiningRun::ShipThrust * DeltaTime);
+            Body.Velocity += FVector2::FromAngle(GetAngle(ShipEntity)) * (MMiningRun::ShipThrust * DeltaTime);
         }
         else
         {
-            Body.Velocity *= FMath::Exp(-FMiningRun::ShipDrag * DeltaTime);
+            Body.Velocity *= FMath::Exp(-MMiningRun::ShipDrag * DeltaTime);
         }
 
         if (Controls.bBrake)
         {
             const float Speed = Body.Velocity.Length();
-            const float NewSpeed = FMath::Max(0.0f, Speed - FMiningRun::ShipBrake * DeltaTime);
+            const float NewSpeed = FMath::Max(0.0f, Speed - MMiningRun::ShipBrake * DeltaTime);
             Body.Velocity = Body.Velocity.GetSafeNormal() * NewSpeed;
         }
 
         const float Speed = Body.Velocity.Length();
-        if (Speed > FMiningRun::ShipTopSpeed)
+        if (Speed > MMiningRun::ShipTopSpeed)
         {
-            Body.Velocity *= FMiningRun::ShipTopSpeed / Speed;
+            Body.Velocity *= MMiningRun::ShipTopSpeed / Speed;
         }
     }
 
@@ -96,7 +96,7 @@ public: // Functions
         FVector2 Position = GetPosition(RockEntity);
 
         // Rocks turn back before they reach the base, so the way home stays open
-        const float ClearDistance = FMiningRun::BaseRadius + Radius + 150.0f;
+        const float ClearDistance = MMiningRun::BaseRadius + Radius + 150.0f;
         if (Position.LengthSquared() < ClearDistance * ClearDistance && FVector2::DotProduct(Body.Velocity, Position) < 0.0f)
         {
             const FVector2 Outward = Position.GetSafeNormal();
@@ -104,7 +104,7 @@ public: // Functions
         }
 
         // The walls stop only the ship; a rock turns back at the edge by this rule
-        const float Limit = FMiningRun::WorldHalfSize - Radius;
+        const float Limit = MMiningRun::WorldHalfSize - Radius;
         bool bMoved = false;
         if (FMath::Abs(Position.X) > Limit)
         {
@@ -129,14 +129,14 @@ public: // Functions
     {
         FVector2 Position = GetPosition(Piece);
         bool bWrapped = false;
-        if (FMath::Abs(Position.X) > FMiningRun::WorldHalfSize)
+        if (FMath::Abs(Position.X) > MMiningRun::WorldHalfSize)
         {
-            Position.X -= 2.0f * FMiningRun::WorldHalfSize * (Position.X > 0.0f ? 1.0f : -1.0f);
+            Position.X -= 2.0f * MMiningRun::WorldHalfSize * (Position.X > 0.0f ? 1.0f : -1.0f);
             bWrapped = true;
         }
-        if (FMath::Abs(Position.Y) > FMiningRun::WorldHalfSize)
+        if (FMath::Abs(Position.Y) > MMiningRun::WorldHalfSize)
         {
-            Position.Y -= 2.0f * FMiningRun::WorldHalfSize * (Position.Y > 0.0f ? 1.0f : -1.0f);
+            Position.Y -= 2.0f * MMiningRun::WorldHalfSize * (Position.Y > 0.0f ? 1.0f : -1.0f);
             bWrapped = true;
         }
 
@@ -163,11 +163,11 @@ public: // Functions
             const FVector2 Offset = ShipPosition - GetPosition(Piece);
             const FVector2 Normal = Offset.IsNearlyZero() ? FVector2{0.0f, 1.0f} : Offset.GetSafeNormal();
             FBody2DComponent& PieceBody = Piece.Get<FBody2DComponent>();
-            ShipBody.Velocity += Normal * FMiningRun::DebrisPush;
+            ShipBody.Velocity += Normal * MMiningRun::DebrisPush;
             PieceBody.Velocity -= Normal * (2.0f * FVector2::DotProduct(PieceBody.Velocity, Normal));
-            Run.Oxygen = FMath::Max(0.0f, Run.Oxygen - FMiningRun::DebrisHitOxygen);
-            Run.HitCooldownLeft = FMiningRun::HitCooldown;
-            Run.HitFlashTime = FMiningRun::HitFlashLength;
+            Run.Oxygen = FMath::Max(0.0f, Run.Oxygen - MMiningRun::DebrisHitOxygen);
+            Run.HitCooldownLeft = MMiningRun::HitCooldown;
+            Run.HitFlashTime = MMiningRun::HitFlashLength;
         }
     }
 
@@ -234,9 +234,9 @@ public: // Functions
 
         Run.MiningTimer += DeltaTime;
         FRockComponent& Rock = RockEntity.Get<FRockComponent>();
-        while (Run.MiningTimer >= FMiningRun::MiningInterval && Rock.Ore > 0)
+        while (Run.MiningTimer >= MMiningRun::MiningInterval && Rock.Ore > 0)
         {
-            Run.MiningTimer -= FMiningRun::MiningInterval;
+            Run.MiningTimer -= MMiningRun::MiningInterval;
             --Rock.Ore;
             ++Run.CarriedOre;
         }
@@ -255,18 +255,18 @@ public: // Functions
     {
         if (IsInBase(GetPosition(Run.Ship)))
         {
-            Run.Oxygen = FMath::Min(FMiningRun::MaxOxygen, Run.Oxygen + FMiningRun::OxygenRefill * DeltaTime);
+            Run.Oxygen = FMath::Min(MMiningRun::MaxOxygen, Run.Oxygen + MMiningRun::OxygenRefill * DeltaTime);
             if (Run.CarriedOre > 0)
             {
                 Run.BankedOre += Run.CarriedOre;
                 Run.LastBankedOre = Run.CarriedOre;
                 Run.CarriedOre = 0;
-                Run.BankFlashTime = FMiningRun::BankFlashLength;
+                Run.BankFlashTime = MMiningRun::BankFlashLength;
             }
         }
         else
         {
-            const float Use = FMiningRun::OxygenUse + (Run.Ship.Get<FShipComponent>().bThrusting ? FMiningRun::ThrustOxygenUse : 0.0f);
+            const float Use = MMiningRun::OxygenUse + (Run.Ship.Get<FShipComponent>().bThrusting ? MMiningRun::ThrustOxygenUse : 0.0f);
             Run.Oxygen = FMath::Max(0.0f, Run.Oxygen - Use * DeltaTime);
         }
 
@@ -290,7 +290,7 @@ public: // Functions
     {
         const FVector2 ShipPosition = GetPosition(Run.Ship);
         TOptional<int32> Closest;
-        float ClosestGap = FMiningRun::MiningRange;
+        float ClosestGap = MMiningRun::MiningRange;
         for (int32 Index = 0; Index < Run.Rocks.Num(); ++Index)
         {
             const FEntity Rock = Run.Rocks[Index];
@@ -307,13 +307,13 @@ public: // Functions
     /** True when a ship at Position is inside the base ring */
     [[nodiscard]] static bool IsInBase(FVector2 Position)
     {
-        return Position.LengthSquared() <= FMiningRun::BaseRadius * FMiningRun::BaseRadius;
+        return Position.LengthSquared() <= MMiningRun::BaseRadius * MMiningRun::BaseRadius;
     }
 
     /** A random point at least MinDistance from the base and away from the world edge */
-    [[nodiscard]] static FVector2 RandomPointAwayFromBase(FRandomStream& Random, float MinDistance)
+    [[nodiscard]] static FVector2 RandomPointAwayFromBase(MRandomStream& Random, float MinDistance)
     {
-        const float Edge = FMiningRun::WorldHalfSize - 150.0f;
+        const float Edge = MMiningRun::WorldHalfSize - 150.0f;
         while (true)
         {
             const FVector2 Point{Random.FloatInRange(-Edge, Edge), Random.FloatInRange(-Edge, Edge)};
@@ -325,14 +325,14 @@ public: // Functions
     }
 
     /** The rocks of a new run, in order, from Random */
-    [[nodiscard]] static TArray<FOreRock> MakeRocks(FRandomStream& Random)
+    [[nodiscard]] static TArray<FOreRock> MakeRocks(MRandomStream& Random)
     {
         // Base ore of a small, medium and large rock. Rocks at the world edge hold three times as much
         static constexpr int32 BaseOre[] = {2, 4, 6};
         static constexpr float Radii[] = {45.0f, 75.0f, 105.0f};
 
         TArray<FOreRock> Rocks;
-        for (int32 Count = 0; Count < FMiningRun::RockCount; ++Count)
+        for (int32 Count = 0; Count < MMiningRun::RockCount; ++Count)
         {
             FOreRock Rock;
             Rock.Size = static_cast<ERockSize>(Random.IntInRange(0, 2));
@@ -341,11 +341,11 @@ public: // Functions
             // A few tries to keep a gap to the other rocks; a crowded spot is fine after that
             for (int32 Attempt = 0; Attempt < 20; ++Attempt)
             {
-                Rock.Position = RandomPointAwayFromBase(Random, FMiningRun::RockClearRadius);
+                Rock.Position = RandomPointAwayFromBase(Random, MMiningRun::RockClearRadius);
                 bool bTooClose = false;
                 for (const FOreRock& Other : Rocks)
                 {
-                    const float Gap = Rock.Radius + Other.Radius + FMiningRun::RockSpacing;
+                    const float Gap = Rock.Radius + Other.Radius + MMiningRun::RockSpacing;
                     bTooClose = bTooClose || FVector2::DistanceSquared(Rock.Position, Other.Position) < Gap * Gap;
                 }
                 if (!bTooClose)
@@ -355,12 +355,12 @@ public: // Functions
             }
 
             const float Distance = Rock.Position.Length();
-            const float DistanceFraction = FMath::Clamp((Distance - FMiningRun::RockClearRadius) / (FMiningRun::WorldHalfSize - FMiningRun::RockClearRadius), 0.0f, 1.0f);
+            const float DistanceFraction = FMath::Clamp((Distance - MMiningRun::RockClearRadius) / (MMiningRun::WorldHalfSize - MMiningRun::RockClearRadius), 0.0f, 1.0f);
             const int32 Ore = BaseOre[static_cast<int32>(Rock.Size)];
             Rock.StartOre = Ore + static_cast<int32>(FMath::Floor(static_cast<float>(Ore) * 2.0f * DistanceFraction + 0.5f));
             Rock.Ore = Rock.StartOre;
 
-            Rock.Velocity = FVector2::FromAngle(Random.FloatInRange(0.0f, 2.0f * FMath::Pi)) * Random.FloatInRange(0.0f, FMiningRun::RockMaxDrift);
+            Rock.Velocity = FVector2::FromAngle(Random.FloatInRange(0.0f, 2.0f * FMath::Pi)) * Random.FloatInRange(0.0f, MMiningRun::RockMaxDrift);
             Rock.Angle = Random.FloatInRange(0.0f, 2.0f * FMath::Pi);
             Rock.SpinRate = Random.FloatInRange(-0.4f, 0.4f);
             Rock.PreviousPosition = Rock.Position;
@@ -370,15 +370,15 @@ public: // Functions
     }
 
     /** The debris of a new run, in order, from Random */
-    [[nodiscard]] static TArray<FDebris> MakeDebris(FRandomStream& Random)
+    [[nodiscard]] static TArray<FDebris> MakeDebris(MRandomStream& Random)
     {
         TArray<FDebris> Debris;
-        for (int32 Count = 0; Count < FMiningRun::DebrisCount; ++Count)
+        for (int32 Count = 0; Count < MMiningRun::DebrisCount; ++Count)
         {
             FDebris Piece;
-            Piece.Position = RandomPointAwayFromBase(Random, FMiningRun::RockClearRadius + 300.0f);
+            Piece.Position = RandomPointAwayFromBase(Random, MMiningRun::RockClearRadius + 300.0f);
             Piece.PreviousPosition = Piece.Position;
-            Piece.Velocity = FVector2::FromAngle(Random.FloatInRange(0.0f, 2.0f * FMath::Pi)) * Random.FloatInRange(FMiningRun::DebrisMinSpeed, FMiningRun::DebrisMaxSpeed);
+            Piece.Velocity = FVector2::FromAngle(Random.FloatInRange(0.0f, 2.0f * FMath::Pi)) * Random.FloatInRange(MMiningRun::DebrisMinSpeed, MMiningRun::DebrisMaxSpeed);
             Piece.Angle = Random.FloatInRange(0.0f, 2.0f * FMath::Pi);
             Piece.SpinRate = Random.FloatInRange(-3.0f, 3.0f);
             Debris.Add(Piece);
@@ -488,12 +488,12 @@ public: // Functions
     }
 };
 
-FMiningRun::FMiningRun(MWorld& InWorld)
+MMiningRun::MMiningRun(MWorld& InWorld)
     : World(InWorld)
 {
 }
 
-void FMiningRun::AddBehaviours(MWorld& World)
+void MMiningRun::AddBehaviours(MWorld& World)
 {
     // The physics moves the bodies; a world from the application has it already
     if (World.GetSubsystem<MPhysics2D>() == nullptr)
@@ -510,7 +510,7 @@ void FMiningRun::AddBehaviours(MWorld& World)
     World.AddBehaviour<MMiningOxygen>(ETickGroup::PostPhysics);
 }
 
-void FMiningRun::Reset(uint64 Seed)
+void MMiningRun::Reset(uint64 Seed)
 {
     // The last run's entities go first, with their children
     if (RunEntity.IsValid())
@@ -535,7 +535,7 @@ void FMiningRun::Reset(uint64 Seed)
 
     RunEntity = World.CreateEntity("Run");
     FMiningRunComponent& Run = RunEntity.Add<FMiningRunComponent>();
-    Run.Random = FRandomStream(Seed);
+    Run.Random = MRandomStream(Seed);
 
     // The ship: a dynamic body that bounces off the rocks and the walls. Without friction, a bump never turns it
     Run.Ship = World.CreateEntity("Ship");
@@ -586,17 +586,17 @@ void FMiningRun::Reset(uint64 Seed)
     Run.TimeLeft = RunLength;
 }
 
-void FMiningRun::SetControls(const FShipControls& Controls)
+void MMiningRun::SetControls(const FShipControls& Controls)
 {
     GetState().Ship.Get<FShipComponent>().Controls = Controls;
 }
 
-FShip FMiningRun::GetShip() const
+FShip MMiningRun::GetShip() const
 {
     return FMiningRules::ReadShip(GetState().Ship);
 }
 
-TArray<FOreRock> FMiningRun::GetRocks() const
+TArray<FOreRock> MMiningRun::GetRocks() const
 {
     TArray<FOreRock> Rocks;
     for (const FEntity Rock : GetState().Rocks)
@@ -606,7 +606,7 @@ TArray<FOreRock> FMiningRun::GetRocks() const
     return Rocks;
 }
 
-TArray<FDebris> FMiningRun::GetDebris() const
+TArray<FDebris> MMiningRun::GetDebris() const
 {
     TArray<FDebris> Debris;
     for (const FEntity Piece : GetState().Debris)
@@ -616,25 +616,25 @@ TArray<FDebris> FMiningRun::GetDebris() const
     return Debris;
 }
 
-const FMiningRunComponent& FMiningRun::GetState() const
+const FMiningRunComponent& MMiningRun::GetState() const
 {
-    ENGINE_CHECKF(RunEntity.IsValid(), "FMiningRun::Reset must run before the run is read.");
+    ENGINE_CHECKF(RunEntity.IsValid(), "MMiningRun::Reset must run before the run is read.");
     return RunEntity.Get<FMiningRunComponent>();
 }
 
-TOptional<FOreRock> FMiningRun::GetMiningTarget() const
+TOptional<FOreRock> MMiningRun::GetMiningTarget() const
 {
     const FEntity Rock = GetState().MiningRock;
     return Rock.IsValid() && Rock.Has<FRockComponent>() ? TOptional<FOreRock>(FMiningRules::ReadRock(Rock)) : TOptional<FOreRock>();
 }
 
-TOptional<FOreRock> FMiningRun::GetRockInRange() const
+TOptional<FOreRock> MMiningRun::GetRockInRange() const
 {
     const TOptional<int32> Index = FMiningRules::FindRockInRange(GetState());
     return Index.IsSet() ? TOptional<FOreRock>(FMiningRules::ReadRock(GetState().Rocks[Index.GetValue()])) : TOptional<FOreRock>();
 }
 
-bool FMiningRun::IsShipInBase() const
+bool MMiningRun::IsShipInBase() const
 {
     return FMiningRules::IsInBase(FMiningRules::GetPosition(GetState().Ship));
 }

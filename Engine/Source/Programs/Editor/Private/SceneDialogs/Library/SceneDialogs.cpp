@@ -30,7 +30,7 @@ public: // Functions
         Data.Pending = ESceneDialogsPending::None;
         if (What == ESceneDialogsPending::New)
         {
-            Editor.RunCommand("scene.new", FCommandArguments().Set("discard", "true"));
+            Editor.RunCommand("scene.new", MCommandArguments().Set("discard", "true"));
         }
         else if (What == ESceneDialogsPending::Quit)
         {
@@ -38,7 +38,7 @@ public: // Functions
         }
         else if (What == ESceneDialogsPending::Open)
         {
-            if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.open", FCommandArguments().Set("scene", Data.PendingReference).Set("discard", "true")); Result.IsSet())
+            if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.open", MCommandArguments().Set("scene", Data.PendingReference).Set("discard", "true")); Result.IsSet())
             {
                 SUI::Notify(EUINotify::Info, Result->Message);
             }
@@ -152,7 +152,7 @@ FSceneNameCheck FSceneDialogs::CheckName(MEditor& Editor)
 void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
 {
     FSceneDialogsData& Data = Editor.GetSceneDialogsData();
-    if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.saveAs", FCommandArguments().Set("name", Data.Name)); Result.IsSet())
+    if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.saveAs", MCommandArguments().Set("name", Data.Name)); Result.IsSet())
     {
         SUI::Notify(EUINotify::Success, Result->Message);
         if (Data.Pending != ESceneDialogsPending::None)

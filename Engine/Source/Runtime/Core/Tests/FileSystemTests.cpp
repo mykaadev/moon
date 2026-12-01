@@ -24,7 +24,7 @@ TEST_CASE("FPath splits and joins path text")
 
 TEST_CASE("FFileSystem writes, reads and lists files")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FString Folder = FPath::Combine(Temporary.GetPath(), "Nested/Folder");
 
     REQUIRE(FFileSystem::CreateDirectories(Folder).IsOk());
@@ -68,7 +68,7 @@ TEST_CASE("FFileSystem writes, reads and lists files")
 
 TEST_CASE("FFileSystem reports errors instead of failing silently")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FString Missing = FPath::Combine(Temporary.GetPath(), "Missing.txt");
 
     const TResult<FString> Read = FFileSystem::ReadTextFile(Missing);

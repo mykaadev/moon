@@ -17,7 +17,7 @@ public: // Functions
         : World(MWorld::Create())
         , Run(*World)
     {
-        FMiningRun::AddBehaviours(*World);
+        MMiningRun::AddBehaviours(*World);
     }
 
     /** Takes one fixed step with Controls */
@@ -32,7 +32,7 @@ public: // Variables
     TUniquePtr<MWorld> World;
 
     /** The run on it */
-    FMiningRun Run;
+    MMiningRun Run;
 };
 
 // Steps Test for Seconds with the same controls
@@ -64,8 +64,8 @@ TEST_CASE("The same seed gives the same field")
 {
     FTestRun FirstTest;
     FTestRun SecondTest;
-    FMiningRun& First = FirstTest.Run;
-    FMiningRun& Second = SecondTest.Run;
+    MMiningRun& First = FirstTest.Run;
+    MMiningRun& Second = SecondTest.Run;
     First.Reset(7);
     Second.Reset(7);
     REQUIRE(First.GetRocks().Num() == Second.GetRocks().Num());
@@ -76,7 +76,7 @@ TEST_CASE("The same seed gives the same field")
     }
 
     FTestRun OtherTest;
-    FMiningRun& Other = OtherTest.Run;
+    MMiningRun& Other = OtherTest.Run;
     Other.Reset(8);
     CHECK(Other.GetRocks()[0].Position != First.GetRocks()[0].Position);
 }
@@ -84,7 +84,7 @@ TEST_CASE("The same seed gives the same field")
 TEST_CASE("A run starts with full oxygen, three minutes and the ship at the base")
 {
     FTestRun Test;
-    FMiningRun& Run = Test.Run;
+    MMiningRun& Run = Test.Run;
     Run.Reset(1);
     CHECK(Run.GetOxygen() == doctest::Approx(100.0f));
     CHECK(Run.GetTimeLeft() == doctest::Approx(180.0f));
@@ -99,7 +99,7 @@ TEST_CASE("A run starts with full oxygen, three minutes and the ship at the base
 TEST_CASE("Oxygen drops by 2.5 each second outside the base")
 {
     FTestRun Test;
-    FMiningRun& Run = Test.Run;
+    MMiningRun& Run = Test.Run;
     Run.Reset(1);
     LeaveBaseAndStop(Test);
 
@@ -112,7 +112,7 @@ TEST_CASE("Oxygen drops by 2.5 each second outside the base")
 TEST_CASE("Oxygen running out ends the run")
 {
     FTestRun Test;
-    FMiningRun& Run = Test.Run;
+    MMiningRun& Run = Test.Run;
     Run.Reset(1);
 
     // A debris hit can push the ship back into the base, so the ship leaves again each time
@@ -130,7 +130,7 @@ TEST_CASE("Oxygen running out ends the run")
 TEST_CASE("Inside the base the oxygen holds, and the run ends after 180 seconds")
 {
     FTestRun Test;
-    FMiningRun& Run = Test.Run;
+    MMiningRun& Run = Test.Run;
     Run.Reset(1);
     StepFor(Test, FShipControls(), 179.5f);
     CHECK(Run.GetEnd() == ERunEnd::None);
@@ -143,7 +143,7 @@ TEST_CASE("Inside the base the oxygen holds, and the run ends after 180 seconds"
 TEST_CASE("A whole run with the autopilot mines ore, banks it, and scores 10 for each banked ore")
 {
     FTestRun Test;
-    FMiningRun& Run = Test.Run;
+    MMiningRun& Run = Test.Run;
     Run.Reset(3);
     int32 MostCarried = 0;
     while (Run.GetEnd() == ERunEnd::None)
@@ -185,7 +185,7 @@ struct FRecordedRun final
 static FRecordedRun RecordRun(uint64 Seed)
 {
     FTestRun Test;
-    FMiningRun& Run = Test.Run;
+    MMiningRun& Run = Test.Run;
     Run.Reset(Seed);
     FRecordedRun Record;
     Record.Seed = Seed;

@@ -21,7 +21,7 @@ public: // Functions
     FMenus() = delete;
 
     /** An item that runs the command Id with Arguments, named Label or the command's title; it can be chosen when the command can run */
-    [[nodiscard]] static FMenuItem Command(class MEditor& Editor, FStringView Id, const FCommandArguments& Arguments = {}, FStringView Label = {}, EUITone Tone = EUITone::Normal);
+    [[nodiscard]] static FMenuItem Command(class MEditor& Editor, FStringView Id, const MCommandArguments& Arguments = {}, FStringView Label = {}, EUITone Tone = EUITone::Normal);
 
     /** An item that runs Lines as one undo step titled Label, when the command Id can run */
     [[nodiscard]] static FMenuItem Lines(class MEditor& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines);

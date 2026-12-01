@@ -112,12 +112,12 @@ FPalette::FRunResult FPalette::Run(const FPaletteData& Data, MEditor& Editor, co
     // The typed inputs read as the console reads them
     const FString Id = Command.Id;
     const TArray<FString> Words = Data.InputsFor == Id ? Data.Inputs.Split(" ", true) : TArray<FString>();
-    const TResult<FCommandArguments> Arguments = FCommandArguments::Parse(Words);
+    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
     if (Arguments.IsError())
     {
         return {.Message = Arguments.GetError().Message, .bFailed = true};
     }
-    FCommandArguments Given;
+    MCommandArguments Given;
     for (const FCommandArgument& Argument : Arguments->GetValues())
     {
         if (!Argument.Value.IsEmpty())

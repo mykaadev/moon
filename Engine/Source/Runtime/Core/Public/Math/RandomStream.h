@@ -5,14 +5,14 @@
 // A seeded source of pseudo-random numbers. The same seed gives the same sequence on
 // every run, compiler and platform, so a run can be repeated exactly
 //
-//     FRandomStream Random(1234);
+//     MRandomStream Random(1234);
 //     float X = Random.FloatInRange(-100.0f, 100.0f);
 //     if (Random.Chance(0.25f)) { ... }
-class FRandomStream final
+class MRandomStream final
 {
 public: // Functions
     /** Constructor */
-    explicit FRandomStream(uint64 InSeed);
+    explicit MRandomStream(uint64 InSeed);
 
     /** The next 64 random bits */
     [[nodiscard]] uint64 NextUInt64();

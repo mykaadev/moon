@@ -21,7 +21,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Description = "Copies a file into a folder of Content and makes it an asset with a new id: an image, a font, a data or an input file.",
         .Inputs = {{.Name = "file", .Type = "path", .bRequired = true, .Description = "The file to copy"}, Folder},
         .CanRun = CanEdit,
-        .Run = [Context](const FCommandArguments& Arguments)
+        .Run = [Context](const MCommandArguments& Arguments)
         {
             return Import(Arguments, Context);
         },
@@ -33,7 +33,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Description = "Renames an asset's file, and its .meta file with it, so it keeps its id and every reference to it.",
         .Inputs = {Asset, {.Name = "name", .Type = "FString", .bRequired = true, .Description = "The new name, without the extension"}},
         .CanRun = CanEdit,
-        .Run = [Context](const FCommandArguments& Arguments)
+        .Run = [Context](const MCommandArguments& Arguments)
         {
             return Rename(Arguments, Context);
         },
@@ -45,7 +45,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Description = "Copies an asset beside it, named with _2 after it, with a new id.",
         .Inputs = {Asset},
         .CanRun = CanEdit,
-        .Run = [Context](const FCommandArguments& Arguments)
+        .Run = [Context](const MCommandArguments& Arguments)
         {
             return Duplicate(Arguments, Context);
         },
@@ -57,7 +57,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Description = "Moves an asset to another folder of Content; it keeps its id and every reference to it.",
         .Inputs = {Asset, Folder},
         .CanRun = CanEdit,
-        .Run = [Context](const FCommandArguments& Arguments)
+        .Run = [Context](const MCommandArguments& Arguments)
         {
             return Move(Arguments, Context);
         },
@@ -70,7 +70,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Inputs = {Asset, {.Name = "force", .Type = "bool", .Description = "Delete even when references will break"}},
         .bDestructive = true,
         .CanRun = CanEdit,
-        .Run = [Context](const FCommandArguments& Arguments)
+        .Run = [Context](const MCommandArguments& Arguments)
         {
             return Delete(Arguments, Context);
         },
@@ -294,7 +294,7 @@ FString FAssetCommands::FindFreePath(FStringView Directory, FStringView Base, FS
     return Path;
 }
 
-TResult<FAssetEntry> FAssetCommands::GetAsset(const FCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene)
+TResult<FAssetEntry> FAssetCommands::GetAsset(const MCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene)
 {
     if (Context.Assets == nullptr)
     {
@@ -383,7 +383,7 @@ TResult<void> FAssetCommands::CopyDirectory(FStringView From, FStringView To)
     return {};
 }
 
-TResult<FString> FAssetCommands::GetFolder(const FCommandArguments& Arguments, const FAssetCommandContext& Context)
+TResult<FString> FAssetCommands::GetFolder(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const FString* const Given = Arguments.Find("folder");
     const FString Folder = Given != nullptr ? FPath::Normalize(*Given) : FString();
@@ -394,7 +394,7 @@ TResult<FString> FAssetCommands::GetFolder(const FCommandArguments& Arguments, c
     return Folder.IsEmpty() ? FString(Context.Assets->GetContentDirectory()) : FPath::Combine(Context.Assets->GetContentDirectory(), Folder);
 }
 
-TResult<FCommandResult> FAssetCommands::Import(const FCommandArguments& Arguments, const FAssetCommandContext& Context)
+TResult<FCommandResult> FAssetCommands::Import(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     if (Context.Assets == nullptr)
     {
@@ -439,7 +439,7 @@ TResult<FCommandResult> FAssetCommands::Import(const FCommandArguments& Argument
     return FCommandResult{.Message = FString::Format("Imported {} as {} {}.", FPath::GetFileName(Target), FAssetTypes::GetName(Meta.Type), Meta.Id.ToString())};
 }
 
-TResult<FCommandResult> FAssetCommands::Rename(const FCommandArguments& Arguments, const FAssetCommandContext& Context)
+TResult<FCommandResult> FAssetCommands::Rename(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, true);
     if (Entry.IsError())
@@ -472,7 +472,7 @@ TResult<FCommandResult> FAssetCommands::Rename(const FCommandArguments& Argument
     return FCommandResult{.Message = FString::Format("Renamed {} to {}; it keeps its id {}.", OldPath, Name, Entry->Id.ToString())};
 }
 
-TResult<FCommandResult> FAssetCommands::Duplicate(const FCommandArguments& Arguments, const FAssetCommandContext& Context)
+TResult<FCommandResult> FAssetCommands::Duplicate(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, false);
     if (Entry.IsError())
@@ -527,7 +527,7 @@ TResult<FCommandResult> FAssetCommands::Duplicate(const FCommandArguments& Argum
     return FCommandResult{.Message = FString::Format("Duplicated {} as {}, with the new id {}.", GetContentPath(*Entry, *Context.Assets), FPath::GetFileName(NewSource), Meta.Id.ToString())};
 }
 
-TResult<FCommandResult> FAssetCommands::Move(const FCommandArguments& Arguments, const FAssetCommandContext& Context)
+TResult<FCommandResult> FAssetCommands::Move(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, true);
     if (Entry.IsError())
@@ -561,7 +561,7 @@ TResult<FCommandResult> FAssetCommands::Move(const FCommandArguments& Arguments,
     return FCommandResult{.Message = FString::Format("Moved {} to {}; it keeps its id {}.", OldPath, Folder.IsEmpty() ? FString("Content") : Folder, Entry->Id.ToString())};
 }
 
-TResult<FCommandResult> FAssetCommands::Delete(const FCommandArguments& Arguments, const FAssetCommandContext& Context)
+TResult<FCommandResult> FAssetCommands::Delete(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, true);
     if (Entry.IsError())

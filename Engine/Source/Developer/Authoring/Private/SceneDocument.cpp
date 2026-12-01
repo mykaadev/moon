@@ -303,7 +303,7 @@ TResult<int32> MSceneDocument::WriteChanges()
 void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const TFunction<bool()>& CanEdit, const TFunction<void()>& OnSceneAdded)
 {
     // Leaving a scene with unsaved changes takes --discard
-    const auto CheckDiscard = [&Scene](const FCommandArguments& Arguments) -> TResult<void>
+    const auto CheckDiscard = [&Scene](const MCommandArguments& Arguments) -> TResult<void>
     {
         const FString* const Discard = Arguments.Find("discard");
         if (Scene.GetUnsavedCount() > 0 && (Discard == nullptr || *Discard != "true"))
@@ -321,7 +321,7 @@ void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const 
         .Description = "Starts an empty scene without a file. The undo history starts again.",
         .Inputs = {Discard},
         .CanRun = CanEdit,
-        .Run = [&Scene, CheckDiscard](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [&Scene, CheckDiscard](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             if (const TResult<void> Checked = CheckDiscard(Arguments); Checked.IsError())
             {
@@ -339,7 +339,7 @@ void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const 
         .Shortcut = "Ctrl O",
         .Inputs = {{.Name = "scene", .Type = "FString", .bRequired = true, .Description = "The scene's folder in Content, such as Scenes/Arena"}, Discard},
         .CanRun = CanEdit,
-        .Run = [&Scene, CheckDiscard](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [&Scene, CheckDiscard](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             if (const TResult<void> Checked = CheckDiscard(Arguments); Checked.IsError())
             {
@@ -360,7 +360,7 @@ void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const 
         .Description = "Gives the scene a file, Scenes/Name/Name.scene, and writes every object.",
         .Inputs = {{.Name = "name", .Type = "FString", .bRequired = true, .Description = "Letters, digits, _ and -, starting with a letter"}},
         .CanRun = CanEdit,
-        .Run = [&Scene, OnSceneAdded](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Run = [&Scene, OnSceneAdded](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             const TResult<int32> Written = Scene.SaveAs(*Arguments.Find("name"));
             if (Written.IsError())
@@ -380,7 +380,7 @@ void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const 
         .Category = "File",
         .Description = "Writes the scene's objects that changed, and removes the files of the deleted ones.",
         .Shortcut = "Ctrl S",
-        .Run = [&Scene](const FCommandArguments&) -> TResult<FCommandResult>
+        .Run = [&Scene](const MCommandArguments&) -> TResult<FCommandResult>
         {
             const TResult<int32> Written = Scene.Save();
             if (Written.IsError())

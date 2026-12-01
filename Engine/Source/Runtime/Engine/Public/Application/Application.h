@@ -30,7 +30,7 @@ public: // Functions
      *   -ExitAfterFrames=N   quit after N frames
      *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image
      */
-    TResult<void> ApplyCommandLine(const FCommandLine& InCommandLine);
+    TResult<void> ApplyCommandLine(const MCommandLine& InCommandLine);
 
 public: // Variables
     /** Window title */
@@ -86,7 +86,7 @@ public: // Variables
     FAssetId StartupScene;
 
     /** The command line that the application started with */
-    FCommandLine CommandLine;
+    MCommandLine CommandLine;
 
     /** How Debug and Development builds show the developer tools */
     EDeveloperTools DeveloperTools = EDeveloperTools::Overlay;
@@ -188,10 +188,10 @@ public: // Functions
     TResult<int32> LoadScene(FAssetId Scene);
 
     /** The values of the startup data asset of the project, or null when the project has none */
-    [[nodiscard]] const FDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
+    [[nodiscard]] const MDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
 
     /** The command line that the application started with */
-    [[nodiscard]] const FCommandLine& GetCommandLine() const { return Desc.CommandLine; }
+    [[nodiscard]] const MCommandLine& GetCommandLine() const { return Desc.CommandLine; }
 
     /** The name of the program, as in its window title */
     [[nodiscard]] const FString& GetTitle() const { return Desc.Title; }
@@ -323,7 +323,7 @@ private: // Variables
     TUniquePtr<class MPrefabLibrary> Prefabs;
 
     /** The values of the startup data asset, when the project has one */
-    TOptional<FDataAsset> StartupData;
+    TOptional<MDataAsset> StartupData;
 
     /** The UI layer. Lives inside the ImGui context lifetime */
     TUniquePtr<class MUIContext> UIContext;

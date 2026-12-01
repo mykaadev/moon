@@ -14,7 +14,7 @@ class FMoonMinerContentLoader final
 {
 public: // Functions
     /** Constructor */
-    FMoonMinerContentLoader(MAssetManager& InAssets, MPrefabLibrary& InPrefabs, const FDataAsset& InData)
+    FMoonMinerContentLoader(MAssetManager& InAssets, MPrefabLibrary& InPrefabs, const MDataAsset& InData)
         : Assets(InAssets), Prefabs(InPrefabs), Data(InData)
     {
     }
@@ -108,7 +108,7 @@ private: // Variables
     MPrefabLibrary& Prefabs;
 
     /** The startup data */
-    const FDataAsset& Data;
+    const MDataAsset& Data;
 
     /** Every problem so far */
     TArray<FString> Problems;
@@ -116,7 +116,7 @@ private: // Variables
 
 TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
 {
-    const FDataAsset* const Data = Application.GetStartupData();
+    const MDataAsset* const Data = Application.GetStartupData();
     if (Data == nullptr)
     {
         return MakeError("The project has no StartupData. Set StartupData in MoonMiner.project to the id of Content/GameData.toml.");

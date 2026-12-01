@@ -236,7 +236,7 @@ private: // Variables
 
 int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FRegisterComponentsFunction RegisterComponentsFunction)
 {
-    const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
+    const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
 
     // The log keeps to warnings and errors, so standard output holds only the results
     if (!CommandLine.HasFlag("Verbose"))

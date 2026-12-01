@@ -41,7 +41,7 @@ extern "C" const char* __lsan_default_options()
 }
 #endif
 
-TResult<void> FApplicationDesc::ApplyCommandLine(const FCommandLine& InCommandLine)
+TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLine)
 {
     CommandLine = InCommandLine;
 
@@ -138,7 +138,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 
     if (Desc.StartupData.IsValid())
     {
-        TResult<FDataAsset> Startup = Application->Assets->LoadData(Desc.StartupData);
+        TResult<MDataAsset> Startup = Application->Assets->LoadData(Desc.StartupData);
         if (Startup.IsError())
         {
             return MakeError("Cannot read the startup data of the project: {}", Startup.GetError().Message);

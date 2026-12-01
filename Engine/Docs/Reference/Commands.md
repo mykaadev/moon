@@ -102,7 +102,7 @@ Commands.Register({
     .Description = "Makes the entity's sprite invisible.",
     .Inputs = {{.Name = "entity", .Type = "entity", .bRequired = true}},
     .bUndoable = true,
-    .Run = [&Commands](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+    .Run = [&Commands](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         MWorld& World = Commands.GetTransactions().GetWorld();
         const TResult<FEntity> Entity = FWorldCommands::FindEntity(World, *Arguments.Find("entity"));
@@ -137,12 +137,12 @@ Commands.Register({
 
 ## Transactions
 
-`MTransactions` is the undo history of one world. A change happens inside a transaction: `Begin` it, call `Modify` on each entity before changing it, or `Created` after making one, make the change, and `End` it. `FScopedTransaction` ends it at the end of a scope. Transactions nest: a command run while one is open joins it, so several commands undo as one, as when the Content Browser places a texture.
+`MTransactions` is the undo history of one world. A change happens inside a transaction: `Begin` it, call `Modify` on each entity before changing it, or `Created` after making one, make the change, and `End` it. `MScopedTransaction` ends it at the end of a scope. Transactions nest: a command run while one is open joins it, so several commands undo as one, as when the Content Browser places a texture.
 
 ```cpp
-const FScopedTransaction Transaction(Transactions, "Place Ship.png", EChangeSource::Editor);
-Commands.Run("entity.create", FCommandArguments().Set("name", "Ship"), EChangeSource::Editor);
-Commands.Run("component.add", FCommandArguments().Set("component", "Sprite"), EChangeSource::Editor);
+const MScopedTransaction Transaction(Transactions, "Place Ship.png", EChangeSource::Editor);
+Commands.Run("entity.create", MCommandArguments().Set("name", "Ship"), EChangeSource::Editor);
+Commands.Run("component.add", MCommandArguments().Set("component", "Sprite"), EChangeSource::Editor);
 ```
 
 | What a transaction keeps | |

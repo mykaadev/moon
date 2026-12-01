@@ -5,7 +5,7 @@
 #include <print>
 
 TAtomic<ELogLevel> FLog::MinimumLevel = ELogLevel::Info;
-FMutex FLog::OutputMutex;
+MMutex FLog::OutputMutex;
 TArray<ILogListener*> FLog::Listeners;
 
 void FLog::Write(ELogLevel Level, const FLogCategory& Category, FStringView Message)
@@ -13,7 +13,7 @@ void FLog::Write(ELogLevel Level, const FLogCategory& Category, FStringView Mess
     const double Seconds = GetSecondsSinceStart();
     std::FILE* const Stream = Level >= ELogLevel::Warning ? stderr : stdout;
 
-    const FScopeLock Lock(OutputMutex);
+    const MScopeLock Lock(OutputMutex);
     std::println(Stream, "[{:8.3f}] {}: {}{}", Seconds, Category.Name, GetLevelPrefix(Level), Message);
     std::fflush(Stream);
 
@@ -33,13 +33,13 @@ void FLog::Write(ELogLevel Level, const FLogCategory& Category, FStringView Mess
 
 void FLog::AddListener(ILogListener& Listener)
 {
-    const FScopeLock Lock(OutputMutex);
+    const MScopeLock Lock(OutputMutex);
     Listeners.AddUnique(&Listener);
 }
 
 void FLog::RemoveListener(ILogListener& Listener)
 {
-    const FScopeLock Lock(OutputMutex);
+    const MScopeLock Lock(OutputMutex);
     Listeners.Remove(&Listener);
 }
 

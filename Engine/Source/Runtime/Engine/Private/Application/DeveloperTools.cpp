@@ -26,7 +26,7 @@ SDeveloperTools::~SDeveloperTools()
 
 void SDeveloperTools::OnLogLine(const FLogLine& Line)
 {
-    const FScopeLock Lock(LogMutex);
+    const MScopeLock Lock(LogMutex);
     if (LogLines.Num() >= MaxLogLines)
     {
         LogLines.RemoveAt(0);
@@ -169,7 +169,7 @@ void SDeveloperTools::DrawLogPanel()
 {
     TArray<FLogLine> Lines;
     {
-        const FScopeLock Lock(LogMutex);
+        const MScopeLock Lock(LogMutex);
         Lines = LogLines;
     }
     const auto IsShown = [this](const FLogLine& Line)
@@ -194,7 +194,7 @@ void SDeveloperTools::DrawLogPanel()
     SUI::SameLine();
     if (SUI::IconButton(EUIIcon::Delete, "Clear the log"))
     {
-        const FScopeLock Lock(LogMutex);
+        const MScopeLock Lock(LogMutex);
         LogLines.Clear();
         Lines.SetNum(0);
     }

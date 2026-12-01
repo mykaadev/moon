@@ -18,7 +18,7 @@ public: // Functions
      * The -Project option when it is given. Otherwise <ProjectName>.project two folders
      * above the executable, because builds put it in <Project>/Binaries/<Configuration>
      */
-    [[nodiscard]] static FString FindProjectFile(const FCommandLine& CommandLine, FStringView ProjectName)
+    [[nodiscard]] static FString FindProjectFile(const MCommandLine& CommandLine, FStringView ProjectName)
     {
         if (const TOptional<FString> Option = CommandLine.GetValue("Project"))
         {
@@ -29,7 +29,7 @@ public: // Functions
     }
 };
 
-TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& CommandLine, FStringView ProjectName)
+TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& CommandLine, FStringView ProjectName)
 {
     if (CommandLine.HasFlag("Verbose"))
     {
@@ -58,7 +58,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& Command
 
 int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction, FRegisterComponentsFunction RegisterComponentsFunction)
 {
-    const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
+    const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
     const TResult<FApplicationDesc> Desc = MakeProjectApplicationDesc(CommandLine, ProjectName);
     if (Desc.IsError())
     {

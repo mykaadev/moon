@@ -138,7 +138,7 @@ private: // Variables
     static constexpr int32 MaxDepth = 64;
 
     /** Guards the frames */
-    static FMutex Mutex;
+    static MMutex Mutex;
 
     /** The kept frames, oldest first */
     static TArray<FTraceFrame> Frames;

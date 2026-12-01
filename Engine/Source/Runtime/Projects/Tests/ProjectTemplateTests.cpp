@@ -23,7 +23,7 @@ static FString WriteTinyTemplate(const FString& Root)
 
 TEST_CASE("Templates are found by their Template.toml")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FString Templates = WriteTinyTemplate(Temporary.GetPath());
     REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Templates, "NotATemplate")).IsOk());
 
@@ -36,7 +36,7 @@ TEST_CASE("Templates are found by their Template.toml")
 
 TEST_CASE("Creating a project copies the template and fills in placeholders")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FString Templates = WriteTinyTemplate(Temporary.GetPath());
     const FProjectTemplate Template = FProjectTemplate::FindAll(Templates).GetValue()[0];
     const FString Parent = FPath::Combine(Temporary.GetPath(), "Projects");
@@ -66,7 +66,7 @@ TEST_CASE("The engine's Blank template creates a loadable project")
         { return Template.Name == "Blank"; });
     REQUIRE(Blank != nullptr);
 
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const TResult<FString> ProjectFile = Blank->CreateProject("BlankCheck", Temporary.GetPath(), "/opt/Engine");
     REQUIRE(ProjectFile.IsOk());
     CHECK(FProjectDescriptor::Load(ProjectFile.GetValue()).IsOk());
@@ -86,7 +86,7 @@ TEST_CASE("The engine's Blank template creates a loadable project")
 
 TEST_CASE("Creating a project refuses bad names and existing folders")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FString Templates = WriteTinyTemplate(Temporary.GetPath());
     const FProjectTemplate Template = FProjectTemplate::FindAll(Templates).GetValue()[0];
     const FString Parent = FPath::Combine(Temporary.GetPath(), "Projects");

@@ -6,7 +6,7 @@
 
 #include <string>
 
-// Copies the values of a TOML table into an FDataAsset under dotted keys
+// Copies the values of a TOML table into an MDataAsset under dotted keys
 class FDataAssetReader final
 {
 public: // Functions
@@ -48,7 +48,7 @@ public: // Functions
     }
 };
 
-TResult<FDataAsset> FDataAsset::Load(FStringView FilePath)
+TResult<MDataAsset> MDataAsset::Load(FStringView FilePath)
 {
     const TResult<FString> Text = FFileSystem::ReadTextFile(FilePath);
     if (Text.IsError())
@@ -62,13 +62,13 @@ TResult<FDataAsset> FDataAsset::Load(FStringView FilePath)
         return MakeError("{}:{}: {}.", FilePath, Parsed.error().source().begin.line, Parsed.error().description());
     }
 
-    FDataAsset Data;
+    MDataAsset Data;
     Data.FilePath = FString(FilePath);
     FDataAssetReader::ReadTable(Parsed.table(), FString(), Data.Strings, Data.Numbers, Data.Bools);
     return Data;
 }
 
-TResult<FAssetId> FDataAsset::GetAssetId(FStringView Key) const
+TResult<FAssetId> MDataAsset::GetAssetId(FStringView Key) const
 {
     const TResult<FString> Text = GetString(Key);
     if (Text.IsError())
@@ -83,7 +83,7 @@ TResult<FAssetId> FDataAsset::GetAssetId(FStringView Key) const
     return Id.GetValue();
 }
 
-TResult<FString> FDataAsset::GetString(FStringView Key) const
+TResult<FString> MDataAsset::GetString(FStringView Key) const
 {
     if (const FString* const Value = Strings.Find(FString(Key)))
     {
@@ -92,7 +92,7 @@ TResult<FString> FDataAsset::GetString(FStringView Key) const
     return MakeError("'{}' has no text value named {}. Add it to the file.", FilePath, Key);
 }
 
-TResult<double> FDataAsset::GetNumber(FStringView Key) const
+TResult<double> MDataAsset::GetNumber(FStringView Key) const
 {
     if (const double* const Value = Numbers.Find(FString(Key)))
     {
@@ -101,7 +101,7 @@ TResult<double> FDataAsset::GetNumber(FStringView Key) const
     return MakeError("'{}' has no number named {}. Add it to the file.", FilePath, Key);
 }
 
-TResult<bool> FDataAsset::GetBool(FStringView Key) const
+TResult<bool> MDataAsset::GetBool(FStringView Key) const
 {
     if (const bool* const Value = Bools.Find(FString(Key)))
     {
@@ -110,7 +110,7 @@ TResult<bool> FDataAsset::GetBool(FStringView Key) const
     return MakeError("'{}' has no true or false value named {}. Add it to the file.", FilePath, Key);
 }
 
-bool FDataAsset::Contains(FStringView Key) const
+bool MDataAsset::Contains(FStringView Key) const
 {
     const FString Name(Key);
     return Strings.Contains(Name) || Numbers.Contains(Name) || Bools.Contains(Name);

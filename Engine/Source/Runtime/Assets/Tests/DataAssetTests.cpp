@@ -3,14 +3,14 @@
 
 TEST_CASE("A data asset reads nested values by dotted key")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     const FAssetId ShipId = FAssetId::New();
     Temporary.WriteFile("Game.toml", FString::Format("Title = \"Moon Miner\"\n"
                                                      "[Sprites]\nShip = \"{}\"\n"
                                                      "[Tuning]\nSpeed = 900\nDrag = 0.6\nDebug = true\n",
                                          ShipId));
 
-    const TResult<FDataAsset> Data = FDataAsset::Load(FPath::Combine(Temporary.GetPath(), "Game.toml"));
+    const TResult<MDataAsset> Data = MDataAsset::Load(FPath::Combine(Temporary.GetPath(), "Game.toml"));
     REQUIRE(Data.IsOk());
     CHECK(Data->GetString("Title").GetValue() == "Moon Miner");
     CHECK(Data->GetAssetId("Sprites.Ship").GetValue() == ShipId);
@@ -23,10 +23,10 @@ TEST_CASE("A data asset reads nested values by dotted key")
 
 TEST_CASE("A data asset names the file and the key when a value is missing or wrong")
 {
-    const FTemporaryDirectory Temporary;
+    const MTemporaryDirectory Temporary;
     Temporary.WriteFile("Game.toml", "[Sprites]\nShip = \"not-a-guid\"\n");
 
-    const TResult<FDataAsset> Data = FDataAsset::Load(FPath::Combine(Temporary.GetPath(), "Game.toml"));
+    const TResult<MDataAsset> Data = MDataAsset::Load(FPath::Combine(Temporary.GetPath(), "Game.toml"));
     REQUIRE(Data.IsOk());
 
     const TResult<FAssetId> BadId = Data->GetAssetId("Sprites.Ship");

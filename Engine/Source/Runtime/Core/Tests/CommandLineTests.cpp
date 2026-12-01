@@ -3,10 +3,10 @@
 
 #include <doctest/doctest.h>
 
-TEST_CASE("FCommandLine reads flags and values")
+TEST_CASE("MCommandLine reads flags and values")
 {
     const char* Arguments[] = {"SandboxGame", "-Verbose", "-ExitAfterFrames=60", "--Map=Main", "ignored"};
-    const FCommandLine CommandLine = FCommandLine::Parse(5, Arguments);
+    const MCommandLine CommandLine = MCommandLine::Parse(5, Arguments);
 
     CHECK(CommandLine.HasFlag("Verbose"));
     CHECK(CommandLine.HasFlag("ExitAfterFrames"));
@@ -18,18 +18,18 @@ TEST_CASE("FCommandLine reads flags and values")
     CHECK_FALSE(CommandLine.HasFlag("Missing"));
 }
 
-TEST_CASE("FCommandLine names are case-insensitive")
+TEST_CASE("MCommandLine names are case-insensitive")
 {
     const char* Arguments[] = {"Game", "-exitafterframes=5"};
-    const FCommandLine CommandLine = FCommandLine::Parse(2, Arguments);
+    const MCommandLine CommandLine = MCommandLine::Parse(2, Arguments);
 
     CHECK(CommandLine.GetInt("ExitAfterFrames") == 5);
 }
 
-TEST_CASE("FCommandLine rejects values that are not what was asked for")
+TEST_CASE("MCommandLine rejects values that are not what was asked for")
 {
     const char* Arguments[] = {"Game", "-Frames=abc", "-Partial=12abc", "-Flag"};
-    const FCommandLine CommandLine = FCommandLine::Parse(4, Arguments);
+    const MCommandLine CommandLine = MCommandLine::Parse(4, Arguments);
 
     CHECK_FALSE(CommandLine.GetInt("Frames").IsSet());
     CHECK_FALSE(CommandLine.GetInt("Partial").IsSet());
@@ -37,10 +37,10 @@ TEST_CASE("FCommandLine rejects values that are not what was asked for")
     CHECK(CommandLine.HasFlag("Flag"));
 }
 
-TEST_CASE("FCommandLine: a later argument overrides an earlier one")
+TEST_CASE("MCommandLine: a later argument overrides an earlier one")
 {
     const char* Arguments[] = {"Game", "-Level=1", "-Level=2"};
-    const FCommandLine CommandLine = FCommandLine::Parse(3, Arguments);
+    const MCommandLine CommandLine = MCommandLine::Parse(3, Arguments);
 
     CHECK(CommandLine.GetInt("Level") == 2);
 }

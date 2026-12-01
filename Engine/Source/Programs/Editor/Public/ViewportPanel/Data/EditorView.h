@@ -30,7 +30,7 @@ struct FViewPoint final
 // +X, with +Y to the right and +Z up
 //
 //     const FViewPoint Point = View.Project(Location, PictureSize);
-class FEditorViewCamera final
+class MEditorViewCamera final
 {
 public: // Functions
     /** True for the six views along the axes */

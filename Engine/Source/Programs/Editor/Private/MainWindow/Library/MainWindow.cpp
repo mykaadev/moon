@@ -103,8 +103,8 @@ TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
         Items.Add(FMenus::Separator());
         Items.Add(FMenus::Command(Editor, "palette.open", {}, "Run a Command\xE2\x80\xA6"));
         Items.Add(FMenus::Separator());
-        Items.Add(FMenus::Command(Editor, "settings.open", FCommandArguments().Set("section", "General"), "Project Settings\xE2\x80\xA6"));
-        Items.Add(FMenus::Command(Editor, "settings.open", FCommandArguments().Set("section", "Appearance"), "Editor Preferences\xE2\x80\xA6"));
+        Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "General"), "Project Settings\xE2\x80\xA6"));
+        Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "Appearance"), "Editor Preferences\xE2\x80\xA6"));
         Items.Add(FMainWindowSteps::Action("History", EMainWindowAction::FocusPanel, "Scene.History"));
         break;
     }
