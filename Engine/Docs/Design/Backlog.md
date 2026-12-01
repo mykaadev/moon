@@ -11,6 +11,7 @@ Work that is designed or wanted, but waits so that the foundations and the edito
 | **Read-only World panel** in the developer overlay | step 2 | declined for now; the editor's Outliner covers it |
 | **Project screenshots** as Launcher thumbnails | [UI review](UI/Review.md#launcher) | a game saves a screenshot on quit; the Launcher's picture area shows it |
 | **More templates**: 2D Side View, 3D Third Person | [UI review](UI/Review.md#launcher) | the side-view and 3D features they show; the Launcher's cards are ready for them |
+| **Splash screen** while a project loads: the crescent with the name in lowercase ("moon") to its right, the current loading step, a percent and a thin progress line. Variations say what is happening: opening a project in the editor (blue), creating a project (green; the crescent fills as the project is made), starting a Development game (amber), a failed build (red; closes into the Launcher's Output). The Launcher's Open in Editor and Create Project show it | the user; Splash and Launcher boards in the [design canvas](UI/README.md), version 1796158220-1d73 | a borderless window shown before the main window; loading steps reported as they run; each step's time from the last open, to weight the bar. Shipping games show their own splash image instead |
 
 ## Gameplay and input
 

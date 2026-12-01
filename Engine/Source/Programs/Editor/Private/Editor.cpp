@@ -28,7 +28,7 @@
 #include "ProjectSettingsPanel/UI/ProjectSettingsPanel.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
-#include "ViewportPanel.h"
+#include "ViewportPanel/UI/ViewportPanel.h"
 #include "World/Components.h"
 #include "World/Scene.h"
 #include "World/Prefab.h"

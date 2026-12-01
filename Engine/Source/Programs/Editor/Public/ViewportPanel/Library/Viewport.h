@@ -1,0 +1,111 @@
+#pragma once
+
+#include "Common/Data/MenuItem.h"
+#include "Common/Library/Menus.h"
+#include "CoreMinimal.h"
+#include "ViewportPanel/Data/ViewportData.h"
+
+// The viewport's library: the view camera and the commands that move it, the tools and the
+// gizmo that moves, turns and scales the selection (with snapping, the other selected entities
+// carried along, and one transaction per drag), picking what is under the mouse, the sprites,
+// the grid and everything drawn over the picture as the view sees them, the navigation gizmo,
+// and the viewport's menus. Positions on the picture are in UI pixels unless they say pixels
+//
+// Owner of:   nothing; the state is FViewportData, which the caller keeps
+// Writes:     the FViewportData passed in; the editor's selection; the shown world's transforms, through a transaction in the edit world
+// Reads:      the shown world, the scene, the debug drawing, the application's frame stats
+// Events:     none
+// Uses:       the editor, its commands and transactions, FMenus
+// Saved:      the shown things, in editor.ViewportShow of the user's settings
+class FViewport final
+{
+public: // Functions
+    FViewport() = delete;
+
+    /** The id of the panel */
+    static constexpr FStringView PanelId = "Scene.Viewport";
+
+    /** The axes' colors: X red, Y green, Z blue */
+    [[nodiscard]] static FColor GetAxisColor(int32 Axis);
+
+    /** Registers the shown-things setting and the tool and view commands */
+    static void Start(FViewportData& Data, class MEditor& Editor);
+
+    /** Removes them */
+    static void Stop(class MEditor& Editor);
+
+    /** The world point at the middle of the view, on the ground */
+    [[nodiscard]] static FVector GetViewCenter(const FViewportData& Data);
+
+    /** Looks from View, or chooses the tool */
+    static void SetView(FViewportData& Data, EEditorView View) { Data.View.View = View; }
+    static void SetTool(FViewportData& Data, EViewportTool Tool) { Data.Tool = Tool; }
+
+    /** Each frame the panel draws: keeps the picture's size, and a scene that opens shows its 2D plane, top-down from above or a side view from the front */
+    static void BeginFrame(FViewportData& Data, class MEditor& Editor, FVector2 Size, float Density);
+
+    /** What the mouse did over the picture: the camera pans, orbits and zooms; a click picks, with Ctrl adding to the selection; a right click picks and keeps the spot. True when the context menu opens */
+    [[nodiscard]] static bool HandleInput(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bGizmo, bool bOverNavigation);
+
+    /** Starts, follows and ends a drag of the gizmo; true while the mouse works the gizmo */
+    [[nodiscard]] static bool UpdateGizmo(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input);
+
+    // The strip and the bar
+
+    /** The tab over the picture, and opening another scene from its + */
+    [[nodiscard]] static FSceneStripView GetSceneStrip(const FViewportData& Data, class MEditor& Editor);
+    static void OpenOtherScene(class MEditor& Editor);
+
+    /** The tools' buttons */
+    [[nodiscard]] static TArray<FViewportToolView> GetTools(const FViewportData& Data);
+
+    /** The snaps, and switching them: 0 location, 1 rotation, 2 scale */
+    [[nodiscard]] static bool IsSnapping(const FViewportData& Data, int32 Snap);
+    static void ToggleSnap(FViewportData& Data, int32 Snap);
+
+    /** The view mode's index, and choosing one */
+    [[nodiscard]] static int32 GetMode(const FViewportData& Data) { return static_cast<int32>(Data.Mode); }
+    static void SetMode(FViewportData& Data, int32 Mode) { Data.Mode = static_cast<EViewMode>(Mode); }
+
+    /** The Show menu: the viewport's own things, then the debug drawing by group */
+    [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FViewportData& Data, class MEditor& Editor);
+
+    /** The right-click menu: placing at the spot, the selection's transform, folders and the view */
+    [[nodiscard]] static TArray<FMenuItem> BuildContextMenu(const FViewportData& Data, class MEditor& Editor);
+
+    /** The view menu of the navigation gizmo */
+    [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FViewportData& Data);
+
+    /** Runs what was chosen in one of the viewport's menus */
+    [[nodiscard]] static FMenus::FRunResult RunMenuItem(FViewportData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
+
+    // What is drawn
+
+    /** The sprites of the shown world as the view sees them, sorted for drawing; Find gives a sprite's texture */
+    [[nodiscard]] static TArray<FSpriteQuad> GatherSprites(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
+
+    /** The color and texture a sprite draws with in the view mode: lighting without color, complexity by how many sprites lie under it */
+    [[nodiscard]] static FColor GetQuadColor(const FViewportData& Data, TArrayView<const FSpriteQuad> Quads, int32 Index, bool& bOutTextured);
+
+    /** The grid's lines on the picture, in its pixels: a line every meter (or ten), and the axes */
+    [[nodiscard]] static TArray<FGridLine> GetGridLines(const FViewportData& Data, FColor LineColor);
+
+    /** The picture's background: the scene's color, or Base */
+    [[nodiscard]] static FColor GetBackground(class MEditor& Editor, FColor Base);
+
+    /** The marker of the selection while the game plays: its place, and its radius in the world */
+    [[nodiscard]] static bool GetPlaySelection(const FViewportData& Data, class MEditor& Editor, FVector2& OutPlace, float& OutRadius);
+
+    /** Everything drawn over the picture while editing */
+    [[nodiscard]] static FViewportOverlayView GetOverlay(const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint);
+
+    /** What the picture says while the game plays */
+    [[nodiscard]] static FPlayOverlayView GetPlayOverlay(const FViewportData& Data, class MEditor& Editor);
+
+    /** The balls of the navigation gizmo, the far ones first, each at its offset from the middle in units of the gizmo's reach */
+    [[nodiscard]] static TArray<FNavigationBall> GetNavigation(const FViewportData& Data);
+
+    /** The view's name with its menu's arrow, and how to move in it */
+    [[nodiscard]] static FString GetViewLabel(const FViewportData& Data);
+    [[nodiscard]] static FStringView GetMoveHint(const FViewportData& Data);
+};

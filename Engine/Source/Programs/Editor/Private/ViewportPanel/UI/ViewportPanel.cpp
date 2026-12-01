@@ -1,0 +1,510 @@
+#include "ViewportPanel/UI/ViewportPanel.h"
+
+#include "Application/Application.h"
+#include "Application/Game.h"
+#include "Common/UI/MenuList.h"
+#include "Editor.h"
+#include "Rendering/Renderer.h"
+#include "Rendering/Texture.h"
+#include "UI/UI.h"
+#include "UI/UICanvas.h"
+#include "UI/UIContext.h"
+#include "ViewportPanel/Library/Viewport.h"
+#include "World/DebugDraw.h"
+#include "World/WorldRenderer.h"
+
+SViewportPanel::SViewportPanel(MEditor& InEditor)
+    : Editor(InEditor)
+{
+}
+
+SViewportPanel::~SViewportPanel() = default;
+
+void SViewportPanel::Start()
+{
+    MApplication& Application = Editor.GetApplication();
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets());
+    FViewport::Start(Data, Editor);
+    Application.GetUI().GetPanels().Register({
+        .Id = FString(FViewport::PanelId),
+        .OldIds = {"Level.Viewport"},
+        .Title = "Viewport",
+        .Group = "Scene",
+        .Icon = EUIIcon::Scene,
+        .DefaultDock = EUIDock::Center,
+        .bOpenByDefault = true,
+        .bCanClose = false,
+        .bPassesKeys = true,
+        .Draw = [this]()
+        {
+            Draw();
+        },
+    });
+}
+
+void SViewportPanel::Stop()
+{
+    FViewport::Stop(Editor);
+    Editor.GetApplication().GetUI().GetPanels().Unregister(FViewport::PanelId);
+    Picture.Reset();
+    WorldRenderer.Reset();
+}
+
+FVector SViewportPanel::GetViewCenter() const
+{
+    return FViewport::GetViewCenter(Data);
+}
+
+void SViewportPanel::SetTool(EViewportTool Tool)
+{
+    FViewport::SetTool(Data, Tool);
+}
+
+void SViewportPanel::SetView(EEditorView View)
+{
+    FViewport::SetView(Data, View);
+}
+
+void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
+{
+    const FMenuChoice Choice = SMenuList::Draw(Items);
+    if (!Choice.IsSet())
+    {
+        return;
+    }
+    const FMenus::FRunResult Result = FViewport::RunMenuItem(Data, Editor, Items[Choice.Index], Choice);
+    if (!Result.Message.IsEmpty())
+    {
+        SUI::Notify(Result.Kind, Result.Message);
+    }
+}
+
+void SViewportPanel::Draw()
+{
+    DrawSceneStrip();
+    DrawToolBar();
+
+    // The picture, then what lies over it
+    const SUICanvas Canvas("Picture", SUI::GetAvailableSize());
+    const FVector2 Size = Canvas.GetSize();
+    FViewport::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
+    bDrawn = true;
+    if (Picture.IsValid())
+    {
+        Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
+    }
+    const bool bPlaying = Editor.IsPlaying();
+    if (bPlaying)
+    {
+        DrawPlayOverlay(Canvas, Size);
+    }
+    else
+    {
+        DrawOverlays(Canvas, Size);
+    }
+
+    // The gizmo takes the mouse first, then the navigation gizmo, then the camera and the selection
+    const bool bOverNavigation = !bPlaying && DrawNavigation(Canvas, Size);
+    const FViewportInput Input{
+        .Mouse = Canvas.GetMousePosition(),
+        .Delta = Canvas.GetMouseDelta(),
+        .Wheel = Canvas.GetWheel(),
+        .bClicked = Canvas.WasClicked(),
+        .bRightClicked = Canvas.WasRightClicked(),
+        .bDraggingLeft = Canvas.IsDragging(EUIMouseButton::Left),
+        .bDraggingRight = Canvas.IsDragging(EUIMouseButton::Right),
+        .bDraggingMiddle = Canvas.IsDragging(EUIMouseButton::Middle),
+        .bCtrl = SUI::IsCtrlDown(),
+    };
+    const bool bGizmo = FViewport::UpdateGizmo(Data, Editor, Input);
+    if (FViewport::HandleInput(Data, Editor, Input, bGizmo, bOverNavigation))
+    {
+        SUI::OpenPopupMenu("Viewport.Context");
+    }
+    if (SUI::BeginPopupMenu("Viewport.Context"))
+    {
+        DrawMenu(FViewport::BuildContextMenu(Data, Editor));
+        SUI::EndPopupMenu();
+    }
+}
+
+void SViewportPanel::DrawSceneStrip()
+{
+    // One tab: the open scene and how the view sees it; + opens another scene
+    const FSceneStripView Strip = FViewport::GetSceneStrip(Data, Editor);
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const float Height = SUI::Scaled(26.0f);
+    const float TabWidth = SUI::MeasureText(Strip.Name) + SUI::MeasureText(Strip.Kind, EUIFont::Small) + SUI::Scaled(46.0f);
+    {
+        const SUICanvas Canvas("SceneStrip", {SUI::GetAvailableSize().X, Height});
+        const FVector2 Size = Canvas.GetSize();
+        Canvas.FillRect({0.0f, 0.0f}, Size, Colors.Base);
+        Canvas.FillRect({0.0f, 0.0f}, {TabWidth, Size.Y}, Colors.Panel);
+        Canvas.FillRect({0.0f, 0.0f}, {TabWidth, SUI::Scaled(2.0f)}, Colors.Accent);
+        Canvas.Line({0.0f, Size.Y - 0.5f}, {Size.X, Size.Y - 0.5f}, Colors.LineSoft);
+        const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
+        Canvas.Text({SUI::Scaled(10.0f), TextTop}, SUI::IconText(EUIIcon::Scene), Colors.TextMuted);
+        Canvas.Text({SUI::Scaled(28.0f), TextTop}, Strip.Name, Colors.Text);
+        const SUIFontScope Font(EUIFont::Small);
+        Canvas.Text({SUI::Scaled(34.0f) + SUI::MeasureText(Strip.Name, EUIFont::Text), (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f}, Strip.Kind, Colors.TextQuiet);
+        const bool bOverPlus = Canvas.GetMousePosition().X > TabWidth && Canvas.GetMousePosition().X < TabWidth + SUI::Scaled(28.0f);
+        Canvas.Text({TabWidth + SUI::Scaled(10.0f), TextTop}, "+", Canvas.IsHovered() && bOverPlus ? Colors.Text : Colors.TextMuted);
+        if (Canvas.WasClicked() && bOverPlus && Strip.bCanOpenOther)
+        {
+            FViewport::OpenOtherScene(Editor);
+        }
+    }
+    SUI::Tooltip(Strip.Tooltip);
+}
+
+void SViewportPanel::DrawToolBar()
+{
+    // The tools, each lit while chosen
+    for (const FViewportToolView& Tool : FViewport::GetTools(Data))
+    {
+        if (SUI::ToolButton("", Tool.Icon, Tool.bChosen ? EUITone::Accent : EUITone::Muted))
+        {
+            FViewport::SetTool(Data, Tool.Tool);
+        }
+        SUI::Tooltip(Tool.Tooltip);
+        SUI::SameLine(2.0f);
+    }
+
+    // The snaps
+    struct FSnap
+    {
+        FStringView Label;
+        EUIIcon Icon;
+        FStringView Tooltip;
+    };
+    static constexpr FSnap Snaps[] = {{"16", EUIIcon::Grid, "Snap location to a 16 cm grid"}, {"15\xC2\xB0", EUIIcon::Rotate, "Snap rotation to 15\xC2\xB0"}, {"0.25", EUIIcon::Scale, "Snap scale to 0.25"}};
+    SUI::SameLine(10.0f);
+    for (int32 Index = 0; Index < 3; ++Index)
+    {
+        if (Index > 0)
+        {
+            SUI::SameLine(2.0f);
+        }
+        if (SUI::ToolButton(Snaps[Index].Label, Snaps[Index].Icon, FViewport::IsSnapping(Data, Index) ? EUITone::Accent : EUITone::Dim))
+        {
+            FViewport::ToggleSnap(Data, Index);
+        }
+        SUI::Tooltip(Snaps[Index].Tooltip);
+    }
+
+    // At the end: the view modes and the Show menu
+    static constexpr FStringView ModeNames[] = {"Lit", "Unlit", "Wireframe", "Lighting", "Complexity"};
+    static constexpr FStringView ModeTips[] = {"Final lighting", "Base colour only", "Edges only", "Lighting only, no colour", "Cost per pixel"};
+    const float ModesWidth = SUI::GetSegmentedWidth(ModeNames);
+    const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
+    SUI::SameLine();
+    SUI::AlignRight(ModesWidth + SUI::GetButtonWidth(ShowLabel) + SUI::GetItemSpacing().X);
+    int32 Mode = FViewport::GetMode(Data);
+    if (SUI::Segmented("Viewport.Mode", ModeNames, Mode, ModeTips))
+    {
+        FViewport::SetMode(Data, Mode);
+    }
+    SUI::SameLine();
+    if (SUI::Button(ShowLabel, EUIButton::Ghost))
+    {
+        SUI::OpenPopupMenu("Viewport.Show");
+    }
+    if (SUI::BeginPopupMenu("Viewport.Show"))
+    {
+        DrawMenu(FViewport::BuildShowMenu(Data, Editor));
+        SUI::EndPopupMenu();
+    }
+}
+
+void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
+{
+    // An amber frame, a banner and the stats
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FPlayOverlayView Play = FViewport::GetPlayOverlay(Data, Editor);
+    Canvas.StrokeRect({1.0f, 1.0f}, Size - FVector2{1.0f, 1.0f}, Colors.Warning, SUI::Scaled(2.0f));
+    const SUIFontScope Font(EUIFont::Small);
+    const float Width = SUI::MeasureText(Play.Banner, EUIFont::Small) + SUI::Scaled(30.0f);
+    const float Height = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(6.0f);
+    const FVector2 Min{(Size.X - Width) * 0.5f, SUI::Scaled(8.0f)};
+    Canvas.FillRect(Min, Min + FVector2{Width, Height}, FColor{40, 30, 12, 235}, Height * 0.5f);
+    Canvas.StrokeRect(Min, Min + FVector2{Width, Height}, FColor::FromHex(0x6B5326), 1.0f, Height * 0.5f);
+    Canvas.FillCircle(Min + FVector2{SUI::Scaled(12.0f), Height * 0.5f}, SUI::Scaled(3.0f), Colors.Warning);
+    Canvas.Text(Min + FVector2{SUI::Scaled(20.0f), SUI::Scaled(3.0f)}, Play.Banner, FColor::FromHex(0xF2CC8F));
+    const SUIFontScope Mono(EUIFont::MonoSmall);
+    const float StatsWidth = SUI::MeasureText("draws     000 \xC2\xB7 000 tris", EUIFont::MonoSmall) + SUI::Scaled(16.0f);
+    const float StatsHeight = SUI::GetLineHeight(EUIFont::MonoSmall) * static_cast<float>(Play.Stats.Num()) + SUI::Scaled(12.0f);
+    const FVector2 StatsMin{Size.X - StatsWidth - SUI::Scaled(8.0f), SUI::Scaled(8.0f)};
+    Canvas.FillRect(StatsMin, StatsMin + FVector2{StatsWidth, StatsHeight}, FColor{12, 14, 17, 230}, SUI::Scaled(3.0f));
+    Canvas.StrokeRect(StatsMin, StatsMin + FVector2{StatsWidth, StatsHeight}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
+    float Line = StatsMin.Y + SUI::Scaled(6.0f);
+    for (const FString& Text : Play.Stats)
+    {
+        Canvas.Text({StatsMin.X + SUI::Scaled(8.0f), Line}, Text, Colors.TextMuted);
+        Line += SUI::GetLineHeight(EUIFont::MonoSmall);
+    }
+}
+
+void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
+{
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FViewportOverlayView Overlay = FViewport::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint);
+
+    // Lines: colliders, camera frames (dashed) and the selection's bounds; then the frames' names
+    for (const FOverlayLine& Line : Overlay.Lines)
+    {
+        if (Line.bDashed)
+        {
+            Canvas.DashedLine(Line.From, Line.To, Line.Color, SUI::Scaled(6.0f), SUI::Scaled(4.0f));
+        }
+        else
+        {
+            Canvas.Line(Line.From, Line.To, Line.Color, Line.Width);
+        }
+    }
+    {
+        const SUIFontScope Font(EUIFont::MonoSmall);
+        for (const FOverlayText& Text : Overlay.Texts)
+        {
+            Canvas.Text(Text.Position + FVector2{SUI::Scaled(4.0f), SUI::Scaled(3.0f)}, Text.Text, Text.Color);
+        }
+    }
+
+    // A marker on every entity: a camera shows as a camera, the selected ones larger
+    for (const FOverlayMarker& Marker : Overlay.Markers)
+    {
+        if (Marker.bCamera)
+        {
+            const FVector2 Half{SUI::Scaled(8.0f), SUI::Scaled(5.5f)};
+            const FVector2 Offset{SUI::Scaled(2.0f), 0.0f};
+            const FVector2 Back{SUI::Scaled(5.0f), 0.0f};
+            Canvas.FillRect(Marker.Position - Half - Offset, Marker.Position + Half - Back, FColor{17, 19, 23, 220}, SUI::Scaled(2.0f));
+            Canvas.StrokeRect(Marker.Position - Half - Offset, Marker.Position + Half - Back, Marker.Color, 1.5f, SUI::Scaled(2.0f));
+            Canvas.Line(Marker.Position + FVector2{SUI::Scaled(4.0f), 0.0f}, Marker.Position + FVector2{SUI::Scaled(9.0f), -SUI::Scaled(4.0f)}, Marker.Color, 1.5f);
+            Canvas.Line(Marker.Position + FVector2{SUI::Scaled(4.0f), 0.0f}, Marker.Position + FVector2{SUI::Scaled(9.0f), SUI::Scaled(4.0f)}, Marker.Color, 1.5f);
+        }
+        else
+        {
+            Canvas.StrokeCircle(Marker.Position, SUI::Scaled(Marker.bSelected ? 7.0f : 4.0f), Marker.Color, Marker.bSelected ? 2.0f : 1.0f);
+        }
+    }
+
+    // The gizmo of the tool on the selection: arrows, a ring, or boxes
+    const FGizmoView& Gizmo = Overlay.Gizmo;
+    if (Gizmo.bVisible && Gizmo.Tool == EViewportTool::Rotate)
+    {
+        Canvas.StrokeCircle(Gizmo.Center, Gizmo.RingRadius, Gizmo.RingColor, Gizmo.RingWidth);
+    }
+    else if (Gizmo.bVisible)
+    {
+        for (const FGizmoHandle& Handle : Gizmo.Handles)
+        {
+            Canvas.Line(Gizmo.Center, Handle.End, Handle.Color, 2.5f);
+            const FVector2 Side{-Handle.Direction.Y, Handle.Direction.X};
+            if (Gizmo.Tool == EViewportTool::Move)
+            {
+                for (float Step = 0.0f; Step <= 1.0f; Step += 0.1f)
+                {
+                    Canvas.Line(Handle.End + Side * (SUI::Scaled(5.0f) * (1.0f - Step)) + Handle.Direction * (SUI::Scaled(12.0f) * Step), Handle.End - Side * (SUI::Scaled(5.0f) * (1.0f - Step)) + Handle.Direction * (SUI::Scaled(12.0f) * Step), Handle.Color, 1.5f);
+                }
+                Canvas.Line(Handle.End, Handle.End + Handle.Direction * SUI::Scaled(12.0f), Handle.Color, 1.0f);
+            }
+            else
+            {
+                const FVector2 Half{SUI::Scaled(5.0f), SUI::Scaled(5.0f)};
+                Canvas.FillRect(Handle.End - Half, Handle.End + Half, Handle.Color);
+            }
+        }
+        if (Gizmo.bCenterBox)
+        {
+            const FVector2 Half{SUI::Scaled(6.0f), SUI::Scaled(6.0f)};
+            Canvas.FillRect(Gizmo.Center - Half, Gizmo.Center + Half, Gizmo.bCenterActive ? FColor::FromHex(0xF2CC8F) : Colors.Text);
+        }
+    }
+
+    if (Overlay.bComplexityLegend)
+    {
+        const SUIFontScope Font(EUIFont::Small);
+        const float Width = SUI::Scaled(220.0f);
+        const float Height = SUI::GetLineHeight(EUIFont::Small) * 2.0f + SUI::Scaled(26.0f);
+        const FVector2 Min{Size.X - Width - SUI::Scaled(8.0f), Size.Y - Height - SUI::Scaled(8.0f)};
+        Canvas.FillRect(Min, Min + FVector2{Width, Height}, FColor{12, 14, 17, 230}, SUI::Scaled(3.0f));
+        Canvas.StrokeRect(Min, Min + FVector2{Width, Height}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
+        Canvas.Text(Min + FVector2{SUI::Scaled(9.0f), SUI::Scaled(6.0f)}, "Complexity \xC2\xB7 sprites drawn on each pixel", Colors.Text);
+        const float BarTop = Min.Y + SUI::Scaled(10.0f) + SUI::GetLineHeight(EUIFont::Small);
+        const float BarWidth = Width - SUI::Scaled(18.0f);
+        for (int32 Step = 0; Step < 32; ++Step)
+        {
+            const float T = static_cast<float>(Step) / 31.0f;
+            const FColor Heat = FColor::FromHsv(120.0f * (1.0f - T), 0.65f, 0.6f);
+            const float Left = Min.X + SUI::Scaled(9.0f) + BarWidth * static_cast<float>(Step) / 32.0f;
+            Canvas.FillRect({Left, BarTop}, {Left + BarWidth / 32.0f + 1.0f, BarTop + SUI::Scaled(8.0f)}, Heat);
+        }
+        Canvas.Text({Min.X + SUI::Scaled(9.0f), BarTop + SUI::Scaled(10.0f)}, "one", Colors.TextFaint);
+        Canvas.Text({Min.X + Width - SUI::Scaled(9.0f) - SUI::MeasureText("four or more", EUIFont::Small), BarTop + SUI::Scaled(10.0f)}, "four or more", Colors.TextFaint);
+    }
+}
+
+bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
+{
+    // A disc with the three axes as the view sees them; a click on a ball looks along that axis
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const float Radius = SUI::Scaled(45.0f);
+    const FVector2 Center{SUI::Scaled(6.0f) + Radius, Size.Y - SUI::Scaled(6.0f) - Radius};
+    const FVector2 Mouse = Canvas.GetMousePosition();
+    const float Reach = SUI::Scaled(32.0f);
+    Canvas.FillCircle(Center, Radius, FColor{12, 14, 17, 140});
+    const TArray<FNavigationBall> Balls = FViewport::GetNavigation(Data);
+    for (const FNavigationBall& Ball : Balls)
+    {
+        if (Ball.bPositive)
+        {
+            Canvas.Line(Center, Center + Ball.Offset * Reach, FViewport::GetAxisColor(Ball.Color), 2.0f);
+        }
+    }
+    for (const FNavigationBall& Ball : Balls)
+    {
+        const FVector2 Position = Center + Ball.Offset * Reach;
+        const float BallRadius = SUI::Scaled(Ball.bPositive ? 8.0f : 6.0f);
+        const bool bHovered = (Mouse - Position).Length() <= BallRadius;
+        const FColor Color = FViewport::GetAxisColor(Ball.Color);
+        if (Ball.bPositive)
+        {
+            Canvas.FillCircle(Position, BallRadius, Color.WithAlpha(bHovered ? 255 : 230));
+            const SUIFontScope Font(EUIFont::Small);
+            Canvas.Text(Position - FVector2{SUI::MeasureText(Ball.Label, EUIFont::Small) * 0.5f, SUI::GetLineHeight(EUIFont::Small) * 0.5f}, Ball.Label, FColor{17, 19, 23, 255});
+        }
+        else
+        {
+            Canvas.FillCircle(Position, BallRadius, FColor{17, 19, 23, 230});
+            Canvas.StrokeCircle(Position, BallRadius, Color, bHovered ? 2.0f : 1.5f);
+        }
+        if (bHovered && Canvas.WasClicked())
+        {
+            FViewport::SetView(Data, Ball.View);
+        }
+    }
+
+    // Beside it, level with its middle: the view's name, which opens the view menu, then how to move on the same line
+    const FString Label = FViewport::GetViewLabel(Data);
+    const SUIFontScope Font(EUIFont::Text);
+    const float LabelWidth = SUI::MeasureText(Label) + SUI::Scaled(16.0f);
+    const float LabelHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::Scaled(6.0f);
+    const FVector2 LabelMin{Center.X + Radius + SUI::Scaled(8.0f), FMath::Round(Center.Y - LabelHeight * 0.5f)};
+    const bool bLabelHovered = Mouse.X >= LabelMin.X && Mouse.X <= LabelMin.X + LabelWidth && Mouse.Y >= LabelMin.Y && Mouse.Y <= LabelMin.Y + LabelHeight;
+    Canvas.FillRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, bLabelHovered ? Colors.Hover : FColor{12, 14, 17, 205}, SUI::Scaled(3.0f));
+    Canvas.StrokeRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
+    Canvas.Text(LabelMin + FVector2{SUI::Scaled(8.0f), SUI::Scaled(3.0f)}, Label, Colors.Text);
+    {
+        const SUIFontScope Small(EUIFont::MonoSmall);
+        Canvas.Text({LabelMin.X + LabelWidth + SUI::Scaled(8.0f), FMath::Round(LabelMin.Y + (LabelHeight - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f)}, FViewport::GetMoveHint(Data), Colors.TextFaint);
+    }
+    if (bLabelHovered && Canvas.WasClicked())
+    {
+        SUI::OpenPopupMenu("Viewport.Views");
+    }
+    if (SUI::BeginPopupMenu("Viewport.Views"))
+    {
+        DrawMenu(FViewport::BuildViewMenu(Data));
+        SUI::EndPopupMenu();
+    }
+    return (Mouse - Center).Length() <= Radius || bLabelHovered;
+}
+
+void SViewportPanel::Render(MRenderer& Renderer)
+{
+    const FVector2 PictureSize{FMath::Floor(Data.PictureSize.X), FMath::Floor(Data.PictureSize.Y)};
+    if (!bDrawn || PictureSize.X < 1.0f || PictureSize.Y < 1.0f)
+    {
+        return;
+    }
+    bDrawn = false;
+
+    // The picture follows the panel's size
+    if (!Picture.IsValid() || Picture->GetSize().X != PictureSize.X || Picture->GetSize().Y != PictureSize.Y)
+    {
+        TResult<TUniquePtr<MTexture>> Created = Renderer.CreateRenderTarget(PictureSize);
+        if (Created.IsError())
+        {
+            return;
+        }
+        Picture = Created.StealValue();
+    }
+    MApplication& Application = Editor.GetApplication();
+    MWorld& World = Editor.GetShownWorld();
+    Renderer.SetRenderTarget(Picture.Get());
+    if (MGame* const Game = Editor.GetGame())
+    {
+        // The game as it draws itself: its camera, its backdrop, the sprites and its overlay. While paused, edits in Details show at once
+        if (Editor.IsPaused())
+        {
+            World.RefreshTransforms();
+        }
+        const float Alpha = Editor.IsPaused() ? 1.0f : Application.GetFixedStepAlpha();
+        Renderer.Clear(Renderer.GetClearColor());
+        Renderer.SetCamera(FCamera2D());
+        WorldRenderer->ApplyCamera(World, Renderer, Alpha);
+        Game->OnRenderBackground(Renderer);
+        WorldRenderer->DrawSprites(World, Renderer, Alpha);
+        if (const MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>())
+        {
+            WorldRenderer->DrawDebug(World, Renderer, Alpha, *Debug);
+        }
+        Game->OnRender(Renderer);
+        Data.PlayCamera = Renderer.GetCamera();
+        FVector2 Place;
+        float Radius = 0.0f;
+        if (FViewport::GetPlaySelection(Data, Editor, Place, Radius))
+        {
+            Renderer.DrawWorldCircle(Place, Radius, SUI::GetStyle().Colors.Accent);
+        }
+        Renderer.SetRenderTarget(nullptr);
+        return;
+    }
+
+    // The edit world as the view sees it: the grid, then the sprites in the view mode
+    World.RefreshTransforms();
+    Renderer.Clear(FViewport::GetBackground(Editor, SUI::GetStyle().Colors.Base));
+    Renderer.SetCamera(FCamera2D());
+    if (Data.bShowGrid)
+    {
+        for (const FGridLine& Line : FViewport::GetGridLines(Data, SUI::GetStyle().Colors.LineSoft))
+        {
+            if (Line.From.X == Line.To.X || Line.From.Y == Line.To.Y)
+            {
+                Renderer.FillRect(Line.From, {FMath::Max(Line.To.X - Line.From.X, 1.0f), FMath::Max(Line.To.Y - Line.From.Y, 1.0f)}, Line.Color);
+            }
+            else
+            {
+                Renderer.DrawLine(Line.From, Line.To, Line.Color);
+            }
+        }
+    }
+    const TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }) : TArray<FSpriteQuad>();
+    static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
+    static constexpr FVector2 Coordinates[] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+    for (int32 Index = 0; Index < Quads.Num(); ++Index)
+    {
+        const FSpriteQuad& Quad = Quads[Index];
+        if (Quad.bBehind)
+        {
+            continue;
+        }
+        if (Data.Mode == EViewMode::Wireframe)
+        {
+            for (int32 Corner = 0; Corner < 4; ++Corner)
+            {
+                Renderer.DrawLine(Quad.Corners[Corner], Quad.Corners[(Corner + 1) % 4], Quad.Tint.WithAlpha(255), 1.0f);
+            }
+            continue;
+        }
+        bool bTextured = true;
+        const FColor Color = FViewport::GetQuadColor(Data, Quads, Index, bTextured);
+        FRenderVertex Vertices[4];
+        for (int32 Corner = 0; Corner < 4; ++Corner)
+        {
+            Vertices[Corner] = {Quad.Corners[Corner], Color, Coordinates[Corner]};
+        }
+        Renderer.DrawTriangles(bTextured ? Quad.Texture : nullptr, Vertices, Indices);
+    }
+    Renderer.SetRenderTarget(nullptr);
+}
