@@ -761,7 +761,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Id = "entity.setActive",
         .Title = "Set Active",
         .Category = "Entity",
-        .Description = "Switches an entity on or off. An entity that is off is not drawn, and its behaviors and its children's do not run.",
+        .Description = "Switches an entity on or off. An entity that is off is not drawn, nor are its children, and behaviours that check IsActive leave it alone.",
         .Inputs = {Entity, {.Name = "active", .Type = "bool", .bRequired = true}},
         .bUndoable = true,
         .CanRun = CanEdit,

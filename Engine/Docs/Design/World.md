@@ -9,8 +9,8 @@ Step 2 moves gameplay onto a world of entities, so that later steps can save it 
 From the [Engine Guide](EngineGuide.md):
 
 - EnTT, used privately inside `MWorld`. No EnTT type appears in a public header.
-- Entities have no inheritance hierarchy. Components are mostly plain data; systems query component sets.
-- Behaviors (`MBehavior` with `OnStart`, `OnUpdate`, `OnFixedUpdate`, `OnDestroy`) for one-off gameplay on single entities.
+- Entities have no inheritance hierarchy. Components are mostly plain data; behaviours query component sets.
+- One kind of logic object, `MBehaviour`; a subsystem is a behaviour there is one of, in a world or across the session ([later decision](#behaviours-and-subsystems)). This replaced the first plan of systems plus per-entity behaviours.
 - A runtime entity has a generation-checked handle tied to its world; an authored entity (step 3) also has an immutable `FEntityId` GUID.
 - Transforms form parent-child hierarchies, reject cycles, and keep local and world transforms apart.
 - Structural changes during iteration are queued and applied afterwards.
@@ -29,7 +29,7 @@ The owner asked to compare with Unreal before deciding who steps the world:
 
 Sources: [Actor ticking](https://dev.epicgames.com/documentation/unreal-engine/actor-ticking-in-unreal-engine), [`ETickingGroup`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/ETickingGroup), [`FWorldContext`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/FWorldContext?lang=en-US), [`UWorld::Tick`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UWorld/Tick).
 
-**Proposed for Moon, the same ownership:** the application owns the world through a world context (one game world in step 2; the editor's world and play-in-editor worlds join in step 6) and steps it in the loop. Systems choose a **tick group** (`PrePhysics`, `PostPhysics`, `Late`; physics runs between the first two once it exists) and run in the order they were added inside it. Game code adds systems and behaviors in `OnStart` and never calls a step function; `MGame`'s own `OnFixedUpdate` and `OnUpdate` stay for game-wide logic, as a game mode does in Unreal. The engine draws the world's sprites, and the game draws its HUD on top in `OnRender`.
+**Proposed for Moon, the same ownership:** the application owns the world through a world context (one game world in step 2; the editor's world and play-in-editor worlds join in step 6) and steps it in the loop. Systems choose a **tick group** (`PrePhysics`, `PostPhysics`, `Late`; physics runs between the first two once it exists) and run in the order they were added inside it. Game code adds behaviours in `OnStart` and never calls a step function; `MGame`'s own `OnFixedUpdate` and `OnUpdate` stay for game-wide logic, as a game mode does in Unreal. The engine draws the world's sprites, and the game draws its HUD on top in `OnRender`.
 
 ## Modules
 
@@ -38,7 +38,7 @@ Sources: [Actor ticking](https://dev.epicgames.com/documentation/unreal-engine/a
                          └─ EnTT (private)
 ```
 
-- **World** (new runtime module): `MWorld`, entities, components, systems, behaviors, transforms. It knows nothing of windows, rendering or input, so tests and the CLI run it headless.
+- **World** (new runtime module): `MWorld`, entities, components, behaviours, subsystems, transforms. It knows nothing of windows, rendering or input, so tests and the CLI run it headless.
 - **Core** gains the 3D math the world needs: `FQuat`, `FRotator`, `FTransform` (location, rotation, scale).
 - **Engine** owns the game world in a world context, steps it in the loop, and draws its sprites with `FWorldRenderer`.
 - **EnTT** is pinned by version and hash in `ThirdParty.cmake`, header-only, private to World.
@@ -48,13 +48,12 @@ Sources: [Actor ticking](https://dev.epicgames.com/documentation/unreal-engine/a
 ```cpp
 // In OnStart: the application owns the world and steps it; the game fills it
 MWorld& World = Application.GetWorld();
-World.AddSystem<MMovementSystem>(ETickGroup::PrePhysics);   // in a group, systems run in the order they are added
+World.AddBehaviour<MMovement>(ETickGroup::PrePhysics);   // in a group, behaviours run in the order they are added
 
 FEntity Ship = World.CreateEntity("Ship");
 Ship.Add<FTransformComponent>({.Location = {0.0f, 0.0f, 0.0f}});
 Ship.Add<FVelocityComponent>();
 Ship.Add<FSpriteComponent>({.Texture = ShipTexture, .Size = {90.0f, 90.0f}});
-Ship.AddBehavior<MShipBehavior>();
 
 // Nothing to call each frame: the loop steps the world, and the engine draws its sprites
 void MMyGame::OnRender(MRenderer& Renderer)
@@ -65,28 +64,28 @@ void MMyGame::OnRender(MRenderer& Renderer)
 
 | Part | Is |
 | --- | --- |
-| `MWorld` | owns entities, components, systems and behaviors; `CreateEntity`, `DestroyEntity`, `AddSystem`, `Each<...>`, `Find(Name)`; `FixedUpdate` and `Update` are for the application and for tests |
+| `MWorld` | owns entities, components, behaviours and world subsystems; `CreateEntity`, `DestroyEntity`, `AddBehaviour`, `AddSubsystem`, `GetSubsystem`, `Each<...>`, `Find(Name)`; `FixedUpdate` and `Update` are for the application and for tests |
 | `FEntity` | a handle: an index, a generation and the world. `IsValid()` turns false when the entity is destroyed, so stale handles never reach a new entity |
 | components | plain structs ending in `Component`; `Entity.Add<T>()`, `Get<T>()`, `Find<T>()` (null when missing), `Has<T>()`, `Remove<T>()` |
 | `Each<A, B>(Function)` | runs Function for every entity with A and B; adding or destroying entities inside is queued until the loop ends |
-| `MSystem` | a class with `OnFixedUpdate(MWorld&, float)` and `OnUpdate(MWorld&, float)`; one instance per world, in a tick group |
-| `ETickGroup` | `PrePhysics`, `PostPhysics`, `Late`: when in a step a system runs |
-| `MBehavior` | per-entity gameplay with `OnStart`, `OnFixedUpdate`, `OnUpdate`, `OnDestroy`, and `GetEntity()`; the world owns it |
+| `MBehaviour` | a class with `OnStart(MWorld&)`, `OnFixedUpdate(MWorld&, float)` and `OnUpdate(MWorld&, float)`, in a tick group; the world owns it |
+| `MSubsystem`, `MSession` | a behaviour there is one of, found by type; in a world, or in the application's session, which outlives every world |
+| `ETickGroup` | `PrePhysics`, `PostPhysics`, `Late`: when in a step a behaviour runs |
 | `FTransformComponent` | local location, rotation and scale, and a parent; the world computes world transforms after each fixed step and keeps the previous step's for blending |
 | `FNameComponent` | a name for people and for `Find` |
 | `FSpriteComponent` | a texture (`FAssetId`), a size in centimeters, a tint and a draw order; drawn on the scene's plane |
 
 The frame, with the world stepped by the loop:
 
-1. Each fixed step: the game's `OnFixedUpdate`, then the world: `PrePhysics` systems, behaviors, (physics, later), `PostPhysics` systems, queued creations and destructions, world transforms, `Late` systems.
+1. Each fixed step: the game's `OnFixedUpdate`, then the world: new behaviours start, `PrePhysics` behaviours, (physics, later), `PostPhysics` behaviours, world transforms, `Late` behaviours, queued destructions.
 2. Each frame: the game's `OnUpdate`, then the world's real-time update in the same group order.
 3. Render: the engine draws the world's sprites, sorted by draw order and blended between the last two steps; then the game's `OnRender` draws on top.
 
-Settings, input and the console stay where they are: systems and behaviors read the application's input through the game, which passes what they need (for example, a controls component that the game fills from actions each step).
+Settings, input and the console stay where they are: behaviours read the application's input through the game, which passes what they need (for example, a controls component that the game fills from actions each step).
 
 ## Headless
 
-`MWorld` needs no application. A test creates one, adds systems, spawns entities, calls `FixedUpdate` in a loop and checks components:
+`MWorld` needs no application. A test creates one, adds behaviours, spawns entities, calls `FixedUpdate` in a loop and checks components:
 
 ```cpp
 TUniquePtr<MWorld> World = MWorld::Create();
@@ -108,17 +107,26 @@ Today the rules are one class, `FMiningRun`, with arrays of rocks and debris, an
 | `FOreRock` array | Rock entities: transform, velocity, spin, `FRockComponent` (size, radius, ore) |
 | `FDebris` array | Debris entities: transform, velocity, spin, `FDebrisComponent` |
 | the base | the Base entity: transform, `FBaseComponent` (radius) |
-| `FMiningRun::Step` | systems in a fixed order: controls → ship → rocks and debris → mining → collisions → oxygen and time → run end |
+| `FMiningRun::Step` | behaviours in a fixed order: controls → ship → rocks and debris → mining → collisions → oxygen and time → run end |
 | `FShipControls` from actions | the game writes `FShipComponent` controls from the input actions each step; the autopilot writes them instead |
-| `DrawWorld` | sprites on the entities, drawn by the engine; a look system moves the camera and sizes the crystals and the flame; the game keeps the stars, the rings and the HUD |
+| `DrawWorld` | sprites on the entities, drawn by the engine; a look behaviour moves the camera and sizes the crystals and the flame; the game keeps the stars, the rings and the HUD |
 
 **Same game, proven:** before the port, a test records what the autopilot does with seeds 1 to 5 (score, banked ore, run time, end reason, final ship position). After the port, the same test must give the same numbers. The existing rule tests move to the world and keep their names.
 
 ## What the build changed
 
 - **EnTT in headers.** `FEntity::Add<T>` and `MWorld::Each<A, B>` are templates, so World's headers include EnTT for them. The rule kept is the one that matters to games: no EnTT type appears in a function or member they use.
-- **2D state stays the truth for Moon Miner.** Its rules keep 2D positions and angles, and a system writes the transforms from them. The arithmetic is unchanged, which is what makes the recorded test pass bit for bit; physics will work the same way, owning its bodies and writing transforms.
+- **2D state stays the truth for Moon Miner.** Its rules keep 2D positions and angles, and a behaviour writes the transforms from them. The arithmetic is unchanged, which is what makes the recorded test pass bit for bit; physics will work the same way, owning its bodies and writing transforms.
 - **Additions:** `FTopDownPlane` for the top-down mapping, `bTeleport` on transforms for jumps that must not blend, `MApplicationClient::OnRenderBackground` for backdrops under the world, and `MWorldRenderer` (an object, so it keeps the textures it draws).
+
+## Behaviours and subsystems
+
+Decided on 2026-12-01, after the first version shipped with two kinds of logic object: systems over many entities, and behaviours attached to one entity. Two kinds that both "run gameplay each step" were one too many, and per-entity objects work against data in components.
+
+- **One kind of logic: `MBehaviour`.** It runs over the entities that have the components it needs. Logic for one special entity is a behaviour over a component only that entity has. Components stay plain data with the `F` prefix; behaviours own nothing but their own settings.
+- **Subsystems come from behaviours.** `MSubsystem` derives from `MBehaviour`: it still runs each step, and there is one of each type, found with `GetSubsystem<T>()`.
+- **Two scopes.** A world subsystem lives as long as its world. A session subsystem lives in the application's `MSession`, which every world the application steps runs, so it outlives a world: an editor's Play stopping and starting, another scene opening. `GetSubsystem` looks in the world first, then the session.
+- **Moon Miner** keeps its best score in a session subsystem, `MMoonMinerRecords`.
 
 ## What waits
 

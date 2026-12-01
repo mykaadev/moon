@@ -43,8 +43,8 @@ struct FMoonMinerCrystalComponent final
     FEntity Crystal{};
 };
 
-// What the look of the world depends on. The game writes it; its look system reads it
-struct FMoonMinerLook final
+// What the look of the world depends on. The game writes it; its look behaviour reads it
+struct FMoonMinerLookState final
 {
     /** The run whose entities the look follows */
     const FMiningRun* Run = nullptr;
@@ -74,14 +74,30 @@ struct FMoonMinerLook final
     float ElapsedTime = 0.0f;
 };
 
+// The best score of the session. It lives in the session, not in a world, so it lasts through
+// every run and, in the editor, from one Play to the next
+class MMoonMinerRecords final : public MSubsystem
+{
+public: // Functions
+    /** Keeps Score when it beats the best so far */
+    void AddScore(int32 Score) { BestScore = FMath::Max(BestScore, Score); }
+
+    /** The best score so far */
+    [[nodiscard]] int32 GetBestScore() const { return BestScore; }
+
+private: // Variables
+    /** The best score so far */
+    int32 BestScore = 0;
+};
+
 // Keeps the look of the world in step with the run: the camera follows the ship, the crystals
 // shrink as rocks lose ore, the flame burns while the engine fires, and the base turns. The
 // rules never read what it writes
-class MMoonMinerLookSystem final : public MSystem
+class MMoonMinerLook final : public MBehaviour
 {
 public: // Functions
-    /** A system that follows Look */
-    explicit MMoonMinerLookSystem(FMoonMinerLook& InLook)
+    /** A behaviour that follows Look */
+    explicit MMoonMinerLook(FMoonMinerLookState& InLook)
         : Look(InLook)
     {
     }
@@ -146,7 +162,7 @@ public: // Variables
 
 private: // Variables
     /** What the look follows */
-    FMoonMinerLook& Look;
+    FMoonMinerLookState& Look;
 };
 
 // Moon Miner: mine moon rocks, dodge debris, and bring the ore home before the oxygen runs
@@ -192,10 +208,15 @@ public: // Functions
         // The rules and the look run on the application's world, which steps them
         GameWorld = &Application.GetWorld();
         Prefabs = &Application.GetPrefabs();
-        FMiningRun::AddSystems(*GameWorld);
-        GameWorld->AddSystem<MMoonMinerLookSystem>(ETickGroup::PostPhysics, Look);
+        FMiningRun::AddBehaviours(*GameWorld);
+        GameWorld->AddBehaviour<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
         Run = MakeUnique<FMiningRun>(*GameWorld);
         Look.Run = Run.Get();
+        Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
+        if (Records == nullptr)
+        {
+            Records = &Application.GetSession().AddSubsystem<MMoonMinerRecords>(ETickGroup::PostPhysics);
+        }
 
         // The startup scene's view names the camera and the framing; without a scene, the game makes its own camera
         GameWorld->Each<FMoonMinerViewComponent>(
@@ -275,7 +296,7 @@ public: // Functions
         // The world steps the run after this; here the game reacts to the last step and sets the controls
         if (Run->GetEnd() != ERunEnd::None && State == EMoonMinerState::Playing)
         {
-            BestScore = FMath::Max(BestScore, Run->GetScore());
+            Records->AddScore(Run->GetScore());
             SetState(Application.GetInput(), EMoonMinerState::GameOver);
             FLog::Info(LogMoonMiner, "The run ended with a score of {}.", Run->GetScore());
         }
@@ -647,7 +668,7 @@ private:
         DrawCenteredText(Renderer, *Art.TitleFont, Reason, Viewport.X * 0.5f, Top, Run->GetEnd() == ERunEnd::OutOfOxygen ? DangerColor : WarningColor);
         DrawCenteredText(Renderer, *Art.HudFont, FString::Format("ORE BANKED {}", Run->GetBankedOre()), Viewport.X * 0.5f, Top + 100.0f, OreColor);
         DrawCenteredText(Renderer, *Art.HudFont, FString::Format("SCORE {}", Run->GetScore()), Viewport.X * 0.5f, Top + 134.0f, TextColor);
-        DrawCenteredText(Renderer, *Art.HudFont, FString::Format("BEST {}", BestScore), Viewport.X * 0.5f, Top + 168.0f, MutedTextColor);
+        DrawCenteredText(Renderer, *Art.HudFont, FString::Format("BEST {}", Records->GetBestScore()), Viewport.X * 0.5f, Top + 168.0f, MutedTextColor);
         DrawCenteredText(Renderer, *Art.HudFont, "PRESS ENTER TO PLAY AGAIN", Viewport.X * 0.5f, Top + 240.0f, OreColor);
     }
 
@@ -783,8 +804,8 @@ private: // Variables
     /** The current run, on the world */
     TUniquePtr<FMiningRun> Run;
 
-    /** What the look system follows */
-    FMoonMinerLook Look;
+    /** What the look behaviour follows */
+    FMoonMinerLookState Look;
 
     /** Which screen the game shows */
     EMoonMinerState State = EMoonMinerState::Title;
@@ -819,8 +840,8 @@ private: // Variables
     /** The seed of the next run */
     uint64 NextSeed = 1;
 
-    /** The best score in this session */
-    int32 BestScore = 0;
+    /** The best score of the session, which outlives the game's world */
+    MMoonMinerRecords* Records = nullptr;
 
     /** How far this frame lies between the last two fixed steps, from 0 to 1 */
     float FixedStepAlpha = 0.0f;

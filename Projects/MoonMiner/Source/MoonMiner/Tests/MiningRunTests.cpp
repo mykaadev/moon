@@ -12,12 +12,12 @@ static constexpr float StepTime = 1.0f / 60.0f;
 class FTestRun final
 {
 public: // Functions
-    /** A world with the run's systems, and a run on it */
+    /** A world with the run's behaviours, and a run on it */
     FTestRun()
         : World(MWorld::Create())
         , Run(*World)
     {
-        FMiningRun::AddSystems(*World);
+        FMiningRun::AddBehaviours(*World);
     }
 
     /** Takes one fixed step with Controls */

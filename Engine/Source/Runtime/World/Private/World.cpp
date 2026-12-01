@@ -129,12 +129,7 @@ TUniquePtr<MWorld> MWorld::Create()
 
 MWorld::~MWorld()
 {
-    for (const TUniquePtr<MBehavior>& Behavior : Behaviors)
-    {
-        Behavior->OnDestroy();
-    }
-    Behaviors.Clear();
-    Systems.Clear();
+    Behaviours.Clear();
 }
 
 FEntity MWorld::CreateEntity(FStringView Name)
@@ -274,18 +269,11 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
         FTransformComponent& Transform = Registry.get<FTransformComponent>(Handle);
         Transform.PreviousWorld = Transform.World;
     }
-    StartBehaviors();
-    RunSystems(ETickGroup::PrePhysics, true, FixedDeltaTime);
-    for (int32 Index = 0; Index < Behaviors.Num(); ++Index)
-    {
-        if (Behaviors[Index]->bStarted && Behaviors[Index]->Entity.IsValid() && Behaviors[Index]->Entity.IsActive())
-        {
-            Behaviors[Index]->OnFixedUpdate(FixedDeltaTime);
-        }
-    }
-    RunSystems(ETickGroup::PostPhysics, true, FixedDeltaTime);
+    StartBehaviours();
+    RunBehaviours(ETickGroup::PrePhysics, true, FixedDeltaTime);
+    RunBehaviours(ETickGroup::PostPhysics, true, FixedDeltaTime);
     UpdateWorldTransforms();
-    RunSystems(ETickGroup::Late, true, FixedDeltaTime);
+    RunBehaviours(ETickGroup::Late, true, FixedDeltaTime);
     bStepping = false;
     ApplyPendingDestroys();
 }
@@ -293,50 +281,53 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
 void MWorld::Update(float DeltaTime)
 {
     bStepping = true;
-    StartBehaviors();
-    RunSystems(ETickGroup::PrePhysics, false, DeltaTime);
-    for (int32 Index = 0; Index < Behaviors.Num(); ++Index)
-    {
-        if (Behaviors[Index]->bStarted && Behaviors[Index]->Entity.IsValid() && Behaviors[Index]->Entity.IsActive())
-        {
-            Behaviors[Index]->OnUpdate(DeltaTime);
-        }
-    }
-    RunSystems(ETickGroup::PostPhysics, false, DeltaTime);
+    StartBehaviours();
+    RunBehaviours(ETickGroup::PrePhysics, false, DeltaTime);
+    RunBehaviours(ETickGroup::PostPhysics, false, DeltaTime);
     UpdateWorldTransforms();
-    RunSystems(ETickGroup::Late, false, DeltaTime);
+    RunBehaviours(ETickGroup::Late, false, DeltaTime);
     bStepping = false;
     ApplyPendingDestroys();
 }
 
-void MWorld::RunSystems(ETickGroup Group, bool bFixed, float DeltaTime)
+void MWorld::StartBehaviours()
 {
-    for (const FSystemEntry& Entry : Systems)
+    // A behaviour added by an OnStart starts in this same pass
+    TArray<FBehaviourEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Behaviours};
+    for (TArray<FBehaviourEntry>* const List : Lists)
     {
-        if (Entry.Group != Group)
+        for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
         {
-            continue;
-        }
-        if (bFixed)
-        {
-            Entry.System->OnFixedUpdate(*this, DeltaTime);
-        }
-        else
-        {
-            Entry.System->OnUpdate(*this, DeltaTime);
+            if (!(*List)[Index].bStarted)
+            {
+                (*List)[Index].bStarted = true;
+                (*List)[Index].Behaviour->OnStart(*this);
+            }
         }
     }
 }
 
-void MWorld::StartBehaviors()
+void MWorld::RunBehaviours(ETickGroup Group, bool bFixed, float DeltaTime)
 {
-    // A behavior added by OnStart starts in this same pass
-    for (int32 Index = 0; Index < Behaviors.Num(); ++Index)
+    // The session's subsystems first, then the world's own behaviours, each in the order they were added
+    TArray<FBehaviourEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Behaviours};
+    for (TArray<FBehaviourEntry>* const List : Lists)
     {
-        if (!Behaviors[Index]->bStarted && Behaviors[Index]->Entity.IsValid())
+        for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
         {
-            Behaviors[Index]->bStarted = true;
-            Behaviors[Index]->OnStart();
+            FBehaviourEntry& Entry = (*List)[Index];
+            if (Entry.Group != Group)
+            {
+                continue;
+            }
+            if (bFixed)
+            {
+                Entry.Behaviour->OnFixedUpdate(*this, DeltaTime);
+            }
+            else
+            {
+                Entry.Behaviour->OnUpdate(*this, DeltaTime);
+            }
         }
     }
 }
@@ -411,20 +402,5 @@ void MWorld::DestroyNow(FEntity Entity)
         DestroyNow(Child);
     }
 
-    for (int32 Index = Behaviors.Num() - 1; Index >= 0; --Index)
-    {
-        if (Behaviors[Index]->Entity == Entity)
-        {
-            const TUniquePtr<MBehavior> Ended = MoveTemp(Behaviors[Index]);
-            Behaviors.RemoveAt(Index);
-            Ended->OnDestroy();
-        }
-    }
     Registry.destroy(Entity.GetStorageHandle());
-}
-
-void MWorld::AttachBehavior(FEntity Entity, TUniquePtr<MBehavior> Behavior)
-{
-    Behavior->Entity = Entity;
-    Behaviors.Add(MoveTemp(Behavior));
 }

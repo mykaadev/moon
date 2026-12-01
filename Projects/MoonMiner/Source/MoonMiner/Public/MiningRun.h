@@ -236,22 +236,22 @@ struct FMiningRunComponent final
 };
 
 // One run of Moon Miner on a world: the ship, the rocks and the debris are entities, the rules
-// are systems, and this class starts runs and reads their state. It knows nothing about keys
+// are behaviours, and this class starts runs and reads their state. It knows nothing about keys
 // or drawing; the game turns actions into FShipControls and draws the state. A run lies flat
 // on the world's XY plane, seen from above; its 2D positions have X to the right and Y up
 //
-//     FMiningRun::AddSystems(World);          // once
+//     FMiningRun::AddBehaviours(World);          // once
 //     FMiningRun Run(World);
 //     Run.Reset(Seed);
 //     Run.SetControls(Controls);              // before each step; the world takes the steps
 class FMiningRun final
 {
 public: // Functions
-    /** A run on World, which must have the systems of AddSystems */
+    /** A run on World, which must have the behaviours of AddBehaviours */
     explicit FMiningRun(MWorld& InWorld);
 
-    /** Adds the systems of the rules to World, in the order they run */
-    static void AddSystems(MWorld& World);
+    /** Adds the behaviours of the rules to World, in the order they run */
+    static void AddBehaviours(MWorld& World);
 
     /** Starts a new run, replacing the entities of the last one. The same Seed gives the same field of rocks and debris */
     void Reset(uint64 Seed);

@@ -70,7 +70,7 @@ Details follows the Main board. While the game plays, a banner says that changes
 
 | Part | Does |
 | --- | --- |
-| Name, **Active**, Id | the name; the switch that turns the entity off (not drawn, its behaviors and its children's do not run; it shows faintly in the editor's view); the lasting id, with a button that copies it, and where the entity is: its parent, its world and its folder |
+| Name, **Active**, Id | the name; the switch that turns the entity off (it and its children are not drawn, and behaviours that check it leave them alone; it shows faintly in the editor's view); the lasting id, with a button that copies it, and where the entity is: its parent, its world and its folder |
 | The PREFAB bar | for an entity of a [prefab](Prefabs.md) instance: the prefab, and **Select Asset**, **Revert**, **Apply** and **Unpack**. Its values then compare with the prefab's, not with the defaults: the dot, the "N changed" count and the arrow back are about the prefab's values. The root's Transform compares with the defaults, as each instance keeps its own place |
 | Search, **Changed**, **Add** | the search keeps the properties whose names or categories hold the text; **Changed** keeps the values that differ from their defaults; **Add** offers every registered component the entity does not have |
 | **How Fields Map ›** | a table of how markers in code become fields: `EditAnywhere`, `VisibleAnywhere`, `Transient`, `Category`, the clamps, and each kind of value |

@@ -32,7 +32,7 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `entity.duplicate` | Duplicate Entity | `entity` | adds a copy with every registered component, under the same parent, named "Rock 2" after "Rock" |
 | `entity.move` | Move to Folder | `entities`, `folder` | puts entities in an Outliner folder, or takes them out without `folder`; folders only organise the Outliner |
 | `folder.rename` | Rename Folder | `folder`, `name` (required) | renames a folder for every entity in it |
-| `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, and its behaviors and its children's do not run |
+| `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, nor are its children, and behaviours that check it leave them alone |
 | `entity.references` | Show References | `entity` | lists the entities whose components point at an entity (Alt Shift R) |
 | `entity.list` | List Entities | | lists the world's entities: name and number, id, components, parent, folder |
 | `entity.show` | Show Entity | `entity` | shows an entity as its object file would hold it |

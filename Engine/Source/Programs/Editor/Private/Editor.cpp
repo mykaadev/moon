@@ -227,7 +227,7 @@ void MEditor::Stop()
         return;
     }
 
-    // The game ends first, then its world, while the game still exists for its behaviors; its
+    // The game ends first, then its world, while the game still exists for its behaviours; its
     // input actions go too, so the next Play adds them again
     Game->OnShutdown(*Application);
     Application->ResetWorld();

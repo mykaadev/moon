@@ -8,7 +8,7 @@
 
 - **Runtime first:** a game runs without the editor, authoring tools or AI integration.
 - **Game first:** the engine grows out of real games, not ahead of them. Every feature names the game or tool that needs it.
-- **Composition first:** entities are assembled from components; systems implement behavior.
+- **Composition first:** entities are assembled from components; behaviours hold the logic.
 - **Agent-native:** people, scripts and AI use the same authoring operations, and everything a window can do, a command line can do.
 - **Persistent identity:** references survive renaming and moving assets and objects.
 - **One vocabulary:** prefixed type names, engine-owned containers and strings, the same module layout everywhere.
@@ -106,24 +106,25 @@ The engine provides a vocabulary for making games while staying recognizable C++
 EnTT, used privately inside `MWorld`. Entities have no inheritance hierarchy.
 
 - An authored entity has an immutable `FEntityId`; a runtime entity has a generation-checked handle tied to its world.
-- Components are mostly plain data; systems query and process component sets.
+- Components are mostly plain data; behaviours query and process component sets.
 - A component that points at another entity uses `FEntityRef`, never a raw handle.
 - Transforms support parent-child hierarchies, reject cycles, and define local and world transforms explicitly.
 - Structural changes during iteration are queued and applied afterwards.
 - The world owns entity and component lifetimes; no raw ECS handle is ever saved.
 - Editor and play worlds are separate; stopping play discards simulation changes.
 
-Individual gameplay can use behaviors:
+Gameplay is behaviours, and a subsystem is a behaviour there is one of, in a world or across the session:
 
 ```cpp
-class MPlayerBehavior final : public MBehavior
+class MPlayerMovement final : public MBehaviour
 {
 public:
-    void OnStart() override;
-    void OnUpdate(float DeltaTime) override;
-    void OnFixedUpdate(float FixedDeltaTime) override;
-    void OnDestroy() override;
+    void OnStart(MWorld& World) override;
+    void OnUpdate(MWorld& World, float DeltaTime) override;
+    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
 };
+
+class MScoreKeeper final : public MSubsystem { ... };
 ```
 
 The frame loop (already implemented for application clients) is:
@@ -305,7 +306,7 @@ Game first: write a small game, extract the engine from it, then grow that game 
   *Done:* Moon Miner (`Projects/MoonMiner`), play-tested, with rule tests and an autopilot run. Sprites load with SDL's PNG loader and text uses stb_truetype, so no extra libraries came in. A minimal asset slice moved forward from step 3: asset ids, `.meta` files, the asset registry, data files and the project's startup data.
 - [ ] **1.5 UI layer:** the [UI Framework](UIFramework.md): one style and one widget library on Dear ImGui for every tool, debug panel and plugin, following the approved [design canvas](UI/README.md). Exit test: the Launcher and the debug panels use only the layer; dockable panels with saved layouts work.
   *Status:* in progress. Built: the UI module with the design's tokens, embedded fonts and icons, the core widgets, Launcher v2; the panel registry with docking; layouts saved per user, with presets, named layouts and the tab menu; the developer overlay (F1) with Stats, Output Log and Insights in every game. The Launcher and the overlay draw only with the layer. Left for the exit test: the user's check of the layouts in a real session.
-- [x] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, `MBehavior`; action input (contexts, bindings); the in-game console with console variables and layered settings. Exit test: the game plays the same, and a headless simulation runs in tests.
+- [x] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, behaviours (later `MBehaviour` and `MSubsystem`); action input (contexts, bindings); the in-game console with console variables and layered settings. Exit test: the game plays the same, and a headless simulation runs in tests.
   *Done:* [World](../Reference/World.md) (Moon Miner runs on it, and a recorded test proves it plays bit for bit the same, headless), [Input](../Reference/Input.md), [Settings](../Reference/Settings.md) and [the console](../Reference/EngineModule.md#the-console). The test runner panel and the standalone Insights viewer moved to the [backlog](Backlog.md), so the foundations and the editor come first.
 - [x] **2.5 Editor shell** (the foundations come first; their order is UI review, editor shell, reflection, commands and undo, scenes): `<Project>Editor` opened from the Launcher; the canvas's Main layout with the viewport, Outliner, Details and Content Browser; an edit world, and Play running the game in its own world inside the viewport, with Pause and Step. Exit test: play Moon Miner in its editor, pause, step, inspect and stop.
   *Foundations:* done, all five: the [UI review](UI/Review.md), the [editor shell](EditorShell.md), [reflection](../Reference/Reflection.md), [commands and undo](CommandsAndUndo.md) and [scenes](Scenes.md).

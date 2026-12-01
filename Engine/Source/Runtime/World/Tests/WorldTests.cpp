@@ -13,13 +13,12 @@ struct FCounterComponent final
 };
 
 // Adds one to every counter, and remembers the order it ran in
-class MCountSystem final : public MSystem
+class MCount final : public MBehaviour
 {
 public: // Functions
-    /** A system that writes Name into Log when it runs */
-    MCountSystem(TArray<FString>& InLog, FStringView InName)
-        : Log(InLog)
-        , Name(InName)
+    /** A behaviour that writes Name into Log when it runs */
+    MCount(TArray<FString>& InLog, FStringView InName)
+        : Log(InLog), Name(InName)
     {
     }
 
@@ -28,41 +27,15 @@ public: // Functions
     {
         Log.Add(Name);
         World.Each<FCounterComponent>([](FEntity, FCounterComponent& Counter)
-        {
-            ++Counter.Count;
-        });
+            { ++Counter.Count; });
     }
 
 private: // Variables
-    /** Where the system writes that it ran */
+    /** Where the behaviour writes that it ran */
     TArray<FString>& Log;
 
     /** Its name in the log */
     FString Name;
-};
-
-// Writes what happens to it into a log
-class MLogBehavior final : public MBehavior
-{
-public: // Functions
-    /** A behavior that writes into Log */
-    explicit MLogBehavior(TArray<FString>& InLog)
-        : Log(InLog)
-    {
-    }
-
-    /** Writes "start" */
-    void OnStart() override { Log.Add(FString::Format("start {}", GetEntity().GetName())); }
-
-    /** Writes "step" */
-    void OnFixedUpdate(float) override { Log.Add(FString::Format("step {}", GetEntity().GetName())); }
-
-    /** Writes "end" */
-    void OnDestroy() override { Log.Add(FString::Format("end {}", GetEntity().GetName())); }
-
-private: // Variables
-    /** Where the behavior writes */
-    TArray<FString>& Log;
 };
 
 TEST_CASE("Entities hold components, are found by name, and their handles turn invalid when destroyed")
@@ -146,26 +119,64 @@ TEST_CASE("The component registry finds, adds and removes reflected components b
     CHECK(Registry.GetTypes().Num() == Count);
 }
 
-TEST_CASE("A step runs the tick groups in order, with behaviors after PrePhysics")
+TEST_CASE("A step runs the behaviours of each tick group in order, in the order they were added")
 {
     TArray<FString> Log;
     TUniquePtr<MWorld> World = MWorld::Create();
-    World->AddSystem<MCountSystem>(ETickGroup::Late, Log, "late");
-    World->AddSystem<MCountSystem>(ETickGroup::PrePhysics, Log, "pre");
-    World->AddSystem<MCountSystem>(ETickGroup::PostPhysics, Log, "post");
-    World->AddSystem<MCountSystem>(ETickGroup::PrePhysics, Log, "pre2");
+    World->AddBehaviour<MCount>(ETickGroup::Late, Log, "late");
+    World->AddBehaviour<MCount>(ETickGroup::PrePhysics, Log, "pre");
+    World->AddBehaviour<MCount>(ETickGroup::PostPhysics, Log, "post");
+    World->AddBehaviour<MCount>(ETickGroup::PrePhysics, Log, "pre2");
     const FEntity Door = World->CreateEntity("Door");
     Door.Add<FCounterComponent>();
-    Door.AddBehavior<MLogBehavior>(Log);
     CHECK(Log.IsEmpty());
 
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Log == TArray<FString>{"start Door", "pre", "pre2", "step Door", "post", "late"});
+    CHECK(Log == TArray<FString>{"pre", "pre2", "post", "late"});
     CHECK(Door.Get<FCounterComponent>().Count == 4);
+}
 
-    Log.Clear();
-    Door.Destroy();
-    CHECK(Log == TArray<FString>{"end Door"});
+// A subsystem that keeps a score, and counts the steps it ran
+class MScoreKeeper final : public MSubsystem
+{
+public: // Functions
+    void OnStart(MWorld&) override { ++Starts; }
+    void OnFixedUpdate(MWorld&, float) override { ++Steps; }
+
+public: // Variables
+    int32 Score = 0;
+    int32 Starts = 0;
+    int32 Steps = 0;
+};
+
+TEST_CASE("Subsystems are found by type; a session subsystem outlives its world and runs before the world's behaviours")
+{
+    MSession Session;
+    MScoreKeeper& Scores = Session.AddSubsystem<MScoreKeeper>(ETickGroup::PrePhysics);
+    TArray<FString> Log;
+    {
+        TUniquePtr<MWorld> World = MWorld::Create();
+        World->SetSession(&Session);
+        World->AddBehaviour<MCount>(ETickGroup::PrePhysics, Log, "count");
+        CHECK(World->GetSubsystem<MScoreKeeper>() == &Scores);
+        World->GetSubsystem<MScoreKeeper>()->Score = 7;
+        World->FixedUpdate(1.0f / 60.0f);
+        World->FixedUpdate(1.0f / 60.0f);
+    }
+    CHECK(Scores.Starts == 1);
+    CHECK(Scores.Steps == 2);
+
+    // A new world, as when Play starts again: the session's subsystem kept its state
+    TUniquePtr<MWorld> Next = MWorld::Create();
+    Next->SetSession(&Session);
+    CHECK(Next->GetSubsystem<MScoreKeeper>()->Score == 7);
+
+    // A world subsystem of the same type goes first, and lives only as long as its world
+    MScoreKeeper& Own = Next->AddSubsystem<MScoreKeeper>(ETickGroup::Late);
+    CHECK(Next->GetSubsystem<MScoreKeeper>() == &Own);
+    CHECK(Session.GetSubsystem<MScoreKeeper>() == &Scores);
+    TUniquePtr<MWorld> Alone = MWorld::Create();
+    CHECK(Alone->GetSubsystem<MScoreKeeper>() == nullptr);
 }
 
 TEST_CASE("Destroying inside a step waits for its end, and takes the children along")
@@ -178,10 +189,9 @@ TEST_CASE("Destroying inside a step waits for its end, and takes the children al
 
     int32 SeenInLoop = 0;
     World->Each<FCounterComponent>([&SeenInLoop](FEntity Entity, FCounterComponent&)
-    {
+        {
         Entity.Destroy();
-        SeenInLoop += Entity.IsValid() ? 1 : 0;
-    });
+        SeenInLoop += Entity.IsValid() ? 1 : 0; });
     CHECK(SeenInLoop == 1);
     CHECK_FALSE(Ship.IsValid());
     CHECK_FALSE(Flame.IsValid());

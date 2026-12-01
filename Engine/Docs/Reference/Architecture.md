@@ -32,7 +32,7 @@ Engine/
     Runtime/                  modules a shipped game uses
       Core/                   engine types, logging, files, math
       Assets/                 asset ids, .meta files, the asset registry, data files
-      World/                  entities, components, systems, behaviors, transforms
+      World/                  entities, components, behaviours, subsystems, transforms, scenes, prefabs
       UI/                     the UI layer: style, fonts, icons, widgets on Dear ImGui
       Engine/                 application loop, input, rendering, assets, platform services
       Projects/               .project files and project templates
@@ -68,7 +68,7 @@ Authoring            ──► Assets ──► Core
 | --- | --- | --- |
 | **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | nothing | engine types (`TArray`, `FString`, ...), logging, checks, results, files and paths, GUIDs, command line, threading, math, random numbers |
 | **[Assets](Assets.md)** | Core, toml++ (private) | `FAssetId`, `FAssetMeta` (.meta files), `MAssetRegistry`, `FDataAsset` (data files) |
-| **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `FEntity`, components, `MSystem` and tick groups, `MBehavior`, `FTopDownPlane` |
+| **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `FEntity`, components, `MBehaviour` and tick groups, `MSubsystem` and `MSession`, `FTopDownPlane` |
 | **[UI](UI.md)** | Core; ImGui (private) | `SUI` widgets, `SUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon` |
 | **[Engine](EngineModule.md)** | Core, Assets, World, UI, ImGui; SDL3, stb_truetype and toml++ (private) | `MApplication` and the frame loop, the game's world and `MWorldRenderer`, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, ImGui and UI setup, processes, file dialogs, shell, platform paths |
 | **[Projects](ProjectsAndLauncher.md)** | Core, Assets; toml++ (private) | `FProjectDescriptor` (.project files), `FProjectTemplate` |
@@ -141,7 +141,7 @@ OnShutdown
 
 ## Where to read next
 
-- [A Trip to the Moon](ATripToTheMoon.md): the code path from a game's `main()` to a behavior's `OnStart`, stop by stop.
+- [A Trip to the Moon](ATripToTheMoon.md): the code path from a game's `main()` to its first behaviour, stop by stop.
 - [Build System](BuildSystem.md): the CMake functions and the build script.
 - [Core Types](CoreTypes.md): the types all engine code is written with.
 - [Engine Module](EngineModule.md): the application, input, rendering, assets and platform APIs.

@@ -3,7 +3,7 @@
 #include "World/Components.h"
 #include "World/TopDownPlane.h"
 
-// The rules of a run, step by step. Each system below runs one of these, in a fixed order;
+// The rules of a run, step by step. Each behaviour below runs one of these, in a fixed order;
 // together they are one step of the run. Rocks and debris are handled in the run's order
 class FMiningRules final
 {
@@ -365,7 +365,7 @@ public: // Functions
 };
 
 // Counts down the hit cooldown and the flashes: the first part of a step
-class MMiningClockSystem final : public MSystem
+class MMiningClock final : public MBehaviour
 {
 public: // Functions
     /** Runs the first part of a step */
@@ -379,7 +379,7 @@ public: // Functions
 };
 
 // Moves the ship from its controls
-class MMiningShipSystem final : public MSystem
+class MMiningShip final : public MBehaviour
 {
 public: // Functions
     /** Moves the ship */
@@ -394,7 +394,7 @@ public: // Functions
 };
 
 // Drifts the rocks and moves the debris, in the run's order
-class MMiningFieldSystem final : public MSystem
+class MMiningField final : public MBehaviour
 {
 public: // Functions
     /** Moves the rocks, then the debris */
@@ -420,7 +420,7 @@ public: // Functions
 };
 
 // Pushes the ship out of rocks and lets debris hit it
-class MMiningCollisionSystem final : public MSystem
+class MMiningCollision final : public MBehaviour
 {
 public: // Functions
     /** Collides the ship with the rocks and the debris */
@@ -434,7 +434,7 @@ public: // Functions
 };
 
 // Mines the rock in range while the laser is on
-class MMiningLaserSystem final : public MSystem
+class MMiningLaser final : public MBehaviour
 {
 public: // Functions
     /** Takes ore from the rock in range */
@@ -448,7 +448,7 @@ public: // Functions
 };
 
 // Uses and refills oxygen, banks ore, counts the time, and ends the run: the last part of a step
-class MMiningOxygenSystem final : public MSystem
+class MMiningOxygen final : public MBehaviour
 {
 public: // Functions
     /** Runs the last part of a step */
@@ -463,7 +463,7 @@ public: // Functions
 
 // Places the entities where the rules put them: their transforms follow their 2D positions
 // and angles, so the world draws them there. The rules never read the transforms back
-class MMiningPlacementSystem final : public MSystem
+class MMiningPlacement final : public MBehaviour
 {
 public: // Functions
     /** Writes the transforms of the ship, the rocks and the debris */
@@ -489,16 +489,16 @@ FMiningRun::FMiningRun(MWorld& InWorld)
 {
 }
 
-void FMiningRun::AddSystems(MWorld& World)
+void FMiningRun::AddBehaviours(MWorld& World)
 {
     // The same order as one step of the rules: clocks, ship, field, collisions, laser, oxygen and time
-    World.AddSystem<MMiningClockSystem>(ETickGroup::PrePhysics);
-    World.AddSystem<MMiningShipSystem>(ETickGroup::PrePhysics);
-    World.AddSystem<MMiningFieldSystem>(ETickGroup::PrePhysics);
-    World.AddSystem<MMiningCollisionSystem>(ETickGroup::PrePhysics);
-    World.AddSystem<MMiningLaserSystem>(ETickGroup::PrePhysics);
-    World.AddSystem<MMiningOxygenSystem>(ETickGroup::PrePhysics);
-    World.AddSystem<MMiningPlacementSystem>(ETickGroup::PostPhysics);
+    World.AddBehaviour<MMiningClock>(ETickGroup::PrePhysics);
+    World.AddBehaviour<MMiningShip>(ETickGroup::PrePhysics);
+    World.AddBehaviour<MMiningField>(ETickGroup::PrePhysics);
+    World.AddBehaviour<MMiningCollision>(ETickGroup::PrePhysics);
+    World.AddBehaviour<MMiningLaser>(ETickGroup::PrePhysics);
+    World.AddBehaviour<MMiningOxygen>(ETickGroup::PrePhysics);
+    World.AddBehaviour<MMiningPlacement>(ETickGroup::PostPhysics);
 }
 
 void FMiningRun::Reset(uint64 Seed)

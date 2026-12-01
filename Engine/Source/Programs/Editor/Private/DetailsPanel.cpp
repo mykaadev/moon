@@ -144,7 +144,7 @@ void SDetailsPanel::DrawHeader(FEntity Entity)
             (void)Editor.RunCommand("entity.setActive", FCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("active", bActive ? "true" : "false"));
         }
     }
-    SUI::Tooltip(Entity.IsActive() || !Entity.IsActiveSelf() ? "An entity that is off is not drawn, and its behaviors and its children's do not run" : "On, but a parent is off, so it does not run");
+    SUI::Tooltip(Entity.IsActive() || !Entity.IsActiveSelf() ? "An entity that is off is not drawn, nor are its children, and behaviours that check IsActive leave it alone" : "On, but a parent is off, so it does not run");
 
     // The id, which can be copied, and where the entity is
     const FString Id = Entity.GetId().IsValid() ? Entity.GetId().ToString() : FString("none: made by the game while it plays");

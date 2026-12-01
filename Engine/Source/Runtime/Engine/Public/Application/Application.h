@@ -158,6 +158,9 @@ public: // Functions
     /** The console: its commands, the engine's and the game's, and its output */
     [[nodiscard]] MConsole& GetConsole() { return Console; }
 
+    /** The session: the subsystems that live across every world the application makes, such as when an editor's Play stops and starts */
+    [[nodiscard]] MSession& GetSession() { return Session; }
+
     /** The game's world. The application steps it after the game's own callbacks, and draws its sprites */
     [[nodiscard]] MWorld& GetWorld() { return *GameWorld; }
 
@@ -179,7 +182,7 @@ public: // Functions
     /** True when the world takes a step in the fixed step that runs now: always while it runs, once after StepWorld while it is stopped */
     [[nodiscard]] bool IsWorldSteppingNow() const { return bWorldRunning || bWorldStepPending; }
 
-    /** Replaces the game's world with an empty one; the old world's behaviors end now. An editor starts and ends play this way */
+    /** Replaces the game's world with an empty one; the old world's behaviours and world subsystems end now; the session's subsystems stay. An editor starts and ends play this way */
     void ResetWorld();
 
     /** Sets Name to Value in the user's settings and saves them, so the choice lasts between runs; a failure shows as a notice */
@@ -309,6 +312,9 @@ private: // Variables
     TUniquePtr<class MAssetManager> Assets;
 
     /** The project's prefabs */
+    /** The session subsystems, which every world of the application runs */
+    MSession Session;
+
     TUniquePtr<class MPrefabLibrary> Prefabs;
 
     /** The values of the startup data asset, when the project has one */

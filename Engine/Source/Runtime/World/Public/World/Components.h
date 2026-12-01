@@ -43,8 +43,8 @@ struct FEntityIdComponent final
     FEntityId Id{};
 };
 
-// Marks an entity that is switched off: it is not drawn, and its behaviors do not run, nor
-// those of its children. Set it through FEntity::SetActive
+// Marks an entity that is switched off: it is not drawn, nor are its children, and
+// behaviours that check FEntity::IsActive leave it alone. Set it through FEntity::SetActive
 struct FEntityInactiveComponent final
 {
 };

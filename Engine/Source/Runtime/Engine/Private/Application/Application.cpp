@@ -124,6 +124,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Application->Assets = NewAssets.StealValue();
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->GameWorld = MWorld::Create();
+    Application->GameWorld->SetSession(&Application->Session);
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
     if (Desc.StartupData.IsValid())
@@ -455,7 +456,7 @@ int32 MApplication::Run(MApplicationClient& Client)
 
     Client.OnShutdown(*this);
 
-    // The game's world ends while the client still exists: its behaviors and systems may
+    // The game's world ends while the client still exists: its behaviours may
     // use the client, which the program destroys before the application. An empty world
     // takes its place until the application goes
     ResetWorld();
@@ -466,6 +467,7 @@ int32 MApplication::Run(MApplicationClient& Client)
 void MApplication::ResetWorld()
 {
     GameWorld = MWorld::Create();
+    GameWorld->SetSession(&Session);
     bWorldStepPending = false;
 }
 

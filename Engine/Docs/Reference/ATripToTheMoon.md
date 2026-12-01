@@ -1,6 +1,6 @@
 # A Trip to the Moon
 
-This page follows Moon Miner from its `main()` to the moment a behavior's `OnStart()` runs, in the order the code runs. Each stop names the file and the function, so you can read them side by side. The parts themselves are explained elsewhere: [Architecture](Architecture.md) for folders and modules, [Engine Module](EngineModule.md) for the application, [World](World.md) for entities, systems and behaviors. [Guide 3](../Guides/03-WritingGameCode.md#the-callbacks) and [guide 11](../Guides/11-BuildingOnTheWorld.md) show the same path from the game's side.
+This page follows Moon Miner from its `main()` to the moment its first behaviour runs, in the order the code runs. Each stop names the file and the function, so you can read them side by side. The parts themselves are explained elsewhere: [Architecture](Architecture.md) for folders and modules, [Engine Module](EngineModule.md) for the application, [World](World.md) for entities, behaviours and subsystems. [Guide 3](../Guides/03-WritingGameCode.md#the-callbacks) and [guide 11](../Guides/11-BuildingOnTheWorld.md) show the same path from the game's side.
 
 ## The whole trip
 
@@ -22,7 +22,7 @@ main()                                  <Project>/Intermediate/<Configuration>/G
    ├─ CreateGame                        IMPLEMENT_GAME(MMoonMinerGame)
    └─ MApplication::Run
       ├─ LoadScene                      the startup scene, when the project has one
-      ├─ MMoonMinerGame::OnStart        content, input actions, systems, entities
+      ├─ MMoonMinerGame::OnStart        content, input actions, behaviours, the session's records, entities
       ├─ -Exec commands
       └─ each frame
          ├─ PollEvents, UpdateActions, BeginImGuiFrame
@@ -31,8 +31,9 @@ main()                                  <Project>/Intermediate/<Configuration>/G
          ├─ clear, camera, OnRenderBackground, sprites, OnRender, tool UI
          └─ present
 MWorld::FixedUpdate, MWorld::Update     Runtime/World/Private/World.cpp
-   └─ StartBehaviors
-      └─ MBehavior::OnStart             the end of the trip
+   ├─ StartBehaviours                   OnStart, once for each new behaviour
+   └─ RunBehaviours
+      └─ MMiningClock::OnFixedUpdate    the end of the trip
 ```
 
 The right column says where each step lives. Source paths are under `Engine/Source/`; `MoonMiner.project` and `Content/` are in the project's folder.
@@ -126,14 +127,19 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
 
 1. `FMoonMinerContent::Load` ([MoonMinerContent.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MoonMinerContent.cpp)) reads the sprite and font ids from the startup data, checks each sprite, and loads the fonts.
 2. `SetUpInput` calls `Application.AddInputActions` with the id at `Input.Actions`. The asset manager loads the [`.input` file](Input.md#the-input-file), and `MInput` adds its contexts and actions. The game keeps the ids of Quit, Start, Turn, Thrust, Brake and Mine, and activates the `Game` context.
-3. It adds the [systems](World.md#systems-and-tick-groups) to the application's world, and finds the camera through the scene's view:
+3. It adds the [behaviours](World.md#behaviours-and-tick-groups) to the application's world, finds its [session subsystem](World.md#subsystems), and finds the camera through the scene's view:
 
    ```cpp
    GameWorld = &Application.GetWorld();
-   FMiningRun::AddSystems(*GameWorld);
-   GameWorld->AddSystem<MMoonMinerLookSystem>(ETickGroup::PostPhysics, Look);
+   FMiningRun::AddBehaviours(*GameWorld);
+   GameWorld->AddBehaviour<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
    Run = MakeUnique<FMiningRun>(*GameWorld);
    Look.Run = Run.Get();
+   Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
+   if (Records == nullptr)
+   {
+       Records = &Application.GetSession().AddSubsystem<MMoonMinerRecords>(ETickGroup::PostPhysics);
+   }
    GameWorld->Each<FMoonMinerViewComponent>([this](FEntity, FMoonMinerViewComponent& View)
    {
        const FEntity Camera = View.Camera.Resolve(*GameWorld);
@@ -147,13 +153,13 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
 5. `SetState` shows the title screen and activates the `Menu` context; `-Play` starts a run at once.
 6. In Debug and Development builds, it registers its panel, the setting `MoonMiner.ShowColliders` and the console command `show colliders`.
 
-`AddSystems` adds six `PrePhysics` systems (clock, ship, field, collisions, laser, oxygen) and one `PostPhysics` system (placement), in the order the rules run; the look system comes after them in `PostPhysics`. Nothing has stepped yet: `OnStart` only fills the world. When something fails, `OnStart` calls `RequestExit(1)` and returns, and the loop never starts.
+`AddBehaviours` adds six `PrePhysics` behaviours (clock, ship, field, collisions, laser, oxygen) and one `PostPhysics` behaviour (placement), in the order the rules run; the look behaviour comes after them in `PostPhysics`. `MMoonMinerRecords` keeps the best score. It lives in the application's session, not in the world, so in the editor it is already there when Play starts a second time, and the best score carries over. Nothing has stepped yet: `OnStart` only fills the world. When something fails, `OnStart` calls `RequestExit(1)` and returns, and the loop never starts.
 
 [Sandbox](../../../Projects/Sandbox/Source/Sandbox/Private/SandboxGame.cpp) is the short version: its `OnStart` sets the clear color, registers a panel and shows the overlay. It never touches the world, which stays empty; the application still steps and draws it every frame.
 
-### Adding a behavior
+### Adding a behaviour
 
-Neither sample game adds a [behavior](World.md#behaviors) yet. When a game does, for example `Light.AddBehavior<MBlinkBehavior>()` in [guide 11](../Guides/11-BuildingOnTheWorld.md#step-4-a-behavior-for-one-thing), `FEntity::AddBehavior` ([World.h](../../Source/Runtime/World/Public/World/World.h)) constructs it, and `MWorld::AttachBehavior` gives it its entity and adds it to the end of the world's list. That is all: `OnStart` is not called here. It waits for the world's next pass ([section 11](#11-the-behaviors-onstart)).
+`World.AddBehaviour<T>(Group, ...)` ([World.h](../../Source/Runtime/World/Public/World/World.h)) makes the behaviour with the arguments after the group, and adds it to the end of the world's list with its group. That is all: `OnStart` is not called here. It waits for the world's next pass ([section 11](#11-the-behaviours-onstart)). `AddSubsystem` does the same, and also records the subsystem's type, so `GetSubsystem` finds it.
 
 After the game's `OnStart`, `Run` runs the `-Exec` console commands, so they can use the game's own commands and settings. Then the loop begins.
 
@@ -199,12 +205,11 @@ The overlay's Insights panel shows these steps as [trace zones](CoreUtilities.md
 ```cpp
 bStepping = true;
 // ... keep each transform's World as its PreviousWorld
-StartBehaviors();
-RunSystems(ETickGroup::PrePhysics, true, FixedDeltaTime);
-// ... OnFixedUpdate of each started behavior whose entity exists
-RunSystems(ETickGroup::PostPhysics, true, FixedDeltaTime);
+StartBehaviours();
+RunBehaviours(ETickGroup::PrePhysics, true, FixedDeltaTime);
+RunBehaviours(ETickGroup::PostPhysics, true, FixedDeltaTime);
 UpdateWorldTransforms();
-RunSystems(ETickGroup::Late, true, FixedDeltaTime);
+RunBehaviours(ETickGroup::Late, true, FixedDeltaTime);
 bStepping = false;
 ApplyPendingDestroys();
 ```
@@ -214,44 +219,46 @@ ApplyPendingDestroys();
 | Stage | `FixedUpdate` | `Update` |
 | --- | --- | --- |
 | keep the previous world transforms, for blending | yes | no |
-| `StartBehaviors`: start the new behaviors | yes | yes |
-| `PrePhysics` systems | `OnFixedUpdate` | `OnUpdate` |
-| behaviors, in the order they were added | `OnFixedUpdate` | `OnUpdate` |
-| `PostPhysics` systems | `OnFixedUpdate` | `OnUpdate` |
+| `StartBehaviours`: `OnStart` for the new behaviours | yes | yes |
+| `PrePhysics` behaviours | `OnFixedUpdate` | `OnUpdate` |
+| `PostPhysics` behaviours | `OnFixedUpdate` | `OnUpdate` |
 | `UpdateWorldTransforms`: each `World` from its `Local` and its parents | yes | yes |
-| `Late` systems | `OnFixedUpdate` | `OnUpdate` |
+| `Late` behaviours | `OnFixedUpdate` | `OnUpdate` |
 | `ApplyPendingDestroys`: the entities destroyed during the step | yes | yes |
 
-While `bStepping` is true, `Destroy` only queues the entity, so no system or behavior sees one vanish in the middle of a loop ([one step](World.md#one-step)). In Moon Miner, a fixed step runs the six rule systems, then the placement and look systems. It has no behaviors and no `Late` systems.
+In each group, `RunBehaviours` runs the session's subsystems first, then the world's own behaviours and subsystems, each list in the order it was added. While `bStepping` is true, `Destroy` only queues the entity, so no behaviour sees one vanish in the middle of a loop ([one step](World.md#one-step)). In Moon Miner, a fixed step runs the six rule behaviours, then the session's records, the placement and the look. It has no `Late` behaviours.
 
-## 11. The behavior's `OnStart`
+## 11. The behaviour's `OnStart`
 
-`MWorld::StartBehaviors` is the only place that calls `MBehavior::OnStart`:
+`MWorld::StartBehaviours` is the only place that calls `MBehaviour::OnStart`:
 
 ```cpp
-// A behavior added by OnStart starts in this same pass
-for (int32 Index = 0; Index < Behaviors.Num(); ++Index)
+// A behaviour added by an OnStart starts in this same pass
+for (TArray<FBehaviourEntry>* const List : Lists)   // the session's subsystems, then the world's behaviours
 {
-    if (!Behaviors[Index]->bStarted && Behaviors[Index]->Entity.IsValid())
+    for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
     {
-        Behaviors[Index]->bStarted = true;
-        Behaviors[Index]->OnStart();
+        if (!(*List)[Index].bStarted)
+        {
+            (*List)[Index].bStarted = true;
+            (*List)[Index].Behaviour->OnStart(*this);
+        }
     }
 }
 ```
 
-- It walks the behaviors in the order they were added, and skips those that have started and those whose entity is gone.
-- It marks a behavior started before the call, so `OnStart` runs exactly once.
-- The loop reads `Behaviors.Num()` on each turn, so a behavior that an `OnStart` adds starts in the same pass.
-- Inside `OnStart`, `GetEntity()` and `GetWorld()` work, and the entity is valid. No system has run yet in this pass.
+- It walks the behaviours in the order they were added, and skips those that have started.
+- It marks a behaviour started before the call, so `OnStart` runs exactly once. A session subsystem starts with the first world that steps, and does not start again in the next one.
+- The loop reads `Num()` on each turn, so a behaviour that an `OnStart` adds starts in the same pass.
+- No behaviour has stepped yet in this pass when `OnStart` runs.
 
-`FixedUpdate` and `Update` both begin with `StartBehaviors`, so a behavior starts in the first pass of either kind after it was added. For a behavior added in the game's `OnStart`, that is usually the first frame's `World.Update`. The clock starts just before the loop, so the first frame holds less time than one fixed step, and `RunFixedSteps` takes none. The behavior's `OnStart` then runs after the game's first `OnUpdate`, and its first `OnUpdate` follows in the same pass. A behavior added during a step starts in the next pass: the next fixed step, or the frame's `Update`, whichever comes first.
+`FixedUpdate` and `Update` both begin with `StartBehaviours`, so a behaviour starts in the first pass of either kind after it was added. For a behaviour added in the game's `OnStart`, that is usually the first frame's `World.Update`: the clock starts just before the loop, so the first frame holds less time than one fixed step, and `RunFixedSteps` takes none. Moon Miner's behaviours do not override `OnStart`, so nothing visible happens there.
 
-The world's own test checks the order inside a fixed step ([WorldTests.cpp](../../Source/Runtime/World/Tests/WorldTests.cpp)). After one `FixedUpdate`, its log reads `start Door`, `pre`, `pre2`, `step Door`, `post`, `late`.
+The world's own test checks the order inside a fixed step ([WorldTests.cpp](../../Source/Runtime/World/Tests/WorldTests.cpp)). After one `FixedUpdate`, its log reads `pre`, `pre2`, `post`, `late`.
 
-## 12. After `OnStart`
+## 12. The first step
 
-From then on, the behavior takes part in every pass: `OnFixedUpdate` in each fixed step, after the `PrePhysics` systems, and `OnUpdate` once per frame. Its first `OnFixedUpdate` comes with the first fixed step after its `OnStart`; for a behavior added in the game's `OnStart`, that is on a later frame. When its entity is destroyed, the world removes it at the end of that step and calls `OnDestroy`. When the world itself ends, every behavior that is left gets `OnDestroy`.
+The first fixed step comes on a later frame, once a whole step of time has gathered. `RunBehaviours(ETickGroup::PrePhysics, true, ...)` then calls `MMiningClock::OnFixedUpdate` ([MiningRun.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MiningRun.cpp)), the first rule of the run, and the trip ends there. From then on, every behaviour takes part in every pass: `OnFixedUpdate` in each fixed step and `OnUpdate` once per frame.
 
 ## 13. Shutdown
 
@@ -259,7 +266,7 @@ The loop ends after the frame in which something called `RequestExit`: the game 
 
 1. `Client.OnShutdown`, while the world and everything else still exist. Moon Miner unregisters its panel, its console command and its setting.
 2. `Run` returns the exit code, and the locals of `RunGameProgram` go in reverse order: the game first, then the application.
-3. `~MApplication` ([Application.cpp](../../Source/Runtime/Engine/Private/Application/Application.cpp)) releases the world (`OnDestroy` for each behavior that is left, then the systems and the entities), the world renderer, the developer tools, the UI context (which saves the panel layout), ImGui, the assets, the renderer, the window and the gamepad, and calls `SDL_Quit`.
+3. `~MApplication` ([Application.cpp](../../Source/Runtime/Engine/Private/Application/Application.cpp)) releases the world (its behaviours and subsystems, then the entities), the world renderer, the developer tools, the UI context (which saves the panel layout), ImGui, the assets, the renderer, the window and the gamepad, and calls `SDL_Quit`.
 4. `main()` returns the exit code.
 
-Because the game object goes before the world, a behavior's `OnDestroy` at shutdown must not use the game object.
+Because the game object goes before the world, a behaviour's destructor must not use the game object. The session and its subsystems go after the world.
