@@ -10,7 +10,7 @@ A profiler that answers "why was this frame slow?" in a few clicks: a graph of f
 
 | Decision | Why |
 | --- | --- |
-| Our own viewer, not Tracy | The user's choice: one look with the rest of the tools, and it can show engine concepts (frames, assets, agents) directly |
+| Our own viewer, not an outside profiler | one look with the rest of the tools, and it can show engine concepts (frames, assets, agents) directly |
 | Macros (`ENGINE_TRACE_SCOPE`, `ENGINE_TRACE_FRAME`, `ENGINE_TRACE_COUNTER`) | They must compile out of Shipping, and a scope needs a hidden local object |
 | Names are string literals | Recording keeps a pointer, never copies text; the macros reject anything that is not a literal |
 | One trace service for the program, like the log | Profiling is cross-cutting: any code on any thread records into it. The coding standard accepts logging as a global; tracing is the same kind of service |

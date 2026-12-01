@@ -62,7 +62,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 | [Editor shell](Design/EditorShell.md) | the first editor: decisions, parts, what comes later |
 | [Commands and undo](Design/CommandsAndUndo.md) | one command registry for menus, keys, the palette and the console; snapshots for undo |
 | [Scenes](Design/Scenes.md) | one file per entity, lasting ids, Play from the edited scene |
-| [World](Design/World.md) | the step 2 design of the world, and how it compares with Unreal |
+| [World](Design/World.md) | the design of the world: who owns and steps it, behaviours and subsystems, and why |
 | [Moon Insights](Design/Insights.md) | the profiler: capture API, the Insights panel, the plan for the viewer |
 | [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |
 

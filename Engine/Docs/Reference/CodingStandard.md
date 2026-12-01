@@ -1,8 +1,8 @@
 # Coding Standard
 
-Rules for all C++ and CMake in the engine and in each project. They keep the code easy to read, safe to change, and the same everywhere. They follow the Ns studio Unreal standards, with each Unreal-only rule changed to its engine equivalent.
+Rules for all C++ and CMake in the engine and in each project. They keep the code easy to read, safe to change, and the same everywhere.
 
-The [Engine Guide](../Design/EngineGuide.md) owns the design: modules, world, reflection, assets, roadmap. This file owns how the code looks and behaves. If the two disagree, tell the owner. Do not choose by yourself.
+The [Engine Guide](../Design/EngineGuide.md) owns the design: modules, world, reflection, assets, roadmap. This file owns how the code looks and behaves. If the two disagree, the disagreement is settled in the design first; neither file wins by default.
 
 ## Priorities
 
@@ -20,7 +20,7 @@ The [Engine Guide](../Design/EngineGuide.md) owns the design: modules, world, re
 
 ## Code and Data
 
-This rule has high priority. It replaces the Unreal Blueprint rule.
+This rule has high priority.
 
 - C++ holds the logic. Authored data holds the setup: tuning values, asset references, colors, sizes, layouts, sounds, and effects.
 - Authored data is the prefab, entity, scene, and settings files. A person or an agent changes it through the inspector or an authoring command.
@@ -277,7 +277,7 @@ A test protects behavior. A test is not a goal. When an agent must add tests, it
 
 ### How to write a test
 
-- Take the expected values from the design, the math, or a known reference, such as a known Unreal result. Never copy them from the current output of the code.
+- Take the expected values from the design, the math, or a known reference, such as a result worked out by hand. Never copy them from the current output of the code.
 - Test through the public API. Production code never contains a special case, a flag, or a public function only for a test.
 - Use doctest. Put the tests of a module in its `Tests/` folder, in a file named `<Thing>Tests.cpp`.
 - The name of a `TEST_CASE` states the behavior: `"FVector2::GetSafeNormal returns zero for a zero vector"`.

@@ -18,18 +18,16 @@ From the [Engine Guide](EngineGuide.md):
 - Coordinates: +X forward, +Y right, +Z up, centimeters; runtime rotations are quaternions. A top-down 2D scene is the XY plane: a 2D point (x, y) is the world point X = y, Y = x, and a 2D angle θ is the yaw 90° − θ.
 - The renderer reads data extracted from the world, and never edits it.
 
-## How Unreal steps its worlds
+## Who steps the world
 
-The owner asked to compare with Unreal before deciding who steps the world:
+Four choices decide how a world runs:
 
-- **The engine owns the worlds.** `UGameEngine` (and `UEditorEngine` in the editor) keeps each `UWorld` in an `FWorldContext`, which also tracks the current play-in-editor world and travelling between scenes. World contexts are internal to the engine classes.
-- **The engine ticks them.** Each frame the engine calls `UWorld::Tick`; game code never does. Inside, actors and components run the tick functions they registered, grouped into **tick groups** in a fixed order: `TG_PrePhysics`, the physics groups, `TG_PostPhysics`, and later groups. Tick dependencies order work inside a group. Objects outside the world tick through `FTickableGameObject` or tickable world subsystems.
-- **The renderer draws the world by itself**, from its own scene that the components feed; game code draws only the HUD and UI on top.
-- **The tick is variable:** one delta per frame, with physics substeps. Moon keeps its fixed steps, which make simulation and tests deterministic.
+- **The engine owns the worlds and steps them.** Game code fills a world and reacts to it, but never calls a step itself. With one owner, the order of work is the same in the game, in the editor's Play and in tests.
+- **Work runs in tick groups**, in a fixed order: `PrePhysics`, then physics once it exists, then `PostPhysics`, then `Late`, after the world transforms are up to date. Inside a group, behaviours run in the order they were added, so the order never depends on how the entities happen to be stored.
+- **The engine draws the world by itself**, from its sprites and cameras. Game code draws only what goes on top, such as the HUD.
+- **Steps are fixed**, not one per frame: the same inputs always give the same results, which makes the simulation and its tests deterministic. The frames in between blend the last two steps, so motion stays smooth at any frame rate.
 
-Sources: [Actor ticking](https://dev.epicgames.com/documentation/unreal-engine/actor-ticking-in-unreal-engine), [`ETickingGroup`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/ETickingGroup), [`FWorldContext`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/FWorldContext?lang=en-US), [`UWorld::Tick`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UWorld/Tick).
-
-**Proposed for Moon, the same ownership:** the application owns the world through a world context (one game world in step 2; the editor's world and play-in-editor worlds join in step 6) and steps it in the loop. Systems choose a **tick group** (`PrePhysics`, `PostPhysics`, `Late`; physics runs between the first two once it exists) and run in the order they were added inside it. Game code adds behaviours in `OnStart` and never calls a step function; `MGame`'s own `OnFixedUpdate` and `OnUpdate` stay for game-wide logic, as a game mode does in Unreal. The engine draws the world's sprites, and the game draws its HUD on top in `OnRender`.
+**Decided:** the application owns the world through a world context (one game world in step 2; the editor's world and the play world join in step 6) and steps it in the loop. Behaviours choose a **tick group** (`PrePhysics`, `PostPhysics`, `Late`; physics runs between the first two once it exists) and run in the order they were added inside it. Game code adds behaviours in `OnStart` and never calls a step function; `MGame`'s own `OnFixedUpdate` and `OnUpdate` stay for logic that belongs to the whole game, such as its menus and states. The engine draws the world's sprites, and the game draws its HUD on top in `OnRender`.
 
 ## Modules
 
@@ -136,6 +134,6 @@ Decided on 2026-12-01, after the first version shipped with two kinds of logic o
 
 ## Open questions
 
-1. **Who steps the world.** Decided, after comparing with Unreal (above): the application owns the world in a world context and steps it in tick groups; games never call a step function.
+1. **Who steps the world.** Decided ([above](#who-steps-the-world)): the application owns the world in a world context and steps it in tick groups; games never call a step function.
 2. **How far Moon Miner moves.** Decided: all of it, as in the table above.
 3. **A World panel in the overlay now.** Decided: not yet; the editor's Outliner comes in step 6.
