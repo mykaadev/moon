@@ -1,9 +1,9 @@
 #pragma once
 
-#include "FAssetId.h"
-#include "EAssetType.h"
+#include "Assets/FAssetId.h"
+#include "Assets/Library/FAssetTypes.h"
 #include "CoreMinimal.h"
-#include "MDataAsset.h"
+#include "Assets/MDataAsset.h"
 
 // Loads the assets of the project by id. Each texture, font or sound is loaded once: loading it
 // again returns the same object while anything still holds it

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Application/MApplicationClient.h"
-#include "FAssetId.h"
+#include "Assets/FAssetId.h"
 #include "MCommands.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"

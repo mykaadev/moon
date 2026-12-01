@@ -3,7 +3,7 @@
 #include "FileSystem/FFileSystem.h"
 #include "Input/FInputActionSet.h"
 
-#include "MAssetRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "Audio/MSound.h"
 #include "Rendering/MFont.h"
 #include "Rendering/MRenderer.h"

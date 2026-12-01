@@ -1,19 +1,19 @@
-#include "FAssetMeta.h"
-#include "MAssetRegistry.h"
+#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/MAssetRegistry.h"
 #include "AssetsTestHelpers.h"
 #include "Reflection/FPropertyText.h"
 
 TEST_CASE("An asset keeps its id and type through a .meta save and load")
 {
     const MTemporaryDirectory Temporary;
-    const FString MetaPath = FAssetMeta::GetMetaPath(FPath::Combine(Temporary.GetPath(), "Ship.png"));
+    const FString MetaPath = FAssetMetaFile::GetMetaPath(FPath::Combine(Temporary.GetPath(), "Ship.png"));
 
     FAssetMeta Original;
     Original.Id = FAssetId::New();
     Original.Type = EAssetType::Texture;
-    REQUIRE(Original.Save(MetaPath).IsOk());
+    REQUIRE(FAssetMetaFile::Save(Original, MetaPath).IsOk());
 
-    const TResult<FAssetMeta> Loaded = FAssetMeta::Load(MetaPath);
+    const TResult<FAssetMeta> Loaded = FAssetMetaFile::Load(MetaPath);
     REQUIRE(Loaded.IsOk());
     CHECK(Loaded->Id == Original.Id);
     CHECK(Loaded->Type == EAssetType::Texture);

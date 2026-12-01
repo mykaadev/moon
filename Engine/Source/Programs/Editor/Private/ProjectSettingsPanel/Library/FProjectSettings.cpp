@@ -1,8 +1,8 @@
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 
 #include "Application/MApplication.h"
-#include "MAssetRegistry.h"
-#include "EAssetType.h"
+#include "Assets/MAssetRegistry.h"
+#include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetManager.h"
 #include "MCommands.h"
 #include "MEditor.h"

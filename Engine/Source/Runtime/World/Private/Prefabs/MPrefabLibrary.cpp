@@ -1,7 +1,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 
-#include "MAssetRegistry.h"
-#include "EAssetType.h"
+#include "Assets/MAssetRegistry.h"
+#include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/FPath.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"

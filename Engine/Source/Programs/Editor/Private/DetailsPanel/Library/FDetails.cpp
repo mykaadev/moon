@@ -2,7 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "FAssetCommands.h"
-#include "MAssetRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
 #include "Common/Library/FProperties.h"
 #include "MEditor.h"

@@ -1,6 +1,6 @@
 #include "FSceneProblems.h"
 
-#include "MAssetRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "Reflection/FReflection.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"

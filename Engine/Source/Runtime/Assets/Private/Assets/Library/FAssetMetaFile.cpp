@@ -1,4 +1,5 @@
-#include "FAssetMeta.h"
+#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetTypes.h"
 
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
@@ -9,7 +10,7 @@
 #include <sstream>
 #include <string>
 
-TResult<FAssetMeta> FAssetMeta::Load(FStringView MetaPath)
+TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath)
 {
     const TResult<FString> Text = FFileSystem::ReadTextFile(MetaPath);
     if (Text.IsError())
@@ -49,11 +50,11 @@ TResult<FAssetMeta> FAssetMeta::Load(FStringView MetaPath)
     return Meta;
 }
 
-TResult<void> FAssetMeta::Save(FStringView MetaPath) const
+TResult<void> FAssetMetaFile::Save(const FAssetMeta& Meta, FStringView MetaPath)
 {
     const toml::table Asset{
-        {"Id", Id.ToString().ToStdString()},
-        {"Type", std::string(FAssetTypes::GetName(Type).ToStdView())},
+        {"Id", Meta.Id.ToString().ToStdString()},
+        {"Type", std::string(FAssetTypes::GetName(Meta.Type).ToStdView())},
     };
     const toml::table Root{{"Asset", Asset}};
 
@@ -62,12 +63,12 @@ TResult<void> FAssetMeta::Save(FStringView MetaPath) const
     return FFileSystem::WriteTextFile(MetaPath, FString(Stream.str()));
 }
 
-FString FAssetMeta::GetMetaPath(FStringView SourcePath)
+FString FAssetMetaFile::GetMetaPath(FStringView SourcePath)
 {
-    return FString::Format("{}.{}", SourcePath, FileExtension);
+    return FString::Format("{}.{}", SourcePath, FAssetMeta::FileExtension);
 }
 
-bool FAssetMeta::IsMetaPath(FStringView Path)
+bool FAssetMetaFile::IsMetaPath(FStringView Path)
 {
-    return FPath::GetExtension(Path).Equals(FileExtension, ECaseSensitivity::Insensitive);
+    return FPath::GetExtension(Path).Equals(FAssetMeta::FileExtension, ECaseSensitivity::Insensitive);
 }

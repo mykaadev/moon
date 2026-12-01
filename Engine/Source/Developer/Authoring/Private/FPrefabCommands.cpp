@@ -1,9 +1,9 @@
 #include "FPrefabCommands.h"
 
 #include "FAssetCommands.h"
-#include "FAssetMeta.h"
-#include "MAssetRegistry.h"
-#include "EAssetType.h"
+#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/MAssetRegistry.h"
+#include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "Reflection/FPropertyText.h"
@@ -210,7 +210,7 @@ public: // Functions
         FAssetMeta Meta;
         Meta.Id = FAssetId::New();
         Meta.Type = EAssetType::Prefab;
-        if (const TResult<void> Saved = Meta.Save(FAssetMeta::GetMetaPath(File)); Saved.IsError())
+        if (const TResult<void> Saved = FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)); Saved.IsError())
         {
             return Saved.GetError();
         }

@@ -1,21 +1,7 @@
 #pragma once
 
-#include "FAssetId.h"
-#include "EAssetType.h"
+#include "Assets/AssetsTypes.h"
 #include "CoreMinimal.h"
-
-// One asset that the registry knows
-struct FAssetEntry final
-{
-    /** The identity of the asset */
-    FAssetId Id;
-
-    /** The kind of asset */
-    EAssetType Type = EAssetType::Data;
-
-    /** The source file, such as Content/Sprites/Ship.png */
-    FString SourcePath;
-};
 
 // Finds the assets of a content folder: every .meta file names one asset. The registry is
 // an index that can be rebuilt at any time; the .meta files are the source of identity

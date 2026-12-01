@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FAssetId.h"
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
 // The contents of the .project file of a project

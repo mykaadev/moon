@@ -1,8 +1,8 @@
 #pragma once
 
 #include "FAssetCommands.h"
-#include "FAssetId.h"
-#include "EAssetType.h"
+#include "Assets/FAssetId.h"
+#include "Assets/Library/FAssetTypes.h"
 #include "Audio/MAudio.h"
 #include "CoreMinimal.h"
 #include "Platform/MFileDialog.h"

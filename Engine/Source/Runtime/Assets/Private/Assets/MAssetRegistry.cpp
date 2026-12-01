@@ -1,6 +1,6 @@
-#include "MAssetRegistry.h"
+#include "Assets/MAssetRegistry.h"
 
-#include "FAssetMeta.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "FileSystem/FFileSystem.h"
 
 TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(FStringView ContentDirectory)
@@ -50,12 +50,12 @@ TResult<void> MAssetRegistry::Rescan()
     TArray<FString> Problems;
     for (const FString& File : Files.GetValue())
     {
-        if (!FAssetMeta::IsMetaPath(File))
+        if (!FAssetMetaFile::IsMetaPath(File))
         {
             continue;
         }
 
-        const TResult<FAssetMeta> Meta = FAssetMeta::Load(File);
+        const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(File);
         if (Meta.IsError())
         {
             Problems.Add(Meta.GetError().Message);

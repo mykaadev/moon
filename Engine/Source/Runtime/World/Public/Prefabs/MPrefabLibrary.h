@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FAssetId.h"
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "World/MWorld.h"
 

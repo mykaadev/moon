@@ -1,5 +1,5 @@
 #include "AssetsTestHelpers.h"
-#include "MDataAsset.h"
+#include "Assets/MDataAsset.h"
 
 TEST_CASE("A data asset reads nested values by dotted key")
 {

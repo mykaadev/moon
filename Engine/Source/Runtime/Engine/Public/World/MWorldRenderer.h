@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FAssetId.h"
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
 // Draws a world with the 2D renderer, seen from above, as FTopDownPlane maps it. The

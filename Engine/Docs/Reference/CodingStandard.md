@@ -259,7 +259,7 @@ Runtime/Engine/Private/Audio/
 
 | Place | Holds | Rules |
 | --- | --- | --- |
-| `<Area>Types.h` | the area's enums, small plain structs, constants and forward declarations | Includes only `CoreMinimal.h` and other `Types` headers. Code that only names a type includes this header, not the header of a whole system, so each file includes little |
+| `<Area>Types.h` | the area's enums, small plain structs, constants and forward declarations | Includes only `CoreMinimal.h`, other `Types` headers, and the header of a small type that one of its structs holds by value (such as `World/MEntity.h`). Code that only names a type includes this header, not the header of a whole system, so each file includes little |
 | area root | `M` classes, and value types that are the area's main subject (`FVector`, `FString`, `TArray`) | An `M` class owns its state and changes it through its own functions |
 | `Data/` | `F` structs: plain data, the single source of truth of a tool or a library | No logic beyond trivial accessors. Only the area's library writes it |
 | `Library/` | `F` classes of static functions: the public header under `Public/`, the code and internal headers under `Private/` | Takes the data it works on as a parameter and keeps no state of its own. Reading and writing a file of some data (`FLauncherSettingsFile` reads and writes `FLauncherSettings`) is library work, not a function of the data |
@@ -268,6 +268,7 @@ Runtime/Engine/Private/Audio/
 - An area has only the places it needs. A small area may be one `M` class and its `Types` header.
 - What another area needs goes through its library or its system, never its `Data/` or its `UI/`.
 - A data struct does not load, save or validate itself; a library does. Value types keep the operations on their own value (`FVector::Length`, `FString::Split`).
+- A struct used only by one class's private members stays nested in that class: it is part of the class's implementation, and moving it out would make a public header include a private one.
 - Tests stay in the module's `Tests/` folder.
 - An editor tool is an area like any other: `Programs/Editor/Public/OutlinerPanel/` holds `Library/FOutliner.h` and `Data/FOutlinerData.h`, and `Private/OutlinerPanel/UI/` holds `SOutlinerPanel`, which draws the tool and reads and changes it only through the library.
 

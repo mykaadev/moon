@@ -2,7 +2,7 @@
 
 #include "FAssetCommands.h"
 #include "FAssetImporter.h"
-#include "MAssetRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "MCommands.h"
 #include "FileSystem/FPath.h"
 #include "MSceneDocument.h"

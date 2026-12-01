@@ -1,5 +1,5 @@
-#include "FAssetMeta.h"
-#include "MAssetRegistry.h"
+#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/MAssetRegistry.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "Components/MComponentRegistry.h"
@@ -36,7 +36,7 @@ public: // Functions
         FAssetMeta Meta;
         Meta.Id = PrefabId;
         Meta.Type = EAssetType::Prefab;
-        REQUIRE(Meta.Save(FAssetMeta::GetMetaPath(PrefabFile)).IsOk());
+        REQUIRE(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(PrefabFile)).IsOk());
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
         REQUIRE(Created.IsOk());
         Registry = Created.StealValue();
@@ -171,7 +171,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
     Meta.Type = EAssetType::Prefab;
-    REQUIRE(Meta.Save(FAssetMeta::GetMetaPath(ClusterFile)).IsOk());
+    REQUIRE(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(ClusterFile)).IsOk());
 
     // The Arena scene: its settings, a plain entity and a Rock instance
     const FString ArenaFile = FPath::Combine(Test.Content, "Scenes/Arena/Arena.scene");
@@ -192,7 +192,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     FAssetMeta ArenaMeta;
     ArenaMeta.Id = FAssetId::New();
     ArenaMeta.Type = EAssetType::Scene;
-    REQUIRE(ArenaMeta.Save(FAssetMeta::GetMetaPath(ArenaFile)).IsOk());
+    REQUIRE(FAssetMetaFile::Save(ArenaMeta, FAssetMetaFile::GetMetaPath(ArenaFile)).IsOk());
     REQUIRE(Test.Registry->Rescan().IsOk());
 
     // An instance of Cluster holds the rock and its crystal, all of them part of the Cluster instance

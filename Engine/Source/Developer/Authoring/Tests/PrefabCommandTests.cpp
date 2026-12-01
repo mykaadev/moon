@@ -1,5 +1,5 @@
 #include "FAssetCommands.h"
-#include "MAssetRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "MCommands.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"

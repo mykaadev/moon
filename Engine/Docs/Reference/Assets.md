@@ -47,6 +47,8 @@ Type = "Texture"
 - **Never copy a `.meta` file to a new asset.** Two files with the same id are an error. Delete the copy and let the import make a new one.
 - Commit `.meta` files to version control, next to their assets.
 
+`FAssetMeta` is plain data (an id and a type). `FAssetMetaFile` reads one (`Load`), writes one (`Save(Meta, Path)`), and finds the `.meta` file of a source file (`GetMetaPath`).
+
 ## Asset types: `EAssetType`
 
 | Type | Files | Loaded as |
@@ -134,14 +136,16 @@ See [Engine Module](EngineModule.md#massetmanager). In short: `LoadTexture`, `Lo
 
 | Type | Module | Header |
 | --- | --- | --- |
-| `FAssetId` | Assets | `FAssetId.h` |
-| `EAssetType`, `FAssetTypes` | Assets | `EAssetType.h` |
-| `FAssetMeta` | Assets | `FAssetMeta.h` |
-| `MAssetRegistry`, `FAssetEntry` | Assets | `MAssetRegistry.h` |
-| `MDataAsset` | Assets | `MDataAsset.h` |
+| `FAssetId` | Assets | `Assets/FAssetId.h` |
+| `EAssetType`, `FAssetEntry` | Assets | `Assets/AssetsTypes.h` |
+| `FAssetTypes` | Assets | `Assets/Library/FAssetTypes.h` |
+| `FAssetMeta` | Assets | `Assets/Data/FAssetMeta.h` |
+| `FAssetMetaFile` | Assets | `Assets/Library/FAssetMetaFile.h` |
+| `MAssetRegistry` | Assets | `Assets/MAssetRegistry.h` |
+| `MDataAsset` | Assets | `Assets/MDataAsset.h` |
 | `FAssetImporter` | Authoring | `FAssetImporter.h` |
 | `FAssetCommands`, `FAssetReference` | Authoring | `FAssetCommands.h` |
-| `MAssetManager` | Engine | `Assets/AssetManager.h` |
+| `MAssetManager` | Engine | `Assets/MAssetManager.h` |
 
 The Assets module has no window or GPU code, so tools and tests can use it without opening a window. [Architecture: Modules](Architecture.md#modules) shows where it sits.
 

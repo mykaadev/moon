@@ -1,7 +1,7 @@
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 
 #include "Application/MApplication.h"
-#include "MAssetRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
 #include "Audio/MSound.h"
 #include "MCommands.h"

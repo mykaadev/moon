@@ -2,7 +2,7 @@
 
 #include "AgentPanel/Library/FAgentSession.h"
 #include "Application/MApplication.h"
-#include "MAssetRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
 #include "MEditor.h"
 #include "FileSystem/FFileSystem.h"

@@ -5,7 +5,7 @@
 #include "Application/MGame.h"
 #include "FAssetCommands.h"
 #include "FAssetImporter.h"
-#include "MAssetRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "Console/MConsole.h"

@@ -1,7 +1,7 @@
 #include "FAssetImporter.h"
 
-#include "FAssetMeta.h"
-#include "EAssetType.h"
+#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "Scenes/Library/FScene.h"
@@ -25,7 +25,7 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory)
     for (const FString& File : Files.GetValue())
     {
         // A scene's objects belong to the scene, which is the asset
-        if (FAssetMeta::IsMetaPath(File) || FScene::IsObjectFile(File))
+        if (FAssetMetaFile::IsMetaPath(File) || FScene::IsObjectFile(File))
         {
             continue;
         }
@@ -36,7 +36,7 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory)
             continue;
         }
 
-        const FString MetaPath = FAssetMeta::GetMetaPath(File);
+        const FString MetaPath = FAssetMetaFile::GetMetaPath(File);
         if (FFileSystem::IsFile(MetaPath))
         {
             continue;
@@ -45,7 +45,7 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory)
         FAssetMeta Meta;
         Meta.Id = FAssetId::New();
         Meta.Type = Type.GetValue();
-        if (const TResult<void> Saved = Meta.Save(MetaPath); Saved.IsError())
+        if (const TResult<void> Saved = FAssetMetaFile::Save(Meta, MetaPath); Saved.IsError())
         {
             return Saved.GetError();
         }

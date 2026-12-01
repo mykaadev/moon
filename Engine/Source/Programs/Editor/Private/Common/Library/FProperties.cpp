@@ -1,7 +1,7 @@
 #include "Common/Library/FProperties.h"
 
-#include "FAssetId.h"
-#include "MAssetRegistry.h"
+#include "Assets/FAssetId.h"
+#include "Assets/MAssetRegistry.h"
 #include "FileSystem/FPath.h"
 #include "Reflection/FPropertyText.h"
 #include "World/FEntityRef.h"

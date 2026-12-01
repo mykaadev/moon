@@ -1,7 +1,7 @@
 #include "FAssetCommands.h"
 
-#include "FAssetMeta.h"
-#include "EAssetType.h"
+#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "MSceneDocument.h"
@@ -287,7 +287,7 @@ bool FAssetCommands::IsValidName(FStringView Name)
 FString FAssetCommands::FindFreePath(FStringView Directory, FStringView Base, FStringView Extension)
 {
     FString Path = FPath::Combine(Directory, FString::Format("{}{}", Base, Extension));
-    for (int32 Number = 2; FFileSystem::Exists(Path) || FFileSystem::Exists(FAssetMeta::GetMetaPath(Path)); ++Number)
+    for (int32 Number = 2; FFileSystem::Exists(Path) || FFileSystem::Exists(FAssetMetaFile::GetMetaPath(Path)); ++Number)
     {
         Path = FPath::Combine(Directory, FString::Format("{}_{}{}", Base, Number, Extension));
     }
@@ -332,7 +332,7 @@ TResult<void> FAssetCommands::MoveFiles(const FAssetEntry& Entry, FStringView Ne
         {
             return Renamed.GetError();
         }
-        return FFileSystem::Move(FAssetMeta::GetMetaPath(MovedSource), FAssetMeta::GetMetaPath(NewSource));
+        return FFileSystem::Move(FAssetMetaFile::GetMetaPath(MovedSource), FAssetMetaFile::GetMetaPath(NewSource));
     }
 
     // Any other asset: the source file, then its .meta
@@ -340,7 +340,7 @@ TResult<void> FAssetCommands::MoveFiles(const FAssetEntry& Entry, FStringView Ne
     {
         return Made.GetError();
     }
-    if (FFileSystem::Exists(NewSource) || FFileSystem::Exists(FAssetMeta::GetMetaPath(NewSource)))
+    if (FFileSystem::Exists(NewSource) || FFileSystem::Exists(FAssetMetaFile::GetMetaPath(NewSource)))
     {
         return MakeError("'{}' exists already.", NewSource);
     }
@@ -348,7 +348,7 @@ TResult<void> FAssetCommands::MoveFiles(const FAssetEntry& Entry, FStringView Ne
     {
         return Moved.GetError();
     }
-    return FFileSystem::Move(FAssetMeta::GetMetaPath(Entry.SourcePath), FAssetMeta::GetMetaPath(NewSource));
+    return FFileSystem::Move(FAssetMetaFile::GetMetaPath(Entry.SourcePath), FAssetMetaFile::GetMetaPath(NewSource));
 }
 
 TResult<void> FAssetCommands::CopyDirectory(FStringView From, FStringView To)
@@ -428,7 +428,7 @@ TResult<FCommandResult> FAssetCommands::Import(const MCommandArguments& Argument
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
     Meta.Type = Type.GetValue();
-    if (const TResult<void> Saved = Meta.Save(FAssetMeta::GetMetaPath(Target)); Saved.IsError())
+    if (const TResult<void> Saved = FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(Target)); Saved.IsError())
     {
         return Saved.GetError();
     }
@@ -498,7 +498,7 @@ TResult<FCommandResult> FAssetCommands::Duplicate(const MCommandArguments& Argum
         {
             return Renamed.GetError();
         }
-        if (const TResult<void> Removed = FFileSystem::DeleteFile(FAssetMeta::GetMetaPath(CopiedSource)); Removed.IsError())
+        if (const TResult<void> Removed = FFileSystem::DeleteFile(FAssetMetaFile::GetMetaPath(CopiedSource)); Removed.IsError())
         {
             return Removed.GetError();
         }
@@ -516,7 +516,7 @@ TResult<FCommandResult> FAssetCommands::Duplicate(const MCommandArguments& Argum
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
     Meta.Type = Entry->Type;
-    if (const TResult<void> Saved = Meta.Save(FAssetMeta::GetMetaPath(NewSource)); Saved.IsError())
+    if (const TResult<void> Saved = FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(NewSource)); Saved.IsError())
     {
         return Saved.GetError();
     }

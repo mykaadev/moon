@@ -1,4 +1,4 @@
-#include "EAssetType.h"
+#include "Assets/Library/FAssetTypes.h"
 
 FStringView FAssetTypes::GetName(EAssetType Type)
 {

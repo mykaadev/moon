@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FAssetId.h"
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
 // Authored values read from a TOML data file: asset references, numbers, text and flags.

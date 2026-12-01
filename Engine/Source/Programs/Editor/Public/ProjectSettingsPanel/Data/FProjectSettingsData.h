@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FAssetId.h"
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "UI/EUIIcon.h"
 #include "UI/FUIStyle.h"

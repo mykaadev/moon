@@ -1,7 +1,7 @@
 #pragma once
 
-#include "FAssetId.h"
-#include "MAssetRegistry.h"
+#include "Assets/FAssetId.h"
+#include "Assets/MAssetRegistry.h"
 #include "MCommands.h"
 #include "CoreMinimal.h"
 

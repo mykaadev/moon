@@ -68,7 +68,7 @@ Authoring            ──► Assets ──► Core
 | Module | Depends on | Holds |
 | --- | --- | --- |
 | **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | nothing | engine types (`TArray`, `FString`, ...), logging, checks, results, files and paths, GUIDs, command line, threading, math, random numbers |
-| **[Assets](Assets.md)** | Core, toml++ (private) | `FAssetId`, `FAssetMeta` (.meta files), `MAssetRegistry`, `MDataAsset` (data files) |
+| **[Assets](Assets.md)** | Core, toml++ (private) | `FAssetId`, `FAssetMeta` and `FAssetMetaFile` (.meta files), `MAssetRegistry`, `MDataAsset` (data files) |
 | **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `MEntity`, components (the physics' `FBody2DComponent` and `FCollider2DComponent` included), `MBehaviour` and tick groups, `MSubsystem` and `MSession`, `FTopDownPlane` |
 | **[Physics2D](Physics2D.md)** | Core, World; Box2D (private) | `MPhysics2D`, the world subsystem that moves bodies and reports contacts, `FContact2D` |
 | **[UI](UI.md)** | Core; ImGui (private) | `SUI` widgets, `MUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon` |
