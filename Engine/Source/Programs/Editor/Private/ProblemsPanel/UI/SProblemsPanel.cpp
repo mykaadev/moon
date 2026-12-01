@@ -5,7 +5,7 @@
 #include "Application/MApplication.h"
 #include "MCommands.h"
 #include "MEditor.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 
 static constexpr FStringView ProblemsPanelId = "Debug.Problems";

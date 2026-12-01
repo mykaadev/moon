@@ -6,7 +6,7 @@
 #include "Audio/MAudio.h"
 #include "CoreMinimal.h"
 #include "Platform/MFileDialog.h"
-#include "UI/FUIStyle.h"
+#include "UI/Data/FUIStyle.h"
 
 // How big the Content Browser's tiles are
 enum class EContentTileSize : uint8

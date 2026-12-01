@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "CommandPalette/Data/FPaletteData.h"
-#include "UI/FUIStyle.h"
+#include "UI/Data/FUIStyle.h"
 
 // The command palette's library: the search over every command by title, id and category, the
 // chosen command, the arguments typed for it, and running it

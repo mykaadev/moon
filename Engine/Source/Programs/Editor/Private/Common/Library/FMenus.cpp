@@ -7,7 +7,7 @@
 #include "MEditor.h"
 #include "FileSystem/FPath.h"
 #include "MTransactions.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 
 FMenuItem FMenus::Command(MEditor& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label, EUITone Tone)
 {

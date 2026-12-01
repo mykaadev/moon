@@ -1,4 +1,5 @@
-#include "UI/FUIStyle.h"
+#include "UI/Library/FUIStyles.h"
+#include "UI/Data/FUIStyle.h"
 
 #include <doctest/doctest.h>
 
@@ -6,7 +7,7 @@
 // Engine/Docs/Design/UI/Canvas/StyleGuide.dc.html
 TEST_CASE("The default style uses the colors of the approved design")
 {
-    const FUIColors Colors = FUIStyle::Make().Colors;
+    const FUIColors Colors = FUIStyles::Make().Colors;
     CHECK(Colors.Chrome == FColor::FromHex(0x0C0E11));
     CHECK(Colors.Base == FColor::FromHex(0x111317));
     CHECK(Colors.Panel == FColor::FromHex(0x181B21));
@@ -34,7 +35,7 @@ TEST_CASE("The default style uses the colors of the approved design")
 // headers, popups and fields, so every text color must pass on each of them
 TEST_CASE("Every text color is readable on every surface that holds text")
 {
-    const FUIStyle Style = FUIStyle::Make();
+    const FUIStyle Style = FUIStyles::Make();
     const FUIColors& Colors = Style.Colors;
     const FColor Surfaces[] = {Colors.Panel, Colors.RowAlt, Colors.Section, Colors.Raised, Colors.Field};
     const EUITone Tones[] = {EUITone::Normal, EUITone::Muted, EUITone::Faint, EUITone::Accent, EUITone::Ok, EUITone::Warning, EUITone::Error, EUITone::Agent, EUITone::Prefab};
@@ -43,7 +44,7 @@ TEST_CASE("Every text color is readable on every surface that holds text")
         for (const EUITone Tone : Tones)
         {
             CAPTURE(static_cast<int32>(Tone));
-            CHECK(FColor::GetContrastRatio(Style.GetToneColor(Tone), Surface) >= 4.5f);
+            CHECK(FColor::GetContrastRatio(FUIStyles::GetToneColor(Style, Tone), Surface) >= 4.5f);
         }
     }
     CHECK(FColor::GetContrastRatio(Colors.OnAccent, Colors.Accent) >= 4.5f);

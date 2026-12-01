@@ -11,7 +11,7 @@
 #include "Reflection/FPropertyText.h"
 #include "MSceneDocument.h"
 #include "MTransactions.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"

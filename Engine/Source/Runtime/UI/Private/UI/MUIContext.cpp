@@ -1,7 +1,8 @@
+#include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
 
-#include "UI/SUI.h"
-#include "FUIImGui.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Library/FUIImGui.h"
 
 
 #include <cfloat>
@@ -10,19 +11,19 @@
 
 // The fonts are compiled into the program, so every application has them without files
 static constexpr unsigned char InterRegularData[] = {
-#embed "../Resources/Fonts/Inter-Regular.ttf"
+#embed "../../Resources/Fonts/Inter-Regular.ttf"
 };
 
 static constexpr unsigned char InterSemiBoldData[] = {
-#embed "../Resources/Fonts/Inter-SemiBold.ttf"
+#embed "../../Resources/Fonts/Inter-SemiBold.ttf"
 };
 
 static constexpr unsigned char MonoData[] = {
-#embed "../Resources/Fonts/JetBrainsMono-Regular.ttf"
+#embed "../../Resources/Fonts/JetBrainsMono-Regular.ttf"
 };
 
 static constexpr unsigned char IconData[] = {
-#embed "../Resources/Fonts/LucideIcons.ttf"
+#embed "../../Resources/Fonts/LucideIcons.ttf"
 };
 
 // Loads the embedded fonts into the ImGui font atlas
@@ -233,7 +234,7 @@ void MUIContext::DrawOverlays()
             DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Style.Colors.Raised), Rounding);
             DrawList->AddRect(Min, Max, FUIImGui::ToU32(bError ? Style.Colors.DangerLine : Style.Colors.PopupLine), Rounding);
             const float LineMiddle = Min.y + Padding.y + ImGui::GetTextLineHeight() * 0.5f;
-            DrawList->AddCircleFilled(ImVec2(Min.x + Padding.x + DotSize * 0.5f, LineMiddle), DotSize * 0.5f, FUIImGui::ToU32(Style.GetToneColor(GetNotifyTone(Notification.Kind))));
+            DrawList->AddCircleFilled(ImVec2(Min.x + Padding.x + DotSize * 0.5f, LineMiddle), DotSize * 0.5f, FUIImGui::ToU32(FUIStyles::GetToneColor(Style, GetNotifyTone(Notification.Kind))));
             DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(Min.x + Padding.x + DotSize + DotGap, Min.y + Padding.y), FUIImGui::ToU32(Style.Colors.Text),
                 Notification.Text.GetCStr(), nullptr, WrapWidth);
             ImGui::Dummy(ImVec2(Max.x - Min.x, Max.y - Min.y));

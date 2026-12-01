@@ -5,7 +5,7 @@
 #include "ProjectBrowser/Data/FLauncherSettings.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Data/FProjectTemplate.h"
-#include "UI/FUIStyle.h"
+#include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
 
 // The page the launcher shows

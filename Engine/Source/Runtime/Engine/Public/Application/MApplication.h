@@ -9,7 +9,7 @@
 #include "Settings/MSettings.h"
 #include "Components/MComponentRegistry.h"
 #include "World/MWorld.h"
-#include "UI/FUIStyle.h"
+#include "UI/Data/FUIStyle.h"
 
 // How Debug and Development builds show the developer tools: the panels (Stats, Output Log,
 // Insights, Console Variables, Input) and the console

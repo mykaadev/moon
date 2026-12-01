@@ -1,9 +1,10 @@
+#include "UI/Library/FUIStyles.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
 
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
-#include "UI/SUI.h"
-#include "UI/SUICanvas.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 
 // The bar's height, in pixels before scaling
 static constexpr float BarHeight = 22.0f;
@@ -24,7 +25,7 @@ void SEditorStatusBar::Draw()
 
     // What the editor does now, in a chip of its tone
     {
-        const FUIChipColors Chip = SUI::GetStyle().GetChipColors(Status.StateTone);
+        const FUIChipColors Chip = FUIStyles::GetChipColors(SUI::GetStyle(), Status.StateTone);
         const SUIFontScope Font(EUIFont::Small);
         const float Width = SUI::MeasureText(Status.State, EUIFont::Small) + SUI::Scaled(14.0f);
         const SUICanvas Canvas("StatusBar.State", {Width, SUI::Scaled(BarHeight - 6.0f)});

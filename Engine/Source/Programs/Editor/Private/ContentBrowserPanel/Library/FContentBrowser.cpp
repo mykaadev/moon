@@ -1,3 +1,4 @@
+#include "UI/Library/FUIStyles.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 
 #include "Application/MApplication.h"
@@ -14,7 +15,7 @@
 #include "MSceneDocument.h"
 #include "Settings/MSettings.h"
 #include "MTransactions.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "Components/Data/Components.h"
 #include "Scenes/Library/FScene.h"
 #include "FWorldCommands.h"
@@ -425,7 +426,7 @@ TArray<FContentFolderView> FContentBrowser::GetFolders(const FContentBrowserData
 
 float FContentBrowser::GetFolderRowHeight(const FContentBrowserData& Data)
 {
-    return FUIMetrics::ForDensity(Data.bComfortableRows ? EUIDensity::Comfortable : EUIDensity::Compact).RowHeight;
+    return FUIStyles::GetMetrics(Data.bComfortableRows ? EUIDensity::Comfortable : EUIDensity::Compact).RowHeight;
 }
 
 TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, MEditor& Editor)

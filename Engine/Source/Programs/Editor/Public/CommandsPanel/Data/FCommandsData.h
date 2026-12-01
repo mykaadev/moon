@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/FUIStyle.h"
+#include "UI/Data/FUIStyle.h"
 
 // A command run as the Commands panel shows it
 struct FCommandRunView final

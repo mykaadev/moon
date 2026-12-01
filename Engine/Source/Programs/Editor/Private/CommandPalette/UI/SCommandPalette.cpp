@@ -1,10 +1,11 @@
+#include "UI/Library/FUIStyles.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 
 #include "CommandPalette/Library/FPalette.h"
 #include "MCommands.h"
 #include "MEditor.h"
-#include "UI/SUI.h"
-#include "UI/SUICanvas.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 
 // The id of the palette's dialog
 static constexpr FStringView PaletteId = "CommandPalette";
@@ -116,7 +117,7 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& b
     // The category, then the title over the id
     {
         const SUIFontScope Font(EUIFont::Small);
-        Canvas.Text({Padding, Top + (TextHeight - SmallHeight) * 0.5f}, Command.Category, SUI::GetStyle().GetToneColor(FPalette::GetCategoryTone(Command.Category)).WithAlpha(Alpha));
+        Canvas.Text({Padding, Top + (TextHeight - SmallHeight) * 0.5f}, Command.Category, FUIStyles::GetToneColor(SUI::GetStyle(), FPalette::GetCategoryTone(Command.Category)).WithAlpha(Alpha));
     }
     const float TitleX = Padding + SUI::Scaled(76.0f);
 

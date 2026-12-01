@@ -1,8 +1,9 @@
+#include "UI/Library/FUILayouts.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
-#include "FUIImGui.h"
+#include "UI/Library/FUIImGui.h"
 
 #include <imgui_internal.h>
 
@@ -17,19 +18,19 @@ static constexpr const char* DockSpaceName = "MoonDockSpace";
 
 // The engine's preset layouts, compiled into the program
 static constexpr unsigned char DefaultLayoutData[] = {
-#embed "../../../../Config/Layouts/Default.toml"
+#embed "../../../../../Config/Layouts/Default.toml"
 };
 
 static constexpr unsigned char LevelDesignLayoutData[] = {
-#embed "../../../../Config/Layouts/LevelDesign.toml"
+#embed "../../../../../Config/Layouts/LevelDesign.toml"
 };
 
 static constexpr unsigned char DebugLayoutData[] = {
-#embed "../../../../Config/Layouts/Debug.toml"
+#embed "../../../../../Config/Layouts/Debug.toml"
 };
 
 static constexpr unsigned char MinimalLayoutData[] = {
-#embed "../../../../Config/Layouts/Minimal.toml"
+#embed "../../../../../Config/Layouts/Minimal.toml"
 };
 
 // The preset layouts by name
@@ -183,7 +184,7 @@ TResult<void> MUIContext::SaveLayoutAs(FStringView Name)
     {
         return Created.GetError();
     }
-    if (const TResult<void> Saved = FFileSystem::WriteTextFile(FPath::Combine(Directory, FString::Format("{}.toml", Trimmed)), Layout.ToToml()); Saved.IsError())
+    if (const TResult<void> Saved = FFileSystem::WriteTextFile(FPath::Combine(Directory, FString::Format("{}.toml", Trimmed)), FUILayouts::ToToml(Layout)); Saved.IsError())
     {
         return Saved.GetError();
     }
@@ -265,7 +266,7 @@ TResult<void> MUIContext::SetSettingsFile(FStringView Path)
     {
         return Text.GetError();
     }
-    TResult<FUILayout> Layout = FUILayout::Parse(Text.GetValue(), Path);
+    TResult<FUILayout> Layout = FUILayouts::Parse(Text.GetValue(), Path);
     if (Layout.IsError())
     {
         return MakeError("{} Delete the file to start with the default layout.", Layout.GetError().Message);
@@ -678,7 +679,7 @@ void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
 
 void MUIContext::BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 DockNode, TArray<FString>& ActiveTabs)
 {
-    const FUILayoutNode* const Node = Layout.FindNode(NodeId);
+    const FUILayoutNode* const Node = FUILayouts::FindNode(Layout, NodeId);
     if (Node == nullptr)
     {
         return;
@@ -697,8 +698,8 @@ void MUIContext::BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 D
         }
 
         // A side next to the central area is never thinner than a readable minimum, up to half the space
-        const bool bCentralFirst = Layout.ContainsCentral(Node->Children[0]);
-        const bool bCentralSecond = Layout.ContainsCentral(Node->Children[1]);
+        const bool bCentralFirst = FUILayouts::ContainsCentral(Layout, Node->Children[0]);
+        const bool bCentralSecond = FUILayouts::ContainsCentral(Layout, Node->Children[1]);
         const int32 Axis = Node->Axis == 'X' ? 0 : 1;
         const ImGuiDockNode* const Parent = ImGui::DockBuilderGetNode(DockNode);
         const float Extent = Parent != nullptr ? Parent->Size[Axis] : 0.0f;
@@ -750,7 +751,7 @@ void MUIContext::BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 D
 
 void MUIContext::KeepLayoutTabs(const FUILayout& Layout, int32 NodeId, uint32 DockNode)
 {
-    const FUILayoutNode* const Node = Layout.FindNode(NodeId);
+    const FUILayoutNode* const Node = FUILayouts::FindNode(Layout, NodeId);
     if (Node == nullptr)
     {
         return;
@@ -769,7 +770,7 @@ void MUIContext::KeepLayoutTabs(const FUILayout& Layout, int32 NodeId, uint32 Do
 
 bool MUIContext::IsLayoutNodeUsed(const FUILayout& Layout, int32 NodeId) const
 {
-    const FUILayoutNode* const Node = Layout.FindNode(NodeId);
+    const FUILayoutNode* const Node = FUILayouts::FindNode(Layout, NodeId);
     if (Node == nullptr)
     {
         return false;
@@ -1014,7 +1015,7 @@ TResult<FUILayout> MUIContext::FindLayout(FStringView Name) const
     {
         if (Preset.Equals(Name, ECaseSensitivity::Insensitive))
         {
-            return FUILayout::Parse(FUIPresetLayouts::GetText(Preset), FString::Format("{} (preset)", Preset));
+            return FUILayouts::Parse(FUIPresetLayouts::GetText(Preset), FString::Format("{} (preset)", Preset));
         }
     }
 
@@ -1029,7 +1030,7 @@ TResult<FUILayout> MUIContext::FindLayout(FStringView Name) const
     {
         return Text.GetError();
     }
-    return FUILayout::Parse(Text.GetValue(), File);
+    return FUILayouts::Parse(Text.GetValue(), File);
 }
 
 FString MUIContext::GetSavedLayoutDirectory() const
@@ -1057,7 +1058,7 @@ void MUIContext::SaveSettings()
         FLog::Warning(LogUI, "{}", Created.GetError().Message);
         return;
     }
-    if (const TResult<void> Saved = FFileSystem::WriteTextFile(SettingsPath, Layout.ToToml()); Saved.IsError())
+    if (const TResult<void> Saved = FFileSystem::WriteTextFile(SettingsPath, FUILayouts::ToToml(Layout)); Saved.IsError())
     {
         FLog::Warning(LogUI, "{}", Saved.GetError().Message);
         return;

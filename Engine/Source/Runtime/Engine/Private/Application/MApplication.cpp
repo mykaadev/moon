@@ -1,3 +1,4 @@
+#include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
 
 #include "Application/MApplicationClient.h"
@@ -8,7 +9,7 @@
 #include "Physics2D/MPhysics2D.h"
 #include "Platform/FPlatformPaths.h"
 #include "Rendering/MRenderer.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 #include "Components/Data/Components.h"
 #include "DebugDraw/MDebugDraw.h"
@@ -365,7 +366,7 @@ void MApplication::ApplyLogLevel()
 FUIStyle MApplication::GetSettingsStyle() const
 {
     const EUIDensity Density = UIDensitySetting.Get() == "Comfortable" ? EUIDensity::Comfortable : EUIDensity::Compact;
-    return FUIStyle::Make(Density, FMath::Clamp(UIScaleSetting.Get(), 0.5f, 3.0f));
+    return FUIStyles::Make(Density, FMath::Clamp(UIScaleSetting.Get(), 0.5f, 3.0f));
 }
 
 MApplication::~MApplication()

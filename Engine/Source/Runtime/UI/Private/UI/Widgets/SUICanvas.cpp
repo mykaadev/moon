@@ -1,7 +1,7 @@
-#include "UI/SUICanvas.h"
+#include "UI/Widgets/SUICanvas.h"
 
-#include "UI/SUI.h"
-#include "FUIImGui.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Library/FUIImGui.h"
 
 SUICanvas::SUICanvas(FStringView Id, FVector2 InSize)
     : Size(FMath::Max(InSize.X, 1.0f), FMath::Max(InSize.Y, 1.0f))

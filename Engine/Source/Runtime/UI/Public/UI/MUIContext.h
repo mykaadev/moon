@@ -1,16 +1,17 @@
 #pragma once
 
+#include "UI/Library/FUIStyles.h"
 #include "CoreMinimal.h"
-#include "UI/FUILayout.h"
+#include "UI/Data/FUILayout.h"
 #include "UI/MUIPanelRegistry.h"
-#include "UI/FUIStyle.h"
+#include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
 
 // The UI layer of one application: its style, its fonts, its panels and their layout, and
 // its notifications. The application creates it right after the ImGui context and destroys
 // it before; every SUI widget then draws with it
 //
-//     Application.GetUI().SetStyle(FUIStyle::Make(EUIDensity::Comfortable));
+//     Application.GetUI().SetStyle(FUIStyles::Make(EUIDensity::Comfortable));
 //     Application.GetUI().Notify(EUINotify::Success, "Project created.");
 //     Application.GetUI().GetPanels().Register({.Id = "MyGame.Stats", .Title = "Stats", .Draw = ...});
 //     Application.GetUI().ApplyLayout("Debug");

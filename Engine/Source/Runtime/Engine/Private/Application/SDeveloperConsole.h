@@ -3,7 +3,7 @@
 #include "Console/MConsole.h"
 #include "CoreMinimal.h"
 #include "Input/MInput.h"
-#include "UI/FUIStyle.h"
+#include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
 
 #if !ENGINE_BUILD_SHIPPING

@@ -6,7 +6,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "MSceneDocument.h"
 #include "MTransactions.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "Components/Data/Components.h"
 #include "DebugDraw/MDebugDraw.h"
 #include "Prefabs/MPrefabLibrary.h"

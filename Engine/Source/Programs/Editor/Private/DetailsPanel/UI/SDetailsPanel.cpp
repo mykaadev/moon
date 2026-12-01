@@ -5,7 +5,7 @@
 #include "Common/UI/SPropertyGrid.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)

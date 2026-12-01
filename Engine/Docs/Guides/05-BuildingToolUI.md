@@ -11,7 +11,7 @@ You need: a game class, as in [guide 3](03-WritingGameCode.md).
 In Debug and Development builds, **F1** shows the developer overlay: a menu bar, and the panels docked around the game. The engine brings three panels, **Stats**, **Output Log** and **Insights**. Add your own in `OnStart`, and remove it in `OnShutdown`:
 
 ```cpp
-#include "UI/UI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/UIContext.h"
 
 void OnStart(MApplication& Application) override
@@ -140,7 +140,7 @@ Draw `ConfirmDialog` every frame. It shows nothing until `OpenConfirm` opens it,
 For a graph, a timeline or a gizmo, draw into a canvas. Coordinates are pixels from its top-left corner, and drawing is cut at its edges:
 
 ```cpp
-#include "UI/UICanvas.h"
+#include "UI/Widgets/SUICanvas.h"
 
 const SUICanvas Canvas("Speed", {SUI::GetAvailableSize().X, SUI::Scaled(60.0f)});
 const FVector2 Size = Canvas.GetSize();

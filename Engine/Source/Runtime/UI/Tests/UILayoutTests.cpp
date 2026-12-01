@@ -1,4 +1,5 @@
-#include "UI/FUILayout.h"
+#include "UI/Library/FUILayouts.h"
+#include "UI/Data/FUILayout.h"
 
 #include <doctest/doctest.h>
 
@@ -40,11 +41,11 @@ static FUILayout MakeDebugLayout()
 TEST_CASE("A layout file keeps every node, floating panel and open state through a save and load")
 {
     const FUILayout Original = MakeDebugLayout();
-    const FString Text = Original.ToToml();
+    const FString Text = FUILayouts::ToToml(Original);
     CHECK(Text.Contains("[[Node]]\nId = 1\nSplit = \"Y\"\nRatio = 0.7\nChildren = [2, 3]"));
-    CHECK(Text == MakeDebugLayout().ToToml());
+    CHECK(Text == FUILayouts::ToToml(MakeDebugLayout()));
 
-    const TResult<FUILayout> Loaded = FUILayout::Parse(Text, "Debug.toml");
+    const TResult<FUILayout> Loaded = FUILayouts::Parse(Text, "Debug.toml");
     REQUIRE(Loaded.IsOk());
     CHECK(Loaded->Name == "Debug");
     CHECK(Loaded->bModified);
@@ -60,16 +61,16 @@ TEST_CASE("A layout file keeps every node, floating panel and open state through
     CHECK(Loaded->Floating[0].Panel == "Debug.Stats");
     CHECK(Loaded->Floating[0].Size.Equals({320.0f, 240.0f}));
     CHECK(Loaded->Panels.Closed == TArray<FString>{"Removed.Plugin"});
-    CHECK(Loaded->ToToml() == Text);
+    CHECK(FUILayouts::ToToml(*Loaded) == Text);
 }
 
 TEST_CASE("A layout file with a broken tree or a newer format is refused with the reason")
 {
-    const TResult<FUILayout> MissingChild = FUILayout::Parse("[[Node]]\nId = 1\nSplit = \"X\"\nRatio = 0.5\nChildren = [2, 9]\n\n[[Node]]\nId = 2\nTabs = []\n", "Broken.toml");
+    const TResult<FUILayout> MissingChild = FUILayouts::Parse("[[Node]]\nId = 1\nSplit = \"X\"\nRatio = 0.5\nChildren = [2, 9]\n\n[[Node]]\nId = 2\nTabs = []\n", "Broken.toml");
     REQUIRE(MissingChild.IsError());
     CHECK(MissingChild.GetError().Message.Contains("9"));
 
-    const TResult<FUILayout> Newer = FUILayout::Parse("[Layout]\nName = \"Future\"\nFormat = 99\n", "Future.toml");
+    const TResult<FUILayout> Newer = FUILayouts::Parse("[Layout]\nName = \"Future\"\nFormat = 99\n", "Future.toml");
     REQUIRE(Newer.IsError());
     CHECK(Newer.GetError().Message.Contains("newer"));
 }
@@ -77,19 +78,19 @@ TEST_CASE("A layout file with a broken tree or a newer format is refused with th
 TEST_CASE("The central area is found anywhere below a node")
 {
     const FUILayout Layout = MakeDebugLayout();
-    CHECK(Layout.ContainsCentral(1));
-    CHECK(Layout.ContainsCentral(2));
-    CHECK_FALSE(Layout.ContainsCentral(3));
+    CHECK(FUILayouts::ContainsCentral(Layout, 1));
+    CHECK(FUILayouts::ContainsCentral(Layout, 2));
+    CHECK_FALSE(FUILayouts::ContainsCentral(Layout, 3));
 }
 
 TEST_CASE("Names with quotes and backslashes are written in double quotes and read back unchanged")
 {
     FUILayout Layout;
     Layout.Name = "Mine \"best\" C:\\Layouts";
-    const FString Text = Layout.ToToml();
+    const FString Text = FUILayouts::ToToml(Layout);
     CHECK(Text.Contains("Name = \"Mine \\\"best\\\" C:\\\\Layouts\""));
 
-    const TResult<FUILayout> Loaded = FUILayout::Parse(Text, "Quoted.toml");
+    const TResult<FUILayout> Loaded = FUILayouts::Parse(Text, "Quoted.toml");
     REQUIRE(Loaded.IsOk());
     CHECK(Loaded->Name == Layout.Name);
 }

@@ -2,7 +2,7 @@
 
 #include "Common/Data/PropertyGridData.h"
 #include "CoreMinimal.h"
-#include "UI/EUIIcon.h"
+#include "UI/UITypes.h"
 
 // Draws the properties of a reflected struct as rows of labels and fields, grouped by their
 // Category under small headers. A dot before a label marks a value that differs from its

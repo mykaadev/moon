@@ -4,8 +4,8 @@
 #include "Math/FTransform.h"
 #include "Rendering/FCamera2D.h"
 #include "Settings/MSettings.h"
-#include "UI/EUIIcon.h"
-#include "UI/FUIStyle.h"
+#include "UI/UITypes.h"
+#include "UI/Data/FUIStyle.h"
 #include "ViewportPanel/Data/MEditorViewCamera.h"
 #include "World/MWorld.h"
 

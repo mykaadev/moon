@@ -5,8 +5,8 @@
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Profiling/FTrace.h"
-#include "UI/SUI.h"
-#include "UI/SUICanvas.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 #include "UI/MUIContext.h"
 
 // The id of the History panel

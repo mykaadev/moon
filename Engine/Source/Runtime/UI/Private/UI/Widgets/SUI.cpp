@@ -1,7 +1,8 @@
-#include "UI/SUI.h"
+#include "UI/Library/FUIStyles.h"
+#include "UI/Widgets/SUI.h"
 
 #include "UI/MUIContext.h"
-#include "FUIImGui.h"
+#include "UI/Library/FUIImGui.h"
 
 #include <cfloat>
 #include <cstring>
@@ -227,7 +228,7 @@ public: // Functions
             DrawList->AddCircleFilled(ImVec2(Start.x + MarkWidth * 0.5f, Middle), SUI::Scaled(3.0f), AccentColor);
         }
         const float TextTop = Middle - ImGui::GetTextLineHeight() * 0.5f;
-        DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), FUIImGui::ToU32(bEnabled ? Style.GetToneColor(Tone) : Style.Colors.TextFaint), FUIImGui::Begin(Title), FUIImGui::End(Title));
+        DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), FUIImGui::ToU32(bEnabled ? FUIStyles::GetToneColor(Style, Tone) : Style.Colors.TextFaint), FUIImGui::Begin(Title), FUIImGui::End(Title));
         if (!Note.IsEmpty())
         {
             const SUIFontScope Scope(EUIFont::Small);
@@ -269,13 +270,13 @@ public: // Functions
 
 void SUI::Text(FStringView Text, EUITone Tone)
 {
-    SUIDraw::ColoredText(Text, GetStyle().GetToneColor(Tone));
+    SUIDraw::ColoredText(Text, FUIStyles::GetToneColor(GetStyle(), Tone));
 }
 
 void SUI::TextWrapped(FStringView Text, EUITone Tone)
 {
     ImGui::PushTextWrapPos(0.0f);
-    SUIDraw::ColoredText(Text, GetStyle().GetToneColor(Tone));
+    SUIDraw::ColoredText(Text, FUIStyles::GetToneColor(GetStyle(), Tone));
     ImGui::PopTextWrapPos();
 }
 
@@ -295,7 +296,7 @@ void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone)
     {
         Window->DC.CurrLineTextBaseOffset = LineOffset + (LineFontSize - ImGui::GetFontSize()) * 0.5f;
     }
-    SUIDraw::ColoredText(Text, GetStyle().GetToneColor(Tone));
+    SUIDraw::ColoredText(Text, FUIStyles::GetToneColor(GetStyle(), Tone));
     if (LineOffset > 0.0f)
     {
         Window->DC.PrevLineTextBaseOffset = LineOffset;
@@ -474,12 +475,12 @@ void SUI::Icon(EUIIcon Icon, EUITone Tone)
     {
         return;
     }
-    FUIGlyphs::DrawCentered(*Window->DrawList, ImVec2(Start.x + Size.x * 0.5f, Start.y + ImGui::GetFontSize() * 0.5f), Glyph, ImGui::GetColorU32(FUIImGui::ToVec4(GetStyle().GetToneColor(Tone))));
+    FUIGlyphs::DrawCentered(*Window->DrawList, ImVec2(Start.x + Size.x * 0.5f, Start.y + ImGui::GetFontSize() * 0.5f), Glyph, ImGui::GetColorU32(FUIImGui::ToVec4(FUIStyles::GetToneColor(GetStyle(), Tone))));
 }
 
 void SUI::Message(EUITone Tone, FStringView Text)
 {
-    const FColor Color = GetStyle().GetToneColor(Tone);
+    const FColor Color = FUIStyles::GetToneColor(GetStyle(), Tone);
     SUIDraw::ColoredText(IconText(SUIDraw::MessageIcon(Tone)), Color);
     ImGui::SameLine(0.0f, Scaled(6.0f));
     ImGui::PushTextWrapPos(0.0f);
@@ -490,7 +491,7 @@ void SUI::Message(EUITone Tone, FStringView Text)
 void SUI::Badge(FStringView Text, EUITone Tone)
 {
     // A status pill: the designed fill and text of its tone, fully rounded
-    SUIDraw::Chip(Text, GetStyle().GetChipColors(Tone), 0.5f);
+    SUIDraw::Chip(Text, FUIStyles::GetChipColors(GetStyle(), Tone), 0.5f);
 }
 
 void SUI::Image(uint64 TextureId, FVector2 Size)
@@ -519,7 +520,7 @@ void SUI::Dot(FColor Color)
 
 void SUI::TagOnLastItem(FStringView Text, EUITone Tone)
 {
-    const FUIChipColors Chip = GetStyle().GetChipColors(Tone);
+    const FUIChipColors Chip = FUIStyles::GetChipColors(GetStyle(), Tone);
     const SUIFontScope Scope(EUIFont::Section);
     const ImVec2 TextSize = ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text));
     const ImVec2 Padding(Scaled(5.0f), Scaled(1.0f));
@@ -534,7 +535,7 @@ void SUI::TagOnLastItem(FStringView Text, EUITone Tone)
 
 void SUI::Tag(FStringView Text, EUITone Tone)
 {
-    SUIDraw::Chip(Text, GetStyle().GetChipColors(Tone), Scaled(3.0f));
+    SUIDraw::Chip(Text, FUIStyles::GetChipColors(GetStyle(), Tone), Scaled(3.0f));
 }
 
 void SUI::InitialsTile(FStringView Initials, FColor Color, float Size)
@@ -599,7 +600,7 @@ bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWid
 {
     const FString Text = Label.IsEmpty() ? FString::Format("{}##{}", IconText(Icon), static_cast<int32>(Icon)) : FString::Format("{}  {}", IconText(Icon), Label);
     const FUIColors& Colors = GetStyle().Colors;
-    const FColor TextColor = Tone == EUITone::Normal ? Colors.TextCode : GetStyle().GetToneColor(Tone);
+    const FColor TextColor = Tone == EUITone::Normal ? Colors.TextCode : FUIStyles::GetToneColor(GetStyle(), Tone);
     ImGui::PushStyleColor(ImGuiCol_Button, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, FUIImGui::ToVec4(Colors.Hover));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, FUIImGui::ToVec4(Colors.ControlActive));
@@ -819,7 +820,7 @@ bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Fo
     const FString Label = FString::Format("##{}", Id);
     const FString HintText(Hint);
     // An error also colors the border, so the field that needs fixing stands out
-    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Tone == EUITone::Normal ? GetStyle().Colors.Text : GetStyle().GetToneColor(Tone)));
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Tone == EUITone::Normal ? GetStyle().Colors.Text : FUIStyles::GetToneColor(GetStyle(), Tone)));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Tone == EUITone::Error ? GetStyle().Colors.Error.WithAlpha(180) : GetStyle().Colors.Line));
     const bool bChanged = ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()));
     ImGui::PopStyleColor(2);
@@ -1739,7 +1740,7 @@ void SUI::LogEntry(FStringView Time, FStringView Category, FStringView Message, 
     }
 
     const FColor NormalColor = Kind == EUILog::Plain ? Colors.Text : Colors.TextCode;
-    const FColor Color = Tone == EUITone::Normal ? NormalColor : GetStyle().GetToneColor(Tone);
+    const FColor Color = Tone == EUITone::Normal ? NormalColor : FUIStyles::GetToneColor(GetStyle(), Tone);
     const float Padding = Scaled(Kind == EUILog::Boxed ? 6.0f : 10.0f);
     const float Top = Min.y + (LineHeight - ImGui::GetTextLineHeight()) * 0.5f;
     float X = Min.x + Padding;

@@ -2,8 +2,8 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "UI/EUIIcon.h"
-#include "UI/FUIStyle.h"
+#include "UI/UITypes.h"
+#include "UI/Data/FUIStyle.h"
 
 // A section of Project Settings, as the list on the left shows it
 struct FSettingsSectionView final

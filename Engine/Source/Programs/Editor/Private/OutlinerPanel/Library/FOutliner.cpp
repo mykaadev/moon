@@ -4,7 +4,7 @@
 #include "MEditor.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "MSceneDocument.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "FWorldCommands.h"

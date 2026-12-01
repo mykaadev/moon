@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)

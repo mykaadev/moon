@@ -1,0 +1,20 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "UI/UITypes.h"
+#include "UI/Data/FUIPanelDesc.h"
+
+struct FUIPanel final
+{
+    /** What the panel is */
+    FUIPanelDesc Desc;
+
+    /** True while the panel is open */
+    bool bOpen = false;
+};
+
+// The panels of one application, and which of them are open. It remembers the open state
+// of panels between runs, also for panels that register after the state was loaded
+//
+//     Application.GetUI().GetPanels().Register({.Id = "MyGame.Stats", .Title = "Stats", .Draw = [this]() { DrawStats(); }});
+//     Application.GetUI().GetPanels().Unregister("MyGame.Stats");   // in OnShutdown

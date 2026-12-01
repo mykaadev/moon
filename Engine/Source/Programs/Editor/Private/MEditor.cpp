@@ -26,7 +26,7 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Library/FProjects.h"
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 #include "Components/Data/Components.h"

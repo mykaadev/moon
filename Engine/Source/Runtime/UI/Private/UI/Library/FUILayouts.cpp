@@ -1,4 +1,4 @@
-#include "UI/FUILayout.h"
+#include "UI/Library/FUILayouts.h"
 
 #include <toml.hpp>
 
@@ -91,7 +91,7 @@ public: // Functions
     }
 };
 
-TResult<FUILayout> FUILayout::Parse(FStringView Text, FStringView FileName)
+TResult<FUILayout> FUILayouts::Parse(FStringView Text, FStringView FileName)
 {
     const toml::parse_result Parsed = toml::parse(std::string(Text.ToStdView()), std::string(FileName.ToStdView()));
     if (!Parsed)
@@ -101,10 +101,10 @@ TResult<FUILayout> FUILayout::Parse(FStringView Text, FStringView FileName)
     const toml::table& Root = Parsed.table();
 
     FUILayout Layout;
-    const int64 Format = Root["Layout"]["Format"].value_or(int64{FormatVersion});
-    if (Format > FormatVersion)
+    const int64 Format = Root["Layout"]["Format"].value_or(int64{FUILayout::FormatVersion});
+    if (Format > FUILayout::FormatVersion)
     {
-        return MakeError("'{}' is a layout of format {}, newer than this program reads ({}).", FileName, Format, FormatVersion);
+        return MakeError("'{}' is a layout of format {}, newer than this program reads ({}).", FileName, Format, FUILayout::FormatVersion);
     }
     Layout.Name = FString(Root["Layout"]["Name"].value_or(std::string("Default")));
     Layout.bModified = Root["Layout"]["Modified"].value_or(false);
@@ -160,7 +160,7 @@ TResult<FUILayout> FUILayout::Parse(FStringView Text, FStringView FileName)
     {
         for (const int32 Child : Node.Children)
         {
-            if (Node.bSplit && Layout.FindNode(Child) == nullptr)
+            if (Node.bSplit && FUILayouts::FindNode(Layout, Child) == nullptr)
             {
                 return MakeError("'{}': the split node {} names the child {}, which does not exist.", FileName, Node.Id, Child);
             }
@@ -187,20 +187,20 @@ TResult<FUILayout> FUILayout::Parse(FStringView Text, FStringView FileName)
     return Layout;
 }
 
-FString FUILayout::ToToml() const
+FString FUILayouts::ToToml(const FUILayout& Layout)
 {
     // Written line by line, not by a TOML formatter, so the order matches the reading order
     std::ostringstream Stream;
     Stream << "# Where the panels go. Written by the application; delete the file to start again\n\n";
     Stream << "[Layout]\n";
-    Stream << "Name = " << FUILayoutToml::Quote(Name) << "\n";
-    Stream << "Format = " << FormatVersion << "\n";
-    if (bModified)
+    Stream << "Name = " << FUILayoutToml::Quote(Layout.Name) << "\n";
+    Stream << "Format = " << FUILayout::FormatVersion << "\n";
+    if (Layout.bModified)
     {
         Stream << "Modified = true\n";
     }
 
-    for (const FUILayoutNode& Node : Nodes)
+    for (const FUILayoutNode& Node : Layout.Nodes)
     {
         Stream << "\n[[Node]]\n";
         Stream << "Id = " << Node.Id << "\n";
@@ -231,7 +231,7 @@ FString FUILayout::ToToml() const
         }
     }
 
-    for (const FUILayoutFloating& Window : Floating)
+    for (const FUILayoutFloating& Window : Layout.Floating)
     {
         Stream << "\n[[Floating]]\n";
         Stream << "Panel = " << FUILayoutToml::Quote(Window.Panel) << "\n";
@@ -240,22 +240,22 @@ FString FUILayout::ToToml() const
     }
 
     Stream << "\n[Panels]\n";
-    Stream << "Open = " << FUILayoutToml::Strings(Panels.Open) << "\n";
-    Stream << "Closed = " << FUILayoutToml::Strings(Panels.Closed) << "\n";
+    Stream << "Open = " << FUILayoutToml::Strings(Layout.Panels.Open) << "\n";
+    Stream << "Closed = " << FUILayoutToml::Strings(Layout.Panels.Closed) << "\n";
     return FString(Stream.str());
 }
 
-const FUILayoutNode* FUILayout::FindNode(int32 Id) const
+const FUILayoutNode* FUILayouts::FindNode(const FUILayout& Layout, int32 Id)
 {
-    return Nodes.FindByPredicate([Id](const FUILayoutNode& Node)
+    return Layout.Nodes.FindByPredicate([Id](const FUILayoutNode& Node)
     {
         return Node.Id == Id;
     });
 }
 
-bool FUILayout::ContainsCentral(int32 Id) const
+bool FUILayouts::ContainsCentral(const FUILayout& Layout, int32 Id)
 {
-    const FUILayoutNode* const Node = FindNode(Id);
+    const FUILayoutNode* const Node = FindNode(Layout, Id);
     if (Node == nullptr)
     {
         return false;
@@ -264,10 +264,10 @@ bool FUILayout::ContainsCentral(int32 Id) const
     {
         return Node->bCentral;
     }
-    return ContainsCentral(Node->Children[0]) || ContainsCentral(Node->Children[1]);
+    return ContainsCentral(Layout, Node->Children[0]) || ContainsCentral(Layout, Node->Children[1]);
 }
 
-FStringView FUILayout::GetDockName(EUIDock Dock)
+FStringView FUILayouts::GetDockName(EUIDock Dock)
 {
     switch (Dock)
     {
@@ -282,7 +282,7 @@ FStringView FUILayout::GetDockName(EUIDock Dock)
     return "Right";
 }
 
-TOptional<EUIDock> FUILayout::FindDock(FStringView Name)
+TOptional<EUIDock> FUILayouts::FindDock(FStringView Name)
 {
     for (const EUIDock Dock : {EUIDock::Left, EUIDock::Right, EUIDock::RightTop, EUIDock::RightBottom, EUIDock::Bottom, EUIDock::Center, EUIDock::Floating})
     {

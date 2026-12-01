@@ -12,7 +12,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "MSceneDocument.h"
 #include "MTransactions.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 
 // The steps the public functions share

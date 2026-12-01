@@ -112,7 +112,7 @@ Then the application makes the game's [world](World.md), empty but for its [2D p
 
 ## 6. ImGui, the UI layer and the developer tools
 
-`InitializeImGui` creates the ImGui context with docking on. Then `MUIContext::Create` ([MUIContext.cpp](../../Source/Runtime/UI/Private/MUIContext.cpp)) makes the [UI context](UI.md#the-context), with the style that `ui.Density` and `ui.Scale` ask for, scaled for the display. Unless the run is automated, the UI context reads the user's [panel layout](UI.md#layouts) from `Layouts/MoonMiner.toml` in the user's data folder.
+`InitializeImGui` creates the ImGui context with docking on. Then `MUIContext::Create` ([MUIContext.cpp](../../Source/Runtime/UI/Private/UI/MUIContext.cpp)) makes the [UI context](UI.md#the-context), with the style that `ui.Density` and `ui.Scale` ask for, scaled for the display. Unless the run is automated, the UI context reads the user's [panel layout](UI.md#layouts) from `Layouts/MoonMiner.toml` in the user's data folder.
 
 In Debug and Development [builds](BuildSystem.md#build-configurations), it then makes `SDeveloperTools` ([SDeveloperTools.cpp](../../Source/Runtime/Engine/Private/Application/SDeveloperTools.cpp)). Its `Start` registers the Stats, Output Log, Insights, Console Variables and Input panels, and the `stat` console commands. The [developer overlay](EngineModule.md#the-developer-overlay) starts hidden, unless `-Layout` or `-ShowPanels` asks for it. The ImGui platform and renderer backends start last, and `Create` logs `Opened 'MoonMiner' (1280x720) ...`.
 

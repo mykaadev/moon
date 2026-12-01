@@ -1,9 +1,10 @@
+#include "UI/Library/FUIStyles.h"
 #include "ProjectBrowser/UI/SProjectBrowser.h"
 
 #include "Application/MApplication.h"
 #include "ProjectBrowser/Library/FProjectBrowser.h"
-#include "UI/SUI.h"
-#include "UI/SUICanvas.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 
 void SProjectBrowser::Draw(FProjectBrowserData& Data, MApplication& Application)
 {
@@ -393,7 +394,7 @@ void SProjectBrowser::DrawOutput(FProjectBrowserData& Data, FVector2 Size)
         Track.FillRect({0.0f, Top}, {TrackSize.X, Top + SUI::Scaled(4.0f)}, SUI::GetStyle().Colors.LineSoft, SUI::Scaled(2.0f));
         if (Output.Progress > 0.0f)
         {
-            Track.FillRect({0.0f, Top}, {TrackSize.X * FMath::Clamp(Output.Progress, 0.0f, 1.0f), Top + SUI::Scaled(4.0f)}, SUI::GetStyle().GetToneColor(Output.BarTone), SUI::Scaled(2.0f));
+            Track.FillRect({0.0f, Top}, {TrackSize.X * FMath::Clamp(Output.Progress, 0.0f, 1.0f), Top + SUI::Scaled(4.0f)}, FUIStyles::GetToneColor(SUI::GetStyle(), Output.BarTone), SUI::Scaled(2.0f));
         }
     }
     if (Output.bCanCancel)

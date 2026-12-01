@@ -4,7 +4,7 @@
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutliner.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 
 // The ids of the panels and of their menus

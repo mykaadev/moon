@@ -2,7 +2,7 @@
 
 #include "Common/Data/PropertyGridData.h"
 #include "CoreMinimal.h"
-#include "UI/EUIIcon.h"
+#include "UI/UITypes.h"
 #include "World/MWorld.h"
 
 // One property that a Details edit changed

@@ -3,7 +3,7 @@
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Application/MApplication.h"
-    #include "UI/SUI.h"
+    #include "UI/Widgets/SUI.h"
     #include "UI/MUIContext.h"
 
 // The id of the Console Variables panel

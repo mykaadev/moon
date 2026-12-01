@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/FUIStyle.h"
+#include "UI/Data/FUIStyle.h"
 
 // What waits for the answer to "Save changes before closing?"
 enum class ESceneDialogsPending : uint8

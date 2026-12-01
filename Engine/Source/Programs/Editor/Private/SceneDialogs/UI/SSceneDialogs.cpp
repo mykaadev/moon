@@ -2,8 +2,8 @@
 
 #include "MEditor.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
-#include "UI/SUI.h"
-#include "UI/SUICanvas.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 
 SSceneDialogs::SSceneDialogs(MEditor& InEditor)
     : Editor(InEditor)

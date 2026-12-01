@@ -5,8 +5,8 @@
 
     #include "Application/MApplication.h"
     #include "Rendering/MRenderer.h"
-    #include "UI/SUI.h"
-    #include "UI/SUICanvas.h"
+    #include "UI/Widgets/SUI.h"
+    #include "UI/Widgets/SUICanvas.h"
     #include "UI/MUIContext.h"
 
 // Ids of the engine's panels

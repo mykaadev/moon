@@ -1,7 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/MUIPanelRegistry.h"
+#include "UI/Data/FUIPanelState.h"
+#include "UI/UITypes.h"
 
 // One node of a layout tree: a split into two nodes, or a stack of panel tabs
 struct FUILayoutNode final
@@ -64,25 +65,6 @@ struct FUILayoutFloating final
 // is switched off
 struct FUILayout final
 {
-public: // Functions
-    /** Reads a layout file. FileName is used in error messages */
-    [[nodiscard]] static TResult<FUILayout> Parse(FStringView Text, FStringView FileName);
-
-    /** The layout as TOML, in a fixed order */
-    [[nodiscard]] FString ToToml() const;
-
-    /** The node with Id, or null */
-    [[nodiscard]] const FUILayoutNode* FindNode(int32 Id) const;
-
-    /** True when the node Id or a node below it is the central area */
-    [[nodiscard]] bool ContainsCentral(int32 Id) const;
-
-    /** The name of Dock as written in files, such as "RightTop" */
-    [[nodiscard]] static FStringView GetDockName(EUIDock Dock);
-
-    /** The dock with the name Name, compared without regard to case. Empty for an unknown name */
-    [[nodiscard]] static TOptional<EUIDock> FindDock(FStringView Name);
-
 public: // Variables
     /** The version of the file format that this code writes */
     static constexpr int32 FormatVersion = 1;

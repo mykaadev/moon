@@ -1,6 +1,6 @@
 #include "Common/UI/SMenuList.h"
 
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 
 FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
 {

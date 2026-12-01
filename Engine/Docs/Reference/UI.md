@@ -6,14 +6,17 @@ The UI module is the engine's UI layer: one style, three fonts, an icon set and 
 
 | Part | Header | Does |
 | --- | --- | --- |
-| `SUI` | `UI/UI.h` | the widgets: text, buttons, fields, tables, properties, logs, tabs, panels, notifications, dialogs |
-| `MUIContext` | `UI/UIContext.h` | the style, the fonts, the panels and the notifications of one application |
-| `MUIPanelRegistry`, `FUIPanelDesc`, `EUIDock` | `UI/UIPanels.h` | the panels the UI draws, docked or floating, and which are open |
-| `FUILayout`, `FUILayoutNode`, `FUILayoutFloating` | `UI/UILayout.h` | a layout: the dock tree, the floating panels and the open panels, read and written as TOML |
-| `FUIStyle`, `FUIColors`, `FUIMetrics` | `UI/UIStyle.h` | the look: color tokens, sizes, density, scale |
-| `EUIIcon` | `UI/UIIcon.h` | the icons, as characters of the icon font |
-| `EUIButton`, `EUIFont`, `EUISurface`, `FUIColumn`, ... | `UI/UITypes.h` | small types the widgets take |
-| `SUICanvas` | `UI/UICanvas.h` | a region for custom drawing: rectangles, lines, text, and the mouse |
+| `SUI` | `UI/Widgets/SUI.h` | the widgets: text, buttons, fields, tables, properties, logs, tabs, panels, notifications, dialogs |
+| `SUIFontScope`, `SUIDisabledScope`, `SUIIdScope` | `UI/Widgets/SUIScopes.h` (included by `SUI.h`) | scopes that change how the widgets inside them draw |
+| `SUICanvas` | `UI/Widgets/SUICanvas.h` | a region for custom drawing: rectangles, lines, text, and the mouse |
+| `MUIContext` | `UI/MUIContext.h` | the style, the fonts, the panels and the notifications of one application |
+| `MUIPanelRegistry` | `UI/MUIPanelRegistry.h` | the panels the UI draws, docked or floating, and which are open |
+| `FUIPanelDesc`, `FUIPanelState`, `FUIPanel` | `UI/Data/` | a panel's description, which panels are open, and a registered panel |
+| `FUILayout`, `FUILayoutNode`, `FUILayoutFloating` | `UI/Data/FUILayout.h` | a layout as data: the dock tree, the floating panels and the open panels |
+| `FUILayouts` | `UI/Library/FUILayouts.h` | reads and writes layouts as TOML, and finds nodes and docks in them |
+| `FUIStyle`, `FUIColors`, `FUIMetrics` | `UI/Data/FUIStyle.h` | the look as data: color tokens, sizes, density, scale |
+| `FUIStyles` | `UI/Library/FUIStyles.h` | makes a style for a density and scale, and picks a tone's colors from it |
+| `EUIButton`, `EUIFont`, `EUITone`, `EUIDensity`, `EUIDock`, `EUIIcon`, `FUIColumn`, `FUIChipColors`, ... | `UI/UITypes.h` | the small types the widgets take, and the icons as characters of the icon font |
 
 No ImGui type appears in these headers. The module depends on Core, and uses ImGui privately. The [Engine module](EngineModule.md) depends on it, so every application and game has it.
 
@@ -23,7 +26,7 @@ No ImGui type appears in these headers. The module depends on Core, and uses ImG
 
 | Call | Does |
 | --- | --- |
-| `SetStyle(Style)` | changes the look, for example `FUIStyle::Make(EUIDensity::Comfortable, 1.25f)` |
+| `SetStyle(Style)` | changes the look, for example `FUIStyles::Make(EUIDensity::Comfortable, 1.25f)` |
 | `SetDisplayScale(Scale)` | changes the display scale, for example on another monitor |
 | `GetStyle()`, `GetScale()` | the look, and pixels per design pixel |
 | `GetPanels()` | the [panel registry](#panels-and-layouts) |
@@ -69,9 +72,9 @@ From the approved design ([style guide artboard](../Design/UI/README.md)). Tests
 | `Agent` / `Prefab` | `#C2B0F4` / `#8FD3E0` | AI agent changes / prefabs, commands, code |
 | `AxisX` / `AxisY` / `AxisZ` | `#EE6B6B` / `#7DCB7A` / `#6E9BF5` | gizmos |
 
-`EUITone` names a meaning (`Normal`, `Muted`, `Faint`, `Quiet`, `Dim`, `Accent`, `Ok`, `Warning`, `Error`, `Agent`, `Prefab`); widgets take a tone, and `Style.GetToneColor(Tone)` gives its color.
+`EUITone` names a meaning (`Normal`, `Muted`, `Faint`, `Quiet`, `Dim`, `Accent`, `Ok`, `Warning`, `Error`, `Agent`, `Prefab`); widgets take a tone, and `FUIStyles::GetToneColor(Style, Tone)` gives its color.
 
-**Chips and tags** take a designed pair for each tone instead of a tint of the tone's color: `Style.GetChipColors(Tone)` gives the fill and the text, such as `#16301F` / `#8FDCAB` for `Ok`, `#3A2E14` / `#F2CC8F` for `Warning`, `#3A1A1E` / `#F5A3AA` for `Error`, `#1D2740` / `#A9C2F8` for `Accent` and `#2A2F39` / `#C5CAD3` for `Normal`.
+**Chips and tags** take a designed pair for each tone instead of a tint of the tone's color: `FUIStyles::GetChipColors(Style, Tone)` gives the fill and the text, such as `#16301F` / `#8FDCAB` for `Ok`, `#3A2E14` / `#F2CC8F` for `Warning`, `#3A1A1E` / `#F5A3AA` for `Error`, `#1D2740` / `#A9C2F8` for `Accent` and `#2A2F39` / `#C5CAD3` for `Normal`.
 
 ### Sizes
 

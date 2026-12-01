@@ -1,10 +1,11 @@
+#include "UI/Library/FUIStyles.h"
 #include "Application/SDeveloperInput.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Application/MApplication.h"
-    #include "UI/SUI.h"
-    #include "UI/SUICanvas.h"
+    #include "UI/Widgets/SUI.h"
+    #include "UI/Widgets/SUICanvas.h"
     #include "UI/MUIContext.h"
 
 // The id of the Input panel
@@ -193,7 +194,7 @@ void SDeveloperInput::DrawLamp(const FInputActionInfo& Action, float Width)
 
     const SUICanvas Canvas(FString::Format("Lamp.{}", Action.Name), {Width, SUI::Scaled(40.0f)});
     const FVector2 Size = Canvas.GetSize();
-    const FUIChipColors OnColors = Style.GetChipColors(EUITone::Ok);
+    const FUIChipColors OnColors = FUIStyles::GetChipColors(Style, EUITone::Ok);
     Canvas.FillRect(FVector2::Zero(), Size, bOn ? OnColors.Background : Colors.PanelHeader, SUI::Scaled(4.0f));
     Canvas.StrokeRect(FVector2::Zero(), Size, bOn ? FColor::Lerp(OnColors.Background, OnColors.Text, 0.25f) : Colors.LineSoft, 1.0f, SUI::Scaled(4.0f));
     const float Middle = Size.Y * 0.5f;

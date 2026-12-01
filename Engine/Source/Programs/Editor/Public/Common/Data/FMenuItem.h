@@ -2,7 +2,7 @@
 
 #include "MCommands.h"
 #include "CoreMinimal.h"
-#include "UI/FUIStyle.h"
+#include "UI/Data/FUIStyle.h"
 
 // What an entry of a menu is
 enum class EMenuItemKind : uint8

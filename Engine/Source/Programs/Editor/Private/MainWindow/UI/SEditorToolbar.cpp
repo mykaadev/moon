@@ -5,8 +5,8 @@
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
-#include "UI/SUI.h"
-#include "UI/SUICanvas.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 #include "UI/MUIContext.h"
 
 SEditorToolbar::SEditorToolbar(MEditor& InEditor)

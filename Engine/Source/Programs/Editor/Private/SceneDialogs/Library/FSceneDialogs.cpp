@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "MSceneDocument.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 
 // The steps the public functions share
 class FSceneDialogsSteps final

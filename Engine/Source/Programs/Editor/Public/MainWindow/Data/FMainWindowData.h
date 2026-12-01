@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/EUIIcon.h"
-#include "UI/FUIStyle.h"
+#include "UI/UITypes.h"
+#include "UI/Data/FUIStyle.h"
 
 // The main window's menus of its own, by name
 enum class EMainMenu : uint8

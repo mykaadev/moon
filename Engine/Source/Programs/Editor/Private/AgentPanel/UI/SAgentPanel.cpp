@@ -4,7 +4,7 @@
 
 #include "Application/MApplication.h"
 #include "MEditor.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 
 // The id of the panel

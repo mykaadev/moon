@@ -1,29 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-
-// How much space the UI uses
-enum class EUIDensity : uint8
-{
-    Compact,     // 22 px rows and 20 px fields: the default
-    Comfortable, // 26 px rows and fields, for touchpads and large screens
-};
-
-// What a piece of text or a badge means, which picks its color
-enum class EUITone : uint8
-{
-    Normal,  // Values, names and titles
-    Muted,   // Labels and descriptions
-    Faint,   // Hints, counts and disabled text
-    Quiet,   // Notes beside other text: defaults, sources, times
-    Dim,     // Empty values, such as a dash in a table
-    Accent,  // Focus, selection and the primary action
-    Ok,      // Built, passed, connected
-    Warning, // Warnings and play-in-editor
-    Error,   // Errors and destructive actions
-    Agent,   // Anything an AI agent did
-    Prefab,  // Prefab instances, commands and code
-};
+#include "UI/UITypes.h"
 
 // The colors of the UI: dark graphite surfaces, one accent, and status colors
 struct FUIColors final
@@ -182,25 +160,10 @@ struct FUIColors final
     FColor ChipPrefabText = FColor::FromHex(0x8FD3E0);
 };
 
-// The two colors of a chip or a tag
-struct FUIChipColors final
-{
-    /** The fill */
-    FColor Background;
-
-    /** The text */
-    FColor Text;
-};
-
 // Sizes of the UI, in pixels before display scaling. Text sizes are em sizes, as in
 // design tools: 12 px Inter is the body text
 struct FUIMetrics final
 {
-public: // Functions
-    /** The metrics of Density */
-    [[nodiscard]] static FUIMetrics ForDensity(EUIDensity Density);
-
-public: // Variables
     /** Space between the edge of a panel and its content */
     FVector2 WindowPadding{8.0f, 6.0f};
 
@@ -246,21 +209,10 @@ public: // Variables
 
 // The look of the UI: colors, sizes and the user's scale
 //
-//     FUIStyle Style = FUIStyle::Make(EUIDensity::Comfortable, 1.25f);
+//     FUIStyle Style = FUIStyles::Make(EUIDensity::Comfortable, 1.25f);
 //     Application.GetUI().SetStyle(Style);
 struct FUIStyle final
 {
-public: // Functions
-    /** The default look at Density, with Scale on top of the display scale */
-    [[nodiscard]] static FUIStyle Make(EUIDensity Density = EUIDensity::Compact, float Scale = 1.0f);
-
-    /** The text color of Tone */
-    [[nodiscard]] FColor GetToneColor(EUITone Tone) const;
-
-    /** The fill and text colors of a chip or tag in Tone */
-    [[nodiscard]] FUIChipColors GetChipColors(EUITone Tone) const;
-
-public: // Variables
     /** The colors */
     FUIColors Colors;
 

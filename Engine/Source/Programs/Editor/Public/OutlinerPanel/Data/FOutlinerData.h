@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/EUIIcon.h"
-#include "UI/FUIStyle.h"
+#include "UI/UITypes.h"
+#include "UI/Data/FUIStyle.h"
 #include "World/MWorld.h"
 
 

@@ -1,11 +1,12 @@
+#include "UI/Library/FUIStyles.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 
 #include "Application/MApplication.h"
 #include "Common/UI/SMenuList.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
-#include "UI/SUI.h"
-#include "UI/SUICanvas.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 #include "UI/MUIContext.h"
 
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
@@ -256,7 +257,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
         const SUIFontScope Section(EUIFont::Section);
         const FString Glyph = Tile.TypeName.ToUpper();
         const float GlyphWidth = SUI::MeasureText(Glyph, EUIFont::Section);
-        Canvas.Text({(Size.X - GlyphWidth) * 0.5f, Padding + (PictureHeight - SUI::GetLineHeight(EUIFont::Section)) * 0.5f}, Glyph, SUI::GetStyle().GetToneColor(Tile.Tone));
+        Canvas.Text({(Size.X - GlyphWidth) * 0.5f, Padding + (PictureHeight - SUI::GetLineHeight(EUIFont::Section)) * 0.5f}, Glyph, FUIStyles::GetToneColor(SUI::GetStyle(), Tile.Tone));
     }
 
     // The name, then the kind
@@ -267,7 +268,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     }
     {
         const SUIFontScope Section(EUIFont::Section);
-        Canvas.Text({Padding, NameTop + SUI::GetLineHeight(EUIFont::Small)}, Tile.TypeName, SUI::GetStyle().GetToneColor(Tile.Tone));
+        Canvas.Text({Padding, NameTop + SUI::GetLineHeight(EUIFont::Small)}, Tile.TypeName, FUIStyles::GetToneColor(SUI::GetStyle(), Tile.Tone));
     }
     if (Canvas.WasRightClicked())
     {
