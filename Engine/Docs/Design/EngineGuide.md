@@ -300,6 +300,8 @@ All pinned by version and hash. No dependency arrives before the work that needs
 
 Game first: write a small game, extract the engine from it, then grow that game until it uses every part of the engine.
 
+**The foundation is complete:** steps 0 to 3 and 5, with the editor shell of 2.5: the standalone engine and its projects, the world with behaviours and subsystems, reflection, scenes, nested prefabs, commands with undo, and the command-line tool. The UI layer (1.5) waits only on its exit test, a long working session with the layouts. The steps after it grow the example (4), then the editor (6) and 3D (7).
+
 - [x] **0. Toolchain and window:** build helpers, presets, build script, sanitizers, doctest, SDL3 window, input, logging, math.
 - [x] **0.5 Engine foundations:** engine-owned core types; standalone engine with separate game projects; project descriptors and templates; the Launcher (create, open, build, run) with a headless mode; ImGui in every application; fixed-step loop with interpolation; processes, file dialogs, screenshots.
 - [x] **1. First game:** a one-page design for a small original 2D game, then sprites, text, an orthographic camera, game states and simple collision. Exit test: playable from start to game over.
