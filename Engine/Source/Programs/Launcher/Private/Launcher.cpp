@@ -36,16 +36,7 @@ void MLauncher::OnStart(MApplication& /*Application*/)
         SelectedProject = 0;
     }
 
-    const TResult<TArray<FProjectTemplate>> FoundTemplates = FProjectTemplate::FindAll(FPath::Combine(EngineDirectory, "Templates"));
-    if (FoundTemplates.IsOk())
-    {
-        Templates = FoundTemplates.GetValue();
-    }
-    else
-    {
-        ShowError(FoundTemplates.GetError().Message);
-    }
-
+    RefreshTemplates();
     NewProjectFolder = GetDefaultNewProjectFolder();
     FLog::Info(LogLauncher, "The engine folder is '{}'.", EngineDirectory);
 }
@@ -146,7 +137,7 @@ void MLauncher::DrawSidebar(MApplication& /*Application*/, bool bCompact)
         const bool bSelected = View == Entry.Target;
         if (bCompact ? FUI::IconButton(Entry.Icon, Entry.Label, bSelected ? EUIButton::Secondary : EUIButton::Ghost) : FUI::NavItem(Entry.Icon, Entry.Label, bSelected))
         {
-            View = Entry.Target;
+            SetView(Entry.Target);
         }
     }
     const bool bOpenDocs = bCompact ? FUI::IconButton(EUIIcon::Documentation, "Documentation") : FUI::NavItem(EUIIcon::Documentation, "Documentation", false);
@@ -237,7 +228,7 @@ void MLauncher::DrawProjectsView(MApplication& Application)
     FUI::SameLine();
     if (FUI::Button("New Project", EUIButton::Primary, EUIIcon::Plus))
     {
-        View = EView::NewProject;
+        SetView(EView::NewProject);
     }
     FUI::Space(6.0f);
 
@@ -467,7 +458,7 @@ void MLauncher::DrawProjectPicture(const FProjectEntry& Project)
     Canvas.FillRect(SquareMin, SquareMin + FVector2{Square, Square}, Project.bExists ? Colors.Accent : Colors.ControlLine, FUI::Scaled(3.0f));
 
     const FUIFontScope Small(EUIFont::Small);
-    const FStringView Note = Project.bExists ? FStringView("No screenshot yet") : FStringView("The folder was moved or deleted");
+    const FStringView Note = Project.bExists ? FStringView("No screenshot yet \xC2\xB7 game thumbnails come later") : FStringView("The folder was moved or deleted");
     Canvas.Text({FUI::Scaled(8.0f), Size.Y - FUI::GetLineHeight(EUIFont::Small) - FUI::Scaled(6.0f)}, Note, Colors.TextFaint);
 }
 
@@ -682,12 +673,90 @@ void MLauncher::DrawTemplatesView()
 {
     FUI::Space(4.0f);
     FUI::Title("Templates");
-    FUI::TextWrapped(FString::Format("New projects are copies of a folder in \xE2\x80\x9C{}\xE2\x80\x9D. Add a folder there to add a template.", ShortenPath(FPath::Combine(EngineDirectory, "Templates"))), EUITone::Muted);
-    FUI::Space();
-    if (DrawTemplateGrid())
+    FUI::TextWrapped("A new project starts as a copy of a template folder in Engine/Templates. To make your own, copy Blank and edit its Template.toml; it shows up here at once.", EUITone::Muted);
+    FUI::Space(6.0f);
+
+    // Cards at least 260 px wide fill the width
+    const float Gap = FUI::Scaled(10.0f);
+    const float Available = FUI::GetAvailableSize().X;
+    const int32 Columns = FMath::Max(1, static_cast<int32>((Available + Gap) / (FUI::Scaled(260.0f) + Gap)));
+    const float CardWidth = (Available - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns);
+    for (int32 Index = 0; Index < Templates.Num(); ++Index)
     {
-        View = EView::NewProject;
+        if (Index % Columns != 0)
+        {
+            FUI::SameLine(10.0f);
+        }
+        if (DrawTemplateDetails(Templates[Index], CardWidth))
+        {
+            SelectedTemplate = Index;
+            SetView(EView::NewProject);
+        }
     }
+    FUI::Space(6.0f);
+
+    // How a template becomes a project
+    const FStringView Rules = "While copying, __ProjectName__ in file and folder names becomes the project name, and the ProjectName, ProjectId and EngineDirectory placeholders inside files are filled in.";
+    const float RulesHeight = FUI::MeasureTextHeight(Rules, Available - FUI::Scaled(24.0f)) + FUI::Scaled(20.0f);
+    FUI::BeginPanel("Rules", {Available, RulesHeight}, EUISurface::Panel);
+    FUI::TextWrapped(Rules, EUITone::Muted);
+    FUI::EndPanel();
+}
+
+bool MLauncher::DrawTemplateDetails(const FProjectTemplate& Template, float Width)
+{
+    // A card with a larger picture, the folder, and a button that starts a project from it
+    const float Padding = FUI::GetStyle().Metrics.WindowPadding.X;
+    const float TextWidth = Width - FUI::Scaled(Padding) * 2.0f;
+    const FString Folder = ShortenPath(Template.Directory);
+    const float Height = FUI::Scaled(Padding * 2.0f + 84.0f) + FUI::GetItemSpacing().Y * 5.0f + FUI::GetLineHeight(EUIFont::Strong)
+        + FUI::MeasureTextHeight(Template.Description, TextWidth) + FUI::GetLineHeight(EUIFont::MonoSmall) + FUI::GetFieldHeight();
+
+    FUI::BeginPanel(FString::Format("Template.{}", Template.Name), {Width, Height}, EUISurface::Panel);
+    DrawTemplatePicture(84.0f);
+    FUI::Heading(Template.Name);
+    FUI::TextWrapped(Template.Description, EUITone::Muted);
+    FUI::TextInFont(Folder, EUIFont::MonoSmall, EUITone::Faint);
+    FUI::Tooltip(Template.Directory);
+    const bool bUse = FUI::Button("Use this template");
+    FUI::EndPanel();
+    return bUse;
+}
+
+void MLauncher::DrawTemplatePicture(float Height)
+{
+    // A little ground and a hero on it, on the picture background
+    const FUIColors& Colors = FUI::GetStyle().Colors;
+    const FUICanvas Canvas("Picture", {FUI::GetAvailableSize().X, FUI::Scaled(Height)});
+    const FVector2 Size = Canvas.GetSize();
+    Canvas.FillRect(FVector2::Zero(), Size, Colors.Picture, FUI::Scaled(3.0f));
+    const float Ground = FUI::Scaled(14.0f);
+    Canvas.FillRect({0.0f, Size.Y - Ground}, Size, FColor::FromHex(0x323946));
+    const float Hero = FUI::Scaled(14.0f);
+    const float HeroLeft = Size.X * 0.44f;
+    Canvas.FillRect({HeroLeft, Size.Y - Ground - Hero}, {HeroLeft + Hero, Size.Y - Ground}, FColor::FromHex(0x6FA8FF), FUI::Scaled(2.0f));
+}
+
+void MLauncher::SetView(EView NewView)
+{
+    // Template folders may have changed since the last look
+    if (NewView != View && (NewView == EView::NewProject || NewView == EView::Templates))
+    {
+        RefreshTemplates();
+    }
+    View = NewView;
+}
+
+void MLauncher::RefreshTemplates()
+{
+    const TResult<TArray<FProjectTemplate>> Found = FProjectTemplate::FindAll(FPath::Combine(EngineDirectory, "Templates"));
+    if (Found.IsError())
+    {
+        ShowError(Found.GetError().Message);
+        return;
+    }
+    Templates = Found.GetValue();
+    SelectedTemplate = FMath::Clamp(SelectedTemplate, 0, FMath::Max(Templates.Num() - 1, 0));
 }
 
 bool MLauncher::DrawTemplateGrid()
@@ -1068,7 +1137,7 @@ FString MLauncher::GetCreateCommand() const
     const FString Launcher = ShortenPath(FPath::Combine(EngineDirectory, FString::Format("Binaries/{}/Launcher", Settings.BuildConfiguration)));
     const FStringView Template = Templates.IsValidIndex(SelectedTemplate) ? FStringView(Templates[SelectedTemplate].Name) : FStringView("Blank");
     const FString Name = NewProjectName.IsEmpty() ? FString("MyGame") : NewProjectName;
-    return FString::Format("{} -NewProject={} -Location={} -Template={}", Launcher, Name, ShortenPath(NewProjectFolder), Template);
+    return FString::Format("{} -NewProject={} -Location={} -Template={}", Launcher, Name, FPath::Normalize(NewProjectFolder), Template);
 }
 
 FString MLauncher::ShortenPath(FStringView Path) const

@@ -33,7 +33,7 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "In-game console & console variables (step 1)",
+      "title": "In-game console & Console Variables (built)",
       "w": 1440,
       "x": 6080,
       "y": 7877
@@ -232,7 +232,7 @@
       "y": 7877,
       "w": 1440,
       "h": 900,
-      "title": "Window menu, panel registry & saved dock layouts (UI layer, next)",
+      "title": "Window menu, panel registry & dock layouts (built)",
       "expand": "fill",
       "is_interactive": true
     },

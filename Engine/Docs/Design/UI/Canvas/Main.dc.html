@@ -493,8 +493,14 @@ input{font:inherit;color:inherit}
     </sc-if>
 
     <sc-if value="{{ tabOutput }}" hint-placeholder-val="{{ false }}">
+      <div style="height: 26px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-bottom: 1px solid #23272F">
+        <div class="seg" role="radiogroup" aria-label="Log level" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115"><sc-for list="{{ logSegs }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height: 18px; padding: 0 8px; border-radius: 2px; font-size: 11px; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+        <label style="flex: 0 1 240px; display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B"><input aria-label="Filter the log" placeholder="Filter" value="{{ logFilter }}" onChange="{{ onLogFilter }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 11px"></label>
+        <button class="tb" onClick="{{ clearLog }}" style="height: 20px; border: 1px solid #2B303A">Clear</button>
+        <span style="font-size: 10.5px; color: #858D9B">{{ logCount }}</span>
+      </div>
       <div class="scroll mono" style="flex: 1; min-height: 0; font-size: 11px">
-        <sc-for list="{{ logs }}" as="l" hint-placeholder-count="6">
+        <sc-for list="{{ shownLogs }}" as="l" hint-placeholder-count="6">
           <div style="display: flex; gap: 10px; height: 20px; align-items: center; padding: 0 10px; white-space: nowrap; background: {{ l.bg }}">
             <span style="color: #5C6370">{{ l.t }}</span>
             <span style="color: {{ l.cfg }}; width: 88px; flex: none">{{ l.cat }}</span>
@@ -545,7 +551,7 @@ class Component extends DCLogic {
     level: 'arena', sel: 'player', tool: 'move', snaps: { grid: true, rot: true, scale: false },
     playing: false, paused: false, tab: 'content', folder: 'Content', drawer: true,
     vals: {}, names: {}, collapsed: {}, hidden: {}, closed: {}, cmds: [], fps: 175, frame: 0,
-    query: '', filterOpen: false, propQuery: '', modOnly: false,
+    query: '', filterOpen: false, propQuery: '', modOnly: false, logLevel: 'All', logFilter: '', logCleared: false,
     show: { modified: false, problems: false, prefabs: false },
     kinds: { Camera: true, Sprite: true, Tilemap: true, Mesh: true, Light: true },
     view: { folders: true, ids: true },
@@ -1003,10 +1009,12 @@ class Component extends DCLogic {
     ];
     const assets = allAssets.filter((a) => s.folder === 'Content' || a[2] === s.folder).map(([name, type, , thumb, glyph, typeFg]) => ({ name, type, thumb, glyph, typeFg, cls: '' }));
     const logs = [
-      ['20:41:02', 'LogEngine', 'Moon Editor 0.1 · Development · GCC 16.2', 0], ['20:41:02', 'LogProjects', 'Loaded Sandbox.project (d477ab66…e3e1)', 0], ['20:41:03', 'LogAssets', 'Registry: 21 assets, 0 duplicates, 1 broken reference', 1],
+      ['20:41:02', 'LogEngine', 'Moon Editor 0.1 · Development · GCC 16.2', 0], ['20:41:02', 'LogProjects', 'Loaded Sandbox.project (d477ab66…e3e1)', 0], ['20:41:03', 'LogAssets', 'Registry: 21 assets, 0 duplicates, 1 broken reference', 1], ['20:41:03', 'LogAssets', 'Coin_03: missing asset coin_old.png (5c1e…a9f0)', 2],
       ['20:41:03', 'LogWorld', 'Loaded Levels/Mine_01 (top-down), Levels/Arena (side view), Levels/Courtyard (3D)', 0], ['20:41:03', 'LogShaders', 'Sprite2D, Dissolve, Lit up to date (SPIR-V)', 0], ['20:41:04', 'LogAuthoring', 'Session server listening on stdio (JSON-RPC)', 0]
-    ].map(([t, cat, msg, w], i) => ({ t, cat, msg, fg: w ? '#E6B061' : '#C5CAD3', cfg: w ? '#E6B061' : '#7F8796', bg: ROW[i % 2] }));
+    ].map(([t, cat, msg, w], i) => ({ t, cat, msg, lvl: w, fg: w === 2 ? '#EE7D86' : (w ? '#E6B061' : '#C5CAD3'), cfg: w === 2 ? '#EE7D86' : (w ? '#E6B061' : '#7F8796'), bg: ROW[i % 2] }));
     if (s.playing) logs.push({ t: '20:43:10', cat: 'LogPlay', msg: 'Play world created · copy of ' + { arena: 'Arena', courtyard: 'Courtyard', mine: 'Mine_01' }[s.level] + ' · fixed step 60 Hz', fg: '#F2CC8F', cfg: '#E6B061', bg: ROW[logs.length % 2] });
+    const lf = s.logFilter.trim().toLowerCase();
+    const shownLogs = (s.logCleared ? logs.filter((l) => l.cat === 'LogPlay') : logs).filter((l) => (s.logLevel !== 'Warnings' || (l.lvl || 0) >= 1) && (s.logLevel !== 'Errors' || l.lvl === 2) && (!lf || (l.cat + ' ' + l.msg).toLowerCase().includes(lf))).map((l, i) => Object.assign({}, l, { bg: ROW[i % 2] }));
     const src = { You: ['#1D2740', '#A9C2F8'], CLI: ['#15292E', '#8FD3E0'], Agent: ['#261F3A', '#C2B0F4'] };
     const seed = [['2 min', 'Agent', 'CreateEntity', 'Slime_02 from Prefabs/Slime under Enemies'], ['5 min', 'CLI', 'SetProperty', 'Player › Health.Health  100 → 80'], ['8 min', 'You', 'MoveEntities', '3 entities by (0, 160, 0) · 1 transaction']];
     const cmds = s.cmds.map((c) => ({ when: 'now', src: 'You', cmd: c.cmd, detail: c.detail })).concat(seed.map(([when, sname, cmd, detail]) => ({ when, src: sname, cmd, detail }))).map((c, i) => Object.assign(c, { srcBg: src[c.src][0], srcFg: src[c.src][1], bg: ROW[i % 2] }));
@@ -1075,6 +1083,9 @@ class Component extends DCLogic {
         else setCam({ dist: clamp(cam.dist * k, 600, 6000) });
       },
       worldTag: s.playing ? 'Play world' : 'Edit world', worldTagFg: s.playing ? '#E6B061' : '#858D9B',
+      shownLogs, logFilter: s.logFilter, onLogFilter: (ev) => this.setState({ logFilter: ev.target.value }), clearLog: () => this.setState({ logCleared: true }),
+      logCount: shownLogs.length + ' of ' + logs.length + ' lines',
+      logSegs: ['All', 'Warnings', 'Errors'].map((o) => ({ label: o, on: s.logLevel === o, bg: s.logLevel === o ? '#2A2F39' : 'transparent', fg: s.logLevel === o ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ logLevel: o }) })),
       tabContent: s.drawer && s.tab === 'content', tabOutput: s.drawer && s.tab === 'output', tabCommands: s.drawer && s.tab === 'commands', tabProblems: s.drawer && s.tab === 'problems',
       drawer: s.drawer, drawerH: s.drawer ? 220 : 27, drawerLabel: s.drawer ? 'Hide drawer ▾' : 'Show drawer ▴', toggleDrawer: () => this.setState({ drawer: !s.drawer }),
       selectCoin: () => this.setState({ level: 'arena', sel: 'coin3' }),

@@ -195,7 +195,7 @@ void MDeveloperConsole::DrawSuggestions(float Top)
             }
             FUI::TextMono(Suggestion.Label);
             FUI::TableColumn();
-            FUI::TextInFont(Suggestion.Type, EUIFont::MonoSmall, EUITone::Faint);
+            FUI::TextInFont(Suggestion.Type, EUIFont::MonoSmall, EUITone::Prefab);
             FUI::TableColumn();
             FUI::TextMono(Suggestion.Value, EUITone::Warning);
             FUI::TableColumn();

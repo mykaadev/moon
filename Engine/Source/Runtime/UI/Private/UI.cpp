@@ -1349,18 +1349,19 @@ EUIConfirm FUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind, b
     const float ButtonsWidth = GetButtonWidth("Cancel") + GetButtonWidth(ConfirmLabel) + ImGui::GetStyle().ItemSpacing.x;
     ImGui::SameLine(FMath::Max(Left + Scaled(DialogWidth) - ButtonsWidth, ImGui::GetCursorPosX()));
 
+    // The confirm button first, then Cancel at the end of the row
     EUIConfirm Result = EUIConfirm::Waiting;
-    if (Button("Cancel", EUIButton::Ghost) || ImGui::IsKeyPressed(ImGuiKey_Escape) || (bEnter && !bConfirmIsDefault))
-    {
-        Result = EUIConfirm::Cancelled;
-    }
-    SameLine();
     {
         const FUIDisabledScope Disabled(!bCanConfirm);
         if (Button(ConfirmLabel, ConfirmKind) || (bEnter && bConfirmIsDefault && bCanConfirm))
         {
             Result = EUIConfirm::Confirmed;
         }
+    }
+    SameLine();
+    if (Button("Cancel", EUIButton::Ghost) || ImGui::IsKeyPressed(ImGuiKey_Escape) || (bEnter && !bConfirmIsDefault))
+    {
+        Result = EUIConfirm::Cancelled;
     }
     if (Result != EUIConfirm::Waiting)
     {

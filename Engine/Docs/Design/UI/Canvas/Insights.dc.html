@@ -316,6 +316,8 @@ class Component extends DCLogic {
     const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
     const ROW = ['#181B21', '#1C1F26'];
     const C = this.cats();
+    const PAL = ['#35567F', '#3E6F54', '#76592A', '#5E4785', '#4E5868', '#874550', '#3F6286', '#57507F', '#2F6B6B', '#6B5A3A'];
+    const nameColor = (n) => n.startsWith('Frame') ? '#2C3444' : (n === 'WaitForVSync' ? '#1D2129' : PAL[[...n].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % PAL.length]);
     const N = 240;
     const ms = (x) => x < 1 ? (x * 1000).toFixed(0) + ' µs' : x.toFixed(2) + ' ms';
     const maxBar = 30, H = 96;
@@ -344,7 +346,7 @@ class Component extends DCLogic {
         const dim = s.timer && !(z.name === s.timer || (s.timer === 'Frame' && z.name.startsWith('Frame ')));
         const on = sel && z.idx === s.zone;
         return {
-          x: x0.toFixed(3), w: wpc.toFixed(3), y: 4 + z.depth * 19, color: C[z.cat][0], cls: z.cat === 'wait' ? 'wait' : '',
+          x: x0.toFixed(3), w: wpc.toFixed(3), y: 4 + z.depth * 19, color: nameColor(z.name), cls: z.cat === 'wait' ? 'wait' : '',
           label: wpc > 3.5 ? z.name + '  ' + ms(z.dur) : '', tip: z.name + ' · ' + ms(z.dur),
           op: dim ? 0.3 : 1, ring: on ? 'inset 0 0 0 1.5px ' + accent : 'none',
           pick: () => this.setState({ zone: z.idx })
@@ -359,7 +361,7 @@ class Component extends DCLogic {
 
     const rangeZones = s.range === 'all' ? [].concat(...Array.from({ length: 40 }, (_, k) => this.build(Math.max(0, s.frame - 20) + k))) : zs;
     const timers = this.agg(rangeZones).map((t, i) => ({
-      name: t.name, color: C[t.cat][0], count: t.count, incl: ms(t.incl), excl: ms(t.excl), avg: ms(t.incl / t.count), max: ms(t.max),
+      name: t.name, color: nameColor(t.name), count: t.count, incl: ms(t.incl), excl: ms(t.excl), avg: ms(t.incl / t.count), max: ms(t.max),
       maxFg: t.max > 4 ? '#F5A3AA' : '#A0A7B4', bg: s.timer === t.name ? hexA(accent, 0.18) : ROW[i % 2],
       pick: () => this.setState({ timer: s.timer === t.name ? '' : t.name })
     }));
@@ -390,8 +392,8 @@ class Component extends DCLogic {
       panelTitle = 'Timing event';
       const parents = zs.filter((z) => z.thread === sel.thread && z.depth < sel.depth && z.start <= sel.start + 1e-6 && z.start + z.dur >= sel.start + sel.dur - 1e-6).sort((a, b) => a.depth - b.depth).map((z) => z.name.startsWith('Frame ') ? 'Frame' : z.name);
       const src = { engine: 'Runtime/Engine/Private/Application/Application.cpp', game: 'Projects/Sandbox/Source/Sandbox/Private/…', physics: 'Runtime/Physics2D/Private/PhysicsWorld.cpp', render: 'Runtime/Engine/Private/Renderer/Renderer.cpp', ui: 'Runtime/UI/Private/UIContext.cpp', io: 'Runtime/Assets/Private/AssetLoader.cpp', wait: 'Runtime/Engine/Private/Renderer/Renderer.cpp', gpu: 'GPU timestamp queries', audio: 'Runtime/Audio/Private/AudioMixer.cpp' };
-      facts = [['Name', sel.name, 'mono'], ['Category', C[sel.cat][1]], ['Thread', trackDefs.find((t) => t[0] === sel.thread)[1]], ['Start', ms(sel.start) + ' into frame'], ['Duration', ms(sel.dur)], ['Of frame', (sel.dur / ft * 100).toFixed(1) + ' %'], ['Path', parents.concat([sel.name]).join(' › ')], ['Source', src[sel.cat], 'mono']];
-      children = zs.map((z, idx) => Object.assign({ idx }, z)).filter((z) => z.thread === sel.thread && z.depth === sel.depth + 1 && z.start >= sel.start - 1e-6 && z.start + z.dur <= sel.start + sel.dur + 1e-6).map((z, i) => ({ name: z.name, dur: ms(z.dur), color: C[z.cat][0], bg: ROW[i % 2], pick: () => this.setState({ zone: z.idx }) }));
+      facts = [['Name', sel.name, 'mono'], ['Thread', trackDefs.find((t) => t[0] === sel.thread)[1]], ['Start', ms(sel.start) + ' into frame'], ['Duration', ms(sel.dur)], ['Of frame', (sel.dur / ft * 100).toFixed(1) + ' %'], ['Path', parents.concat([sel.name]).join(' › ')], ['Source', src[sel.cat], 'mono']];
+      children = zs.map((z, idx) => Object.assign({ idx }, z)).filter((z) => z.thread === sel.thread && z.depth === sel.depth + 1 && z.start >= sel.start - 1e-6 && z.start + z.dur <= sel.start + sel.dur + 1e-6).map((z, i) => ({ name: z.name, dur: ms(z.dur), color: nameColor(z.name), bg: ROW[i % 2], pick: () => this.setState({ zone: z.idx }) }));
       if (sel.name.startsWith('CompileShader')) hint = 'A shader variant was compiled during play. Cooking should precompile every variant materials use, and the editor can warm the cache in the background.';
       if (sel.name.startsWith('AssetLoad (sync)')) hint = 'A synchronous load blocked the main thread. Load it asynchronously, or preload it with the level.';
       if (sel.name === 'WaitForVSync') hint = 'Time spent waiting for the display. Not a cost: the frame finished early.';
@@ -402,8 +404,8 @@ class Component extends DCLogic {
       facts = [['Frame time', ms(ft)], ['Frame rate', (1000 / ft).toFixed(0) + ' fps'], ['Main thread busy', ms(busy)], ['Fixed steps', String(steps)], ['Status', ft > 16.7 ? 'Hitch: over the 60 fps budget' : (ft > 8.3 ? 'Over the 120 fps budget' : 'Within budget')]];
       hasBudget = true;
       const groups = {};
-      zs.filter((z) => z.thread === 'main' && z.depth === 1).forEach((z) => { groups[z.cat] = (groups[z.cat] || 0) + z.dur; });
-      budget = Object.keys(groups).map((k) => ({ w: Math.min(100, groups[k] / 16.7 * 100).toFixed(2), color: C[k][0], tip: C[k][1] + ' ' + ms(groups[k]) }));
+      zs.filter((z) => z.thread === 'main' && z.depth === 1).forEach((z) => { groups[z.name] = (groups[z.name] || 0) + z.dur; });
+      budget = Object.keys(groups).map((k) => ({ w: Math.min(100, groups[k] / 16.7 * 100).toFixed(2), color: nameColor(k), tip: k + ' ' + ms(groups[k]) }));
       if (hitches.includes(s.frame)) hint = 'This frame is a hitch. Click the widest bar in the Main thread track to see why.';
     }
     facts = facts.map(([k, v, cls], i) => ({ k, v, cls: cls || '', fg: k === 'Status' && ft > 16.7 ? '#F5A3AA' : '#E4E7EC', bg: ROW[i % 2] }));

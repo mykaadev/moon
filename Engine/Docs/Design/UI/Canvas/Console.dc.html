@@ -64,7 +64,7 @@ input{font:inherit;color:inherit}
         <sc-if value="{{ slowmo }}" hint-placeholder-val="{{ false }}"><span style="padding: 4px 10px; border-radius: 4px; background: rgba(38,31,58,.9); color: #C2B0F4">slomo {{ slomo }}</span></sc-if>
       </div>
       <sc-if value="{{ statText }}" hint-placeholder-val="{{ false }}">
-        <div class="mono" style="position: absolute; right: 10px; bottom: 10px; padding: 6px 9px; border-radius: 3px; background: rgba(12,14,17,.85); color: #7DCB9A; font-size: 11px; line-height: 1.55; white-space: pre">{{ statText }}</div>
+        <div class="mono" style="position: absolute; right: 10px; top: 10px; padding: 6px 9px; border-radius: 3px; background: rgba(12,14,17,.85); color: #7DCB9A; font-size: 11px; line-height: 1.55; white-space: pre">{{ statText }}</div>
       </sc-if>
 
       <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
@@ -84,7 +84,7 @@ input{font:inherit;color:inherit}
                 <sc-for list="{{ sugg }}" as="g" hint-placeholder-count="5">
                   <button role="option" aria-selected="{{ g.on }}" onClick="{{ g.pick }}" style="width: 100%; height: 24px; display: grid; grid-template-columns: 170px 70px 70px minmax(0, 1fr); align-items: center; gap: 6px; padding: 0 8px; text-align: left; background: {{ g.bg }}">
                     <span class="mono" style="font-size: 11.5px">{{ g.name }}</span>
-                    <span class="mono" style="font-size: 10.5px; color: #C2B0F4">{{ g.type }}</span>
+                    <span class="mono" style="font-size: 10.5px; color: #8FD3E0">{{ g.type }}</span>
                     <span class="mono" style="font-size: 11px; color: #E6B061">{{ g.value }}</span>
                     <span style="font-size: 11px; color: #858D9B; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{ g.desc }}</span>
                   </button>
@@ -98,30 +98,35 @@ input{font:inherit;color:inherit}
   </section>
 
   <section aria-label="Console variables" style="flex: 1 1 520px; min-width: 0; height: 900px; display: flex; flex-direction: column; background: #181B21">
-    <div class="ph">Console variables<span style="font-weight: 400; color: #858D9B">live in the running game</span></div>
+    <div class="ph" style="padding: 0; align-items: stretch"><span style="display: flex; align-items: center; padding: 0 12px; background: #181B21; box-shadow: inset 0 2px 0 {{ accent }}">Console Variables</span></div>
     <div style="flex: none; display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 1px solid #23272F">
       <label style="flex: 1; display: flex; align-items: center; height: 22px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A">
         <input aria-label="Filter variables" placeholder="Filter, e.g. r. or game." value="{{ filter }}" onChange="{{ onFilter }}" style="flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 11.5px">
       </label>
       <div class="seg"><sc-for list="{{ flagFilters }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
     </div>
-    <div role="row" style="height: 20px; flex: none; display: grid; grid-template-columns: minmax(0, 1.3fr) 90px 70px 92px 70px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D; border-bottom: 1px solid #23272F">
-      <span style="padding-left: 10px">Name</span><span style="padding-left: 6px">Value</span><span style="padding-left: 6px">Default</span><span style="padding-left: 6px">Set by</span><span style="padding-left: 6px">Flags</span>
+    <div role="row" style="height: 20px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 190px 62px 92px 82px 22px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D; border-bottom: 1px solid #23272F">
+      <span style="padding-left: 10px">Name</span><span style="padding-left: 6px">Value</span><span style="padding-left: 6px">Default</span><span style="padding-left: 6px">Set by</span><span style="padding-left: 6px">Flags</span><span></span>
     </div>
     <div class="scroll" style="flex: 1; min-height: 0">
       <sc-for list="{{ cvars }}" as="c" hint-placeholder-count="12">
-        <div title="{{ c.desc }}" style="min-height: 24px; display: grid; grid-template-columns: minmax(0, 1.3fr) 90px 70px 92px 70px; align-items: center; background: {{ c.bg }}">
+        <div title="{{ c.desc }}" style="min-height: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 190px 62px 92px 82px 22px; align-items: center; background: {{ c.bg }}">
           <span class="mono" style="padding-left: 10px; font-size: 11.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{ c.name }}</span>
-          <span style="padding: 0 6px"><input class="fld mono" aria-label="{{ c.name }}" value="{{ c.value }}" onChange="{{ c.set }}" disabled="{{ c.ro }}" style="color: {{ c.valFg }}"></span>
+          <span style="padding: 0 6px">
+            <sc-if value="{{ c.isBool }}" hint-placeholder-val="{{ false }}"><input type="checkbox" aria-label="{{ c.name }}" checked="{{ c.checked }}" onChange="{{ c.toggle }}" disabled="{{ c.ro }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></sc-if>
+            <sc-if value="{{ c.isEnum }}" hint-placeholder-val="{{ false }}"><div class="seg"><sc-for list="{{ c.opts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="padding: 0 5px; font-size: 10.5px; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div></sc-if>
+            <sc-if value="{{ c.isText }}" hint-placeholder-val="{{ true }}"><input class="fld mono" aria-label="{{ c.name }}" value="{{ c.value }}" onChange="{{ c.set }}" disabled="{{ c.ro }}" style="color: {{ c.valFg }}"></sc-if>
+          </span>
           <span class="mono" style="padding-left: 6px; font-size: 11px; color: #6B7280">{{ c.def }}</span>
           <span style="padding-left: 6px"><span style="font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: {{ c.srcBg }}; color: {{ c.srcFg }}">{{ c.src }}</span></span>
           <span style="padding-left: 6px; font-size: 10.5px; color: {{ c.flagFg }}">{{ c.flags }}</span>
+          <span><sc-if value="{{ c.canReset }}" hint-placeholder-val="{{ false }}"><button onClick="{{ c.reset }}" aria-label="Reset {{ c.name }}" title="Back to the layer below" style="color: {{ accent }}">↺</button></sc-if></span>
         </div>
       </sc-for>
     </div>
     <div style="flex: none; padding: 8px 10px; border-top: 1px solid #23272F; display: flex; align-items: center; gap: 8px; color: #858D9B; font-size: 11.5px">
       <span style="flex: 1">Console changes last until the game quits. Keep one by saving it to your User settings layer.</span>
-      <button class="tb" onClick="{{ saveUser }}" style="border: 1px solid #2B303A">Save changed to User</button>
+      <button class="tb" onClick="{{ saveUser }}" style="border: 1px solid #2B303A">Save changes to User</button>
     </div>
   </section>
 </div>
@@ -129,7 +134,7 @@ input{font:inherit;color:inherit}
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   state = {
-    open: true, input: '', sel: 0, hist: [], hpos: -1, filter: '', flagF: 'All', t: 0, ore: 12, stat: { fps: true, unit: false }, colliders: false,
+    open: true, trace: true, input: '', sel: 0, hist: [], hpos: -1, filter: '', flagF: 'All', t: 0, ore: 12, stat: { fps: true, unit: false }, colliders: false,
     lines: [
       { t: 'Moon Miner 0.1 · Development · console ready. Type help.', fg: '#858D9B' },
       { t: '› stat fps', fg: '#E4E7EC' }
@@ -140,16 +145,16 @@ class Component extends DCLogic {
   defs() {
     return [
       ['r.VSync', 'bool', '1', 'Project', '', 'Wait for the display refresh'],
-      ['r.MaxFPS', 'int', '0', 'Engine', '', 'Frame-rate cap; 0 means no cap'],
-      ['r.RenderScale', 'float', '1.0', 'Engine', '', 'Render at a fraction of the window size'],
+      ['r.MaxFPS', 'int', '0', 'Default', '', 'Frame-rate cap; 0 means no cap'],
+      ['r.RenderScale', 'float', '1.0', 'Default', '', 'Render at a fraction of the window size'],
       ['r.PixelSnap', 'bool', '1', 'Project', '', 'Snap 2D sprites to whole texels'],
-      ['p.FixedStepRate', 'int', '60', 'Engine', 'ReadOnly', 'Fixed steps per second (restart to change)'],
-      ['p.MaxStepsPerFrame', 'int', '5', 'Engine', '', 'Catch-up limit after a slow frame'],
+      ['p.FixedStepRate', 'int', '60', 'Default', 'Read at start', 'Fixed steps per second; set it in a settings file or on the command line'],
+      ['p.MaxStepsPerFrame', 'int', '5', 'Default', '', 'Catch-up limit after a slow frame'],
       ['game.MinerSpeed', 'float', '300', 'Project', '', 'Miner speed in cm/s'],
       ['game.OreValue', 'int', '10', 'Project', '', 'Credits per ore'],
-      ['game.GodMode', 'bool', '0', 'Engine', 'Cheat', 'Ignore damage'],
-      ['game.Slomo', 'float', '1.0', 'Engine', 'Cheat', 'Time scale for the game world'],
-      ['log.Verbosity', 'enum', 'Display', 'User', '', 'Error, Warning, Display, Verbose'],
+      ['game.GodMode', 'bool', '0', 'Default', 'Cheat', 'Ignore damage'],
+      ['game.Slomo', 'float', '1.0', 'Default', 'Cheat', 'Time scale for the game world'],
+      ['log.Verbosity', 'enum', 'Display', 'User', '', 'Which log lines are kept'],
       ['trace.Channels', 'string', 'Frames,CPU', 'Command line', '', 'Insights channels sent by the game']
     ];
   }
@@ -180,7 +185,7 @@ class Component extends DCLogic {
     const def = this.defs().find((d) => d[0].toLowerCase() === parts[0].toLowerCase());
     if (def) {
       if (parts.length === 1) say(def[0] + ' = ' + this.get(def[0]) + '   (default ' + def[2] + ', set by ' + (src[def[0]] || def[3]) + ')');
-      else if (def[4] === 'ReadOnly') say(def[0] + ' is read-only while the game runs.', '#F2CC8F');
+      else if (def[4] === 'Read at start') say(def[0] + ' is read at start: set it in a settings file or with -' + def[0] + '= on the command line.', '#F2CC8F');
       else { vals[def[0]] = parts.slice(1).join(' '); src[def[0]] = 'Console'; say(def[0] + ' = ' + vals[def[0]], '#7DCB9A'); }
     } else if (cmd === 'help') { say('Commands: ' + this.commands().map((c) => c[0]).join(', ')); say('Variables: type a name to read it, name + value to set it. Try cvars game.'); }
     else if (cmd === 'stat fps') stat = Object.assign({}, stat, { fps: !stat.fps });
@@ -190,7 +195,8 @@ class Component extends DCLogic {
     else if (parts[0] === 'slomo') { vals['game.Slomo'] = parts[1] || '1.0'; src['game.Slomo'] = 'Console'; say('game.Slomo = ' + vals['game.Slomo'], '#7DCB9A'); }
     else if (cmd === 'god') { vals['game.GodMode'] = this.get('game.GodMode') === '1' ? '0' : '1'; src['game.GodMode'] = 'Console'; say('game.GodMode = ' + vals['game.GodMode'], '#7DCB9A'); }
     else if (parts[0] === 'give' && parts[1] === 'ore') { ore += Number(parts[2]) || 1; say('Added ' + (Number(parts[2]) || 1) + ' ore', '#7DCB9A'); }
-    else if (cmd === 'trace.start') say('Tracing to 127.0.0.1:1980 · channels ' + this.get('trace.Channels') + ' · open Insights to watch', '#7DCB9A');
+    else if (cmd === 'trace.stop') { this.setState({ trace: false }); say('Insights paused', '#F2CC8F'); }
+    else if (cmd === 'trace.start') this.setState({ trace: true }), say('Tracing to 127.0.0.1:1980 · channels ' + this.get('trace.Channels') + ' · open Insights to watch', '#7DCB9A');
     else if (parts[0] === 'cvars') this.defs().filter((d) => !parts[1] || d[0].startsWith(parts[1])).forEach((d) => say(d[0].padEnd(22) + String(this.get(d[0])).padEnd(12) + d[5]));
     else if (parts[0] === 'reset' && parts[1]) { delete vals[parts[1]]; delete src[parts[1]]; say(parts[1] + ' reset to default'); }
     else say('Unknown command: ' + parts[0] + '. Type help.', '#F5A3AA');
@@ -207,24 +213,28 @@ class Component extends DCLogic {
     const pool = this.commands().map(([name, type, arg, desc]) => ({ name: name + (arg ? ' ' + arg : ''), fill: name + (arg ? ' ' : ''), type, value: '', desc })).concat(defs.map((d) => ({ name: d[0], fill: d[0] + ' ', type: d[1], value: String(this.get(d[0])), desc: d[5] })));
     const matches = q && !q.includes(' ') ? pool.filter((p) => p.name.toLowerCase().startsWith(q) || p.name.toLowerCase().includes('.' + q)).slice(0, 6) : [];
     const sugg = matches.map((m, i) => ({ name: m.name, type: m.type, value: m.value, desc: m.desc, on: i === s.sel, bg: i === s.sel ? hexA(accent, 0.2) : 'transparent', pick: () => this.setState({ input: m.fill, sel: 0 }) }));
-    const srcLook = { Engine: ['#20242C', '#A0A7B4'], Project: ['#1D2740', '#A9C2F8'], User: ['#16301F', '#8FDCAB'], 'Command line': ['#2A2440', '#C2B0F4'], Console: ['#3A2E14', '#F2CC8F'] };
+    const srcLook = { Default: ['#20242C', '#A0A7B4'], Project: ['#1D2740', '#A9C2F8'], User: ['#16301F', '#8FDCAB'], 'Command line': ['#15292E', '#8FD3E0'], Console: ['#3A2E14', '#F2CC8F'] };
     const f = s.filter.trim().toLowerCase();
     const cvars = defs.filter((d) => (!f || d[0].toLowerCase().includes(f)) && (s.flagF === 'All' || d[4] === s.flagF)).map((d, i) => {
       const src = s.src[d[0]] || d[3];
       const changed = d[0] in s.vals && String(s.vals[d[0]]) !== d[2];
       return {
         name: d[0], value: String(this.get(d[0])), def: d[2], desc: d[5], src, srcBg: srcLook[src][0], srcFg: srcLook[src][1],
-        flags: d[4] || '—', flagFg: d[4] === 'Cheat' ? '#F5A3AA' : (d[4] ? '#E6B061' : '#4A505C'), ro: d[4] === 'ReadOnly', valFg: changed ? '#E6B061' : '#E4E7EC', bg: ROW[i % 2],
+        flags: d[4] || '—', flagFg: d[4] === 'Cheat' ? '#F5A3AA' : (d[4] ? '#E6B061' : '#4A505C'), ro: d[4] === 'Read at start', valFg: changed ? '#E6B061' : '#E4E7EC', bg: ROW[i % 2],
+        isBool: d[1] === 'bool', isEnum: d[1] === 'enum', isText: d[1] !== 'bool' && d[1] !== 'enum', checked: String(this.get(d[0])) === '1',
+        toggle: () => this.setState({ vals: Object.assign({}, s.vals, { [d[0]]: String(this.get(d[0])) === '1' ? '0' : '1' }), src: Object.assign({}, s.src, { [d[0]]: 'Console' }) }),
+        opts: d[1] === 'enum' ? ['Error', 'Warning', 'Display', 'Verbose'].map((o) => ({ label: o, on: String(this.get(d[0])) === o, bg: String(this.get(d[0])) === o ? '#2A2F39' : 'transparent', fg: String(this.get(d[0])) === o ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ vals: Object.assign({}, s.vals, { [d[0]]: o }), src: Object.assign({}, s.src, { [d[0]]: 'Console' }) }) })) : [],
+        canReset: s.src[d[0]] === 'Console', reset: () => { const v = Object.assign({}, s.vals), sr = Object.assign({}, s.src); delete v[d[0]]; delete sr[d[0]]; this.setState({ vals: v, src: sr }); },
         set: (ev) => this.setState({ vals: Object.assign({}, s.vals, { [d[0]]: ev.target.value }), src: Object.assign({}, s.src, { [d[0]]: 'Console' }) })
       };
     });
-    const flagFilters = ['All', 'Cheat', 'ReadOnly'].map((o) => ({ label: o, on: s.flagF === o, bg: s.flagF === o ? '#2A2F39' : 'transparent', fg: s.flagF === o ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ flagF: o }) }));
+    const flagFilters = ['All', 'Cheat', 'Read at start'].map((o) => ({ label: o, on: s.flagF === o, bg: s.flagF === o ? '#2A2F39' : 'transparent', fg: s.flagF === o ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ flagF: o }) }));
     const t = s.t;
     const px = 50 + Math.cos(t * 0.35) * 28, py = 46 + Math.sin(t * 0.7) * 22;
     const fps = this.num('r.MaxFPS') > 0 ? Math.min(this.num('r.MaxFPS'), 144) : (this.get('r.VSync') === '1' ? 144 : 410);
     const statLines = [];
     if (s.stat.fps) statLines.push(fps + ' fps  ' + (1000 / fps).toFixed(2) + ' ms');
-    if (s.stat.unit) statLines.push('Frame  ' + (1000 / fps).toFixed(2) + ' ms', 'Game   0.84 ms', 'Render 1.31 ms', 'Steps  ' + (this.num('game.Slomo') < 1 ? 1 : 2) + ' / ' + this.get('p.MaxStepsPerFrame'));
+    if (s.stat.unit) { statLines.push('Frame  ' + (1000 / fps).toFixed(2) + ' ms', 'Game   0.84 ms', 'Render 1.31 ms', 'UI     0.42 ms', 'Steps  ' + (this.num('game.Slomo') < 1 ? 1 : 2) + ' / ' + this.get('p.MaxStepsPerFrame')); if (!s.trace) statLines.push('Insights paused'); }
     const onKey = (ev) => {
       if (ev.key === 'Enter') { ev.preventDefault(); this.exec(s.input); return; }
       if (ev.key === 'Tab') { ev.preventDefault(); if (matches[s.sel]) this.setState({ input: matches[s.sel].fill, sel: 0 }); return; }

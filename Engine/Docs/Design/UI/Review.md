@@ -6,7 +6,7 @@ At the end of step 2, every screen that is built was compared with its approved 
 - **Canvas**: the code has a real reason to differ, so the board changes to match it. This is kept to what is strictly needed.
 - **Later**: the board shows something that belongs to a later step; it goes to the [backlog](../Backlog.md) or stays with its step.
 
-Reviewed on 2026-12-01 against canvas version `1796079838-ff0f`.
+Reviewed on 2026-12-01 against canvas version `1796079838-ff0f`. The "Canvas" rows were applied in version `1796086314-4b13`; where the new boards chose details of their own (cyan suggestion types, the Save Layout dialog's keys line and toast, the Templates page with folders and "Use this template"), the code follows them.
 
 ## Everywhere
 

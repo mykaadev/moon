@@ -46,9 +46,11 @@ input{font:inherit;color:inherit}
     <span style="font-weight: 700; padding-right: 10px">Moon</span>
     <span class="tb" style="height: 22px">File</span><span class="tb" style="height: 22px">Edit</span>
     <span class="tb" style="height: 22px; background: #262A33; color: #E4E7EC">Window</span>
+    <span class="tb" style="height: 22px" title="Compact or comfortable density, UI scale 100 / 125 / 150 %">View</span>
     <span class="tb" style="height: 22px">Build</span><span class="tb" style="height: 22px">Tools</span><span class="tb" style="height: 22px">Help</span>
     <div style="flex: 1"></div>
     <span style="font-size: 11px; color: #858D9B">Layout: <span style="color: #E4E7EC">{{ layoutName }}</span>{{ dirtyMark }}</span>
+    <span style="font-size: 11px; color: #6B7280; padding-left: 12px">in a game's developer overlay: F1 hides this</span>
   </div>
 
   <div style="flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; overflow: hidden">
@@ -78,21 +80,15 @@ input{font:inherit;color:inherit}
       <div style="padding: 8px 12px; font-size: 11px; color: #858D9B; line-height: 1.45">Ticking a closed panel opens it where it was last, or at its default dock if it never was. Ticking an open one focuses it; untick closes it.</div>
     </section>
 
-    <section aria-label="Layout preview" style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; padding: 10px; gap: 8px">
-      <div style="display: flex; flex-wrap: wrap; gap: 6px">
-        <div style="flex: 1 1 300px; padding: 7px 10px; border-radius: 4px; background: #14261C; border: 1px solid #2C5A3D; color: #BFE8CF; font-size: 11.5px; line-height: 1.45"><strong>Built · a109c46</strong>: panel registry (FUIPanelDesc, EUIDock), default layout from DockBuilder, Window menu with check marks and Reset Layout, open/closed panels saved per user. First user: the game's F1 developer overlay.</div>
-        <div style="flex: 1 1 300px; padding: 7px 10px; border-radius: 4px; background: #241F14; border: 1px solid #4A3A1C; color: #F2CC8F; font-size: 11.5px; line-height: 1.45"><strong>Waiting for your OK</strong>: the layout tree in the file (splits, ratios, tab stacks, floating), presets, Save layout as, the tab menu, focusing an open panel. Shortcuts need the step-5 command registry.</div>
-      </div>
-      <div style="display: flex; align-items: center; gap: 8px; color: #A0A7B4"><span style="font-weight: 600; color: #E4E7EC">Dock preview</span>Click a tab to show it; use its ⋯ for the tab menu (proposed).</div>
+    <section aria-label="Layout preview" style="flex: 999 1 520px; min-width: 0; position: relative; display: flex; flex-direction: column; padding: 10px; gap: 8px">
+      <div style="padding: 7px 10px; border-radius: 4px; background: #14261C; border: 1px solid #2C5A3D; color: #BFE8CF; font-size: 11.5px; line-height: 1.45"><strong>Built</strong>: panel registry, Window and View menus, presets, Save layout as, the tab menu (right-click), and the layout file below. First user: a game's developer overlay. Panel shortcuts wait for the step-5 command registry.</div>
+      <div style="display: flex; align-items: center; gap: 8px; color: #A0A7B4"><span style="font-weight: 600; color: #E4E7EC">Dock preview</span>Click a tab to show it; right-click a tab or a floating title bar for the tab menu.</div>
       <div style="flex: 1; position: relative; border-radius: 4px; background: #0C0E11; border: 1px solid #23272F; overflow: hidden">
         <sc-for list="{{ leaves }}" as="l" hint-placeholder-count="5">
           <div style="position: absolute; left: calc({{ l.x }}% + 3px); top: calc({{ l.y }}% + 3px); width: calc({{ l.w }}% - 6px); height: calc({{ l.h }}% - 6px); display: flex; flex-direction: column; border-radius: 3px; background: {{ l.bg }}; border: 1px solid #2B303A; overflow: hidden">
-            <div style="height: 24px; flex: none; display: flex; align-items: stretch; background: #15181D; border-bottom: 1px solid #23272F; overflow: hidden">
+            <div style="height: 20px; flex: none; display: flex; align-items: stretch; background: #15181D; border-bottom: 1px solid #23272F; overflow: hidden">
               <sc-for list="{{ l.tabs }}" as="t" hint-placeholder-count="2">
-                <span style="display: flex; align-items: center; gap: 2px; padding: 0 4px 0 9px; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23; white-space: nowrap">
-                  <button onClick="{{ t.pick }}" style="color: {{ t.fg }}">{{ t.title }}</button>
-                  <button onClick="{{ t.menu }}" aria-label="Tab menu for {{ t.title }}" style="width: 16px; color: #858D9B">⋯</button>
-                </span>
+                <button onClick="{{ t.pick }}" onContextMenu="{{ t.menu }}" title="Right-click for the tab menu" style="display: flex; align-items: center; padding: 0 10px; font-size: 11.5px; color: #E4E7EC; background: #181B21; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23; white-space: nowrap">{{ t.title }}</button>
               </sc-for>
             </div>
             <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #4A505C; font-size: 11px">{{ l.body }}</div>
@@ -100,7 +96,7 @@ input{font:inherit;color:inherit}
         </sc-for>
         <sc-for list="{{ floats }}" as="f" hint-placeholder-count="1">
           <div style="position: absolute; left: {{ f.x }}%; top: {{ f.y }}%; width: 34%; height: 34%; display: flex; flex-direction: column; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 30px rgba(0,0,0,.55)">
-            <div style="height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: #15181D; border-bottom: 1px solid #23272F"><span style="flex: 1">{{ f.title }}</span><span style="font-size: 10px; color: #858D9B">floating</span><button onClick="{{ f.menu }}" aria-label="Window menu for {{ f.title }}" style="color: #858D9B">⋯</button></div>
+            <div onContextMenu="{{ f.menu }}" title="Right-click for the tab menu" style="height: 20px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: #15181D; border-bottom: 1px solid #23272F; font-size: 11.5px"><span style="flex: 1">{{ f.title }}</span><span style="font-size: 10px; color: #858D9B">floating</span></div>
             <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #4A505C; font-size: 11px">drag the title bar onto a dock target</div>
           </div>
         </sc-for>
@@ -113,6 +109,19 @@ input{font:inherit;color:inherit}
           </div>
         </sc-if>
       </div>
+      <sc-if value="{{ naming }}" hint-placeholder-val="{{ false }}">
+        <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(8,9,11,.5)"></div>
+        <div role="dialog" aria-label="Save layout as" style="position: absolute; left: 50%; top: 40%; width: 380px; transform: translate(-50%, -50%); padding: 14px; border-radius: 6px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 20px 50px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 8px">
+          <div style="font-weight: 600; font-size: 13px">Save layout as</div>
+          <input class="fld" aria-label="Layout name" value="{{ nameDraft }}" onChange="{{ onNameDraft }}" onKeyDown="{{ onNameKey }}" placeholder="Name" style="height: 26px; border-color: {{ nameBorder }}">
+          <sc-if value="{{ nameErr }}" hint-placeholder-val="{{ false }}"><div style="font-size: 11.5px; color: #F5A3AA">{{ nameErr }}</div></sc-if>
+          <div style="display: flex; align-items: center; gap: 6px">
+            <span style="flex: 1; font-size: 10.5px; color: #858D9B">Enter saves · Esc cancels</span>
+            <button class="tb" onClick="{{ cancelName }}" style="height: 26px; border: 1px solid #333944; background: #252932">Cancel</button>
+            <button class="tb" onClick="{{ confirmName }}" style="height: 26px; padding: 0 12px; background: {{ accent }}; color: #0D1220; font-weight: 600">Save</button>
+          </div>
+        </div>
+      </sc-if>
       <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 6px 10px; border-radius: 4px; background: #14261C; border: 1px solid #2C5A3D; color: #BFE8CF">{{ toast }}</div></sc-if>
     </section>
 
@@ -132,9 +141,9 @@ class Component extends DCLogic {
   registry() {
     return [
       ['Level.Viewport', 'Viewport', 'LEVEL', 'center', ''], ['Level.Outliner', 'Outliner', 'LEVEL', 'rightTop', ''], ['Level.Details', 'Details', 'LEVEL', 'rightBottom', ''], ['Level.WorldSettings', 'World Settings', 'LEVEL', 'rightBottom', ''],
-      ['Assets.ContentBrowser', 'Content Browser', 'ASSETS', 'bottom', 'Ctrl Space'],
-      ['Debug.Output', 'Output Log', 'DEBUG', 'bottom', ''], ['Debug.Problems', 'Problems', 'DEBUG', 'bottom', ''], ['Debug.ConsoleVariables', 'Console Variables', 'DEBUG', 'bottom', ''], ['Insights.Timeline', 'Insights Timeline', 'DEBUG', 'float', ''],
-      ['Agent.Commands', 'Commands', 'AGENT', 'bottom', 'Ctrl Shift H'], ['Agent.Session', 'Agent Session', 'AGENT', 'rightBottom', ''],
+      ['Assets.ContentBrowser', 'Content Browser', 'ASSETS', 'bottom', ''],
+      ['Debug.Stats', 'Stats', 'DEBUG', 'rightBottom', ''], ['Debug.Output', 'Output Log', 'DEBUG', 'bottom', ''], ['Debug.Insights', 'Insights', 'DEBUG', 'float', ''], ['Debug.ConsoleVariables', 'Console Variables', 'DEBUG', 'bottom', ''], ['Debug.Input', 'Input', 'DEBUG', 'rightBottom', ''], ['Debug.Problems', 'Problems', 'DEBUG', 'bottom', ''],
+      ['Agent.Commands', 'Commands', 'AGENT', 'bottom', ''], ['Agent.Session', 'Agent Session', 'AGENT', 'rightBottom', ''],
       ['Loot.Preview', 'Loot Preview', 'PLUGINS', 'bottom', '', true]
     ];
   }
@@ -143,13 +152,23 @@ class Component extends DCLogic {
     const P = {
       Default: { left: [], center: ['Level.Viewport'], bottom: ['Assets.ContentBrowser', 'Debug.Output', 'Agent.Commands', 'Debug.Problems'], rightTop: ['Level.Outliner'], rightBottom: ['Level.Details', 'Level.WorldSettings'], float: [] },
       'Level design': { left: ['Assets.ContentBrowser'], center: ['Level.Viewport'], bottom: ['Debug.Output'], rightTop: ['Level.Outliner'], rightBottom: ['Level.Details'], float: [] },
-      Debug: { left: [], center: ['Level.Viewport'], bottom: ['Debug.Output', 'Debug.ConsoleVariables', 'Debug.Problems'], rightTop: ['Level.Outliner'], rightBottom: ['Level.Details'], float: ['Insights.Timeline'] },
+      Debug: { left: [], center: ['Level.Viewport'], bottom: ['Debug.Output', 'Debug.ConsoleVariables', 'Debug.Input'], rightTop: ['Level.Outliner'], rightBottom: ['Debug.Stats', 'Level.Details'], float: ['Debug.Insights'] },
       Minimal: { left: [], center: ['Level.Viewport'], bottom: [], rightTop: [], rightBottom: ['Level.Details'], float: [] }
     };
     return JSON.parse(JSON.stringify(P[name]));
   }
 
-  state = { name: 'Default', areas: this.preset('Default'), active: {}, ctx: null, dirty: false, toast: '', custom: [] };
+  state = { name: 'Default', areas: this.preset('Default'), active: {}, ctx: null, dirty: false, toast: '', custom: [], naming: false, nameDraft: '', nameErr: '' };
+
+  saveNamed() {
+    const s = this.state;
+    const n = s.nameDraft.trim();
+    const presets = ['Default', 'Level design', 'Debug', 'Minimal'];
+    if (!n) { this.setState({ nameErr: 'Enter a name.' }); return; }
+    if (presets.some((p) => p.toLowerCase() === n.toLowerCase())) { this.setState({ nameErr: '“' + n + '” is a preset name. Pick another.' }); return; }
+    this['saved_' + n] = JSON.parse(JSON.stringify(s.areas));
+    this.setState({ naming: false, custom: s.custom.includes(n) ? s.custom : s.custom.concat([n]), name: n, dirty: false, toast: 'Saved “' + n + '” to ~/.local/share/Engine/Layouts/<Title>/' + n + '.toml' });
+  }
 
   where(id, areas) { return Object.keys(areas).find((a) => areas[a].includes(id)); }
 
@@ -186,10 +205,10 @@ class Component extends DCLogic {
       const [x, y, w, h] = rects[a];
       return {
         x, y, w, h, bg: a === 'center' ? '#111317' : '#181B21', body: title(act),
-        tabs: A[a].map((id) => ({ title: title(id), bg: id === act ? '#181B21' : 'transparent', fg: id === act ? '#E4E7EC' : '#A0A7B4', line: id === act ? accent : 'transparent', pick: () => this.setState({ active: Object.assign({}, s.active, { [a]: id }), ctx: null }), menu: () => this.setState({ ctx: { id, area: a, x, y } }) }))
+        tabs: A[a].map((id) => ({ title: title(id), bg: id === act ? '#181B21' : 'transparent', fg: id === act ? '#E4E7EC' : '#A0A7B4', line: id === act ? accent : 'transparent', pick: () => this.setState({ active: Object.assign({}, s.active, { [a]: id }), ctx: null }), menu: (ev) => { if (ev) ev.preventDefault(); this.setState({ ctx: { id, area: a, x, y } }); } }))
       };
     });
-    const floats = A.float.map((id, i) => ({ title: title(id), x: 30 + i * 4, y: 22 + i * 6, menu: () => this.setState({ ctx: { id, area: 'float', x: 30 + i * 4, y: 22 + i * 6 } }) }));
+    const floats = A.float.map((id, i) => ({ title: title(id), x: 30 + i * 4, y: 22 + i * 6, menu: (ev) => { if (ev) ev.preventDefault(); this.setState({ ctx: { id, area: 'float', x: 30 + i * 4, y: 22 + i * 6 } }); } }));
 
     let ctxItems = [];
     if (s.ctx) {
@@ -212,7 +231,8 @@ class Component extends DCLogic {
 
     const nodes = [];
     let nid = 0;
-    const leaf = (a) => { const id = ++nid; nodes.push({ id, tabs: A[a], active: A[a].includes(s.active[a]) ? s.active[a] : A[a][0] }); return id; };
+    const leaf = (a) => { const id = ++nid; nodes.push({ id, area: a, tabs: A[a], active: A[a].includes(s.active[a]) ? s.active[a] : A[a][0] }); return id; };
+    const docksOf = { center: ['Center'], bottom: ['Bottom'], left: ['Left'], rightTop: ['RightTop'], rightBottom: ['RightBottom', 'Right'] };
     const split = (axis, ratio, mk1, mk2) => { const id = ++nid; const n = { id, axis, ratio }; nodes.push(n); n.children = [mk1(), mk2()]; return id; };
     const right = () => A.rightTop.length && A.rightBottom.length ? split('Y', 0.4, () => leaf('rightTop'), () => leaf('rightBottom')) : leaf(A.rightTop.length ? 'rightTop' : 'rightBottom');
     const main = () => A.bottom.length ? split('Y', 0.68, () => leaf('center'), () => leaf('bottom')) : leaf('center');
@@ -220,25 +240,30 @@ class Component extends DCLogic {
     if (leftW) split('X', 0.2, () => leaf('left'), rest); else rest();
     nodes.sort((p, q) => p.id - q.id);
     const q = (x) => '"' + x + '"';
-    const lines = ['# proposed, waiting for your OK: layout name, window and the split tree', '[Layout]', 'Name = ' + q(s.name), 'Format = 1', '', '[Window]', 'Size = [1600, 900]', 'Maximized = true'];
+    const lines = ['[Layout]', 'Name = ' + q(s.name), 'Format = 1', 'Modified = ' + (s.dirty ? 'true' : 'false')];
     nodes.forEach((n) => {
       lines.push('', '[[Node]]', 'Id = ' + n.id);
       if (n.axis) lines.push('Split = ' + q(n.axis), 'Ratio = ' + n.ratio, 'Children = [' + n.children.join(', ') + ']');
-      else lines.push('Tabs = [' + n.tabs.map(q).join(', ') + ']', 'Active = ' + q(n.active));
+      else { lines.push('Tabs = [' + n.tabs.map(q).join(', ') + ']'); if (n.area === 'center') lines.push('Central = true'); else lines.push('Active = ' + q(n.active)); lines.push('Docks = [' + docksOf[n.area].map(q).join(', ') + ']'); }
     });
     A.float.forEach((id, i) => lines.push('', '[[Floating]]', 'Panel = ' + q(id), 'Rect = [' + (240 + i * 40) + ', ' + (160 + i * 40) + ', 900, 420]'));
     const closed = R.map((r) => r[0]).filter((id) => !this.where(id, A));
     const open = R.map((r) => r[0]).filter((id) => this.where(id, A));
-    lines.push('', '# built (a109c46)', '[Panels]', 'Open = [' + open.map(q).join(', ') + ']', 'Closed = [' + closed.map(q).join(', ') + ']');
+    lines.push('', '[Panels]', 'Open = [' + open.map(q).join(', ') + ']', 'Closed = [' + closed.map(q).join(', ') + ']');
 
     return {
       accent, menu, leaves, floats, presets, ctxItems,
       ctxOpen: !!s.ctx, ctxX: s.ctx ? Math.min(s.ctx.x + 2, 78) : 0, ctxY: s.ctx ? s.ctx.y : 0, ctxTitle: s.ctx ? title(s.ctx.id) : '',
       layoutName: s.name, dirtyMark: s.dirty ? ' · modified' : '',
       toml: lines.join('\n'),
-      filePath: s.custom.includes(s.name) || s.dirty ? '~/.local/share/Engine/Layouts/<App>.toml  (per user · built location)' : 'Engine/Config/Layouts/' + s.name.replace(/ /g, '') + '.toml  (preset · proposed)',
+      filePath: s.custom.includes(s.name) ? '~/.local/share/Engine/Layouts/<Title>/' + s.name + '.toml  (saved layout · yours)' : (s.dirty ? '~/.local/share/Engine/Layouts/<Title>.toml  (your current layout, written a second after each change)' : 'Engine/Config/Layouts/' + s.name + '.toml  (preset · compiled into every program)'),
       toast: s.toast || false,
-      saveAs: () => { const n = 'My layout ' + (s.custom.length + 1); this['saved_' + n] = JSON.parse(JSON.stringify(A)); this.setState({ custom: s.custom.concat([n]), name: n, dirty: false, toast: 'Saved as “' + n + '” to Saved/Layouts. Your layout is also saved on quit.' }); },
+      saveAs: () => this.setState({ naming: true, nameDraft: '', nameErr: '', ctx: null }),
+      naming: s.naming, nameDraft: s.nameDraft, nameErr: s.nameErr || false, nameBorder: s.nameErr ? '#B4535C' : '#2B303A',
+      onNameDraft: (ev) => this.setState({ nameDraft: ev.target.value, nameErr: '' }),
+      cancelName: () => this.setState({ naming: false }),
+      confirmName: () => this.saveNamed(),
+      onNameKey: (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); this.saveNamed(); } if (ev.key === 'Escape') this.setState({ naming: false }); },
       resetLayout: () => this.setState({ name: 'Default', areas: this.preset('Default'), dirty: false, ctx: null, active: {}, toast: 'Layout reset to Default.' })
     };
   }

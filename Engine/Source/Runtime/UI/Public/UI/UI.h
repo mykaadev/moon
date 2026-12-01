@@ -334,7 +334,7 @@ public: // Functions
     /** Ends BeginDialog */
     static void EndDialog();
 
-    /** Draws a dialog's last row: the keys hint, then Cancel and the confirm button on the right. Enter takes the default and Esc cancels; the dialog closes on either choice */
+    /** Draws a dialog's last row: the keys hint, then the confirm button and Cancel on the right. Enter takes the default and Esc cancels; the dialog closes on either choice */
     [[nodiscard]] static EUIConfirm DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind = EUIButton::Primary, bool bCanConfirm = true);
 
     /** The width of a dialog's content, in pixels before scaling */

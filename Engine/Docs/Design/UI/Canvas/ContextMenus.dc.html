@@ -157,10 +157,10 @@ class Component extends DCLogic {
         M('Group into folder', 'Ctrl G', 'folder.group', { sep: true }), M('Make prefab from selection', '', 'prefab.create'),
         M('Pilot camera here', '', 'viewport.pilot', { sep: true }), M('Bookmark this view', 'Ctrl 1', 'viewport.bookmark')
       ] },
-      tab: { kind: 'menu', label: 'Panel tab', sub: '⋯ or right-click a tab', ext: 'Panel.Tab', header: 'Details', x: 420, y: 120, items: [
-        M('Close', 'Ctrl W', 'panel.close'), M('Close other tabs', '', 'panel.closeOthers'),
-        M('Move to', '', '', { sep: true, sub: [M('Left', '', 'panel.move.left'), M('Right', '', 'panel.move.right'), M('Bottom', '', 'panel.move.bottom')] }), M('Float', '', 'panel.float'),
-        M('Reset to default place', '', 'panel.reset', { sep: true })
+      tab: { kind: 'menu', label: 'Panel tab', sub: 'right-click a tab or title bar', ext: 'Panel.Tab', header: 'Details', x: 420, y: 120, items: [
+        M('Close', '', 'panel.close'), M('Close other tabs', '', 'panel.closeOthers'),
+        M('Move to left', '', 'panel.move.left', { sep: true }), M('Move to right', '', 'panel.move.right', { disabled: true, why: 'Already on the right' }), M('Move to bottom', '', 'panel.move.bottom'), M('Float', '', 'panel.float'),
+        M('Reset to default place', '', 'panel.reset', { sep: true, disabled: true, why: 'Already in its default place' })
       ] },
       details: { kind: 'menu', label: 'Details · property', sub: 'right-click Health', ext: 'Details.Property', header: 'Health.Health · float', x: 380, y: 260, items: [
         M('Reset to default (100)', '', 'property.reset'), M('Copy value', 'Ctrl C', 'property.copy'), M('Paste value', 'Ctrl V', 'property.paste'),

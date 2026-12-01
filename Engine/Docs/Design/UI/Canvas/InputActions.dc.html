@@ -110,7 +110,7 @@ input{font:inherit;color:inherit}
 
   <section aria-label="Live test" style="height: 230px; flex: none; display: flex; flex-direction: column; background: #181B21; border-top: 1px solid #23272F">
     <div class="ph">Live test<span style="font-weight: 400; color: #858D9B">{{ testHint }}</span><div style="flex: 1"></div>
-      <label style="display: flex; align-items: center; gap: 5px; font-weight: 400; color: #C5CAD3"><input type="checkbox" checked="{{ paused }}" onChange="{{ togglePaused }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Pause menu open (pushes UI)</label>
+      <span style="font-weight: 400; color: #858D9B">{{ gamepadLine }}</span>
     </div>
     <div tabindex="0" role="application" aria-label="Press keys here to test input" onKeyDown="{{ testDown }}" onKeyUp="{{ testUp }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" style="flex: 1; min-height: 0; display: flex; gap: 14px; padding: 12px; outline: {{ testOutline }}; outline-offset: -3px; cursor: pointer">
       <div style="width: 150px; display: flex; flex-direction: column; align-items: center; gap: 6px">
@@ -130,7 +130,16 @@ input{font:inherit;color:inherit}
           </div>
         </sc-for>
       </div>
-      <div class="scroll mono" style="width: 280px; font-size: 11px; line-height: 1.6; color: #A0A7B4">
+      <div style="width: 190px; flex: none; display: flex; flex-direction: column; border-radius: 4px; border: 1px solid #23272F; overflow: hidden; align-self: flex-start">
+        <div style="height: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 54px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D"><span style="padding-left: 8px">Context</span><span>Priority</span></div>
+        <sc-for list="{{ ctxRows }}" as="c" hint-placeholder-count="4">
+          <label style="height: 22px; display: grid; grid-template-columns: minmax(0, 1fr) 54px; align-items: center; background: {{ c.bg }}; cursor: pointer">
+            <span style="display: flex; align-items: center; gap: 6px; padding-left: 8px"><input type="checkbox" checked="{{ c.on }}" onChange="{{ c.toggle }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">{{ c.name }}</span>
+            <span class="mono" style="font-size: 10.5px; color: #858D9B">{{ c.prio }}</span>
+          </label>
+        </sc-for>
+      </div>
+      <div class="scroll mono" style="width: 260px; font-size: 11px; line-height: 1.6; color: #A0A7B4">
         <sc-for list="{{ events }}" as="e" hint-placeholder-count="5"><div style="color: {{ e.fg }}">{{ e.t }}</div></sc-for>
       </div>
     </div>
@@ -140,7 +149,7 @@ input{font:inherit;color:inherit}
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   state = {
-    ctx: 'Gameplay', act: 'Move', capture: -1, down: {}, events: [], paused: false, focused: false, names: {},
+    ctx: 'Gameplay', act: 'Move', capture: -1, down: {}, events: [], ctxOn: { Gameplay: true, Mining: true, UI: false, Debug: true }, focused: false, names: {},
     data: {
       Gameplay: { prio: 0, when: 'Always while playing', actions: {
         Move: { type: 'Axis2D', b: [['Keyboard', 'W', ['Forward +'], 'Held'], ['Keyboard', 'S', ['Forward', 'Negate'], 'Held'], ['Keyboard', 'D', ['Right +'], 'Held'], ['Keyboard', 'A', ['Right', 'Negate'], 'Held'], ['Gamepad', 'Left Stick', ['Dead zone 0.2'], 'Held']] },
@@ -172,7 +181,7 @@ class Component extends DCLogic {
     const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
     const ROW = ['#181B21', '#1C1F26'];
     const D = s.data;
-    const activeCtx = (name) => name === 'UI' ? s.paused : true;
+    const activeCtx = (name) => !!s.ctxOn[name];
     const contexts = Object.keys(D).sort((a, b) => D[b].prio - D[a].prio).map((name, i) => ({ name, prio: 'priority ' + D[name].prio, dot: activeCtx(name) ? '#7DCB9A' : '#4A505C', weight: s.ctx === name ? 600 : 400, bg: s.ctx === name ? hexA(accent, 0.2) : ROW[i % 2], pick: () => this.setState({ ctx: name, act: Object.keys(D[name].actions)[0], capture: -1 }) }));
     const ctx = D[s.ctx];
     const actions = Object.keys(ctx.actions).map((name, i) => ({ name, type: ctx.actions[name].type, count: ctx.actions[name].b.length + ' bindings', weight: s.act === name ? 600 : 400, bg: s.act === name ? hexA(accent, 0.2) : ROW[i % 2], pick: () => this.setState({ act: name, capture: -1 }) }));
@@ -191,17 +200,17 @@ class Component extends DCLogic {
 
     const pressed = (actionCtx, name) => {
       if (!activeCtx(actionCtx)) return false;
-      if (s.paused && actionCtx === 'Gameplay') return false;
+      if (s.ctxOn.UI && actionCtx === 'Gameplay') return false;
       return D[actionCtx].actions[name].b.some((b) => b[0] === 'Keyboard' && s.down[b[1]]);
     };
     let fwd = 0, right = 0;
-    if (!s.paused) D.Gameplay.actions.Move.b.forEach(([dev, key, mods]) => { if (dev !== 'Keyboard' || !s.down[key]) return; const neg = mods.includes('Negate') ? -1 : 1; if (mods[0].startsWith('Forward')) fwd += neg; else right += neg; });
+    if (!s.ctxOn.UI) D.Gameplay.actions.Move.b.forEach(([dev, key, mods]) => { if (dev !== 'Keyboard' || !s.down[key]) return; const neg = mods.includes('Negate') ? -1 : 1; if (mods[0].startsWith('Forward')) fwd += neg; else right += neg; });
     const len = Math.hypot(fwd, right) || 1;
     const fx = fwd / Math.max(1, len), rx = right / Math.max(1, len);
     const lampDefs = [['Gameplay', 'Dash'], ['Gameplay', 'Interact'], ['Mining', 'Drill'], ['UI', 'Pause'], ['Debug', 'ToggleConsole']];
     const lamps = lampDefs.map(([c, name]) => {
       const on = pressed(c, name);
-      const blocked = !activeCtx(c) || (s.paused && c === 'Gameplay');
+      const blocked = !activeCtx(c) || (s.ctxOn.UI && c === 'Gameplay');
       return { name, state: blocked ? 'context off' : (on ? 'triggered' : 'idle'), dot: on ? '#7DCB9A' : (blocked ? '#3F4450' : '#4A505C'), bg: on ? '#16301F' : '#15181D', border: on ? '#2C5A3D' : '#23272F' };
     });
     const valueCode = act.type === 'Axis2D' ? 'const FVector2 ' + s.act + ' = Input.GetAxis2D("' + s.act + '");' : (act.type === 'Axis1D' ? 'const float ' + s.act + ' = Input.GetAxis("' + s.act + '");' : 'if (Input.WasActionPressed("' + s.act + '")) { … }');
@@ -211,7 +220,8 @@ class Component extends DCLogic {
       ctxName: s.ctx, ctxPrio: ctx.prio, ctxWhen: ctx.when, actName: s.act,
       snippet: '// gameplay code reads actions, never keys\n' + valueCode,
       addAction: () => { const c = D[s.ctx]; let n = 1; while (c.actions['NewAction' + n]) n++; const name = 'NewAction' + n; this.setState({ act: name, data: Object.assign({}, D, { [s.ctx]: Object.assign({}, c, { actions: Object.assign({}, c.actions, { [name]: { type: 'Bool', b: [] } }) }) }) }); }, addBinding: () => this.setBindings((b) => b.concat([['Keyboard', '—', [], 'Pressed']])),
-      paused: s.paused, togglePaused: () => this.setState({ paused: !s.paused }),
+      ctxRows: Object.keys(D).sort((a, b) => D[b].prio - D[a].prio).map((name, i) => ({ name, prio: D[name].prio, on: !!s.ctxOn[name], bg: i % 2 ? '#1C1F26' : '#181B21', toggle: () => this.setState({ ctxOn: Object.assign({}, s.ctxOn, { [name]: !s.ctxOn[name] }) }) })),
+      gamepadLine: 'Gamepad: none connected · keyboard and mouse',
       dotX: (50 + rx * 40).toFixed(1), dotY: (50 - fx * 40).toFixed(1), moveText: '(' + fx.toFixed(2) + ', ' + rx.toFixed(2) + ')  forward, right',
       testHint: s.focused ? 'listening: press W A S D, Space, E, F, Escape, `' : 'click the area below, then press keys',
       testOutline: s.focused ? '2px solid ' + accent : '1px dashed #2B303A',
@@ -225,7 +235,7 @@ class Component extends DCLogic {
         const hit = [];
         Object.keys(D).forEach((c) => Object.keys(D[c].actions).forEach((name) => { if (D[c].actions[name].b.some((b) => b[0] === 'Keyboard' && b[1] === k)) hit.push([c, name]); }));
         if (!hit.length) record(k + ' · no action', '#6B7280');
-        hit.forEach(([c, name]) => { const blocked = !activeCtx(c) || (s.paused && c === 'Gameplay'); record(k + ' → ' + name + (blocked ? ' (blocked: ' + (s.paused && c === 'Gameplay' ? 'UI consumes it' : 'context off') + ')' : ''), blocked ? '#E6B061' : '#7DCB9A'); });
+        hit.forEach(([c, name]) => { const blocked = !activeCtx(c) || (s.ctxOn.UI && c === 'Gameplay'); record(k + ' → ' + name + (blocked ? ' (blocked: ' + (s.ctxOn.UI && c === 'Gameplay' ? 'UI consumes it' : 'context off') + ')' : ''), blocked ? '#E6B061' : '#7DCB9A'); });
       },
       testUp: (ev) => { const k = this.keyName(ev); const d = Object.assign({}, this.state.down); delete d[k]; this.setState({ down: d }); }
     };

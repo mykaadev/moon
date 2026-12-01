@@ -7,6 +7,7 @@
 #include <imgui_internal.h>
 
 #include <cfloat>
+#include <cstdlib>
 #include <initializer_list>
 
 static constexpr FLogCategory LogUI{"UI"};
@@ -155,7 +156,7 @@ TResult<void> MUIContext::SaveLayoutAs(FStringView Name)
     const FString Trimmed = FString(Name).TrimStartAndEnd();
     if (Trimmed.IsEmpty())
     {
-        return MakeError("Give the layout a name.");
+        return MakeError("Enter a name.");
     }
     for (const char Character : Trimmed)
     {
@@ -167,7 +168,7 @@ TResult<void> MUIContext::SaveLayoutAs(FStringView Name)
     }
     if (IsPresetLayout(Trimmed))
     {
-        return MakeError("'{}' is a preset of the engine. Choose another name.", Trimmed);
+        return MakeError("\xE2\x80\x9C{}\xE2\x80\x9D is a preset name. Pick another.", Trimmed);
     }
     const FString Directory = GetSavedLayoutDirectory();
     if (Directory.IsEmpty())
@@ -539,36 +540,65 @@ void MUIContext::DrawSaveLayoutDialog()
         bSaveLayoutDialogOpen = false;
         return;
     }
-    FUI::Title("Save layout as");
-    FUI::Space(4.0f);
-    FUI::Text("Saves where the panels are now, under a name of your own.", EUITone::Muted);
-    FUI::Space(8.0f);
+
+    // A compact dialog: the title, the name (red with the reason when it cannot be saved), and the keys and buttons
+    FUI::Heading("Save layout as");
     if (ImGui::IsWindowAppearing())
     {
         ImGui::SetKeyboardFocusHere();
+        SaveLayoutError.Clear();
     }
-    FUI::SetNextWidth(FUI::Scaled(FUI::DialogWidth));
-    FUI::TextField("LayoutName", SaveLayoutName, "My layout");
-    const EUIConfirm Choice = FUI::DialogButtons("Save", EUIButton::Primary, !FStringView(SaveLayoutName).TrimStartAndEnd().IsEmpty());
-    if (Choice == EUIConfirm::Confirmed)
+    FUI::SetNextWidth(FUI::Scaled(FUI::DialogWidth * 0.75f));
+    if (FUI::TextField("LayoutName", SaveLayoutName, "Name", EUIFont::Text, SaveLayoutError.IsEmpty() ? EUITone::Normal : EUITone::Error))
+    {
+        SaveLayoutError.Clear();
+    }
+    if (!SaveLayoutError.IsEmpty())
+    {
+        FUI::TextInFont(SaveLayoutError, EUIFont::Small, EUITone::Error);
+    }
+    FUI::Space(4.0f);
+    {
+        const FUIFontScope Small(EUIFont::Small);
+        FUI::AlignToFields();
+        FUI::Text("Enter saves \xC2\xB7 Esc cancels", EUITone::Faint);
+    }
+    FUI::SameLine();
+    FUI::AlignRight(FUI::GetButtonWidth("Cancel") + FUI::GetButtonWidth("Save") + FUI::GetItemSpacing().X);
+    const bool bCancel = FUI::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
+    FUI::SameLine();
+    const bool bSave = FUI::Button("Save", EUIButton::Primary) || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
+    if (bCancel)
+    {
+        bSaveLayoutDialogOpen = false;
+        ImGui::CloseCurrentPopup();
+    }
+    else if (bSave)
     {
         if (const TResult<void> Saved = SaveLayoutAs(SaveLayoutName); Saved.IsError())
         {
-            // The dialog opens again in the next frame, so the user can choose another name
-            Notify(EUINotify::Error, Saved.GetError().Message);
-            bSaveLayoutDialogRequested = true;
+            SaveLayoutError = Saved.GetError().Message;
         }
         else
         {
-            Notify(EUINotify::Success, FString::Format("Saved the layout \"{}\".", LayoutName));
+            Notify(EUINotify::Success, FString::Format("Saved \xE2\x80\x9C{}\xE2\x80\x9D to {}.", LayoutName, GetSavedLayoutPath(LayoutName)));
             bSaveLayoutDialogOpen = false;
+            ImGui::CloseCurrentPopup();
         }
     }
-    else if (Choice == EUIConfirm::Cancelled)
-    {
-        bSaveLayoutDialogOpen = false;
-    }
     FUI::EndDialog();
+}
+
+FString MUIContext::GetSavedLayoutPath(FStringView Name) const
+{
+    // The home folder reads as ~, as people write it
+    const FString Path = FPath::Combine(GetSavedLayoutDirectory(), FString::Format("{}.toml", Name));
+    const char* const Home = std::getenv("HOME");
+    if (Home != nullptr && Home[0] != '\0' && Path.StartsWith(FString::Format("{}/", Home)))
+    {
+        return FString::Format("~{}", FStringView(Path).RightChop(FStringView(Home).Len()));
+    }
+    return Path;
 }
 
 void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)

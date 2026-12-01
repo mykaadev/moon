@@ -103,13 +103,25 @@ private:
     /** Draws the templates as cards in a grid; true when one is clicked, which becomes the selected template */
     bool DrawTemplateGrid();
 
+    /** Draws a template as a card with a larger picture, its folder and "Use this template", Width pixels wide; true when the button is pressed */
+    [[nodiscard]] bool DrawTemplateDetails(const FProjectTemplate& Template, float Width);
+
+    /** Draws a template's picture, Height pixels tall before scaling, across the width */
+    static void DrawTemplatePicture(float Height);
+
+    /** Shows NewView, and reads the templates again when it shows them */
+    void SetView(EView NewView);
+
+    /** Reads the template folders */
+    void RefreshTemplates();
+
     /** Draws the build state and the build log */
     void DrawOutput(FVector2 Size);
 
     /** Draws the new-project form */
     void DrawNewProjectView(class MApplication& Application);
 
-    /** Draws the available templates */
+    /** Draws the available templates, with their folders and how a template becomes a project */
     void DrawTemplatesView();
 
     /** Builds the project of ProjectFile and starts its game */

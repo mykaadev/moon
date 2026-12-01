@@ -112,7 +112,8 @@ input{font:inherit;color:inherit}
             <dl style="margin: 0; display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 5px 10px; font-size: 12px">
               <dt style="color: #858D9B">Id</dt><dd class="mono" style="margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px">{{ selId }}</dd>
               <dt style="color: #858D9B">Version</dt><dd style="margin: 0">{{ selVersion }}</dd>
-              <dt style="color: #858D9B">Modules</dt><dd style="margin: 0">{{ selModules }}</dd>
+              <dt style="color: #858D9B">Startup data</dt><dd style="margin: 0">{{ selStartup }}</dd>
+              <dt style="color: #858D9B">Folder</dt><dd class="mono" style="margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px">{{ selFolder }}</dd>
             </dl>
             <div role="radiogroup" aria-label="Build configuration" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 6px; background: #0F1115">
               <sc-for list="{{ configs }}" as="c" hint-placeholder-count="3">
@@ -133,7 +134,7 @@ input{font:inherit;color:inherit}
               </div>
             </div>
             <div style="font-size: 11px; color: #858D9B">Same as running</div>
-            <code class="mono" style="display: block; margin-top: -8px; padding: 8px; border-radius: 5px; background: #0F1115; border: 1px solid #23272F; font-size: 11px; color: #C5CAD3; word-break: break-all">{{ selCommand }}</code>
+            <div style="display: flex; gap: 4px; margin-top: -4px"><input class="fld mono" aria-label="Command" aria-readonly="true" value="{{ selCommand }}" onChange="{{ noop }}" style="font-size: 11px; color: #C5CAD3"><button class="btn" onClick="{{ copyCmd }}">{{ copyLabel }}</button></div>
           </section>
         </div>
 
@@ -219,9 +220,30 @@ input{font:inherit;color:inherit}
             <div style="font-size: 12px; font-weight: 600; color: #A0A7B4">Will create</div>
             <div class="mono" style="padding: 8px 10px; border-radius: 4px; background: #0F1115; border: 1px solid #23272F; font-size: 11.5px; line-height: 1.6; white-space: pre; overflow-x: auto; color: #C5CAD3">{{ tree }}</div>
             <div style="font-size: 12px; font-weight: 600; color: #A0A7B4">Same as running</div>
-            <code class="mono" style="display: block; padding: 10px; border-radius: 6px; background: #0F1115; border: 1px solid #23272F; font-size: 11.5px; color: #C5CAD3; word-break: break-all">{{ newCommand }}</code>
+            <div style="display: flex; gap: 4px"><input class="fld mono" aria-label="Command" aria-readonly="true" value="{{ newCommand }}" onChange="{{ noop }}" style="font-size: 11px; color: #C5CAD3"><button class="btn" onClick="{{ copyCmd }}">{{ copyLabel }}</button></div>
           </div>
         </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ viewTemplates }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px 16px">
+        <h1 style="margin: 0; font-size: 16px; font-weight: 600">Templates</h1>
+        <p style="margin: 0; color: #A0A7B4; max-width: 720px">A new project starts as a copy of a template folder in Engine/Templates. To make your own, copy Blank and edit its Template.toml; it shows up here at once.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px">
+          <sc-for list="{{ templates }}" as="t" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 5px; background: #181B21; border: 1px {{ t.borderStyle }} #2B303A; opacity: {{ t.opacity }}">
+              <span class="shot" style="height: 84px; border-radius: 3px; position: relative; display: block; background-color: #151A24">
+                <span style="position: absolute; left: 0; right: 0; bottom: 0; height: {{ t.groundH }}; background: #323946"></span>
+                <span style="position: absolute; left: 44%; bottom: {{ t.heroBottom }}; width: 14px; height: 14px; border-radius: 2px; background: #6FA8FF"></span>
+              </span>
+              <span style="display: flex; align-items: center; gap: 8px"><span style="font-weight: 600">{{ t.name }}</span><sc-if value="{{ t.tag }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; padding: 1px 6px; border-radius: 3px; background: #2A2F39; color: #A0A7B4">{{ t.tag }}</span></sc-if></span>
+              <span style="font-size: 12px; color: #A0A7B4">{{ t.desc }}</span>
+              <span class="mono" style="font-size: 10.5px; color: #858D9B">{{ t.path }}</span>
+              <button class="btn" onClick="{{ t.use }}" disabled="{{ t.disabled }}" style="align-self: flex-start">Use this template</button>
+            </div>
+          </sc-for>
+        </div>
+        <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; color: #A0A7B4; font-size: 12px; line-height: 1.5">While copying, __ProjectName__ in file and folder names becomes the project name, and the ProjectName, ProjectId and EngineDirectory placeholders inside files are filled in.</div>
       </div>
     </sc-if>
   </main>
@@ -231,7 +253,7 @@ input{font:inherit;color:inherit}
 class Component extends DCLogic {
   state = {
     view: 'projects', sel: 'sandbox', search: '', config: 'Development',
-    name: 'MyGame', folder: '…/Software/moon/Projects', desc: '', template: 'blank',
+    name: 'MyGame', folder: '/mnt/dev/Dev/Software/moon/Projects', desc: '', template: 'blank', copied: false,
     log: [], running: false, pct: 0, result: null,
     projects: [
       { id: 'sandbox', name: 'Sandbox', path: '…/moon/Projects/Sandbox/Sandbox.project', desc: 'A place to try engine features.', guid: 'd477ab66-4a2a-49ed-8311-c837cbdae3e1', version: '0.1.0', status: 'built', opened: 'Today, 18:52', thumb: '#2C4A7A' },
@@ -292,7 +314,7 @@ class Component extends DCLogic {
     const s = this.state;
     const accent = this.props.accent ?? '#86A9F4';
     const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
-    const chip = { built: ['Built · ' + s.config, '#16301F', '#8FDCAB'], never: ['Never built', '#2A2F39', '#C5CAD3'], failed: ['Build failed', '#3A1A1E', '#F5A3AA'], missing: ['Folder not found', '#3A2E14', '#F2CC8F'] };
+    const chip = { built: ['Built · ' + s.config, '#16301F', '#8FDCAB'], never: ['Not built', '#2A2F39', '#C5CAD3'], failed: ['Build failed', '#3A1A1E', '#F5A3AA'], missing: ['Folder not found', '#3A2E14', '#F2CC8F'] };
 
     const q = s.search.trim().toLowerCase();
     const list = s.projects.filter((p) => !q || p.name.toLowerCase().includes(q));
@@ -325,7 +347,7 @@ class Component extends DCLogic {
     const nav = [['projects', 'Projects'], ['new', 'New Project'], ['templates', 'Templates'], ['docs', 'Documentation']].map(([id, label]) => ({
       label, current: s.view === id ? 'page' : 'false', bg: s.view === id ? hexA(accent, 0.16) : 'transparent', fg: s.view === id ? '#E4E7EC' : '#A0A7B4',
       isProjects: id === 'projects', isNew: id === 'new', isTemplates: id === 'templates', isDocs: id === 'docs',
-      pick: () => { if (id === 'projects' || id === 'new') this.setState({ view: id }); }
+      pick: () => { if (id !== 'docs') this.setState({ view: id }); }
     }));
 
     const tdefs = [
@@ -334,6 +356,7 @@ class Component extends DCLogic {
       ['third', '3D Third Person', 'Suggested: character, orbit camera and a lit level once 3D lands (roadmap step 7).', 'idea', '0', '30%']
     ];
     const templates = tdefs.map(([id, name, desc, tag, groundH, heroBottom]) => ({
+      path: tag ? 'Suggested, not made yet' : 'Engine/Templates/' + name, use: () => this.setState({ view: 'new', template: id }),
       name, desc, tag, groundH, heroBottom, shotCls: 'shot', on: s.template === id, disabled: !!tag,
       border: s.template === id ? accent : '#2B303A', borderStyle: tag ? 'dashed' : 'solid', opacity: tag ? 0.62 : 1,
       pick: () => this.setState({ template: id })
@@ -345,13 +368,14 @@ class Component extends DCLogic {
 
     return {
       accent, nav, projects, configs, templates, tree,
-      viewProjects: s.view === 'projects', viewNew: s.view === 'new',
+      viewProjects: s.view === 'projects', viewNew: s.view === 'new', viewTemplates: s.view === 'templates',
+      noop: () => {}, copyLabel: s.copied ? 'Copied' : 'Copy', copyCmd: () => { this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1500); },
       goNew: () => this.setState({ view: 'new' }), goProjects: () => this.setState({ view: 'projects' }),
       search: s.search, onSearch: (ev) => this.setState({ search: ev.target.value }),
       projectCount: s.projects.length, noResults: list.length === 0,
-      selName: sel.name, selDesc: sel.desc || 'No description.', selId: sel.guid, selVersion: sel.version, selModules: missing ? '—' : sel.name,
+      selName: sel.name, selDesc: sel.desc || 'No description.', selId: sel.guid, selVersion: sel.version, selStartup: missing ? '—' : 'None', selFolder: dir,
       selThumb: missing ? '#3A3F4A' : '#6FA8FF',
-      selShotNote: missing ? 'The folder was moved or deleted' : 'Thumbnail: last -Screenshot of the game',
+      selShotNote: missing ? 'The folder was moved or deleted' : 'No screenshot yet · game thumbnails come later',
       selCommand: 'Engine/Build.sh ' + s.config + ' --project ' + dir + ' --run',
       buildLabel: missing ? 'Locate Folder…' : (s.running ? 'Building…' : 'Build & Run'),
       buildDisabled: s.running,

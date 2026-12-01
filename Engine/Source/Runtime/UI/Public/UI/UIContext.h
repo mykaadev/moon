@@ -149,6 +149,9 @@ private:
     /** Draws the dialog of Save layout as, while it is open */
     void DrawSaveLayoutDialog();
 
+    /** Where the saved layout Name is written, with the home folder as ~ */
+    [[nodiscard]] FString GetSavedLayoutPath(FStringView Name) const;
+
     /** The tone of a notification's dot */
     [[nodiscard]] static EUITone GetNotifyTone(EUINotify Kind);
 
@@ -299,4 +302,7 @@ private: // Variables
 
     /** The name typed into the Save layout as dialog */
     FString SaveLayoutName;
+
+    /** Why the last Save of the dialog failed, shown under the name, or empty */
+    FString SaveLayoutError;
 };
