@@ -9,6 +9,7 @@ enum class EAssetType : uint8
     Font,    // A TrueType font: .ttf
     Data,    // Authored values: .toml
     InputActions, // Input contexts, actions and bindings: .input
+    Level,        // A level: .level, with its objects in the Objects folder beside it
 };
 
 // Names and file extensions of the asset types

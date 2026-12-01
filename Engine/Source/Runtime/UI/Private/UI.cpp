@@ -1410,16 +1410,23 @@ void SUI::LayoutMenuItems()
     }
 }
 
+float SUI::GetLayoutStatusWidth()
+{
+    const SUIContext& Context = SUIContext::Get();
+    float Width = MeasureText("Layout:", EUIFont::Small) + Scaled(4.0f) + MeasureText(Context.GetLayoutName(), EUIFont::Small) + ImGui::GetStyle().ItemSpacing.x;
+    if (Context.IsLayoutModified())
+    {
+        Width += Scaled(4.0f) + MeasureText("\xC2\xB7 modified", EUIFont::Small);
+    }
+    return Width;
+}
+
 void SUI::LayoutStatus()
 {
     const SUIContext& Context = SUIContext::Get();
     const FString Name = Context.GetLayoutName();
     const FStringView Modified = "\xC2\xB7 modified";
-    float Width = MeasureText("Layout:", EUIFont::Small) + Scaled(4.0f) + MeasureText(Name, EUIFont::Small) + ImGui::GetStyle().ItemSpacing.x;
-    if (Context.IsLayoutModified())
-    {
-        Width += Scaled(4.0f) + MeasureText(Modified, EUIFont::Small);
-    }
+    const float Width = GetLayoutStatusWidth();
     const float Right = ImGui::GetWindowContentRegionMax().x;
     if (ImGui::GetCursorPosX() < Right - Width)
     {

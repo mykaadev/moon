@@ -48,7 +48,8 @@ A component is named by its name for people or its type, `Sprite` or `FSpriteCom
 | `play.pause` | Pause or Resume | | pauses the game, or lets it run again |
 | `play.step` | Step One Frame | | while paused, one fixed step |
 | `play.stop` | Stop | Esc | ends the game and throws its world away |
-| `file.quit` | Quit | | closes the editor |
+| `file.quit` | Quit | | closes the editor, after asking when the level has unsaved objects |
+| `level.new`, `level.open`, `level.saveAs`, `file.saveAll`, `level.setStartup` | | Ctrl O, Ctrl S | the [level commands](Levels.md#commands) |
 | `entity.create`, `entity.delete`, `entity.duplicate` | | Ctrl Shift N, Del, Ctrl D | as above, on the selection |
 
 Shortcuts are written as the names of their keys, modifiers first: `Ctrl Shift N`, `Del`, `F2`, `Alt P`. They do nothing while a text field has the keyboard; while the game has it, only the play controls listen, so Esc still stops the game.

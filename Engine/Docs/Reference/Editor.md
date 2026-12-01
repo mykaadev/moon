@@ -17,9 +17,9 @@ Debug and Development builds have an editor; Shipping builds are for players and
 
 | Part | Is |
 | --- | --- |
-| Menu bar | **Moon** and the project's name; **File** (Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Entity** (Create Entity, Duplicate Entity, Delete Entities), **Window** (every panel, and the [layouts](UI.md#layouts)); the play controls in the middle; **Run a command…**, **Insights** and the layout in use at the end. Menu items show their commands' shortcuts and grey out while a command cannot run |
+| Menu bar | **Moon** and the project's name; **File** (New Level, Open Level, Save All, Save Level As…, Set as Startup Level, Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Entity** (Create Entity, Duplicate Entity, Delete Entities), **Window** (every panel, and the [layouts](UI.md#layouts)); the play controls in the middle of the free room; **Run a command…**, **Insights**, **Save** with the number of unsaved objects, and the layout in use at the end. Menu items show their commands' shortcuts and grey out while a command cannot run |
 | **Viewport** (`Level.Viewport`) | the shown world, drawn into a picture |
-| **Outliner** (`Level.Outliner`) | the shown world's entities, children under their parents, with a search |
+| **Outliner** (`Level.Outliner`) | the level's name, then the shown world's entities, children under their parents, with a search |
 | **Details** (`Level.Details`) | the selected entity: its name and each of its components, with their properties |
 | **History** (`Level.History`) | the edit world's changes, the newest first, with Undo and Redo; opened from **Edit → History** |
 | **Content Browser** (`Assets.ContentBrowser`) | the project's assets, with a picture for each texture |
@@ -31,12 +31,12 @@ The editor starts with the "Level design" layout: the Content Browser on the lef
 
 | | Stopped | Playing |
 | --- | --- | --- |
-| The shown world | the **edit world**, the editor's own | the **play world**: the game's world, which its `OnStart` filled |
-| What fills it | entities you add by hand; levels will fill it later | the game's code, as when it runs alone |
+| The shown world | the **edit world**, the editor's own | the **play world**: the game's world |
+| What fills it | the open [level](Levels.md), and what you add, change and delete | a copy of the edit world, then the game's code in its `OnStart`, as when it runs alone |
 | The viewport's camera | the editor's: from above, pan and zoom | the world's own camera, with the game's backdrop and overlay |
-| When it ends | when the editor closes; nothing is saved yet | at **Stop**: the play world is thrown away |
+| When it ends | when another level opens or the editor closes; **Save All** keeps it | at **Stop**: the play world is thrown away |
 
-**Play** gives the game a fresh world, creates the game with the project's `CreateGame` and calls its `OnStart`. While it plays, the editor passes the frame callbacks to the game, and the application steps the play world. **Pause** stops both; **Step** runs one fixed step of both; **Stop** calls the game's `OnShutdown`, throws the play world away and clears the input actions the game added, so the next Play starts clean. The edit world stays as it was through all of it.
+**Play** gives the game a fresh world with a copy of the edit world's entities, as the level would load, creates the game with the project's `CreateGame` and calls its `OnStart`. While it plays, the editor passes the frame callbacks to the game, and the application steps the play world. **Pause** stops both; **Step** runs one fixed step of both; **Stop** calls the game's `OnShutdown`, throws the play world away and clears the input actions the game added, so the next Play starts clean. The edit world stays as it was through all of it.
 
 A game runs in the editor without changes. It needs only to undo in `OnShutdown` what it registered in `OnStart` (panels, console commands, settings), as a game should anyway.
 
@@ -57,13 +57,17 @@ Details shows the selected entity's name, then each of its [reflected](Reflectio
 
 In the edit world, each edit is one undoable transaction, from the press on a field to its release, with the command line that makes the same change (`property.set`, `property.reset` or `entity.rename`). The play world keeps no history; Stop throws its changes away.
 
+## Levels
+
+The editor opens the project's startup level, or the one `-Level=Levels/Arena` names, or an untitled level. **Ctrl S** saves the objects that changed; an untitled level asks for a name first, and becomes `Content/Levels/<Name>`. Before New Level, another level or quitting would lose unsaved objects, the editor asks **Save changes before closing?** with Save all, Don't save and Cancel. [Levels](Levels.md) describes the files.
+
 ## Undo, the palette and History
 
 **Ctrl Z** undoes the last change to the edit world and **Ctrl Y** makes it again; the Edit menu names what they take back. **Ctrl K**, or **Run a command…** in the menu bar, opens the command palette: type part of a command's title or id, choose it with the arrows, type its inputs if it needs them, and press Enter. The History panel lists each change with who made it (You, or the Console), how many commands it ran and when; a click shows the commands. [Commands and Undo](Commands.md) lists every command and shortcut.
 
 ## The Content Browser
 
-Every asset of the project's `Content` folder, as tiles: a picture for each texture, the kind of asset for the others, with the name and the kind below. Type in the search to filter by path; hover a tile for its path. **Double-click a texture** to place it as a sprite in the middle of the view, one centimeter per pixel.
+Every asset of the project's `Content` folder, as tiles: a picture for each texture, the kind of asset for the others, with the name and the kind below. Type in the search to filter by path; hover a tile for its path. **Double-click a texture** to place it as a sprite in the middle of the view, one centimeter per pixel; in the edit world this is one undoable change made of four commands. **Double-click a level** to open it.
 
 ## Commands
 
@@ -86,10 +90,11 @@ Every [command](Commands.md#the-editors-commands) runs from the console by its i
 | `MEditor` | the [application client](EngineModule.md#mapplicationclient-and-mgame) that owns the edit world, its history and the commands, the game while it plays, the selection and the panels |
 | `SEditorToolbar`, `SViewportPanel`, `SOutlinerPanel`, `SDetailsPanel`, `SContentBrowserPanel`, `SHistoryPanel`, `SCommandPalette` | the menu bar, the panels and the palette, each in `Programs/Editor/Private` |
 | `MTransactions`, `MCommands`, `FWorldCommands` | the [undo history and the commands](Commands.md), in the Authoring module; the editor owns one of each for the edit world |
+| `MLevelDocument`, `FLevelCommands`, `SLevelDialogs` | the open [level](Levels.md), its commands, and the dialogs that open, save and ask before work is lost |
 | `<Project>Editor` | made by [`engine_project`](BuildSystem.md#engine_project) from a generated `main()`, EditorProgram and the project's modules |
 
 The application gives an editor what it needs: `FApplicationDesc::DeveloperTools = EDeveloperTools::Docked` keeps the developer panels without the overlay's menu bar, `DefaultLayout` picks the starting layout, `bDrawWorld = false` lets the client draw the world itself, and `SetWorldRunning`, `StepWorld` and `ResetWorld` pause, step and replace the game's world ([Engine Module](EngineModule.md#while-running)). The viewport draws into a [render target](EngineModule.md#mrenderer) and shows it with `SUI::Image`.
 
 ## What comes next
 
-Levels save and load the edit world, and play copies it (foundations step 5). Later: transform gizmos and snapping, view modes, the Show menu and the navigation gizmo, mouse input for games in the viewport, several levels in tabs, and Build & Run from the editor.
+Later: transform gizmos and snapping, view modes, the Show menu and the navigation gizmo, mouse input for games in the viewport, several levels in tabs, and Build & Run from the editor.

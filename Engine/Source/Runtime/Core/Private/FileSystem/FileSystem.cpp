@@ -144,6 +144,17 @@ TResult<void> FFileSystem::DeleteDirectoryRecursively(FStringView Path)
     return {};
 }
 
+TResult<void> FFileSystem::DeleteFile(FStringView Path)
+{
+    std::error_code Error;
+    std::filesystem::remove(FStdPathConversion::ToStdPath(Path), Error);
+    if (Error)
+    {
+        return MakeError("Cannot delete '{}': {}.", Path, Error.message());
+    }
+    return {};
+}
+
 TResult<TArray<FString>> FFileSystem::ListFiles(FStringView Directory, bool bRecursive)
 {
     const std::filesystem::path Root = FStdPathConversion::ToStdPath(Directory);

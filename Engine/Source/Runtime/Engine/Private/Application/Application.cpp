@@ -6,6 +6,7 @@
 #include "FileSystem/Path.h"
 #include "Platform/PlatformPaths.h"
 #include "Rendering/Renderer.h"
+#include "World/Level.h"
 #include "World/WorldRenderer.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
@@ -281,6 +282,14 @@ MApplication::~MApplication()
 
 int32 MApplication::Run(MApplicationClient& Client)
 {
+    // The startup level's entities are there when the game starts
+    if (Desc.StartupLevel.IsValid())
+    {
+        if (const TResult<int32> Loaded = LoadLevel(Desc.StartupLevel); Loaded.IsError())
+        {
+            FLog::Error(LogApplication, "The startup level cannot load: {}", Loaded.GetError().Message);
+        }
+    }
     Client.OnStart(*this);
 
     // -Exec="stat fps;show colliders" runs console commands once the game has registered its own
@@ -301,6 +310,16 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             ENGINE_TRACE_SCOPE("PollEvents");
             PollEvents();
+        }
+
+        // Closing the window asks the client first, which may keep running to ask about unsaved work
+        if (bCloseRequested)
+        {
+            bCloseRequested = false;
+            if (Client.OnCloseRequested(*this))
+            {
+                RequestExit();
+            }
         }
         if (bExitRequested)
         {
@@ -417,6 +436,21 @@ void MApplication::ResetWorld()
     bWorldStepPending = false;
 }
 
+TResult<int32> MApplication::LoadLevel(FAssetId Level)
+{
+    const TResult<FString> LevelFile = Assets->FindSourcePath(Level, EAssetType::Level);
+    if (LevelFile.IsError())
+    {
+        return LevelFile.GetError();
+    }
+    const TResult<int32> Loaded = FLevel::Load(*GameWorld, ComponentTypes, *LevelFile);
+    if (Loaded.IsOk())
+    {
+        FLog::Info(LogApplication, "Loaded the level {} ({} entities).", FPath::GetBaseFileName(*LevelFile), *Loaded);
+    }
+    return Loaded;
+}
+
 void MApplication::RequestExit(int32 InExitCode)
 {
     bExitRequested = true;
@@ -438,7 +472,7 @@ void MApplication::PollEvents()
         switch (Event.type)
         {
         case SDL_EVENT_QUIT:
-            RequestExit();
+            bCloseRequested = true;
             break;
 
         case SDL_EVENT_KEY_DOWN:

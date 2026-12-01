@@ -48,6 +48,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& Command
     Desc.ContentDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Content");
     Desc.ConfigDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Config");
     Desc.StartupData = Project->StartupData;
+    Desc.StartupLevel = Project->StartupLevel;
     if (const TResult<void> Applied = Desc.ApplyCommandLine(CommandLine); Applied.IsError())
     {
         return Applied.GetError();
@@ -55,7 +56,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& Command
     return Desc;
 }
 
-int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
+int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction, FRegisterComponentsFunction RegisterComponentsFunction)
 {
     const FCommandLine CommandLine = FCommandLine::Parse(ArgumentCount, Arguments);
     const TResult<FApplicationDesc> Desc = MakeProjectApplicationDesc(CommandLine, ProjectName);
@@ -71,6 +72,9 @@ int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName,
         FLog::Error(LogGameProgram, "{}", Application.GetError().Message);
         return 1;
     }
+
+    // The game's components are known before the startup level loads
+    RegisterComponentsFunction(Application.GetValue()->GetComponentTypes());
 
     // Declared after the application, so that it is destroyed first
     const TUniquePtr<MGame> Game = CreateGameFunction();

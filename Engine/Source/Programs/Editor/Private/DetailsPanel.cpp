@@ -103,7 +103,7 @@ void SDetailsPanel::Draw()
                 Edit->Changes.Add({.Path = FString::Format("{}.{}", ComponentName, Change.Path), .bReset = Change.bReset});
             }
         };
-        bChanged = SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, Assets, OnBeforeEdit) || bChanged;
+        bChanged = SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, {.Assets = Assets, .World = &Editor.GetShownWorld()}, OnBeforeEdit) || bChanged;
     }
 
     // A moved entity jumps to its new place instead of sliding there

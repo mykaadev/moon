@@ -34,6 +34,9 @@ public: // Functions
     /** Called once per frame after the world is drawn, for what goes on top, such as the HUD. Does not change state */
     virtual void OnRender(class MRenderer& /*Renderer*/) {}
 
+    /** Called when the user closes the window. Returns true to quit; false keeps running, such as to ask about unsaved work first. RequestExit does not call it */
+    virtual bool OnCloseRequested(class MApplication& /*Application*/) { return true; }
+
     /** Called once, after the last frame */
     virtual void OnShutdown(class MApplication& /*Application*/) {}
 };

@@ -2,6 +2,7 @@
 
 #include "Application/Application.h"
 #include "Editor.h"
+#include "LevelDocument.h"
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
@@ -54,7 +55,7 @@ void SOutlinerPanel::Draw()
         { Rows.Add({Entity, Entity.GetParent()}); });
     Rows.Sort([](const FRow& Left, const FRow& Right)
         { return Left.Entity.GetNumber() < Right.Entity.GetNumber(); });
-    SUI::TextInFont(FString::Format("{} entities \xC2\xB7 {}", Rows.Num(), Editor.IsPlaying() ? "play world" : "edit world"), EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont(FString::Format("{} \xC2\xB7 {} entities \xC2\xB7 {}", Editor.GetLevel().GetName(), Rows.Num(), Editor.IsPlaying() ? "play world" : "edit world"), EUIFont::Small, EUITone::Faint);
 
     static constexpr FUIColumn Columns[] = {{"Name", 0.0f, 1.0f}};
     if (!SUI::BeginTable("Entities", Columns, 0.0f, false))

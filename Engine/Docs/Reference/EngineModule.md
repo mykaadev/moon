@@ -37,6 +37,7 @@ Games never write this: the game program does it for them ([how a game is built]
 | `ContentDirectory` | empty | the folder with the project's assets; empty means no assets |
 | `ConfigDirectory` | empty | the folder with the project's [settings files](Settings.md#layers); empty means none |
 | `StartupData` | invalid | the data asset to read at startup; see [Assets](Assets.md) |
+| `StartupLevel` | invalid | the level whose entities are in the world before the client's `OnStart`; see [Levels](Levels.md#the-startup-level) |
 | `CommandLine` | empty | the command line, for the client's own options |
 | `DeveloperTools` | `Overlay` | how Debug and Development builds show the [developer tools](#the-developer-overlay): `Overlay` (a menu bar and panels over the game, toggled with the developer key), `Docked` (the panels only, always shown, for a client with its own menu bar, such as the [editor](Editor.md)), or `None` (the Launcher) |
 | `DeveloperKey` | `EKey::F1` | the key that shows the developer overlay; empty for none |
@@ -47,7 +48,7 @@ Games never write this: the game program does it for them ([how a game is built]
 
 `Desc.ApplyCommandLine(CommandLine)` keeps the command line and fills `ExitAfterFrames` and `ScreenshotPath` from `-ExitAfterFrames=N` and `-Screenshot=File`, so every program supports them the same way.
 
-`Create` fails with a readable error when the content folder has broken `.meta` files, or when the startup data is missing or cannot be read. The game program fills `ContentDirectory`, `ConfigDirectory` and `StartupData` from the project file. `Create` reads the settings files before it opens the window, and fails when `p.FixedStepRate` is not above 0.
+`Create` fails with a readable error when the content folder has broken `.meta` files, or when the startup data is missing or cannot be read. The game program fills `ContentDirectory`, `ConfigDirectory`, `StartupData` and `StartupLevel` from the project file. `Create` reads the settings files before it opens the window, and fails when `p.FixedStepRate` is not above 0.
 
 ### While running
 
@@ -61,10 +62,11 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetSettings()` | the [settings](Settings.md): the engine's, such as `r.VSync`, and the game's own |
 | `GetConsole()` | [the console](#the-console): its commands and output |
 | `GetWorld()` | the game's [world](World.md); the application steps it after `OnFixedUpdate` and `OnUpdate`, and draws its sprites |
-| `GetComponentTypes()` | the [component types](Reflection.md#components-in-tools) that tools can show, edit and save; register a game's own in `OnStart` |
+| `GetComponentTypes()` | the [component types](Reflection.md#components-in-tools) that tools can show, edit and save; a game registers its own in a static `RegisterComponents` |
 | `SetWorldRunning(bRunning)`, `IsWorldRunning()` | stop or resume stepping the game's world; the client's callbacks still run. The editor pauses a game this way |
 | `StepWorld()`, `IsWorldSteppingNow()` | while stopped, one fixed step of the world at the next fixed step; whether the world steps in the fixed step that runs now |
 | `ResetWorld()` | replace the game's world with an empty one; the old world's behaviors end at once. The editor starts and ends play this way |
+| `LoadLevel(LevelAsset)` | add the entities of a [level](Levels.md) to the game's world; returns how many |
 | `GetStartupData()` | the values of the project's startup data, or null when it has none |
 | `GetCommandLine()` | the command line, an [`FCommandLine`](CoreUtilities.md#command-line-fcommandline), for options of your own (`-Play`, `-Seed=3`) |
 | `GetTitle()` | the program's name, as in its window title |
@@ -80,6 +82,7 @@ Games never write this: the game program does it for them ([how a game is built]
 `MApplicationClient` is whatever the application runs. Its callbacks, in order:
 
 ```text
+(the startup level loads)
 OnStart(Application)
 every frame:
     OnFixedUpdate(Application, FixedDeltaTime)   0..N times, each followed by the world's fixed step
@@ -89,7 +92,13 @@ every frame:
 OnShutdown(Application)
 ```
 
-`MGame` is the client base class for game projects ([guide 3](../Guides/03-WritingGameCode.md#the-callbacks) explains which callback to use for what). A project declares its game class with `IMPLEMENT_GAME(MMyGame)`, which defines `CreateGame()`; the generated `main()` passes that function to the game program.
+When the user closes the window, `OnCloseRequested(Application)` answers first: true quits, false keeps running, as the editor does to ask about unsaved work. `RequestExit` does not ask.
+
+`MGame` is the client base class for game projects ([guide 3](../Guides/03-WritingGameCode.md#the-callbacks) explains which callback to use for what). A project declares its game class with `IMPLEMENT_GAME(MMyGame)`, which defines `CreateGame()` and `RegisterGameComponents()`; the generated `main()` passes both to the game program. `RegisterGameComponents` calls the game class's static `RegisterComponents(MComponentRegistry&)` when it has one, before the startup level loads:
+
+```cpp
+static void RegisterComponents(MComponentRegistry& Types) { Types.Register<FShipComponent>(); }
+```
 
 ## `MInput`
 

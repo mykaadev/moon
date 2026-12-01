@@ -32,8 +32,8 @@ struct FTransactionInfo final
 // The undo history of one world. A change happens inside a transaction: Begin it, call
 // Modify on each entity before changing it (or Created after making one), make the change,
 // and End it. The transaction keeps each entity's state before and after, as text of its
-// registered components and its parent, so Undo and Redo set the states back. Entities come
-// back with the numbers they had, so later transactions still find them
+// registered components, its parent and its lasting id, so Undo and Redo set the states back.
+// Entities come back with the numbers and ids they had, so later transactions still find them
 //
 //     Transactions.Begin("Rename Entity", EChangeSource::Editor);
 //     Transactions.Modify(Ship);
@@ -106,6 +106,9 @@ public: // Functions
     /** The world whose changes it keeps */
     [[nodiscard]] MWorld& GetWorld() const { return World; }
 
+    /** A number that grows each time the world changes through the history: a transaction kept, undone or done again */
+    [[nodiscard]] uint64 GetChangeCount() const { return ChangeCount; }
+
     /** The most transactions kept; the oldest go first */
     static constexpr int32 MaxTransactions = 100;
 
@@ -133,6 +136,9 @@ private: // Types
 
         /** The name, to make the entity again */
         FString Name{};
+
+        /** The lasting id */
+        FEntityId Id{};
 
         /** True when the entity has a parent */
         bool bHasParent = false;
@@ -187,6 +193,9 @@ private: // Variables
 
     /** How many Begin calls wait for their End */
     int32 Depth = 0;
+
+    /** Grows with each change to the world */
+    uint64 ChangeCount = 0;
 };
 
 // Begins a transaction and ends it when it goes out of scope

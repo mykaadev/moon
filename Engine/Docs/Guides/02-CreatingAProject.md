@@ -1,6 +1,6 @@
 # 2. Creating a Project
 
-**Guide 2 of 14** · Previous: [1. Getting Started](01-GettingStarted.md) · Next: [3. Writing Game Code](03-WritingGameCode.md) · [All guides](../README.md#guides)
+**Guide 2 of 15** · Previous: [1. Getting Started](01-GettingStarted.md) · Next: [3. Writing Game Code](03-WritingGameCode.md) · [All guides](../README.md#guides)
 
 A project is a folder with your game: its code, its content, and a [`.project` file](../Reference/ProjectsAndLauncher.md#the-project-file) that names it. Projects live outside the `Engine` folder, anywhere you like.
 

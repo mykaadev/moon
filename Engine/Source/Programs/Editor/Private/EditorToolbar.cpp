@@ -3,6 +3,8 @@
 #include "Application/Application.h"
 #include "Commands.h"
 #include "Editor.h"
+#include "LevelDialogs.h"
+#include "LevelDocument.h"
 #include "UI/UI.h"
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
@@ -29,6 +31,45 @@ void SEditorToolbar::Draw()
 
     if (SUI::BeginMenu("File"))
     {
+        // The level: a new one, one of the project's, saving it
+        MLevelDocument& Level = Editor.GetLevel();
+        SLevelDialogs& Dialogs = Editor.GetLevelDialogs();
+        const bool bCanEdit = !Editor.IsPlaying();
+        if (SUI::MenuItem("New Level", "", false, bCanEdit))
+        {
+            Dialogs.New();
+        }
+        if (SUI::BeginMenu("Open Level", bCanEdit))
+        {
+            const TArray<FString> Levels = Level.ListLevels();
+            for (const FString& Reference : Levels)
+            {
+                if (SUI::MenuItem(Reference, "", Reference == Level.GetReference()))
+                {
+                    Dialogs.Open(Reference);
+                }
+            }
+            if (Levels.IsEmpty())
+            {
+                (void)SUI::MenuItem("No levels yet", "", false, false);
+            }
+            SUI::Separator();
+            if (SUI::MenuItem("Open Level\xE2\x80\xA6", "Ctrl O"))
+            {
+                Dialogs.ShowOpen();
+            }
+            SUI::EndMenu();
+        }
+        if (SUI::MenuItem("Save All", "Ctrl S"))
+        {
+            Dialogs.SaveAll();
+        }
+        if (SUI::MenuItem("Save Level As\xE2\x80\xA6", "", false, bCanEdit))
+        {
+            Dialogs.ShowSaveAs();
+        }
+        CommandMenuItem("level.setStartup");
+        SUI::Separator();
         CommandMenuItem("file.quit");
         SUI::EndMenu();
     }
@@ -63,12 +104,16 @@ void SEditorToolbar::Draw()
         SUI::EndMenu();
     }
 
-    DrawPlayControls();
-
-    // At the end: the command palette, the profiler and the layout in use
+    // The play controls sit in the middle of the room that the end of the bar leaves
+    const int32 Unsaved = Editor.GetLevel().GetUnsavedCount();
+    const FString SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save");
     const float PaletteWidth = SUI::Scaled(200.0f);
+    const float EndWidth = PaletteWidth + SUI::GetButtonWidth("Insights", EUIIcon::History) + SUI::GetButtonWidth(SaveLabel, EUIIcon::Save) + SUI::GetItemSpacing().X * 3.0f + SUI::GetLayoutStatusWidth();
+    DrawPlayControls(EndWidth);
+
+    // At the end: the command palette, the profiler, Save with the number of unsaved objects, and the layout in use
     SUI::SameLine();
-    SUI::AlignRight(PaletteWidth + SUI::GetButtonWidth("Insights", EUIIcon::History) + SUI::GetItemSpacing().X * 2.0f + SUI::Scaled(150.0f));
+    SUI::AlignRight(EndWidth);
     DrawPaletteButton(PaletteWidth);
     SUI::SameLine();
     if (SUI::Button("Insights", EUIButton::Outline, EUIIcon::History))
@@ -77,11 +122,20 @@ void SEditorToolbar::Draw()
     }
     SUI::Tooltip("Open the profiler");
     SUI::SameLine();
+    {
+        const SUIDisabledScope Disabled(Unsaved == 0);
+        if (SUI::Button(SaveLabel, EUIButton::Outline, EUIIcon::Save))
+        {
+            Editor.GetLevelDialogs().SaveAll();
+        }
+    }
+    SUI::Tooltip(Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetLevel().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetLevel().GetName()));
+    SUI::SameLine();
     SUI::LayoutStatus();
     SUI::EndMainMenuBar();
 }
 
-void SEditorToolbar::DrawPlayControls()
+void SEditorToolbar::DrawPlayControls(float EndWidth)
 {
     const bool bPlaying = Editor.IsPlaying();
     const bool bPaused = Editor.IsPaused();
@@ -93,7 +147,7 @@ void SEditorToolbar::DrawPlayControls()
     const float IconWidth = SUI::GetFieldHeight();
     const float GroupWidth = PlayWidth + IconWidth * 2.0f + SUI::GetItemSpacing().X * 2.0f + SUI::Scaled(8.0f);
     SUI::SameLine();
-    SUI::AlignCenter(GroupWidth);
+    SUI::AlignCenter(GroupWidth + EndWidth);
 
     const FUIColors& Colors = SUI::GetStyle().Colors;
     SUI::BeginFramedGroup();

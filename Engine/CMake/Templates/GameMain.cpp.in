@@ -4,5 +4,5 @@
 
 int main(int ArgumentCount, char** Arguments)
 {
-    return RunGameProgram(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@", &CreateGame);
+    return RunGameProgram(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@", &CreateGame, &RegisterGameComponents);
 }

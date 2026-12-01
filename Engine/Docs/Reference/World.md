@@ -134,7 +134,9 @@ clear → the active camera → the game's OnRenderBackground → the world's sp
 
 ## Worlds in tools
 
-The engine's components are [reflected](Reflection.md): name, transform (its `Local`), sprite and camera. The application's component registry, `Application.GetComponentTypes()`, lists them for tools, and a game registers its own components there in `OnStart` ([how](Reflection.md#components-in-tools)).
+The engine's components are [reflected](Reflection.md): name, transform (its `Local`), sprite and camera. The application's component registry, `Application.GetComponentTypes()`, lists them for tools and [levels](Levels.md), and a game registers its own components there in a static `RegisterComponents` ([how](Reflection.md#components-in-tools)).
+
+An entity placed in a level has a lasting id: `Entity.GetId()`, `World.FindById(Id)` and `World.GetAuthoredEntities()`; components point at other entities with `FEntityRef`. [Levels](Levels.md#entity-ids-and-references) describes them. `World.Clear()` destroys every entity, as the editor does before it opens another level.
 
 Tools find an entity by its number with `World.GetEntity(Number)`, and `World.RestoreEntity(Number, Name)` makes a destroyed entity again with the number it had, so an undo brings back the same handle; it returns an invalid handle while the number is in use.
 

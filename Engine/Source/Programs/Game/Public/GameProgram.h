@@ -7,6 +7,9 @@
 /** A function that creates the game of a project */
 using FCreateGameFunction = TUniquePtr<MGame> (*)();
 
+/** A function that registers the game's components, so tools and levels know them */
+using FRegisterComponentsFunction = void (*)(MComponentRegistry& Types);
+
 /**
  * The application settings of a program that belongs to the project ProjectName, such as
  * its game or its editor: finds and reads the project file, points the content, settings
@@ -16,8 +19,9 @@ using FCreateGameFunction = TUniquePtr<MGame> (*)();
 [[nodiscard]] TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& CommandLine, FStringView ProjectName);
 
 /**
- * The entry point of a game executable: parses the command line, opens the application
- * and runs the game. Returns the process exit code.
+ * The entry point of a game executable: parses the command line, opens the application,
+ * registers the game's components, and runs the game, in the project's startup level when it
+ * has one. Returns the process exit code.
  *
  * The project file is <ProjectName>.project two folders above the executable. The assets
  * of the game are in the Content folder next to it.
@@ -28,4 +32,4 @@ using FCreateGameFunction = TUniquePtr<MGame> (*)();
  *   -ExitAfterFrames=N   quit after N frames, for smoke tests and automation
  *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image
  */
-int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction);
+int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction, FRegisterComponentsFunction RegisterComponentsFunction);

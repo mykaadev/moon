@@ -48,6 +48,9 @@ public: // Functions
     /** Deletes a directory and everything in it. Succeeds when it does not exist */
     static TResult<void> DeleteDirectoryRecursively(FStringView Path);
 
+    /** Deletes a file. Succeeds when it does not exist */
+    static TResult<void> DeleteFile(FStringView Path);
+
     /** Full paths of the files in Directory, sorted. With bRecursive, also the files in every subdirectory */
     [[nodiscard]] static TResult<TArray<FString>> ListFiles(FStringView Directory, bool bRecursive = false);
 

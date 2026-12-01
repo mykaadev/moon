@@ -66,6 +66,9 @@ public: // Variables
     /** The data asset that is read at startup. Invalid when there is none */
     FAssetId StartupData;
 
+    /** The level whose entities are in the world before the client's OnStart. Invalid when there is none */
+    FAssetId StartupLevel;
+
     /** The command line that the application started with */
     FCommandLine CommandLine;
 
@@ -92,7 +95,7 @@ public: // Variables
 // assets, the ImGui context and the UI layer, and runs the frame loop for an MApplicationClient
 //
 // Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the settings, the console, the game's world and its renderer, the component types, the ImGui context, the UI context, frame timing
-// Writes:     RequestExit
+// Writes:     RequestExit, LoadLevel
 // Reads:      GetInput, GetRenderer, GetAssets, GetUI, GetSettings, GetConsole, GetWorld, GetComponentTypes, GetStartupData, GetCommandLine, GetTitle, GetFrameCount, GetFrameRate, GetFixedDeltaTime, GetFixedStepAlpha
 // Events:     the client callbacks, in frame order
 // Uses:       Core, the platform layer
@@ -159,6 +162,9 @@ public: // Functions
 
     /** Replaces the game's world with an empty one; the old world's behaviors end now. An editor starts and ends play this way */
     void ResetWorld();
+
+    /** Adds the entities of the level asset Level to the world. Returns how many. The startup level loads this way before the client's OnStart */
+    TResult<int32> LoadLevel(FAssetId Level);
 
     /** The values of the startup data asset of the project, or null when the project has none */
     [[nodiscard]] const FDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
@@ -305,6 +311,9 @@ private: // Variables
 
     /** True once RequestExit was called */
     bool bExitRequested = false;
+
+    /** True when the window was asked to close in this frame's events */
+    bool bCloseRequested = false;
 
     /** What Run returns: 0, or the first nonzero code given to RequestExit */
     int32 ExitCode = 0;

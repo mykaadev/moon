@@ -73,6 +73,7 @@ public: // Functions
         const FString* const Name = Arguments.Find("name");
         const FEntity Entity = GetWorld().CreateEntity(FWorldCommands::MakeUniqueName(GetWorld(), Name != nullptr && !Name->IsEmpty() ? FStringView(*Name) : FStringView("Entity")));
         GetTransactions().Created(Entity);
+        Entity.SetId(FEntityId::New());
         Entity.Add<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
         Entity.SetParent(Parent);
         GetWorld().RefreshTransforms();
@@ -145,6 +146,7 @@ public: // Functions
         const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source->GetName());
         const FEntity Copy = GetWorld().CreateEntity(Name);
         GetTransactions().Created(Copy);
+        Copy.SetId(FEntityId::New());
         for (const FComponentType& Type : Context.Types->GetTypes())
         {
             const void* const From = Type.Find(*Source);

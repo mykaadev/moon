@@ -4,6 +4,7 @@
 #include "AssetType.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
+#include "World/Level.h"
 
 static constexpr FLogCategory LogAssetImporter{"Authoring"};
 
@@ -23,7 +24,8 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory)
     int32 Created = 0;
     for (const FString& File : Files.GetValue())
     {
-        if (FAssetMeta::IsMetaPath(File))
+        // A level's objects belong to the level, which is the asset
+        if (FAssetMeta::IsMetaPath(File) || FLevel::IsObjectFile(File))
         {
             continue;
         }

@@ -1,30 +1,31 @@
 #pragma once
 
 #include "Application/ApplicationClient.h"
+#include "AssetId.h"
 #include "Commands.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"
 #include "World/World.h"
 
-// The editor of a project. While stopped, it shows and edits its own world, which starts
-// empty until levels can fill it. Play runs the game in the application's world, inside the
-// viewport; Stop throws that world away. The panels always work on the shown world.
+// The editor of a project. While stopped, it shows and edits its own world, which holds the
+// open level. Play copies that world into the application's world and runs the game in it,
+// inside the viewport; Stop throws that world away. The panels always work on the shown world.
 //
 // Every change to the edit world is a command, run through the command registry from the
 // menus, the keys, the panels, the command palette and the console, and lands in the undo
 // history. Changes to the play world are not kept: Stop throws them away
 //
-// Owner of:   the edit world, its undo history, the commands, the game while it plays, the selection, the toolbar, the panels and the command palette
-// Writes:     Play, TogglePause, Step, Stop, Select, RunCommand, AddEntity, DestroySelection, OpenCommandPalette
-// Reads:      GetShownWorld, GetSelection, IsPlaying, IsPaused, GetGame, GetCommands, GetTransactions, GetProjectName, GetApplication
+// Owner of:   the edit world, its level and undo history, the commands, the game while it plays, the selection, the toolbar, the panels, the command palette and the level dialogs
+// Writes:     Play, TogglePause, Step, Stop, Select, RunCommand, AddEntity, DestroySelection, OpenCommandPalette, OnLevelFilesAdded
+// Reads:      GetShownWorld, GetSelection, IsPlaying, IsPaused, GetGame, GetCommands, GetTransactions, GetLevel, GetLevelDialogs, GetProjectName, GetApplication
 // Events:     none
 // Uses:       the application, whose world is the play world; the game's CreateGame
 // Saved:      nothing yet; levels will save the edit world
 class MEditor final : public MApplicationClient
 {
 public: // Functions
-    /** An editor for the project ProjectName, which plays the game that InCreateGame makes */
-    MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame);
+    /** An editor for the project ProjectName, which plays the game that InCreateGame makes, and opens InStartupLevel first when it is valid */
+    MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame, FAssetId InStartupLevel);
 
     /** Checks that OnShutdown ran */
     ~MEditor() override;
@@ -37,6 +38,7 @@ public: // Functions
     void OnFixedUpdate(class MApplication& InApplication, float FixedDeltaTime) override;
     void OnUpdate(class MApplication& InApplication, float DeltaTime) override;
     void OnRender(class MRenderer& Renderer) override;
+    bool OnCloseRequested(class MApplication& InApplication) override;
     void OnShutdown(class MApplication& InApplication) override;
     //~ End MApplicationClient
 
@@ -79,6 +81,15 @@ public: // Functions
     /** The edit world's undo history */
     [[nodiscard]] MTransactions& GetTransactions() const { return *Transactions; }
 
+    /** The level open in the edit world */
+    [[nodiscard]] class MLevelDocument& GetLevel() const { return *Level; }
+
+    /** The level dialogs: Open Level, Save Level As, and the question before changes are lost */
+    [[nodiscard]] class SLevelDialogs& GetLevelDialogs() const { return *LevelDialogs; }
+
+    /** Makes new files in the content folder assets, such as a level just saved, so the Content Browser lists them */
+    void OnLevelFilesAdded();
+
     /** Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing, at once while playing */
     FEntity AddEntity(const FVector& Location);
 
@@ -104,12 +115,21 @@ private: // Functions
     /** Runs the commands whose shortcuts were pressed. While the game has the keyboard, only the play controls listen */
     void RunShortcuts();
 
+    /** Opens the level that -Level names, or else the project's startup level */
+    void OpenFirstLevel();
+
+    /** Writes the open level into the project file as its startup level */
+    TResult<FCommandResult> SetStartupLevel();
+
 private: // Variables
     /** The name of the project */
     FString ProjectName;
 
     /** Makes the game when Play starts */
     FCreateGameFunction CreateGame = nullptr;
+
+    /** The level the project starts in */
+    FAssetId StartupLevel;
 
     /** The application, from OnStart to OnShutdown */
     class MApplication* Application = nullptr;
@@ -122,6 +142,9 @@ private: // Variables
 
     /** The commands */
     TUniquePtr<MCommands> Commands;
+
+    /** The level open in the edit world */
+    TUniquePtr<class MLevelDocument> Level;
 
     /** The ids of the console commands that run registered commands */
     TArray<FString> ConsoleCommands;
@@ -155,4 +178,7 @@ private: // Variables
 
     /** The command palette */
     TUniquePtr<class SCommandPalette> Palette;
+
+    /** The level dialogs */
+    TUniquePtr<class SLevelDialogs> LevelDialogs;
 };

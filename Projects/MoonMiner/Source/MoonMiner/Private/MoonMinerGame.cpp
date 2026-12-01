@@ -159,16 +159,18 @@ private: // Variables
 class MMoonMinerGame final : public MGame
 {
 public: // Functions
-    //~ Begin MApplicationClient
-    void OnStart(MApplication& Application) override
+    /** The game's components, which the editor shows and edits in Details, and levels save */
+    static void RegisterComponents(MComponentRegistry& Types)
     {
-        // The editor shows and edits these components in Details
-        MComponentRegistry& Types = Application.GetComponentTypes();
         Types.Register<FShipComponent>();
         Types.Register<FRockComponent>();
         Types.Register<FDebrisComponent>();
         Types.Register<FMiningRunComponent>();
+    }
 
+    //~ Begin MApplicationClient
+    void OnStart(MApplication& Application) override
+    {
         TResult<FMoonMinerContent> Loaded = FMoonMinerContent::Load(Application);
         if (Loaded.IsError())
         {

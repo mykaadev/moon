@@ -7,7 +7,7 @@ The first editor: a window per project that shows the game's world, lists its en
 | Question | Decision | Why |
 | --- | --- | --- |
 | One editor, or one per project? | `<Project>Editor`, built with the project's gameplay modules, as the [Engine Guide](EngineGuide.md#project-executables) planned | everything links statically, so the editor must be built with the game to know its code |
-| What is in the edit world before levels exist? | it starts **empty**; entities can be added by hand to try the panels | games build their worlds in code in `OnStart`; levels (step 5) will fill the edit world |
+| What is in the edit world before levels exist? | it starts **empty**; entities can be added by hand to try the panels | games build their worlds in code in `OnStart`; [levels](Levels.md), built later, now fill the edit world |
 | How does Play work? | a **new play world**, filled by the game's own `OnStart`, runs in the viewport; the Outliner and Details show it live, with Pause and Step; Stop throws it away | no game code changes; the edit world stays as it was |
 | Where does the viewport draw? | into a render target texture that the Viewport panel shows | the viewport is a dockable panel, as on the board |
 | Which layout? | the "Level design" preset: the viewport in the middle, the Content Browser on the left, the Outliner over the Details on the right, the Output Log below | the preset was made for this board |

@@ -22,6 +22,7 @@ Step-by-step pages: what to do, in what order.
 | 12 | [Using the Editor](Guides/12-UsingTheEditor.md) | open a project's editor, add and move entities, play the game inside it, pause and step it |
 | 13 | [Reflecting Components](Guides/13-ReflectingComponents.md) | mark a component's members with `MPROPERTY`, register it, and edit it in Details |
 | 14 | [Commands and Undo](Guides/14-CommandsAndUndo.md) | build a scene with the command palette, the console and `-Exec`, then look at its history and undo it |
+| 15 | [Making a Level](Guides/15-MakingALevel.md) | save the edit world as a level, look at its files, start the game in it, and point one entity at another |
 
 ## Reference
 
@@ -37,6 +38,7 @@ How each part works. Look things up here; you do not need to read these in order
 | [World](Reference/World.md) | entities, components, systems, behaviors, transforms, sprites and cameras |
 | [Reflection](Reference/Reflection.md) | `MPROPERTY` and `MSTRUCT`, property kinds, reading types, saving as TOML, the component registry |
 | [Commands and Undo](Reference/Commands.md) | the command registry, every command, command lines, transactions, the palette and History |
+| [Levels](Reference/Levels.md) | level folders and object files, entity ids and references, the startup level, saving in the editor |
 | [Input](Reference/Input.md) | actions, contexts and bindings in `.input` files; keyboard, mouse and gamepad |
 | [Settings](Reference/Settings.md) | typed settings in layers: defaults, project and platform files, the user's file, the command line, the console |
 | [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, processes, file dialogs |
@@ -56,6 +58,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 | [Backlog](Design/Backlog.md) | designed or wanted work that waits for the foundations and the editor |
 | [Editor shell](Design/EditorShell.md) | the first editor: decisions, parts, what comes later |
 | [Commands and undo](Design/CommandsAndUndo.md) | one command registry for menus, keys, the palette and the console; snapshots for undo |
+| [Levels](Design/Levels.md) | one file per entity, lasting ids, Play from the edited level |
 | [World](Design/World.md) | the step 2 design of the world, and how it compares with Unreal |
 | [Moon Insights](Design/Insights.md) | the profiler: capture API, the Insights panel, the plan for the viewer |
 | [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |

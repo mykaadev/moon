@@ -94,7 +94,7 @@ The engine provides a vocabulary for making games while staying recognizable C++
 | `FVector2`, `FVector`, `FColor`, `FMath` | consistent math and conventions | done; `FQuat`, `FRotator`, `FTransform` later |
 | `FLog` | consistent diagnostics | done |
 | `FPath`, `FFileSystem` | UTF-8 paths, error-returning file access | done |
-| `FEntityHandle`, `FEntityRef`, `FEntityId` | validated world-local and persistent entity access | later |
+| `FEntity`, `FEntityRef`, `FEntityId` | validated world-local and persistent entity access | done ([Levels](../Reference/Levels.md#entity-ids-and-references)) |
 | `TAssetRef<T>`, `TAssetHandle<T>`, `FAssetId` | typed asset identity and managed access | later |
 | `MWorld` | entity lifetime, queries, simulation | later |
 | `MInput` | keys now; named actions later | partial |
@@ -195,26 +195,24 @@ Serialization:
 - Move/rename/reimport keep the GUID; duplicate assigns a new one; delete reports broken references.
 - Until cooking exists, the runtime loads a few source formats directly (PNG, TOML). Once it exists, Shipping loads only cooked data.
 
-## 8. One file per object (planned)
+## 8. One file per object
 
-Each independently authored object (an entity with its components) is its own file, named by GUID, inside the scene's `Objects/` folder. Bulk data such as tilemaps is one asset, not thousands of files.
+Each independently authored object (an entity with its components) is its own file, named by GUID, inside the level's `Objects/` folder. Bulk data such as tilemaps is one asset, not thousands of files. Built: [Levels](../Reference/Levels.md).
 
 ```toml
 [Object]
 Id = "ea3b9f24-4ea5-42b4-83fe-a34c820cba11"
 Name = "Player"
 Format = 1
-Schemas = { Transform = 1, Health = 1 }
 
 [Components.Transform]
-Position = [0.0, 0.0, 100.0]
-Rotation = { Pitch = 0.0, Yaw = 90.0, Roll = 0.0 }
+Local.Location = [0.0, 0.0, 100.0]
 
 [Components.Health]
 Health = 80.0
 ```
 
-Only modified objects are saved, each with an atomic file replacement.
+Only modified objects are saved, each with an atomic file replacement. Rotations are written as quaternions for now, `[X, Y, Z, W]`; per-component schema versions come with the first change of a component's layout.
 
 ## 9. Configuration and plugins
 
@@ -310,12 +308,13 @@ Game first: write a small game, extract the engine from it, prove the engine wit
 - [x] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, `MBehavior`; action input (contexts, bindings); the in-game console with console variables and layered settings. Exit test: the game plays the same, and a headless simulation runs in tests.
   *Done:* [World](../Reference/World.md) (Moon Miner runs on it, and a recorded test proves it plays bit for bit the same, headless), [Input](../Reference/Input.md), [Settings](../Reference/Settings.md) and [the console](../Reference/EngineModule.md#the-console). The test runner panel and the standalone Insights viewer moved to the [backlog](Backlog.md), so the foundations and the editor come first.
 - [x] **2.5 Editor shell** (the foundations come first; their order is UI review, editor shell, reflection, commands and undo, levels): `<Project>Editor` opened from the Launcher; the canvas's Main layout with the viewport, Outliner, Details and Content Browser; an edit world, and Play running the game in its own world inside the viewport, with Pause and Step. Exit test: play Moon Miner in its editor, pause, step, inspect and stop.
+  *Foundations:* done, all five: the [UI review](UI/Review.md), the [editor shell](EditorShell.md), [reflection](../Reference/Reflection.md), [commands and undo](CommandsAndUndo.md) and [levels](Levels.md).
   *Done:* [Editor](../Reference/Editor.md), [guide 12](../Guides/12-UsingTheEditor.md), the [editor shell design](EditorShell.md). Every built screen was first checked against its board ([UI review](UI/Review.md)).
-- [ ] **3. Reflection and persistence:** `MSTRUCT`/`MPROPERTY`, TOML reading and the deterministic emitter, `FEntityRef`, typed asset references on top of the step 1 registry, one-file-per-object scenes. Exit test: levels load from TOML; save then reload is byte-identical.
-  *Status:* reflection and text done. Built: [reflection](../Reference/Reflection.md) with `MPROPERTY` and `MSTRUCT` on C++26 annotations, the component registry, the editor's Details drawn from reflection ([guide 13](../Guides/13-ReflectingComponents.md)), and [property text](../Reference/Reflection.md#saving-as-text), the deterministic TOML writer and reader with a byte-identical round trip. `FEntityRef` and one-file-per-object scenes come with levels, and the exit test with them.
+- [x] **3. Reflection and persistence:** `MSTRUCT`/`MPROPERTY`, TOML reading and the deterministic emitter, `FEntityRef`, typed asset references on top of the step 1 registry, one-file-per-object scenes. Exit test: levels load from TOML; save then reload is byte-identical.
+  *Status:* done with the foundations. Built: [reflection](../Reference/Reflection.md) with `MPROPERTY` and `MSTRUCT` on C++26 annotations, the component registry, the editor's Details drawn from reflection ([guide 13](../Guides/13-ReflectingComponents.md)), [property text](../Reference/Reflection.md#saving-as-text), and [levels](../Reference/Levels.md) with one file per object, `FEntityId` and `FEntityRef`, and the startup level ([guide 15](../Guides/15-MakingALevel.md), [design](Levels.md)). The exit test is in the World module's tests. Typed asset references (`TAssetRef<T>`) wait for the first asset type that needs them.
 - [ ] **4. Second game:** a different small original game; Box2D if needed. Exit test: playable, and every engine change it needed is general-purpose.
 - [ ] **5. Authoring and CLI:** command registry, transactions and undo, `<Project>CLI` one-shot and session modes, prefabs, asset operations. Exit test: build a level through commands alone.
-  *Status:* started with the foundations' step 4. Built: the [command registry](../Reference/Commands.md), transactions and undo for the edit world, the world's commands, the command palette and History in the editor, and every command in the console and `-Exec` ([guide 14](../Guides/14-CommandsAndUndo.md), [design](CommandsAndUndo.md)). Next: levels, then `<Project>CLI`.
+  *Status:* started with the foundations. Built: the [command registry](../Reference/Commands.md), transactions and undo for the edit world, the world's and the [level](../Reference/Levels.md#commands)'s commands, the command palette and History in the editor, and every command in the console and `-Exec` ([guide 14](../Guides/14-CommandsAndUndo.md), [design](CommandsAndUndo.md)). Next: `<Project>CLI` and prefabs.
 - [ ] **6. Editor:** one editor for 2D and 3D (a 2D level is a 3D scene seen through an orthographic camera), viewport with the navigation gizmo, hierarchy, reflection-driven inspector, content browser, gizmos, play in editor, asset editors as document tabs (sprite, flipbook, tilemap, prefab). Exit test: editor and CLI edit the same documents through the same commands.
 - [ ] **7. 3D:** renderer choice, shader pipeline, glTF, materials, lighting, 3D physics. Exit test: a 3D sample runs alongside the 2D games.
 - [ ] **8. Ship and automate:** cook, package, runtime inspection, MCP adapter. Exit test: from a one-page design, an agent authors, builds, tests and exports a small original game with no manual steps.

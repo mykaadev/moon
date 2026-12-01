@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "World/EntityId.h"
 
 // The entity storage. Its types never appear in a function or member that games use; the
 // templates below need it in the header
@@ -67,6 +68,12 @@ public: // Functions
 
     /** The name given when the entity was created */
     [[nodiscard]] FStringView GetName() const;
+
+    /** The lasting id of an authored entity, or the empty id */
+    [[nodiscard]] FEntityId GetId() const;
+
+    /** Gives the entity a lasting id, as levels, the editor and undo do; the empty id takes it away */
+    void SetId(FEntityId Id) const;
 
     /** Destroys the entity and its children at the end of the current step, or at once outside a step */
     void Destroy() const;
@@ -195,8 +202,17 @@ public: // Functions
     /** The living entity with Number (GetNumber), or an invalid handle */
     [[nodiscard]] FEntity GetEntity(uint32 Number);
 
+    /** The entity with the lasting id Id, or an invalid handle */
+    [[nodiscard]] FEntity FindById(FEntityId Id);
+
+    /** Every entity with a lasting id, in no set order */
+    [[nodiscard]] TArray<FEntity> GetAuthoredEntities();
+
     /** Destroys Entity and its children at the end of the current step, or at once outside a step */
     void DestroyEntity(FEntity Entity);
+
+    /** Destroys every entity now, ending their behaviors, as a tool does before it opens another level. Not during a step */
+    void Clear();
 
     /** Adds a system to a tick group; in a group, systems run in the order they were added */
     template <typename SystemType, typename... ArgumentTypes>

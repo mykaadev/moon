@@ -2,22 +2,30 @@
 
 #include "Application/Application.h"
 #include "Application/Game.h"
+#include "AssetImporter.h"
+#include "AssetRegistry.h"
+#include "Assets/AssetManager.h"
 #include "CommandPalette.h"
 #include "Console/Console.h"
 #include "ContentBrowserPanel.h"
 #include "DetailsPanel.h"
 #include "EditorToolbar.h"
+#include "FileSystem/Path.h"
 #include "HistoryPanel.h"
+#include "LevelDialogs.h"
+#include "LevelDocument.h"
 #include "OutlinerPanel.h"
+#include "ProjectDescriptor.h"
 #include "UI/UI.h"
 #include "ViewportPanel.h"
 #include "World/Components.h"
+#include "World/Level.h"
 #include "WorldCommands.h"
 
 static constexpr FLogCategory LogEditor{"Editor"};
 
-MEditor::MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame)
-    : ProjectName(InProjectName), CreateGame(InCreateGame)
+MEditor::MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame, FAssetId InStartupLevel)
+    : ProjectName(InProjectName), CreateGame(InCreateGame), StartupLevel(InStartupLevel)
 {
 }
 
@@ -32,6 +40,9 @@ void MEditor::OnStart(MApplication& InApplication)
     EditWorld = MWorld::Create();
     Transactions = MakeUnique<MTransactions>(*EditWorld, InApplication.GetComponentTypes());
     Commands = MakeUnique<MCommands>(*Transactions);
+    OnLevelFilesAdded();
+    Level = MakeUnique<MLevelDocument>(*Transactions, InApplication.GetComponentTypes(), InApplication.GetAssets().GetRegistry().GetContentDirectory());
+    LevelDialogs = MakeUnique<SLevelDialogs>(*this);
     Toolbar = MakeUnique<SEditorToolbar>(*this);
     Viewport = MakeUnique<SViewportPanel>(*this);
     Outliner = MakeUnique<SOutlinerPanel>(*this);
@@ -47,6 +58,7 @@ void MEditor::OnStart(MApplication& InApplication)
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
 
     RegisterCommands();
+    OpenFirstLevel();
 
     // -Play starts the game at once, for scripts and screenshots
     if (InApplication.GetCommandLine().HasFlag("Play"))
@@ -69,6 +81,7 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
     RunShortcuts();
     Toolbar->Draw();
     Palette->Draw();
+    LevelDialogs->Draw();
     if (Game.IsValid() && !bPaused)
     {
         Game->OnUpdate(InApplication, DeltaTime);
@@ -78,6 +91,17 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 void MEditor::OnRender(MRenderer& Renderer)
 {
     Viewport->Render(Renderer);
+}
+
+bool MEditor::OnCloseRequested(MApplication&)
+{
+    // Unsaved work is asked about first
+    if (Level->GetUnsavedCount() == 0)
+    {
+        return true;
+    }
+    LevelDialogs->Quit();
+    return false;
 }
 
 void MEditor::OnShutdown(MApplication& InApplication)
@@ -93,6 +117,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     Details->Stop();
     Outliner->Stop();
     Viewport->Stop();
+    LevelDialogs.Reset();
     Palette.Reset();
     History.Reset();
     ContentBrowser.Reset();
@@ -101,6 +126,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     Viewport.Reset();
     Toolbar.Reset();
     Commands.Reset();
+    Level.Reset();
     Transactions.Reset();
     EditWorld.Reset();
     Application = nullptr;
@@ -118,6 +144,18 @@ void MEditor::Play()
     Application->SetWorldRunning(true);
     bPaused = false;
     Selection = FEntity();
+
+    // The play world starts as a copy of the edit world, as a saved level would load
+    TArray<FString> Objects;
+    for (const FEntity Entity : EditWorld->GetAuthoredEntities())
+    {
+        Objects.Add(FLevel::WriteObject(Entity, Application->GetComponentTypes()));
+    }
+    if (const TResult<TArray<FEntity>> Copied = FLevel::ReadObjects(Application->GetWorld(), Application->GetComponentTypes(), Objects); Copied.IsError())
+    {
+        FLog::Error(LogEditor, "The level cannot be copied into the play world: {}", Copied.GetError().Message);
+    }
+
     Game = CreateGame();
     ENGINE_CHECKF(Game.IsValid(), "CreateGame() returned nothing for the project '{}'.", ProjectName);
     FLog::Info(LogEditor, "Playing {}.", ProjectName);
@@ -220,9 +258,89 @@ void MEditor::OpenCommandPalette()
     Palette->Open();
 }
 
+void MEditor::OnLevelFilesAdded()
+{
+    const FString Content = Application->GetAssets().GetRegistry().GetContentDirectory();
+    if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Content); Imported.IsError())
+    {
+        FLog::Warning(LogEditor, "New content files cannot become assets: {}", Imported.GetError().Message);
+    }
+    if (const TResult<void> Rescanned = Application->GetAssets().RescanContent(); Rescanned.IsError())
+    {
+        FLog::Warning(LogEditor, "The content folder cannot be read again: {}", Rescanned.GetError().Message);
+    }
+}
+
+TResult<FCommandResult> MEditor::SetStartupLevel()
+{
+    // The level's asset, then the project file beside the content folder
+    const MAssetRegistry& Registry = Application->GetAssets().GetRegistry();
+    const FAssetEntry* Found = nullptr;
+    for (const FAssetEntry& Entry : Registry.GetEntries())
+    {
+        Found = FPath::Normalize(Entry.SourcePath) == FPath::Normalize(Level->GetLevelFile()) ? Registry.Find(Entry.Id) : Found;
+    }
+    if (Found == nullptr)
+    {
+        return MakeError("{} is not an asset yet; save it with a name first.", Level->GetName());
+    }
+    const FString ProjectFile = FPath::Combine(FPath::GetDirectory(FPath::Normalize(Registry.GetContentDirectory())), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
+    TResult<FProjectDescriptor> Project = FProjectDescriptor::Load(ProjectFile);
+    if (Project.IsError())
+    {
+        return Project.GetError();
+    }
+    Project->StartupLevel = Found->Id;
+    if (const TResult<void> Saved = Project->Save(ProjectFile); Saved.IsError())
+    {
+        return Saved.GetError();
+    }
+    StartupLevel = Found->Id;
+    return FCommandResult{.Message = FString::Format("{} is the startup level of {}.", Level->GetName(), ProjectName)};
+}
+
+void MEditor::OpenFirstLevel()
+{
+    // -Level=Levels/Arena, or the level that the project file names
+    FString Reference = Application->GetCommandLine().GetValue("Level").Get(FString());
+    if (Reference.IsEmpty() && StartupLevel.IsValid())
+    {
+        if (const FAssetEntry* const Entry = Application->GetAssets().GetRegistry().Find(StartupLevel))
+        {
+            const FString Content = FPath::Normalize(Application->GetAssets().GetRegistry().GetContentDirectory());
+            const FString Folder = FPath::Normalize(FPath::GetDirectory(Entry->SourcePath));
+            Reference = Folder.StartsWith(Content) ? Folder.Mid(Content.Len() + 1) : Folder;
+        }
+        else
+        {
+            FLog::Warning(LogEditor, "The project's startup level {} is not among its assets.", StartupLevel.ToString());
+        }
+    }
+    if (Reference.IsEmpty())
+    {
+        return;
+    }
+    if (const TResult<int32> Opened = Level->Open(Reference); Opened.IsError())
+    {
+        FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
+        return;
+    }
+    FLog::Info(LogEditor, "Opened the level {}.", Level->GetName());
+}
+
 void MEditor::RegisterCommands()
 {
-    // The world's commands change the edit world, and only while the game does not play
+    // The level's commands, and the world's, which change the edit world only while the game does not play
+    FLevelCommands::Register(
+        *Commands, *Level,
+        [this]()
+        {
+            return !IsPlaying();
+        },
+        [this]()
+        {
+            OnLevelFilesAdded();
+        });
     FWorldCommands::Register(*Commands,
         {
             .Types = &Application->GetComponentTypes(),
@@ -336,13 +454,25 @@ void MEditor::RegisterCommands()
         },
     });
     Commands->Register({
+        .Id = "level.setStartup",
+        .Title = "Set as Startup Level",
+        .Category = "Level",
+        .Description = "Makes the open level the one the game starts in and the editor opens, in the project file.",
+        .CanRun = [this]()
+        { return !Level->IsUntitled(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            return SetStartupLevel();
+        },
+    });
+    Commands->Register({
         .Id = "file.quit",
         .Title = "Quit",
         .Category = "File",
         .Description = "Closes the editor.",
         .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
         {
-            Application->RequestExit();
+            LevelDialogs->Quit();
             return FCommandResult{};
         },
     });
@@ -403,11 +533,25 @@ void MEditor::RunShortcuts()
     const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
-        if (!Command.Shortcut.IsEmpty() && (!bGameHasKeys || Command.Category == "Play") && SUI::IsShortcutPressed(Command.Shortcut) && Commands->CanRun(Command.Id))
+        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play") || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
+        {
+            continue;
+        }
+
+        // Saving and opening go through their dialogs, which ask for what they need
+        if (Command.Id == "file.saveAll")
+        {
+            LevelDialogs->SaveAll();
+        }
+        else if (Command.Id == "level.open")
+        {
+            LevelDialogs->ShowOpen();
+        }
+        else
         {
             RunCommand(Command.Id);
-            return;
         }
+        return;
     }
 }
 

@@ -1,6 +1,6 @@
 # 13. Reflecting Components
 
-**Guide 13 of 14** · Previous: [12. Using the Editor](12-UsingTheEditor.md) · Next: [14. Commands and Undo](14-CommandsAndUndo.md) · [All guides](../README.md#guides)
+**Guide 13 of 15** · Previous: [12. Using the Editor](12-UsingTheEditor.md) · Next: [14. Commands and Undo](14-CommandsAndUndo.md) · [All guides](../README.md#guides)
 
 The editor's Details panel shows a component's values when the component is reflected: its members are marked with `MPROPERTY` and its type is registered. In this guide you reflect the drift component of [guide 11](11-BuildingOnTheWorld.md), see it in the editor while the game plays, and add it to an entity by hand.
 
@@ -26,13 +26,21 @@ struct FDriftComponent final
 
 ## Step 2: Register the type
 
-In your game's `OnStart`, before you make entities:
+Give your game class a static `RegisterComponents`:
 
 ```cpp
-Application.GetComponentTypes().Register<FDriftComponent>();
+class MMyGameGame final : public MGame
+{
+public:
+    static void RegisterComponents(MComponentRegistry& Types)
+    {
+        Types.Register<FDriftComponent>();
+    }
+    ...
+};
 ```
 
-Registering tells the tools that the component exists, so they can show it, add it and, later, save it. A type without any `MPROPERTY` cannot be registered; the build says so.
+`IMPLEMENT_GAME` finds it, and the engine calls it before the game starts and before its first level loads; the editor calls it when it opens. Registering tells the tools that the component exists, so they can show it, add it and save it in levels. A type without any `MPROPERTY` cannot be registered; the build says so.
 
 ## Step 3: See it while the game plays
 
@@ -40,7 +48,7 @@ Build, open the editor and press **Play**. Select a rock in the Outliner: Detail
 
 ## Step 4: Add it by hand
 
-Press **Stop**, add an entity, and press **Add Component** under Details: the menu lists every registered component the entity does not have yet, yours included. Add **Drift** and **Sprite**, pick a texture in the sprite's **Texture** menu, and give the drift a velocity. Nothing moves yet, because the edit world does not run; levels will let Play start from what you built.
+Press **Stop**, add an entity, and press **Add Component** under Details: the menu lists every registered component the entity does not have yet, yours included. Add **Drift** and **Sprite**, pick a texture in the sprite's **Texture** menu, and give the drift a velocity. Nothing moves while you edit, because the edit world does not run; press **Play**, and the game starts with a copy of what you built, drifting.
 
 ## Next
 

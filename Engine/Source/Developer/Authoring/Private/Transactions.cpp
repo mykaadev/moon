@@ -101,6 +101,7 @@ void MTransactions::End()
         Records.RemoveAt(0);
     }
     DoneCount = Records.Num();
+    ++ChangeCount;
 }
 
 bool MTransactions::Undo()
@@ -115,6 +116,7 @@ bool MTransactions::Undo()
     }
     --DoneCount;
     Apply(Records[DoneCount].Before);
+    ++ChangeCount;
     return true;
 }
 
@@ -126,6 +128,7 @@ bool MTransactions::Redo()
     }
     Apply(Records[DoneCount].After);
     ++DoneCount;
+    ++ChangeCount;
     return true;
 }
 
@@ -138,6 +141,7 @@ void MTransactions::Clear()
 {
     Records.SetNum(0);
     DoneCount = 0;
+    ++ChangeCount;
 }
 
 MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
@@ -150,6 +154,7 @@ MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
     }
     State.bAlive = true;
     State.Name = FString(Entity.GetName());
+    State.Id = Entity.GetId();
     if (const FEntity Parent = Entity.GetParent(); Parent.IsValid())
     {
         State.bHasParent = true;
@@ -222,13 +227,17 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
         }
     }
 
-    // Last the parents, once every entity exists
+    // Last the ids and the parents, once every entity exists
     for (const FEntityState& State : States)
     {
         const FEntity Entity = World.GetEntity(State.Number);
         if (!State.bAlive || !Entity.IsValid())
         {
             continue;
+        }
+        if (Entity.GetId() != State.Id)
+        {
+            Entity.SetId(State.Id);
         }
         const FEntity Parent = State.bHasParent ? World.GetEntity(State.ParentNumber) : FEntity();
         if (Entity.GetParent() != Parent)

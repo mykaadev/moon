@@ -90,11 +90,12 @@ public: // Functions
             }
             return MakeError("{} must be a color such as \"#FFFFFFFF\".", Key);
         case EPropertyKind::AssetId:
+        case EPropertyKind::EntityRef:
             if (const std::optional<std::string> Read = Node.value_exact<std::string>(); Read && Property.FromText != nullptr && Property.FromText(Value, FStringView(*Read)))
             {
                 return {};
             }
-            return MakeError("{} must be an asset id, such as \"8cf913e2-72b4-4c3a-9218-093f128ead01\".", Key);
+            return MakeError("{} must be {} id in quotes, such as \"8cf913e2-72b4-4c3a-9218-093f128ead01\".", Key, Property.Kind == EPropertyKind::AssetId ? "an asset" : "an entity");
         case EPropertyKind::Struct:
             if (const toml::table* const Table = Node.as_table())
             {
@@ -228,6 +229,7 @@ FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Val
         return FString::Format("\"#{:02X}{:02X}{:02X}{:02X}\"", Color.R, Color.G, Color.B, Color.A);
     }
     case EPropertyKind::AssetId:
+    case EPropertyKind::EntityRef:
         return Quote(Property.ToText != nullptr ? Property.ToText(Value) : FString());
     case EPropertyKind::Struct:
         return FString();
@@ -245,7 +247,7 @@ TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStri
     const toml::table* Table = &Parsed.table();
     if (!TableName.IsEmpty())
     {
-        Table = Parsed.table()[std::string_view(TableName.GetData(), static_cast<size_t>(TableName.Len()))].as_table();
+        Table = Parsed.table().at_path(TableName.ToStdView()).as_table();
         if (Table == nullptr)
         {
             return MakeError("There is no table [{}].", TableName);
@@ -267,15 +269,20 @@ TResult<void> FPropertyText::ReadValue(const FPropertyInfo& Property, void* Valu
     return FPropertyTomlReader::ReadValue(Property, Value, *Node, Property.Name);
 }
 
-TResult<TArray<FString>> FPropertyText::GetTableNames(FStringView Document)
+TResult<TArray<FString>> FPropertyText::GetTableNames(FStringView Document, FStringView Under)
 {
     const toml::parse_result Parsed = toml::parse(std::string_view(Document.GetData(), static_cast<size_t>(Document.Len())));
     if (!Parsed)
     {
         return MakeError("The text is not TOML: line {}: {}.", Parsed.error().source().begin.line, Parsed.error().description());
     }
+    const toml::table* const Table = Under.IsEmpty() ? &Parsed.table() : Parsed.table().at_path(Under.ToStdView()).as_table();
     TArray<FString> Names;
-    for (const auto& [Key, Node] : Parsed.table())
+    if (Table == nullptr)
+    {
+        return Names;
+    }
+    for (const auto& [Key, Node] : *Table)
     {
         if (Node.is_table())
         {

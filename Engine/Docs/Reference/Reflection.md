@@ -44,6 +44,7 @@ struct MSTRUCT(DisplayName("Health")) FHealthComponent final
 | `Rotation` | `FQuat` | roll, pitch and yaw, in degrees |
 | `Color` | `FColor` | a swatch that opens a picker, and the channels |
 | `AssetId` | `FAssetId` | the asset's file name, and a menu of the project's assets |
+| `EntityRef` | [`FEntityRef`](Levels.md#entity-ids-and-references) | the entity's name, and a menu of the world's entities |
 | `Struct` | a struct with properties of its own, such as `FTransform` | its properties, indented |
 
 `MPROPERTY` on a member of any other type stops the build with a message. A module can add a value type by specializing `TPropertyKind`, as the asset module does for `FAssetId`; a type whose kind the engine cannot write by itself also gives `ToText` and `FromText`:
@@ -101,7 +102,7 @@ Only the values that differ from the type's defaults are written, one line each,
 | `Vector2`, `Vector` | an array: `[1.0, 2.0, 3.0]` |
 | `Rotation` | the quaternion: `[X, Y, Z, W]` |
 | `Color` | `"#RRGGBBAA"` |
-| `AssetId` | the GUID text |
+| `AssetId`, `EntityRef` | the GUID text; an empty reference is `""` |
 
 | Call | Does |
 | --- | --- |
@@ -114,10 +115,13 @@ Saving and reading again gives the same text, byte for byte; the engine's tests 
 
 ## Components in tools
 
-The application's [component registry](World.md#worlds-in-tools), `Application.GetComponentTypes()`, lists the component types that tools can show, edit and save. The world's own components are in it from the start: name, transform, sprite and camera. A game registers its own in `OnStart`:
+The application's [component registry](World.md#worlds-in-tools), `Application.GetComponentTypes()`, lists the component types that tools can show, edit and save. The world's own components are in it from the start: name, transform, sprite and camera. A game registers its own in a static function of its game class, which `IMPLEMENT_GAME` finds; the engine calls it before the game's startup level loads, and the editor when it opens:
 
 ```cpp
-Application.GetComponentTypes().Register<FShipComponent>();
+static void RegisterComponents(MComponentRegistry& Types)
+{
+    Types.Register<FShipComponent>();
+}
 ```
 
 Each `FComponentType` has the reflected `Struct`, and `Find`, `Add` and `Remove` for an entity, so the editor's [Details](Editor.md#details) can show every registered component of an entity and add new ones without naming their types. Only a type with at least one `MPROPERTY` can be registered.
@@ -128,4 +132,4 @@ The build uses GCC 16.2 with `-freflection`. An IDE's code model that lacks GCC'
 
 ## What comes next
 
-Levels: they save the edit world one entity at a time, a table per component, and bring entity references, so a child can name its parent in a file. [Commands and undo](Commands.md#transactions) already keep each change as property text.
+[Levels](Levels.md) save each entity as property text, a table per component; [commands and undo](Commands.md#transactions) keep each change the same way. Next: schema versions, when a component's layout first changes.

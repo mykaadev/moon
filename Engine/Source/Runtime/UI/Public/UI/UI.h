@@ -347,6 +347,9 @@ public: // Functions
     /** "Layout: Name", with " · modified" after a change, for the end of a menu bar */
     static void LayoutStatus();
 
+    /** The width that LayoutStatus takes, in pixels */
+    [[nodiscard]] static float GetLayoutStatusWidth();
+
     // Feedback
 
     /** Shows Text when the mouse rests on the last widget */

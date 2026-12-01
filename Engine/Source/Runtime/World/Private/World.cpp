@@ -41,6 +41,28 @@ FStringView FEntity::GetName() const
     return Name != nullptr ? Name->Name.View() : FStringView();
 }
 
+FEntityId FEntity::GetId() const
+{
+    const FEntityIdComponent* const Id = Find<FEntityIdComponent>();
+    return Id != nullptr ? Id->Id : FEntityId();
+}
+
+void FEntity::SetId(FEntityId Id) const
+{
+    if (!Id.IsValid())
+    {
+        Remove<FEntityIdComponent>();
+    }
+    else if (FEntityIdComponent* const Existing = Find<FEntityIdComponent>())
+    {
+        Existing->Id = Id;
+    }
+    else
+    {
+        Add<FEntityIdComponent>({.Id = Id});
+    }
+}
+
 void FEntity::Destroy() const
 {
     if (World != nullptr)
@@ -90,6 +112,46 @@ FEntity MWorld::GetEntity(uint32 Number)
 {
     const FEntity Entity(this, Number);
     return Entity.IsValid() ? Entity : FEntity();
+}
+
+void MWorld::Clear()
+{
+    ENGINE_CHECKF(!bStepping && IterationDepth == 0, "MWorld::Clear was called during a step.");
+    TArray<FEntity> Entities;
+    for (const entt::entity Handle : Registry.view<FNameComponent>())
+    {
+        Entities.Add(FEntity(this, static_cast<uint32>(Handle)));
+    }
+    for (const FEntity Entity : Entities)
+    {
+        DestroyNow(Entity);
+    }
+}
+
+FEntity MWorld::FindById(FEntityId Id)
+{
+    if (!Id.IsValid())
+    {
+        return {};
+    }
+    for (const entt::entity Handle : Registry.view<FEntityIdComponent>())
+    {
+        if (Registry.get<FEntityIdComponent>(Handle).Id == Id)
+        {
+            return FEntity(this, static_cast<uint32>(Handle));
+        }
+    }
+    return {};
+}
+
+TArray<FEntity> MWorld::GetAuthoredEntities()
+{
+    TArray<FEntity> Entities;
+    for (const entt::entity Handle : Registry.view<FEntityIdComponent>())
+    {
+        Entities.Add(FEntity(this, static_cast<uint32>(Handle)));
+    }
+    return Entities;
 }
 
 FEntity MWorld::Find(FStringView Name)

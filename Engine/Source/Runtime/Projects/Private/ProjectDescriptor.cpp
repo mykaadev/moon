@@ -69,6 +69,16 @@ TResult<FProjectDescriptor> FProjectDescriptor::Load(FStringView FilePath)
         Descriptor.StartupData = Id.GetValue();
     }
 
+    if (const std::optional<std::string> StartupLevel = Project["StartupLevel"].value<std::string>())
+    {
+        const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(StartupLevel->c_str()));
+        if (!Id.IsSet())
+        {
+            return MakeError("'{}': the StartupLevel '{}' is not an asset id.", FilePath, *StartupLevel);
+        }
+        Descriptor.StartupLevel = Id.GetValue();
+    }
+
     if (const TResult<void> NameCheck = ValidateName(Descriptor.Name); NameCheck.IsError())
     {
         return MakeError("'{}': {}", FilePath, NameCheck.GetError().Message);
@@ -100,6 +110,10 @@ TResult<void> FProjectDescriptor::Save(FStringView FilePath) const
     if (StartupData.IsValid())
     {
         Project.insert("StartupData", StartupData.ToString().ToStdString());
+    }
+    if (StartupLevel.IsValid())
+    {
+        Project.insert("StartupLevel", StartupLevel.ToString().ToStdString());
     }
     const toml::table Root{{"Project", Project}};
 

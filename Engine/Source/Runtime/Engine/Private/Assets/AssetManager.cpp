@@ -108,6 +108,11 @@ TResult<FInputActionSet> MAssetManager::LoadInputActions(FAssetId Id) const
     return FInputActionSet::Parse(Text.GetValue(), SourcePath.GetValue());
 }
 
+TResult<void> MAssetManager::RescanContent()
+{
+    return Registry->Rescan();
+}
+
 TResult<FString> MAssetManager::FindSourcePath(FAssetId Id, EAssetType Expected) const
 {
     const FAssetEntry* const Entry = Registry->Find(Id);

@@ -41,6 +41,9 @@ public: // Functions
     /** The index of every asset of the project */
     [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return *Registry; }
 
+    /** Finds the assets added since the start, such as a level that a tool saved: reads the content folder's .meta files again */
+    TResult<void> RescanContent();
+
 private:
     // The application creates the asset manager after the renderer and destroys it before
     friend class MApplication;

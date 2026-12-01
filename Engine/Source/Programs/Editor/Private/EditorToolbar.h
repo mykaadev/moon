@@ -23,8 +23,8 @@ public: // Functions
     void Draw();
 
 private:
-    /** Draws Play or Pause, Step and Stop, in a framed group that turns amber while the game plays */
-    void DrawPlayControls();
+    /** Draws Play or Pause, Step and Stop, in a framed group that turns amber while the game plays, in the middle of the room left before the last EndWidth pixels */
+    void DrawPlayControls(float EndWidth);
 
     /** Draws a menu item that runs the command Id, with its title or Label, its shortcut, and greyed while it cannot run */
     void CommandMenuItem(FStringView Id, FStringView Label = "");

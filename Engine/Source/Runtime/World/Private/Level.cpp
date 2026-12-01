@@ -1,0 +1,222 @@
+#include "World/Level.h"
+
+#include "FileSystem/FileSystem.h"
+#include "FileSystem/Path.h"
+#include "Reflection/PropertyText.h"
+#include "World/ComponentRegistry.h"
+#include "World/Components.h"
+
+static constexpr FLogCategory LogLevel{"Level"};
+
+// The [Object] table of an object file
+struct FLevelObjectHeader final
+{
+    /** The entity's lasting id */
+    MPROPERTY()
+    FString Id{};
+
+    /** The entity's name */
+    MPROPERTY()
+    FString Name{};
+
+    /** The version of the format the file was written in */
+    MPROPERTY()
+    int32 Format = 0;
+
+    /** The parent's id, or empty */
+    MPROPERTY()
+    FString Parent{};
+};
+
+FString FLevel::GetObjectsDirectory(FStringView LevelFile)
+{
+    return FPath::Combine(FPath::GetDirectory(LevelFile), "Objects");
+}
+
+FString FLevel::GetObjectFile(FStringView LevelFile, FEntityId Id)
+{
+    return FPath::Combine(GetObjectsDirectory(LevelFile), FString::Format("{}.{}", Id.ToString(), ObjectExtension));
+}
+
+bool FLevel::IsObjectFile(FStringView Path)
+{
+    const FString Directory = FPath::GetDirectory(Path);
+    if (!FPath::GetExtension(Path).Equals(ObjectExtension, ECaseSensitivity::Insensitive) || FPath::GetFileName(Directory) != "Objects")
+    {
+        return false;
+    }
+    const TResult<TArray<FString>> Siblings = FFileSystem::ListFiles(FPath::GetDirectory(Directory));
+    if (Siblings.IsError())
+    {
+        return false;
+    }
+    for (const FString& Sibling : *Siblings)
+    {
+        if (FPath::GetExtension(Sibling).Equals(FileExtension, ECaseSensitivity::Insensitive))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+FString FLevel::MakeLevelFileText()
+{
+    return FString::Format("[Level]\nFormat = {}\n", FileFormat);
+}
+
+FString FLevel::GetComponentKey(const FStructInfo& Struct)
+{
+    FStringView Key = Struct.Name;
+    if (Key.Len() > 1 && Key[0] == 'F')
+    {
+        Key = Key.Mid(1);
+    }
+    if (Key.EndsWith("Component") && Key.Len() > 9)
+    {
+        Key = Key.LeftChop(9);
+    }
+    return FString(Key);
+}
+
+FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types)
+{
+    // The header, then a table for each registered component but the name, in registration order
+    const FEntity Parent = Entity.GetParent();
+    const FLevelObjectHeader Header{
+        .Id = Entity.GetId().ToString(),
+        .Name = FString(Entity.GetName()),
+        .Format = FileFormat,
+        .Parent = Parent.IsValid() && Parent.GetId().IsValid() ? Parent.GetId().ToString() : FString(),
+    };
+    FString Text = FString::Format("[Object]\n{}", FPropertyText::Write(FReflection::GetStruct<FLevelObjectHeader>(), &Header));
+    for (const FComponentType& Type : Types.GetTypes())
+    {
+        const void* const Component = Type.Find(Entity);
+        if (Component == nullptr || Type.Struct == &FReflection::GetStruct<FNameComponent>())
+        {
+            continue;
+        }
+        Text.Append(FString::Format("\n[Components.{}]\n{}", GetComponentKey(*Type.Struct), FPropertyText::Write(*Type.Struct, Component)));
+    }
+    return Text;
+}
+
+TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects)
+{
+    // First the entities with their components, then the parents, which may come later
+    TArray<FEntity> Entities;
+    TArray<FString> Parents;
+    for (const FString& Object : Objects)
+    {
+        FLevelObjectHeader Header;
+        if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FLevelObjectHeader>(), &Header, Object, "Object"); Read.IsError())
+        {
+            return MakeError("An object cannot be read: {}", Read.GetError().Message);
+        }
+        const TOptional<FEntityId> Id = FEntityId::Parse(Header.Id);
+        if (!Id.IsSet())
+        {
+            return MakeError("The object '{}' has no valid Id.", Header.Name);
+        }
+        if (Header.Format > FileFormat)
+        {
+            return MakeError("The object '{}' was written in format {}, newer than this engine's {}.", Header.Name, Header.Format, FileFormat);
+        }
+        if (World.FindById(Id.GetValue()).IsValid())
+        {
+            return MakeError("Two objects have the id {}.", Header.Id);
+        }
+
+        const FEntity Entity = World.CreateEntity(Header.Name);
+        Entity.SetId(Id.GetValue());
+        const TResult<TArray<FString>> Keys = FPropertyText::GetTableNames(Object, "Components");
+        for (const FString& Key : Keys.IsOk() ? *Keys : TArray<FString>())
+        {
+            const FComponentType* Found = nullptr;
+            for (const FComponentType& Type : Types.GetTypes())
+            {
+                Found = Found == nullptr && (GetComponentKey(*Type.Struct) == Key || Type.Struct->Name == Key) ? &Type : Found;
+            }
+            if (Found == nullptr)
+            {
+                FLog::Warning(LogLevel, "'{}' has a component '{}' that no registered type is named. It is skipped.", Header.Name, Key);
+                continue;
+            }
+            if (Found->Find(Entity) == nullptr)
+            {
+                Found->Add(Entity);
+            }
+            if (const TResult<void> Read = FPropertyText::Read(*Found->Struct, Found->Find(Entity), Object, FString::Format("Components.{}", Key)); Read.IsError())
+            {
+                return MakeError("'{}' cannot read its {}: {}", Header.Name, Key, Read.GetError().Message);
+            }
+        }
+        Entities.Add(Entity);
+        Parents.Add(Header.Parent);
+    }
+    for (int32 Index = 0; Index < Entities.Num(); ++Index)
+    {
+        if (Parents[Index].IsEmpty())
+        {
+            continue;
+        }
+        const TOptional<FEntityId> ParentId = FEntityId::Parse(Parents[Index]);
+        const FEntity Parent = ParentId.IsSet() ? World.FindById(ParentId.GetValue()) : FEntity();
+        if (!Parent.IsValid() || !Entities[Index].SetParent(Parent))
+        {
+            FLog::Warning(LogLevel, "'{}' names a parent, {}, that is not in the level. It stays without one.", Entities[Index].GetName(), Parents[Index]);
+        }
+    }
+    World.RefreshTransforms();
+    return Entities;
+}
+
+TResult<TArray<FString>> FLevel::ReadObjectFiles(FStringView LevelFile)
+{
+    if (!FFileSystem::IsFile(LevelFile))
+    {
+        return MakeError("There is no level file '{}'.", LevelFile);
+    }
+    TArray<FString> Texts;
+    const FString Directory = GetObjectsDirectory(LevelFile);
+    if (!FFileSystem::IsDirectory(Directory))
+    {
+        return Texts;
+    }
+    TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
+    if (Files.IsError())
+    {
+        return Files.GetError();
+    }
+    Files->Sort();
+    for (const FString& File : *Files)
+    {
+        if (!FPath::GetExtension(File).Equals(ObjectExtension, ECaseSensitivity::Insensitive))
+        {
+            continue;
+        }
+        TResult<FString> Text = FFileSystem::ReadTextFile(File);
+        if (Text.IsError())
+        {
+            return Text.GetError();
+        }
+        Texts.Add(MoveTemp(*Text));
+    }
+    return Texts;
+}
+
+TResult<int32> FLevel::Load(MWorld& World, const MComponentRegistry& Types, FStringView LevelFile)
+{
+    const TResult<TArray<FString>> Texts = ReadObjectFiles(LevelFile);
+    if (Texts.IsError())
+    {
+        return Texts.GetError();
+    }
+    const TResult<TArray<FEntity>> Entities = ReadObjects(World, Types, *Texts);
+    if (Entities.IsError())
+    {
+        return MakeError("The level '{}' cannot load: {}", FPath::GetBaseFileName(LevelFile), Entities.GetError().Message);
+    }
+    return Entities->Num();
+}

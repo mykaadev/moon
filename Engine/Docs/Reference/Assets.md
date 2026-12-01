@@ -55,16 +55,18 @@ Type = "Texture"
 | `Font` | `.ttf` | `MFont` |
 | `Data` | `.toml` | `FDataAsset` |
 | `InputActions` | `.input` | `FInputActionSet` ([Input](Input.md#the-input-file)) |
+| `Level` | `.level` | the entities of its `Objects` folder, with `Application.LoadLevel` ([Levels](Levels.md)) |
 
 Other files in `Content/` (such as a `README.md` or a license text) are not assets and are ignored. `FAssetTypes` converts between types, their names and file extensions.
 
 ## Importing: `FAssetImporter`
 
-The importer gives each new asset file its `.meta` file, with a new id. Files that already have one keep it. It is in the Authoring module, which tools use; games never link it.
+The importer gives each new asset file its `.meta` file, with a new id. Files that already have one keep it. A level's object files are part of the level and get none. It is in the Authoring module, which tools use; games never link it.
 
 It runs:
 
 - in the Launcher, each time you [open a project](ProjectsAndLauncher.md#opening-a-project-step-by-step), before the build;
+- in the editor, when it opens and when it saves a new level;
 - from a terminal: `Engine/Binaries/Debug/Launcher -ImportContent=Projects/MyGame/MyGame.project` ([Launcher command line](ProjectsAndLauncher.md#command-line)).
 
 ## The registry: `MAssetRegistry`

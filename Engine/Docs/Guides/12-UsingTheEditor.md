@@ -1,6 +1,6 @@
 # 12. Using the Editor
 
-**Guide 12 of 14** · Previous: [11. Building on the World](11-BuildingOnTheWorld.md) · Next: [13. Reflecting Components](13-ReflectingComponents.md) · [All guides](../README.md#guides)
+**Guide 12 of 15** · Previous: [11. Building on the World](11-BuildingOnTheWorld.md) · Next: [13. Reflecting Components](13-ReflectingComponents.md) · [All guides](../README.md#guides)
 
 Every project has an editor next to its game. In this guide you open Moon Miner's editor, add entities and move them, place a sprite from the project's assets, then play the game inside the editor, pause it, step it frame by frame and look at its live entities.
 

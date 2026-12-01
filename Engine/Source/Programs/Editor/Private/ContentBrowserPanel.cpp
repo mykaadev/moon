@@ -7,6 +7,7 @@
 #include "Commands.h"
 #include "Editor.h"
 #include "FileSystem/Path.h"
+#include "LevelDialogs.h"
 #include "Rendering/Texture.h"
 #include "UI/UI.h"
 #include "UI/UICanvas.h"
@@ -52,7 +53,7 @@ void SContentBrowserPanel::Draw()
     (void)SUI::SearchBox("Search", Search, "Search assets");
 
     const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssets().GetRegistry().GetEntries();
-    SUI::TextInFont(FString::Format("{} assets \xC2\xB7 double-click a texture to place it", Entries.Num()), EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont(FString::Format("{} assets \xC2\xB7 double-click a texture to place it, a level to open it", Entries.Num()), EUIFont::Small, EUITone::Faint);
 
     // Tiles at least 78 px wide fill the width
     const float Gap = SUI::Scaled(6.0f);
@@ -71,10 +72,21 @@ void SContentBrowserPanel::Draw()
             SUI::SameLine(6.0f);
         }
         ++Shown;
-        if (DrawTile(Entry, TileWidth) && Entry.Type == EAssetType::Texture)
+        if (!DrawTile(Entry, TileWidth))
+        {
+            continue;
+        }
+        if (Entry.Type == EAssetType::Texture)
         {
             const TSharedPtr<MTexture>* const Picture = Pictures.Find(Entry.Id);
             PlaceSprite(Entry, Picture != nullptr && Picture->IsValid() ? (*Picture)->GetSize() : FVector2{100.0f, 100.0f});
+        }
+        else if (Entry.Type == EAssetType::Level && !Editor.IsPlaying())
+        {
+            // A level opens by its folder in Content
+            const FString Content = FPath::Normalize(Editor.GetApplication().GetAssets().GetRegistry().GetContentDirectory());
+            const FString Folder = FPath::Normalize(FPath::GetDirectory(Entry.SourcePath));
+            Editor.GetLevelDialogs().Open(Folder.StartsWith(Content) ? Folder.Mid(Content.Len() + 1) : Folder);
         }
     }
     if (Shown == 0)
@@ -102,7 +114,7 @@ bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
     const FVector2 PictureMax{Size.X - Padding, Padding + PictureHeight};
     Canvas.FillRect(PictureMin, PictureMax, Colors.Picture, SUI::Scaled(3.0f));
     const FStringView TypeName = FAssetTypes::GetName(Entry.Type);
-    const EUITone Tone = Entry.Type == EAssetType::Texture ? EUITone::Accent : (Entry.Type == EAssetType::Font ? EUITone::Ok : (Entry.Type == EAssetType::Data ? EUITone::Prefab : EUITone::Warning));
+    const EUITone Tone = Entry.Type == EAssetType::Texture ? EUITone::Accent : (Entry.Type == EAssetType::Font ? EUITone::Ok : (Entry.Type == EAssetType::Data ? EUITone::Prefab : (Entry.Type == EAssetType::Level ? EUITone::Agent : EUITone::Warning)));
     if (Entry.Type == EAssetType::Texture)
     {
         TSharedPtr<MTexture>* Picture = Pictures.Find(Entry.Id);

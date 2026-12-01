@@ -4,19 +4,20 @@
 #include "AssetRegistry.h"
 #include "FileSystem/Path.h"
 #include "UI/UI.h"
+#include "World/EntityRef.h"
 
-bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object, const MAssetRegistry* Assets, const FPropertyEditFunction& OnBeforeEdit)
+bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
 {
     if (!SUI::BeginProperties(Id))
     {
         return false;
     }
-    const bool bChanged = DrawProperties(Id, "", Struct, Object, Assets, 0, OnBeforeEdit);
+    const bool bChanged = DrawProperties(Id, "", Struct, Object, Context, 0, OnBeforeEdit);
     SUI::EndProperties();
     return bChanged;
 }
 
-bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const FStructInfo& Struct, void* Object, const MAssetRegistry* Assets, int32 Depth, const FPropertyEditFunction& OnBeforeEdit)
+bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth, const FPropertyEditFunction& OnBeforeEdit)
 {
     bool bChanged = false;
     for (const FPropertyInfo& Property : Struct.Properties)
@@ -39,7 +40,7 @@ bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const
         if (Property.Kind == EPropertyKind::Struct)
         {
             SUI::Text(Property.Struct->DisplayName, EUITone::Faint);
-            bChanged = DrawProperties(FieldId, FString::Format("{}.", Path), *Property.Struct, Value, Assets, Depth + 1, OnBeforeEdit) || bChanged;
+            bChanged = DrawProperties(FieldId, FString::Format("{}.", Path), *Property.Struct, Value, Context, Depth + 1, OnBeforeEdit) || bChanged;
             continue;
         }
 
@@ -55,7 +56,7 @@ bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const
                     OnBeforeEdit({.Path = Path});
                 }
             };
-            bChanged = DrawValue(FieldId, Property, Value, Assets, SUI::GetAvailableSize().X - ResetWidth, BeforeWrite) || bChanged;
+            bChanged = DrawValue(FieldId, Property, Value, Context, SUI::GetAvailableSize().X - ResetWidth, BeforeWrite) || bChanged;
         }
         if (ResetWidth > 0.0f)
         {
@@ -75,7 +76,7 @@ bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const
     return bChanged;
 }
 
-bool SPropertyGrid::DrawValue(FStringView Id, const FPropertyInfo& Property, void* Value, const MAssetRegistry* Assets, float Width, const TFunction<void()>& BeforeWrite)
+bool SPropertyGrid::DrawValue(FStringView Id, const FPropertyInfo& Property, void* Value, const FPropertyGridContext& Context, float Width, const TFunction<void()>& BeforeWrite)
 {
     // Each field edits a copy, which goes into the value after BeforeWrite, so the value from before can be kept
     const float Min = Property.ClampMin.Get(-3.0e38f);
@@ -130,7 +131,7 @@ bool SPropertyGrid::DrawValue(FStringView Id, const FPropertyInfo& Property, voi
         // The asset's file name, and a menu of the project's assets
         const FAssetId& Asset = *static_cast<const FAssetId*>(Value);
         FAssetId Picked = Asset;
-        const FAssetEntry* const Entry = Assets != nullptr && Asset.IsValid() ? Assets->Find(Asset) : nullptr;
+        const FAssetEntry* const Entry = Context.Assets != nullptr && Asset.IsValid() ? Context.Assets->Find(Asset) : nullptr;
         const FString Label = !Asset.IsValid() ? FString("None") : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString("Missing asset"));
         const FString MenuId = FString::Format("{}.Assets", Id);
         if (SUI::WideButton(FString::Format("{}##{}", Label, Id), EUIButton::Secondary, EUIIcon::None, SUI::GetAvailableSize().X - Width))
@@ -145,13 +146,48 @@ bool SPropertyGrid::DrawValue(FStringView Id, const FPropertyInfo& Property, voi
                 Picked = FAssetId();
                 bPicked = true;
             }
-            if (Assets != nullptr)
+            if (Context.Assets != nullptr)
             {
-                for (const FAssetEntry& Candidate : Assets->GetEntries())
+                for (const FAssetEntry& Candidate : Context.Assets->GetEntries())
                 {
                     if (SUI::MenuItem(FPath::GetFileName(Candidate.SourcePath), "", Candidate.Id == Asset))
                     {
                         Picked = Candidate.Id;
+                        bPicked = true;
+                    }
+                }
+            }
+            SUI::EndPopupMenu();
+        }
+        return bPicked && Write(Value, Picked, BeforeWrite);
+    }
+    case EPropertyKind::EntityRef:
+    {
+        // The entity's name, and a menu of the world's authored entities
+        const FEntityRef& Reference = *static_cast<const FEntityRef*>(Value);
+        const FEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : FEntity();
+        const FString Label = !Reference.IsSet() ? FString("None") : (Entity.IsValid() ? FString(Entity.GetName()) : FString("Missing entity"));
+        const FString MenuId = FString::Format("{}.Entities", Id);
+        if (SUI::WideButton(FString::Format("{}##{}", Label, Id), EUIButton::Secondary, EUIIcon::None, SUI::GetAvailableSize().X - Width))
+        {
+            SUI::OpenPopupMenu(MenuId);
+        }
+        FEntityRef Picked = Reference;
+        bool bPicked = false;
+        if (SUI::BeginPopupMenu(MenuId))
+        {
+            if (SUI::MenuItem("None", "", !Reference.IsSet()))
+            {
+                Picked = FEntityRef();
+                bPicked = true;
+            }
+            if (Context.World != nullptr)
+            {
+                for (const FEntity Candidate : Context.World->GetAuthoredEntities())
+                {
+                    if (SUI::MenuItem(FString::Format("{}##{}", Candidate.GetName(), Candidate.GetNumber()), "", Candidate == Entity))
+                    {
+                        Picked = FEntityRef::To(Candidate);
                         bPicked = true;
                     }
                 }

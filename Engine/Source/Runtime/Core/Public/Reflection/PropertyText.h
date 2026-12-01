@@ -13,7 +13,8 @@
 //
 // A struct inside writes its own values with dotted keys. Numbers keep every bit: floats are
 // written with the fewest digits that read back to the same value. Vectors are arrays,
-// rotations are quaternions [X, Y, Z, W], colors are "#RRGGBBAA", asset ids their GUID text.
+// rotations are quaternions [X, Y, Z, W], colors are "#RRGGBBAA", asset ids and entity
+// references their GUID text.
 //
 //     const FStructInfo& Sprite = FReflection::GetStruct<FSpriteComponent>();
 //     const FString Text = FPropertyText::Write(Sprite, &Component);
@@ -28,15 +29,16 @@ public: // Functions
 
     /**
      * Reads values from the table TableName of the TOML text Document, or from the document
-     * itself when TableName is empty, into Object. A value that is missing keeps what Object
+     * itself when TableName is empty, into Object. TableName may be a path with dots, such as
+     * "Components.Sprite". A value that is missing keeps what Object
      * holds, a key the type does not have is ignored, and a property's old name (Redirect) is
      * read too. Fails when the document is not TOML, the table is missing, or a value has the
      * wrong form, and names the key
      */
     [[nodiscard]] static TResult<void> Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName = "");
 
-    /** The names of the tables at the top of the TOML text Document, sorted, such as the components of an entity's file */
-    [[nodiscard]] static TResult<TArray<FString>> GetTableNames(FStringView Document);
+    /** The names of the tables inside the table Under of the TOML text Document, or at its top when Under is empty, sorted, such as the components of an entity's file. None when there is no table Under */
+    [[nodiscard]] static TResult<TArray<FString>> GetTableNames(FStringView Document, FStringView Under = "");
 
     /** One value of Property as TOML, such as 1.5, [0.0, 2.0] or "#FFFFFFFF". Not for Struct */
     [[nodiscard]] static FString WriteValue(const FPropertyInfo& Property, const void* Value);

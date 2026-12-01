@@ -36,6 +36,13 @@ struct FTransformComponent final
     bool bTeleport = false;
 };
 
+// The lasting id of an authored entity. Set it through FEntity::SetId
+struct FEntityIdComponent final
+{
+    /** The id */
+    FEntityId Id{};
+};
+
 // Places an entity under another one: it moves with its parent. Set it through
 // FEntity::SetParent, which refuses loops
 struct FParentComponent final

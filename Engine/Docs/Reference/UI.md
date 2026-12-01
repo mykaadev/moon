@@ -187,7 +187,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `MenuItem(Label, Shortcut, bChecked, bEnabled)` | an item: an accent check column on the left, the label, and the shortcut as a quiet note on the right; true when chosen |
 | `PanelMenuItems()` | a check item for each registered panel, under a capital label for each group: a closed panel opens, an open panel behind another tab comes to the front, the panel in front closes |
 | `LayoutMenuItems()` | the LAYOUTS section of a Window menu: presets and saved layouts with a dot on the current one and "engine" or "yours", **Save layout as…**, and **Reset to** the program's default layout ("Default" in a game, "Level design" in the editor) |
-| `LayoutStatus()` | "Layout: Name · modified" at the end of a menu bar |
+| `LayoutStatus()`, `GetLayoutStatusWidth()` | "Layout: Name · modified" at the end of a menu bar, and the width it takes |
 
 ### Feedback
 

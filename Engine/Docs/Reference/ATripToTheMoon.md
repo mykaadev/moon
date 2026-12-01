@@ -18,8 +18,10 @@ main()                                  <Project>/Intermediate/<Configuration>/G
    │  ├─ MWorld::Create, MWorldRenderer
    │  ├─ the startup data               Content/GameData.toml
    │  └─ InitializeImGui                ImGui, SUIContext, SDeveloperTools
+   ├─ RegisterGameComponents            MMoonMinerGame::RegisterComponents
    ├─ CreateGame                        IMPLEMENT_GAME(MMoonMinerGame)
    └─ MApplication::Run
+      ├─ LoadLevel                      the startup level, when the project has one
       ├─ MMoonMinerGame::OnStart        content, input actions, systems, entities
       ├─ -Exec commands
       └─ each frame
@@ -42,11 +44,11 @@ A game has no `main()` in its source. [`engine_project`](BuildSystem.md#engine_p
 ```cpp
 int main(int ArgumentCount, char** Arguments)
 {
-    return RunGameProgram(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@", &CreateGame);
+    return RunGameProgram(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@", &CreateGame, &RegisterGameComponents);
 }
 ```
 
-`CreateGame` is the function that [`IMPLEMENT_GAME(MMoonMinerGame)`](EngineModule.md#mapplicationclient-and-mgame) defines, on the last line of [MoonMinerGame.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MoonMinerGame.cpp); [Game.h](../../Source/Runtime/Engine/Public/Application/Game.h) declares it. `main()` only passes it on.
+`CreateGame` and `RegisterGameComponents` are the functions that [`IMPLEMENT_GAME(MMoonMinerGame)`](EngineModule.md#mapplicationclient-and-mgame) defines, on the last line of [MoonMinerGame.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MoonMinerGame.cpp); [Game.h](../../Source/Runtime/Engine/Public/Application/Game.h) declares them. `main()` only passes them on.
 
 ## 2. The command line and the project file
 
@@ -114,13 +116,13 @@ In Debug and Development [builds](BuildSystem.md#build-configurations), it then 
 
 ## 7. The game object
 
-Back in `RunGameProgram`, `CreateGameFunction()` runs. It is `CreateGame()`, so it returns `MakeUnique<MMoonMinerGame>()`. The game is made only after the application exists, and is declared after it, so it is destroyed first ([shutdown](#13-shutdown)).
+Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGameComponents` calls `MMoonMinerGame::RegisterComponents`, which registers the ship, rock, debris and run components in the application's [component registry](Reflection.md#components-in-tools), so a level can hold them. Then `CreateGameFunction()` runs. It is `CreateGame()`, so it returns `MakeUnique<MMoonMinerGame>()`. The game is made only after the application exists, and is declared after it, so it is destroyed first ([shutdown](#13-shutdown)).
 
 `MMoonMinerGame` derives from [`MGame`](EngineModule.md#mapplicationclient-and-mgame), which is an `MApplicationClient` ([ApplicationClient.h](../../Source/Runtime/Engine/Public/Application/ApplicationClient.h)): a set of callbacks that the application calls in frame order. The program hands the game to the application, and waits for the exit code: `return Application.GetValue()->Run(*Game);`.
 
 ## 8. `Run` and the game's `OnStart`
 
-`MApplication::Run` calls `Client.OnStart(*this)` once, before the first frame. This is where a game sets itself up. `MMoonMinerGame::OnStart` does it in this order:
+`MApplication::Run` first loads the project's [startup level](Levels.md#the-startup-level) into the world with `LoadLevel`, when the project file names one; Moon Miner has none, as it builds its world in code. Then it calls `Client.OnStart(*this)` once, before the first frame. This is where a game sets itself up. `MMoonMinerGame::OnStart` does it in this order:
 
 1. `FMoonMinerContent::Load` ([MoonMinerContent.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MoonMinerContent.cpp)) reads the sprite and font ids from the startup data, checks each sprite, and loads the fonts.
 2. `SetUpInput` calls `Application.AddInputActions` with the id at `Input.Actions`. The asset manager loads the [`.input` file](Input.md#the-input-file), and `MInput` adds its contexts and actions. The game keeps the ids of Quit, Start, Turn, Thrust, Brake and Mine, and activates the `Game` context.

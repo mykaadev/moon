@@ -23,8 +23,9 @@ enum class EPropertyKind : uint8
     Vector,   // FVector
     Rotation, // FQuat, shown as roll, pitch and yaw in degrees
     Color,    // FColor
-    AssetId,  // FAssetId, the identity of an asset
-    Struct,   // a type with properties of its own
+    AssetId,   // FAssetId, the identity of an asset
+    EntityRef, // FEntityRef, an entity of the same world, by its id
+    Struct,    // a type with properties of its own
 };
 
 // The kind of a value type that a property may hold. The types above have one; a module adds
