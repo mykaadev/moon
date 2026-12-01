@@ -140,7 +140,13 @@ On first start with no recent projects, it adds the projects found in the `Proje
 | --- | --- | --- |
 | `FProjectDescriptor` | Projects | load, save and validate `.project` files |
 | `FProjectTemplate` | Projects | find templates, create projects from them |
-| `MLauncher` | Launcher | the UI |
-| `FLauncherSettings` | Launcher | the settings file |
+| `MLauncher` | Launcher | the application client: starts the project browser, runs it each frame, and closes the launcher once a project's program started |
+| `FProjectBrowserData` | Launcher | the project browser's state: the settings, the project list, the new-project form and the build that opens a project; the single source of truth, which only `FProjectBrowser` writes |
+| `FProjectBrowser` | Launcher | the project browser's work, as static functions: list and select projects, create them from templates, build and open them, and describe the build output and each project's state for drawing |
+| `SProjectBrowser` | Launcher | draws the window (sidebar, Projects, New Project, Templates) from the data and hands every click and edit to `FProjectBrowser` |
+| `FLauncherSettings` | Launcher | what the launcher remembers between runs: recent projects, when each was opened, the last new-project folder and the build configuration |
+| `FLauncherSettingsFile` | Launcher | reads and writes `FLauncherSettings` as a TOML file, and keeps its recent list |
+
+The launcher's own code follows the [tool layout](CodingStandard.md#tool-layout): `Private/ProjectBrowser/` holds `Data/`, `Library/` and `UI/`. A program has no `Public/` folder, since nothing links against it.
 | `MProjectBuildTask` | ProjectBuild | import content, build, then start the game, the editor or nothing; the Launcher's Open and the editor's Build & Run use it |
 | [`FAssetImporter`](Assets.md#importing-fassetimporter) | Authoring | create the `.meta` files of new content |

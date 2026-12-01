@@ -162,8 +162,15 @@ Every [command](Commands.md#the-editors-commands) runs from the console by its i
 | --- | --- |
 | `RunEditorProgram` | `Engine/Source/Programs/Editor/Public/EditorProgram.h`: reads the project as the game does (`MakeProjectApplicationDesc`), then opens the application with the editor's settings |
 | `MEditor` | the [application client](EngineModule.md#mapplicationclient-and-mgame) that owns the edit world, its history and the commands, the game while it plays, the selection and the panels |
-| `SEditorToolbar`, `SViewportPanel`, `SOutlinerPanel`, `SDetailsPanel`, `SContentBrowserPanel`, `SHistoryPanel`, `SCommandPalette` | the menu bar, the panels and the palette, each in `Programs/Editor/Private` |
-| `SOutlinerPanel`, `FOutliner`, `FOutlinerData` | the Outliner as a [tool folder](CodingStandard.md#tool-layout), `OutlinerPanel/` in the editor module, with the library's header and the data under `Public/`: the panel draws, the library holds every step (gathering and filtering the rows, Ctrl and Shift clicks, folding, renaming), and the data is the tool's state. The other panels move into the same shape one by one |
+| Tool folders | every tool is a [tool folder](CodingStandard.md#tool-layout) in the editor module: an `S` class in `Private/<Tool>/UI/` only draws; an `F` library of static functions (header in `Public/<Tool>/Library/`, code in `Private/<Tool>/Library/`) does every step; and `F` data in `Public/<Tool>/Data/` is the tool's state, which only the library writes. The tools are listed below |
+| `OutlinerPanel/` | `SOutlinerPanel`, `FOutliner`, `FOutlinerData`: gathering and filtering the rows, Ctrl and Shift clicks, folding, renaming, folders and the row menus |
+| `DetailsPanel/` | `SDetailsPanel`, `FDetails`, `FDetailsData`: the selection's components, edits of one or many entities, Changed, Add and the property menus |
+| `ViewportPanel/` | `SViewportPanel`, `FViewport`, `FViewportData`: the camera and its seven views, picking, the gizmo's drags, the sprites, grid and overlays as views, the navigation gizmo and the viewport's menus. The panel keeps only the picture it renders into |
+| `ContentBrowserPanel/` | `SContentBrowserPanel`, `FContentBrowser`, `FContentBrowserData`: folders, filters, tiles and the asset menu |
+| `HistoryPanel/`, `CommandsPanel/`, `ProblemsPanel/`, `AgentPanel/` | the undo history, the recent commands, the problems list and the agent session, each with its `S` panel, `F` library and data |
+| `CommandPalette/`, `SceneDialogs/`, `ProjectSettingsPanel/` | the palette, the scene dialogs (open, save, unsaved work) and the Project Settings pages |
+| `MainWindow/` | `SEditorToolbar`, `SEditorStatusBar`, `FMainWindow`, `FMainWindowData`: the menu bar and the status bar |
+| `Common/` | what several tools share: menus as items (`FMenuItem`, `FMenus`, drawn by `SMenuList`), the property grid (`FProperties`, drawn by `SPropertyGrid`) and `FEditorText` |
 | `MTransactions`, `MCommands`, `FWorldCommands` | the [undo history and the commands](Commands.md), in the Authoring module; the editor owns one of each for the edit world |
 | `MSceneDocument`, `FSceneCommands`, `SSceneDialogs` | the open [scene](Scenes.md), its commands, and the dialogs that open, save and ask before work is lost |
 | `<Project>Editor` | made by [`engine_project`](BuildSystem.md#engine_project) from a generated `main()`, EditorProgram and the project's modules |
