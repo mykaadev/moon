@@ -662,7 +662,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
             {
                 const bool bSelected = Entity == Selection;
                 const FViewPoint Point = ToCanvas(Transform.World.Location);
-                if (Point.Depth <= 0.0f)
+                if (Point.Depth <= 0.0f || Editor.IsHiddenInEditor(Entity))
                 {
                     return;
                 }
@@ -1015,7 +1015,7 @@ TArray<SViewportPanel::FSpriteQuad> SViewportPanel::GatherSprites(MWorld& World,
     World.Each<FSpriteComponent, FTransformComponent>(
         [&](FEntity Entity, FSpriteComponent& Sprite, FTransformComponent& Transform)
         {
-            if (!Sprite.bVisible)
+            if (!Sprite.bVisible || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
             {
                 return;
             }
@@ -1139,6 +1139,10 @@ FEntity SViewportPanel::PickEntity(MWorld& World, FVector2 Screen)
     World.Each<FTransformComponent>(
         [&](FEntity Entity, FTransformComponent& Transform)
         {
+            if (Editor.IsHiddenInEditor(Entity))
+            {
+                return;
+            }
             const FViewPoint Point = View.Project(Transform.World.Location, WantedPictureSize);
             const float Distance = (Point.Screen - Screen).Length();
             if (Point.Depth > 0.0f && Distance <= BestDistance)

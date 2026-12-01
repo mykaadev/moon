@@ -40,8 +40,8 @@ struct FPropertyTarget final
 };
 
 // The commands that change the entities of a world: entity.create, entity.rename,
-// entity.delete, entity.duplicate, component.add, component.remove, property.set and
-// property.reset. They change the world of the registry's transactions, so each one can be
+// entity.delete, entity.duplicate, entity.move (to an Outliner folder), folder.rename,
+// component.add, component.remove, property.set and property.reset. They change the world of the registry's transactions, so each one can be
 // undone. An entity is named by its name, the first one with it, or by "#" and its number
 //
 //     FWorldCommands::Register(Commands, {.Types = &Application.GetComponentTypes()});

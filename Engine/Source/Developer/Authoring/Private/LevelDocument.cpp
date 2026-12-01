@@ -115,10 +115,15 @@ int32 MLevelDocument::GetUnsavedCount()
     }
     const TMap<FString, FString> Now = WriteObjects();
     int32 Count = 0;
+    UnsavedIds.SetNum(0);
     for (const auto& [Id, Text] : Now)
     {
         const FString* const Before = Saved.Find(Id);
-        Count += Before == nullptr || *Before != Text ? 1 : 0;
+        if (Before == nullptr || *Before != Text)
+        {
+            UnsavedIds.Add(Id);
+            ++Count;
+        }
     }
     for (const auto& [Id, Text] : Saved)
     {
@@ -127,6 +132,12 @@ int32 MLevelDocument::GetUnsavedCount()
     CountedAt = Transactions.GetChangeCount();
     UnsavedCount = Count;
     return Count;
+}
+
+bool MLevelDocument::IsUnsaved(FEntity Entity)
+{
+    (void)GetUnsavedCount();
+    return Entity.IsValid() && Entity.GetId().IsValid() && UnsavedIds.Contains(Entity.GetId().ToString());
 }
 
 TArray<FString> MLevelDocument::GetUnsavedNames() const

@@ -167,31 +167,44 @@ void SDeveloperTools::DrawStatsPanel()
 
 void SDeveloperTools::DrawLogPanel()
 {
-    static constexpr FStringView Levels[] = {"All", "Warnings", "Errors"};
-    (void)SUI::Segmented("Level", Levels, LogLevelFilter);
-    SUI::SameLine();
-    const float ClearWidth = SUI::GetButtonWidth("", EUIIcon::Delete) + SUI::GetItemSpacing().X;
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - ClearWidth);
-    (void)SUI::SearchBox("Filter", LogFilter, "Filter");
-    SUI::SameLine();
-    const bool bClear = SUI::IconButton(EUIIcon::Delete, "Clear the log");
-
     TArray<FLogLine> Lines;
     {
         const FScopeLock Lock(LogMutex);
-        if (bClear)
-        {
-            LogLines.Clear();
-        }
         Lines = LogLines;
     }
+    const auto IsShown = [this](const FLogLine& Line)
+    {
+        const bool bLevelShown = LogLevelFilter == 0 || (LogLevelFilter == 1 && Line.Level >= ELogLevel::Warning) || Line.Level == ELogLevel::Error;
+        return bLevelShown && (LogFilter.IsEmpty() || Line.Category.Contains(LogFilter, ECaseSensitivity::Insensitive) || Line.Message.Contains(LogFilter, ECaseSensitivity::Insensitive));
+    };
+    int32 ShownCount = 0;
+    for (const FLogLine& Line : Lines)
+    {
+        ShownCount += IsShown(Line) ? 1 : 0;
+    }
+
+    // The levels, the filter, Clear, and how many lines show
+    static constexpr FStringView Levels[] = {"All", "Warnings", "Errors"};
+    (void)SUI::Segmented("Level", Levels, LogLevelFilter);
+    SUI::SameLine();
+    const FString Count = FString::Format("{} of {} lines", ShownCount, Lines.Num());
+    const float EndWidth = SUI::GetButtonWidth("", EUIIcon::Delete) + SUI::MeasureText(Count, EUIFont::Small) + SUI::GetItemSpacing().X * 2.0f;
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - EndWidth);
+    (void)SUI::SearchBox("Filter", LogFilter, "Filter");
+    SUI::SameLine();
+    if (SUI::IconButton(EUIIcon::Delete, "Clear the log"))
+    {
+        const FScopeLock Lock(LogMutex);
+        LogLines.Clear();
+        Lines.SetNum(0);
+    }
+    SUI::SameLine();
+    SUI::TextInFont(Count, EUIFont::Small, EUITone::Faint);
 
     SUI::BeginLog("Lines", {0.0f, 0.0f}, EUILog::Rows);
     for (const FLogLine& Line : Lines)
     {
-        const bool bLevelShown = LogLevelFilter == 0 || (LogLevelFilter == 1 && Line.Level >= ELogLevel::Warning) || Line.Level == ELogLevel::Error;
-        const bool bTextShown = LogFilter.IsEmpty() || Line.Category.Contains(LogFilter, ECaseSensitivity::Insensitive) || Line.Message.Contains(LogFilter, ECaseSensitivity::Insensitive);
-        if (!bLevelShown || !bTextShown)
+        if (!IsShown(Line))
         {
             continue;
         }
@@ -554,6 +567,5 @@ FColor SDeveloperTools::GetZoneColor(FStringView Name)
     }
     return FColor::FromHex(Palette[Hash % 8]);
 }
-
 
 #endif

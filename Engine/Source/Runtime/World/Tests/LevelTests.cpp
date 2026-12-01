@@ -83,6 +83,7 @@ TEST_CASE("A level saves each authored entity as its own file, and loads back to
     Flame.SetId(FEntityId::New());
     Flame.Add<FTransformComponent>({.Local = {{-40.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
     Flame.SetParent(Ship);
+    Flame.SetFolder("Ships");
     const FEntity Turret = World->CreateEntity("Turret");
     Turret.SetId(FEntityId::New());
     Turret.Add<FLevelTestTarget>({.Target = FEntityRef::To(Ship)});
@@ -107,6 +108,8 @@ TEST_CASE("A level saves each authored entity as its own file, and loads back to
     REQUIRE(LoadedFlame.IsValid());
     CHECK(LoadedShip.GetName() == "Ship");
     CHECK(LoadedFlame.GetParent() == LoadedShip);
+    CHECK(LoadedFlame.GetFolder() == "Ships");
+    CHECK(FLevel::WriteObject(LoadedFlame, Types).Contains("Folder = \"Ships\""));
     CHECK(LoadedShip.Get<FSpriteComponent>().Tint == FColor{255, 128, 0, 255});
     CHECK_FALSE(LoadedFlame.Has<FSpriteComponent>());
     CHECK(Loaded->FindById(Turret.GetId()).Get<FLevelTestTarget>().Target.Resolve(*Loaded) == LoadedShip);

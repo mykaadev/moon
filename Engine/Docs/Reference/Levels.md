@@ -33,7 +33,7 @@ Tint = "#7FD1B9FF"
 
 | Part | Holds |
 | --- | --- |
-| `[Object]` | the entity's lasting id, its name, the format, and its parent's id when it has one |
+| `[Object]` | the entity's lasting id, its name, the format, its parent's id when it has one, and its Outliner folder when it is in one |
 | `[Components.Name]` | a registered component, named by its type without `F` and `Component` (`FSpriteComponent` is `Sprite`), with its values that differ from the defaults as [property text](Reflection.md#saving-as-text). A table with no values still says that the entity has the component |
 
 Writing the same entity always gives the same text, so saving a level that did not change rewrites nothing, and a version control diff shows only what changed. Loading a level then saving it gives the same files, byte for byte. A component in a file that no registered type is named for is skipped with a warning; an object written in a newer format, or with an id the world already has, stops the load with an error.

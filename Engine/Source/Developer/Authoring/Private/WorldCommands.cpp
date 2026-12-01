@@ -165,10 +165,91 @@ public: // Functions
             }
         }
         Copy.Get<FNameComponent>().Name = Name;
+        Copy.SetFolder(Source->GetFolder());
         Copy.SetParent(Source->GetParent());
         GetWorld().RefreshTransforms();
         Select(Copy);
         return FCommandResult{.Message = FString::Format("Duplicated '{}' as '{}'.", Source->GetName(), Name), .Entity = Copy};
+    }
+
+    /** The entities that --entities names, or the selection without it */
+    [[nodiscard]] TResult<TArray<FEntity>> GetEntities(const FCommandArguments& Arguments) const
+    {
+        TArray<FEntity> Entities;
+        if (const FString* const List = Arguments.Find("entities"))
+        {
+            for (const FString& Reference : List->Split(",", true))
+            {
+                const TResult<FEntity> Found = FWorldCommands::FindEntity(GetWorld(), Reference.View().TrimStartAndEnd());
+                if (Found.IsError())
+                {
+                    return Found.GetError();
+                }
+                Entities.AddUnique(*Found);
+            }
+            return Entities;
+        }
+        const TResult<FEntity> Selected = GetEntity(Arguments, "entities");
+        if (Selected.IsError())
+        {
+            return Selected.GetError();
+        }
+        Entities.Add(*Selected);
+        return Entities;
+    }
+
+    /** entity.move */
+    [[nodiscard]] TResult<FCommandResult> MoveToFolder(const FCommandArguments& Arguments) const
+    {
+        const TResult<TArray<FEntity>> Entities = GetEntities(Arguments);
+        if (Entities.IsError())
+        {
+            return Entities.GetError();
+        }
+        const FString* const Folder = Arguments.Find("folder");
+        const FString Target = Folder != nullptr ? Folder->TrimStartAndEnd() : FString();
+        for (const FEntity Entity : *Entities)
+        {
+            GetTransactions().Modify(Entity);
+            Entity.SetFolder(Target);
+        }
+        return FCommandResult{.Message = Target.IsEmpty() ? FString::Format("Took {} {} out of their folder.", Entities->Num(), Entities->Num() == 1 ? "entity" : "entities")
+                                                          : FString::Format("Moved {} {} to {}.", Entities->Num(), Entities->Num() == 1 ? "entity" : "entities", Target),
+            .Entity = (*Entities)[0]};
+    }
+
+    /** folder.rename */
+    [[nodiscard]] TResult<FCommandResult> RenameFolder(const FCommandArguments& Arguments) const
+    {
+        const FString& Folder = *Arguments.Find("folder");
+        const FString Name = Arguments.Find("name")->TrimStartAndEnd();
+        if (Name.IsEmpty())
+        {
+            return MakeError("A folder needs a name.");
+        }
+        int32 Count = 0;
+        GetWorld().Each<FEntityFolderComponent>(
+            [&](FEntity Entity, FEntityFolderComponent& Component)
+            {
+                if (Component.Folder == Folder)
+                {
+                    GetTransactions().Modify(Entity);
+                    ++Count;
+                }
+            });
+        if (Count == 0)
+        {
+            return MakeError("No entity is in the folder '{}'.", Folder);
+        }
+        GetWorld().Each<FEntityFolderComponent>(
+            [&](FEntity, FEntityFolderComponent& Component)
+            {
+                if (Component.Folder == Folder)
+                {
+                    Component.Folder = Name;
+                }
+            });
+        return FCommandResult{.Message = FString::Format("Renamed the folder {} to {}.", Folder, Name)};
     }
 
     /** component.add and component.remove */
@@ -349,6 +430,33 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         },
     });
     Commands.Register({
+        .Id = "entity.move",
+        .Title = "Move to Folder",
+        .Category = "Entity",
+        .Description = "Puts entities in an Outliner folder. Folders only organise the Outliner; they have no transform and are not part of the game.",
+        .Inputs = {{.Name = "entities", .Type = "TArray<entity>", .Description = "The entities, separated by commas. Without it, the selection"},
+            {.Name = "folder", .Type = "FString", .Description = "The folder, such as Enemies. Without it, the entities leave their folder"}},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->MoveToFolder(Arguments);
+        },
+    });
+    Commands.Register({
+        .Id = "folder.rename",
+        .Title = "Rename Folder",
+        .Category = "Entity",
+        .Description = "Renames an Outliner folder, for every entity in it.",
+        .Inputs = {{.Name = "folder", .Type = "FString", .bRequired = true}, {.Name = "name", .Type = "FString", .bRequired = true}},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->RenameFolder(Arguments);
+        },
+    });
+    Commands.Register({
         .Id = "component.add",
         .Title = "Add Component",
         .Category = "Component",
@@ -405,7 +513,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
 
 void FWorldCommands::Unregister(MCommands& Commands)
 {
-    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "component.add", "component.remove", "property.set", "property.reset"})
+    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "entity.move", "folder.rename", "component.add", "component.remove", "property.set", "property.reset"})
     {
         Commands.Unregister(Id);
     }

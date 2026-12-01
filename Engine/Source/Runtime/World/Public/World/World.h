@@ -75,6 +75,12 @@ public: // Functions
     /** Gives the entity a lasting id, as levels, the editor and undo do; the empty id takes it away */
     void SetId(FEntityId Id) const;
 
+    /** The Outliner folder the entity is in, or empty */
+    [[nodiscard]] FStringView GetFolder() const;
+
+    /** Puts the entity in the Outliner folder Folder; empty takes it out of any */
+    void SetFolder(FStringView Folder) const;
+
     /** Destroys the entity and its children at the end of the current step, or at once outside a step */
     void Destroy() const;
 

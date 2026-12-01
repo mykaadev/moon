@@ -43,6 +43,15 @@ struct FEntityIdComponent final
     FEntityId Id{};
 };
 
+// The Outliner folder of an entity, such as "Enemies". Folders only organise the editor's
+// Outliner: they have no transform and do not change the game. Set it through
+// FEntity::SetFolder
+struct FEntityFolderComponent final
+{
+    /** The folder */
+    FString Folder{};
+};
+
 // Places an entity under another one: it moves with its parent. Set it through
 // FEntity::SetParent, which refuses loops
 struct FParentComponent final

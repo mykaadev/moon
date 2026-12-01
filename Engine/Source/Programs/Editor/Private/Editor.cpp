@@ -279,6 +279,31 @@ TOptional<FCommandResult> MEditor::RunCommand(FStringView Id, const FCommandArgu
     return MoveTemp(*Result);
 }
 
+bool MEditor::IsHiddenInEditor(FEntity Entity) const
+{
+    for (FEntity Current = Entity; Current.IsValid(); Current = Current.GetParent())
+    {
+        if (HiddenInEditor.Contains(Current.GetNumber()))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void MEditor::ToggleHiddenInEditor(FEntity Entity)
+{
+    const int32 Found = HiddenInEditor.Find(Entity.GetNumber());
+    if (Found >= 0)
+    {
+        HiddenInEditor.RemoveAt(Found);
+    }
+    else
+    {
+        HiddenInEditor.Add(Entity.GetNumber());
+    }
+}
+
 void MEditor::OpenCommandPalette()
 {
     Palette->Open();

@@ -140,6 +140,9 @@ private: // Types
         /** The lasting id */
         FEntityId Id{};
 
+        /** The Outliner folder */
+        FString Folder{};
+
         /** True when the entity has a parent */
         bool bHasParent = false;
 

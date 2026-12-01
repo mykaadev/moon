@@ -155,6 +155,7 @@ MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
     State.bAlive = true;
     State.Name = FString(Entity.GetName());
     State.Id = Entity.GetId();
+    State.Folder = FString(Entity.GetFolder());
     if (const FEntity Parent = Entity.GetParent(); Parent.IsValid())
     {
         State.bHasParent = true;
@@ -238,6 +239,10 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
         if (Entity.GetId() != State.Id)
         {
             Entity.SetId(State.Id);
+        }
+        if (Entity.GetFolder() != State.Folder)
+        {
+            Entity.SetFolder(State.Folder);
         }
         const FEntity Parent = State.bHasParent ? World.GetEntity(State.ParentNumber) : FEntity();
         if (Entity.GetParent() != Parent)

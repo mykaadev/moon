@@ -47,6 +47,28 @@ FEntityId FEntity::GetId() const
     return Id != nullptr ? Id->Id : FEntityId();
 }
 
+FStringView FEntity::GetFolder() const
+{
+    const FEntityFolderComponent* const Folder = Find<FEntityFolderComponent>();
+    return Folder != nullptr ? Folder->Folder.View() : FStringView();
+}
+
+void FEntity::SetFolder(FStringView Folder) const
+{
+    if (Folder.IsEmpty())
+    {
+        Remove<FEntityFolderComponent>();
+    }
+    else if (FEntityFolderComponent* const Existing = Find<FEntityFolderComponent>())
+    {
+        Existing->Folder = FString(Folder);
+    }
+    else
+    {
+        Add<FEntityFolderComponent>({.Folder = FString(Folder)});
+    }
+}
+
 void FEntity::SetId(FEntityId Id) const
 {
     if (!Id.IsValid())

@@ -55,6 +55,9 @@ public: // Functions
     /** How many objects differ from their files: changed, added or deleted */
     [[nodiscard]] int32 GetUnsavedCount();
 
+    /** True when Entity differs from its file, or has none yet */
+    [[nodiscard]] bool IsUnsaved(FEntity Entity);
+
     /** The names of the objects that differ from their files, sorted, such as for a question before they are lost */
     [[nodiscard]] TArray<FString> GetUnsavedNames() const;
 
@@ -95,6 +98,9 @@ private: // Variables
 
     /** The unsaved count then */
     int32 UnsavedCount = 0;
+
+    /** The ids of the entities that differ from their files then */
+    TArray<FString> UnsavedIds;
 };
 
 // The level commands: level.new, level.open (Ctrl O), level.saveAs and file.saveAll (Ctrl S).

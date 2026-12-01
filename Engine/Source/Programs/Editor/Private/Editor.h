@@ -71,7 +71,27 @@ public: // Functions
     [[nodiscard]] FEntity GetSelection() const { return Selection.IsValid() ? Selection : FEntity(); }
 
     /** Selects Entity, or nothing when it is invalid */
-    void Select(FEntity Entity) { Selection = Entity; }
+    void Select(FEntity Entity)
+    {
+        Selection = Entity;
+        SelectedFolder.Clear();
+    }
+
+    /** Selects the Outliner folder Folder instead of an entity */
+    void SelectFolder(FStringView Folder)
+    {
+        Selection = FEntity();
+        SelectedFolder = FString(Folder);
+    }
+
+    /** The selected Outliner folder, or empty */
+    [[nodiscard]] const FString& GetSelectedFolder() const { return SelectedFolder; }
+
+    /** True when Entity, or one of its parents, is hidden in the editor's viewport */
+    [[nodiscard]] bool IsHiddenInEditor(FEntity Entity) const;
+
+    /** Hides Entity in the editor's viewport, or shows it again. The game still shows it, and nothing is saved */
+    void ToggleHiddenInEditor(FEntity Entity);
 
     /** Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The result, or nothing after a failure */
     TOptional<FCommandResult> RunCommand(FStringView Id, const FCommandArguments& Arguments = {});
@@ -188,6 +208,12 @@ private: // Variables
 
     /** The selected entity */
     FEntity Selection;
+
+    /** The selected Outliner folder */
+    FString SelectedFolder;
+
+    /** The numbers of the entities hidden in the editor's viewport */
+    TArray<uint32> HiddenInEditor;
 
     /** The menu bar with the play controls */
     TUniquePtr<class SEditorToolbar> Toolbar;

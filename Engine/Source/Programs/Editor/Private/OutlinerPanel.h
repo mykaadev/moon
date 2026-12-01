@@ -3,48 +3,97 @@
 #include "CoreMinimal.h"
 #include "World/World.h"
 
-// The Outliner panel (Level.Outliner): every entity of the shown world, children under their
-// parents, with a search by name. Clicking one selects it; + adds an empty entity
+// The Outliner panel (Level.Outliner), as the Main board draws it: a Filter menu (show only
+// unsaved entities, entities with problems or prefab instances; types; folders and the Id
+// column), a search by name, type or id, and + to add an entity; chips for the filters on;
+// then a table with the visibility in the viewport, the label with its folder or parent
+// tree, the type and the id. A dot marks an unsaved entity and a sign an entity with a
+// problem. The foot counts what shows, what is unsaved and what is selected. Beside it, the
+// Scenes panel lists the project's levels
 //
-// Owner of:   the search text
+// Owner of:   the search, the filters, what is folded
 // Writes:     Start, Stop
 // Reads:      nothing
 // Events:     none
-// Uses:       the editor, the UI layer
+// Uses:       the editor, its level and problems, the UI layer
 // Saved:      nothing
 class SOutlinerPanel final
 {
 public: // Functions
-    /** The outliner of InEditor */
+    /** The Outliner of InEditor */
     explicit SOutlinerPanel(class MEditor& InEditor);
 
-    /** Registers the panel */
+    /** Registers the panel and the Scenes panel */
     void Start();
 
-    /** Removes the panel */
+    /** Removes them */
     void Stop();
 
-private:
-    /** One entity of the list */
-    struct FRow final
+private: // Types
+    /** An entity of the list */
+    struct FRow
     {
         /** The entity */
         FEntity Entity;
 
         /** Its parent, or an invalid handle */
         FEntity Parent;
+
+        /** Its kind for people: Camera, Sprite or Entity */
+        FStringView Kind;
+
+        /** True when it passes the search and the filters */
+        bool bMatches = true;
     };
 
+private:
     /** Draws the panel */
     void Draw();
 
-    /** Draws Row and, below it, its children, Depth steps in */
-    void DrawRow(const FRow& Row, const TArray<FRow>& Rows, int32 Depth, int32& Index);
+    /** Draws the Scenes panel: the project's levels */
+    void DrawScenes();
+
+    /** Draws the Filter menu's content */
+    void DrawFilterMenu(const TArray<FRow>& Rows);
+
+    /** Draws the row of Row, Depth steps in, then its children */
+    void DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, int32 Depth, int32& Index);
+
+    /** Draws the row of the folder Folder */
+    void DrawFolderRow(FStringView Folder, int32 Count, int32& Index);
+
+    /** True when Row or one of its children passes the search and the filters */
+    [[nodiscard]] static bool IsNeeded(const FRow& Row, const TArray<FRow>& Rows);
+
+    /** The kind of Entity for people: Camera, Sprite or Entity */
+    [[nodiscard]] static FStringView GetKind(FEntity Entity);
 
 private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** Text that the names must contain */
+    /** The search */
     FString Search;
+
+    /** Show only the unsaved entities */
+    bool bOnlyUnsaved = false;
+
+    /** Show only the entities with problems */
+    bool bOnlyProblems = false;
+
+    /** The kinds not shown */
+    TArray<FString> HiddenKinds;
+
+    /** Group the roots by folder */
+    bool bShowFolders = true;
+
+    /** Show the Id column */
+    bool bShowIds = true;
+
+    /** The numbers of the folded entities, and the names of the folded folders */
+    TArray<uint32> FoldedEntities;
+    TArray<FString> FoldedFolders;
+
+    /** True to sort the labels from Z to A */
+    bool bDescending = false;
 };

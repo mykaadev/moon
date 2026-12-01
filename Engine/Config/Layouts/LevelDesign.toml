@@ -31,7 +31,7 @@ Children = [4, 5]
 
 [[Node]]
 Id = 4
-Tabs = ["Level.Outliner"]
+Tabs = ["Level.Outliner", "Level.Scenes"]
 Docks = ["RightTop"]
 
 [[Node]]

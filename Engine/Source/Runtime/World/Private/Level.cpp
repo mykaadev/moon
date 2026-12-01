@@ -26,6 +26,10 @@ struct FLevelObjectHeader final
     /** The parent's id, or empty */
     MPROPERTY()
     FString Parent{};
+
+    /** The Outliner folder, or empty */
+    MPROPERTY()
+    FString Folder{};
 };
 
 FString FLevel::GetObjectsDirectory(FStringView LevelFile)
@@ -88,6 +92,7 @@ FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types)
         .Name = FString(Entity.GetName()),
         .Format = FileFormat,
         .Parent = Parent.IsValid() && Parent.GetId().IsValid() ? Parent.GetId().ToString() : FString(),
+        .Folder = FString(Entity.GetFolder()),
     };
     FString Text = FString::Format("[Object]\n{}", FPropertyText::Write(FReflection::GetStruct<FLevelObjectHeader>(), &Header));
     for (const FComponentType& Type : Types.GetTypes())
@@ -130,6 +135,7 @@ TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegi
 
         const FEntity Entity = World.CreateEntity(Header.Name);
         Entity.SetId(Id.GetValue());
+        Entity.SetFolder(Header.Folder);
         const TResult<TArray<FString>> Keys = FPropertyText::GetTableNames(Object, "Components");
         for (const FString& Key : Keys.IsOk() ? *Keys : TArray<FString>())
         {

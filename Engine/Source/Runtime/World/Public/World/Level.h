@@ -9,8 +9,8 @@
 //     Content/Levels/Arena/Arena.level
 //     Content/Levels/Arena/Objects/ea3b9f24-4ea5-42b4-83fe-a34c820cba11.toml
 //
-// An object file holds the entity's id, name and parent, then each registered component's
-// values that differ from the defaults, as property text:
+// An object file holds the entity's id, name, parent and Outliner folder, then each
+// registered component's values that differ from the defaults, as property text:
 //
 //     [Object]
 //     Id = "ea3b9f24-4ea5-42b4-83fe-a34c820cba11"

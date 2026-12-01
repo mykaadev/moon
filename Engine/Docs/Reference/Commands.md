@@ -30,6 +30,8 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `entity.rename` | Rename Entity | `entity`, `name` (required) | changes the name |
 | `entity.delete` | Delete Entities | `entities`: names or numbers, separated by commas | removes the entities and their children |
 | `entity.duplicate` | Duplicate Entity | `entity` | adds a copy with every registered component, under the same parent, named "Rock 2" after "Rock" |
+| `entity.move` | Move to Folder | `entities`, `folder` | puts entities in an Outliner folder, or takes them out without `folder`; folders only organise the Outliner |
+| `folder.rename` | Rename Folder | `folder`, `name` (required) | renames a folder for every entity in it |
 | `component.add` | Add Component | `entity`, `component` (required) | gives the entity a registered component with its default values |
 | `component.remove` | Remove Component | `entity`, `component` (required) | takes it away; every entity keeps its name component |
 | `property.set` | Set Property | `entity`, `path`, `value` (required) | writes one property that `EditAnywhere` marks; the value's form and `ClampMin` and `ClampMax` are checked first, and a wrong value leaves the property as it was |

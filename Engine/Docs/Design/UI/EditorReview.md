@@ -29,7 +29,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Hide or show the drawer, Ctrl Space | Main | Built (pass 1) |
 | Commands: recent commands with when, who, command, detail; "Full history ›" | Main | Built (pass 1) |
 | Problems: broken references with Select and a fix | Main | Built (pass 1): missing assets, missing entities, sprites without a transform |
-| Output: All, Warnings, Errors, filter, clear, line count | Main | Built; the line count comes with pass 3 |
+| Output: All, Warnings, Errors, filter, clear, line count | Main | Built (line count in pass 3) |
 
 ## Viewport
 
@@ -51,15 +51,16 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 
 | Element | Board | State |
 | --- | --- | --- |
-| World tag (Edit world, Play world) | Main | Pass 3: text under the search |
-| Filter menu: Unsaved, Has problems, Prefab instances; types; Show folders, Show Id column | Main | Pass 3 |
-| Filter chips with Clear all | Main | Pass 3 |
-| Search by name, type or id | Main | Pass 3: name only |
+| Scenes tab beside the Outliner | Main | Built (pass 3): the project's levels |
+| World tag (Edit world, Play world) | Main | Built (pass 3), beside the search |
+| Filter menu: Unsaved, Has problems, Prefab instances; types; Show folders, Show Id column | Main | Built (pass 3); Prefab instances greyed until prefabs exist |
+| Filter chips with Clear all | Main | Built (pass 3) |
+| Search by name, type or id | Main | Built (pass 3) |
 | Create entity | Main | Built |
-| Columns: visibility, Label, Type, Id | Main | Pass 3 |
-| Rows: eye, caret, icon (folder, prefab, entity), unsaved dot, problem mark | Main | Pass 3: icon and indent only |
-| Folders | Main | Pass 3 |
-| Footer: "N of M entities · K unsaved", "1 selected" | Main | Pass 3 |
+| Columns: visibility, Label, Type, Id | Main | Built (pass 3); the label sorts A to Z or Z to A |
+| Rows: eye, caret, icon (folder, prefab, entity), unsaved dot, problem mark | Main | Built (pass 3); the eye hides in the viewport only and is not saved |
+| Folders | Main | Built (pass 3): saved in object files, kept by undo, entity.move and folder.rename |
+| Footer: "N of M entities · K unsaved", "1 selected" | Main | Built (pass 3) |
 
 ## Details
 

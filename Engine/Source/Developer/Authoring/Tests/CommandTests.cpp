@@ -222,3 +222,22 @@ TEST_CASE("Changes inside one transaction undo together, and a transaction that 
     CHECK(FWorldCommands::FindEntity(*Test.World, ShipReference).GetValue() == Ship);
     CHECK(FWorldCommands::FindEntity(*Test.World, TwinReference).GetValue() == Twin);
 }
+
+TEST_CASE("Folders group entities in the Outliner; moving and renaming them undoes")
+{
+    FCommandTestWorld Test;
+    const FEntity Slime = Test.Run("entity.create --name=Slime").Entity;
+    const FEntity Bat = Test.Run("entity.create --name=Bat").Entity;
+    Test.Run("entity.move --entities=Slime,Bat --folder=Enemies");
+    CHECK(Slime.GetFolder() == "Enemies");
+    CHECK(Bat.GetFolder() == "Enemies");
+    Test.Run("folder.rename --folder=Enemies --name=Foes");
+    CHECK(Slime.GetFolder() == "Foes");
+    CHECK(Test.Run("entity.duplicate --entity=Bat").Entity.GetFolder() == "Foes");
+    CHECK(Test.Fail("folder.rename --folder=Nobody --name=X").Contains("No entity"));
+    REQUIRE(Test.Transactions.Undo());
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Slime.GetFolder() == "Enemies");
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Slime.GetFolder().IsEmpty());
+}
