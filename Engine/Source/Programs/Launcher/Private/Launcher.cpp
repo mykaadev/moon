@@ -280,9 +280,10 @@ void MLauncher::DrawProjectList(FVector2 Size)
             }
             ++Shown;
 
-            SUI::TableRow();
+            // A tall row; the picture, the name over the folder, and the status over the time each sit in its middle
+            SUI::TableRow(40.0f);
             SUI::TableColumn();
-            if (SUI::SelectableRow(Project.File, Index == SelectedProject, 40.0f))
+            if (SUI::SelectableRow(Project.File, Index == SelectedProject))
             {
                 SelectedProject = Index;
             }
@@ -291,21 +292,24 @@ void MLauncher::DrawProjectList(FVector2 Size)
                 OpenProject(Project.File);
             }
 
+            SUI::AlignMiddle(SUI::Scaled(30.0f));
             SUI::InitialsTile(GetInitials(Project.Name), GetTileColor(Project.Name), 30.0f);
             SUI::SameLine(10.0f);
-            SUI::BeginGroup();
+            SUI::BeginMiddle("Name");
             SUI::Heading(Project.Name);
             SUI::TextInFont(ShortenPath(Project.Directory), EUIFont::MonoSmall, EUITone::Faint);
-            SUI::EndGroup();
+            SUI::EndMiddle("Name");
             SUI::Tooltip(Project.File);
 
             SUI::TableColumn();
             const FProjectStatus Status = GetStatus(Project);
+            SUI::BeginMiddle("Status");
             SUI::AlignRight(SUI::MeasureText(Status.Text, EUIFont::Section) + SUI::Scaled(14.0f));
             SUI::Badge(Status.Text, Status.Tone);
             const FString Opened = FormatOpenedTime(Project.OpenedAt);
             SUI::AlignRight(SUI::MeasureText(Opened, EUIFont::Small));
             SUI::TextInFont(Opened, EUIFont::Small, EUITone::Faint);
+            SUI::EndMiddle("Status");
         }
         SUI::EndTable();
         if (Shown == 0)

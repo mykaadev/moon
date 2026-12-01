@@ -154,8 +154,9 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | Call | Does |
 | --- | --- |
 | `SameLine(Spacing)`, `Space(Height)`, `Separator()`, `Indent(Width)` / `Unindent(Width)` | place widgets |
-| `AlignRight(Width)`, `AlignCenter(Width)` | moves the next widget, `Width` pixels wide, to the right edge or the middle of the space left on the line |
+| `AlignRight(Width)`, `AlignCenter(Width)` | moves the next widget, `Width` pixels wide, to the right edge or the middle of the space left on the line. In a window that sizes itself to its content, such as a dialog, the right edge is that of the content drawn before the line, so a width measured short never widens the window |
 | `AlignMiddle(Height)` | moves the next widget, `Height` pixels tall, to the vertical middle of where it sits, on a whole pixel: the bar in a menu bar, the row in a table, a field's height elsewhere. Text that follows on the line sits as a field's label does |
+| `BeginMiddle(Id)`, `EndMiddle(Id)` | widgets stacked one under another, such as a name over a path, kept in the vertical middle of a table row or a line; the stack's height is measured each frame |
 | `GetPanelMargin()` | the space between a panel's edges and its content, scaled; an edge-to-edge panel indents its other content by it |
 | `BeginFramedGroup()` / `EndFramedGroup(Fill, Border)` | widgets in a frame drawn behind them, such as the editor's play controls |
 | `AlignToFields()` | lines the text of this line up with the fields and buttons beside it |

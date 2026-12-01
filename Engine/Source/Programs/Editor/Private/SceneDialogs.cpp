@@ -170,7 +170,7 @@ void SSceneDialogs::DrawSavePrompt()
 
     // Save All, Don't Save, Cancel; Enter saves and Esc cancels
     SUI::Space(12.0f);
-    SUI::AlignRight(SUI::GetButtonWidth("Save all") + SUI::GetButtonWidth("Don't Save") + SUI::GetButtonWidth("Cancel") + SUI::GetItemSpacing().X * 2.0f);
+    SUI::AlignRight(SUI::GetButtonWidth("Save All") + SUI::GetButtonWidth("Don't Save") + SUI::GetButtonWidth("Cancel") + SUI::GetItemSpacing().X * 2.0f);
     const bool bSave = SUI::Button("Save All", EUIButton::Primary) || SUI::IsShortcutPressed("Enter", true);
     SUI::SameLine();
     const bool bDiscard = SUI::Button("Don't Save", EUIButton::Danger);

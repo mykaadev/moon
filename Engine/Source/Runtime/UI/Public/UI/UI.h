@@ -43,8 +43,14 @@ public: // Functions
     /** Moves the next widget, Width pixels wide, to the middle of the space left on this line */
     static void AlignCenter(float Width);
 
-    /** Moves the next widget, Height pixels tall, to the vertical middle of where it sits: the bar in a menu bar, the row in a table, a field's height elsewhere */
+    /** Moves the next widget, Height pixels tall, to the vertical middle of where it sits: the bar in a menu bar, the row in a table, a field's height elsewhere. Text that follows on the line sits as a field's label does */
     static void AlignMiddle(float Height);
+
+    /** Begins widgets stacked one under another, such as a name over a path, kept in the vertical middle of where they sit as AlignMiddle places one widget; ends with EndMiddle and the same Id. The stack's height is measured each frame, so a new stack settles after its first frame */
+    static void BeginMiddle(FStringView Id);
+
+    /** Ends BeginMiddle */
+    static void EndMiddle(FStringView Id);
 
     /** Starts a group of widgets drawn in a frame, such as play controls. Call EndFramedGroup after it; groups do not nest */
     static void BeginFramedGroup();

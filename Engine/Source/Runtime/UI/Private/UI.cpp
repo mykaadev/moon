@@ -342,9 +342,31 @@ void SUI::AlignMiddle(float Height)
     Window->DC.PrevLineTextBaseOffset = ImGui::GetStyle().FramePadding.y;
 }
 
+void SUI::BeginMiddle(FStringView Id)
+{
+    // The height the stack had last frame places it; its text starts at its top, as plain lines do
+    const float Height = ImGui::GetStateStorage()->GetFloat(ImGui::GetID(FUIImGui::Begin(Id), FUIImGui::End(Id)), 0.0f);
+    if (Height > 0.0f)
+    {
+        AlignMiddle(Height);
+    }
+    ImGui::GetCurrentWindow()->DC.CurrLineTextBaseOffset = 0.0f;
+    ImGui::BeginGroup();
+}
+
+void SUI::EndMiddle(FStringView Id)
+{
+    ImGui::EndGroup();
+    ImGui::GetStateStorage()->SetFloat(ImGui::GetID(FUIImGui::Begin(Id), FUIImGui::End(Id)), ImGui::GetItemRectSize().y);
+}
+
 void SUI::AlignRight(float Width)
 {
-    const float Free = ImGui::GetContentRegionAvail().x - Width;
+    // A window that sizes itself to its content, such as a dialog, aligns to the content drawn before this line, never to
+    // its own last size: a width measured a little short would otherwise widen the window again every frame
+    const ImGuiWindow* const Window = ImGui::GetCurrentWindow();
+    const bool bSizesItself = (Window->Flags & ImGuiWindowFlags_AlwaysAutoResize) != 0;
+    const float Free = (bSizesItself ? Window->DC.CursorMaxPos.x - Window->DC.CursorPos.x : ImGui::GetContentRegionAvail().x) - Width;
     if (Free > 0.0f)
     {
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Free);
