@@ -124,7 +124,7 @@ Today the rules are one class, `FMiningRun`, with arrays of rocks and debris, an
 
 - Saving and loading worlds, `FEntityId`, prefabs: step 3, with reflection.
 - The Outliner and Details panels: step 6, with the editor.
-- Physics (Box2D): step 4, when a game needs it.
+- Physics (Box2D): step 4, when Moon Miner needs it.
 
 ## Open questions
 

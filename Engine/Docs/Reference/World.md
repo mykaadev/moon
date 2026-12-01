@@ -80,7 +80,7 @@ World.AddSystem<MDriftSystem>(ETickGroup::PrePhysics);
 | `PostPhysics` | what needs where things ended up: collisions, scores, placing sprites |
 | `Late` | after the world transforms are up to date: cameras |
 
-Inside a group, systems run in the order they were added. Physics (Box2D, when a game needs it) will run between `PrePhysics` and `PostPhysics`. A system can hold references it needs, passed to `AddSystem` after the group.
+Inside a group, systems run in the order they were added. Physics (Box2D, when Moon Miner needs it) will run between `PrePhysics` and `PostPhysics`. A system can hold references it needs, passed to `AddSystem` after the group.
 
 ## Behaviors
 
@@ -162,4 +162,4 @@ Moon Miner's rule tests run whole runs this way, and a recorded test proves that
 
 ## What comes next
 
-Saving and loading worlds, `FEntityId` and prefabs (step 3, with reflection); the editor's Outliner and Details panels and its own worlds for editing and play-in-editor (step 6); physics (Box2D, step 4 when a game needs it); a real camera with a view and a projection (step 7).
+Prefabs (step 5); physics (Box2D, step 4, when Moon Miner needs it); a real camera with a view and a projection (step 7).

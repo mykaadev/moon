@@ -239,11 +239,11 @@ A plugin (later) is a package of optional modules with a TOML descriptor, regist
 
 The renderer consumes data extracted from the world; it never edits entities. Backend types stay private.
 
-Now: SDL's 2D renderer with rectangles, PNG textures, world-space sprites through `FCamera2D`, text from a TrueType glyph atlas, and ImGui. Next: draw sorting and batching. The SDL path and `FCamera2D` are stand-ins: the step 7 renderer has one camera with a view and a projection (perspective or orthographic), and draws 2D levels as flat quads with it, sorted by view depth and then by sorting layer. For 3D, a short spike chooses between SDL_GPU and bgfx; either needs an offline shader pipeline.
+Now: SDL's 2D renderer with rectangles, PNG textures, world-space sprites through `FCamera2D`, text from a TrueType glyph atlas, and ImGui. Next: draw sorting and batching. The SDL path and `FCamera2D` are stand-ins: the step 7 renderer has one camera with a view and a projection (perspective or orthographic), and draws 2D levels as flat quads with it, sorted by view depth and then by sorting layer. For 3D, the renderer is our own, on SDL_GPU (decided 2026-12-01): SDL_GPU is the thin layer over Vulkan, Direct3D 12 and Metal, as an RHI is, and the renderer above it owns the frame: physically based materials, lights and shadows, post-processing. Shaders are written once in HLSL and compiled offline to SPIR-V, DXIL and MSL.
 
 ### Physics
 
-Box2D for 2D. For 3D, Jolt by default, or Box3D after evaluation. Physics owns its bodies; components hold settings, not backend pointers. Dynamic bodies are root entities at first, so physics writes world transforms directly.
+Box2D for 2D and Box3D for 3D (decided 2026-12-01): one author, one style of API, the same ideas in both. Physics owns its bodies; components hold settings, not backend pointers. Dynamic bodies are root entities at first, so physics writes world transforms directly.
 
 ## 11. Editor, headless authoring and AI
 
@@ -285,10 +285,10 @@ Workflow: build (`Build.sh`) → validate → cook → package → run.
 | Image loading | SDL3 (`SDL_LoadPNG`) | in use |
 | Text | stb_truetype | in use |
 | ECS | EnTT 4.0, inside the World module | in use |
-| 2D physics | Box2D | when a game needs it |
+| 2D physics | Box2D | when Moon Miner needs it |
 | Audio | miniaudio | when a game needs it |
-| 3D rendering | SDL_GPU or bgfx | after a spike |
-| 3D physics | Jolt or Box3D | with 3D |
+| 3D rendering | our renderer on SDL_GPU, shaders in HLSL compiled offline | with 3D |
+| 3D physics | Box3D | with 3D |
 | Model import | fastgltf | with 3D |
 | Profiling | [Moon Insights](Insights.md): our own capture API and viewer on the UI layer (decided over Tracy) | capture and overlay panel in use; viewer in step 2 |
 | GPU debugging | RenderDoc | as needed |
@@ -297,7 +297,7 @@ All pinned by version and hash. No dependency arrives before the work that needs
 
 ## 14. Roadmap
 
-Game first: write a small game, extract the engine from it, prove the engine with a second game.
+Game first: write a small game, extract the engine from it, then grow that game until it uses every part of the engine.
 
 - [x] **0. Toolchain and window:** build helpers, presets, build script, sanitizers, doctest, SDL3 window, input, logging, math.
 - [x] **0.5 Engine foundations:** engine-owned core types; standalone engine with separate game projects; project descriptors and templates; the Launcher (create, open, build, run) with a headless mode; ImGui in every application; fixed-step loop with interpolation; processes, file dialogs, screenshots.
@@ -312,7 +312,8 @@ Game first: write a small game, extract the engine from it, prove the engine wit
   *Done:* [Editor](../Reference/Editor.md), [guide 12](../Guides/12-UsingTheEditor.md), the [editor shell design](EditorShell.md). Every built screen was first checked against its board ([UI review](UI/Review.md)).
 - [x] **3. Reflection and persistence:** `MSTRUCT`/`MPROPERTY`, TOML reading and the deterministic emitter, `FEntityRef`, typed asset references on top of the step 1 registry, one-file-per-object scenes. Exit test: levels load from TOML; save then reload is byte-identical.
   *Status:* done with the foundations. Built: [reflection](../Reference/Reflection.md) with `MPROPERTY` and `MSTRUCT` on C++26 annotations, the component registry, the editor's Details drawn from reflection ([guide 13](../Guides/13-ReflectingComponents.md)), [property text](../Reference/Reflection.md#saving-as-text), and [levels](../Reference/Levels.md) with one file per object, `FEntityId` and `FEntityRef`, and the startup level ([guide 15](../Guides/15-MakingALevel.md), [design](Levels.md)). The exit test is in the World module's tests. Typed asset references (`TAssetRef<T>`) wait for the first asset type that needs them.
-- [ ] **4. Second game:** a different small original game; Box2D if needed. Exit test: playable, and every engine change it needed is general-purpose.
+- [ ] **4. Grow the example:** there is no second game; Moon Miner grows to use every engine feature, so it shows how each one is meant to be used: levels made in the editor, prefabs, Box2D collision, audio, a HUD. Exit test: every engine feature has a use in Moon Miner, and every engine change it needed is general-purpose.
+  *Status:* started. Moon Miner starts in `Levels/Moon`, made in the editor, with an entity reference, an Outliner folder, enums, categories and World Settings.
 - [ ] **5. Authoring and CLI:** command registry, transactions and undo, `<Project>CLI` one-shot and session modes, prefabs, asset operations. Exit test: build a level through commands alone.
   *Status:* started with the foundations. Built: the [command registry](../Reference/Commands.md), transactions and undo for the edit world, the world's and the [level](../Reference/Levels.md#commands)'s commands, the command palette and History in the editor, and every command in the console and `-Exec` ([guide 14](../Guides/14-CommandsAndUndo.md), [design](CommandsAndUndo.md)). Next: `<Project>CLI` and prefabs.
 - [ ] **6. Editor:** one editor for 2D and 3D (a 2D level is a 3D scene seen through an orthographic camera), viewport with the navigation gizmo, hierarchy, reflection-driven inspector, content browser, gizmos, play in editor, asset editors as document tabs (sprite, flipbook, tilemap, prefab). Exit test: editor and CLI edit the same documents through the same commands.
@@ -330,7 +331,5 @@ The goal is not a miniature AAA engine. It is to understand and build a coherent
 ## 16. Open decisions
 
 - **Windows toolchain:** confirm MSYS2's MinGW-w64 GCC is 16.2 or newer; test `Build.bat`.
-- **3D renderer:** SDL_GPU or bgfx.
-- **3D physics:** Jolt or Box3D.
 - **Save games:** format and location.
 - **Engine name:** the engine is called "Engine" in code, paths and settings (`~/.local/share/Engine`); a real name may replace it.
