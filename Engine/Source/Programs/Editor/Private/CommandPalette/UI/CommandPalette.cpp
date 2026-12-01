@@ -1,5 +1,6 @@
-#include "CommandPalette.h"
+#include "CommandPalette/UI/CommandPalette.h"
 
+#include "CommandPalette/Library/Palette.h"
 #include "Commands.h"
 #include "Editor.h"
 #include "UI/UI.h"
@@ -15,17 +16,13 @@ SCommandPalette::SCommandPalette(MEditor& InEditor)
 
 void SCommandPalette::Open()
 {
-    bOpenNext = true;
+    FPalette::RequestOpen(Data);
 }
 
 void SCommandPalette::Draw()
 {
-    if (bOpenNext)
+    if (FPalette::TakeOpenRequest(Data))
     {
-        bOpenNext = false;
-        bFocusSearch = true;
-        Query.Clear();
-        Chosen.Clear();
         SUI::OpenConfirm(PaletteId);
     }
     if (!SUI::BeginDialog(PaletteId))
@@ -34,29 +31,23 @@ void SCommandPalette::Draw()
     }
 
     // The search, which keeps the keyboard; the arrows choose and Enter runs
-    const TArray<const FCommandDesc*> Matches = FindMatches();
-    int32 ChosenIndex = 0;
-    for (int32 Index = 0; Index < Matches.Num(); ++Index)
-    {
-        ChosenIndex = Matches[Index]->Id == Chosen ? Index : ChosenIndex;
-    }
+    const TArray<const FCommandDesc*> Matches = FPalette::FindMatches(Data, Editor);
     const bool bDown = SUI::IsShortcutPressed("Down", true);
     const bool bUp = SUI::IsShortcutPressed("Up", true);
-    if (!Matches.IsEmpty())
-    {
-        ChosenIndex = FMath::Clamp(ChosenIndex + (bDown ? 1 : 0) - (bUp ? 1 : 0), 0, Matches.Num() - 1);
-        Chosen = Matches[ChosenIndex]->Id;
-    }
+    const int32 ChosenIndex = FPalette::Choose(Data, Matches, (bDown ? 1 : 0) - (bUp ? 1 : 0));
 
     const float Width = SUI::Scaled(780.0f);
     const float KeysWidth = SUI::MeasureText("\xE2\x86\x91\xE2\x86\x93 Enter", EUIFont::MonoSmall) + SUI::Scaled(14.0f);
     SUI::SetNextWidth(Width - KeysWidth - SUI::GetItemSpacing().X);
-    if (bFocusSearch)
+    if (FPalette::TakeFocus(Data))
     {
         SUI::FocusNext();
-        bFocusSearch = false;
     }
-    (void)SUI::SearchBox("Palette.Search", Query, "Type a command, e.g. create, play, rename\xE2\x80\xA6");
+    FString Query = FPalette::GetQuery(Data);
+    if (SUI::SearchBox("Palette.Search", Query, "Type a command, e.g. create, play, rename\xE2\x80\xA6"))
+    {
+        FPalette::SetQuery(Data, Query);
+    }
     SUI::SameLine();
     SUI::Tag("\xE2\x86\x91\xE2\x86\x93 Enter", EUITone::Muted);
     SUI::Space(4.0f);
@@ -70,7 +61,7 @@ void SCommandPalette::Draw()
     {
         if (DrawRow(*Matches[Index], Index == ChosenIndex, bRun))
         {
-            Chosen = Matches[Index]->Id;
+            FPalette::Choose(Data, Matches[Index]->Id);
         }
         if (Index == ChosenIndex && (bUp || bDown))
         {
@@ -105,31 +96,10 @@ void SCommandPalette::Draw()
     SUI::EndDialog();
 }
 
-TArray<const FCommandDesc*> SCommandPalette::FindMatches() const
-{
-    // Every word of the search must appear in the title, the id or the category
-    const TArray<FString> Words = Query.Split(" ", true);
-    TArray<const FCommandDesc*> Matches;
-    for (const FCommandDesc& Command : Editor.GetCommands().GetCommands())
-    {
-        const FString Text = FString::Format("{} {} {}", Command.Title, Command.Id, Command.Category);
-        bool bMatches = true;
-        for (const FString& Word : Words)
-        {
-            bMatches = bMatches && Text.Contains(Word, ECaseSensitivity::Insensitive);
-        }
-        if (bMatches)
-        {
-            Matches.Add(&Command);
-        }
-    }
-    return Matches;
-}
-
 bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& bRun)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const bool bCanRun = Editor.GetCommands().CanRun(Command.Id);
+    const bool bCanRun = FPalette::CanRun(Editor, Command);
     const SUICanvas Canvas(FString::Format("Palette.{}", Command.Id), {SUI::GetAvailableSize().X, SUI::Scaled(36.0f)});
     const FVector2 Size = Canvas.GetSize();
     if (bChosen || Canvas.IsHovered())
@@ -146,7 +116,7 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& b
     // The category, then the title over the id
     {
         const SUIFontScope Font(EUIFont::Small);
-        Canvas.Text({Padding, Top + (TextHeight - SmallHeight) * 0.5f}, Command.Category, SUI::GetStyle().GetToneColor(GetCategoryTone(Command.Category)).WithAlpha(Alpha));
+        Canvas.Text({Padding, Top + (TextHeight - SmallHeight) * 0.5f}, Command.Category, SUI::GetStyle().GetToneColor(FPalette::GetCategoryTone(Command.Category)).WithAlpha(Alpha));
     }
     const float TitleX = Padding + SUI::Scaled(76.0f);
 
@@ -189,119 +159,52 @@ void SCommandPalette::DrawDetails(const FCommandDesc& Command, float Width)
     // The title and whether it changes the world
     SUI::TextInFont(Command.Title, EUIFont::Strong);
     SUI::SameLine();
-    SUI::Badge(Command.bUndoable ? FStringView("undoable") : FStringView("no document change"), Command.bUndoable ? EUITone::Ok : EUITone::Muted);
+    SUI::Badge(FPalette::GetChangeLabel(Command), FPalette::GetChangeTone(Command));
     SUI::TextWrapped(Command.Description, EUITone::Muted);
-    if (!Editor.GetCommands().CanRun(Command.Id))
+    if (const FString Reason = FPalette::GetUnavailableReason(Editor, Command); !Reason.IsEmpty())
     {
-        SUI::TextInFont(Editor.IsPlaying() && Command.bUndoable ? "Not while the game plays: Stop first." : "Not available now.", EUIFont::Small, EUITone::Warning);
+        SUI::TextInFont(Reason, EUIFont::Small, EUITone::Warning);
     }
 
     SUI::Space(4.0f);
     SUI::SectionLabel("Schema");
     const float SchemaHeight = SUI::Scaled(150.0f);
     SUI::BeginPanel("Palette.Schema", {Width - SUI::Scaled(24.0f), SchemaHeight}, EUISurface::Base, true);
-    SUI::TextInFont(MakeSchema(Command), EUIFont::MonoSmall, EUITone::Muted);
+    SUI::TextInFont(FPalette::MakeSchema(Command), EUIFont::MonoSmall, EUITone::Muted);
     SUI::EndPanel();
 
     // The inputs, then the same line for the console
-    if (InputsFor != Command.Id)
-    {
-        Inputs = MakeInputTemplate(Command);
-        InputsFor = Command.Id;
-    }
+    FString Inputs = FPalette::GetInputs(Data, Command);
     if (!Command.Inputs.IsEmpty())
     {
         SUI::SectionLabel("Inputs");
         SUI::SetNextWidth(Width - SUI::Scaled(24.0f));
-        (void)SUI::TextField("Palette.Inputs", Inputs, "--name=value");
+        if (SUI::TextField("Palette.Inputs", Inputs, "--name=value"))
+        {
+            FPalette::SetInputs(Data, Inputs);
+        }
     }
-    SUI::CommandLine(Inputs.IsEmpty() ? FString(Command.Id) : FString::Format("{} {}", Command.Id, Inputs));
+    SUI::CommandLine(FPalette::MakeLine(Data, Command));
 
     SUI::Space(6.0f);
     {
-        const SUIDisabledScope Disabled(!Editor.GetCommands().CanRun(Command.Id));
+        const SUIDisabledScope Disabled(!FPalette::CanRun(Editor, Command));
         if (SUI::Button("Run", EUIButton::Primary))
         {
             RunChosen(Command);
         }
     }
     SUI::SameLine();
-    SUI::TextInFont(Command.bUndoable ? "Runs on the selection when no entity is named, and lands in History" : "Runs at once", EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont(FPalette::GetRunNote(Command), EUIFont::Small, EUITone::Faint);
 }
 
 void SCommandPalette::RunChosen(const FCommandDesc& Command)
 {
-    // The typed inputs read as the console reads them
-    const FString Id = Command.Id;
-    const TArray<FString> Words = Inputs.Split(" ", true);
-    const TResult<FCommandArguments> Arguments = FCommandArguments::Parse(Words);
+    // The palette closes, then says what the command did
     SUI::CloseDialog();
-    if (Arguments.IsError())
+    const FPalette::FRunResult Result = FPalette::Run(Data, Editor, Command);
+    if (!Result.Message.IsEmpty())
     {
-        SUI::Notify(EUINotify::Warning, Arguments.GetError().Message);
-        return;
+        SUI::Notify(Result.bFailed ? EUINotify::Warning : EUINotify::Success, Result.Message);
     }
-
-    // An input left waiting for its value counts as not given
-    FCommandArguments Given;
-    for (const FCommandArgument& Argument : Arguments->GetValues())
-    {
-        if (!Argument.Value.IsEmpty())
-        {
-            Given.Set(Argument.Name, Argument.Value);
-        }
-    }
-    if (const TOptional<FCommandResult> Result = Editor.RunCommand(Id, Given); Result.IsSet() && !Result->Message.IsEmpty())
-    {
-        SUI::Notify(EUINotify::Success, Result->Message);
-    }
-}
-
-EUITone SCommandPalette::GetCategoryTone(FStringView Category)
-{
-    if (Category == "Entity")
-    {
-        return EUITone::Accent;
-    }
-    if (Category == "Property" || Category == "Component")
-    {
-        return EUITone::Prefab;
-    }
-    if (Category == "Play")
-    {
-        return EUITone::Warning;
-    }
-    return EUITone::Muted;
-}
-
-FString SCommandPalette::MakeSchema(const FCommandDesc& Command)
-{
-    int32 NameWidth = 0;
-    for (const FCommandInput& Input : Command.Inputs)
-    {
-        NameWidth = FMath::Max(NameWidth, Input.Name.Len());
-    }
-    FString Schema = FString::Format("{{\n  \"command\": \"{}\",\n  \"inputs\": {{", Command.Id);
-    for (int32 Index = 0; Index < Command.Inputs.Num(); ++Index)
-    {
-        const FCommandInput& Input = Command.Inputs[Index];
-        Schema.Append(FString::Format("\n    \"{}\": {:{}}{{ \"type\": \"{}\"{} }}{}", Input.Name, "", NameWidth - Input.Name.Len(), Input.Type, Input.bRequired ? ", \"required\": true" : "", Index + 1 < Command.Inputs.Num() ? "," : ""));
-    }
-    Schema.Append(Command.Inputs.IsEmpty() ? FStringView("},") : FStringView("\n  },"));
-    Schema.Append(FString::Format("\n  \"undoable\": {}\n}}", Command.bUndoable ? "true" : "false"));
-    return Schema;
-}
-
-FString SCommandPalette::MakeInputTemplate(const FCommandDesc& Command)
-{
-    FString Template;
-    for (const FCommandInput& Input : Command.Inputs)
-    {
-        if (Input.bRequired)
-        {
-            Template.Append(Template.IsEmpty() ? FStringView() : FStringView(" "));
-            Template.Append(FString::Format("--{}=", Input.Name));
-        }
-    }
-    return Template;
 }

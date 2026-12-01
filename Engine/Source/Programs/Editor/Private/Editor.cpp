@@ -7,7 +7,7 @@
 #include "AssetImporter.h"
 #include "AssetRegistry.h"
 #include "Assets/AssetManager.h"
-#include "CommandPalette.h"
+#include "CommandPalette/UI/CommandPalette.h"
 #include "Console/Console.h"
 #include "ContentBrowserPanel.h"
 #include "DetailsPanel.h"

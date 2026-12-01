@@ -1,10 +1,36 @@
 #include "OutlinerPanel/Library/Outliner.h"
 
+#include "Application/Application.h"
 #include "Editor.h"
+#include "SceneDialogs.h"
 #include "SceneDocument.h"
+#include "UI/UI.h"
 #include "World/Components.h"
 #include "World/Prefab.h"
 #include "WorldCommands.h"
+
+void FOutliner::RegisterCommands(FOutlinerData& Data, MEditor& Editor)
+{
+    Editor.GetCommands().Register({
+        .Id = "outliner.rename",
+        .Title = "Rename",
+        .Category = "Entity",
+        .Description = "Renames the selected entity in place, in the Outliner.",
+        .Shortcut = "F2",
+        .CanRun = [&Editor]()
+        { return CanRename(Editor); },
+        .Run = [&Data, &Editor](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            StartRename(Data, Editor);
+            return FCommandResult{};
+        },
+    });
+}
+
+void FOutliner::UnregisterCommands(MEditor& Editor)
+{
+    Editor.GetCommands().Unregister("outliner.rename");
+}
 
 FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
 {
@@ -16,7 +42,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
             // The scene's settings show in World Settings, not here
             if (!Entity.Has<FSceneSettingsComponent>())
             {
-                List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Kind = GetKind(Entity)});
+                List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Kind = GetKind(Entity), .bMatches = true});
             }
         });
     List.Rows.Sort(
@@ -47,7 +73,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
     }
 
     // The folders of the roots, when they group the list
-    if (Data.bShowFolders && !IsFiltered(Data))
+    if (Data.bShowFolders && !HasFilters(Data) && Data.Search.IsEmpty())
     {
         for (const FOutlinerRow& Row : List.Rows)
         {
@@ -62,57 +88,129 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
     return List;
 }
 
-bool FOutliner::IsFiltered(const FOutlinerData& Data)
+// The steps of building lines, which need the list and the editor at every level of the tree
+class FOutlinerLines final
 {
-    return !Data.Search.IsEmpty() || CountFilters(Data) > 0;
-}
+public: // Functions
+    FOutlinerLines() = delete;
 
-bool FOutliner::IsNeeded(const FOutlinerRow& Row, const TArray<FOutlinerRow>& Rows)
-{
-    if (Row.bMatches)
+    /** True when Row or one of its children passes the search and the filters */
+    [[nodiscard]] static bool IsNeeded(const FOutlinerRow& Row, const TArray<FOutlinerRow>& Rows)
     {
-        return true;
-    }
-    for (const FOutlinerRow& Child : Rows)
-    {
-        if (Child.Parent == Row.Entity && IsNeeded(Child, Rows))
+        if (Row.bMatches)
         {
             return true;
         }
-    }
-    return false;
-}
-
-bool FOutliner::HasChildren(FEntity Entity, const TArray<FOutlinerRow>& Rows)
-{
-    for (const FOutlinerRow& Row : Rows)
-    {
-        if (Row.Parent == Entity)
+        for (const FOutlinerRow& Child : Rows)
         {
-            return true;
+            if (Child.Parent == Row.Entity && IsNeeded(Child, Rows))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Adds the line of Row, Depth steps in, then its children's unless folded; bTree false for a flat list */
+    static void Add(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, const TArray<FOutlinerRow>& Rows, int32 Depth, bool bTree)
+    {
+        if (bTree ? !IsNeeded(Row, Rows) : !Row.bMatches)
+        {
+            return;
+        }
+        FOutlinerLine Line{.bFolder = false, .Depth = Depth};
+        Line.Entity = Describe(Data, Editor, Row, bTree ? Rows : TArray<FOutlinerRow>());
+        Data.RowOrder.Add(Row.Entity);
+        const bool bFolded = Line.Entity.bFolded;
+        Lines.Add(MoveTemp(Line));
+        if (!bTree || bFolded)
+        {
+            return;
+        }
+        for (const FOutlinerRow& Child : Rows)
+        {
+            if (Child.Parent == Row.Entity)
+            {
+                Add(Lines, Data, Editor, Child, Rows, Depth + 1, true);
+            }
         }
     }
-    return false;
-}
 
-int32 FOutliner::CountRootsIn(FStringView Folder, const TArray<FOutlinerRow>& Rows)
-{
-    int32 Count = 0;
-    for (const FOutlinerRow& Row : Rows)
+    /** How the panel draws Row */
+    [[nodiscard]] static FOutlinerEntityView Describe(const FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, const TArray<FOutlinerRow>& Rows)
     {
-        Count += !Row.Parent.IsValid() && Row.Entity.GetFolder() == Folder ? 1 : 0;
+        const FEntity Entity = Row.Entity;
+        FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Kind = Row.Kind};
+        View.Icon = Row.Kind == "Prefab" ? EUIIcon::Prefab : (Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity));
+        View.bSelected = Editor.IsSelected(Entity);
+        View.IconTone = View.bSelected ? EUITone::Accent : (Entity.Has<FPrefabLinkComponent>() ? EUITone::Prefab : EUITone::Faint);
+        View.bHidden = Editor.IsHiddenInEditor(Entity);
+        View.NameTone = View.bHidden ? EUITone::Faint : EUITone::Normal;
+        View.bUnsaved = !Editor.IsPlaying() && Editor.GetScene().IsUnsaved(Entity);
+        for (const FOutlinerRow& Child : Rows)
+        {
+            View.bHasChildren = View.bHasChildren || Child.Parent == Entity;
+        }
+        View.bFolded = Data.FoldedEntities.Contains(Entity.GetNumber());
+        View.bRenaming = Data.Renaming == Entity;
+        for (const FSceneProblem& Problem : Editor.GetProblems())
+        {
+            if (Problem.Entity == Entity)
+            {
+                View.Problem = FString::Format("{} {}", Problem.Path, Problem.Message);
+                break;
+            }
+        }
+        View.IdText = Data.bShowIds ? (Entity.GetId().IsValid() ? Entity.GetId().ToString().Left(8) : FString("\xE2\x80\x94")) : FString();
+        return View;
     }
-    return Count;
-}
+};
 
-int32 FOutliner::CountKind(FStringView Kind, const TArray<FOutlinerRow>& Rows)
+TArray<FOutlinerLine> FOutliner::BuildLines(FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
 {
-    int32 Count = 0;
-    for (const FOutlinerRow& Row : Rows)
+    TArray<FOutlinerLine> Lines;
+    Data.RowOrder.SetNum(0);
+    if (HasFilters(Data) || !Data.Search.IsEmpty())
     {
-        Count += Row.Kind == Kind ? 1 : 0;
+        // A search or a filter shows the matching entities in one flat list
+        for (const FOutlinerRow& Row : List.Rows)
+        {
+            FOutlinerLines::Add(Lines, Data, Editor, Row, List.Rows, 0, false);
+        }
+        return Lines;
     }
-    return Count;
+
+    // Folders first, with their roots; then the roots outside any folder, each with its children below
+    for (const FString& Folder : List.Folders)
+    {
+        FOutlinerLine Line{.bFolder = true, .Depth = 0};
+        Line.Folder = {.Folder = Folder, .Count = 0, .bSelected = Editor.GetSelectedFolder() == Folder, .bFolded = Data.FoldedFolders.Contains(Folder)};
+        for (const FOutlinerRow& Row : List.Rows)
+        {
+            Line.Folder.Count += !Row.Parent.IsValid() && Row.Entity.GetFolder() == Folder ? 1 : 0;
+        }
+        const bool bFolded = Line.Folder.bFolded;
+        Lines.Add(MoveTemp(Line));
+        if (bFolded)
+        {
+            continue;
+        }
+        for (const FOutlinerRow& Row : List.Rows)
+        {
+            if (!Row.Parent.IsValid() && Row.Entity.GetFolder() == Folder)
+            {
+                FOutlinerLines::Add(Lines, Data, Editor, Row, List.Rows, 1, true);
+            }
+        }
+    }
+    for (const FOutlinerRow& Row : List.Rows)
+    {
+        if (!Row.Parent.IsValid() && (!Data.bShowFolders || Row.Entity.GetFolder().IsEmpty()))
+        {
+            FOutlinerLines::Add(Lines, Data, Editor, Row, List.Rows, 0, true);
+        }
+    }
+    return Lines;
 }
 
 FStringView FOutliner::GetKind(FEntity Entity)
@@ -128,56 +226,129 @@ FStringView FOutliner::GetKind(FEntity Entity)
     return Entity.Has<FSpriteComponent>() ? FStringView("Sprite") : FStringView("Entity");
 }
 
-bool FOutliner::IsOnly(const FOutlinerData& Data, EOutlinerOnly Only)
+FString FOutliner::GetEmptyMessage(MEditor& Editor, const FOutlinerList& List)
 {
-    switch (Only)
+    if (!List.Rows.IsEmpty())
     {
-    case EOutlinerOnly::Unsaved:
-        return Data.bOnlyUnsaved;
-    case EOutlinerOnly::Problems:
-        return Data.bOnlyProblems;
-    case EOutlinerOnly::Prefabs:
-        return Data.bOnlyPrefabs;
+        return {};
     }
-    return false;
+    return FString(Editor.IsPlaying() ? FStringView("The game's world is empty.") : FStringView("The edit world is empty. Add an entity with +, or press Play to run the game."));
 }
 
-void FOutliner::ToggleOnly(FOutlinerData& Data, EOutlinerOnly Only)
+FOutliner::FFoot FOutliner::DescribeFoot(MEditor& Editor, const FOutlinerList& List)
 {
-    switch (Only)
+    const int32 Selected = Editor.GetSelectedEntities().Num();
+    return {
+        .Left = FString::Format("{} of {} entities \xC2\xB7 {} unsaved", List.Shown, List.Rows.Num(), List.Unsaved),
+        .Right = Selected > 0 ? FString::Format("{} selected", Selected) : (!Editor.GetSelectedFolder().IsEmpty() ? FString("1 selected") : FString("none selected")),
+    };
+}
+
+FString FOutliner::GetFilterLabel(const FOutlinerData& Data)
+{
+    const int32 On = (Data.bOnlyUnsaved ? 1 : 0) + (Data.bOnlyProblems ? 1 : 0) + (Data.bOnlyPrefabs ? 1 : 0) + Data.HiddenKinds.Num();
+    return On > 0 ? FString::Format("{}  Filter {}", SUI::IconText(EUIIcon::Filter), On) : FString::Format("{}  Filter", SUI::IconText(EUIIcon::Filter));
+}
+
+bool FOutliner::HasFilters(const FOutlinerData& Data)
+{
+    return Data.bOnlyUnsaved || Data.bOnlyProblems || Data.bOnlyPrefabs || !Data.HiddenKinds.IsEmpty();
+}
+
+FStringView FOutliner::GetWorldTag(MEditor& Editor)
+{
+    return Editor.IsPlaying() ? FStringView("Play world") : FStringView("Edit world");
+}
+
+EUITone FOutliner::GetWorldTagTone(MEditor& Editor)
+{
+    return Editor.IsPlaying() ? EUITone::Warning : EUITone::Muted;
+}
+
+TArray<FMenuItem> FOutliner::GetChips(const FOutlinerData& Data)
+{
+    TArray<FMenuItem> Chips;
+    if (!HasFilters(Data))
     {
-    case EOutlinerOnly::Unsaved:
-        Data.bOnlyUnsaved = !Data.bOnlyUnsaved;
-        break;
-    case EOutlinerOnly::Problems:
-        Data.bOnlyProblems = !Data.bOnlyProblems;
-        break;
-    case EOutlinerOnly::Prefabs:
-        Data.bOnlyPrefabs = !Data.bOnlyPrefabs;
-        break;
+        return Chips;
     }
-}
-
-void FOutliner::ToggleKind(FOutlinerData& Data, FStringView Kind)
-{
-    if (Data.HiddenKinds.Remove(FString(Kind)) == 0)
+    if (Data.bOnlyUnsaved)
     {
-        Data.HiddenKinds.Add(FString(Kind));
+        Chips.Add(FMenus::Action("Unsaved \xC3\x97", static_cast<int32>(EOutlinerAction::ToggleOnlyUnsaved)));
+    }
+    if (Data.bOnlyProblems)
+    {
+        Chips.Add(FMenus::Action("Problems \xC3\x97", static_cast<int32>(EOutlinerAction::ToggleOnlyProblems)));
+    }
+    if (Data.bOnlyPrefabs)
+    {
+        Chips.Add(FMenus::Action("Prefab Instances \xC3\x97", static_cast<int32>(EOutlinerAction::ToggleOnlyPrefabs)));
+    }
+    for (const FString& Kind : Data.HiddenKinds)
+    {
+        Chips.Add(FMenus::Action(FString::Format("No {} \xC3\x97", Kind), static_cast<int32>(EOutlinerAction::ToggleKind), false, true, Kind));
+    }
+    Chips.Add(FMenus::Action("Clear All", static_cast<int32>(EOutlinerAction::ClearFilters)));
+    return Chips;
+}
+
+FStringView FOutliner::GetLabelHeader(const FOutlinerData& Data)
+{
+    return Data.bDescending ? FStringView("Label \xE2\x96\xBC") : FStringView("Label \xE2\x96\xB2");
+}
+
+void FOutliner::AddEntity(MEditor& Editor)
+{
+    Editor.AddEntity(Editor.GetViewCenter());
+}
+
+void FOutliner::Click(const FOutlinerData& Data, MEditor& Editor, FEntity Entity, bool bCtrl, bool bShift)
+{
+    if (bCtrl)
+    {
+        Editor.ToggleSelected(Entity);
+        return;
+    }
+    if (!bShift || !Editor.GetSelection().IsValid())
+    {
+        Editor.Select(Entity);
+        return;
+    }
+
+    // The rows between the primary one and the clicked one, in the order they are drawn
+    const int32 From = Data.RowOrder.Find(Editor.GetSelection());
+    const int32 To = Data.RowOrder.Find(Entity);
+    TArray<FEntity> Range;
+    if (From != IndexNone && To != IndexNone)
+    {
+        for (int32 Shown = FMath::Min(From, To); Shown <= FMath::Max(From, To); ++Shown)
+        {
+            if (Data.RowOrder[Shown] != Entity)
+            {
+                Range.Add(Data.RowOrder[Shown]);
+            }
+        }
+    }
+    Range.Add(Entity);
+    Editor.SelectMany(Range);
+}
+
+void FOutliner::RightClick(MEditor& Editor, FEntity Entity)
+{
+    if (!Editor.IsSelected(Entity))
+    {
+        Editor.Select(Entity);
     }
 }
 
-int32 FOutliner::CountFilters(const FOutlinerData& Data)
+void FOutliner::ClickFolder(MEditor& Editor, FStringView Folder)
 {
-    return (Data.bOnlyUnsaved ? 1 : 0) + (Data.bOnlyProblems ? 1 : 0) + (Data.bOnlyPrefabs ? 1 : 0) + Data.HiddenKinds.Num();
+    Editor.SelectFolder(Folder);
 }
 
-void FOutliner::ClearFilters(FOutlinerData& Data)
+void FOutliner::ToggleHidden(MEditor& Editor, FEntity Entity)
 {
-    Data.bOnlyUnsaved = false;
-    Data.bOnlyProblems = false;
-    Data.bOnlyPrefabs = false;
-    Data.HiddenKinds.SetNum(0);
-    Data.Search.Clear();
+    Editor.ToggleHiddenInEditor(Entity);
 }
 
 void FOutliner::ToggleFolded(FOutlinerData& Data, FEntity Entity)
@@ -196,71 +367,250 @@ void FOutliner::ToggleFolded(FOutlinerData& Data, FStringView Folder)
     }
 }
 
-void FOutliner::UnfoldAll(FOutlinerData& Data)
+TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
 {
-    Data.FoldedEntities.SetNum(0);
-    Data.FoldedFolders.SetNum(0);
-}
-
-void FOutliner::BeginRows(FOutlinerData& Data)
-{
-    Data.LastDrawnRows = MoveTemp(Data.DrawnRows);
-    Data.DrawnRows.SetNum(0);
-}
-
-void FOutliner::Click(const FOutlinerData& Data, MEditor& Editor, FEntity Entity, bool bCtrl, bool bShift)
-{
-    if (bCtrl)
+    int32 Prefabs = 0;
+    for (const FOutlinerRow& Row : List.Rows)
     {
-        Editor.ToggleSelected(Entity);
-        return;
+        Prefabs += Row.Kind == "Prefab" ? 1 : 0;
     }
-    if (!bShift || !Editor.GetSelection().IsValid())
-    {
-        Editor.Select(Entity);
-        return;
-    }
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::Section("Show only"));
+    Items.Add(FMenus::Action(FString::Format("Unsaved Changes  ({})", List.Unsaved), static_cast<int32>(EOutlinerAction::ToggleOnlyUnsaved), Data.bOnlyUnsaved));
+    Items.Add(FMenus::Action(FString::Format("Has Problems  ({})", Editor.GetProblems().Num()), static_cast<int32>(EOutlinerAction::ToggleOnlyProblems), Data.bOnlyProblems));
+    Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", Prefabs), static_cast<int32>(EOutlinerAction::ToggleOnlyPrefabs), Data.bOnlyPrefabs));
 
-    // The rows between the primary one and the clicked one, in the order the last frame drew them
-    const int32 From = Data.LastDrawnRows.Find(Editor.GetSelection());
-    const int32 To = Data.LastDrawnRows.Find(Entity);
-    TArray<FEntity> Range;
-    if (From != IndexNone && To != IndexNone)
+    // The kinds that the scene has, with their counts
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Section("Types"));
+    for (const FStringView Kind : {FStringView("Camera"), FStringView("Sprite"), FStringView("Entity")})
     {
-        for (int32 Shown = FMath::Min(From, To); Shown <= FMath::Max(From, To); ++Shown)
+        int32 Count = 0;
+        for (const FOutlinerRow& Row : List.Rows)
         {
-            if (Data.LastDrawnRows[Shown] != Entity)
-            {
-                Range.Add(Data.LastDrawnRows[Shown]);
-            }
+            Count += Row.Kind == Kind ? 1 : 0;
+        }
+        if (Count > 0)
+        {
+            Items.Add(FMenus::Action(FString::Format("{}  ({})", Kind, Count), static_cast<int32>(EOutlinerAction::ToggleKind), !Data.HiddenKinds.Contains(FString(Kind)), true, Kind));
         }
     }
-    Range.Add(Entity);
-    Editor.SelectMany(Range);
+
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Section("View"));
+    Items.Add(FMenus::Action("Show Folders", static_cast<int32>(EOutlinerAction::ToggleFolders), Data.bShowFolders));
+    Items.Add(FMenus::Action("Show Id Column", static_cast<int32>(EOutlinerAction::ToggleIds), Data.bShowIds));
+    Items.Add(FMenus::Action(Data.bDescending ? "Sort A to Z" : "Sort Z to A", static_cast<int32>(EOutlinerAction::ToggleSort)));
+    return Items;
 }
 
-void FOutliner::RightClick(MEditor& Editor, FEntity Entity)
+TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Editor, FEntity Entity)
 {
-    if (!Editor.IsSelected(Entity))
-    {
-        Editor.Select(Entity);
-    }
-}
-
-TArray<FEntity> FOutliner::GetMenuTargets(MEditor& Editor, FEntity Entity)
-{
+    // What the menu acts on: every selected entity when Entity is one of several selected
     const TArray<FEntity> Selected = Editor.GetSelectedEntities();
-    return Selected.Num() > 1 && Editor.IsSelected(Entity) ? Selected : TArray<FEntity>{Entity};
+    const TArray<FEntity> Targets = Selected.Num() > 1 && Editor.IsSelected(Entity) ? Selected : TArray<FEntity>{Entity};
+    const bool bMany = Targets.Num() > 1;
+    TArray<FString> TargetReferences;
+    for (const FEntity Target : Targets)
+    {
+        TargetReferences.Add(FWorldCommands::GetReference(Target));
+    }
+    const FString TargetList = FString::Join(TargetReferences, ",");
+    const FString Reference = FWorldCommands::GetReference(Entity);
+    Data.MoveTargets = Targets;
+
+    // What the menu is about, then the main actions, editing, creating, viewing, and the delete last
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::Header(bMany ? FString::Format("{} selected", Targets.Num()) : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), GetKind(Entity))));
+    if (!bMany)
+    {
+        Items.Add(FMenus::Command(Editor, "outliner.rename"));
+    }
+    Items.Add(FMenus::Command(Editor, "entity.duplicate", bMany ? FCommandArguments() : FCommandArguments().Set("entity", Reference), "Duplicate"));
+    Items.Add(FMenus::Command(Editor, "edit.copy", FCommandArguments().Set("entities", TargetList)));
+    Items.Add(FMenus::Paste(Editor, "Paste as Child", Reference));
+
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::SubmenuBegin("Create Child", !Editor.IsPlaying()));
+    const FString Empty[] = {FString::Format("entity.create --parent={}", Reference)};
+    Items.Add(FMenus::Lines(Editor, "entity.create", "Empty Entity", Empty));
+    const FString Sprite[] = {FString::Format("entity.create --parent={} --name=Sprite", Reference), FString("component.add --component=Sprite")};
+    Items.Add(FMenus::Lines(Editor, "entity.create", "Sprite", Sprite));
+    Items.Add(FMenus::SubmenuBegin("From Prefab"));
+    FMenus::AddPrefabs(Items, Editor, FString::Format("--parent={}", Reference));
+    Items.Add(FMenus::SubmenuEnd());
+    Items.Add(FMenus::SubmenuEnd());
+
+    // Move to Folder: the folders the scene has, out of its folder, or a new one
+    Items.Add(FMenus::SubmenuBegin("Move to Folder", !Editor.IsPlaying()));
+    TArray<FString> Folders;
+    Editor.GetShownWorld().Each<FNameComponent>(
+        [&Folders](FEntity Other, FNameComponent&)
+        {
+            if (!Other.GetFolder().IsEmpty())
+            {
+                Folders.AddUnique(FString(Other.GetFolder()));
+            }
+        });
+    Folders.Sort();
+    for (const FString& Folder : Folders)
+    {
+        if (Folder != Entity.GetFolder())
+        {
+            Items.Add(FMenus::Command(Editor, "entity.move", FCommandArguments().Set("entities", TargetList).Set("folder", Folder), Folder));
+        }
+    }
+    if (!Entity.GetFolder().IsEmpty())
+    {
+        Items.Add(FMenus::Command(Editor, "entity.move", FCommandArguments().Set("entities", TargetList), "Out of Its Folder"));
+    }
+    if (Entity.GetParent().IsValid())
+    {
+        Items.Add(FMenus::Note("A child stays under its parent; only roots show in folders."));
+    }
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Note("New folder"));
+    Items.Add(FMenus::Field("Enemies", Data.NewFolder, static_cast<int32>(EOutlinerAction::TypeNewFolder)));
+    Items.Add(FMenus::Action("Move to New Folder", static_cast<int32>(EOutlinerAction::MoveToNewFolder), false, !Data.NewFolder.IsEmpty()));
+    Items.Add(FMenus::SubmenuEnd());
+
+    // Prefab: the instance's actions, or making one
+    Items.Add(FMenus::SubmenuBegin("Prefab"));
+    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    {
+        Items.Add(FMenus::Command(Editor, "content.browse", FCommandArguments().Set("asset", Link->Prefab.ToString()), "Select Prefab Asset"));
+        Items.Add(FMenus::Command(Editor, "prefab.revert", FCommandArguments().Set("entity", Reference), "Revert Overrides"));
+        if (!Editor.GetApplication().GetPrefabs().IsScene(Link->Prefab))
+        {
+            Items.Add(FMenus::Command(Editor, "prefab.apply", FCommandArguments().Set("entity", Reference)));
+        }
+        Items.Add(FMenus::Command(Editor, "prefab.unpack", FCommandArguments().Set("entity", Reference), "Unpack"));
+    }
+    else
+    {
+        Items.Add(FMenus::Command(Editor, "prefab.create", FCommandArguments().Set("entity", Reference), "Make Prefab from This"));
+        const FStringView Why = "This entity is not part of a prefab instance";
+        Items.Add(FMenus::Unavailable("Revert Overrides", Why));
+        Items.Add(FMenus::Unavailable("Apply Overrides to Prefab", Why));
+        Items.Add(FMenus::Unavailable("Unpack", Why));
+    }
+    Items.Add(FMenus::SubmenuEnd());
+
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "view.focus", {}, "Focus in Viewport"));
+    Items.Add(FMenus::Command(Editor, "entity.references", FCommandArguments().Set("entity", Reference)));
+    Items.Add(FMenus::Command(Editor, "entity.setActive", FCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"), Entity.IsActiveSelf() ? "Switch Off" : "Switch On"));
+
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "entity.delete", FCommandArguments().Set("entities", TargetList), "Delete", EUITone::Error));
+    return Items;
 }
 
-FString FOutliner::JoinReferences(TArrayView<const FEntity> Entities)
+TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor& Editor, FStringView Folder)
 {
-    TArray<FString> References;
-    for (const FEntity Entity : Entities)
+    TArray<FString> Members;
+    Editor.GetShownWorld().Each<FNameComponent>(
+        [&Members, Folder](FEntity Entity, FNameComponent&)
+        {
+            if (Entity.GetFolder() == Folder)
+            {
+                Members.Add(FWorldCommands::GetReference(Entity));
+            }
+        });
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::Header(FString::Format("Folder \xC2\xB7 {}", Folder)));
+    FMenuItem Rename = FMenus::Action("Rename Folder\xE2\x80\xA6", static_cast<int32>(EOutlinerAction::RenameFolder), false, true, Folder);
+    Rename.Tooltip = "Details shows the folder's name, which renames it for every entity in it";
+    Items.Add(MoveTemp(Rename));
+    Items.Add(FMenus::Action(Data.FoldedFolders.Contains(FString(Folder)) ? "Unfold" : "Fold", static_cast<int32>(EOutlinerAction::ToggleFolded), false, true, Folder));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "entity.move", FCommandArguments().Set("entities", FString::Join(Members, ",")), "Remove Folder, Keep Entities", EUITone::Error));
+    return Items;
+}
+
+TArray<FMenuItem> FOutliner::BuildEmptyMenu(const FOutlinerData& Data, MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::Header("Outliner"));
+    Items.Add(FMenus::Command(Editor, "entity.create", {}, "Create Entity"));
+    const FString Sprite[] = {FString("entity.create --name=Sprite"), FString("component.add --component=Sprite")};
+    Items.Add(FMenus::Lines(Editor, "entity.create", "Create Sprite", Sprite));
+    Items.Add(FMenus::Paste(Editor, "Paste"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Action("Show Folders", static_cast<int32>(EOutlinerAction::ToggleFolders), Data.bShowFolders));
+    Items.Add(FMenus::Action("Unfold All", static_cast<int32>(EOutlinerAction::UnfoldAll)));
+    return Items;
+}
+
+FMenus::FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
+{
+    if (Item.Kind != EMenuItemKind::Action && Item.Kind != EMenuItemKind::Field)
     {
-        References.Add(FWorldCommands::GetReference(Entity));
+        return FMenus::Run(Editor, Item);
     }
-    return FString::Join(References, ",");
+    switch (static_cast<EOutlinerAction>(Item.Action))
+    {
+    case EOutlinerAction::ToggleOnlyUnsaved:
+        Data.bOnlyUnsaved = !Data.bOnlyUnsaved;
+        break;
+    case EOutlinerAction::ToggleOnlyProblems:
+        Data.bOnlyProblems = !Data.bOnlyProblems;
+        break;
+    case EOutlinerAction::ToggleOnlyPrefabs:
+        Data.bOnlyPrefabs = !Data.bOnlyPrefabs;
+        break;
+    case EOutlinerAction::ToggleKind:
+        if (Data.HiddenKinds.Remove(Item.Value) == 0)
+        {
+            Data.HiddenKinds.Add(Item.Value);
+        }
+        break;
+    case EOutlinerAction::ToggleFolders:
+        Data.bShowFolders = !Data.bShowFolders;
+        break;
+    case EOutlinerAction::ToggleIds:
+        Data.bShowIds = !Data.bShowIds;
+        break;
+    case EOutlinerAction::ToggleSort:
+        Data.bDescending = !Data.bDescending;
+        break;
+    case EOutlinerAction::ToggleFolded:
+        ToggleFolded(Data, Item.Value);
+        break;
+    case EOutlinerAction::UnfoldAll:
+        Data.FoldedEntities.SetNum(0);
+        Data.FoldedFolders.SetNum(0);
+        break;
+    case EOutlinerAction::ClearFilters:
+        Data.bOnlyUnsaved = false;
+        Data.bOnlyProblems = false;
+        Data.bOnlyPrefabs = false;
+        Data.HiddenKinds.SetNum(0);
+        Data.Search.Clear();
+        break;
+    case EOutlinerAction::TypeNewFolder:
+        Data.NewFolder = Choice.Value;
+        break;
+    case EOutlinerAction::MoveToNewFolder:
+    {
+        TArray<FString> References;
+        for (const FEntity Target : Data.MoveTargets)
+        {
+            References.Add(FWorldCommands::GetReference(Target));
+        }
+        if (!Data.NewFolder.IsEmpty())
+        {
+            (void)Editor.RunCommand("entity.move", FCommandArguments().Set("entities", FString::Join(References, ",")).Set("folder", Data.NewFolder));
+            Data.NewFolder.Clear();
+        }
+        break;
+    }
+    case EOutlinerAction::RenameFolder:
+        Editor.SelectFolder(Item.Value);
+        (void)Editor.RunCommand("panel.show", FCommandArguments().Set("panel", "Scene.Details"));
+        break;
+    }
+    return {};
 }
 
 void FOutliner::StartRename(FOutlinerData& Data, MEditor& Editor)
@@ -268,6 +618,11 @@ void FOutliner::StartRename(FOutlinerData& Data, MEditor& Editor)
     Data.Renaming = Editor.GetSelection();
     Data.RenameDraft = FString(Data.Renaming.IsValid() ? Data.Renaming.GetName() : FStringView());
     Data.bRenameFocus = Data.Renaming.IsValid();
+}
+
+bool FOutliner::CanRename(MEditor& Editor)
+{
+    return !Editor.IsPlaying() && Editor.GetSelection().IsValid();
 }
 
 bool FOutliner::TakeRenameFocus(FOutlinerData& Data)
@@ -287,13 +642,46 @@ void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, bool bSubmitted)
     }
 }
 
-bool FOutliner::MoveToNewFolder(FOutlinerData& Data, MEditor& Editor, TArrayView<const FEntity> Entities)
+TArray<FOutlinerScene> FOutliner::GetScenes(MEditor& Editor)
 {
-    if (Data.NewFolder.IsEmpty())
+    MSceneDocument& Scene = Editor.GetScene();
+    TArray<FOutlinerScene> Scenes;
+    for (const FString& Reference : Scene.ListScenes())
     {
-        return false;
+        Scenes.Add({.Reference = Reference, .bOpen = Reference == Scene.GetReference()});
     }
-    (void)Editor.RunCommand("entity.move", FCommandArguments().Set("entities", JoinReferences(Entities)).Set("folder", Data.NewFolder));
-    Data.NewFolder.Clear();
-    return true;
+    return Scenes;
+}
+
+FString FOutliner::DescribeScenes(TArrayView<const FOutlinerScene> Scenes)
+{
+    return FString::Format("{} {} in Content/Scenes", Scenes.Num(), Scenes.Num() == 1 ? "scene" : "scenes");
+}
+
+FStringView FOutliner::GetScenesNote(MEditor& Editor)
+{
+    return Editor.GetScene().IsUntitled() ? FStringView("The open scene is not saved yet.") : FStringView();
+}
+
+bool FOutliner::CanChangeScene(MEditor& Editor)
+{
+    return !Editor.IsPlaying();
+}
+
+void FOutliner::OpenScene(MEditor& Editor, FStringView Reference)
+{
+    if (Reference != Editor.GetScene().GetReference())
+    {
+        Editor.GetSceneDialogs().Open(Reference);
+    }
+}
+
+void FOutliner::NewScene(MEditor& Editor)
+{
+    Editor.GetSceneDialogs().New();
+}
+
+void FOutliner::SaveSceneAs(MEditor& Editor)
+{
+    Editor.GetSceneDialogs().ShowSaveAs();
 }

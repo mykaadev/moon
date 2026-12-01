@@ -40,29 +40,17 @@ private:
     /** Draws the Scenes panel: the project's scenes */
     void DrawScenes();
 
-    /** Draws the Filter menu's content */
-    void DrawFilterMenu(const TArray<FOutlinerRow>& Rows);
+    /** Draws a menu that the library built, and hands what was chosen back to it */
+    void DrawMenu(const TArray<struct FMenuItem>& Items);
 
-    /** Draws the right-click menu of an entity */
-    void DrawEntityMenu(FEntity Entity);
+    /** Draws the row of an entity, Depth steps in */
+    void DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth);
 
-    /** Draws the right-click menu of a folder */
-    void DrawFolderMenu(FStringView Folder);
-
-    /** Draws the right-click menu of the empty space */
-    void DrawEmptyMenu();
-
-    /** Draws the Move to Folder submenu for Entity */
-    void DrawMoveMenu(FEntity Entity);
+    /** Draws the row of a folder */
+    void DrawFolderRow(const FOutlinerFolderView& Folder);
 
     /** Draws the field that renames Entity in place */
     void DrawRenameField(FEntity Entity);
-
-    /** Draws the row of Row, Depth steps in, then its children */
-    void DrawEntityRow(const FOutlinerRow& Row, const TArray<FOutlinerRow>& Rows, int32 Depth);
-
-    /** Draws the row of the folder Folder, which holds Count roots */
-    void DrawFolderRow(FStringView Folder, int32 Count);
 
 private: // Variables
     /** The editor */
@@ -71,10 +59,8 @@ private: // Variables
     /** The Outliner's state, which only the FOutliner library reads and writes */
     FOutlinerData Data;
 
-    /** What was right-clicked, until its menu opens: an entity, a folder, or the empty space */
+    /** What was right-clicked, and the menu to open in this frame, until it opens */
     FEntity ContextEntity;
     FString ContextFolder;
-    bool bOpenEntityMenu = false;
-    bool bOpenFolderMenu = false;
-    bool bOpenEmptyMenu = false;
+    FStringView OpenMenu;
 };
