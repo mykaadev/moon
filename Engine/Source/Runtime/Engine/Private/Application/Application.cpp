@@ -261,7 +261,8 @@ FUIStyle MApplication::GetSettingsStyle() const
 
 MApplication::~MApplication()
 {
-    // The world first: its behaviors end while everything they use still exists
+    // The world first, while the engine objects its systems may use still exist. After Run,
+    // it is already empty: the game's own world ended at the end of Run
     GameWorld.Reset();
     WorldRenderer.Reset();
     ShutdownImGui();
@@ -393,6 +394,11 @@ int32 MApplication::Run(MApplicationClient& Client)
     }
 
     Client.OnShutdown(*this);
+
+    // The game's world ends while the client still exists: its behaviors and systems may
+    // use the client, which the program destroys before the application. An empty world
+    // takes its place until the application goes
+    GameWorld = MWorld::Create();
     FLog::Info(LogApplication, "Exiting after {} frames.", FrameCount);
     return ExitCode;
 }

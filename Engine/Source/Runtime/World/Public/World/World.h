@@ -126,7 +126,7 @@ public: // Functions
     /** Virtual, so the world can destroy any behavior */
     virtual ~MBehavior() = default;
 
-    /** Runs once, before the first step the behavior takes part in */
+    /** Runs once, at the start of the first fixed step or frame update after the behavior was added, whichever comes first */
     virtual void OnStart() {}
 
     /** Runs once for each fixed step, after the PrePhysics systems */

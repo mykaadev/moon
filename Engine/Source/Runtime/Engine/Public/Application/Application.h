@@ -72,9 +72,9 @@ public: // Variables
 // Runs an application: owns the platform layer, the window, input, the renderer, the
 // assets, the ImGui context and the UI layer, and runs the frame loop for an MApplicationClient
 //
-// Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the ImGui context, the UI context, frame timing
+// Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the settings, the console, the game's world and its renderer, the ImGui context, the UI context, frame timing
 // Writes:     RequestExit
-// Reads:      GetInput, GetRenderer, GetAssets, GetUI, GetStartupData, GetCommandLine, GetFrameCount, GetFrameRate, GetFixedDeltaTime, GetFixedStepAlpha
+// Reads:      GetInput, GetRenderer, GetAssets, GetUI, GetSettings, GetConsole, GetWorld, GetStartupData, GetCommandLine, GetTitle, GetFrameCount, GetFrameRate, GetFixedDeltaTime, GetFixedStepAlpha
 // Events:     the client callbacks, in frame order
 // Uses:       Core, the platform layer
 // Saved:      nothing
@@ -84,7 +84,7 @@ public: // Functions
     /** Starts the platform layer and opens the window. Fails with a readable error, for example when there is no display */
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
 
-    /** Releases ImGui, the assets, the renderer, the window and the platform layer, in that order */
+    /** Releases the world and its renderer, ImGui, the assets, the renderer, the window and the platform layer, in that order */
     ~MApplication();
 
     MApplication(const MApplication&) = delete;
