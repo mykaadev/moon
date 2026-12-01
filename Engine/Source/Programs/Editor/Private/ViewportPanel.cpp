@@ -5,7 +5,7 @@
 #include "Commands.h"
 #include "Editor.h"
 #include "Common/UI/EditorMenus.h"
-#include "SceneDialogs.h"
+#include "SceneDialogs/Library/SceneDialogs.h"
 #include "SceneDocument.h"
 #include "Rendering/Renderer.h"
 #include "Rendering/Texture.h"
@@ -438,7 +438,7 @@ void SViewportPanel::DrawSceneStrip()
         Strip.Text({TabWidth + SUI::Scaled(10.0f), TextTop}, "+", Strip.IsHovered() && Strip.GetMousePosition().X > TabWidth ? Colors.Text : Colors.TextMuted);
         if (Strip.WasClicked() && Strip.GetMousePosition().X > TabWidth && Strip.GetMousePosition().X < TabWidth + SUI::Scaled(28.0f) && !Editor.IsPlaying())
         {
-            Editor.GetSceneDialogs().ShowOpen();
+            FSceneDialogs::ShowOpen(Editor);
         }
     }
     SUI::Tooltip(Editor.IsPlaying() ? "The scene being played" : "The open scene; + opens another one");

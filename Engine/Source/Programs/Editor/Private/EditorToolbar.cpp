@@ -7,7 +7,7 @@
 #include "Editor.h"
 #include "EditorStatusBar.h"
 #include "FileSystem/Path.h"
-#include "SceneDialogs.h"
+#include "SceneDialogs/Library/SceneDialogs.h"
 #include "SceneDocument.h"
 #include "Platform/PlatformShell.h"
 #include "ProjectBuildTask.h"
@@ -79,7 +79,7 @@ void SEditorToolbar::Draw()
             const SUIDisabledScope Disabled(Unsaved == 0);
             if (SUI::Button(SaveLabel, EUIButton::Outline, EUIIcon::Save))
             {
-                Editor.GetSceneDialogs().SaveAll();
+                FSceneDialogs::SaveAll(Editor);
             }
         }
         SUI::Tooltip(Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetScene().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetScene().GetName()));
@@ -103,11 +103,10 @@ void SEditorToolbar::DrawMenus()
     {
         // The scene: a new one, one of the project's, saving it
         MSceneDocument& Scene = Editor.GetScene();
-        SSceneDialogs& Dialogs = Editor.GetSceneDialogs();
         const bool bCanEdit = !Editor.IsPlaying();
         if (SUI::MenuItem("New Scene", "", false, bCanEdit))
         {
-            Dialogs.New();
+            FSceneDialogs::New(Editor);
         }
         if (SUI::BeginMenu("Open Scene", bCanEdit))
         {
@@ -116,7 +115,7 @@ void SEditorToolbar::DrawMenus()
             {
                 if (SUI::MenuItem(Reference, "", Reference == Scene.GetReference()))
                 {
-                    Dialogs.Open(Reference);
+                    FSceneDialogs::Open(Editor, Reference);
                 }
             }
             if (Scenes.IsEmpty())
@@ -126,17 +125,17 @@ void SEditorToolbar::DrawMenus()
             SUI::Separator();
             if (SUI::MenuItem("Open Scene\xE2\x80\xA6", "Ctrl O"))
             {
-                Dialogs.ShowOpen();
+                FSceneDialogs::ShowOpen(Editor);
             }
             SUI::EndMenu();
         }
         if (SUI::MenuItem("Save All", "Ctrl S"))
         {
-            Dialogs.SaveAll();
+            FSceneDialogs::SaveAll(Editor);
         }
         if (SUI::MenuItem("Save Scene as\xE2\x80\xA6", "", false, bCanEdit))
         {
-            Dialogs.ShowSaveAs();
+            FSceneDialogs::ShowSaveAs(Editor);
         }
         CommandMenuItem("scene.setStartup");
         SUI::Separator();

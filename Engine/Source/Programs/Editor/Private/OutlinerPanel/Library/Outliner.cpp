@@ -2,7 +2,7 @@
 
 #include "Application/Application.h"
 #include "Editor.h"
-#include "SceneDialogs.h"
+#include "SceneDialogs/Library/SceneDialogs.h"
 #include "SceneDocument.h"
 #include "UI/UI.h"
 #include "World/Components.h"
@@ -672,16 +672,16 @@ void FOutliner::OpenScene(MEditor& Editor, FStringView Reference)
 {
     if (Reference != Editor.GetScene().GetReference())
     {
-        Editor.GetSceneDialogs().Open(Reference);
+        FSceneDialogs::Open(Editor, Reference);
     }
 }
 
 void FOutliner::NewScene(MEditor& Editor)
 {
-    Editor.GetSceneDialogs().New();
+    FSceneDialogs::New(Editor);
 }
 
 void FOutliner::SaveSceneAs(MEditor& Editor)
 {
-    Editor.GetSceneDialogs().ShowSaveAs();
+    FSceneDialogs::ShowSaveAs(Editor);
 }

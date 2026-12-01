@@ -17,7 +17,8 @@
 #include "EditorToolbar.h"
 #include "FileSystem/Path.h"
 #include "HistoryPanel/UI/HistoryPanel.h"
-#include "SceneDialogs.h"
+#include "SceneDialogs/Library/SceneDialogs.h"
+#include "SceneDialogs/UI/SceneDialogs.h"
 #include "SceneDocument.h"
 #include "OutlinerPanel/UI/OutlinerPanel.h"
 #include "PrefabCommands.h"
@@ -130,7 +131,7 @@ bool MEditor::OnCloseRequested(MApplication&)
     {
         return true;
     }
-    SceneDialogs->Quit();
+    FSceneDialogs::Quit(*this);
     return false;
 }
 
@@ -852,7 +853,7 @@ void MEditor::RegisterCommands()
         .Description = "Closes the editor.",
         .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
         {
-            SceneDialogs->Quit();
+            FSceneDialogs::Quit(*this);
             return FCommandResult{};
         },
     });
@@ -975,11 +976,11 @@ void MEditor::RunShortcuts()
         // Saving and opening go through their dialogs, which ask for what they need
         if (Command.Id == "file.saveAll")
         {
-            SceneDialogs->SaveAll();
+            FSceneDialogs::SaveAll(*this);
         }
         else if (Command.Id == "scene.open")
         {
-            SceneDialogs->ShowOpen();
+            FSceneDialogs::ShowOpen(*this);
         }
         else
         {

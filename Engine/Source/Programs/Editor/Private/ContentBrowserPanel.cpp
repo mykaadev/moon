@@ -9,7 +9,7 @@
 #include "Common/UI/EditorMenus.h"
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
-#include "SceneDialogs.h"
+#include "SceneDialogs/Library/SceneDialogs.h"
 #include "SceneDocument.h"
 #include "Platform/PlatformShell.h"
 #include "Rendering/Texture.h"
@@ -438,7 +438,7 @@ void SContentBrowserPanel::DrawTiles(const TArray<FAssetEntry>& Entries, float W
         }
         else if (Entry.Type == EAssetType::Scene && !Editor.IsPlaying())
         {
-            Editor.GetSceneDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
+            FSceneDialogs::Open(Editor, FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
         }
     }
     if (Shown == 0)
@@ -831,7 +831,7 @@ void SContentBrowserPanel::DrawAssetMenu(const FAssetEntry& Entry)
     {
         if (SUI::MenuItem("Open Scene", "", false, !Editor.IsPlaying()))
         {
-            Editor.GetSceneDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
+            FSceneDialogs::Open(Editor, FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
         }
 
         // A scene goes into another as an instance; not into itself

@@ -5,6 +5,7 @@
 #include "Commands.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"
+#include "SceneDialogs/Data/SceneDialogsData.h"
 #include "SceneProblems.h"
 #include "Settings/Settings.h"
 #include "World/World.h"
@@ -115,7 +116,7 @@ public: // Functions
     [[nodiscard]] class MSceneDocument& GetScene() const { return *Scene; }
 
     /** The scene dialogs: Open Scene, Save Scene as, and the question before changes are lost */
-    [[nodiscard]] class SSceneDialogs& GetSceneDialogs() const { return *SceneDialogs; }
+    [[nodiscard]] FSceneDialogsData& GetSceneDialogsData() { return SceneDialogsData; }
 
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
     void OnSceneFilesAdded();
@@ -255,6 +256,9 @@ private: // Variables
     TUniquePtr<class SCommandPalette> Palette;
 
     /** The scene dialogs */
+    /** The scene dialogs' state, which only the FSceneDialogs library reads and writes */
+    FSceneDialogsData SceneDialogsData;
+
     TUniquePtr<class SSceneDialogs> SceneDialogs;
 
     /** The status bar */
