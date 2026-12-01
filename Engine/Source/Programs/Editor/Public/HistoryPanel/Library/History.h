@@ -16,6 +16,12 @@ class FHistory final
 public: // Functions
     FHistory() = delete;
 
+    /** The transactions, the newest first, as the panel shows them */
+    [[nodiscard]] static TArray<FHistoryRowView> GetRows(const FHistoryData& Data, class MEditor& Editor);
+
+    /** What the panel says when there is no transaction, or empty when there are some */
+    [[nodiscard]] static FStringView GetEmptyMessage(class MEditor& Editor);
+
     /** True when the transaction made at Time shows its commands */
     [[nodiscard]] static bool IsExpanded(const FHistoryData& Data, double Time) { return Data.Expanded.Contains(Time); }
 

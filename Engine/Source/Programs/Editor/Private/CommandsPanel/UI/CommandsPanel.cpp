@@ -1,6 +1,5 @@
 #include "CommandsPanel/UI/CommandsPanel.h"
 
-#include "Common/Library/EditorText.h"
 #include "CommandsPanel/Library/RecentCommands.h"
 
 #include "Application/Application.h"
@@ -46,7 +45,7 @@ void SCommandsPanel::Stop()
 void SCommandsPanel::Draw()
 {
     // The newest first: when, who, the command, what it did
-    const TArray<FCommandRecord>& Runs = Editor.GetCommands().GetRecentRuns();
+    const TArray<FCommandRunView> Runs = FRecentCommands::GetRuns(Editor);
     const FUIColumn Columns[] = {
         {.Label = "When", .Width = 56.0f},
         {.Label = "Who", .Width = 70.0f},
@@ -55,18 +54,17 @@ void SCommandsPanel::Draw()
     };
     if (SUI::BeginTable("Commands.Runs", Columns, SUI::GetAvailableSize().Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(8.0f), false))
     {
-        for (int32 Index = Runs.Num() - 1; Index >= 0; --Index)
+        for (const FCommandRunView& Run : Runs)
         {
-            const FCommandRecord& Run = Runs[Index];
             SUI::TableRow();
             SUI::TableColumn();
-            SUI::TextInFont(FEditorText::FormatAge(Run.Time), EUIFont::MonoSmall, EUITone::Faint);
+            SUI::TextInFont(Run.Age, EUIFont::MonoSmall, EUITone::Faint);
             SUI::TableColumn();
-            SUI::Tag(Run.Source == EChangeSource::Console ? FStringView("Console") : FStringView("You"), Run.Source == EChangeSource::Console ? EUITone::Prefab : EUITone::Accent);
+            SUI::Tag(Run.Who, Run.WhoTone);
             SUI::TableColumn();
             SUI::TextInFont(Run.Line, EUIFont::MonoSmall, EUITone::Normal);
             SUI::TableColumn();
-            SUI::TextInFont(Run.Result, EUIFont::Small, Run.bSucceeded ? EUITone::Muted : EUITone::Error);
+            SUI::TextInFont(Run.Result, EUIFont::Small, Run.ResultTone);
         }
         SUI::EndTable();
     }
@@ -79,6 +77,6 @@ void SCommandsPanel::Draw()
     SUI::SameLine();
     if (SUI::Button("Full History \xE2\x80\xBA", EUIButton::Ghost))
     {
-        Editor.GetApplication().GetUI().FocusPanel("Scene.History");
+        FRecentCommands::ShowHistory(Editor);
     }
 }

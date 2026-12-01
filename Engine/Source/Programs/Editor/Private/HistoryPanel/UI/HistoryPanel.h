@@ -32,8 +32,8 @@ private:
     /** Draws the panel */
     void Draw();
 
-    /** Draws the transaction at Index, Row rows from the top; true when it was clicked */
-    [[nodiscard]] bool DrawRow(int32 Index, int32 Row, bool bUndone);
+    /** Draws the transaction Info, Row rows from the top; true when it was clicked */
+    [[nodiscard]] bool DrawRow(const FHistoryRowView& Info, int32 Row);
 
 private: // Variables
     /** The editor */

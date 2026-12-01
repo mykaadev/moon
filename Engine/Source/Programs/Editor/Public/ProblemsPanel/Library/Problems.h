@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ProblemsPanel/Data/ProblemsData.h"
 #include "SceneProblems.h"
 
 // The Problems panel's library: the edit world's problems, and what the panel does about one.
@@ -17,12 +18,15 @@ class FProblems final
 public: // Functions
     FProblems() = delete;
 
-    /** The edit world's problems */
-    [[nodiscard]] static const TArray<FSceneProblem>& Get(class MEditor& Editor);
+    /** How many problems the edit world has */
+    [[nodiscard]] static int32 Count(class MEditor& Editor);
 
-    /** Selects the entity of Problem */
-    static void Select(class MEditor& Editor, const FSceneProblem& Problem);
+    /** The problems of entities that exist, as the panel shows them */
+    [[nodiscard]] static TArray<FProblemView> GetViews(class MEditor& Editor);
 
-    /** Runs the fix of Problem; the error message when it fails */
-    [[nodiscard]] static TOptional<FString> Fix(class MEditor& Editor, const FSceneProblem& Problem);
+    /** Selects the entity of the problem at Index */
+    static void Select(class MEditor& Editor, int32 Index);
+
+    /** Runs the fix of the problem at Index; the error message when it fails */
+    [[nodiscard]] static TOptional<FString> Fix(class MEditor& Editor, int32 Index);
 };

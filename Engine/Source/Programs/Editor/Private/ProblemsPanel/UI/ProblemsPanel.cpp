@@ -31,7 +31,7 @@ void SProblemsPanel::Start()
         },
         .GetCount = [this]()
         {
-            return FProblems::Get(Editor).Num();
+            return FProblems::Count(Editor);
         },
     });
 }
@@ -43,35 +43,30 @@ void SProblemsPanel::Stop()
 
 void SProblemsPanel::Draw()
 {
-    const TArray<FSceneProblem> Found = FProblems::Get(Editor);
-    if (Found.IsEmpty())
+    const TArray<FProblemView> Problems = FProblems::GetViews(Editor);
+    if (Problems.IsEmpty())
     {
         SUI::Message(EUITone::Ok, "No problems: every reference points at something that exists.");
         return;
     }
-    for (int32 Index = 0; Index < Found.Num(); ++Index)
+    for (const FProblemView& Problem : Problems)
     {
-        const FSceneProblem& Problem = Found[Index];
-        if (!Problem.Entity.IsValid())
-        {
-            continue;
-        }
         SUI::Icon(EUIIcon::Warning, EUITone::Warning);
         SUI::SameLine();
-        SUI::TextInFont(Problem.Entity.GetName(), EUIFont::Strong);
+        SUI::TextInFont(Problem.Name, EUIFont::Strong);
         SUI::SameLine(4.0f);
-        SUI::Text(FString::Format("\xC2\xB7 {} {}", Problem.Path, Problem.Message), EUITone::Muted);
+        SUI::Text(Problem.Detail, EUITone::Muted);
         SUI::SameLine();
-        if (SUI::Button(FString::Format("Select##Problem{}", Index), EUIButton::Ghost))
+        if (SUI::Button(FString::Format("Select##Problem{}", Problem.Index), EUIButton::Ghost))
         {
-            FProblems::Select(Editor, Problem);
+            FProblems::Select(Editor, Problem.Index);
         }
         if (!Problem.FixLine.IsEmpty())
         {
             SUI::SameLine();
-            if (SUI::Button(FString::Format("{}##Problem{}", Problem.FixLabel, Index), EUIButton::Outline))
+            if (SUI::Button(FString::Format("{}##Problem{}", Problem.FixLabel, Problem.Index), EUIButton::Outline))
             {
-                if (const TOptional<FString> Error = FProblems::Fix(Editor, Problem))
+                if (const TOptional<FString> Error = FProblems::Fix(Editor, Problem.Index))
                 {
                     SUI::Notify(EUINotify::Warning, Error.GetValue());
                 }

@@ -1,6 +1,5 @@
 #include "HistoryPanel/UI/HistoryPanel.h"
 
-#include "Common/Library/EditorText.h"
 #include "HistoryPanel/Library/History.h"
 
 #include "Application/Application.h"
@@ -41,8 +40,6 @@ void SHistoryPanel::Stop()
 
 void SHistoryPanel::Draw()
 {
-    const MTransactions& Transactions = Editor.GetTransactions();
-
     // The header: what the list is, then Undo and Redo
     SUI::TextInFont("Transactions \xC2\xB7 newest first", EUIFont::Small, EUITone::Faint);
     const float UndoWidth = SUI::GetButtonWidth("Undo", EUIIcon::Undo);
@@ -68,28 +65,26 @@ void SHistoryPanel::Draw()
     SUI::Tooltip("Make the change that was undone again (Ctrl Y)");
     SUI::Space(4.0f);
 
-    if (Transactions.Num() == 0)
+    if (const FStringView Empty = FHistory::GetEmptyMessage(Editor); !Empty.IsEmpty())
     {
-        SUI::TextWrapped(Editor.IsPlaying() ? "The play world keeps no history; Stop throws its changes away." : "Changes to the edit world appear here, and can be undone.", EUITone::Faint);
+        SUI::TextWrapped(Empty, EUITone::Faint);
         return;
     }
 
-    // The newest first; the line sits between the undone transactions and the done ones
-    const int32 Done = Transactions.GetDoneCount();
-    int32 Row = 0;
-    for (int32 Index = Transactions.Num() - 1; Index >= 0; --Index, ++Row)
+    // The rows, and the line that marks where the world is now
+    const TArray<FHistoryRowView> Rows = FHistory::GetRows(Data, Editor);
+    for (int32 Row = 0; Row < Rows.Num(); ++Row)
     {
-        const double Time = Transactions.GetInfo(Index).Time;
-        if (DrawRow(Index, Row, Index >= Done))
+        if (DrawRow(Rows[Row], Row))
         {
-            FHistory::ToggleExpanded(Data, Time);
+            FHistory::ToggleExpanded(Data, Rows[Row].Time);
         }
-        if (Index == Done && Done < Transactions.Num())
+        if (Rows[Row].bHereBelow)
         {
             const FUIColors& Colors = SUI::GetStyle().Colors;
             const SUIFontScope Font(EUIFont::Small);
             const FStringView Label = "you are here \xC2\xB7 above can be redone";
-            const SUICanvas Canvas(FString::Format("History.Here.{}", Index), {SUI::GetAvailableSize().X, SUI::Scaled(16.0f)});
+            const SUICanvas Canvas(FString::Format("History.Here.{}", Row), {SUI::GetAvailableSize().X, SUI::Scaled(16.0f)});
             const FVector2 Size = Canvas.GetSize();
             const float LabelWidth = SUI::MeasureText(Label, EUIFont::Small);
             const float LineEnd = Size.X - LabelWidth - SUI::Scaled(18.0f);
@@ -99,23 +94,23 @@ void SHistoryPanel::Draw()
     }
 }
 
-bool SHistoryPanel::DrawRow(int32 Index, int32 Row, bool bUndone)
+bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
 {
-    const FTransactionInfo& Info = Editor.GetTransactions().GetInfo(Index);
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const bool bExpanded = FHistory::IsExpanded(Data, Info.Time);
+    const bool bUndone = Info.bUndone;
+    const bool bExpanded = Info.bExpanded;
 
     // One line: who, what, how many commands and when; undone ones are faded and struck through
     const float Height = SUI::Scaled(22.0f);
-    const SUICanvas Canvas(FString::Format("History.{}", Index), {SUI::GetAvailableSize().X, Height});
+    const SUICanvas Canvas(FString::Format("History.{}", Row), {SUI::GetAvailableSize().X, Height});
     const FVector2 Size = Canvas.GetSize();
     Canvas.FillRect({0.0f, 0.0f}, Size, Canvas.IsHovered() ? Colors.Hover : (Row % 2 == 1 ? Colors.RowAlt : Colors.Panel));
     const uint8 Alpha = bUndone ? 115 : 255;
     const float Padding = SUI::Scaled(10.0f);
     const float Gap = SUI::Scaled(8.0f);
 
-    const bool bConsole = Info.Source == EChangeSource::Console;
-    const FStringView Source = bConsole ? FStringView("Console") : FStringView("You");
+    const bool bConsole = Info.bConsole;
+    const FStringView Source = Info.Source;
     float X = Padding;
     {
         const SUIFontScope Font(EUIFont::Small);
@@ -127,7 +122,7 @@ bool SHistoryPanel::DrawRow(int32 Index, int32 Row, bool bUndone)
         X += ChipWidth + Gap;
     }
 
-    const FString Detail = FString::Format("{} {} \xC2\xB7 {}", Info.Commands.Num(), Info.Commands.Num() == 1 ? "command" : "commands", FEditorText::FormatAge(Info.Time));
+    const FString& Detail = Info.Detail;
     float DetailWidth = 0.0f;
     {
         const SUIFontScope Font(EUIFont::Small);

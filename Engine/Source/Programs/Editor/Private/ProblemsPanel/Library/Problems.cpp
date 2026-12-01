@@ -2,19 +2,43 @@
 
 #include "Editor.h"
 
-const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
+int32 FProblems::Count(MEditor& Editor)
 {
-    return Editor.GetProblems();
+    return Editor.GetProblems().Num();
 }
 
-void FProblems::Select(MEditor& Editor, const FSceneProblem& Problem)
+TArray<FProblemView> FProblems::GetViews(MEditor& Editor)
 {
-    Editor.Select(Problem.Entity);
+    const TArray<FSceneProblem>& Problems = Editor.GetProblems();
+    TArray<FProblemView> Views;
+    for (int32 Index = 0; Index < Problems.Num(); ++Index)
+    {
+        const FSceneProblem& Problem = Problems[Index];
+        if (Problem.Entity.IsValid())
+        {
+            Views.Add({.Index = Index, .Name = FString(Problem.Entity.GetName()), .Detail = FString::Format("\xC2\xB7 {} {}", Problem.Path, Problem.Message), .FixLabel = Problem.FixLabel, .FixLine = Problem.FixLine});
+        }
+    }
+    return Views;
 }
 
-TOptional<FString> FProblems::Fix(MEditor& Editor, const FSceneProblem& Problem)
+void FProblems::Select(MEditor& Editor, int32 Index)
 {
-    if (const TResult<FCommandResult> Fixed = Editor.GetCommands().RunLine(Problem.FixLine, EChangeSource::Editor); Fixed.IsError())
+    const TArray<FSceneProblem>& Problems = Editor.GetProblems();
+    if (Index >= 0 && Index < Problems.Num())
+    {
+        Editor.Select(Problems[Index].Entity);
+    }
+}
+
+TOptional<FString> FProblems::Fix(MEditor& Editor, int32 Index)
+{
+    const TArray<FSceneProblem>& Problems = Editor.GetProblems();
+    if (Index < 0 || Index >= Problems.Num())
+    {
+        return FString("The problem is gone.");
+    }
+    if (const TResult<FCommandResult> Fixed = Editor.GetCommands().RunLine(Problems[Index].FixLine, EChangeSource::Editor); Fixed.IsError())
     {
         return Fixed.GetError().Message;
     }
