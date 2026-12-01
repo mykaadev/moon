@@ -185,16 +185,7 @@ private: // Variables
 - An `M` class has no public mutable variable. An `F` struct and a component are plain data with public fields. The system that owns them writes them.
 - When many systems request one state (a hold, a pause, a lock, an input block), use a set of reasons on the owner: `AddHold(Reason)`, `RemoveHold(Reason)`. Never use one `bool` with a setter, because the last writer wins.
 - An event carries the new value or the id. Bind to an event in `OnStart`. Unbind in `OnDestroy` or `OnShutdown`. Never bind in a constructor.
-- Each `M` class that owns shared or saved state has a system card in its class comment:
-
-```text
-Owner of:   the data that this class owns
-Writes:     the commands that change the data
-Reads:      the getters
-Events:     the events that it sends, and when
-Uses:       the systems that it calls (only lower modules)
-Saved:      what goes into the save, and the save owner
-```
+- A class comment says only what the class is and what it is for, in a few lines. It does not list what the class owns, writes, reads or uses, because such lists repeat the members and go stale. Each function and each variable has its own comment instead ([Comments](#comments)).
 
 ## Errors, Checks, and Logs
 

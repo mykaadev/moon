@@ -63,13 +63,6 @@ struct FDebugShape final
 //     {
 //         Debug->Line("ai.paths", From, To);
 //     }
-//
-// Owner of:   the categories, which of them are shown, and this step's shapes
-// Writes:     AddCategory, SetShown, SetShownList, Line, Circle, Box
-// Reads:      GetCategories, IsShown, GetShownList, GetShapes
-// Events:     none
-// Uses:       nothing
-// Saved:      nothing; the application keeps the shown list in the setting debug.Show
 class MDebugDraw final : public MSubsystem
 {
 public: // Functions

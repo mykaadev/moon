@@ -21,13 +21,6 @@
 //
 //     MPrefabLibrary Prefabs(Assets, Types);
 //     TResult<FEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
-//
-// Owner of:   a world for each prefab read so far
-// Writes:     Instantiate, Forget
-// Reads:      FindPath, GetPaths, GetFile
-// Events:     none
-// Uses:       the asset registry, the component registry, scenes
-// Saved:      nothing; the prefab files are the saved data
 class MPrefabLibrary final
 {
 public: // Functions

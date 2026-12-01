@@ -47,13 +47,6 @@ struct FTransactionInfo final
 //
 // Transient properties and components that are not registered are not kept: undoing the
 // deletion of an entity brings back its registered components only.
-//
-// Owner of:   the transactions, done and undone
-// Writes:     Begin, Modify, Created, AddCommand, End, Undo, Redo, Clear
-// Reads:      IsOpen, CanUndo, CanRedo, Num, GetDoneCount, GetInfo, GetWorld
-// Events:     none
-// Uses:       the world, the component registry, property text
-// Saved:      nothing
 class MTransactions final
 {
 public: // Functions

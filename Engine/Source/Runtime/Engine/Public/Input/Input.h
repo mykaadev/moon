@@ -11,13 +11,6 @@
 //     Thrust = Input.FindAction("Thrust");          // once, such as in OnStart
 //     Input.ActivateContext("Flight");
 //     if (Input.IsActionActive(Thrust)) { ... }
-//
-// Owner of:   the device states of this frame and the last, the open gamepad, the input actions
-// Writes:     the application, from platform events; AddActions, ActivateContext, DeactivateContext
-// Reads:      the key, mouse and action queries, GetDevices, GetActions, GetGamepadName
-// Events:     none
-// Uses:       Core, the platform layer
-// Saved:      nothing
 class MInput final
 {
 public: // Functions

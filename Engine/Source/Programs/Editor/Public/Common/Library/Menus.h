@@ -7,13 +7,6 @@
 // Builds the menu items that the editor's tools share, and runs the ones that run commands. A
 // tool's library builds its menus as lists of FMenuItem; its panel draws them with SMenuList and
 // hands the choice back to the library, which runs it here or, for its own actions, itself
-//
-// Owner of:   nothing
-// Writes:     the edit world, through the commands the items run
-// Reads:      the editor's commands, assets and selection
-// Events:     none
-// Uses:       the editor, its commands and transactions
-// Saved:      nothing
 class FMenus final
 {
 public: // Types

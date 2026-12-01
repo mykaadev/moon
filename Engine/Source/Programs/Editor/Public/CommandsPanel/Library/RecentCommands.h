@@ -4,13 +4,6 @@
 #include "CommandsPanel/Data/CommandsData.h"
 
 // The Commands panel's library: the latest command runs, and how many are new since the panel last showed
-//
-// Owner of:   nothing; the state is FCommandsData, which the caller keeps
-// Writes:     the FCommandsData passed in
-// Reads:      the editor's commands
-// Events:     none
-// Uses:       the editor
-// Saved:      nothing
 class FRecentCommands final
 {
 public: // Functions

@@ -90,13 +90,6 @@ struct FInputActionEvent final
 //
 // Active contexts read their bindings from the highest priority down; an action that
 // consumes hides its inputs from lower contexts
-//
-// Owner of:   the contexts and actions, which contexts are active, the state of each action and binding
-// Writes:     AddSet, Clear, ActivateContext, DeactivateContext, Update
-// Reads:      FindAction, IsActive, WasPressed, WasReleased, GetAxis, GetAxis2D, GetContexts, GetActions, GetEvents
-// Events:     none; read the state each frame
-// Uses:       Core
-// Saved:      nothing
 class MInputActions final
 {
 public: // Functions

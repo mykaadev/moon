@@ -7,13 +7,6 @@
 // what it may do without asking (Ask every time, Ask for deletes, Allow all), a request that
 // waits for approval, and the agent's latest reads and play controls. It only draws; the
 // session and the permission are the FAgentSession library's, over FAgentData
-//
-// Owner of:   the panel's state (through the library only)
-// Writes:     Start, Stop
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor, the settings, the UI layer
-// Saved:      editor.AgentPolicy in the user's settings
 class SAgentPanel final
 {
 public: // Functions

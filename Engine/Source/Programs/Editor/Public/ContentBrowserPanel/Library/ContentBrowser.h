@@ -9,13 +9,6 @@
 // folders and tiles; the selected asset's identity and references; and everything done to
 // assets: opening, placing, hearing, importing, renaming, duplicating, moving and deleting them,
 // each through an asset command. Also the browser's columns and view options, kept as settings
-//
-// Owner of:   nothing; the state is FContentBrowserData, which the caller keeps
-// Writes:     the FContentBrowserData passed in; the project's assets through the asset commands; the edit world when placing
-// Reads:      the asset registry, the editor's scene and history
-// Events:     none
-// Uses:       the editor, the asset manager and commands, the audio, FMenus
-// Saved:      editor.ContentBrowser.* user settings
 class FContentBrowser final
 {
 public: // Functions

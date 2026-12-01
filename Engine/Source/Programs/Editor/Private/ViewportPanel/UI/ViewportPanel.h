@@ -12,13 +12,6 @@
 // navigation gizmo and the view menu sit at the bottom left. While the game plays, it shows
 // the game through its own camera, with a banner and the play stats. It draws and renders;
 // the FViewport library decides what is drawn and does what the mouse asks, over FViewportData
-//
-// Owner of:   the picture it draws into and the world renderer; the viewport's state (through the library only)
-// Writes:     Start, Stop, Render, SetTool, SetView
-// Reads:      GetViewCenter
-// Events:     none
-// Uses:       the editor, the FViewport library, the renderer, the UI layer
-// Saved:      nothing itself; the library keeps the shown things
 class SViewportPanel final
 {
 public: // Functions

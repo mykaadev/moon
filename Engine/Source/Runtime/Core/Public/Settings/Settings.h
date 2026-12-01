@@ -155,13 +155,6 @@ private: // Variables
 //
 // Values for settings that no code has registered yet are kept, so a setting that registers
 // later still gets them. The main thread uses the settings
-//
-// Owner of:   the settings, their values in each layer, the file of each layer
-// Writes:     Register, Unregister, LoadFile, LoadCommandLine, SetValue, ResetValue, MoveValues, SaveFile
-// Reads:      FindSetting, GetSettings, HasValues, GetFile
-// Events:     FSettingDesc::OnChanged
-// Uses:       Core
-// Saved:      the layer files, when SaveFile is called
 class MSettings final
 {
 public: // Functions

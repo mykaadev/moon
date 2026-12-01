@@ -85,12 +85,6 @@ struct FConsoleSuggestion final
 //
 // The console understands help, cvars, reset and clear by itself. The developer overlay
 // draws it; this class has no UI
-//
-// Owner of:   the commands, the output lines, the history of typed lines
-// Writes:     RegisterCommand, UnregisterCommand, Execute, Print, Clear
-// Reads:      GetLines, GetHistory, GetSuggestions, GetCommands
-// Events:     none
-// Uses:       the settings, for reading and changing values in the console layer
 class MConsole final
 {
 public: // Functions

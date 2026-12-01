@@ -32,13 +32,6 @@ struct FContact2D final
 //     // In a PostPhysics behaviour
 //     const MPhysics2D* Physics = World.GetSubsystem<MPhysics2D>();
 //     for (const FContact2D& Contact : Physics->GetContacts()) { ... }
-//
-// Owner of:   a body for each entity that has one, which follows the entity
-// Writes:     the transforms and the Body 2D velocities of moving bodies, each fixed step
-// Reads:      GetContacts, IsTouching, GetTouching
-// Events:     none; the contacts of the last step stay until the next step
-// Uses:       the entities' Body 2D, Collider 2D and transform; the scene's settings
-// Saved:      nothing; the components are the saved data
 class MPhysics2D final : public MSubsystem
 {
 public: // Functions

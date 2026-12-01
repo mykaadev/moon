@@ -4,13 +4,6 @@
 #include "HistoryPanel/Data/HistoryData.h"
 
 // The History panel's library: which transactions show their commands, and undo and redo
-//
-// Owner of:   nothing; the state is FHistoryData, which the caller keeps
-// Writes:     the FHistoryData passed in; the edit world through the undo and redo commands
-// Reads:      the editor's transactions and commands
-// Events:     none
-// Uses:       the editor
-// Saved:      nothing
 class FHistory final
 {
 public: // Functions

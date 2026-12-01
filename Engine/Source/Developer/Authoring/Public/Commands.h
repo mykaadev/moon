@@ -130,13 +130,6 @@ struct FCommandDesc final
 //
 //     Commands.Register({.Id = "entity.rename", .Title = "Rename Entity", ..., .Run = ...});
 //     TResult<FCommandResult> Result = Commands.RunLine("entity.rename --entity=Ship --name=Hero", EChangeSource::Console);
-//
-// Owner of:   the registered commands
-// Writes:     Register, Unregister, Run, RunLine
-// Reads:      Find, GetCommands, CanRun, GetTransactions
-// Events:     none
-// Uses:       the transactions of the document
-// Saved:      nothing
 class MCommands final
 {
 public: // Functions

@@ -5,13 +5,6 @@
 
 // Draws a world with the 2D renderer, seen from above, as FTopDownPlane maps it. The
 // application draws the game's world with it each frame; nothing in it changes the world
-//
-// Owner of:   the textures the world's sprites use, while they are in use
-// Writes:     ApplyCamera, DrawSprites, DrawDebug
-// Reads:      nothing
-// Events:     none
-// Uses:       the world, the renderer, the asset manager
-// Saved:      nothing
 class MWorldRenderer final
 {
 public: // Functions

@@ -6,13 +6,6 @@
 
 // The Problems panel's library: the edit world's problems, and what the panel does about one.
 // The panel keeps no state; the problems are the editor's, found again as the world changes
-//
-// Owner of:   nothing
-// Writes:     the editor's selection; the edit world through a problem's fix command
-// Reads:      the editor's problems
-// Events:     none
-// Uses:       the editor, its commands
-// Saved:      nothing
 class FProblems final
 {
 public: // Functions

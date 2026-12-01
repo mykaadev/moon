@@ -8,13 +8,6 @@
 // commands that ran since it last showed
 //
 // It only draws; its state is FCommandsData, read and changed through the FRecentCommands library
-//
-// Owner of:   the panel's state (through the library only)
-// Writes:     Start, Stop
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor's commands, the UI layer
-// Saved:      nothing
 class SCommandsPanel final
 {
 public: // Functions

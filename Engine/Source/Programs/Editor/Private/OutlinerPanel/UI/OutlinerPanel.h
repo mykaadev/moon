@@ -14,13 +14,6 @@
 //
 // It only draws: the Outliner's state is FOutlinerData, which it reads and changes through the
 // FOutliner library
-//
-// Owner of:   the Outliner's state (through the library only), and which menu the last right click asked for
-// Writes:     Start, Stop
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor, the FOutliner library, the UI layer
-// Saved:      nothing
 class SOutlinerPanel final
 {
 public: // Functions

@@ -11,13 +11,6 @@
 // button that removes it. Several selected entities show the components they share, and a
 // selected Outliner folder its name. Beside it, World Settings (Scene.WorldSettings) edits the
 // open scene's settings. It only draws; the FDetails library does the rest over FDetailsData
-//
-// Owner of:   Details' state (through the library only)
-// Writes:     Start, Stop
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor, the FDetails library, the property grid, the UI layer
-// Saved:      nothing
 class SDetailsPanel final
 {
 public: // Functions

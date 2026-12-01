@@ -10,13 +10,6 @@
 //
 //     TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
-//
-// Owner of:   the asset registry, the cache of loaded textures, fonts and sounds
-// Writes:     LoadTexture, LoadFont, LoadSound
-// Reads:      LoadData, GetRegistry
-// Events:     none
-// Uses:       Assets, the renderer to create textures and fonts
-// Saved:      nothing
 class MAssetManager final
 {
 public: // Functions

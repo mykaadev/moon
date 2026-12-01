@@ -177,13 +177,6 @@ inline constexpr char SubsystemTypeKey = 0;
 //
 //     Application.GetSession().AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics);
 //     MScoreKeeper* Scores = World.GetSubsystem<MScoreKeeper>();
-//
-// Owner of:   the session subsystems
-// Writes:     AddSubsystem
-// Reads:      GetSubsystem
-// Events:     none
-// Uses:       nothing
-// Saved:      nothing
 class MSession final
 {
 public: // Functions
@@ -212,13 +205,6 @@ private: // Variables
 //     FEntity Rock = World->CreateEntity("Rock");
 //     Rock.Add<FTransformComponent>();
 //     World->FixedUpdate(1.0f / 60.0f);
-//
-// Owner of:   the entities and their components, the behaviours and world subsystems
-// Writes:     CreateEntity, DestroyEntity, AddBehaviour, AddSubsystem, SetSession, the components through FEntity, FixedUpdate, Update
-// Reads:      Find, Each, GetEntityCount, GetSubsystem
-// Events:     none
-// Uses:       Core
-// Saved:      nothing yet; worlds are saved in step 3
 class MWorld final
 {
 public: // Functions

@@ -6,13 +6,6 @@
 // controls in the middle, and at the end the command palette, the agent's chip, Insights, the
 // build configuration, Save, Build & Run and the layout; and the dialogs of a failed build and
 // About. It only draws; the FMainWindow library builds what it shows and does what it asks
-//
-// Owner of:   nothing
-// Writes:     Draw
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor, the FMainWindow library, the UI layer
-// Saved:      nothing
 class SEditorToolbar final
 {
 public: // Functions

@@ -8,13 +8,6 @@
 // The main window's library: the menus of the menu bar, the play controls, the end of the bar,
 // the status bar, and the dialogs of a failed build and About, as views and menu items; and what
 // their buttons and items do. The state is the editor's FMainWindowData
-//
-// Owner of:   nothing; the state is the editor's FMainWindowData
-// Writes:     that state; the scene, the play world and the build through the editor and its commands
-// Reads:      the editor's scene, transactions, build and play state
-// Events:     none
-// Uses:       the editor, its commands, FMenus, FSceneDialogs, FAgentSession
-// Saved:      the build configuration, through the editor
 class FMainWindow final
 {
 public: // Functions

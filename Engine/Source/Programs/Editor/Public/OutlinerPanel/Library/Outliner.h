@@ -8,13 +8,6 @@
 // The Outliner's library: everything the Outliner shows and does, as static functions over its
 // state. It gathers and filters the world's entities, turns them into the lines the panel draws,
 // builds the panel's menus as items, and runs what the user chose
-//
-// Owner of:   nothing; the state is FOutlinerData, which the caller keeps
-// Writes:     the FOutlinerData passed in; the editor's selection and hidden entities; the edit world through commands
-// Reads:      the editor's shown world, scene, problems and selection
-// Events:     none
-// Uses:       the editor, its commands, FMenus
-// Saved:      nothing
 class FOutliner final
 {
 public: // Types

@@ -9,13 +9,6 @@
 // the world is now; Undo and Redo move that line
 //
 // It only draws; its state is FHistoryData, read and changed through the FHistory library
-//
-// Owner of:   the panel's state (through the library only)
-// Writes:     Start, Stop
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor's transactions and commands, the UI layer
-// Saved:      nothing
 class SHistoryPanel final
 {
 public: // Functions

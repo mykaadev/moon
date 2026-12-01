@@ -14,13 +14,6 @@
 //     Application.GetUI().Notify(EUINotify::Success, "Project created.");
 //     Application.GetUI().GetPanels().Register({.Id = "MyGame.Stats", .Title = "Stats", .Draw = ...});
 //     Application.GetUI().ApplyLayout("Debug");
-//
-// Owner of:   the style, the fonts in the ImGui font atlas, the panel registry, the dock layout, the open notifications
-// Writes:     SetStyle, SetDisplayScale, GetPanels, SetPanelsVisible, FocusPanel, MovePanel, ApplyLayout, ResetLayout, SaveLayoutAs, SetSettingsFile, Notify
-// Reads:      GetStyle, GetScale, ArePanelsVisible, IsPanelInFront, GetLayoutName, IsLayoutModified, GetLayoutNames
-// Events:     none
-// Uses:       Core, the ImGui context
-// Saved:      the layout file of the application (where panels are, which are open) and the layouts the user saves
 class MUIContext final
 {
 public: // Functions

@@ -6,13 +6,6 @@
 // progress, Build failed), the scene and its entities, the editor's own configuration and
 // compiler, and the branch of the project's repository. It only draws what the FMainWindow
 // library describes
-//
-// Owner of:   nothing
-// Writes:     Draw
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor, the FMainWindow library, the UI layer
-// Saved:      nothing
 class SEditorStatusBar final
 {
 public: // Functions

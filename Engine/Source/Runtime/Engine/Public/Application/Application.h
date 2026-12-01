@@ -109,13 +109,6 @@ public: // Variables
 
 // Runs an application: owns the platform layer, the window, input, the renderer, the
 // assets, the ImGui context and the UI layer, and runs the frame loop for an MApplicationClient
-//
-// Owner of:   the window, the input state, the renderer, the asset manager, the startup data, the settings, the console, the game's world and its renderer, the audio, the component types, the ImGui context, the UI context, frame timing
-// Writes:     RequestExit, LoadScene
-// Reads:      GetInput, GetRenderer, GetAssets, GetUI, GetSettings, GetConsole, GetWorld, GetComponentTypes, GetStartupData, GetCommandLine, GetTitle, GetFrameCount, GetFrameRate, GetFixedDeltaTime, GetFixedStepAlpha
-// Events:     the client callbacks, in frame order
-// Uses:       Core, the platform layer
-// Saved:      nothing
 class MApplication final
 {
 public: // Functions

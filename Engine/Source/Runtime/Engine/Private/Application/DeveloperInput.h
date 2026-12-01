@@ -8,13 +8,6 @@
 // The Input panel of Debug and Development builds: the gamepad in use, the contexts (which
 // can be turned on and off to try them), every action with its live value and bindings, and
 // what happened to the actions recently, including inputs that a context consumed
-//
-// Owner of:   the recent action events
-// Writes:     Start, Stop, Update
-// Reads:      nothing
-// Events:     none
-// Uses:       the application's input and UI
-// Saved:      nothing
 class SDeveloperInput final
 {
 public: // Functions

@@ -10,13 +10,6 @@
 // carried along, and one transaction per drag), picking what is under the mouse, the sprites,
 // the grid and everything drawn over the picture as the view sees them, the navigation gizmo,
 // and the viewport's menus. Positions on the picture are in UI pixels unless they say pixels
-//
-// Owner of:   nothing; the state is FViewportData, which the caller keeps
-// Writes:     the FViewportData passed in; the editor's selection; the shown world's transforms, through a transaction in the edit world
-// Reads:      the shown world, the scene, the debug drawing, the application's frame stats
-// Events:     none
-// Uses:       the editor, its commands and transactions, FMenus
-// Saved:      the shown things, in editor.ViewportShow of the user's settings
 class FViewport final
 {
 public: // Functions

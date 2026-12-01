@@ -12,13 +12,6 @@
 //     Scene.Open("Scenes/Arena");
 //     ...
 //     if (Scene.GetUnsavedCount() > 0) { Scene.Save(); }
-//
-// Owner of:   the scene's file and its saved texts
-// Writes:     New, Open, Save, SaveAs
-// Reads:      IsUntitled, GetName, GetReference, GetSceneFile, GetUnsavedCount, ListScenes
-// Events:     none
-// Uses:       the world and the history of the transactions, the component registry, scene files
-// Saved:      the scene's files
 class MSceneDocument final
 {
 public: // Functions

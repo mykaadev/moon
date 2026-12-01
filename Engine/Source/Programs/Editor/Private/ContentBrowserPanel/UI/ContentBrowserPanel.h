@@ -11,13 +11,6 @@
 // for each texture; and the selected asset's details: its kind, path and id, the .meta file
 // that keeps the id, Rename, Duplicate, Move… and Delete, what points at it and what it points
 // at. It only draws; the FContentBrowser library does the rest over FContentBrowserData
-//
-// Owner of:   the browser's state (through the library only), and whether a tile's menu opens next
-// Writes:     Start, Stop, BrowseTo
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor, the FContentBrowser library, the UI layer
-// Saved:      nothing itself; the library keeps the columns and view options as user settings
 class SContentBrowserPanel final
 {
 public: // Functions

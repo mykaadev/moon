@@ -8,13 +8,6 @@
 // where a change goes (the project's file, its platform file or the user's own file), and every
 // change: writing a value to a layer and saving the layer's file, taking it out again, the
 // project file's fields, and recording a command's keys
-//
-// Owner of:   nothing; the state is FProjectSettingsData, which the caller keeps
-// Writes:     the FProjectSettingsData passed in; the settings and their files; the project file
-// Reads:      the application's settings, the commands, the asset registry
-// Events:     none
-// Uses:       the editor, the application
-// Saved:      settings, to the files of their layers; the project file
 class FProjectSettings final
 {
 public: // Types

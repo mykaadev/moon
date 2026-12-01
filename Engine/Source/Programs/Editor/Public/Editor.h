@@ -18,13 +18,6 @@
 // Every change to the edit world is a command, run through the command registry from the
 // menus, the keys, the panels, the command palette and the console, and lands in the undo
 // history. Changes to the play world are not kept: Stop throws them away
-//
-// Owner of:   the edit world, its scene and undo history, the commands, the game while it plays, the selection, the toolbar, the panels, the command palette and the scene dialogs
-// Writes:     Play, TogglePause, Step, Stop, Select, RunCommand, AddEntity, DestroySelection, OpenCommandPalette, OnSceneFilesAdded
-// Reads:      GetShownWorld, GetSelection, IsPlaying, IsPaused, GetGame, GetCommands, GetTransactions, GetScene, GetSceneDialogs, GetProjectName, GetApplication
-// Events:     none
-// Uses:       the application, whose world is the play world; the game's CreateGame
-// Saved:      nothing yet; scenes will save the edit world
 class MEditor final : public MApplicationClient
 {
 public: // Functions

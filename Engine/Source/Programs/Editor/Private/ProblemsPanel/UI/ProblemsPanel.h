@@ -4,13 +4,6 @@
 
 // The Problems panel (Debug.Problems): the edit world's references that point at nothing and
 // sprites without a transform, each with Select and, when one exists, a fix. Its tab counts them
-//
-// Owner of:   nothing
-// Writes:     Start, Stop
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor's problems and commands, the UI layer
-// Saved:      nothing
 class SProblemsPanel final
 {
 public: // Functions

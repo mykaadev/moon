@@ -14,13 +14,6 @@
 // value away, and, unfolded, what each layer holds. Keyboard Shortcuts lists the commands
 // with their keys; a click on the keys records new ones into the user's file. It only draws;
 // the FProjectSettings library does the rest over FProjectSettingsData
-//
-// Owner of:   the window's state (through the library only)
-// Writes:     Start, Stop, Show
-// Reads:      IsRecordingKeys
-// Events:     none
-// Uses:       the editor, the FProjectSettings library, the UI layer
-// Saved:      nothing itself; the library saves settings and the project file
 class SProjectSettingsPanel final
 {
 public: // Functions

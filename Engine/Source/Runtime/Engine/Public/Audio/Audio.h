@@ -35,13 +35,6 @@ struct FSoundParams final
 //     Audio.Play(HitSound, {.Volume = 0.8f});
 //     const FSoundHandle Engine = Audio.Play(EngineSound, {.Volume = 0.5f, .bLoop = true});
 //     Audio.Stop(Engine);
-//
-// Owner of:   the audio device and the sounds that play
-// Writes:     Play, Stop, StopAll, SetVolume, SetMasterVolume, Update
-// Reads:      IsPlaying, GetPlayingCount, GetMasterVolume, HasDevice
-// Events:     none
-// Uses:       SDL's audio
-// Saved:      nothing; the master volume is the setting audio.Volume
 class MAudio final
 {
 public: // Functions

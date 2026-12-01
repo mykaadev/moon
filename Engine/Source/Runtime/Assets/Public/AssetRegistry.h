@@ -22,13 +22,6 @@ struct FAssetEntry final
 //
 //     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory);
 //     if (const FAssetEntry* Entry = Registry.GetValue()->Find(Id)) { ... Entry->SourcePath ... }
-//
-// Owner of:   the index from asset id to source file
-// Writes:     Rescan
-// Reads:      Find, Num, GetEntries, GetContentDirectory
-// Events:     none
-// Uses:       Core
-// Saved:      nothing; the .meta files are the saved data
 class MAssetRegistry final
 {
 public: // Functions

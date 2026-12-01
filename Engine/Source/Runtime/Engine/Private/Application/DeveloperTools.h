@@ -10,13 +10,6 @@
 // The developer overlay of Debug and Development builds. A key shows or hides a menu bar
 // and the panels; the engine adds the Stats, Output Log, Insights, Console Variables and
 // Input panels and the console, and games add their own panels
-//
-// Owner of:   the recent log lines, the engine panels, the console, the Insights selection
-// Writes:     Start, Stop, Update
-// Reads:      nothing
-// Events:     receives the log lines
-// Uses:       the application, the UI layer, the log
-// Saved:      nothing; the UI layer saves which panels are open
 class SDeveloperTools final : public ILogListener
 {
 public: // Functions

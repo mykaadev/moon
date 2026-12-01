@@ -12,13 +12,6 @@
 // user types commands and settings, with suggestions and history; the stats corner that
 // "stat fps" and "stat unit" show; and the Console Variables panel, which lists every setting
 // with its value, its default and the layer it comes from
-//
-// Owner of:   what is being typed, the selected suggestion, the place in the history, which stats show
-// Writes:     Start, Stop, Update
-// Reads:      nothing
-// Events:     none
-// Uses:       the application's console, settings and UI
-// Saved:      the user's settings, when the user saves the console's changes to them
 class SDeveloperConsole final
 {
 public: // Functions

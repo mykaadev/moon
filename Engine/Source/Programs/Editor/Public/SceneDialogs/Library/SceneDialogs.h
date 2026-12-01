@@ -6,13 +6,6 @@
 // The scene dialogs' library: starting a new scene, opening one and quitting, each after asking
 // when the open scene has unsaved changes; saving, or saving under a new name; and what the
 // dialogs show. The state is the editor's FSceneDialogsData; every step ends in a scene command
-//
-// Owner of:   nothing; the state is the editor's FSceneDialogsData
-// Writes:     that state; the scene through the scene commands; notifications of what they did
-// Reads:      the editor's scene
-// Events:     none
-// Uses:       the editor, its commands
-// Saved:      nothing
 class FSceneDialogs final
 {
 public: // Functions

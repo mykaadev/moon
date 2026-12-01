@@ -10,13 +10,6 @@
 // for each; and every change. In the edit world, each edit is one transaction, from the press on
 // a field to its release, with the commands that make the same change; an edit to several
 // entities goes to all of them. The play world keeps no history
-//
-// Owner of:   nothing; the state is FDetailsData, which the caller keeps
-// Writes:     the FDetailsData passed in; the shown world, through commands and transactions in the edit world
-// Reads:      the editor's selection, worlds, prefabs, scene and component types
-// Events:     none
-// Uses:       the editor, its commands and transactions, FProperties, FMenus
-// Saved:      nothing
 class FDetails final
 {
 public: // Functions

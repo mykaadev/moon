@@ -6,13 +6,6 @@
 // manager loads each sound asset once
 //
 //     TResult<TSharedPtr<MSound>> Hit = Application.GetAssets().LoadSound(HitId);
-//
-// Owner of:   the sound's samples
-// Writes:     nothing; a sound never changes after it is read
-// Reads:      GetDuration
-// Events:     none
-// Uses:       SDL's WAV reader
-// Saved:      nothing; the .wav file is the saved data
 class MSound final
 {
 public: // Functions

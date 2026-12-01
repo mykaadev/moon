@@ -6,13 +6,6 @@
 
 // The command palette's library: the search over every command by title, id and category, the
 // chosen command, the arguments typed for it, and running it
-//
-// Owner of:   nothing; the state is FPaletteData, which the caller keeps
-// Writes:     the FPaletteData passed in; whatever the run command changes
-// Reads:      the editor's commands
-// Events:     none
-// Uses:       the editor
-// Saved:      nothing
 class FPalette final
 {
 public: // Types

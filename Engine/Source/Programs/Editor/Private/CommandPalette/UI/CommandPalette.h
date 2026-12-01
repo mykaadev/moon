@@ -10,13 +10,6 @@
 // History when it changes the world
 //
 // It only draws; its state is FPaletteData, read and changed through the FPalette library
-//
-// Owner of:   the palette's state (through the library only)
-// Writes:     Open, Draw
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor's commands, the UI layer
-// Saved:      nothing
 class SCommandPalette final
 {
 public: // Functions

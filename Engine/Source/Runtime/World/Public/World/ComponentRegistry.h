@@ -26,13 +26,6 @@ struct FComponentType final
 // registers its own in OnStart:
 //
 //     Application.GetComponentTypes().Register<FShipComponent>();
-//
-// Owner of:   the list of component types
-// Writes:     Register
-// Reads:      Find, GetTypes
-// Events:     none
-// Uses:       reflection, the world
-// Saved:      nothing
 class MComponentRegistry final
 {
 public: // Functions

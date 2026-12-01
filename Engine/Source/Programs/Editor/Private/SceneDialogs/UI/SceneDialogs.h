@@ -6,13 +6,6 @@
 // which asks for a name; and "Save changes before closing?", with Save All, Don't Save and
 // Cancel. It only draws; what they do is the FSceneDialogs library's, over the editor's
 // FSceneDialogsData
-//
-// Owner of:   nothing
-// Writes:     Draw
-// Reads:      nothing
-// Events:     none
-// Uses:       the editor, the FSceneDialogs library, the UI layer
-// Saved:      nothing
 class SSceneDialogs final
 {
 public: // Functions
