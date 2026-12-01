@@ -9,7 +9,7 @@
 #include "Assets/AssetManager.h"
 #include "CommandPalette/UI/CommandPalette.h"
 #include "Console/Console.h"
-#include "ContentBrowserPanel.h"
+#include "ContentBrowserPanel/UI/ContentBrowserPanel.h"
 #include "DetailsPanel.h"
 #include "CommandsPanel/UI/CommandsPanel.h"
 #include "ProblemsPanel/UI/ProblemsPanel.h"
