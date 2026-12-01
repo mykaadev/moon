@@ -50,7 +50,7 @@ That is why a change to the prefab reaches the instances: what an instance does 
 
 ## 6. Place a prefab from code
 
-A game places prefabs while it runs with the application's prefab library. Moon Miner puts a crystal on every rock this way, and a flame on the ship:
+A game places prefabs while it runs with the application's prefab library. Moon Miner puts a crystal on every rock this way, and dresses its ship with the `Ship` prefab: the ship's sprite, with the `Flame` prefab nested inside it, which the game finds with `FindChild("Flame")`:
 
 ```cpp
 const TResult<FEntity> Crystal = Application.GetPrefabs().Instantiate(World, Art.CrystalPrefab, RockEntity);

@@ -2,8 +2,6 @@
 # so files can be renamed or moved without changing this file
 
 [Sprites]
-Ship = "4561e99d-4884-42d2-90c2-7254b49b691e"
-Flame = "2e5072dc-ecbd-4419-b7ff-cff7f8d78403"
 RockSmall = "a48adfa5-f2cc-46fe-8647-c9be5907d5a1"
 RockMedium = "fba8f2ec-ae76-4fa6-9c21-ca95acfee472"
 RockLarge = "cdf181b6-c9a3-4167-8cbb-4801a995ff0f"
@@ -14,7 +12,7 @@ Arrow = "df29ce41-b978-4296-8802-cef859cb7101"
 
 [Prefabs]
 Crystal = "f7acd7a7-f227-4015-a80a-fb5d4ff520e6"
-Flame = "dda75f22-ddfb-46df-abd4-8122e64de03b"
+Ship = "5581cc1e-9bf9-43b6-8224-8e722d156669"
 
 [Sounds]
 Thrust = "7db21833-9414-49ef-ae64-1a04fc4d1287"

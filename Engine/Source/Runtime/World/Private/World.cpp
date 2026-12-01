@@ -35,6 +35,20 @@ FEntity FEntity::GetParent() const
     return Parent != nullptr && Parent->Parent.IsValid() ? Parent->Parent : FEntity();
 }
 
+FEntity FEntity::FindChild(FStringView Name) const
+{
+    FEntity Found;
+    World->Each<FParentComponent>(
+        [this, Name, &Found](FEntity Child, FParentComponent& Parent)
+        {
+            if (!Found.IsValid() && Parent.Parent == *this && Child.GetName() == Name)
+            {
+                Found = Child;
+            }
+        });
+    return Found;
+}
+
 FStringView FEntity::GetName() const
 {
     const FNameComponent* const Name = Find<FNameComponent>();

@@ -197,7 +197,7 @@ TEST_CASE("Destroying inside a step waits for its end, and takes the children al
     CHECK_FALSE(Flame.IsValid());
 }
 
-TEST_CASE("World transforms follow the parent, loops are refused, and the step before is kept")
+TEST_CASE("World transforms follow the parent, children are found by name, loops are refused, and the step before is kept")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     const FEntity Ship = World->CreateEntity("Ship");
@@ -207,6 +207,9 @@ TEST_CASE("World transforms follow the parent, loops are refused, and the step b
     REQUIRE(Flame.SetParent(Ship));
     CHECK_FALSE(Ship.SetParent(Flame));
     CHECK(Flame.GetParent() == Ship);
+    CHECK(Ship.FindChild("Flame") == Flame);
+    CHECK_FALSE(Ship.FindChild("Ship").IsValid());
+    CHECK_FALSE(Flame.FindChild("Flame").IsValid());
 
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({100.0f, -50.0f, 0.0f}));

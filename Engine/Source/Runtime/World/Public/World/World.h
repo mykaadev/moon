@@ -63,6 +63,9 @@ public: // Functions
     /** The parent, or an invalid handle */
     [[nodiscard]] FEntity GetParent() const;
 
+    /** The first child of this entity named Name, in the world's order, or an invalid handle */
+    [[nodiscard]] FEntity FindChild(FStringView Name) const;
+
     /** The name given when the entity was created */
     [[nodiscard]] FStringView GetName() const;
 

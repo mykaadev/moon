@@ -124,8 +124,6 @@ TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
 
     FMoonMinerContentLoader Loader(Application.GetAssets(), Application.GetPrefabs(), *Data);
     FMoonMinerContent Content;
-    Content.Ship = Loader.FindSprite("Sprites.Ship");
-    Content.Flame = Loader.FindSprite("Sprites.Flame");
     Content.RockSmall = Loader.FindSprite("Sprites.RockSmall");
     Content.RockMedium = Loader.FindSprite("Sprites.RockMedium");
     Content.RockLarge = Loader.FindSprite("Sprites.RockLarge");
@@ -133,7 +131,7 @@ TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
     Content.Debris = Loader.FindSprite("Sprites.Debris");
     Content.Base = Loader.FindSprite("Sprites.Base");
     Content.CrystalPrefab = Loader.FindPrefab("Prefabs.Crystal");
-    Content.FlamePrefab = Loader.FindPrefab("Prefabs.Flame");
+    Content.ShipPrefab = Loader.FindPrefab("Prefabs.Ship");
     Content.Arrow = Loader.LoadTexture("Sprites.Arrow");
     Content.SmallFont = Loader.LoadFont("Fonts.Hud", 16.0f);
     Content.HudFont = Loader.LoadFont("Fonts.Hud", 22.0f);

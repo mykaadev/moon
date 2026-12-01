@@ -155,6 +155,9 @@ struct FMoonMinerLookState final
     /** The ship's flame, a child of the ship */
     FEntity Flame{};
 
+    /** The ship's look: an instance of the Ship prefab under the ship, with the flame inside it */
+    FEntity ShipLook{};
+
     /** True while the camera follows the ship; false keeps it on the base */
     bool bFollowShip = false;
 
@@ -218,7 +221,7 @@ public: // Functions
         Look.bCameraJump = false;
         Look.Camera.Get<FCameraComponent>().ViewSize = Look.ViewSize;
 
-        RunState.Ship.Get<FSpriteComponent>().bVisible = Look.bShowShip;
+        Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;
         Look.Flame.Get<FSpriteComponent>().bVisible = Look.bShowFlame && Ship.bThrusting;
 
         // The crystal shrinks as the rock runs out of ore, and stays upright while the rock spins
@@ -573,11 +576,14 @@ private:
         {
             Piece.Add<FSpriteComponent>({.Texture = Art.Debris, .Size = {DebrisSpriteSize, DebrisSpriteSize}, .DrawOrder = 20});
         }
-        RunState.Ship.Add<FSpriteComponent>({.Texture = Art.Ship, .Size = {ShipSpriteSize, ShipSpriteSize}, .DrawOrder = 30, .bVisible = Look.bShowShip});
-
-        // The flame is an instance of the Flame prefab, under the ship
-        const TResult<FEntity> Flame = Prefabs->Instantiate(*GameWorld, Art.FlamePrefab, RunState.Ship);
-        Look.Flame = Flame.IsOk() ? *Flame : FEntity();
+        // The ship's look is an instance of the Ship prefab, under the ship: its sprite, and the Flame prefab nested inside it
+        const TResult<FEntity> ShipLook = Prefabs->Instantiate(*GameWorld, Art.ShipPrefab, RunState.Ship);
+        Look.ShipLook = ShipLook.IsOk() ? *ShipLook : FEntity();
+        Look.Flame = Look.ShipLook.IsValid() ? Look.ShipLook.FindChild("Flame") : FEntity();
+        if (Look.ShipLook.IsValid())
+        {
+            Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;
+        }
         Look.bCameraJump = true;
     }
 
@@ -835,9 +841,6 @@ private: // Variables
     /** World that the shorter side of the window shows during a run and on the title screen, in centimeters; the scene's view sets them */
     float FlyingViewSize = 1500.0f;
     float TitleViewSize = 3200.0f;
-
-    /** Drawn size of the ship, in centimeters */
-    static constexpr float ShipSpriteSize = 125.0f;
 
     /** Drawn size of a debris piece, in centimeters */
     static constexpr float DebrisSpriteSize = 60.0f;

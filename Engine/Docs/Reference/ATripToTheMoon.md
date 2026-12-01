@@ -150,7 +150,7 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
 
    Without a scene, as in the rule tests, it makes its own `Camera` entity and keeps the default framing.
 
-4. `ResetRun` calls `FMiningRun::Reset` ([MiningRun.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MiningRun.cpp)), which creates the run's [entities and components](World.md#entities-and-components): `Run`, `Ship`, one `Rock` or `Debris` entity for each piece, and `Base`. The game then gives each one an `FSpriteComponent`, places an instance of the `Crystal` [prefab](Prefabs.md) under each rock and of the `Flame` prefab under the ship, with `Application.GetPrefabs().Instantiate`.
+4. `ResetRun` calls `FMiningRun::Reset` ([MiningRun.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MiningRun.cpp)), which creates the run's [entities and components](World.md#entities-and-components): `Run`, `Ship`, one `Rock` or `Debris` entity for each piece, and `Base`. The game then gives the rocks, the debris and the base an `FSpriteComponent`, and places [prefab](Prefabs.md) instances with `Application.GetPrefabs().Instantiate`: the `Crystal` prefab under each rock, and the `Ship` prefab under the ship. The `Ship` prefab is the ship's sprite with the `Flame` prefab nested inside it, which the game finds with `FindChild("Flame")`.
 5. `SetState` shows the title screen and activates the `Menu` context; `-Play` starts a run at once.
 6. In Debug and Development builds, it registers its panel, the setting `MoonMiner.ShowColliders` and the console command `show colliders`.
 

@@ -132,7 +132,7 @@ Each frame, after the game's `OnUpdate`, `World.Update(DeltaTime)` runs the same
 
 `FTransformComponent` has `Local` (relative to the parent, or to the world), and the world fills `World` and `PreviousWorld` after each step. Gameplay writes `Local` and reads `World`.
 
-- `Entity.SetParent(Parent)` attaches an entity, keeping its local transform; it refuses, and returns false, when that would make a loop. An invalid parent detaches. `GetParent()` reads it. A child moves with its parent, and is destroyed with it.
+- `Entity.SetParent(Parent)` attaches an entity, keeping its local transform; it refuses, and returns false, when that would make a loop. An invalid parent detaches. `GetParent()` reads it, and `FindChild(Name)` finds a child by its name. A child moves with its parent, and is destroyed with it.
 - Rotations are `FQuat`; people author them as `FRotator` in degrees (Roll about X, Pitch about Y, Yaw about Z). `FTransform` composes: `Local * ParentWorld` is the world transform.
 - Set `bTeleport` after moving an entity a long way at once: the next update does not blend it from its old place, so it does not slide across the screen.
 

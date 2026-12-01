@@ -17,12 +17,6 @@ public: // Functions
     [[nodiscard]] FAssetId GetRockSprite(ERockSize Size) const;
 
 public: // Variables
-    /** The player's ship, pointing right */
-    FAssetId Ship;
-
-    /** The engine flame, pointing left */
-    FAssetId Flame;
-
     /** A small rock */
     FAssetId RockSmall;
 
@@ -44,8 +38,8 @@ public: // Variables
     /** The prefab of a rock's ore crystal, placed under each rock */
     FAssetId CrystalPrefab;
 
-    /** The prefab of the engine flame, placed under the ship */
-    FAssetId FlamePrefab;
+    /** The prefab of the ship's look, placed under the ship: its sprite, with the Flame prefab nested inside */
+    FAssetId ShipPrefab;
 
     /** The HUD arrow, pointing right */
     TSharedPtr<class MTexture> Arrow;
