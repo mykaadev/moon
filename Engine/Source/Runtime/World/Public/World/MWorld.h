@@ -5,7 +5,7 @@
 
 // The entity storage. Its types never appear in a function or member that games use; the
 // templates below need it in the header
-#include <entt/entity/registry.hpp>
+#include <entt/entt.hpp>
 
 class MWorld;
 

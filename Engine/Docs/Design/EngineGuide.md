@@ -240,7 +240,7 @@ A plugin (later) is a package of optional modules with a TOML descriptor, regist
 
 The renderer consumes data extracted from the world; it never edits entities. Backend types stay private.
 
-Now: SDL's 2D renderer with rectangles, PNG textures, world-space sprites through `FCamera2D`, text from a TrueType glyph atlas, and ImGui. Next: draw sorting and batching. The SDL path and `FCamera2D` are stand-ins: the step 7 renderer has one camera with a view and a projection (perspective or orthographic), and draws 2D scenes as flat quads with it, sorted by view depth and then by sorting layer. For 3D, the renderer is our own, on SDL_GPU (decided 2026-12-01): SDL_GPU is the thin layer over Vulkan, Direct3D 12 and Metal, as an RHI is, and the renderer above it owns the frame: physically based materials, lights and shadows, post-processing. Shaders are written once in HLSL and compiled offline to SPIR-V, DXIL and MSL.
+Now: SDL's 2D renderer with rectangles, PNG textures, world-space sprites through `FCamera2D`, text from a TrueType glyph atlas, and ImGui. Next: draw sorting and batching. The SDL path and `FCamera2D` are stand-ins: the step 7 renderer has one camera with a view and a projection (perspective or orthographic), and draws 2D scenes as flat quads with it, sorted by view depth and then by sorting layer. For 3D, the renderer is our own, on SDL_GPU (decided 2026-12-01): SDL_GPU is the thin layer over Vulkan, Direct3D 12 and Metal, as an RHI is, and the renderer above it owns the frame: physically based materials, lights and shadows, post-processing. Shaders are written once in Slang and compiled offline to SPIR-V, DXIL and Metal.
 
 ### Physics
 
@@ -294,7 +294,7 @@ Workflow: build (`Build.sh`) → validate → cook → package → run.
 | Profiling | [Moon Insights](Insights.md): our own capture API and viewer on the UI layer | capture and overlay panel in use; viewer in step 2 |
 | GPU debugging | RenderDoc | as needed |
 
-All pinned by version and hash. No dependency arrives before the work that needs it.
+All pinned by version and hash. A library that ships as a single header or a few files is fetched as those files only, not as its repository; whole archives are for libraries that need their own build (SDL3, Box2D). Every license must be on the allowed list in [Licenses](../Reference/Licenses.md), with its text shipped. No dependency arrives before the work that needs it.
 
 ## 14. Roadmap
 
@@ -324,7 +324,7 @@ Game first: write a small game, extract the engine from it, then grow that game 
 - [ ] **7. 3D:** renderer choice, shader pipeline, glTF, materials, lighting, 3D physics. Exit test: a 3D sample runs alongside the 2D games.
 - [ ] **8. Ship and automate:** cook, package, runtime inspection, MCP adapter. Exit test: from a one-page design, an agent authors, builds, tests and exports a small original game with no manual steps.
 
-The [Stack status](StackStatus.md) checks every piece of the stack against what is built, used and documented; the [Feature Catalogue](FeatureCatalogue.md) lists the larger features and libraries that may come after.
+The [Stack status](StackStatus.md) checks every piece of the stack against what is built, used and documented; the [Feature Catalogue](FeatureCatalogue.md) lists the larger features and libraries that may come after. The [Tech Stack Evaluation](TechStackEvaluation.md) decides, area by area, what Moon keeps, uses, writes itself or leaves for later.
 
 Every step updates the documentation in the same change. It adds a test only where the test protects something real (a hidden invariant, a fixed bug that can come back, or a public contract), as the Tests section of the [Coding Standard](../Reference/CodingStandard.md#tests) describes.
 

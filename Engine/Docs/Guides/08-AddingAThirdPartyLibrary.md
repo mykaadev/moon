@@ -10,24 +10,43 @@ Before you add one, check the [dependency list](../Design/EngineGuide.md#13-depe
 
 Check its license first. It must be on the allowed list in [Licenses](../Reference/Licenses.md#licenses-that-may-come-in), and so must every part it bundles or pulls in. A small library is usually better written as Moon's own, with the library as a model ([Writing our own from a model](../Reference/Licenses.md#writing-our-own-from-a-model)).
 
-## Step 1: Find a release archive URL
+## Step 1: Find the files you need
 
-For example a GitHub tag archive:
+Download only what Moon will compile. Many small libraries ship as a single header, or a few files: fetch those files, pinned to a release tag or commit, and nothing else. Take a whole release archive only when the library cannot be built from a few files (SDL3, Box2D).
+
+A single file of a GitHub release has a URL like this:
 
 ```text
-https://github.com/<owner>/<repo>/archive/refs/tags/v1.2.3.tar.gz
+https://raw.githubusercontent.com/<owner>/<repo>/<tag>/<path>
 ```
 
-## Step 2: Get its hash
+## Step 2: Get each file's hash
 
 ```sh
-curl -sSL -o library.tar.gz <url>
-sha256sum library.tar.gz
+curl -sSL -o example.h https://raw.githubusercontent.com/owner/example/v1.2.3/example.h
+sha256sum example.h
 ```
 
 ## Step 3: Declare it in `ThirdParty.cmake`
 
-For a library that ships its own CMake build:
+For a library of a few files, `engine_fetch_files` downloads each one, checks its hash, and puts it in `Intermediate/<Configuration>/_deps/<name>-files/`. Then define the library yourself. `ThirdParty.cmake` does this for Dear ImGui, toml++, EnTT, stb_truetype and doctest:
+
+```cmake
+engine_fetch_files(example
+    BASE_URL https://raw.githubusercontent.com/owner/example/v1.2.3
+    FILES
+        example.h    <its hash>
+        example.cpp  <its hash>
+)
+
+add_library(ThirdPartyExample STATIC "${example_FILES_DIR}/example.cpp")
+target_include_directories(ThirdPartyExample SYSTEM PUBLIC "${example_FILES_DIR}")
+engine_register_dependency(Example ThirdPartyExample)
+```
+
+A header-only library is an `INTERFACE` library with only the include folder. When a single header needs its implementation compiled once (`#define EXAMPLE_IMPLEMENTATION`), write that one line into a generated `.c` or `.cpp` file, as `ThirdParty.cmake` does for stb_truetype and doctest's `main()`.
+
+For a large library that ships its own CMake build, download its release archive (`https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz`, hashed the same way):
 
 ```cmake
 FetchContent_Declare(example
@@ -38,22 +57,7 @@ FetchContent_MakeAvailable(example)
 engine_register_dependency(Example example::example)
 ```
 
-The last line gives the library's CMake target (`example::example`, from its documentation) the short name `Example`.
-
-For a library without a CMake build, download it only and define the library yourself. `ThirdParty.cmake` does this for Dear ImGui and for stb_truetype:
-
-```cmake
-FetchContent_Declare(example
-    URL ...
-    URL_HASH SHA256=...
-    SOURCE_SUBDIR docs        # any folder without a CMakeLists.txt
-)
-FetchContent_MakeAvailable(example)
-
-add_library(ThirdPartyExample STATIC "${example_SOURCE_DIR}/example.cpp")
-target_include_directories(ThirdPartyExample SYSTEM PUBLIC "${example_SOURCE_DIR}")
-engine_register_dependency(Example ThirdPartyExample)
-```
+The last line gives the library's CMake target (`example::example`, from its documentation) the short name `Example`. Turn off its samples, tests and documentation with its own options before `FetchContent_MakeAvailable`, as `ThirdParty.cmake` does for Box2D.
 
 `SYSTEM` keeps the library's own warnings out of your build output.
 
@@ -73,7 +77,7 @@ engine_module(MyModule
 
 - Prefer `PRIVATE_DEPS` and keep the library's types out of your module's public headers ([public or private dependency?](07-AddingAModule.md#public-or-private-dependency)). If gameplay code needs the functionality, wrap it in an engine type, as the renderer wraps stb_truetype in `MFont`.
 - Configure libraries without exceptions where they support it; engine code does not use exceptions.
-- To upgrade, change the URL and hash, then build with `--clean`. Check whether the license changed, and copy the new text if it did.
+- To upgrade, change the tag in the URL and each hash, then build with `--clean`. Check whether the license changed, and copy the new text if it did.
 
 ## Next
 

@@ -20,13 +20,13 @@ A library offered under several licenses is fine when one of them is allowed. Mo
 
 ## What the engine ships
 
-- **License texts.** `Engine/ThirdParty/Licenses/` holds the license text of every library that goes into a program: SDL3 and the parts it bundles (`hidapi`, the `libm` math functions, `yuv2rgb`), Dear ImGui, toml++, EnTT, stb and Box2D. The fonts and icons keep theirs next to them, in `Engine/Source/Runtime/UI/Resources/Fonts/`. Libraries used only by tests, such as doctest, keep theirs in `Licenses/Tests/`, since no shipped program contains them.
+- **License texts.** `Engine/ThirdParty/Licenses/` holds the license text of every library that goes into a program: SDL3 and the parts it bundles (`hidapi`, the `libm` math functions, `yuv2rgb`, and the stb_image and miniz that its PNG loading and saving use), Dear ImGui, toml++, EnTT, stb and Box2D. The fonts and icons keep theirs next to them, in `Engine/Source/Runtime/UI/Resources/Fonts/`. Libraries used only by tests, such as doctest, keep theirs in `Licenses/Tests/`, since no shipped program contains them.
 - **`ThirdPartyNotices.txt`.** Every program and game the build makes (the Launcher, `<Project>`, `<Project>Editor`, `<Project>CLI`) gets this file next to it. The build writes it from the texts above ([Build System](BuildSystem.md#output-folders)), so a new license file is shipped without further work. A package of a game must carry it too.
 - **Content.** Each project's `Content/README.md` says where its files come from. Moon Miner's sprites and sounds are original, made for the game; its font is JetBrains Mono, with its license next to it.
 
 ## Before a library comes in
 
-1. Read its license file, and the license of every folder it bundles (folders named `third_party`, `external`, `vendor`, `contrib`, or a `LICENSE` deeper in the tree). SDL bundles three such parts.
+1. Read its license file, and the license of every folder it bundles (folders named `third_party`, `external`, `vendor`, `contrib`, or a `LICENSE` deeper in the tree). SDL bundles five such parts.
 2. Check what it pulls in when it builds: a library can be MIT while its dependency is not. Examples among the [candidates](../Design/FeatureCatalogue.md#candidate-libraries): fastgltf uses simdjson (Apache 2.0); GameNetworkingSockets needs protobuf (BSD 3-clause) and a crypto library; msdfgen's optional extension uses FreeType, so Moon uses only its core.
 3. Copy each license text into `Engine/ThirdParty/Licenses/` as `<Library>-LICENSE.txt`, and a `NOTICE` file as `<Library>-NOTICE.txt`. [Guide 8](../Guides/08-AddingAThirdPartyLibrary.md) shows where this fits.
 4. Add the library to the [dependency table](../Design/EngineGuide.md#13-dependencies) and the [catalogue's list](../Design/FeatureCatalogue.md#libraries-in-use), with its license.

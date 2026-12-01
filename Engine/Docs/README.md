@@ -67,6 +67,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 | [Backlog](Design/Backlog.md) | designed or wanted work that waits for the foundations and the editor |
 | [Stack status](Design/StackStatus.md) | every piece of the stack: built or not, used in the editor and Moon Miner, documented |
 | [Feature Catalogue](Design/FeatureCatalogue.md) | planned and possible features, the libraries in use and the candidates, compared with other engines |
+| [Tech Stack Evaluation](Design/TechStackEvaluation.md) | every area of the stack weighed (fit, speed, size, license, upkeep, own effort): keep, use, own or later, with the open questions |
 | [Editor shell](Design/EditorShell.md) | the first editor: decisions, parts, what comes later |
 | [Commands and undo](Design/CommandsAndUndo.md) | one command registry for menus, keys, the palette and the console; snapshots for undo |
 | [Scenes](Design/Scenes.md) | one file per entity, lasting ids, Play from the edited scene |
