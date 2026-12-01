@@ -34,6 +34,9 @@ struct FPropertyGridContext final
 
     /** Told when a property's label is right-clicked, with the property's path from the drawn struct, such as "Local.Location"; may be null */
     TFunction<void(FStringView Path)> OnContextMenu{};
+
+    /** The values a changed value differs from, such as a prefab's: an instance of the drawn struct. Null: the struct's defaults */
+    const void* Base = nullptr;
 };
 
 // Draws the properties of a reflected struct as rows of labels and fields, grouped by their
@@ -54,8 +57,8 @@ public: // Functions
     /** Draws Object's visible properties that the context's filters let through; Id keeps their fields apart from other grids. True when a value changed */
     [[nodiscard]] static bool Draw(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit = {});
 
-    /** How many visible properties of Object, and of the structs in it, differ from their defaults */
-    [[nodiscard]] static int32 CountChanged(const FStructInfo& Struct, const void* Object);
+    /** How many visible properties of Object, and of the structs in it, differ from Base's, or from the defaults without one */
+    [[nodiscard]] static int32 CountChanged(const FStructInfo& Struct, const void* Object, const void* Base = nullptr);
 
     /** True when Struct has a visible property that the context's filters let through */
     [[nodiscard]] static bool HasShown(const FStructInfo& Struct, const void* Object, const FPropertyGridContext& Context);
@@ -78,6 +81,9 @@ private:
 
     /** Draws a field-like button with an icon, a label and an arrow, Width pixels wide, pink when bMissing; true in the frame it is clicked */
     [[nodiscard]] static bool DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width);
+
+    /** True when Property holds the same value in Object as in Base, or its default without a Base */
+    [[nodiscard]] static bool IsUnchanged(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const void* Base);
 
     /** Calls BeforeWrite, then puts Edited into Value; true */
     template <typename ValueType>

@@ -19,7 +19,12 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
     return bChanged;
 }
 
-int32 SPropertyGrid::CountChanged(const FStructInfo& Struct, const void* Object)
+bool SPropertyGrid::IsUnchanged(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const void* Base)
+{
+    return Base != nullptr ? FReflection::IsEqual(Property, Object, Base) : FReflection::IsDefault(Struct, Property, Object);
+}
+
+int32 SPropertyGrid::CountChanged(const FStructInfo& Struct, const void* Object, const void* Base)
 {
     int32 Count = 0;
     for (const FPropertyInfo& Property : Struct.Properties)
@@ -30,11 +35,11 @@ int32 SPropertyGrid::CountChanged(const FStructInfo& Struct, const void* Object)
         }
         if (Property.Kind == EPropertyKind::Struct)
         {
-            Count += CountChanged(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)));
+            Count += CountChanged(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)), Base != nullptr ? Property.GetAddress(const_cast<void*>(Base)) : nullptr);
         }
         else
         {
-            Count += FReflection::IsDefault(Struct, Property, Object) ? 0 : 1;
+            Count += IsUnchanged(Struct, Property, Object, Base) ? 0 : 1;
         }
     }
     return Count;
@@ -63,10 +68,11 @@ bool SPropertyGrid::IsShown(const FStructInfo& Struct, const FPropertyInfo& Prop
         // A struct whose name matches shows all of its properties
         FPropertyGridContext Inner = Context;
         Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
+        Inner.Base = Context.Base != nullptr ? Property.GetAddress(const_cast<void*>(Context.Base)) : nullptr;
         return HasShown(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)), Inner);
     }
     const bool bSearch = Context.Search.IsEmpty() || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive);
-    return bSearch && (!Context.bChangedOnly || !FReflection::IsDefault(Struct, Property, Object));
+    return bSearch && (!Context.bChangedOnly || !IsUnchanged(Struct, Property, Object, Context.Base));
 }
 
 bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth, const FPropertyEditFunction& OnBeforeEdit)
@@ -101,7 +107,8 @@ bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const
             // A struct: its name, then its properties, indented
             if (Property.Kind == EPropertyKind::Struct)
             {
-                SUI::Property(FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName), CountChanged(*Property.Struct, Value) > 0);
+                const void* const InnerBase = Context.Base != nullptr ? Property.GetAddress(const_cast<void*>(Context.Base)) : nullptr;
+                SUI::Property(FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName), CountChanged(*Property.Struct, Value, InnerBase) > 0);
                 if (Context.OnContextMenu && SUI::WasRightClicked())
                 {
                     Context.OnContextMenu(Path);
@@ -109,12 +116,13 @@ bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const
                 SUI::Text(Property.Struct->DisplayName, EUITone::Faint);
                 FPropertyGridContext Inner = Context;
                 Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
+                Inner.Base = InnerBase;
                 bChanged = DrawProperties(FieldId, FString::Format("{}.", Path), *Property.Struct, Value, Inner, Depth + 1, OnBeforeEdit) || bChanged;
                 continue;
             }
 
             // The label, with a dot when the value differs from its default
-            const bool bDefault = FReflection::IsDefault(Struct, Property, Object);
+            const bool bDefault = IsUnchanged(Struct, Property, Object, Context.Base);
             SUI::Property(FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName), !bDefault);
             if (Context.OnContextMenu && SUI::WasRightClicked())
             {
@@ -144,13 +152,20 @@ bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const
             {
                 SUI::SameLine();
                 SUI::AlignRight(SUI::GetFieldHeight());
-                if (SUI::IconButton(EUIIcon::Reset, "Back to the default value"))
+                if (SUI::IconButton(EUIIcon::Reset, Context.Base != nullptr ? "Back to the prefab's value" : "Back to the default value"))
                 {
                     if (OnBeforeEdit)
                     {
                         OnBeforeEdit({.Path = Path, .bReset = true});
                     }
-                    FReflection::ResetToDefault(Struct, Property, Object);
+                    if (Context.Base != nullptr)
+                    {
+                        FReflection::Copy(Property, Object, Context.Base);
+                    }
+                    else
+                    {
+                        FReflection::ResetToDefault(Struct, Property, Object);
+                    }
                     bChanged = true;
                 }
             }

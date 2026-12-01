@@ -41,6 +41,12 @@ public: // Variables
     /** The base station */
     FAssetId Base;
 
+    /** The prefab of a rock's ore crystal, placed under each rock */
+    FAssetId CrystalPrefab;
+
+    /** The prefab of the engine flame, placed under the ship */
+    FAssetId FlamePrefab;
+
     /** The HUD arrow, pointing right */
     TSharedPtr<class MTexture> Arrow;
 

@@ -1,5 +1,7 @@
 #include "MoonMinerContent.h"
 
+#include "World/Prefab.h"
+
 #include "Application/Application.h"
 #include "Assets/AssetManager.h"
 #include "Rendering/Font.h"
@@ -11,8 +13,8 @@ class FMoonMinerContentLoader final
 {
 public: // Functions
     /** Constructor */
-    FMoonMinerContentLoader(MAssetManager& InAssets, const FDataAsset& InData)
-        : Assets(InAssets), Data(InData)
+    FMoonMinerContentLoader(MAssetManager& InAssets, MPrefabLibrary& InPrefabs, const FDataAsset& InData)
+        : Assets(InAssets), Prefabs(InPrefabs), Data(InData)
     {
     }
 
@@ -41,6 +43,23 @@ public: // Functions
         return Texture.IsValid() ? Data.GetAssetId(Key).GetValue() : FAssetId();
     }
 
+    /** The id of the prefab that the data names at Key, checked by reading it once, or an invalid id after adding the problem */
+    [[nodiscard]] FAssetId FindPrefab(FStringView Key)
+    {
+        const TResult<FAssetId> Id = Data.GetAssetId(Key);
+        if (Id.IsError())
+        {
+            Problems.Add(Id.GetError().Message);
+            return FAssetId();
+        }
+        if (const TResult<TArray<FString>> Objects = Prefabs.GetObjects(Id.GetValue()); Objects.IsError())
+        {
+            Problems.Add(FString::Format("{}: {}", Key, Objects.GetError().Message));
+            return FAssetId();
+        }
+        return Id.GetValue();
+    }
+
     /** The font that the data names at Key, at PixelHeight, or empty after adding the problem */
     [[nodiscard]] TSharedPtr<MFont> LoadFont(FStringView Key, float PixelHeight)
     {
@@ -66,6 +85,9 @@ private: // Variables
     /** Loads the assets */
     MAssetManager& Assets;
 
+    /** Reads the prefabs */
+    MPrefabLibrary& Prefabs;
+
     /** The startup data */
     const FDataAsset& Data;
 
@@ -81,7 +103,7 @@ TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
         return MakeError("The project has no StartupData. Set StartupData in MoonMiner.project to the id of Content/GameData.toml.");
     }
 
-    FMoonMinerContentLoader Loader(Application.GetAssets(), *Data);
+    FMoonMinerContentLoader Loader(Application.GetAssets(), Application.GetPrefabs(), *Data);
     FMoonMinerContent Content;
     Content.Ship = Loader.FindSprite("Sprites.Ship");
     Content.Flame = Loader.FindSprite("Sprites.Flame");
@@ -91,6 +113,8 @@ TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
     Content.Ore = Loader.FindSprite("Sprites.Ore");
     Content.Debris = Loader.FindSprite("Sprites.Debris");
     Content.Base = Loader.FindSprite("Sprites.Base");
+    Content.CrystalPrefab = Loader.FindPrefab("Prefabs.Crystal");
+    Content.FlamePrefab = Loader.FindPrefab("Prefabs.Flame");
     Content.Arrow = Loader.LoadTexture("Sprites.Arrow");
     Content.SmallFont = Loader.LoadFont("Fonts.Hud", 16.0f);
     Content.HudFont = Loader.LoadFont("Fonts.Hud", 22.0f);

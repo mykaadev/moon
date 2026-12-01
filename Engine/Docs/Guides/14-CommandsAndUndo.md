@@ -1,6 +1,6 @@
 # 14. Commands and Undo
 
-**Guide 14 of 15** · Previous: [13. Reflecting Components](13-ReflectingComponents.md) · Next: [15. Making a Level](15-MakingALevel.md) · [All guides](../README.md#guides)
+**Guide 14 of 16** · Previous: [13. Reflecting Components](13-ReflectingComponents.md) · Next: [15. Making a Level](15-MakingALevel.md) · [All guides](../README.md#guides)
 
 Every change you make in the editor is a command, and every command can be undone. In this guide you build a small scene three ways (with the palette, with the console, and with a script on the command line), look at its history, and undo it.
 

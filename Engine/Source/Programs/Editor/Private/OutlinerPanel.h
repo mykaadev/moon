@@ -40,7 +40,7 @@ private: // Types
         /** Its parent, or an invalid handle */
         FEntity Parent;
 
-        /** Its kind for people: Camera, Sprite or Entity */
+        /** Its kind for people: Prefab, Camera, Sprite or Entity */
         FStringView Kind;
 
         /** True when it passes the search and the filters */
@@ -84,7 +84,7 @@ private:
     /** True when Row or one of its children passes the search and the filters */
     [[nodiscard]] static bool IsNeeded(const FRow& Row, const TArray<FRow>& Rows);
 
-    /** The kind of Entity for people: Camera, Sprite or Entity */
+    /** The kind of Entity for people: Prefab for an instance's root, then Camera, Sprite or Entity */
     [[nodiscard]] static FStringView GetKind(FEntity Entity);
 
 private: // Variables
@@ -99,6 +99,9 @@ private: // Variables
 
     /** Show only the entities with problems */
     bool bOnlyProblems = false;
+
+    /** Show only the entities of prefab instances */
+    bool bOnlyPrefabs = false;
 
     /** The kinds not shown */
     TArray<FString> HiddenKinds;

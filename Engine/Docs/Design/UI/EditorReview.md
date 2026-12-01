@@ -53,7 +53,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | --- | --- | --- |
 | Scenes tab beside the Outliner | Main | Built (pass 3): the project's levels |
 | World tag (Edit world, Play world) | Main | Built (pass 3), beside the search |
-| Filter menu: Unsaved, Has problems, Prefab instances; types; Show folders, Show Id column | Main | Built (pass 3); Prefab instances greyed until prefabs exist |
+| Filter menu: Unsaved, Has problems, Prefab instances; types; Show folders, Show Id column | Main | Built (pass 3); Prefab Instances works since prefabs exist |
 | Filter chips with Clear all | Main | Built (pass 3) |
 | Search by name, type or id | Main | Built (pass 3) |
 | Create entity | Main | Built |
@@ -94,7 +94,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 
 | Element | Board | State |
 | --- | --- | --- |
-| Right-click menus from commands (Outliner, viewport, Content) | ContextMenus | Built (pass 6), and for Details properties and Outliner folders and empty space. Items for missing systems (prefabs, lights, reimport, sprite sheets, view bookmarks, piloting) are greyed with why. The board's plugin item waits for plugins; the panel tab menu is the UI layer's |
+| Right-click menus from commands (Outliner, viewport, Content) | ContextMenus | Built (pass 6), and for Details properties and Outliner folders and empty space. Items for missing systems (lights, reimport, sprite sheets, view bookmarks, piloting) are greyed with why; the prefab items work since prefabs exist. The board's plugin item waits for plugins; the panel tab menu is the UI layer's |
 | Copy, paste, in-place rename (F2), Focus (F), Show references | ContextMenus | Built (pass 6) as edit.copy, edit.paste, outliner.rename, view.focus and entity.references |
 | Source file changed: reimport prompt | ContextMenus | Not built: needs file watching and reimport settings. Assets load fresh when the editor starts |
 | Crash recovery | ContextMenus | Not built: needs autosave first |

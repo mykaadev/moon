@@ -13,6 +13,7 @@
 #include "UI/UIContext.h"
 #include "World/Components.h"
 #include "World/Level.h"
+#include "World/Prefab.h"
 #include "World/TopDownPlane.h"
 
 static constexpr FLogCategory LogMoonMiner{"MoonMiner"};
@@ -190,6 +191,7 @@ public: // Functions
 
         // The rules and the look run on the application's world, which steps them
         GameWorld = &Application.GetWorld();
+        Prefabs = &Application.GetPrefabs();
         FMiningRun::AddSystems(*GameWorld);
         GameWorld->AddSystem<MMoonMinerLookSystem>(ETickGroup::PostPhysics, Look);
         Run = MakeUnique<FMiningRun>(*GameWorld);
@@ -432,11 +434,9 @@ private:
             const float Size = Rock.Radius * 2.0f / RockSpriteCoverage;
             RockEntity.Add<FSpriteComponent>({.Texture = Art.GetRockSprite(Rock.Size), .Size = {Size, Size}, .DrawOrder = 10});
 
-            const FEntity Crystal = GameWorld->CreateEntity("Crystal");
-            Crystal.Add<FTransformComponent>();
-            Crystal.Add<FSpriteComponent>({.Texture = Art.Ore, .DrawOrder = 11});
-            (void)Crystal.SetParent(RockEntity);
-            RockEntity.Add<FMoonMinerCrystalComponent>({.Crystal = Crystal});
+            // The crystal is an instance of the Crystal prefab, under the rock
+            const TResult<FEntity> Crystal = Prefabs->Instantiate(*GameWorld, Art.CrystalPrefab, RockEntity);
+            RockEntity.Add<FMoonMinerCrystalComponent>({.Crystal = Crystal.IsOk() ? *Crystal : FEntity()});
         }
         for (const FEntity Piece : RunState.Debris)
         {
@@ -444,10 +444,9 @@ private:
         }
         RunState.Ship.Add<FSpriteComponent>({.Texture = Art.Ship, .Size = {ShipSpriteSize, ShipSpriteSize}, .DrawOrder = 30, .bVisible = Look.bShowShip});
 
-        Look.Flame = GameWorld->CreateEntity("Flame");
-        Look.Flame.Add<FTransformComponent>();
-        Look.Flame.Add<FSpriteComponent>({.Texture = Art.Flame, .DrawOrder = 29, .bVisible = false});
-        (void)Look.Flame.SetParent(RunState.Ship);
+        // The flame is an instance of the Flame prefab, under the ship
+        const TResult<FEntity> Flame = Prefabs->Instantiate(*GameWorld, Art.FlamePrefab, RunState.Ship);
+        Look.Flame = Flame.IsOk() ? *Flame : FEntity();
         Look.bCameraJump = true;
     }
 
@@ -774,6 +773,9 @@ private: // Variables
 
     /** The textures and fonts. Empty when they did not load */
     TOptional<FMoonMinerContent> Content;
+
+    /** The project's prefabs, which make the crystals and the flame */
+    MPrefabLibrary* Prefabs = nullptr;
 
     /** The application's world, where the run lives */
     MWorld* GameWorld = nullptr;

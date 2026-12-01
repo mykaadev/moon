@@ -1,6 +1,11 @@
 #include "EditorMenus.h"
 
+#include "Application/Application.h"
+#include "AssetCommands.h"
+#include "AssetRegistry.h"
+#include "Assets/AssetManager.h"
 #include "Editor.h"
+#include "FileSystem/Path.h"
 #include "Transactions.h"
 #include "UI/UI.h"
 
@@ -72,4 +77,32 @@ void SEditorMenus::Unavailable(FStringView Label, FStringView Why, FStringView S
 {
     (void)SUI::MenuItem(Label, Shortcut, false, false);
     SUI::Tooltip(Why);
+}
+
+void SEditorMenus::PrefabList(MEditor& Editor, FStringView Where)
+{
+    // The project's prefabs; one placed runs prefab.place with Where, such as --parent=Rock
+    const MAssetRegistry& Registry = Editor.GetApplication().GetAssets().GetRegistry();
+    int32 Count = 0;
+    for (const FAssetEntry& Entry : Registry.GetEntries())
+    {
+        if (Entry.Type != EAssetType::Prefab)
+        {
+            continue;
+        }
+        ++Count;
+        const FString Line = FString::Format("prefab.place --prefab={} {}", Entry.Id.ToString(), Where);
+        if (SUI::MenuItem(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Registry)), "", false, !Editor.IsPlaying()))
+        {
+            const FScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", FPath::GetBaseFileName(Entry.SourcePath)), EChangeSource::Editor);
+            if (const TResult<FCommandResult> Placed = Editor.GetCommands().RunLine(Line, EChangeSource::Editor); Placed.IsError())
+            {
+                SUI::Notify(EUINotify::Warning, Placed.GetError().Message);
+            }
+        }
+    }
+    if (Count == 0)
+    {
+        Unavailable("No prefabs yet", "Make one with Prefab \xE2\x86\x92 Make Prefab from This on an entity");
+    }
 }

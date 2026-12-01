@@ -1,0 +1,10 @@
+[Object]
+Id = "c8971223-0862-4abc-90e9-400aa39e4e4d"
+Name = "Crystal"
+Format = 1
+
+[Components.Transform]
+
+[Components.Sprite]
+Texture = "811ba5fb-cbf4-455e-a06b-ce0699635b6a"
+DrawOrder = 11

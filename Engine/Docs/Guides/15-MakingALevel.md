@@ -1,6 +1,6 @@
 # 15. Making a Level
 
-**Guide 15 of 15** · Previous: [14. Commands and Undo](14-CommandsAndUndo.md) · [All guides](../README.md#guides)
+**Guide 15 of 16** · Previous: [14. Commands and Undo](14-CommandsAndUndo.md) · Next: [16. Making a Prefab](16-MakingAPrefab.md) · [All guides](../README.md#guides)
 
 A level is the world you build in the editor, saved as files: the game starts in it, and Play starts from it. In this guide you place a few entities, save them as a level, look at the files, make the level the one your game starts in, and point one entity at another.
 
@@ -70,4 +70,4 @@ Change something and close the editor's window. It asks **Save changes before cl
 
 ## Next
 
-This is the last guide. [Levels](../Reference/Levels.md) describes the files and every call; the [Engine Guide](../Design/EngineGuide.md#14-roadmap) shows what comes next.
+[16. Making a Prefab](16-MakingAPrefab.md) groups entities into a prefab and places it many times. [Levels](../Reference/Levels.md) describes the files and every call.

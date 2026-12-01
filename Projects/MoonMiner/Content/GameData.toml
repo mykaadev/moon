@@ -12,6 +12,10 @@ Debris = "f4b9de4a-7d75-4fb8-adc8-0224b1a0b51d"
 Base = "ebfcb2f4-f1b6-45dd-a627-d31c65f5add4"
 Arrow = "df29ce41-b978-4296-8802-cef859cb7101"
 
+[Prefabs]
+Crystal = "f7acd7a7-f227-4015-a80a-fb5d4ff520e6"
+Flame = "dda75f22-ddfb-46df-abd4-8122e64de03b"
+
 [Fonts]
 Hud = "f421e16c-6008-42ce-b551-ce51e5bc106c"
 

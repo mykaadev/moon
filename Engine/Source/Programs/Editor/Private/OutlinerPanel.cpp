@@ -1,16 +1,22 @@
 #include "OutlinerPanel.h"
 
 #include "Application/Application.h"
+#include "AssetCommands.h"
+#include "AssetRegistry.h"
+#include "Assets/AssetManager.h"
 #include "Commands.h"
 #include "Editor.h"
 #include "EditorDrawer.h"
 #include "EditorMenus.h"
+#include "FileSystem/Path.h"
 #include "LevelDialogs.h"
 #include "LevelDocument.h"
+#include "Transactions.h"
 #include "UI/UI.h"
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "World/Prefab.h"
 #include "WorldCommands.h"
 
 // The ids of the panels
@@ -75,6 +81,10 @@ void SOutlinerPanel::Stop()
 
 FStringView SOutlinerPanel::GetKind(FEntity Entity)
 {
+    if (Entity.Has<FPrefabLinkComponent>() && MPrefabLibrary::FindInstanceRoot(Entity) == Entity)
+    {
+        return "Prefab";
+    }
     if (Entity.Has<FCameraComponent>())
     {
         return "Camera";
@@ -137,13 +147,13 @@ void SOutlinerPanel::Draw()
             bProblem = bProblem || Problem.Entity == Row.Entity;
         }
         const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Kind, Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
-        Row.bMatches = (Search.IsEmpty() || Text.Contains(Search, ECaseSensitivity::Insensitive)) && (!bOnlyUnsaved || bUnsaved) && (!bOnlyProblems || bProblem) && !HiddenKinds.Contains(FString(Row.Kind));
+        Row.bMatches = (Search.IsEmpty() || Text.Contains(Search, ECaseSensitivity::Insensitive)) && (!bOnlyUnsaved || bUnsaved) && (!bOnlyProblems || bProblem) && (!bOnlyPrefabs || Row.Entity.Has<FPrefabLinkComponent>()) && !HiddenKinds.Contains(FString(Row.Kind));
         Shown += Row.bMatches ? 1 : 0;
         Unsaved += bUnsaved ? 1 : 0;
     }
 
     // The bar: Filter with the number of filters on, the search, + for a new entity, the world
-    const int32 FiltersOn = (bOnlyUnsaved ? 1 : 0) + (bOnlyProblems ? 1 : 0) + HiddenKinds.Num();
+    const int32 FiltersOn = (bOnlyUnsaved ? 1 : 0) + (bOnlyProblems ? 1 : 0) + (bOnlyPrefabs ? 1 : 0) + HiddenKinds.Num();
     const FString FilterLabel = FiltersOn > 0 ? FString::Format("{}  Filter {}", SUI::IconText(EUIIcon::Filter), FiltersOn) : FString::Format("{}  Filter", SUI::IconText(EUIIcon::Filter));
     if (SUI::Button(FilterLabel, FiltersOn > 0 ? EUIButton::Outline : EUIButton::Ghost))
     {
@@ -181,6 +191,11 @@ void SOutlinerPanel::Draw()
             bOnlyProblems = false;
         }
         SUI::SameLine(4.0f);
+        if (bOnlyPrefabs && SUI::Button("Prefab Instances \xC3\x97", EUIButton::Outline))
+        {
+            bOnlyPrefabs = false;
+        }
+        SUI::SameLine(4.0f);
         for (int32 Index = 0; Index < HiddenKinds.Num(); ++Index)
         {
             if (SUI::Button(FString::Format("No {} \xC3\x97", HiddenKinds[Index]), EUIButton::Outline))
@@ -194,6 +209,7 @@ void SOutlinerPanel::Draw()
         {
             bOnlyUnsaved = false;
             bOnlyProblems = false;
+            bOnlyPrefabs = false;
             HiddenKinds.SetNum(0);
             Search.Clear();
         }
@@ -308,6 +324,7 @@ void SOutlinerPanel::Draw()
         {
             bOnlyUnsaved = false;
             bOnlyProblems = false;
+            bOnlyPrefabs = false;
             HiddenKinds.SetNum(0);
             Search.Clear();
         }
@@ -338,8 +355,15 @@ void SOutlinerPanel::DrawFilterMenu(const TArray<FRow>& Rows)
     {
         bOnlyProblems = !bOnlyProblems;
     }
-    (void)SUI::MenuItem("Prefab Instances  (0)", "", false, false);
-    SUI::Tooltip("Prefabs come with the CLI and asset step of the roadmap");
+    int32 PrefabCount = 0;
+    for (const FRow& Row : Rows)
+    {
+        PrefabCount += Row.Kind == "Prefab" ? 1 : 0;
+    }
+    if (SUI::MenuItem(FString::Format("Prefab Instances  ({})", PrefabCount), "", bOnlyPrefabs))
+    {
+        bOnlyPrefabs = !bOnlyPrefabs;
+    }
 
     // The kinds that the level has, with their counts
     SUI::Separator();
@@ -482,7 +506,8 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
     {
         SUI::Indent(SUI::GetFieldHeight() / SUI::Scaled(1.0f) + 2.0f);
     }
-    SUI::Icon(Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity), Entity == Editor.GetSelection() ? EUITone::Accent : EUITone::Faint);
+    const EUIIcon KindIcon = Row.Kind == "Prefab" ? EUIIcon::Prefab : (Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity));
+    SUI::Icon(KindIcon, Entity == Editor.GetSelection() ? EUITone::Accent : (Entity.Has<FPrefabLinkComponent>() ? EUITone::Prefab : EUITone::Faint));
     SUI::SameLine(6.0f);
     if (Renaming == Entity)
     {
@@ -613,7 +638,11 @@ void SOutlinerPanel::DrawEntityMenu(FEntity Entity)
         SEditorMenus::Commands(Editor, "entity.create", "Empty Entity", Empty);
         const FString Sprite[] = {FString::Format("entity.create --parent={} --name=Sprite", Reference), FString("component.add --component=Sprite")};
         SEditorMenus::Commands(Editor, "entity.create", "Sprite", Sprite);
-        SEditorMenus::Unavailable("From Prefab\xE2\x80\xA6", "Prefabs are not built yet: they come with the asset step of the roadmap");
+        if (SUI::BeginMenu("From Prefab"))
+        {
+            SEditorMenus::PrefabList(Editor, FString::Format("--parent={}", Reference));
+            SUI::EndMenu();
+        }
         SUI::EndMenu();
     }
     if (SUI::BeginMenu("Move to Folder", !Editor.IsPlaying()))
@@ -623,11 +652,21 @@ void SOutlinerPanel::DrawEntityMenu(FEntity Entity)
     }
     if (SUI::BeginMenu("Prefab"))
     {
-        const FStringView Why = "This entity is not a prefab instance: prefabs are not built yet";
-        SEditorMenus::Unavailable("Open Prefab", Why);
-        SEditorMenus::Unavailable("Revert Overrides", Why);
-        SEditorMenus::Unavailable("Apply Overrides to Prefab", Why);
-        SEditorMenus::Unavailable("Unpack", Why);
+        if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+        {
+            SEditorMenus::Command(Editor, "content.browse", FCommandArguments().Set("asset", Link->Prefab.ToString()), "Select Prefab Asset");
+            SEditorMenus::Command(Editor, "prefab.revert", FCommandArguments().Set("entity", Reference), "Revert Overrides");
+            SEditorMenus::Command(Editor, "prefab.apply", FCommandArguments().Set("entity", Reference));
+            SEditorMenus::Command(Editor, "prefab.unpack", FCommandArguments().Set("entity", Reference), "Unpack");
+        }
+        else
+        {
+            SEditorMenus::Command(Editor, "prefab.create", FCommandArguments().Set("entity", Reference), "Make Prefab from This");
+            const FStringView Why = "This entity is not part of a prefab instance";
+            SEditorMenus::Unavailable("Revert Overrides", Why);
+            SEditorMenus::Unavailable("Apply Overrides to Prefab", Why);
+            SEditorMenus::Unavailable("Unpack", Why);
+        }
         SUI::EndMenu();
     }
 

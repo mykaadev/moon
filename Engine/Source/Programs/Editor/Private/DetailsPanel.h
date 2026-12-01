@@ -11,6 +11,9 @@ struct FDetailsChange final
 
     /** True when it went back to its default */
     bool bReset = false;
+
+    /** True when the value it went back to is the prefab's */
+    bool bFromPrefab = false;
 };
 
 // A change being made in Details: one transaction, open while a field is held

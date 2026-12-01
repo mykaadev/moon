@@ -1,6 +1,6 @@
 # 1. Getting Started
 
-**Guide 1 of 15** · Next: [2. Creating a Project](02-CreatingAProject.md) · [All guides](../README.md#guides)
+**Guide 1 of 16** · Next: [2. Creating a Project](02-CreatingAProject.md) · [All guides](../README.md#guides)
 
 This guide takes you from a fresh checkout to a running game. It takes about ten minutes, most of it the first build.
 

@@ -23,6 +23,7 @@ Step-by-step pages: what to do, in what order.
 | 13 | [Reflecting Components](Guides/13-ReflectingComponents.md) | mark a component's members with `MPROPERTY`, register it, and edit it in Details |
 | 14 | [Commands and Undo](Guides/14-CommandsAndUndo.md) | build a scene with the command palette, the console and `-Exec`, then look at its history and undo it |
 | 15 | [Making a Level](Guides/15-MakingALevel.md) | save the edit world as a level, look at its files, start the game in it, and point one entity at another |
+| 16 | [Making a Prefab](Guides/16-MakingAPrefab.md) | make a prefab from an entity, place instances, apply one instance's change to all, and place a prefab from code |
 
 ## Reference
 

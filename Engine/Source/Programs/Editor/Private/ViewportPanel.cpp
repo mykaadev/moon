@@ -327,6 +327,11 @@ void SViewportPanel::DrawContextMenu()
         const FString Camera[] = {FString::Format("entity.create --name=Camera --location={}", At), FString("component.add --component=Camera")};
         SEditorMenus::Commands(Editor, "entity.create", "Camera", Camera);
         SEditorMenus::Unavailable("Light", "Lights are not built yet: the 2D renderer has no lighting");
+        if (SUI::BeginMenu("Prefab"))
+        {
+            SEditorMenus::PrefabList(Editor, FString::Format("--location={}", At));
+            SUI::EndMenu();
+        }
         SUI::EndMenu();
     }
 
@@ -369,7 +374,14 @@ void SViewportPanel::DrawContextMenu()
         }
         SUI::EndMenu();
     }
-    SEditorMenus::Unavailable("Make Prefab from Selection", "Prefabs are not built yet: they come with the asset step of the roadmap");
+    if (Selected.IsValid() && !Selected.Has<FPrefabLinkComponent>())
+    {
+        SEditorMenus::Command(Editor, "prefab.create", FCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)), "Make Prefab from Selection");
+    }
+    else
+    {
+        SEditorMenus::Unavailable("Make Prefab from Selection", Selected.IsValid() ? "The selection is part of a prefab instance already: unpack it first" : "Select an entity first");
+    }
 
     // The view
     SUI::Separator();

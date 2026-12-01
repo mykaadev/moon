@@ -1,6 +1,6 @@
 # 4. Adding Content
 
-**Guide 4 of 15** · Previous: [3. Writing Game Code](03-WritingGameCode.md) · Next: [5. Building Tool UI](05-BuildingToolUI.md) · [All guides](../README.md#guides)
+**Guide 4 of 16** · Previous: [3. Writing Game Code](03-WritingGameCode.md) · Next: [5. Building Tool UI](05-BuildingToolUI.md) · [All guides](../README.md#guides)
 
 This guide adds an image and a font to a game, and draws them. It takes about five minutes. The [Assets](../Reference/Assets.md) reference explains the parts in more detail.
 

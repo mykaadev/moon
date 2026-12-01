@@ -28,4 +28,7 @@ public: // Functions
 
     /** Draws an item that the editor cannot do yet, greyed, with Why when hovered */
     static void Unavailable(FStringView Label, FStringView Why, FStringView Shortcut = {});
+
+    /** Draws the project's prefabs as items that place one with prefab.place and the inputs Where, such as --parent=Rock or --location=[0, 0, 0] */
+    static void PrefabList(class MEditor& Editor, FStringView Where);
 };

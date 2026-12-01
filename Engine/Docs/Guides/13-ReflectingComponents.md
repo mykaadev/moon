@@ -1,6 +1,6 @@
 # 13. Reflecting Components
 
-**Guide 13 of 15** · Previous: [12. Using the Editor](12-UsingTheEditor.md) · Next: [14. Commands and Undo](14-CommandsAndUndo.md) · [All guides](../README.md#guides)
+**Guide 13 of 16** · Previous: [12. Using the Editor](12-UsingTheEditor.md) · Next: [14. Commands and Undo](14-CommandsAndUndo.md) · [All guides](../README.md#guides)
 
 The editor's Details panel shows a component's values when the component is reflected: its members are marked with `MPROPERTY` and its type is registered. In this guide you reflect the drift component of [guide 11](11-BuildingOnTheWorld.md), see it in the editor while the game plays, and add it to an entity by hand.
 

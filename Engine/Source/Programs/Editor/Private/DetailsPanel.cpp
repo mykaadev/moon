@@ -1,6 +1,7 @@
 #include "DetailsPanel.h"
 
 #include "Application/Application.h"
+#include "AssetCommands.h"
 #include "AssetRegistry.h"
 #include "Assets/AssetManager.h"
 #include "Editor.h"
@@ -15,6 +16,7 @@
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
 #include "World/Level.h"
+#include "World/Prefab.h"
 #include "WorldCommands.h"
 
 // The ids of the panels
@@ -166,6 +168,49 @@ void SDetailsPanel::DrawHeader(FEntity Entity)
         Place = FString::Format("{} \xC2\xB7 in {}", Place, Entity.GetFolder());
     }
     SUI::TextInFont(Place, EUIFont::Small, EUITone::Faint);
+
+    // An instance's prefab, and what moves values between the two
+    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    {
+        const MAssetRegistry& Registry = Editor.GetApplication().GetAssets().GetRegistry();
+        const FAssetEntry* const Prefab = Registry.Find(Link->Prefab);
+        const FString Reference = FWorldCommands::GetReference(Entity);
+        const FEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
+        SUI::Tag("PREFAB", EUITone::Prefab);
+        SUI::SameLine(6.0f);
+        SUI::Text(Prefab != nullptr ? FPath::GetDirectory(FAssetCommands::GetContentPath(*Prefab, Registry)) : FString("Missing prefab"), Prefab != nullptr ? EUITone::Normal : EUITone::Error);
+        if (Root != Entity)
+        {
+            SUI::SameLine(6.0f);
+            SUI::TextInFont(FString::Format("part of '{}'", Root.GetName()), EUIFont::Small, EUITone::Faint);
+        }
+        const SUIDisabledScope Disabled(Editor.IsPlaying() || Prefab == nullptr);
+        if (SUI::Button("Select Asset", EUIButton::Ghost) && Prefab != nullptr)
+        {
+            (void)Editor.RunCommand("content.browse", FCommandArguments().Set("asset", Link->Prefab.ToString()));
+        }
+        SUI::SameLine(4.0f);
+        if (SUI::Button("Revert", EUIButton::Ghost))
+        {
+            (void)Editor.RunCommand("prefab.revert", FCommandArguments().Set("entity", Reference));
+        }
+        SUI::Tooltip("Take this entity back to the prefab's values; its place stays its own");
+        SUI::SameLine(4.0f);
+        if (SUI::Button("Apply", EUIButton::Secondary))
+        {
+            if (const TOptional<FCommandResult> Applied = Editor.RunCommand("prefab.apply", FCommandArguments().Set("entity", Reference)))
+            {
+                SUI::Notify(EUINotify::Success, Applied->Message);
+            }
+        }
+        SUI::Tooltip("Write this instance's values into the prefab; every other instance follows them where it did not change a value");
+        SUI::SameLine(4.0f);
+        if (SUI::Button("Unpack", EUIButton::Ghost))
+        {
+            (void)Editor.RunCommand("prefab.unpack", FCommandArguments().Set("entity", Reference));
+        }
+        SUI::Tooltip("Make the instance's entities plain entities, which no longer follow the prefab");
+    }
 }
 
 void SDetailsPanel::DrawToolBar(FEntity Entity)
@@ -241,6 +286,11 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
     TArray<FString> Shown;
     bool bChanged = false;
     bool bAnyShown = false;
+
+    // An instance's values compare with its prefab's; its root's place is its own
+    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+    const FEntity PrefabSource = Link != nullptr ? Application.GetPrefabs().FindSource(Link->Prefab, Link->Source) : FEntity();
+    const bool bInstanceRoot = PrefabSource.IsValid() && MPrefabLibrary::FindInstanceRoot(Entity) == Entity;
     for (const FComponentType& Type : Types.GetTypes())
     {
         void* const Component = Type.Find(Entity);
@@ -253,6 +303,8 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
         const bool bNameMatches = !Search.IsEmpty() && Type.Struct->DisplayName.Contains(Search, ECaseSensitivity::Insensitive) && !bChangedOnly;
         FPropertyGridContext ComponentContext = Context;
         ComponentContext.Search = bNameMatches ? FStringView() : Context.Search;
+        const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
+        ComponentContext.Base = PrefabSource.IsValid() && !bRootPlace ? Type.Find(PrefabSource) : nullptr;
         if (bFilters && !SPropertyGrid::HasShown(*Type.Struct, Component, ComponentContext))
         {
             continue;
@@ -276,7 +328,7 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
         }
         SUI::SameLine(2.0f);
         SUI::Heading(Type.Struct->DisplayName);
-        const int32 ChangedCount = SPropertyGrid::CountChanged(*Type.Struct, Component);
+        const int32 ChangedCount = SPropertyGrid::CountChanged(*Type.Struct, Component, ComponentContext.Base);
         if (ChangedCount > 0)
         {
             SUI::SameLine(8.0f);
@@ -305,12 +357,13 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
             ContextPath = FString::Format("{}.{}", ComponentName, Path);
             bOpenPropertyMenu = true;
         };
-        const FPropertyEditFunction OnBeforeEdit = [this, Entity, &ComponentName](const FPropertyEdit& Change)
+        const bool bFromPrefab = ComponentContext.Base != nullptr;
+        const FPropertyEditFunction OnBeforeEdit = [this, Entity, &ComponentName, bFromPrefab](const FPropertyEdit& Change)
         {
             BeginEdit(Entity, Change.bReset ? FString::Format("Reset {}.{}", ComponentName, Change.Path) : FString::Format("Edit {}", ComponentName));
             if (Edit.IsSet())
             {
-                Edit->Changes.Add({.Path = FString::Format("{}.{}", ComponentName, Change.Path), .bReset = Change.bReset});
+                Edit->Changes.Add({.Path = FString::Format("{}.{}", ComponentName, Change.Path), .bReset = Change.bReset, .bFromPrefab = bFromPrefab});
             }
         };
         bChanged = SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, ComponentContext, OnBeforeEdit) || bChanged;
@@ -461,7 +514,7 @@ void SDetailsPanel::EndEdit()
             {
                 continue;
             }
-            const FString Line = Change.bReset ? FString::Format("property.reset --entity={} --path={}", Ended.Reference, Change.Path)
+            const FString Line = Change.bReset ? FString::Format("{} --entity={} --path={}", Change.bFromPrefab ? "prefab.revert" : "property.reset", Ended.Reference, Change.Path)
                                                : FString::Format("property.set --entity={} --path={} --value={}", Ended.Reference, Change.Path,
                                                      FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object)));
             Lines.AddUnique(Line);
@@ -597,5 +650,15 @@ void SDetailsPanel::DrawPropertyMenu()
         SUI::Tooltip(FString::Format("{}:{}", Property.SourceFile, Property.SourceLine));
     }
     SUI::Separator();
-    SEditorMenus::Unavailable("Revert to Prefab Value", "Not an override on a prefab instance: prefabs are not built yet");
+    const FPrefabLinkComponent* const Link = ContextEntity.Find<FPrefabLinkComponent>();
+    const FEntity Source = Link != nullptr ? Editor.GetApplication().GetPrefabs().FindSource(Link->Prefab, Link->Source) : FEntity();
+    const TResult<FPropertyTarget> PrefabValue = Source.IsValid() ? FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Source, ContextPath) : TResult<FPropertyTarget>(MakeError("none"));
+    if (PrefabValue.IsOk() && !bStruct && !FReflection::IsEqual(Property, Target->Object, PrefabValue->Object))
+    {
+        SEditorMenus::Command(Editor, "prefab.revert", FCommandArguments().Set("entity", Reference).Set("path", ContextPath), FString::Format("Revert to Prefab Value ({})", FPropertyText::WriteValue(*PrefabValue->Property, PrefabValue->Property->GetAddress(PrefabValue->Object))));
+    }
+    else
+    {
+        SEditorMenus::Unavailable("Revert to Prefab Value", Link == nullptr ? FStringView("The entity is not part of a prefab instance") : FStringView("The value is the prefab's already"));
+    }
 }
