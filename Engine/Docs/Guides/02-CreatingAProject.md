@@ -11,10 +11,10 @@ You need: the engine built, as in [guide 1](01-GettingStarted.md).
 1. Open the Launcher: `Engine/Build.sh --run`.
 2. Press **New Project**, at the top right or in the sidebar:
    - **Template**: `Blank` is an empty game that opens a window. [Templates](../Reference/ProjectsAndLauncher.md#templates) explains how they work.
-   - **Name**: letters, digits and underscores, starting with a letter, up to 32 characters. The name becomes the folder, the C++ class prefix and the executable, so `My Game` and `2Fast` are refused. The Launcher explains why as you type. The full [name rules](../Reference/ProjectsAndLauncher.md#name-rules) are in the reference.
-   - **Folder**: where the project folder is created. **Browse...** opens a folder picker.
+   - **Name**: letters, digits and underscores, starting with a letter, up to 32 characters. The name becomes the folder, the C++ class prefix and the executable, so `My Game` and `2Fast` are refused, and so is the name of a project you already have. The Launcher explains why as you type, under the field. The full [name rules](../Reference/ProjectsAndLauncher.md#name-rules) are in the reference.
+   - **Folder**: where the project folder is created. **Browse…** opens a folder picker.
    - **Description**: optional; it goes into the `.project` file.
-3. Press **Create Project**. The new project appears at the top of the list.
+3. Press **Create Project**. The new project appears at the top of the list, and Output says where it was created.
 4. Select it and press **Build & Run**. The Launcher builds it and starts the game.
 
 ## From the terminal
@@ -78,7 +78,7 @@ The game ends up at `MyGame/Binaries/<Configuration>/MyGame`. When it starts, it
 
 ## Moving or renaming a project
 
-- **Moving the folder** works as long as the engine stays where it was. The Launcher remembers the old path; use **Open Other...** to pick the `.project` file at its new place.
+- **Moving the folder** works as long as the engine stays where it was. The Launcher remembers the old path and shows *Folder not found*; select the project and press **Locate Folder…** to pick the `.project` file at its new place.
 - **Renaming** means renaming the folder, the `.project` file, the `Name` inside it, the module folder under `Source/`, and the names in both `CMakeLists.txt` files. Creating a new project and moving the code over is usually simpler.
 - **Moving the engine**: each project's `CMakePresets.json` stores the engine folder in `ENGINE_DIR`. Update it, or always build through `Engine/Build.sh`, which passes its own location.
 

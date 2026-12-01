@@ -7,6 +7,7 @@
 #include "Platform/PlatformPaths.h"
 #include "Rendering/Renderer.h"
 #include "World/WorldRenderer.h"
+#include "UI/UI.h"
 #include "UI/UIContext.h"
 
 #include <SDL3/SDL.h>
@@ -349,11 +350,18 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             ENGINE_TRACE_SCOPE("Render");
             Renderer->BeginFrame();
+
+            // The game fills the window's central area: what the menu bar and the docked panels leave free
+            const ImVec2 PixelScale = ImGui::GetIO().DisplayFramebufferScale;
+            const FVector2 GamePosition = FUI::GetCentralPosition();
+            const FVector2 GameSize = FUI::GetCentralSize();
+            Renderer->SetViewport({GamePosition.X * PixelScale.x, GamePosition.Y * PixelScale.y}, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y});
             const float Alpha = GetFixedStepAlpha();
             WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
             Client.OnRenderBackground(*Renderer);
             WorldRenderer->DrawSprites(*GameWorld, *Renderer, Alpha);
             Client.OnRender(*Renderer);
+            Renderer->ResetViewport();
         }
         {
             ENGINE_TRACE_SCOPE("UI");
@@ -503,9 +511,12 @@ TResult<void> MApplication::InitializeImGui()
     Io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
     Io.IniFilename = nullptr;
 
-    // The UI layer brings the fonts and the style, scaled for high-density displays so that
-    // the UI has the same physical size everywhere
-    const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window), 1.0f);
+    // The UI layer brings the fonts and the style, scaled by the display's content scale so that
+    // the UI has the same physical size everywhere. The UI works in window coordinates, and the
+    // renderer already turns those into pixels on a high-density display, so the pixel density
+    // is taken out of the display scale; otherwise it would count twice
+    const float PixelDensity = FMath::Max(SDL_GetWindowPixelDensity(Window), 1.0f);
+    const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window) / PixelDensity, 1.0f);
     TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(GetSettingsStyle(), DisplayScale);
     if (NewUIContext.IsError())
     {

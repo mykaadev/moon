@@ -42,8 +42,20 @@ public: // Functions
     /** Draws a line */
     void Line(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f) const;
 
+    /** Draws a dashed line: Dash pixels drawn, then Gap pixels left out, from From to To */
+    void DashedLine(FVector2 From, FVector2 To, FColor Color, float Dash, float Gap) const;
+
+    /** Fills a circle */
+    void FillCircle(FVector2 Center, float Radius, FColor Color) const;
+
+    /** Draws the outline of a circle */
+    void StrokeCircle(FVector2 Center, float Radius, FColor Color, float Thickness = 1.0f) const;
+
     /** Draws text with its top-left corner at Position */
     void Text(FVector2 Position, FStringView Text, FColor Color) const;
+
+    /** Draws text that wraps at Width pixels, with its top-left corner at Position, and returns its height */
+    float TextWrapped(FVector2 Position, float Width, FStringView Text, FColor Color) const;
 
     /** Draws text inside the box from Min to Max, cut at its edges */
     void TextInBox(FVector2 Min, FVector2 Max, FStringView Text, FColor Color) const;

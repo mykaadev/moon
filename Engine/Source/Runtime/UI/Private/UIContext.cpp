@@ -198,32 +198,62 @@ void MUIContext::DrawOverlays()
         return;
     }
 
+    // One card per notification, newest at the bottom, in the bottom-right corner
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
-    const float Margin = 12.0f * GetScale();
+    const float Scale = GetScale();
+    const float Margin = 12.0f * Scale;
+    const float WrapWidth = 320.0f * Scale;
+    const ImVec2 Padding(9.0f * Scale, 7.0f * Scale);
+    const float DotSize = 7.0f * Scale;
+    const float DotGap = 6.0f * Scale;
     ImGui::SetNextWindowPos(ImVec2(Viewport->WorkPos.x + Viewport->WorkSize.x - Margin, Viewport->WorkPos.y + Viewport->WorkSize.y - Margin), ImGuiCond_Always, ImVec2(1.0f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(Style.Colors.Raised));
-    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Style.Colors.ControlLine));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 5.0f * GetScale());
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 6.0f * Scale));
     const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings
         | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoInputs;
     if (ImGui::Begin("##Notifications", nullptr, Flags))
     {
-        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 320.0f * GetScale());
+        // The cards share the width of the longest message
+        float TextWidth = 0.0f;
         for (const FNotification& Notification : Notifications)
         {
-            switch (Notification.Kind)
-            {
-            case EUINotify::Info:    FUI::Message(EUITone::Accent, Notification.Text); break;
-            case EUINotify::Success: FUI::Message(EUITone::Ok, Notification.Text); break;
-            case EUINotify::Warning: FUI::Message(EUITone::Warning, Notification.Text); break;
-            case EUINotify::Error:   FUI::Message(EUITone::Error, Notification.Text); break;
-            }
+            TextWidth = FMath::Max(TextWidth, ImGui::CalcTextSize(Notification.Text.GetCStr(), nullptr, false, WrapWidth).x);
         }
-        ImGui::PopTextWrapPos();
+        const float CardWidth = Padding.x * 2.0f + DotSize + DotGap + TextWidth;
+        ImDrawList* const DrawList = ImGui::GetWindowDrawList();
+        for (const FNotification& Notification : Notifications)
+        {
+            const ImVec2 TextSize = ImGui::CalcTextSize(Notification.Text.GetCStr(), nullptr, false, WrapWidth);
+            const ImVec2 Min = ImGui::GetCursorScreenPos();
+            const ImVec2 Max(Min.x + CardWidth, Min.y + TextSize.y + Padding.y * 2.0f);
+            const bool bError = Notification.Kind == EUINotify::Error;
+            const float Rounding = 4.0f * Scale;
+            DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Style.Colors.Raised), Rounding);
+            DrawList->AddRect(Min, Max, FUIImGui::ToU32(bError ? Style.Colors.DangerLine : Style.Colors.PopupLine), Rounding);
+            const float LineMiddle = Min.y + Padding.y + ImGui::GetTextLineHeight() * 0.5f;
+            DrawList->AddCircleFilled(ImVec2(Min.x + Padding.x + DotSize * 0.5f, LineMiddle), DotSize * 0.5f, FUIImGui::ToU32(Style.GetToneColor(GetNotifyTone(Notification.Kind))));
+            DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(Min.x + Padding.x + DotSize + DotGap, Min.y + Padding.y), FUIImGui::ToU32(Style.Colors.Text),
+                Notification.Text.GetCStr(), nullptr, WrapWidth);
+            ImGui::Dummy(ImVec2(Max.x - Min.x, Max.y - Min.y));
+        }
     }
     ImGui::End();
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar(3);
+    ImGui::PopStyleColor();
+}
+
+EUITone MUIContext::GetNotifyTone(EUINotify Kind)
+{
+    switch (Kind)
+    {
+    case EUINotify::Info:    return EUITone::Accent;
+    case EUINotify::Success: return EUITone::Ok;
+    case EUINotify::Warning: return EUITone::Warning;
+    case EUINotify::Error:   return EUITone::Error;
+    }
+    return EUITone::Accent;
 }
 
 void MUIContext::ApplyStyle()
@@ -301,14 +331,14 @@ void MUIContext::ApplyStyle()
     Slots[ImGuiCol_TabSelectedOverline] = FUIImGui::ToVec4(Colors.Accent);
     Slots[ImGuiCol_TabDimmed] = FUIImGui::ToVec4(Colors.PanelHeader);
     Slots[ImGuiCol_TabDimmedSelected] = FUIImGui::ToVec4(Colors.Panel);
-    Slots[ImGuiCol_TabDimmedSelectedOverline] = FUIImGui::ToVec4(Colors.Line);
+    Slots[ImGuiCol_TabDimmedSelectedOverline] = FUIImGui::ToVec4(Colors.Accent);
     Slots[ImGuiCol_DockingPreview] = FUIImGui::ToVec4(Colors.Accent.WithAlpha(120));
     Slots[ImGuiCol_DockingEmptyBg] = FUIImGui::ToVec4(Colors.Base);
     Slots[ImGuiCol_PlotLines] = FUIImGui::ToVec4(Colors.Accent);
     Slots[ImGuiCol_PlotLinesHovered] = FUIImGui::ToVec4(Colors.Warning);
     Slots[ImGuiCol_PlotHistogram] = FUIImGui::ToVec4(Colors.Accent);
     Slots[ImGuiCol_PlotHistogramHovered] = FUIImGui::ToVec4(Colors.Warning);
-    Slots[ImGuiCol_TableHeaderBg] = FUIImGui::ToVec4(Colors.Section);
+    Slots[ImGuiCol_TableHeaderBg] = FUIImGui::ToVec4(Colors.PanelHeader);
     Slots[ImGuiCol_TableBorderStrong] = FUIImGui::ToVec4(Colors.Line);
     Slots[ImGuiCol_TableBorderLight] = FUIImGui::ToVec4(Colors.LineSoft);
     Slots[ImGuiCol_TableRowBg] = FUIImGui::ToVec4(Colors.Panel);
@@ -332,11 +362,13 @@ ImFont* MUIContext::GetFont(EUIFont Font) const
 {
     switch (Font)
     {
-    case EUIFont::Text:    return TextFont;
-    case EUIFont::Strong:  return StrongFont;
-    case EUIFont::Mono:    return MonoFont;
-    case EUIFont::Title:   return StrongFont;
-    case EUIFont::Section: return StrongFont;
+    case EUIFont::Text:       return TextFont;
+    case EUIFont::Strong:     return StrongFont;
+    case EUIFont::Mono:       return MonoFont;
+    case EUIFont::Title:      return StrongFont;
+    case EUIFont::Section:    return StrongFont;
+    case EUIFont::Small:      return TextFont;
+    case EUIFont::MonoSmall:  return MonoFont;
     }
     return TextFont;
 }
@@ -345,11 +377,13 @@ float MUIContext::GetFontSize(EUIFont Font) const
 {
     switch (Font)
     {
-    case EUIFont::Text:    return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
-    case EUIFont::Strong:  return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
-    case EUIFont::Mono:    return FUIFontLoader::MonoLineHeight(Style.Metrics.MonoSize);
-    case EUIFont::Title:   return FUIFontLoader::TextLineHeight(Style.Metrics.TitleSize);
-    case EUIFont::Section: return FUIFontLoader::TextLineHeight(Style.Metrics.SectionSize);
+    case EUIFont::Text:       return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
+    case EUIFont::Strong:     return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
+    case EUIFont::Mono:       return FUIFontLoader::MonoLineHeight(Style.Metrics.MonoSize);
+    case EUIFont::Title:      return FUIFontLoader::TextLineHeight(Style.Metrics.TitleSize);
+    case EUIFont::Section:    return FUIFontLoader::TextLineHeight(Style.Metrics.SectionSize);
+    case EUIFont::Small:      return FUIFontLoader::TextLineHeight(Style.Metrics.SmallSize);
+    case EUIFont::MonoSmall:  return FUIFontLoader::MonoLineHeight(Style.Metrics.MonoSmallSize);
     }
     return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
 }

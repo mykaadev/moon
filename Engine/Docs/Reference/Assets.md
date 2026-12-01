@@ -115,7 +115,7 @@ Name = "MoonMiner"
 StartupData = "de245228-a8db-406f-9003-0ca62022bbd8"
 ```
 
-The game program reads it before the first frame. [`Application.GetStartupData()`](EngineModule.md#while-running) returns its values, or null when the project has none. A startup data id that does not exist stops the game with an error.
+The application reads it while it is created, before the game's `OnStart`; the game program only passes its id. [`Application.GetStartupData()`](EngineModule.md#while-running) returns its values, or null when the project has none. A startup data id that does not exist stops the game with an error.
 
 ## Loading: `MAssetManager`
 

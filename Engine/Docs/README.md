@@ -27,6 +27,7 @@ How each part works. Look things up here; you do not need to read these in order
 | Reference | Covers |
 | --- | --- |
 | [Architecture](Reference/Architecture.md) | folders, modules, programs, how a game build includes the engine, the frame loop |
+| [A Trip to the Moon](Reference/ATripToTheMoon.md) | what runs, in order, from a game's `main()` to a behavior's `OnStart`, and where each step is in the code |
 | [Build System](Reference/BuildSystem.md) | `engine_module`, `engine_program`, `engine_project`, configurations, `Build.sh` |
 | [Core Types](Reference/CoreTypes.md) | `TArray`, `FString`, `TMap`, `TOptional`, `TUniquePtr`, `TResult`... and why the engine has its own |
 | [Core Utilities](Reference/CoreUtilities.md) | logging, checks, errors, files and paths, GUIDs, command line, threading, math, random numbers |

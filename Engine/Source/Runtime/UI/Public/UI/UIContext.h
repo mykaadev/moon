@@ -149,6 +149,9 @@ private:
     /** Draws the dialog of Save layout as, while it is open */
     void DrawSaveLayoutDialog();
 
+    /** The tone of a notification's dot */
+    [[nodiscard]] static EUITone GetNotifyTone(EUINotify Kind);
+
     /** Builds the dock tree of Layout, and opens and places its panels */
     void BuildLayout(const FUILayout& Layout, uint32 DockSpaceId);
 

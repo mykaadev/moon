@@ -50,8 +50,19 @@ struct FInputActionInfo final
     /** True while the action fires */
     bool bActive = false;
 
+    /** True while a context that maps the action is active, so the action can fire */
+    bool bInActiveContext = false;
+
     /** Its bindings, as "Context: Input (Trigger)", for people */
     TArray<FString> Bindings;
+};
+
+// What happened to an action
+enum class EInputActionChange : uint8
+{
+    Started, // The action began to fire
+    Ended,   // The action stopped firing
+    Blocked, // A context of higher priority consumed an input that would fire it
 };
 
 // Something that happened to an action in this frame, for tools
@@ -60,11 +71,14 @@ struct FInputActionEvent final
     /** The action */
     FString Action;
 
-    /** What happened, such as "pressed by Keyboard.Space" or "Keyboard.W consumed by Menu" */
-    FString Text;
+    /** What happened */
+    EInputActionChange Change = EInputActionChange::Started;
 
-    /** True when a context of higher priority consumed the input */
-    bool bBlocked = false;
+    /** The input that started the action or was consumed, such as "Keyboard.W"; empty when the action ended */
+    FString Input{};
+
+    /** The context that consumed the input, when the change is Blocked */
+    FString BlockedBy{};
 };
 
 // Actions from .input files, evaluated each frame from the input devices. Gameplay code reads

@@ -45,6 +45,16 @@ FLauncherSettings FLauncherSettings::Load(FStringView FilePath)
             }
         }
     }
+    if (const toml::table* const Opened = Root["OpenedTimes"].as_table())
+    {
+        for (const auto& [Path, Seconds] : *Opened)
+        {
+            if (const std::optional<int64_t> Value = Seconds.value<int64_t>())
+            {
+                Settings.OpenedTimes.Add(FString(std::string(Path.str())), static_cast<int64>(*Value));
+            }
+        }
+    }
     Settings.LastNewProjectFolder = FString(Root["LastNewProjectFolder"].value_or(std::string()));
     Settings.BuildConfiguration = FString(Root["BuildConfiguration"].value_or(std::string("Development")));
     return Settings;
@@ -58,8 +68,18 @@ TResult<void> FLauncherSettings::Save(FStringView FilePath) const
         Recent.push_back(Project.ToStdString());
     }
 
+    toml::table Opened;
+    for (const FString& Project : RecentProjects)
+    {
+        if (const int64* const Seconds = OpenedTimes.Find(Project))
+        {
+            Opened.insert(Project.ToStdString(), static_cast<int64_t>(*Seconds));
+        }
+    }
+
     const toml::table Root{
         {"RecentProjects", Recent},
+        {"OpenedTimes", Opened},
         {"LastNewProjectFolder", LastNewProjectFolder.ToStdString()},
         {"BuildConfiguration", BuildConfiguration.ToStdString()},
     };
@@ -74,18 +94,21 @@ TResult<void> FLauncherSettings::Save(FStringView FilePath) const
     return FFileSystem::WriteTextFile(FilePath, FString(Stream.str()));
 }
 
-void FLauncherSettings::AddRecentProject(FStringView ProjectFile)
+void FLauncherSettings::AddRecentProject(FStringView ProjectFile, int64 OpenedAt)
 {
     const FString Normalized = FPath::Normalize(ProjectFile);
     RecentProjects.Remove(Normalized);
     RecentProjects.Insert(Normalized, 0);
+    OpenedTimes.Add(Normalized, OpenedAt);
     while (RecentProjects.Num() > MaxRecentProjects)
     {
-        (void)RecentProjects.Pop();
+        OpenedTimes.Remove(RecentProjects.Pop());
     }
 }
 
 void FLauncherSettings::RemoveRecentProject(FStringView ProjectFile)
 {
-    RecentProjects.Remove(FPath::Normalize(ProjectFile));
+    const FString Normalized = FPath::Normalize(ProjectFile);
+    RecentProjects.Remove(Normalized);
+    OpenedTimes.Remove(Normalized);
 }

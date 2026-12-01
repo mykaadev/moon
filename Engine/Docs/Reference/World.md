@@ -1,6 +1,6 @@
 # World
 
-A world holds **entities**; entities hold **components**, which are plain data; **systems** run over every entity with a set of components; **behaviors** run on one entity each. The application owns the game's world and steps it every fixed step and every frame, the way Unreal's engine owns and ticks its worlds; the game fills it in `OnStart` and never calls a step itself. [Guide 11](../Guides/11-BuildingOnTheWorld.md) builds a small game on it, and the [World design](../Design/World.md) explains the decisions.
+A world holds **entities**; entities hold **components**, which are plain data; **systems** run over every entity with a set of components; **behaviors** run on one entity each. The application owns the game's world and steps it every fixed step and every frame; the game fills it in `OnStart` and never calls a step itself. [Guide 11](../Guides/11-BuildingOnTheWorld.md) builds a small game on it, and the [World design](../Design/World.md) explains the decisions.
 
 ```cpp
 void MMyGame::OnStart(MApplication& Application)
@@ -108,6 +108,8 @@ Each fixed step, after the game's `OnFixedUpdate`:
 6. queued destruction.
 
 Each frame, after the game's `OnUpdate`, `World.Update(DeltaTime)` runs the same order with `OnUpdate` and real time, without keeping previous transforms. `DeltaTime` follows `p.TimeScale`.
+
+New behaviors start at the top of whichever comes first, a fixed step or a frame's update. The first frame is usually shorter than one fixed step, so a behavior added in the game's `OnStart` usually starts in that frame's update, and its first `OnUpdate` comes before its first `OnFixedUpdate`. [A Trip to the Moon](ATripToTheMoon.md#11-the-behaviors-onstart) follows this in the code.
 
 ## Transforms and parents
 

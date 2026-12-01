@@ -77,10 +77,12 @@ target_compile_options(EngineSettings INTERFACE
     -Wshadow
 )
 
+# The build configuration, and the engine's version as "major.minor" for people
 target_compile_definitions(EngineSettings INTERFACE
     ENGINE_BUILD_DEBUG=$<CONFIG:Debug>
     ENGINE_BUILD_DEVELOPMENT=$<CONFIG:Development>
     ENGINE_BUILD_SHIPPING=$<CONFIG:Shipping>
+    ENGINE_VERSION_TEXT="${Engine_VERSION_MAJOR}.${Engine_VERSION_MINOR}"
 )
 
 # AddressSanitizer and UndefinedBehaviorSanitizer stop the program at the exact line of a

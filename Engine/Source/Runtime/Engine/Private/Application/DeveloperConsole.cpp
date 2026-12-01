@@ -61,7 +61,12 @@ void MDeveloperConsole::Start()
             DrawVariablesPanel();
         },
     });
-    Application.GetConsole().Print("Console ready. Type help.", EConsoleTone::Muted);
+    #if ENGINE_BUILD_DEBUG
+    static constexpr FStringView BuildName = "Debug";
+    #else
+    static constexpr FStringView BuildName = "Development";
+    #endif
+    Application.GetConsole().Print(FString::Format("{} \xC2\xB7 {} \xC2\xB7 console ready. Type help.", Application.GetTitle(), BuildName), EConsoleTone::Muted);
     bStarted = true;
 }
 
@@ -100,15 +105,17 @@ void MDeveloperConsole::Update()
 
 void MDeveloperConsole::DrawConsole()
 {
+    // A see-through strip over the top half of the game, with an accent edge below
     const FVector2 WorkPosition = FUI::GetWorkPosition();
     const FVector2 WorkSize = FUI::GetWorkSize();
-    const float Height = FMath::Min(FMath::Max(WorkSize.Y * 0.4f, FUI::Scaled(220.0f)), WorkSize.Y * 0.8f);
+    const float Height = FMath::Max(WorkSize.Y * 0.52f, FUI::Scaled(220.0f));
     MConsole& Console = Application.GetConsole();
 
     ConsoleBottom = WorkPosition.Y + Height;
-    FUI::BeginOverlay("Console", WorkPosition, {WorkSize.X, Height}, EUISurface::Chrome, true);
-    const float InputHeight = FUI::GetLineHeight(EUIFont::Mono) + FUI::GetItemSpacing().Y * 3.0f;
-    FUI::BeginLog("Output", {0.0f, FUI::GetAvailableSize().Y - InputHeight});
+    FUI::BeginOverlay("Console", WorkPosition, {WorkSize.X, Height}, EUIOverlay::Strip, true);
+    // The input line: a rule, a little space, the field, and the accent edge under it
+    const float InputHeight = FUI::GetItemSpacing().Y * 3.0f + FUI::Scaled(2.0f) + FUI::GetFieldHeight(EUIFont::Mono) + FUI::Scaled(2.0f);
+    FUI::BeginLog("Output", {0.0f, FUI::GetAvailableSize().Y - InputHeight}, EUILog::Plain);
     for (const FConsoleLine& Line : Console.GetLines())
     {
         FUI::LogLine(Line.Text, GetLineTone(Line.Tone));
@@ -119,14 +126,23 @@ void MDeveloperConsole::DrawConsole()
     Suggestions = Console.GetSuggestions(Input, MaxSuggestions);
     SelectedSuggestion = FMath::Clamp(SelectedSuggestion, 0, FMath::Max(Suggestions.Num() - 1, 0));
 
-    FUI::Text("\xE2\x80\xBA", EUITone::Accent);
-    FUI::SameLine();
+    // The input line: a rule above it, the prompt and the field
+    FUI::Separator();
+    FUI::Space(2.0f);
+    FUI::Indent(10.0f);
+    {
+        const FUIFontScope Mono(EUIFont::Mono);
+        FUI::AlignToFields();
+        FUI::Text("\xE2\x80\xBA", EUITone::Accent);
+    }
+    FUI::SameLine(8.0f);
     const FString Before = Input;
-    const EUIFieldEvent Event = FUI::CommandField("Input", Input, "Type a command or a setting. Tab completes, Up and Down walk the history.", bFocusInput,
+    const EUIFieldEvent Event = FUI::CommandField("Input", Input, "Type a command or variable. Tab completes, \xE2\x86\x91 \xE2\x86\x93 history", bFocusInput,
         [this](EUIFieldKey Key)
         {
             return OnFieldKey(Key);
         });
+    FUI::Unindent(10.0f);
     bFocusInput = false;
 
     // The key that opened the console does not type into it
@@ -160,9 +176,11 @@ void MDeveloperConsole::DrawConsole()
 
 void MDeveloperConsole::DrawSuggestions(float Top)
 {
-    static constexpr FUIColumn Columns[] = {{"Name", 220.0f}, {"Type", 64.0f}, {"Value", 96.0f}, {"Description", 360.0f}};
-    FUI::BeginOverlay("ConsoleSuggestions", {FUI::GetWorkPosition().X + FUI::Scaled(8.0f), Top}, {0.0f, 0.0f}, EUISurface::Raised, true);
-    if (FUI::BeginTable("Suggestions", Columns, 0.0f, false))
+    // Under the typed text, in the columns name, type, value and description
+    static constexpr FUIColumn Columns[] = {{"Name", 170.0f}, {"Type", 70.0f}, {"Value", 70.0f}, {"Description", 0.0f, 1.0f}};
+    const float Width = FMath::Min(FUI::Scaled(520.0f), FUI::GetWorkSize().X - FUI::Scaled(34.0f));
+    FUI::BeginOverlay("ConsoleSuggestions", {FUI::GetWorkPosition().X + FUI::Scaled(24.0f), Top - FUI::Scaled(2.0f)}, {Width, 0.0f}, EUIOverlay::Popup, true);
+    if (FUI::BeginTable("Suggestions", Columns, FUI::GetTableHeight(Suggestions.Num(), false), false))
     {
         for (int32 Index = 0; Index < Suggestions.Num(); ++Index)
         {
@@ -177,11 +195,11 @@ void MDeveloperConsole::DrawSuggestions(float Top)
             }
             FUI::TextMono(Suggestion.Label);
             FUI::TableColumn();
-            FUI::Text(Suggestion.Type, EUITone::Faint);
+            FUI::TextInFont(Suggestion.Type, EUIFont::MonoSmall, EUITone::Faint);
             FUI::TableColumn();
-            FUI::TextMono(Suggestion.Value, EUITone::Accent);
+            FUI::TextMono(Suggestion.Value, EUITone::Warning);
             FUI::TableColumn();
-            FUI::Text(Suggestion.Description, EUITone::Muted);
+            FUI::TextInFont(Suggestion.Description, EUIFont::Small, EUITone::Faint);
         }
         FUI::EndTable();
     }
@@ -194,12 +212,14 @@ void MDeveloperConsole::DrawStats()
     const float FrameRate = Application.GetFrameRate();
     if (bShowFrameRate)
     {
-        Lines.Add(FString::Format("{:.0f} fps  {:.2f} ms", FrameRate, FrameRate > 0.0f ? 1000.0f / FrameRate : 0.0f));
+        Lines.Add(FrameRate > 0.0f ? FString::Format("{:.0f} fps  {:.2f} ms", FrameRate, 1000.0f / FrameRate) : FString("measuring\xE2\x80\xA6"));
     }
     if (bShowFrameTimes)
     {
         // The newest complete frame of the trace: the loop records its own zones
-        FTrace::ReadFrames([&Lines](TArrayView<const FTraceFrame> Frames)
+        const TOptional<FSettingInfo> MaxStepsSetting = Application.GetSettings().FindSetting("p.MaxStepsPerFrame");
+        const FString MaxSteps = MaxStepsSetting.IsSet() ? MaxStepsSetting->Value : FString("?");
+        FTrace::ReadFrames([&Lines, &MaxSteps](TArrayView<const FTraceFrame> Frames)
         {
             if (Frames.IsEmpty())
             {
@@ -224,8 +244,12 @@ void MDeveloperConsole::DrawStats()
             Lines.Add(FString::Format("Game   {:6.2f} ms", Game));
             Lines.Add(FString::Format("Render {:6.2f} ms", Render));
             Lines.Add(FString::Format("UI     {:6.2f} ms", Tools));
-            Lines.Add(FString::Format("Steps  {}", Steps));
+            Lines.Add(FString::Format("Steps  {} / {}", Steps, MaxSteps));
         });
+        if (Lines.Num() <= (bShowFrameRate ? 1 : 0))
+        {
+            Lines.Add("measuring\xE2\x80\xA6");
+        }
         if (!FTrace::IsRecording())
         {
             Lines.Add("Insights paused");
@@ -238,14 +262,14 @@ void MDeveloperConsole::DrawStats()
     {
         Width = FMath::Max(Width, FUI::MeasureText(Line, EUIFont::Mono));
     }
-    Width += FUI::Scaled(24.0f);
+    Width += FUI::Scaled(18.0f);
     // The top-right corner of the game, between the docked panels and below the console
     const float Top = FMath::Max(FUI::GetCentralPosition().Y, bOpen ? ConsoleBottom : 0.0f);
-    const FVector2 Position{FUI::GetCentralPosition().X + FUI::GetCentralSize().X - Width - FUI::Scaled(8.0f), Top + FUI::Scaled(8.0f)};
-    FUI::BeginOverlay("Stats", Position, {Width, 0.0f}, EUISurface::Raised, false);
+    const FVector2 Position{FUI::GetCentralPosition().X + FUI::GetCentralSize().X - Width - FUI::Scaled(10.0f), Top + FUI::Scaled(10.0f)};
+    FUI::BeginOverlay("Stats", Position, {Width, 0.0f}, EUIOverlay::Corner, false);
     for (const FString& Line : Lines)
     {
-        FUI::TextMono(Line, Line == "Insights paused" ? EUITone::Warning : EUITone::Normal);
+        FUI::TextMono(Line, Line == "Insights paused" ? EUITone::Warning : EUITone::Ok);
     }
     FUI::EndOverlay();
 }
@@ -253,13 +277,16 @@ void MDeveloperConsole::DrawStats()
 void MDeveloperConsole::DrawVariablesPanel()
 {
     MSettings& Settings = Application.GetSettings();
-    static constexpr FStringView Kinds[] = {"All", "Cheats", "Read at start"};
-    (void)FUI::Segmented("Kind", Kinds, VariableKindFilter);
-    FUI::SameLine();
-    (void)FUI::SearchBox("Filter", VariableFilter, "Filter");
 
-    static constexpr FUIColumn Columns[] = {{"Name", 0.0f, 1.2f}, {"Value", 0.0f, 1.0f}, {"Default", 90.0f}, {"Set by", 104.0f}, {"Flags", 104.0f}};
-    const float FooterHeight = FUI::GetLineHeight(EUIFont::Text) * 2.0f + FUI::GetItemSpacing().Y * 4.0f;
+    // The filter first, then which kinds of settings show
+    static constexpr FStringView Kinds[] = {"All", "Cheat", "Read at start"};
+    FUI::SetNextWidth(FUI::GetAvailableSize().X - FUI::GetSegmentedWidth(Kinds) - FUI::GetItemSpacing().X);
+    (void)FUI::SearchBox("Filter", VariableFilter, "Filter, e.g. r. or game.");
+    FUI::SameLine();
+    (void)FUI::Segmented("Kind", Kinds, VariableKindFilter);
+
+    static constexpr FUIColumn Columns[] = {{"Name", 0.0f, 1.3f}, {"Value", 0.0f, 1.0f}, {"Default", 80.0f}, {"Set by", 104.0f}, {"Flags", 90.0f}};
+    const float FooterHeight = FUI::GetLineHeight(EUIFont::Text) + FUI::GetItemSpacing().Y * 4.0f + FUI::Scaled(8.0f);
     if (FUI::BeginTable("Variables", Columns, FUI::GetAvailableSize().Y - FooterHeight))
     {
         for (const FSettingInfo& Setting : Settings.GetSettings())
@@ -276,9 +303,9 @@ void MDeveloperConsole::DrawVariablesPanel()
             FUI::TableColumn();
             DrawValueEditor(Setting);
             FUI::TableColumn();
-            FUI::TextMono(Setting.DefaultValue, EUITone::Muted);
+            FUI::TextMono(Setting.DefaultValue, EUITone::Quiet);
             FUI::TableColumn();
-            FUI::Badge(MSettings::GetLayerName(Setting.Source), GetLayerTone(Setting.Source));
+            FUI::Tag(MSettings::GetLayerName(Setting.Source), GetLayerTone(Setting.Source));
             if (Setting.Source == ESettingLayer::Console)
             {
                 FUI::SameLine();
@@ -290,25 +317,42 @@ void MDeveloperConsole::DrawVariablesPanel()
             FUI::TableColumn();
             if (Setting.bCheat)
             {
-                FUI::Badge("Cheat", EUITone::Error);
+                FUI::TextInFont("Cheat", EUIFont::Small, EUITone::Error);
             }
             else if (Setting.bReadOnly)
             {
-                FUI::Badge("Read at start", EUITone::Warning);
+                FUI::TextInFont("Read at start", EUIFont::Small, EUITone::Warning);
             }
             else
             {
-                FUI::Text("\xE2\x80\x94", EUITone::Faint);
+                FUI::TextInFont("\xE2\x80\x94", EUIFont::Small, EUITone::Dim);
             }
         }
         FUI::EndTable();
     }
+    DrawVariablesFooter();
+}
 
-    FUI::Text("Changes made here and in the console last until the program quits. Save them to keep them in your user settings.", EUITone::Muted);
-    const bool bCanSave = Settings.HasValues(ESettingLayer::Console) && !Settings.GetFile(ESettingLayer::User).IsEmpty();
+void MDeveloperConsole::DrawVariablesFooter()
+{
+    MSettings& Settings = Application.GetSettings();
+    static constexpr FStringView SaveLabel = "Save changes to User";
+    const bool bHasUserFile = !Settings.GetFile(ESettingLayer::User).IsEmpty();
+    const float ButtonWidth = FUI::GetButtonWidth(SaveLabel);
+
+    FUI::Separator();
+    FUI::Space(2.0f);
+    {
+        const FUIFontScope Small(EUIFont::Small);
+        FUI::AlignToFields();
+        FUI::TextClipped("Console changes last until the game quits. Keep one by saving it to your User settings layer.", FUI::GetAvailableSize().X - ButtonWidth - FUI::GetItemSpacing().X, EUITone::Faint);
+    }
+    FUI::SameLine();
+    FUI::AlignRight(ButtonWidth);
+    const bool bCanSave = Settings.HasValues(ESettingLayer::Console) && bHasUserFile;
     {
         const FUIDisabledScope Disabled(!bCanSave);
-        if (FUI::Button("Save changes to User", EUIButton::Primary, EUIIcon::Save))
+        if (FUI::Button(SaveLabel, EUIButton::Outline))
         {
             Settings.MoveValues(ESettingLayer::Console, ESettingLayer::User);
             if (const TResult<void> Saved = Settings.SaveFile(ESettingLayer::User); Saved.IsError())
@@ -321,11 +365,7 @@ void MDeveloperConsole::DrawVariablesPanel()
             }
         }
     }
-    if (Settings.GetFile(ESettingLayer::User).IsEmpty())
-    {
-        FUI::SameLine();
-        FUI::Text("This run keeps no user settings.", EUITone::Faint);
-    }
+    FUI::Tooltip(bHasUserFile ? "Moves the console's changes into your user settings file." : "This run keeps no user settings, so there is nowhere to save.");
 }
 
 void MDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
@@ -365,9 +405,11 @@ void MDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
         return;
     }
 
-    // Numbers and text apply as soon as they are valid; while they are not, the field keeps what is typed
+    // Numbers and text apply as soon as they are valid; while they are not, the field keeps what is typed.
+    // A value that differs from the default shows in amber
     FString Text = Setting.Value;
-    if (FUI::TextField(Setting.Name, Text, "", EUIFont::Mono) && Settings.FindSetting(Setting.Name).IsSet())
+    const EUITone Tone = Setting.Value != Setting.DefaultValue ? EUITone::Warning : EUITone::Normal;
+    if (FUI::TextField(Setting.Name, Text, "", EUIFont::Mono, Tone) && Settings.FindSetting(Setting.Name).IsSet())
     {
         (void)Settings.SetValue(Setting.Name, Text, ESettingLayer::Console);
     }
@@ -410,9 +452,9 @@ EUITone MDeveloperConsole::GetLineTone(EConsoleTone Tone)
 {
     switch (Tone)
     {
-    case EConsoleTone::Normal:  return EUITone::Normal;
-    case EConsoleTone::Input:   return EUITone::Accent;
-    case EConsoleTone::Muted:   return EUITone::Muted;
+    case EConsoleTone::Normal:  return EUITone::Muted;
+    case EConsoleTone::Input:   return EUITone::Normal;
+    case EConsoleTone::Muted:   return EUITone::Faint;
     case EConsoleTone::Success: return EUITone::Ok;
     case EConsoleTone::Warning: return EUITone::Warning;
     case EConsoleTone::Error:   return EUITone::Error;

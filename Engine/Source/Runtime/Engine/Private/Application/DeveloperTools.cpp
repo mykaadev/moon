@@ -117,7 +117,7 @@ void MDeveloperTools::DrawMenuBar()
         return;
     }
 
-    FUI::Icon(EUIIcon::Moon, EUITone::Accent);
+    FUI::MenuBarBrand("Moon");
     if (FUI::BeginMenu("Window"))
     {
         FUI::PanelMenuItems();
@@ -203,17 +203,17 @@ void MDeveloperTools::DrawLogPanel()
         Lines = LogLines;
     }
 
-    FUI::BeginLog("Lines", {0.0f, 0.0f});
+    FUI::BeginLog("Lines", {0.0f, 0.0f}, EUILog::Rows);
     for (const FLogLine& Line : Lines)
     {
         const bool bLevelShown = LogLevelFilter == 0 || (LogLevelFilter == 1 && Line.Level >= ELogLevel::Warning) || Line.Level == ELogLevel::Error;
-        const FString Text = FString::Format("[{:8.3f}] {}: {}", Line.Seconds, Line.Category, Line.Message);
-        if (!bLevelShown || (!LogFilter.IsEmpty() && !Text.Contains(LogFilter, ECaseSensitivity::Insensitive)))
+        const bool bTextShown = LogFilter.IsEmpty() || Line.Category.Contains(LogFilter, ECaseSensitivity::Insensitive) || Line.Message.Contains(LogFilter, ECaseSensitivity::Insensitive);
+        if (!bLevelShown || !bTextShown)
         {
             continue;
         }
         const EUITone Tone = Line.Level == ELogLevel::Error ? EUITone::Error : (Line.Level == ELogLevel::Warning ? EUITone::Warning : (Line.Level == ELogLevel::Verbose ? EUITone::Faint : EUITone::Normal));
-        FUI::LogLine(Text, Tone);
+        FUI::LogEntry(FString::Format("{:8.3f}", Line.Seconds), Line.Category, Line.Message, Tone);
     }
     FUI::EndLog(true);
 }
@@ -245,7 +245,7 @@ void MDeveloperTools::DrawInsightsPanel()
         } });
 
     const bool bRecording = FTrace::IsRecording();
-    if (FUI::Button(bRecording ? "Pause" : "Record", bRecording ? EUIButton::Secondary : EUIButton::Primary, bRecording ? EUIIcon::Pause : EUIIcon::Play))
+    if (FUI::Button(bRecording ? "Stop recording" : "Record", bRecording ? EUIButton::Alert : EUIButton::Outline, bRecording ? EUIIcon::Stop : EUIIcon::None))
     {
         FTrace::SetRecording(!bRecording);
         if (!bRecording)
@@ -255,27 +255,44 @@ void MDeveloperTools::DrawInsightsPanel()
     }
     FUI::Tooltip(bRecording ? "Stop keeping frames, to look at them." : "Keep frames again; the newest is shown.");
     FUI::SameLine();
-    if (FUI::Button("Next hitch", EUIButton::Ghost, EUIIcon::ChevronRight))
-    {
-        for (int32 Index = 0; Index < Indices.Num(); ++Index)
-        {
-            if (Indices[Index] > Selected.Index && Milliseconds[Index] > Budget60Milliseconds)
-            {
-                SelectedFrameIndex = Indices[Index];
-                FTrace::SetRecording(false);
-                break;
-            }
-        }
-    }
-    FUI::Tooltip("Select the next frame slower than 16.7 ms.");
-    FUI::SameLine();
     if (Selected.Index > 0)
     {
-        FUI::Text(FString::Format("Frame {} · {:.2f} ms", Selected.Index, Selected.GetMilliseconds()), EUITone::Muted);
+        FUI::Text(FString::Format("Frame {} \xC2\xB7 {:.2f} ms", Selected.Index, Selected.GetMilliseconds()), EUITone::Muted);
     }
     else
     {
         FUI::Text("No frames yet.", EUITone::Faint);
+    }
+
+    // The next frame slower than the 60 fps budget, starting again from the first at the end
+    static constexpr FStringView NextHitchLabel = "Next hitch \xE2\x80\xBA";
+    FUI::SameLine();
+    FUI::AlignRight(FUI::GetButtonWidth(NextHitchLabel));
+    if (FUI::Button(NextHitchLabel, EUIButton::Alert))
+    {
+        TOptional<uint64> Next;
+        TOptional<uint64> First;
+        for (int32 Index = 0; Index < Indices.Num(); ++Index)
+        {
+            if (Milliseconds[Index] <= Budget60Milliseconds)
+            {
+                continue;
+            }
+            First = First.IsSet() ? First : TOptional<uint64>(Indices[Index]);
+            if (!Next.IsSet() && Indices[Index] > Selected.Index)
+            {
+                Next = Indices[Index];
+            }
+        }
+        if (const TOptional<uint64> Hitch = Next.IsSet() ? Next : First; Hitch.IsSet())
+        {
+            SelectedFrameIndex = Hitch.GetValue();
+            FTrace::SetRecording(false);
+        }
+    }
+    FUI::Tooltip("Select the next frame slower than 16.7 ms.");
+    if (Selected.Index == 0)
+    {
         return;
     }
 
@@ -289,17 +306,54 @@ void MDeveloperTools::DrawInsightsPanel()
 void MDeveloperTools::DrawFrameGraph(TArrayView<const float> Milliseconds, TArrayView<const uint64> Indices)
 {
     const FUIColors& Colors = FUI::GetStyle().Colors;
-    const FUICanvas Canvas("FrameGraph", {FUI::GetAvailableSize().X, FUI::Scaled(72.0f)});
+    const FColor Fast = FColor::FromHex(0x4C7A5E);
+    const FColor OverBudget = FColor::FromHex(0xB98A3E);
+    const FColor Hitch = FColor::FromHex(0xC24A55);
+
+    // The header: the name, the count and the legend
+    {
+        const FUICanvas Header("FrameHeader", {FUI::GetAvailableSize().X, FUI::Scaled(24.0f)});
+        const FVector2 Size = Header.GetSize();
+        Header.FillRect(FVector2::Zero(), Size, Colors.PanelHeader);
+        const float TextTop = (Size.Y - FUI::GetLineHeight(EUIFont::Text)) * 0.5f;
+        float X = FUI::Scaled(10.0f);
+        {
+            const FUIFontScope Strong(EUIFont::Strong);
+            Header.Text({X, TextTop}, "Frames", Colors.Text);
+            X += FUI::MeasureText("Frames", EUIFont::Strong) + FUI::Scaled(10.0f);
+        }
+        Header.Text({X, TextTop}, FString::Format("{} frames \xC2\xB7 click a bar", Milliseconds.Num()), Colors.TextFaint);
+
+        struct FLegend
+        {
+            FColor Color;
+            FStringView Label;
+        };
+        const FLegend Legend[] = {{Fast, "under 8.3 ms"}, {OverBudget, "over budget"}, {Hitch, "hitch over 16.7 ms"}};
+        float Right = Size.X - FUI::Scaled(10.0f);
+        for (int32 Index = 2; Index >= 0; --Index)
+        {
+            const float LabelWidth = FUI::MeasureText(Legend[Index].Label);
+            Header.Text({Right - LabelWidth, TextTop}, Legend[Index].Label, Colors.TextFaint);
+            const float Swatch = FUI::Scaled(8.0f);
+            const float SwatchLeft = Right - LabelWidth - FUI::Scaled(4.0f) - Swatch;
+            Header.FillRect({SwatchLeft, (Size.Y - Swatch) * 0.5f}, {SwatchLeft + Swatch, (Size.Y + Swatch) * 0.5f}, Legend[Index].Color);
+            Right = SwatchLeft - FUI::Scaled(10.0f);
+        }
+    }
+
+    const FUICanvas Canvas("FrameGraph", {FUI::GetAvailableSize().X, FUI::Scaled(104.0f)});
     const FVector2 Size = Canvas.GetSize();
-    Canvas.FillRect(FVector2::Zero(), Size, Colors.Field, FUI::Scaled(3.0f));
+    Canvas.FillRect(FVector2::Zero(), Size, Colors.Field);
+    const float BarsHeight = Size.Y - FUI::Scaled(8.0f);
 
     const float BarWidth = Size.X / static_cast<float>(GraphFrames);
     const float FirstX = Size.X - BarWidth * static_cast<float>(Milliseconds.Num());
     for (int32 Index = 0; Index < Milliseconds.Num(); ++Index)
     {
-        const float Height = FMath::Min(Milliseconds[Index] / GraphTopMilliseconds, 1.0f) * (Size.Y - FUI::Scaled(4.0f));
+        const float Height = FMath::Min(Milliseconds[Index] / GraphTopMilliseconds, 1.0f) * BarsHeight;
         const float X = FirstX + BarWidth * static_cast<float>(Index);
-        FColor Color = Milliseconds[Index] > Budget60Milliseconds ? FColor::FromHex(0xC24A55) : (Milliseconds[Index] > Budget120Milliseconds ? FColor::FromHex(0xB98A3E) : FColor::FromHex(0x4C7A5E));
+        FColor Color = Milliseconds[Index] > Budget60Milliseconds ? Hitch : (Milliseconds[Index] > Budget120Milliseconds ? OverBudget : Fast);
         if (Indices[Index] == SelectedFrameIndex || (SelectedFrameIndex == 0 && Index == Milliseconds.Num() - 1))
         {
             Color = Colors.Accent;
@@ -307,18 +361,27 @@ void MDeveloperTools::DrawFrameGraph(TArrayView<const float> Milliseconds, TArra
         Canvas.FillRect({X, Size.Y - Height}, {X + FMath::Max(BarWidth * 0.8f, 1.0f), Size.Y}, Color);
     }
 
-    // Budget lines for 60 and 120 frames per second
-    for (const float Budget : {Budget60Milliseconds, Budget120Milliseconds})
+    // Dashed budget lines for 60 and 120 frames per second, labelled on the right
+    struct FBudget
     {
-        const float Y = Size.Y - Budget / GraphTopMilliseconds * (Size.Y - FUI::Scaled(4.0f));
-        Canvas.Line({0.0f, Y}, {Size.X, Y}, Colors.TextFaint.WithAlpha(110));
-        Canvas.Text({FUI::Scaled(4.0f), Y - FUI::Scaled(15.0f)}, FString::Format("{:.1f} ms", Budget), Colors.TextFaint);
+        float Milliseconds;
+        FStringView Label;
+        FColor Color;
+    };
+    const FBudget Budgets[] = {{Budget60Milliseconds, "16.7 ms \xC2\xB7 60 fps", Colors.Error}, {Budget120Milliseconds, "8.3 ms \xC2\xB7 120 fps", Colors.Warning}};
+    const FUIFontScope Small(EUIFont::MonoSmall);
+    for (const FBudget& Budget : Budgets)
+    {
+        const float Y = Size.Y - Budget.Milliseconds / GraphTopMilliseconds * BarsHeight;
+        Canvas.DashedLine({0.0f, Y}, {Size.X, Y}, Budget.Color.WithAlpha(120), FUI::Scaled(4.0f), FUI::Scaled(3.0f));
+        const float LabelWidth = FUI::MeasureText(Budget.Label, EUIFont::MonoSmall);
+        Canvas.Text({Size.X - LabelWidth - FUI::Scaled(6.0f), Y - FUI::GetLineHeight(EUIFont::MonoSmall)}, Budget.Label, Budget.Color);
     }
 
     if (Canvas.IsHovered() && !Milliseconds.IsEmpty())
     {
         const int32 Index = FMath::Clamp(static_cast<int32>((Canvas.GetMousePosition().X - FirstX) / BarWidth), 0, Milliseconds.Num() - 1);
-        FUI::Tooltip(FString::Format("Frame {} · {:.2f} ms", Indices[Index], Milliseconds[Index]));
+        FUI::Tooltip(FString::Format("Frame {} \xC2\xB7 {:.2f} ms", Indices[Index], Milliseconds[Index]));
         if (Canvas.WasClicked())
         {
             SelectedFrameIndex = Indices[Index];
@@ -331,9 +394,12 @@ void MDeveloperTools::DrawTimeline(const FTraceFrame& Frame)
 {
     const FUIColors& Colors = FUI::GetStyle().Colors;
     const float RowHeight = FUI::Scaled(19.0f);
-    const float LabelWidth = FUI::Scaled(84.0f);
+    const float ZoneHeight = FUI::Scaled(17.0f);
+    const float LabelWidth = FUI::Scaled(110.0f);
+    const float RulerHeight = FUI::Scaled(22.0f);
+    const double FrameMilliseconds = FMath::Max(static_cast<double>(Frame.EndNanoseconds - Frame.StartNanoseconds), 1.0) / 1.0e6;
 
-    // One band per thread, one row per depth
+    // One track per thread, one row per depth
     int32 MaxThread = 0;
     TArray<int32> RowsOfThread;
     for (const FTraceZone& Zone : Frame.Zones)
@@ -346,35 +412,64 @@ void MDeveloperTools::DrawTimeline(const FTraceFrame& Frame)
         RowsOfThread[Zone.Thread] = FMath::Max(RowsOfThread[Zone.Thread], Zone.Depth + 1);
     }
     TArray<float> ThreadTop;
-    float Height = 0.0f;
+    float Height = RulerHeight;
     for (int32 Thread = 0; Thread <= MaxThread; ++Thread)
     {
         ThreadTop.Add(Height);
-        Height += static_cast<float>(FMath::Max(RowsOfThread[Thread], 1)) * RowHeight + FUI::Scaled(6.0f);
+        Height += FMath::Max(static_cast<float>(FMath::Max(RowsOfThread[Thread], 1)) * RowHeight + FUI::Scaled(8.0f), FUI::Scaled(40.0f));
     }
 
     const FUICanvas Canvas("Timeline", {FUI::GetAvailableSize().X, Height});
     const FVector2 Size = Canvas.GetSize();
-    const double FrameNanoseconds = FMath::Max(static_cast<double>(Frame.EndNanoseconds - Frame.StartNanoseconds), 1.0);
     const float TrackWidth = Size.X - LabelWidth;
+    const auto ToX = [&Frame, LabelWidth, TrackWidth, FrameMilliseconds](uint64 Nanoseconds)
+    {
+        return LabelWidth + static_cast<float>(static_cast<double>(Nanoseconds - Frame.StartNanoseconds) / 1.0e6 / FrameMilliseconds) * TrackWidth;
+    };
 
+    // The ruler: the frame's number, and a tick at round times
+    Canvas.FillRect(FVector2::Zero(), {Size.X, RulerHeight}, Colors.PanelHeader);
+    Canvas.Line({0.0f, RulerHeight - 0.5f}, {Size.X, RulerHeight - 0.5f}, Colors.LineSoft);
+    {
+        const FUIFontScope Strong(EUIFont::Strong);
+        Canvas.Text({FUI::Scaled(10.0f), (RulerHeight - FUI::GetLineHeight(EUIFont::Strong)) * 0.5f}, FString::Format("Frame {}", Frame.Index), Colors.Text);
+    }
+    const double Step = FrameMilliseconds > 16.0 ? 2.0 : (FrameMilliseconds > 8.0 ? 1.0 : (FrameMilliseconds > 3.0 ? 0.5 : (FrameMilliseconds > 1.5 ? 0.25 : 0.1)));
+    {
+        const FUIFontScope Small(EUIFont::MonoSmall);
+        for (double Tick = Step; Tick < FrameMilliseconds; Tick += Step)
+        {
+            const float X = LabelWidth + static_cast<float>(Tick / FrameMilliseconds) * TrackWidth;
+            Canvas.Line({X, FUI::Scaled(4.0f)}, {X, RulerHeight - FUI::Scaled(4.0f)}, Colors.Line);
+            Canvas.Text({X + FUI::Scaled(3.0f), FUI::Scaled(4.0f)}, FString::Format("{:g} ms", FMath::Round(static_cast<float>(Tick) * 100.0f) / 100.0f), Colors.TextFaint);
+        }
+    }
+
+    // The tracks: a label column with the thread's name, then its zones
     for (int32 Thread = 0; Thread <= MaxThread; ++Thread)
     {
         const float Top = ThreadTop[Thread];
         const float Bottom = Thread < MaxThread ? ThreadTop[Thread + 1] : Size.Y;
         Canvas.FillRect({0.0f, Top}, {Size.X, Bottom}, Thread % 2 == 0 ? Colors.Panel : Colors.RowAlt);
-        Canvas.Text({FUI::Scaled(6.0f), Top + FUI::Scaled(3.0f)}, Thread == 0 ? FString("Main") : FString::Format("Thread {}", Thread), Colors.TextMuted);
+        Canvas.Line({LabelWidth - 0.5f, Top}, {LabelWidth - 0.5f, Bottom}, Colors.LineSoft);
+        {
+            const FUIFontScope Strong(EUIFont::Strong);
+            Canvas.Text({FUI::Scaled(10.0f), Top + FUI::Scaled(5.0f)}, Thread == 0 ? FString("Main thread") : FString::Format("Thread {}", Thread), Colors.Text);
+        }
+        const FUIFontScope Small(EUIFont::Small);
+        Canvas.Text({FUI::Scaled(10.0f), Top + FUI::Scaled(5.0f) + FUI::GetLineHeight(EUIFont::Strong)}, Thread == 0 ? "game + render" : "worker", Colors.TextFaint);
     }
 
     const FTraceZone* Hovered = nullptr;
     const FVector2 Mouse = Canvas.GetMousePosition();
+    const FUIFontScope Small(EUIFont::Small);
     for (const FTraceZone& Zone : Frame.Zones)
     {
-        const float X0 = LabelWidth + static_cast<float>(static_cast<double>(Zone.StartNanoseconds - Frame.StartNanoseconds) / FrameNanoseconds) * TrackWidth;
-        const float X1 = LabelWidth + static_cast<float>(static_cast<double>(Zone.EndNanoseconds - Frame.StartNanoseconds) / FrameNanoseconds) * TrackWidth;
-        const float Y0 = ThreadTop[Zone.Thread] + FUI::Scaled(3.0f) + static_cast<float>(Zone.Depth) * RowHeight;
+        const float X0 = ToX(Zone.StartNanoseconds);
+        const float X1 = ToX(Zone.EndNanoseconds);
+        const float Y0 = ThreadTop[Zone.Thread] + FUI::Scaled(4.0f) + static_cast<float>(Zone.Depth) * RowHeight;
         const FVector2 Min{X0, Y0};
-        const FVector2 Max{FMath::Max(X1, X0 + 1.0f), Y0 + RowHeight - FUI::Scaled(2.0f)};
+        const FVector2 Max{FMath::Max(X1, X0 + 1.0f), Y0 + ZoneHeight};
 
         const FStringView Name(Zone.Name);
         const bool bDimmed = !SelectedZoneName.IsEmpty() && Name != SelectedZoneName;
@@ -383,11 +478,19 @@ void MDeveloperTools::DrawTimeline(const FTraceFrame& Frame)
         {
             Canvas.StrokeRect(Min, Max, Colors.Accent, FUI::Scaled(1.5f), FUI::Scaled(2.0f));
         }
+
+        // The label shows only when all of it fits: the name alone, or the name and the time
         const float Milliseconds = static_cast<float>(Zone.EndNanoseconds - Zone.StartNanoseconds) / 1.0e6f;
-        const FString Label = FString::Format("{}  {:.2f} ms", Name, Milliseconds);
-        if (Max.X - Min.X > FUI::MeasureText(Name) + FUI::Scaled(10.0f))
+        const FString Label = FString::Format("{}  {}", Name, FormatMilliseconds(Milliseconds));
+        const float Room = Max.X - Min.X - FUI::Scaled(8.0f);
+        const FVector2 TextPosition{Min.X + FUI::Scaled(4.0f), Min.Y + (ZoneHeight - FUI::GetLineHeight(EUIFont::Small)) * 0.5f};
+        if (FUI::MeasureText(Label, EUIFont::Small) <= Room)
         {
-            Canvas.TextInBox({Min.X + FUI::Scaled(4.0f), Min.Y + FUI::Scaled(1.0f)}, {Max.X - FUI::Scaled(2.0f), Max.Y}, Label, Colors.Text);
+            Canvas.Text(TextPosition, Label, Colors.Text);
+        }
+        else if (FUI::MeasureText(Name, EUIFont::Small) <= Room)
+        {
+            Canvas.Text(TextPosition, Name, Colors.Text);
         }
         if (Canvas.IsHovered() && Mouse.X >= Min.X && Mouse.X <= Max.X && Mouse.Y >= Min.Y && Mouse.Y <= Max.Y)
         {
@@ -398,7 +501,7 @@ void MDeveloperTools::DrawTimeline(const FTraceFrame& Frame)
     if (Hovered != nullptr)
     {
         const float Milliseconds = static_cast<float>(Hovered->EndNanoseconds - Hovered->StartNanoseconds) / 1.0e6f;
-        FUI::Tooltip(FString::Format("{} · {:.3f} ms", Hovered->Name, Milliseconds));
+        FUI::Tooltip(FString::Format("{} \xC2\xB7 {}", Hovered->Name, FormatMilliseconds(Milliseconds)));
         if (Canvas.WasClicked())
         {
             SelectedZoneName = FString(Hovered->Name);
@@ -412,11 +515,18 @@ void MDeveloperTools::DrawTimeline(const FTraceFrame& Frame)
 
 void MDeveloperTools::DrawTimers(const FTraceFrame& Frame)
 {
-    static constexpr FUIColumn Columns[] = {{"Timer"}, {"Count", 56.0f}, {"Inclusive", 84.0f}, {"Exclusive", 84.0f}, {"Average", 84.0f}, {"Max", 84.0f}};
+    static constexpr FUIColumn Columns[] = {{"Timer"}, {"Count", 70.0f}, {"Inclusive", 90.0f}, {"Exclusive", 90.0f}, {"Average", 80.0f}, {"Max", 80.0f}};
     if (!FUI::BeginTable("Timers", Columns))
     {
         return;
     }
+
+    // Numbers line up on the right, in the monospace font
+    const auto Number = [](FStringView Text, EUITone Tone)
+    {
+        FUI::AlignRight(FUI::MeasureText(Text, EUIFont::Mono));
+        FUI::TextMono(Text, Tone);
+    };
     for (const FTraceTimer& Timer : Frame.ComputeTimers())
     {
         FUI::TableRow();
@@ -425,19 +535,30 @@ void MDeveloperTools::DrawTimers(const FTraceFrame& Frame)
         {
             SelectedZoneName = Timer.Name == SelectedZoneName ? FString() : FString(Timer.Name);
         }
+        FUI::Swatch(GetZoneColor(Timer.Name));
+        FUI::SameLine(6.0f);
         FUI::Text(Timer.Name);
         FUI::TableColumn();
-        FUI::TextMono(FString::Format("{}", Timer.Count), EUITone::Muted);
+        Number(FString::Format("{}", Timer.Count), EUITone::Muted);
         FUI::TableColumn();
-        FUI::TextMono(FString::Format("{:.3f}", Timer.InclusiveMilliseconds));
+        Number(FormatMilliseconds(static_cast<float>(Timer.InclusiveMilliseconds)), EUITone::Normal);
         FUI::TableColumn();
-        FUI::TextMono(FString::Format("{:.3f}", Timer.ExclusiveMilliseconds));
+        Number(FormatMilliseconds(static_cast<float>(Timer.ExclusiveMilliseconds)), EUITone::Muted);
         FUI::TableColumn();
-        FUI::TextMono(FString::Format("{:.3f}", Timer.InclusiveMilliseconds / static_cast<double>(Timer.Count)));
+        Number(FormatMilliseconds(static_cast<float>(Timer.InclusiveMilliseconds / static_cast<double>(Timer.Count))), EUITone::Muted);
         FUI::TableColumn();
-        FUI::TextMono(FString::Format("{:.3f}", Timer.MaxMilliseconds));
+        Number(FormatMilliseconds(static_cast<float>(Timer.MaxMilliseconds)), Timer.MaxMilliseconds > LongZoneMilliseconds ? EUITone::Error : EUITone::Muted);
     }
     FUI::EndTable();
+}
+
+FString MDeveloperTools::FormatMilliseconds(float Milliseconds)
+{
+    if (Milliseconds < 1.0f)
+    {
+        return FString::Format("{:.0f} \xC2\xB5s", Milliseconds * 1000.0f);
+    }
+    return FString::Format("{:.2f} ms", Milliseconds);
 }
 
 FColor MDeveloperTools::GetZoneColor(FStringView Name)

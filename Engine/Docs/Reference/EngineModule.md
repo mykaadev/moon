@@ -120,7 +120,7 @@ Rotations are in radians, counterclockwise as you see them on the screen, in bot
 | Call | Does |
 | --- | --- |
 | `SetClearColor(Color)` | color each frame starts with |
-| `GetOutputSize()` | drawable size in pixels (changes on resize) |
+| `GetOutputSize()` | drawable size in pixels: the game's part of the window, which the overlay's docked panels make smaller (changes on resize) |
 | `FillRect(Position, Size, Color)` | screen space: filled rectangle; Position is its top-left corner; alpha blends |
 | `DrawTexture(Texture, Position, Size, Rotation, Tint)` | screen space: an image that turns around its center; Tint multiplies its colors (white leaves them as they are) |
 | `DrawText(Font, Text, Position, Color)` | screen space: text; Position is the top-left corner of the first line; `\n` starts a new line |
@@ -178,10 +178,12 @@ Draw with the `FUI` widgets (`#include "UI/UI.h"`); [guide 5](../Guides/05-Build
 
 In Debug and Development builds, the developer key (F1 unless `FApplicationDesc::DeveloperKey` says otherwise) shows and hides the developer overlay:
 
-- a menu bar: **Window** lists every panel by group, then the layouts (the presets, the user's saved layouts, **Save layout as…** and **Reset to Default**); **View** switches between compact and comfortable density and the UI scale (100, 125 or 150%); at its end, the layout in use, with "· modified" after a change;
-- the panels, docked around the game: the engine's **Stats** (frame rate, frame time, frame count, fixed step, window size, UI scale, build), **Output Log** (`Debug.Output`: the recent log lines, filtered by level and text), **Insights** (closed at first; see below), **Console Variables** ([the console](#the-console)) and **Input** (the contexts and actions, live; see [Input](Input.md#the-input-panel)), and the panels the game registers. Right-click a tab to close it, move it to another side or float it.
+- a menu bar, with "Moon" at its start: **Window** lists every panel by group, then the layouts (the presets, the user's saved layouts, **Save layout as…** and **Reset to Default**); **View** switches between compact and comfortable density and the UI scale (100, 125 or 150%); at its end, the layout in use, with "· modified" after a change;
+- the panels, docked around the game: the engine's **Stats** (frame rate, frame time, frame count, fixed step, window size, UI scale, build), **Output Log** (`Debug.Output`: the recent log lines, with the time, the category and the message, filtered by level and text), **Insights** (closed at first; see below), **Console Variables** ([the console](#the-console)) and **Input** (the contexts and actions, live; see [Input](Input.md#the-input-panel)), and the panels the game registers. Right-click a tab to close it, move it to another side or float it.
 
-**Insights** is the profiler of the overlay: the frame graph with the 60 and 120 fps budget lines, the timeline of the selected frame with its [trace zones](CoreUtilities.md#profiling-ftrace) on each thread, and the time per zone name. Click a frame bar to look at it (recording pauses), **Next hitch** jumps to the next frame slower than 16.7 ms, and **Record** follows the newest frame again. The loop records `PollEvents`, `FixedUpdate`, `World.FixedUpdate`, `Update`, `World.Update`, `Render`, `UI` and `Present`; games add their own zones with `ENGINE_TRACE_SCOPE`.
+While the overlay shows, the game draws in the area between the menu bar and the docked panels, so no panel hides the HUD; the renderer's output size is that area.
+
+**Insights** is the profiler of the overlay: the frame graph with the 60 and 120 fps budget lines, the timeline of the selected frame with its [trace zones](CoreUtilities.md#profiling-ftrace) on each thread, and the time per zone name. Times show in milliseconds, or in microseconds under one millisecond. Click a frame bar to look at it (recording pauses), **Next hitch** jumps to the next frame slower than 16.7 ms (after the last, back to the first), **Stop recording** keeps the frames still, and **Record** follows the newest frame again. The loop records `PollEvents`, `FixedUpdate`, `World.FixedUpdate`, `Update`, `World.Update`, `Render`, `UI` and `Present`; games add their own zones with `ENGINE_TRACE_SCOPE`.
 
 `-ShowPanels=Debug.Insights,MyGame.Player` shows the overlay at start with those panels open and in front, and `-Layout=Debug` with that layout, for scripts and screenshots.
 
@@ -189,7 +191,7 @@ The overlay starts hidden; a game can show it with `Application.GetUI().SetPanel
 
 ## The console
 
-In Debug and Development builds, the console key (**`**, the key left of 1) opens a strip at the top of the window. Type a setting's name to see its value, its default and the layer it comes from; type its name and a value to change it until the program quits; type a command to run it. While you type, suggestions show matching commands and settings: **Tab** completes, **Up** and **Down** choose a suggestion or, without suggestions, walk the history. **Escape** closes it. Keys typed into the console do not reach the game. [Guide 9](../Guides/09-SettingsAndConsole.md) walks through it.
+In Debug and Development builds, the console key (**`**, the key left of 1) opens a see-through strip over the top half of the window. Type a setting's name to see its value, its default and the layer it comes from; type its name and a value to change it until the program quits; type a command to run it. While you type, suggestions show matching commands and settings: **Tab** completes, **Up** and **Down** choose a suggestion or, without suggestions, walk the history. **Escape** closes it. Keys typed into the console do not reach the game. [Guide 9](../Guides/09-SettingsAndConsole.md) walks through it.
 
 | Command | Does |
 | --- | --- |
@@ -197,10 +199,10 @@ In Debug and Development builds, the console key (**`**, the key left of 1) open
 | `cvars <prefix>` | lists the settings, or those whose names start with the prefix |
 | `reset <setting>` | undoes the console's change to a setting |
 | `clear` | removes the output |
-| `stat fps`, `stat unit`, `stat none` | show or hide the frame rate, the frame, game, render and UI times of the last frame, or neither, in the corner of the game |
+| `stat fps`, `stat unit`, `stat none` | show or hide the frame rate, the frame, game, render and UI times and the fixed steps of the last frame against `p.MaxStepsPerFrame`, or neither, in the top-right corner of the game |
 | `slomo <scale>` | sets the cheat `p.TimeScale`: 0.5 is half speed, 0 pauses |
 
-The overlay's **Console Variables** panel (`Debug.ConsoleVariables`) lists every setting with its value, default, layer and flags, and edits values in the console layer. **Save changes to User** moves the console's changes into the user's settings file.
+The overlay's **Console Variables** panel (`Debug.ConsoleVariables`) lists every setting with its value (in amber when it differs from the default), default, layer and flags, and edits values in the console layer. **Save changes to User** moves the console's changes into the user's settings file; it is off when the run keeps no user settings, as in automated runs.
 
 `-Exec="stat unit;show colliders"` runs commands after the game's `OnStart`, and logs each answer.
 

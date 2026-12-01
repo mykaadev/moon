@@ -50,6 +50,9 @@ private:
     /** Draws the frame rate and the frame times in the top-right corner */
     void DrawStats();
 
+    /** Draws the last row of the Console Variables panel: what console changes do, and the button that keeps them */
+    void DrawVariablesFooter();
+
     /** Draws the Console Variables panel */
     void DrawVariablesPanel();
 
@@ -67,7 +70,7 @@ private:
 
 private: // Variables
     /** The most suggestions shown */
-    static constexpr int32 MaxSuggestions = 8;
+    static constexpr int32 MaxSuggestions = 6;
 
     /** The application, which owns the developer tools */
     class MApplication& Application;

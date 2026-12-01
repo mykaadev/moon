@@ -70,6 +70,9 @@ private:
     /** The color of the zones named Name, the same in every frame */
     [[nodiscard]] static FColor GetZoneColor(FStringView Name);
 
+    /** A time for people: microseconds under one millisecond, such as "450 µs", and "1.25 ms" above */
+    [[nodiscard]] static FString FormatMilliseconds(float Milliseconds);
+
 private: // Variables
     /** The most log lines kept; older ones are dropped */
     static constexpr int32 MaxLogLines = 2000;
@@ -105,13 +108,16 @@ private: // Variables
     static constexpr int32 GraphFrames = 240;
 
     /** Frame time of the top of the frame graph, in milliseconds: 30 frames per second */
-    static constexpr float GraphTopMilliseconds = 33.3f;
+    static constexpr float GraphTopMilliseconds = 30.0f;
 
     /** Frame time budget at 60 frames per second, in milliseconds */
     static constexpr float Budget60Milliseconds = 16.7f;
 
     /** Frame time budget at 120 frames per second, in milliseconds */
     static constexpr float Budget120Milliseconds = 8.3f;
+
+    /** A zone longer than this, in milliseconds, shows its maximum in red */
+    static constexpr float LongZoneMilliseconds = 4.0f;
 
     /** The frame that Insights shows, or 0 for the newest */
     uint64 SelectedFrameIndex = 0;

@@ -175,8 +175,8 @@ FUI::SameLine(0.0f);
 FUI::BeginPanel("Main", {0.0f, Available.Y}, EUISurface::Base, false);
 FUI::Title("Projects");
 FUI::BeginPanel("Output", {0.0f, FUI::Scaled(160.0f)});
-FUI::PanelHeader("Output", "Building...");
-FUI::BeginLog("Log", {0.0f, 0.0f});
+FUI::PanelHeader("Output", "Building\xE2\x80\xA6");
+FUI::BeginLog("Log", {0.0f, 0.0f}, EUILog::Plain);
 for (const FString& Line : LogLines) { FUI::LogLine(Line); }
 FUI::EndLog(true);
 FUI::EndPanel();

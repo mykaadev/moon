@@ -175,6 +175,12 @@ void MRenderer::SetCamera(const FCamera2D& InCamera)
 
 FVector2 MRenderer::GetOutputSize() const
 {
+    if (SDL_RenderViewportSet(SdlRenderer))
+    {
+        SDL_Rect Viewport{};
+        SDL_GetRenderViewport(SdlRenderer, &Viewport);
+        return {static_cast<float>(Viewport.w), static_cast<float>(Viewport.h)};
+    }
     int Width = 0;
     int Height = 0;
     SDL_GetCurrentRenderOutputSize(SdlRenderer, &Width, &Height);
@@ -260,6 +266,17 @@ void MRenderer::BeginFrame()
     SDL_SetRenderScale(SdlRenderer, 1.0f, 1.0f);
     SDL_SetRenderDrawColor(SdlRenderer, ClearColor.R, ClearColor.G, ClearColor.B, ClearColor.A);
     SDL_RenderClear(SdlRenderer);
+}
+
+void MRenderer::SetViewport(FVector2 Position, FVector2 Size)
+{
+    const SDL_Rect Viewport{static_cast<int>(Position.X), static_cast<int>(Position.Y), FMath::Max(static_cast<int>(Size.X), 1), FMath::Max(static_cast<int>(Size.Y), 1)};
+    SDL_SetRenderViewport(SdlRenderer, &Viewport);
+}
+
+void MRenderer::ResetViewport()
+{
+    SDL_SetRenderViewport(SdlRenderer, nullptr);
 }
 
 void MRenderer::EndFrame()

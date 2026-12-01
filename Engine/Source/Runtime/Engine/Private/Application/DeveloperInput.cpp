@@ -52,12 +52,10 @@ void MDeveloperInput::Update()
     for (const FInputActionEvent& Event : Application.GetInput().GetActions().GetEvents())
     {
         Events.Add(Event);
-        EventFrames.Add(Application.GetFrameCount());
     }
     while (Events.Num() > MaxEvents)
     {
         Events.RemoveAt(0);
-        EventFrames.RemoveAt(0);
     }
 }
 
@@ -106,73 +104,121 @@ void MDeveloperInput::DrawPanel()
         FUI::EndTable();
     }
 
+    // Each two-axis action as a pad, then every other action as a lamp
     FUI::SectionLabel("Actions");
-    static constexpr FUIColumn ActionColumns[] = {{"", 36.0f}, {"Action"}, {"Type", 56.0f}, {"Value", 96.0f}, {"Bindings"}};
-    // The recent events keep a few lines below the actions
     const TArray<FInputActionInfo> ActionInfos = Actions.GetActions();
-    const float ActionsHeight = FMath::Min(FUI::GetTableHeight(ActionInfos.Num()), FUI::GetAvailableSize().Y - FUI::Scaled(140.0f));
-    if (FUI::BeginTable("Actions", ActionColumns, FMath::Max(ActionsHeight, FUI::Scaled(80.0f))))
+    TArray<const FInputActionInfo*> Lamps;
+    bool bFirstPad = true;
+    for (const FInputActionInfo& Action : ActionInfos)
     {
-        for (const FInputActionInfo& Action : ActionInfos)
+        if (Action.Type != EInputValueType::Axis2D)
         {
-            FUI::TableRow();
-            FUI::TableColumn();
-            if (Action.bActive)
-            {
-                FUI::Badge("on", EUITone::Ok);
-            }
-            else
-            {
-                FUI::Text("off", EUITone::Faint);
-            }
-            FUI::TableColumn();
-            FUI::TextMono(Action.Name);
-            FUI::TableColumn();
-            FUI::Text(FInputActionSet::GetTypeName(Action.Type), EUITone::Muted);
-            FUI::TableColumn();
-            switch (Action.Type)
-            {
-            case EInputValueType::Bool:
-                FUI::TextMono(Action.bActive ? "true" : "false");
-                break;
-            case EInputValueType::Axis1D:
-                FUI::TextMono(FString::Format("{:+.2f}", Action.Value.X));
-                break;
-            case EInputValueType::Axis2D:
-                DrawStick(Action.Name, Action.Value);
-                FUI::SameLine();
-                FUI::TextMono(FString::Format("{:+.2f}, {:+.2f}", Action.Value.X, Action.Value.Y));
-                break;
-            }
-            FUI::TableColumn();
-            const FString Bindings = FString::Join(Action.Bindings, ", ");
-            FUI::Text(Bindings, EUITone::Muted);
-            FUI::Tooltip(FString::Join(Action.Bindings, "\n"));
+            Lamps.Add(&Action);
+            continue;
         }
-        FUI::EndTable();
+        if (!bFirstPad)
+        {
+            FUI::SameLine(14.0f);
+        }
+        DrawPad(Action);
+        bFirstPad = false;
     }
 
+    // Lamp cards fill the width in columns at least 150 px wide
+    const float Gap = FUI::Scaled(6.0f);
+    const float Available = FUI::GetAvailableSize().X;
+    const int32 Columns = FMath::Max(1, static_cast<int32>((Available + Gap) / (FUI::Scaled(150.0f) + Gap)));
+    const float LampWidth = (Available - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns);
+    for (int32 Index = 0; Index < Lamps.Num(); ++Index)
+    {
+        if (Index % Columns != 0)
+        {
+            FUI::SameLine(6.0f);
+        }
+        DrawLamp(*Lamps[Index], LampWidth);
+    }
+
+    // The newest event first: green when an action started, amber when a context blocked it
     FUI::SectionLabel("Recent");
-    FUI::BeginLog("Events", {0.0f, 0.0f});
-    for (int32 Index = 0; Index < Events.Num(); ++Index)
+    FUI::BeginLog("Events", {0.0f, 0.0f}, EUILog::Plain);
+    for (int32 Index = Events.Num() - 1; Index >= 0; --Index)
     {
         const FInputActionEvent& Event = Events[Index];
-        FUI::LogLine(FString::Format("{:>6}  {} {}", EventFrames[Index], Event.Action, Event.Text), Event.bBlocked ? EUITone::Warning : EUITone::Normal);
+        const EUITone Tone = Event.Change == EInputActionChange::Started ? EUITone::Ok : (Event.Change == EInputActionChange::Blocked ? EUITone::Warning : EUITone::Faint);
+        FUI::LogLine(FormatEvent(Event), Tone);
     }
-    FUI::EndLog(true);
+    if (Events.IsEmpty())
+    {
+        FUI::LogLine("Press keys or buttons; what they do shows here.", EUITone::Faint);
+    }
+    FUI::EndLog(false);
 }
 
-void MDeveloperInput::DrawStick(FStringView Id, FVector2 Value)
+void MDeveloperInput::DrawPad(const FInputActionInfo& Action)
 {
-    const FUICanvas Canvas(Id, {FUI::Scaled(18.0f), FUI::Scaled(18.0f)});
-    const FVector2 Size = Canvas.GetSize();
     const FUIColors& Colors = FUI::GetStyle().Colors;
-    Canvas.StrokeRect({0.0f, 0.0f}, Size, Colors.ControlLine);
+    const float Diameter = FUI::Scaled(120.0f);
+    const float ColumnWidth = FUI::Scaled(150.0f);
+    FUI::BeginGroup();
+    {
+        const FUICanvas Canvas(Action.Name, {ColumnWidth, Diameter});
+        const FVector2 Center{ColumnWidth * 0.5f, Diameter * 0.5f};
+        const float Radius = Diameter * 0.5f;
+        Canvas.FillCircle(Center, Radius, Colors.Field);
+        Canvas.StrokeCircle(Center, Radius, Colors.Line);
+        Canvas.Line({Center.X, 0.0f}, {Center.X, Diameter}, Colors.LineSoft);
+        Canvas.Line({Center.X - Radius, Center.Y}, {Center.X + Radius, Center.Y}, Colors.LineSoft);
 
-    // Forward is up on screen
-    const FVector2 Center{Size.X * 0.5f + Value.X * Size.X * 0.4f, Size.Y * 0.5f - Value.Y * Size.Y * 0.4f};
-    const float Dot = FUI::Scaled(2.0f);
-    Canvas.FillRect(Center - FVector2{Dot, Dot}, Center + FVector2{Dot, Dot}, Colors.Accent);
+        // Forward is up on the pad
+        const float Reach = Radius - FUI::Scaled(7.0f);
+        Canvas.FillCircle({Center.X + Action.Value.X * Reach, Center.Y - Action.Value.Y * Reach}, FUI::Scaled(7.0f), Colors.Accent);
+    }
+    // The label is centered under the pad; Indent takes sizes before scaling
+    const FString Label = FString::Format("{} ({:+.2f}, {:+.2f})", Action.Name, Action.Value.X, Action.Value.Y);
+    const float LabelIndent = FMath::Max(0.0f, (ColumnWidth - FUI::MeasureText(Label, EUIFont::Mono)) * 0.5f) / FUI::Scaled(1.0f);
+    FUI::Indent(LabelIndent);
+    FUI::TextMono(Label, EUITone::Muted);
+    FUI::Unindent(LabelIndent);
+    FUI::EndGroup();
+}
+
+void MDeveloperInput::DrawLamp(const FInputActionInfo& Action, float Width)
+{
+    const FUIStyle& Style = FUI::GetStyle();
+    const FUIColors& Colors = Style.Colors;
+    const bool bOff = !Action.bInActiveContext;
+    const bool bOn = Action.bActive && !bOff;
+    const FString State = bOff ? FString("context off")
+        : (!bOn ? FString("idle") : (Action.Type == EInputValueType::Axis1D ? FString::Format("{:+.2f}", Action.Value.X) : FString("triggered")));
+
+    const FUICanvas Canvas(FString::Format("Lamp.{}", Action.Name), {Width, FUI::Scaled(40.0f)});
+    const FVector2 Size = Canvas.GetSize();
+    const FUIChipColors OnColors = Style.GetChipColors(EUITone::Ok);
+    Canvas.FillRect(FVector2::Zero(), Size, bOn ? OnColors.Background : Colors.PanelHeader, FUI::Scaled(4.0f));
+    Canvas.StrokeRect(FVector2::Zero(), Size, bOn ? FColor::Lerp(OnColors.Background, OnColors.Text, 0.25f) : Colors.LineSoft, 1.0f, FUI::Scaled(4.0f));
+    const float Middle = Size.Y * 0.5f;
+    Canvas.FillCircle({FUI::Scaled(15.0f), Middle}, FUI::Scaled(5.0f), bOn ? Colors.Ok : (bOff ? Colors.Line : Colors.TextDim));
+
+    const float StateWidth = FUI::MeasureText(State, EUIFont::MonoSmall);
+    const float NameLeft = FUI::Scaled(28.0f);
+    {
+        const float NameRoom = Size.X - NameLeft - StateWidth - FUI::Scaled(18.0f);
+        Canvas.TextInBox({NameLeft, Middle - FUI::GetLineHeight(EUIFont::Text) * 0.5f}, {NameLeft + NameRoom, Size.Y}, Action.Name, bOff ? Colors.TextFaint : Colors.Text);
+    }
+    const FUIFontScope Small(EUIFont::MonoSmall);
+    Canvas.Text({Size.X - StateWidth - FUI::Scaled(10.0f), Middle - FUI::GetLineHeight(EUIFont::MonoSmall) * 0.5f}, State, Colors.TextFaint);
+    FUI::Tooltip(FString::Join(Action.Bindings, "\n"));
+}
+
+FString MDeveloperInput::FormatEvent(const FInputActionEvent& Event)
+{
+    switch (Event.Change)
+    {
+    case EInputActionChange::Started: return FString::Format("{} \xE2\x86\x92 {}", Event.Input, Event.Action);
+    case EInputActionChange::Ended:   return FString::Format("{} ended", Event.Action);
+    case EInputActionChange::Blocked: return FString::Format("{} \xE2\x86\x92 {} (blocked: {} consumes it)", Event.Input, Event.Action, Event.BlockedBy);
+    }
+    return Event.Action;
 }
 
 #endif

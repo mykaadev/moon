@@ -47,7 +47,8 @@ void MConsole::Execute(FStringView Line)
         const FString Value = FString(FStringView(Text).RightChop(Words[0].Len()).TrimStartAndEnd());
         if (const TResult<void> Set = Settings.SetValue(Setting->Name, Value, ESettingLayer::Console); Set.IsError())
         {
-            Print(Set.GetError().Message, EConsoleTone::Error);
+            // A setting read at start is a rule, not a mistake, so the answer is a warning
+            Print(Set.GetError().Message, Setting->bReadOnly ? EConsoleTone::Warning : EConsoleTone::Error);
             return;
         }
         Print(FString::Format("{} = {}", Setting->Name, Settings.FindSetting(Setting->Name)->Value), EConsoleTone::Success);
@@ -160,7 +161,7 @@ void MConsole::RegisterOwnCommands()
                 Names.Add(Command->Name);
             }
             Console.Print(FString::Format("Commands: {}.", FString::Join(Names, ", ")));
-            Console.Print("Settings: type a name to see its value, or a name and a value to change it until the program quits. Try cvars r.", EConsoleTone::Muted);
+            Console.Print("Variables: type a name to read it, or a name and a value to set it. Try cvars r.", EConsoleTone::Muted);
         },
     });
     RegisterCommand({

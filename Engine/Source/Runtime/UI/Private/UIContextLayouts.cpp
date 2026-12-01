@@ -334,9 +334,13 @@ void MUIContext::DrawPanels()
             ImGui::SetNextWindowFocus();
         }
 
-        // Docking places windows through their settings, which live in memory only
-        bool bOpen = true;
-        const bool bVisible = ImGui::Begin(Name.GetCStr(), Desc.bCanClose ? &bOpen : nullptr);
+        // Docking places windows through their settings, which live in memory only. A tab is only
+        // its title: the tab menu and the Window menu close panels, so there are no close buttons,
+        // no tab-list button and no collapse arrow
+        ImGuiWindowClass Class;
+        Class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton;
+        ImGui::SetNextWindowClass(&Class);
+        const bool bVisible = ImGui::Begin(Name.GetCStr(), nullptr, ImGuiWindowFlags_NoCollapse);
 
         // A new window takes focus before docking moves it, so ask again after its first frame
         if (bFocus && !ImGui::IsWindowAppearing())
@@ -354,10 +358,6 @@ void MUIContext::DrawPanels()
             ImGui::PopItemWidth();
         }
         ImGui::End();
-        if (!bOpen)
-        {
-            Panels.SetOpen(Desc.Id, false);
-        }
     }
     UpdateLayoutModified();
 }
@@ -451,14 +451,19 @@ void MUIContext::UpdateLayoutModified()
 
 void MUIContext::DrawTabMenu(const FUIPanel& Panel)
 {
-    // Right after Begin, the last item is the panel's tab or title bar
-    if (!ImGui::BeginPopupContextItem("##TabMenu"))
+    // Right after Begin, the last item is the panel's tab or title bar. The menu's window takes the border while it begins
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Style.Colors.PopupLine));
+    const bool bMenuOpen = ImGui::BeginPopupContextItem("##TabMenu");
+    ImGui::PopStyleColor();
+    if (!bMenuOpen)
     {
         return;
     }
     const FString Id = Panel.Desc.Id;
     const TOptional<EUIDock> Dock = GetPanelDock(Panel.Desc);
     const ImGuiID DockId = ImGui::GetWindowDockID();
+    const ImGuiDockNode* const DockNode = ImGui::GetWindowDockNode();
+    const bool bHasOtherTabs = DockNode != nullptr && DockNode->Windows.Size > 1;
     const auto IsAt = [&Dock](std::initializer_list<EUIDock> Places)
     {
         for (const EUIDock Place : Places)
@@ -471,11 +476,15 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
         return false;
     };
 
+    {
+        const FUIFontScope Scope(EUIFont::Small);
+        FUI::Text(Panel.Desc.Title, EUITone::Faint);
+    }
     if (FUI::MenuItem("Close", "", false, Panel.Desc.bCanClose))
     {
         Panels.SetOpen(Id, false);
     }
-    if (FUI::MenuItem("Close other tabs", "", false, DockId != 0))
+    if (FUI::MenuItem("Close other tabs", "", false, bHasOtherTabs))
     {
         for (const FUIPanel& Other : Panels.GetPanels())
         {
@@ -525,44 +534,41 @@ void MUIContext::DrawSaveLayoutDialog()
         return;
     }
 
-    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    if (!ImGui::BeginPopupModal(DialogName, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings))
+    if (!FUI::BeginDialog(DialogName))
     {
         bSaveLayoutDialogOpen = false;
         return;
     }
     FUI::Title("Save layout as");
+    FUI::Space(4.0f);
     FUI::Text("Saves where the panels are now, under a name of your own.", EUITone::Muted);
-    FUI::Space(6.0f);
+    FUI::Space(8.0f);
     if (ImGui::IsWindowAppearing())
     {
         ImGui::SetKeyboardFocusHere();
     }
-    FUI::SetNextWidth(FUI::Scaled(320.0f));
+    FUI::SetNextWidth(FUI::Scaled(FUI::DialogWidth));
     FUI::TextField("LayoutName", SaveLayoutName, "My layout");
-    FUI::Space(8.0f);
-    const bool bSave = FUI::Button("Save", EUIButton::Primary, EUIIcon::Save) || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
-    FUI::SameLine();
-    const bool bCancel = FUI::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
-    if (bSave)
+    const EUIConfirm Choice = FUI::DialogButtons("Save", EUIButton::Primary, !FStringView(SaveLayoutName).TrimStartAndEnd().IsEmpty());
+    if (Choice == EUIConfirm::Confirmed)
     {
         if (const TResult<void> Saved = SaveLayoutAs(SaveLayoutName); Saved.IsError())
         {
+            // The dialog opens again in the next frame, so the user can choose another name
             Notify(EUINotify::Error, Saved.GetError().Message);
+            bSaveLayoutDialogRequested = true;
         }
         else
         {
             Notify(EUINotify::Success, FString::Format("Saved the layout \"{}\".", LayoutName));
             bSaveLayoutDialogOpen = false;
-            ImGui::CloseCurrentPopup();
         }
     }
-    else if (bCancel)
+    else if (Choice == EUIConfirm::Cancelled)
     {
         bSaveLayoutDialogOpen = false;
-        ImGui::CloseCurrentPopup();
     }
-    ImGui::EndPopup();
+    FUI::EndDialog();
 }
 
 void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)

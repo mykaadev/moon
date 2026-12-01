@@ -40,8 +40,14 @@ private:
     /** Draws the Input panel */
     void DrawPanel();
 
-    /** Draws a small square with a dot at a 2D action's value */
-    static void DrawStick(FStringView Id, FVector2 Value);
+    /** Draws a round pad with a dot at a two-axis action's value, and its name and value below */
+    static void DrawPad(const struct FInputActionInfo& Action);
+
+    /** Draws a lamp card Width pixels wide: a dot, the action's name, and whether it is idle, triggered or off */
+    static void DrawLamp(const struct FInputActionInfo& Action, float Width);
+
+    /** The line for an event in the recent list, such as "Keyboard.W → Move" */
+    [[nodiscard]] static FString FormatEvent(const struct FInputActionEvent& Event);
 
 private: // Variables
     /** The most events kept */
@@ -55,9 +61,6 @@ private: // Variables
 
     /** Recent events, oldest first */
     TArray<FInputActionEvent> Events;
-
-    /** The frame of each recent event */
-    TArray<uint64> EventFrames;
 };
 
 #endif

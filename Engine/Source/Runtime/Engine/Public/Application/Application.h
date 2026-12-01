@@ -129,6 +129,9 @@ public: // Functions
     /** The command line that the application started with */
     [[nodiscard]] const FCommandLine& GetCommandLine() const { return Desc.CommandLine; }
 
+    /** The name of the program, as in its window title */
+    [[nodiscard]] const FString& GetTitle() const { return Desc.Title; }
+
     /** Loads the .input asset Id and adds its contexts and actions to the input */
     TResult<void> AddInputActions(FAssetId Id);
 

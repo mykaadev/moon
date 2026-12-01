@@ -59,6 +59,9 @@ private:
         /** The game's version, or empty */
         FString Version;
 
+        /** When the launcher last opened or created it, in seconds since 1970, or 0 when unknown */
+        int64 OpenedAt = 0;
+
         /** True when the project names startup data */
         bool bHasStartupData = false;
 
@@ -76,17 +79,29 @@ private:
         EUITone Tone = EUITone::Faint;
     };
 
-    /** Draws the sidebar: the engine, the navigation and the engine folder */
+    /** Draws the sidebar: the engine, the navigation and the toolchain */
     void DrawSidebar(class MApplication& Application, bool bCompact);
+
+    /** Draws the toolchain card at the bottom of the sidebar: the compiler, CMake and ccache that built the launcher */
+    void DrawToolchain();
 
     /** Draws the project list, the details of the selected project, and the build output */
     void DrawProjectsView(class MApplication& Application);
 
-    /** Draws the striped project list */
+    /** Draws the project list: a picture, the name and folder, the status and when it was opened */
     void DrawProjectList(FVector2 Size);
 
     /** Draws the details and the actions of the selected project */
-    void DrawProjectDetails(FVector2 Size);
+    void DrawProjectDetails(class MApplication& Application, FVector2 Size);
+
+    /** Draws the picture area of the selected project: a placeholder until projects keep screenshots */
+    static void DrawProjectPicture(const FProjectEntry& Project);
+
+    /** Draws a template as a card with a picture, Width pixels wide; true when it is clicked */
+    [[nodiscard]] static bool DrawTemplateCard(const FProjectTemplate& Template, bool bSelected, float Width);
+
+    /** Draws the templates as cards in a grid; true when one is clicked, which becomes the selected template */
+    bool DrawTemplateGrid();
 
     /** Draws the build state and the build log */
     void DrawOutput(FVector2 Size);
@@ -124,6 +139,21 @@ private:
     /** Shows an error notification and writes it to the log */
     static void ShowError(FStringView Text);
 
+    /** Asks for the .project file of the selected project, whose folder is missing */
+    void LocateSelectedProject(class MApplication& Application);
+
+    /** Why the new-project form cannot create its project: a bad name, a duplicate, or a folder that exists; ok when it can */
+    [[nodiscard]] TResult<void> ValidateNewProject() const;
+
+    /** How far the build got, from 0 to 1, read from the build's "[step/steps]" lines */
+    [[nodiscard]] float GetBuildProgress() const;
+
+    /** When a project was opened, for people: "Today, 18:52", "Yesterday", "3 days ago", "3 weeks ago" */
+    [[nodiscard]] static FString FormatOpenedTime(int64 OpenedAt);
+
+    /** The time now, in seconds since 1970 */
+    [[nodiscard]] static int64 GetUnixSeconds();
+
     /** The status of Project, for its badge */
     [[nodiscard]] FProjectStatus GetStatus(const FProjectEntry& Project) const;
 
@@ -159,13 +189,19 @@ private: // Variables
     static constexpr float StackedDetailsBelowWidth = 600.0f;
 
     /** Width of the sidebar, in pixels before scaling */
-    static constexpr float SidebarWidth = 196.0f;
+    static constexpr float SidebarWidth = 220.0f;
 
     /** Width of the icon-only sidebar, in pixels before scaling */
     static constexpr float CompactSidebarWidth = 48.0f;
 
     /** Width of the details panel beside the list, in pixels before scaling */
-    static constexpr float DetailsWidth = 330.0f;
+    static constexpr float DetailsWidth = 320.0f;
+
+    /** Height of the Output panel, in pixels before scaling */
+    static constexpr float OutputHeight = 210.0f;
+
+    /** Width of the search field, in pixels before scaling */
+    static constexpr float SearchWidth = 240.0f;
 
     /** The build configurations, in the order of the configuration control */
     static constexpr FStringView Configurations[] = {"Debug", "Development", "Shipping"};
@@ -198,7 +234,7 @@ private: // Variables
     int32 SelectedTemplate = 0;
 
     /** Text of the name field */
-    FString NewProjectName;
+    FString NewProjectName = "MyGame";
 
     /** Text of the folder field */
     FString NewProjectFolder;
@@ -217,6 +253,12 @@ private: // Variables
 
     /** The folder of the last project whose build failed, or empty */
     FString FailedProjectDirectory;
+
+    /** The .project file whose new place the Open dialog is asked for, or empty */
+    FString LocatingProjectFile;
+
+    /** A line that Output shows until the next build, such as "Created MyGame…" */
+    FString OutputNote;
 
     /** The build log, split into lines */
     TArray<FString> LogLines;

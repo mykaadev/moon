@@ -1,0 +1,259 @@
+# A Trip to the Moon
+
+This page follows Moon Miner from its `main()` to the moment a behavior's `OnStart()` runs, in the order the code runs. Each stop names the file and the function, so you can read them side by side. The parts themselves are explained elsewhere: [Architecture](Architecture.md) for folders and modules, [Engine Module](EngineModule.md) for the application, [World](World.md) for entities, systems and behaviors. [Guide 3](../Guides/03-WritingGameCode.md#the-callbacks) and [guide 11](../Guides/11-BuildingOnTheWorld.md) show the same path from the game's side.
+
+## The whole trip
+
+```text
+main()                                  <Project>/Intermediate/<Configuration>/Generated/MoonMinerGameMain.cpp
+└─ RunGameProgram                       Programs/Game/Private/GameProgram.cpp
+   ├─ FCommandLine::Parse, -Verbose
+   ├─ FProjectDescriptor::Load          MoonMiner.project
+   ├─ FApplicationDesc, ApplyCommandLine
+   ├─ MApplication::Create              Runtime/Engine/Private/Application/Application.cpp
+   │  ├─ InitializeSettings             settings files, command line, the engine's settings
+   │  ├─ SDL_Init, SDL_CreateWindow
+   │  ├─ MRenderer::Create
+   │  ├─ MAssetManager::Create          the asset registry
+   │  ├─ MWorld::Create, MWorldRenderer
+   │  ├─ the startup data               Content/GameData.toml
+   │  └─ InitializeImGui                ImGui, MUIContext, MDeveloperTools
+   ├─ CreateGame                        IMPLEMENT_GAME(MMoonMinerGame)
+   └─ MApplication::Run
+      ├─ MMoonMinerGame::OnStart        content, input actions, systems, entities
+      ├─ -Exec commands
+      └─ each frame
+         ├─ PollEvents, UpdateActions, BeginImGuiFrame
+         ├─ RunFixedSteps               N times: OnFixedUpdate, then MWorld::FixedUpdate
+         ├─ OnUpdate, then MWorld::Update, then the developer tools
+         ├─ clear, camera, OnRenderBackground, sprites, OnRender, tool UI
+         └─ present
+MWorld::FixedUpdate, MWorld::Update     Runtime/World/Private/World.cpp
+   └─ StartBehaviors
+      └─ MBehavior::OnStart             the end of the trip
+```
+
+The right column says where each step lives. Source paths are under `Engine/Source/`; `MoonMiner.project` and `Content/` are in the project's folder.
+
+## 1. `main()`
+
+A game has no `main()` in its source. [`engine_project`](BuildSystem.md#engine_project) in `Projects/MoonMiner/CMakeLists.txt` fills the template [GameMain.cpp.in](../../CMake/Templates/GameMain.cpp.in) with the project's name, and writes `Intermediate/<Configuration>/Generated/MoonMinerGameMain.cpp` ([EngineModule.cmake](../../CMake/EngineModule.cmake)). It is one call:
+
+```cpp
+int main(int ArgumentCount, char** Arguments)
+{
+    return RunGameProgram(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@", &CreateGame);
+}
+```
+
+`CreateGame` is the function that [`IMPLEMENT_GAME(MMoonMinerGame)`](EngineModule.md#mapplicationclient-and-mgame) defines, on the last line of [MoonMinerGame.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MoonMinerGame.cpp); [Game.h](../../Source/Runtime/Engine/Public/Application/Game.h) declares it. `main()` only passes it on.
+
+## 2. The command line and the project file
+
+[`RunGameProgram`](../../Source/Programs/Game/Private/GameProgram.cpp) is the code that every game shares. It first parses the arguments into an [`FCommandLine`](CoreUtilities.md#command-line-fcommandline); `-Verbose` lowers the log level at once, so even the first messages show. Then it [finds the project file](ProjectsAndLauncher.md#how-a-game-finds-its-project): `-Project=File`, or `MoonMiner.project` two folders above the executable. `FProjectDescriptor::Load` ([ProjectDescriptor.cpp](../../Source/Runtime/Projects/Private/ProjectDescriptor.cpp)) reads and checks it. A missing or broken file ends the program with exit code 1, before any window opens.
+
+The game program then fills an [`FApplicationDesc`](EngineModule.md#fapplicationdesc):
+
+| Field | Moon Miner's value | From |
+| --- | --- | --- |
+| `Title` | `MoonMiner` | the name in `main()` |
+| `ContentDirectory` | `Projects/MoonMiner/Content` | the folder of the `.project` file |
+| `ConfigDirectory` | `Projects/MoonMiner/Config` | the same folder; Moon Miner has no settings files yet |
+| `StartupData` | the id of `Content/GameData.toml` | `StartupData` in [`MoonMiner.project`](ProjectsAndLauncher.md#the-project-file) |
+| `CommandLine`, `ExitAfterFrames`, `ScreenshotPath` | as given | `Desc.ApplyCommandLine(CommandLine)` |
+
+`ApplyCommandLine` ([Application.cpp](../../Source/Runtime/Engine/Private/Application/Application.cpp)) keeps the whole command line, so the game can read its own options later, and checks `-ExitAfterFrames=N` and `-Screenshot=File`. A bad value also ends the program with exit code 1.
+
+## 3. Creating the application
+
+`MApplication::Create` ([Application.cpp](../../Source/Runtime/Engine/Private/Application/Application.cpp)) builds the [application](EngineModule.md#mapplication) in this order. A step that fails returns a readable error; `RunGameProgram` logs it and returns 1. After the settings step, an early return is safe: the destructor releases whatever exists.
+
+| # | Step | Code | Fails when |
+| --- | --- | --- | --- |
+| 1 | the object, with its console and its input | `new MApplication(Desc)` | never |
+| 2 | the settings | `InitializeSettings` | `p.FixedStepRate` is not above 0 |
+| 3 | the platform layer: video and gamepads | `SDL_Init` | there is no display |
+| 4 | the window | `SDL_CreateWindow` | SDL cannot open it |
+| 5 | the renderer | `MRenderer::Create` | SDL cannot make a renderer |
+| 6 | the asset manager and its registry | `MAssetManager::Create` | a `.meta` file in `Content/` is broken |
+| 7 | the game's world and its renderer | `MWorld::Create`, `MWorldRenderer` | never |
+| 8 | the startup data | `Assets->LoadData(Desc.StartupData)` | the id is unknown, or the file does not parse |
+| 9 | ImGui, the UI layer, the developer tools | `InitializeImGui` | the UI fonts or the ImGui backends cannot start |
+
+The next three sections walk through these steps.
+
+## 4. The console and the settings
+
+Two members exist as soon as the object does: `MConsole Console{Settings}`, whose constructor registers `help`, `cvars`, `reset` and `clear` ([Console.cpp](../../Source/Runtime/Engine/Private/Console/Console.cpp)), and `MInput Input`, still without actions. Then `InitializeSettings` fills the [settings layers](Settings.md#layers). The files come first, so each setting gets its value the moment it registers:
+
+```cpp
+LoadFile(ESettingLayer::Project, FPath::Combine(Desc.ConfigDirectory, "Project.toml"));
+LoadFile(ESettingLayer::Platform, FPath::Combine(Desc.ConfigDirectory, FString::Format("Platforms/{}.toml", SDL_GetPlatform())));
+// ... the user's file, except in Shipping builds and automated runs
+Settings.LoadCommandLine(Desc.CommandLine);
+
+VSyncSetting = Settings.Register<bool>({
+    .Name = "r.VSync",
+    // ...
+}, Desc.bVSync);
+```
+
+The last argument of `Register` is the Default layer, here a field of `FApplicationDesc`. The engine registers [its settings](Settings.md#the-engines-settings) this way, then the `slomo` command. A broken file is reported and skipped. The Console layer stays empty until someone types into [the console](EngineModule.md#the-console). Moon Miner registers its own setting later, in `OnStart`; a value for it in a file read here still applies. `MSettings` lives in Core ([Settings.cpp](../../Source/Runtime/Core/Private/Settings/Settings.cpp)).
+
+## 5. The window, the renderer, the assets and the world
+
+`SDL_Init` starts video and gamepads, and `SDL_CreateWindow` opens a resizable 1280 × 720 window titled `MoonMiner`. [`MRenderer::Create`](../../Source/Runtime/Engine/Private/Rendering/Renderer.cpp) makes SDL's 2D renderer for that window, and turns on vsync when `r.VSync` says so. [`MAssetManager::Create`](../../Source/Runtime/Engine/Private/Assets/AssetManager.cpp) builds the [asset registry](Assets.md#the-registry-massetregistry) from the `.meta` files in `Content/`; no asset is loaded yet.
+
+Then the application makes the game's [world](World.md), empty, and the `MWorldRenderer` that will draw its sprites ([WorldRenderer.cpp](../../Source/Runtime/Engine/Private/World/WorldRenderer.cpp)). Last, it reads the [startup data](Assets.md#startup-data): for Moon Miner, `Content/GameData.toml`, which lists the ids of the sprites, the font and the input actions. `Application.GetStartupData()` returns it from now on.
+
+## 6. ImGui, the UI layer and the developer tools
+
+`InitializeImGui` creates the ImGui context with docking on. Then `MUIContext::Create` ([UIContext.cpp](../../Source/Runtime/UI/Private/UIContext.cpp)) makes the [UI context](UI.md#the-context), with the style that `ui.Density` and `ui.Scale` ask for, scaled for the display. Unless the run is automated, the UI context reads the user's [panel layout](UI.md#layouts) from `Layouts/MoonMiner.toml` in the user's data folder.
+
+In Debug and Development [builds](BuildSystem.md#build-configurations), it then makes `MDeveloperTools` ([DeveloperTools.cpp](../../Source/Runtime/Engine/Private/Application/DeveloperTools.cpp)). Its `Start` registers the Stats, Output Log, Insights, Console Variables and Input panels, and the `stat` console commands. The [developer overlay](EngineModule.md#the-developer-overlay) starts hidden, unless `-Layout` or `-ShowPanels` asks for it. The ImGui platform and renderer backends start last, and `Create` logs `Opened 'MoonMiner' (1280x720) ...`.
+
+## 7. The game object
+
+Back in `RunGameProgram`, `CreateGameFunction()` runs. It is `CreateGame()`, so it returns `MakeUnique<MMoonMinerGame>()`. The game is made only after the application exists, and is declared after it, so it is destroyed first ([shutdown](#13-shutdown)).
+
+`MMoonMinerGame` derives from [`MGame`](EngineModule.md#mapplicationclient-and-mgame), which is an `MApplicationClient` ([ApplicationClient.h](../../Source/Runtime/Engine/Public/Application/ApplicationClient.h)): a set of callbacks that the application calls in frame order. The program hands the game to the application, and waits for the exit code: `return Application.GetValue()->Run(*Game);`.
+
+## 8. `Run` and the game's `OnStart`
+
+`MApplication::Run` calls `Client.OnStart(*this)` once, before the first frame. This is where a game sets itself up. `MMoonMinerGame::OnStart` does it in this order:
+
+1. `FMoonMinerContent::Load` ([MoonMinerContent.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MoonMinerContent.cpp)) reads the sprite and font ids from the startup data, checks each sprite, and loads the fonts.
+2. `SetUpInput` calls `Application.AddInputActions` with the id at `Input.Actions`. The asset manager loads the [`.input` file](Input.md#the-input-file), and `MInput` adds its contexts and actions. The game keeps the ids of Quit, Start, Turn, Thrust, Brake and Mine, and activates the `Game` context.
+3. It adds the [systems](World.md#systems-and-tick-groups) to the application's world, and creates the camera:
+
+   ```cpp
+   GameWorld = &Application.GetWorld();
+   FMiningRun::AddSystems(*GameWorld);
+   GameWorld->AddSystem<MMoonMinerLookSystem>(ETickGroup::PostPhysics, Look);
+   Run = MakeUnique<FMiningRun>(*GameWorld);
+   Look.Run = Run.Get();
+   Look.Camera = GameWorld->CreateEntity("Camera");
+   Look.Camera.Add<FTransformComponent>();
+   Look.Camera.Add<FCameraComponent>();
+   ```
+
+4. `ResetRun` calls `FMiningRun::Reset` ([MiningRun.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MiningRun.cpp)), which creates the run's [entities and components](World.md#entities-and-components): `Run`, `Ship`, one `Rock` or `Debris` entity for each piece, and `Base`. The game then gives each one an `FSpriteComponent`, each rock a `Crystal` child, and the ship a `Flame` child.
+5. `SetState` shows the title screen and activates the `Menu` context; `-Play` starts a run at once.
+6. In Debug and Development builds, it registers its panel, the setting `MoonMiner.ShowColliders` and the console command `show colliders`.
+
+`AddSystems` adds six `PrePhysics` systems (clock, ship, field, collisions, laser, oxygen) and one `PostPhysics` system (placement), in the order the rules run; the look system comes after them in `PostPhysics`. Nothing has stepped yet: `OnStart` only fills the world. When something fails, `OnStart` calls `RequestExit(1)` and returns, and the loop never starts.
+
+[Sandbox](../../../Projects/Sandbox/Source/Sandbox/Private/SandboxGame.cpp) is the short version: its `OnStart` sets the clear color, registers a panel and shows the overlay. It never touches the world, which stays empty; the application still steps and draws it every frame.
+
+### Adding a behavior
+
+Neither sample game adds a [behavior](World.md#behaviors) yet. When a game does, for example `Light.AddBehavior<MBlinkBehavior>()` in [guide 11](../Guides/11-BuildingOnTheWorld.md#step-4-a-behavior-for-one-thing), `FEntity::AddBehavior` ([World.h](../../Source/Runtime/World/Public/World/World.h)) constructs it, and `MWorld::AttachBehavior` gives it its entity and adds it to the end of the world's list. That is all: `OnStart` is not called here. It waits for the world's next pass ([section 11](#11-the-behaviors-onstart)).
+
+After the game's `OnStart`, `Run` runs the `-Exec` console commands, so they can use the game's own commands and settings. Then the loop begins.
+
+## 9. One frame
+
+Each turn of the loop in `MApplication::Run`:
+
+| # | Step | Code |
+| --- | --- | --- |
+| 1 | last frame's device states become the previous ones | `Input.BeginFrame` |
+| 2 | platform events go to ImGui, then to `MInput`, unless a panel or a text field took them; closing the window requests exit | `PollEvents` |
+| 3 | a minimized window sleeps 10 ms and starts the loop over | |
+| 4 | the real time since the last frame, at most 0.25 seconds | `DeltaTime` |
+| 5 | the [actions](Input.md#how-actions-get-their-values) are evaluated, in real time | `Input.UpdateActions` |
+| 6 | game time is real time × `p.TimeScale` | `GameDeltaTime` |
+| 7 | ImGui starts its frame | `BeginImGuiFrame` |
+| 8 | the fixed steps | `RunFixedSteps` |
+| 9 | the frame's update | `Client.OnUpdate`, `GameWorld->Update`, `DeveloperTools->Update` |
+| 10 | the game is drawn | `Renderer->BeginFrame`, then the code below |
+| 11 | the panels and notifications, then ImGui's draw data | `RenderImGui` |
+| 12 | the frame goes to the screen; with vsync, this waits for the display | `Renderer->EndFrame` |
+
+`RunFixedSteps` adds the game time to an accumulator, and takes whole fixed steps (1/60 second by default) while it holds enough, at most `p.MaxStepsPerFrame`. Time beyond that is dropped. Each step calls the game's `OnFixedUpdate`, then `GameWorld->FixedUpdate`; so Moon Miner sets the ship's controls, and the rules use them in the same step. What is left in the accumulator, as a fraction of one step, is `GetFixedStepAlpha()`.
+
+`Renderer->BeginFrame` clears the window. The game is then drawn in the central area, the part that the menu bar and the docked panels leave free:
+
+```cpp
+const float Alpha = GetFixedStepAlpha();
+WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
+Client.OnRenderBackground(*Renderer);
+WorldRenderer->DrawSprites(*GameWorld, *Renderer, Alpha);
+Client.OnRender(*Renderer);
+```
+
+`ApplyCamera` picks the active [camera](World.md#drawing-sprites-and-cameras) with the highest priority, and sets the renderer's camera from it. `DrawSprites` draws the visible sprites by draw order. Both blend each entity between its previous and its current world transform with `Alpha`. Moon Miner draws its stars in `OnRenderBackground`, and its rings and HUD in `OnRender`.
+
+The overlay's Insights panel shows these steps as [trace zones](CoreUtilities.md#profiling-ftrace): `PollEvents`, `FixedUpdate`, `World.FixedUpdate`, `Update`, `World.Update`, `Render`, `UI` and `Present`.
+
+## 10. Inside a world step
+
+`MWorld::FixedUpdate` ([World.cpp](../../Source/Runtime/World/Private/World.cpp)) is one fixed step of the world:
+
+```cpp
+bStepping = true;
+// ... keep each transform's World as its PreviousWorld
+StartBehaviors();
+RunSystems(ETickGroup::PrePhysics, true, FixedDeltaTime);
+// ... OnFixedUpdate of each started behavior whose entity exists
+RunSystems(ETickGroup::PostPhysics, true, FixedDeltaTime);
+UpdateWorldTransforms();
+RunSystems(ETickGroup::Late, true, FixedDeltaTime);
+bStepping = false;
+ApplyPendingDestroys();
+```
+
+`MWorld::Update`, once per frame, runs the same stages with `OnUpdate` and the frame's game time, but does not keep the previous transforms:
+
+| Stage | `FixedUpdate` | `Update` |
+| --- | --- | --- |
+| keep the previous world transforms, for blending | yes | no |
+| `StartBehaviors`: start the new behaviors | yes | yes |
+| `PrePhysics` systems | `OnFixedUpdate` | `OnUpdate` |
+| behaviors, in the order they were added | `OnFixedUpdate` | `OnUpdate` |
+| `PostPhysics` systems | `OnFixedUpdate` | `OnUpdate` |
+| `UpdateWorldTransforms`: each `World` from its `Local` and its parents | yes | yes |
+| `Late` systems | `OnFixedUpdate` | `OnUpdate` |
+| `ApplyPendingDestroys`: the entities destroyed during the step | yes | yes |
+
+While `bStepping` is true, `Destroy` only queues the entity, so no system or behavior sees one vanish in the middle of a loop ([one step](World.md#one-step)). In Moon Miner, a fixed step runs the six rule systems, then the placement and look systems. It has no behaviors and no `Late` systems.
+
+## 11. The behavior's `OnStart`
+
+`MWorld::StartBehaviors` is the only place that calls `MBehavior::OnStart`:
+
+```cpp
+// A behavior added by OnStart starts in this same pass
+for (int32 Index = 0; Index < Behaviors.Num(); ++Index)
+{
+    if (!Behaviors[Index]->bStarted && Behaviors[Index]->Entity.IsValid())
+    {
+        Behaviors[Index]->bStarted = true;
+        Behaviors[Index]->OnStart();
+    }
+}
+```
+
+- It walks the behaviors in the order they were added, and skips those that have started and those whose entity is gone.
+- It marks a behavior started before the call, so `OnStart` runs exactly once.
+- The loop reads `Behaviors.Num()` on each turn, so a behavior that an `OnStart` adds starts in the same pass.
+- Inside `OnStart`, `GetEntity()` and `GetWorld()` work, and the entity is valid. No system has run yet in this pass.
+
+`FixedUpdate` and `Update` both begin with `StartBehaviors`, so a behavior starts in the first pass of either kind after it was added. For a behavior added in the game's `OnStart`, that is usually the first frame's `World.Update`. The clock starts just before the loop, so the first frame holds less time than one fixed step, and `RunFixedSteps` takes none. The behavior's `OnStart` then runs after the game's first `OnUpdate`, and its first `OnUpdate` follows in the same pass. A behavior added during a step starts in the next pass: the next fixed step, or the frame's `Update`, whichever comes first.
+
+The world's own test checks the order inside a fixed step ([WorldTests.cpp](../../Source/Runtime/World/Tests/WorldTests.cpp)). After one `FixedUpdate`, its log reads `start Door`, `pre`, `pre2`, `step Door`, `post`, `late`.
+
+## 12. After `OnStart`
+
+From then on, the behavior takes part in every pass: `OnFixedUpdate` in each fixed step, after the `PrePhysics` systems, and `OnUpdate` once per frame. Its first `OnFixedUpdate` comes with the first fixed step after its `OnStart`; for a behavior added in the game's `OnStart`, that is on a later frame. When its entity is destroyed, the world removes it at the end of that step and calls `OnDestroy`. When the world itself ends, every behavior that is left gets `OnDestroy`.
+
+## 13. Shutdown
+
+The loop ends after the frame in which something called `RequestExit`: the game (the Quit action in Moon Miner), the window closing, or `-ExitAfterFrames`. Then, in order:
+
+1. `Client.OnShutdown`, while the world and everything else still exist. Moon Miner unregisters its panel, its console command and its setting.
+2. `Run` returns the exit code, and the locals of `RunGameProgram` go in reverse order: the game first, then the application.
+3. `~MApplication` ([Application.cpp](../../Source/Runtime/Engine/Private/Application/Application.cpp)) releases the world (`OnDestroy` for each behavior that is left, then the systems and the entities), the world renderer, the developer tools, the UI context (which saves the panel layout), ImGui, the assets, the renderer, the window and the gamepad, and calls `SDL_Quit`.
+4. `main()` returns the exit code.
+
+Because the game object goes before the world, a behavior's `OnDestroy` at shutdown must not use the game object.

@@ -102,6 +102,18 @@ public: // Functions
         return std::floor(Value);
     }
 
+    /** The smallest whole number not below Value */
+    [[nodiscard]] static float Ceil(float Value)
+    {
+        return std::ceil(Value);
+    }
+
+    /** The nearest whole number, halves away from zero */
+    [[nodiscard]] static float Round(float Value)
+    {
+        return std::round(Value);
+    }
+
 public: // Variables
     /** The ratio of a circle's circumference to its diameter */
     static constexpr float Pi = 3.14159265358979323846f;

@@ -36,7 +36,7 @@ public: // Functions
     /** The camera that world-space drawing uses */
     [[nodiscard]] const FCamera2D& GetCamera() const { return Camera; }
 
-    /** The drawable area in pixels. Changes when the window is resized */
+    /** The drawable area in pixels: the game's part of the window, which the tool panels may make smaller. Changes when the window is resized */
     [[nodiscard]] FVector2 GetOutputSize() const;
 
     /** Fills a rectangle in screen space. Position is its top-left corner */
@@ -63,6 +63,12 @@ private:
 
     /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
     void SetVSync(bool bEnabled);
+
+    /** Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are then relative to its top-left corner */
+    void SetViewport(FVector2 Position, FVector2 Size);
+
+    /** Draws into the whole window again */
+    void ResetViewport();
 
     /** Creates the platform renderer for Window */
     [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(struct SDL_Window& Window, bool bVSync);

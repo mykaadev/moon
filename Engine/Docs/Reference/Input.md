@@ -115,7 +115,9 @@ Actions change once a frame. Like `WasKeyPressed`, `WasActionPressed` is meant f
 
 ## The Input panel
 
-The developer overlay's **Input** panel (`Debug.Input`) shows the gamepad in use, every context with a box to turn it on or off, every action with its live value and bindings, and what happened recently: actions pressed and released, and inputs consumed by a context of higher priority.
+The developer overlay's **Input** panel (`Debug.Input`) shows the gamepad in use, every context with a box to turn it on or off, each two-axis action as a round pad with a dot at its value, every other action as a lamp (idle, triggered, or "context off" while no context that maps it is active; its bindings show as a tooltip), and what happened recently, newest first: "Keyboard.W → Move" when an action starts, "Move ended", and "Keyboard.Space → Dash (blocked: Menu consumes it)" when a context of higher priority consumed the input.
+
+Tools read the same events from `MInputActions::GetEvents()`: each `FInputActionEvent` has the action, the change (`Started`, `Ended` or `Blocked`), the input, and the context that blocked it.
 
 ## What comes next
 

@@ -92,12 +92,12 @@ The Launcher (`Engine/Binaries/<Configuration>/Launcher`) is the project browser
 
 ### Views
 
-The sidebar switches between the views and opens the documentation. In narrow windows it shows icons only.
+The sidebar shows the engine's version and build, switches between the views and opens the documentation. At its bottom, the **TOOLCHAIN** card shows the compiler (and whether C++26 reflection is on), the CMake version and generator, and whether ccache was found, as they were when the Launcher was built, and the engine folder. In narrow windows the sidebar shows icons only.
 
 | View | Does |
 | --- | --- |
-| **Projects** | the recent projects, most recent first, with a search field and a status badge each: *Built · Development*, *Not built*, *Building...*, *Build failed* or *Folder not found*. Selecting one shows its details: id, version, startup data, folder. The configuration control picks Debug, Development or Shipping. **Build & Run** builds and starts the game (double-clicking a row does the same). **Remove from List** forgets the project after a confirmation; the files stay. **Open Other...** picks any `.project` file. The **Output** panel shows the build state and the build log, colored by line. |
-| **New Project** | template cards, the name (checked as you type), the folder, an optional description, a preview of the files it will create, and **Create Project**. |
+| **Projects** | the recent projects, most recent first, with a search field; each row shows a status chip (*Built · Development*, *Not built*, *Building…*, *Build failed* or *Folder not found*) and when it was last opened (*Today, 18:52*, *Yesterday*, *3 days ago*). Selecting one shows its details: a picture area, id, version, startup data, folder. The configuration control picks Debug, Development or Shipping. **Build & Run** builds and starts the game (double-clicking a row does the same); for a missing folder, **Locate Folder…** asks for the moved `.project` file and the list follows it. **Open in Editor** comes with the editor (step 6). The **⋯** menu has **Show in Folder** and **Remove from List**, which forgets the project after a confirmation; the files stay. **Open Other…** picks any `.project` file. The **Output** panel shows the build state, a progress bar read from the build's `[step/steps]` lines, and the build log, colored by line. |
+| **New Project** | template cards with a picture, the name (checked as you type: the name rules, a project of the same name, a folder that already exists), the folder, an optional description, the tree of files it will create, and **Create Project**. A new project shows "Created …" in Output. |
 | **Templates** | the available templates; clicking one starts a new project from it. |
 
 Every action shows its command-line twin under "Same as running", with a copy button: the build command for a project, and the `-NewProject` command for a new one. Notifications in the corner report a finished build, a failed build, or an error.
@@ -114,7 +114,7 @@ The details sit beside the list in wide windows and below it in narrow ones.
 
 ### Settings
 
-The Launcher remembers recent projects, the last folder used for a new project, and the build configuration, in:
+The Launcher remembers recent projects and when each was last opened, the last folder used for a new project, and the build configuration, in:
 
 ```text
 ~/.local/share/Engine/Launcher.toml       (Linux)

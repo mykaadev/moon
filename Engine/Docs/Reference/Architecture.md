@@ -119,16 +119,18 @@ The Launcher is a client of the same [build script](BuildSystem.md#buildsh) you 
 [`MApplication::Run`](EngineModule.md#mapplication) drives an [`MApplicationClient`](EngineModule.md#mapplicationclient-and-mgame) (a game, the Launcher, or a future tool):
 
 ```text
-OnStart
+OnStart, then the -Exec commands
 loop until exit requested:
     poll platform events → MInput, ImGui
-    begin ImGui frame
     input actions
-    OnFixedUpdate, then the world's fixed step   × N  (N = whole fixed steps that fit in the elapsed time, at most 5)
-    OnUpdate(DeltaTime), then the world's update
+    begin ImGui frame
+    OnFixedUpdate, then the world's fixed step   × N  (N = whole fixed steps that fit in the elapsed time, at most p.MaxStepsPerFrame)
+    OnUpdate(DeltaTime), then the world's update, then the developer tools
     clear → world camera → OnRenderBackground → world sprites → OnRender → UI overlays → draw ImGui → present
 OnShutdown
 ```
+
+[A Trip to the Moon](ATripToTheMoon.md#9-one-frame) follows one frame step by step.
 
 - **Fixed steps** (60 per second by default) keep simulation independent of the frame rate. Leftover time carries to the next frame; `GetFixedStepAlpha()` reports it as a 0..1 fraction for smooth drawing. [Guide 3](../Guides/03-WritingGameCode.md#moving-things-smoothly) shows how a game uses it.
 - **DeltaTime** is clamped to 0.25 seconds, so a breakpoint or a dragged window never produces one huge step.
@@ -136,6 +138,7 @@ OnShutdown
 
 ## Where to read next
 
+- [A Trip to the Moon](ATripToTheMoon.md): the code path from a game's `main()` to a behavior's `OnStart`, stop by stop.
 - [Build System](BuildSystem.md): the CMake functions and the build script.
 - [Core Types](CoreTypes.md): the types all engine code is written with.
 - [Engine Module](EngineModule.md): the application, input, rendering, assets and platform APIs.

@@ -9,16 +9,36 @@ enum class EUIButton : uint8
     Secondary, // Any other action
     Ghost,     // A quiet action in a toolbar or a row
     Danger,    // An action that deletes or cannot be undone
+    Outline,   // A toolbar action with a thin border
+    Alert,     // An outlined action about a problem, such as the next hitch or stopping a recording
+};
+
+// The look of an overlay: a window without a title bar at a fixed place
+enum class EUIOverlay : uint8
+{
+    Strip,  // See-through chrome across the game, with an accent edge below, such as the console
+    Corner, // A small see-through box over the game, such as the stats
+    Popup,  // A raised box with a rounded border, such as suggestions
+};
+
+// How a log draws its lines
+enum class EUILog : uint8
+{
+    Boxed, // Lines in a sunken box with a border, such as build output. Normal lines take the code color
+    Rows,  // Striped 20 px rows on the panel, such as the Output Log. Normal lines take the code color
+    Plain, // Lines on the surface below, such as a console or a list of events. Normal lines take the text color
 };
 
 // The fonts of the UI
 enum class EUIFont : uint8
 {
-    Text,    // Body text: Inter
-    Strong,  // Panel titles and headers: Inter semibold
-    Mono,    // Paths, ids, commands and logs: JetBrains Mono
-    Title,   // Dialog titles: Inter semibold, large
-    Section, // Section labels written in capitals: Inter semibold, small
+    Text,      // Body text: Inter
+    Strong,    // Panel titles and headers: Inter semibold
+    Mono,      // Paths, ids, commands and logs: JetBrains Mono
+    Title,     // Dialog titles: Inter semibold, large
+    Section,   // Section labels written in capitals: Inter semibold, small
+    Small,     // Notes, tags and table headers: Inter, small
+    MonoSmall, // States and keys beside other text: JetBrains Mono, small
 };
 
 // The surface of a panel, which picks its background

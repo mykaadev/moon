@@ -33,4 +33,4 @@ The screens and the visual language of the editor and the tools were designed on
 | `PrefabEditor*.dc.html`, `MaterialEditor*.dc.html`, `ShaderEditor.dc.html` | asset editors, 2D and 3D | 5–7 |
 | `Ship.dc.html` | build and ship pipeline | 8 |
 
-The [UI Framework design](../UIFramework.md) says what of this is built and in which order the rest comes.
+The [UI Framework design](../UIFramework.md) says what of this is built and in which order the rest comes. The [UI review](Review.md) compares every built screen with its board, and records where the code changed and where the board must.

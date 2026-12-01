@@ -159,7 +159,7 @@ TEST_CASE("A context of higher priority consumes the inputs of its consuming act
     CHECK_FALSE(Actions.IsActive(Dash));
     CHECK(Actions.GetEvents().ContainsByPredicate([](const FInputActionEvent& Event)
     {
-        return Event.bBlocked && Event.Text == "Keyboard.Space consumed by Menu";
+        return Event.Change == EInputActionChange::Blocked && Event.Input == "Keyboard.Space" && Event.BlockedBy == "Menu";
     }));
 
     // The gamepad's South button is not Menu's, so Dash still sees it

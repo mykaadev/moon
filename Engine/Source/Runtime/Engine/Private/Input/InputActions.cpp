@@ -151,7 +151,7 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
                 });
                 if (Consumed != IndexNone && Current.Read(Binding.Source).Length() >= 0.5f && Previous.Read(Binding.Source).Length() < 0.5f)
                 {
-                    Events.Add({Action.Name, FString::Format("{} consumed by {}", Binding.Source.GetName(), ConsumedBy[Consumed]), true});
+                    Events.Add({.Action = Action.Name, .Change = EInputActionChange::Blocked, .Input = Binding.Source.GetName(), .BlockedBy = ConsumedBy[Consumed]});
                 }
 
                 // A consumed input reads as released, so its binding stops firing
@@ -232,11 +232,11 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
         }
         if (Action.bActive && !Action.bWasActive)
         {
-            Events.Add({Action.Name, FString::Format("pressed by {}", Action.FiredBy.GetName()), false});
+            Events.Add({.Action = Action.Name, .Change = EInputActionChange::Started, .Input = Action.FiredBy.GetName()});
         }
         else if (!Action.bActive && Action.bWasActive)
         {
-            Events.Add({Action.Name, FString("released"), false});
+            Events.Add({.Action = Action.Name, .Change = EInputActionChange::Ended});
         }
     }
 }
@@ -288,7 +288,7 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
     for (int32 Index = 0; Index < Actions.Num(); ++Index)
     {
         const FAction& Action = Actions[Index];
-        FInputActionInfo Info{.Name = Action.Name, .Type = Action.Type, .Value = Action.Value, .bActive = Action.bActive, .Bindings = {}};
+        FInputActionInfo Info{.Name = Action.Name, .Type = Action.Type, .Value = Action.Value, .bActive = Action.bActive, .bInActiveContext = false, .Bindings = {}};
         for (const FContext& Context : Contexts)
         {
             for (const FMapping& Mapping : Context.Mappings)
@@ -297,6 +297,7 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
                 {
                     continue;
                 }
+                Info.bInActiveContext = Info.bInActiveContext || Context.bActive;
                 for (const FBindingState& State : Mapping.Bindings)
                 {
                     const bool bDefaultTrigger = State.Binding.Trigger == EInputTrigger::Held;

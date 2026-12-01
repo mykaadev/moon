@@ -15,6 +15,8 @@ enum class EUITone : uint8
     Normal,  // Values, names and titles
     Muted,   // Labels and descriptions
     Faint,   // Hints, counts and disabled text
+    Quiet,   // Notes beside other text: defaults, sources, times
+    Dim,     // Empty values, such as a dash in a table
     Accent,  // Focus, selection and the primary action
     Ok,      // Built, passed, connected
     Warning, // Warnings and play-in-editor
@@ -65,6 +67,15 @@ struct FUIColors final
     /** The border of secondary buttons */
     FColor ControlLine = FColor::FromHex(0x333944);
 
+    /** Behind pictures: thumbnails, template previews and empty viewports */
+    FColor Picture = FColor::FromHex(0x151A24);
+
+    /** Border of menus, popups and notifications */
+    FColor PopupLine = FColor::FromHex(0x353B47);
+
+    /** Border of destructive buttons and of error notifications */
+    FColor DangerLine = FColor::FromHex(0x5A2A30);
+
     /** The selected option of a segmented control */
     FColor ControlActive = FColor::FromHex(0x2A2F39);
 
@@ -76,6 +87,12 @@ struct FUIColors final
 
     /** Hints, counts and disabled text */
     FColor TextFaint = FColor::FromHex(0x858D9B);
+
+    /** Notes beside other text: defaults, sources, times */
+    FColor TextQuiet = FColor::FromHex(0x6B7280);
+
+    /** Empty values, such as a dash in a table */
+    FColor TextDim = FColor::FromHex(0x4A505C);
 
     /** Log lines and code */
     FColor TextCode = FColor::FromHex(0xC5CAD3);
@@ -109,6 +126,64 @@ struct FUIColors final
 
     /** The Z axis in gizmos: up */
     FColor AxisZ = FColor::FromHex(0x6E9BF5);
+
+    /** Chips and tags with plain text: background */
+    FColor ChipNeutral = FColor::FromHex(0x2A2F39);
+
+    /** Chips and tags with plain text: text */
+    FColor ChipNeutralText = FColor::FromHex(0xC5CAD3);
+
+    /** Chips and tags with quiet text, such as counts: background */
+    FColor ChipMuted = FColor::FromHex(0x20242C);
+
+    /** Chips and tags with quiet text: text */
+    FColor ChipMutedText = FColor::FromHex(0xA0A7B4);
+
+    /** Accent chips, such as "You" or "Next": background */
+    FColor ChipAccent = FColor::FromHex(0x1D2740);
+
+    /** Accent chips: text */
+    FColor ChipAccentText = FColor::FromHex(0xA9C2F8);
+
+    /** Success chips, such as "Built": background */
+    FColor ChipOk = FColor::FromHex(0x16301F);
+
+    /** Success chips: text */
+    FColor ChipOkText = FColor::FromHex(0x8FDCAB);
+
+    /** Warning chips, such as "Playing" or "Folder not found": background */
+    FColor ChipWarning = FColor::FromHex(0x3A2E14);
+
+    /** Warning chips: text */
+    FColor ChipWarningText = FColor::FromHex(0xF2CC8F);
+
+    /** Error chips, such as "Build failed": background */
+    FColor ChipError = FColor::FromHex(0x3A1A1E);
+
+    /** Error chips: text */
+    FColor ChipErrorText = FColor::FromHex(0xF5A3AA);
+
+    /** Agent chips: background */
+    FColor ChipAgent = FColor::FromHex(0x2A2440);
+
+    /** Agent chips: text */
+    FColor ChipAgentText = FColor::FromHex(0xC2B0F4);
+
+    /** Prefab, command and CLI chips: background */
+    FColor ChipPrefab = FColor::FromHex(0x15292E);
+
+    /** Prefab, command and CLI chips: text */
+    FColor ChipPrefabText = FColor::FromHex(0x8FD3E0);
+};
+
+// The two colors of a chip or a tag
+struct FUIChipColors final
+{
+    /** The fill */
+    FColor Background;
+
+    /** The text */
+    FColor Text;
 };
 
 // Sizes of the UI, in pixels before display scaling. Text sizes are em sizes, as in
@@ -155,6 +230,12 @@ public: // Variables
 
     /** Section label size, for labels written in capitals */
     float SectionSize = 10.0f;
+
+    /** Small text size, for notes, tags and table headers */
+    float SmallSize = 11.0f;
+
+    /** Small monospace text size, for states and keys beside other text */
+    float MonoSmallSize = 10.5f;
 };
 
 // The look of the UI: colors, sizes and the user's scale
@@ -169,6 +250,9 @@ public: // Functions
 
     /** The text color of Tone */
     [[nodiscard]] FColor GetToneColor(EUITone Tone) const;
+
+    /** The fill and text colors of a chip or tag in Tone */
+    [[nodiscard]] FUIChipColors GetChipColors(EUITone Tone) const;
 
 public: // Variables
     /** The colors */

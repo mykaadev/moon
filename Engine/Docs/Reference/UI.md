@@ -19,7 +19,7 @@ No ImGui type appears in these headers. The module depends on Core, and uses ImG
 
 ## The context
 
-`MApplication` creates the `MUIContext` right after the ImGui context, with the default style and the display scale, and destroys it before the ImGui context. `Application.GetUI()` returns it.
+`MApplication` creates the `MUIContext` right after the ImGui context, with the style of the `ui.Density` and `ui.Scale` settings and the display scale, and destroys it before the ImGui context. `Application.GetUI()` returns it.
 
 | Call | Does |
 | --- | --- |
@@ -60,12 +60,17 @@ From the approved design ([style guide artboard](../Design/UI/README.md)). Tests
 | `Line` / `LineSoft` | `#2B303A` / `#23272F` | panel edges / lines inside panels |
 | `Control` / `ControlLine` / `ControlActive` | `#252932` / `#333944` / `#2A2F39` | secondary buttons / their border / the selected segment |
 | `Text` / `TextMuted` / `TextFaint` / `TextCode` | `#E4E7EC` / `#A0A7B4` / `#858D9B` / `#C5CAD3` | values / labels / hints / log lines |
+| `TextQuiet` / `TextDim` | `#6B7280` / `#4A505C` | notes beside other text (defaults, sources, times) / empty values, such as a dash |
+| `Picture` | `#151A24` | behind thumbnails, template pictures and empty viewports |
+| `PopupLine` / `DangerLine` | `#353B47` / `#5A2A30` | the border of menus, popups and notifications / of destructive buttons and error notifications |
 | `Accent` / `OnAccent` | `#86A9F4` / `#0D1220` | focus, selection, primary action, "differs from default" / text on it |
 | `Ok` / `Warning` / `Error` | `#7DCB9A` / `#E6B061` / `#EE7D86` | status |
 | `Agent` / `Prefab` | `#C2B0F4` / `#8FD3E0` | AI agent changes / prefabs, commands, code |
 | `AxisX` / `AxisY` / `AxisZ` | `#EE6B6B` / `#7DCB7A` / `#6E9BF5` | gizmos |
 
-`EUITone` names a meaning (`Normal`, `Muted`, `Faint`, `Accent`, `Ok`, `Warning`, `Error`, `Agent`, `Prefab`); widgets take a tone, and `Style.GetToneColor(Tone)` gives its color.
+`EUITone` names a meaning (`Normal`, `Muted`, `Faint`, `Quiet`, `Dim`, `Accent`, `Ok`, `Warning`, `Error`, `Agent`, `Prefab`); widgets take a tone, and `Style.GetToneColor(Tone)` gives its color.
+
+**Chips and tags** take a designed pair for each tone instead of a tint of the tone's color: `Style.GetChipColors(Tone)` gives the fill and the text, such as `#16301F` / `#8FDCAB` for `Ok`, `#3A2E14` / `#F2CC8F` for `Warning`, `#3A1A1E` / `#F5A3AA` for `Error`, `#1D2740` / `#A9C2F8` for `Accent` and `#2A2F39` / `#C5CAD3` for `Normal`.
 
 ### Sizes
 
@@ -78,8 +83,9 @@ From the approved design ([style guide artboard](../Design/UI/README.md)). Tests
 | Rounding | 3 | 4 |
 | Scroll bar | 10 | 12 |
 | Body / mono / title / section text | 12 / 11 / 16 / 10 | 13 / 12 / 17 / 10.5 |
+| Small / small mono text | 11 / 10.5 | 11.5 / 11 |
 
-All in design pixels, multiplied by the display scale and the user's scale (`FUIStyle::Scale`: 1, 1.25 or 1.5). Text sizes are em sizes, as in design tools.
+All in design pixels, multiplied by the display scale and the user's scale (`FUIStyle::Scale`: 1, 1.25 or 1.5). Text sizes are em sizes, as in design tools. The display scale is the screen's content scale without its pixel density: the UI works in window coordinates, and the renderer turns those into pixels on a high-density screen.
 
 ### Fonts
 
@@ -90,6 +96,8 @@ All in design pixels, multiplied by the display scale and the user's scale (`FUI
 | `Title` | Inter SemiBold, large | dialog titles |
 | `Section` | Inter SemiBold, small | SECTION LABELS |
 | `Mono` | JetBrains Mono Regular | paths, ids, commands, logs |
+| `Small` | Inter Regular, small | notes, tags, table headers, menu notes |
+| `MonoSmall` | JetBrains Mono Regular, small | states and keys beside other text, ids in details |
 
 The fonts are compiled into the program (C++26 `#embed`), so no application needs font files at run time. They are subsets: Latin text and punctuation, plus box-drawing characters for the monospace font. Both are under the SIL Open Font License; the license files are next to the fonts in `Engine/Source/Runtime/UI/Resources/Fonts`.
 
@@ -115,7 +123,10 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 | `Title`, `Heading`, `SectionLabel` | dialog titles, panel headings, CAPITAL LABELS |
 | `Icon(Icon, Tone)` | an icon |
 | `Message(Tone, Text)` | an icon that matches the tone, and wrapped text |
-| `Badge(Text, Tone)` | a rounded status label |
+| `Badge(Text, Tone)` | a rounded status chip, such as "Built · Development", in the tone's chip colors |
+| `Tag(Text, Tone)`, `TagOnLastItem(Text, Tone)` | a small squared tag, such as "Cheat" or "plugin"; or one inside the right end of the last widget, such as "step 6" on a button |
+| `Swatch(Color)`, `Dot(Color)` | a small square or dot on the text line, such as a timer's color key |
+| `TextClipped(Text, Width, Tone)` | text cut with "…" at `Width`, the whole text as a tooltip |
 | `InitialsTile(Initials, Color, Size)` | a square placeholder picture |
 | `Card(Id, Title, Description, bSelected, Width)` | a selectable card; true when clicked |
 
@@ -123,15 +134,15 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 
 | Call | Notes |
 | --- | --- |
-| `Button(Label, Kind, Icon)`, `WideButton`, `IconButton(Icon, Tooltip, Kind)` | kinds: `Primary` (one per view), `Secondary`, `Ghost`, `Danger` |
+| `Button(Label, Kind, Icon)`, `WideButton(Label, Kind, Icon, Reserve)`, `IconButton(Icon, Tooltip, Kind)` | kinds: `Primary` (one per view), `Secondary`, `Ghost`, `Danger`, `Outline` (a thin border, for toolbars), `Alert` (an outlined action about a problem, such as "Next hitch"); `WideButton` fills the width less `Reserve` pixels |
 | `NavItem(Icon, Label, bSelected)` | a sidebar entry |
 | `Checkbox(Label, bValue)`, `Switch(Label, bValue)` | |
-| `Segmented(Id, Options, Selected, Tooltips)` | options side by side |
-| `TextField(Id, Value, Hint, Font)`, `SearchBox(Id, Text, Hint)` | an `FString`; up to 1023 bytes |
-| `CommandField(Id, Value, Hint, bFocus, OnKey)` | a monospace line for typed commands; returns `Submitted` (Enter) or `Cancelled` (Escape); `OnKey` gets Tab, Up and Down and can replace the text |
+| `Segmented(Id, Options, Selected, Tooltips, Width)`, `GetSegmentedWidth(Options)` | options side by side; with a width, they share it equally |
+| `TextField(Id, Value, Hint, Font, Tone)`, `SearchBox(Id, Text, Hint)` | an `FString`; up to 1023 bytes. The tone colors the text, and `Error` also the border |
+| `CommandField(Id, Value, Hint, bFocus, OnKey)` | a monospace line for typed commands, without a frame; returns `Submitted` (Enter) or `Cancelled` (Escape); `OnKey` gets Tab, Up and Down and can replace the text |
 | `DragFloat(Id, Value, {.Min, .Max, .Speed, .Unit, .Decimals})` | drag, or double-click to type |
 | `SetNextWidth(Width)` | the width of the next field; negative leaves that much room on the right |
-| `GetButtonWidth(Label, Icon)` | the width a button will take, for laying out rows |
+| `GetButtonWidth(Label, Icon)`, `GetFieldHeight(Font)` | the width a button will take and the height of a field, for laying out rows |
 
 Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 
@@ -139,36 +150,39 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 
 | Call | Does |
 | --- | --- |
-| `SameLine(Spacing)`, `Space(Height)`, `Separator()` | place widgets |
+| `SameLine(Spacing)`, `Space(Height)`, `Separator()`, `Indent(Width)` / `Unindent(Width)` | place widgets |
+| `AlignRight(Width)` | moves the next widget, `Width` pixels wide, to the right edge of the line or table cell |
+| `AlignToFields()` | lines the text of this line up with the fields and buttons beside it |
 | `BeginGroup()` / `EndGroup()` | a block that `SameLine` treats as one widget |
 | `BeginWindow(Title, bOpen)` / `EndWindow()` | a floating panel; call `EndWindow` in every case |
 | `BeginFullWindow(Id, Surface)` / `EndFullWindow()` | the whole window as UI |
-| `BeginOverlay(Id, Position, Size, Surface, bInteractive)` / `EndOverlay()` | a window without a title bar at a fixed place, such as the console or the stats corner; height 0 fits the content |
+| `BeginOverlay(Id, Position, Size, Kind, bInteractive)` / `EndOverlay()` | a window without a title bar at a fixed place; a width or height of 0 fits the content. `EUIOverlay`: `Strip` (see-through chrome with an accent edge below, the console), `Corner` (a small see-through box, the stats), `Popup` (a raised box with a rounded border, suggestions) |
 | `BeginPanel(Id, Size, Surface, bBorder)` / `EndPanel()` | a region; size 0 fills the rest |
 | `PanelHeader(Title, Detail)` | the title strip of a panel |
-| `GetAvailableSize()`, `Scaled(Size)`, `MeasureText(Text)`, `MeasureText(Text, Font)`, `GetLineHeight(Font)`, `GetItemSpacing()` | measurements, in screen pixels |
+| `GetAvailableSize()`, `Scaled(Size)`, `MeasureText(Text)`, `MeasureText(Text, Font)`, `MeasureTextHeight(Text, Width)`, `GetLineHeight(Font)`, `GetItemSpacing()` | measurements, in screen pixels |
 | `GetWorkPosition()`, `GetWorkSize()` | the main window's area below the menu bar |
-| `GetCentralPosition()`, `GetCentralSize()` | the area between the docked panels, where the game shows through |
+| `GetCentralPosition()`, `GetCentralSize()` | the area between the docked panels, where the game draws |
 
 ### Tables, properties, logs, tabs
 
 | Call | Does |
 | --- | --- |
-| `BeginTable(Id, Columns, Height, bShowHeader)`, `TableRow`, `TableColumn`, `EndTable` | a striped table with a fixed header |
+| `BeginTable(Id, Columns, Height, bShowHeader)`, `TableRow`, `TableColumn`, `EndTable` | a striped table with a fixed header in small faint text, and no column lines |
 | `SelectableRow(Id, bSelected, Height)`, `WasDoubleClicked()` | a selectable row; widgets drawn after it sit on top |
 | `BeginProperties(Id)`, `Property(Label)`, `EndProperties` | a label/value grid with striped rows |
-| `BeginLog(Id, Size)`, `LogLine(Text, Tone)`, `EndLog(bFollow)` | striped monospace lines that follow the newest line |
+| `BeginLog(Id, Size, Kind)`, `LogLine(Text, Tone)`, `LogEntry(Time, Category, Message, Tone)`, `EndLog(bFollow)` | monospace lines that follow the newest line. `EUILog`: `Boxed` (a sunken box with stripes), `Rows` (20 px striped rows on the panel, the Output Log), `Plain` (lines on the surface below, the console). `LogEntry` writes a quiet time, an 88 px category column and the message |
 | `BeginTabs`, `BeginTab`, `EndTab`, `EndTabs` | tabs |
 
 ### Menus
 
 | Call | Does |
 | --- | --- |
-| `BeginMainMenuBar()` / `EndMainMenuBar()` | the menu bar at the top of the window |
+| `BeginMainMenuBar()` / `EndMainMenuBar()`, `MenuBarBrand(Name)` | the 30 px menu bar at the top of the window, and the program's name in bold at its start |
 | `BeginMenu(Label, bEnabled)` / `EndMenu()` | a menu |
-| `MenuItem(Label, Shortcut, bChecked, bEnabled)` | an item; true when chosen |
-| `PanelMenuItems()` | a check item for each registered panel, grouped: a closed panel opens, an open panel behind another tab comes to the front, the panel in front closes |
-| `LayoutMenuItems()` | the Layouts section of a Window menu: presets and saved layouts, **Save layout as…**, **Reset to Default** |
+| `OpenPopupMenu(Id)`, `BeginPopupMenu(Id)` / `EndPopupMenu()` | a menu that opens from a button, such as ⋯ |
+| `MenuItem(Label, Shortcut, bChecked, bEnabled)` | an item: an accent check column on the left, the label, and the shortcut as a quiet note on the right; true when chosen |
+| `PanelMenuItems()` | a check item for each registered panel, under a capital label for each group: a closed panel opens, an open panel behind another tab comes to the front, the panel in front closes |
+| `LayoutMenuItems()` | the LAYOUTS section of a Window menu: presets and saved layouts with a dot on the current one and "engine" or "yours", **Save layout as…**, **Reset to Default** |
 | `LayoutStatus()` | "Layout: Name · modified" at the end of a menu bar |
 
 ### Feedback
@@ -180,6 +194,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `CommandLine(Command)` | "Same as running" and the command, with a copy button |
 | `Notify(Kind, Text)` | a notification in the corner |
 | `OpenConfirm(Id)`, `ConfirmDialog(Id, Title, Text, ConfirmLabel, Kind)` | a modal question; returns `Confirmed` or `Cancelled` when answered |
+| `BeginDialog(Id)` / `EndDialog()`, `DialogButtons(ConfirmLabel, Kind, bCanConfirm)` | a dialog of your own, opened with `OpenConfirm`: a title, the content, then the last row with "Enter = default · Esc = cancel", Cancel and the confirm button on the right. Enter takes the confirm button, or Cancel when the confirm button destroys something |
 
 ### Canvas
 
@@ -187,8 +202,8 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 
 | Call | Does |
 | --- | --- |
-| `FillRect(Min, Max, Color, Rounding)`, `StrokeRect(...)`, `Line(From, To, Color, Thickness)` | shapes |
-| `Text(Position, Text, Color)`, `TextInBox(Min, Max, Text, Color)` | text, optionally cut at a box |
+| `FillRect(Min, Max, Color, Rounding)`, `StrokeRect(...)`, `Line(From, To, Color, Thickness)`, `DashedLine(From, To, Color, Dash, Gap)`, `FillCircle`, `StrokeCircle` | shapes |
+| `Text(Position, Text, Color)`, `TextInBox(Min, Max, Text, Color)`, `TextWrapped(Position, Width, Text, Color)` | text, optionally cut at a box or wrapped |
 | `IsHovered()`, `WasClicked()`, `GetMousePosition()`, `GetSize()` | the mouse and the size |
 
 ### Scopes
@@ -227,8 +242,8 @@ Application.GetUI().GetPanels().Register({
 
 - **Docking.** The UI keeps a dock space over the window, with the center left free for the game. A [layout](#layouts) says where panels go; a panel that the layout does not name goes to its `DefaultDock`: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center`, or `Floating`.
 - **Open state.** A panel opens by default when `bOpenByDefault` is set. After that, the user's choice wins, and a panel that registers later still gets its saved state.
-- **Closing.** Every panel has a close button, except one with `.bCanClose = false`, such as the viewport of an editor.
-- **Tab menu.** Right-click a panel's tab or title bar: **Close**, **Close other tabs**, **Move to left**, **Move to right**, **Move to bottom**, **Float**, **Reset to default place**. Items for where the panel already is are off.
+- **Closing.** A tab is only its title, with no close button: the tab menu and the Window menu close panels, except one with `.bCanClose = false`, such as the viewport of an editor. Every tab stack marks its tab in front with an accent line.
+- **Tab menu.** Right-click a panel's tab or title bar: the panel's name, then **Close**, **Close other tabs**, **Move to left**, **Move to right**, **Move to bottom**, **Float**, **Reset to default place**. Items for where the panel already is are off, and **Close other tabs** is off when the stack holds no other tab.
 - **Draw callbacks** must not register or unregister panels.
 
 ### Layouts

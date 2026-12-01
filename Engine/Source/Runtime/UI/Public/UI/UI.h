@@ -37,6 +37,21 @@ public: // Functions
     /** Draws text in the font Font */
     static void TextInFont(FStringView Text, EUIFont Font, EUITone Tone = EUITone::Normal);
 
+    /** Moves the next widget, Width pixels wide, to the right edge of the space left on this line or in this table cell */
+    static void AlignRight(float Width);
+
+    /** Lines the text of this line up with the fields and buttons beside it */
+    static void AlignToFields();
+
+    /** Draws text cut to Width pixels, ending in "…" when it does not fit; the whole text shows as a tooltip then */
+    static void TextClipped(FStringView Text, float Width, EUITone Tone = EUITone::Normal);
+
+    /** Moves the following widgets Width pixels to the right, until Unindent */
+    static void Indent(float Width);
+
+    /** Ends Indent */
+    static void Unindent(float Width);
+
     /** Draws a dialog title */
     static void Title(FStringView Text);
 
@@ -55,6 +70,18 @@ public: // Functions
     /** Draws a small rounded label, such as a status */
     static void Badge(FStringView Text, EUITone Tone);
 
+    /** Draws a small squared tag, such as "plugin", "step 6" or "Cheat", in the colors of Tone */
+    static void Tag(FStringView Text, EUITone Tone);
+
+    /** Draws a small squared tag inside the right end of the last widget, such as "step 6" on a button */
+    static void TagOnLastItem(FStringView Text, EUITone Tone);
+
+    /** Draws a small square of Color on the text line, such as the color key of a timer */
+    static void Swatch(FColor Color);
+
+    /** Draws a small round dot of Color on the text line, such as the state of an item */
+    static void Dot(FColor Color);
+
     /** Draws a square with initials, as a placeholder picture for a project or an asset */
     static void InitialsTile(FStringView Initials, FColor Color, float Size);
 
@@ -66,8 +93,8 @@ public: // Functions
     /** Draws a button with an optional icon. True in the frame it is pressed */
     [[nodiscard]] static bool Button(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None);
 
-    /** Draws a button that fills the width of the panel. True in the frame it is pressed */
-    [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None);
+    /** Draws a button that fills the width of the panel, less Reserve pixels left for widgets after it on the line. True in the frame it is pressed */
+    [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, float Reserve = 0.0f);
 
     /** Draws a square icon button with a tooltip. True in the frame it is pressed */
     [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind = EUIButton::Ghost);
@@ -83,13 +110,16 @@ public: // Functions
     /** Draws an on/off switch. True in the frame the value changes */
     static bool Switch(FStringView Label, bool& bValue);
 
-    /** Draws options side by side, one of them selected. Tooltips, when given, has one entry per option. True in the frame the selection changes */
-    static bool Segmented(FStringView Id, TArrayView<const FStringView> Options, int32& Selected, TArrayView<const FStringView> Tooltips = {});
+    /** Draws options side by side, one of them selected. Tooltips, when given, has one entry per option. With a Width in pixels, the options share it equally. True in the frame the selection changes */
+    static bool Segmented(FStringView Id, TArrayView<const FStringView> Options, int32& Selected, TArrayView<const FStringView> Tooltips = {}, float Width = 0.0f);
 
-    /** Draws a one-line text field that fills the given width. True in the frame the text changes */
-    static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text);
+    /** The width of a segmented control with Options, in pixels */
+    [[nodiscard]] static float GetSegmentedWidth(TArrayView<const FStringView> Options);
 
-    /** Draws a one-line field for typed commands, in the monospace font. Reports Enter and Escape. OnKey gets Tab, Up and Down, and returns the text to put in the field, or nothing to leave it. With bFocus, the field takes the keyboard */
+    /** Draws a one-line text field that fills the given width, its text in the color of Tone; an Error tone also colors its border. True in the frame the text changes */
+    static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text, EUITone Tone = EUITone::Normal);
+
+    /** Draws a one-line field for typed commands, in the monospace font and without a frame. Reports Enter and Escape. OnKey gets Tab, Up and Down, and returns the text to put in the field, or nothing to leave it. With bFocus, the field takes the keyboard */
     static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey);
 
     /** Draws a search field with an icon and a clear button. True in the frame the text changes */
@@ -130,6 +160,9 @@ public: // Functions
     /** The width of Text in Font, in pixels */
     [[nodiscard]] static float MeasureText(FStringView Text, EUIFont Font);
 
+    /** The height of Text in the body font when it wraps at Width pixels */
+    [[nodiscard]] static float MeasureTextHeight(FStringView Text, float Width);
+
     /** The height of one line of Font, in pixels */
     [[nodiscard]] static float GetLineHeight(EUIFont Font);
 
@@ -151,6 +184,9 @@ public: // Functions
     /** The space between two widgets, in pixels */
     [[nodiscard]] static FVector2 GetItemSpacing();
 
+    /** The height of a field or a button in Font, in pixels */
+    [[nodiscard]] static float GetFieldHeight(EUIFont Font = EUIFont::Text);
+
     /** Starts a floating panel with a title bar, which the user can move, close (when bOpen is given) and dock. Fill it when it returns true; call EndWindow in every case */
     [[nodiscard]] static bool BeginWindow(FStringView Title, bool* bOpen = nullptr);
 
@@ -163,8 +199,8 @@ public: // Functions
     /** Ends BeginFullWindow */
     static void EndFullWindow();
 
-    /** Starts a window without a title bar at a fixed place, such as a console or a stats corner. Position and Size are in pixels; a height of 0 fits the content. Without bInteractive, the mouse passes through it. Call EndOverlay after it */
-    static void BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUISurface Surface, bool bInteractive);
+    /** Starts a window without a title bar at a fixed place, such as a console or a stats corner, drawn as Kind. Position and Size are in pixels; a width or height of 0 fits the content. Without bInteractive, the mouse passes through it. Call EndOverlay after it */
+    static void BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOverlay Kind, bool bInteractive);
 
     /** Ends BeginOverlay */
     static void EndOverlay();
@@ -210,11 +246,14 @@ public: // Functions
     /** Ends BeginProperties */
     static void EndProperties();
 
-    /** Starts a log: a box of striped monospace lines. Call LogLine for each line, then EndLog */
-    static void BeginLog(FStringView Id, FVector2 Size);
+    /** Starts a log of monospace lines, drawn as Kind. Call LogLine or LogEntry for each line, then EndLog */
+    static void BeginLog(FStringView Id, FVector2 Size, EUILog Kind = EUILog::Boxed);
 
     /** Adds one line to the log */
     static void LogLine(FStringView Text, EUITone Tone = EUITone::Normal);
+
+    /** Adds one line to the log in three columns: a quiet time, the category and the message. Tone colors the category and the message */
+    static void LogEntry(FStringView Time, FStringView Category, FStringView Message, EUITone Tone = EUITone::Normal);
 
     /** Ends BeginLog. With bFollow, the log stays scrolled to the newest line while the user has not scrolled up */
     static void EndLog(bool bFollow);
@@ -239,8 +278,20 @@ public: // Functions
     /** Ends BeginMainMenuBar */
     static void EndMainMenuBar();
 
+    /** Draws the program's name in bold at the start of the menu bar */
+    static void MenuBarBrand(FStringView Name);
+
     /** Starts a menu. When it returns true, add items, then call EndMenu */
     [[nodiscard]] static bool BeginMenu(FStringView Label, bool bEnabled = true);
+
+    /** Opens the popup menu Id, such as the menu of a ⋯ button. Draw it every frame with BeginPopupMenu */
+    static void OpenPopupMenu(FStringView Id);
+
+    /** Starts the popup menu Id while it is open. Add MenuItem calls, then call EndPopupMenu when it returns true */
+    [[nodiscard]] static bool BeginPopupMenu(FStringView Id);
+
+    /** Ends BeginPopupMenu */
+    static void EndPopupMenu();
 
     /** Ends BeginMenu */
     static void EndMenu();
@@ -276,6 +327,18 @@ public: // Functions
 
     /** Draws the confirm dialog Id while it is open, and returns what the user chose */
     [[nodiscard]] static EUIConfirm ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmKind = EUIButton::Danger);
+
+    /** Starts the dialog Id, opened with OpenConfirm, while it is open. Draw a title, the content, then DialogButtons, and call EndDialog when it returns true */
+    [[nodiscard]] static bool BeginDialog(FStringView Id);
+
+    /** Ends BeginDialog */
+    static void EndDialog();
+
+    /** Draws a dialog's last row: the keys hint, then Cancel and the confirm button on the right. Enter takes the default and Esc cancels; the dialog closes on either choice */
+    [[nodiscard]] static EUIConfirm DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind = EUIButton::Primary, bool bCanConfirm = true);
+
+    /** The width of a dialog's content, in pixels before scaling */
+    static constexpr float DialogWidth = 428.0f;
 
     /** The text of Icon, to put into a label */
     [[nodiscard]] static FString IconText(EUIIcon Icon);
