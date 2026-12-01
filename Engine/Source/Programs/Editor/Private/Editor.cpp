@@ -19,7 +19,7 @@
 #include "HistoryPanel.h"
 #include "SceneDialogs.h"
 #include "SceneDocument.h"
-#include "OutlinerPanel.h"
+#include "OutlinerPanel/UI/OutlinerPanel.h"
 #include "PrefabCommands.h"
 #include "ProjectBuildTask.h"
 #include "ProjectDescriptor.h"

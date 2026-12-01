@@ -163,6 +163,7 @@ Every [command](Commands.md#the-editors-commands) runs from the console by its i
 | `RunEditorProgram` | `Engine/Source/Programs/Editor/Public/EditorProgram.h`: reads the project as the game does (`MakeProjectApplicationDesc`), then opens the application with the editor's settings |
 | `MEditor` | the [application client](EngineModule.md#mapplicationclient-and-mgame) that owns the edit world, its history and the commands, the game while it plays, the selection and the panels |
 | `SEditorToolbar`, `SViewportPanel`, `SOutlinerPanel`, `SDetailsPanel`, `SContentBrowserPanel`, `SHistoryPanel`, `SCommandPalette` | the menu bar, the panels and the palette, each in `Programs/Editor/Private` |
+| `SOutlinerPanel`, `FOutliner`, `FOutlinerData` | the Outliner as a [tool folder](CodingStandard.md#tool-layout), `Programs/Editor/Private/OutlinerPanel/`: the panel draws, the library holds every step (gathering and filtering the rows, Ctrl and Shift clicks, folding, renaming), and the data is the tool's state. The other panels move into the same shape one by one |
 | `MTransactions`, `MCommands`, `FWorldCommands` | the [undo history and the commands](Commands.md), in the Authoring module; the editor owns one of each for the edit world |
 | `MSceneDocument`, `FSceneCommands`, `SSceneDialogs` | the open [scene](Scenes.md), its commands, and the dialogs that open, save and ask before work is lost |
 | `<Project>Editor` | made by [`engine_project`](BuildSystem.md#engine_project) from a generated `main()`, EditorProgram and the project's modules |
