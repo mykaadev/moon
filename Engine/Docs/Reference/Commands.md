@@ -40,6 +40,20 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 
 A component is named by its name for people or its type, `Sprite` or `FSpriteComponent`; a path is the component, then property names, such as `Sprite.Tint` or `Transform.Local.Location`. Every one of them is undoable.
 
+## The asset commands
+
+`FAssetCommands` (Authoring, `AssetCommands.h`) changes the project's assets as files. An asset is named by its id or by its path in `Content`, such as `Sprites/Ship.png`; a level also by its folder, `Levels/Arena`. They change files, not the world, so they have no undo, and they cannot run while the game plays.
+
+| Id | Title | Inputs | Does |
+| --- | --- | --- | --- |
+| `asset.import` | Import Asset | `file` (required), `folder` | copies a file (`.png`, `.ttf`, `.toml`, `.input`) into a folder of Content and gives it a `.meta` file with a new id; a name that is taken gets `_2` |
+| `asset.rename` | Rename Asset | `asset`, `name` (required) | renames the file and its `.meta` file, which keeps the id; a level's folder and file both take the name |
+| `asset.duplicate` | Duplicate Asset | `asset` | copies the asset beside it as `<name>_2`, with a new id; a level copies its folder and objects |
+| `asset.move` | Move Asset | `asset`, `folder` | moves the asset, and its `.meta` file, to a folder of Content (the top without `folder`); it keeps its id |
+| `asset.delete` | Delete Asset | `asset`, `force` | moves the files to the project's `Saved/Deleted` folder. While something points at the asset it refuses and names the references; `--force` deletes anyway |
+
+The open level cannot be renamed, moved or deleted. `FAssetCommands::FindReferences(Id, Context)` returns every place that points at an asset, each with where it is (`Levels/Arena › Ship`, `GameData.toml`, `MoonMiner.project`) and the field (`Sprite.Texture`); `FindDependencies` returns what an asset points at.
+
 ## The editor's commands
 
 | Id | Title | Keys | Does |
@@ -60,6 +74,7 @@ A component is named by its name for people or its type, `Sprite` or `FSpriteCom
 | `drawer.toggle` | Toggle Drawer | Ctrl Space | hides or shows the drawer |
 | `drawer.show` | Show in Drawer | | opens the drawer on `--tab=Content`, `Output`, `Commands` or `Problems` |
 | `panel.show` | Show Panel | | opens a panel and brings it to the front: `--panel=Level.WorldSettings` |
+| `content.browse` | Browse to Asset | | shows an asset in the drawer's Content tab, selected: `--asset=Sprites/Ship.png` |
 | `tool.select`, `tool.move`, `tool.rotate`, `tool.scale` | Select Tool … | Q, W, E, R | the viewport's tool |
 | `view.perspective`, `view.top`, `view.bottom`, `view.front`, `view.back`, `view.right`, `view.left` | Perspective View … | 5, 7, Ctrl 7, 1, Ctrl 1, 3, Ctrl 3 | where the viewport looks from |
 | `view.mode` | View Mode | | `--mode=Lit`, `Unlit`, `Wireframe`, `Lighting` or `Complexity` |

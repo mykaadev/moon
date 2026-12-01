@@ -175,6 +175,12 @@ public: // Functions
     /** Ends BeginGroup */
     static void EndGroup();
 
+    /** Starts a region of its own, Size pixels big, that scrolls when its content is taller; 0 fills the room left on that axis. Call EndRegion in every case */
+    static void BeginRegion(FStringView Id, FVector2 Size, bool bBorder = false);
+
+    /** Ends the region */
+    static void EndRegion();
+
     /** The free space left in the panel, in pixels */
     [[nodiscard]] static FVector2 GetAvailableSize();
 
@@ -346,6 +352,9 @@ public: // Functions
 
     /** Ends BeginPopupMenu */
     static void EndPopupMenu();
+
+    /** Closes the popup menu being drawn, such as after a button in it was pressed */
+    static void ClosePopup();
 
     /** Ends BeginMenu */
     static void EndMenu();

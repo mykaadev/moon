@@ -1,0 +1,124 @@
+#pragma once
+
+#include "AssetId.h"
+#include "AssetRegistry.h"
+#include "Commands.h"
+#include "CoreMinimal.h"
+
+// One place that points at an asset
+struct FAssetReference final
+{
+    /** Where the reference is, such as "Levels/Arena › Ship" or "MoonMiner.project" */
+    FString Where;
+
+    /** The field that holds it, such as "Sprite.Texture" */
+    FString Field;
+};
+
+// What the asset commands need from the tool that runs them
+struct FAssetCommandContext final
+{
+    /** The project's assets */
+    const MAssetRegistry* Assets = nullptr;
+
+    /** The open level, whose entities count as they are now, unsaved changes included; may be null */
+    const class MLevelDocument* Level = nullptr;
+
+    /** The registered components, to read the open level's entities */
+    const class MComponentRegistry* Types = nullptr;
+
+    /** The project file, whose startup level is a reference */
+    FString ProjectFile;
+
+    /** False while assets must not change, such as while a game plays. Null: they always can */
+    TFunction<bool()> CanEdit{};
+
+    /** Runs after files changed, so the registry can scan the content folder again */
+    TFunction<void()> OnChanged{};
+};
+
+// The commands that change the project's assets as files: asset.import, asset.rename,
+// asset.duplicate, asset.move and asset.delete. Import copies a file into Content and gives it
+// a .meta file with a new id. An asset keeps its id through a rename or a move, because the
+// id lives in its .meta file, which goes with it; a duplicate gets a new id. A level moves
+// with its folder and its objects. Delete moves the files to the project's Saved/Deleted
+// folder, and refuses while something still points at the asset, unless --force is given.
+// The open level cannot be renamed, moved or deleted. These commands change files, not the
+// world, so they have no undo. An asset is named by its id or by its path in Content, such as
+// "Sprites/Ship.png"
+//
+//     FAssetCommands::Register(Commands, {.Assets = &Registry, .Level = &Level, .Types = &Types, .ProjectFile = File});
+//     Commands.RunLine("asset.rename --asset=Sprites/Ship.png --name=Lander", EChangeSource::Console);
+class FAssetCommands final
+{
+public: // Functions
+    FAssetCommands() = delete;
+
+    /** Registers the commands in Commands */
+    static void Register(MCommands& Commands, const FAssetCommandContext& Context);
+
+    /** Removes them */
+    static void Unregister(MCommands& Commands);
+
+    /** Every place that points at Id: the open level's entities, the other levels' objects, data and input files, and the project file */
+    [[nodiscard]] static TArray<FAssetReference> FindReferences(FAssetId Id, const FAssetCommandContext& Context);
+
+    /** The assets that the asset Id points at: for a level, those its objects use; for a data or input file, those it names */
+    [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAssetCommandContext& Context);
+
+    /** The asset that Text names: its id, or its path in Content such as "Sprites/Ship.png" */
+    [[nodiscard]] static TResult<FAssetEntry> FindAsset(FStringView Text, const MAssetRegistry& Assets);
+
+    /** The path of Entry in Content, such as "Sprites/Ship.png" */
+    [[nodiscard]] static FString GetContentPath(const FAssetEntry& Entry, const MAssetRegistry& Assets);
+
+private:
+    /** One reference found in a text: the object's name, when the text is an object file, and the field */
+    struct FTextReference
+    {
+        FString ObjectName;
+        FString Field;
+    };
+
+    /** The places in Text, a TOML file, where IdText appears */
+    [[nodiscard]] static TArray<FTextReference> FindInText(FStringView Text, FStringView IdText);
+
+    /** The texts of the objects of the level Entry: the open level's entities as they are now, or its object files */
+    [[nodiscard]] static TArray<FString> ReadLevelTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context);
+
+    /** True when Entry is the open level */
+    [[nodiscard]] static bool IsOpenLevel(const FAssetEntry& Entry, const FAssetCommandContext& Context);
+
+    /** asset.import */
+    [[nodiscard]] static TResult<FCommandResult> Import(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** The folder in Content that --folder names, as a full path; an error for a path that leaves Content */
+    [[nodiscard]] static TResult<FString> GetFolder(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** asset.rename */
+    [[nodiscard]] static TResult<FCommandResult> Rename(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** asset.duplicate */
+    [[nodiscard]] static TResult<FCommandResult> Duplicate(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** asset.move */
+    [[nodiscard]] static TResult<FCommandResult> Move(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** asset.delete */
+    [[nodiscard]] static TResult<FCommandResult> Delete(const FCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** Moves Entry's files so its source becomes NewSource; a level's folder follows. Keeps the id */
+    [[nodiscard]] static TResult<void> MoveFiles(const FAssetEntry& Entry, FStringView NewSource);
+
+    /** Copies the directory From to To, which must not exist */
+    [[nodiscard]] static TResult<void> CopyDirectory(FStringView From, FStringView To);
+
+    /** A path in Directory named Base and Extension (with its dot, or empty) that no file or directory has: Base, then "Base_2", "Base_3"... */
+    [[nodiscard]] static FString FindFreePath(FStringView Directory, FStringView Base, FStringView Extension);
+
+    /** True when Name can name a file: not empty, and without slashes, colons or dots alone */
+    [[nodiscard]] static bool IsValidName(FStringView Name);
+
+    /** The asset that --asset names, refused for the open level when bNotOpenLevel */
+    [[nodiscard]] static TResult<FAssetEntry> GetAsset(const FCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenLevel);
+};

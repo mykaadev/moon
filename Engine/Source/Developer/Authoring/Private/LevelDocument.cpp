@@ -173,6 +173,11 @@ TArray<FString> MLevelDocument::GetUnsavedNames() const
     return Names;
 }
 
+MWorld& MLevelDocument::GetWorld() const
+{
+    return Transactions.GetWorld();
+}
+
 FEntity MLevelDocument::GetSettings() const
 {
     return FLevel::FindSettings(Transactions.GetWorld());

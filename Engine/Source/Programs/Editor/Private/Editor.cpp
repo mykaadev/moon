@@ -3,6 +3,7 @@
 #include "AgentPanel.h"
 #include "Application/Application.h"
 #include "Application/Game.h"
+#include "AssetCommands.h"
 #include "AssetImporter.h"
 #include "AssetRegistry.h"
 #include "Assets/AssetManager.h"
@@ -355,6 +356,20 @@ void MEditor::SetBuildConfiguration(FStringView Configuration)
     Application->SetUserSetting("editor.BuildConfiguration", Configuration);
 }
 
+FAssetCommandContext MEditor::GetAssetContext()
+{
+    return {
+        .Assets = &Application->GetAssets().GetRegistry(),
+        .Level = Level.Get(),
+        .Types = &Application->GetComponentTypes(),
+        .ProjectFile = GetProjectFile(),
+        .CanEdit = [this]()
+        { return !IsPlaying(); },
+        .OnChanged = [this]()
+        { OnLevelFilesAdded(); },
+    };
+}
+
 FString MEditor::GetProjectFile() const
 {
     const FString Content = FPath::Normalize(Application->GetAssets().GetRegistry().GetContentDirectory());
@@ -495,6 +510,9 @@ void MEditor::RegisterCommands()
             .GetNewLocation = [this]()
             { return GetViewCenter(); },
         });
+
+    // The asset commands change files; the registry scans the content folder again after each
+    FAssetCommands::Register(*Commands, GetAssetContext());
 
     // Undo and redo, which the play world does not have
     Commands->Register({
@@ -680,6 +698,24 @@ void MEditor::RegisterCommands()
                 }
             }
             return MakeError("The drawer has no tab '{}': use Content, Output, Commands or Problems.", Name);
+        },
+    });
+    Commands->Register({
+        .Id = "content.browse",
+        .Title = "Browse to Asset",
+        .Category = "View",
+        .Description = "Shows an asset in the Content browser of the drawer, selected, with its references.",
+        .Inputs = {{.Name = "asset", .Type = "asset id or path", .bRequired = true}},
+        .Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        {
+            const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("asset"), Application->GetAssets().GetRegistry());
+            if (Entry.IsError())
+            {
+                return Entry.GetError();
+            }
+            Drawer->ShowTab(SEditorDrawer::ETab::Content);
+            ContentBrowser->BrowseTo(Entry->Id);
+            return FCommandResult{};
         },
     });
     Commands->Register({

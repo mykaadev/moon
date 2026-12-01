@@ -2,17 +2,19 @@
 
 #include "Application/Application.h"
 #include "AssetRegistry.h"
-#include "AssetType.h"
 #include "Assets/AssetManager.h"
 #include "Commands.h"
 #include "Editor.h"
+#include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
 #include "LevelDialogs.h"
 #include "Rendering/Texture.h"
+#include "Transactions.h"
 #include "UI/UI.h"
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "World/Level.h"
 #include "WorldCommands.h"
 
 // The id of the Content Browser panel
@@ -47,13 +49,250 @@ void SContentBrowserPanel::Stop()
     Pictures.Clear();
 }
 
+void SContentBrowserPanel::BrowseTo(FAssetId Id)
+{
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Id);
+    if (Entry == nullptr)
+    {
+        return;
+    }
+    Folder = GetFolderOf(*Entry);
+    TypeFilter.Reset();
+    Search.Clear();
+    Selected = Id;
+    bRenaming = false;
+    bConfirmingDelete = false;
+    Note.Clear();
+}
+
+EUITone SContentBrowserPanel::GetTone(EAssetType Type)
+{
+    switch (Type)
+    {
+    case EAssetType::Texture:
+        return EUITone::Ok;
+    case EAssetType::Font:
+        return EUITone::Muted;
+    case EAssetType::Data:
+        return EUITone::Prefab;
+    case EAssetType::InputActions:
+        return EUITone::Warning;
+    case EAssetType::Level:
+        return EUITone::Accent;
+    }
+    return EUITone::Muted;
+}
+
+FString SContentBrowserPanel::GetFolderOf(const FAssetEntry& Entry) const
+{
+    // A level's folder is the level itself, so it sits in the folder above
+    const FString Path = FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry());
+    const FString Directory = FPath::GetDirectory(Path);
+    return Entry.Type == EAssetType::Level ? FPath::GetDirectory(Directory) : Directory;
+}
+
+TArray<SContentBrowserPanel::FFolder> SContentBrowserPanel::GatherFolders(const TArray<FAssetEntry>& Entries) const
+{
+    // Content, then every folder that holds an asset and the folders above it, each with what is in it and under it
+    TArray<FFolder> Folders{{FString(), Entries.Num()}};
+    for (const FAssetEntry& Entry : Entries)
+    {
+        for (FString Path = GetFolderOf(Entry); !Path.IsEmpty() && Path != "."; Path = FPath::GetDirectory(Path))
+        {
+            bool bFound = false;
+            for (FFolder& Existing : Folders)
+            {
+                if (Existing.Path == Path)
+                {
+                    ++Existing.Count;
+                    bFound = true;
+                }
+            }
+            if (!bFound)
+            {
+                Folders.Add({Path, 1});
+            }
+        }
+    }
+    Folders.Sort(
+        [](const FFolder& Left, const FFolder& Right)
+        {
+            return Left.Path < Right.Path;
+        });
+    return Folders;
+}
+
+FString SContentBrowserPanel::Describe(const FAssetEntry& Entry)
+{
+    switch (Entry.Type)
+    {
+    case EAssetType::Texture:
+    {
+        const TSharedPtr<MTexture>* const Picture = Pictures.Find(Entry.Id);
+        if (Picture != nullptr && Picture->IsValid())
+        {
+            const FVector2 Size = (*Picture)->GetSize();
+            return FString::Format("{:.0f} \xC3\x97 {:.0f} px", Size.X, Size.Y);
+        }
+        return FString("an image that cannot be loaded");
+    }
+    case EAssetType::Font:
+        return FString("TrueType font");
+    case EAssetType::Data:
+        return FString("authored values");
+    case EAssetType::InputActions:
+        return FString("input contexts, actions and bindings");
+    case EAssetType::Level:
+    {
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FLevel::GetObjectsDirectory(Entry.SourcePath));
+        const int32 Count = Files.IsOk() ? Files->Num() : 0;
+        return FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
+    }
+    }
+    return FString();
+}
+
 void SContentBrowserPanel::Draw()
 {
-    SUI::SetNextWidth(SUI::GetAvailableSize().X);
-    (void)SUI::SearchBox("Search", Search, "Search assets");
+    const MAssetRegistry& Registry = Editor.GetApplication().GetAssets().GetRegistry();
+    const TArray<FAssetEntry> Entries = Registry.GetEntries();
+    if (!Selected.IsValid() || Registry.Find(Selected) == nullptr)
+    {
+        Selected = FAssetId();
+        bRenaming = false;
+        bConfirmingDelete = false;
+    }
 
-    const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssets().GetRegistry().GetEntries();
-    SUI::TextInFont(FString::Format("{} assets \xC2\xB7 double-click a texture to place it, a level to open it", Entries.Num()), EUIFont::Small, EUITone::Faint);
+    // A file picked for import goes into the shown folder
+    if (const TOptional<FString> Picked = ImportDialog.TakeResult())
+    {
+        FCommandArguments Arguments;
+        Arguments.Set("file", Picked.GetValue());
+        if (!Folder.IsEmpty())
+        {
+            Arguments.Set("folder", Folder);
+        }
+        if (const TOptional<FCommandResult> Result = Editor.RunCommand("asset.import", Arguments))
+        {
+            SUI::Notify(EUINotify::Success, Result->Message);
+        }
+    }
+    if (const TOptional<FString> Error = ImportDialog.TakeError())
+    {
+        SUI::Notify(EUINotify::Warning, Error.GetValue());
+    }
+
+    DrawToolBar(Entries);
+
+    // Three columns: the folders, the tiles and the selected asset's details
+    const FVector2 Room = SUI::GetAvailableSize();
+    const float FoldersWidth = FMath::Min(SUI::Scaled(170.0f), Room.X * 0.22f);
+    const float DetailsWidth = FMath::Min(SUI::Scaled(270.0f), Room.X * 0.34f);
+    const float Spacing = SUI::GetItemSpacing().X;
+    DrawFolders(GatherFolders(Entries), FoldersWidth, Room.Y);
+    SUI::SameLine();
+    DrawTiles(Entries, Room.X - FoldersWidth - DetailsWidth - Spacing * 2.0f, Room.Y);
+    SUI::SameLine();
+    DrawDetails(DetailsWidth, Room.Y);
+}
+
+void SContentBrowserPanel::DrawToolBar(const TArray<FAssetEntry>& Entries)
+{
+    // The breadcrumb: Content, then each folder down to the shown one; a click goes there
+    if (SUI::Button("Content", Folder.IsEmpty() ? EUIButton::Outline : EUIButton::Ghost))
+    {
+        Folder.Clear();
+    }
+    FString Walked;
+    for (const FString& Part : Folder.Split("/", true))
+    {
+        Walked = Walked.IsEmpty() ? Part : FString::Format("{}/{}", Walked, Part);
+        SUI::SameLine(2.0f);
+        SUI::Text("/", EUITone::Faint);
+        SUI::SameLine(2.0f);
+        if (SUI::Button(FString::Format("{}##Crumb.{}", Part, Walked), Walked == Folder ? EUIButton::Outline : EUIButton::Ghost))
+        {
+            Folder = Walked;
+        }
+    }
+
+    // A chip for each kind of asset that the project has
+    SUI::SameLine(12.0f);
+    if (SUI::Button("All", !TypeFilter.IsSet() ? EUIButton::Outline : EUIButton::Ghost))
+    {
+        TypeFilter.Reset();
+    }
+    for (const EAssetType Type : {EAssetType::Level, EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions})
+    {
+        bool bPresent = false;
+        for (const FAssetEntry& Entry : Entries)
+        {
+            bPresent = bPresent || Entry.Type == Type;
+        }
+        if (!bPresent)
+        {
+            continue;
+        }
+        SUI::SameLine(4.0f);
+        const bool bOn = TypeFilter.IsSet() && TypeFilter.GetValue() == Type;
+        const FStringView Name = Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Type);
+        if (SUI::Button(FString::Format("{}##Type", Name), bOn ? EUIButton::Outline : EUIButton::Ghost))
+        {
+            if (bOn)
+            {
+                TypeFilter.Reset();
+            }
+            else
+            {
+                TypeFilter = Type;
+            }
+        }
+    }
+
+    // The search, then Import…
+    SUI::SameLine(12.0f);
+    const float ImportWidth = SUI::GetButtonWidth("Import\xE2\x80\xA6", EUIIcon::Plus);
+    SUI::SetNextWidth(FMath::Max(SUI::GetAvailableSize().X - ImportWidth - SUI::GetItemSpacing().X, SUI::Scaled(80.0f)));
+    (void)SUI::SearchBox("Search", Search, "Search assets");
+    SUI::SameLine();
+    {
+        const SUIDisabledScope Disabled(Editor.IsPlaying() || ImportDialog.IsOpen());
+        if (SUI::Button("Import\xE2\x80\xA6", EUIButton::Secondary, EUIIcon::Plus))
+        {
+            ImportDialog.OpenFile(Editor.GetApplication(), "Images, fonts, data and input", "png;ttf;toml;input");
+        }
+    }
+    SUI::Tooltip(Folder.IsEmpty() ? FString("Copy a file into Content as a new asset") : FString::Format("Copy a file into {} as a new asset", Folder));
+}
+
+void SContentBrowserPanel::DrawFolders(const TArray<FFolder>& Folders, float Width, float Height)
+{
+    SUI::BeginRegion("Folders", {Width, Height}, true);
+    for (const FFolder& Entry : Folders)
+    {
+        // Indented by depth, with the count at the end
+        const int32 Depth = Entry.Path.IsEmpty() ? 0 : Entry.Path.Split("/", true).Num();
+        const FString Name = Entry.Path.IsEmpty() ? FString("Content") : FPath::GetFileName(Entry.Path);
+        if (SUI::SelectableRow(FString::Format("Folder.{}", Entry.Path), Entry.Path == Folder))
+        {
+            Folder = Entry.Path;
+        }
+        SUI::Indent(static_cast<float>(Depth) * 10.0f);
+        SUI::Icon(Entry.Path == Folder ? EUIIcon::FolderOpen : EUIIcon::Folder, EUITone::Warning);
+        SUI::SameLine(5.0f);
+        SUI::Text(Name, Entry.Path == Folder ? EUITone::Normal : EUITone::Muted);
+        const FString Count = FString::Format("{}", Entry.Count);
+        SUI::SameLine();
+        SUI::AlignRight(SUI::MeasureText(Count, EUIFont::MonoSmall));
+        SUI::TextInFont(Count, EUIFont::MonoSmall, EUITone::Faint);
+        SUI::Unindent(static_cast<float>(Depth) * 10.0f);
+    }
+    SUI::EndRegion();
+}
+
+void SContentBrowserPanel::DrawTiles(const TArray<FAssetEntry>& Entries, float Width, float Height)
+{
+    SUI::BeginRegion("Tiles", {Width, Height});
 
     // Tiles at least 78 px wide fill the width
     const float Gap = SUI::Scaled(6.0f);
@@ -63,7 +302,11 @@ void SContentBrowserPanel::Draw()
     int32 Shown = 0;
     for (const FAssetEntry& Entry : Entries)
     {
-        if (!Search.IsEmpty() && !Entry.SourcePath.Contains(Search, ECaseSensitivity::Insensitive))
+        const FString EntryFolder = GetFolderOf(Entry);
+        const bool bInFolder = Folder.IsEmpty() || EntryFolder == Folder || EntryFolder.StartsWith(FString::Format("{}/", Folder));
+        const bool bType = !TypeFilter.IsSet() || TypeFilter.GetValue() == Entry.Type;
+        const bool bSearch = Search.IsEmpty() || FPath::GetFileName(Entry.SourcePath).Contains(Search, ECaseSensitivity::Insensitive) || Entry.Id.ToString().Contains(Search, ECaseSensitivity::Insensitive);
+        if (!bInFolder || !bType || !bSearch)
         {
             continue;
         }
@@ -83,16 +326,14 @@ void SContentBrowserPanel::Draw()
         }
         else if (Entry.Type == EAssetType::Level && !Editor.IsPlaying())
         {
-            // A level opens by its folder in Content
-            const FString Content = FPath::Normalize(Editor.GetApplication().GetAssets().GetRegistry().GetContentDirectory());
-            const FString Folder = FPath::Normalize(FPath::GetDirectory(Entry.SourcePath));
-            Editor.GetLevelDialogs().Open(Folder.StartsWith(Content) ? Folder.Mid(Content.Len() + 1) : Folder);
+            Editor.GetLevelDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
         }
     }
     if (Shown == 0)
     {
-        SUI::TextWrapped(Entries.IsEmpty() ? "The project has no assets yet. Put files in its Content folder." : "No asset matches the search.", EUITone::Faint);
+        SUI::TextWrapped(Entries.IsEmpty() ? "The project has no assets yet. Import a file, or put files in its Content folder." : "Nothing here matches the filter.", EUITone::Faint);
     }
+    SUI::EndRegion();
 }
 
 bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
@@ -108,13 +349,17 @@ bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
     {
         Canvas.FillRect(FVector2::Zero(), Size, bSelected ? Colors.Accent.WithAlpha(46) : Colors.Hover, SUI::Scaled(4.0f));
     }
+    if (bSelected)
+    {
+        Canvas.StrokeRect(FVector2::Zero(), Size, Colors.Accent, 1.0f, SUI::Scaled(4.0f));
+    }
 
     // The picture: the texture itself, fitted, or a block with the kind of asset
     const FVector2 PictureMin{Padding, Padding};
     const FVector2 PictureMax{Size.X - Padding, Padding + PictureHeight};
     Canvas.FillRect(PictureMin, PictureMax, Colors.Picture, SUI::Scaled(3.0f));
-    const FStringView TypeName = FAssetTypes::GetName(Entry.Type);
-    const EUITone Tone = Entry.Type == EAssetType::Texture ? EUITone::Accent : (Entry.Type == EAssetType::Font ? EUITone::Ok : (Entry.Type == EAssetType::Data ? EUITone::Prefab : (Entry.Type == EAssetType::Level ? EUITone::Agent : EUITone::Warning)));
+    const FStringView TypeName = Entry.Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Entry.Type);
+    const EUITone Tone = GetTone(Entry.Type);
     if (Entry.Type == EAssetType::Texture)
     {
         TSharedPtr<MTexture>* Picture = Pictures.Find(Entry.Id);
@@ -151,12 +396,238 @@ bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
         const SUIFontScope Section(EUIFont::Section);
         Canvas.Text({Padding, NameTop + SUI::GetLineHeight(EUIFont::Small)}, TypeName, SUI::GetStyle().GetToneColor(Tone));
     }
-    if (Canvas.WasClicked())
+    if (Canvas.WasClicked() && Selected != Entry.Id)
     {
         Selected = Entry.Id;
+        bRenaming = false;
+        bConfirmingDelete = false;
+        Note.Clear();
     }
-    SUI::Tooltip(Entry.SourcePath);
+    SUI::Tooltip(Entry.Type == EAssetType::Texture ? FString::Format("{}\nDouble-click to place it as a sprite", Entry.SourcePath) : (Entry.Type == EAssetType::Level ? FString::Format("{}\nDouble-click to open it", Entry.SourcePath) : Entry.SourcePath));
     return Canvas.WasDoubleClicked();
+}
+
+void SContentBrowserPanel::RefreshReferences()
+{
+    const uint64 Changes = Editor.GetTransactions().GetChangeCount();
+    if (ReferencesOf == Selected && ReferencesAt == Changes)
+    {
+        return;
+    }
+    ReferencesOf = Selected;
+    ReferencesAt = Changes;
+    const FAssetCommandContext Context = Editor.GetAssetContext();
+    References = FAssetCommands::FindReferences(Selected, Context);
+    Dependencies = FAssetCommands::FindDependencies(Selected, Context);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Selected);
+    Info = Entry != nullptr ? Describe(*Entry) : FString();
+}
+
+void SContentBrowserPanel::RunOnSelected(FStringView Id, FCommandArguments Arguments)
+{
+    Arguments.Set("asset", Selected.ToString());
+    const TResult<FCommandResult> Result = Editor.GetCommands().Run(Id, Arguments, EChangeSource::Editor);
+    bNoteFailed = Result.IsError();
+    Note = Result.IsError() ? Result.GetError().Message : Result->Message;
+    ReferencesAt = UINT64_MAX;
+}
+
+void SContentBrowserPanel::DrawDetails(float Width, float Height)
+{
+    SUI::BeginRegion("Details", {Width, Height}, true);
+    const MAssetRegistry& Registry = Editor.GetApplication().GetAssets().GetRegistry();
+    const FAssetEntry* const Found = Registry.Find(Selected);
+    if (Found == nullptr)
+    {
+        SUI::TextWrapped("Select an asset to see its identity and references.", EUITone::Faint);
+        SUI::EndRegion();
+        return;
+    }
+    const FAssetEntry Entry = *Found;
+    RefreshReferences();
+
+    // The kind, the name (which Rename turns into a field), and a line about it
+    const FStringView TypeName = Entry.Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Entry.Type);
+    SUI::Tag(FString(TypeName).ToUpper(), GetTone(Entry.Type));
+    SUI::SameLine();
+    if (bRenaming)
+    {
+        SUI::SetNextWidth(SUI::GetAvailableSize().X);
+        if (SUI::TextField("Name", Draft, "New name"))
+        {
+            Note.Clear();
+        }
+    }
+    else
+    {
+        SUI::Heading(FPath::GetBaseFileName(Entry.SourcePath));
+    }
+    SUI::TextInFont(FString::Format("{} \xC2\xB7 {}", TypeName, Info), EUIFont::Small, EUITone::Faint);
+
+    // Where it is, its id, and the file that keeps the id
+    SUI::Space(4.0f);
+    if (SUI::BeginProperties("Identity"))
+    {
+        SUI::Property("Path");
+        SUI::TextInFont(FAssetCommands::GetContentPath(Entry, Registry), EUIFont::MonoSmall, EUITone::Normal);
+        SUI::Property("GUID");
+        SUI::TextInFont(Entry.Id.ToString().Left(13), EUIFont::MonoSmall, EUITone::Normal);
+        SUI::Tooltip(Entry.Id.ToString());
+        SUI::SameLine();
+        if (SUI::IconButton(EUIIcon::Copy, "Copy the id"))
+        {
+            SUI::CopyToClipboard(Entry.Id.ToString());
+            SUI::Notify(EUINotify::Success, "Copied the id.");
+        }
+        SUI::Property("Identity in");
+        SUI::TextInFont(FPath::GetFileName(FString::Format("{}.meta", Entry.SourcePath)), EUIFont::MonoSmall, EUITone::Muted);
+        SUI::Tooltip("The id lives in this file, which moves with the asset, so renames and moves keep every reference");
+        SUI::EndProperties();
+    }
+    if (!Note.IsEmpty())
+    {
+        SUI::TextWrapped(Note, bNoteFailed ? EUITone::Error : EUITone::Ok);
+    }
+
+    // Rename, Duplicate, Move… and Delete; the open level and a playing game keep their files
+    SUI::Space(4.0f);
+    {
+        const SUIDisabledScope Disabled(Editor.IsPlaying());
+        if (bRenaming)
+        {
+            if (SUI::Button("Rename", EUIButton::Primary))
+            {
+                RunOnSelected("asset.rename", FCommandArguments().Set("name", Draft));
+                bRenaming = bNoteFailed;
+            }
+            SUI::SameLine();
+            if (SUI::Button("Cancel", EUIButton::Ghost))
+            {
+                bRenaming = false;
+            }
+        }
+        else
+        {
+            if (SUI::Button("Rename", EUIButton::Secondary))
+            {
+                bRenaming = true;
+                bConfirmingDelete = false;
+                Draft = FPath::GetBaseFileName(Entry.SourcePath);
+            }
+            SUI::SameLine(4.0f);
+            if (SUI::Button("Duplicate", EUIButton::Secondary))
+            {
+                RunOnSelected("asset.duplicate", {});
+            }
+            SUI::SameLine(4.0f);
+            if (SUI::Button("Move\xE2\x80\xA6", EUIButton::Secondary))
+            {
+                MoveTarget = GetFolderOf(Entry);
+                SUI::OpenPopupMenu("Content.Move");
+            }
+            SUI::SameLine(4.0f);
+            if (SUI::Button("Delete", EUIButton::Danger))
+            {
+                bConfirmingDelete = true;
+            }
+        }
+    }
+    if (SUI::BeginPopupMenu("Content.Move"))
+    {
+        SUI::SectionLabel("Move to");
+        for (const FFolder& Target : GatherFolders(Registry.GetEntries()))
+        {
+            const FString Label = Target.Path.IsEmpty() ? FString("Content") : FString::Format("Content/{}", Target.Path);
+            if (SUI::MenuItem(Label, "", Target.Path == GetFolderOf(Entry)) && Target.Path != GetFolderOf(Entry))
+            {
+                RunOnSelected("asset.move", FCommandArguments().Set("folder", Target.Path));
+            }
+        }
+        SUI::Separator();
+        SUI::TextInFont("Or a new folder in Content", EUIFont::Small, EUITone::Faint);
+        SUI::SetNextWidth(SUI::Scaled(180.0f));
+        (void)SUI::TextField("NewFolder", MoveTarget, "Sprites/Ships");
+        SUI::SameLine();
+        if (SUI::Button("Move", EUIButton::Primary))
+        {
+            RunOnSelected("asset.move", FCommandArguments().Set("folder", MoveTarget));
+            SUI::ClosePopup();
+        }
+        SUI::EndPopupMenu();
+    }
+    if (bConfirmingDelete)
+    {
+        DrawDeleteConfirm(Entry);
+    }
+
+    // What points at it, and what it points at
+    SUI::Space(6.0f);
+    SUI::SectionLabel(FString::Format("Referenced by \xC2\xB7 {}", References.Num()));
+    if (References.IsEmpty())
+    {
+        SUI::Text("Nothing uses this asset yet.", EUITone::Faint);
+    }
+    for (const FAssetReference& Reference : References)
+    {
+        SUI::Icon(EUIIcon::Reference, EUITone::Faint);
+        SUI::SameLine(5.0f);
+        SUI::Text(Reference.Where, EUITone::Normal);
+        SUI::SameLine();
+        SUI::AlignRight(SUI::MeasureText(Reference.Field, EUIFont::MonoSmall));
+        SUI::TextInFont(Reference.Field, EUIFont::MonoSmall, EUITone::Faint);
+    }
+    SUI::Space(4.0f);
+    SUI::SectionLabel("Depends on");
+    if (Dependencies.IsEmpty())
+    {
+        SUI::Text("none", EUITone::Faint);
+    }
+    for (const FAssetId Dependency : Dependencies)
+    {
+        const FAssetEntry* const Used = Registry.Find(Dependency);
+        if (Used != nullptr && SUI::SelectableRow(FString::Format("Dependency.{}", Dependency.ToString()), false))
+        {
+            Selected = Dependency;
+        }
+        if (Used != nullptr)
+        {
+            SUI::TextInFont(FAssetCommands::GetContentPath(*Used, Registry), EUIFont::MonoSmall, EUITone::Muted);
+        }
+    }
+    SUI::EndRegion();
+}
+
+void SContentBrowserPanel::DrawDeleteConfirm(const FAssetEntry& Entry)
+{
+    // A framed box: what will break, then Delete anyway or Cancel
+    SUI::Space(4.0f);
+    SUI::BeginFramedGroup();
+    if (References.IsEmpty())
+    {
+        SUI::Text(FString::Format("Delete {}?", FPath::GetFileName(Entry.SourcePath)), EUITone::Normal);
+        SUI::TextWrapped("Nothing uses it. Its files go to the project's Saved/Deleted folder.", EUITone::Muted);
+    }
+    else
+    {
+        SUI::Text(FString::Format("{} {} will break", References.Num(), References.Num() == 1 ? "reference" : "references"), EUITone::Error);
+        SUI::TextWrapped("They keep pointing at this id and show up in Problems until you fix them. The files go to the project's Saved/Deleted folder, from where they can be put back.", EUITone::Muted);
+        for (const FAssetReference& Reference : References)
+        {
+            SUI::TextInFont(FString::Format("\xE2\x80\xA2 {} ({})", Reference.Where, Reference.Field), EUIFont::Small, EUITone::Normal);
+        }
+    }
+    if (SUI::Button(References.IsEmpty() ? FStringView("Delete") : FStringView("Delete anyway"), EUIButton::Danger))
+    {
+        RunOnSelected("asset.delete", FCommandArguments().Set("force", "true"));
+        bConfirmingDelete = false;
+    }
+    SUI::SameLine();
+    if (SUI::Button("Cancel", EUIButton::Ghost))
+    {
+        bConfirmingDelete = false;
+    }
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    SUI::EndFramedGroup(Colors.Raised, References.IsEmpty() ? Colors.Line : Colors.DangerLine);
 }
 
 void SContentBrowserPanel::PlaceSprite(const FAssetEntry& Entry, FVector2 Size)
@@ -180,7 +651,7 @@ void SContentBrowserPanel::PlaceSprite(const FAssetEntry& Entry, FVector2 Size)
         return;
     }
     const FString Reference = FWorldCommands::GetReference(Created->Entity);
-    Editor.RunCommand("component.add", FCommandArguments().Set("entity", Reference).Set("component", "Sprite"));
-    Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Texture").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
-    Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Size").Set("value", FString::Format("[{}, {}]", Size.X, Size.Y)));
+    (void)Editor.RunCommand("component.add", FCommandArguments().Set("entity", Reference).Set("component", "Sprite"));
+    (void)Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Texture").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
+    (void)Editor.RunCommand("property.set", FCommandArguments().Set("entity", Reference).Set("path", "Sprite.Size").Set("value", FString::Format("[{}, {}]", Size.X, Size.Y)));
 }

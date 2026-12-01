@@ -133,6 +133,21 @@ TResult<void> FFileSystem::CopyFile(FStringView Source, FStringView Destination)
     return {};
 }
 
+TResult<void> FFileSystem::Move(FStringView Source, FStringView Destination)
+{
+    if (Exists(Destination))
+    {
+        return MakeError("Cannot move '{}' to '{}': it exists already.", Source, Destination);
+    }
+    std::error_code Error;
+    std::filesystem::rename(FStdPathConversion::ToStdPath(Source), FStdPathConversion::ToStdPath(Destination), Error);
+    if (Error)
+    {
+        return MakeError("Cannot move '{}' to '{}': {}.", Source, Destination, Error.message());
+    }
+    return {};
+}
+
 TResult<void> FFileSystem::DeleteDirectoryRecursively(FStringView Path)
 {
     std::error_code Error;

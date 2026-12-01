@@ -84,11 +84,11 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 
 | Element | Board | State |
 | --- | --- | --- |
-| Breadcrumb, type filters, search, Import… | Assets | Pass 5: search only |
-| Folder tree with counts | Main, Assets | Pass 5 |
+| Breadcrumb, type filters, search, Import… | Assets | Built (pass 5); Import copies one file from a native dialog |
+| Folder tree with counts | Main, Assets | Built (pass 5) |
 | Tiles with pictures or type glyphs | Assets | Built |
-| Details of the selected asset: path, GUID, identity, references, depends on | Assets | Pass 5 |
-| Rename, Duplicate, Move…, Delete with broken references | Assets | Pass 5 |
+| Details of the selected asset: path, GUID, identity, references, depends on | Assets | Built (pass 5): references from the open level as it is, other levels, data and input files, and the project file |
+| Rename, Duplicate, Move…, Delete with broken references | Assets | Built (pass 5) as asset.* commands. The board's "Undo restores the file" became "the files go to Saved/Deleted": asset changes are file changes, outside the undo history |
 
 ## Menus and prompts
 
@@ -96,5 +96,5 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | --- | --- | --- |
 | Right-click menus from commands (Outliner, viewport, Content) | ContextMenus | Pass 6 |
 | Save changes before closing? | ContextMenus | Built |
-| Delete with references | ContextMenus | Pass 5 |
+| Delete with references | ContextMenus | Built (pass 5), in the Content details |
 | Failing build | ContextMenus | Built (pass 1) for Build & Run: the first errors and Show output. The board's "Play last good build" has no meaning here: gameplay code is built into the editor |

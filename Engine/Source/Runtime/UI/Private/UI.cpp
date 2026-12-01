@@ -851,6 +851,20 @@ bool SUI::ColorHexField(FStringView Id, FColor& Value)
     return bChanged;
 }
 
+void SUI::BeginRegion(FStringView Id, FVector2 Size, bool bBorder)
+{
+    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(GetStyle().Colors.LineSoft));
+    ImGui::PushID(SUIImGui::Begin(Id), SUIImGui::End(Id));
+    ImGui::BeginChild("##Region", ImVec2(Size.X, Size.Y), bBorder ? ImGuiChildFlags_Borders : ImGuiChildFlags_None);
+}
+
+void SUI::EndRegion()
+{
+    ImGui::EndChild();
+    ImGui::PopID();
+    ImGui::PopStyleColor();
+}
+
 void SUI::SetNextWidth(float Width)
 {
     ImGui::SetNextItemWidth(Width);
@@ -1267,6 +1281,11 @@ void SUI::Property(FStringView Label, bool bChanged)
     ImGui::TableNextColumn();
     ImGui::AlignTextToFramePadding();
     ImGui::SetNextItemWidth(-FLT_MIN);
+}
+
+void SUI::ClosePopup()
+{
+    ImGui::CloseCurrentPopup();
 }
 
 void SUI::CopyToClipboard(FStringView Text)

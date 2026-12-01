@@ -67,6 +67,9 @@ public: // Functions
     /** The entity that holds the level's settings */
     [[nodiscard]] FEntity GetSettings() const;
 
+    /** The world that holds the level */
+    [[nodiscard]] MWorld& GetWorld() const;
+
     /** Every level in the content folder, as references such as "Levels/Arena", sorted */
     [[nodiscard]] TArray<FString> ListLevels() const;
 

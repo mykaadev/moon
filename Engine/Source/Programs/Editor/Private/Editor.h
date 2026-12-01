@@ -153,6 +153,9 @@ public: // Functions
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const;
 
+    /** What the asset commands use: the registry, the open level, the components and the project file */
+    [[nodiscard]] struct FAssetCommandContext GetAssetContext();
+
 private: // Functions
     /** Registers the editor's commands, and each command in the console */
     void RegisterCommands();
@@ -171,6 +174,7 @@ private: // Functions
 
     /** The project file */
     [[nodiscard]] FString GetProjectFile() const;
+
 
 private: // Variables
     /** The name of the project */

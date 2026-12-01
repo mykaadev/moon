@@ -67,7 +67,8 @@ It runs:
 
 - in the Launcher, each time you [open a project](ProjectsAndLauncher.md#opening-a-project-step-by-step), before the build;
 - in the editor, when it opens and when it saves a new level;
-- from a terminal: `Engine/Binaries/Debug/Launcher -ImportContent=Projects/MyGame/MyGame.project` ([Launcher command line](ProjectsAndLauncher.md#command-line)).
+- from a terminal: `Engine/Binaries/Debug/Launcher -ImportContent=Projects/MyGame/MyGame.project` ([Launcher command line](ProjectsAndLauncher.md#command-line));
+- in the editor, after **Import…** in the Content Browser and the other [asset commands](Commands.md#the-asset-commands), which also rename, duplicate, move and delete assets while keeping their ids.
 
 ## The registry: `MAssetRegistry`
 
@@ -137,6 +138,7 @@ See [Engine Module](EngineModule.md#massetmanager). In short: `LoadTexture`, `Lo
 | `MAssetRegistry`, `FAssetEntry` | Assets | `AssetRegistry.h` |
 | `FDataAsset` | Assets | `DataAsset.h` |
 | `FAssetImporter` | Authoring | `AssetImporter.h` |
+| `FAssetCommands`, `FAssetReference` | Authoring | `AssetCommands.h` |
 | `MAssetManager` | Engine | `Assets/AssetManager.h` |
 
 The Assets module has no window or GPU code, so tools and tests can use it without opening a window. [Architecture: Modules](Architecture.md#modules) shows where it sits.

@@ -56,7 +56,9 @@ void SEditorStatusBar::Draw()
 
         // The level and its entities, then the editor's build and the branch at the end
         SUI::SameLine(10.0f);
-        SUI::TextInFont(FString::Format("{} \xC2\xB7 {} entities", Editor.GetLevel().GetName(), Editor.GetTransactions().GetWorld().GetEntityCount()), EUIFont::Small, EUITone::Muted);
+        // The level's settings object is not one of the entities people placed
+        const int32 Entities = Editor.GetTransactions().GetWorld().GetEntityCount() - (Editor.GetLevel().GetSettings().IsValid() ? 1 : 0);
+        SUI::TextInFont(FString::Format("{} \xC2\xB7 {} {}", Editor.GetLevel().GetName(), Entities, Entities == 1 ? "entity" : "entities"), EUIFont::Small, EUITone::Muted);
         const FString BuildText = GetBuildText();
         const float EndWidth = SUI::MeasureText(BuildText, EUIFont::Small) + (Branch.IsEmpty() ? 0.0f : SUI::MeasureText(Branch, EUIFont::MonoSmall) + SUI::Scaled(30.0f)) + SUI::Scaled(8.0f);
         SUI::SameLine();
