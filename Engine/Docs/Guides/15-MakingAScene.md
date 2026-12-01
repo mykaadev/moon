@@ -1,6 +1,6 @@
 # 15. Making a Scene
 
-**Guide 15 of 16** · Previous: [14. Commands and Undo](14-CommandsAndUndo.md) · Next: [16. Making a Prefab](16-MakingAPrefab.md) · [All guides](../README.md#guides)
+**Guide 15 of 17** · Previous: [14. Commands and Undo](14-CommandsAndUndo.md) · Next: [16. Making a Prefab](16-MakingAPrefab.md) · [All guides](../README.md#guides)
 
 A scene is the world you build in the editor, saved as files: the game starts in it, and Play starts from it. In this guide you place a few entities, save them as a scene, look at the files, make the scene the one your game starts in, and point one entity at another.
 

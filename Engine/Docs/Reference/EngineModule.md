@@ -62,7 +62,7 @@ Games never write this: the game program does it for them ([how a game is built]
 | `SetUserSetting(Name, Value)` | change a setting in the user's layer and save the user's file, as a menu choice does; `SViewMenu::DrawItems(Application)` draws the density and UI scale choices of a View menu |
 | `GetSettings()` | the [settings](Settings.md): the engine's, such as `r.VSync`, and the game's own |
 | `GetConsole()` | [the console](#the-console): its commands and output |
-| `GetWorld()` | the game's [world](World.md); the application steps it after `OnFixedUpdate` and `OnUpdate`, and draws its sprites |
+| `GetWorld()` | the game's [world](World.md), with the [2D physics](Physics2D.md) in it; the application steps it after `OnFixedUpdate` and `OnUpdate`, and draws its sprites |
 | `GetSession()` | the [session](World.md#subsystems): subsystems that every world of the application runs, and that outlive each world |
 | `GetComponentTypes()` | the [component types](Reflection.md#components-in-tools) that tools can show, edit and save; a game registers its own in a static `RegisterComponents` |
 | `SetWorldRunning(bRunning)`, `IsWorldRunning()` | stop or resume stepping the game's world; the client's callbacks still run. The editor pauses a game this way |

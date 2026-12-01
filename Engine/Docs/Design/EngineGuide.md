@@ -24,7 +24,7 @@ The engine is a self-contained folder; games are separate projects anywhere on d
 ```text
 Engine/
   Source/
-    Runtime/        Core, Assets, World, UI, Engine, Projects; later Physics2D, ...
+    Runtime/        Core, Assets, World, Physics2D, UI, Engine, Projects
     Programs/       Game (shared main logic), Launcher; later Editor, CLI
   Templates/        new-project templates
   Config/           engine data compiled into programs, such as the layout presets
@@ -244,7 +244,7 @@ Now: SDL's 2D renderer with rectangles, PNG textures, world-space sprites throug
 
 ### Physics
 
-Box2D for 2D and Box3D for 3D (decided 2026-12-01): one author, one style of API, the same ideas in both. Physics owns its bodies; components hold settings, not backend pointers. Dynamic bodies are root entities at first, so physics writes world transforms directly.
+Box2D for 2D and Box3D for 3D (decided 2026-12-01): one author, one style of API, the same ideas in both. Physics owns its bodies; components hold settings, not backend pointers. Dynamic bodies are root entities at first, so physics writes world transforms directly. Built for 2D: the [2D Physics](../Reference/Physics2D.md) reference and its [design](Physics2D.md).
 
 ## 11. Editor, headless authoring and AI
 
@@ -286,7 +286,7 @@ Workflow: build (`Build.sh`) → validate → cook → package → run.
 | Image loading | SDL3 (`SDL_LoadPNG`) | in use |
 | Text | stb_truetype | in use |
 | ECS | EnTT 4.0, inside the World module | in use |
-| 2D physics | Box2D | when Moon Miner needs it |
+| 2D physics | Box2D | in use: the [Physics2D](../Reference/Physics2D.md) module |
 | Audio | miniaudio | when a game needs it |
 | 3D rendering | our renderer on SDL_GPU, shaders in HLSL compiled offline | with 3D |
 | 3D physics | Box3D | with 3D |

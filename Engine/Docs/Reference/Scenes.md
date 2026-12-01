@@ -41,7 +41,7 @@ Writing the same entity always gives the same text, so saving a scene that did n
 
 ## World Settings
 
-Each scene holds one object named "World Settings" with an `FSceneSettingsComponent`: the scene's 2D plane (`TopDown` on XY, or `Side` on YZ), the background color where nothing is drawn, and notes for people. The editor makes it for a scene that has none, edits it in the **World Settings** panel, and leaves it out of the Outliner. The game clears to the background when the scene loads; the editor's view of the scene uses it too, and looks at the scene's plane when the scene opens. `FScene::FindSettings(World)` finds it.
+Each scene holds one object named "World Settings" with an `FSceneSettingsComponent`: the scene's 2D plane (`TopDown` on XY, or `Side` on YZ), the background color where nothing is drawn, the [2D physics](Physics2D.md#units-and-the-plane)' gravity, and notes for people. The editor makes it for a scene that has none, edits it in the **World Settings** panel, and leaves it out of the Outliner. The game clears to the background when the scene loads; the editor's view of the scene uses it too, and looks at the scene's plane when the scene opens. `FScene::FindSettings(World)` finds it.
 
 ## Entity ids and references
 

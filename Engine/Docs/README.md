@@ -23,7 +23,8 @@ Step-by-step pages: what to do, in what order.
 | 13 | [Reflecting Components](Guides/13-ReflectingComponents.md) | mark a component's members with `MPROPERTY`, register it, and edit it in Details |
 | 14 | [Commands and Undo](Guides/14-CommandsAndUndo.md) | build a scene with the command palette, the console and `-Exec`, then look at its history and undo it |
 | 15 | [Making a Scene](Guides/15-MakingAScene.md) | save the edit world as a scene, look at its files, start the game in it, and point one entity at another |
-| 16 | [Making a Prefab](Guides/16-MakingAPrefab.md) | make a prefab from an entity, place instances, apply one instance's change to all, and place a prefab from code |
+| 16 | [Making a Prefab](Guides/16-MakingAPrefab.md) | make a prefab from an entity, place instances, apply one instance's change to all, nest prefabs, place a scene in a scene, and place a prefab from code |
+| 17 | [Making Things Collide](Guides/17-MakingThingsCollide.md) | give entities bodies and colliders, build walls, add gravity, steer bodies and react to their hits from code |
 
 ## Reference
 
@@ -40,7 +41,8 @@ How each part works. Look things up here; you do not need to read these in order
 | [Reflection](Reference/Reflection.md) | `MPROPERTY` and `MSTRUCT`, property kinds, reading types, saving as TOML, the component registry |
 | [Commands and Undo](Reference/Commands.md) | the command registry, every command, command lines, transactions, the palette and History |
 | [Scenes](Reference/Scenes.md) | scene folders and object files, entity ids and references, the startup scene, saving in the editor |
-| [Prefabs](Reference/Prefabs.md) | hierarchies of entities placed many times; instances that save only what differs; the prefab commands |
+| [Prefabs](Reference/Prefabs.md) | hierarchies of entities placed many times; instances that save only what differs; nesting, variants and scene instances; the prefab commands |
+| [2D Physics](Reference/Physics2D.md) | bodies, colliders and sensors; one physics step; units and the plane; contacts |
 | [The command-line tool](Reference/CLI.md) | `<Project>CLI`: the editor's commands without a window, one after another or in a session, with JSON results |
 | [Input](Reference/Input.md) | actions, contexts and bindings in `.input` files; keyboard, mouse and gamepad |
 | [Settings](Reference/Settings.md) | typed settings in layers: defaults, project and platform files, the user's file, the command line, the console |
@@ -63,6 +65,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 | [Commands and undo](Design/CommandsAndUndo.md) | one command registry for menus, keys, the palette and the console; snapshots for undo |
 | [Scenes](Design/Scenes.md) | one file per entity, lasting ids, Play from the edited scene |
 | [World](Design/World.md) | the design of the world: who owns and steps it, behaviours and subsystems, and why |
+| [2D Physics](Design/Physics2D.md) | where the physics components live, the transform as the truth, the Physics tick group, units |
 | [Moon Insights](Design/Insights.md) | the profiler: capture API, the Insights panel, the plan for the viewer |
 | [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |
 

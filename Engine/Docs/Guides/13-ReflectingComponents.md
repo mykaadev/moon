@@ -1,6 +1,6 @@
 # 13. Reflecting Components
 
-**Guide 13 of 16** · Previous: [12. Using the Editor](12-UsingTheEditor.md) · Next: [14. Commands and Undo](14-CommandsAndUndo.md) · [All guides](../README.md#guides)
+**Guide 13 of 17** · Previous: [12. Using the Editor](12-UsingTheEditor.md) · Next: [14. Commands and Undo](14-CommandsAndUndo.md) · [All guides](../README.md#guides)
 
 The editor's Details panel shows a component's values when the component is reflected: its members are marked with `MPROPERTY` and its type is registered. In this guide you reflect the drift component of [guide 11](11-BuildingOnTheWorld.md), see it in the editor while the game plays, and add it to an entity by hand.
 
@@ -48,7 +48,7 @@ Build, open the editor and press **Play**. Select a rock in the Outliner: Detail
 
 ## Step 4: Add it by hand
 
-Press **Stop**, add an entity, and press **Add Component** under Details: the menu lists every registered component the entity does not have yet, yours included. Add **Drift** and **Sprite**, pick a texture in the sprite's **Texture** menu, and give the drift a velocity. Nothing moves while you edit, because the edit world does not run; press **Play**, and the game starts with a copy of what you built, drifting.
+Press **Stop**, add an entity, and press **Add** under Details: the menu lists every registered component the entity does not have yet, yours included. Add **Drift** and **Sprite**, pick a texture in the sprite's **Texture** menu, and give the drift a velocity. Nothing moves while you edit, because the edit world does not run; press **Play**, and the game starts with a copy of what you built, drifting.
 
 ## Next
 

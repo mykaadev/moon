@@ -85,11 +85,12 @@ World.AddBehaviour<MDrift>(ETickGroup::PrePhysics);
 
 | Tick group | For |
 | --- | --- |
-| `PrePhysics` | controls, movement, gameplay rules |
-| `PostPhysics` | what needs where things ended up: collisions, scores, placing sprites |
+| `PrePhysics` | controls, movement, gameplay rules: steering bodies by their velocity |
+| `Physics` | the [2D physics](Physics2D.md), which moves the bodies and finds their contacts |
+| `PostPhysics` | what needs where things ended up: hits, scores, placing sprites |
 | `Late` | after the world transforms are up to date: cameras |
 
-Inside a group, behaviours run in the order they were added. Physics (Box2D, when Moon Miner needs it) will run between `PrePhysics` and `PostPhysics`. A behaviour can hold references it needs, passed to `AddBehaviour` after the group. Logic for one special entity is a behaviour too, over a component that only that entity has: a `FBlinkComponent` on the light, and an `MBlink` behaviour that blinks whatever has one.
+Inside a group, behaviours run in the order they were added. The application adds the physics subsystem to the `Physics` group of every game world. A behaviour can hold references it needs, passed to `AddBehaviour` after the group. Logic for one special entity is a behaviour too, over a component that only that entity has: a `FBlinkComponent` on the light, and an `MBlink` behaviour that blinks whatever has one.
 
 ## Subsystems
 
@@ -118,7 +119,7 @@ Each fixed step, after the game's `OnFixedUpdate`:
 
 1. the previous step's world transforms are kept, for blending;
 2. behaviours added since the last step start (`OnStart`);
-3. `PrePhysics` behaviours, then `PostPhysics` behaviours;
+3. `PrePhysics` behaviours, the physics, then `PostPhysics` behaviours;
 4. world transforms are computed;
 5. `Late` behaviours;
 6. queued destruction.
@@ -176,4 +177,4 @@ Moon Miner's rule tests run whole runs this way, and a recorded test proves that
 
 ## What comes next
 
-Prefabs (step 5); physics (Box2D, step 4, when Moon Miner needs it); a real camera with a view and a projection (step 7).
+A real camera with a view and a projection (step 7).

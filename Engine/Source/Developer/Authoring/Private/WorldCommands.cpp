@@ -904,7 +904,8 @@ const FComponentType* FWorldCommands::FindComponentType(const MComponentRegistry
 {
     for (const FComponentType& Type : Types.GetTypes())
     {
-        if (Type.Struct->Name == Name || Type.Struct->DisplayName == Name)
+        // Its type's name, its display name, or the key that object files use, such as FBody2DComponent, Body 2D or Body2D
+        if (Type.Struct->Name == Name || Type.Struct->DisplayName == Name || FScene::GetComponentKey(*Type.Struct) == Name)
         {
             return &Type;
         }

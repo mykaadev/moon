@@ -1,6 +1,6 @@
 # 16. Making a Prefab
 
-**Guide 16 of 16** · Previous: [15. Making a Scene](15-MakingAScene.md) · [All guides](../README.md#guides)
+**Guide 16 of 17** · Previous: [15. Making a Scene](15-MakingAScene.md) · Next: [17. Making Things Collide](17-MakingThingsCollide.md) · [All guides](../README.md#guides)
 
 A prefab is a group of entities you build once and place many times, like a rock with its crystal. In this guide you make a prefab from an entity in the editor, place a few instances, change one, and send the change to all of them. Then you place the prefab from game code, as Moon Miner does.
 
@@ -73,4 +73,4 @@ A whole scene can be placed the same way. Right-click a scene in the Content tab
 
 ## Next
 
-This is the last guide. [Prefabs](../Reference/Prefabs.md) describes the files, the commands and every call; the [Engine Guide](../Design/EngineGuide.md#14-roadmap) shows what comes next.
+[17. Making Things Collide](17-MakingThingsCollide.md): give entities bodies and colliders, and let the physics move them. [Prefabs](../Reference/Prefabs.md) describes the files, the commands and every call.

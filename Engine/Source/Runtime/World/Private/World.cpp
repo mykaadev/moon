@@ -271,6 +271,7 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
     }
     StartBehaviours();
     RunBehaviours(ETickGroup::PrePhysics, true, FixedDeltaTime);
+    RunBehaviours(ETickGroup::Physics, true, FixedDeltaTime);
     RunBehaviours(ETickGroup::PostPhysics, true, FixedDeltaTime);
     UpdateWorldTransforms();
     RunBehaviours(ETickGroup::Late, true, FixedDeltaTime);
@@ -283,6 +284,7 @@ void MWorld::Update(float DeltaTime)
     bStepping = true;
     StartBehaviours();
     RunBehaviours(ETickGroup::PrePhysics, false, DeltaTime);
+    RunBehaviours(ETickGroup::Physics, false, DeltaTime);
     RunBehaviours(ETickGroup::PostPhysics, false, DeltaTime);
     UpdateWorldTransforms();
     RunBehaviours(ETickGroup::Late, false, DeltaTime);

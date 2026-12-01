@@ -4,6 +4,7 @@
 #include "Application/DeveloperTools.h"
 #include "Assets/AssetManager.h"
 #include "FileSystem/Path.h"
+#include "Physics2D/Physics2D.h"
 #include "Platform/PlatformPaths.h"
 #include "Rendering/Renderer.h"
 #include "UI/UI.h"
@@ -125,6 +126,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->GameWorld = MWorld::Create();
     Application->GameWorld->SetSession(&Application->Session);
+    Application->GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics);
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
     if (Desc.StartupData.IsValid())
@@ -468,6 +470,7 @@ void MApplication::ResetWorld()
 {
     GameWorld = MWorld::Create();
     GameWorld->SetSession(&Session);
+    GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics);
     bWorldStepPending = false;
 }
 

@@ -1,0 +1,99 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Reflection/PropertyMarkers.h"
+
+// How a body moves
+enum class EBody2DType : uint8
+{
+    Static,    // Never moves; others bump into it, such as walls
+    Kinematic, // Moves at its velocity, pushes dynamic bodies, and nothing pushes it back
+    Dynamic,   // Moves at its velocity, and bounces off what it touches
+};
+
+// Makes an entity a body of the 2D physics: it moves at its velocity, and with a Collider 2D,
+// it touches other bodies. The physics reads where the body is from the entity's transform,
+// and writes it back after each step, with the velocity. Gameplay steers a body by setting
+// its velocity, and moves it at once by setting its transform. A body belongs on an entity
+// without a parent, because the physics writes the local transform as a place in the world
+struct MSTRUCT(DisplayName("Body 2D")) FBody2DComponent final
+{
+    /** How the body moves */
+    MPROPERTY(EditAnywhere, Tooltip("Static never moves, Kinematic moves at its velocity and pushes others, Dynamic also bounces off what it touches"))
+    EBody2DType Type = EBody2DType::Dynamic;
+
+    /** The velocity, in centimeters per second on the 2D plane: x to the right, y up */
+    MPROPERTY(EditAnywhere, Tooltip("In cm/s on the 2D plane: x to the right, y up. Gameplay sets it to steer the body"))
+    FVector2 Velocity{};
+
+    /** How fast the body turns, in degrees per second, counterclockwise */
+    MPROPERTY(EditAnywhere, Tooltip("In degrees per second, counterclockwise"))
+    float AngularVelocity = 0.0f;
+
+    /** How fast the velocity fades on its own, per second: 0 keeps it */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    float LinearDamping = 0.0f;
+
+    /** How fast the turning fades on its own, per second: 0 keeps it */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    float AngularDamping = 0.0f;
+
+    /** How strongly the scene's gravity pulls a dynamic body: 1 fully, 0 not at all */
+    MPROPERTY(EditAnywhere)
+    float GravityScale = 1.0f;
+
+    /** True for a body that never turns from what it touches; gameplay can still turn it */
+    MPROPERTY(EditAnywhere, Tooltip("Touching other bodies never turns it; its angular velocity still does"))
+    bool bFixedRotation = false;
+
+    /** True for a small, fast body that must not pass through thin walls; it costs more */
+    MPROPERTY(EditAnywhere, Tooltip("For small, fast bodies that must not pass through thin walls; costs more"))
+    bool bBullet = false;
+};
+
+// The shape of a collider
+enum class ECollider2DShape : uint8
+{
+    Circle, // A circle of Radius
+    Box,    // A rectangle of Size
+};
+
+// The shape that a 2D body touches with. On an entity without a Body 2D, the collider is a
+// static body of its own, such as a wall. A sensor touches nothing: it only notices what is
+// inside it, such as a pickup or a trigger zone
+struct MSTRUCT(DisplayName("Collider 2D")) FCollider2DComponent final
+{
+    /** The shape */
+    MPROPERTY(EditAnywhere)
+    ECollider2DShape Shape = ECollider2DShape::Circle;
+
+    /** The radius of a circle, in centimeters */
+    MPROPERTY(EditAnywhere, ClampMin(0.1f))
+    float Radius = 50.0f;
+
+    /** The size of a box, in centimeters, as a sprite's: X along the entity's facing, Y across it. An entity that is not turned faces up on a top-down scene */
+    MPROPERTY(EditAnywhere, ClampMin(0.1f))
+    FVector2 Size = {100.0f, 100.0f};
+
+    /** Where the shape's center is, from the entity, in centimeters: X along the entity's facing, Y to its left; it turns with the entity */
+    MPROPERTY(EditAnywhere)
+    FVector2 Offset{};
+
+    /** How heavy the shape is for its size; a dynamic body's mass comes from it */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    float Density = 1.0f;
+
+    /** How much the shape grips what it slides on: 0 is ice */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    float Friction = 0.6f;
+
+    /** How much speed a bounce keeps: 0 stops dead, 1 keeps it all. Of two shapes, the bouncier wins */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
+    float Restitution = 0.0f;
+
+    /** True for a sensor, which touches nothing and only notices the bodies inside it */
+    MPROPERTY(EditAnywhere, Tooltip("Touches nothing; it only notices the bodies inside it"))
+    bool bSensor = false;
+    /** True when every value is the same */
+    [[nodiscard]] bool operator==(const FCollider2DComponent& Other) const = default;
+};

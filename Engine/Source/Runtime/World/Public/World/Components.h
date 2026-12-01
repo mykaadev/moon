@@ -69,6 +69,10 @@ struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
     MPROPERTY(EditAnywhere, Tooltip("The color behind everything, where nothing is drawn"))
     FColor Background = FColor::FromHex(0x111317);
 
+    /** What pulls every dynamic Body 2D, in centimeters per second squared on the 2D plane: x to the right, y up */
+    MPROPERTY(EditAnywhere, Category("Physics"), Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2 on the 2D plane: x to the right, y up. Zero for a top-down scene; about (0, -980) for a side view"))
+    FVector2 Gravity{};
+
     /** Notes about the scene */
     MPROPERTY(EditAnywhere, Tooltip("Notes about the scene, for people"))
     FString Notes{};

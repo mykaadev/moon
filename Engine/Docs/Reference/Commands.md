@@ -38,7 +38,7 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `entity.show` | Show Entity | `entity` | shows an entity as its object file would hold it |
 | `edit.copy` | Copy | `entities` | puts entities and their children on the clipboard as object text (Ctrl C) |
 | `edit.paste` | Paste | `parent` | makes the copied entities again with new ids, beside the originals or under `parent` (Ctrl V) |
-| `component.add` | Add Component | `entity`, `component` (required) | gives the entity a registered component with its default values |
+| `component.add` | Add Component | `entity`, `component` (required) | gives the entity a registered component with its default values. A component is named by its key in object files (`Body2D`), its display name (`Body 2D`) or its type (`FBody2DComponent`); so is the first part of a property path |
 | `component.remove` | Remove Component | `entity`, `component` (required) | takes it away; every entity keeps its name component |
 | `property.set` | Set Property | `entity`, `path`, `value` (required) | writes one property that `EditAnywhere` marks; the value's form and `ClampMin` and `ClampMax` are checked first, and a wrong value leaves the property as it was. An entity reference also takes an entity's name or number, such as `--value=Camera`, and saves its id |
 | `property.reset` | Reset to Default | `entity`, `path` (required) | sets the property back to its type's default |

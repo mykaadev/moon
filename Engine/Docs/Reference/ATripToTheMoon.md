@@ -15,7 +15,7 @@ main()                                  <Project>/Intermediate/<Configuration>/G
    │  ├─ SDL_Init, SDL_CreateWindow
    │  ├─ MRenderer::Create
    │  ├─ MAssetManager::Create          the asset registry
-   │  ├─ MWorld::Create, MWorldRenderer
+   │  ├─ MWorld::Create, MPhysics2D, MWorldRenderer
    │  ├─ the startup data               Content/GameData.toml
    │  └─ InitializeImGui                ImGui, SUIContext, SDeveloperTools
    ├─ RegisterGameComponents            MMoonMinerGame::RegisterComponents
@@ -107,7 +107,7 @@ The last argument of `Register` is the Default layer, here a field of `FApplicat
 
 `SDL_Init` starts video and gamepads, and `SDL_CreateWindow` opens a resizable 1280 × 720 window titled `MoonMiner`. [`MRenderer::Create`](../../Source/Runtime/Engine/Private/Rendering/Renderer.cpp) makes SDL's 2D renderer for that window, and turns on vsync when `r.VSync` says so. [`MAssetManager::Create`](../../Source/Runtime/Engine/Private/Assets/AssetManager.cpp) builds the [asset registry](Assets.md#the-registry-massetregistry) from the `.meta` files in `Content/`; no asset is loaded yet.
 
-Then the application makes the game's [world](World.md), empty, and the `MWorldRenderer` that will draw its sprites ([WorldRenderer.cpp](../../Source/Runtime/Engine/Private/World/WorldRenderer.cpp)). Last, it reads the [startup data](Assets.md#startup-data): for Moon Miner, `Content/GameData.toml`, which lists the ids of the sprites, the font and the input actions. `Application.GetStartupData()` returns it from now on.
+Then the application makes the game's [world](World.md), empty but for its [2D physics](Physics2D.md) subsystem in the `Physics` tick group, and the `MWorldRenderer` that will draw its sprites ([WorldRenderer.cpp](../../Source/Runtime/Engine/Private/World/WorldRenderer.cpp)). Last, it reads the [startup data](Assets.md#startup-data): for Moon Miner, `Content/GameData.toml`, which lists the ids of the sprites, the font and the input actions. `Application.GetStartupData()` returns it from now on.
 
 ## 6. ImGui, the UI layer and the developer tools
 
@@ -207,6 +207,7 @@ bStepping = true;
 // ... keep each transform's World as its PreviousWorld
 StartBehaviours();
 RunBehaviours(ETickGroup::PrePhysics, true, FixedDeltaTime);
+RunBehaviours(ETickGroup::Physics, true, FixedDeltaTime);
 RunBehaviours(ETickGroup::PostPhysics, true, FixedDeltaTime);
 UpdateWorldTransforms();
 RunBehaviours(ETickGroup::Late, true, FixedDeltaTime);
@@ -221,6 +222,7 @@ ApplyPendingDestroys();
 | keep the previous world transforms, for blending | yes | no |
 | `StartBehaviours`: `OnStart` for the new behaviours | yes | yes |
 | `PrePhysics` behaviours | `OnFixedUpdate` | `OnUpdate` |
+| `Physics`: the [2D physics](Physics2D.md#one-step) moves the bodies | `OnFixedUpdate` | nothing |
 | `PostPhysics` behaviours | `OnFixedUpdate` | `OnUpdate` |
 | `UpdateWorldTransforms`: each `World` from its `Local` and its parents | yes | yes |
 | `Late` behaviours | `OnFixedUpdate` | `OnUpdate` |

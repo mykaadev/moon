@@ -36,7 +36,7 @@ struct FComponentType final
 class MComponentRegistry final
 {
 public: // Functions
-    /** A registry that knows the world's own components: name, transform, sprite and camera */
+    /** A registry that knows the world's own components: name, transform, sprite, camera, the scene's settings, and the 2D physics body and collider */
     MComponentRegistry();
 
     MComponentRegistry(const MComponentRegistry&) = delete;

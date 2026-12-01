@@ -105,3 +105,18 @@ FetchContent_Declare(doctest
 FetchContent_MakeAvailable(doctest)
 engine_register_dependency(doctest doctest::doctest)
 engine_register_dependency(doctest_main doctest::doctest_with_main)
+
+# --- Box2D: 2D physics ------------------------------------------------------------------
+# Built as a static library without its samples, tests or documentation. Only the Physics2D
+# module uses it, privately
+set(BOX2D_SAMPLES OFF CACHE BOOL "" FORCE)
+set(BOX2D_BENCHMARKS OFF CACHE BOOL "" FORCE)
+set(BOX2D_DOCS OFF CACHE BOOL "" FORCE)
+set(BOX2D_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+set(BOX2D_VALIDATE OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(box2d
+    URL https://github.com/erincatto/box2d/archive/refs/tags/v3.2.0.tar.gz
+    URL_HASH SHA256=ffec747b27a2267016f8d0240d658c82d187fb2271fa0f69fcbe53fbc067180d
+)
+FetchContent_MakeAvailable(box2d)
+engine_register_dependency(Box2D box2d::box2d)
