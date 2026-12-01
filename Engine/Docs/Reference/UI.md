@@ -122,7 +122,7 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 | --- | --- |
 | `Text(Text, Tone)`, `TextWrapped`, `TextMono`, `TextInFont` | a line of text in a tone or font |
 | `Title`, `Heading`, `SectionLabel` | dialog titles, panel headings, CAPITAL LABELS |
-| `Icon(Icon, Tone)` | an icon |
+| `Icon(Icon, Tone)` | an icon, as wide as its glyph and as tall as the line, with the glyph's visible shape (read from the font atlas, without the empty rows around it) centered on whole pixels; `IconButton` centers its icon in its square the same way |
 | `Message(Tone, Text)` | an icon that matches the tone, and wrapped text |
 | `Badge(Text, Tone)` | a rounded status chip, such as "Built · Development", in the tone's chip colors |
 | `Tag(Text, Tone)`, `TagOnLastItem(Text, Tone)` | a small squared tag, such as "Cheat" or "plugin"; or one inside the right end of the last widget, such as "step 6" on a button |
@@ -155,6 +155,8 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | --- | --- |
 | `SameLine(Spacing)`, `Space(Height)`, `Separator()`, `Indent(Width)` / `Unindent(Width)` | place widgets |
 | `AlignRight(Width)`, `AlignCenter(Width)` | moves the next widget, `Width` pixels wide, to the right edge or the middle of the space left on the line |
+| `AlignMiddle(Height)` | moves the next widget, `Height` pixels tall, to the vertical middle of where it sits, on a whole pixel: the bar in a menu bar, the row in a table, a field's height elsewhere. Text that follows on the line sits as a field's label does |
+| `GetPanelMargin()` | the space between a panel's edges and its content, scaled; an edge-to-edge panel indents its other content by it |
 | `BeginFramedGroup()` / `EndFramedGroup(Fill, Border)` | widgets in a frame drawn behind them, such as the editor's play controls |
 | `AlignToFields()` | lines the text of this line up with the fields and buttons beside it |
 | `BeginGroup()` / `EndGroup()` | a block that `SameLine` treats as one widget |
@@ -175,7 +177,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `BeginTable(Id, Columns, Height, bShowHeader)`, `TableRow`, `TableColumn`, `EndTable` | a striped table with a fixed header in small faint text, and no column lines. A row is tall enough for a field with the cell padding above and below, so it never grows; `TableColumn` starts each cell at the row's middle, so fields, icons and text, in any font size, line up across the row |
 | `SelectableRow(Id, bSelected, Height)`, `WasDoubleClicked()` | a selectable row; widgets drawn after it sit on top. In a table, the selected or hovered color is the row's background, over the whole row and its gutter |
 | `BeginProperties(Id)`, `Property(Label, bChanged)`, `EndProperties` | a label/value grid with striped rows; a changed property gets the changed mark |
-| `MarkRowChanged()` | the one mark for a row that changed or is not saved: a blue dot over the row's left edge, in the middle of the panel's left margin, so every mark in every panel lines up at the same distance from the panel's edge. In a table, that margin is the row's gutter: it takes the row's stripe, selection and hover colors, and the mark lies on top. It takes no room; call it after the row's `SelectableRow` |
+| `MarkRowChanged()` | the one mark for a row that changed or is not saved: a blue dot over the row's left edge, the same few pixels in from the edge of the panel the row is in (a docked window, or a sub-panel with its own padding or border), so every mark lines up. A table that starts in the panel's margin has its rows' stripe, selection and hover colors carried out to the panel's edge, and the mark lies on them; a table beside other content keeps its colors and its mark at its own edge. It takes no room; call it after the row's `SelectableRow` |
 | `BeginLog(Id, Size, Kind)`, `LogLine(Text, Tone)`, `LogEntry(Time, Category, Message, Tone)`, `EndLog(bFollow)` | monospace lines that follow the newest line. `EUILog`: `Boxed` (a sunken box with stripes), `Rows` (20 px striped rows on the panel, the Output Log), `Plain` (lines on the surface below, the console). `LogEntry` writes a quiet time, an 88 px category column and the message |
 | `BeginTabs`, `BeginTab`, `EndTab`, `EndTabs` | tabs |
 
@@ -264,6 +266,7 @@ Application.GetUI().GetPanels().Register({
 - **Docking.** The UI keeps a dock space over the window, with the center left free for the game. A [layout](#layouts) says where panels go; a panel that the layout does not name goes to its `DefaultDock`: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center`, or `Floating`.
 - **Open state.** A panel opens by default when `bOpenByDefault` is set. After that, the user's choice wins, and a panel that registers later still gets its saved state.
 - **Closing.** A tab is only its title, with no close button: the tab menu and the Window menu close panels, except one with `.bCanClose = false`, such as the viewport of an editor. Every tab stack marks its tab in front with an accent line.
+- **Edge to edge.** A panel with `.bEdgeToEdge = true` has no padding at its sides, so a list's rows reach its edges, as the Outliner's do; it indents its other content, such as a search bar, by `SUI::GetPanelMargin()`.
 - **Keys.** A panel with `.bPassesKeys = true` leaves the keyboard to the program while it has focus, as the editor's viewport does for the game it plays; other panels take arrow keys for moving between widgets.
 - **Tab menu.** Right-click a panel's tab or title bar: the panel's name, then **Close**, **Close Other Tabs**, **Move to Left**, **Move to Right**, **Move to Bottom**, **Float**, **Reset to Default Place**. Items for where the panel already is are off, and **Close Other Tabs** is off when the stack holds no other tab.
 - **Draw callbacks** must not register or unregister panels.

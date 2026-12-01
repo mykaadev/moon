@@ -354,7 +354,15 @@ void SUIContext::DrawPanels()
         Class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton;
         ImGui::SetNextWindowClass(&Class);
         const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoCollapse | (Desc.bPassesKeys ? ImGuiWindowFlags_NoNavInputs : ImGuiWindowFlags_None);
+        if (Desc.bEdgeToEdge)
+        {
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y));
+        }
         const bool bVisible = ImGui::Begin(Name.GetCStr(), nullptr, Flags);
+        if (Desc.bEdgeToEdge)
+        {
+            ImGui::PopStyleVar();
+        }
 
         // A new window takes focus before docking moves it, so ask again after its first frame
         if (bFocus && !ImGui::IsWindowAppearing())

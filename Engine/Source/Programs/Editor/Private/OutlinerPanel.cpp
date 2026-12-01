@@ -39,6 +39,7 @@ void SOutlinerPanel::Start()
         .Icon = EUIIcon::Entity,
         .DefaultDock = EUIDock::RightTop,
         .bOpenByDefault = true,
+        .bEdgeToEdge = true,
         .Draw = [this]()
         {
             Draw();
@@ -154,7 +155,10 @@ void SOutlinerPanel::Draw()
         Unsaved += bUnsaved ? 1 : 0;
     }
 
-    // The bar: Filter with the number of filters on, the search, + for a new entity, the world
+    // The bar: Filter with the number of filters on, the search, + for a new entity, the world. The rows reach the
+    // panel's edges; the bar and the foot keep the usual margin
+    const float Margin = SUI::GetPanelMargin();
+    SUI::Indent(Margin / SUI::Scaled(1.0f));
     const int32 FiltersOn = (bOnlyUnsaved ? 1 : 0) + (bOnlyProblems ? 1 : 0) + (bOnlyPrefabs ? 1 : 0) + HiddenKinds.Num();
     const FString FilterLabel = FiltersOn > 0 ? FString::Format("{}  Filter {}", SUI::IconText(EUIIcon::Filter), FiltersOn) : FString::Format("{}  Filter", SUI::IconText(EUIIcon::Filter));
     if (SUI::Button(FilterLabel, FiltersOn > 0 ? EUIButton::Outline : EUIButton::Ghost))
@@ -170,7 +174,7 @@ void SOutlinerPanel::Draw()
     const FStringView WorldTag = Editor.IsPlaying() ? FStringView("Play world") : FStringView("Edit world");
     const float TagWidth = SUI::MeasureText(WorldTag, EUIFont::Small) + SUI::Scaled(16.0f);
     const float AddWidth = SUI::GetFieldHeight();
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - AddWidth - TagWidth - SUI::GetItemSpacing().X * 2.0f);
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - AddWidth - TagWidth - SUI::GetItemSpacing().X * 2.0f - Margin);
     (void)SUI::SearchBox("Search", Search, "Search name, type or id");
     SUI::SameLine();
     if (SUI::IconButton(EUIIcon::Plus, "Create entity", EUIButton::Secondary))
@@ -216,6 +220,8 @@ void SOutlinerPanel::Draw()
             Search.Clear();
         }
     }
+
+    SUI::Unindent(Margin / SUI::Scaled(1.0f));
 
     // The table: visibility, label, type, id
     const float FootHeight = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(10.0f);
@@ -338,10 +344,12 @@ void SOutlinerPanel::Draw()
     const FString Foot = FString::Format("{} of {} entities \xC2\xB7 {} unsaved", Shown, Rows.Num(), Unsaved);
     const int32 SelectedCount = Editor.GetSelectedEntities().Num();
     const FString Selected = SelectedCount > 0 ? FString::Format("{} selected", SelectedCount) : (!Editor.GetSelectedFolder().IsEmpty() ? FString("1 selected") : FString("none selected"));
+    SUI::Indent(Margin / SUI::Scaled(1.0f));
     SUI::TextInFont(Foot, EUIFont::Small, EUITone::Faint);
     SUI::SameLine();
-    SUI::AlignRight(SUI::MeasureText(Selected, EUIFont::Small));
+    SUI::AlignRight(SUI::MeasureText(Selected, EUIFont::Small) + Margin);
     SUI::TextInFont(Selected, EUIFont::Small, EUITone::Faint);
+    SUI::Unindent(Margin / SUI::Scaled(1.0f));
 }
 
 void SOutlinerPanel::DrawFilterMenu(const TArray<FRow>& Rows)

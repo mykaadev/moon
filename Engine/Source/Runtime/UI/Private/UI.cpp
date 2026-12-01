@@ -10,6 +10,86 @@
 // The longest text a text field holds, in bytes
 static constexpr int32 MaxTextFieldLength = 1023;
 
+// The colors of a button of each kind
+struct FUIButtonColors final
+{
+    FColor Fill;
+    FColor Hovered;
+    FColor Pressed;
+    FColor Border;
+    FColor Text;
+};
+
+// Where a glyph's visible shape sits, so icons are centered on what the eye sees rather than on the font's line
+class FUIGlyphs final
+{
+public: // Functions
+    FUIGlyphs() = delete;
+
+    /** The first character of Text */
+    [[nodiscard]] static ImWchar GetFirst(FStringView Text)
+    {
+        unsigned int Character = 0;
+        ImTextCharFromUtf8(&Character, SUIImGui::Begin(Text), SUIImGui::End(Text));
+        return static_cast<ImWchar>(Character);
+    }
+
+    /** The middle of Glyph's visible shape, from where its text is drawn: the font atlas's pixels of the glyph, without
+        the empty rows and columns that the atlas keeps around it */
+    [[nodiscard]] static ImVec2 GetVisibleMiddle(const ImFontGlyph& Glyph)
+    {
+        const ImVec2 BoxMiddle((Glyph.X0 + Glyph.X1) * 0.5f, (Glyph.Y0 + Glyph.Y1) * 0.5f);
+        const ImTextureData* const Texture = ImGui::GetIO().Fonts->TexData;
+        if (Texture == nullptr || Texture->Pixels == nullptr)
+        {
+            return BoxMiddle;
+        }
+        const int32 Left = static_cast<int32>(Glyph.U0 * static_cast<float>(Texture->Width) + 0.5f);
+        const int32 Right = static_cast<int32>(Glyph.U1 * static_cast<float>(Texture->Width) + 0.5f);
+        const int32 Top = static_cast<int32>(Glyph.V0 * static_cast<float>(Texture->Height) + 0.5f);
+        const int32 Bottom = static_cast<int32>(Glyph.V1 * static_cast<float>(Texture->Height) + 0.5f);
+        if (Right <= Left || Bottom <= Top || Right > Texture->Width || Bottom > Texture->Height)
+        {
+            return BoxMiddle;
+        }
+
+        // The first and last rows and columns with a pixel at least half covered
+        static constexpr unsigned char HalfCovered = 128;
+        int32 FirstRow = Bottom, LastRow = Top - 1, FirstColumn = Right, LastColumn = Left - 1;
+        for (int32 Y = Top; Y < Bottom; ++Y)
+        {
+            for (int32 X = Left; X < Right; ++X)
+            {
+                const int32 Pixel = Y * Texture->Width + X;
+                const unsigned char Alpha = Texture->Format == ImTextureFormat_Alpha8 ? Texture->Pixels[Pixel] : Texture->Pixels[Pixel * 4 + 3];
+                if (Alpha >= HalfCovered)
+                {
+                    FirstRow = FMath::Min(FirstRow, Y);
+                    LastRow = FMath::Max(LastRow, Y);
+                    FirstColumn = FMath::Min(FirstColumn, X);
+                    LastColumn = FMath::Max(LastColumn, X);
+                }
+            }
+        }
+        if (LastRow < FirstRow)
+        {
+            return BoxMiddle;
+        }
+        const float ScaleX = (Glyph.X1 - Glyph.X0) / static_cast<float>(Right - Left);
+        const float ScaleY = (Glyph.Y1 - Glyph.Y0) / static_cast<float>(Bottom - Top);
+        return ImVec2(Glyph.X0 + (static_cast<float>(FirstColumn + LastColumn + 1 - 2 * Left) * 0.5f) * ScaleX, Glyph.Y0 + (static_cast<float>(FirstRow + LastRow + 1 - 2 * Top) * 0.5f) * ScaleY);
+    }
+
+    /** Draws the one-character Text with its visible shape centered on Center, on whole pixels */
+    static void DrawCentered(ImDrawList& DrawList, ImVec2 Center, FStringView Text, ImU32 Color)
+    {
+        const ImFontGlyph* const Glyph = ImGui::GetFontBaked()->FindGlyph(GetFirst(Text));
+        const ImVec2 Middle = Glyph != nullptr ? GetVisibleMiddle(*Glyph) : ImVec2(ImGui::GetFontSize() * 0.5f, ImGui::GetFontSize() * 0.5f);
+        const ImVec2 Position(FMath::Round(Center.x - Middle.x), FMath::Round(Center.y - Middle.y));
+        DrawList.AddText(Position, Color, SUIImGui::Begin(Text), SUIImGui::End(Text));
+    }
+};
+
 // Colors and sizes that several widgets share
 class SUIDraw final
 {
@@ -160,6 +240,7 @@ public: // Functions
     static void MenuSection(FStringView Text)
     {
         ImGui::Dummy(ImVec2(0.0f, SUI::Scaled(2.0f)));
+
         SUI::SectionLabel(Text);
     }
 
@@ -229,6 +310,36 @@ void SUI::Title(FStringView Text)
 void SUI::Heading(FStringView Text)
 {
     TextInFont(Text, EUIFont::Strong);
+}
+
+void SUI::AlignMiddle(float Height)
+{
+    // The top of the space and how tall it is, then the widget's top on a whole pixel in its middle
+    ImGuiWindow* const Window = ImGui::GetCurrentWindow();
+    float Top = Window->DC.CursorPos.y;
+    float Space = ImGui::GetFrameHeight();
+    if (Window->DC.MenuBarAppending)
+    {
+        const ImRect Bar = Window->MenuBarRect();
+        Top = Bar.Min.y;
+        Space = Bar.GetHeight();
+    }
+    else if (const ImGuiTable* const Table = ImGui::GetCurrentTable())
+    {
+        Top = Table->RowPosY1;
+        Space = Table->RowMinHeight;
+    }
+    const float WidgetTop = Top + FMath::Max(0.0f, FMath::Round((Space - Height) * 0.5f));
+    ImGui::SetCursorScreenPos(ImVec2(Window->DC.CursorPos.x, WidgetTop));
+
+    // On the same line, the line itself moves too, so what is measured after it, such as a group's frame, matches;
+    // text on it sits as a field's label does
+    if (Window->DC.IsSameLine)
+    {
+        Window->DC.CursorPosPrevLine.y = WidgetTop;
+    }
+    Window->DC.CurrLineTextBaseOffset = ImGui::GetStyle().FramePadding.y;
+    Window->DC.PrevLineTextBaseOffset = ImGui::GetStyle().FramePadding.y;
 }
 
 void SUI::AlignRight(float Width)
@@ -331,7 +442,17 @@ void SUI::SectionLabel(FStringView Text)
 
 void SUI::Icon(EUIIcon Icon, EUITone Tone)
 {
-    SUIDraw::ColoredText(IconText(Icon), GetStyle().GetToneColor(Tone));
+    // A square as wide as the icon and as tall as the line, with the icon's own shape in its middle
+    const FString Glyph = IconText(Icon);
+    ImGuiWindow* const Window = ImGui::GetCurrentWindow();
+    const ImVec2 Start(Window->DC.CursorPos.x, Window->DC.CursorPos.y + Window->DC.CurrLineTextBaseOffset);
+    const ImVec2 Size = ImGui::CalcTextSize(Glyph.GetCStr());
+    ImGui::ItemSize(Size, 0.0f);
+    if (!ImGui::ItemAdd(ImRect(Start, ImVec2(Start.x + Size.x, Start.y + Size.y)), 0))
+    {
+        return;
+    }
+    FUIGlyphs::DrawCentered(*Window->DrawList, ImVec2(Start.x + Size.x * 0.5f, Start.y + ImGui::GetFontSize() * 0.5f), Glyph, ImGui::GetColorU32(SUIImGui::ToVec4(GetStyle().GetToneColor(Tone))));
 }
 
 void SUI::Message(EUITone Tone, FStringView Text)
@@ -477,8 +598,12 @@ bool SUI::WideButton(FStringView Label, EUIButton Kind, EUIIcon Icon, float Rese
 
 bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind)
 {
+    // The icon's own shape sits in the middle of the square, whatever room the font leaves around it
     const float Size = ImGui::GetFrameHeight();
-    const bool bPressed = StyledButton(FString::Format("{}##{}", IconText(Icon), Tooltip), Kind, FVector2{Size, Size});
+    const bool bPressed = StyledButton(FString::Format("##{}", Tooltip), Kind, FVector2{Size, Size});
+    const ImVec2 Min = ImGui::GetItemRectMin();
+    const ImVec2 Max = ImGui::GetItemRectMax();
+    FUIGlyphs::DrawCentered(*ImGui::GetWindowDrawList(), ImVec2((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f), IconText(Icon), ImGui::GetColorU32(SUIImGui::ToVec4(GetButtonColors(Kind).Text)));
     SUI::Tooltip(Tooltip);
     return bPressed;
 }
@@ -498,7 +623,7 @@ bool SUI::NavItem(EUIIcon Icon, FStringView Label, bool bSelected)
     return bPressed;
 }
 
-bool SUI::StyledButton(FStringView Label, EUIButton Kind, FVector2 Size)
+FUIButtonColors SUI::GetButtonColors(EUIButton Kind)
 {
     const FUIColors& Colors = GetStyle().Colors;
     FColor Fill = Colors.Control;
@@ -543,12 +668,17 @@ bool SUI::StyledButton(FStringView Label, EUIButton Kind, FVector2 Size)
         TextColor = Colors.ChipErrorText;
         break;
     }
+    return {.Fill = Fill, .Hovered = Hovered, .Pressed = Pressed, .Border = Border, .Text = TextColor};
+}
 
-    ImGui::PushStyleColor(ImGuiCol_Button, SUIImGui::ToVec4(Fill));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, SUIImGui::ToVec4(Hovered));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, SUIImGui::ToVec4(Pressed));
-    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Border));
-    ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(TextColor));
+bool SUI::StyledButton(FStringView Label, EUIButton Kind, FVector2 Size)
+{
+    const FUIButtonColors Colors = GetButtonColors(Kind);
+    ImGui::PushStyleColor(ImGuiCol_Button, SUIImGui::ToVec4(Colors.Fill));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, SUIImGui::ToVec4(Colors.Hovered));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, SUIImGui::ToVec4(Colors.Pressed));
+    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Colors.Border));
+    ImGui::PushStyleColor(ImGuiCol_Text, SUIImGui::ToVec4(Colors.Text));
     const FString Text(Label);
     const bool bPressed = ImGui::Button(Text.GetCStr(), SUIImGui::ToVec2(Size));
     ImGui::PopStyleColor(5);
@@ -1192,7 +1322,29 @@ class FUIRowGutter final
 public: // Functions
     FUIRowGutter() = delete;
 
-    /** Fills the current row's gutter with Color; nothing outside a table, or for a transparent color */
+    /** The panel that Window's widgets sit in: Window itself, or the nearest window above it that is a top or docked
+        window, or a sub-panel with its own padding or border. Plain regions, such as a table's scrolling area, belong
+        to the panel around them */
+    [[nodiscard]] static ImGuiWindow* FindPanel(ImGuiWindow* Window)
+    {
+        static constexpr ImGuiChildFlags OwnFrame = ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_Borders | ImGuiChildFlags_FrameStyle;
+        while (Window->ParentWindow != nullptr && (Window->Flags & ImGuiWindowFlags_ChildWindow) != 0 && !Window->DockIsActive
+               && (Window->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_ChildMenu)) == 0 && (Window->ChildFlags & OwnFrame) == 0)
+        {
+            Window = Window->ParentWindow;
+        }
+        return Window;
+    }
+
+    /** The left edge of the rows in the current table: the panel's edge when the table starts in the panel's margin,
+        or the table's own edge when other content lies to its left */
+    [[nodiscard]] static float GetRowLeft(const ImGuiTable& Table, const ImGuiWindow& Panel)
+    {
+        const float Edge = Panel.Rect().Min.x;
+        return Table.OuterRect.Min.x - Edge <= Panel.WindowPadding.x + SUI::Scaled(2.0f) ? Edge : Table.OuterRect.Min.x;
+    }
+
+    /** Fills the current row from the panel's edge to the table with Color, so the row's color reaches the edge; nothing outside a table, or for a transparent color */
     static void Paint(ImU32 Color)
     {
         const ImGuiTable* const Table = ImGui::GetCurrentTable();
@@ -1201,7 +1353,7 @@ public: // Functions
             return;
         }
         ImGuiWindow* const Window = ImGui::GetCurrentWindow();
-        const float Left = Window->RootWindow->Rect().Min.x;
+        const float Left = GetRowLeft(*Table, *FindPanel(Window));
         const float Right = Table->OuterRect.Min.x;
         if (Right <= Left)
         {
@@ -1217,8 +1369,11 @@ public: // Functions
 void SUI::TableRow()
 {
     // Tall enough for a field and the cell padding above and below it, so a row never grows and its middle is exact
-    const float FieldRow = ImGui::GetFrameHeight() + ImGui::GetStyle().CellPadding.y * 2.0f;
-    ImGui::TableNextRow(ImGuiTableRowFlags_None, FMath::Max(Scaled(GetStyle().Metrics.RowHeight), FieldRow));
+    // The space above and below a field is whole pixels, the same on both sides, so the middle falls on a pixel
+    const float Frame = ImGui::GetFrameHeight();
+    const float Wanted = FMath::Max(Scaled(GetStyle().Metrics.RowHeight), Frame + ImGui::GetStyle().CellPadding.y * 2.0f);
+    const float Space = FMath::Ceil((Wanted - Frame) * 0.5f);
+    ImGui::TableNextRow(ImGuiTableRowFlags_None, Frame + Space * 2.0f);
 
     // The stripe reaches into the gutter, as the table draws it on the row
     const ImGuiTable* const Table = ImGui::GetCurrentTable();
@@ -1234,7 +1389,7 @@ void SUI::TableColumn()
     ImGui::TableNextColumn();
     if (const ImGuiTable* const Table = ImGui::GetCurrentTable())
     {
-        const float Top = Table->RowPosY1 + FMath::Max(0.0f, (Table->RowMinHeight - ImGui::GetFrameHeight()) * 0.5f);
+        const float Top = Table->RowPosY1 + FMath::Max(0.0f, FMath::Round((Table->RowMinHeight - ImGui::GetFrameHeight()) * 0.5f));
         ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, Top));
     }
     ImGui::AlignTextToFramePadding();
@@ -1249,6 +1404,9 @@ bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height)
     {
         ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, Table->RowPosY1 + Table->RowCellPaddingY));
         RowHeight = Table->RowMinHeight - Table->RowCellPaddingY * 2.0f;
+
+        // A selectable sits lower by the line's text offset; the row's own top is where it belongs, or the row grows
+        ImGui::GetCurrentWindow()->DC.CurrLineTextBaseOffset = 0.0f;
     }
     const FString Label = FString::Format("##{}", Id);
     const ImGuiSelectableFlags Flags = ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick;
@@ -1285,6 +1443,11 @@ void SUI::EndTable()
 bool SUI::WasDoubleClicked()
 {
     return ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+}
+
+float SUI::GetPanelMargin()
+{
+    return Scaled(GetStyle().Metrics.WindowPadding.X);
 }
 
 bool SUI::IsCtrlDown()
@@ -1376,14 +1539,14 @@ void SUI::Property(FStringView Label)
 
 void SUI::MarkRowChanged()
 {
-    // Always the same distance from the panel's left edge, in the middle of its margin, whether the
-    // row is in the panel itself, in a table, or in a list inside the panel: every mark lines up
-    ImGuiWindow* const Panel = ImGui::GetCurrentWindow()->RootWindow;
-    const float Margin = Panel->WindowPadding.x >= Scaled(6.0f) ? Panel->WindowPadding.x : Scaled(10.0f);
-    const float Center = Panel->Rect().Min.x + Margin * 0.5f;
+    // Over the row's left edge, always the same distance from it, whether the row is in the panel itself, in a
+    // table, or in a list inside the panel: every mark lines up, and none takes space of its own
+    ImGuiWindow* const Panel = FUIRowGutter::FindPanel(ImGui::GetCurrentWindow());
+    const ImGuiTable* const RowTable = ImGui::GetCurrentTable();
+    const float Edge = RowTable != nullptr ? FUIRowGutter::GetRowLeft(*RowTable, *Panel) : Panel->Rect().Min.x;
+    const float Center = Edge + Scaled(5.0f);
     // In a table, the middle of the row; elsewhere, the middle of the frame-high line that starts here
-    const ImGuiTable* const Table = ImGui::GetCurrentTable();
-    const float Middle = Table != nullptr ? Table->RowPosY1 + Table->RowMinHeight * 0.5f : ImGui::GetCursorScreenPos().y + ImGui::GetFrameHeight() * 0.5f;
+    const float Middle = RowTable != nullptr ? RowTable->RowPosY1 + RowTable->RowMinHeight * 0.5f : ImGui::GetCursorScreenPos().y + ImGui::GetFrameHeight() * 0.5f;
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     DrawList->PushClipRect(Panel->Rect().Min, Panel->Rect().Max, false);
     DrawList->AddCircleFilled(ImVec2(Center, Middle), Scaled(2.5f), SUIImGui::ToU32(GetStyle().Colors.Accent));

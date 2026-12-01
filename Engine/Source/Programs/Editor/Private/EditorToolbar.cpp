@@ -50,16 +50,20 @@ void SEditorToolbar::Draw()
         // At the end: the command palette, the agent, the profiler, the build configuration, Save, Build & Run, the layout
         SUI::SameLine();
         SUI::AlignRight(EndWidth);
+        SUI::AlignMiddle(SUI::GetFieldHeight() - SUI::Scaled(2.0f));
         DrawPaletteButton(PaletteWidth);
         SUI::SameLine();
+        SUI::AlignMiddle(SUI::GetFieldHeight() - SUI::Scaled(4.0f));
         DrawAgentChip(AgentWidth);
         SUI::SameLine();
+        SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::Button("Insights", EUIButton::Outline, EUIIcon::History))
         {
             Editor.GetApplication().GetUI().FocusPanel("Debug.Insights");
         }
         SUI::Tooltip("Open the profiler");
         SUI::SameLine();
+        SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::Button(Configuration, EUIButton::Outline))
         {
             SUI::OpenPopupMenu("Toolbar.Configuration");
@@ -71,6 +75,7 @@ void SEditorToolbar::Draw()
             SUI::EndPopupMenu();
         }
         SUI::SameLine();
+        SUI::AlignMiddle(SUI::GetFieldHeight());
         {
             const SUIDisabledScope Disabled(Unsaved == 0);
             if (SUI::Button(SaveLabel, EUIButton::Outline, EUIIcon::Save))
@@ -80,6 +85,7 @@ void SEditorToolbar::Draw()
         }
         SUI::Tooltip(Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetScene().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetScene().GetName()));
         SUI::SameLine();
+        SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::Button(BuildLabel, bBuilding ? EUIButton::Danger : EUIButton::Primary, EUIIcon::Package))
         {
             Editor.RunCommand(bBuilding ? "build.cancel" : "build.run");
@@ -357,6 +363,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
     SUI::AlignCenter(GroupWidth + EndWidth);
 
     const FUIColors& Colors = SUI::GetStyle().Colors;
+    SUI::AlignMiddle(SUI::GetFieldHeight(EUIFont::Strong));
     SUI::BeginFramedGroup();
     if (SUI::ToolButton(PlayLabel, PlayIcon, bPlaying ? EUITone::Warning : EUITone::Ok, PlayWidth))
     {
@@ -366,6 +373,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
     SUI::SameLine(2.0f);
     {
         const SUIDisabledScope Disabled(!Editor.GetCommands().CanRun("play.step"));
+        SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::ToolButton("", EUIIcon::Step, EUITone::Normal))
         {
             Editor.RunCommand("play.step");
@@ -375,6 +383,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
     SUI::SameLine(2.0f);
     {
         const SUIDisabledScope Disabled(!Editor.GetCommands().CanRun("play.stop"));
+        SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::ToolButton("", EUIIcon::Stop, EUITone::Error))
         {
             Editor.RunCommand("play.stop");

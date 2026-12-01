@@ -43,6 +43,9 @@ public: // Functions
     /** Moves the next widget, Width pixels wide, to the middle of the space left on this line */
     static void AlignCenter(float Width);
 
+    /** Moves the next widget, Height pixels tall, to the vertical middle of where it sits: the bar in a menu bar, the row in a table, a field's height elsewhere */
+    static void AlignMiddle(float Height);
+
     /** Starts a group of widgets drawn in a frame, such as play controls. Call EndFramedGroup after it; groups do not nest */
     static void BeginFramedGroup();
 
@@ -225,6 +228,9 @@ public: // Functions
 
     /** The height of a field or a button in Font, in pixels */
     [[nodiscard]] static float GetFieldHeight(EUIFont Font = EUIFont::Text);
+
+    /** The space between a panel's edges and its content, already scaled; an edge-to-edge panel indents by it where its content is not a list */
+    [[nodiscard]] static float GetPanelMargin();
 
     /** Starts a floating panel with a title bar, which the user can move, close (when bOpen is given) and dock. Fill it when it returns true; call EndWindow in every case */
     [[nodiscard]] static bool BeginWindow(FStringView Title, bool* bOpen = nullptr);
@@ -470,6 +476,9 @@ private:
 
     /** Draws a button of Kind with Label (which may start with an icon) and Size in pixels (0 fits the label) */
     [[nodiscard]] static bool StyledButton(FStringView Label, EUIButton Kind, FVector2 Size);
+
+    /** The fill, border and text colors of a button of the kind Kind */
+    [[nodiscard]] static struct FUIButtonColors GetButtonColors(EUIButton Kind);
 };
 
 // Draws all text in Font while it exists

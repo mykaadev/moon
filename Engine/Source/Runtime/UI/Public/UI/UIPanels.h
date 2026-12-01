@@ -46,6 +46,9 @@ struct FUIPanelDesc final
     /** True for a panel that leaves the keyboard to the program while it has focus, such as a viewport that plays a game */
     bool bPassesKeys = false;
 
+    /** True for a panel whose content reaches its left and right edges, such as a list whose rows span the panel; the panel indents its other content with SUI::GetPanelMargin */
+    bool bEdgeToEdge = false;
+
     /** Draws the content, each frame while the panel is open. It must not register or unregister panels */
     TFunction<void()> Draw{};
 

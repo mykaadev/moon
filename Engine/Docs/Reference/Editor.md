@@ -104,7 +104,7 @@ The editor opens the project's startup scene, or the one `-Scene=Scenes/Arena` n
 
 ## The changed mark
 
-A row whose value changed, or that is not saved yet, has one mark: a blue dot over its left edge, in the middle of the panel's left margin, so the marks of every panel line up. That margin belongs to the row: it takes the row's stripe, selection and hover colors. Outliner rows show it for entities with unsaved changes; Details shows it for each property that differs from its default (or from its prefab, for an instance) and for each component that has such a property; Project Settings and Console Variables show it for each setting a layer changed. It never moves the row's content, and no count or badge repeats it. `SUI::MarkRowChanged()` draws it ([UI](UI.md#tables-properties-logs-tabs)).
+A row whose value changed, or that is not saved yet, has one mark: a blue dot over the row's left edge, always the same few pixels in from the panel's edge, so the marks of every panel line up. It takes no room of its own: in the Outliner, whose rows reach the panel's edges, it lies over the start of the row; in Details, the strip between the panel's edge and the rows takes the row's stripe, selection and hover colors, and the mark lies on it. Outliner rows show it for entities with unsaved changes; Details shows it for each property that differs from its default (or from its prefab, for an instance) and for each component that has such a property; Project Settings and Console Variables show it for each setting a layer changed. It never moves the row's content, and no count or badge repeats it. `SUI::MarkRowChanged()` draws it ([UI](UI.md#tables-properties-logs-tabs)).
 
 ## The Content Browser
 
