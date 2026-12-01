@@ -1,0 +1,8 @@
+// Generated file. Changes are overwritten on the next build.
+
+#include "CliProgram.h"
+
+int main(int ArgumentCount, char** Arguments)
+{
+    return RunCliProgram(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@", &RegisterGameComponents);
+}

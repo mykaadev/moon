@@ -56,7 +56,7 @@ void SAgentPanel::Draw()
     SUI::TextWrapped("One writer at a time: while this editor is open, CLI and agent commands go through it, and land in History with the Agent tag.", EUITone::Muted);
     if (!IsConnected())
     {
-        SUI::Message(EUITone::Warning, "No agent can connect yet: the session mode of the project's CLI is not built (roadmap step 5).");
+        SUI::Message(EUITone::Warning, "No agent can connect to this editor yet: that comes with the MCP adapter (roadmap step 8). An agent can already work on the project's files through <Project>CLI -Session -Json.");
     }
 
     // What it may do without asking

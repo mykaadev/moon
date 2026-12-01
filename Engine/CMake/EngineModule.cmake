@@ -198,5 +198,13 @@ function(engine_project Name)
         target_link_libraries(${Name}Editor PRIVATE EngineSettings ${EditorTargets})
         add_test(NAME ${Name}Editor.Smoke COMMAND ${Name}Editor -ExitAfterFrames=10)
         set_tests_properties(${Name}Editor.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+
+        # The command-line tool: the editor's commands without a window, as <Name>CLI
+        set(CliMainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}CliMain.cpp")
+        configure_file("${ENGINE_CMAKE_DIR}/Templates/CliMain.cpp.in" "${CliMainFile}" @ONLY)
+        add_executable(${Name}CLI "${CliMainFile}")
+        _engine_resolve_dependencies(CliTargets ${Name}CLI CliProgram ${Arg_MODULES} ${Arg_ENGINE})
+        target_link_libraries(${Name}CLI PRIVATE EngineSettings ${CliTargets})
+        add_test(NAME ${Name}CLI.Smoke COMMAND ${Name}CLI help entity.list)
     endif()
 endfunction()

@@ -12,6 +12,9 @@ enum class EChangeSource : uint8
 
     /** A typed command: the console, or -Exec */
     Console,
+
+    /** A command-line tool, such as <Project>CLI, run by a person, a script or an agent */
+    Tool,
 };
 
 // One change that can be undone, as History lists it

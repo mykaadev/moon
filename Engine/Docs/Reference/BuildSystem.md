@@ -39,7 +39,7 @@ engine_project(Sandbox
 )
 ```
 
-Used once, in a game's `CMakeLists.txt` ([what a new project gets](../Guides/02-CreatingAProject.md#what-you-get)). Adds each module from `Source/<Module>`, generates `main()`, and builds the game executable named after the project ([how a game is built](Architecture.md#how-a-game-is-built)), and, in Debug and Development, the project's [editor](Editor.md) `<Project>Editor` from the same modules. `ENGINE` lists extra engine modules to link even if no gameplay module depends on them. It also adds the smoke tests of the game and the editor.
+Used once, in a game's `CMakeLists.txt` ([what a new project gets](../Guides/02-CreatingAProject.md#what-you-get)). Adds each module from `Source/<Module>`, generates `main()`, and builds the game executable named after the project ([how a game is built](Architecture.md#how-a-game-is-built)), and, in Debug and Development, the project's [editor](Editor.md) `<Project>Editor` and its [command-line tool](CLI.md) `<Project>CLI` from the same modules. `ENGINE` lists extra engine modules to link even if no gameplay module depends on them. It also adds the smoke tests of the game, the editor and the tool.
 
 ## Dependency names
 

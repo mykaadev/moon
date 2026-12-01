@@ -175,6 +175,52 @@ public: // Functions
         return FCommandResult{.Message = FString::Format("Duplicated '{}' as '{}'.", Source->GetName(), Name), .Entity = Copy};
     }
 
+    /** entity.list */
+    [[nodiscard]] TResult<FCommandResult> List(const FCommandArguments&) const
+    {
+        // One line per entity: its name and number, its id, its components, then where it is
+        TArray<FString> Lines;
+        GetWorld().Each<FNameComponent>(
+            [this, &Lines](FEntity Entity, FNameComponent&)
+            {
+                TArray<FString> Components;
+                for (const FComponentType& Type : Context.Types->GetTypes())
+                {
+                    if (Type.Find(Entity) != nullptr && Type.Struct != &FReflection::GetStruct<FNameComponent>())
+                    {
+                        Components.Add(Type.Struct->DisplayName);
+                    }
+                }
+                FString Line = FString::Format("{} (#{}) \xC2\xB7 {} \xC2\xB7 {}", Entity.GetName(), Entity.GetNumber(), Entity.GetId().IsValid() ? Entity.GetId().ToString() : FString("no id"), Components.IsEmpty() ? FString("no components") : FString::Join(Components, ", "));
+                if (Entity.GetParent().IsValid())
+                {
+                    Line = FString::Format("{} \xC2\xB7 under {}", Line, Entity.GetParent().GetName());
+                }
+                if (!Entity.GetFolder().IsEmpty())
+                {
+                    Line = FString::Format("{} \xC2\xB7 in {}", Line, Entity.GetFolder());
+                }
+                if (Entity.Has<FPrefabLinkComponent>())
+                {
+                    Line = FString::Format("{} \xC2\xB7 prefab instance", Line);
+                }
+                Lines.Add(Line);
+            });
+        Lines.Sort();
+        return FCommandResult{.Message = Lines.IsEmpty() ? FString("The world has no entities.") : FString::Join(Lines, "\n")};
+    }
+
+    /** entity.show */
+    [[nodiscard]] TResult<FCommandResult> Show(const FCommandArguments& Arguments) const
+    {
+        const TResult<FEntity> Entity = GetEntity(Arguments);
+        if (Entity.IsError())
+        {
+            return Entity.GetError();
+        }
+        return FCommandResult{.Message = FLevel::WriteObject(*Entity, *Context.Types, Context.Prefabs).TrimStartAndEnd(), .Entity = *Entity};
+    }
+
     /** entity.references */
     [[nodiscard]] TResult<FCommandResult> References(const FCommandArguments& Arguments) const
     {
@@ -639,6 +685,27 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
     });
     const FCommandInput Entities{.Name = "entities", .Type = "names", .Description = "Names or numbers, separated by commas; left out, the selection"};
     Commands.Register({
+        .Id = "entity.list",
+        .Title = "List Entities",
+        .Category = "Entity",
+        .Description = "Lists the world's entities: name and number, id, components, parent, folder.",
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->List(Arguments);
+        },
+    });
+    Commands.Register({
+        .Id = "entity.show",
+        .Title = "Show Entity",
+        .Category = "Entity",
+        .Description = "Shows an entity as its object file would hold it.",
+        .Inputs = {Entity},
+        .Run = [Runner](const FCommandArguments& Arguments)
+        {
+            return Runner->Show(Arguments);
+        },
+    });
+    Commands.Register({
         .Id = "entity.references",
         .Title = "Show References",
         .Category = "Entity",
@@ -773,7 +840,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
 
 void FWorldCommands::Unregister(MCommands& Commands)
 {
-    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "entity.move", "entity.setActive", "entity.references", "edit.copy", "edit.paste", "folder.rename", "component.add", "component.remove", "property.set", "property.reset"})
+    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "entity.move", "entity.setActive", "entity.list", "entity.show", "entity.references", "edit.copy", "edit.paste", "folder.rename", "component.add", "component.remove", "property.set", "property.reset"})
     {
         Commands.Unregister(Id);
     }

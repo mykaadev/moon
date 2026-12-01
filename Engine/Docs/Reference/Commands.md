@@ -20,7 +20,7 @@ entity.delete --entities=Rock,Pebble
 | Without `--entity`, a command uses the selected entity | `entity.duplicate` |
 | Values are written as saved files write them ([property text](Reflection.md#saving-as-text)) | `1.5`, `[0, 120, 0]`, `"#FF8000FF"`, `"Text"` |
 
-The same line runs from the editor's console, from `-Exec` (several lines joined with `;`), and from the command palette's inputs field. Before a command runs, its arguments are checked: an unknown input or a missing required one fails with the command's usage, and so does a command that cannot run now, such as `entity.create` while the game plays.
+The same line runs from the editor's console, from `-Exec` (several lines joined with `;`), from the command palette's inputs field, and from the project's [command-line tool](CLI.md), `<Project>CLI`, without a window. Before a command runs, its arguments are checked: an unknown input or a missing required one fails with the command's usage, and so does a command that cannot run now, such as `entity.create` while the game plays.
 
 ## The world's commands
 
@@ -34,6 +34,8 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `folder.rename` | Rename Folder | `folder`, `name` (required) | renames a folder for every entity in it |
 | `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, and its behaviors and its children's do not run |
 | `entity.references` | Show References | `entity` | lists the entities whose components point at an entity (Alt Shift R) |
+| `entity.list` | List Entities | | lists the world's entities: name and number, id, components, parent, folder |
+| `entity.show` | Show Entity | `entity` | shows an entity as its object file would hold it |
 | `edit.copy` | Copy | `entities` | puts entities and their children on the clipboard as object text (Ctrl C) |
 | `edit.paste` | Paste | `parent` | makes the copied entities again with new ids, beside the originals or under `parent` (Ctrl V) |
 | `component.add` | Add Component | `entity`, `component` (required) | gives the entity a registered component with its default values |
