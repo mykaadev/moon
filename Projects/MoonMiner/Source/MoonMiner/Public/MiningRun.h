@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "World/EntityRef.h"
 #include "World/World.h"
 
 // What the player asks of the ship during one step
@@ -158,6 +159,23 @@ struct FDebrisComponent final
     /** Position and velocity */
     MPROPERTY(EditAnywhere)
     FDebris Piece{};
+};
+
+// How the game frames the moon, on one entity of the startup level: the camera that follows
+// the ship, and how much of the moon the shorter side of the window shows, in centimeters
+struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
+{
+    /** The camera that the game moves */
+    MPROPERTY(EditAnywhere, Tooltip("The camera that follows the ship during a run"))
+    FEntityRef Camera{};
+
+    /** The moon shown during a run */
+    MPROPERTY(EditAnywhere, Category("Framing"), ClampMin(500.0f), ClampMax(6000.0f), Tooltip("Centimeters of moon across the shorter side of the window, while flying"))
+    float FlyingViewSize = 1500.0f;
+
+    /** The moon shown on the title screen */
+    MPROPERTY(EditAnywhere, Category("Framing"), ClampMin(500.0f), ClampMax(6000.0f), Tooltip("Centimeters of moon across the shorter side of the window, on the title screen"))
+    float TitleViewSize = 3200.0f;
 };
 
 // The state of a run, on the run's entity: the clock, the oxygen, the ore, and the ship,

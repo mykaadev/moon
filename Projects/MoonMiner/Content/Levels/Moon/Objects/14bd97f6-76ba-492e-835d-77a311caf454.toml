@@ -1,0 +1,8 @@
+[Object]
+Id = "14bd97f6-76ba-492e-835d-77a311caf454"
+Name = "View"
+Format = 1
+Folder = "Setup"
+
+[Components.MoonMinerView]
+Camera = "4a6bb735-2429-4601-bfd7-f4d40dcae323"

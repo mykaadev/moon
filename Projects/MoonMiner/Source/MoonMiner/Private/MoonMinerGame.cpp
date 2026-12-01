@@ -12,6 +12,7 @@
 #include "UI/UI.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "World/Level.h"
 #include "World/TopDownPlane.h"
 
 static constexpr FLogCategory LogMoonMiner{"MoonMiner"};
@@ -166,6 +167,7 @@ public: // Functions
         Types.Register<FRockComponent>();
         Types.Register<FDebrisComponent>();
         Types.Register<FMiningRunComponent>();
+        Types.Register<FMoonMinerViewComponent>();
     }
 
     //~ Begin MApplicationClient
@@ -192,9 +194,28 @@ public: // Functions
         GameWorld->AddSystem<MMoonMinerLookSystem>(ETickGroup::PostPhysics, Look);
         Run = MakeUnique<FMiningRun>(*GameWorld);
         Look.Run = Run.Get();
-        Look.Camera = GameWorld->CreateEntity("Camera");
-        Look.Camera.Add<FTransformComponent>();
-        Look.Camera.Add<FCameraComponent>();
+
+        // The startup level's view names the camera and the framing; without a level, the game makes its own camera
+        GameWorld->Each<FMoonMinerViewComponent>(
+            [this](FEntity, FMoonMinerViewComponent& View)
+            {
+                const FEntity Camera = View.Camera.Resolve(*GameWorld);
+                if (!Look.Camera.IsValid() && Camera.IsValid() && Camera.Has<FCameraComponent>())
+                {
+                    Look.Camera = Camera;
+                    FlyingViewSize = View.FlyingViewSize;
+                    TitleViewSize = View.TitleViewSize;
+                }
+            });
+        if (!Look.Camera.IsValid())
+        {
+            Look.Camera = GameWorld->CreateEntity("Camera");
+            Look.Camera.Add<FCameraComponent>();
+        }
+        if (!Look.Camera.Has<FTransformComponent>())
+        {
+            Look.Camera.Add<FTransformComponent>();
+        }
 
         const FCommandLine& CommandLine = Application.GetCommandLine();
         NextSeed = static_cast<uint64>(CommandLine.GetInt("Seed").Get(1));
@@ -219,9 +240,10 @@ public: // Functions
             },
         });
         ShowColliders = Application.GetSettings().Register<bool>({
-            .Name = "MoonMiner.ShowColliders",
-            .Description = "Draw the collision circles of the ship, the rocks and the debris",
-        }, false);
+                                                                     .Name = "MoonMiner.ShowColliders",
+                                                                     .Description = "Draw the collision circles of the ship, the rocks and the debris",
+                                                                 },
+            false);
         Application.GetConsole().RegisterCommand({
             .Name = "show colliders",
             .Description = "Show or hide the collision circles: MoonMiner.ShowColliders",
@@ -233,7 +255,11 @@ public: // Functions
         });
 #endif
 
-        Application.GetRenderer().SetClearColor(SpaceColor);
+        // The level's World Settings give the background; without a level, space is the game's own color
+        if (!FLevel::FindSettings(*GameWorld).IsValid())
+        {
+            Application.GetRenderer().SetClearColor(SpaceColor);
+        }
         FLog::Info(LogMoonMiner, "Started. Press Enter to play, Escape to quit.");
     }
 
@@ -379,7 +405,7 @@ private:
         Look.bFollowShip = State != EMoonMinerState::Title;
         Look.bShowShip = State != EMoonMinerState::Title;
         Look.bShowFlame = State == EMoonMinerState::Playing;
-        Look.ViewSize = State == EMoonMinerState::Title ? TitleWorldSize : VisibleWorldSize;
+        Look.ViewSize = State == EMoonMinerState::Title ? TitleViewSize : FlyingViewSize;
         if (State == EMoonMinerState::Playing)
         {
             Input.DeactivateContext(MenuContext);
@@ -676,11 +702,9 @@ private:
 #endif
 
 private: // Variables
-    /** World that the shorter side of the window shows during a run, in centimeters */
-    static constexpr float VisibleWorldSize = 1500.0f;
-
-    /** World that the shorter side of the window shows on the title screen, in centimeters */
-    static constexpr float TitleWorldSize = 3200.0f;
+    /** World that the shorter side of the window shows during a run and on the title screen, in centimeters; the level's view sets them */
+    float FlyingViewSize = 1500.0f;
+    float TitleViewSize = 3200.0f;
 
     /** Drawn size of the ship, in centimeters */
     static constexpr float ShipSpriteSize = 125.0f;

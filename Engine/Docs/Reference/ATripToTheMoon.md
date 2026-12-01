@@ -116,17 +116,17 @@ In Debug and Development [builds](BuildSystem.md#build-configurations), it then 
 
 ## 7. The game object
 
-Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGameComponents` calls `MMoonMinerGame::RegisterComponents`, which registers the ship, rock, debris and run components in the application's [component registry](Reflection.md#components-in-tools), so a level can hold them. Then `CreateGameFunction()` runs. It is `CreateGame()`, so it returns `MakeUnique<MMoonMinerGame>()`. The game is made only after the application exists, and is declared after it, so it is destroyed first ([shutdown](#13-shutdown)).
+Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGameComponents` calls `MMoonMinerGame::RegisterComponents`, which registers the ship, rock, debris, run and view components in the application's [component registry](Reflection.md#components-in-tools), so a level can hold them. Then `CreateGameFunction()` runs. It is `CreateGame()`, so it returns `MakeUnique<MMoonMinerGame>()`. The game is made only after the application exists, and is declared after it, so it is destroyed first ([shutdown](#13-shutdown)).
 
 `MMoonMinerGame` derives from [`MGame`](EngineModule.md#mapplicationclient-and-mgame), which is an `MApplicationClient` ([ApplicationClient.h](../../Source/Runtime/Engine/Public/Application/ApplicationClient.h)): a set of callbacks that the application calls in frame order. The program hands the game to the application, and waits for the exit code: `return Application.GetValue()->Run(*Game);`.
 
 ## 8. `Run` and the game's `OnStart`
 
-`MApplication::Run` first loads the project's [startup level](Levels.md#the-startup-level) into the world with `LoadLevel`, when the project file names one; Moon Miner has none, as it builds its world in code. Then it calls `Client.OnStart(*this)` once, before the first frame. This is where a game sets itself up. `MMoonMinerGame::OnStart` does it in this order:
+`MApplication::Run` first loads the project's [startup level](Levels.md#the-startup-level) into the world with `LoadLevel`, when the project file names one. Moon Miner's is `Levels/Moon`, made in the editor: a `Camera`, a `View` whose `FMoonMinerViewComponent` points at the camera with an [entity reference](Levels.md#entity-ids-and-references) and holds the framing, both in the Outliner folder `Setup`, and the level's [World Settings](Levels.md#world-settings), whose background the application uses as the clear color. Then it calls `Client.OnStart(*this)` once, before the first frame. This is where a game sets itself up. `MMoonMinerGame::OnStart` does it in this order:
 
 1. `FMoonMinerContent::Load` ([MoonMinerContent.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MoonMinerContent.cpp)) reads the sprite and font ids from the startup data, checks each sprite, and loads the fonts.
 2. `SetUpInput` calls `Application.AddInputActions` with the id at `Input.Actions`. The asset manager loads the [`.input` file](Input.md#the-input-file), and `MInput` adds its contexts and actions. The game keeps the ids of Quit, Start, Turn, Thrust, Brake and Mine, and activates the `Game` context.
-3. It adds the [systems](World.md#systems-and-tick-groups) to the application's world, and creates the camera:
+3. It adds the [systems](World.md#systems-and-tick-groups) to the application's world, and finds the camera through the level's view:
 
    ```cpp
    GameWorld = &Application.GetWorld();
@@ -134,10 +134,14 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
    GameWorld->AddSystem<MMoonMinerLookSystem>(ETickGroup::PostPhysics, Look);
    Run = MakeUnique<FMiningRun>(*GameWorld);
    Look.Run = Run.Get();
-   Look.Camera = GameWorld->CreateEntity("Camera");
-   Look.Camera.Add<FTransformComponent>();
-   Look.Camera.Add<FCameraComponent>();
+   GameWorld->Each<FMoonMinerViewComponent>([this](FEntity, FMoonMinerViewComponent& View)
+   {
+       const FEntity Camera = View.Camera.Resolve(*GameWorld);
+       ...  // the camera, and the flying and title framing
+   });
    ```
+
+   Without a level, as in the rule tests, it makes its own `Camera` entity and keeps the default framing.
 
 4. `ResetRun` calls `FMiningRun::Reset` ([MiningRun.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MiningRun.cpp)), which creates the run's [entities and components](World.md#entities-and-components): `Run`, `Ship`, one `Rock` or `Debris` entity for each piece, and `Base`. The game then gives each one an `FSpriteComponent`, each rock a `Crystal` child, and the ship a `Flame` child.
 5. `SetState` shows the title screen and activates the `Menu` context; `-Play` starts a run at once.

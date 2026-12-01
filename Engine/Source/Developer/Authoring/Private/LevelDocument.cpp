@@ -24,12 +24,17 @@ MLevelDocument::MLevelDocument(MTransactions& InTransactions, const MComponentRe
 
 void MLevelDocument::New()
 {
+    Clear();
+    EnsureSettings();
+    ++OpenCount;
+}
+
+void MLevelDocument::Clear()
+{
     Transactions.GetWorld().Clear();
     Transactions.Clear();
     LevelFile.Clear();
     Saved = TMap<FString, FString>();
-    EnsureSettings();
-    ++OpenCount;
 }
 
 TResult<int32> MLevelDocument::Open(FStringView Reference)
@@ -41,8 +46,8 @@ TResult<int32> MLevelDocument::Open(FStringView Reference)
         return Texts.GetError();
     }
 
-    // The world empties first; a level that fails to load leaves it empty and untitled
-    New();
+    // The world empties first; a level that fails to load leaves it empty and untitled. The level's own settings come with its objects
+    Clear();
     const TResult<TArray<FEntity>> Entities = FLevel::ReadObjects(Transactions.GetWorld(), Types, *Texts);
     if (Entities.IsError())
     {

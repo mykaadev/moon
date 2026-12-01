@@ -505,7 +505,22 @@ public: // Functions
         // A value that is not of the property's form, or outside its limits, leaves it as it was
         const bool bStruct = Property.Kind == EPropertyKind::Struct;
         const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
-        const TResult<void> Read = FPropertyText::ReadValue(Property, Value, *Arguments.Find("value"));
+        // An entity reference also takes an entity's name or number, which becomes its id
+        FString Text = *Arguments.Find("value");
+        if (Property.Kind == EPropertyKind::EntityRef && !Text.IsEmpty() && !FEntityId::Parse(Text.Replace("\"", "")).IsSet())
+        {
+            const TResult<FEntity> Named = FWorldCommands::FindEntity(GetWorld(), Text.Replace("\"", ""));
+            if (Named.IsError())
+            {
+                return Named.GetError();
+            }
+            if (!Named->GetId().IsValid())
+            {
+                return MakeError("'{}' has no id, so nothing can point at it: it was made by the game while it plays.", Named->GetName());
+            }
+            Text = FString::Format("\"{}\"", Named->GetId().ToString());
+        }
+        const TResult<void> Read = FPropertyText::ReadValue(Property, Value, Text);
         if (Read.IsError() || !FWorldCommands::IsWithinLimits(Property, Value))
         {
             if (!bStruct)

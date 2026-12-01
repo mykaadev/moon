@@ -1,6 +1,7 @@
 [Project]
-Name = "MoonMiner"
-Id = "7c63127a-03c3-47e8-b214-90cfd0798fac"
-Version = "0.1.0"
 Description = "Mine moon rocks, dodge debris, and bring the ore home before the oxygen runs out."
+Id = "7c63127a-03c3-47e8-b214-90cfd0798fac"
+Name = "MoonMiner"
 StartupData = "de245228-a8db-406f-9003-0ca62022bbd8"
+StartupLevel = "1af80eda-4cca-4d64-a28b-51c32feb46f3"
+Version = "0.1.0"

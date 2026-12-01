@@ -117,6 +117,14 @@ TEST_CASE("Opening a level replaces the world and the history, and unsaved chang
     CHECK(Test.Run("level.open --level=Levels/Arena --discard").Message.Contains("2 entities"));
     CHECK(Test.World->GetEntityCount() == 3);
     CHECK(Test.Level.GetSettings().IsValid());
+
+    // A level saved with its settings opens with them, and with no second settings object
+    Test.Run("property.set --entity=World Settings --path=World Settings.Notes --value=\"Craters\"");
+    Test.Run("file.saveAll");
+    CHECK(Test.Run("level.open --level=Levels/Arena").Message.Contains("3 entities"));
+    CHECK(Test.World->GetEntityCount() == 3);
+    CHECK(Test.Level.GetSettings().Get<FLevelSettingsComponent>().Notes == "Craters");
+    CHECK(Test.Level.GetUnsavedCount() == 0);
     CHECK(Test.Transactions.Num() == 0);
     CHECK(Test.Level.GetUnsavedCount() == 0);
     const FEntity Opened = Test.World->FindById(BaseId);

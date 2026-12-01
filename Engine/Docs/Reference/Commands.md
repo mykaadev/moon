@@ -38,7 +38,7 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `edit.paste` | Paste | `parent` | makes the copied entities again with new ids, beside the originals or under `parent` (Ctrl V) |
 | `component.add` | Add Component | `entity`, `component` (required) | gives the entity a registered component with its default values |
 | `component.remove` | Remove Component | `entity`, `component` (required) | takes it away; every entity keeps its name component |
-| `property.set` | Set Property | `entity`, `path`, `value` (required) | writes one property that `EditAnywhere` marks; the value's form and `ClampMin` and `ClampMax` are checked first, and a wrong value leaves the property as it was |
+| `property.set` | Set Property | `entity`, `path`, `value` (required) | writes one property that `EditAnywhere` marks; the value's form and `ClampMin` and `ClampMax` are checked first, and a wrong value leaves the property as it was. An entity reference also takes an entity's name or number, such as `--value=Camera`, and saves its id |
 | `property.reset` | Reset to Default | `entity`, `path` (required) | sets the property back to its type's default |
 
 A component is named by its name for people or its type, `Sprite` or `FSpriteComponent`; a path is the component, then property names, such as `Sprite.Tint` or `Transform.Local.Location`. Every one of them is undoable.

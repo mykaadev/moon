@@ -89,6 +89,9 @@ private:
     /** Makes the settings entity when the level has none, as it was when loaded, so it is not an unsaved change */
     void EnsureSettings();
 
+    /** Empties the world and the history, and forgets the file */
+    void Clear();
+
 private: // Variables
     /** The undo history, whose world holds the level */
     MTransactions& Transactions;

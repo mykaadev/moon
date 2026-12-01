@@ -1,0 +1,8 @@
+[Object]
+Id = "f0a2d511-bcdc-4b9f-8697-9334b46eff3d"
+Name = "World Settings"
+Format = 1
+
+[Components.LevelSettings]
+Background = "#0A0C12FF"
+Notes = "The moon of Moon Miner: the camera and how the game frames it. Each run makes the base, the ship, the rocks and the debris when it starts."
