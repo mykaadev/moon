@@ -5,6 +5,7 @@
 #include "Commands.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"
+#include "MainWindow/Data/MainWindowData.h"
 #include "SceneDialogs/Data/SceneDialogsData.h"
 #include "SceneProblems.h"
 #include "Settings/Settings.h"
@@ -117,6 +118,9 @@ public: // Functions
 
     /** The scene dialogs: Open Scene, Save Scene as, and the question before changes are lost */
     [[nodiscard]] FSceneDialogsData& GetSceneDialogsData() { return SceneDialogsData; }
+
+    /** The menu bar's and the status bar's state, which only the FMainWindow library reads and writes */
+    [[nodiscard]] FMainWindowData& GetMainWindowData() { return MainWindowData; }
 
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
     void OnSceneFilesAdded();
@@ -258,6 +262,9 @@ private: // Variables
     /** The scene dialogs */
     /** The scene dialogs' state, which only the FSceneDialogs library reads and writes */
     FSceneDialogsData SceneDialogsData;
+
+    /** The menu bar's and the status bar's state, which only the FMainWindow library reads and writes */
+    FMainWindowData MainWindowData;
 
     TUniquePtr<class SSceneDialogs> SceneDialogs;
 

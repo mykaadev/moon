@@ -13,8 +13,9 @@
 #include "DetailsPanel.h"
 #include "CommandsPanel/UI/CommandsPanel.h"
 #include "ProblemsPanel/UI/ProblemsPanel.h"
-#include "EditorStatusBar.h"
-#include "EditorToolbar.h"
+#include "MainWindow/UI/EditorStatusBar.h"
+#include "MainWindow/Library/MainWindow.h"
+#include "MainWindow/UI/EditorToolbar.h"
 #include "FileSystem/Path.h"
 #include "HistoryPanel/UI/HistoryPanel.h"
 #include "SceneDialogs/Library/SceneDialogs.h"
@@ -515,7 +516,7 @@ void MEditor::UpdateBuild()
         switch (Build->GetState())
         {
         case MProjectBuildTask::EState::Failed:
-            Toolbar->ShowBuildFailed();
+            FMainWindow::ShowBuildFailed(*this);
             break;
         case MProjectBuildTask::EState::Canceled:
             break;
