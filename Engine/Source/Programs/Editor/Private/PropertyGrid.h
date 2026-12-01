@@ -37,6 +37,12 @@ struct FPropertyGridContext final
 
     /** The values a changed value differs from, such as a prefab's: an instance of the drawn struct. Null: the struct's defaults */
     const void* Base = nullptr;
+
+    /** True for a property, by its path, whose value differs between the entities edited together; null while one entity is edited */
+    TFunction<bool(FStringView Path)> IsMixed{};
+
+    /** Told when the "Multiple Values" of a property is clicked, with its path, so its field shows from then on */
+    TFunction<void(FStringView Path)> OnRevealMixed{};
 };
 
 // Draws the properties of a reflected struct as rows of labels and fields, grouped by their

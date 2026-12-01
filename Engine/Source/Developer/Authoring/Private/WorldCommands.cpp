@@ -101,28 +101,12 @@ public: // Functions
     /** entity.delete */
     [[nodiscard]] TResult<FCommandResult> Delete(const FCommandArguments& Arguments) const
     {
-        TArray<FEntity> Entities;
-        if (const FString* const List = Arguments.Find("entities"))
+        const TResult<TArray<FEntity>> Found = GetEntities(Arguments);
+        if (Found.IsError())
         {
-            for (const FString& Reference : List->Split(",", true))
-            {
-                const TResult<FEntity> Found = FWorldCommands::FindEntity(GetWorld(), Reference.View().TrimStartAndEnd());
-                if (Found.IsError())
-                {
-                    return Found.GetError();
-                }
-                Entities.AddUnique(*Found);
-            }
+            return Found.GetError();
         }
-        else
-        {
-            const TResult<FEntity> Selected = GetEntity(Arguments, "entities");
-            if (Selected.IsError())
-            {
-                return Selected.GetError();
-            }
-            Entities.Add(*Selected);
-        }
+        TArray<FEntity> Entities = *Found;
         // An instance's entities come from its prefab, so they go only with the whole instance
         for (const FEntity Entity : Entities)
         {
@@ -148,18 +132,58 @@ public: // Functions
     /** entity.duplicate */
     [[nodiscard]] TResult<FCommandResult> Duplicate(const FCommandArguments& Arguments) const
     {
-        const TResult<FEntity> Source = GetEntity(Arguments);
-        if (Source.IsError())
+        // The named entity, or every selected one
+        TArray<FEntity> Sources;
+        if (Arguments.Find("entity") != nullptr)
         {
-            return Source.GetError();
+            const TResult<FEntity> Source = GetEntity(Arguments);
+            if (Source.IsError())
+            {
+                return Source.GetError();
+            }
+            Sources.Add(*Source);
         }
+        else
+        {
+            const TResult<TArray<FEntity>> Selected = GetEntities(Arguments);
+            if (Selected.IsError())
+            {
+                return Selected.GetError();
+            }
+            Sources = *Selected;
+        }
+        TArray<FEntity> Copies;
+        for (const FEntity Source : Sources)
+        {
+            const TResult<FEntity> Copy = DuplicateOne(Source);
+            if (Copy.IsError())
+            {
+                return Copy.GetError();
+            }
+            Copies.Add(*Copy);
+        }
+        GetWorld().RefreshTransforms();
+        if (Copies.Num() > 1 && Context.SelectMany)
+        {
+            Context.SelectMany(Copies);
+        }
+        else
+        {
+            Select(Copies.Last());
+        }
+        const FString Message = Copies.Num() == 1 ? FString::Format("Duplicated '{}' as '{}'.", Sources[0].GetName(), Copies[0].GetName()) : FString::Format("Duplicated {} entities.", Copies.Num());
+        return FCommandResult{.Message = Message, .Entity = Copies.Last()};
+    }
 
+    /** A copy of Source beside it, recorded as made in the open transaction */
+    [[nodiscard]] TResult<FEntity> DuplicateOne(FEntity Source) const
+    {
         // An instance's root makes a whole new instance, with the same changes to its prefab
-        const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source->GetName());
-        const FPrefabLinkComponent* const Link = Source->Find<FPrefabLinkComponent>();
+        const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source.GetName());
+        const FPrefabLinkComponent* const Link = Source.Find<FPrefabLinkComponent>();
         if (Link != nullptr && Link->Path.IsEmpty() && Context.Prefabs != nullptr)
         {
-            TArray<FString> Texts{FScene::WriteObject(*Source, *Context.Types, Context.Prefabs)};
+            TArray<FString> Texts{FScene::WriteObject(Source, *Context.Types, Context.Prefabs)};
             (void)FScene::RenewIds(Texts, Context.Prefabs);
             const TResult<TArray<FEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts, Context.Prefabs);
             if (Made.IsError())
@@ -172,9 +196,7 @@ public: // Functions
                 GetTransactions().Created(Member);
             }
             Copy.Get<FNameComponent>().Name = Name;
-            GetWorld().RefreshTransforms();
-            Select(Copy);
-            return FCommandResult{.Message = FString::Format("Duplicated '{}' as '{}'.", Source->GetName(), Name), .Entity = Copy};
+            return Copy;
         }
 
         // A new entity with a copy of each registered component, beside the original
@@ -183,7 +205,7 @@ public: // Functions
         Copy.SetId(FEntityId::New());
         for (const FComponentType& Type : Context.Types->GetTypes())
         {
-            const void* const From = Type.Find(*Source);
+            const void* const From = Type.Find(Source);
             if (From == nullptr)
             {
                 continue;
@@ -199,11 +221,9 @@ public: // Functions
             }
         }
         Copy.Get<FNameComponent>().Name = Name;
-        Copy.SetFolder(Source->GetFolder());
-        Copy.SetParent(Source->GetParent());
-        GetWorld().RefreshTransforms();
-        Select(Copy);
-        return FCommandResult{.Message = FString::Format("Duplicated '{}' as '{}'.", Source->GetName(), Name), .Entity = Copy};
+        Copy.SetFolder(Source.GetFolder());
+        Copy.SetParent(Source.GetParent());
+        return Copy;
     }
 
     /** entity.list */
@@ -408,7 +428,7 @@ public: // Functions
     /** The clipboard when the context has none */
     mutable FString Clipboard;
 
-    /** The entities that --entities names, or the selection without it */
+    /** The entities that --entities names, or every selected entity without it */
     [[nodiscard]] TResult<TArray<FEntity>> GetEntities(const FCommandArguments& Arguments) const
     {
         TArray<FEntity> Entities;
@@ -424,6 +444,22 @@ public: // Functions
                 Entities.AddUnique(*Found);
             }
             return Entities;
+        }
+
+        // Without a list, every selected entity of this world
+        if (Context.GetSelectedEntities)
+        {
+            for (const FEntity Entity : Context.GetSelectedEntities())
+            {
+                if (Entity.IsValid() && Entity.GetWorld() == &GetWorld())
+                {
+                    Entities.AddUnique(Entity);
+                }
+            }
+            if (!Entities.IsEmpty())
+            {
+                return Entities;
+            }
         }
         const TResult<FEntity> Selected = GetEntity(Arguments, "entities");
         if (Selected.IsError())
@@ -698,7 +734,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         .Id = "entity.duplicate",
         .Title = "Duplicate Entity",
         .Category = "Entity",
-        .Description = "Adds a copy of an entity and its registered components, under the same parent.",
+        .Description = "Adds a copy of an entity and its registered components, under the same parent; without --entity, a copy of each selected entity.",
         .Shortcut = "Ctrl D",
         .Inputs = {Entity},
         .bUndoable = true,

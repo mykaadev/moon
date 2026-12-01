@@ -19,6 +19,8 @@ public: // Functions
                 { return bCanEdit; },
                 .GetSelection = [this]()
                 { return Selection; },
+                .GetSelectedEntities = [this]()
+                { return SelectedEntities; },
                 .Select = [this](FEntity Entity)
                 { Selection = Entity; },
             });
@@ -48,6 +50,9 @@ public: // Variables
     MTransactions Transactions{*World, Types};
     MCommands Commands{Transactions};
     FEntity Selection;
+
+    /** Every selected entity, for commands that take --entities */
+    TArray<FEntity> SelectedEntities;
     bool bCanEdit = true;
 };
 
@@ -281,4 +286,33 @@ TEST_CASE("A command's keys can change")
     CHECK(Test.Commands.SetShortcut("entity.duplicate", "Ctrl Shift D"));
     CHECK(Test.Commands.Find("entity.duplicate")->Shortcut == "Ctrl Shift D");
     CHECK_FALSE(Test.Commands.SetShortcut("no.such.command", "X"));
+}
+
+TEST_CASE("Without --entities, commands act on every selected entity, and each undoes as one step")
+{
+    FCommandTestWorld Test;
+    const FEntity Rock = Test.Run("entity.create --name=Rock").Entity;
+    const FEntity Ship = Test.Run("entity.create --name=Ship").Entity;
+    (void)Test.Run("entity.create --name=Base");
+    Test.SelectedEntities = {Rock, Ship};
+
+    Test.Run("entity.move --folder=Field");
+    CHECK(Rock.GetFolder() == "Field");
+    CHECK(Ship.GetFolder() == "Field");
+    CHECK(FWorldCommands::FindEntity(*Test.World, "Base")->GetFolder().IsEmpty());
+
+    const FCommandResult Duplicated = Test.Run("entity.duplicate");
+    CHECK(Duplicated.Message == "Duplicated 2 entities.");
+    CHECK(FWorldCommands::FindEntity(*Test.World, "Rock 2").IsOk());
+    CHECK(FWorldCommands::FindEntity(*Test.World, "Ship 2")->GetFolder() == "Field");
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(FWorldCommands::FindEntity(*Test.World, "Rock 2").IsError());
+    CHECK(FWorldCommands::FindEntity(*Test.World, "Ship 2").IsError());
+
+    Test.Run("entity.delete");
+    CHECK_FALSE(Rock.IsValid());
+    CHECK_FALSE(Ship.IsValid());
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(FWorldCommands::FindEntity(*Test.World, "Rock").IsOk());
+    CHECK(FWorldCommands::FindEntity(*Test.World, "Ship").IsOk());
 }

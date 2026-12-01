@@ -137,13 +137,24 @@ void SViewportPanel::Start()
         .Id = "view.focus",
         .Title = "Focus on Selection",
         .Category = "Viewport",
-        .Description = "Moves the view so the selected entity is in its middle.",
+        .Description = "Moves the view so the selected entities are in its middle.",
         .Shortcut = "F",
         .CanRun = [this]()
         { return Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>(); },
         .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
         {
-            View.Target = Editor.GetSelection().Get<FTransformComponent>().World.Location;
+            // The middle of the selected entities' places
+            FVector Sum = FVector::Zero();
+            int32 Count = 0;
+            for (const FEntity Entity : Editor.GetSelectedEntities())
+            {
+                if (const FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
+                {
+                    Sum += Transform->World.Location;
+                    ++Count;
+                }
+            }
+            View.Target = Sum / static_cast<float>(FMath::Max(Count, 1));
             return FCommandResult{};
         },
     });
@@ -292,7 +303,16 @@ void SViewportPanel::Draw()
         }
         else
         {
-            Editor.Select(PickEntity(Editor.GetShownWorld(), Mouse));
+            // A click picks the entity alone; with Ctrl, it joins or leaves the selection
+            const FEntity Hit = PickEntity(Editor.GetShownWorld(), Mouse);
+            if (SUI::IsCtrlDown())
+            {
+                Editor.ToggleSelected(Hit);
+            }
+            else
+            {
+                Editor.Select(Hit);
+            }
         }
     }
 
@@ -300,7 +320,7 @@ void SViewportPanel::Draw()
     if (!bPlaying && Canvas.WasRightClicked() && !bOverNavigation)
     {
         ContextPoint = View.Unproject(Mouse, WantedPictureSize);
-        if (const FEntity Hit = PickEntity(Editor.GetShownWorld(), Mouse); Hit.IsValid())
+        if (const FEntity Hit = PickEntity(Editor.GetShownWorld(), Mouse); Hit.IsValid() && !Editor.IsSelected(Hit))
         {
             Editor.Select(Hit);
         }
@@ -318,7 +338,9 @@ void SViewportPanel::DrawContextMenu()
     // Where, and what is selected
     const FEntity Selected = Editor.GetSelection();
     const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", ContextPoint.X, ContextPoint.Y, ContextPoint.Z);
-    SEditorMenus::Header(FString::Format("At {:.0f}, {:.0f} \xC2\xB7 {}", ContextPoint.X, ContextPoint.Y, Selected.IsValid() ? FString(Selected.GetName()) : FString("nothing selected")));
+    const int32 SelectedCount = Editor.GetSelectedEntities().Num();
+    const FString What = SelectedCount > 1 ? FString::Format("{} selected", SelectedCount) : (Selected.IsValid() ? FString(Selected.GetName()) : FString("nothing selected"));
+    SEditorMenus::Header(FString::Format("At {:.0f}, {:.0f} \xC2\xB7 {}", ContextPoint.X, ContextPoint.Y, What));
 
     // Placing at the spot
     if (SUI::BeginMenu("Place Here", !Editor.IsPlaying()))
@@ -371,7 +393,7 @@ void SViewportPanel::DrawContextMenu()
         SUI::SameLine();
         if (SUI::Button("Group", EUIButton::Primary) && !GroupFolder.IsEmpty())
         {
-            (void)Editor.RunCommand("entity.move", FCommandArguments().Set("entities", FWorldCommands::GetReference(Selected)).Set("folder", GroupFolder));
+            (void)Editor.RunCommand("entity.move", FCommandArguments().Set("folder", GroupFolder));
             GroupFolder.Clear();
             SUI::ClosePopup();
         }
@@ -648,6 +670,23 @@ bool SViewportPanel::UpdateGizmo(const SUICanvas& Canvas)
             DragStartWorld = Transform->World;
             DragStartLocal = Transform->Local;
             bDragTransaction = false;
+
+            // A move carries the other selected entities along; one whose parent is selected too moves with its parent
+            DragOthers.SetNum(0);
+            DragOthersStart.SetNum(0);
+            for (const FEntity Other : Editor.GetSelectedEntities())
+            {
+                bool bParentSelected = false;
+                for (FEntity Parent = Other.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
+                {
+                    bParentSelected = bParentSelected || Editor.IsSelected(Parent);
+                }
+                if (Tool == EViewportTool::Move && Other != Entity && !bParentSelected && Other.Has<FTransformComponent>())
+                {
+                    DragOthers.Add(Other);
+                    DragOthersStart.Add(Other.Get<FTransformComponent>().World);
+                }
+            }
         }
     }
     if (Dragging == EGizmoPart::None)
@@ -668,6 +707,14 @@ bool SViewportPanel::UpdateGizmo(const SUICanvas& Canvas)
                 Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[{}, {}, {}]", Reference, Local.Location.X, Local.Location.Y, Local.Location.Z));
                 Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Rotation --value=[{}, {}, {}, {}]", Reference, Local.Rotation.X, Local.Rotation.Y, Local.Rotation.Z, Local.Rotation.W));
                 Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Scale --value=[{}, {}, {}]", Reference, Local.Scale.X, Local.Scale.Y, Local.Scale.Z));
+                for (const FEntity Other : DragOthers)
+                {
+                    if (Other.IsValid())
+                    {
+                        const FVector& Location = Other.Get<FTransformComponent>().Local.Location;
+                        Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[{}, {}, {}]", FWorldCommands::GetReference(Other), Location.X, Location.Y, Location.Z));
+                    }
+                }
                 Transactions.End();
             }
         }
@@ -685,8 +732,13 @@ bool SViewportPanel::UpdateGizmo(const SUICanvas& Canvas)
     if (!bDragTransaction && !Editor.IsPlaying())
     {
         static constexpr FStringView Titles[] = {"Select", "Move", "Rotate", "Scale"};
-        Editor.GetTransactions().Begin(FString::Format("{} {}", Titles[static_cast<int32>(Tool)], Entity.GetName()), EChangeSource::Editor);
+        const FString What = DragOthers.IsEmpty() ? FString(Entity.GetName()) : FString::Format("{} entities", DragOthers.Num() + 1);
+        Editor.GetTransactions().Begin(FString::Format("{} {}", Titles[static_cast<int32>(Tool)], What), EChangeSource::Editor);
         Editor.GetTransactions().Modify(Entity);
+        for (const FEntity Other : DragOthers)
+        {
+            Editor.GetTransactions().Modify(Other);
+        }
         bDragTransaction = true;
     }
 
@@ -764,6 +816,24 @@ bool SViewportPanel::UpdateGizmo(const SUICanvas& Canvas)
     Transform->Local.Location = Local.Location;
     Transform->Local.Rotation = Local.Rotation;
     Transform->bTeleport = true;
+
+    // The others move by the same distance in the world, each under its own parent
+    const FVector Moved3 = World.Location - DragStartWorld.Location;
+    for (int32 Index = 0; Index < DragOthers.Num(); ++Index)
+    {
+        const FEntity Other = DragOthers[Index];
+        if (!Other.IsValid())
+        {
+            continue;
+        }
+        FTransform OtherWorld = DragOthersStart[Index];
+        OtherWorld.Location += Moved3;
+        const FEntity OtherParent = Other.GetParent();
+        const FTransformComponent* const OtherParentTransform = OtherParent.IsValid() ? OtherParent.Find<FTransformComponent>() : nullptr;
+        FTransformComponent& OtherTransform = Other.Get<FTransformComponent>();
+        OtherTransform.Local.Location = (OtherParentTransform != nullptr ? OtherWorld.GetRelativeTo(OtherParentTransform->World) : OtherWorld).Location;
+        OtherTransform.bTeleport = true;
+    }
     Editor.GetShownWorld().RefreshTransforms();
     return true;
 }
@@ -836,7 +906,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
             {
                 Corners[Index] = ToCanvas(FTopDownPlane::FromPlane(Center + Offsets[Index], 0.0f)).Screen;
             }
-            const FColor Color = Entity == Selection ? Colors.Accent : Colors.TextFaint.WithAlpha(150);
+            const FColor Color = Editor.IsSelected(Entity) ? Colors.Accent : Colors.TextFaint.WithAlpha(150);
             for (int32 Index = 0; Index < 4; ++Index)
             {
                 Canvas.DashedLine(Corners[Index], Corners[(Index + 1) % 4], Color, SUI::Scaled(6.0f), SUI::Scaled(4.0f));
@@ -851,7 +921,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
         World.Each<FTransformComponent>(
             [&](FEntity Entity, FTransformComponent& Transform)
             {
-                const bool bSelected = Entity == Selection;
+                const bool bSelected = Editor.IsSelected(Entity);
                 const FViewPoint Point = ToCanvas(Transform.World.Location);
                 if (Point.Depth <= 0.0f || Editor.IsHiddenInEditor(Entity))
                 {

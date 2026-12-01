@@ -809,8 +809,13 @@ void MApplication::ApplyScriptedClicks()
     ImGuiIO& UIInput = ImGui::GetIO();
     for (const FApplicationDesc::FScriptedClick& Click : Desc.ScriptedClicks)
     {
+        // The mouse arrives a frame before it presses, as a hand's would, so widgets that wait a frame for the hover take the click
         const ImGuiMouseButton Button = Click.bRight ? ImGuiMouseButton_Right : ImGuiMouseButton_Left;
-        if (Click.Frame == FrameCount)
+        if (Click.Frame == FrameCount + 1)
+        {
+            UIInput.AddMousePosEvent(Click.Position.X, Click.Position.Y);
+        }
+        else if (Click.Frame == FrameCount)
         {
             UIInput.AddMousePosEvent(Click.Position.X, Click.Position.Y);
             UIInput.AddMouseButtonEvent(Button, true);

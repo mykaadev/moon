@@ -91,6 +91,10 @@ private: // Variables
     /** The editor */
     class MEditor& Editor;
 
+    /** The entities' rows in the order this frame draws them, and the order of the last frame, for a Shift click that selects a range */
+    TArray<FEntity> DrawnRows;
+    TArray<FEntity> LastDrawnRows;
+
     /** The search */
     FString Search;
 

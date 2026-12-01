@@ -25,6 +25,9 @@ struct FDetailsEdit final
     /** How commands named the entity when the edit began */
     FString Reference;
 
+    /** The other selected entities, which take the same changes */
+    TArray<FEntity> Others{};
+
     /** True when the name changed */
     bool bRenamed = false;
 
@@ -72,6 +75,9 @@ private:
     /** Draws the name, the Active switch and the id of Entity */
     void DrawHeader(FEntity Entity);
 
+    /** Draws Details for several selected entities: how many, the components they all have, and their values, which an edit sets on all of them */
+    void DrawMany(TArrayView<const FEntity> Selected);
+
     /** Draws the search, the Changed filter, Add and the note on how fields map */
     void DrawToolBar(FEntity Entity);
 
@@ -102,6 +108,13 @@ private: // Variables
 
     /** The edit being made, while a field is held */
     TOptional<FDetailsEdit> Edit;
+
+    /** While several entities are edited together, the ones besides the primary, which an edit that begins takes in too */
+    TArray<FEntity> EditOthers;
+
+    /** The paths, such as "Sprite.Tint", whose "Multiple Values" was clicked, for the selection RevealedFor */
+    TArray<FString> RevealedPaths;
+    TArray<FEntity> RevealedFor;
 
     /** The property search */
     FString Search;

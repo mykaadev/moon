@@ -69,10 +69,17 @@ void SDetailsPanel::Stop()
 void SDetailsPanel::Draw()
 {
     const FEntity Entity = Editor.GetSelection();
+    const TArray<FEntity> Selected = Editor.GetSelectedEntities();
     if (Edit.IsSet() && Edit->Entity != Entity)
     {
         EndEdit();
     }
+    if (Selected != RevealedFor)
+    {
+        RevealedPaths.SetNum(0);
+        RevealedFor = Selected;
+    }
+    EditOthers.SetNum(0);
     if (Editor.IsPlaying())
     {
         SUI::Message(EUITone::Warning, "Playing: changes here are made to the play world, and are gone when Play stops.");
@@ -85,6 +92,16 @@ void SDetailsPanel::Draw()
             return;
         }
         SUI::TextWrapped("Select an entity in the Outliner or the viewport.", EUITone::Faint);
+        return;
+    }
+
+    if (Selected.Num() > 1)
+    {
+        DrawMany(Selected);
+        if (Edit.IsSet() && !SUI::IsAnyItemActive())
+        {
+            EndEdit();
+        }
         return;
     }
 
@@ -113,6 +130,146 @@ void SDetailsPanel::Draw()
     {
         EndEdit();
     }
+}
+
+void SDetailsPanel::DrawMany(TArrayView<const FEntity> Selected)
+{
+    // How many, and which, then the components that every one of them has
+    const FEntity Primary = Selected[Selected.Num() - 1];
+    MApplication& Application = Editor.GetApplication();
+    const MComponentRegistry& Types = Application.GetComponentTypes();
+    SUI::Icon(EUIIcon::Entity, EUITone::Accent);
+    SUI::SameLine();
+    SUI::Heading(FString::Format("{} entities", Selected.Num()));
+    TArray<FString> Names;
+    for (int32 Index = 0; Index < Selected.Num() && Index < 5; ++Index)
+    {
+        Names.Add(FString(Selected[Index].GetName()));
+    }
+    SUI::TextInFont(FString::Format("{}{}", FString::Join(Names, ", "), Selected.Num() > 5 ? ", \xE2\x80\xA6" : ""), EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont("A change here goes to every one of them, as one step to undo.", EUIFont::Small, EUITone::Faint);
+    for (int32 Index = 0; Index + 1 < Selected.Num(); ++Index)
+    {
+        EditOthers.Add(Selected[Index]);
+    }
+
+    for (const FComponentType& Type : Types.GetTypes())
+    {
+        bool bAllHave = Type.Struct->Name != "FNameComponent";
+        for (const FEntity Entity : Selected)
+        {
+            bAllHave = bAllHave && Type.Find(Entity) != nullptr;
+        }
+        if (!bAllHave)
+        {
+            continue;
+        }
+        void* const Component = Type.Find(Primary);
+
+        // The header: fold and name, with the changed mark when the primary's values differ from the defaults
+        const bool bFolded = Folded.Contains(Type.Struct->Name);
+        SUI::Separator();
+        if (SPropertyGrid::CountChanged(*Type.Struct, Component) > 0)
+        {
+            SUI::MarkRowChanged();
+        }
+        if (SUI::IconButton(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, bFolded ? "Show its properties" : "Fold it"))
+        {
+            if (bFolded)
+            {
+                Folded.Remove(Type.Struct->Name);
+            }
+            else
+            {
+                Folded.Add(Type.Struct->Name);
+            }
+        }
+        SUI::SameLine(2.0f);
+        SUI::Heading(Type.Struct->DisplayName);
+        if (bFolded)
+        {
+            continue;
+        }
+
+        // The primary's values; where the others differ, "Multiple Values" until clicked
+        const FString ComponentName = Type.Struct->DisplayName;
+        FPropertyGridContext Context{.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Search = Search.View(), .bChangedOnly = bChangedOnly};
+        Context.IsMixed = [this, &Types, Primary, Selected, &ComponentName](FStringView Path)
+        {
+            const FString Full = FString::Format("{}.{}", ComponentName, Path);
+            if (RevealedPaths.Contains(Full))
+            {
+                return false;
+            }
+            const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Types, Primary, Full);
+            for (const FEntity Other : Selected)
+            {
+                if (Other == Primary)
+                {
+                    continue;
+                }
+                const TResult<FPropertyTarget> Theirs = FWorldCommands::FindProperty(Types, Other, Full);
+                if (Own.IsOk() && Theirs.IsOk() && !FReflection::IsEqual(*Own->Property, Own->Object, Theirs->Object))
+                {
+                    return true;
+                }
+            }
+            return false;
+        };
+        Context.OnRevealMixed = [this, &ComponentName](FStringView Path)
+        {
+            RevealedPaths.AddUnique(FString::Format("{}.{}", ComponentName, Path));
+        };
+        TArray<FString> ChangedNow;
+        const FPropertyEditFunction OnBeforeEdit = [this, Primary, &ComponentName, &ChangedNow](const FPropertyEdit& Change)
+        {
+            const FString Full = FString::Format("{}.{}", ComponentName, Change.Path);
+            ChangedNow.AddUnique(Full);
+            BeginEdit(Primary, Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName));
+            if (Edit.IsSet())
+            {
+                Edit->Changes.Add({.Path = Full, .bReset = Change.bReset, .bFromPrefab = false});
+            }
+        };
+        if (!SPropertyGrid::Draw(Type.Struct->Name, *Type.Struct, Component, Context, OnBeforeEdit))
+        {
+            continue;
+        }
+
+        // What changed goes to the others, which then show it as one value; the play world too, which keeps no history
+        for (const FString& Path : ChangedNow)
+        {
+            const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Types, Primary, Path);
+            for (const FEntity Other : Selected)
+            {
+                if (Other == Primary)
+                {
+                    continue;
+                }
+                const TResult<FPropertyTarget> Theirs = FWorldCommands::FindProperty(Types, Other, Path);
+                if (Own.IsOk() && Theirs.IsOk())
+                {
+                    FReflection::Copy(*Own->Property, Theirs->Object, Own->Object);
+                }
+            }
+            RevealedPaths.AddUnique(Path);
+        }
+        for (const FEntity Entity : Selected)
+        {
+            if (FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
+            {
+                Transform->bTeleport = true;
+            }
+        }
+        Editor.GetShownWorld().RefreshTransforms();
+    }
+
+    SUI::Space(6.0f);
+    if (SUI::Button(FString::Format("Delete {} Entities", Selected.Num()), EUIButton::Danger, EUIIcon::Delete))
+    {
+        Editor.DestroySelection();
+    }
+    SUI::Tooltip("Destroys every selected entity and their children");
 }
 
 void SDetailsPanel::DrawHeader(FEntity Entity)
@@ -493,7 +650,11 @@ void SDetailsPanel::BeginEdit(FEntity Entity, FStringView Title)
     MTransactions& Transactions = Editor.GetTransactions();
     Transactions.Begin(Title, EChangeSource::Editor);
     Transactions.Modify(Entity);
-    Edit = FDetailsEdit{.Entity = Entity, .Reference = FWorldCommands::GetReference(Entity)};
+    for (const FEntity Other : EditOthers)
+    {
+        Transactions.Modify(Other);
+    }
+    Edit = FDetailsEdit{.Entity = Entity, .Reference = FWorldCommands::GetReference(Entity), .Others = EditOthers};
 }
 
 void SDetailsPanel::EndEdit()
@@ -512,18 +673,29 @@ void SDetailsPanel::EndEdit()
         {
             Transactions.AddCommand(FString::Format("entity.rename --entity={} --name={}", Ended.Reference, Ended.Entity.GetName()));
         }
+        // The same changes on every entity edited together, each with the value it ended with
         TArray<FString> Lines;
-        for (const FDetailsChange& Change : Ended.Changes)
+        TArray<FEntity> Edited{Ended.Entity};
+        Edited.Append(Ended.Others);
+        for (const FEntity Target : Edited)
         {
-            const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Ended.Entity, Change.Path);
-            if (Target.IsError() || Target->Property->Kind == EPropertyKind::Struct)
+            if (!Target.IsValid())
             {
                 continue;
             }
-            const FString Line = Change.bReset ? FString::Format("{} --entity={} --path={}", Change.bFromPrefab ? "prefab.revert" : "property.reset", Ended.Reference, Change.Path)
-                                               : FString::Format("property.set --entity={} --path={} --value={}", Ended.Reference, Change.Path,
-                                                     FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object)));
-            Lines.AddUnique(Line);
+            const FString Reference = Target == Ended.Entity ? Ended.Reference : FWorldCommands::GetReference(Target);
+            for (const FDetailsChange& Change : Ended.Changes)
+            {
+                const TResult<FPropertyTarget> Property = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
+                if (Property.IsError() || Property->Property->Kind == EPropertyKind::Struct)
+                {
+                    continue;
+                }
+                const FString Line = Change.bReset ? FString::Format("{} --entity={} --path={}", Change.bFromPrefab ? "prefab.revert" : "property.reset", Reference, Change.Path)
+                                                   : FString::Format("property.set --entity={} --path={} --value={}", Reference, Change.Path,
+                                                         FPropertyText::WriteValue(*Property->Property, Property->Property->GetAddress(Property->Object)));
+                Lines.AddUnique(Line);
+            }
         }
         for (const FString& Line : Lines)
         {

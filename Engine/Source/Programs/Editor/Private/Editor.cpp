@@ -183,7 +183,7 @@ void MEditor::Play()
     Application->ResetWorld();
     Application->SetWorldRunning(true);
     bPaused = false;
-    Selection = FEntity();
+    Selected.SetNum(0);
 
     // The play world starts as a copy of the edit world, as a saved scene would load
     TArray<FString> Objects;
@@ -235,7 +235,7 @@ void MEditor::Stop()
     Application->SetWorldRunning(true);
     Game.Reset();
     bPaused = false;
-    Selection = FEntity();
+    Selected.SetNum(0);
     FLog::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectName);
 }
 
@@ -256,7 +256,7 @@ FEntity MEditor::AddEntity(const FVector& Location)
     MWorld& World = GetShownWorld();
     const FEntity Entity = World.CreateEntity(FWorldCommands::MakeUniqueName(World, "Entity"));
     Entity.Add<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
-    Selection = Entity;
+    Select(Entity);
     return Entity;
 }
 
@@ -265,10 +265,72 @@ FVector MEditor::GetViewCenter() const
     return Viewport->GetViewCenter();
 }
 
+FEntity MEditor::GetSelection() const
+{
+    for (int32 Index = Selected.Num() - 1; Index >= 0; --Index)
+    {
+        if (Selected[Index].IsValid())
+        {
+            return Selected[Index];
+        }
+    }
+    return FEntity();
+}
+
+TArray<FEntity> MEditor::GetSelectedEntities() const
+{
+    TArray<FEntity> Entities;
+    for (const FEntity Entity : Selected)
+    {
+        if (Entity.IsValid())
+        {
+            Entities.Add(Entity);
+        }
+    }
+    return Entities;
+}
+
+void MEditor::Select(FEntity Entity)
+{
+    Selected.SetNum(0);
+    if (Entity.IsValid())
+    {
+        Selected.Add(Entity);
+    }
+    SelectedFolder.Clear();
+}
+
+void MEditor::ToggleSelected(FEntity Entity)
+{
+    if (!Entity.IsValid())
+    {
+        return;
+    }
+    if (Selected.Remove(Entity) == 0)
+    {
+        Selected.Add(Entity);
+    }
+    SelectedFolder.Clear();
+}
+
+void MEditor::SelectMany(TArrayView<const FEntity> Entities)
+{
+    Selected.SetNum(0);
+    for (const FEntity Entity : Entities)
+    {
+        if (Entity.IsValid())
+        {
+            Selected.AddUnique(Entity);
+        }
+    }
+    SelectedFolder.Clear();
+}
+
 void MEditor::DestroySelection()
 {
-    const FEntity Entity = GetSelection();
-    if (!Entity.IsValid())
+    // Every selected entity; in the edit world through the command, which can be undone
+    const TArray<FEntity> Entities = GetSelectedEntities();
+    if (Entities.IsEmpty())
     {
         return;
     }
@@ -277,8 +339,14 @@ void MEditor::DestroySelection()
         RunCommand("entity.delete");
         return;
     }
-    Entity.Destroy();
-    Selection = FEntity();
+    for (const FEntity Entity : Entities)
+    {
+        if (Entity.IsValid())
+        {
+            Entity.Destroy();
+        }
+    }
+    Selected.SetNum(0);
 }
 
 TOptional<FCommandResult> MEditor::RunCommand(FStringView Id, const FCommandArguments& Arguments)
@@ -518,8 +586,12 @@ void MEditor::RegisterCommands()
             { return !IsPlaying(); },
             .GetSelection = [this]()
             { return GetSelection(); },
+            .GetSelectedEntities = [this]()
+            { return GetSelectedEntities(); },
             .Select = [this](FEntity Entity)
             { Select(Entity); },
+            .SelectMany = [this](TArrayView<const FEntity> Entities)
+            { SelectMany(Entities); },
             .GetNewLocation = [this]()
             { return GetViewCenter(); },
             .GetClipboard = []()
@@ -808,22 +880,36 @@ void MEditor::RegisterCommands()
     // Selecting is no change to the world, so it is a console command only
     Console.RegisterCommand({
         .Name = "select",
-        .Arguments = "<name>",
-        .Description = "Select the first entity of the shown world with that name",
+        .Arguments = "<name>[, <name>...]",
+        .Description = "Select entities of the shown world by name or # and number, separated by commas; the last one is the primary",
         .Run = [this](MConsole& InConsole, TArrayView<const FString> Arguments)
         {
-            FString Name;
+            FString Names;
             for (const FString& Word : Arguments)
             {
-                Name.Append(Name.IsEmpty() ? FStringView() : FStringView(" "));
-                Name.Append(Word);
+                Names.Append(Names.IsEmpty() ? FStringView() : FStringView(" "));
+                Names.Append(Word);
             }
-            const FEntity Found = Arguments.IsEmpty() ? FEntity() : GetShownWorld().Find(Name);
-            Select(Found);
-            if (!Found.IsValid())
+            if (Names.IsEmpty())
             {
-                InConsole.Print(Arguments.IsEmpty() ? FStringView("select needs a name, such as select Ship.") : FStringView("No entity has that name."), EConsoleTone::Warning);
+                Select(FEntity());
+                InConsole.Print("select needs a name, such as select Ship, or several, such as select Rock, Ship.", EConsoleTone::Warning);
+                return;
             }
+            TArray<FEntity> Found;
+            for (const FString& Name : Names.Split(",", true))
+            {
+                const TResult<FEntity> Entity = FWorldCommands::FindEntity(GetShownWorld(), Name.View().TrimStartAndEnd());
+                if (Entity.IsError())
+                {
+                    InConsole.Print(Entity.GetError().Message, EConsoleTone::Warning);
+                    continue;
+                }
+                Found.Remove(*Entity);
+                Found.Add(*Entity);
+            }
+            SelectMany(Found);
+            InConsole.Print(FString::Format("Selected {} {}.", Found.Num(), Found.Num() == 1 ? "entity" : "entities"));
         },
     });
     ConsoleCommands.Add("select");

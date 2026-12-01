@@ -288,6 +288,12 @@ public: // Functions
     /** True while a widget is held or typed into, such as a number being dragged */
     [[nodiscard]] static bool IsAnyItemActive();
 
+    /** True while Ctrl is held, such as for a click that adds to a selection */
+    [[nodiscard]] static bool IsCtrlDown();
+
+    /** True while Shift is held, such as for a click that selects a range */
+    [[nodiscard]] static bool IsShiftDown();
+
     /** True while the UI keeps the keyboard; false while keys go to the program, such as a game in a panel that passes keys */
     [[nodiscard]] static bool WantsKeyboard();
 

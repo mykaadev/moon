@@ -228,6 +228,8 @@ void SOutlinerPanel::Draw()
     if (SUI::BeginTable("Entities", Columns, SUI::GetAvailableSize().Y - FootHeight, true))
     {
         int32 Index = 0;
+        LastDrawnRows = MoveTemp(DrawnRows);
+        DrawnRows.SetNum(0);
         const bool bFlat = !Search.IsEmpty() || FiltersOn > 0;
         if (bFlat)
         {
@@ -334,7 +336,8 @@ void SOutlinerPanel::Draw()
 
     // The foot: what shows, what is unsaved, what is selected
     const FString Foot = FString::Format("{} of {} entities \xC2\xB7 {} unsaved", Shown, Rows.Num(), Unsaved);
-    const FString Selected = Editor.GetSelection().IsValid() || !Editor.GetSelectedFolder().IsEmpty() ? FString("1 selected") : FString("none selected");
+    const int32 SelectedCount = Editor.GetSelectedEntities().Num();
+    const FString Selected = SelectedCount > 0 ? FString::Format("{} selected", SelectedCount) : (!Editor.GetSelectedFolder().IsEmpty() ? FString("1 selected") : FString("none selected"));
     SUI::TextInFont(Foot, EUIFont::Small, EUITone::Faint);
     SUI::SameLine();
     SUI::AlignRight(SUI::MeasureText(Selected, EUIFont::Small));
@@ -460,13 +463,44 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
     const FEntity Entity = Row.Entity;
     SUI::TableRow();
     SUI::TableColumn();
-    if (SUI::SelectableRow(FString::Format("Entity.{}", Entity.GetNumber()), Entity == Editor.GetSelection()))
+    // A click selects the entity alone; with Ctrl it joins or leaves the selection; with Shift, the rows from the primary one to it
+    DrawnRows.Add(Entity);
+    if (SUI::SelectableRow(FString::Format("Entity.{}", Entity.GetNumber()), Editor.IsSelected(Entity)))
     {
-        Editor.Select(Entity);
+        if (SUI::IsCtrlDown())
+        {
+            Editor.ToggleSelected(Entity);
+        }
+        else if (SUI::IsShiftDown() && Editor.GetSelection().IsValid())
+        {
+            const int32 From = LastDrawnRows.Find(Editor.GetSelection());
+            const int32 To = LastDrawnRows.Find(Entity);
+            TArray<FEntity> Range;
+            if (From != IndexNone && To != IndexNone)
+            {
+                for (int32 Shown = FMath::Min(From, To); Shown <= FMath::Max(From, To); ++Shown)
+                {
+                    if (LastDrawnRows[Shown] != Entity)
+                    {
+                        Range.Add(LastDrawnRows[Shown]);
+                    }
+                }
+            }
+            Range.Add(Entity);
+            Editor.SelectMany(Range);
+        }
+        else
+        {
+            Editor.Select(Entity);
+        }
     }
     if (SUI::WasRightClicked())
     {
-        Editor.Select(Entity);
+        // A right click keeps a selection the row is part of, so the menu acts on all of it
+        if (!Editor.IsSelected(Entity))
+        {
+            Editor.Select(Entity);
+        }
         ContextEntity = Entity;
         bOpenEntityMenu = true;
     }
@@ -512,7 +546,7 @@ void SOutlinerPanel::DrawEntityRow(const FRow& Row, const TArray<FRow>& Rows, in
         SUI::Indent(SUI::GetFieldHeight() / SUI::Scaled(1.0f) + 2.0f);
     }
     const EUIIcon KindIcon = Row.Kind == "Prefab" ? EUIIcon::Prefab : (Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity));
-    SUI::Icon(KindIcon, Entity == Editor.GetSelection() ? EUITone::Accent : (Entity.Has<FPrefabLinkComponent>() ? EUITone::Prefab : EUITone::Faint));
+    SUI::Icon(KindIcon, Editor.IsSelected(Entity) ? EUITone::Accent : (Entity.Has<FPrefabLinkComponent>() ? EUITone::Prefab : EUITone::Faint));
     SUI::SameLine(6.0f);
     if (Renaming == Entity)
     {
@@ -616,11 +650,23 @@ void SOutlinerPanel::DrawRenameField(FEntity Entity)
 void SOutlinerPanel::DrawEntityMenu(FEntity Entity)
 {
     // What the menu is about, then the main actions, editing, creating, viewing, and the delete last
+    // With several selected and the row among them, the menu acts on all of them
     const FString Reference = FWorldCommands::GetReference(Entity);
-    SEditorMenus::Header(FString::Format("{} \xC2\xB7 {}", Entity.GetName(), GetKind(Entity)));
-    SEditorMenus::Command(Editor, "outliner.rename");
-    SEditorMenus::Command(Editor, "entity.duplicate", FCommandArguments().Set("entity", Reference), "Duplicate");
-    SEditorMenus::Command(Editor, "edit.copy", FCommandArguments().Set("entities", Reference));
+    const TArray<FEntity> Selected = Editor.GetSelectedEntities();
+    const bool bMany = Selected.Num() > 1 && Editor.IsSelected(Entity);
+    TArray<FString> References;
+    for (const FEntity Member : bMany ? Selected : TArray<FEntity>{Entity})
+    {
+        References.Add(FWorldCommands::GetReference(Member));
+    }
+    const FString Targets = FString::Join(References, ",");
+    SEditorMenus::Header(bMany ? FString::Format("{} selected", Selected.Num()) : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), GetKind(Entity)));
+    if (!bMany)
+    {
+        SEditorMenus::Command(Editor, "outliner.rename");
+    }
+    SEditorMenus::Command(Editor, "entity.duplicate", bMany ? FCommandArguments() : FCommandArguments().Set("entity", Reference), "Duplicate");
+    SEditorMenus::Command(Editor, "edit.copy", FCommandArguments().Set("entities", Targets));
     if (SUI::GetClipboard().StartsWith("# Moon entities"))
     {
         SEditorMenus::Command(Editor, "edit.paste", FCommandArguments().Set("parent", Reference), "Paste as Child");
@@ -678,13 +724,18 @@ void SOutlinerPanel::DrawEntityMenu(FEntity Entity)
     SEditorMenus::Command(Editor, "entity.setActive", FCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"), Entity.IsActiveSelf() ? "Switch Off" : "Switch On");
 
     SUI::Separator();
-    SEditorMenus::Command(Editor, "entity.delete", FCommandArguments().Set("entities", Reference), "Delete", EUITone::Error);
+    SEditorMenus::Command(Editor, "entity.delete", FCommandArguments().Set("entities", Targets), "Delete", EUITone::Error);
 }
 
 void SOutlinerPanel::DrawMoveMenu(FEntity Entity)
 {
-    // The folders the scene has, out of its folder, or a new one
-    const FString Reference = FWorldCommands::GetReference(Entity);
+    // The folders the scene has, out of its folder, or a new one; for every selected entity when the row is one of them
+    TArray<FString> References;
+    for (const FEntity Member : Editor.IsSelected(Entity) ? Editor.GetSelectedEntities() : TArray<FEntity>{Entity})
+    {
+        References.Add(FWorldCommands::GetReference(Member));
+    }
+    const FString Reference = FString::Join(References, ",");
     TArray<FString> Folders;
     Editor.GetShownWorld().Each<FNameComponent>(
         [&Folders](FEntity Other, FNameComponent&)

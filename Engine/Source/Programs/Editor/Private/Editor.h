@@ -67,20 +67,28 @@ public: // Functions
     /** The world the panels show: the play world while playing, the edit world otherwise */
     [[nodiscard]] MWorld& GetShownWorld();
 
-    /** The selected entity, or an invalid handle once it is gone */
-    [[nodiscard]] FEntity GetSelection() const { return Selection.IsValid() ? Selection : FEntity(); }
+    /** The primary selected entity, the one picked last, or an invalid handle when nothing is selected */
+    [[nodiscard]] FEntity GetSelection() const;
 
-    /** Selects Entity, or nothing when it is invalid */
-    void Select(FEntity Entity)
-    {
-        Selection = Entity;
-        SelectedFolder.Clear();
-    }
+    /** Every selected entity that still exists, the primary one last */
+    [[nodiscard]] TArray<FEntity> GetSelectedEntities() const;
+
+    /** True when Entity is one of the selected entities */
+    [[nodiscard]] bool IsSelected(FEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
+
+    /** Selects Entity alone, or nothing when it is invalid */
+    void Select(FEntity Entity);
+
+    /** Adds Entity to the selection as the primary one, or takes it out when it is selected; for Ctrl and a click */
+    void ToggleSelected(FEntity Entity);
+
+    /** Selects Entities, the last one primary; for Shift and a click over a range */
+    void SelectMany(TArrayView<const FEntity> Entities);
 
     /** Selects the Outliner folder Folder instead of an entity */
     void SelectFolder(FStringView Folder)
     {
-        Selection = FEntity();
+        Selected.SetNum(0);
         SelectedFolder = FString(Folder);
     }
 
@@ -215,8 +223,8 @@ private: // Variables
     /** True while the game is paused */
     bool bPaused = false;
 
-    /** The selected entity */
-    FEntity Selection;
+    /** The selected entities, the primary one last */
+    TArray<FEntity> Selected;
 
     /** The selected Outliner folder */
     FString SelectedFolder;

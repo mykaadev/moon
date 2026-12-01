@@ -19,8 +19,14 @@ struct FWorldCommandContext final
     /** The entity that commands use when --entity is left out, such as the selected one */
     TFunction<FEntity()> GetSelection{};
 
+    /** The entities that commands which take --entities use when it is left out, such as every selected one. Null: the one GetSelection gives */
+    TFunction<TArray<FEntity>()> GetSelectedEntities{};
+
     /** Told about the entity that a command made, or an invalid one after a deletion */
     TFunction<void(FEntity)> Select{};
+
+    /** Told about the entities that a command made together, such as copies of each selected entity, the last one primary. Null: Select with the last one */
+    TFunction<void(TArrayView<const FEntity>)> SelectMany{};
 
     /** Where entity.create puts an entity when --location is left out */
     TFunction<FVector()> GetNewLocation{};

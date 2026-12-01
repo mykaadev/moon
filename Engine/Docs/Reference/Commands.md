@@ -17,7 +17,7 @@ entity.delete --entities=Rock,Pebble
 | A value may hold spaces: a word without dashes continues the value before it | `--name=Big Rock` |
 | `--name` alone means `true` | `--quiet` |
 | An entity is named by its name (the first entity with it) or by `#` and its number | `--entity=Ship`, `--entity=#1048577` |
-| Without `--entity`, a command uses the selected entity | `entity.duplicate` |
+| Without `--entity`, a command uses the selected entity; without `--entities`, every selected entity | `entity.duplicate`, `entity.delete` |
 | Values are written as saved files write them ([property text](Reflection.md#saving-as-text)) | `1.5`, `[0, 120, 0]`, `"#FF8000FF"`, `"Text"` |
 
 The same line runs from the editor's console, from `-Exec` (several lines joined with `;`), from the command palette's inputs field, and from the project's [command-line tool](CLI.md), `<Project>CLI`, without a window. Before a command runs, its arguments are checked: an unknown input or a missing required one fails with the command's usage, and so does a command that cannot run now, such as `entity.create` while the game plays.
@@ -29,7 +29,7 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `entity.create` | Create Entity | `name`, `parent`, `location` | adds an entity with a transform, named "Entity" or the name given, with a number after it when another entity has it |
 | `entity.rename` | Rename Entity | `entity`, `name` (required) | changes the name |
 | `entity.delete` | Delete Entities | `entities`: names or numbers, separated by commas | removes the entities and their children |
-| `entity.duplicate` | Duplicate Entity | `entity` | adds a copy with every registered component, under the same parent, named "Rock 2" after "Rock" |
+| `entity.duplicate` | Duplicate Entity | `entity` | adds a copy with every registered component, under the same parent, named "Rock 2" after "Rock"; without `entity`, a copy of each selected entity, all in one undo step, and the copies become the selection |
 | `entity.move` | Move to Folder | `entities`, `folder` | puts entities in an Outliner folder, or takes them out without `folder`; folders only organise the Outliner |
 | `folder.rename` | Rename Folder | `folder`, `name` (required) | renames a folder for every entity in it |
 | `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, nor are its children, and behaviours that check it leave them alone |

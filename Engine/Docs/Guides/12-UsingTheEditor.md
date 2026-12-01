@@ -23,6 +23,8 @@ The edit world starts empty: until scenes exist, a game builds its world in code
 
 In Details, rename it, then drag over the **Location** numbers under Transform: the circle moves as you drag. Drag the viewport with the right mouse button to pan, and turn the wheel to zoom toward the mouse. Click on empty space to select nothing, and on the circle to select it again.
 
+Press **Ctrl D** to duplicate it, then hold **Ctrl** and click the first entity in the Outliner: both are selected, and Details shows "2 entities". Drag **Location** there and both move, as one step that **Ctrl Z** undoes. Where their values differ, Details shows **Multiple Values**; click it to set one value for both.
+
 ## Step 3: Place a sprite
 
 In the Content Browser, double-click **Ship.png**. A new entity named "Ship" appears in the middle of the view with a sprite of the ship. Details shows its components, Transform and Sprite, with their values. Change the **Rotation**'s third number, the yaw, and the ship turns; change its **Scale** and it grows; pick another picture in the sprite's **Texture** menu.

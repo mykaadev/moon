@@ -19,9 +19,9 @@ Debug and Development builds have an editor; Shipping builds are for players and
 | --- | --- |
 | Menu bar | **Moon** and the project's name, then the menus: **File** (New Scene, Open Scene, Save All, Save Scene as…, Set as Startup Scene, Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Window** (every panel, and the [layouts](UI.md#layouts)), **View** (density, UI scale, the drawer), **Entity** (create, duplicate, delete, add and remove components), **Build** (Build & Run, Build, Cancel Build, the configuration), **Tools** (Run a Command…, History, Agent Session, Insights, Console Variables, Input) and **Help** (Documentation, Engine Guide, Keyboard Shortcuts, About Moon). The play controls sit in the middle of the free room. At the end: **Run a command…**, the **Agent** chip, **Insights**, the build configuration (**Development ▾**), **Save** with the number of unsaved objects, **Build & Run**, and the layout in use. Menu items show their commands' shortcuts and grey out while a command cannot run |
 | **Viewport** (`Scene.Viewport`) | the shown world, drawn into a picture |
-| **Outliner** (`Scene.Outliner`) | the shown world's entities as a table: an eye that hides one in the viewport (in the editor only, not saved), the label with its folder and children under it, the type (Prefab for an instance's root, Camera, Sprite, Entity) and the first part of the id. The [changed mark](#the-changed-mark) at a row's left edge marks an unsaved entity, a sign one with a problem; a prefab instance's entities have the prefab's color. **Filter** shows only unsaved entities, ones with problems or [prefab](Prefabs.md) instances, leaves out types, and turns folders and the Id column on or off; the filters on show as chips. The search finds names, types and ids. The foot counts what shows, what is unsaved and what is selected |
+| **Outliner** (`Scene.Outliner`) | the shown world's entities as a table: an eye that hides one in the viewport (in the editor only, not saved), the label with its folder and children under it, the type (Prefab for an instance's root, Camera, Sprite, Entity) and the first part of the id. The [changed mark](#the-changed-mark) at a row's left edge marks an unsaved entity, a sign one with a problem; a prefab instance's entities have the prefab's color. **Filter** shows only unsaved entities, ones with problems or [prefab](Prefabs.md) instances, leaves out types, and turns folders and the Id column on or off; the filters on show as chips. The search finds names, types and ids. The foot counts what shows, what is unsaved and what is selected. A click selects one entity; Ctrl and a click adds one to the selection or takes it out; Shift and a click selects every row from the last one picked to it ([many at once](#many-entities-at-once)) |
 | **Scenes** (`Scene.Scenes`) | the project's scenes, the open one marked; a click opens one, after asking about unsaved work |
-| **Details** (`Scene.Details`) | the selected entity: its name, Active and id, then each of its components, with their properties; or the selected Outliner folder. See [Details](#details) |
+| **Details** (`Scene.Details`) | the selected entity: its name, Active and id, then each of its components, with their properties; several selected entities together; or the selected Outliner folder. See [Details](#details) |
 | **World Settings** (`Scene.WorldSettings`) | the open scene's [settings](Scenes.md#world-settings): its 2D plane, its background color and notes |
 | **History** (`Scene.History`) | the edit world's changes, the newest first, with Undo and Redo; opened from **Edit → History** |
 | **Agent Session** (`Tools.Agent`) | whether an AI agent is connected, and what it may do without asking: Ask Every Time, Ask for Deletes or Allow All. No agent connects to the editor until the MCP adapter (roadmap step 8); an agent can already work on the project through the [CLI](CLI.md)'s session mode |
@@ -60,7 +60,7 @@ The viewport follows the Main board. Along its top: the open scene, with how the
 | **Show** | the grid, the sprites, the icons (a marker per entity, a camera shape for cameras), camera frames, the selection's bounds; then every [debug drawing](DebugDraw.md) category by group, such as the physics' colliders and contacts, kept in `debug.Show`. The choice lasts between runs |
 | Navigation gizmo (bottom left) | the three axes as the view sees them; click a ball to look along that axis |
 | View menu (beside it) | **Perspective** (5), **Top** (7), **Bottom** (Ctrl 7), **Front** (1), **Back** (Ctrl 1), **Right** (3), **Left** (Ctrl 3); under it, how to move |
-| Mouse | right or middle drag pans the orthographic views; in perspective, right drag orbits and middle drag pans; the wheel zooms toward the mouse; a click selects the sprite under it, or the nearest marker |
+| Mouse | right or middle drag pans the orthographic views; in perspective, right drag orbits and middle drag pans; the wheel zooms toward the mouse; a click selects the sprite under it, or the nearest marker; Ctrl and a click adds it to the selection or takes it out |
 
 Top looks down the world's Z axis with +X up and +Y to the right, as the 2D plane of a top-down scene; the grid lines lie a meter apart (ten when zoomed out), the axes in their colors (X red, Y green, Z blue). A camera's frame is drawn dashed, with its name and the size it shows. While the game plays, the viewport shows it through its own camera, in an amber frame, with a banner ("Playing in editor · changes are discarded on Stop") and the play stats: frames per second, the fixed step, the frame, the entities and the sprites drawn.
 
@@ -71,7 +71,7 @@ Details follows the Main board. While the game plays, a banner says that changes
 | Part | Does |
 | --- | --- |
 | Name, **Active**, Id | the name; the switch that turns the entity off (it and its children are not drawn, and behaviours that check it leave them alone; it shows faintly in the editor's view); the lasting id, with a button that copies it, and where the entity is: its parent, its world and its folder |
-| The PREFAB bar | for an entity of a [prefab](Prefabs.md) instance: the prefab, and **Select Asset**, **Revert**, **Apply** and **Unpack**. Its values then compare with the prefab's, not with the defaults: the dot, the "N changed" count and the arrow back are about the prefab's values. The root's Transform compares with the defaults, as each instance keeps its own place |
+| The PREFAB bar | for an entity of a [prefab](Prefabs.md) instance: the prefab, and **Select Asset**, **Revert**, **Apply** and **Unpack**. Its values then compare with the prefab's, not with the defaults: the changed marks and the arrow back are about the prefab's values. The root's Transform compares with the defaults, as each instance keeps its own place |
 | Search, **Changed**, **Add** | the search keeps the properties whose names or categories hold the text; **Changed** keeps the values that differ from their defaults; **Add** offers every registered component the entity does not have |
 | **How Fields Map ›** | a table of how markers in code become fields: `EditAnywhere`, `VisibleAnywhere`, `Transient`, `Category`, the clamps, and each kind of value |
 | A component | a header that folds it, with the changed mark when any of its values differs, and **×** to remove it; then its properties, those with a `Category` under a CATEGORY · NAME header |
@@ -80,6 +80,19 @@ Details follows the Main board. While the game plays, a banner says that changes
 Edits apply at once; a moved entity jumps to its new place instead of sliding there. Components that are not reflected are listed by name. **Delete Entity** destroys the entity and its children. A selected Outliner folder shows its name, which **Rename Folder** changes for every entity in it, and how many entities it holds.
 
 In the edit world, each edit is one undoable transaction, from the press on a field to its release, with the command line that makes the same change (`property.set`, `property.reset` or `entity.rename`). The play world keeps no history; Stop throws its changes away.
+
+## Many entities at once
+
+The selection can hold several entities. The one picked last is the **primary**: the gizmo stands on it, and a single-entity action, such as Rename or Make Prefab, uses it.
+
+| Where | Does |
+| --- | --- |
+| Outliner | a click selects the row alone; **Ctrl** and a click adds the row or takes it out; **Shift** and a click selects the rows from the primary one to the clicked one, in the order they show. A right click on a selected row keeps the selection, and its menu (Duplicate, Copy, Move to Folder, Delete) acts on all of it, with "N selected" at its top |
+| Viewport | **Ctrl** and a click adds the entity under the mouse or takes it out. The Move tool carries every selected entity by the same distance, in one undo step; an entity whose parent is selected moves with its parent. Rotate and Scale turn and size the primary one. **Focus on Selection** (F) looks at the middle of them all |
+| Details | "N entities", their names, then the components that every one of them has. A value that differs between them shows **Multiple Values**; a click opens its field, with the primary entity's value. An edit sets the value on all of them, as one undo step with a `property.set` line for each entity |
+| Commands | without `--entities`, `entity.delete`, `entity.move` and `edit.copy` take every selected entity, and so does `entity.duplicate` without `--entity`; **Del**, **Ctrl C** and **Ctrl D** work on the whole selection |
+
+The console's `select Rock, Ship` selects entities by name or `#` and number; the last one is the primary.
 
 ## Scenes
 
@@ -141,7 +154,7 @@ Every [command](Commands.md#the-editors-commands) runs from the console by its i
 | `play.step` | | while paused, one fixed step |
 | `play.stop` | Esc | Stop; Esc works even while the game has the keyboard |
 
-`select <name>` selects the first entity of the shown world with that name; selecting changes nothing, so it is a console command only.
+`select <name>` selects the first entity of the shown world with that name, and `select Rock, Ship` several, the last one primary; selecting changes nothing, so it is a console command only.
 
 ## How it is built
 

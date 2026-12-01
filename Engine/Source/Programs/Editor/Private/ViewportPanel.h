@@ -222,6 +222,10 @@ private: // Variables
     FTransform DragStartWorld;
     FTransform DragStartLocal;
 
+    /** The other selected entities that a move carries along, with their world transforms when the drag began */
+    TArray<FEntity> DragOthers;
+    TArray<FTransform> DragOthersStart;
+
     /** True when the drag's transaction is open */
     bool bDragTransaction = false;
 

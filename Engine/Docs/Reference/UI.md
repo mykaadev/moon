@@ -209,6 +209,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | Call | Does |
 | --- | --- |
 | `IsShortcutPressed(Shortcut, bWhileTyping)` | true in the frame the keys are pressed with exactly those modifiers. `Shortcut` names the keys with spaces between, modifiers first: `"Ctrl Shift N"`, `"Del"`, `"F2"`, `"Alt P"`, `"Esc"`, `"Up"`. False while a text field has the keyboard, unless `bWhileTyping` |
+| `IsCtrlDown()`, `IsShiftDown()` | true while Ctrl or Shift is held, such as for a click that adds to a selection or selects a range |
 | `WantsKeyboard()` | true while the UI keeps the keyboard; false while keys go to the program, such as a game in a panel that passes keys |
 | `IsAnyItemActive()` | true while a widget is held or typed into, such as a number being dragged: an edit lasts until it is false |
 | `FocusNext()` | gives the keyboard to the next widget, such as a dialog's search field |

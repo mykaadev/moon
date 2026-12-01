@@ -1287,6 +1287,16 @@ bool SUI::WasDoubleClicked()
     return ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
 }
 
+bool SUI::IsCtrlDown()
+{
+    return ImGui::GetIO().KeyCtrl;
+}
+
+bool SUI::IsShiftDown()
+{
+    return ImGui::GetIO().KeyShift;
+}
+
 bool SUI::IsAnyItemActive()
 {
     return ImGui::IsAnyItemActive();

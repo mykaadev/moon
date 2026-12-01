@@ -138,6 +138,19 @@ bool SPropertyGrid::DrawProperties(FStringView Id, FStringView PathPrefix, const
                 continue;
             }
 
+            // A value that differs between the entities edited together shows as such, until a click opens its field
+            if (Context.IsMixed && Context.IsMixed(Path))
+            {
+                const SUIIdScope MixedScope(Path);
+                SUI::SetNextWidth(SUI::GetAvailableSize().X);
+                if (SUI::Button("Multiple Values", EUIButton::Ghost) && Context.OnRevealMixed)
+                {
+                    Context.OnRevealMixed(Path);
+                }
+                SUI::Tooltip("The selected entities have different values here; click to set one value for all of them");
+                continue;
+            }
+
             // The field, and an arrow back to the default when the value differs from it
             const float ResetWidth = bDefault ? 0.0f : SUI::GetFieldHeight() + SUI::GetItemSpacing().X;
             const TFunction<void()> BeforeWrite = [&OnBeforeEdit, &Path]()
