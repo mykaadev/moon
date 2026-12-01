@@ -436,6 +436,25 @@ void MApplication::ResetWorld()
     bWorldStepPending = false;
 }
 
+void MApplication::SetUserSetting(FStringView Name, FStringView Value)
+{
+    if (const TResult<void> Set = Settings.SetValue(Name, Value, ESettingLayer::User); Set.IsError())
+    {
+        UIContext->Notify(EUINotify::Error, Set.GetError().Message);
+        return;
+    }
+
+    // Automated runs have no user file, and keep the change for this run only
+    if (Settings.GetFile(ESettingLayer::User).IsEmpty())
+    {
+        return;
+    }
+    if (const TResult<void> Saved = Settings.SaveFile(ESettingLayer::User); Saved.IsError())
+    {
+        UIContext->Notify(EUINotify::Error, Saved.GetError().Message);
+    }
+}
+
 TResult<int32> MApplication::LoadLevel(FAssetId Level)
 {
     const TResult<FString> LevelFile = Assets->FindSourcePath(Level, EAssetType::Level);

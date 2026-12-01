@@ -17,15 +17,21 @@ Debug and Development builds have an editor; Shipping builds are for players and
 
 | Part | Is |
 | --- | --- |
-| Menu bar | **Moon** and the project's name; **File** (New Level, Open Level, Save All, Save Level As…, Set as Startup Level, Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Entity** (Create Entity, Duplicate Entity, Delete Entities), **Window** (every panel, and the [layouts](UI.md#layouts)); the play controls in the middle of the free room; **Run a command…**, **Insights**, **Save** with the number of unsaved objects, and the layout in use at the end. Menu items show their commands' shortcuts and grey out while a command cannot run |
+| Menu bar | **Moon** and the project's name, then the menus: **File** (New Level, Open Level, Save All, Save Level As…, Set as Startup Level, Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Window** (every panel, and the [layouts](UI.md#layouts)), **View** (density, UI scale, the drawer), **Entity** (create, duplicate, delete, add and remove components), **Build** (Build & Run, Build, Cancel Build, the configuration), **Tools** (Run a Command…, History, Agent Session, Insights, Console Variables, Input) and **Help** (Documentation, Engine Guide, Keyboard Shortcuts, About Moon). The play controls sit in the middle of the free room. At the end: **Run a command…**, the **Agent** chip, **Insights**, the build configuration (**Development ▾**), **Save** with the number of unsaved objects, **Build & Run**, and the layout in use. Menu items show their commands' shortcuts and grey out while a command cannot run |
 | **Viewport** (`Level.Viewport`) | the shown world, drawn into a picture |
 | **Outliner** (`Level.Outliner`) | the level's name, then the shown world's entities, children under their parents, with a search |
 | **Details** (`Level.Details`) | the selected entity: its name and each of its components, with their properties |
 | **History** (`Level.History`) | the edit world's changes, the newest first, with Undo and Redo; opened from **Edit → History** |
-| **Content Browser** (`Assets.ContentBrowser`) | the project's assets, with a picture for each texture |
-| **Output Log**, **Stats**, **Insights**, **Console Variables**, **Input** | the [developer panels](EngineModule.md#the-developer-overlay), docked; the console opens with **`** as in a game |
+| **Agent Session** (`Tools.Agent`) | whether an AI agent is connected, and what it may do without asking: Ask every time, Ask for deletes or Allow all. No agent can connect until the CLI's session mode exists (roadmap step 5) |
+| The drawer | along the bottom, with four tabs: **Content** (the project's assets), **Output** (the log), **Commands** (the latest commands, with when, who and what they did, and the way to the full History) and **Problems** (references that point at nothing, and sprites without a transform, each with Select and a fix). A count beside a tab tells how many are new or waiting. **Ctrl Space** hides it to its tabs and shows it again |
+| The status bar | what the editor does (Ready, Playing, Paused, Building with its progress, Build failed), the level and its number of entities, the editor's own configuration and compiler, and the branch of the project's repository |
+| **Content Browser** (`Assets.ContentBrowser`), **Output Log**, **Stats**, **Insights**, **Console Variables**, **Input** | panels that **Window** opens; the drawer already shows the Content Browser and the Output Log. The console opens with **`** as in a game |
 
-The editor starts with the "Level design" layout: the Content Browser on the left, the viewport in the middle with the Output Log under it, the Outliner over the Details on the right. **Window → Reset to Level design** brings it back. The editor keeps its own layout and settings, apart from the game's (`<Project>Editor.toml` in the user's folder).
+The editor starts with the "Level design" layout: the viewport in the middle, the Outliner over the Details on the right, the drawer below. **Window → Reset to Level design** brings it back. The editor keeps its own layout and settings, apart from the game's (`<Project>Editor.toml` in the user's folder).
+
+## Building and running the game
+
+**Build & Run** (Ctrl B) builds the project's game with the configuration chosen in the menu bar (**Development ▾**, or **Build → Configuration**), then starts it in its own window. **Build** (Ctrl Shift B) builds without starting it. Only the game is built, never the editor that runs, so the editor keeps going; play in the editor still runs the game it was built with. While a build runs, the status bar shows its progress and the button becomes **Cancel Build**; the compiler's errors and warnings go to the Output. A failed build opens a dialog with its first errors and **Show output**.
 
 ## Two worlds
 

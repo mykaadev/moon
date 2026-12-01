@@ -3,7 +3,7 @@
 #include "Application/ApplicationClient.h"
 #include "CoreMinimal.h"
 #include "LauncherSettings.h"
-#include "OpenProjectTask.h"
+#include "ProjectBuildTask.h"
 #include "Platform/FileDialog.h"
 #include "ProjectTemplate.h"
 #include "UI/UIStyle.h"
@@ -125,7 +125,7 @@ private:
     void DrawTemplatesView();
 
     /** Builds the project of ProjectFile and starts its game, or its editor when Target says so */
-    void OpenProject(FStringView ProjectFile, MOpenProjectTask::ETarget Target = MOpenProjectTask::ETarget::Game);
+    void OpenProject(FStringView ProjectFile, MProjectBuildTask::ETarget Target = MProjectBuildTask::ETarget::Game);
 
     /** Creates a project from the selected template and the form values */
     void CreateProject();
@@ -261,7 +261,7 @@ private: // Variables
     MFileDialog ChooseFolderDialog;
 
     /** The current or last open-project task */
-    TUniquePtr<MOpenProjectTask> OpenTask;
+    TUniquePtr<MProjectBuildTask> OpenTask;
 
     /** The folder of the last project whose build failed, or empty */
     FString FailedProjectDirectory;

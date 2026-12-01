@@ -43,6 +43,18 @@ void SUIPanelRegistry::SetOpen(FStringView Id, bool bOpen)
     }
 }
 
+const FUIPanelDesc* SUIPanelRegistry::FindDesc(FStringView Id) const
+{
+    for (const FUIPanel& Panel : Panels)
+    {
+        if (Panel.Desc.Id == Id)
+        {
+            return &Panel.Desc;
+        }
+    }
+    return nullptr;
+}
+
 bool SUIPanelRegistry::IsOpen(FStringView Id) const
 {
     const FUIPanel* const Panel = Panels.FindByPredicate([Id](const FUIPanel& Candidate)

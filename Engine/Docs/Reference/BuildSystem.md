@@ -72,7 +72,7 @@ Code can test the configuration with `ENGINE_BUILD_DEBUG`, `ENGINE_BUILD_DEVELOP
 ## `Build.sh`
 
 ```text
-Engine/Build.sh [Debug|Development|Shipping] [--project <path>] [--test] [--run] [--clean]
+Engine/Build.sh [Debug|Development|Shipping] [--project <path>] [--target <name>] [--test] [--run] [--clean]
 ```
 
 | Option | Effect |
@@ -80,6 +80,7 @@ Engine/Build.sh [Debug|Development|Shipping] [--project <path>] [--test] [--run]
 | *(none)* | Development build of the engine: libraries, Launcher, engine tests |
 | `Debug` / `Development` / `Shipping` | the configuration (default Development) |
 | `--project <path>` | build a game project instead: a `.project` file or its folder |
+| `--target <name>` | build only that target, such as the game `MoonMiner` without its editor; the editor's Build & Run uses it, so a running editor is never rebuilt under itself |
 | `--test` | run the tests after building ([guide 6](../Guides/06-WritingTests.md#step-4-run-tests)) |
 | `--run` | start the Launcher, or the game with `--project` |
 | `--clean` | delete that configuration's build files and programs first |

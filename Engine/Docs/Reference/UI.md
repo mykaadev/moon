@@ -29,6 +29,7 @@ No ImGui type appears in these headers. The module depends on Core, and uses ImG
 | `GetPanels()` | the [panel registry](#panels-and-layouts) |
 | `SetPanelsVisible(bVisible)`, `ArePanelsVisible()` | shows or hides all panels at once, as the developer key does |
 | `FocusPanel(Id)` | opens a panel and brings it to the front |
+| `DrawPanelContent(Id)` | draws a registered panel's content inside the current window, as the editor's drawer shows the Output Log; `GetPanels().FindDesc(Id)` gives its description |
 | `IsPanelInFront(Id)` | true when the panel is open and its tab is the one shown, or it floats |
 | `MovePanel(Id, Dock)` | moves a panel to a dock, or `EUIDock::Floating`, in the next frame |
 | `ApplyLayout(Name)`, `ResetLayout()` | switches to a preset or saved [layout](#layouts), or back to Default |
@@ -182,6 +183,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | Call | Does |
 | --- | --- |
 | `BeginMainMenuBar()` / `EndMainMenuBar()`, `MenuBarBrand(Name)` | the 30 px menu bar at the top of the window, and the program's name in bold at its start |
+| `BeginBottomBar(Id, Height, Surface)` / `EndBottomBar()` | a bar along the bottom of the window, such as a status bar or a drawer; the panels' space ends above it, and bars begun earlier sit lower |
 | `BeginMenu(Label, bEnabled)` / `EndMenu()` | a menu |
 | `OpenPopupMenu(Id)`, `BeginPopupMenu(Id)` / `EndPopupMenu()` | a menu that opens from a button, such as ⋯ |
 | `MenuItem(Label, Shortcut, bChecked, bEnabled)` | an item: an accent check column on the left, the label, and the shortcut as a quiet note on the right; true when chosen |

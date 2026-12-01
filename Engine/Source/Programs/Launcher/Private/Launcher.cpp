@@ -51,15 +51,16 @@ void MLauncher::OnUpdate(MApplication& Application, float /*DeltaTime*/)
         RefreshLogLines();
         if (bWasBuilding && !OpenTask->IsBuilding())
         {
-            if (OpenTask->GetState() == MOpenProjectTask::EState::Failed)
+            if (OpenTask->GetState() == MProjectBuildTask::EState::Failed)
             {
                 FailedProjectDirectory = OpenTask->GetProjectDirectory();
                 SUI::Notify(EUINotify::Error, OpenTask->GetStatus());
             }
-            else if (OpenTask->GetState() == MOpenProjectTask::EState::Launched)
+            else if (OpenTask->GetState() == MProjectBuildTask::EState::Launched)
             {
-                FailedProjectDirectory.Clear();
-                SUI::Notify(EUINotify::Success, OpenTask->GetStatus());
+                // The project's program runs on its own; the Launcher's work is done
+                FLog::Info(LogLauncher, "{} The Launcher closes.", OpenTask->GetStatus());
+                Application.RequestExit();
             }
         }
     }
@@ -394,7 +395,7 @@ void MLauncher::DrawProjectDetails(MApplication& Application, FVector2 Size)
         const SUIDisabledScope Disabled(!Project->bExists || IsBuilding());
         if (SUI::WideButton("Open in Editor", EUIButton::Secondary, EUIIcon::None, MoreWidth))
         {
-            OpenProject(Project->File, MOpenProjectTask::ETarget::Editor);
+            OpenProject(Project->File, MProjectBuildTask::ETarget::Editor);
         }
     }
     SUI::Tooltip("Builds the project and opens its editor. Shipping builds have no editor, so a Development build opens.");
@@ -478,22 +479,23 @@ void MLauncher::DrawOutput(FVector2 Size)
         Progress = GetBuildProgress();
         switch (OpenTask->GetState())
         {
-        case MOpenProjectTask::EState::Building:
+        case MProjectBuildTask::EState::Building:
             State = FString::Format("Building {} ({})\xE2\x80\xA6", FPath::GetFileName(OpenTask->GetProjectDirectory()), OpenTask->GetConfiguration());
             StateTone = EUITone::Normal;
             break;
-        case MOpenProjectTask::EState::Launched:
-            State = OpenTask->GetTarget() == MOpenProjectTask::ETarget::Editor ? "Build succeeded \xC2\xB7 editor started" : "Build succeeded \xC2\xB7 game started";
+        case MProjectBuildTask::EState::Succeeded:
+        case MProjectBuildTask::EState::Launched:
+            State = OpenTask->GetTarget() == MProjectBuildTask::ETarget::Editor ? "Build succeeded \xC2\xB7 editor started" : "Build succeeded \xC2\xB7 game started";
             StateTone = EUITone::Ok;
             BarColor = SUI::GetStyle().Colors.Ok;
             Progress = 1.0f;
             break;
-        case MOpenProjectTask::EState::Failed:
+        case MProjectBuildTask::EState::Failed:
             State = "Build failed";
             StateTone = EUITone::Error;
             BarColor = SUI::GetStyle().Colors.Error;
             break;
-        case MOpenProjectTask::EState::Canceled:
+        case MProjectBuildTask::EState::Canceled:
             State = "Canceled";
             StateTone = EUITone::Warning;
             BarColor = SUI::GetStyle().Colors.Warning;
@@ -819,16 +821,16 @@ bool MLauncher::DrawTemplateCard(const FProjectTemplate& Template, bool bSelecte
     return Canvas.WasClicked();
 }
 
-void MLauncher::OpenProject(FStringView ProjectFile, MOpenProjectTask::ETarget Target)
+void MLauncher::OpenProject(FStringView ProjectFile, MProjectBuildTask::ETarget Target)
 {
     if (IsBuilding())
     {
         return;
     }
     // Shipping builds are for players and have no editor, so the editor opens from a Development build
-    const bool bEditor = Target == MOpenProjectTask::ETarget::Editor;
+    const bool bEditor = Target == MProjectBuildTask::ETarget::Editor;
     const FString Configuration = bEditor && Settings.BuildConfiguration == "Shipping" ? FString("Development") : Settings.BuildConfiguration;
-    TResult<TUniquePtr<MOpenProjectTask>> Task = MOpenProjectTask::Create(EngineDirectory, ProjectFile, Configuration, Target);
+    TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(EngineDirectory, ProjectFile, Configuration, Target);
     if (Task.IsError())
     {
         ShowError(Task.GetError().Message);

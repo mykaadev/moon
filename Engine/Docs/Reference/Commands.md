@@ -51,6 +51,11 @@ A component is named by its name for people or its type, `Sprite` or `FSpriteCom
 | `file.quit` | Quit | | closes the editor, after asking when the level has unsaved objects |
 | `level.new`, `level.open`, `level.saveAs`, `file.saveAll`, `level.setStartup` | | Ctrl O, Ctrl S | the [level commands](Levels.md#commands) |
 | `entity.create`, `entity.delete`, `entity.duplicate` | | Ctrl Shift N, Del, Ctrl D | as above, on the selection |
+| `build.run` | Build & Run | Ctrl B | builds the game with the chosen configuration and starts it |
+| `build.build` | Build | Ctrl Shift B | builds the game without starting it |
+| `build.cancel` | Cancel Build | | stops the running build |
+| `drawer.toggle` | Toggle Drawer | Ctrl Space | hides or shows the drawer |
+| `drawer.show` | Show in Drawer | | opens the drawer on `--tab=Content`, `Output`, `Commands` or `Problems` |
 
 Shortcuts are written as the names of their keys, modifiers first: `Ctrl Shift N`, `Del`, `F2`, `Alt P`. They do nothing while a text field has the keyboard; while the game has it, only the play controls listen, so Esc still stops the game.
 

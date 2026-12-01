@@ -1,4 +1,5 @@
 #include "Application/DeveloperTools.h"
+#include "Application/ViewMenu.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
@@ -111,7 +112,6 @@ void SDeveloperTools::Update()
 
 void SDeveloperTools::DrawMenuBar()
 {
-    SUIContext& UI = Application.GetUI();
     if (!SUI::BeginMainMenuBar())
     {
         return;
@@ -126,24 +126,7 @@ void SDeveloperTools::DrawMenuBar()
     }
     if (SUI::BeginMenu("View"))
     {
-        const FUIStyle& Style = UI.GetStyle();
-        if (SUI::MenuItem("Compact", "", Style.Density == EUIDensity::Compact))
-        {
-            SetUserSetting("ui.Density", "Compact");
-        }
-        if (SUI::MenuItem("Comfortable", "", Style.Density == EUIDensity::Comfortable))
-        {
-            SetUserSetting("ui.Density", "Comfortable");
-        }
-        SUI::Separator();
-        static constexpr float Scales[] = {1.0f, 1.25f, 1.5f};
-        for (const float Scale : Scales)
-        {
-            if (SUI::MenuItem(FString::Format("UI scale {:.0f}%", Scale * 100.0f), "", FMath::IsNearlyEqual(Style.Scale, Scale)))
-            {
-                SetUserSetting("ui.Scale", FString::Format("{}", Scale));
-            }
-        }
+        SViewMenu::DrawItems(Application);
         SUI::EndMenu();
     }
     SUI::Text(FString::Format("{} hides this", MInput::GetKeyName(ToggleKey.GetValue())), EUITone::Faint);
@@ -572,24 +555,5 @@ FColor SDeveloperTools::GetZoneColor(FStringView Name)
     return FColor::FromHex(Palette[Hash % 8]);
 }
 
-void SDeveloperTools::SetUserSetting(FStringView Name, FStringView Value)
-{
-    MSettings& Settings = Application.GetSettings();
-    if (const TResult<void> Set = Settings.SetValue(Name, Value, ESettingLayer::User); Set.IsError())
-    {
-        Application.GetUI().Notify(EUINotify::Error, Set.GetError().Message);
-        return;
-    }
-
-    // Automated runs have no user file, and keep the change for this run only
-    if (Settings.GetFile(ESettingLayer::User).IsEmpty())
-    {
-        return;
-    }
-    if (const TResult<void> Saved = Settings.SaveFile(ESettingLayer::User); Saved.IsError())
-    {
-        Application.GetUI().Notify(EUINotify::Error, Saved.GetError().Message);
-    }
-}
 
 #endif

@@ -1298,6 +1298,28 @@ void SUI::EndMainMenuBar()
     ImGui::EndMainMenuBar();
 }
 
+bool SUI::BeginBottomBar(FStringView Id, float Height, EUISurface Surface)
+{
+    // A side bar of the main viewport: ImGui takes its height out of the work area that the dock space fills
+    const FUIColors& Colors = GetStyle().Colors;
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, SUIImGui::ToVec4(SUIDraw::SurfaceColor(Colors, Surface)));
+    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, SUIImGui::ToVec4(SUIDraw::SurfaceColor(Colors, Surface)));
+    ImGui::PushStyleColor(ImGuiCol_Border, SUIImGui::ToVec4(Colors.Line));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Scaled(8.0f), Scaled(3.0f)));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+    const FString Name = FString::Format("##{}", Id);
+    const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse;
+    const bool bOpen = ImGui::BeginViewportSideBar(Name.GetCStr(), ImGui::GetMainViewport(), ImGuiDir_Down, Scaled(Height), Flags);
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor(3);
+    return bOpen;
+}
+
+void SUI::EndBottomBar()
+{
+    ImGui::End();
+}
+
 void SUI::MenuBarBrand(FStringView Name)
 {
     TextInFont(Name, EUIFont::Strong);

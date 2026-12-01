@@ -33,7 +33,7 @@ void SContentBrowserPanel::Start()
         .Group = "Assets",
         .Icon = EUIIcon::Folder,
         .DefaultDock = EUIDock::Left,
-        .bOpenByDefault = true,
+        .bOpenByDefault = false,
         .Draw = [this]()
         {
             Draw();

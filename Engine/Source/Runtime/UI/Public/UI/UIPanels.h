@@ -87,6 +87,9 @@ public: // Functions
     /** True when the panel Id is registered and open */
     [[nodiscard]] bool IsOpen(FStringView Id) const;
 
+    /** The description of the registered panel Id, or null */
+    [[nodiscard]] const FUIPanelDesc* FindDesc(FStringView Id) const;
+
     /** True when at least one panel is open */
     [[nodiscard]] bool HasOpenPanels() const;
 

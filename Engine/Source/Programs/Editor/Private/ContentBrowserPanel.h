@@ -31,10 +31,10 @@ public: // Functions
     /** Removes the panel and lets the pictures go */
     void Stop();
 
-private:
-    /** Draws the panel */
+    /** Draws the content: in its panel, and in the drawer's Content tab */
     void Draw();
 
+private:
     /** Draws one asset as a tile Width pixels wide; true when it was double-clicked */
     [[nodiscard]] bool DrawTile(const struct FAssetEntry& Entry, float Width);
 

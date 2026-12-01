@@ -69,6 +69,25 @@ struct FCommandResult final
     FEntity Entity{};
 };
 
+// One run of a command, for the list of recent commands
+struct FCommandRecord final
+{
+    /** When it ran, in seconds on the trace clock (FTrace::Now) */
+    double Time = 0.0;
+
+    /** Who ran it */
+    EChangeSource Source = EChangeSource::Editor;
+
+    /** The command line, such as "entity.rename --name=Hero" */
+    FString Line{};
+
+    /** What it said: its message, or the error */
+    FString Result{};
+
+    /** False when it failed */
+    bool bSucceeded = true;
+};
+
 // A command: something a person, the console or a tool can do by its id, with typed
 // inputs. Commands that change the document are undoable: they run inside a transaction
 struct FCommandDesc final
@@ -151,6 +170,12 @@ public: // Functions
     /** The undo history */
     [[nodiscard]] MTransactions& GetTransactions() const { return Transactions; }
 
+    /** The latest runs, the oldest first, at most MaxRecentRuns */
+    [[nodiscard]] const TArray<FCommandRecord>& GetRecentRuns() const { return RecentRuns; }
+
+    /** The most runs GetRecentRuns keeps */
+    static constexpr int32 MaxRecentRuns = 200;
+
     /** Command and its inputs as a line to type, such as "entity.create --name=<FString> [--parent=<entity>]" */
     [[nodiscard]] static FString GetUsage(const FCommandDesc& Command);
 
@@ -160,4 +185,11 @@ private: // Variables
 
     /** The commands, in order */
     TArray<FCommandDesc> Commands;
+
+    /** The latest runs */
+    TArray<FCommandRecord> RecentRuns;
+
+private:
+    /** Keeps a run in RecentRuns, and hands Result back */
+    TResult<FCommandResult> Remember(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result);
 };

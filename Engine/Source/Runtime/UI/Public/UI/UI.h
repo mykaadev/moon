@@ -317,6 +317,12 @@ public: // Functions
     /** Ends BeginMainMenuBar */
     static void EndMainMenuBar();
 
+    /** Starts a bar Height pixels tall (before scaling) along the bottom of the window, on Surface, such as a status bar or a drawer. The panels' space ends above it. Bars begun earlier in a frame sit lower. Call EndBottomBar in every case; fill it when this returns true */
+    [[nodiscard]] static bool BeginBottomBar(FStringView Id, float Height, EUISurface Surface);
+
+    /** Ends BeginBottomBar */
+    static void EndBottomBar();
+
     /** Draws the program's name in bold at the start of the menu bar */
     static void MenuBarBrand(FStringView Name);
 

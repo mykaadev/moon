@@ -8,7 +8,7 @@ EngineDirectory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 Usage()
 {
     cat <<'EOF'
-Usage: Engine/Build.sh [Debug|Development|Shipping] [--project <path>] [--test] [--run] [--clean]
+Usage: Engine/Build.sh [Debug|Development|Shipping] [--project <path>] [--target <name>] [--test] [--run] [--clean]
 
 Without --project, builds the engine: its libraries, the Launcher and the engine tests.
 With --project, builds that game project (a .project file or the folder holding one).
@@ -19,6 +19,8 @@ With --project, builds that game project (a .project file or the folder holding 
   Engine/Build.sh --project Projects/Sandbox       build the Sandbox game
   Engine/Build.sh Debug --project Projects/Sandbox --run
   Engine/Build.sh Debug --clean                    delete that configuration's build files and programs first
+  Engine/Build.sh --project Projects/Sandbox --target Sandbox
+                                                   build only the game, not its editor or tests
 
 Debug builds turn on AddressSanitizer and UndefinedBehaviorSanitizer.
 Build files go to <root>/Intermediate/<Configuration>; programs to <root>/Binaries/<Configuration>,
@@ -28,6 +30,7 @@ EOF
 
 Configuration="Development"
 Project=""
+Target=""
 RunTests=0
 RunProgram=0
 Clean=0
@@ -37,6 +40,8 @@ while [[ $# -gt 0 ]]; do
         Debug|Development|Shipping) Configuration="$1" ;;
         --project) shift; Project="${1:-}" ;;
         --project=*) Project="${1#--project=}" ;;
+        --target) shift; Target="${1:-}" ;;
+        --target=*) Target="${1#--target=}" ;;
         --test) RunTests=1 ;;
         --run) RunProgram=1 ;;
         --clean) Clean=1 ;;
@@ -90,7 +95,11 @@ if [[ ! -f "$BuildDirectory/build.ninja" ]]; then
         "${ExtraArguments[@]}"
 fi
 
-cmake --build "$BuildDirectory"
+if [[ -n "$Target" ]]; then
+    cmake --build "$BuildDirectory" --target "$Target"
+else
+    cmake --build "$BuildDirectory"
+fi
 
 if [[ $RunTests == 1 ]]; then
     ctest --test-dir "$BuildDirectory" --output-on-failure

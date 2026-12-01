@@ -88,6 +88,17 @@ const FUIPanel* SUIContext::FindPanel(FStringView Id) const
     });
 }
 
+bool SUIContext::DrawPanelContent(FStringView Id)
+{
+    const FUIPanel* const Panel = FindPanel(Id);
+    if (Panel == nullptr || !Panel->Desc.Draw)
+    {
+        return false;
+    }
+    Panel->Desc.Draw();
+    return true;
+}
+
 void SUIContext::FocusPanel(FStringView Id)
 {
     // A panel that registers later opens in front

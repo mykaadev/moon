@@ -59,6 +59,7 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetRenderer()` | the renderer |
 | `GetAssets()` | the asset manager: textures, fonts and data by asset id |
 | `GetUI()` | the [UI context](UI.md#the-context): style, fonts, notifications |
+| `SetUserSetting(Name, Value)` | change a setting in the user's layer and save the user's file, as a menu choice does; `SViewMenu::DrawItems(Application)` draws the density and UI scale choices of a View menu |
 | `GetSettings()` | the [settings](Settings.md): the engine's, such as `r.VSync`, and the game's own |
 | `GetConsole()` | [the console](#the-console): its commands and output |
 | `GetWorld()` | the game's [world](World.md); the application steps it after `OnFixedUpdate` and `OnUpdate`, and draws its sprites |

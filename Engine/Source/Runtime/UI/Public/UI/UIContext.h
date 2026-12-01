@@ -60,6 +60,9 @@ public: // Functions
     /** Opens the panel Id and brings it to the front of its dock, in the next frame */
     void FocusPanel(FStringView Id);
 
+    /** Draws the content of the registered panel Id into the current window, as a drawer that shows several panels does. False when there is no such panel */
+    bool DrawPanelContent(FStringView Id);
+
     /** True when the panel Id is open and shown: its tab is the front one, or it floats */
     [[nodiscard]] bool IsPanelInFront(FStringView Id) const;
 

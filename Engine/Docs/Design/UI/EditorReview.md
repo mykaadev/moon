@@ -1,0 +1,99 @@
+# Editor review against the boards
+
+Every element that the canvas plans for the level editor's main window, from the [Main](Canvas/Main.dc.html), [PanelsLayouts](Canvas/PanelsLayouts.dc.html), [Inspector](Canvas/Inspector.dc.html), [Assets](Canvas/Assets.dc.html), [Commands](Canvas/Commands.dc.html) and [ContextMenus](Canvas/ContextMenus.dc.html) boards, with its state in the code. Started on 2026-12-01 from screenshots of the running editor; the earlier [UI review](Review.md) covered the Launcher and the overlay, not the editor. Each pass builds a group of rows, checks it on a screenshot, and updates this page. A row is **Built** only once a screenshot shows it working.
+
+Where two boards differ, the Main board decides for the editor, and the other board follows: the PanelsLayouts board's "Level design" preset now has the content and the log in Main's drawer, not in panels.
+
+## Menu bar and status bar
+
+| Element | Board | State |
+| --- | --- | --- |
+| Moon, the project's name | Main | Built |
+| File, Edit, Window, View, Entity, Build, Tools, Help | Main, PanelsLayouts | Built (pass 1) |
+| View: density, UI scale | PanelsLayouts | Built (pass 1), with the drawer |
+| Play or Pause, Step, Stop, with Alt P and Esc | Main | Built |
+| Run a command… Ctrl K | Main | Built |
+| Agent chip ("Agent · idle") | Main | Built (pass 1): "Agent · off" until the CLI's session mode exists; it opens the Agent Session panel of the Commands board |
+| Insights | Main | Built |
+| Build configuration ("Development ▾") | Main | Built (pass 1), saved per user |
+| Save with the number of unsaved objects | Main | Built |
+| Build & Run | Main | Built (pass 1): builds the game only, then starts it; Cancel Build while it runs |
+| Layout status | PanelsLayouts | Built |
+| Status bar: state chip (Ready, Playing, Paused), level and entity count, configuration and compiler, branch | Main | Built (pass 1), with Building and Build failed |
+
+## Bottom drawer
+
+| Element | Board | State |
+| --- | --- | --- |
+| Tabs Content, Output, Commands, Problems, with counts | Main | Built (pass 1) |
+| Hide or show the drawer, Ctrl Space | Main | Built (pass 1) |
+| Commands: recent commands with when, who, command, detail; "Full history ›" | Main | Built (pass 1) |
+| Problems: broken references with Select and a fix | Main | Built (pass 1): missing assets, missing entities, sprites without a transform |
+| Output: All, Warnings, Errors, filter, clear, line count | Main | Built; the line count comes with pass 3 |
+
+## Viewport
+
+| Element | Board | State |
+| --- | --- | --- |
+| Level tabs with view kind ("top-down · ortho") and + | Main | Pass 2 |
+| Tools Select, Move, Rotate, Scale (Q, W, E, R) and their gizmos | Main | Pass 2 |
+| Snaps: location 16, rotation 15°, scale 0.25 | Main | Pass 2 |
+| View modes Lit, Unlit, Wireframe, Lighting, Complexity | Main | Pass 2 |
+| Show menu | Main, Audit | Pass 2 |
+| Grid and axes | Main | Built |
+| Camera frame with "Camera · 1920 × 1080" | Main | Pass 2 |
+| Icons for cameras (and lights in 3D) | Main | Pass 2 |
+| Play banner and stats (fps, fixed steps, frame, entities, draws) | Main | Pass 2: only a corner text |
+| Navigation gizmo and the view menu (Perspective, Top, Bottom, Front, Back, Right, Left) | Main | Pass 2 |
+| Navigation hint ("drag: pan · wheel: zoom") | Main | Pass 2 |
+
+## Outliner
+
+| Element | Board | State |
+| --- | --- | --- |
+| World tag (Edit world, Play world) | Main | Pass 3: text under the search |
+| Filter menu: Unsaved, Has problems, Prefab instances; types; Show folders, Show Id column | Main | Pass 3 |
+| Filter chips with Clear all | Main | Pass 3 |
+| Search by name, type or id | Main | Pass 3: name only |
+| Create entity | Main | Built |
+| Columns: visibility, Label, Type, Id | Main | Pass 3 |
+| Rows: eye, caret, icon (folder, prefab, entity), unsaved dot, problem mark | Main | Pass 3: icon and indent only |
+| Folders | Main | Pass 3 |
+| Footer: "N of M entities · K unsaved", "1 selected" | Main | Pass 3 |
+
+## Details
+
+| Element | Board | State |
+| --- | --- | --- |
+| Tabs Details and World Settings, "How fields map ›" | Main | Pass 4 |
+| Play banner ("Play world · edits here are temporary") | Main | Pass 4 |
+| Name, Active, Id | Main | Pass 4: name only |
+| Search properties, Changed, Add | Main | Pass 4: Add only, at the bottom |
+| Components that fold, with "N changed" | Main | Pass 4 |
+| Category headers | Inspector | Pass 4 |
+| Changed dot and brighter label | Main, Inspector | Pass 4: reset arrow only |
+| Vectors with X, Y, Z (and Roll, Pitch, Yaw) colors | Main | Pass 4 |
+| Slider for a value with both limits | Inspector | Pass 4 |
+| Enums | Main | Pass 4: no enum kind yet |
+| Asset and entity pickers with icons; a missing asset in pink | Main | Pass 4: plain buttons |
+| Color swatch with hex text | Main | Pass 4: channels |
+| Read-only with a lock, "not saved" for transient values | Main, Inspector | Pass 4: greyed fields |
+
+## Content
+
+| Element | Board | State |
+| --- | --- | --- |
+| Breadcrumb, type filters, search, Import… | Assets | Pass 5: search only |
+| Folder tree with counts | Main, Assets | Pass 5 |
+| Tiles with pictures or type glyphs | Assets | Built |
+| Details of the selected asset: path, GUID, identity, references, depends on | Assets | Pass 5 |
+| Rename, Duplicate, Move…, Delete with broken references | Assets | Pass 5 |
+
+## Menus and prompts
+
+| Element | Board | State |
+| --- | --- | --- |
+| Right-click menus from commands (Outliner, viewport, Content) | ContextMenus | Pass 6 |
+| Save changes before closing? | ContextMenus | Built |
+| Delete with references | ContextMenus | Pass 5 |
+| Failing build | ContextMenus | Built (pass 1) for Build & Run: the first errors and Show output. The board's "Play last good build" has no meaning here: gameplay code is built into the editor |

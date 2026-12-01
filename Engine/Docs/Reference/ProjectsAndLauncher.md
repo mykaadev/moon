@@ -111,7 +111,7 @@ The details sit beside the list in wide windows and below it in narrow ones.
 2. [Import new content](Assets.md#importing-fassetimporter): each new image, font or data file in `Content/` gets a `.meta` file with a new asset id.
 3. Run [`Engine/Build.sh`](BuildSystem.md#buildsh) `<Configuration> --project <folder>` (Windows: `Build.bat`), streaming its output into the log.
 4. If the build succeeds, start `<folder>/Binaries/<Configuration>/<Name>`, or `<Name>Editor` for **Open in Editor**, as a separate program, with the project folder as its working directory.
-5. The Launcher stays open; you can open another project or rebuild after changing code.
+5. Once the program has started, the Launcher closes: the project's game or editor runs on its own. If the build fails, the Launcher stays open with the log.
 
 ### Settings
 
@@ -142,5 +142,5 @@ On first start with no recent projects, it adds the projects found in the `Proje
 | `FProjectTemplate` | Projects | find templates, create projects from them |
 | `MLauncher` | Launcher | the UI |
 | `FLauncherSettings` | Launcher | the settings file |
-| `MOpenProjectTask` | Launcher | import content, build, then launch, one project |
+| `MProjectBuildTask` | ProjectBuild | import content, build, then start the game, the editor or nothing; the Launcher's Open and the editor's Build & Run use it |
 | [`FAssetImporter`](Assets.md#importing-fassetimporter) | Authoring | create the `.meta` files of new content |

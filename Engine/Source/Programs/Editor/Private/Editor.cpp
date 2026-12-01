@@ -1,5 +1,6 @@
 #include "Editor.h"
 
+#include "AgentPanel.h"
 #include "Application/Application.h"
 #include "Application/Game.h"
 #include "AssetImporter.h"
@@ -9,12 +10,15 @@
 #include "Console/Console.h"
 #include "ContentBrowserPanel.h"
 #include "DetailsPanel.h"
+#include "EditorDrawer.h"
+#include "EditorStatusBar.h"
 #include "EditorToolbar.h"
 #include "FileSystem/Path.h"
 #include "HistoryPanel.h"
 #include "LevelDialogs.h"
 #include "LevelDocument.h"
 #include "OutlinerPanel.h"
+#include "ProjectBuildTask.h"
 #include "ProjectDescriptor.h"
 #include "UI/UI.h"
 #include "ViewportPanel.h"
@@ -23,6 +27,7 @@
 #include "WorldCommands.h"
 
 static constexpr FLogCategory LogEditor{"Editor"};
+static constexpr FLogCategory LogBuild{"Build"};
 
 MEditor::MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame, FAssetId InStartupLevel)
     : ProjectName(InProjectName), CreateGame(InCreateGame), StartupLevel(InStartupLevel)
@@ -43,6 +48,13 @@ void MEditor::OnStart(MApplication& InApplication)
     OnLevelFilesAdded();
     Level = MakeUnique<MLevelDocument>(*Transactions, InApplication.GetComponentTypes(), InApplication.GetAssets().GetRegistry().GetContentDirectory());
     LevelDialogs = MakeUnique<SLevelDialogs>(*this);
+    BuildConfiguration = InApplication.GetSettings().Register<FString>(
+        {
+            .Name = "editor.BuildConfiguration",
+            .Description = "The configuration that the editor's Build and Build & Run use",
+            .Options = {"Debug", "Development", "Shipping"},
+        },
+        FString("Development"));
     Toolbar = MakeUnique<SEditorToolbar>(*this);
     Viewport = MakeUnique<SViewportPanel>(*this);
     Outliner = MakeUnique<SOutlinerPanel>(*this);
@@ -50,11 +62,15 @@ void MEditor::OnStart(MApplication& InApplication)
     ContentBrowser = MakeUnique<SContentBrowserPanel>(*this);
     History = MakeUnique<SHistoryPanel>(*this);
     Palette = MakeUnique<SCommandPalette>(*this);
+    StatusBar = MakeUnique<SEditorStatusBar>(*this);
+    Drawer = MakeUnique<SEditorDrawer>(*this);
+    AgentPanel = MakeUnique<SAgentPanel>(*this);
     Viewport->Start();
     Outliner->Start();
     Details->Start();
     ContentBrowser->Start();
     History->Start();
+    AgentPanel->Start();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
 
     RegisterCommands();
@@ -79,7 +95,10 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
     RunShortcuts();
+    UpdateBuild();
     Toolbar->Draw();
+    StatusBar->Draw();
+    Drawer->Draw();
     Palette->Draw();
     LevelDialogs->Draw();
     if (Game.IsValid() && !bPaused)
@@ -112,12 +131,19 @@ void MEditor::OnShutdown(MApplication& InApplication)
         InApplication.GetConsole().UnregisterCommand(Command);
     }
     ConsoleCommands.SetNum(0);
+    CancelBuild();
+    InApplication.GetSettings().Unregister("editor.BuildConfiguration");
+    AgentPanel->Stop();
     History->Stop();
     ContentBrowser->Stop();
     Details->Stop();
     Outliner->Stop();
     Viewport->Stop();
     LevelDialogs.Reset();
+    AgentPanel.Reset();
+    Drawer.Reset();
+    StatusBar.Reset();
+    Build.Reset();
     Palette.Reset();
     History.Reset();
     ContentBrowser.Reset();
@@ -268,6 +294,94 @@ void MEditor::OnLevelFilesAdded()
     if (const TResult<void> Rescanned = Application->GetAssets().RescanContent(); Rescanned.IsError())
     {
         FLog::Warning(LogEditor, "The content folder cannot be read again: {}", Rescanned.GetError().Message);
+    }
+}
+
+void MEditor::StartBuild(bool bRun)
+{
+    if (Build.IsValid() && Build->IsBuilding())
+    {
+        SUI::Notify(EUINotify::Info, "A build is running already.");
+        return;
+    }
+    TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(), BuildConfiguration.Get(), bRun ? MProjectBuildTask::ETarget::Game : MProjectBuildTask::ETarget::None, true);
+    if (Started.IsError())
+    {
+        FLog::Error(LogBuild, "{}", Started.GetError().Message);
+        SUI::Notify(EUINotify::Error, Started.GetError().Message);
+        return;
+    }
+    Build = Started.StealValue();
+    BuildErrors.SetNum(0);
+    BuildLinePart.Clear();
+}
+
+void MEditor::CancelBuild()
+{
+    if (Build.IsValid() && Build->IsBuilding())
+    {
+        Build->Cancel();
+    }
+}
+
+void MEditor::SetBuildConfiguration(FStringView Configuration)
+{
+    Application->SetUserSetting("editor.BuildConfiguration", Configuration);
+}
+
+FString MEditor::GetProjectFile() const
+{
+    const FString Content = FPath::Normalize(Application->GetAssets().GetRegistry().GetContentDirectory());
+    return FPath::Combine(FPath::GetDirectory(Content), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
+}
+
+void MEditor::UpdateBuild()
+{
+    if (!Build.IsValid())
+    {
+        return;
+    }
+    const bool bWasBuilding = Build->IsBuilding();
+    Build->Update();
+
+    // Errors and warnings of the compiler go to the log, line by line
+    BuildLinePart.Append(Build->TakeNewOutput());
+    TArray<FString> Lines = BuildLinePart.Split("\n");
+    BuildLinePart = Lines.IsEmpty() ? FString() : Lines.Last();
+    if (!Lines.IsEmpty())
+    {
+        Lines.RemoveAt(Lines.Num() - 1);
+    }
+    for (const FString& Line : Lines)
+    {
+        if (Line.Contains("error:") || Line.Contains("Error ") || Line.StartsWith("FAILED"))
+        {
+            FLog::Error(LogBuild, "{}", Line);
+            if (BuildErrors.Num() < 20 && Line.Contains("error:"))
+            {
+                BuildErrors.Add(Line);
+            }
+        }
+        else if (Line.Contains("warning:"))
+        {
+            FLog::Warning(LogBuild, "{}", Line);
+        }
+    }
+
+    // The end: a notice, and the question about a failed build
+    if (bWasBuilding && !Build->IsBuilding())
+    {
+        switch (Build->GetState())
+        {
+        case MProjectBuildTask::EState::Failed:
+            Toolbar->ShowBuildFailed();
+            break;
+        case MProjectBuildTask::EState::Canceled:
+            break;
+        default:
+            SUI::Notify(EUINotify::Success, Build->GetStatus());
+            break;
+        }
     }
 }
 
@@ -463,6 +577,81 @@ void MEditor::RegisterCommands()
         .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
         {
             return SetStartupLevel();
+        },
+    });
+    // Building, and the drawer
+    Commands->Register({
+        .Id = "build.run",
+        .Title = "Build & Run",
+        .Category = "Build",
+        .Description = "Builds the game with the chosen configuration, then starts it in its own window.",
+        .Shortcut = "Ctrl B",
+        .CanRun = [this]()
+        { return !Build.IsValid() || !Build->IsBuilding(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            StartBuild(true);
+            return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, BuildConfiguration.Get())};
+        },
+    });
+    Commands->Register({
+        .Id = "build.build",
+        .Title = "Build",
+        .Category = "Build",
+        .Description = "Builds the game with the chosen configuration, without starting it.",
+        .Shortcut = "Ctrl Shift B",
+        .CanRun = [this]()
+        { return !Build.IsValid() || !Build->IsBuilding(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            StartBuild(false);
+            return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, BuildConfiguration.Get())};
+        },
+    });
+    Commands->Register({
+        .Id = "build.cancel",
+        .Title = "Cancel Build",
+        .Category = "Build",
+        .Description = "Stops the running build.",
+        .CanRun = [this]()
+        { return Build.IsValid() && Build->IsBuilding(); },
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            CancelBuild();
+            return FCommandResult{.Message = "Canceled the build."};
+        },
+    });
+    Commands->Register({
+        .Id = "drawer.toggle",
+        .Title = "Toggle Drawer",
+        .Category = "View",
+        .Description = "Hides or shows the drawer with the content, the output, the commands and the problems.",
+        .Shortcut = "Ctrl Space",
+        .Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+        {
+            Drawer->Toggle();
+            return FCommandResult{};
+        },
+    });
+    Commands->Register({
+        .Id = "drawer.show",
+        .Title = "Show in Drawer",
+        .Category = "View",
+        .Description = "Opens the drawer on one of its tabs.",
+        .Inputs = {{.Name = "tab", .Type = "Content | Output | Commands | Problems", .bRequired = true}},
+        .Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+        {
+            const FString& Name = *Arguments.Find("tab");
+            static constexpr FStringView Names[] = {"Content", "Output", "Commands", "Problems"};
+            for (int32 Index = 0; Index < 4; ++Index)
+            {
+                if (Name.Equals(Names[Index], ECaseSensitivity::Insensitive))
+                {
+                    Drawer->ShowTab(static_cast<SEditorDrawer::ETab>(Index));
+                    return FCommandResult{};
+                }
+            }
+            return MakeError("The drawer has no tab '{}': use Content, Output, Commands or Problems.", Name);
         },
     });
     Commands->Register({

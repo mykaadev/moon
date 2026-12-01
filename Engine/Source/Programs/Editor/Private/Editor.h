@@ -5,6 +5,7 @@
 #include "Commands.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"
+#include "Settings/Settings.h"
 #include "World/World.h"
 
 // The editor of a project. While stopped, it shows and edits its own world, which holds the
@@ -90,6 +91,30 @@ public: // Functions
     /** Makes new files in the content folder assets, such as a level just saved, so the Content Browser lists them */
     void OnLevelFilesAdded();
 
+    /** The Content Browser, which the drawer shows */
+    [[nodiscard]] class SContentBrowserPanel& GetContentBrowser() const { return *ContentBrowser; }
+
+    /** The drawer along the bottom */
+    [[nodiscard]] class SEditorDrawer& GetDrawer() const { return *Drawer; }
+
+    /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
+    void StartBuild(bool bRun);
+
+    /** Stops the running build */
+    void CancelBuild();
+
+    /** The latest build, running or finished, or null */
+    [[nodiscard]] const class MProjectBuildTask* GetBuild() const { return Build.Get(); }
+
+    /** The configuration that Build and Build & Run use: Debug, Development or Shipping */
+    [[nodiscard]] FString GetBuildConfiguration() const { return BuildConfiguration.Get(); }
+
+    /** Sets the configuration that Build and Build & Run use, for this run and the next */
+    void SetBuildConfiguration(FStringView Configuration);
+
+    /** The first lines of the latest build that report errors */
+    [[nodiscard]] const TArray<FString>& GetBuildErrors() const { return BuildErrors; }
+
     /** Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing, at once while playing */
     FEntity AddEntity(const FVector& Location);
 
@@ -120,6 +145,12 @@ private: // Functions
 
     /** Writes the open level into the project file as its startup level */
     TResult<FCommandResult> SetStartupLevel();
+
+    /** Follows the running build: its errors go to the log, and its end to a notice */
+    void UpdateBuild();
+
+    /** The project file */
+    [[nodiscard]] FString GetProjectFile() const;
 
 private: // Variables
     /** The name of the project */
@@ -181,4 +212,25 @@ private: // Variables
 
     /** The level dialogs */
     TUniquePtr<class SLevelDialogs> LevelDialogs;
+
+    /** The status bar */
+    TUniquePtr<class SEditorStatusBar> StatusBar;
+
+    /** The drawer */
+    TUniquePtr<class SEditorDrawer> Drawer;
+
+    /** The Agent Session panel */
+    TUniquePtr<class SAgentPanel> AgentPanel;
+
+    /** The latest build */
+    TUniquePtr<class MProjectBuildTask> Build;
+
+    /** The configuration of Build and Build & Run */
+    TSetting<FString> BuildConfiguration;
+
+    /** The first lines of the latest build that report errors */
+    TArray<FString> BuildErrors;
+
+    /** The part of the latest build's output that is not a whole line yet */
+    FString BuildLinePart;
 };

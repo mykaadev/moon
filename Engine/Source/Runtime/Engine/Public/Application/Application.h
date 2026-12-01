@@ -163,6 +163,9 @@ public: // Functions
     /** Replaces the game's world with an empty one; the old world's behaviors end now. An editor starts and ends play this way */
     void ResetWorld();
 
+    /** Sets Name to Value in the user's settings and saves them, so the choice lasts between runs; a failure shows as a notice */
+    void SetUserSetting(FStringView Name, FStringView Value);
+
     /** Adds the entities of the level asset Level to the world. Returns how many. The startup level loads this way before the client's OnStart */
     TResult<int32> LoadLevel(FAssetId Level);
 

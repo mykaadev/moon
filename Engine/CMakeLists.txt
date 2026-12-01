@@ -21,6 +21,7 @@ add_subdirectory(Source/Runtime/UI)
 add_subdirectory(Source/Runtime/Engine)
 add_subdirectory(Source/Runtime/Projects)
 add_subdirectory(Source/Developer/Authoring)
+add_subdirectory(Source/Developer/ProjectBuild)
 add_subdirectory(Source/Programs/Game)
 add_subdirectory(Source/Programs/Editor)
 

@@ -1,5 +1,7 @@
 #include "Commands.h"
 
+#include "Profiling/Trace.h"
+
 TResult<FCommandArguments> FCommandArguments::Parse(TArrayView<const FString> Words)
 {
     FCommandArguments Arguments;
@@ -115,10 +117,11 @@ bool MCommands::CanRun(FStringView Id) const
 
 TResult<FCommandResult> MCommands::Run(FStringView Id, const FCommandArguments& Arguments, EChangeSource Source)
 {
+    const FString Line = Arguments.GetValues().IsEmpty() ? FString(Id) : FString::Format("{} {}", Id, Arguments.ToString());
     const FCommandDesc* const Command = Find(Id);
     if (Command == nullptr)
     {
-        return MakeError("There is no command '{}'.", Id);
+        return Remember(Line, Source, MakeError("There is no command '{}'.", Id));
     }
 
     // The arguments must be inputs of the command, and the required inputs must be there
@@ -131,33 +134,51 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const FCommandArguments& 
         }
         if (!bKnown)
         {
-            return MakeError("{} has no input --{}. Use: {}", Id, Argument.Name, GetUsage(*Command));
+            return Remember(Line, Source, MakeError("{} has no input --{}. Use: {}", Id, Argument.Name, GetUsage(*Command)));
         }
     }
     for (const FCommandInput& Input : Command->Inputs)
     {
         if (Input.bRequired && Arguments.Find(Input.Name) == nullptr)
         {
-            return MakeError("{} needs --{}. Use: {}", Id, Input.Name, GetUsage(*Command));
+            return Remember(Line, Source, MakeError("{} needs --{}. Use: {}", Id, Input.Name, GetUsage(*Command)));
         }
     }
     if (Command->CanRun && !Command->CanRun())
     {
-        return MakeError("{} cannot run now.", Command->Title);
+        return Remember(Line, Source, MakeError("{} cannot run now.", Command->Title));
     }
 
     // The function may register or remove commands, so it runs from a copy
     const TFunction<TResult<FCommandResult>(const FCommandArguments&)> Function = Command->Run;
     if (!Command->bUndoable)
     {
-        return Function(Arguments);
+        return Remember(Line, Source, Function(Arguments));
     }
-    const FScopedTransaction Transaction(Transactions, Command->Title, Source);
-    const FString Line = Arguments.GetValues().IsEmpty() ? FString(Id) : FString::Format("{} {}", Id, Arguments.ToString());
-    TResult<FCommandResult> Result = Function(Arguments);
-    if (Result.IsOk())
+    TResult<FCommandResult> Result = MakeError("");
     {
-        Transactions.AddCommand(Line);
+        const FScopedTransaction Transaction(Transactions, Command->Title, Source);
+        Result = Function(Arguments);
+        if (Result.IsOk())
+        {
+            Transactions.AddCommand(Line);
+        }
+    }
+    return Remember(Line, Source, MoveTemp(Result));
+}
+
+TResult<FCommandResult> MCommands::Remember(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result)
+{
+    RecentRuns.Add({
+        .Time = static_cast<double>(FTrace::Now()) * 1.0e-9,
+        .Source = Source,
+        .Line = FString(Line),
+        .Result = Result.IsOk() ? Result->Message : Result.GetError().Message,
+        .bSucceeded = Result.IsOk(),
+    });
+    if (RecentRuns.Num() > MaxRecentRuns)
+    {
+        RecentRuns.RemoveAt(0);
     }
     return Result;
 }
