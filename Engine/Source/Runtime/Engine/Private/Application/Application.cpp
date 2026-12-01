@@ -10,6 +10,7 @@
 #include "UI/UIContext.h"
 #include "World/Components.h"
 #include "World/Level.h"
+#include "World/Prefab.h"
 #include "World/WorldRenderer.h"
 
 #include <SDL3/SDL.h>
@@ -121,6 +122,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
+    Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->GameWorld = MWorld::Create();
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
@@ -493,7 +495,7 @@ TResult<int32> MApplication::LoadLevel(FAssetId Level)
     {
         return LevelFile.GetError();
     }
-    const TResult<int32> Loaded = FLevel::Load(*GameWorld, ComponentTypes, *LevelFile);
+    const TResult<int32> Loaded = FLevel::Load(*GameWorld, ComponentTypes, *LevelFile, Prefabs.Get());
     if (Loaded.IsOk())
     {
         // The level's background shows where nothing is drawn

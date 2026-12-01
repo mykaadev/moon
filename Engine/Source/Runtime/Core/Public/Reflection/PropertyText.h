@@ -27,6 +27,9 @@ public: // Functions
     /** The values of Object that differ from its type's defaults, one "Key = value" line each. Transient properties are left out, and SaveGame properties unless bForSaveGame */
     [[nodiscard]] static FString Write(const FStructInfo& Struct, const void* Object, bool bForSaveGame = false);
 
+    /** The properties of Object, an instance of Struct, whose values differ from those in Base, another instance, written as Write writes them; empty when none differ */
+    [[nodiscard]] static FString WriteDifferences(const FStructInfo& Struct, const void* Object, const void* Base);
+
     /**
      * Reads values from the table TableName of the TOML text Document, or from the document
      * itself when TableName is empty, into Object. TableName may be a path with dots, such as

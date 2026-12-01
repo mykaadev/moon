@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AssetId.h"
 #include "CoreMinimal.h"
 #include "World/World.h"
 
@@ -142,6 +143,10 @@ private: // Types
 
         /** The Outliner folder */
         FString Folder{};
+
+        /** The prefab it was made from and the prefab's object, or invalid ids */
+        FAssetId Prefab{};
+        FEntityId PrefabSource{};
 
         /** The entity's own switch */
         bool bActiveSelf = true;

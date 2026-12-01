@@ -25,7 +25,9 @@
 //
 // A component is named by its type without the F and the word Component, so FSpriteComponent
 // is Sprite. A component with only default values still has its table, which says the entity
-// has it. Writing the same entity always gives the same text
+// has it. An entity made from a prefab names the prefab and the prefab's object in its header,
+// as Prefab and Source, and its tables hold only the values that differ from that object's; a
+// table that differs in nothing is left out. Writing the same entity always gives the same text
 //
 //     TResult<int32> Loaded = FLevel::Load(World, Application.GetComponentTypes(), LevelFile);
 class FLevel final
@@ -39,7 +41,7 @@ public: // Functions
     /** The file of the object with Id in the level LevelFile */
     [[nodiscard]] static FString GetObjectFile(FStringView LevelFile, FEntityId Id);
 
-    /** True for a file that is an object of a level: a .toml file in an Objects folder beside a .level file */
+    /** True for a file that is an object of a level or a prefab: a .toml file in an Objects folder beside a .level or .prefab file */
     [[nodiscard]] static bool IsObjectFile(FStringView Path);
 
     /** The text of a new level file */
@@ -48,22 +50,24 @@ public: // Functions
     /** The name a component's table has in object files, such as "Sprite" for FSpriteComponent */
     [[nodiscard]] static FString GetComponentKey(const struct FStructInfo& Struct);
 
-    /** The object file of Entity, an entity with a lasting id */
-    [[nodiscard]] static FString WriteObject(FEntity Entity, const class MComponentRegistry& Types);
+    /** The object file of Entity, an entity with a lasting id. With Prefabs, an entity made from a prefab writes only its differences from the prefab's object */
+    [[nodiscard]] static FString WriteObject(FEntity Entity, const class MComponentRegistry& Types, class MPrefabLibrary* Prefabs = nullptr);
 
     /**
      * Makes in World the entities that Objects, texts of object files, describe, then gives them
      * their parents, which may be among them or already in World. A component that no
      * registered type has is skipped with a warning. Fails on a text that is not an object,
-     * or an id that World already has. Returns the entities, in the order of Objects
+     * or an id that World already has. An object made from a prefab starts from the prefab's
+     * object, found through Prefabs, then takes its own values. Returns the entities, in the
+     * order of Objects
      */
-    static TResult<TArray<FEntity>> ReadObjects(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects);
+    static TResult<TArray<FEntity>> ReadObjects(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 
     /** The texts of the object files of the level LevelFile, sorted by file name. Fails when the level file is missing */
     [[nodiscard]] static TResult<TArray<FString>> ReadObjectFiles(FStringView LevelFile);
 
-    /** Adds the entities of the level LevelFile to World. Returns how many */
-    static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView LevelFile);
+    /** Adds the entities of the level LevelFile to World, reading prefab instances through Prefabs when given. Returns how many */
+    static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView LevelFile, class MPrefabLibrary* Prefabs = nullptr);
 
     /** The entity of World that holds the level's settings, or an invalid handle */
     [[nodiscard]] static FEntity FindSettings(MWorld& World);

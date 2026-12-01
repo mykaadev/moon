@@ -193,6 +193,13 @@ FString FPropertyText::Write(const FStructInfo& Struct, const void* Object, bool
     return Out;
 }
 
+FString FPropertyText::WriteDifferences(const FStructInfo& Struct, const void* Object, const void* Base)
+{
+    FString Out;
+    WriteProperties(Struct, Object, Base, "", false, Out);
+    return Out;
+}
+
 void FPropertyText::WriteProperties(const FStructInfo& Struct, const void* Object, const void* Defaults, FStringView Prefix, bool bForSaveGame, FString& Out)
 {
     for (const FPropertyInfo& Property : Struct.Properties)

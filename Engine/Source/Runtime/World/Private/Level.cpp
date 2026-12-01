@@ -1,4 +1,5 @@
 #include "World/Level.h"
+#include "World/Prefab.h"
 
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
@@ -34,6 +35,14 @@ struct FLevelObjectHeader final
     /** False for an entity that is switched off */
     MPROPERTY()
     bool bActive = true;
+
+    /** The prefab the entity was made from, or empty */
+    MPROPERTY()
+    FString Prefab{};
+
+    /** The id of the prefab's object it was made from, or empty */
+    MPROPERTY()
+    FString Source{};
 };
 
 FEntity FLevel::FindSettings(MWorld& World)
@@ -71,7 +80,7 @@ bool FLevel::IsObjectFile(FStringView Path)
     }
     for (const FString& Sibling : *Siblings)
     {
-        if (FPath::GetExtension(Sibling).Equals(FileExtension, ECaseSensitivity::Insensitive))
+        if (FPath::GetExtension(Sibling).Equals(FileExtension, ECaseSensitivity::Insensitive) || FPath::GetExtension(Sibling).Equals("prefab", ECaseSensitivity::Insensitive))
         {
             return true;
         }
@@ -98,10 +107,11 @@ FString FLevel::GetComponentKey(const FStructInfo& Struct)
     return FString(Key);
 }
 
-FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types)
+FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types, MPrefabLibrary* Prefabs)
 {
     // The header, then a table for each registered component but the name, in registration order
     const FEntity Parent = Entity.GetParent();
+    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
     const FLevelObjectHeader Header{
         .Id = Entity.GetId().ToString(),
         .Name = FString(Entity.GetName()),
@@ -109,8 +119,13 @@ FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types)
         .Parent = Parent.IsValid() && Parent.GetId().IsValid() ? Parent.GetId().ToString() : FString(),
         .Folder = FString(Entity.GetFolder()),
         .bActive = Entity.IsActiveSelf(),
+        .Prefab = Link != nullptr ? Link->Prefab.ToString() : FString(),
+        .Source = Link != nullptr ? Link->Source.ToString() : FString(),
     };
     FString Text = FString::Format("[Object]\n{}", FPropertyText::Write(FReflection::GetStruct<FLevelObjectHeader>(), &Header));
+
+    // A prefab's entity writes only what differs from the prefab's object
+    const FEntity Base = Link != nullptr && Prefabs != nullptr ? Prefabs->FindSource(Link->Prefab, Link->Source) : FEntity();
     for (const FComponentType& Type : Types.GetTypes())
     {
         const void* const Component = Type.Find(Entity);
@@ -118,12 +133,22 @@ FString FLevel::WriteObject(FEntity Entity, const MComponentRegistry& Types)
         {
             continue;
         }
+        const void* const BaseComponent = Base.IsValid() ? Type.Find(Base) : nullptr;
+        if (BaseComponent != nullptr)
+        {
+            const FString Differences = FPropertyText::WriteDifferences(*Type.Struct, Component, BaseComponent);
+            if (!Differences.IsEmpty())
+            {
+                Text.Append(FString::Format("\n[Components.{}]\n{}", GetComponentKey(*Type.Struct), Differences));
+            }
+            continue;
+        }
         Text.Append(FString::Format("\n[Components.{}]\n{}", GetComponentKey(*Type.Struct), FPropertyText::Write(*Type.Struct, Component)));
     }
     return Text;
 }
 
-TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects)
+TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs)
 {
     // First the entities with their components, then the parents, which may come later
     TArray<FEntity> Entities;
@@ -153,6 +178,33 @@ TResult<TArray<FEntity>> FLevel::ReadObjects(MWorld& World, const MComponentRegi
         Entity.SetId(Id.GetValue());
         Entity.SetFolder(Header.Folder);
         Entity.SetActive(Header.bActive);
+
+        // An entity made from a prefab starts as a copy of the prefab's object, then takes its own values
+        const TOptional<FAssetId> Prefab = FAssetId::Parse(Header.Prefab);
+        const TOptional<FEntityId> Source = FEntityId::Parse(Header.Source);
+        if (Prefab.IsSet() && Source.IsSet())
+        {
+            Entity.Add<FPrefabLinkComponent>({.Prefab = Prefab.GetValue(), .Source = Source.GetValue()});
+            const FEntity Base = Prefabs != nullptr ? Prefabs->FindSource(Prefab.GetValue(), Source.GetValue()) : FEntity();
+            if (Prefabs != nullptr && !Base.IsValid())
+            {
+                FLog::Warning(LogLevel, "'{}' was made from a prefab, {}, that cannot be found. It keeps only its own values.", Header.Name, Header.Prefab);
+            }
+            for (const FComponentType& Type : Types.GetTypes())
+            {
+                const void* const From = Base.IsValid() ? Type.Find(Base) : nullptr;
+                if (From == nullptr || Type.Struct == &FReflection::GetStruct<FNameComponent>())
+                {
+                    continue;
+                }
+                Type.Add(Entity);
+                void* const To = Type.Find(Entity);
+                for (const FPropertyInfo& Property : Type.Struct->Properties)
+                {
+                    FReflection::Copy(Property, To, From);
+                }
+            }
+        }
         const TResult<TArray<FString>> Keys = FPropertyText::GetTableNames(Object, "Components");
         for (const FString& Key : Keys.IsOk() ? *Keys : TArray<FString>())
         {
@@ -229,14 +281,14 @@ TResult<TArray<FString>> FLevel::ReadObjectFiles(FStringView LevelFile)
     return Texts;
 }
 
-TResult<int32> FLevel::Load(MWorld& World, const MComponentRegistry& Types, FStringView LevelFile)
+TResult<int32> FLevel::Load(MWorld& World, const MComponentRegistry& Types, FStringView LevelFile, MPrefabLibrary* Prefabs)
 {
     const TResult<TArray<FString>> Texts = ReadObjectFiles(LevelFile);
     if (Texts.IsError())
     {
         return Texts.GetError();
     }
-    const TResult<TArray<FEntity>> Entities = ReadObjects(World, Types, *Texts);
+    const TResult<TArray<FEntity>> Entities = ReadObjects(World, Types, *Texts, Prefabs);
     if (Entities.IsError())
     {
         return MakeError("The level '{}' cannot load: {}", FPath::GetBaseFileName(LevelFile), Entities.GetError().Message);

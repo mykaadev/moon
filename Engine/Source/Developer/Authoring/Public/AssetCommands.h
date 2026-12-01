@@ -40,8 +40,8 @@ struct FAssetCommandContext final
 // The commands that change the project's assets as files: asset.import, asset.rename,
 // asset.duplicate, asset.move and asset.delete. Import copies a file into Content and gives it
 // a .meta file with a new id. An asset keeps its id through a rename or a move, because the
-// id lives in its .meta file, which goes with it; a duplicate gets a new id. A level moves
-// with its folder and its objects. Delete moves the files to the project's Saved/Deleted
+// id lives in its .meta file, which goes with it; a duplicate gets a new id. A level or a
+// prefab moves with its folder and its objects. Delete moves the files to the project's Saved/Deleted
 // folder, and refuses while something still points at the asset, unless --force is given.
 // The open level cannot be renamed, moved or deleted. These commands change files, not the
 // world, so they have no undo. An asset is named by its id or by its path in Content, such as
@@ -68,6 +68,9 @@ public: // Functions
 
     /** The asset that Text names: its id, or its path in Content such as "Sprites/Ship.png" */
     [[nodiscard]] static TResult<FAssetEntry> FindAsset(FStringView Text, const MAssetRegistry& Assets);
+
+    /** True for an asset that is a folder of objects with its file inside: a level or a prefab */
+    [[nodiscard]] static bool IsFolderAsset(EAssetType Type);
 
     /** The path of Entry in Content, such as "Sprites/Ship.png" */
     [[nodiscard]] static FString GetContentPath(const FAssetEntry& Entry, const MAssetRegistry& Assets);

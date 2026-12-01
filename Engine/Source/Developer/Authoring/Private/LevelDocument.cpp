@@ -17,8 +17,8 @@ struct FLevelDocumentObjectName final
     FString Name{};
 };
 
-MLevelDocument::MLevelDocument(MTransactions& InTransactions, const MComponentRegistry& InTypes, FStringView InContentDirectory)
-    : Transactions(InTransactions), Types(InTypes), ContentDirectory(InContentDirectory)
+MLevelDocument::MLevelDocument(MTransactions& InTransactions, const MComponentRegistry& InTypes, FStringView InContentDirectory, MPrefabLibrary* InPrefabs)
+    : Transactions(InTransactions), Types(InTypes), ContentDirectory(InContentDirectory), Prefabs(InPrefabs)
 {
 }
 
@@ -48,7 +48,7 @@ TResult<int32> MLevelDocument::Open(FStringView Reference)
 
     // The world empties first; a level that fails to load leaves it empty and untitled. The level's own settings come with its objects
     Clear();
-    const TResult<TArray<FEntity>> Entities = FLevel::ReadObjects(Transactions.GetWorld(), Types, *Texts);
+    const TResult<TArray<FEntity>> Entities = FLevel::ReadObjects(Transactions.GetWorld(), Types, *Texts, Prefabs);
     if (Entities.IsError())
     {
         New();
@@ -197,7 +197,7 @@ void MLevelDocument::EnsureSettings()
     const FEntity Settings = Transactions.GetWorld().CreateEntity("World Settings");
     Settings.SetId(FEntityId::New());
     Settings.Add<FLevelSettingsComponent>();
-    Saved.Add(Settings.GetId().ToString(), FLevel::WriteObject(Settings, Types));
+    Saved.Add(Settings.GetId().ToString(), FLevel::WriteObject(Settings, Types, Prefabs));
     CountedAt = UINT64_MAX;
 }
 
@@ -250,7 +250,7 @@ TMap<FString, FString> MLevelDocument::WriteObjects() const
     TMap<FString, FString> Texts;
     for (const FEntity Entity : Transactions.GetWorld().GetAuthoredEntities())
     {
-        Texts.Add(Entity.GetId().ToString(), FLevel::WriteObject(Entity, Types));
+        Texts.Add(Entity.GetId().ToString(), FLevel::WriteObject(Entity, Types, Prefabs));
     }
     return Texts;
 }

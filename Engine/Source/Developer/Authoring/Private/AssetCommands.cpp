@@ -107,12 +107,17 @@ TResult<FAssetEntry> FAssetCommands::FindAsset(FStringView Text, const MAssetReg
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
         const FString Path = GetContentPath(Entry, Assets);
-        if (Path == Wanted || (Entry.Type == EAssetType::Level && FPath::GetDirectory(Path) == Wanted))
+        if (Path == Wanted || (IsFolderAsset(Entry.Type) && FPath::GetDirectory(Path) == Wanted))
         {
             return Entry;
         }
     }
     return MakeError("No asset is at '{}' in Content. Give its id, or its path such as Sprites/Ship.png.", Text);
+}
+
+bool FAssetCommands::IsFolderAsset(EAssetType Type)
+{
+    return Type == EAssetType::Level || Type == EAssetType::Prefab;
 }
 
 bool FAssetCommands::IsOpenLevel(const FAssetEntry& Entry, const FAssetCommandContext& Context)
@@ -189,7 +194,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
         {
             continue;
         }
-        if (Entry.Type == EAssetType::Level)
+        if (IsFolderAsset(Entry.Type))
         {
             const FString Level = FPath::GetDirectory(GetContentPath(Entry, *Context.Assets));
             for (const FString& Text : ReadLevelTexts(Entry, Context))
@@ -247,7 +252,7 @@ TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAssetComma
         return Dependencies;
     }
     TArray<FString> Texts;
-    if (Entry->Type == EAssetType::Level)
+    if (IsFolderAsset(Entry->Type))
     {
         Texts = ReadLevelTexts(*Entry, Context);
     }
@@ -305,7 +310,7 @@ TResult<FAssetEntry> FAssetCommands::GetAsset(const FCommandArguments& Arguments
 
 TResult<void> FAssetCommands::MoveFiles(const FAssetEntry& Entry, FStringView NewSource)
 {
-    if (Entry.Type == EAssetType::Level)
+    if (IsFolderAsset(Entry.Type))
     {
         // The level's folder moves, then the level file and its .meta take the folder's name
         const FString OldFolder = FPath::GetDirectory(Entry.SourcePath);
@@ -401,9 +406,9 @@ TResult<FCommandResult> FAssetCommands::Import(const FCommandArguments& Argument
         return MakeError("There is no file at '{}'.", File);
     }
     const TOptional<EAssetType> Type = FAssetTypes::FromFileExtension(FPath::GetExtension(File));
-    if (!Type.IsSet() || Type.GetValue() == EAssetType::Level)
+    if (!Type.IsSet() || IsFolderAsset(Type.GetValue()))
     {
-        return MakeError("'{}' is not a kind of file that can be imported: give an image (.png), a font (.ttf), data (.toml) or input (.input).", FPath::GetFileName(File));
+        return MakeError("'{}' is not a kind of file that can be imported: give an image (.png), a font (.ttf), data (.toml) or input (.input). Levels and prefabs are made in the editor.", FPath::GetFileName(File));
     }
     const TResult<FString> Folder = GetFolder(Arguments, Context);
     if (Folder.IsError())
@@ -448,7 +453,7 @@ TResult<FCommandResult> FAssetCommands::Rename(const FCommandArguments& Argument
     }
     const FString Extension = FPath::GetExtension(Entry->SourcePath);
     const FString Dot = Extension.IsEmpty() ? FString() : FString::Format(".{}", Extension);
-    const FString NewSource = Entry->Type == EAssetType::Level
+    const FString NewSource = IsFolderAsset(Entry->Type)
         ? FPath::Combine(FPath::Combine(FPath::GetDirectory(FPath::GetDirectory(Entry->SourcePath)), Name), FString::Format("{}{}", Name, Dot))
         : FPath::Combine(FPath::GetDirectory(Entry->SourcePath), FString::Format("{}{}", Name, Dot));
     if (FPath::Normalize(NewSource) == FPath::Normalize(Entry->SourcePath))
@@ -478,7 +483,7 @@ TResult<FCommandResult> FAssetCommands::Duplicate(const FCommandArguments& Argum
     const FString Dot = Extension.IsEmpty() ? FString() : FString::Format(".{}", Extension);
     const FString Base = FPath::GetBaseFileName(Entry->SourcePath);
     FString NewSource;
-    if (Entry->Type == EAssetType::Level)
+    if (IsFolderAsset(Entry->Type))
     {
         // A copy of the whole folder, whose level file and .meta then take the new name
         const FString OldFolder = FPath::GetDirectory(Entry->SourcePath);
@@ -537,7 +542,7 @@ TResult<FCommandResult> FAssetCommands::Move(const FCommandArguments& Arguments,
     const FString& Target = *FolderPath;
     const FString* const Given = Arguments.Find("folder");
     const FString Folder = Given != nullptr ? FPath::Normalize(*Given) : FString();
-    const FString NewSource = Entry->Type == EAssetType::Level
+    const FString NewSource = IsFolderAsset(Entry->Type)
         ? FPath::Combine(FPath::Combine(Target, FPath::GetFileName(FPath::GetDirectory(Entry->SourcePath))), FPath::GetFileName(Entry->SourcePath))
         : FPath::Combine(Target, FPath::GetFileName(Entry->SourcePath));
     if (FPath::Normalize(NewSource) == FPath::Normalize(Entry->SourcePath))
@@ -583,7 +588,7 @@ TResult<FCommandResult> FAssetCommands::Delete(const FCommandArguments& Argument
     const FString Extension = FPath::GetExtension(Entry->SourcePath);
     const FString Dot = Extension.IsEmpty() ? FString() : FString::Format(".{}", Extension);
     FString NewSource;
-    if (Entry->Type == EAssetType::Level)
+    if (IsFolderAsset(Entry->Type))
     {
         const FString LevelPath = FPath::GetDirectory(Path);
         const FString Folder = FindFreePath(FPath::Combine(Deleted, FPath::GetDirectory(LevelPath)), FPath::GetFileName(LevelPath), "");

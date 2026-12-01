@@ -10,6 +10,9 @@ struct FWorldCommandContext final
     /** The component types that commands can add, remove and set */
     const class MComponentRegistry* Types = nullptr;
 
+    /** The project's prefabs, so an instance keeps its prefab's components; may be null */
+    class MPrefabLibrary* Prefabs = nullptr;
+
     /** False while the world must not change, such as while a game plays. Null: it always can */
     TFunction<bool()> CanEdit{};
 

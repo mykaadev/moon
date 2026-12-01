@@ -9,13 +9,14 @@ FStringView FAssetTypes::GetName(EAssetType Type)
     case EAssetType::Data:         return "Data";
     case EAssetType::InputActions: return "InputActions";
     case EAssetType::Level:        return "Level";
+    case EAssetType::Prefab:       return "Prefab";
     }
     return "";
 }
 
 TOptional<EAssetType> FAssetTypes::FromName(FStringView Name)
 {
-    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Level})
+    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Level, EAssetType::Prefab})
     {
         if (Name.Equals(GetName(Type), ECaseSensitivity::Insensitive))
         {
@@ -46,6 +47,10 @@ TOptional<EAssetType> FAssetTypes::FromFileExtension(FStringView Extension)
     if (Extension.Equals("level", ECaseSensitivity::Insensitive))
     {
         return EAssetType::Level;
+    }
+    if (Extension.Equals("prefab", ECaseSensitivity::Insensitive))
+    {
+        return EAssetType::Prefab;
     }
     return {};
 }

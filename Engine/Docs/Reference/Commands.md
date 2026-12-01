@@ -57,6 +57,10 @@ A component is named by its name for people or its type, `Sprite` or `FSpriteCom
 
 The open level cannot be renamed, moved or deleted. `FAssetCommands::FindReferences(Id, Context)` returns every place that points at an asset, each with where it is (`Levels/Arena › Ship`, `GameData.toml`, `MoonMiner.project`) and the field (`Sprite.Texture`); `FindDependencies` returns what an asset points at.
 
+## The prefab commands
+
+`prefab.create`, `prefab.place`, `prefab.apply`, `prefab.revert` and `prefab.unpack` make prefabs, place instances, and move values between an instance and its prefab. [Prefabs](Prefabs.md#commands) describes them.
+
 ## The editor's commands
 
 | Id | Title | Keys | Does |

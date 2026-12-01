@@ -56,6 +56,7 @@ Type = "Texture"
 | `Data` | `.toml` | `FDataAsset` |
 | `InputActions` | `.input` | `FInputActionSet` ([Input](Input.md#the-input-file)) |
 | `Level` | `.level` | the entities of its `Objects` folder, with `Application.LoadLevel` ([Levels](Levels.md)) |
+| `Prefab` | `.prefab` | the entities of its `Objects` folder, placed as instances with `Application.GetPrefabs().Instantiate` ([Prefabs](Prefabs.md)) |
 
 Other files in `Content/` (such as a `README.md` or a license text) are not assets and are ignored. `FAssetTypes` converts between types, their names and file extensions.
 

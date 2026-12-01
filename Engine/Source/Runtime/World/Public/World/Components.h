@@ -74,6 +74,18 @@ struct MSTRUCT(DisplayName("World Settings")) FLevelSettingsComponent final
     FString Notes{};
 };
 
+// Marks an entity made from a prefab: the prefab, and the object of the prefab it came from.
+// A level saves such an entity's values as differences from that object, so a change to the
+// prefab reaches every instance that did not change the value itself
+struct FPrefabLinkComponent final
+{
+    /** The prefab asset */
+    FAssetId Prefab{};
+
+    /** The id of the prefab's object that the entity was made from */
+    FEntityId Source{};
+};
+
 // The Outliner folder of an entity, such as "Enemies". Folders only organise the editor's
 // Outliner: they have no transform and do not change the game. Set it through
 // FEntity::SetFolder

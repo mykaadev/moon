@@ -76,11 +76,13 @@ EUITone SContentBrowserPanel::GetTone(EAssetType Type)
     case EAssetType::Font:
         return EUITone::Muted;
     case EAssetType::Data:
-        return EUITone::Prefab;
+        return EUITone::Normal;
     case EAssetType::InputActions:
         return EUITone::Warning;
     case EAssetType::Level:
         return EUITone::Accent;
+    case EAssetType::Prefab:
+        return EUITone::Prefab;
     }
     return EUITone::Muted;
 }
@@ -90,7 +92,7 @@ FString SContentBrowserPanel::GetFolderOf(const FAssetEntry& Entry) const
     // A level's folder is the level itself, so it sits in the folder above
     const FString Path = FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry());
     const FString Directory = FPath::GetDirectory(Path);
-    return Entry.Type == EAssetType::Level ? FPath::GetDirectory(Directory) : Directory;
+    return FAssetCommands::IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
 }
 
 TArray<SContentBrowserPanel::FFolder> SContentBrowserPanel::GatherFolders(const TArray<FAssetEntry>& Entries) const
@@ -144,6 +146,12 @@ FString SContentBrowserPanel::Describe(const FAssetEntry& Entry)
         return FString("authored values");
     case EAssetType::InputActions:
         return FString("input contexts, actions and bindings");
+    case EAssetType::Prefab:
+    {
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FLevel::GetObjectsDirectory(Entry.SourcePath));
+        const int32 Count = Files.IsOk() ? Files->Num() : 0;
+        return FString::Format("{} {}", Count, Count == 1 ? "entity" : "entities");
+    }
     case EAssetType::Level:
     {
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FLevel::GetObjectsDirectory(Entry.SourcePath));
@@ -224,7 +232,7 @@ void SContentBrowserPanel::DrawToolBar(const TArray<FAssetEntry>& Entries)
     {
         TypeFilter.Reset();
     }
-    for (const EAssetType Type : {EAssetType::Level, EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions})
+    for (const EAssetType Type : {EAssetType::Level, EAssetType::Prefab, EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions})
     {
         bool bPresent = false;
         for (const FAssetEntry& Entry : Entries)
@@ -325,6 +333,10 @@ void SContentBrowserPanel::DrawTiles(const TArray<FAssetEntry>& Entries, float W
         {
             const TSharedPtr<MTexture>* const Picture = Pictures.Find(Entry.Id);
             PlaceSprite(Entry, Picture != nullptr && Picture->IsValid() ? (*Picture)->GetSize() : FVector2{100.0f, 100.0f});
+        }
+        else if (Entry.Type == EAssetType::Prefab && !Editor.IsPlaying())
+        {
+            (void)Editor.RunCommand("prefab.place", FCommandArguments().Set("prefab", Entry.Id.ToString()));
         }
         else if (Entry.Type == EAssetType::Level && !Editor.IsPlaying())
         {
@@ -431,7 +443,9 @@ bool SContentBrowserPanel::DrawTile(const FAssetEntry& Entry, float Width)
         bConfirmingDelete = false;
         Note.Clear();
     }
-    SUI::Tooltip(Entry.Type == EAssetType::Texture ? FString::Format("{}\nDouble-click to place it as a sprite", Entry.SourcePath) : (Entry.Type == EAssetType::Level ? FString::Format("{}\nDouble-click to open it", Entry.SourcePath) : Entry.SourcePath));
+    SUI::Tooltip(Entry.Type == EAssetType::Texture ? FString::Format("{}\nDouble-click to place it as a sprite", Entry.SourcePath)
+                                                   : (Entry.Type == EAssetType::Level ? FString::Format("{}\nDouble-click to open it", Entry.SourcePath)
+                                                                                      : (Entry.Type == EAssetType::Prefab ? FString::Format("{}\nDouble-click to place an instance", Entry.SourcePath) : Entry.SourcePath)));
     return Canvas.WasDoubleClicked();
 }
 
@@ -696,6 +710,14 @@ void SContentBrowserPanel::DrawAssetMenu(const FAssetEntry& Entry)
             Editor.GetLevelDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
         }
     }
+    else if (Entry.Type == EAssetType::Prefab)
+    {
+        if (SUI::MenuItem("Place in Level", "", false, !Editor.IsPlaying()))
+        {
+            (void)Editor.RunCommand("prefab.place", FCommandArguments().Set("prefab", Entry.Id.ToString()));
+        }
+        SUI::Tooltip("command: prefab.place");
+    }
     else if (SUI::MenuItem("Open in Default App"))
     {
         if (const TResult<void> Opened = FPlatformShell::OpenFile(Entry.SourcePath); Opened.IsError())
@@ -705,7 +727,7 @@ void SContentBrowserPanel::DrawAssetMenu(const FAssetEntry& Entry)
     }
     if (SUI::MenuItem("Show in Folder"))
     {
-        const FString Directory = Entry.Type == EAssetType::Level ? FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath)) : FPath::GetDirectory(Entry.SourcePath);
+        const FString Directory = FAssetCommands::IsFolderAsset(Entry.Type) ? FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath)) : FPath::GetDirectory(Entry.SourcePath);
         if (const TResult<void> Opened = FPlatformShell::OpenFile(Directory); Opened.IsError())
         {
             SUI::Notify(EUINotify::Warning, Opened.GetError().Message);

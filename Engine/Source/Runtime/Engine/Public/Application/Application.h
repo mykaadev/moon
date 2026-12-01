@@ -164,6 +164,9 @@ public: // Functions
     /** The component types that tools can show, edit and save; a game registers its own in OnStart */
     [[nodiscard]] MComponentRegistry& GetComponentTypes() { return ComponentTypes; }
 
+    /** The project's prefabs: levels read their instances through it, and a game places prefabs with Instantiate */
+    [[nodiscard]] class MPrefabLibrary& GetPrefabs() { return *Prefabs; }
+
     /** Stops or resumes stepping the game's world; the client's own callbacks still run. An editor pauses a game this way */
     void SetWorldRunning(bool bRunning) { bWorldRunning = bRunning; }
 
@@ -304,6 +307,9 @@ private: // Variables
 
     /** Loads the assets of the project */
     TUniquePtr<class MAssetManager> Assets;
+
+    /** The project's prefabs */
+    TUniquePtr<class MPrefabLibrary> Prefabs;
 
     /** The values of the startup data asset, when the project has one */
     TOptional<FDataAsset> StartupData;

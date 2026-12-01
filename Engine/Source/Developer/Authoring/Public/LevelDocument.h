@@ -22,8 +22,8 @@
 class MLevelDocument final
 {
 public: // Functions
-    /** The level of InTransactions's world, whose components InTypes lists, in the content folder InContentDirectory */
-    MLevelDocument(MTransactions& InTransactions, const class MComponentRegistry& InTypes, FStringView InContentDirectory);
+    /** The level of InTransactions's world, whose components InTypes lists, in the content folder InContentDirectory; prefab instances are read and written through InPrefabs when given */
+    MLevelDocument(MTransactions& InTransactions, const class MComponentRegistry& InTypes, FStringView InContentDirectory, class MPrefabLibrary* InPrefabs = nullptr);
 
     MLevelDocument(const MLevelDocument&) = delete;
     MLevelDocument& operator=(const MLevelDocument&) = delete;
@@ -113,6 +113,9 @@ private: // Variables
 
     /** The unsaved count then */
     int32 UnsavedCount = 0;
+
+    /** The project's prefabs, or null */
+    class MPrefabLibrary* Prefabs = nullptr;
 
     /** The ids of the entities that differ from their files then */
     TArray<FString> UnsavedIds;

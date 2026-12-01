@@ -39,6 +39,7 @@ How each part works. Look things up here; you do not need to read these in order
 | [Reflection](Reference/Reflection.md) | `MPROPERTY` and `MSTRUCT`, property kinds, reading types, saving as TOML, the component registry |
 | [Commands and Undo](Reference/Commands.md) | the command registry, every command, command lines, transactions, the palette and History |
 | [Levels](Reference/Levels.md) | level folders and object files, entity ids and references, the startup level, saving in the editor |
+| [Prefabs](Reference/Prefabs.md) | hierarchies of entities placed many times; instances that save only what differs; the prefab commands |
 | [Input](Reference/Input.md) | actions, contexts and bindings in `.input` files; keyboard, mouse and gamepad |
 | [Settings](Reference/Settings.md) | typed settings in layers: defaults, project and platform files, the user's file, the command line, the console |
 | [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, processes, file dialogs |

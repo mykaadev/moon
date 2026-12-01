@@ -1,0 +1,167 @@
+#include "AssetCommands.h"
+#include "AssetRegistry.h"
+#include "Commands.h"
+#include "FileSystem/FileSystem.h"
+#include "FileSystem/Path.h"
+#include "LevelDocument.h"
+#include "PrefabCommands.h"
+#include "Transactions.h"
+#include "World/ComponentRegistry.h"
+#include "World/Components.h"
+#include "World/Level.h"
+#include "World/Prefab.h"
+#include "WorldCommands.h"
+
+#include <doctest/doctest.h>
+
+static constexpr FLogCategory LogPrefabCommandTests{"PrefabCommandTests"};
+
+// A content folder with a level document, the world's, level's and prefab commands, as an editor has
+class FPrefabCommandTest final
+{
+public: // Functions
+    FPrefabCommandTest()
+    {
+        REQUIRE(FFileSystem::CreateDirectories(Content).IsOk());
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
+        REQUIRE(Created.IsOk());
+        Registry = Created.StealValue();
+        Prefabs = MakeUnique<MPrefabLibrary>(*Registry, Types);
+        Level = MakeUnique<MLevelDocument>(Transactions, Types, Content, Prefabs.Get());
+        FWorldCommands::Register(Commands, {.Types = &Types, .Prefabs = Prefabs.Get()});
+        FLevelCommands::Register(Commands, *Level, {}, [this]()
+            { REQUIRE(Registry->Rescan().IsOk()); });
+        FPrefabCommands::Register(Commands,
+            {
+                .Prefabs = Prefabs.Get(),
+                .Assets = Registry.Get(),
+                .Types = &Types,
+                .OnChanged = [this]()
+                { REQUIRE(Registry->Rescan().IsOk()); },
+            });
+    }
+
+    ~FPrefabCommandTest() { (void)FFileSystem::DeleteDirectoryRecursively(Content); }
+
+    FPrefabCommandTest(const FPrefabCommandTest&) = delete;
+    FPrefabCommandTest& operator=(const FPrefabCommandTest&) = delete;
+
+    /** Runs Line and checks that it worked */
+    FCommandResult Run(FStringView Line)
+    {
+        TResult<FCommandResult> Result = Commands.RunLine(Line, EChangeSource::Console);
+        if (Result.IsError())
+        {
+            FLog::Error(LogPrefabCommandTests, "{}: {}", Line, Result.GetError().Message);
+        }
+        REQUIRE(Result.IsOk());
+        return *Result;
+    }
+
+    /** The error that Line gives */
+    FString Fail(FStringView Line)
+    {
+        const TResult<FCommandResult> Result = Commands.RunLine(Line, EChangeSource::Console);
+        REQUIRE(Result.IsError());
+        return Result.GetError().Message;
+    }
+
+    /** The entity named Name */
+    [[nodiscard]] FEntity Find(FStringView Name) const
+    {
+        const TResult<FEntity> Found = FWorldCommands::FindEntity(*World, Name);
+        REQUIRE(Found.IsOk());
+        return *Found;
+    }
+
+    /** Makes the prefab Rock: a grey sprite with a Crystal child */
+    void MakeRock()
+    {
+        Run("entity.create --name=Rock --location=[40, 0, 0]");
+        Run("component.add --entity=Rock --component=Sprite");
+        Run("property.set --entity=Rock --path=Sprite.Tint --value=\"#808080FF\"");
+        Run("entity.create --name=Crystal --parent=Rock");
+        Run("prefab.create --entity=Rock");
+    }
+
+public: // Variables
+    FString Content = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MComponentRegistry Types;
+    MTransactions Transactions{*World, Types};
+    MCommands Commands{Transactions};
+    TUniquePtr<MAssetRegistry> Registry;
+    TUniquePtr<MPrefabLibrary> Prefabs;
+    TUniquePtr<MLevelDocument> Level;
+};
+
+TEST_CASE("Making a prefab writes its files and makes the entities its first instance")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    const TResult<FAssetEntry> Prefab = FAssetCommands::FindAsset("Prefabs/Rock/Rock.prefab", *Test.Registry);
+    REQUIRE(Prefab.IsOk());
+    CHECK(Prefab->Type == EAssetType::Prefab);
+    const FEntity Rock = Test.Find("Rock");
+    CHECK(Rock.Get<FPrefabLinkComponent>().Prefab == Prefab->Id);
+    CHECK(Test.Find("Crystal").Get<FPrefabLinkComponent>().Prefab == Prefab->Id);
+
+    // The prefab's root sits at the origin, so instances go where they are placed
+    const FEntity Source = Test.Prefabs->FindSource(Prefab->Id, Rock.Get<FPrefabLinkComponent>().Source);
+    REQUIRE(Source.IsValid());
+    CHECK(Source.Get<FTransformComponent>().Local.Location == FVector::Zero());
+    CHECK(Source.Get<FSpriteComponent>().Tint == FColor::FromHex(0x808080));
+    CHECK(Test.Fail("prefab.create --entity=Rock --name=Other").Contains("unpack it first"));
+    CHECK(Test.Fail("component.remove --entity=Rock --component=Sprite").Contains("comes from the prefab"));
+
+    // Undo takes the links back; the prefab's files stay
+    REQUIRE(Test.Transactions.Undo());
+    CHECK_FALSE(Rock.Has<FPrefabLinkComponent>());
+    CHECK(FFileSystem::IsFile(Prefab->SourcePath));
+}
+
+TEST_CASE("Applying an instance reaches every other instance where it did not change the value")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    const FEntity Placed = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
+    const FEntity Own = Test.Run("prefab.place --prefab=Prefabs/Rock").Entity;
+    CHECK(Placed.GetName() == "Rock 2");
+    CHECK(Placed.Get<FTransformComponent>().Local.Location.X == 300.0f);
+    CHECK(MPrefabLibrary::GetInstanceEntities(Placed).Num() == 2);
+    Test.Run(FString::Format("property.set --entity=#{} --path=Sprite.Size --value=[10, 10]", Own.GetNumber()));
+
+    // The first instance turns red and applies it; the others turn red too, and the own size stays
+    Test.Run("property.set --entity=Rock --path=Sprite.Tint --value=\"#FF0000FF\"");
+    CHECK(Test.Run("prefab.apply --entity=Rock").Message.Contains("follow it"));
+    CHECK(Placed.Get<FSpriteComponent>().Tint == FColor::FromHex(0xFF0000));
+    CHECK(Own.Get<FSpriteComponent>().Tint == FColor::FromHex(0xFF0000));
+    CHECK(Own.Get<FSpriteComponent>().Size == FVector2{10.0f, 10.0f});
+    CHECK(Placed.Get<FTransformComponent>().Local.Location.X == 300.0f);
+
+    // Revert one value, then unpack
+    Test.Run(FString::Format("prefab.revert --entity=#{} --path=Sprite.Size", Own.GetNumber()));
+    CHECK(Own.Get<FSpriteComponent>().Size == FVector2{100.0f, 100.0f});
+    Test.Run(FString::Format("prefab.unpack --entity=#{}", Own.GetNumber()));
+    CHECK_FALSE(Own.Has<FPrefabLinkComponent>());
+    CHECK(Test.Fail(FString::Format("prefab.apply --entity=#{}", Own.GetNumber())).Contains("not part of a prefab"));
+}
+
+TEST_CASE("A level saves an instance as differences from its prefab, and opens it again")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    const FEntity Placed = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
+    Test.Run("level.saveAs --name=Field");
+    const FString Text = *FFileSystem::ReadTextFile(FLevel::GetObjectFile(Test.Level->GetLevelFile(), Placed.GetId()));
+    CHECK(Text.Contains("Prefab = \""));
+    CHECK(Text.Contains("Local.Location = [300.0, 0.0, 0.0]"));
+    CHECK_FALSE(Text.Contains("[Components.Sprite]"));
+
+    Test.Run("level.open --level=Levels/Field");
+    const FEntity Opened = Test.Find("Rock 2");
+    CHECK(Opened.Get<FSpriteComponent>().Tint == FColor::FromHex(0x808080));
+    CHECK(Opened.Get<FTransformComponent>().Local.Location.X == 300.0f);
+    CHECK(MPrefabLibrary::GetInstanceEntities(Opened).Num() == 2);
+    CHECK(Test.Level->GetUnsavedCount() == 0);
+}

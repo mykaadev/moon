@@ -19,6 +19,7 @@
 #include "LevelDialogs.h"
 #include "LevelDocument.h"
 #include "OutlinerPanel.h"
+#include "PrefabCommands.h"
 #include "ProjectBuildTask.h"
 #include "ProjectDescriptor.h"
 #include "ProjectSettingsPanel.h"
@@ -27,6 +28,7 @@
 #include "ViewportPanel.h"
 #include "World/Components.h"
 #include "World/Level.h"
+#include "World/Prefab.h"
 #include "WorldCommands.h"
 
 static constexpr FLogCategory LogEditor{"Editor"};
@@ -49,7 +51,7 @@ void MEditor::OnStart(MApplication& InApplication)
     Transactions = MakeUnique<MTransactions>(*EditWorld, InApplication.GetComponentTypes());
     Commands = MakeUnique<MCommands>(*Transactions);
     OnLevelFilesAdded();
-    Level = MakeUnique<MLevelDocument>(*Transactions, InApplication.GetComponentTypes(), InApplication.GetAssets().GetRegistry().GetContentDirectory());
+    Level = MakeUnique<MLevelDocument>(*Transactions, InApplication.GetComponentTypes(), InApplication.GetAssets().GetRegistry().GetContentDirectory(), &InApplication.GetPrefabs());
     LevelDialogs = MakeUnique<SLevelDialogs>(*this);
     BuildConfiguration = InApplication.GetSettings().Register<FString>(
         {
@@ -187,9 +189,9 @@ void MEditor::Play()
     TArray<FString> Objects;
     for (const FEntity Entity : EditWorld->GetAuthoredEntities())
     {
-        Objects.Add(FLevel::WriteObject(Entity, Application->GetComponentTypes()));
+        Objects.Add(FLevel::WriteObject(Entity, Application->GetComponentTypes(), &Application->GetPrefabs()));
     }
-    if (const TResult<TArray<FEntity>> Copied = FLevel::ReadObjects(Application->GetWorld(), Application->GetComponentTypes(), Objects); Copied.IsError())
+    if (const TResult<TArray<FEntity>> Copied = FLevel::ReadObjects(Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->GetPrefabs()); Copied.IsError())
     {
         FLog::Error(LogEditor, "The level cannot be copied into the play world: {}", Copied.GetError().Message);
     }
@@ -511,6 +513,7 @@ void MEditor::RegisterCommands()
     FWorldCommands::Register(*Commands,
         {
             .Types = &Application->GetComponentTypes(),
+            .Prefabs = &Application->GetPrefabs(),
             .CanEdit = [this]()
             { return !IsPlaying(); },
             .GetSelection = [this]()
@@ -527,6 +530,20 @@ void MEditor::RegisterCommands()
 
     // The asset commands change files; the registry scans the content folder again after each
     FAssetCommands::Register(*Commands, GetAssetContext());
+    FPrefabCommands::Register(*Commands,
+        {
+            .Prefabs = &Application->GetPrefabs(),
+            .Assets = &Application->GetAssets().GetRegistry(),
+            .Types = &Application->GetComponentTypes(),
+            .CanEdit = [this]()
+            { return !IsPlaying(); },
+            .OnChanged = [this]()
+            { OnLevelFilesAdded(); },
+            .Select = [this](FEntity Entity)
+            { Select(Entity); },
+            .GetNewLocation = [this]()
+            { return GetViewCenter(); },
+        });
 
     // Undo and redo, which the play world does not have
     Commands->Register({

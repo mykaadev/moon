@@ -10,6 +10,7 @@ enum class EAssetType : uint8
     Data,    // Authored values: .toml
     InputActions, // Input contexts, actions and bindings: .input
     Level,        // A level: .level, with its objects in the Objects folder beside it
+    Prefab,       // A prefab, a hierarchy of entities to place many times: .prefab, with its objects in the Objects folder beside it
 };
 
 // Names and file extensions of the asset types
@@ -18,7 +19,7 @@ class FAssetTypes final
 public: // Functions
     FAssetTypes() = delete;
 
-    /** The name of Type, as written in .meta files: "Texture", "Font", "Data" or "InputActions" */
+    /** The name of Type, as written in .meta files: "Texture", "Font", "Data", "InputActions", "Level" or "Prefab" */
     [[nodiscard]] static FStringView GetName(EAssetType Type);
 
     /** The type with the name Name, compared without regard to case. Empty for an unknown name */

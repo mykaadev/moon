@@ -5,6 +5,7 @@
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
 #include "World/Level.h"
+#include "World/Prefab.h"
 
 // The command functions, which share the context
 class FWorldCommandRunner final
@@ -459,6 +460,16 @@ public: // Functions
         if (!bAdd && Type->Struct == &FReflection::GetStruct<FNameComponent>())
         {
             return MakeError("Every entity keeps its name; rename it instead.");
+        }
+
+        // An instance keeps the components its prefab gives it, so the prefab's changes still reach them
+        if (const FPrefabLinkComponent* const Link = Entity->Find<FPrefabLinkComponent>(); !bAdd && Link != nullptr && Context.Prefabs != nullptr)
+        {
+            const FEntity Base = Context.Prefabs->FindSource(Link->Prefab, Link->Source);
+            if (Base.IsValid() && Type->Find(Base) != nullptr)
+            {
+                return MakeError("{} comes from the prefab of '{}': remove it in the prefab, or unpack the instance first with prefab.unpack.", Type->Struct->DisplayName, Entity->GetName());
+            }
         }
         GetTransactions().Modify(*Entity);
         if (bAdd)
