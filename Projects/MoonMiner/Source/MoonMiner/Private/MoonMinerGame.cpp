@@ -110,7 +110,7 @@ public: // Functions
             return;
         }
         const FMiningRunComponent& RunState = Look.Run->GetState();
-        const FShip& Ship = RunState.Ship.Get<FShipComponent>().Ship;
+        const FShip Ship = Look.Run->GetShip();
 
         FTransformComponent& Camera = Look.Camera.Get<FTransformComponent>();
         Camera.Local.Location = Look.bFollowShip ? FTopDownPlane::FromPlane(Ship.Position) : FVector::Zero();
@@ -125,12 +125,12 @@ public: // Functions
         const FQuat Upright = FTopDownPlane::FromPlaneAngle(0.0f);
         for (const FEntity RockEntity : RunState.Rocks)
         {
-            const FOreRock& Rock = RockEntity.Get<FRockComponent>().Rock;
+            const FRockComponent& Rock = RockEntity.Get<FRockComponent>();
             const FEntity Crystal = RockEntity.Get<FMoonMinerCrystalComponent>().Crystal;
             const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
             const float Size = Rock.Radius * (0.6f + 0.6f * OreFraction);
             Crystal.Get<FSpriteComponent>().Size = {Size, Size};
-            Crystal.Get<FTransformComponent>().Local.Rotation = FTopDownPlane::FromPlaneAngle(Rock.Angle).Inverse() * Upright;
+            Crystal.Get<FTransformComponent>().Local.Rotation = RockEntity.Get<FTransformComponent>().Local.Rotation.Inverse() * Upright;
         }
     }
 
@@ -182,7 +182,6 @@ public: // Functions
     {
         Types.Register<FShipComponent>();
         Types.Register<FRockComponent>();
-        Types.Register<FDebrisComponent>();
         Types.Register<FMiningRunComponent>();
         Types.Register<FMoonMinerViewComponent>();
     }
@@ -451,7 +450,7 @@ private:
         Run->GetBase().Add<FSpriteComponent>({.Texture = Art.Base, .Size = {BaseSpriteSize, BaseSpriteSize}, .DrawOrder = 0});
         for (const FEntity RockEntity : RunState.Rocks)
         {
-            const FOreRock& Rock = RockEntity.Get<FRockComponent>().Rock;
+            const FRockComponent& Rock = RockEntity.Get<FRockComponent>();
             const float Size = Rock.Radius * 2.0f / RockSpriteCoverage;
             RockEntity.Add<FSpriteComponent>({.Texture = Art.GetRockSprite(Rock.Size), .Size = {Size, Size}, .DrawOrder = 10});
 
@@ -530,7 +529,7 @@ private:
     void DrawRings(MRenderer& Renderer) const
     {
         Renderer.DrawWorldCircle(FVector2::Zero(), FMiningRun::BaseRadius, BaseRingColor);
-        if (const FOreRock* const Target = Run->GetMiningTarget())
+        if (const TOptional<FOreRock> Target = Run->GetMiningTarget(); Target.IsSet())
         {
             const float Pulse = 0.5f + 0.5f * FMath::Sin(ElapsedTime * 12.0f);
             Renderer.DrawWorldCircle(Blend(Target->PreviousPosition, Target->Position), Target->Radius + 12.0f + Pulse * 6.0f, OreColor);
@@ -579,12 +578,12 @@ private:
             Message = Run->GetOxygen() < FMiningRun::MaxOxygen ? "REFILLING OXYGEN" : "AT BASE";
             MessageColor = OxygenColor;
         }
-        else if (Run->GetMiningTarget() != nullptr)
+        else if (Run->GetMiningTarget().IsSet())
         {
             Message = "MINING";
             MessageColor = OreColor;
         }
-        else if (Run->GetRockInRange() != nullptr)
+        else if (Run->GetRockInRange().IsSet())
         {
             Message = "HOLD SPACE TO MINE";
         }
@@ -693,7 +692,7 @@ private:
         }
         if (State != EMoonMinerState::Title)
         {
-            const FShip& Ship = Run->GetShip();
+            const FShip Ship = Run->GetShip();
             Renderer.DrawWorldCircle(Blend(Ship.PreviousPosition, Ship.Position), FMiningRun::ShipRadius, ColliderColor);
         }
     }
@@ -703,7 +702,7 @@ private:
     {
         if (SUI::BeginProperties("Run"))
         {
-            const FShip& Ship = Run->GetShip();
+            const FShip Ship = Run->GetShip();
             SUI::Property("Next seed");
             SUI::TextMono(FString::Format("{}", NextSeed));
             SUI::Property("Ship");

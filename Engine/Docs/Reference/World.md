@@ -173,7 +173,7 @@ World->FixedUpdate(1.0f);
 CHECK(Rock.Get<FTransformComponent>().World.Location.Equals({50.0f, 0.0f, 0.0f}));
 ```
 
-Moon Miner's rule tests run whole runs this way, and a recorded test proves that the game on the world gives the same results, bit for bit, as before the world existed.
+Moon Miner's rule tests run whole runs this way, and a recorded test runs five seeded autopilot runs and checks how each ends, bit for bit, so any change to the rules or the engine that alters the game shows at once.
 
 ## What comes next
 

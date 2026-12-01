@@ -166,7 +166,7 @@ TEST_CASE("Rocks drift at their velocity")
 
 Put the components and behaviours in your module's `Public/` headers so the tests can include them ([guide 6](06-WritingTests.md)).
 
-Moon Miner is the complete example: its rules are seven behaviours over the ship, rocks and debris, a look behaviour keeps the camera, crystals and flame in step, and its tests run whole runs headless.
+Moon Miner is the complete example: its ship, rocks and debris are [physics bodies](../Reference/Physics2D.md), six behaviours steer them and apply the rules, a look behaviour keeps the camera, crystals and flame in step, and its tests run whole runs headless.
 
 ## Next
 

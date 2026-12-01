@@ -4,7 +4,7 @@
 
 FShipControls FMiningAutopilot::Decide(const FMiningRun& Run)
 {
-    const FShip& Ship = Run.GetShip();
+    const FShip Ship = Run.GetShip();
     const float MetersFromBase = Ship.Position.Length() / 100.0f;
     const bool bGoHome = Run.GetCarriedOre() >= FullHold || Run.GetOxygen() < OxygenReserve + MetersFromBase * OxygenPerMeter;
 
@@ -16,7 +16,7 @@ FShipControls FMiningAutopilot::Decide(const FMiningRun& Run)
     }
 
     // Mine when a rock is in range: stop and hold the laser
-    if (Run.GetRockInRange() != nullptr)
+    if (Run.GetRockInRange().IsSet())
     {
         FShipControls Controls;
         Controls.bBrake = true;

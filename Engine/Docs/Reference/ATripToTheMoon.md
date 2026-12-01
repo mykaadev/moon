@@ -153,7 +153,7 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
 5. `SetState` shows the title screen and activates the `Menu` context; `-Play` starts a run at once.
 6. In Debug and Development builds, it registers its panel, the setting `MoonMiner.ShowColliders` and the console command `show colliders`.
 
-`AddBehaviours` adds six `PrePhysics` behaviours (clock, ship, field, collisions, laser, oxygen) and one `PostPhysics` behaviour (placement), in the order the rules run; the look behaviour comes after them in `PostPhysics`. `MMoonMinerRecords` keeps the best score. It lives in the application's session, not in the world, so in the editor it is already there when Play starts a second time, and the best score carries over. Nothing has stepped yet: `OnStart` only fills the world. When something fails, `OnStart` calls `RequestExit(1)` and returns, and the loop never starts.
+`AddBehaviours` adds three `PrePhysics` behaviours (clock, ship, field), which steer the bodies, and three `PostPhysics` behaviours (hits, laser, oxygen), which read where the [physics](Physics2D.md) put them, in the order the rules run. The look behaviour comes after them in `PostPhysics`. `Reset` makes the ship a dynamic body, the rocks kinematic bodies, the debris kinematic sensors, and four walls at the world's edge. `MMoonMinerRecords` keeps the best score. It lives in the application's session, not in the world, so in the editor it is already there when Play starts a second time, and the best score carries over. Nothing has stepped yet: `OnStart` only fills the world. When something fails, `OnStart` calls `RequestExit(1)` and returns, and the loop never starts.
 
 [Sandbox](../../../Projects/Sandbox/Source/Sandbox/Private/SandboxGame.cpp) is the short version: its `OnStart` sets the clear color, registers a panel and shows the overlay. It never touches the world, which stays empty; the application still steps and draws it every frame.
 
@@ -228,7 +228,7 @@ ApplyPendingDestroys();
 | `Late` behaviours | `OnFixedUpdate` | `OnUpdate` |
 | `ApplyPendingDestroys`: the entities destroyed during the step | yes | yes |
 
-In each group, `RunBehaviours` runs the session's subsystems first, then the world's own behaviours and subsystems, each list in the order it was added. While `bStepping` is true, `Destroy` only queues the entity, so no behaviour sees one vanish in the middle of a loop ([one step](World.md#one-step)). In Moon Miner, a fixed step runs the six rule behaviours, then the session's records, the placement and the look. It has no `Late` behaviours.
+In each group, `RunBehaviours` runs the session's subsystems first, then the world's own behaviours and subsystems, each list in the order it was added. While `bStepping` is true, `Destroy` only queues the entity, so no behaviour sees one vanish in the middle of a loop ([one step](World.md#one-step)). In Moon Miner, a fixed step runs the clock, the ship's controls and the field's rules, then the physics, then the session's records, the hits, the laser, oxygen and time, and the look. It has no `Late` behaviours.
 
 ## 11. The behaviour's `OnStart`
 

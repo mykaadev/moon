@@ -18,3 +18,16 @@ The roadmap asks Moon Miner to use every engine feature, physics included. The [
 | Who adds the physics? | the application, to every game world and play world; tests add it themselves | a game gets physics by adding components, without setup code |
 | Gravity? | in the scene's World Settings, zero by default | it belongs to the scene, and a top-down scene has none |
 
+## Moon Miner on the physics
+
+Moon Miner's ship, rocks and debris are bodies:
+
+| Entity | Body | Collider | Rules |
+| --- | --- | --- | --- |
+| Ship | dynamic | circle, no friction, restitution 0.4 | its controls set its velocity and angular velocity; it bounces off the rocks and the walls with its old bounce factor |
+| Rock | kinematic | circle, no friction | it drifts and spins at its velocities; its rules turn it back before the base and at the world's edge; the ship cannot push it |
+| Debris | kinematic | circle sensor | it wraps around the world's edge; a hit comes from `IsTouching(Piece, Ship)` while the hit cooldown allows |
+| Wall | none: a static body | box, just outside the world's edge | the ship bounces off; rocks and debris pass through walls, as kinematic bodies do |
+
+The rules that steer run in `PrePhysics`, and those that read the result (hits, mining, oxygen) in `PostPhysics`. The behaviour that copied 2D positions into transforms is gone: the physics writes the transforms. The recorded autopilot runs were recorded again: the physics solves the same bounces in its own way, so every run ends differently, while the game plays the same.
+

@@ -114,7 +114,7 @@ Today the rules are one class, `FMiningRun`, with arrays of rocks and debris, an
 ## What the build changed
 
 - **EnTT in headers.** `FEntity::Add<T>` and `MWorld::Each<A, B>` are templates, so World's headers include EnTT for them. The rule kept is the one that matters to games: no EnTT type appears in a function or member they use.
-- **2D state stays the truth for Moon Miner.** Its rules keep 2D positions and angles, and a behaviour writes the transforms from them. The arithmetic is unchanged, which is what makes the recorded test pass bit for bit; physics will work the same way, owning its bodies and writing transforms.
+- **2D state stayed the truth for Moon Miner** at first. Its rules kept 2D positions and angles, and a behaviour wrote the transforms from them. The arithmetic was unchanged, which is what made the recorded test pass bit for bit. The [2D physics](Physics2D.md) later made the transforms the truth: the physics moves the bodies and writes the transforms, and the rules steer them by their velocities.
 - **Additions:** `FTopDownPlane` for the top-down mapping, `bTeleport` on transforms for jumps that must not blend, `MApplicationClient::OnRenderBackground` for backdrops under the world, and `MWorldRenderer` (an object, so it keeps the textures it draws).
 
 ## Behaviours and subsystems

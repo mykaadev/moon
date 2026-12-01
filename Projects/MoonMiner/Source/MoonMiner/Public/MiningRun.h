@@ -24,29 +24,23 @@ struct FShipControls final
     bool bMine = false;
 };
 
-// The player's ship
+// The player's ship as the run reads it from its entity: where it is, how it moves, and
+// whether its engine fires
 struct FShip final
 {
     /** Center, in centimeters */
-    MPROPERTY(EditAnywhere)
     FVector2 Position;
 
     /** Center at the previous step, for smooth drawing between steps */
     FVector2 PreviousPosition;
 
     /** Velocity, in centimeters per second */
-    MPROPERTY(EditAnywhere)
     FVector2 Velocity;
 
-    /** Facing, in radians, counterclockwise from +X. It is never wrapped, so that it blends smoothly */
-    MPROPERTY(EditAnywhere)
+    /** Facing, in radians, counterclockwise from +X */
     float Angle = 0.0f;
 
-    /** Facing at the previous step */
-    float PreviousAngle = 0.0f;
-
     /** True while the engine fires */
-    MPROPERTY(VisibleAnywhere)
     bool bThrusting = false;
 };
 
@@ -58,31 +52,81 @@ enum class ERockSize : uint8
     Large,
 };
 
-// A moon rock that holds ore
+// A moon rock that holds ore, as the run makes it and as it reads it from its entity
 struct FOreRock final
 {
     /** Center, in centimeters */
-    MPROPERTY(EditAnywhere, Category("Motion"))
     FVector2 Position;
 
     /** Center at the previous step */
     FVector2 PreviousPosition;
 
     /** Drift, in centimeters per second */
-    MPROPERTY(EditAnywhere, Category("Motion"))
     FVector2 Velocity;
 
     /** Rotation, in radians */
-    MPROPERTY(EditAnywhere, Category("Motion"))
     float Angle = 0.0f;
 
-    /** Rotation at the previous step */
-    float PreviousAngle = 0.0f;
-
     /** Rotation speed, in radians per second */
-    MPROPERTY(EditAnywhere, Category("Motion"))
     float SpinRate = 0.0f;
 
+    /** How big the rock is, which picks its radius, ore and sprite */
+    ERockSize Size = ERockSize::Small;
+
+    /** Collision radius, in centimeters */
+    float Radius = 0.0f;
+
+    /** Ore left in the rock */
+    int32 Ore = 0;
+
+    /** Ore the rock started with */
+    int32 StartOre = 0;
+};
+
+// A piece of debris that crosses the field, as the run makes it and as it reads it from its entity
+struct FDebris final
+{
+    /** Center, in centimeters */
+    FVector2 Position;
+
+    /** Center at the previous step */
+    FVector2 PreviousPosition;
+
+    /** Velocity, in centimeters per second */
+    FVector2 Velocity;
+
+    /** Rotation, in radians */
+    float Angle = 0.0f;
+
+    /** Rotation speed, in radians per second */
+    float SpinRate = 0.0f;
+};
+
+// Why a run ended
+enum class ERunEnd : uint8
+{
+    None,        // The run goes on
+    OutOfOxygen, // The oxygen reached zero
+    OutOfTime,   // The run length is over
+};
+
+// The ship of a run, on its entity: whether its engine fires, and the controls for the next
+// step. Where it is and how it moves are its transform and its Body 2D
+struct FShipComponent final
+{
+    /** True while the engine fires */
+    MPROPERTY(VisibleAnywhere)
+    bool bThrusting = false;
+
+    /** What the player or the autopilot asks for; the game writes it before each step */
+    MPROPERTY(VisibleAnywhere)
+    FShipControls Controls{};
+};
+
+// A rock of a run, on its entity: its size and its ore. Where it is and how it drifts are
+// its transform and its Body 2D
+struct FRockComponent final
+{
     /** How big the rock is; the run picks it when the rock is made, with its radius, ore and sprite */
     MPROPERTY(VisibleAnywhere, Category("Ore"))
     ERockSize Size = ERockSize::Small;
@@ -99,66 +143,10 @@ struct FOreRock final
     int32 StartOre = 0;
 };
 
-// A piece of debris that crosses the field
-struct FDebris final
-{
-    /** Center, in centimeters */
-    MPROPERTY(EditAnywhere)
-    FVector2 Position;
-
-    /** Center at the previous step */
-    FVector2 PreviousPosition;
-
-    /** Velocity, in centimeters per second */
-    MPROPERTY(EditAnywhere)
-    FVector2 Velocity;
-
-    /** Rotation, in radians */
-    MPROPERTY(EditAnywhere)
-    float Angle = 0.0f;
-
-    /** Rotation at the previous step */
-    float PreviousAngle = 0.0f;
-
-    /** Rotation speed, in radians per second */
-    MPROPERTY(EditAnywhere)
-    float SpinRate = 0.0f;
-};
-
-// Why a run ended
-enum class ERunEnd : uint8
-{
-    None,        // The run goes on
-    OutOfOxygen, // The oxygen reached zero
-    OutOfTime,   // The run length is over
-};
-
-// The ship of a run, on its entity: where it is, and the controls for the next step
-struct FShipComponent final
-{
-    /** Position, velocity and facing */
-    MPROPERTY(EditAnywhere)
-    FShip Ship{};
-
-    /** What the player or the autopilot asks for; the game writes it before each step */
-    MPROPERTY(VisibleAnywhere)
-    FShipControls Controls{};
-};
-
-// A rock of a run, on its entity
-struct FRockComponent final
-{
-    /** Position, drift, size and ore */
-    MPROPERTY(EditAnywhere)
-    FOreRock Rock{};
-};
-
-// A piece of debris of a run, on its entity
+// Marks a piece of debris of a run. Where it is and how it moves are its transform and its
+// Body 2D; its collider is a sensor, which notices the ship when they touch
 struct FDebrisComponent final
 {
-    /** Position and velocity */
-    MPROPERTY(EditAnywhere)
-    FDebris Piece{};
 };
 
 // How the game frames the moon, on one entity of the startup scene: the camera that follows
@@ -193,6 +181,9 @@ struct FMiningRunComponent final
 
     /** The debris pieces, in the order the rules handle them */
     TArray<FEntity> Debris{};
+
+    /** The four walls at the world's edge, which the ship bounces off */
+    TArray<FEntity> Walls{};
 
     /** The rock that the laser mines, or an invalid entity */
     FEntity MiningRock{};
@@ -235,10 +226,12 @@ struct FMiningRunComponent final
     int32 LastBankedOre = 0;
 };
 
-// One run of Moon Miner on a world: the ship, the rocks and the debris are entities, the rules
-// are behaviours, and this class starts runs and reads their state. It knows nothing about keys
-// or drawing; the game turns actions into FShipControls and draws the state. A run lies flat
-// on the world's XY plane, seen from above; its 2D positions have X to the right and Y up
+// One run of Moon Miner on a world: the ship, the rocks and the debris are entities with 2D
+// physics bodies, the rules are behaviours, and this class starts runs and reads their state.
+// The physics moves the bodies and bounces the ship off rocks and walls; the rules steer them
+// by their velocities. It knows nothing about keys or drawing; the game turns actions into
+// FShipControls and draws the state. A run lies flat on the world's XY plane, seen from above;
+// its 2D positions have X to the right and Y up
 //
 //     FMiningRun::AddBehaviours(World);          // once
 //     FMiningRun Run(World);
@@ -250,7 +243,7 @@ public: // Functions
     /** A run on World, which must have the behaviours of AddBehaviours */
     explicit FMiningRun(MWorld& InWorld);
 
-    /** Adds the behaviours of the rules to World, in the order they run */
+    /** Adds the behaviours of the rules to World, in the order they run, and the 2D physics when World has none */
     static void AddBehaviours(MWorld& World);
 
     /** Starts a new run, replacing the entities of the last one. The same Seed gives the same field of rocks and debris */
@@ -259,8 +252,8 @@ public: // Functions
     /** Sets the controls for the next steps */
     void SetControls(const FShipControls& Controls);
 
-    /** The ship */
-    [[nodiscard]] const FShip& GetShip() const;
+    /** The ship, as its entity holds it now */
+    [[nodiscard]] FShip GetShip() const;
 
     /** The rocks that still hold ore, in the order the rules handle them */
     [[nodiscard]] TArray<FOreRock> GetRocks() const;
@@ -274,11 +267,11 @@ public: // Functions
     /** The base's entity */
     [[nodiscard]] FEntity GetBase() const { return Base; }
 
-    /** The rock that the laser is mining, or null */
-    [[nodiscard]] const FOreRock* GetMiningTarget() const;
+    /** The rock that the laser is mining, or nothing */
+    [[nodiscard]] TOptional<FOreRock> GetMiningTarget() const;
 
-    /** The rock that the laser would mine, or null */
-    [[nodiscard]] const FOreRock* GetRockInRange() const;
+    /** The rock that the laser would mine, or nothing */
+    [[nodiscard]] TOptional<FOreRock> GetRockInRange() const;
 
     /** Oxygen left, from 0 to MaxOxygen */
     [[nodiscard]] float GetOxygen() const { return GetState().Oxygen; }
