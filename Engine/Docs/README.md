@@ -46,6 +46,7 @@ The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, t
 | Design | Covers |
 | --- | --- |
 | [UI Framework](Design/UIFramework.md) | the UI layer: decisions, what is built, what comes next |
+| [Backlog](Design/Backlog.md) | designed or wanted work that waits for the foundations and the editor |
 | [World](Design/World.md) | the step 2 design of the world, and how it compares with Unreal |
 | [Moon Insights](Design/Insights.md) | the profiler: capture API, the Insights panel, the plan for the viewer |
 | [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |
