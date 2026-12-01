@@ -249,20 +249,24 @@ Classify each part of a change before you edit:
 
 ## Tool Layout
 
-A tool of a program, such as a panel of the editor, lives in a folder named after it, with three folders inside:
+A tool of a program, such as a panel of the editor, lives in a folder named after it, on both sides of its module: what other code may use goes under `Public/`, the rest under `Private/`.
 
 ```text
+Programs/Editor/Public/OutlinerPanel/
+    Library/Outliner.h       FOutliner: the tool's public API, static functions
+    Data/OutlinerData.h      FOutlinerData: the tool's state, the one source of truth for the tool
 Programs/Editor/Private/OutlinerPanel/
-    UI/        SOutlinerPanel: draws the tool; it reads and changes the tool only through the library
-    Library/   FOutliner: static functions, the tool's public API and its internal steps
-    Data/      FOutlinerData: the tool's state, the one source of truth for the tool
+    Library/Outliner.cpp     the library's code, and headers of internal steps no other code needs
+    UI/OutlinerPanel.h, .cpp SOutlinerPanel: draws the tool; it reads and changes the tool only through the library
 ```
+
+Both `Public/` and `Private/` are include roots, so a tool's files are included by the same path from either side, such as `"OutlinerPanel/Library/Outliner.h"`.
 
 | Folder | Holds | Rules |
 | --- | --- | --- |
-| `UI/` | `S` classes | Draw, and pass what the user did to the library. They never read or write the data themselves |
-| `Library/` | `F` classes of static functions | The only code that reads and writes the tool's data. A function takes the data it works on as a parameter; the library keeps no state of its own |
-| `Data/` | `F` structs | Plain data: no logic beyond trivial accessors. The library reads and writes it; nothing else does |
+| `UI/` | `S` classes, under `Private/` | Draw, and pass what the user did to the library. They never read or write the data themselves |
+| `Library/` | `F` classes of static functions: the public header under `Public/`, the code and internal headers under `Private/` | The only code that reads and writes the tool's data. A function takes the data it works on as a parameter; the library keeps no state of its own |
+| `Data/` | `F` structs, under `Public/` | Plain data: no logic beyond trivial accessors. The library reads and writes it; nothing else does |
 
 - What another tool or the program needs from a tool goes through the tool's library, never its data or its UI.
 - A tool too small to need its data, such as a dialog with no state, has only `UI/` and `Library/`.
