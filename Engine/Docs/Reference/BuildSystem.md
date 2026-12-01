@@ -100,9 +100,11 @@ A project's presets set `ENGINE_DIR`, the engine's location. `Build.sh` always p
 | Folder | Content |
 | --- | --- |
 | `<root>/Intermediate/<Configuration>/` | CMake and Ninja files, object files, downloaded libraries |
-| `<root>/Binaries/<Configuration>/` | executables: Launcher, `*Tests`, the game |
+| `<root>/Binaries/<Configuration>/` | executables: Launcher, `*Tests`, the game, its editor and its CLI; and `ThirdPartyNotices.txt` |
 
 `<root>` is the folder whose `CMakeLists.txt` was built: `Engine/` or the project folder.
+
+After each program or game builds, the build copies `ThirdPartyNotices.txt` next to it. The file holds every license text in `Engine/ThirdParty/Licenses/`, plus the UI fonts' and icons' licenses, as those licenses require ([Licenses](Licenses.md#what-the-engine-ships)). The build writes it once per configure, from whatever texts that folder holds.
 
 ## Speed
 

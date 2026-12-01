@@ -17,6 +17,10 @@
 #   engine_register_dependency(ShortName Target)
 #       Gives a third-party CMake target a short name for dependency lists
 #
+# Every program and game executable gets ThirdPartyNotices.txt next to it: the license
+# texts of the third-party code inside it, which those licenses require to travel with
+# the program
+#
 # Dependencies are written by short name: modules by their module name, third-party
 # libraries by their registered name. Unknown names are reported once the whole build
 # has been read
@@ -130,6 +134,39 @@ function(engine_module Name)
     _engine_add_module_tests(${Name})
 endfunction()
 
+# Writes ThirdPartyNotices.txt once per build folder, from the license texts in
+# ThirdParty/Licenses and the UI module's font and icon licenses
+function(_engine_third_party_notices OutVariable)
+    set(Notices "${CMAKE_BINARY_DIR}/ThirdPartyNotices.txt")
+    get_property(Written GLOBAL PROPERTY ENGINE_NOTICES_WRITTEN)
+    if(NOT Written)
+        file(GLOB LicenseFiles CONFIGURE_DEPENDS
+            "${ENGINE_DIR}/ThirdParty/Licenses/*.txt"
+            "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-OFL.txt"
+            "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-LICENSE.txt")
+        list(SORT LicenseFiles)
+        set(Text "Third-party notices\n\nThis program contains code, fonts and icons from the projects below. Their licenses ask that these notices go with every copy.\n")
+        foreach(File IN LISTS LicenseFiles)
+            get_filename_component(Name "${File}" NAME_WE)
+            file(READ "${File}" Content)
+            string(APPEND Text "\n\n==================== ${Name} ====================\n\n${Content}")
+        endforeach()
+        file(WRITE "${Notices}.new" "${Text}")
+        file(COPY_FILE "${Notices}.new" "${Notices}" ONLY_IF_DIFFERENT)
+        file(REMOVE "${Notices}.new")
+        set_property(GLOBAL PROPERTY ENGINE_NOTICES_WRITTEN TRUE)
+    endif()
+    set(${OutVariable} "${Notices}" PARENT_SCOPE)
+endfunction()
+
+# Copies ThirdPartyNotices.txt next to Target's executable after each build
+function(_engine_ship_notices Target)
+    _engine_third_party_notices(Notices)
+    add_custom_command(TARGET ${Target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${Notices}" "$<TARGET_FILE_DIR:${Target}>/ThirdPartyNotices.txt"
+        VERBATIM)
+endfunction()
+
 function(engine_program Name)
     cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "DEPS;LINUX_DEPS;WINDOWS_DEPS;SMOKE_TEST_ARGUMENTS")
     if(Arg_UNPARSED_ARGUMENTS)
@@ -151,6 +188,7 @@ function(engine_program Name)
     _engine_resolve_dependencies(Targets ${Name} ${Arg_DEPS})
     _engine_platform_dependencies(PlatformTargets ${Name} "${Arg_LINUX_DEPS}" "${Arg_WINDOWS_DEPS}")
     target_link_libraries(${Name} PRIVATE EngineSettings ${Targets} ${PlatformTargets})
+    _engine_ship_notices(${Name})
 
     if(Arg_SMOKE_TEST_ARGUMENTS)
         add_test(NAME ${Name}.Smoke COMMAND ${Name} ${Arg_SMOKE_TEST_ARGUMENTS})
@@ -182,6 +220,7 @@ function(engine_project Name)
     set_target_properties(${Name}Game PROPERTIES OUTPUT_NAME "${Name}")
     _engine_resolve_dependencies(GameTargets ${Name}Game GameProgram ${Arg_MODULES} ${Arg_ENGINE})
     target_link_libraries(${Name}Game PRIVATE EngineSettings ${GameTargets})
+    _engine_ship_notices(${Name}Game)
 
     # Smoke test: start the game with an invisible window and quit after a few frames
     add_test(NAME ${Name}Game.Smoke COMMAND ${Name}Game -ExitAfterFrames=10)
@@ -196,6 +235,7 @@ function(engine_project Name)
         add_executable(${Name}Editor "${EditorMainFile}")
         _engine_resolve_dependencies(EditorTargets ${Name}Editor EditorProgram ${Arg_MODULES} ${Arg_ENGINE})
         target_link_libraries(${Name}Editor PRIVATE EngineSettings ${EditorTargets})
+        _engine_ship_notices(${Name}Editor)
         add_test(NAME ${Name}Editor.Smoke COMMAND ${Name}Editor -ExitAfterFrames=10)
         set_tests_properties(${Name}Editor.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
@@ -205,6 +245,7 @@ function(engine_project Name)
         add_executable(${Name}CLI "${CliMainFile}")
         _engine_resolve_dependencies(CliTargets ${Name}CLI CliProgram ${Arg_MODULES} ${Arg_ENGINE})
         target_link_libraries(${Name}CLI PRIVATE EngineSettings ${CliTargets})
+        _engine_ship_notices(${Name}CLI)
         add_test(NAME ${Name}CLI.Smoke COMMAND ${Name}CLI help entity.list)
     endif()
 endfunction()

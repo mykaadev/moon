@@ -8,6 +8,8 @@ You need: a module that will use the library, as in [guide 7](07-AddingAModule.m
 
 Before you add one, check the [dependency list](../Design/EngineGuide.md#13-dependencies): it says which libraries the engine plans to use, and when. A new library comes in with the work that needs it.
 
+Check its license first. It must be on the allowed list in [Licenses](../Reference/Licenses.md#licenses-that-may-come-in), and so must every part it bundles or pulls in. A small library is usually better written as Moon's own, with the library as a model ([Writing our own from a model](../Reference/Licenses.md#writing-our-own-from-a-model)).
+
 ## Step 1: Find a release archive URL
 
 For example a GitHub tag archive:
@@ -55,7 +57,11 @@ engine_register_dependency(Example ThirdPartyExample)
 
 `SYSTEM` keeps the library's own warnings out of your build output.
 
-## Step 4: Use it from a module
+## Step 4: Keep its license
+
+Copy the library's license text to `Engine/ThirdParty/Licenses/<Library>-LICENSE.txt`, and its `NOTICE` file, if it has one, to `<Library>-NOTICE.txt`. Do the same for each bundled part that has a license of its own. The build puts every text in that folder into the `ThirdPartyNotices.txt` it writes next to each program, so the notices ship with no further step. A library used only by tests goes in `Licenses/Tests/` instead, which is not shipped.
+
+## Step 5: Use it from a module
 
 ```cmake
 engine_module(MyModule
@@ -67,7 +73,7 @@ engine_module(MyModule
 
 - Prefer `PRIVATE_DEPS` and keep the library's types out of your module's public headers ([public or private dependency?](07-AddingAModule.md#public-or-private-dependency)). If gameplay code needs the functionality, wrap it in an engine type, as the renderer wraps stb_truetype in `MFont`.
 - Configure libraries without exceptions where they support it; engine code does not use exceptions.
-- To upgrade, change the URL and hash, then build with `--clean`.
+- To upgrade, change the URL and hash, then build with `--clean`. Check whether the license changed, and copy the new text if it did.
 
 ## Next
 

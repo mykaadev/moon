@@ -263,6 +263,12 @@ Both `Public/` and `Private/` are include roots, so a tool's files are included 
 - What another tool or the program needs from a tool goes through the tool's library, never its data or its UI.
 - A tool too small to need its data, such as a dialog with no state, has only `UI/` and `Library/`.
 
+## Licenses
+
+- Code, libraries, fonts, icons, sounds and art come in only under a license on the allowed list in [Licenses](Licenses.md#licenses-that-may-come-in): MIT, BSD, zlib, ISC, Boost, Apache 2.0, public domain, and the SIL Open Font License for fonts. Never copyleft, non-commercial, proprietary or unlicensed.
+- A library's license text goes into `Engine/ThirdParty/Licenses/` in the same change that adds it.
+- Writing our own from a model means no copied code ([Writing our own from a model](Licenses.md#writing-our-own-from-a-model)).
+
 ## CMake
 
 - The `CMakeLists.txt` of a module is one `engine_module(...)` call. The file of a project is one `engine_project(...)` call. Raw CMake stays in `Engine/CMake/`.

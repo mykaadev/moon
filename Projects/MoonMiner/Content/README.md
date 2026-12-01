@@ -7,6 +7,7 @@
 | `Input/` | The input contexts, actions and bindings |
 | `Prefabs/` | `Crystal`, placed on every rock, and `Flame`, placed on the ship, made in the editor with prefab.create |
 | `Sprites/` | Original sprites, made for this game |
+| `Sounds/` | Original sounds, synthesized for this game |
 | `Fonts/` | JetBrains Mono Bold, under the SIL Open Font License (`JetBrainsMono-OFL.txt`) |
 
 Every asset has a `.meta` file next to it with its asset id. Keep the two files together when you move or rename one.

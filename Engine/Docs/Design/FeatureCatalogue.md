@@ -8,6 +8,8 @@ This page names other engines and products on purpose: what people already use s
 
 - **Keep it simple.** Moon is not trying to have every feature. An entry is built in its smallest form that serves Moon Miner and the editor, and grows only when a game needs more.
 - **Libraries are models first.** When a library is small (a single file, or a few thousand lines), Moon writes its own version and uses the library as a model: it reads how the library solves the problem, then writes a simpler version in Moon's style. No code is copied. Moon's version must work as well as the model and be at least as fast; when the model is faster, Moon's version learns why and does the same.
+- **Licenses first.** Every library, model, font and asset follows [Licenses](../Reference/Licenses.md): only permissive licenses, their texts shipped with every program, and no code copied from a model.
+- **Only the files we need.** A library that ships as a single header or a few files is fetched as those files, not as its whole repository.
 - **Large, hard libraries are used.** Moon uses a library only when it is large and solves a hard problem well, such as a platform layer, a physics engine, a shader compiler or a mesh optimizer.
 - **One way to do each thing.** Each area has one choice, not a list of alternatives. Shaders are written in Slang. Game UI is built on Moon's own UI layer. Gameplay is C++, with Lua as an option.
 
@@ -498,6 +500,7 @@ Every entry has the same fields.
 - **Prior art and references:** [Unreal Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime), [Lua](https://www.lua.org), [sol2](https://github.com/ThePhD/sol2) (a model for bindings).
 - **Depends on:** reflection (built), so the world's state survives a swap and bindings need no hand-written glue; game modules as shared libraries in Development builds; the command registry (built) for what scripts may do.
 - **Rough size:** M for hot compile; M for Lua with generated bindings.
+- **Moon Miner stays C++.** Its code is never converted to Lua. If Lua comes in, a second, Lua version of Moon Miner may sit beside the C++ one, so the two can be compared.
 - **Suggested roadmap step:** hot compile in 6, with the editor; Lua after V0.1, if a game wants it.
 
 ## Summary

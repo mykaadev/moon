@@ -55,6 +55,7 @@ How each part works. Look things up here; you do not need to read these in order
 | [Projects and the Launcher](Reference/ProjectsAndLauncher.md) | `.project` files, templates, how the Launcher opens a project |
 | [Editor](Reference/Editor.md) | `<Project>Editor`: the edit world and the play world, the viewport, Outliner, Details, Content Browser, the play commands |
 | [Coding Standard](Reference/CodingStandard.md) | naming, formatting, comments, header layout, types, ownership, errors versus checks, code placement, tests |
+| [Licenses](Reference/Licenses.md) | which licenses may come in, the notices every program ships with, checking a library before it comes in, writing our own from a model |
 
 ## Design
 
