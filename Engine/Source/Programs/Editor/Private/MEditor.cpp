@@ -24,7 +24,7 @@
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
 #include "FPrefabCommands.h"
 #include "MProjectBuildTask.h"
-#include "FProjectDescriptor.h"
+#include "Projects/Library/FProjects.h"
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 #include "UI/SUI.h"
 #include "UI/MUIContext.h"
@@ -541,13 +541,13 @@ TResult<FCommandResult> MEditor::SetStartupScene()
         return MakeError("{} is not an asset yet; save it with a name first.", Scene->GetName());
     }
     const FString ProjectFile = FPath::Combine(FPath::GetDirectory(FPath::Normalize(Registry.GetContentDirectory())), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
-    TResult<FProjectDescriptor> Project = FProjectDescriptor::Load(ProjectFile);
+    TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(ProjectFile);
     if (Project.IsError())
     {
         return Project.GetError();
     }
     Project->StartupScene = Found->Id;
-    if (const TResult<void> Saved = Project->Save(ProjectFile); Saved.IsError())
+    if (const TResult<void> Saved = FProjects::SaveDescriptor(*Project, ProjectFile); Saved.IsError())
     {
         return Saved.GetError();
     }

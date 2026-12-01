@@ -8,7 +8,7 @@ This page follows Moon Miner from its `main()` to the moment its first behaviour
 main()                                  <Project>/Intermediate/<Configuration>/Generated/MoonMinerGameMain.cpp
 └─ RunGameProgram                       Programs/Game/Private/GameProgram.cpp
    ├─ MCommandLine::Parse, -Verbose
-   ├─ FProjectDescriptor::Load          MoonMiner.project
+   ├─ FProjects::LoadDescriptor         MoonMiner.project
    ├─ FApplicationDesc, ApplyCommandLine
    ├─ MApplication::Create              Runtime/Engine/Private/Application/Application.cpp
    │  ├─ InitializeSettings             settings files, command line, the engine's settings
@@ -54,7 +54,7 @@ int main(int ArgumentCount, char** Arguments)
 
 ## 2. The command line and the project file
 
-[`RunGameProgram`](../../Source/Programs/Game/Private/GameProgram.cpp) is the code that every game shares. It first parses the arguments into an [`MCommandLine`](CoreUtilities.md#command-line-mcommandline); `-Verbose` lowers the log level at once, so even the first messages show. Then it [finds the project file](ProjectsAndLauncher.md#how-a-game-finds-its-project): `-Project=File`, or `MoonMiner.project` two folders above the executable. `FProjectDescriptor::Load` ([FProjectDescriptor.cpp](../../Source/Runtime/Projects/Private/FProjectDescriptor.cpp)) reads and checks it. A missing or broken file ends the program with exit code 1, before any window opens.
+[`RunGameProgram`](../../Source/Programs/Game/Private/GameProgram.cpp) is the code that every game shares. It first parses the arguments into an [`MCommandLine`](CoreUtilities.md#command-line-mcommandline); `-Verbose` lowers the log level at once, so even the first messages show. Then it [finds the project file](ProjectsAndLauncher.md#how-a-game-finds-its-project): `-Project=File`, or `MoonMiner.project` two folders above the executable. `FProjects::LoadDescriptor` ([FProjects.cpp](../../Source/Runtime/Projects/Private/Projects/Library/FProjects.cpp)) reads and checks it. A missing or broken file ends the program with exit code 1, before any window opens.
 
 The game program then fills an [`FApplicationDesc`](EngineModule.md#fapplicationdesc):
 

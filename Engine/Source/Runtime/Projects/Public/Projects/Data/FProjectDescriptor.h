@@ -14,24 +14,9 @@
 //     StartupScene = "0e7c2d51-6a8b-4f1e-9b3c-2d4a5e6f7a8b"
 //
 // The file is named after the project (Sandbox.project) and is in the root folder of
-// the project
+// the project. FProjects reads, writes and checks it
 struct FProjectDescriptor final
 {
-public: // Functions
-    /** Reads and validates a .project file */
-    [[nodiscard]] static TResult<FProjectDescriptor> Load(FStringView FilePath);
-
-    /** Writes the descriptor, and replaces the file when it exists */
-    TResult<void> Save(FStringView FilePath) const;
-
-    /**
-     * Checks that Name can name a project. The name becomes a folder, a C++ class prefix
-     * and build target names, so it starts with a letter, contains only letters, digits
-     * and underscores, has at most 32 characters, and is not a name that the engine build
-     * already uses
-     */
-    [[nodiscard]] static TResult<void> ValidateName(FStringView Name);
-
 public: // Variables
     /** The extension of project files, without the dot */
     static constexpr FStringView FileExtension = "project";
@@ -53,8 +38,4 @@ public: // Variables
 
     /** The scene that the game starts in, and that the editor opens. Invalid when the project has none */
     FAssetId StartupScene;
-
-private:
-    /** The longest project name, in characters */
-    static constexpr int32 MaxNameLength = 32;
 };

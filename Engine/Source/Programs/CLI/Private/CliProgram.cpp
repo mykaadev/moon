@@ -7,7 +7,7 @@
 #include "FileSystem/FPath.h"
 #include "MSceneDocument.h"
 #include "FPrefabCommands.h"
-#include "FProjectDescriptor.h"
+#include "Projects/Data/FProjectDescriptor.h"
 #include "MTransactions.h"
 #include "World/MComponentRegistry.h"
 #include "World/MPrefabLibrary.h"

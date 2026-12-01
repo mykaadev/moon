@@ -50,7 +50,7 @@ This rule has high priority.
 
 - Order of precedence: a template is `T`, an interface `I`, an enum `E`. A class that draws UI is `S`, and only such a class: a registry, a loader, the state behind the UI or a helper that computes is not `S`, even in the UI module. Otherwise plain data, value types and libraries of static functions are `F`, and every other class is `M`.
 - A value type is small, copied freely, and compared by its value: math types, strings, ids, colors and handles (`FVector`, `FString`, `FAssetId`, `FEntityId`). Its functions work on the value itself, and never change anything outside it. A class whose functions change state it keeps for longer, such as a camera that moves, a random stream, a parsed command line, a lock, or an entity handle whose functions add and remove components, is not a value type: it is `M`, even when it is small.
-- The data that UI classes use stays `F`: `FUIStyle`, `FUIColumn`, `FUILayout`, `FUIPanelDesc`. A class that draws and also owns other things, such as the Launcher's client, which owns its settings file and build tasks, keeps `M`; its drawing moves into an `S` class of its own, and its logic into a library ([Tool layout](#tool-layout)).
+- The data that UI classes use stays `F`: `FUIStyle`, `FUIColumn`, `FUILayout`, `FUIPanelDesc`. A class that draws and also owns other things, such as the Launcher's client, which owns its settings file and build tasks, keeps `M`; its drawing moves into an `S` class of its own, and its logic into a library ([Module layout](#module-layout)).
 - Use PascalCase for types, functions, variables, parameters, constants, and enum values. Exceptions: `main`, and the functions that the standard library calls (`begin`, `end`, `format`, `parse`).
 - Name a file after its main type, with the prefix: `FProjectDescriptor` goes in `FProjectDescriptor.h`, `SProjectBrowser` in `SProjectBrowser.cpp`. One main type goes in each header. A few files have no main type and keep a plain name: program entry points (`GameProgram.cpp`, `LauncherMain.cpp`), test files (`StringTests.cpp`), umbrella headers (`CoreMinimal.h`), and headers that gather several small types of equal weight (`Components.h`, `UITypes.h`, `InputDevices.h`).
 - End a template parameter name with `Type`: `ElementType`, `ArgTypes`, `PredicateType`.
@@ -239,29 +239,37 @@ Classify each part of a change before you edit:
 - A core runtime module has no optional plugin dependency.
 - Each engine feature names the game or the tool that needs it.
 
-## Tool Layout
+## Module Layout
 
-A tool of a program, such as a panel of the editor, lives in a folder named after it, on both sides of its module: what other code may use goes under `Public/`, the rest under `Private/`.
+Every module (in `Runtime/`, `Developer/`, `Programs/` and a project's `Source/`) is split into **areas**: one folder per system or tool, with the same name under `Public/` and `Private/`. What other code may use goes under `Public/`; the rest under `Private/`. Both are include roots, so a file is included by the same path from either side, such as `"Audio/MAudio.h"` or `"OutlinerPanel/Library/FOutliner.h"`.
+
+Inside an area, each kind of code has one place:
 
 ```text
-Programs/Editor/Public/OutlinerPanel/
-    Library/Outliner.h       FOutliner: the tool's public API, static functions
-    Data/OutlinerData.h      FOutlinerData: the tool's state, the one source of truth for the tool
-Programs/Editor/Private/OutlinerPanel/
-    Library/Outliner.cpp     the library's code, and headers of internal steps no other code needs
-    UI/OutlinerPanel.h, .cpp SOutlinerPanel: draws the tool; it reads and changes the tool only through the library
+Runtime/Engine/Public/Audio/
+    AudioTypes.h             the area's enums, small structs and forward declarations
+    MAudio.h                 MAudio: a system that owns state or resources and has a lifecycle
+    Data/FSoundSettings.h    F structs: plain data
+    Library/FSoundMath.h     F classes of static functions: the logic over the data
+Runtime/Engine/Private/Audio/
+    MAudio.cpp               the system's code
+    Library/FSoundMath.cpp   the library's code, and headers of internal steps no other code needs
+    UI/SSoundPanel.h, .cpp   S classes that draw
 ```
 
-Both `Public/` and `Private/` are include roots, so a tool's files are included by the same path from either side, such as `"OutlinerPanel/Library/Outliner.h"`.
-
-| Folder | Holds | Rules |
+| Place | Holds | Rules |
 | --- | --- | --- |
-| `UI/` | `S` classes, under `Private/` | Draw, and pass what the user did to the library. They never read or write the data themselves |
-| `Library/` | `F` classes of static functions: the public header under `Public/`, the code and internal headers under `Private/` | The only code that reads and writes the tool's data. A function takes the data it works on as a parameter; the library keeps no state of its own |
-| `Data/` | `F` structs, under `Public/` | Plain data: no logic beyond trivial accessors. The library reads and writes it; nothing else does |
+| `<Area>Types.h` | the area's enums, small plain structs, constants and forward declarations | Includes only `CoreMinimal.h` and other `Types` headers. Code that only names a type includes this header, not the header of a whole system, so each file includes little |
+| area root | `M` classes, and value types that are the area's main subject (`FVector`, `FString`, `TArray`) | An `M` class owns its state and changes it through its own functions |
+| `Data/` | `F` structs: plain data, the single source of truth of a tool or a library | No logic beyond trivial accessors. Only the area's library writes it |
+| `Library/` | `F` classes of static functions: the public header under `Public/`, the code and internal headers under `Private/` | Takes the data it works on as a parameter and keeps no state of its own. Reading and writing a file of some data (`FLauncherSettingsFile` reads and writes `FLauncherSettings`) is library work, not a function of the data |
+| `UI/` | `S` classes, under `Private/` (or `Public/` when other modules draw them) | Draw, and pass what the user did to the library or the system. They never read or write data themselves |
 
-- What another tool or the program needs from a tool goes through the tool's library, never its data or its UI.
-- A tool too small to need its data, such as a dialog with no state, has only `UI/` and `Library/`.
+- An area has only the places it needs. A small area may be one `M` class and its `Types` header.
+- What another area needs goes through its library or its system, never its `Data/` or its `UI/`.
+- A data struct does not load, save or validate itself; a library does. Value types keep the operations on their own value (`FVector::Length`, `FString::Split`).
+- Tests stay in the module's `Tests/` folder.
+- An editor tool is an area like any other: `Programs/Editor/Public/OutlinerPanel/` holds `Library/FOutliner.h` and `Data/FOutlinerData.h`, and `Private/OutlinerPanel/UI/` holds `SOutlinerPanel`, which draws the tool and reads and changes it only through the library.
 
 ## Licenses
 

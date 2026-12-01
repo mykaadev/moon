@@ -4,7 +4,7 @@
 #include "FileSystem/FPath.h"
 #include "Misc/MCommandLine.h"
 #include "Platform/FPlatformPaths.h"
-#include "FProjectDescriptor.h"
+#include "Projects/Library/FProjects.h"
 
 static constexpr FLogCategory LogGameProgram{"GameProgram"};
 
@@ -37,7 +37,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     }
 
     const FString ProjectFile = FGameProjectLocator::FindProjectFile(CommandLine, ProjectName);
-    const TResult<FProjectDescriptor> Project = FProjectDescriptor::Load(ProjectFile);
+    const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(ProjectFile);
     if (Project.IsError())
     {
         return MakeError("{} Pass -Project=<path to {}.project> when the executable is not in its project.", Project.GetError().Message, ProjectName);

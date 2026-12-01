@@ -6,6 +6,7 @@
 #include "MLauncher.h"
 #include "Misc/MCommandLine.h"
 #include "Platform/FPlatformPaths.h"
+#include "Projects/Library/FProjects.h"
 
 static constexpr FLogCategory LogLauncherMain{"Launcher"};
 
@@ -22,7 +23,7 @@ public: // Functions
         const FString Location = CommandLine.GetValue("Location").Get(FFileSystem::GetCurrentDirectory());
         const FString TemplateName = CommandLine.GetValue("Template").Get("Blank");
 
-        const TResult<TArray<FProjectTemplate>> Templates = FProjectTemplate::FindAll(FPath::Combine(EngineDirectory, "Templates"));
+        const TResult<TArray<FProjectTemplate>> Templates = FProjects::FindTemplates(FPath::Combine(EngineDirectory, "Templates"));
         if (Templates.IsError())
         {
             FLog::Error(LogLauncherMain, "{}", Templates.GetError().Message);
@@ -38,7 +39,7 @@ public: // Functions
             return 1;
         }
 
-        const TResult<FString> ProjectFile = Template->CreateProject(Name, FPath::MakeAbsolute(Location), EngineDirectory);
+        const TResult<FString> ProjectFile = FProjects::CreateFromTemplate(*Template, Name, FPath::MakeAbsolute(Location), EngineDirectory);
         if (ProjectFile.IsError())
         {
             FLog::Error(LogLauncherMain, "{}", ProjectFile.GetError().Message);

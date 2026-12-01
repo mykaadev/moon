@@ -8,7 +8,7 @@
 #include "MEditor.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "FProjectDescriptor.h"
+#include "Projects/Library/FProjects.h"
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 
@@ -190,7 +190,7 @@ public: // Functions
     [[nodiscard]] static FProjectSettings::FResult SaveProject(MEditor& Editor, const FProjectDescriptor& Project)
     {
         const FString File = Editor.GetProjectFile();
-        if (const TResult<void> Saved = Project.Save(File); Saved.IsError())
+        if (const TResult<void> Saved = FProjects::SaveDescriptor(Project, File); Saved.IsError())
         {
             return {.Message = Saved.GetError().Message, .bFailed = true};
         }
@@ -496,7 +496,7 @@ FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, ME
 {
     FProjectFileView View;
     const FString File = Editor.GetProjectFile();
-    const TResult<FProjectDescriptor> Loaded = FProjectDescriptor::Load(File);
+    const TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(File);
     if (Loaded.IsError())
     {
         View.Error = Loaded.GetError().Message;
@@ -518,7 +518,7 @@ FProjectSettings::FResult FProjectSettings::TypeProjectField(FProjectSettingsDat
     {
         return {};
     }
-    TResult<FProjectDescriptor> Loaded = FProjectDescriptor::Load(Editor.GetProjectFile());
+    TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
     if (Loaded.IsError())
     {
         return {.Message = Loaded.GetError().Message, .bFailed = true};
@@ -534,7 +534,7 @@ FProjectSettings::FResult FProjectSettings::TypeProjectField(FProjectSettingsDat
 
 FProjectSettings::FResult FProjectSettings::SetProjectAsset(MEditor& Editor, EProjectField Field, FAssetId Id)
 {
-    TResult<FProjectDescriptor> Loaded = FProjectDescriptor::Load(Editor.GetProjectFile());
+    TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
     if (Loaded.IsError())
     {
         return {.Message = Loaded.GetError().Message, .bFailed = true};

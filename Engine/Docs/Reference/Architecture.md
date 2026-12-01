@@ -110,7 +110,7 @@ The engine is compiled as part of each project's build instead of being installe
 ## How the Launcher opens a project
 
 ```text
-Open ──► FProjectDescriptor::Load(Sandbox.project)        validate the file
+Open ──► FProjects::LoadDescriptor(Sandbox.project)     validate the file
      ──► FAssetImporter::ImportNewFiles(Projects/Sandbox/Content)   .meta files for new content
      ──► MProcess::Create(Engine/Build.sh <Config> --project Projects/Sandbox)
           (output streamed into the Launcher's log every frame)

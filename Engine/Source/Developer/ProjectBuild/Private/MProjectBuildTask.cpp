@@ -4,13 +4,13 @@
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "Platform/MProcess.h"
-#include "FProjectDescriptor.h"
+#include "Projects/Library/FProjects.h"
 
 static constexpr FLogCategory LogProjectBuild{"Build"};
 
 TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, ETarget Target, bool bOnlyTheGame)
 {
-    const TResult<FProjectDescriptor> Descriptor = FProjectDescriptor::Load(ProjectFile);
+    const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile);
     if (Descriptor.IsError())
     {
         return Descriptor.GetError();

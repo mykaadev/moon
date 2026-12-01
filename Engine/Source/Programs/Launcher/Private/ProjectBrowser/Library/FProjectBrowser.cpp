@@ -5,7 +5,7 @@
 #include "Platform/FPlatformPaths.h"
 #include "Platform/FPlatformShell.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
-#include "FProjectDescriptor.h"
+#include "Projects/Library/FProjects.h"
 
 #include <chrono>
 #include <ctime>
@@ -212,7 +212,7 @@ void FProjectBrowser::CancelBuild(FProjectBrowserData& Data)
 void FProjectBrowser::CreateProject(FProjectBrowserData& Data)
 {
     const FString Folder = FPath::Normalize(Data.NewProjectFolder);
-    const TResult<FString> ProjectFile = Data.Templates[Data.SelectedTemplate].CreateProject(Data.NewProjectName, Folder, Data.EngineDirectory);
+    const TResult<FString> ProjectFile = FProjects::CreateFromTemplate(Data.Templates[Data.SelectedTemplate], Data.NewProjectName, Folder, Data.EngineDirectory);
     if (ProjectFile.IsError())
     {
         ShowError(Data, ProjectFile.GetError().Message);
@@ -221,11 +221,11 @@ void FProjectBrowser::CreateProject(FProjectBrowserData& Data)
 
     if (!Data.NewProjectDescription.IsEmpty())
     {
-        TResult<FProjectDescriptor> Descriptor = FProjectDescriptor::Load(ProjectFile.GetValue());
+        TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile.GetValue());
         if (Descriptor.IsOk())
         {
             Descriptor->Description = Data.NewProjectDescription;
-            if (const TResult<void> Saved = Descriptor->Save(ProjectFile.GetValue()); Saved.IsError())
+            if (const TResult<void> Saved = FProjects::SaveDescriptor(*Descriptor, ProjectFile.GetValue()); Saved.IsError())
             {
                 ShowError(Data, Saved.GetError().Message);
             }
@@ -330,7 +330,7 @@ TResult<void> FProjectBrowser::ValidateNewProject(const FProjectBrowserData& Dat
     {
         return MakeError("Enter a name.");
     }
-    if (const TResult<void> NameCheck = FProjectDescriptor::ValidateName(Data.NewProjectName); NameCheck.IsError())
+    if (const TResult<void> NameCheck = FProjects::ValidateName(Data.NewProjectName); NameCheck.IsError())
     {
         return NameCheck;
     }
@@ -565,7 +565,7 @@ void FProjectBrowser::RefreshProjects(FProjectBrowserData& Data)
         Project.OpenedAt = Data.Settings.OpenedTimes.FindRef(File);
         if (Project.bExists)
         {
-            const TResult<FProjectDescriptor> Descriptor = FProjectDescriptor::Load(File);
+            const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(File);
             if (Descriptor.IsOk())
             {
                 Project.Name = Descriptor->Name;
@@ -585,7 +585,7 @@ void FProjectBrowser::RefreshProjects(FProjectBrowserData& Data)
 
 void FProjectBrowser::RefreshTemplates(FProjectBrowserData& Data)
 {
-    const TResult<TArray<FProjectTemplate>> Found = FProjectTemplate::FindAll(FPath::Combine(Data.EngineDirectory, "Templates"));
+    const TResult<TArray<FProjectTemplate>> Found = FProjects::FindTemplates(FPath::Combine(Data.EngineDirectory, "Templates"));
     if (Found.IsError())
     {
         ShowError(Data, Found.GetError().Message);

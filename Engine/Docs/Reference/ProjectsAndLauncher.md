@@ -22,7 +22,7 @@ Description = "A place to try engine features."
 | `StartupData` | no | the asset id of the data file the game reads at startup; see [Assets](Assets.md#startup-data) |
 | `StartupScene` | no | the asset id of the scene the game starts in and the editor opens; see [Scenes](Scenes.md#the-startup-scene). The editor's **File → Set as Startup Scene** writes it |
 
-`FProjectDescriptor::Load(Path)` reads and validates it; `Save(Path)` writes it. [Guide 2](../Guides/02-CreatingAProject.md) creates a project with one.
+`FProjectDescriptor` is plain data; the `FProjects` library reads and validates a file into one (`FProjects::LoadDescriptor(Path)`) and writes one back (`FProjects::SaveDescriptor(Descriptor, Path)`). [Guide 2](../Guides/02-CreatingAProject.md) creates a project with one.
 
 ### How a game finds its project
 
@@ -37,7 +37,7 @@ The name becomes a folder, a C++ class prefix (`MSandboxGame`), a module and the
 - be at most 32 characters;
 - not be a name the engine build already uses (`Core`, `Engine`, `Projects`, `GameProgram`, `Launcher`, ...), compared without regard to case.
 
-`FProjectDescriptor::ValidateName(Name)` applies these rules and explains what is wrong. The reserved names are the [engine's modules](Architecture.md#modules) and programs.
+`FProjects::ValidateName(Name)` applies these rules and explains what is wrong. The reserved names are the [engine's modules](Architecture.md#modules) and programs.
 
 ## Project layout
 
@@ -138,8 +138,9 @@ On first start with no recent projects, it adds the projects found in the `Proje
 
 | Type | Module | Role |
 | --- | --- | --- |
-| `FProjectDescriptor` | Projects | load, save and validate `.project` files |
-| `FProjectTemplate` | Projects | find templates, create projects from them |
+| `FProjectDescriptor` | Projects | the contents of a `.project` file, as plain data |
+| `FProjectTemplate` | Projects | a template folder: its name, description and path |
+| `FProjects` | Projects | the library over both: load, save and validate `.project` files, find templates, create projects from them |
 | `MLauncher` | Launcher | the application client: starts the project browser, runs it each frame, and closes the launcher once a project's program started |
 | `FProjectBrowserData` | Launcher | the project browser's state: the settings, the project list, the new-project form and the build that opens a project; the single source of truth, which only `FProjectBrowser` writes |
 | `FProjectBrowser` | Launcher | the project browser's work, as static functions: list and select projects, create them from templates, build and open them, and describe the build output and each project's state for drawing |
@@ -147,6 +148,6 @@ On first start with no recent projects, it adds the projects found in the `Proje
 | `FLauncherSettings` | Launcher | what the launcher remembers between runs: recent projects, when each was opened, the last new-project folder and the build configuration |
 | `FLauncherSettingsFile` | Launcher | reads and writes `FLauncherSettings` as a TOML file, and keeps its recent list |
 
-The launcher's own code follows the [tool layout](CodingStandard.md#tool-layout): `Private/ProjectBrowser/` holds `Data/`, `Library/` and `UI/`. A program has no `Public/` folder, since nothing links against it.
+The launcher's own code follows the [tool layout](CodingStandard.md#module-layout): `Private/ProjectBrowser/` holds `Data/`, `Library/` and `UI/`. A program has no `Public/` folder, since nothing links against it.
 | `MProjectBuildTask` | ProjectBuild | import content, build, then start the game, the editor or nothing; the Launcher's Open and the editor's Build & Run use it |
 | [`FAssetImporter`](Assets.md#importing-fassetimporter) | Authoring | create the `.meta` files of new content |
