@@ -10,7 +10,7 @@
 #include "CommandPalette/UI/CommandPalette.h"
 #include "Console/Console.h"
 #include "ContentBrowserPanel/UI/ContentBrowserPanel.h"
-#include "DetailsPanel.h"
+#include "DetailsPanel/UI/DetailsPanel.h"
 #include "CommandsPanel/UI/CommandsPanel.h"
 #include "ProblemsPanel/UI/ProblemsPanel.h"
 #include "MainWindow/UI/EditorStatusBar.h"
