@@ -158,9 +158,9 @@ class Component extends DCLogic {
     };
     const labels = F.names ? [['Miner', mx, my], ['Drone_01 · Patrol', dx, dy], ['Acid_Pool', acid[0] + acid[2] / 2, acid[1]], ['Base', base[0] + base[2] / 2, base[1]]].map(([txt, x, y]) => ({ t: txt, x: (x / 10).toFixed(2), y: (y / 6.2).toFixed(2) })) : [];
     const defs = [
-      ['Physics', [['static', 'Static colliders', '#7DCB9A', rocks.length + 1], ['dynamic', 'Moving bodies', '#86A9F4', 2], ['triggers', 'Triggers', '#E6B061', ores.length + 1], ['contacts', 'Contacts', '#EE7D86', contacts.length], ['vel', 'Velocities', '#C2A6F4', 1]]],
-      ['Gameplay', [['path', 'AI paths', '#F2A27E', 1], ['ray', 'Drill ray', '#EE6B6B', drilling ? 1 : 0], ['zones', 'Ore spawn zones', '#8FD3E0', 2]]],
-      ['Level', [['grid', 'Tile collision', 'rgba(238,125,134,.7)', 96], ['bounds', 'Bounds', '#A0A7B4', rocks.length + 2], ['names', 'Entity names', '#E4E7EC', 4]]]
+      ['Physics', [['static', 'Static Colliders', '#7DCB9A', rocks.length + 1], ['dynamic', 'Moving Bodies', '#86A9F4', 2], ['triggers', 'Triggers', '#E6B061', ores.length + 1], ['contacts', 'Contacts', '#EE7D86', contacts.length], ['vel', 'Velocities', '#C2A6F4', 1]]],
+      ['Gameplay', [['path', 'AI Paths', '#F2A27E', 1], ['ray', 'Drill Ray', '#EE6B6B', drilling ? 1 : 0], ['zones', 'Ore Spawn Zones', '#8FD3E0', 2]]],
+      ['Level', [['grid', 'Tile Collision', 'rgba(238,125,134,.7)', 96], ['bounds', 'Bounds', '#A0A7B4', rocks.length + 2], ['names', 'Entity Names', '#E4E7EC', 4]]]
     ];
     const groups = defs.map(([name, list]) => ({ name, flags: list.map(([k, label, c, count], i) => ({ label, c, count, on: !!F[k], bg: ROW[i % 2], toggle: () => this.setState({ f: Object.assign({}, F, { [k]: !F[k] }) }) })) }));
     const set = (v) => { const o = {}; Object.keys(F).forEach((k) => { o[k] = v; }); return o; };

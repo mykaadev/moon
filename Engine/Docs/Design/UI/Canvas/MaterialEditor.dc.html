@@ -61,17 +61,17 @@ input[type=range]{height:14px;margin:0}
     </div>
     <div style="flex: 1 1 20px"></div>
     <span style="color: #858D9B; padding-right: 4px">Preview</span>
-    <div role="radiogroup" aria-label="Preview shape" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115">
+    <div role="radiogroup" aria-label="Preview Shape" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115">
       <sc-for list="{{ shapes }}" as="o" hint-placeholder-count="3">
         <button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" disabled="{{ o.disabled }}" title="{{ o.tip }}" style="height: 22px; padding: 0 8px; border-radius: 2px; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
       </sc-for>
     </div>
-    <div role="radiogroup" aria-label="Preview background" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115">
+    <div role="radiogroup" aria-label="Preview Background" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115">
       <sc-for list="{{ bgs }}" as="o" hint-placeholder-count="3">
         <button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height: 22px; padding: 0 8px; border-radius: 2px; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
       </sc-for>
     </div>
-    <label style="display: flex; align-items: center; gap: 5px; color: #C5CAD3; padding: 0 6px"><input type="checkbox" checked="{{ animate }}" onChange="{{ toggleAnimate }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Animate time</label>
+    <label style="display: flex; align-items: center; gap: 5px; color: #C5CAD3; padding: 0 6px"><input type="checkbox" checked="{{ animate }}" onChange="{{ toggleAnimate }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Animate Time</label>
   </div>
 
   <div style="flex: none; display: flex; flex-wrap: wrap; min-height: 580px">

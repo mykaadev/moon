@@ -58,7 +58,7 @@ input{font:inherit;color:inherit}
     <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
     <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ grid }}" onChange="{{ toggleGrid }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Grid</label>
     <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ coll }}" onChange="{{ toggleColl }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Collision</label>
-    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ onlyActive }}" onChange="{{ toggleOnlyActive }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Dim other layers</label>
+    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ onlyActive }}" onChange="{{ toggleOnlyActive }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Dim Other Layers</label>
     <div style="flex: 1 1 20px"></div>
     <span class="mono" style="font-size: 11px; color: #858D9B">{{ status }}</span>
   </div>
@@ -97,17 +97,17 @@ input{font:inherit;color:inherit}
       <div class="scroll" style="flex: 1; min-height: 0">
         <div class="sec">Tilemap</div>
         <div class="row" style="background: #181B21"><span class="lab">Plane</span><div class="val"><div class="seg"><sc-for list="{{ planes }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" title="{{ o.tip }}" style="flex: 1; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div></div></div>
-        <div class="row" style="background: #1C1F26"><span class="lab">Size (tiles)</span><div class="val"><span class="mono" style="font-size: 11px">{{ cols }} × {{ rows }}</span></div></div>
-        <div class="row" style="background: #181B21"><span class="lab">Tile size</span><div class="val"><span class="mono" style="font-size: 11px">32 px · 64 cm</span></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Size (Tiles)</span><div class="val"><span class="mono" style="font-size: 11px">{{ cols }} × {{ rows }}</span></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Tile Size</span><div class="val"><span class="mono" style="font-size: 11px">32 px · 64 cm</span></div></div>
         <div class="row" style="background: #1C1F26"><span class="lab">Tileset</span><div class="val"><a href="SpriteEditor.dc.html" class="mono" style="font-size: 11px; text-decoration: none">tiles_moon.png ›</a></div></div>
         <div class="sec">Layer · {{ layerName }}</div>
         <div class="row" style="background: #181B21"><span class="lab">Collision</span><div class="val"><span style="font-size: 11.5px; color: #A0A7B4">{{ layerColl }}</span></div></div>
-        <div class="row" style="background: #1C1F26"><span class="lab">Depth offset</span><div class="val"><span class="mono" style="font-size: 11px; color: #A0A7B4">{{ layerDepth }}</span></div></div>
-        <div class="row" style="background: #181B21"><span class="lab">Tiles painted</span><div class="val"><span class="mono" style="font-size: 11px">{{ layerCount }}</span></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Depth Offset</span><div class="val"><span class="mono" style="font-size: 11px; color: #A0A7B4">{{ layerDepth }}</span></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Tiles Painted</span><div class="val"><span class="mono" style="font-size: 11px">{{ layerCount }}</span></div></div>
         <div class="sec">Tile · {{ tileName }}</div>
         <div class="row" style="background: #181B21"><span class="lab">Collision</span><div class="val"><span style="font-size: 11.5px">{{ tileColl }}</span></div></div>
         <div class="row" style="background: #1C1F26"><span class="lab">Tags</span><div class="val"><span class="mono" style="font-size: 11px; color: #E6B061">{{ tileTags }}</span></div></div>
-        <div class="row" style="background: #181B21"><span class="lab">Auto-tile rule</span><div class="val"><span style="font-size: 11.5px; color: #A0A7B4">{{ tileRule }}</span></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Auto-tile Rule</span><div class="val"><span style="font-size: 11.5px; color: #A0A7B4">{{ tileRule }}</span></div></div>
         <div class="sec">History</div>
         <sc-for list="{{ history }}" as="h" hint-placeholder-count="3">
           <div style="height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: {{ h.bg }}"><span style="font-size: 10px; font-weight: 600; padding: 0 5px; border-radius: 3px; background: #1D2740; color: #A9C2F8">You</span><span class="mono" style="font-size: 11px; color: #C5CAD3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{ h.t }}</span></div>

@@ -51,12 +51,12 @@ input{font:inherit;color:inherit}
     <button class="tb" style="border: 1px solid #2B303A">Save</button>
     <button class="tb" onClick="{{ onReimport }}" style="border: 1px solid #2B303A">Reimport</button>
     <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
-    <span class="badge" style="background: #1C2A1A; color: #A9D18E">Sprite sheet</span>
+    <span class="badge" style="background: #1C2A1A; color: #A9D18E">Sprite Sheet</span>
     <span class="mono" style="font-size: 11px; color: #A0A7B4">Sprites/hero_sheet.png</span>
     <span class="mono" style="font-size: 10.5px; color: #6B7280">256 × 192 px · 51b0e3a9…c7e2</span>
     <div style="flex: 1 1 20px"></div>
     <span style="color: #858D9B">Slice</span>
-    <div class="seg" role="radiogroup" aria-label="Slice mode">
+    <div class="seg" role="radiogroup" aria-label="Slice Mode">
       <sc-for list="{{ modes }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" title="{{ o.tip }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for>
     </div>
     <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ showGrid }}" onChange="{{ toggleGrid }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Grid</label>
@@ -126,7 +126,7 @@ input{font:inherit;color:inherit}
       <sc-for list="{{ frames }}" as="f" hint-placeholder-count="8">
         <div style="height: 22px; display: grid; grid-template-columns: 40px minmax(0, 1fr) 150px 110px minmax(0, 1fr); align-items: center; background: {{ f.rowBg }}">
           <button onClick="{{ f.pick }}" class="mono" style="height: 22px; text-align: left; padding-left: 10px; font-size: 11px; color: #A0A7B4">{{ f.i }}</button>
-          <span style="padding: 0 6px"><input class="fld mono" aria-label="Frame name" value="{{ f.name }}" onChange="{{ f.rename }}"></span>
+          <span style="padding: 0 6px"><input class="fld mono" aria-label="Frame Name" value="{{ f.name }}" onChange="{{ f.rename }}"></span>
           <span class="mono" style="padding-left: 6px; font-size: 11px; color: #A0A7B4">{{ f.rect }}</span>
           <span style="padding-left: 6px; color: #A0A7B4">{{ pivotName }}</span>
           <span style="padding-left: 6px; color: {{ f.usedFg }}">{{ f.used }}</span>
@@ -215,21 +215,21 @@ class Component extends DCLogic {
     const seg = (key, opts) => opts.map((o) => ({ label: o, on: s[key] === o, bg: s[key] === o ? '#2A2F39' : 'transparent', fg: s[key] === o ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ [key]: o }) }));
     const R = (label, kind, extra) => Object.assign({ label, tip: label, isSeg: kind === 'seg', isBool: kind === 'bool', isPair: kind === 'pair', isText: kind === 'text', isRo: kind === 'ro', dot: 'transparent' }, extra);
     const groups = [
-      ['Texture import', [
+      ['Texture Import', [
         R('Filter', 'seg', { opts: seg('filter', ['Nearest', 'Linear']), dot: s.filter !== 'Linear' ? accent : 'transparent', tip: 'Nearest keeps pixel art crisp' }),
         R('sRGB', 'bool', { v: s.srgb, set: set('srgb') }),
         R('Mipmaps', 'bool', { v: s.mips, set: set('mips'), tip: 'Usually off for 2D pixel art; on for 3D textures' }),
-        R('Cooked format', 'ro', { v: 'RGBA8 (Nearest, no mips)' })
+        R('Cooked Format', 'ro', { v: 'RGBA8 (Nearest, no mips)' })
       ]],
       ['Sprite', [
-        R('World size per pixel', 'text', { v: s.cmPerPx, set: set('cmPerPx'), dot: Number(s.cmPerPx) !== 1 ? accent : 'transparent', tip: 'cm per texel; 32 × 48 px becomes ' + (32 * s.cmPerPx) + ' × ' + (48 * s.cmPerPx) + ' cm' }),
+        R('World Size per Pixel', 'text', { v: s.cmPerPx, set: set('cmPerPx'), dot: Number(s.cmPerPx) !== 1 ? accent : 'transparent', tip: 'cm per texel; 32 × 48 px becomes ' + (32 * s.cmPerPx) + ' × ' + (48 * s.cmPerPx) + ' cm' }),
         R('Pivot', 'seg', { opts: seg('pivot', ['Bottom Center', 'Center', 'Top Left']) })
       ]],
-      ['Slicing · ' + s.mode, s.mode === 'Auto' ? [R('Method', 'ro', { v: 'Tight bounds of opaque pixels' }), R('Alpha threshold', 'ro', { v: '0.05' })] : [
-        R('Cell size', 'pair', { a: s.cellW, b: s.cellH, setA: set('cellW'), setB: set('cellH'), dot: (s.cellW != dflt.cellW || s.cellH != dflt.cellH) ? accent : 'transparent' }),
+      ['Slicing · ' + s.mode, s.mode === 'Auto' ? [R('Method', 'ro', { v: 'Tight bounds of opaque pixels' }), R('Alpha Threshold', 'ro', { v: '0.05' })] : [
+        R('Cell Size', 'pair', { a: s.cellW, b: s.cellH, setA: set('cellW'), setB: set('cellH'), dot: (s.cellW != dflt.cellW || s.cellH != dflt.cellH) ? accent : 'transparent' }),
         R('Padding', 'pair', { a: s.padX, b: s.padY, setA: set('padX'), setB: set('padY') }),
         R('Offset', 'pair', { a: s.offX, b: s.offY, setA: set('offX'), setB: set('offY') }),
-        R('Skip empty cells', 'bool', { v: s.skipEmpty, set: set('skipEmpty') })
+        R('Skip Empty Cells', 'bool', { v: s.skipEmpty, set: set('skipEmpty') })
       ]],
       ['Frame · ' + (focus ? focus.name : '—'), [R('Rect', 'ro', { v: focus ? focus.rect : '—' }), R('Pivot', 'ro', { v: s.pivot }), R('Used by', 'ro', { v: focus ? focus.used : '—' })]]
     ].map(([name, rows]) => ({ name, rows: rows.map((r, i) => Object.assign(r, { bg: ROW[i % 2] })) }));

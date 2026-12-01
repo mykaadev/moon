@@ -88,7 +88,7 @@ input{font:inherit;color:inherit}
               <sc-for list="{{ b.mods }}" as="m" hint-placeholder-count="1"><span style="font-size: 10.5px; padding: 1px 6px; border-radius: 9px; background: #20242C; color: #C5CAD3">{{ m }}</span></sc-for>
             </span>
             <span style="padding-left: 6px"><span style="font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: #2A2440; color: #C2B0F4">{{ b.trigger }}</span></span>
-            <button onClick="{{ b.remove }}" aria-label="Remove binding" style="color: #858D9B">×</button>
+            <button onClick="{{ b.remove }}" aria-label="Remove Binding" style="color: #858D9B">×</button>
           </div>
         </sc-for>
       </div>
@@ -99,11 +99,11 @@ input{font:inherit;color:inherit}
       <div class="ph">Details</div>
       <div class="sec">Action</div>
       <div class="row" style="background: #181B21"><span class="lab">Name</span><div class="val"><span class="mono" style="font-size: 11.5px">{{ actName }}</span></div></div>
-      <div class="row" style="background: #1C1F26"><span class="lab">Value type</span><div class="val"><div class="seg"><sc-for list="{{ types }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div></div></div>
-      <div class="row" style="background: #181B21"><span class="lab">Consume input</span><div class="val"><span style="color: #A0A7B4; font-size: 11.5px">Lower contexts don't see it</span></div></div>
+      <div class="row" style="background: #1C1F26"><span class="lab">Value Type</span><div class="val"><div class="seg"><sc-for list="{{ types }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div></div></div>
+      <div class="row" style="background: #181B21"><span class="lab">Consume Input</span><div class="val"><span style="color: #A0A7B4; font-size: 11.5px">Lower contexts don't see it</span></div></div>
       <div class="sec">Context · {{ ctxName }}</div>
       <div class="row" style="background: #181B21"><span class="lab">Priority</span><div class="val"><span class="mono" style="font-size: 11px">{{ ctxPrio }}</span></div></div>
-      <div class="row" style="background: #1C1F26"><span class="lab">Active when</span><div class="val"><span style="color: #A0A7B4; font-size: 11.5px">{{ ctxWhen }}</span></div></div>
+      <div class="row" style="background: #1C1F26"><span class="lab">Active When</span><div class="val"><span style="color: #A0A7B4; font-size: 11.5px">{{ ctxWhen }}</span></div></div>
       <div style="padding: 8px 10px; color: #858D9B; font-size: 11px; line-height: 1.45">Contexts are pushed and popped by gameplay. Opening the pause menu pushes UI, which consumes Move, so the miner stops.</div>
     </section>
   </div>

@@ -112,10 +112,10 @@ input{font:inherit;color:inherit}
             <dl style="margin: 0; display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 5px 10px; font-size: 12px">
               <dt style="color: #858D9B">Id</dt><dd class="mono" style="margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px">{{ selId }}</dd>
               <dt style="color: #858D9B">Version</dt><dd style="margin: 0">{{ selVersion }}</dd>
-              <dt style="color: #858D9B">Startup data</dt><dd style="margin: 0">{{ selStartup }}</dd>
+              <dt style="color: #858D9B">Startup Data</dt><dd style="margin: 0">{{ selStartup }}</dd>
               <dt style="color: #858D9B">Folder</dt><dd class="mono" style="margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px">{{ selFolder }}</dd>
             </dl>
-            <div role="radiogroup" aria-label="Build configuration" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 6px; background: #0F1115">
+            <div role="radiogroup" aria-label="Build Configuration" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 6px; background: #0F1115">
               <sc-for list="{{ configs }}" as="c" hint-placeholder-count="3">
                 <button role="radio" aria-checked="{{ c.on }}" onClick="{{ c.pick }}" title="{{ c.tip }}" style="height: 22px; border-radius: 3px; font-size: 11.5px; font-weight: 500; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button>
               </sc-for>

@@ -58,7 +58,7 @@ input{font:inherit;color:inherit}
     <button class="tb" onClick="{{ stepFwd }}" aria-label="Next frame" title="Next frame (.)">▶|</button>
     <div class="seg" role="radiogroup" aria-label="Speed"><sc-for list="{{ speeds }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
     <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
-    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ onion }}" onChange="{{ toggleOnion }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Onion skin</label>
+    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ onion }}" onChange="{{ toggleOnion }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Onion Skin</label>
     <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ bounds }}" onChange="{{ toggleBounds }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Bounds</label>
   </div>
 
@@ -93,15 +93,15 @@ input{font:inherit;color:inherit}
       <div class="ph">Details</div>
       <div class="scroll" style="flex: 1; min-height: 0">
         <div class="sec">Flipbook</div>
-        <div class="row" style="background: #181B21"><span class="lab">Source sheet</span><div class="val"><a href="SpriteEditor.dc.html" class="mono" style="font-size: 11px; text-decoration: none">hero_sheet.png ›</a></div></div>
-        <div class="row" style="background: #1C1F26"><span class="lab">Frames per second</span><div class="val"><input class="fld mono" aria-label="Frames per second" value="{{ fps }}" onChange="{{ onFps }}"></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Source Sheet</span><div class="val"><a href="SpriteEditor.dc.html" class="mono" style="font-size: 11px; text-decoration: none">hero_sheet.png ›</a></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Frames per Second</span><div class="val"><input class="fld mono" aria-label="Frames per Second" value="{{ fps }}" onChange="{{ onFps }}"></div></div>
         <div class="row" style="background: #181B21"><span class="lab">Loop</span><div class="val"><input type="checkbox" aria-label="Loop" checked="{{ loop }}" onChange="{{ toggleLoop }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></div></div>
         <div class="row" style="background: #1C1F26"><span class="lab">Playback</span><div class="val"><div class="seg"><sc-for list="{{ dirs }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div></div></div>
         <div class="row" style="background: #181B21"><span class="lab">Length</span><div class="val"><span class="mono" style="font-size: 11px; color: #858D9B">{{ lengthText }}</span></div></div>
         <div class="sec">Key {{ keyNo }}</div>
-        <div class="row" style="background: #181B21"><span class="lab">Sprite frame</span><div class="val"><span class="mono" style="font-size: 11px">{{ keyName }}</span></div></div>
-        <div class="row" style="background: #1C1F26"><span class="lab">Duration (frames)</span><div class="val"><input class="fld mono" aria-label="Duration in frames" value="{{ keyDur }}" onChange="{{ onDur }}"></div></div>
-        <div class="row" style="background: #181B21"><span class="lab">Event</span><div class="val"><input class="fld mono" aria-label="Event name" placeholder="none" value="{{ keyEvent }}" onChange="{{ onEvent }}"></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Sprite Frame</span><div class="val"><span class="mono" style="font-size: 11px">{{ keyName }}</span></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Duration (Frames)</span><div class="val"><input class="fld mono" aria-label="Duration in frames" value="{{ keyDur }}" onChange="{{ onDur }}"></div></div>
+        <div class="row" style="background: #181B21"><span class="lab">Event</span><div class="val"><input class="fld mono" aria-label="Event Name" placeholder="none" value="{{ keyEvent }}" onChange="{{ onEvent }}"></div></div>
         <div style="padding: 8px 10px; color: #858D9B; font-size: 11px; line-height: 1.45">Events fire on the frame they sit on; gameplay listens by name (e.g. play a footstep sound).</div>
       </div>
     </section>

@@ -51,7 +51,7 @@ input{font:inherit;color:inherit}
     <div style="flex: 1 1 20px"></div>
     <span style="color: #858D9B">Preview at</span>
     <div class="seg"><sc-for list="{{ resolutions }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" title="{{ o.tip }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
-    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ safe }}" onChange="{{ toggleSafe }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Safe area</label>
+    <label style="display: flex; align-items: center; gap: 5px; padding: 0 6px; color: #C5CAD3"><input type="checkbox" checked="{{ safe }}" onChange="{{ toggleSafe }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Safe Area</label>
   </div>
 
   <div style="flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; overflow: hidden">
@@ -102,10 +102,10 @@ input{font:inherit;color:inherit}
         </div></div>
         <div class="row" style="background: #1C1F26"><span class="lab">Offset (px)</span><div class="val" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px"><input class="fld mono" aria-label="Offset X" value="{{ ox }}" onChange="{{ setOx }}"><input class="fld mono" aria-label="Offset Y" value="{{ oy }}" onChange="{{ setOy }}"></div></div>
         <div class="row" style="background: #181B21"><span class="lab">Size (px)</span><div class="val" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px"><input class="fld mono" aria-label="Width" value="{{ sw }}" onChange="{{ setW }}"><input class="fld mono" aria-label="Height" value="{{ sh }}" onChange="{{ setH }}"></div></div>
-        <div class="row" style="background: #1C1F26"><span class="lab">Scale with screen</span><div class="val"><span style="font-size: 11.5px; color: #A0A7B4">by height (1080 = 1×)</span></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Scale with Screen</span><div class="val"><span style="font-size: 11.5px; color: #A0A7B4">by height (1080 = 1×)</span></div></div>
         <div class="sec">Bindings</div>
         <div class="row" style="background: #181B21"><span class="lab">{{ bindLabel }}</span><div class="val"><input class="fld mono" aria-label="Binding" value="{{ bind }}" onChange="{{ setBind }}"></div></div>
-        <div class="row" style="background: #1C1F26"><span class="lab">Visible when</span><div class="val"><input class="fld mono" aria-label="Visible when" value="{{ vis }}" onChange="{{ setVis }}"></div></div>
+        <div class="row" style="background: #1C1F26"><span class="lab">Visible When</span><div class="val"><input class="fld mono" aria-label="Visible When" value="{{ vis }}" onChange="{{ setVis }}"></div></div>
         <div style="padding: 8px 10px; color: #858D9B; font-size: 11px; line-height: 1.45">Bindings are paths into reflected components (Miner.Oxygen). They are checked when the UI asset is validated, so a renamed property shows up in Problems.</div>
       </div>
     </section>
@@ -118,10 +118,10 @@ class Component extends DCLogic {
     screen: 'HUD', res: 0, safe: true, sel: 'oxygen', oxygen: 72, heat: 35, ore: 14, credits: 1260, interact: true,
     w: {
       ore: { name: 'OreCounter', type: 'Counter', anchor: [0, 0], off: [48, 40], size: [220, 60], bind: '{Miner.Ore}', vis: '' , screen: 'HUD' },
-      oxygen: { name: 'OxygenBar', type: 'Progress bar', anchor: [0, 0], off: [48, 116], size: [320, 26], bind: 'Miner.Oxygen / Miner.MaxOxygen', vis: '', screen: 'HUD' },
+      oxygen: { name: 'OxygenBar', type: 'Progress Bar', anchor: [0, 0], off: [48, 116], size: [320, 26], bind: 'Miner.Oxygen / Miner.MaxOxygen', vis: '', screen: 'HUD' },
       map: { name: 'Minimap', type: 'Minimap', anchor: [2, 0], off: [-48, 40], size: [260, 260], bind: 'World.Tilemap', vis: '', screen: 'HUD' },
       credits: { name: 'Credits', type: 'Text', anchor: [2, 0], off: [-48, 312], size: [260, 40], bind: '{Miner.Credits} cr', vis: '', screen: 'HUD' },
-      heat: { name: 'DrillHeat', type: 'Progress bar', anchor: [1, 2], off: [0, -56], size: [420, 22], bind: 'Drill.Heat', vis: 'Drill.IsEquipped', screen: 'HUD' },
+      heat: { name: 'DrillHeat', type: 'Progress Bar', anchor: [1, 2], off: [0, -56], size: [420, 22], bind: 'Drill.Heat', vis: 'Drill.IsEquipped', screen: 'HUD' },
       prompt: { name: 'InteractPrompt', type: 'Prompt', anchor: [1, 1], off: [0, 150], size: [260, 48], bind: 'Mine {Target.DisplayName}', vis: 'Miner.CanInteract', screen: 'HUD' },
       pause: { name: 'PauseMenu', type: 'Menu', anchor: [1, 1], off: [0, 0], size: [420, 340], bind: 'Commands: game.resume, ui.settings, game.quit', vis: '', screen: 'Pause' }
     }
@@ -150,14 +150,14 @@ class Component extends DCLogic {
         name: d.name, text, x: (x * k).toFixed(1), y: (y * k).toFixed(1), w: (sw * k).toFixed(1), h: (sh * k).toFixed(1), display: visible ? 'block' : 'none',
         outline: id === sel ? '2px solid ' + accent : '1px dashed rgba(255,255,255,.12)', fs: Math.max(8, 20 * ui * k).toFixed(1), gap: (10 * ui * k).toFixed(1), pad: (12 * ui * k).toFixed(1), icon: (16 * ui * k).toFixed(1),
         pct: vals[id] ?? 0, color: id === 'heat' ? (s.heat > 80 ? '#EE7D86' : '#E6B061') : (s.oxygen < 25 ? '#EE7D86' : '#6FA8FF'),
-        isCounter: d.type === 'Counter', isBar: d.type === 'Progress bar', isMap: d.type === 'Minimap', isPrompt: d.type === 'Prompt', isText: d.type === 'Text', isMenu: d.type === 'Menu',
+        isCounter: d.type === 'Counter', isBar: d.type === 'Progress Bar', isMap: d.type === 'Minimap', isPrompt: d.type === 'Prompt', isText: d.type === 'Text', isMenu: d.type === 'Menu',
         pick: () => this.setState({ sel: id }), _ax: ax, _ay: ay, _cx: x + sw / 2, _cy: y + sh / 2
       };
     });
     const sw = widgets.find((w, i) => ids[i] === sel);
     const d = s.w[sel];
     const upd = (patch) => this.setState({ w: Object.assign({}, s.w, { [sel]: Object.assign({}, d, patch) }) });
-    const names = [['Top left', 0, 0], ['Top', 1, 0], ['Top right', 2, 0], ['Left', 0, 1], ['Center', 1, 1], ['Right', 2, 1], ['Bottom left', 0, 2], ['Bottom', 1, 2], ['Bottom right', 2, 2]];
+    const names = [['Top Left', 0, 0], ['Top', 1, 0], ['Top Right', 2, 0], ['Left', 0, 1], ['Center', 1, 1], ['Right', 2, 1], ['Bottom Left', 0, 2], ['Bottom', 1, 2], ['Bottom Right', 2, 2]];
     const anchors = names.map(([name, ax, ay]) => { const on = d.anchor[0] === ax && d.anchor[1] === ay; return { name, border: on ? accent : '#353B47', bg: on ? hexA(accent, 0.35) : '#0F1115', pick: () => upd({ anchor: [ax, ay], off: [ax === 0 ? 48 : ax === 2 ? -48 : 0, ay === 0 ? 40 : ay === 2 ? -56 : 0] }) }; });
     const tree = [{ name: s.screen === 'HUD' ? 'HUD_Mine' : 'PauseScreen', type: 'Canvas', indent: 10, weight: 600, bg: '#20242C', pick: () => {} }].concat(ids.map((id, i) => ({ name: s.w[id].name, type: s.w[id].type, indent: 24, weight: id === sel ? 600 : 400, bg: id === sel ? hexA(accent, 0.18) : ROW[i % 2], pick: () => this.setState({ sel: id }) })));
     const previews = (s.screen === 'HUD' ? [['Oxygen %', 'oxygen', 100], ['Drill heat %', 'heat', 100], ['Ore', 'ore', 99]] : [['Ore', 'ore', 99]]).map(([label, key, max], i) => ({ label, max, v: s[key], bg: ROW[i % 2], set: (ev) => this.setState({ [key]: Number(ev.target.value) }) }));
@@ -173,7 +173,7 @@ class Component extends DCLogic {
       selName: d.name, ox: d.off[0], oy: d.off[1], sw: d.size[0], sh: d.size[1],
       setOx: (ev) => upd({ off: [ev.target.value, d.off[1]] }), setOy: (ev) => upd({ off: [d.off[0], ev.target.value] }),
       setW: (ev) => upd({ size: [ev.target.value, d.size[1]] }), setH: (ev) => upd({ size: [d.size[0], ev.target.value] }),
-      bindLabel: d.type === 'Progress bar' ? 'Fill' : (d.type === 'Menu' ? 'Items' : (d.type === 'Minimap' ? 'Source' : 'Text')), bind: d.bind, setBind: (ev) => upd({ bind: ev.target.value }),
+      bindLabel: d.type === 'Progress Bar' ? 'Fill' : (d.type === 'Menu' ? 'Items' : (d.type === 'Minimap' ? 'Source' : 'Text')), bind: d.bind, setBind: (ev) => upd({ bind: ev.target.value }),
       vis: d.vis, setVis: (ev) => upd({ vis: ev.target.value })
     };
   }

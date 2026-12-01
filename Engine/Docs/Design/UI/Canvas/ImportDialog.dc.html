@@ -140,9 +140,9 @@ class Component extends DCLogic {
   state = {
     sel: 0, preset: 'Pixel art 2D', route: true, remember: true, watch: true, done: false, rot: 0,
     files: [
-      { name: 'hero_sheet.png', kind: 'Texture', status: 'new', o: { use: 'Sprite sheet', filter: 'Nearest', srgb: true, mips: false, cm: '3.75', cell: '32, 48' } },
+      { name: 'hero_sheet.png', kind: 'Texture', status: 'new', o: { use: 'Sprite Sheet', filter: 'Nearest', srgb: true, mips: false, cm: '3.75', cell: '32, 48' } },
       { name: 'tiles_moon.png', kind: 'Texture', status: 'reimport', o: { use: 'Tileset', filter: 'Nearest', srgb: true, mips: false, cm: '2', cell: '32, 32' } },
-      { name: 'SM_Drill.glb', kind: 'Mesh', status: 'new', o: { scale: '100', upY: true, coll: 'Convex', mats: 'Create new' } },
+      { name: 'SM_Drill.glb', kind: 'Mesh', status: 'new', o: { scale: '100', upY: true, coll: 'Convex', mats: 'Create New' } },
       { name: 'drill_loop.wav', kind: 'Sound', status: 'new', o: { stream: false, loop: true, normalize: true, vol: '0.8' } }
     ]
   };
@@ -167,18 +167,18 @@ class Component extends DCLogic {
     const T = (label, key, tip) => R(label, 'text', { v: f.o[key], set: (ev) => upd({ [key]: ev.target.value }), tip: tip || label });
     let rows = [];
     if (f.kind === 'Texture') rows = [
-      R('Use as', 'seg', { opts: seg('use', ['Sprite', 'Sprite sheet', 'Tileset', 'Texture (3D)']) }),
+      R('Use as', 'seg', { opts: seg('use', ['Sprite', 'Sprite Sheet', 'Tileset', 'Texture (3D)']) }),
       R('Filter', 'seg', { opts: seg('filter', ['Nearest', 'Linear']), dot: f.o.filter === 'Nearest' ? accent : 'transparent' }),
       B('sRGB', 'srgb'), B('Mipmaps', 'mips', 'Usually off for pixel art, on for 3D textures'),
-      T('World size per pixel (cm)', 'cm'), T('Cell size (px)', 'cell', 'For sheets and tilesets; edit slicing later in the Sprite editor')
+      T('World Size per Pixel (cm)', 'cm'), T('Cell Size (px)', 'cell', 'For sheets and tilesets; edit slicing later in the Sprite editor')
     ];
     if (f.kind === 'Mesh') rows = [
-      T('Import scale', 'scale', 'Source is in meters; 100 converts to engine centimeters'),
-      B('Convert Y-up to Z-up', 'upY', 'Most tools export Y-up; the engine is Z-up with X forward'),
+      T('Import Scale', 'scale', 'Source is in meters; 100 converts to engine centimeters'),
+      B('Convert Y-Up to Z-Up', 'upY', 'Most tools export Y-up; the engine is Z-up with X forward'),
       R('Collision', 'seg', { opts: seg('coll', ['None', 'Box', 'Convex']) }),
-      R('Materials', 'seg', { opts: seg('mats', ['Create new', 'Use existing', 'None']) })
+      R('Materials', 'seg', { opts: seg('mats', ['Create New', 'Use Existing', 'None']) })
     ];
-    if (f.kind === 'Sound') rows = [B('Stream from disk', 'stream', 'For long music; short effects load fully'), B('Loop', 'loop'), B('Normalize', 'normalize'), T('Volume', 'vol')];
+    if (f.kind === 'Sound') rows = [B('Stream from Disk', 'stream', 'For long music; short effects load fully'), B('Loop', 'loop'), B('Normalize', 'normalize'), T('Volume', 'vol')];
     rows.forEach((r, i) => { r.bg = ROW[i % 2]; });
     const presets = [['Pixel art 2D', 'Nearest, no mipmaps, sRGB, 64 cm tiles'], ['3D PBR', 'Linear, mipmaps, compressed at cook'], ['Custom', 'Your own settings']].map(([p, tip]) => ({ label: p, tip, on: s.preset === p, bg: s.preset === p ? '#2A2F39' : 'transparent', fg: s.preset === p ? '#E4E7EC' : '#858D9B', pick: () => {
       if (p === 'Custom') return this.setState({ preset: p });
@@ -187,9 +187,9 @@ class Component extends DCLogic {
     } }));
     const palette = ['#6FA8FF', '#E8C9A6', '#3B5C8F', '#5A3B2A', '#5C5F66', '#2B2D33', '#8FD3E0', '#3D4A5C'];
     const pvCells = Array.from({ length: 32 }, (_, i) => f.name.startsWith('tiles') ? palette[4 + (i * 7) % 4] : ((i * 5 + Math.floor(i / 8)) % 3 === 0 ? 'transparent' : palette[(i * 3) % 4]));
-    const facts = f.kind === 'Texture' ? [['Size', f.name.startsWith('hero') ? '256 × 192 px' : '256 × 128 px'], ['Frames', f.o.use === 'Sprite' || f.o.use === 'Texture (3D)' ? '1' : (f.name.startsWith('hero') ? '17 (after skipping empty cells)' : '32 tiles')], ['World size', f.o.use === 'Texture (3D)' ? 'used by materials' : (32 * Number(f.o.cm || 0)) + ' cm per 32 px'], ['Identity', f.status === 'reimport' ? 'GUID kept: 6b2c8e40…' : 'new GUID + .meta file']]
-      : f.kind === 'Mesh' ? [['Vertices', '1,284'], ['Material slots', '2 (DrillBody, DrillBit)'], ['Bounds', f.o.scale === '100' ? '42 × 18 × 20 cm' : '0.42 × 0.18 × 0.20 cm (too small?)'], ['Up axis', f.o.upY ? 'Y-up → Z-up' : 'kept as Y-up (will lie on its side)']]
-      : [['Length', '1.6 s'], ['Format', '48 kHz · mono · 16-bit'], ['Load', f.o.stream ? 'streamed' : 'fully loaded (small)'], ['Loop points', f.o.loop ? 'whole file' : 'none']];
+    const facts = f.kind === 'Texture' ? [['Size', f.name.startsWith('hero') ? '256 × 192 px' : '256 × 128 px'], ['Frames', f.o.use === 'Sprite' || f.o.use === 'Texture (3D)' ? '1' : (f.name.startsWith('hero') ? '17 (after skipping empty cells)' : '32 tiles')], ['World Size', f.o.use === 'Texture (3D)' ? 'used by materials' : (32 * Number(f.o.cm || 0)) + ' cm per 32 px'], ['Identity', f.status === 'reimport' ? 'GUID kept: 6b2c8e40…' : 'new GUID + .meta file']]
+      : f.kind === 'Mesh' ? [['Vertices', '1,284'], ['Material Slots', '2 (DrillBody, DrillBit)'], ['Bounds', f.o.scale === '100' ? '42 × 18 × 20 cm' : '0.42 × 0.18 × 0.20 cm (too small?)'], ['Up Axis', f.o.upY ? 'Y-up → Z-up' : 'kept as Y-up (will lie on its side)']]
+      : [['Length', '1.6 s'], ['Format', '48 kHz · mono · 16-bit'], ['Load', f.o.stream ? 'streamed' : 'fully loaded (small)'], ['Loop Points', f.o.loop ? 'whole file' : 'none']];
     const wave = Array.from({ length: 60 }, (_, i) => Math.round(18 + Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.23)) * 80));
     const n = s.files.length;
     return {
@@ -198,7 +198,7 @@ class Component extends DCLogic {
       count: n, selName: f.name, selInfo: f.kind + ' · → ' + destOf(f),
       isReimport: f.status === 'reimport' && !s.done,
       pvTex: f.kind === 'Texture', pvMesh: f.kind === 'Mesh', pvSound: f.kind === 'Sound',
-      pvGap: f.o.use === 'Sprite sheet' || f.o.use === 'Tileset' ? 1 : 0, pvFilter: f.o.filter === 'Linear' ? 'blur(1.2px)' : 'none',
+      pvGap: f.o.use === 'Sprite Sheet' || f.o.use === 'Tileset' ? 1 : 0, pvFilter: f.o.filter === 'Linear' ? 'blur(1.2px)' : 'none',
       meshRot: f.o.upY ? 0 : 90, meshInfo: 'scale ' + f.o.scale + ' · ' + (f.o.upY ? 'Z-up' : 'Y-up'),
       route: s.route, toggleRoute: () => this.setState({ route: !s.route }),
       remember: s.remember, toggleRemember: () => this.setState({ remember: !s.remember }),

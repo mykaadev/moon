@@ -159,14 +159,14 @@ class Component extends DCLogic {
     const groups = [
       ['Playback', [
         { label: 'Bus', isSeg: true, opts: seg('bus', ['SFX', 'Ambience', 'Music', 'UI']), tip: 'Which mixer bus this plays through' },
-        Rg('Volume', 'vol', -40, 6, 1, (v) => v + ' dB'), Rg('Pitch', 'pitch', 0.5, 2, 0.05, (v) => v.toFixed(2) + '×'), Rg('Random pitch ±', 'rnd', 0, 0.3, 0.01, (v) => '±' + Math.round(v * 100) + ' %', 'Variety for repeated sounds like footsteps'),
+        Rg('Volume', 'vol', -40, 6, 1, (v) => v + ' dB'), Rg('Pitch', 'pitch', 0.5, 2, 0.05, (v) => v.toFixed(2) + '×'), Rg('Random Pitch ±', 'rnd', 0, 0.3, 0.01, (v) => '±' + Math.round(v * 100) + ' %', 'Variety for repeated sounds like footsteps'),
         { label: 'Loop', isBool: true, v: x.loop, set: () => upd({ loop: !x.loop }) },
-        Rg('Loop start', 'loopA', 0, 100, 1, (v) => (v / 100 * x.len).toFixed(2) + ' s'), Rg('Loop end', 'loopB', 0, 100, 1, (v) => (v / 100 * x.len).toFixed(2) + ' s')
+        Rg('Loop Start', 'loopA', 0, 100, 1, (v) => (v / 100 * x.len).toFixed(2) + ' s'), Rg('Loop End', 'loopB', 0, 100, 1, (v) => (v / 100 * x.len).toFixed(2) + ' s')
       ]],
-      ['Loading', [{ label: 'Stream from disk', isBool: true, v: x.stream, set: () => upd({ stream: !x.stream }), tip: 'Long music and ambience stream; short effects load fully' }]],
+      ['Loading', [{ label: 'Stream from Disk', isBool: true, v: x.stream, set: () => upd({ stream: !x.stream }), tip: 'Long music and ambience stream; short effects load fully' }]],
       ['Space', [
         { label: 'Spatial', isSeg: true, opts: seg('spatial', ['2D', '3D']), tip: '3D sounds fade with distance from the listener' },
-        Rg('Audible radius', 'radius', 0, 3000, 50, (v) => v ? v + ' cm' : '—'), Rg('Max voices', 'voices', 1, 8, 1, (v) => String(v), 'Older instances stop when the limit is hit')
+        Rg('Audible Radius', 'radius', 0, 3000, 50, (v) => v ? v + ' cm' : '—'), Rg('Max Voices', 'voices', 1, 8, 1, (v) => String(v), 'Older instances stop when the limit is hit')
       ]]
     ].map(([name, rows]) => ({ name, rows: rows.map((r, i) => Object.assign({ isSeg: false, isRange: false, isBool: false, dot: 'transparent' }, r, { bg: ROW[i % 2] })) }));
 
