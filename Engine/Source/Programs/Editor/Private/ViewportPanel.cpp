@@ -13,6 +13,7 @@
 #include "UI/UICanvas.h"
 #include "UI/UIContext.h"
 #include "World/Components.h"
+#include "World/Prefab.h"
 #include "World/Scene.h"
 #include "World/TopDownPlane.h"
 #include "World/WorldRenderer.h"
@@ -374,7 +375,7 @@ void SViewportPanel::DrawContextMenu()
         }
         SUI::EndMenu();
     }
-    if (Selected.IsValid() && !Selected.Has<FPrefabLinkComponent>())
+    if (Selected.IsValid() && MPrefabLibrary::IsSavedAsObject(Selected))
     {
         SEditorMenus::Command(Editor, "prefab.create", FCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)), "Make Prefab from Selection");
     }

@@ -176,7 +176,8 @@ void SDetailsPanel::DrawHeader(FEntity Entity)
         const FAssetEntry* const Prefab = Registry.Find(Link->Prefab);
         const FString Reference = FWorldCommands::GetReference(Entity);
         const FEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
-        SUI::Tag("PREFAB", EUITone::Prefab);
+        const bool bScene = Prefab != nullptr && Prefab->Type == EAssetType::Scene;
+        SUI::Tag(bScene ? "SCENE" : "PREFAB", EUITone::Prefab);
         SUI::SameLine(6.0f);
         SUI::Text(Prefab != nullptr ? FPath::GetDirectory(FAssetCommands::GetContentPath(*Prefab, Registry)) : FString("Missing prefab"), Prefab != nullptr ? EUITone::Normal : EUITone::Error);
         if (Root != Entity)
@@ -194,22 +195,27 @@ void SDetailsPanel::DrawHeader(FEntity Entity)
         {
             (void)Editor.RunCommand("prefab.revert", FCommandArguments().Set("entity", Reference));
         }
-        SUI::Tooltip("Take this entity back to the prefab's values; its place stays its own");
-        SUI::SameLine(4.0f);
-        if (SUI::Button("Apply", EUIButton::Secondary))
+        SUI::Tooltip(bScene ? "Take this entity back to the scene's values; its place stays its own" : "Take this entity back to the prefab's values; its place stays its own");
+
+        // A scene changes where it is open, not through its instances
+        if (!bScene)
         {
-            if (const TOptional<FCommandResult> Applied = Editor.RunCommand("prefab.apply", FCommandArguments().Set("entity", Reference)))
+            SUI::SameLine(4.0f);
+            if (SUI::Button("Apply", EUIButton::Secondary))
             {
-                SUI::Notify(EUINotify::Success, Applied->Message);
+                if (const TOptional<FCommandResult> Applied = Editor.RunCommand("prefab.apply", FCommandArguments().Set("entity", Reference)))
+                {
+                    SUI::Notify(EUINotify::Success, Applied->Message);
+                }
             }
+            SUI::Tooltip("Write this instance's values into the prefab; every other instance follows them where it did not change a value");
         }
-        SUI::Tooltip("Write this instance's values into the prefab; every other instance follows them where it did not change a value");
         SUI::SameLine(4.0f);
         if (SUI::Button("Unpack", EUIButton::Ghost))
         {
             (void)Editor.RunCommand("prefab.unpack", FCommandArguments().Set("entity", Reference));
         }
-        SUI::Tooltip("Make the instance's entities plain entities, which no longer follow the prefab");
+        SUI::Tooltip(bScene ? "Make the instance's entities plain entities, which no longer follow the scene; the prefab instances it holds stay instances" : "Make the instance's entities plain entities, which no longer follow the prefab; the instances it holds stay instances");
     }
 }
 
@@ -289,8 +295,8 @@ bool SDetailsPanel::DrawComponents(FEntity Entity, bool bRemovable)
 
     // An instance's values compare with its prefab's; its root's place is its own
     const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
-    const FEntity PrefabSource = Link != nullptr ? Application.GetPrefabs().FindSource(Link->Prefab, Link->Source) : FEntity();
-    const bool bInstanceRoot = PrefabSource.IsValid() && MPrefabLibrary::FindInstanceRoot(Entity) == Entity;
+    const FEntity PrefabSource = Link != nullptr ? Application.GetPrefabs().FindPath(Link->Prefab, Link->Path) : FEntity();
+    const bool bInstanceRoot = PrefabSource.IsValid() && Link->Path.IsEmpty();
     for (const FComponentType& Type : Types.GetTypes())
     {
         void* const Component = Type.Find(Entity);
@@ -651,7 +657,7 @@ void SDetailsPanel::DrawPropertyMenu()
     }
     SUI::Separator();
     const FPrefabLinkComponent* const Link = ContextEntity.Find<FPrefabLinkComponent>();
-    const FEntity Source = Link != nullptr ? Editor.GetApplication().GetPrefabs().FindSource(Link->Prefab, Link->Source) : FEntity();
+    const FEntity Source = Link != nullptr ? Editor.GetApplication().GetPrefabs().FindPath(Link->Prefab, Link->Path) : FEntity();
     const TResult<FPropertyTarget> PrefabValue = Source.IsValid() ? FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Source, ContextPath) : TResult<FPropertyTarget>(MakeError("none"));
     if (PrefabValue.IsOk() && !bStruct && !FReflection::IsEqual(Property, Target->Object, PrefabValue->Object))
     {

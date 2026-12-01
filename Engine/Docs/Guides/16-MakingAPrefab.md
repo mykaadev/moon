@@ -26,9 +26,11 @@ Select one instance and change a value in Details, such as the sprite's **Tint**
 
 Press **Apply** in the PREFAB bar. The instance's values go into the prefab's files, and every other instance takes them at once, except values it changed itself. **Revert** does the opposite for the selected entity, and **Unpack** cuts an instance loose: its entities become plain entities.
 
+The entities inside an instance come from the prefab, so you cannot delete one on its own: switch it off with its **Active** switch instead, or delete the whole instance.
+
 ## 5. Look at the files
 
-Save the scene (**Ctrl S**) and open the object file of an instance. Its header names the prefab and the prefab's object it came from, and its tables hold only what differs:
+Save the scene (**Ctrl S**) and look in its `Objects` folder. An instance is **one** file, its root's, however many entities it has. Its header names the prefab, and its tables hold only what differs. A change to an entity inside the instance, such as the crystal's name, is in an `Overrides` table named by that entity's path in the prefab:
 
 ```toml
 [Object]
@@ -36,13 +38,15 @@ Id = "a8d0f6c2-5b1e-4c7a-9d33-0e4f8b2a6c91"
 Name = "Rock 2"
 Format = 1
 Prefab = "4f1c9a7e-2d3b-4e8f-a6c0-9b5d7e1f3a24"
-Source = "2f6c1d0e-8a43-4b5f-9a21-7c0d3e9b5a14"
 
 [Components.Transform]
 Local.Location = [300.0, 0.0, 0.0]
+
+[Overrides.91b7e2c4-0d6f-4a3b-8e15-6c2a9f7d4b03]
+Name = "Big Crystal"
 ```
 
-That is why a change to the prefab reaches the instances: what an instance does not change, it does not save.
+That is why a change to the prefab reaches the instances: what an instance does not change, it does not save. Even an entity added to the prefab later shows up in every instance the next time the scene opens.
 
 ## 6. Place a prefab from code
 
@@ -58,6 +62,14 @@ The prefab's id comes from the game's data file, `Content/GameData.toml`, as its
 [Prefabs]
 Crystal = "f7acd7a7-f227-4015-a80a-fb5d4ff520e6"
 ```
+
+## 7. Put prefabs inside prefabs, and scenes inside scenes
+
+Prefabs nest. Make an entity named `Cluster`, then place two rocks under it: right-click `Cluster` in the Outliner and choose **Create Child → From Prefab → Prefabs/Rock**, twice. Now make a prefab from `Cluster`. Its instances hold two rocks, and when you apply a change to `Rock`, the rocks inside every cluster follow it.
+
+Making a prefab from an instance's root gives a **variant**: a new prefab that starts as the old one, with your changes on top. A `SmallRock` made from a rock whose size you changed is still a rock: when `Rock` turns blue, `SmallRock` does too.
+
+A whole scene can be placed the same way. Right-click a scene in the Content tab and choose **Place in Scene**, or run `prefab.place --prefab=Scenes/Arena`. It arrives under a new root named after the scene, without its World Settings, and follows the scene as an instance follows its prefab. To change it, open that scene. **Unpack** goes one level: unpacking a cluster leaves its rocks instances of `Rock`.
 
 ## Next
 

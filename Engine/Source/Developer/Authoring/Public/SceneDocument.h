@@ -70,6 +70,9 @@ public: // Functions
     /** The world that holds the scene */
     [[nodiscard]] MWorld& GetWorld() const;
 
+    /** The prefabs that instances are read and written through, or null */
+    [[nodiscard]] class MPrefabLibrary* GetPrefabs() const { return Prefabs; }
+
     /** Every scene in the content folder, as references such as "Scenes/Arena", sorted */
     [[nodiscard]] TArray<FString> ListScenes() const;
 

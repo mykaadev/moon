@@ -147,9 +147,10 @@ private: // Types
         /** The Outliner folder */
         FString Folder{};
 
-        /** The prefab it was made from and the prefab's object, or invalid ids */
+        /** The prefab of the instance it is part of, its path there and the instance's root; an invalid prefab when it is not part of one */
         FAssetId Prefab{};
-        FEntityId PrefabSource{};
+        FString PrefabPath{};
+        FEntityId PrefabRoot{};
 
         /** The entity's own switch */
         bool bActiveSelf = true;

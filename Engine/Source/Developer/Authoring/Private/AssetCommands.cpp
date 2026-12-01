@@ -165,9 +165,9 @@ TArray<FString> FAssetCommands::ReadSceneTexts(const FAssetEntry& Entry, const F
     TArray<FString> Texts;
     if (IsOpenScene(Entry, Context) && Context.Types != nullptr)
     {
-        for (const FEntity Entity : Context.Scene->GetWorld().GetAuthoredEntities())
+        for (const FEntity Entity : FScene::GetObjectEntities(Context.Scene->GetWorld()))
         {
-            Texts.Add(FScene::WriteObject(Entity, *Context.Types));
+            Texts.Add(FScene::WriteObject(Entity, *Context.Types, Context.Scene->GetPrefabs()));
         }
         return Texts;
     }

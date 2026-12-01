@@ -33,8 +33,9 @@ Tint = "#7FD1B9FF"
 
 | Part | Holds |
 | --- | --- |
-| `[Object]` | the entity's lasting id, its name, the format, its parent's id when it has one, its Outliner folder when it is in one, `Active = false` when it is switched off, and `Prefab` and `Source` for an entity of a [prefab](Prefabs.md#instances) instance, whose tables then hold only what differs from the prefab |
+| `[Object]` | the entity's lasting id, its name, the format, its parent's id when it has one, its Outliner folder when it is in one, `Active = false` when it is switched off, and `Prefab` for a [prefab instance](Prefabs.md#instances)'s root, whose tables then hold only what differs from the prefab |
 | `[Components.Name]` | a registered component, named by its type without `F` and `Component` (`FSpriteComponent` is `Sprite`), with its values that differ from the defaults as [property text](Reflection.md#saving-as-text). A table with no values still says that the entity has the component |
+| `[Overrides.<path>]` | only in an instance's object: what the instance changed on one of its other entities, which the prefab makes. [Prefabs](Prefabs.md#how-an-instance-is-saved) describes it |
 
 Writing the same entity always gives the same text, so saving a scene that did not change rewrites nothing, and a version control diff shows only what changed. Loading a scene then saving it gives the same files, byte for byte. A component in a file that no registered type is named for is skipped with a warning; an object written in a newer format, or with an id the world already has, stops the load with an error.
 

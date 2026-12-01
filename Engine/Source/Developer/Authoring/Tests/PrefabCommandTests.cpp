@@ -106,17 +106,21 @@ TEST_CASE("Making a prefab writes its files and makes the entities its first ins
     CHECK(Rock.Get<FPrefabLinkComponent>().Prefab == Prefab->Id);
     CHECK(Test.Find("Crystal").Get<FPrefabLinkComponent>().Prefab == Prefab->Id);
 
+    CHECK(Rock.Get<FTransformComponent>().Local.Location.X == 40.0f);
+
     // The prefab's root sits at the origin, so instances go where they are placed
-    const FEntity Source = Test.Prefabs->FindSource(Prefab->Id, Rock.Get<FPrefabLinkComponent>().Source);
+    const FEntity Source = Test.Prefabs->FindPath(Prefab->Id, "");
     REQUIRE(Source.IsValid());
     CHECK(Source.Get<FTransformComponent>().Local.Location == FVector::Zero());
     CHECK(Source.Get<FSpriteComponent>().Tint == FColor::FromHex(0x808080));
-    CHECK(Test.Fail("prefab.create --entity=Rock --name=Other").Contains("unpack it first"));
+    CHECK(Test.Fail("prefab.create --entity=Crystal --name=Other").Contains("inside the instance"));
     CHECK(Test.Fail("component.remove --entity=Rock --component=Sprite").Contains("comes from the prefab"));
+    CHECK(Test.Fail("entity.delete --entities=Crystal").Contains("part of the instance"));
 
-    // Undo takes the links back; the prefab's files stay
+    // Undo brings the plain entities back; the prefab's files stay
     REQUIRE(Test.Transactions.Undo());
-    CHECK_FALSE(Rock.Has<FPrefabLinkComponent>());
+    CHECK_FALSE(Test.Find("Rock").Has<FPrefabLinkComponent>());
+    CHECK_FALSE(Test.Find("Crystal").Has<FPrefabLinkComponent>());
     CHECK(FFileSystem::IsFile(Prefab->SourcePath));
 }
 
@@ -157,11 +161,88 @@ TEST_CASE("A scene saves an instance as differences from its prefab, and opens i
     CHECK(Text.Contains("Prefab = \""));
     CHECK(Text.Contains("Local.Location = [300.0, 0.0, 0.0]"));
     CHECK_FALSE(Text.Contains("[Components.Sprite]"));
+    const FEntityId CrystalId = MPrefabLibrary::GetInstanceEntities(Placed)[1].GetId();
+    CHECK_FALSE(FFileSystem::IsFile(FScene::GetObjectFile(Test.Scene->GetSceneFile(), CrystalId)));
 
     Test.Run("scene.open --scene=Scenes/Field");
     const FEntity Opened = Test.Find("Rock 2");
     CHECK(Opened.Get<FSpriteComponent>().Tint == FColor::FromHex(0x808080));
     CHECK(Opened.Get<FTransformComponent>().Local.Location.X == 300.0f);
     CHECK(MPrefabLibrary::GetInstanceEntities(Opened).Num() == 2);
+    CHECK(MPrefabLibrary::GetInstanceEntities(Opened)[1].GetId() == CrystalId);
     CHECK(Test.Scene->GetUnsavedCount() == 0);
+
+    // Changing an entity inside the instance makes the instance's root unsaved
+    Test.Run(FString::Format("entity.rename --entity=#{} --name=Shard", MPrefabLibrary::GetInstanceEntities(Opened)[1].GetNumber()));
+    CHECK(Test.Scene->GetUnsavedCount() == 1);
+    CHECK(Test.Scene->IsUnsaved(MPrefabLibrary::GetInstanceEntities(Opened)[1]));
+}
+
+TEST_CASE("Duplicating and pasting an instance make new instances with their own ids")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    Test.Run(FString::Format("entity.rename --entity=#{} --name=Shard", MPrefabLibrary::GetInstanceEntities(Test.Find("Rock"))[1].GetNumber()));
+    const FEntity Copy = Test.Run("entity.duplicate --entity=Rock").Entity;
+    const TArray<FEntity> Members = MPrefabLibrary::GetInstanceEntities(Copy);
+    REQUIRE(Members.Num() == 2);
+    CHECK(Copy.GetId() != Test.Find("Rock").GetId());
+    CHECK(Members[1].GetParent() == Copy);
+    CHECK(Members[1].GetName() == "Shard");
+
+    Test.Run("edit.copy --entities=Rock");
+    const FEntity Pasted = Test.Run("edit.paste").Entity;
+    CHECK(MPrefabLibrary::GetInstanceEntities(Pasted).Num() == 2);
+    CHECK(Pasted.GetId() != Copy.GetId());
+    CHECK(Test.World->GetAuthoredEntities().Num() == 6);
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Test.World->GetAuthoredEntities().Num() == 4);
+}
+
+TEST_CASE("Prefabs nest, a variant starts from an instance, unpacking goes one level, and a scene places as an instance")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+
+    // Cluster holds an instance of Rock
+    Test.Run("entity.create --name=Cluster");
+    Test.Run("prefab.place --prefab=Prefabs/Rock --parent=Cluster --location=[50, 0, 0]");
+    Test.Run("prefab.create --entity=Cluster");
+    const FEntity Cluster = Test.Find("Cluster");
+    const TArray<FEntity> Members = MPrefabLibrary::GetInstanceEntities(Cluster);
+    REQUIRE(Members.Num() == 3);
+    CHECK(Members[1].GetName() == "Rock 2");
+    CHECK(Members[1].Get<FPrefabLinkComponent>().Root == Cluster.GetId());
+
+    // Rock turns blue and is applied: the rock inside the cluster follows
+    Test.Run("property.set --entity=Rock --path=Sprite.Tint --value=\"#0000FFFF\"");
+    Test.Run("prefab.apply --entity=Rock");
+    CHECK(Members[1].Get<FSpriteComponent>().Tint == FColor::FromHex(0x0000FF));
+    CHECK(Test.Fail(FString::Format("entity.delete --entities=#{}", Members[2].GetNumber())).Contains("part of the instance 'Cluster'"));
+
+    // A variant of Rock: its root is an instance of Rock, so it follows Rock where it did not change a value
+    Test.Run("property.set --entity=Rock --path=Sprite.Size --value=[20, 20]");
+    Test.Run("prefab.create --entity=Rock --name=SmallRock");
+    const FEntity Small = Test.Run("prefab.place --prefab=Prefabs/SmallRock").Entity;
+    CHECK(Small.Get<FSpriteComponent>().Size == FVector2{20.0f, 20.0f});
+    CHECK(Small.Get<FSpriteComponent>().Tint == FColor::FromHex(0x0000FF));
+    CHECK(MPrefabLibrary::GetInstanceEntities(Small).Num() == 2);
+
+    // Unpacking the cluster leaves its rock an instance of Rock
+    Test.Run("prefab.unpack --entity=Cluster");
+    CHECK_FALSE(Cluster.Has<FPrefabLinkComponent>());
+    CHECK(MPrefabLibrary::FindInstanceRoot(Members[2]) == Members[1]);
+    CHECK(MPrefabLibrary::GetInstanceEntities(Members[1]).Num() == 2);
+
+    // The scene as an instance in another scene, saved and opened again
+    Test.Run("scene.saveAs --name=Field");
+    Test.Run("scene.new");
+    const FEntity Field = Test.Run("prefab.place --prefab=Scenes/Field").Entity;
+    CHECK(Field.GetName() == "Field");
+    const int32 Count = MPrefabLibrary::GetInstanceEntities(Field).Num();
+    CHECK(Count > 5);
+    Test.Run("scene.saveAs --name=World");
+    Test.Run("scene.open --scene=Scenes/World");
+    CHECK(MPrefabLibrary::GetInstanceEntities(Test.Find("Field")).Num() == Count);
+    CHECK(Test.Fail("prefab.apply --entity=Field").Contains("instance of a scene"));
 }

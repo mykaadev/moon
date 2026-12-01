@@ -7,6 +7,7 @@
 #include "Reflection/PropertyText.h"
 #include "World/ComponentRegistry.h"
 #include "World/Components.h"
+#include "World/Prefab.h"
 #include "World/Scene.h"
 
 // The name in an object file's [Object] table
@@ -147,14 +148,16 @@ int32 MSceneDocument::GetUnsavedCount()
 bool MSceneDocument::IsUnsaved(FEntity Entity)
 {
     (void)GetUnsavedCount();
-    return Entity.IsValid() && Entity.GetId().IsValid() && UnsavedIds.Contains(Entity.GetId().ToString());
+    // An entity inside an instance is saved in its root's object
+    const FEntity Object = MPrefabLibrary::IsSavedAsObject(Entity) ? Entity : MPrefabLibrary::FindInstanceRoot(Entity);
+    return Object.IsValid() && Object.GetId().IsValid() && UnsavedIds.Contains(Object.GetId().ToString());
 }
 
 TArray<FString> MSceneDocument::GetUnsavedNames() const
 {
     TArray<FString> Names;
     const TMap<FString, FString> Now = WriteObjects();
-    for (const FEntity Entity : Transactions.GetWorld().GetAuthoredEntities())
+    for (const FEntity Entity : FScene::GetObjectEntities(Transactions.GetWorld()))
     {
         const FString* const Before = Saved.Find(Entity.GetId().ToString());
         const FString* const Text = Now.Find(Entity.GetId().ToString());
@@ -248,7 +251,7 @@ TResult<void> MSceneDocument::ValidateName(FStringView Name)
 TMap<FString, FString> MSceneDocument::WriteObjects() const
 {
     TMap<FString, FString> Texts;
-    for (const FEntity Entity : Transactions.GetWorld().GetAuthoredEntities())
+    for (const FEntity Entity : FScene::GetObjectEntities(Transactions.GetWorld()))
     {
         Texts.Add(Entity.GetId().ToString(), FScene::WriteObject(Entity, Types, Prefabs));
     }

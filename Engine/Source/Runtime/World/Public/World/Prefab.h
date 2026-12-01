@@ -4,24 +4,27 @@
 #include "CoreMinimal.h"
 #include "World/World.h"
 
-// The project's prefabs: hierarchies of entities to place many times. A prefab is a folder,
-// as a scene is: the prefab file, which is the asset, and one object file per entity:
+// The project's prefabs: entities set up once, with their components and children, to place
+// many times. A prefab is a folder, as a scene is: the prefab file, which is the asset, and one
+// object file per object:
 //
 //     Content/Prefabs/Rock/Rock.prefab
 //     Content/Prefabs/Rock/Objects/2f6c1d0e-8a43-4b5f-9a21-7c0d3e9b5a14.toml
 //
-// An instance is a copy of the prefab's entities, each with new ids and an
-// FPrefabLinkComponent that names the prefab and the object it came from. Scenes save an
-// instance's values as differences from those objects, so a change to the prefab reaches
-// every instance that did not change the value itself. The library reads each prefab once,
-// into a world of its own, so the objects can be compared and copied
+// A prefab's objects can be instances of other prefabs, so prefabs nest, and a scene can be
+// placed in another scene as an instance too; its root is then a new entity named after the
+// scene, and its World Settings stay behind. An instance's entities carry an
+// FPrefabLinkComponent: the prefab, where in it each entity comes from, and the instance's
+// root. Their ids derive from the root's id and that place, so they are the same each time a
+// scene opens. The library reads each prefab once, with its nested instances, into a world of
+// its own, so instances can be made and compared with it
 //
 //     MPrefabLibrary Prefabs(Assets, Types);
 //     TResult<FEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
 //
-// Owner of:   the prefabs read so far, as entities of its own world
+// Owner of:   a world for each prefab read so far
 // Writes:     Instantiate, Forget
-// Reads:      FindSource, GetObjects, GetFile
+// Reads:      FindPath, GetPaths, GetFile
 // Events:     none
 // Uses:       the asset registry, the component registry, scenes
 // Saved:      nothing; the prefab files are the saved data
@@ -37,30 +40,52 @@ public: // Functions
     MPrefabLibrary(const MPrefabLibrary&) = delete;
     MPrefabLibrary& operator=(const MPrefabLibrary&) = delete;
 
-    /** The entity made from the object Source of Prefab, in the library's world; invalid when the prefab or the object is missing */
-    [[nodiscard]] FEntity FindSource(FAssetId Prefab, FEntityId Source);
+    /** The entity at Path in Prefab, with everything the prefab sets on it, in the library's world for the prefab; invalid when the prefab or the path is missing */
+    [[nodiscard]] FEntity FindPath(FAssetId Prefab, FStringView Path);
 
-    /** The texts of Prefab's object files, read once */
-    [[nodiscard]] TResult<TArray<FString>> GetObjects(FAssetId Prefab);
+    /** Every entity of Prefab, by its path; the root's path is empty. Empty when the prefab cannot be read */
+    [[nodiscard]] TArray<FString> GetPaths(FAssetId Prefab);
 
-    /** The prefab file of Prefab */
+    /** Why Prefab cannot be read, or nothing when it can */
+    [[nodiscard]] TOptional<FString> GetProblem(FAssetId Prefab);
+
+    /** The file of Prefab: a prefab, or a scene placed as an instance */
     [[nodiscard]] TResult<FString> GetFile(FAssetId Prefab) const;
 
+    /** The world that holds Prefab's entities, for writing its files again; null when it cannot be read */
+    [[nodiscard]] MWorld* GetWorld(FAssetId Prefab);
+
+    /** The path of Entity, an entity of Prefab's world, in the prefab; empty for the root */
+    [[nodiscard]] FString GetPathOf(FAssetId Prefab, FEntity Entity);
+
+    /** True when Prefab is a scene placed as an instance, whose root is made, not read */
+    [[nodiscard]] bool IsScene(FAssetId Prefab) const;
+
     /**
-     * Makes an instance of Prefab in World: each object with a new id, also where the objects
-     * name each other, and a link to the object it came from; the root goes under Parent when
-     * one is given. Returns the root, the entity that has no parent among the instance's
+     * Makes an instance of Prefab in World, with the root's id RootId, or a new id: every entity
+     * of the prefab, with what the prefab sets on it, ids derived from the root's, and the
+     * entity references between them following. The root goes under Parent when one is given.
+     * Returns the root
      */
-    TResult<FEntity> Instantiate(MWorld& World, FAssetId Prefab, FEntity Parent = {});
+    TResult<FEntity> Instantiate(MWorld& World, FAssetId Prefab, FEntity Parent = {}, FEntityId RootId = {});
 
-    /** Forgets what was read of Prefab, so the next use reads its files again */
-    void Forget(FAssetId Prefab);
+    /** Forgets every prefab read so far, so the next use reads their files again, as after a prefab's files changed */
+    void Forget();
 
-    /** The root of the instance that Entity belongs to: the farthest parent linked to the same prefab; invalid when Entity is not linked */
+    /** The root of the instance that Entity belongs to; invalid when Entity is not part of one */
     [[nodiscard]] static FEntity FindInstanceRoot(FEntity Entity);
 
-    /** The entities of the instance whose root is Root: the root and every entity under it linked to the same prefab */
+    /** The entities of the instance whose root is Root, the root first */
     [[nodiscard]] static TArray<FEntity> GetInstanceEntities(FEntity Root);
+
+    /** True for an entity that a scene saves as an object of its own: one that is not inside an instance, or an instance's root */
+    [[nodiscard]] static bool IsSavedAsObject(FEntity Entity);
+
+    /** The id that the entity at Path of the instance with the root RootId has */
+    [[nodiscard]] static FEntityId GetInstanceId(FEntityId RootId, FStringView Path);
+
+    /** The path of Entity, an entity of a prefab's world whose root has the id PrefabRoot */
+    [[nodiscard]] static FString MakePath(FEntity Entity, FEntityId PrefabRoot);
 
     /** The text of a new prefab file */
     [[nodiscard]] static FString MakePrefabFileText();
@@ -72,19 +97,31 @@ public: // Functions
     static constexpr FStringView FileExtension = "prefab";
 
 private: // Types
-    /** A prefab read so far: its object texts, and the entities made from them */
+    /** A prefab read so far */
     struct FLoadedPrefab
     {
-        /** The texts of its object files */
-        TArray<FString> Texts;
+        /** The world that holds its entities */
+        TUniquePtr<MWorld> World;
 
-        /** The entities made from them, in the library's world */
-        TArray<FEntity> Entities;
+        /** Its entities by path */
+        TMap<FString, FEntity> Paths;
+
+        /** The paths, sorted, so the root comes first */
+        TArray<FString> PathList;
+
+        /** True for a scene placed as an instance */
+        bool bScene = false;
+
+        /** Why it cannot be read, or empty */
+        FString Problem;
     };
 
 private:
-    /** Reads Prefab's files and makes its entities in the library's world, unless it did already */
-    TResult<void> Load(FAssetId Prefab);
+    /** Reads Prefab's files and makes its entities, unless it did already; null when it cannot */
+    FLoadedPrefab* Load(FAssetId Prefab);
+
+    /** Reads Prefab's files into Into's world, and finds its root and paths */
+    TResult<void> Read(FAssetId Prefab, FLoadedPrefab& Into);
 
 private: // Variables
     /** The project's assets */
@@ -93,9 +130,9 @@ private: // Variables
     /** The registered components */
     const class MComponentRegistry& Types;
 
-    /** The world that holds the prefabs' entities, by their objects' ids */
-    TUniquePtr<MWorld> Sources;
-
     /** Each prefab read so far */
     TMap<FAssetId, FLoadedPrefab> Loaded;
+
+    /** The prefabs being read now, to stop a prefab that holds itself */
+    TArray<FAssetId> Loading;
 };

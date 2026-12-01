@@ -25,9 +25,18 @@
 //
 // A component is named by its type without the F and the word Component, so FSpriteComponent
 // is Sprite. A component with only default values still has its table, which says the entity
-// has it. An entity made from a prefab names the prefab and the prefab's object in its header,
-// as Prefab and Source, and its tables hold only the values that differ from that object's; a
-// table that differs in nothing is left out. Writing the same entity always gives the same text
+// has it. A prefab instance is one object, its root, that names the prefab in its header as
+// Prefab. Its tables hold only the values that differ from the prefab's root, and a table that
+// differs in nothing is left out. The instance's other entities come from the prefab; what an
+// instance changed on them is in Overrides tables, by their path in the prefab:
+//
+//     [Overrides.91b7e2c4-0d6f-4a3b-8e15-6c2a9f7d4b03]
+//     Name = "Big Crystal"
+//
+//     [Overrides.91b7e2c4-0d6f-4a3b-8e15-6c2a9f7d4b03.Components.Sprite]
+//     Tint = "#FF8040FF"
+//
+// Writing the same entity always gives the same text
 //
 //     TResult<int32> Loaded = FScene::Load(World, Application.GetComponentTypes(), SceneFile);
 class FScene final
@@ -50,16 +59,29 @@ public: // Functions
     /** The name a component's table has in object files, such as "Sprite" for FSpriteComponent */
     [[nodiscard]] static FString GetComponentKey(const struct FStructInfo& Struct);
 
-    /** The object file of Entity, an entity with a lasting id. With Prefabs, an entity made from a prefab writes only its differences from the prefab's object */
+    /** The object file of Entity, an entity with a lasting id. With Prefabs, an instance's root writes only what differs from its prefab, with the overrides of the instance's other entities; any other entity is written whole, as WriteEntity writes it */
     [[nodiscard]] static FString WriteObject(FEntity Entity, const class MComponentRegistry& Types, class MPrefabLibrary* Prefabs = nullptr);
+
+    /** Entity as a plain object, with every component and no prefab: what a copy of the entity is made from */
+    [[nodiscard]] static FString WriteEntity(FEntity Entity, const class MComponentRegistry& Types);
+
+    /** The entities of World that a scene saves as objects: those with a lasting id that are not inside an instance, and the instances' roots */
+    [[nodiscard]] static TArray<FEntity> GetObjectEntities(MWorld& World);
+
+    /**
+     * Gives each object in Texts a new id, and the instances among them new ids for their
+     * entities too, which derive from the root's; every mention of an old id in Texts follows,
+     * such as a parent or an entity reference. Returns the new ids, in the order of Texts
+     */
+    static TArray<FEntityId> RenewIds(TArray<FString>& Texts, class MPrefabLibrary* Prefabs);
 
     /**
      * Makes in World the entities that Objects, texts of object files, describe, then gives them
      * their parents, which may be among them or already in World. A component that no
      * registered type has is skipped with a warning. Fails on a text that is not an object,
-     * or an id that World already has. An object made from a prefab starts from the prefab's
-     * object, found through Prefabs, then takes its own values. Returns the entities, in the
-     * order of Objects
+     * or an id that World already has. An instance's object makes the whole instance through
+     * Prefabs, then gives it its own values and overrides. Returns the entities, in the order
+     * of Objects: for an instance, its root
      */
     static TResult<TArray<FEntity>> ReadObjects(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 

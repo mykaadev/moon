@@ -159,7 +159,8 @@ MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
     {
         State.Prefab = Link->Prefab;
-        State.PrefabSource = Link->Source;
+        State.PrefabPath = Link->Path;
+        State.PrefabRoot = Link->Root;
     }
     State.bActiveSelf = Entity.IsActiveSelf();
     if (const FEntity Parent = Entity.GetParent(); Parent.IsValid())
@@ -254,11 +255,11 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
         {
             if (FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
             {
-                *Link = {.Prefab = State.Prefab, .Source = State.PrefabSource};
+                *Link = {.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot};
             }
             else
             {
-                Entity.Add<FPrefabLinkComponent>({.Prefab = State.Prefab, .Source = State.PrefabSource});
+                Entity.Add<FPrefabLinkComponent>({.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot});
             }
         }
         else if (Entity.Has<FPrefabLinkComponent>())

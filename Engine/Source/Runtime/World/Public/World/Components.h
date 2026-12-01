@@ -74,16 +74,20 @@ struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
     FString Notes{};
 };
 
-// Marks an entity made from a prefab: the prefab, and the object of the prefab it came from.
-// A scene saves such an entity's values as differences from that object, so a change to the
-// prefab reaches every instance that did not change the value itself
+// Marks an entity of a prefab instance: the prefab, where in the prefab the entity comes from,
+// and the instance's root. A scene saves an instance as one object, its root, with only what
+// differs from the prefab, so a change to the prefab reaches every instance where it did not
+// change the value itself
 struct FPrefabLinkComponent final
 {
-    /** The prefab asset */
+    /** The prefab asset, or a scene placed as an instance */
     FAssetId Prefab{};
 
-    /** The id of the prefab's object that the entity was made from */
-    FEntityId Source{};
+    /** Where in the prefab the entity comes from: empty for the root, else the ids of the prefab's objects down to it, joined by _ */
+    FString Path{};
+
+    /** The id of the instance's root */
+    FEntityId Root{};
 };
 
 // The Outliner folder of an entity, such as "Enemies". Folders only organise the editor's

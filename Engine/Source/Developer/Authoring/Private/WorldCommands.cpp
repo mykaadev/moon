@@ -123,6 +123,15 @@ public: // Functions
             }
             Entities.Add(*Selected);
         }
+        // An instance's entities come from its prefab, so they go only with the whole instance
+        for (const FEntity Entity : Entities)
+        {
+            const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+            if (Link != nullptr && !Link->Path.IsEmpty() && MPrefabLibrary::FindInstanceRoot(Entity).IsValid())
+            {
+                return MakeError("'{}' is part of the instance '{}': switch it off with entity.setActive, delete the whole instance, or unpack it first with prefab.unpack.", Entity.GetName(), MPrefabLibrary::FindInstanceRoot(Entity).GetName());
+            }
+        }
         for (const FEntity Entity : Entities)
         {
             GetTransactions().Modify(Entity);
@@ -145,8 +154,30 @@ public: // Functions
             return Source.GetError();
         }
 
-        // A new entity with a copy of each registered component, beside the original
+        // An instance's root makes a whole new instance, with the same changes to its prefab
         const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source->GetName());
+        const FPrefabLinkComponent* const Link = Source->Find<FPrefabLinkComponent>();
+        if (Link != nullptr && Link->Path.IsEmpty() && Context.Prefabs != nullptr)
+        {
+            TArray<FString> Texts{FScene::WriteObject(*Source, *Context.Types, Context.Prefabs)};
+            (void)FScene::RenewIds(Texts, Context.Prefabs);
+            const TResult<TArray<FEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts, Context.Prefabs);
+            if (Made.IsError())
+            {
+                return Made.GetError();
+            }
+            const FEntity Copy = (*Made)[0];
+            for (const FEntity Member : MPrefabLibrary::GetInstanceEntities(Copy))
+            {
+                GetTransactions().Created(Member);
+            }
+            Copy.Get<FNameComponent>().Name = Name;
+            GetWorld().RefreshTransforms();
+            Select(Copy);
+            return FCommandResult{.Message = FString::Format("Duplicated '{}' as '{}'.", Source->GetName(), Name), .Entity = Copy};
+        }
+
+        // A new entity with a copy of each registered component, beside the original
         const FEntity Copy = GetWorld().CreateEntity(Name);
         GetTransactions().Created(Copy);
         Copy.SetId(FEntityId::New());
@@ -200,9 +231,9 @@ public: // Functions
                 {
                     Line = FString::Format("{} \xC2\xB7 in {}", Line, Entity.GetFolder());
                 }
-                if (Entity.Has<FPrefabLinkComponent>())
+                if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
                 {
-                    Line = FString::Format("{} \xC2\xB7 prefab instance", Line);
+                    Line = Link->Path.IsEmpty() ? FString::Format("{} \xC2\xB7 prefab instance", Line) : FString::Format("{} \xC2\xB7 in the instance {}", Line, MPrefabLibrary::FindInstanceRoot(Entity).GetName());
                 }
                 Lines.Add(Line);
             });
@@ -273,14 +304,19 @@ public: // Functions
         {
             AddWithChildren(Root, Copied);
         }
+        // An instance is its root's object, which brings the rest of the instance; an entity copied without its instance's root is copied plain
         TArray<FString> Texts;
         for (const FEntity Entity : Copied)
         {
+            if (!MPrefabLibrary::IsSavedAsObject(Entity) && Copied.Contains(MPrefabLibrary::FindInstanceRoot(Entity)))
+            {
+                continue;
+            }
             if (!Entity.GetId().IsValid())
             {
                 Entity.SetId(FEntityId::New());
             }
-            Texts.Add(FScene::WriteObject(Entity, *Context.Types));
+            Texts.Add(FScene::WriteObject(Entity, *Context.Types, Context.Prefabs));
         }
         const FString Text = FString::Format("{}\n{}", ClipboardHeader, FString::Join(Texts, ObjectSeparator));
         if (Context.SetClipboard)
@@ -309,26 +345,10 @@ public: // Functions
             }
         }
 
-        // New ids for every object, also where the objects name each other, such as a child's parent
+        // New ids for every object and every instance's entities, also where the objects name each other, such as a child's parent
         TArray<FString> Texts = FString(Text.View().Mid(ClipboardHeader.Len())).Split(ObjectSeparator, true);
-        TArray<FString> OldIds;
-        for (const FString& Object : Texts)
-        {
-            const int32 Start = Object.View().Find("Id = \"");
-            if (Start != IndexNone)
-            {
-                OldIds.Add(FString(Object.View().Mid(Start + 6, 36)));
-            }
-        }
-        for (const FString& OldId : OldIds)
-        {
-            const FString NewId = FEntityId::New().ToString();
-            for (FString& Object : Texts)
-            {
-                Object = Object.Replace(OldId, NewId);
-            }
-        }
-        TResult<TArray<FEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts);
+        (void)FScene::RenewIds(Texts, Context.Prefabs);
+        TResult<TArray<FEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts, Context.Prefabs);
         if (Made.IsError())
         {
             return Made.GetError();
@@ -336,9 +356,14 @@ public: // Functions
 
         // The pasted roots go under --parent, or stay beside the originals, with names of their own
         FEntity First;
+        int32 Count = 0;
         for (const FEntity Entity : *Made)
         {
-            GetTransactions().Created(Entity);
+            for (const FEntity Member : Entity.Has<FPrefabLinkComponent>() ? MPrefabLibrary::GetInstanceEntities(Entity) : TArray<FEntity>{Entity})
+            {
+                GetTransactions().Created(Member);
+                ++Count;
+            }
             const bool bRoot = !Entity.GetParent().IsValid() || !Made->Contains(Entity.GetParent());
             if (!bRoot)
             {
@@ -356,7 +381,7 @@ public: // Functions
         }
         GetWorld().RefreshTransforms();
         Select(First);
-        return FCommandResult{.Message = FString::Format("Pasted {} {}.", Made->Num(), Made->Num() == 1 ? "entity" : "entities"), .Entity = First};
+        return FCommandResult{.Message = FString::Format("Pasted {} {}.", Count, Count == 1 ? "entity" : "entities"), .Entity = First};
     }
 
     /** Adds Entity, then the entities under it, to List, each once */
@@ -511,7 +536,7 @@ public: // Functions
         // An instance keeps the components its prefab gives it, so the prefab's changes still reach them
         if (const FPrefabLinkComponent* const Link = Entity->Find<FPrefabLinkComponent>(); !bAdd && Link != nullptr && Context.Prefabs != nullptr)
         {
-            const FEntity Base = Context.Prefabs->FindSource(Link->Prefab, Link->Source);
+            const FEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
             if (Base.IsValid() && Type->Find(Base) != nullptr)
             {
                 return MakeError("{} comes from the prefab of '{}': remove it in the prefab, or unpack the instance first with prefab.unpack.", Type->Struct->DisplayName, Entity->GetName());

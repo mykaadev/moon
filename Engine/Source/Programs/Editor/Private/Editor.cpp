@@ -187,7 +187,7 @@ void MEditor::Play()
 
     // The play world starts as a copy of the edit world, as a saved scene would load
     TArray<FString> Objects;
-    for (const FEntity Entity : EditWorld->GetAuthoredEntities())
+    for (const FEntity Entity : FScene::GetObjectEntities(*EditWorld))
     {
         Objects.Add(FScene::WriteObject(Entity, Application->GetComponentTypes(), &Application->GetPrefabs()));
     }

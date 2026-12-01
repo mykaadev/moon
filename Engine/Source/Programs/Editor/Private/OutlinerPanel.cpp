@@ -81,7 +81,7 @@ void SOutlinerPanel::Stop()
 
 FStringView SOutlinerPanel::GetKind(FEntity Entity)
 {
-    if (Entity.Has<FPrefabLinkComponent>() && MPrefabLibrary::FindInstanceRoot(Entity) == Entity)
+    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>(); Link != nullptr && Link->Path.IsEmpty())
     {
         return "Prefab";
     }
@@ -656,7 +656,10 @@ void SOutlinerPanel::DrawEntityMenu(FEntity Entity)
         {
             SEditorMenus::Command(Editor, "content.browse", FCommandArguments().Set("asset", Link->Prefab.ToString()), "Select Prefab Asset");
             SEditorMenus::Command(Editor, "prefab.revert", FCommandArguments().Set("entity", Reference), "Revert Overrides");
-            SEditorMenus::Command(Editor, "prefab.apply", FCommandArguments().Set("entity", Reference));
+            if (!Editor.GetApplication().GetPrefabs().IsScene(Link->Prefab))
+            {
+                SEditorMenus::Command(Editor, "prefab.apply", FCommandArguments().Set("entity", Reference));
+            }
             SEditorMenus::Command(Editor, "prefab.unpack", FCommandArguments().Set("entity", Reference), "Unpack");
         }
         else

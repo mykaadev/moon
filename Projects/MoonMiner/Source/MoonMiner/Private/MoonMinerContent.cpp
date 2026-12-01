@@ -52,9 +52,9 @@ public: // Functions
             Problems.Add(Id.GetError().Message);
             return FAssetId();
         }
-        if (const TResult<TArray<FString>> Objects = Prefabs.GetObjects(Id.GetValue()); Objects.IsError())
+        if (const TOptional<FString> Problem = Prefabs.GetProblem(Id.GetValue()); Problem.IsSet())
         {
-            Problems.Add(FString::Format("{}: {}", Key, Objects.GetError().Message));
+            Problems.Add(FString::Format("{}: {}", Key, Problem.GetValue()));
             return FAssetId();
         }
         return Id.GetValue();

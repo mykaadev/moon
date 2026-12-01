@@ -9,6 +9,7 @@
 #include "FileSystem/FileSystem.h"
 #include "FileSystem/Path.h"
 #include "SceneDialogs.h"
+#include "SceneDocument.h"
 #include "Platform/PlatformShell.h"
 #include "Rendering/Texture.h"
 #include "Transactions.h"
@@ -709,6 +710,14 @@ void SContentBrowserPanel::DrawAssetMenu(const FAssetEntry& Entry)
         {
             Editor.GetSceneDialogs().Open(FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
         }
+
+        // A scene goes into another as an instance; not into itself
+        const bool bOpen = FPath::Normalize(Entry.SourcePath) == FPath::Normalize(Editor.GetScene().GetSceneFile());
+        if (SUI::MenuItem("Place in Scene", "", false, !Editor.IsPlaying() && !bOpen))
+        {
+            (void)Editor.RunCommand("prefab.place", FCommandArguments().Set("prefab", Entry.Id.ToString()));
+        }
+        SUI::Tooltip(bOpen ? "This scene is open: a scene cannot hold itself." : "Places this scene as an instance: its entities under a new root, without its World Settings. command: prefab.place");
     }
     else if (Entry.Type == EAssetType::Prefab)
     {
