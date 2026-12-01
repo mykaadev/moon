@@ -186,6 +186,9 @@ public: // Functions
     /** Makes an entity with a name, for people and for Find */
     FEntity CreateEntity(FStringView Name);
 
+    /** Makes an entity again with the number it had (GetNumber), for tools that undo its destruction. Returns an invalid handle when that number, or another entity in its place, is in use */
+    FEntity RestoreEntity(uint32 Number, FStringView Name);
+
     /** The first entity named Name, or an invalid handle */
     [[nodiscard]] FEntity Find(FStringView Name);
 

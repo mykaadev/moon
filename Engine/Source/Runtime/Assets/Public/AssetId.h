@@ -40,11 +40,18 @@ public: // Variables
     FGuid Guid;
 };
 
-// An asset id is a value that reflected properties may hold; tools show and save it as the asset
+// An asset id is a value that reflected properties may hold; tools show it as the asset, and
+// files hold its GUID text
 template <>
 struct TPropertyKind<FAssetId>
 {
     static constexpr EPropertyKind Kind = EPropertyKind::AssetId;
+
+    /** The GUID text */
+    [[nodiscard]] static FString ToText(const FAssetId& Value) { return Value.ToString(); }
+
+    /** The id from its GUID text, or nothing */
+    [[nodiscard]] static TOptional<FAssetId> FromText(FStringView Text) { return FAssetId::Parse(Text); }
 };
 
 // Lets FAssetId values appear in format strings, in the GUID text form

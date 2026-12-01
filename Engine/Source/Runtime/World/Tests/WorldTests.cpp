@@ -228,3 +228,19 @@ TEST_CASE("The top-down plane maps 2D right to world +Y, 2D up to world +X, and 
     CHECK(FTopDownPlane::FromPlaneAngle(0.0f).Equals(FRotator{0.0f, 90.0f, 0.0f}.ToQuat()));
     CHECK(FTopDownPlane::ToPlaneAngle(FTopDownPlane::FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
 }
+
+TEST_CASE("A destroyed entity can be made again with its number, but not while the number is in use")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const FEntity Rock = World->CreateEntity("Rock");
+    const uint32 Number = Rock.GetNumber();
+    CHECK_FALSE(World->RestoreEntity(Number, "Copy").IsValid());
+
+    Rock.Destroy();
+    CHECK_FALSE(Rock.IsValid());
+    const FEntity Again = World->RestoreEntity(Number, "Rock");
+    REQUIRE(Again.IsValid());
+    CHECK(Again == Rock);
+    CHECK(Again.GetName() == "Rock");
+    CHECK(World->GetEntityCount() == 1);
+}

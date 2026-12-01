@@ -71,6 +71,21 @@ FEntity MWorld::CreateEntity(FStringView Name)
     return Entity;
 }
 
+FEntity MWorld::RestoreEntity(uint32 Number, FStringView Name)
+{
+    // The storage takes the number when its place is free, and makes a new one otherwise
+    const entt::entity Wanted = static_cast<entt::entity>(Number);
+    const entt::entity Made = Registry.create(Wanted);
+    if (Made != Wanted)
+    {
+        Registry.destroy(Made);
+        return {};
+    }
+    const FEntity Entity(this, Number);
+    Registry.emplace<FNameComponent>(Made, FNameComponent{FString(Name)});
+    return Entity;
+}
+
 FEntity MWorld::Find(FStringView Name)
 {
     for (const entt::entity Handle : Registry.view<FNameComponent>())

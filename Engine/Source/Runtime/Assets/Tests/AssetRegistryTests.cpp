@@ -1,6 +1,7 @@
 #include "AssetMeta.h"
 #include "AssetRegistry.h"
 #include "AssetsTestHelpers.h"
+#include "Reflection/PropertyText.h"
 
 TEST_CASE("An asset keeps its id and type through a .meta save and load")
 {
@@ -66,4 +67,28 @@ TEST_CASE("A missing content directory gives an empty registry")
     const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(FPath::Combine(Temporary.GetPath(), "Missing"));
     REQUIRE(Registry.IsOk());
     CHECK(Registry.GetValue()->Num() == 0);
+}
+
+// A reflected type that holds an asset
+struct FSavedAssetUser final
+{
+    MPROPERTY(EditAnywhere)
+    FAssetId Texture;
+};
+
+TEST_CASE("A reflected asset id saves as its GUID text and reads back")
+{
+    const FStructInfo& User = FReflection::GetStruct<FSavedAssetUser>();
+    REQUIRE(User.Properties[0].Kind == EPropertyKind::AssetId);
+
+    FSavedAssetUser Value;
+    CHECK(FPropertyText::Write(User, &Value).IsEmpty());
+    Value.Texture = FAssetId::New();
+    const FString Text = FPropertyText::Write(User, &Value);
+    CHECK(Text == FString::Format("Texture = \"{}\"\n", Value.Texture.ToString()));
+
+    FSavedAssetUser Read;
+    REQUIRE(FPropertyText::Read(User, &Read, Text).IsOk());
+    CHECK(Read.Texture == Value.Texture);
+    CHECK(FPropertyText::Read(User, &Read, "Texture = \"not a guid\"").IsError());
 }

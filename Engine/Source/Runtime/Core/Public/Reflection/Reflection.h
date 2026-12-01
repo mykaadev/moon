@@ -28,9 +28,16 @@ enum class EPropertyKind : uint8
 };
 
 // The kind of a value type that a property may hold. The types above have one; a module adds
-// its own value types by specializing it, as the asset module does for FAssetId:
+// its own value types by specializing it, as the asset module does for FAssetId. A type
+// whose kind the engine cannot write by itself, such as an asset id, also says how it reads
+// and writes as text:
 //
-//     template <> struct TPropertyKind<FAssetId> { static constexpr EPropertyKind Kind = EPropertyKind::AssetId; };
+//     template <> struct TPropertyKind<FAssetId>
+//     {
+//         static constexpr EPropertyKind Kind = EPropertyKind::AssetId;
+//         static FString ToText(const FAssetId& Value) { return Value.ToString(); }
+//         static TOptional<FAssetId> FromText(FStringView Text) { return FAssetId::Parse(Text); }
+//     };
 template <typename ValueType>
 struct TPropertyKind;
 
@@ -152,6 +159,12 @@ public: // Variables
 
     /** Copies a value of the property's type from From to To; null for Struct, which copies property by property */
     void (*CopyValue)(void* To, const void* From) = nullptr;
+
+    /** The value as text, for a type whose kind says how, such as an asset id; null otherwise */
+    FString (*ToText)(const void* Value) = nullptr;
+
+    /** Reads the value from text, for a type whose kind says how; false when the text is not one. Null otherwise */
+    bool (*FromText)(void* Value, FStringView Text) = nullptr;
 };
 
 // A reflected type: its name and its properties, in the order they are declared
@@ -243,6 +256,25 @@ private:
         *static_cast<ValueType*>(To) = *static_cast<const ValueType*>(From);
     }
 
+    /** ValueType's text, by its kind's ToText */
+    template <typename ValueType>
+    [[nodiscard]] static FString ToTextAs(const void* Value)
+    {
+        return TPropertyKind<ValueType>::ToText(*static_cast<const ValueType*>(Value));
+    }
+
+    /** Reads ValueType from text, by its kind's FromText */
+    template <typename ValueType>
+    [[nodiscard]] static bool FromTextAs(void* Value, FStringView Text)
+    {
+        const TOptional<ValueType> Read = TPropertyKind<ValueType>::FromText(Text);
+        if (Read.IsSet())
+        {
+            *static_cast<ValueType*>(Value) = Read.GetValue();
+        }
+        return Read.IsSet();
+    }
+
     /** True when A and B, two values of ValueType, are equal */
     template <typename ValueType>
     [[nodiscard]] static bool AreEqual(const void* A, const void* B)
@@ -301,6 +333,11 @@ FStructInfo FReflection::Describe()
                 Property.Kind = TPropertyKind<MemberType>::Kind;
                 Property.AreValuesEqual = &AreEqual<MemberType>;
                 Property.CopyValue = &CopyAs<MemberType>;
+                if constexpr (requires { TPropertyKind<MemberType>::ToText; })
+                {
+                    Property.ToText = &ToTextAs<MemberType>;
+                    Property.FromText = &FromTextAs<MemberType>;
+                }
             }
             else
             {

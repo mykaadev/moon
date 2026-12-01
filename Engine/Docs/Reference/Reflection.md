@@ -1,6 +1,6 @@
 # Reflection
 
-Reflection lets the engine see a type's members: the editor shows and edits them, and saving writes them. Mark a member with `MPROPERTY`, and C++26 static reflection reads the marker at compile time; there is no code generator, no generated file and no base class. [Guide 13](../Guides/13-ReflectingComponents.md) marks a component and edits it in the editor; the [Engine Guide](../Design/EngineGuide.md#6-reflection-and-serialization-planned) has the design.
+Reflection lets the engine see a type's members: the editor shows and edits them, and [property text](#saving-as-text) saves and loads them. Mark a member with `MPROPERTY`, and C++26 static reflection reads the marker at compile time; there is no code generator, no generated file and no base class. [Guide 13](../Guides/13-ReflectingComponents.md) marks a component and edits it in the editor; the [Engine Guide](../Design/EngineGuide.md#6-reflection-and-serialization-planned) has the design.
 
 ```cpp
 struct MSTRUCT(DisplayName("Health")) FHealthComponent final
@@ -46,7 +46,17 @@ struct MSTRUCT(DisplayName("Health")) FHealthComponent final
 | `AssetId` | `FAssetId` | the asset's file name, and a menu of the project's assets |
 | `Struct` | a struct with properties of its own, such as `FTransform` | its properties, indented |
 
-`MPROPERTY` on a member of any other type stops the build with a message. A module can add a value type by specializing `TPropertyKind`, as the asset module does for `FAssetId`.
+`MPROPERTY` on a member of any other type stops the build with a message. A module can add a value type by specializing `TPropertyKind`, as the asset module does for `FAssetId`; a type whose kind the engine cannot write by itself also gives `ToText` and `FromText`:
+
+```cpp
+template <>
+struct TPropertyKind<FAssetId>
+{
+    static constexpr EPropertyKind Kind = EPropertyKind::AssetId;
+    static FString ToText(const FAssetId& Value) { return Value.ToString(); }
+    static TOptional<FAssetId> FromText(FStringView Text) { return FAssetId::Parse(Text); }
+};
+```
 
 ## Reading a type
 
@@ -71,6 +81,37 @@ for (const FPropertyInfo& Property : Health.Properties)
 
 An `FPropertyInfo` also holds the specifiers: `DisplayName`, `Category`, `Tooltip`, `Redirect`, `bEditable`, `bVisible`, `bTransient`, `bSaveGame`, `ClampMin` and `ClampMax`.
 
+## Saving as text
+
+`FPropertyText` writes a reflected value as TOML and reads it back:
+
+```cpp
+const FStructInfo& Health = FReflection::GetStruct<FHealthComponent>();
+const FString Text = FPropertyText::Write(Health, &Component);   // "Health = 40.0\n"
+TResult<void> Loaded = FPropertyText::Read(Health, &Other, Text);
+```
+
+Only the values that differ from the type's defaults are written, one line each, in declaration order, so a file shows what was changed and comes out the same every time. A struct inside writes its values with dotted keys, such as `Local.Location = [0.0, 120.0, 0.0]`.
+
+| Kind | Written as |
+| --- | --- |
+| `Bool`, `Int32` | `true`, `42` |
+| `Float` | the fewest digits that read back to the same bits: `0.1`, `1e+20`, `-0.0` |
+| `String` | in quotes, with escapes: `"A \"name\""` |
+| `Vector2`, `Vector` | an array: `[1.0, 2.0, 3.0]` |
+| `Rotation` | the quaternion: `[X, Y, Z, W]` |
+| `Color` | `"#RRGGBBAA"` |
+| `AssetId` | the GUID text |
+
+| Call | Does |
+| --- | --- |
+| `Write(Struct, Object, bForSaveGame = false)` | the text; `Transient` properties are never written, `SaveGame` ones only when `bForSaveGame` |
+| `Read(Struct, Object, Document, TableName = "")` | reads from the table `[TableName]`, or from the top of the document. A missing value keeps what the object holds, an unknown key is ignored, and a `Redirect` name is read too. Fails on text that is not TOML, a missing table, or a value of the wrong form, naming the key |
+| `GetTableNames(Document)` | the names of the document's tables, sorted |
+| `WriteValue(Property, Value)` | one value as TOML |
+
+Saving and reading again gives the same text, byte for byte; the engine's tests check it for every kind, and every finite float comes back with the same bits.
+
 ## Components in tools
 
 The application's [component registry](World.md#worlds-in-tools), `Application.GetComponentTypes()`, lists the component types that tools can show, edit and save. The world's own components are in it from the start: name, transform, sprite and camera. A game registers its own in `OnStart`:
@@ -87,4 +128,4 @@ The build uses GCC 16.2 with `-freflection`. An IDE's code model that lacks GCC'
 
 ## What comes next
 
-Saving and loading reflected types as TOML, with only the values that differ from the defaults (next in this step); entity references; then levels, which save the edit world one entity at a time.
+Commands with undo, then levels: levels save the edit world one entity at a time, a table per component, and bring entity references, so a child can name its parent in a file.
