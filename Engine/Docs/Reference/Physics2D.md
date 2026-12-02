@@ -32,6 +32,20 @@ The physics is a [world subsystem](World.md#subsystems), `MPhysics2D`, in the [`
 
 So gameplay steers a body by setting its velocity in a `PrePhysics` behaviour on its entity, and reacts to what happened in a `PostPhysics` one. To move a body somewhere at once, set its transform, and set the transform's `bTeleport` so the sprite does not slide there.
 
+### Why fixed steps
+
+| Gives | Because |
+| --- | --- |
+| **The same result every time** | every step lasts exactly the same time, whatever the frame rate, so the same inputs give the same motion to the bit, on any machine and with any number of worker threads. Moon Miner's recorded runs check this |
+| **Stable stacks and bounces** | the solver never sees a long, uneven frame that would push bodies through each other |
+| **Smooth pictures anyway** | sprites are drawn between the last two steps, blended by how far the frame is into the next one |
+
+| Costs | So |
+| --- | --- |
+| **Changes wait for the next step** | a velocity or a place set in `OnUpdate` takes effect at the next fixed step; steer bodies in `OnFixedUpdate` |
+| **The truth is the step's** | between steps, a body's transform holds where the last step left it, not where its sprite is drawn |
+| **Bodies have no parents** | the physics writes a body's local transform as its place in the world, so a body under a moving parent lands in the wrong place |
+
 ## Units and the plane
 
 - Lengths are **centimeters** and speeds **centimeters per second**, as everywhere in the engine; the physics converts to meters inside. It works best for shapes from about 10 cm to 10 m across.

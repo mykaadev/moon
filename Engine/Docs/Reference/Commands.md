@@ -2,6 +2,35 @@
 
 Every change to the edit world is a command: something with an id, typed inputs and a title, that a person, the console or a tool runs the same way, and that lands in the undo history. The command registry and the history live in the Authoring module (`Engine/Source/Developer/Authoring`), which only tools link. [Guide 14](../Guides/14-CommandsAndUndo.md) builds a small scene with commands and undoes it; the [design notes](../Design/CommandsAndUndo.md) explain the choices.
 
+## How it works
+
+Every change to the edit world goes down one path:
+
+```
+Details field ─┐
+menu, shortcut ├─▶ command (id + inputs) ─▶ checked ─▶ transaction ─▶ the world changes ─▶ History
+console line  ─┤                                       before: each touched entity as text
+tool, script  ─┘                                       after:  the same entities as text
+```
+
+- **A command is the only way in.** Dragging a field in Details, choosing a menu item and typing a line in the console all run the same command with the same inputs. What a person can do, a line of text can do, so scripts and tools change scenes exactly as people do.
+- **Undo keeps snapshots, not undo code.** Before a change, the transaction writes each entity it will touch as text, the same text a scene file holds; after, it writes them again. Undo reads the "before" texts back, redo the "after" texts. A command never says how to undo itself, so every command can be undone as soon as it exists.
+
+| Gives | Because |
+| --- | --- |
+| **Everything undoes** | a snapshot holds the whole entity, whatever the command did to it |
+| **One behavior everywhere** | a person, the console and a tool all go through the same checks, so none of them can do what another cannot |
+| **A readable history** | each transaction keeps the command lines that made it, which History shows and the console can run again |
+
+| Costs | So |
+| --- | --- |
+| **Say what you touch** | code that changes entities inside a transaction calls `Modify` on each before changing it, or `Created` after making one. An entity it was not told about is not in the snapshot, and its change does not undo |
+| **Large changes keep large snapshots** | a transaction over thousands of entities writes each one as text twice; the history keeps the last 100 |
+| **Only saved data comes back** | a snapshot holds what a scene file holds: transient properties and unregistered components or behaviours are not restored by undo |
+| **The play world has no history** | while the game plays, changes apply at once, and Stop throws them away |
+
+**How to use it:** to change the edit world from tool code, run a command rather than changing the entities directly, and group several commands that make one change into one [transaction](#transactions), so they undo together. Write a [new command](#writing-a-command) when a change has no command yet.
+
 ## Running a command
 
 A command line is the id, then `--name=value` arguments:
@@ -32,7 +61,7 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `entity.duplicate` | Duplicate Entity | `entity` | adds a copy with every registered component, under the same parent, named "Rock 2" after "Rock"; without `entity`, a copy of each selected entity, all in one undo step, and the copies become the selection |
 | `entity.move` | Move to Folder | `entities`, `folder` | puts entities in an Outliner folder, or takes them out without `folder`; folders only organise the Outliner |
 | `folder.rename` | Rename Folder | `folder`, `name` (required) | renames a folder for every entity in it |
-| `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, nor are its children, and behaviours that check it leave them alone |
+| `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, nor are its children, and their behaviours do not run |
 | `entity.references` | Show References | `entity` | lists the entities whose components point at an entity (Alt Shift R) |
 | `entity.list` | List Entities | | lists the world's entities: name and number, id, components, parent, folder |
 | `entity.show` | Show Entity | `entity` | shows an entity as its object file would hold it |

@@ -2,6 +2,33 @@
 
 A prefab is a hierarchy of entities to place many times: a rock with its crystal, a turret with its parts. You make it once, place instances of it in scenes, and a change to the prefab reaches every instance, except where an instance changed that value itself. Prefabs are made of entities, not C++ classes, so the same reflection, files and commands as [scenes](Scenes.md) work on them.
 
+## How an instance follows its prefab
+
+An instance's values come in layers. The prefab gives every value; the instance keeps only the values it changed, and those win:
+
+```
+prefab Rock:        Sprite.Tint = grey     Sprite.Size = 64     Spin.Speed = 20
+instance Rock 2:    Sprite.Tint = orange                         (nothing else)
+───────────────────────────────────────────────────────────────────────────
+Rock 2 in play:     Sprite.Tint = orange   Sprite.Size = 64     Spin.Speed = 20
+```
+
+Change the prefab's size to 80 and every instance grows, because none of them changed its size. Change its tint and Rock 2 stays orange, because it changed that one value. Components and [behaviours](World.md#behaviours-and-tick-groups) layer the same way, value by value.
+
+| Gives | Because |
+| --- | --- |
+| **One change reaches every copy** | instances hold differences, not copies, so the prefab's values show through wherever an instance did not change them |
+| **Small scene files** | an untouched instance is a header naming its prefab, whatever the prefab's size |
+| **Clear overrides** | an instance's file lists exactly what it changed, which [Details](#what-an-instance-overrides) marks and can revert |
+
+| Costs | So |
+| --- | --- |
+| **A scene needs its prefabs** | reading an instance makes it from its prefab first; keep prefabs that scenes use loadable. An instance whose prefab cannot load is read as a plain entity, and saving the scene then writes all its values and none of its overrides |
+| **The shape belongs to the prefab** | an instance cannot delete an entity or remove a component that its prefab gives; it switches the entity off, or is [unpacked](#commands) into plain entities first |
+| **Changes reach every copy** | a value an instance never changed moves with the prefab, which is the point, and also means a prefab edit can change places you did not look at |
+
+**How to use it:** make a prefab of anything a scene has more than once, or that several scenes share, and place instances of it. Change a value on an instance only where that instance should differ from the rest. When most instances want the same change, change the prefab, or apply the instance's change to it. A prefab of a prefab, with some values changed, is a [variant](#nesting-variants-and-scene-instances).
+
 ## Files
 
 A prefab is a folder in `Content`, as a scene is: the prefab file, which is the asset, and one object file per entity.

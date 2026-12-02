@@ -94,7 +94,7 @@ The world keeps one packed array for each component type, with an index from row
 | `Entity.Destroy()`, `World.DestroyEntity(Entity)` | destroys the entity and its children |
 | `Entity.IsValid()` | true while the entity exists |
 | `Entity.GetName()`, `Entity.GetNumber()` | its name, and a number for logs |
-| `Entity.SetActive(bActive)`, `Entity.IsActive()`, `Entity.IsActiveSelf()` | switches the entity off or on. An entity that is off, or under one that is, is not drawn, and behaviours that check `IsActive` leave it alone; `IsActiveSelf` is its own switch, whatever its parents say |
+| `Entity.SetActive(bActive)`, `Entity.IsActive()`, `Entity.IsActiveSelf()` | switches the entity off or on. An entity that is off, or under one that is, is not drawn, and its behaviours, and those of the entities under it, do not run; `IsActiveSelf` is its own switch, whatever its parents say |
 | `Entity.GetFolder()`, `Entity.SetFolder(Folder)` | the Outliner folder it is in; folders only organise the editor's list |
 
 - A component is a plain struct whose name ends in `Component`. Give its members default values.
@@ -132,23 +132,42 @@ public:
 Rock.AddBehaviour<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
 ```
 
-| Function | Runs |
-| --- | --- |
-| `OnStart()` | once, before the behaviour's first step |
-| `OnFixedUpdate(FixedDeltaTime)` | each fixed step: rules, movement, physics bodies |
-| `OnUpdate(DeltaTime)` | each frame, with real time: what only looks, such as a blink |
-| `OnDestroy()` | once, when a behaviour that started goes: removed, its entity destroyed, or its world ended |
+### A behaviour's life
+
+A behaviour goes through the same stages every time, and each stage has a function to override. All of them are optional:
+
+```
+added ──▶ OnSetup ──▶ OnEnable ──▶ OnStart ──▶ OnFixedUpdate / OnUpdate, each step ──▶ OnDisable ──▶ OnDestroy
+                         ▲                                                              │
+                         └──────────────── switched back on ◀── switched off ◀──────────┘
+```
+
+| Function | Runs | Use it for |
+| --- | --- | --- |
+| `OnSetup()` | once, when its entity is first active, even while the behaviour is switched off. Its saved values are already read | finding other behaviours and entities, keeping references, binding to events |
+| `OnEnable()` | each time it begins to run: after `OnSetup` when it is on, and whenever it or its entity is switched back on | starting what runs only while it is on, such as a sound |
+| `OnStart()` | once, before its first step, after its first `OnEnable` | work that needs the other behaviours set up and running, such as reading their values |
+| `OnFixedUpdate(FixedDeltaTime)` | each fixed step | rules, movement, physics bodies |
+| `OnUpdate(DeltaTime)` | each frame, with real time | what only looks, such as a blink |
+| `OnDisable()` | each time it stops running: it or its entity is switched off, or it goes while running | stopping what `OnEnable` started |
+| `OnDestroy()` | once, when it goes, if it was set up: removed, its entity destroyed, or its world ended | letting go of what `OnSetup` made |
+
+**New behaviours start in rounds.** At the start of a step, the world first sets up every new behaviour, then enables those that are on, then starts them. So in `OnSetup` every behaviour added with it exists, and by `OnStart` all of them are set up and running, whatever order they were added in. A behaviour that `OnSetup` or `OnStart` adds goes through the same rounds in the same step.
+
+**Switches take effect at the next step.** `SetEnabled` and `SetActive` only change the switch; `OnEnable` or `OnDisable` runs at the start of the next step, and nothing runs in between. A behaviour switched back on gets `OnEnable` again, but never a second `OnStart`.
+
+**Edited worlds never start behaviours.** A world that is only edited, as in the editor before Play, is never stepped, so its behaviours are never set up, and none of these functions run there.
 
 | Call | Does |
 | --- | --- |
-| `Entity.AddBehaviour<T>(Arguments...)` | makes a `T` with the arguments and puts it on the entity, after its others; it starts before the next step |
+| `Entity.AddBehaviour<T>(Arguments...)` | makes a `T` with the arguments and puts it on the entity, after its others; the entity owns it, and it is set up and starts at the next step |
 | `Entity.FindBehaviour<T>()`, `Behaviour.FindBehaviour<T>()` | the entity's first behaviour of type `T`, or of a type derived from it; null when there is none. This is how behaviours on one entity work together |
-| `Entity.GetBehaviours()`, `Entity.RemoveBehaviour(Behaviour)` | every behaviour on the entity, in order; takes one off, running its `OnDestroy` |
+| `Entity.GetBehaviours()`, `Entity.RemoveBehaviour(Behaviour)` | every behaviour on the entity, in order; takes one off, running its `OnDisable` and `OnDestroy` |
 | `GetEntity()`, `GetWorld()` | the entity it is on, and its world |
 | `SetEnabled(bOn)`, `IsEnabled()` | turns it off and on: while off it neither starts nor runs, but stays on its entity |
 | `SetTickGroup(Group)` | in the constructor: when in a step it runs; `PrePhysics` when not set |
 
-A behaviour's `MPROPERTY` variables are saved in [scenes](Scenes.md) and [prefabs](Prefabs.md), with an instance's changes, and copied into the play world, once its type is [registered](Reflection.md#components-in-tools) as a component's is. A behaviour in a world that is only edited, never stepped, never starts, so its `OnStart` and `OnDestroy` run only in play.
+A behaviour's `MPROPERTY` variables are saved in [scenes](Scenes.md) and [prefabs](Prefabs.md), with an instance's changes, and copied into the play world, once its type is [registered](Reflection.md#components-and-behaviours-in-tools) as a component's is.
 
 | Tick group | For |
 | --- | --- |
@@ -157,7 +176,7 @@ A behaviour's `MPROPERTY` variables are saved in [scenes](Scenes.md) and [prefab
 | `PostPhysics` | what needs where things ended up: hits, scores, placing sprites |
 | `Late` | after the world transforms are up to date: cameras |
 
-In each group, the subsystems run first, then the behaviours, in the order they were added, whichever entity they are on. A behaviour runs only while it is on and its entity is [active](#entities-and-components). A behaviour added during a step starts in the next one. When a behaviour is removed during a step, its `OnDestroy` runs at once and nothing of it runs again, but the world lets go of it only at the end of the step, so a pointer to it stays good until then.
+In each group, the subsystems run first, then the behaviours, in the order they were added, whichever entity they are on. A behaviour runs only while it is on and its entity is [active](#entities-and-components). A behaviour added during a step starts in the next one. When a behaviour is removed during a step, it leaves its entity and its `OnDisable` and `OnDestroy` run at once, and nothing of it runs again; but the world keeps it until the end of the step, so a pointer to it stays good until then.
 
 ## Subsystems
 
@@ -248,7 +267,7 @@ clear → the active camera → the game's OnRenderBackground → the world's sp
 
 ## Worlds in tools
 
-The engine's components are [reflected](Reflection.md): name, transform (its `Local`), sprite and camera. The application's component registry, `Application.GetComponentTypes()`, lists them for tools and [scenes](Scenes.md), and a game registers its own components there in a static `RegisterComponents` ([how](Reflection.md#components-in-tools)).
+The engine's components are [reflected](Reflection.md): name, transform (its `Local`), sprite and camera. The application's component registry, `Application.GetComponentTypes()`, lists them for tools and [scenes](Scenes.md), and a game registers its own components there in a static `RegisterComponents` ([how](Reflection.md#components-and-behaviours-in-tools)).
 
 An entity placed in a scene has a lasting id: `Entity.GetId()`, `World.FindById(Id)` and `World.GetAuthoredEntities()`; components point at other entities with `FEntityRef`. [Scenes](Scenes.md#entity-ids-and-references) describes them. `World.Clear()` destroys every entity, as the editor does before it opens another scene.
 

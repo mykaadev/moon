@@ -1,6 +1,6 @@
 # Reflection
 
-Reflection lets the engine see a type's members: the editor shows and edits them, and [property text](#saving-as-text) saves and loads them. Mark a member with `MPROPERTY`, and C++26 static reflection reads the marker at compile time; there is no code generator, no generated file and no base class to derive from. [Guide 13](../Guides/13-ReflectingComponents.md) marks a component and edits it in the editor; the [Engine Guide](../Design/EngineGuide.md#6-reflection-and-serialization-planned) has the design.
+Reflection lets the engine see a type's members by itself. Mark a member with `MPROPERTY`, and from that one marker the editor shows and edits it, [scenes](Scenes.md) save it, [undo](Commands.md#transactions) restores it, commands set it by name, and the Play copy carries it into the play world. Nobody writes code for any of that per type. [Guide 13](../Guides/13-ReflectingComponents.md) marks a component and edits it in the editor.
 
 ```cpp
 struct MSTRUCT(DisplayName("Health")) FHealthComponent final
@@ -14,6 +14,45 @@ struct MSTRUCT(DisplayName("Health")) FHealthComponent final
     float CachedRatio = 0.0f; // no marker: invisible to the engine
 };
 ```
+
+## How it works
+
+C++26 lets code ask the compiler about a type while the program is being compiled: which members it has, their names, their types, and the markers on them. `MPROPERTY(...)` is such a marker. When code first asks for a type's description, the engine walks its members, keeps the marked ones, and builds a table:
+
+```
+FHealthComponent  (shown as "Health")
+  Health             Float   EditAnywhere, Category "Health", ClampMin 0      address in an instance: a function
+  TimeSinceLastHit   Float   VisibleAnywhere, Transient                      address in an instance: a function
+  Defaults: one FHealthComponent made by its default constructor
+```
+
+Each row knows how to find its member inside any instance of the type, how to compare two values and how to copy one. Every tool works from this table alone: the Details panel walks the rows and draws a field for each kind; the scene writer walks the rows and writes each value that differs from the one in `Defaults`; undo writes the rows as text before a change and reads them back after. A new component or behaviour works in all of them the moment its members are marked.
+
+- **Everything happens in the compiler.** No step runs before the build, and no file is generated. The table is built once, the first time code asks for it, and lives until the program ends.
+- **Private members can be properties.** The marker is what counts, not whether the member is public.
+- **Inherited properties come first.** A type's table includes the marked members of the classes it derives from, before its own. Every [behaviour](World.md#behaviours-and-tick-groups) so has `bEnabled`, from `MBehaviour`, shown as **Enabled**: a behaviour that is switched off is saved that way.
+
+### What it gives, and what it costs
+
+| Gives | Because |
+| --- | --- |
+| **One marker, every tool** | the editor, saving, undo, commands and the Play copy all read the same table |
+| **Nothing to keep in step** | the table comes from the type itself, so renaming or adding a member cannot leave a hand-written list behind |
+| **Stable files** | only values that differ from the defaults are written, in declaration order, so a saved file shows what was changed and changes only where something did |
+
+| Costs | So |
+| --- | --- |
+| **A compiler with reflection** | the build needs GCC 16.2 with `-freflection` ([Compilers](#compilers)) |
+| **Only the kinds the engine knows** | a property holds one of the [kinds below](#what-a-property-may-hold); a marker on a pointer or a container stops the build with a message |
+| **A default constructor** | the table keeps one instance made by it as the defaults, so the type must have one, and whatever it does runs once, at the first use |
+| **Types known when the program is built** | a type exists for tools once it is compiled in and [registered](#components-and-behaviours-in-tools); nothing makes new types while the program runs |
+
+### How to use it
+
+- Mark what a person tunes or what a file must keep: speeds, colors, sizes, references to assets and entities. Leave plain what the code works out each step.
+- Use `EditAnywhere` for what designers change, `VisibleAnywhere` for what they should see but not change, and `Transient` for runtime state that is shown but never saved.
+- Give every member a default value. The default is what a new component starts with, and what keeps it out of the file until someone changes it.
+- When you rename a member that files already hold, add `Redirect("OldName")`, so old files still load.
 
 ## Specifiers
 
@@ -118,9 +157,9 @@ Only the values that differ from the type's defaults are written, one line each,
 
 Saving and reading again gives the same text, byte for byte; the engine's tests check it for every kind, and every finite float comes back with the same bits.
 
-## Components in tools
+## Components and behaviours in tools
 
-The application's [component registry](World.md#worlds-in-tools), `Application.GetComponentTypes()`, lists the component types that tools can show, edit and save. The world's own components are in it from the start: name, transform, sprite and camera. A game registers its own in a static function of its game class, which `IMPLEMENT_GAME` finds; the engine calls it before the game's startup scene loads, and the editor when it opens:
+Reflection describes a type; the application's [component registry](World.md#worlds-in-tools), `Application.GetComponentTypes()`, says which types tools offer on entities. The world's own components are in it from the start: name, transform, sprite and camera. A game registers its own in a static function of its game class, which `IMPLEMENT_GAME` finds; the engine calls it before the game's startup scene loads, and the editor when it opens:
 
 ```cpp
 static void RegisterComponents(MComponentRegistry& Types)
@@ -145,10 +184,6 @@ public:
 
 Types.Register<MShipController>();
 ```
-
-## Inherited properties
-
-A type's properties include those of the classes it derives from, listed first. Every behaviour so has `bEnabled`, from `MBehaviour`, shown as **Enabled**: a behaviour that is switched off is saved that way, and does not start or run.
 
 ## Compilers
 

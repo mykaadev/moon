@@ -226,6 +226,75 @@ TEST_CASE("A behaviour goes with its entity or when removed, running OnDestroy, 
     CHECK(Log == TArray<FString>{"moon gone"});
 }
 
+// A behaviour that logs every call of its lifecycle, and can add a partner in OnSetup
+class MLifecycle final : public MBehaviour
+{
+public: // Functions
+    MLifecycle(TArray<FString>& InLog, FString InName, bool bInAddPartner = false)
+        : Log(InLog), Name(MoveTemp(InName)), bAddPartner(bInAddPartner)
+    {
+    }
+
+    void OnSetup() override
+    {
+        Log.Add(FString::Format("{} setup", Name));
+        if (bAddPartner)
+        {
+            GetEntity().AddBehaviour<MLifecycle>(Log, FString::Format("{}'s partner", Name));
+        }
+    }
+    void OnEnable() override { Log.Add(FString::Format("{} enable", Name)); }
+    void OnStart() override { Log.Add(FString::Format("{} start", Name)); }
+    void OnFixedUpdate(float) override { Log.Add(FString::Format("{} step", Name)); }
+    void OnDisable() override { Log.Add(FString::Format("{} disable", Name)); }
+    void OnDestroy() override { Log.Add(FString::Format("{} destroy", Name)); }
+
+private: // Variables
+    TArray<FString>& Log;
+    FString Name;
+    bool bAddPartner = false;
+};
+
+TEST_CASE("A behaviour is set up, enabled and started in rounds, follows its switches, and is disabled before it is destroyed")
+{
+    TArray<FString> Log;
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Ship = World->CreateEntity("Ship");
+    MLifecycle& Engine = Ship.AddBehaviour<MLifecycle>(Log, "engine", true);
+    MLifecycle& Shield = Ship.AddBehaviour<MLifecycle>(Log, "shield");
+    Shield.SetEnabled(false);
+
+    // Every new behaviour is set up before any is enabled, and enabled before any starts; a switched-off one is only set up.
+    // What OnSetup adds joins the same pass
+    World->FixedUpdate(1.0f);
+    CHECK(Log == TArray<FString>{"engine setup", "shield setup", "engine's partner setup", "engine enable", "engine's partner enable", "engine start", "engine's partner start", "engine step", "engine's partner step"});
+
+    // Switched on, it is enabled and starts at the next step. The partner came last, so it runs last
+    Log.SetNum(0);
+    Shield.SetEnabled(true);
+    Engine.SetEnabled(false);
+    World->FixedUpdate(1.0f);
+    CHECK(Log == TArray<FString>{"engine disable", "shield enable", "shield start", "shield step", "engine's partner step"});
+
+    // Back on, it is enabled again but does not start again; the entity switched off disables them all
+    Log.SetNum(0);
+    Engine.SetEnabled(true);
+    World->FixedUpdate(1.0f);
+    CHECK(Log == TArray<FString>{"engine enable", "engine step", "shield step", "engine's partner step"});
+    Log.SetNum(0);
+    Ship.SetActive(false);
+    World->FixedUpdate(1.0f);
+    CHECK(Log == TArray<FString>{"engine disable", "shield disable", "engine's partner disable"});
+    Ship.SetActive(true);
+    World->FixedUpdate(1.0f);
+
+    // Destroyed while running: disabled first, then destroyed, in the entity's order; the entity owns them
+    Log.SetNum(0);
+    CHECK(Ship.GetBehaviours().Num() == 3);
+    Ship.Destroy();
+    CHECK(Log == TArray<FString>{"engine disable", "engine destroy", "shield disable", "shield destroy", "engine's partner disable", "engine's partner destroy"});
+}
+
 // A subsystem that keeps a score, and counts the steps it ran
 class MScoreKeeper final : public MSubsystem
 {

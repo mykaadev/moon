@@ -118,7 +118,7 @@ In Debug and Development [builds](BuildSystem.md#build-configurations), it then 
 
 ## 7. The game object
 
-Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGameComponents` calls `MMoonMinerGame::RegisterComponents`, which registers the ship, rock, debris, run and view components in the application's [component registry](Reflection.md#components-in-tools), so a scene can hold them. Then `CreateGameFunction()` runs. It is `CreateGame()`, so it returns `MakeUnique<MMoonMinerGame>()`. The game is made only after the application exists, and is declared after it, so it is destroyed first ([shutdown](#13-shutdown)).
+Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGameComponents` calls `MMoonMinerGame::RegisterComponents`, which registers the ship, rock, debris, run and view components in the application's [component registry](Reflection.md#components-and-behaviours-in-tools), so a scene can hold them. Then `CreateGameFunction()` runs. It is `CreateGame()`, so it returns `MakeUnique<MMoonMinerGame>()`. The game is made only after the application exists, and is declared after it, so it is destroyed first ([shutdown](#13-shutdown)).
 
 `MMoonMinerGame` derives from [`MGame`](EngineModule.md#mapplicationclient-and-mgame), which is an `MApplicationClient` ([MApplicationClient.h](../../Source/Runtime/Engine/Public/Application/MApplicationClient.h)): a set of callbacks that the application calls in frame order. The program hands the game to the application, and waits for the exit code: `return Application.GetValue()->Run(*Game);`.
 
@@ -229,13 +229,13 @@ ApplyPendingDestroys();
 | `PostPhysics` subsystems, then behaviours | `OnFixedUpdate` | `OnUpdate` |
 | `UpdateWorldTransforms`: each `World` from its `Local` and its parents | yes | yes |
 | `Late` subsystems, then behaviours | `OnFixedUpdate` | `OnUpdate` |
-| `ApplyPendingDestroys`: the entities destroyed during the step, then the removed behaviours let go | yes | yes |
+| `ApplyPendingDestroys`: the entities destroyed during the step, then the behaviours removed in it let go | yes | yes |
 
 In each group, `RunGroup` runs the session's subsystems first, then the world's own, then the behaviours on entities, each list in the order it was added. A behaviour runs only while it is on and its entity is active. While `bStepping` is true, `Destroy` only queues the entity, so nothing sees one vanish in the middle of a loop ([one step](World.md#one-step)). In Moon Miner, a fixed step runs the clock, the ship's controls and the field's rules, then the physics, then the session's records, the hits, the laser, oxygen and time, the look and the sounds. It has nothing in `Late`.
 
 ## 11. Starting subsystems and behaviours
 
-`MWorld::StartNew` is the only place that calls `OnStart`, on subsystems first:
+`MWorld::StartNew` is the only place that calls `OnStart`, and a behaviour's `OnSetup`, `OnEnable` and `OnDisable`. Subsystems come first:
 
 ```cpp
 // Subsystems first: the session's, then the world's. One added by an OnStart starts in this same pass
@@ -251,15 +251,22 @@ for (TArray<FSubsystemEntry>* const List : Lists)
     }
 }
 
-// Then each behaviour that is on, on an active entity, and has not started
-for (int32 Index = 0; Index < Behaviours.Num(); ++Index) { ... Behaviour.OnStart(); }
+// Then the behaviours, in three rounds, repeated while the calls add more
+for (int32 Seen = -1; Seen != Scheduled.Num();)
+{
+    Seen = Scheduled.Num();
+    // 1. OnSetup on each new behaviour of an active entity
+    // 2. OnEnable or OnDisable on each one whose switch, or its entity's, changed
+    // 3. OnStart on each one that runs and has not started
+}
 ```
 
 - It walks each list in the order things were added, and skips what has started.
 - It marks each one started before the call, so `OnStart` runs exactly once. A session subsystem starts with the first world that steps, and does not start again in the next one.
-- The loops read `Num()` on each turn, so what an `OnStart` adds starts in the same pass.
+- The loops read `Num()` on each turn, and the behaviours' rounds repeat while they grow, so what an `OnSetup` or `OnStart` adds starts in the same pass.
 - Nothing has stepped yet in this pass when `OnStart` runs.
 - A behaviour that is off, or on an inactive entity, waits: it starts in the first pass after it is on and its entity is active.
+- `Scheduled` holds pointers only: each entity owns its behaviours, and the world keeps their order ([who runs what](World.md#who-runs-what)).
 
 `FixedUpdate` and `Update` both begin with `StartNew`, so something starts in the first pass of either kind after it was added. For a subsystem added in the game's `OnStart`, that is usually the first frame's `World.Update`: the clock starts just before the loop, so the first frame holds less time than one fixed step, and `RunFixedSteps` takes none. Moon Miner's subsystems do not override `OnStart`, so nothing visible happens there.
 
@@ -275,7 +282,7 @@ The loop ends after the frame in which something called `RequestExit`: the game 
 
 1. `Client.OnShutdown`, while the world and everything else still exist. Moon Miner unregisters its panel, its console command and its setting.
 2. `Run` returns the exit code, and the locals of `RunGameProgram` go in reverse order: the game first, then the application.
-3. `~MApplication` ([MApplication.cpp](../../Source/Runtime/Engine/Private/Application/MApplication.cpp)) releases the world (its behaviours, each with its `OnDestroy`, then its subsystems, then the entities), the world renderer, the developer tools, the UI context (which saves the panel layout), ImGui, the assets, the renderer, the window and the gamepad, and calls `SDL_Quit`.
+3. `~MApplication` ([MApplication.cpp](../../Source/Runtime/Engine/Private/Application/MApplication.cpp)) releases the world (its behaviours, each with its `OnDisable` and `OnDestroy`, then its subsystems, then the entities), the world renderer, the developer tools, the UI context (which saves the panel layout), ImGui, the assets, the renderer, the window and the gamepad, and calls `SDL_Quit`.
 4. `main()` returns the exit code.
 
 Because the game object goes before the world, a behaviour's `OnDestroy` and a subsystem's destructor must not use the game object. The session and its subsystems go after the world.

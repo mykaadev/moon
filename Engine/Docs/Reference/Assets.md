@@ -19,6 +19,22 @@ TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId.
 
 Code never contains a content path or an asset id. It reads ids from the data file, by key.
 
+### Why ids, not paths
+
+Everything that points at an asset (a sprite's texture, a scene's prefab, the project's startup scene) holds its id, and the registry turns the id into a path when the asset loads.
+
+| Gives | Because |
+| --- | --- |
+| **Rename and move freely** | the id lives in the asset's `.meta` file, which goes with it, so nothing that points at it breaks |
+| **One place to change content** | code asks the data file for "Sprites.Ship"; pointing that key at another image changes the game without a build |
+| **Unambiguous references** | two assets may share a file name in different folders; they never share an id |
+
+| Costs | So |
+| --- | --- |
+| **The `.meta` file is the identity** | an asset moved without its `.meta` file gets a new id when it is imported again, and everything that pointed at the old id points at nothing |
+| **Ids are not readable** | a saved file shows `8cf913e2-…`, not `Ship.png`; the editor shows names, and the Content Browser's **Show References** lists what points at an asset |
+| **Deleting can leave ids behind** | [`asset.delete`](Commands.md#the-asset-commands) refuses while something points at the asset, but a file deleted outside the editor leaves what pointed at it holding an id that finds nothing |
+
 ## Asset ids: `FAssetId`
 
 An asset id is a [GUID](CoreUtilities.md#guids-fguid), for example `8cf913e2-72b4-4c3a-9218-093f128ead01`. It never changes, so you can rename or move a file and every reference to it still works. Paths are for people; ids are for the engine.

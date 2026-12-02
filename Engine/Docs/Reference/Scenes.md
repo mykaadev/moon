@@ -2,6 +2,37 @@
 
 A scene is a world saved to disk: the entities a person placed, with their components. The editor opens one scene at a time in its edit world, the game starts in the project's startup scene, and Play gives the game a copy of the scene being edited. [Guide 15](../Guides/15-MakingAScene.md) makes a scene and plays it; the [design notes](../Design/Scenes.md) explain the choices.
 
+## How a scene is kept
+
+A scene is not one big file. Each entity a person placed is its own small text file, named by the entity's lasting [id](#entity-ids-and-references), and the scene is the folder that holds them. Each file lists the entity's components and [behaviours](World.md#behaviours-and-tick-groups) as tables, with only the values that differ from their defaults:
+
+```
+Arena/Objects/
+  ea3b…11.toml   the moon:   Transform (Location), Sprite (Tint)
+  5c1e…f0.toml   the planet: Transform (Location), Sprite (Texture, Size), Spinner (Speed)
+```
+
+Three things follow from this:
+
+- **Saving writes only what changed.** The writer always gives the same text for the same entity, so the editor compares each entity's text with its file and rewrites only the files that differ, and removes the files of deleted entities.
+- **Play loads what a saved scene would.** Play writes every entity of the edit world as text and reads the texts into a fresh play world, then runs the game's `OnStart`. The game changes that copy freely; stopping throws it away.
+- **Ids, not handles, cross the files.** An entity points at another through its id, which survives saving, loading, undo and Play. A handle lasts only as long as its world.
+
+| Gives | Because |
+| --- | --- |
+| **No conflicts between people** | two people who change two different entities change two different files |
+| **Readable diffs** | a change shows in version control as a few lines in one entity's file |
+| **Exact change tracking** | comparing texts is the whole test, so no flag can drift from what is really on disk |
+| **A faithful Play** | Play goes through the same text as a saved scene, so what plays is what would load |
+
+| Costs | So |
+| --- | --- |
+| **Many small files** | a scene of ten thousand entities is ten thousand files; opening it reads each one |
+| **Play copies through text** | starting Play writes and reads every entity, which takes longer as scenes grow |
+| **Ids in file names** | the files say which entity they hold only inside; the editor's Outliner is the place to find an entity by name |
+
+**How to use it:** place in a scene what exists when the scene begins: the level, its props, its spawn points, its settings. Things that gameplay makes while it runs, such as bullets or debris, are made in code; they have no id and are never saved. When a component needs another entity, give it an `FEntityRef`, never an `MEntity`.
+
 ## Files
 
 A scene is a folder in the project's `Content` folder, named by its path there, such as `Scenes/Arena`:
@@ -78,7 +109,7 @@ Turret.Target = FEntityRef::To(Ship);
 | `FScene::ReadObjectFiles(SceneFile)` | the texts of a scene's object files |
 | `FScene::GetObjectsDirectory(SceneFile)`, `GetObjectFile(SceneFile, Id)`, `IsObjectFile(Path)` | where the files are |
 
-`Types` is the application's [component registry](Reflection.md#components-in-tools): only registered components and behaviours are written and read. A game registers its own in a static `RegisterComponents`, so they are known before its startup scene loads:
+`Types` is the application's [component registry](Reflection.md#components-and-behaviours-in-tools): only registered components and behaviours are written and read. A game registers its own in a static `RegisterComponents`, so they are known before its startup scene loads:
 
 ```cpp
 class MMoonMinerGame final : public MGame

@@ -100,7 +100,7 @@ Each line is one piece of the stack.
 ## Reflection and persistence
 
 - [x] **`MSTRUCT` and `MPROPERTY`** on C++26 annotations · engine: yes · editor: yes (Details) · Moon Miner: yes (categories, clamps, enums) · docs: [Reflection](../Reference/Reflection.md), [guide 13](../Guides/13-ReflectingComponents.md)
-- [x] **Component registry** · engine: yes · editor: yes (Add component) · Moon Miner: yes · docs: [Reflection](../Reference/Reflection.md#components-in-tools)
+- [x] **Component registry** · engine: yes · editor: yes (Add component) · Moon Miner: yes · docs: [Reflection](../Reference/Reflection.md#components-and-behaviours-in-tools)
 - [x] **Property text** (deterministic TOML, `Redirect`) · engine: yes · editor: yes · Moon Miner: yes · docs: [Reflection](../Reference/Reflection.md#saving-as-text)
 - [x] **Scenes, one file per object** · engine: yes · editor: yes · Moon Miner: yes (`Scenes/Moon`) · docs: [Scenes](../Reference/Scenes.md), [guide 15](../Guides/15-MakingAScene.md)
 - [x] **Entity ids and references** (`FEntityId`, `FEntityRef`) · engine: yes · editor: yes (entity picker) · Moon Miner: yes · docs: [Scenes](../Reference/Scenes.md#entity-ids-and-references)

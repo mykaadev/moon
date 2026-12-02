@@ -118,7 +118,7 @@ private:
 Ship.AddBehaviour<MBlink>().Rate = 2.0f;
 ```
 
-It blinks in `OnUpdate`, with real time, because the blink only looks: rules belong in `OnFixedUpdate`. `OnStart` runs once before a behaviour's first step, and `OnDestroy` once when it goes, with its entity or by `RemoveBehaviour`.
+It blinks in `OnUpdate`, with real time, because the blink only looks: rules belong in `OnFixedUpdate`. A behaviour has more functions for the rest of its life: `OnSetup` when it is made, the place to find other behaviours; `OnStart` before its first step; `OnEnable` and `OnDisable` when it is switched on and off; and `OnDestroy` when it goes, with its entity or by `RemoveBehaviour`. [A behaviour's life](../Reference/World.md#a-behaviours-life) shows them in order.
 
 Something there is only one of, that other code asks for, is a **subsystem**: a manager that is not on an entity, found by its type. Add it to the world, and it lives as long as the world; add it to the session, and it lives across every world, so a score survives a new run:
 

@@ -97,16 +97,19 @@ private:
     /** Runs the session's subsystems, the world's, then the entities' behaviours, of Group: their fixed step when bFixed is true, their frame otherwise */
     void RunGroup(ETickGroup Group, bool bFixed, float DeltaTime);
 
-    /** Calls OnStart on the subsystems and the behaviours that have not started yet */
+    /** Starts the subsystems that have not started; then sets up the new behaviours, runs OnEnable and OnDisable for those whose switch changed, and starts the new ones */
     void StartNew();
 
-    /** Gives Entity the behaviour Behaviour, after its others */
+    /** Runs OnEnable or OnDisable on Behaviour when whether it should run changed: it is set up, on, and its entity is active */
+    static void UpdateRunning(MBehaviour& Behaviour);
+
+    /** Gives Entity the behaviour Behaviour, after its others, and schedules it */
     void AttachBehaviour(MEntity Entity, TUniquePtr<MBehaviour> Behaviour);
 
-    /** Takes Behaviour off its entity and runs its OnDestroy; the world lets go of it once no step is running */
+    /** Takes Behaviour off its entity, then runs its OnDisable and OnDestroy; the world keeps it until no step is running */
     void DetachBehaviour(MBehaviour& Behaviour);
 
-    /** Lets go of the behaviours that were removed */
+    /** Lets go of the behaviours that were taken off their entities */
     void ReleaseRemovedBehaviours();
 
     /** Computes the world transform of every entity with a transform */
@@ -125,11 +128,11 @@ private: // Variables
     /** The scene subsystems, in the order they were added */
     TArray<FSubsystemEntry> Subsystems;
 
-    /** Every entity's behaviours, in the order they were added: the order they run in */
-    TArray<TUniquePtr<MBehaviour>> Behaviours;
+    /** Every entity's behaviours, in the order they were added: the order they start and run in. The entities own them */
+    TArray<MBehaviour*> Scheduled;
 
-    /** True when a removed behaviour waits to be let go */
-    bool bBehavioursRemoved = false;
+    /** Behaviours taken off their entities, kept until no step is running, so a step never sees one vanish */
+    TArray<TUniquePtr<MBehaviour>> Removed;
 
     /** The session whose subsystems the world runs too, or null */
     class MSession* Session = nullptr;
@@ -262,9 +265,9 @@ BehaviourType* MEntity::FindBehaviour() const
     {
         return nullptr;
     }
-    for (MBehaviour* const Behaviour : List->Behaviours)
+    for (const TUniquePtr<MBehaviour>& Behaviour : List->Behaviours)
     {
-        if (BehaviourType* const Typed = dynamic_cast<BehaviourType*>(Behaviour))
+        if (BehaviourType* const Typed = dynamic_cast<BehaviourType*>(Behaviour.Get()))
         {
             return Typed;
         }

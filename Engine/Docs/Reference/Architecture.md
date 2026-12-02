@@ -138,6 +138,32 @@ OnShutdown
 [A Trip to the Moon](ATripToTheMoon.md#9-one-frame) follows one frame step by step.
 
 - **Fixed steps** (60 per second by default) keep simulation independent of the frame rate. Leftover time carries to the next frame; `GetFixedStepAlpha()` reports it as a 0..1 fraction for smooth drawing. [Guide 3](../Guides/03-WritingGameCode.md#moving-things-smoothly) shows how a game uses it.
+
+### Fixed steps and frames
+
+A frame lasts as long as the machine needs to draw it; a fixed step always lasts the same, 1/60 of a second (16.7 ms). Each frame, the loop adds the frame's time to what was left over, runs as many whole steps as fit, and keeps the rest:
+
+```
+frame 1 takes 25 ms:  25.0 gathered → 1 step  → 8.3 left   (alpha 0.50)
+frame 2 takes 10 ms:  18.3 gathered → 1 step  → 1.7 left   (alpha 0.10)
+frame 3 takes  8 ms:   9.7 gathered → 0 steps → 9.7 left   (alpha 0.58)
+frame 4 takes 40 ms:  49.7 gathered → 2 steps → 16.3 left  (alpha 0.98)
+```
+
+The rules run in the steps; everything is drawn once per frame, blended between the last two steps by the alpha, so motion looks smooth whatever the frame rate.
+
+| Gives | Because |
+| --- | --- |
+| **The same game on every machine** | a jump goes as high on a slow machine as on a fast one, because the rules always see the same step |
+| **Repeatable runs** | the same inputs give the same results, which recorded tests and replays rely on |
+| **Smooth drawing at any frame rate** | the blend fills the time between steps |
+
+| Costs | So |
+| --- | --- |
+| **Input waits for a step** | what the player presses acts at the next fixed step, up to one step later |
+| **What is drawn trails the rules** | the blend shows a moment between the last two steps, up to one step behind them |
+| **A slow machine can fall behind** | when steps take longer than the time they cover, the loop runs at most `p.MaxStepsPerFrame` of them in a frame and lets the rest go, so the game slows down instead of freezing |
+| **Two kinds of update** | rules go in fixed updates; what only looks, such as a blink, can go in the per-frame update |
 - **DeltaTime** is clamped to 0.25 seconds, so a breakpoint or a dragged window never produces one huge step.
 - A minimized window sleeps instead of rendering.
 

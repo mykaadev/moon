@@ -28,7 +28,13 @@ public: // Functions
     /** Virtual, so the world can destroy any behaviour */
     virtual ~MBehaviour() = default;
 
-    /** Runs once, before the behaviour's first step, while its entity is active and it is enabled */
+    /** Runs once, when the behaviour's entity is first active, before any behaviour added with it starts; even while the behaviour is switched off. Its saved values are already read: find other behaviours and entities, and bind to events here */
+    virtual void OnSetup() {}
+
+    /** Runs each time the behaviour begins to run: after OnSetup when it is on, and whenever it, or its entity, is switched back on */
+    virtual void OnEnable() {}
+
+    /** Runs once, before the behaviour's first step, after its first OnEnable */
     virtual void OnStart() {}
 
     /** Runs once for each fixed step */
@@ -37,7 +43,10 @@ public: // Functions
     /** Runs once for each frame, with real time */
     virtual void OnUpdate([[maybe_unused]] float DeltaTime) {}
 
-    /** Runs once when a behaviour that started goes: removed, its entity destroyed, or its world ended. One that never started, as in a world that is edited and not played, never gets it */
+    /** Runs each time the behaviour stops running: it or its entity is switched off, or it goes while running */
+    virtual void OnDisable() {}
+
+    /** Runs once when a behaviour that was set up goes: removed, its entity destroyed, or its world ended. One that never got OnSetup, as in a world that is edited and not played, never gets it */
     virtual void OnDestroy() {}
 
     /** The entity it is on */
@@ -56,7 +65,7 @@ public: // Functions
     /** False while it is turned off: it does not start or run, but stays on its entity */
     [[nodiscard]] bool IsEnabled() const { return bEnabled; }
 
-    /** Turns it on or off */
+    /** Turns it on or off; OnEnable or OnDisable runs at the start of the next step */
     void SetEnabled(bool bInEnabled) { bEnabled = bInEnabled; }
 
     /** When it runs in a step */
@@ -84,9 +93,15 @@ private: // Variables
     MPROPERTY(EditAnywhere)
     bool bEnabled = true;
 
+    /** True once OnSetup has run */
+    bool bSetUp = false;
+
+    /** True between OnEnable and OnDisable */
+    bool bRunning = false;
+
     /** True once OnStart has run */
     bool bStarted = false;
 
-    /** True once it was removed, until the world lets go of it */
+    /** True once it was taken off its entity, until the world lets go of it */
     bool bRemoved = false;
 };

@@ -138,6 +138,7 @@ Gameplay is behaviours, scripts on one entity that stack and work together, in C
 class MPlayerMovement final : public MBehaviour
 {
 public:
+    void OnSetup() override;
     void OnStart() override;
     void OnUpdate(float DeltaTime) override;
     void OnFixedUpdate(float FixedDeltaTime) override;

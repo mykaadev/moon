@@ -176,12 +176,12 @@ public: // Functions
             View.NoMatchText = bChangedOnly && Search.IsEmpty() ? FString("Every value is at its default.") : FString("No property matches.");
         }
 
-        // Components that reflection does not describe, by name; the engine's own bookkeeping shows elsewhere
+        // Components that reflection does not describe, by name; the engine's own bookkeeping shows elsewhere, and the behaviours show as their own blocks
         if (!bFilters)
         {
             for (const FString& Name : Editor.GetShownWorld().GetComponentNames(Entity))
             {
-                if (!Shown.Contains(Name) && !Name.Contains("MEntity") && !Name.Contains("FParentComponent"))
+                if (!Shown.Contains(Name) && !Name.Contains("MEntity") && !Name.Contains("FParentComponent") && !Name.Contains("FBehaviourListComponent"))
                 {
                     View.Others.Add(Name);
                 }

@@ -13,6 +13,35 @@ if (Input.IsActionActive(Thrust)) { ... }
 const float Steer = Input.GetAxis(Turn);
 ```
 
+## How it works
+
+Between the devices and the game sits a layer of **actions**, filled from data:
+
+```
+Keyboard.Space ──────────────┐
+Mouse.Left ──────────────────┼──▶ Mine (Bool)    ──▶ if (Input.IsActionActive(Mine)) ...
+Keyboard.F, held 0.2 s ──────┘
+Keyboard.A ──────────────────┐
+Keyboard.D, negated ─────────┼──▶ Turn (Axis1D)  ──▶ Input.GetAxis(Turn): -1..1
+Gamepad.LeftStickX, negated ─┘
+            ▲
+   the bindings of the active contexts, from the .input file
+```
+
+Bindings are grouped in **contexts**, such as Flight and Menu, which the game switches on and off: in the menu, the Menu context reads the arrow keys; in flight, the Flight context reads them as steering. A context with a higher priority reads first and can **consume** its inputs, so a context below it does not see them.
+
+| Gives | Because |
+| --- | --- |
+| **Controls in data** | changing a key, adding a gamepad, or offering a second layout edits the `.input` file, not the game's code |
+| **One code path for every device** | the game reads Thrust the same way whether it came from a key or a trigger |
+| **Modes that do not fight** | contexts keep menu keys and flight keys apart, and priorities settle which one wins |
+
+| Costs | So |
+| --- | --- |
+| **One frame's resolution** | actions are read once a frame. `WasActionPressed` is true for one frame, and a frame can hold zero fixed steps or several, so read presses in `OnUpdate` and held values (`IsActionActive`, `GetAxis`) in `OnFixedUpdate` |
+| **Names must match** | the game finds actions by the names in the file; a renamed action is not found until the code changes too |
+| **Contexts start off** | an action reads nothing until the game activates a context that binds it |
+
 ## The parts
 
 | Part | Header | Is |
