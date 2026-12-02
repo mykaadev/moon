@@ -132,6 +132,19 @@ The application reads it while it is created, before the game's `OnStart`; the g
 
 See [Engine Module](EngineModule.md#massetmanager). In short: `LoadTexture`, `LoadFont` and `LoadData` take an asset id, check that the asset exists and has the right type, and load it. Textures and fonts are loaded once and shared while something holds them.
 
+### Files changed while the program runs
+
+Outside Shipping builds, the asset manager watches the content folder with an [`MFileWatcher`](CoreUtilities.md#mfilewatcher-changes-on-the-disk) and follows what other programs do there, once a frame in `Update`:
+
+| What changed | What happens |
+| --- | --- |
+| a file appeared, moved or went, or a `.meta` file changed | the registry scans the folder again |
+| a texture's file | the texture decodes again on a worker, then takes the new image in place (`MTexture::SwapImage`), so every sprite that shows it changes at once |
+| a sound's or a font's file | it loads fresh the next time something loads it; what holds the old one keeps it |
+| a prefab's or a scene's object files | the application's prefab library reads them again for the next instance |
+
+`GetChangedFiles()` lists the changes of the frame, for the program to follow too: the editor turns new files into assets, reopens its documents that changed, and lets the scene's instances follow changed prefabs ([Editor](Editor.md#files-changed-outside-the-editor)).
+
 ## Where the code is
 
 | Type | Module | Header |
@@ -146,6 +159,7 @@ See [Engine Module](EngineModule.md#massetmanager). In short: `LoadTexture`, `Lo
 | `FAssetImporter` | Authoring | `Assets/Library/FAssetImporter.h` |
 | `FAssetCommands`, `FAssetReference` | Authoring | `Commands/Library/FAssetCommands.h` |
 | `MAssetManager` | Engine | `Assets/MAssetManager.h` |
+| `MFileWatcher`, `FFileChange` | Core | `FileSystem/MFileWatcher.h`, `FileSystem/FileSystemTypes.h` |
 
 The Assets module has no window or GPU code, so tools and tests can use it without opening a window. [Architecture: Modules](Architecture.md#modules) shows where it sits.
 

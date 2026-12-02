@@ -129,9 +129,22 @@ When the right side of `Combine` is absolute, it wins: `Combine("A", "/B")` is `
 | `DeleteDirectoryRecursively(Path)` | `TResult<void>`; succeeds if it does not exist |
 | `ListFiles(Directory, bRecursive)` | `TResult<TArray<FString>>`, sorted full paths |
 | `ListDirectories(Directory)` | `TResult<TArray<FString>>`, sorted full paths |
+| `GetChangeStamp(Path)` | `TOptional<uint64>`: the file's modification time and size in one number; two stamps differ when the file changed between them |
 | `GetCurrentDirectory()`, `GetTempDirectory()` | `FString` |
 
 Paths are UTF-8, so non-English file names work on every platform.
+
+### `MFileWatcher`: changes on the disk
+
+```cpp
+TResult<TUniquePtr<MFileWatcher>> Watcher = MFileWatcher::Create(ContentDirectory);
+for (const FFileChange& Change : Watcher.GetValue()->Poll())   // once a frame
+{
+    // Change.Path, and Change.Change: EFileChange::Added, Modified or Removed
+}
+```
+
+A watcher watches a folder and every folder under it, including folders made later. `Poll` returns the changes since the last call, one per file: a file that came and went between two polls is not reported, and one that came and was then written is Added. On Linux the system reports changes (inotify), so they show at the next poll; elsewhere the watcher compares [change stamps](#ffilesystem-the-disk) at most once a second, and `Create(Directory, true)` makes it do so everywhere, as the tests do. `UsesSystemEvents()` says which. The [asset manager](EngineModule.md#massetmanager) watches the content folder with one.
 
 ## Writing TOML: `FTomlWriter`
 

@@ -40,6 +40,23 @@ void MSceneDocument::Clear()
     Saved = TMap<FString, FString>();
 }
 
+bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
+{
+    // Only the document's own object files, named by their objects' ids
+    if (SceneFile.IsEmpty() || FPath::Normalize(FPath::GetDirectory(Path)) != FPath::Normalize(FScene::GetObjectsDirectory(SceneFile)) || !FScene::IsObjectFile(Path))
+    {
+        return false;
+    }
+    const FString Id = FPath::GetBaseFileName(Path);
+    const FString* const Known = Saved.Find(Id);
+    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    if (Text.IsError())
+    {
+        return Known != nullptr;
+    }
+    return Known == nullptr || *Known != Text.GetValue();
+}
+
 TResult<int32> MSceneDocument::Open(FStringView Reference)
 {
     // A folder with a .prefab file holds a prefab; else it is a scene

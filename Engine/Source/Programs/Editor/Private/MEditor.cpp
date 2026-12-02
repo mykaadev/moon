@@ -1,6 +1,8 @@
 #include "MEditor.h"
 
 #include "Documents/MEditorDocument.h"
+#include "FileSystem/FileSystemTypes.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "Platform/MProcess.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Restart/Library/FEditorSessions.h"
@@ -131,6 +133,7 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
     RunShortcuts();
     UpdateBuild();
+    FollowContentChanges();
     Toolbar->Draw();
     StatusBar->Draw();
     Palette->Draw();
@@ -570,6 +573,88 @@ void MEditor::ToggleHiddenInEditor(MEntity Entity)
 void MEditor::OpenCommandPalette()
 {
     Palette->Open();
+}
+
+void MEditor::FollowContentChanges()
+{
+    const TArray<FFileChange>& Changes = Application->GetAssets().GetChangedFiles();
+    if (Changes.IsEmpty())
+    {
+        return;
+    }
+
+    // New files become assets, as if they were imported
+    bool bAdded = false;
+    for (const FFileChange& Change : Changes)
+    {
+        bAdded = bAdded || (Change.Change == EFileChange::Added && !Change.Path.EndsWith(".meta"));
+    }
+    if (bAdded)
+    {
+        OnSceneFilesAdded();
+    }
+
+    // Each document that another program changed reopens, unless it has changes of its own to lose
+    bool bOthersChanged = false;
+    for (int32 Index = 0; Index < Documents.Num(); ++Index)
+    {
+        MSceneDocument& File = Documents[Index]->GetFile();
+        bool bChanged = false;
+        for (const FFileChange& Change : Changes)
+        {
+            bChanged = bChanged || File.IsChangedOnDisk(Change.Path);
+        }
+        if (!bChanged)
+        {
+            continue;
+        }
+        if (File.GetUnsavedCount() > 0)
+        {
+            SUI::Notify(EUINotify::Warning, FString::Format("{} changed on disk. Saving here writes over those changes; reopen it to take them.", File.GetName()));
+            continue;
+        }
+        const bool bActive = Index == ActiveDocument;
+        const TArray<MEntity> Before = bActive ? GetSelectedEntities() : TArray<MEntity>();
+        TArray<FEntityId> Ids;
+        for (const MEntity Entity : Before)
+        {
+            Ids.Add(Entity.GetId());
+        }
+        if (const TResult<int32> Opened = File.Open(File.GetReference()); Opened.IsError())
+        {
+            FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
+            continue;
+        }
+        if (bActive)
+        {
+            TArray<MEntity> After;
+            for (const FEntityId Id : Ids)
+            {
+                if (const MEntity Entity = Documents[Index]->GetWorld().FindById(Id); Entity.IsValid())
+                {
+                    After.Add(Entity);
+                }
+            }
+            SelectMany(After);
+        }
+        FLog::Info(LogEditor, "Reopened {}: it changed on disk.", File.GetName());
+        bOthersChanged = bOthersChanged || Index > 0;
+    }
+
+    // Changed prefab files, Prefabs/Ship/Objects/<id>.toml beside Prefabs/Ship/Ship.prefab: the scene's instances take their new values and keep their own
+    bool bPrefabChanged = bOthersChanged;
+    for (const FFileChange& Change : Changes)
+    {
+        const FString Folder = FPath::GetDirectory(FPath::GetDirectory(Change.Path));
+        bPrefabChanged = bPrefabChanged || FFileSystem::IsFile(FPath::Combine(Folder, FString::Format("{}.{}", FPath::GetFileName(Folder), MPrefabLibrary::FileExtension)));
+    }
+    if (bPrefabChanged && !IsPlaying())
+    {
+        (void)FPrefabCommands::FollowPrefabs(Documents[0]->GetWorld(), Application->GetComponentTypes(), Application->GetPrefabs(), []()
+        {
+            return TResult<int32>(0);
+        });
+    }
 }
 
 void MEditor::OnSceneFilesAdded()

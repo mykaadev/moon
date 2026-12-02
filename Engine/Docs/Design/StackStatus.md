@@ -120,7 +120,7 @@ Each line is one piece of the stack.
 - [x] **Asset manager** (textures, fonts, sounds, loaded once while held) · engine: yes · editor: yes · Moon Miner: yes · docs: [Assets](../Reference/Assets.md#loading-massetmanager)
 - [x] **Asset commands** (rename, move, duplicate, delete with references) · engine: yes · editor: yes · Moon Miner: n/a · docs: [Commands](../Reference/Commands.md#the-asset-commands)
 - [ ] **Import settings and reimport** (ImportDialog board) · engine: no · editor: no · docs: [Editor review](UI/EditorReview.md#menus-and-prompts)
-- [ ] **File watching and hot reload of assets** · engine: no · editor: no · docs: [catalogue](FeatureCatalogue.md#hot-reload-of-assets)
+- [x] **File watching and hot reload of assets** · engine: yes (`MFileWatcher`, the asset manager) · editor: yes · docs: [Assets](../Reference/Assets.md#files-changed-while-the-program-runs), [Editor](../Reference/Editor.md#files-changed-outside-the-editor)
 - [ ] **Reference viewer** (dependency graph) · engine: partial (the data exists) · editor: no · docs: none
 - [ ] **An index of references** built from reflection · engine: no (text search) · docs: [Backlog](Backlog.md#authoring-and-editor)
 - [ ] **Texture compression and streaming** · engine: no · docs: [catalogue](FeatureCatalogue.md#texture-compression-and-streaming)

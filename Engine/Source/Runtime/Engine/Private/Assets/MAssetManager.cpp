@@ -1,5 +1,7 @@
 #include "Assets/MAssetManager.h"
 
+#include "FileSystem/Library/FPath.h"
+#include "FileSystem/MFileWatcher.h"
 #include "Jobs/MJobSystem.h"
 #include "Rendering/Data/FImage.h"
 #include "Rendering/Library/FImageFile.h"
@@ -40,6 +42,17 @@ TResult<TUniquePtr<MAssetManager>> MAssetManager::Create(FStringView ContentDire
 MAssetManager::MAssetManager(TUniquePtr<MAssetRegistry> InRegistry, MRenderer& InRenderer, MJobSystem& InJobs)
     : Renderer(InRenderer), Jobs(InJobs), Registry(MoveTemp(InRegistry))
 {
+#if !ENGINE_BUILD_SHIPPING
+    // Files changed by other programs, such as an image editor, reload while the program runs
+    if (TResult<TUniquePtr<MFileWatcher>> Created = MFileWatcher::Create(Registry->GetContentDirectory()); Created.IsOk())
+    {
+        Watcher = Created.StealValue();
+    }
+    else
+    {
+        FLog::Warning(LogAssetManager, "Changed content files will not reload: {}", Created.GetError().Message);
+    }
+#endif
 }
 
 MAssetManager::~MAssetManager()
@@ -98,12 +111,17 @@ void MAssetManager::RequestTexture(FAssetId Id)
         return;
     }
 
+    StartDecode(Id, SourcePath.GetValue(), false);
+}
+
+void MAssetManager::StartDecode(FAssetId Id, FStringView Path, bool bReload)
+{
     // The worker only reads the file and decodes it; the texture is made on the main thread
     TSharedPtr<FTextureDecode> Result = MakeShared<FTextureDecode>();
-    const FString Path = SourcePath.GetValue();
-    const FJobHandle Job = Jobs.Start(1, 1, [Result, Path](int32, int32, int32)
+    const FString File(Path);
+    const FJobHandle Job = Jobs.Start(1, 1, [Result, File](int32, int32, int32)
     {
-        TResult<FImage> Image = FImageFile::LoadPng(Path);
+        TResult<FImage> Image = FImageFile::LoadPng(File);
         if (Image.IsError())
         {
             Result->Error = Image.GetError().Message;
@@ -111,7 +129,7 @@ void MAssetManager::RequestTexture(FAssetId Id)
         }
         Result->Image = Image.StealValue();
     });
-    PendingTextures.Add({.Id = Id, .Job = Job, .Result = Result});
+    PendingTextures.Add({.Id = Id, .Job = Job, .Result = Result, .bReload = bReload});
 }
 
 TSharedPtr<MTexture> MAssetManager::FindTexture(FAssetId Id) const
@@ -129,6 +147,15 @@ TSharedPtr<MTexture> MAssetManager::FindTexture(FAssetId Id) const
 
 void MAssetManager::Update()
 {
+    ChangedFiles.SetNum(0);
+    if (Watcher.IsValid())
+    {
+        ChangedFiles = Watcher->Poll();
+        if (!ChangedFiles.IsEmpty())
+        {
+            ApplyChanges();
+        }
+    }
     for (int32 Index = PendingTextures.Num() - 1; Index >= 0; --Index)
     {
         const FPendingTexture& Pending = PendingTextures[Index];
@@ -140,7 +167,14 @@ void MAssetManager::Update()
         {
             const FString Name = FString::Format("{}", Pending.Id);
             TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(Pending.Result->Image.GetValue(), Name);
-            if (Created.IsOk())
+            const TSharedPtr<MTexture> Loaded = Pending.bReload ? FindTexture(Pending.Id) : TSharedPtr<MTexture>();
+            if (Created.IsOk() && Loaded.IsValid())
+            {
+                // The loaded texture takes the new image; the old one goes with the new object
+                Loaded->SwapImage(*Created.GetValue());
+                FLog::Info(LogAssetManager, "Reloaded the texture {}.", Pending.Id);
+            }
+            else if (Created.IsOk())
             {
                 TSharedPtr<MTexture> Texture(Created.StealValue());
                 Textures.Add(Pending.Id, TWeakPtr<MTexture>(Texture));
@@ -237,6 +271,71 @@ TResult<FInputActionSet> MAssetManager::LoadInputActions(FAssetId Id) const
         return Text.GetError();
     }
     return FInputActionFile::Parse(Text.GetValue(), SourcePath.GetValue());
+}
+
+void MAssetManager::ApplyChanges()
+{
+    // New, moved or removed files, and changed .meta files, change the index
+    bool bRescan = false;
+    for (const FFileChange& Change : ChangedFiles)
+    {
+        bRescan = bRescan || Change.Change != EFileChange::Modified || Change.Path.EndsWith(".meta");
+    }
+    if (bRescan)
+    {
+        if (const TResult<void> Scanned = Registry->Rescan(); Scanned.IsError())
+        {
+            FLog::Warning(LogAssetManager, "{}", Scanned.GetError().Message);
+        }
+    }
+
+    // A changed texture reloads where it is used; sounds and fonts load fresh the next time
+    const TArray<FAssetEntry> Entries = Registry->GetEntries();
+    for (const FFileChange& Change : ChangedFiles)
+    {
+        if (Change.Change != EFileChange::Modified)
+        {
+            continue;
+        }
+        for (const FAssetEntry& Entry : Entries)
+        {
+            if (FPath::Normalize(Entry.SourcePath) != Change.Path)
+            {
+                continue;
+            }
+            switch (Entry.Type)
+            {
+            case EAssetType::Texture:
+                FailedTextures.Remove(Entry.Id);
+                if (FindTexture(Entry.Id).IsValid())
+                {
+                    StartDecode(Entry.Id, Change.Path, true);
+                }
+                break;
+            case EAssetType::Sound:
+                Sounds.Remove(Entry.Id);
+                break;
+            case EAssetType::Font:
+            {
+                TArray<FFontKey> Sizes;
+                for (const auto& [Key, Font] : Fonts)
+                {
+                    if (Key.Id == Entry.Id)
+                    {
+                        Sizes.Add(Key);
+                    }
+                }
+                for (const FFontKey& Key : Sizes)
+                {
+                    Fonts.Remove(Key);
+                }
+                break;
+            }
+            default:
+                break;
+            }
+        }
+    }
 }
 
 TResult<void> MAssetManager::RescanContent()

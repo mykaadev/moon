@@ -1,6 +1,8 @@
 #include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
 
+#include "FileSystem/FileSystemTypes.h"
+
 #include "Jobs/MJobSystem.h"
 #include "World/Data/FRenderFrame.h"
 #include "World/Library/FRenderFrames.h"
@@ -460,6 +462,16 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             ENGINE_TRACE_SCOPE("Render");
             Assets->Update();
+
+            // Changed prefab or scene files: the next instances read them fresh
+            for (const FFileChange& Change : Assets->GetChangedFiles())
+            {
+                if (Change.Path.EndsWith(".toml") || Change.Path.EndsWith(".prefab") || Change.Path.EndsWith(".scene"))
+                {
+                    Prefabs->Forget();
+                    break;
+                }
+            }
             Renderer->BeginFrame();
             if (Desc.bDrawWorld)
             {

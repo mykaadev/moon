@@ -64,6 +64,9 @@ public: // Functions
     /** Full paths of the directories directly in Directory, sorted */
     [[nodiscard]] static TResult<TArray<FString>> ListDirectories(FStringView Directory);
 
+    /** A stamp of the file's last change, its modification time and size together, or nothing when it does not exist. Two stamps differ when the file changed between them */
+    [[nodiscard]] static TOptional<uint64> GetChangeStamp(FStringView Path);
+
     /** The current working directory */
     [[nodiscard]] static FString GetCurrentDirectory();
 

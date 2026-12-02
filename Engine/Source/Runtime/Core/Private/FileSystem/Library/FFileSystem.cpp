@@ -176,6 +176,20 @@ TResult<void> FFileSystem::DeleteFile(FStringView Path)
     return {};
 }
 
+TOptional<uint64> FFileSystem::GetChangeStamp(FStringView Path)
+{
+    const std::filesystem::path File = FStdPathConversion::ToStdPath(Path);
+    std::error_code Error;
+    const std::filesystem::file_time_type Time = std::filesystem::last_write_time(File, Error);
+    if (Error)
+    {
+        return {};
+    }
+    const uintmax_t Size = std::filesystem::file_size(File, Error);
+    const uint64 Ticks = static_cast<uint64>(Time.time_since_epoch().count());
+    return HashCombine(Ticks, Error ? 0ull : static_cast<uint64>(Size));
+}
+
 TResult<TArray<FString>> FFileSystem::ListFiles(FStringView Directory, bool bRecursive)
 {
     const std::filesystem::path Root = FStdPathConversion::ToStdPath(Directory);

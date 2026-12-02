@@ -344,6 +344,7 @@ Every entry has the same fields.
 - **Depends on:** asset handles that can swap their payload (`TAssetHandle<T>`); import settings for reimport.
 - **Rough size:** M.
 - **Suggested roadmap step:** 6.
+- **Built:** `MFileWatcher` (inotify, or stamps compared once a second), textures that swap their image in place, sounds and fonts that load fresh, prefabs read again, and editor documents that reopen ([Assets](../Reference/Assets.md#files-changed-while-the-program-runs)). Not yet: handles for every asset type, Windows' own change events.
 
 ### Asset cooking and packaging
 

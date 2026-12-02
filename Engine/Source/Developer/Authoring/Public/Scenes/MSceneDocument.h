@@ -94,6 +94,9 @@ public: // Functions
     /** Checks that Name can name a scene: letters, digits, _ and -, starting with a letter */
     [[nodiscard]] static TResult<void> ValidateName(FStringView Name);
 
+    /** True when Path is an object file of this document whose text on disk is not what the document last loaded or saved: another program changed, added or removed it */
+    [[nodiscard]] bool IsChangedOnDisk(FStringView Path) const;
+
 private:
     /** The text of each authored entity of the world now, by its id */
     [[nodiscard]] TMap<FString, FString> WriteObjects() const;

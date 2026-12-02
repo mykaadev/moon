@@ -32,6 +32,9 @@ public: // Functions
     /** Turns the images that workers decoded into textures. The application calls it once per frame, on the main thread */
     void Update();
 
+    /** The content files that changed outside the program, as Update found them in this frame: textures reload in place, and sounds and fonts load fresh at their next load */
+    [[nodiscard]] const TArray<struct FFileChange>& GetChangedFiles() const { return ChangedFiles; }
+
     /** The font asset Id, rendered at PixelHeight */
     [[nodiscard]] TResult<TSharedPtr<class MFont>> LoadFont(FAssetId Id, float PixelHeight);
 
@@ -81,7 +84,16 @@ private:
 
         /** The decoded image or the error, written by the job, read once it is done */
         TSharedPtr<struct FTextureDecode> Result;
+
+        /** True when the texture is loaded already and takes the new image in place */
+        bool bReload = false;
     };
+
+    /** Decodes the texture Id from its file on a worker; with bReload, the texture that is loaded takes the new image */
+    void StartDecode(FAssetId Id, FStringView Path, bool bReload);
+
+    /** Reloads or forgets the assets whose files changed */
+    void ApplyChanges();
 
     /** Scans ContentDirectory for assets; textures are decoded on InJobs's workers */
     [[nodiscard]] static TResult<TUniquePtr<MAssetManager>> Create(FStringView ContentDirectory, class MRenderer& InRenderer, class MJobSystem& InJobs);
@@ -119,4 +131,10 @@ private: // Variables
 
     /** Loaded sounds, by asset */
     TMap<FAssetId, TWeakPtr<class MSound>> Sounds;
+
+    /** Watches the content folder, outside Shipping builds; null when it cannot */
+    TUniquePtr<class MFileWatcher> Watcher;
+
+    /** The files that changed in this frame */
+    TArray<struct FFileChange> ChangedFiles;
 };

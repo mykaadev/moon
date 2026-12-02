@@ -18,6 +18,13 @@ public: // Functions
     /** Width and height, in pixels */
     [[nodiscard]] FVector2 GetSize() const { return Size; }
 
+    /** Takes Other's GPU image and size, and gives Other this one's, so everything that holds this texture shows the new image, as after its file changed */
+    void SwapImage(MTexture& Other)
+    {
+        Swap(SdlTexture, Other.SdlTexture);
+        Swap(Size, Other.Size);
+    }
+
     /** The handle that the UI draws this texture with, as in SUI::Image */
     [[nodiscard]] uint64 GetUITextureId() const { return reinterpret_cast<uint64>(SdlTexture); }
 

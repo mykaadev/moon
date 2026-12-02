@@ -190,6 +190,7 @@ Loads the project's assets by asset id. `Application.GetAssets()` returns it.
 | `LoadSound(Id)` | `TResult<TSharedPtr<MSound>>`, a `.wav` file's samples; the same object again while anything holds it ([Audio](Audio.md)) |
 | `LoadData(Id)` | `TResult<MDataAsset>`, read from the file each time |
 | `GetRegistry()` | the index of every asset of the project |
+| `GetChangedFiles()` | the content files that other programs changed in this frame; outside Shipping builds, textures reload in place and the rest loads fresh ([Assets](Assets.md#files-changed-while-the-program-runs)) |
 
 Loading by request is how the world's sprites load: the world renderer asks for a texture it does not have yet and draws the sprite a frame or two later. A worker reads and decodes the file into an `FImage` (`FImageFile::LoadPng`); once per frame, on the main thread, the application's call to `Update` turns finished images into textures (`MRenderer::CreateTexture`). Nothing waits on a file in the middle of a frame.
 

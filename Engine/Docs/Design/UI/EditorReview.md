@@ -100,7 +100,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | --- | --- | --- |
 | Right-click menus from commands (Outliner, viewport, Content) | ContextMenus | Built (pass 6), and for Details properties and Outliner folders and empty space. Items for missing systems (lights, reimport, sprite sheets, view bookmarks, piloting) are greyed with why; the prefab items work since prefabs exist. The board's plugin item waits for plugins; the panel tab menu is the UI layer's |
 | Copy, paste, in-place rename (F2), Focus (F), Show references | ContextMenus | Built (pass 6) as edit.copy, edit.paste, outliner.rename, view.focus and entity.references |
-| Source file changed: reimport prompt | ContextMenus | Not built: needs file watching and reimport settings. Assets load fresh when the editor starts |
+| Source file changed: reimport prompt | ContextMenus | Built without a prompt: changed files reload at once, and a document with unsaved changes warns instead ([Editor](../../Reference/Editor.md#files-changed-outside-the-editor)). Reimport settings wait for the import dialog |
 | Crash recovery | ContextMenus | Not built: needs autosave first |
 | Save changes before closing? | ContextMenus | Built |
 | Delete with references | ContextMenus | Built (pass 5), in the Content details |

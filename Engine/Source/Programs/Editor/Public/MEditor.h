@@ -239,6 +239,9 @@ private: // Functions
     /** Follows the running build: its errors go to the log, and its end to a notice */
     void UpdateBuild();
 
+    /** Follows content files that other programs changed: new files become assets, documents without unsaved changes reopen, and the scene's instances follow changed prefabs */
+    void FollowContentChanges();
+
 private: // Variables
     /** The name of the project */
     FString ProjectName;
