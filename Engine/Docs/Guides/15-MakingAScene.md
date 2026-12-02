@@ -8,7 +8,7 @@ You need: a project's editor, as in [guide 12](12-UsingTheEditor.md), with a tex
 
 ## Step 1: Build something
 
-Open the editor. The Outliner says **Untitled**: the edit world holds a scene without a file yet. Double-click **Base.png** in the Content Browser, then **Ore.png**, and move the ore to the right by dragging the second number of its **Location** in Details. Make a child of the base from the console (**`**):
+Open the editor: it opens the project's startup scene, which is Moon in Moon Miner. Choose **File → New Scene**: with nothing selected, Details says **Untitled scene**, a scene without a file yet, holding only its World Settings. Double-click **Base.png** in the Content Browser, then **Ore.png**, and move the ore to the right by dragging the second number of its **Location** in Details. Make a child of the base from the console (**`**):
 
 ```text
 entity.create --name=Beacon --parent=Base --location=[0, 0, 0]
@@ -35,15 +35,29 @@ Choose **File → Set as Startup Scene**. The project file now names the scene:
 StartupScene = "8437ba77-c160-4d0c-8ef2-f05b77a9d783"
 ```
 
-Build and run the game: its log says `Loaded the scene Showcase (3 entities)`, before the game's `OnStart` runs, so your code can find the scene's entities by name with `World.Find("Beacon")`. Press **Play** in the editor: the game runs with a copy of the scene as you are editing it, saved or not.
+Build and run the game: its log says `Loaded the scene Showcase (4 entities)`, the three you made and the World Settings, before the game's `OnStart` runs, so your code can find the scene's entities by name with `World.Find("Beacon")`. Press **Play** in the editor: the game runs with a copy of the scene as you are editing it, saved or not.
 
 ## Step 4: Point at another entity
 
-A component that refers to another entity holds an `FEntityRef`, which saves the entity's id and finds it again after loading. Add one to the drift component of [guide 13](13-ReflectingComponents.md):
+A component or behaviour that refers to another entity holds an `FEntityRef`, which saves the entity's id and finds it again after loading. Add one to the drift behaviour of [guide 13](13-ReflectingComponents.md):
 
 ```cpp
-struct FDriftComponent final
+class MDrift final : public MBehaviour
 {
+public:
+    void OnFixedUpdate(float FixedDeltaTime) override
+    {
+        FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+        if (const MEntity Target = Toward.Resolve(GetWorld()); Target.IsValid())
+        {
+            // Head for the target at the velocity's speed
+            const FVector Direction = (Target.Get<FTransformComponent>().Local.Location - Transform.Local.Location).GetSafeNormal();
+            Transform.Local.Location += Direction * Velocity.Length() * FixedDeltaTime;
+            return;
+        }
+        Transform.Local.Location += Velocity * FixedDeltaTime;
+    }
+
     MPROPERTY(EditAnywhere)
     FVector Velocity{};
 
@@ -53,16 +67,7 @@ struct FDriftComponent final
 };
 ```
 
-In the system, `Drift.Toward.Resolve(World)` gives the entity, or an invalid handle. In Details, **Toward** shows a menu of the scene's entities.
-
-Games register their components in a static function of the game class, so the editor and the startup scene know them before the game starts:
-
-```cpp
-static void RegisterComponents(MComponentRegistry& Types)
-{
-    Types.Register<FDriftComponent>();
-}
-```
+`Toward.Resolve(GetWorld())` gives the entity, or an invalid handle when it is empty or the entity is gone. In Details, **Toward** shows a menu of the scene's entities. The type stays registered as in [guide 13](13-ReflectingComponents.md#step-2-register-the-type), so the editor and the startup scene know it before the game starts.
 
 ## Step 5: Keep your work
 

@@ -27,7 +27,7 @@ Press **Stop**. Make an entity named `Wall`, to the ball's right, and give it on
 
 A box's size is like a sprite's: X runs along the way the entity faces, Y across it. An entity that is not turned faces up the screen, so this wall runs up and down, 10 meters long and 1 meter thick.
 
-Press **Play**: the ball hits the wall and stops dead. Its **Restitution** is 0, so a bounce keeps none of its speed. Stop, set the ball's restitution to `0.8`, and play again: it bounces back at most of its speed.
+Press **Play**: the ball hits the wall and stops dead. Its **Restitution** is 0, so a bounce keeps none of its speed. Stop, set the **Restitution** of the ball's Collider 2D to `0.8`, and play again: it bounces back at most of its speed.
 
 ## 3. Add gravity
 

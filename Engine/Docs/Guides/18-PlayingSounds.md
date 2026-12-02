@@ -8,7 +8,7 @@ You need: a project with a game class and content, as in [guide 4](04-AddingCont
 
 ## 1. Add a sound
 
-A sound is a `.wav` file. Put one in your project's `Content` folder, such as `Content/Sounds/Bump.wav`, or press **Import** in the editor's Content Browser and pick it. The editor, the command-line tool and the game give it a `.meta` file with its id, as any other asset. Plain 16-bit WAV files, mono or stereo, are the usual choice.
+A sound is a `.wav` or an `.ogg` file. Put one in your project's `Content` folder, such as `Content/Sounds/Bump.wav`, or press **Import** in the editor's Content Browser and pick it. The editor, the command-line tool and the Launcher's build give it a `.meta` file with its id, as any other asset. Plain 16-bit WAV files, mono or stereo, are the usual choice.
 
 ## 2. Hear it in the editor
 
@@ -56,7 +56,7 @@ else if (!bThrusting)
 
 ## 5. Play a sound when bodies touch
 
-The physics reports the bodies that began to touch in each step. A [scene subsystem](../Reference/World.md#subsystems) in the `PostPhysics` group reads them all in one loop and plays a bump for each ball that touched something:
+The physics reports the bodies that began to touch in each step. A [scene subsystem](../Reference/World.md#subsystems) in the `PostPhysics` group reads them all in one loop and plays a bump for each ball that touched something, a ball being an entity with the `MBallHits` behaviour of [guide 17](17-MakingThingsCollide.md):
 
 ```cpp
 class MBumpSounds final : public MSubsystem
@@ -68,7 +68,7 @@ public:
     {
         for (const FContact2D& Contact : World.GetSubsystem<MPhysics2D>()->GetContacts())
         {
-            if (Contact.A.Has<FBallComponent>() || Contact.B.Has<FBallComponent>())
+            if (Contact.A.FindBehaviour<MBallHits>() != nullptr || Contact.B.FindBehaviour<MBallHits>() != nullptr)
             {
                 Audio.Play(Sound, {.Volume = 0.7f});
             }

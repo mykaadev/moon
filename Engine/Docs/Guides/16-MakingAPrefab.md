@@ -16,7 +16,7 @@ The editor writes `Content/Prefabs/Rock/`, a folder like a scene's, with `Rock.p
 
 ## 2. Place more instances
 
-Double-click the prefab in the Content Browser, along the bottom: an instance appears in the middle of the view. Or right-click in the viewport: **Place Here → Prefab → Prefabs/Rock** places one where you clicked. Each instance is a copy, with new ids, that still points at the prefab.
+Right-click the prefab in the Content Browser, along the bottom, and choose **Place in Scene**, or drag it into the view: an instance appears. Double-clicking it opens the prefab itself, in a tab of its own. Or right-click in the viewport: **Place Here → Prefab → Prefabs/Rock** places one where you clicked. Each instance is a copy, with new ids, that still points at the prefab.
 
 ## 3. Change one instance
 
@@ -69,7 +69,7 @@ Prefabs nest. Make an entity named `Cluster`, then place two rocks under it: rig
 
 Making a prefab from an instance's root gives a **variant**: a new prefab that starts as the old one, with your changes on top. A `SmallRock` made from a rock whose size you changed is still a rock: when `Rock` turns blue, `SmallRock` does too.
 
-A whole scene can be placed the same way. Right-click a scene in the Content tab and choose **Place in Scene**, or run `prefab.place --prefab=Scenes/Arena`. It arrives under a new root named after the scene, without its World Settings, and follows the scene as an instance follows its prefab. To change it, open that scene. **Unpack** goes one level: unpacking a cluster leaves its rocks instances of `Rock`.
+A whole scene can be placed the same way. Right-click a scene in the Content Browser and choose **Place in Scene**, or run `prefab.place --prefab=Scenes/Arena`. It arrives under a new root named after the scene, without its World Settings, and follows the scene as an instance follows its prefab. To change it, open that scene. **Unpack** goes one level: unpacking a cluster leaves its rocks instances of `Rock`.
 
 ## Next
 

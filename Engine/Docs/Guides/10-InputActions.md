@@ -137,4 +137,4 @@ Moon Miner reads all its controls this way; its `Content/Input/MoonMiner.input` 
 
 ## Next
 
-[11. Building on the World](11-BuildingOnTheWorld.md): put your game's things in the world as entities, move them with systems, and let the engine draw them. [Input](../Reference/Input.md) has every key of the actions file and every call.
+[11. Building on the World](11-BuildingOnTheWorld.md): put your game's things in the world as entities, move them with behaviours, and let the engine draw them. [Input](../Reference/Input.md) has every key of the actions file and every call.

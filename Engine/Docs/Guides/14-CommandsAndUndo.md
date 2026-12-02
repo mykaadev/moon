@@ -8,7 +8,7 @@ You need: a project's editor, as in [guide 12](12-UsingTheEditor.md). The exampl
 
 ## Step 1: Run a command from the palette
 
-Open the editor and press **Ctrl K**, or click **Run a command…** in the menu bar. Type `create`: the list keeps **Create Entity**, and the right side shows what it does, its inputs as a schema, and the line that does the same in the console. Type `--name=Base` in the inputs field and press **Enter**. An entity named Base appears in the Outliner, selected, in the middle of the view.
+Open the editor and press **Ctrl K**, or click **Run a command…** in the menu bar. Type `create`: **Create Entity** comes first, and the right side shows what it does, its inputs as a schema, and the line that does the same in the console. Type `--name=Base` in the inputs field and press **Enter**. An entity named Base appears in the Outliner, selected, in the middle of the view.
 
 ## Step 2: Run commands from the console
 
