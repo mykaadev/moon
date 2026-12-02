@@ -130,9 +130,7 @@ Decided on 2026-12-02. It replaces a decision of 2026-12-01, under which `MBehav
 
 ## What waits
 
-- Saving and loading worlds, `FEntityId`, prefabs: step 3, with reflection.
-- The Outliner and Details panels: step 6, with the editor.
-- Physics (Box2D): step 4, when Moon Miner needs it.
+Built since: saving and loading worlds, `FEntityId` and prefabs (step 3), the Outliner and Details (step 2.5), and the 2D physics (step 4). Still waiting: Moon Miner's rules moving from scene subsystems into behaviors on its entities.
 
 ## Open questions
 

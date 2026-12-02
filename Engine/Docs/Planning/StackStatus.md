@@ -27,7 +27,7 @@ Each line is one piece of the stack.
 - [x] **Seeded random numbers** (`MRandomStream`) · engine: yes · editor: n/a · Moon Miner: yes (rocks, debris, stars) · docs: [Core Utilities](../Reference/CoreUtilities.md#mrandomstream)
 - [x] **Layered settings** (`MSettings`) · engine: yes · editor: yes (Project Settings) · Moon Miner: partial (reads the engine's settings, registers none of its own) · docs: [Settings](../Reference/Settings.md)
 - [x] **Trace capture** (`FTrace`, `ENGINE_TRACE_*`) · engine: yes · editor: yes (Insights panel) · Moon Miner: yes (three draw zones) · docs: [Core Utilities](../Reference/CoreUtilities.md#profiling-ftrace)
-- [ ] **Job system** · engine: no · editor: no · Moon Miner: no · docs: none; [not for V0.1](EngineGuide.md#15-not-for-v01)
+- [x] **Job system** (`MJobSystem`): physics and texture loading run on it · engine: yes · editor: yes · Moon Miner: yes, through the physics · docs: [Core utilities](../Reference/CoreUtilities.md#jobs-mjobsystem)
 - [/] **Allocation tracking** for the memory profiler · engine: no · editor: no · Moon Miner: no · docs: [Insights plan](Decisions/Insights.md#what-comes-next)
 
 ## Platform, window and input
