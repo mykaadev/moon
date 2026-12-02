@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "MMiningRun.h"
+#include "Run/MMiningRun.h"
 
 #if !ENGINE_BUILD_SHIPPING
 

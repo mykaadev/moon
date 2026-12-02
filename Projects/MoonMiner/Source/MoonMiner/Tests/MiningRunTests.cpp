@@ -1,5 +1,5 @@
-#include "FMiningAutopilot.h"
-#include "MMiningRun.h"
+#include "Autopilot/Library/FMiningAutopilot.h"
+#include "Run/MMiningRun.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>

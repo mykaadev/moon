@@ -2,20 +2,13 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "MMiningRun.h"
+#include "Run/RunTypes.h"
 
 // The art and sound of Moon Miner. The startup data of the project names each piece by asset
 // id, under [Sprites], [Prefabs], [Sounds] and [Fonts]. The world's sprites are asset ids, which
-// the engine draws; the HUD's arrow, the fonts and the sounds are loaded here, for the game
+// the engine draws; the HUD's arrow, the fonts and the sounds are loaded by FMoonMinerContents
 struct FMoonMinerContent final
 {
-public: // Functions
-    /** Checks every texture and prefab, and loads every font and sound that the startup data names. Fails with every missing or wrong entry at once */
-    [[nodiscard]] static TResult<FMoonMinerContent> Load(class MApplication& Application);
-
-    /** The sprite of a rock of Size */
-    [[nodiscard]] FAssetId GetRockSprite(ERockSize Size) const;
-
 public: // Variables
     /** A small rock */
     FAssetId RockSmall;

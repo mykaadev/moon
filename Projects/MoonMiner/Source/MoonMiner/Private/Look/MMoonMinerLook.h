@@ -1,0 +1,56 @@
+#pragma once
+
+#include "Application/MApplication.h"
+#include "Application/MGame.h"
+#include "Audio/MAudio.h"
+#include "Audio/MSound.h"
+#include "Autopilot/Library/FMiningAutopilot.h"
+#include "Components/Data/Components.h"
+#include "Console/MConsole.h"
+#include "Content/Library/FMoonMinerContents.h"
+#include "CoreMinimal.h"
+#include "Debug/MDebugDraw.h"
+#include "Input/MInput.h"
+#include "Physics2D/MPhysics2D.h"
+#include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/MFont.h"
+#include "Rendering/MRenderer.h"
+#include "Rendering/MTexture.h"
+#include "Run/MMiningRun.h"
+#include "Scenes/Library/FScene.h"
+#include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
+#include "World/Library/FTopDownPlane.h"
+#include "Look/Data/FMoonMinerLookState.h"
+#include "Look/Components/LookComponents.h"
+
+// Keeps the look of the world in step with the run: the camera follows the ship, the crystals
+// shrink as rocks lose ore, the flame burns while the engine fires, and the base turns. The
+// rules never read what it writes
+class MMoonMinerLook final : public MBehaviour
+{
+public: // Variables
+    /** The debug drawing category of the mining range */
+    static constexpr FStringView MiningRangeCategory = "mining.range";
+
+public: // Functions
+    /** A behaviour that follows Look */
+    explicit MMoonMinerLook(FMoonMinerLookState& InLook);
+
+    /** Moves the camera, shows the ship and the flame, and sizes the crystals, after each step of the rules */
+    void OnFixedUpdate(MWorld& World, float) override;
+
+    /** Flickers the flame and turns the base, each frame */
+    void OnUpdate(MWorld&, float) override;
+
+public: // Variables
+    /** Size of the flame sprite, in centimeters */
+    static constexpr float FlameSpriteSize = 70.0f;
+
+    /** Distance from the ship's center to its engine, in centimeters */
+    static constexpr float EngineOffset = 40.0f;
+
+private: // Variables
+    /** What the look follows */
+    FMoonMinerLookState& Look;
+};

@@ -50,7 +50,7 @@ int main(int ArgumentCount, char** Arguments)
 }
 ```
 
-`CreateGame` and `RegisterGameComponents` are the functions that [`IMPLEMENT_GAME(MMoonMinerGame)`](EngineModule.md#mapplicationclient-and-mgame) defines, on the last line of [MMoonMinerGame.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MMoonMinerGame.cpp); [MGame.h](../../Source/Runtime/Engine/Public/Application/MGame.h) declares them. `main()` only passes them on.
+`CreateGame` and `RegisterGameComponents` are the functions that [`IMPLEMENT_GAME(MMoonMinerGame)`](EngineModule.md#mapplicationclient-and-mgame) defines, on the last line of [MMoonMinerGame.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/Game/MMoonMinerGame.cpp); [MGame.h](../../Source/Runtime/Engine/Public/Application/MGame.h) declares them. `main()` only passes them on.
 
 ## 2. The command line and the project file
 
@@ -126,7 +126,7 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
 
 `MApplication::Run` first loads the project's [startup scene](Scenes.md#the-startup-scene) into the world with `LoadScene`, when the project file names one. Moon Miner's is `Scenes/Moon`, made in the editor: a `Camera`, a `View` whose `FMoonMinerViewComponent` points at the camera with an [entity reference](Scenes.md#entity-ids-and-references) and holds the framing, both in the Outliner folder `Setup`, and the scene's [World Settings](Scenes.md#world-settings), whose background the application uses as the clear color. Then it calls `Client.OnStart(*this)` once, before the first frame. This is where a game sets itself up. `MMoonMinerGame::OnStart` does it in this order:
 
-1. `FMoonMinerContent::Load` ([FMoonMinerContent.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/FMoonMinerContent.cpp)) reads the sprite and font ids from the startup data, checks each sprite, and loads the fonts.
+1. `FMoonMinerContent::Load` ([FMoonMinerContent.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/Content/Library/FMoonMinerContents.cpp)) reads the sprite and font ids from the startup data, checks each sprite, and loads the fonts.
 2. `SetUpInput` calls `Application.AddInputActions` with the id at `Input.Actions`. The asset manager loads the [`.input` file](Input.md#the-input-file), and `MInput` adds its contexts and actions. The game keeps the ids of Quit, Start, Turn, Thrust, Brake and Mine, and activates the `Game` context.
 3. It adds the [behaviours](World.md#behaviours-and-tick-groups) to the application's world, finds its [session subsystem](World.md#subsystems), and finds the camera through the scene's view:
 
@@ -150,7 +150,7 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
 
    Without a scene, as in the rule tests, it makes its own `Camera` entity and keeps the default framing.
 
-4. `ResetRun` calls `MMiningRun::Reset` ([MMiningRun.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MMiningRun.cpp)), which creates the run's [entities and components](World.md#entities-and-components): `Run`, `Ship`, one `Rock` or `Debris` entity for each piece, and `Base`. The game then gives the rocks, the debris and the base an `FSpriteComponent`, and places [prefab](Prefabs.md) instances with `Application.GetPrefabs().Instantiate`: the `Crystal` prefab under each rock, and the `Ship` prefab under the ship. The `Ship` prefab is the ship's sprite with the `Flame` prefab nested inside it, which the game finds with `FindChild("Flame")`.
+4. `ResetRun` calls `MMiningRun::Reset` ([MMiningRun.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/Run/MMiningRun.cpp)), which creates the run's [entities and components](World.md#entities-and-components): `Run`, `Ship`, one `Rock` or `Debris` entity for each piece, and `Base`. The game then gives the rocks, the debris and the base an `FSpriteComponent`, and places [prefab](Prefabs.md) instances with `Application.GetPrefabs().Instantiate`: the `Crystal` prefab under each rock, and the `Ship` prefab under the ship. The `Ship` prefab is the ship's sprite with the `Flame` prefab nested inside it, which the game finds with `FindChild("Flame")`.
 5. `SetState` shows the title screen and activates the `Menu` context; `-Play` starts a run at once.
 6. In Debug and Development builds, it registers its panel, the setting `MoonMiner.ShowColliders` and the console command `show colliders`.
 
@@ -261,7 +261,7 @@ The world's own test checks the order inside a fixed step ([WorldTests.cpp](../.
 
 ## 12. The first step
 
-The first fixed step comes on a later frame, once a whole step of time has gathered. `RunBehaviours(ETickGroup::PrePhysics, true, ...)` then calls `MMiningClock::OnFixedUpdate` ([MMiningRun.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/MMiningRun.cpp)), the first rule of the run, and the trip ends there. From then on, every behaviour takes part in every pass: `OnFixedUpdate` in each fixed step and `OnUpdate` once per frame.
+The first fixed step comes on a later frame, once a whole step of time has gathered. `RunBehaviours(ETickGroup::PrePhysics, true, ...)` then calls `MMiningClock::OnFixedUpdate` ([MMiningRun.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/Run/MMiningRun.cpp)), the first rule of the run, and the trip ends there. From then on, every behaviour takes part in every pass: `OnFixedUpdate` in each fixed step and `OnUpdate` once per frame.
 
 ## 13. Shutdown
 

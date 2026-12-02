@@ -1,4 +1,4 @@
-#include "FMiningAutopilot.h"
+#include "Autopilot/Library/FMiningAutopilot.h"
 
 #if !ENGINE_BUILD_SHIPPING
 

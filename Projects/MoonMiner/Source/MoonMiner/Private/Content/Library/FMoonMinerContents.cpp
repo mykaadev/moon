@@ -1,4 +1,4 @@
-#include "FMoonMinerContent.h"
+#include "Content/Library/FMoonMinerContents.h"
 
 #include "Prefabs/MPrefabLibrary.h"
 
@@ -114,7 +114,7 @@ private: // Variables
     TArray<FString> Problems;
 };
 
-TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
+TResult<FMoonMinerContent> FMoonMinerContents::Load(MApplication& Application)
 {
     const MDataAsset* const Data = Application.GetStartupData();
     if (Data == nullptr)
@@ -152,13 +152,13 @@ TResult<FMoonMinerContent> FMoonMinerContent::Load(MApplication& Application)
     return Content;
 }
 
-FAssetId FMoonMinerContent::GetRockSprite(ERockSize Size) const
+FAssetId FMoonMinerContents::GetRockSprite(const FMoonMinerContent& Content, ERockSize Size)
 {
     switch (Size)
     {
-    case ERockSize::Small:  return RockSmall;
-    case ERockSize::Medium: return RockMedium;
-    case ERockSize::Large:  return RockLarge;
+    case ERockSize::Small:  return Content.RockSmall;
+    case ERockSize::Medium: return Content.RockMedium;
+    case ERockSize::Large:  return Content.RockLarge;
     }
-    return RockSmall;
+    return Content.RockSmall;
 }
