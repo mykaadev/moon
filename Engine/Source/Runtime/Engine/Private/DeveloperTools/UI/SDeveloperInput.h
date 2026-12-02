@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DeveloperTools/Data/FDeveloperInputData.h"
 #include "Input/MInputActions.h"
 
 #if !ENGINE_BUILD_SHIPPING
@@ -43,17 +44,11 @@ private:
     [[nodiscard]] static FString FormatEvent(const struct FInputActionEvent& Event);
 
 private: // Variables
-    /** The most events kept */
-    static constexpr int32 MaxEvents = 60;
-
-    /** The application, which owns the developer tools */
+    /** The application */
     class MApplication& Application;
 
-    /** True between Start and Stop */
-    bool bStarted = false;
-
-    /** Recent events, oldest first */
-    TArray<FInputActionEvent> Events;
+    /** The panel's state, which only the FDeveloperInput library writes */
+    FDeveloperInputData Data;
 };
 
 #endif

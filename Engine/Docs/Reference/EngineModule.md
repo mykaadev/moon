@@ -213,6 +213,8 @@ While the overlay shows, the game draws in the area between the menu bar and the
 
 `-ShowPanels=Debug.Insights,MyGame.Player` shows the overlay at start with those panels open and in front, and `-Layout=Debug` with that layout, for scripts and screenshots.
 
+The overlay's code is the Engine module's `DeveloperTools` area, laid out as tools are ([Module layout](CodingStandard.md#module-layout)): `SDeveloperTools`, `SDeveloperConsole` and `SDeveloperInput` only draw; the `FDeveloperTools`, `FDeveloperConsole` and `FDeveloperInput` libraries do the work over their `Data/` structs; and `MLogHistory` keeps the newest log lines for the Output Log, taking lines from any thread.
+
 The overlay starts hidden; a game can show it with `Application.GetUI().SetPanelsVisible(true)`. Shipping builds have no overlay. The Launcher turns it off, because its whole window is UI. [Guide 5](../Guides/05-BuildingToolUI.md#step-1-a-debug-panel) adds a panel to it.
 
 ## The console

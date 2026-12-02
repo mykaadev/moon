@@ -2,7 +2,7 @@
 #include "Application/MApplication.h"
 
 #include "Application/MApplicationClient.h"
-#include "Application/UI/SDeveloperTools.h"
+#include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
 #include "Audio/MAudio.h"
 #include "FileSystem/FPath.h"

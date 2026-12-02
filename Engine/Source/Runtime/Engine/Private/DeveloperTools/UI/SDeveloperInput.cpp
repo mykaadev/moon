@@ -1,9 +1,10 @@
 #include "UI/Library/FUIStyles.h"
-#include "Application/UI/SDeveloperInput.h"
+#include "DeveloperTools/UI/SDeveloperInput.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Application/MApplication.h"
+    #include "DeveloperTools/Library/FDeveloperInput.h"
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
     #include "UI/MUIContext.h"
@@ -18,7 +19,7 @@ SDeveloperInput::SDeveloperInput(MApplication& InApplication)
 
 SDeveloperInput::~SDeveloperInput()
 {
-    ENGINE_CHECKF(!bStarted, "SDeveloperInput::Stop was not called before it was destroyed.");
+    ENGINE_CHECKF(!Data.bStarted, "SDeveloperInput::Stop was not called before it was destroyed.");
 }
 
 void SDeveloperInput::Start()
@@ -35,29 +36,22 @@ void SDeveloperInput::Start()
             DrawPanel();
         },
     });
-    bStarted = true;
+    Data.bStarted = true;
 }
 
 void SDeveloperInput::Stop()
 {
-    if (!bStarted)
+    if (!Data.bStarted)
     {
         return;
     }
     Application.GetUI().GetPanels().Unregister(InputPanelId);
-    bStarted = false;
+    Data.bStarted = false;
 }
 
 void SDeveloperInput::Update()
 {
-    for (const FInputActionEvent& Event : Application.GetInput().GetActions().GetEvents())
-    {
-        Events.Add(Event);
-    }
-    while (Events.Num() > MaxEvents)
-    {
-        Events.RemoveAt(0);
-    }
+    FDeveloperInput::Update(Data, Application);
 }
 
 void SDeveloperInput::DrawPanel()
@@ -85,14 +79,7 @@ void SDeveloperInput::DrawPanel()
             bool bActive = Context.bActive;
             if (SUI::Checkbox(FString::Format("##{}", Context.Name), bActive))
             {
-                if (bActive)
-                {
-                    (void)Input.ActivateContext(Context.Name);
-                }
-                else
-                {
-                    Input.DeactivateContext(Context.Name);
-                }
+                FDeveloperInput::SetContextActive(Application, Context.Name, bActive);
             }
             SUI::Tooltip("Turn the context on or off, to try it");
             SUI::TableColumn();
@@ -107,22 +94,14 @@ void SDeveloperInput::DrawPanel()
 
     // Each two-axis action as a pad, then every other action as a lamp
     SUI::SectionLabel("Actions");
-    const TArray<FInputActionInfo> ActionInfos = Actions.GetActions();
-    TArray<const FInputActionInfo*> Lamps;
-    bool bFirstPad = true;
-    for (const FInputActionInfo& Action : ActionInfos)
+    const FDeveloperInputActions Sorted = FDeveloperInput::GetActions(Application);
+    for (int32 Index = 0; Index < Sorted.Pads.Num(); ++Index)
     {
-        if (Action.Type != EInputValueType::Axis2D)
-        {
-            Lamps.Add(&Action);
-            continue;
-        }
-        if (!bFirstPad)
+        if (Index > 0)
         {
             SUI::SameLine(14.0f);
         }
-        DrawPad(Action);
-        bFirstPad = false;
+        DrawPad(Sorted.Pads[Index]);
     }
 
     // Lamp cards fill the width in columns at least 150 px wide
@@ -130,25 +109,25 @@ void SDeveloperInput::DrawPanel()
     const float Available = SUI::GetAvailableSize().X;
     const int32 Columns = FMath::Max(1, static_cast<int32>((Available + Gap) / (SUI::Scaled(150.0f) + Gap)));
     const float LampWidth = (Available - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns);
-    for (int32 Index = 0; Index < Lamps.Num(); ++Index)
+    for (int32 Index = 0; Index < Sorted.Lamps.Num(); ++Index)
     {
         if (Index % Columns != 0)
         {
             SUI::SameLine(6.0f);
         }
-        DrawLamp(*Lamps[Index], LampWidth);
+        DrawLamp(Sorted.Lamps[Index], LampWidth);
     }
 
     // The newest event first: green when an action started, amber when a context blocked it
     SUI::SectionLabel("Recent");
     SUI::BeginLog("Events", {0.0f, 0.0f}, EUILog::Plain);
-    for (int32 Index = Events.Num() - 1; Index >= 0; --Index)
+    for (int32 Index = Data.Events.Num() - 1; Index >= 0; --Index)
     {
-        const FInputActionEvent& Event = Events[Index];
+        const FInputActionEvent& Event = Data.Events[Index];
         const EUITone Tone = Event.Change == EInputActionChange::Started ? EUITone::Ok : (Event.Change == EInputActionChange::Blocked ? EUITone::Warning : EUITone::Faint);
-        SUI::LogLine(FormatEvent(Event), Tone);
+        SUI::LogLine(FDeveloperInput::FormatEvent(Event), Tone);
     }
-    if (Events.IsEmpty())
+    if (Data.Events.IsEmpty())
     {
         SUI::LogLine("Press keys or buttons; what they do shows here.", EUITone::Faint);
     }
@@ -209,17 +188,6 @@ void SDeveloperInput::DrawLamp(const FInputActionInfo& Action, float Width)
     const SUIFontScope Small(EUIFont::MonoSmall);
     Canvas.Text({Size.X - StateWidth - SUI::Scaled(10.0f), Middle - SUI::GetLineHeight(EUIFont::MonoSmall) * 0.5f}, State, Colors.TextFaint);
     SUI::Tooltip(FString::Join(Action.Bindings, "\n"));
-}
-
-FString SDeveloperInput::FormatEvent(const FInputActionEvent& Event)
-{
-    switch (Event.Change)
-    {
-    case EInputActionChange::Started: return FString::Format("{} \xE2\x86\x92 {}", Event.Input, Event.Action);
-    case EInputActionChange::Ended:   return FString::Format("{} ended", Event.Action);
-    case EInputActionChange::Blocked: return FString::Format("{} \xE2\x86\x92 {} (blocked: {} consumes it)", Event.Input, Event.Action, Event.BlockedBy);
-    }
-    return Event.Action;
 }
 
 #endif

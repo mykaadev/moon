@@ -1,10 +1,11 @@
-#include "Application/UI/SDeveloperTools.h"
-#include "Application/UI/SViewMenu.h"
+#include "DeveloperTools/UI/SDeveloperTools.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Application/MApplication.h"
-    #include "Rendering/MRenderer.h"
+    #include "Application/UI/SViewMenu.h"
+    #include "DeveloperTools/Library/FDeveloperTools.h"
+    #include "Input/MInput.h"
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
     #include "UI/MUIContext.h"
@@ -15,29 +16,18 @@ static constexpr FStringView LogPanelId = "Debug.Output";
 static constexpr FStringView InsightsPanelId = "Debug.Insights";
 
 SDeveloperTools::SDeveloperTools(MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InConsoleKey)
-    : Application(InApplication), ToggleKey(InToggleKey), Console(InApplication, InConsoleKey), InputPanel(InApplication)
+    : Application(InApplication), Console(InApplication, InConsoleKey), InputPanel(InApplication)
 {
+    Data.ToggleKey = InToggleKey;
 }
 
 SDeveloperTools::~SDeveloperTools()
 {
-    ENGINE_CHECKF(!bStarted, "Call Stop before destroying the developer tools.");
-}
-
-void SDeveloperTools::OnLogLine(const FLogLine& Line)
-{
-    const MScopeLock Lock(LogMutex);
-    if (LogLines.Num() >= MaxLogLines)
-    {
-        LogLines.RemoveAt(0);
-    }
-    LogLines.Add(Line);
+    ENGINE_CHECKF(!Data.bStarted, "Call Stop before destroying the developer tools.");
 }
 
 void SDeveloperTools::Start()
 {
-    FLog::AddListener(*this);
-
     MUIPanelRegistry& Panels = Application.GetUI().GetPanels();
     Panels.Register({
         .Id = FString(StatsPanelId),
@@ -77,32 +67,27 @@ void SDeveloperTools::Start()
     });
     Console.Start();
     InputPanel.Start();
-    bStarted = true;
+    Data.bStarted = true;
 }
 
 void SDeveloperTools::Stop()
 {
-    if (!bStarted)
+    if (!Data.bStarted)
     {
         return;
     }
-    FLog::RemoveListener(*this);
     Application.GetUI().GetPanels().Unregister(StatsPanelId);
     Application.GetUI().GetPanels().Unregister(LogPanelId);
     Application.GetUI().GetPanels().Unregister(InsightsPanelId);
     Console.Stop();
     InputPanel.Stop();
-    bStarted = false;
+    Data.bStarted = false;
 }
 
 void SDeveloperTools::Update()
 {
-    MUIContext& UI = Application.GetUI();
-    if (ToggleKey.IsSet() && Application.GetInput().WasKeyPressed(ToggleKey.GetValue()))
-    {
-        UI.SetPanelsVisible(!UI.ArePanelsVisible());
-    }
-    if (ToggleKey.IsSet() && UI.ArePanelsVisible())
+    FDeveloperTools::Update(Data, Application);
+    if (FDeveloperTools::IsMenuBarShown(Data, Application))
     {
         DrawMenuBar();
     }
@@ -129,85 +114,63 @@ void SDeveloperTools::DrawMenuBar()
         SViewMenu::DrawItems(Application);
         SUI::EndMenu();
     }
-    SUI::Text(FString::Format("{} hides this", MInput::GetKeyName(ToggleKey.GetValue())), EUITone::Faint);
+    SUI::Text(FString::Format("{} hides this", MInput::GetKeyName(Data.ToggleKey.GetValue())), EUITone::Faint);
     SUI::LayoutStatus();
     SUI::EndMainMenuBar();
 }
 
 void SDeveloperTools::DrawStatsPanel()
 {
-    #if ENGINE_BUILD_DEBUG
-    static constexpr FStringView BuildName = "Debug";
-    #else
-    static constexpr FStringView BuildName = "Development";
-    #endif
-
     if (!SUI::BeginProperties("Stats"))
     {
         return;
     }
-    const float FrameRate = Application.GetFrameRate();
-    const FVector2 OutputSize = Application.GetRenderer().GetOutputSize();
-    SUI::Property("Frame rate");
-    SUI::Text(FrameRate > 0.0f ? FString::Format("{:.0f} fps", FrameRate) : FString("measuring..."));
-    SUI::Property("Frame time");
-    SUI::Text(FrameRate > 0.0f ? FString::Format("{:.2f} ms", 1000.0f / FrameRate) : FString("-"));
-    SUI::Property("Frames");
-    SUI::TextMono(FString::Format("{}", Application.GetFrameCount()));
-    SUI::Property("Fixed step");
-    SUI::Text(FString::Format("{:.0f} Hz", 1.0f / Application.GetFixedDeltaTime()));
-    SUI::Property("Window");
-    SUI::Text(FString::Format("{:.0f} x {:.0f} px", OutputSize.X, OutputSize.Y));
-    SUI::Property("UI scale");
-    SUI::Text(FString::Format("{:.2f}", Application.GetUI().GetScale()));
-    SUI::Property("Build");
-    SUI::Text(BuildName);
+    for (const FStatRow& Row : FDeveloperTools::GetStats(Application))
+    {
+        SUI::Property(Row.Label);
+        if (Row.bMono)
+        {
+            SUI::TextMono(Row.Value);
+        }
+        else
+        {
+            SUI::Text(Row.Value);
+        }
+    }
     SUI::EndProperties();
 }
 
 void SDeveloperTools::DrawLogPanel()
 {
-    TArray<FLogLine> Lines;
-    {
-        const MScopeLock Lock(LogMutex);
-        Lines = LogLines;
-    }
-    const auto IsShown = [this](const FLogLine& Line)
-    {
-        const bool bLevelShown = LogLevelFilter == 0 || (LogLevelFilter == 1 && Line.Level >= ELogLevel::Warning) || Line.Level == ELogLevel::Error;
-        return bLevelShown && (LogFilter.IsEmpty() || Line.Category.Contains(LogFilter, ECaseSensitivity::Insensitive) || Line.Message.Contains(LogFilter, ECaseSensitivity::Insensitive));
-    };
-    int32 ShownCount = 0;
-    for (const FLogLine& Line : Lines)
-    {
-        ShownCount += IsShown(Line) ? 1 : 0;
-    }
+    const FLogView Log = FDeveloperTools::GetLog(Data, LogHistory);
 
     // The levels, the filter, Clear, and how many lines show
     static constexpr FStringView Levels[] = {"All", "Warnings", "Errors"};
-    (void)SUI::Segmented("Level", Levels, LogLevelFilter);
+    int32 Level = Data.LogLevelFilter;
+    if (SUI::Segmented("Level", Levels, Level))
+    {
+        FDeveloperTools::SetLogLevel(Data, Level);
+    }
     SUI::SameLine();
-    const FString Count = FString::Format("{} of {} lines", ShownCount, Lines.Num());
+    const FString Count = FString::Format("{} of {} lines", Log.Shown.Num(), Log.Total);
     const float EndWidth = SUI::GetButtonWidth("", EUIIcon::Delete) + SUI::MeasureText(Count, EUIFont::Small) + SUI::GetItemSpacing().X * 2.0f;
     SUI::SetNextWidth(SUI::GetAvailableSize().X - EndWidth);
-    (void)SUI::SearchBox("Filter", LogFilter, "Filter");
+    FString Filter = Data.LogFilter;
+    if (SUI::SearchBox("Filter", Filter, "Filter"))
+    {
+        FDeveloperTools::SetLogFilter(Data, Filter);
+    }
     SUI::SameLine();
     if (SUI::IconButton(EUIIcon::Delete, "Clear the log"))
     {
-        const MScopeLock Lock(LogMutex);
-        LogLines.Clear();
-        Lines.SetNum(0);
+        FDeveloperTools::ClearLog(LogHistory);
     }
     SUI::SameLine();
     SUI::TextInFont(Count, EUIFont::Small, EUITone::Faint);
 
     SUI::BeginLog("Lines", {0.0f, 0.0f}, EUILog::Rows);
-    for (const FLogLine& Line : Lines)
+    for (const FLogLine& Line : Log.Shown)
     {
-        if (!IsShown(Line))
-        {
-            continue;
-        }
         const EUITone Tone = Line.Level == ELogLevel::Error ? EUITone::Error : (Line.Level == ELogLevel::Warning ? EUITone::Warning : (Line.Level == ELogLevel::Verbose ? EUITone::Faint : EUITone::Normal));
         SUI::LogEntry(FString::Format("{:8.3f}", Line.Seconds), Line.Category, Line.Message, Tone);
     }
@@ -216,95 +179,49 @@ void SDeveloperTools::DrawLogPanel()
 
 void SDeveloperTools::DrawInsightsPanel()
 {
-    // Copy what the panel needs, so the trace is locked only briefly
-    TArray<float> Milliseconds;
-    TArray<uint64> Indices;
-    FTraceFrame Selected;
-    FTrace::ReadFrames([this, &Milliseconds, &Indices, &Selected](TArrayView<const FTraceFrame> Frames)
-        {
-        const int32 First = FMath::Max(0, Frames.Num() - GraphFrames);
-        for (int32 Index = First; Index < Frames.Num(); ++Index)
-        {
-            Milliseconds.Add(static_cast<float>(Frames[Index].GetMilliseconds()));
-            Indices.Add(Frames[Index].Index);
-        }
-        for (const FTraceFrame& Frame : Frames)
-        {
-            if (Frame.Index == SelectedFrameIndex)
-            {
-                Selected = Frame;
-            }
-        }
-        if (Selected.Index == 0 && !Frames.IsEmpty())
-        {
-            Selected = Frames[Frames.Num() - 1];
-        } });
-
-    const bool bRecording = FTrace::IsRecording();
-    if (SUI::Button(bRecording ? "Stop Recording" : "Record", bRecording ? EUIButton::Alert : EUIButton::Outline, bRecording ? EUIIcon::Stop : EUIIcon::None))
+    const FInsightsView View = FDeveloperTools::GetInsights(Data);
+    if (SUI::Button(View.bRecording ? "Stop Recording" : "Record", View.bRecording ? EUIButton::Alert : EUIButton::Outline, View.bRecording ? EUIIcon::Stop : EUIIcon::None))
     {
-        FTrace::SetRecording(!bRecording);
-        if (!bRecording)
-        {
-            SelectedFrameIndex = 0;
-        }
+        FDeveloperTools::ToggleRecording(Data);
     }
-    SUI::Tooltip(bRecording ? "Stop keeping frames, to look at them." : "Keep frames again; the newest is shown.");
+    SUI::Tooltip(View.bRecording ? "Stop keeping frames, to look at them." : "Keep frames again; the newest is shown.");
     SUI::SameLine();
-    if (Selected.Index > 0)
+    if (View.Selected.Index > 0)
     {
-        SUI::Text(FString::Format("Frame {} \xC2\xB7 {:.2f} ms", Selected.Index, Selected.GetMilliseconds()), EUITone::Muted);
+        SUI::Text(FString::Format("Frame {} \xC2\xB7 {:.2f} ms", View.Selected.Index, View.Selected.GetMilliseconds()), EUITone::Muted);
     }
     else
     {
         SUI::Text("No frames yet.", EUITone::Faint);
     }
-
-    // The next frame slower than the 60 fps budget, starting again from the first at the end
     static constexpr FStringView NextHitchLabel = "Next Hitch \xE2\x80\xBA";
     SUI::SameLine();
     SUI::AlignRight(SUI::GetButtonWidth(NextHitchLabel));
     if (SUI::Button(NextHitchLabel, EUIButton::Alert))
     {
-        TOptional<uint64> Next;
-        TOptional<uint64> First;
-        for (int32 Index = 0; Index < Indices.Num(); ++Index)
-        {
-            if (Milliseconds[Index] <= Budget60Milliseconds)
-            {
-                continue;
-            }
-            First = First.IsSet() ? First : TOptional<uint64>(Indices[Index]);
-            if (!Next.IsSet() && Indices[Index] > Selected.Index)
-            {
-                Next = Indices[Index];
-            }
-        }
-        if (const TOptional<uint64> Hitch = Next.IsSet() ? Next : First; Hitch.IsSet())
-        {
-            SelectedFrameIndex = Hitch.GetValue();
-            FTrace::SetRecording(false);
-        }
+        FDeveloperTools::SelectNextHitch(Data, View);
     }
     SUI::Tooltip("Select the next frame slower than 16.7 ms.");
-    if (Selected.Index == 0)
+    if (View.Selected.Index == 0)
     {
         return;
     }
 
-    DrawFrameGraph(Milliseconds, Indices);
+    DrawFrameGraph(View);
     SUI::Space(4.0f);
-    DrawTimeline(Selected);
+    DrawTimeline(View.Selected);
     SUI::Space(4.0f);
-    DrawTimers(Selected);
+    DrawTimers(View.Selected);
 }
 
-void SDeveloperTools::DrawFrameGraph(TArrayView<const float> Milliseconds, TArrayView<const uint64> Indices)
+void SDeveloperTools::DrawFrameGraph(const FInsightsView& View)
 {
+    const TArray<float>& Milliseconds = View.Milliseconds;
+    const TArray<uint64>& Indices = View.Indices;
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const FColor Fast = FColor::FromHex(0x4C7A5E);
-    const FColor OverBudget = FColor::FromHex(0xB98A3E);
-    const FColor Hitch = FColor::FromHex(0xC24A55);
+    const FColor Fast = GetSpeedColor(EFrameSpeed::Fast);
+    const FColor OverBudget = GetSpeedColor(EFrameSpeed::OverBudget);
+    const FColor Hitch = GetSpeedColor(EFrameSpeed::Hitch);
 
     // The header: the name, the count and the legend
     {
@@ -343,14 +260,14 @@ void SDeveloperTools::DrawFrameGraph(TArrayView<const float> Milliseconds, TArra
     Canvas.FillRect(FVector2::Zero(), Size, Colors.Field);
     const float BarsHeight = Size.Y - SUI::Scaled(8.0f);
 
-    const float BarWidth = Size.X / static_cast<float>(GraphFrames);
+    const float BarWidth = Size.X / static_cast<float>(FDeveloperTools::GraphFrames);
     const float FirstX = Size.X - BarWidth * static_cast<float>(Milliseconds.Num());
     for (int32 Index = 0; Index < Milliseconds.Num(); ++Index)
     {
-        const float Height = FMath::Min(Milliseconds[Index] / GraphTopMilliseconds, 1.0f) * BarsHeight;
+        const float Height = FMath::Min(Milliseconds[Index] / FDeveloperTools::GraphTopMilliseconds, 1.0f) * BarsHeight;
         const float X = FirstX + BarWidth * static_cast<float>(Index);
-        FColor Color = Milliseconds[Index] > Budget60Milliseconds ? Hitch : (Milliseconds[Index] > Budget120Milliseconds ? OverBudget : Fast);
-        if (Indices[Index] == SelectedFrameIndex || (SelectedFrameIndex == 0 && Index == Milliseconds.Num() - 1))
+        FColor Color = GetSpeedColor(FDeveloperTools::GetFrameSpeed(Milliseconds[Index]));
+        if (Indices[Index] == Data.SelectedFrameIndex || (Data.SelectedFrameIndex == 0 && Index == Milliseconds.Num() - 1))
         {
             Color = Colors.Accent;
         }
@@ -364,11 +281,11 @@ void SDeveloperTools::DrawFrameGraph(TArrayView<const float> Milliseconds, TArra
         FStringView Label;
         FColor Color;
     };
-    const FBudget Budgets[] = {{Budget60Milliseconds, "16.7 ms \xC2\xB7 60 fps", Colors.Error}, {Budget120Milliseconds, "8.3 ms \xC2\xB7 120 fps", Colors.Warning}};
+    const FBudget Budgets[] = {{FDeveloperTools::Budget60Milliseconds, "16.7 ms \xC2\xB7 60 fps", Colors.Error}, {FDeveloperTools::Budget120Milliseconds, "8.3 ms \xC2\xB7 120 fps", Colors.Warning}};
     const SUIFontScope Small(EUIFont::MonoSmall);
     for (const FBudget& Budget : Budgets)
     {
-        const float Y = Size.Y - Budget.Milliseconds / GraphTopMilliseconds * BarsHeight;
+        const float Y = Size.Y - Budget.Milliseconds / FDeveloperTools::GraphTopMilliseconds * BarsHeight;
         Canvas.DashedLine({0.0f, Y}, {Size.X, Y}, Budget.Color.WithAlpha(120), SUI::Scaled(4.0f), SUI::Scaled(3.0f));
         const float LabelWidth = SUI::MeasureText(Budget.Label, EUIFont::MonoSmall);
         Canvas.Text({Size.X - LabelWidth - SUI::Scaled(6.0f), Y - SUI::GetLineHeight(EUIFont::MonoSmall)}, Budget.Label, Budget.Color);
@@ -380,8 +297,7 @@ void SDeveloperTools::DrawFrameGraph(TArrayView<const float> Milliseconds, TArra
         SUI::Tooltip(FString::Format("Frame {} \xC2\xB7 {:.2f} ms", Indices[Index], Milliseconds[Index]));
         if (Canvas.WasClicked())
         {
-            SelectedFrameIndex = Indices[Index];
-            FTrace::SetRecording(false);
+            FDeveloperTools::SelectFrame(Data, Indices[Index]);
         }
     }
 }
@@ -468,16 +384,16 @@ void SDeveloperTools::DrawTimeline(const FTraceFrame& Frame)
         const FVector2 Max{FMath::Max(X1, X0 + 1.0f), Y0 + ZoneHeight};
 
         const FStringView Name(Zone.Name);
-        const bool bDimmed = !SelectedZoneName.IsEmpty() && Name != SelectedZoneName;
-        Canvas.FillRect(Min, Max, bDimmed ? GetZoneColor(Name).WithAlpha(80) : GetZoneColor(Name), SUI::Scaled(2.0f));
-        if (Name == SelectedZoneName)
+        const bool bDimmed = !Data.SelectedZoneName.IsEmpty() && Name != Data.SelectedZoneName;
+        Canvas.FillRect(Min, Max, bDimmed ? FDeveloperTools::GetZoneColor(Name).WithAlpha(80) : FDeveloperTools::GetZoneColor(Name), SUI::Scaled(2.0f));
+        if (Name == Data.SelectedZoneName)
         {
             Canvas.StrokeRect(Min, Max, Colors.Accent, SUI::Scaled(1.5f), SUI::Scaled(2.0f));
         }
 
         // The label shows only when all of it fits: the name alone, or the name and the time
         const float Milliseconds = static_cast<float>(Zone.EndNanoseconds - Zone.StartNanoseconds) / 1.0e6f;
-        const FString Label = FString::Format("{}  {}", Name, FormatMilliseconds(Milliseconds));
+        const FString Label = FString::Format("{}  {}", Name, FDeveloperTools::FormatMilliseconds(Milliseconds));
         const float Room = Max.X - Min.X - SUI::Scaled(8.0f);
         const FVector2 TextPosition{Min.X + SUI::Scaled(4.0f), Min.Y + (ZoneHeight - SUI::GetLineHeight(EUIFont::Small)) * 0.5f};
         if (SUI::MeasureText(Label, EUIFont::Small) <= Room)
@@ -497,15 +413,15 @@ void SDeveloperTools::DrawTimeline(const FTraceFrame& Frame)
     if (Hovered != nullptr)
     {
         const float Milliseconds = static_cast<float>(Hovered->EndNanoseconds - Hovered->StartNanoseconds) / 1.0e6f;
-        SUI::Tooltip(FString::Format("{} \xC2\xB7 {}", Hovered->Name, FormatMilliseconds(Milliseconds)));
+        SUI::Tooltip(FString::Format("{} \xC2\xB7 {}", Hovered->Name, FDeveloperTools::FormatMilliseconds(Milliseconds)));
         if (Canvas.WasClicked())
         {
-            SelectedZoneName = FString(Hovered->Name);
+            FDeveloperTools::ToggleZone(Data, Hovered->Name);
         }
     }
     else if (Canvas.WasClicked())
     {
-        SelectedZoneName.Clear();
+        FDeveloperTools::ToggleZone(Data, "");
     }
 }
 
@@ -527,45 +443,36 @@ void SDeveloperTools::DrawTimers(const FTraceFrame& Frame)
     {
         SUI::TableRow();
         SUI::TableColumn();
-        if (SUI::SelectableRow(Timer.Name, Timer.Name == SelectedZoneName))
+        if (SUI::SelectableRow(Timer.Name, Timer.Name == Data.SelectedZoneName))
         {
-            SelectedZoneName = Timer.Name == SelectedZoneName ? FString() : FString(Timer.Name);
+            FDeveloperTools::ToggleZone(Data, Timer.Name);
         }
-        SUI::Swatch(GetZoneColor(Timer.Name));
+        SUI::Swatch(FDeveloperTools::GetZoneColor(Timer.Name));
         SUI::SameLine(6.0f);
         SUI::Text(Timer.Name);
         SUI::TableColumn();
         Number(FString::Format("{}", Timer.Count), EUITone::Muted);
         SUI::TableColumn();
-        Number(FormatMilliseconds(static_cast<float>(Timer.InclusiveMilliseconds)), EUITone::Normal);
+        Number(FDeveloperTools::FormatMilliseconds(static_cast<float>(Timer.InclusiveMilliseconds)), EUITone::Normal);
         SUI::TableColumn();
-        Number(FormatMilliseconds(static_cast<float>(Timer.ExclusiveMilliseconds)), EUITone::Muted);
+        Number(FDeveloperTools::FormatMilliseconds(static_cast<float>(Timer.ExclusiveMilliseconds)), EUITone::Muted);
         SUI::TableColumn();
-        Number(FormatMilliseconds(static_cast<float>(Timer.InclusiveMilliseconds / static_cast<double>(Timer.Count))), EUITone::Muted);
+        Number(FDeveloperTools::FormatMilliseconds(static_cast<float>(Timer.InclusiveMilliseconds / static_cast<double>(Timer.Count))), EUITone::Muted);
         SUI::TableColumn();
-        Number(FormatMilliseconds(static_cast<float>(Timer.MaxMilliseconds)), Timer.MaxMilliseconds > LongZoneMilliseconds ? EUITone::Error : EUITone::Muted);
+        Number(FDeveloperTools::FormatMilliseconds(static_cast<float>(Timer.MaxMilliseconds)), Timer.MaxMilliseconds > FDeveloperTools::LongZoneMilliseconds ? EUITone::Error : EUITone::Muted);
     }
     SUI::EndTable();
 }
 
-FString SDeveloperTools::FormatMilliseconds(float Milliseconds)
+FColor SDeveloperTools::GetSpeedColor(EFrameSpeed Speed)
 {
-    if (Milliseconds < 1.0f)
+    switch (Speed)
     {
-        return FString::Format("{:.0f} \xC2\xB5s", Milliseconds * 1000.0f);
+    case EFrameSpeed::Fast:       return FColor::FromHex(0x4C7A5E);
+    case EFrameSpeed::OverBudget: return FColor::FromHex(0xB98A3E);
+    case EFrameSpeed::Hitch:      return FColor::FromHex(0xC24A55);
     }
-    return FString::Format("{:.2f} ms", Milliseconds);
-}
-
-FColor SDeveloperTools::GetZoneColor(FStringView Name)
-{
-    static constexpr uint32 Palette[] = {0x35567F, 0x3E6F54, 0x76592A, 0x5E4785, 0x4E5868, 0x874550, 0x3F6286, 0x57507F};
-    uint64 Hash = 1469598103934665603ull;
-    for (const char Character : Name)
-    {
-        Hash = (Hash ^ static_cast<uint8>(Character)) * 1099511628211ull;
-    }
-    return FColor::FromHex(Palette[Hash % 8]);
+    return FColor::FromHex(0x4C7A5E);
 }
 
 #endif
