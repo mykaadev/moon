@@ -1,5 +1,6 @@
 #include "GameProgram.h"
 
+#include "Project/Library/FGameProjectLocator.h"
 #include "Application/MApplication.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/MCommandLine.h"
@@ -7,27 +8,6 @@
 #include "Projects/Library/FProjects.h"
 
 static constexpr FLogCategory LogGameProgram{"GameProgram"};
-
-// Finds the project file that a game executable belongs to
-class FGameProjectLocator final
-{
-public: // Functions
-    FGameProjectLocator() = delete;
-
-    /**
-     * The -Project option when it is given. Otherwise <ProjectName>.project two folders
-     * above the executable, because builds put it in <Project>/Binaries/<Configuration>
-     */
-    [[nodiscard]] static FString FindProjectFile(const MCommandLine& CommandLine, FStringView ProjectName)
-    {
-        if (const TOptional<FString> Option = CommandLine.GetValue("Project"))
-        {
-            return FPath::MakeAbsolute(Option.GetValue());
-        }
-        const FString ProjectDirectory = FPath::Normalize(FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../.."));
-        return FPath::Combine(ProjectDirectory, FString::Format("{}.project", ProjectName));
-    }
-};
 
 TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& CommandLine, FStringView ProjectName)
 {
