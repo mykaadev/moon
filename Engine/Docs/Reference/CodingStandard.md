@@ -23,10 +23,9 @@ This page says how engine and game code looks and behaves. How the parts of the 
 This rule has high priority.
 
 - C++ holds the logic. Authored data holds the setup: tuning values, asset references, colors, sizes, layouts, sounds, and effects.
-- Authored data is the prefab, entity, scene, and settings files. A person or an agent changes it through the inspector or an authoring command.
+- Authored data is the prefab, entity, scene, and settings files. A person or an agent changes it through the editor's Details panel or a [command](Commands.md).
 - A tuning value is an `MPROPERTY` with a default. Do not hard-code it in system code.
-- Code refers to an asset with a `TAssetRef<T>` in an `MPROPERTY`. Code never contains a content path or a GUID literal.
-- Until reflection exists (roadmap step 3), put a tuning value in a named `static constexpr` member. Write its unit in the comment. Move it to an `MPROPERTY` in step 3.
+- Code refers to an asset with an `FAssetId` in an `MPROPERTY`, with `AssetType("Texture")` naming the kind it may hold. Code never contains a content path or a GUID literal.
 - Use code for setup only when data cannot do it. Write the reason in a comment next to that code.
 
 ## No Temporary Tools
@@ -228,7 +227,8 @@ Classify each part of a change before you edit:
 |---|---|
 | Game characters, locations, content, one-off behavior | A gameplay module of the project |
 | Engine types, logging, checks, results, files, GUIDs, math, reflection, serialization primitives | `Core` |
-| Generic runtime: application loop, window, input, rendering, debug UI, platform services, worlds, assets, audio | `Engine`, or a new runtime module when the guide says so |
+| Worlds, entities, components, behaviours, subsystems, scenes, prefabs | `World` |
+| Generic runtime: application loop, window, input, rendering, debug UI, platform services, asset loading, audio | `Engine`, or a new runtime module for a large feature with its own library, as `Physics2D` |
 | Project descriptors and templates | `Projects` |
 | Editable documents, commands, import, validation, cooking | `Authoring` |
 | Program entry and application setup | `Programs/<Name>/` |
@@ -236,7 +236,7 @@ Classify each part of a change before you edit:
 | Unclear | Report the decision point and propose the smallest clean option |
 
 - Engine code has no game names, no content paths, and no project assets.
-- A module uses only the modules below it, in the dependency direction of the guide. A cycle between modules is a bug. Runtime code never includes authoring or editor code.
+- A module uses only the modules below it, in the direction that [Modules](Architecture.md#modules) shows. A cycle between modules is a bug. Runtime code never includes authoring or editor code.
 - A core runtime module has no optional plugin dependency.
 - Each engine feature names the game or the tool that needs it.
 
@@ -283,7 +283,7 @@ Runtime/Engine/Private/Audio/
 
 - The `CMakeLists.txt` of a module is one `engine_module(...)` call. The file of a project is one `engine_project(...)` call. Raw CMake stays in `Engine/CMake/`.
 - A new source file needs no CMake change. The module helper finds it.
-- Declare each third-party library once in `Engine/ThirdParty/ThirdParty.cmake`, with a pinned version. Do not add it before the roadmap step that needs it.
+- Declare each third-party library once in `Engine/ThirdParty/ThirdParty.cmake`, with a pinned version. Add it with the work that needs it, not before.
 - Name a public CMake function `engine_<name>` and an internal one `_engine_<name>`. Name a global variable `ENGINE_<NAME>` and a local variable in PascalCase.
 - New code builds with no warnings under `-Wall -Wextra -Wshadow`.
 

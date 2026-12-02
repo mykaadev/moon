@@ -56,28 +56,29 @@ Engine/
 A module is a static library with `Public/` headers (visible to modules that depend on it), `Private/` code, and optionally `Tests/`. [Guide 7](../Guides/07-AddingAModule.md) adds one; [`engine_module`](BuildSystem.md#engine_module) is the build call.
 
 ```text
-Launcher (program)   ──► Engine, Projects, Authoring
-<Game> (executable)  ──► GameProgram ──► Engine, Projects
-<Game>Editor         ──► EditorProgram ──► GameProgram, Engine
-Engine               ──► World, Assets, UI ──► Core
-World                ──► Assets ──► Core
-Projects             ──► Assets ──► Core
-Authoring            ──► Assets ──► Core
+programs    Launcher   <Game>   <Game>Editor   <Game>CLI   Insights    each links only what it needs below
+                         └───────────┴─────────────┴──► GameProgram
+developer   ProjectBuild   Authoring                                   tools only: a shipped game has neither
+runtime     Engine ──► Physics2D ──► World ──► Assets ──► Core
+              └──► UI ──► Core      Projects ──► Assets
 ```
 
 | Module | Depends on | Holds |
 | --- | --- | --- |
-| **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | nothing | engine types (`TArray`, `FString`, ...), logging, checks, results, files and paths, GUIDs, command line, threading, math, random numbers |
-| **[Assets](Assets.md)** | Core, toml++ (private) | `FAssetId`, `FAssetMeta` and `FAssetMetaFile` (.meta files), `MAssetRegistry`, `MDataAsset` (data files) |
-| **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `MEntity`, components (the physics' `FBody2DComponent` and `FCollider2DComponent` included), `MBehaviour` and tick groups, `MSubsystem` and `MSession`, `FTopDownPlane` |
+| **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | toml++ (private) | engine types (`TArray`, `FString`, ...), [reflection](Reflection.md), logging, checks, results, files and paths, GUIDs, command line, settings, threading and jobs, math, random numbers |
+| **[Assets](Assets.md)** | Core; toml++ (private) | `FAssetId`, `FAssetMeta` and `FAssetMetaFile` (.meta files), `MAssetRegistry`, `MDataAsset` (data files) |
+| **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `MEntity`, components (the physics' `FBody2DComponent` and `FCollider2DComponent` included), `MBehaviour` and tick groups, `MSubsystem` and `MSession`, [scenes](Scenes.md), [prefabs](Prefabs.md), tweens, [debug drawing](DebugDraw.md) |
 | **[Physics2D](Physics2D.md)** | Core, World; Box2D (private) | `MPhysics2D`, the world subsystem that moves bodies and reports contacts, `FContact2D` |
-| **[UI](UI.md)** | Core; ImGui (private) | `SUI` widgets, `MUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon` |
-| **[Engine](EngineModule.md)** | Core, Assets, World, Physics2D, UI, ImGui; SDL3, stb_truetype and toml++ (private) | `MApplication` and the frame loop, the game's world with its physics, and `MWorldRenderer`, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, `MAudio` with `MSound`, ImGui and UI setup, processes, file dialogs, shell, platform paths |
+| **[UI](UI.md)** | Core; ImGui and toml++ (private) | `SUI` widgets, `MUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon`, panels and layouts |
+| **[Engine](EngineModule.md)** | Core, Assets, World, Physics2D, UI, ImGui; SDL3, stb_truetype, stb_vorbis and toml++ (private) | `MApplication` and the frame loop, the game's world with its physics, and `MWorldRenderer`, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, `MAudio` with `MSound`, [flipbooks](Flipbooks.md), [game UI](GameUI.md), the console, ImGui and UI setup, processes, file dialogs, shell, platform paths |
 | **[Projects](ProjectsAndLauncher.md)** | Core, Assets; toml++ (private) | `FProjectDescriptor` (.project files), `FProjectTemplate` |
-| **Authoring** | Assets | [`FAssetImporter`](Assets.md#importing-fassetimporter): gives new content files their `.meta` files |
+| **Authoring** | Assets, World | the [commands](Commands.md) and their undo history, scene documents, and [`FAssetImporter`](Assets.md#importing-fassetimporter), which gives new content files their `.meta` files; only tools link it |
+| **ProjectBuild** | Engine; Projects, Authoring (private) | `MProjectBuildTask`: builds a project with the build script, then starts its game or editor |
 | **GameProgram** | Engine; Projects (private) | `RunGameProgram`: [finds and reads the `.project` file](ProjectsAndLauncher.md#how-a-game-finds-its-project), opens the application, runs the game |
-| **Launcher** (program) | Engine, Projects, Authoring, toml++ | [the project browser](ProjectsAndLauncher.md#the-launcher) |
-| **EditorProgram** | Engine, GameProgram; Projects (private) | `RunEditorProgram` and the [editor](Editor.md): the edit world, play in the viewport, the Outliner, Details and the Content Browser |
+| **EditorProgram** | Engine, GameProgram, Authoring; Projects, ProjectBuild (private) | `RunEditorProgram` and the [editor](Editor.md): the edit world, play in the viewport, the Outliner, Details and the Content Browser |
+| **CliProgram** | GameProgram; Projects, Authoring (private) | the [command line tool](CLI.md) of each project, which runs the editor's commands without a window |
+| **Launcher** (program) | Engine, Projects, Authoring, ProjectBuild, toml++ | [the project browser](ProjectsAndLauncher.md#the-launcher) |
+| **Insights** (program) | Engine | the profiler's viewer over a whole window, for saved `.mtrace` traces |
 
 Dependencies only point downwards. Core never knows about the Engine module; the Engine module never knows about games.
 

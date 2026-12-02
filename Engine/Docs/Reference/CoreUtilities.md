@@ -31,7 +31,7 @@ The `{}` placeholders are [format strings](CoreTypes.md#format-strings). A messa
 
 ## Profiling: `FTrace`
 
-Time regions of code and record values, for the Insights panel and later the Insights viewer. The macros compile out of Shipping builds:
+Time regions of code and record values, for the Insights panel and the Insights viewer. The macros compile out of Shipping builds:
 
 ```cpp
 void MPhysics::Step()

@@ -29,7 +29,7 @@ void MMyGame::OnStart(MApplication& Application)
 | `FTopDownPlane` | `World/Library/FTopDownPlane.h` | between 2D positions and angles and the top-down world plane |
 | `MWorldRenderer` | `World/MWorldRenderer.h` (Engine) | draws a world's sprites from its camera |
 
-The module follows the [module layout](CodingStandard.md#module-layout): one folder per area (`World`, `Components`, `Scenes`, `Prefabs`, `DebugDraw`), each with its `Types` header. Code that only names a type includes the `Types` header or the type's own header; only `World/MWorld.h` brings in the entity storage.
+The module follows the [module layout](CodingStandard.md#module-layout): one folder per area (`World`, `Components`, `Scenes`, `Prefabs`, `Tweens`, `Debug`); the areas with shared small types have a `Types` header for them, such as `World/WorldTypes.h`. Code that only names a type includes the `Types` header or the type's own header; only `World/MWorld.h` brings in the entity storage.
 
 The World module depends on Core and Assets. It knows nothing of windows, input or rendering, so a world also runs headless, in tests and tools. EnTT stores the entities inside it; no EnTT type appears in any function or member that games use.
 
