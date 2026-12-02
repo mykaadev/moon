@@ -62,6 +62,33 @@ MSound::MSound(uint8* InSamples, uint32 InByteCount, int32 InFormatCode, int32 I
     Duration = FrameBytes > 0 && SampleRate > 0 ? static_cast<float>(ByteCount) / static_cast<float>(FrameBytes * SampleRate) : 0.0f;
 }
 
+TArray<float> MSound::GetPeaks(int32 Count) const
+{
+    // The samples as 32-bit mono, then the loudest in each part
+    TArray<float> Peaks;
+    for (int32 Part = 0; Part < Count; ++Part)
+    {
+        Peaks.Add(0.0f);
+    }
+    const SDL_AudioSpec Source{.format = static_cast<SDL_AudioFormat>(FormatCode), .channels = Channels, .freq = SampleRate};
+    const SDL_AudioSpec Mono{.format = SDL_AUDIO_F32, .channels = 1, .freq = SampleRate};
+    Uint8* Converted = nullptr;
+    int ConvertedBytes = 0;
+    if (Count <= 0 || !SDL_ConvertAudioSamples(&Source, Samples, static_cast<int>(ByteCount), &Mono, &Converted, &ConvertedBytes))
+    {
+        return Peaks;
+    }
+    const float* const Values = reinterpret_cast<const float*>(Converted);
+    const int32 Frames = ConvertedBytes / static_cast<int32>(sizeof(float));
+    for (int32 Frame = 0; Frame < Frames; ++Frame)
+    {
+        const int32 Part = static_cast<int32>(static_cast<int64>(Frame) * Count / FMath::Max(Frames, 1));
+        Peaks[Part] = FMath::Max(Peaks[Part], FMath::Min(FMath::Abs(Values[Frame]), 1.0f));
+    }
+    SDL_free(Converted);
+    return Peaks;
+}
+
 MSound::~MSound()
 {
     SDL_free(Samples);

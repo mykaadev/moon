@@ -239,4 +239,10 @@ enum class EUIIcon : uint16
     Minimize = 0xE11A, // Minimize
     Home = 0xE0F5, // Home
     Star = 0xE176, // Favorite
+    Gamepad = 0xE0DF, // Input from controllers and keys
+    Braces = 0xE36A, // Data
+    Palette = 0xE1DD, // Colors and styles
+    Film = 0xE0D0, // An animation of frames
+    Type = 0xE198, // A font, or text
+    LayoutPanel = 0xE471, // A screen of UI
 };

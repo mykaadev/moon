@@ -234,9 +234,10 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | --- | --- |
 | `FillRect(Min, Max, Color, Rounding)`, `StrokeRect(...)`, `Line(From, To, Color, Thickness)`, `DashedLine(From, To, Color, Dash, Gap)`, `FillCircle`, `StrokeCircle` | shapes |
 | `Text(Position, Text, Color)`, `TextInBox(Min, Max, Text, Color)`, `TextWrapped(Position, Width, Text, Color)` | text, optionally cut at a box or wrapped |
-| `IsHovered()`, `WasClicked()`, `WasDoubleClicked()`, `GetMousePosition()`, `GetSize()` | the mouse and the size |
+| `IsHovered()`, `WasClicked()`, `WasDoubleClicked()`, `WasPressed()`, `GetMousePosition()`, `GetSize()` | the mouse (`WasPressed`: any button went down over it this frame) and the size |
 | `IsDragging(Button)`, `GetMouseDelta()`, `GetWheel()` | a button held after pressing on the canvas (left, right or middle), the mouse's move this frame, the wheel over the canvas |
-| `Image(TextureId, Min, Max)` | a texture inside the canvas |
+| `Image(TextureId, Min, Max)`, `ImagePart(TextureId, Min, Max, UvMin, UvMax, Tint)` | a texture inside the canvas, or part of one, tinted |
+| `Icon(Icon, Center, Height, Color)` | an icon at any size, centered on a point |
 
 ### Scopes
 

@@ -14,6 +14,6 @@ Made with fontTools (`pyftsubset` options: keep all name records, keep hinting):
 
 - **Inter:** U+0020–007E, U+00A0–00FF, and the punctuation and symbols the UI writes: dashes, quotes, bullet, ellipsis, ‹ › arrows, ↺, minus, ×, ▲▼▶◀▸▾, ✓, ✕, ⌘ ⌥ ⇧. Kerning and ligature features kept.
 - **JetBrains Mono:** the same characters plus box drawing (U+2500–257F), for trees in text.
-- **Lucide:** only the icons named in `EUIIcon`. The layout tables are removed; icons need none.
+- **Lucide:** only the icons named in `EUIIcon`. The layout tables (GSUB, GPOS, GDEF) are removed from the source font first, since its ligature table stops the subsetter, and icons need none.
 
 To add a character or an icon, make a new subset from the source archive with the same options and the longer list, replace the file, and update `EUIIcon` for icons.

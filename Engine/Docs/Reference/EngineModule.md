@@ -74,6 +74,7 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetCommandLine()` | the command line, an [`MCommandLine`](CoreUtilities.md#command-line-mcommandline), for options of your own (`-Play`, `-Seed=3`) |
 | `GetTitle()` | the program's name, as in its window title |
 | `GetFrameCount()` | frames completed |
+| `GetRunSeconds()` | real seconds since `Run` started, for what moves in tools, such as a thumbnail that plays |
 | `GetFrameRate()` | frames per second, measured over the last half second (0 before that) |
 | `GetFixedDeltaTime()` | seconds per fixed step |
 | `GetFixedStepAlpha()` | 0..1, progress towards the next fixed step, for smooth drawing |

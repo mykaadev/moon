@@ -55,6 +55,12 @@ public: // Functions
     /** Draws a texture from Min to Max, such as the picture of a viewport; TextureId as for SUI::Image */
     void Image(uint64 TextureId, FVector2 Min, FVector2 Max) const;
 
+    /** Draws the part of a texture from UvMin to UvMax, each from 0 to 1, in the box from Min to Max, tinted */
+    void ImagePart(uint64 TextureId, FVector2 Min, FVector2 Max, FVector2 UvMin, FVector2 UvMax, FColor Tint = FColor::White()) const;
+
+    /** Draws Icon Height pixels high, centered on Center */
+    void Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) const;
+
     /** Fills a rectangle from Min to Max */
     void FillRect(FVector2 Min, FVector2 Max, FColor Color, float Rounding = 0.0f) const;
 

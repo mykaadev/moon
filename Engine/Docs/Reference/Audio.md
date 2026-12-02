@@ -6,7 +6,7 @@ The audio plays sounds: short ones that play once, such as a hit, and loops that
 
 A sound is a `.wav` or an `.ogg` file in `Content`, an asset of the type `Sound` ([asset types](Assets.md#asset-types-eassettype)). Import it as any other asset; it gets a `.meta` file with its id. WAV files with plain 8-, 16- or 32-bit samples, and Ogg Vorbis files, mono or stereo, at any sample rate, all play: the audio converts them to the device's format as they play. An Ogg file is a tenth of a WAV's size; it decodes whole when it loads, with [stb_vorbis](Licenses.md), so it costs the same memory as a WAV once loaded.
 
-`Application.GetAssets().LoadSound(Id)` reads the file into an `MSound`: its samples, kept in memory, which any number of plays share. The asset manager loads each sound once, while something holds it, as it does textures. `Sound->GetDuration()` is its length in seconds.
+`Application.GetAssets().LoadSound(Id)` reads the file into an `MSound`: its samples, kept in memory, which any number of plays share. The asset manager loads each sound once, while something holds it, as it does textures. `Sound->GetDuration()` is its length in seconds, and `Sound->GetPeaks(Count)` its loudness in Count parts, from 0 to 1, as a waveform shows it.
 
 Keep the loaded sounds a game needs, for example in its content struct, so they are ready when they play. Loading in the middle of a step would read a file from disk.
 

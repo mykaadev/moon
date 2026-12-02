@@ -3,6 +3,8 @@
 #include "UI/Widgets/SUI.h"
 #include "UI/Library/FUIImGui.h"
 
+#include <cfloat>
+
 SUICanvas::SUICanvas(FStringView Id, FVector2 InSize)
     : Size(FMath::Max(InSize.X, 1.0f), FMath::Max(InSize.Y, 1.0f))
 {
@@ -44,6 +46,20 @@ float SUICanvas::GetWheel() const
 void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max) const
 {
     ImGui::GetWindowDrawList()->AddImage(ImTextureRef(static_cast<ImTextureID>(TextureId)), FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max));
+}
+
+void SUICanvas::ImagePart(uint64 TextureId, FVector2 Min, FVector2 Max, FVector2 UvMin, FVector2 UvMax, FColor Tint) const
+{
+    ImGui::GetWindowDrawList()->AddImage(ImTextureRef(static_cast<ImTextureID>(TextureId)), FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), FUIImGui::ToVec2(UvMin), FUIImGui::ToVec2(UvMax), FUIImGui::ToU32(Tint));
+}
+
+void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) const
+{
+    // The font with the icons merged into it, at the size asked, the glyph's box centered
+    const FString Glyph = SUI::IconText(Icon);
+    ImFont* const IconFont = ImGui::GetFont();
+    const ImVec2 Measured = IconFont->CalcTextSizeA(Height, FLT_MAX, 0.0f, Glyph.GetCStr());
+    ImGui::GetWindowDrawList()->AddText(IconFont, Height, ImVec2(Origin.X + Center.X - Measured.x * 0.5f, Origin.Y + Center.Y - Measured.y * 0.5f), FUIImGui::ToU32(Color), Glyph.GetCStr());
 }
 
 FVector2 SUICanvas::GetMousePosition() const

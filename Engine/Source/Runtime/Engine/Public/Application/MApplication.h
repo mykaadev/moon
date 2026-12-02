@@ -111,6 +111,9 @@ public: // Functions
     /** Frames completed since Run started */
     [[nodiscard]] uint64 GetFrameCount() const { return FrameCount; }
 
+    /** Seconds of real time since Run started, for what moves in tools, such as an animated thumbnail */
+    [[nodiscard]] double GetRunSeconds() const;
+
     /** Frames per second, measured over the last half second; 0 until the first half second has passed */
     [[nodiscard]] float GetFrameRate() const { return FrameRate; }
 
@@ -280,6 +283,9 @@ private: // Variables
 
     /** Frames completed since Run started */
     uint64 FrameCount = 0;
+
+    /** When Run started, in nanoseconds of the platform's clock */
+    uint64 RunStartNanoseconds = 0;
 
     /** Seconds over which the frame rate is measured */
     static constexpr float FrameRateWindow = 0.5f;

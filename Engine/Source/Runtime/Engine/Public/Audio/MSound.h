@@ -21,6 +21,9 @@ public: // Functions
     /** How long the sound lasts, in seconds */
     [[nodiscard]] float GetDuration() const { return Duration; }
 
+    /** The loudest sample in each of Count equal parts of the sound, from 0 to 1, as a waveform shows it */
+    [[nodiscard]] TArray<float> GetPeaks(int32 Count) const;
+
 private:
     /** Decodes the Ogg Vorbis file at Path into 16-bit samples */
     [[nodiscard]] static TResult<TUniquePtr<MSound>> LoadOgg(FStringView Path);

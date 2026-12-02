@@ -419,6 +419,7 @@ int32 MApplication::Run(MApplicationClient& Client)
     }
 
     uint64 PreviousTime = SDL_GetTicksNS();
+    RunStartNanoseconds = PreviousTime;
     while (!bExitRequested)
     {
         ENGINE_TRACE_FRAME();
@@ -610,6 +611,11 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
         FLog::Info(LogApplication, "Loaded the scene {} ({} entities).", FPath::GetBaseFileName(*SceneFile), *Loaded);
     }
     return Loaded;
+}
+
+double MApplication::GetRunSeconds() const
+{
+    return static_cast<double>(SDL_GetTicksNS() - RunStartNanoseconds) / 1.0e9;
 }
 
 void MApplication::RequestExit(int32 InExitCode)

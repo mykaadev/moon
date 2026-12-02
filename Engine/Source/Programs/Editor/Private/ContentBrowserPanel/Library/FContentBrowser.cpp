@@ -1,25 +1,31 @@
-#include "UI/Library/FUIStyles.h"
-#include "Transactions/MScopedTransaction.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
+#include "Assets/MAssetRegistry.h"
 #include "Audio/MSound.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
-#include "MEditor.h"
+#include "Components/Data/Components.h"
+#include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Flipbooks/Library/FFlipbooks.h"
+#include "MEditor.h"
 #include "Platform/Library/FPlatformShell.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MTexture.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
+#include "Scenes/Library/FScene.h"
 #include "Scenes/MSceneDocument.h"
 #include "Settings/MSettings.h"
+#include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
+#include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
-#include "Components/Data/Components.h"
-#include "Scenes/Library/FScene.h"
-#include "Commands/Library/FWorldCommands.h"
+#include "World/Library/FTopDownPlane.h"
+
+#include <cfloat>
 
 // The user settings that keep the panel's columns and view options
 static constexpr FStringView FoldersWidthSetting = "editor.ContentBrowser.FoldersWidth";
@@ -92,6 +98,113 @@ public: // Functions
         }
         TResult<TSharedPtr<MTexture>> Loaded = Editor.GetApplication().GetAssets().LoadTexture(Id);
         return Data.Pictures.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MTexture>());
+    }
+
+    /** The icon of a kind of asset, on a tile without a picture */
+    [[nodiscard]] static EUIIcon GetTypeIcon(EAssetType Type)
+    {
+        switch (Type)
+        {
+        case EAssetType::Scene:        return EUIIcon::Scene;
+        case EAssetType::Prefab:       return EUIIcon::Prefab;
+        case EAssetType::Texture:      return EUIIcon::Sprite;
+        case EAssetType::Flipbook:     return EUIIcon::Film;
+        case EAssetType::Sound:        return EUIIcon::Sound;
+        case EAssetType::Font:         return EUIIcon::Type;
+        case EAssetType::Data:         return EUIIcon::Braces;
+        case EAssetType::InputActions: return EUIIcon::Gamepad;
+        case EAssetType::Widget:       return EUIIcon::LayoutPanel;
+        case EAssetType::Style:        return EUIIcon::Palette;
+        }
+        return EUIIcon::File;
+    }
+
+    /** The waveform of the sound Entry, found once */
+    [[nodiscard]] static const TArray<float>& FindWaveform(FContentBrowserData& Data, MEditor& Editor, const FAssetEntry& Entry)
+    {
+        if (const TArray<float>* const Found = Data.Waveforms.Find(Entry.Id))
+        {
+            return *Found;
+        }
+        const TSharedPtr<MSound> Sound = FindSound(Data, Editor, Entry);
+        return Data.Waveforms.Add(Entry.Id, Sound.IsValid() ? Sound->GetPeaks(40) : TArray<float>());
+    }
+
+    /** Shows the flipbook Entry's frame of now on Tile: its sheet, and the frame's part of it */
+    static void ShowFlipbook(FContentBrowserData& Data, MEditor& Editor, const FAssetEntry& Entry, FContentTileView& Tile)
+    {
+        const FFlipbook* const Flipbook = Editor.GetApplication().GetAssets().FindFlipbook(Entry.Id);
+        const TSharedPtr<MTexture> Sheet = Flipbook != nullptr ? FindPicture(Data, Editor, Flipbook->Texture) : TSharedPtr<MTexture>();
+        if (!Sheet.IsValid())
+        {
+            return;
+        }
+        const FVector2 SheetSize = Sheet->GetSize();
+        const int32 Frame = FFlipbooks::GetFrameAt(*Flipbook, static_cast<float>(Editor.GetApplication().GetRunSeconds()));
+        const FVector2 Position = FFlipbooks::GetFramePosition(*Flipbook, Frame);
+        Tile.PictureId = Sheet->GetUITextureId();
+        Tile.PictureSize = Flipbook->FrameSize;
+        Tile.PictureUvMin = {Position.X / SheetSize.X, Position.Y / SheetSize.Y};
+        Tile.PictureUvMax = {(Position.X + Flipbook->FrameSize.X) / SheetSize.X, (Position.Y + Flipbook->FrameSize.Y) / SheetSize.Y};
+    }
+
+    /** Shows the prefab Entry's sprites on Tile, as the prefab places them, fitted into a square */
+    static void ShowPrefab(FContentBrowserData& Data, MEditor& Editor, const FAssetEntry& Entry, FContentTileView& Tile)
+    {
+        MPrefabLibrary& Prefabs = Editor.GetApplication().GetPrefabs();
+        if (MWorld* const World = Prefabs.GetWorld(Entry.Id))
+        {
+            World->RefreshTransforms();
+        }
+
+        // Each shown sprite's box on the plane, with the screen's down as the plane's -Y; a prefab
+        // whose sprites are all hidden until the game shows them, such as a flame, shows them anyway
+        FVector2 Low{FLT_MAX, FLT_MAX};
+        FVector2 High{-FLT_MAX, -FLT_MAX};
+        TArray<FContentPicturePart> Parts;
+        const TArray<FString> Paths = Prefabs.GetPaths(Entry.Id);
+        const bool bAnyShown = Paths.ContainsByPredicate([&Prefabs, &Entry](const FString& Path)
+        {
+            const MEntity Member = Prefabs.FindPath(Entry.Id, Path);
+            return Member.IsValid() && Member.Has<FSpriteComponent>() && Member.Get<FSpriteComponent>().bVisible;
+        });
+        for (const FString& Path : Paths)
+        {
+            const MEntity Member = Prefabs.FindPath(Entry.Id, Path);
+            const FSpriteComponent* const Sprite = Member.IsValid() ? Member.Find<FSpriteComponent>() : nullptr;
+            const FTransformComponent* const Transform = Member.IsValid() ? Member.Find<FTransformComponent>() : nullptr;
+            const TSharedPtr<MTexture> Picture = Sprite != nullptr && (Sprite->bVisible || !bAnyShown) && Transform != nullptr ? FindPicture(Data, Editor, Sprite->Texture) : TSharedPtr<MTexture>();
+            if (!Picture.IsValid())
+            {
+                continue;
+            }
+            const FVector2 Center = FTopDownPlane::ToPlane(Transform->World.Location);
+            const FVector2 Half{Sprite->Size.X * Transform->World.Scale.X * 0.5f, Sprite->Size.Y * Transform->World.Scale.Y * 0.5f};
+            FContentPicturePart Part{.PictureId = Picture->GetUITextureId(), .Min = {Center.X - Half.X, -Center.Y - Half.Y}, .Max = {Center.X + Half.X, -Center.Y + Half.Y}, .Tint = Sprite->Tint};
+            if (Sprite->RegionSize.X > 0.0f && Sprite->RegionSize.Y > 0.0f)
+            {
+                const FVector2 Whole = Picture->GetSize();
+                Part.UvMin = {Sprite->RegionPosition.X / Whole.X, Sprite->RegionPosition.Y / Whole.Y};
+                Part.UvMax = {(Sprite->RegionPosition.X + Sprite->RegionSize.X) / Whole.X, (Sprite->RegionPosition.Y + Sprite->RegionSize.Y) / Whole.Y};
+            }
+            Low = {FMath::Min(Low.X, Part.Min.X), FMath::Min(Low.Y, Part.Min.Y)};
+            High = {FMath::Max(High.X, Part.Max.X), FMath::Max(High.Y, Part.Max.Y)};
+            Parts.Add(Part);
+        }
+        if (Parts.IsEmpty())
+        {
+            return;
+        }
+
+        // From the plane to the picture's box, from 0 to 1, keeping the prefab's shape
+        const float Span = FMath::Max(FMath::Max(High.X - Low.X, High.Y - Low.Y), 1.0f);
+        const FVector2 Offset{(Span - (High.X - Low.X)) * 0.5f, (Span - (High.Y - Low.Y)) * 0.5f};
+        for (FContentPicturePart& Part : Parts)
+        {
+            Part.Min = (Part.Min - Low + Offset) * (1.0f / Span);
+            Part.Max = (Part.Max - Low + Offset) * (1.0f / Span);
+        }
+        Tile.Parts = MoveTemp(Parts);
     }
 
     /** The sound of Entry, loaded once */
@@ -293,10 +406,24 @@ void FContentBrowser::Stop(FContentBrowserData& Data, MEditor& Editor)
     }
     Data.Pictures.Clear();
     Data.Sounds.Clear();
+    Data.Waveforms.Clear();
 }
 
 FMenus::FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 {
+    // A sound whose file changed is read again for its waveform; textures reload in place by themselves
+    for (const FFileChange& Change : Editor.GetApplication().GetAssets().GetChangedFiles())
+    {
+        for (const FAssetEntry& Entry : Editor.GetApplication().GetAssets().GetRegistry().GetEntries())
+        {
+            if (Entry.Type == EAssetType::Sound && FPath::Normalize(Entry.SourcePath) == Change.Path)
+            {
+                Data.Sounds.Remove(Entry.Id);
+                Data.Waveforms.Remove(Entry.Id);
+            }
+        }
+    }
+
     if (Data.Selected.IsValid() && Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected) == nullptr)
     {
         Data.Selected = FAssetId();
@@ -517,7 +644,9 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
             continue;
         }
         FContentTileView Tile{.Id = Entry.Id, .Name = FPath::GetFileName(Entry.SourcePath), .TypeName = FString(FContentBrowserSteps::GetTypeName(Entry.Type))};
-        Tile.Tone = FContentBrowserSteps::GetTone(Entry.Type);
+        Tile.Color = GetTypeColor(Entry.Type);
+        Tile.Background = GetTypeBackground(Entry.Type);
+        Tile.Icon = FContentBrowserSteps::GetTypeIcon(Entry.Type);
         Tile.bSelected = Entry.Id == Data.Selected;
         const FStringView Hint = Entry.Type == EAssetType::Texture ? FStringView("Double-click to place it as a sprite")
                                  : Entry.Type == EAssetType::Scene ? FStringView("Double-click to open it")
@@ -525,6 +654,7 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
                                  : Entry.Type == EAssetType::Sound ? FStringView("Double-click to hear it")
                                                                    : FStringView();
         Tile.Tooltip = Hint.IsEmpty() ? Entry.SourcePath : FString::Format("{}\n{}", Entry.SourcePath, Hint);
+        // A picture of what the asset is: a texture's own, a flipbook's frame of now, a prefab's sprites, a sound's waveform
         if (Entry.Type == EAssetType::Texture)
         {
             if (const TSharedPtr<MTexture> Picture = FContentBrowserSteps::FindPicture(Data, Editor, Entry.Id); Picture.IsValid())
@@ -532,6 +662,18 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
                 Tile.PictureId = Picture->GetUITextureId();
                 Tile.PictureSize = Picture->GetSize();
             }
+        }
+        else if (Entry.Type == EAssetType::Flipbook)
+        {
+            FContentBrowserSteps::ShowFlipbook(Data, Editor, Entry, Tile);
+        }
+        else if (Entry.Type == EAssetType::Prefab)
+        {
+            FContentBrowserSteps::ShowPrefab(Data, Editor, Entry, Tile);
+        }
+        else if (Entry.Type == EAssetType::Sound)
+        {
+            Tile.Waveform = FContentBrowserSteps::FindWaveform(Data, Editor, Entry);
         }
         Tiles.Add(MoveTemp(Tile));
     }
