@@ -30,13 +30,10 @@ public: // Functions
     /** Draws Shape with Renderer, on the top-down plane */
     static void DrawShape(class MRenderer& Renderer, const struct FDebugShape& Shape);
 
-    /** The texture Id, loaded once; null when it cannot be loaded. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
+    /** The texture Id when it is loaded; else it asks the asset manager to load it on a worker, and returns null until it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
     [[nodiscard]] const class MTexture* FindTexture(FAssetId Id);
 
 private: // Variables
     /** Loads the textures */
     class MAssetManager& Assets;
-
-    /** The textures in use, by id; null for one that failed to load */
-    TMap<FAssetId, TSharedPtr<class MTexture>> Textures;
 };

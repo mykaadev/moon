@@ -44,19 +44,13 @@ void MWorldRenderer::DrawSprites(const FRenderFrame& Frame, MRenderer& Renderer)
 
 const MTexture* MWorldRenderer::FindTexture(FAssetId Id)
 {
-    if (const TSharedPtr<MTexture>* const Known = Textures.Find(Id))
+    // A texture that is not loaded yet is requested, and drawn once a worker has decoded it
+    if (const TSharedPtr<MTexture> Texture = Assets.FindTexture(Id))
     {
-        return Known->Get();
+        return Texture.Get();
     }
-    TResult<TSharedPtr<MTexture>> Loaded = Assets.LoadTexture(Id);
-    if (Loaded.IsError())
-    {
-        FLog::Error(LogWorldRenderer, "A sprite's texture cannot be loaded: {}", Loaded.GetError().Message);
-        Textures.Add(Id, TSharedPtr<MTexture>());
-        return nullptr;
-    }
-    Textures.Add(Id, Loaded.StealValue());
-    return Textures.Find(Id)->Get();
+    Assets.RequestTexture(Id);
+    return nullptr;
 }
 
 void MWorldRenderer::DrawDebug(const FRenderFrame& Frame, MRenderer& Renderer)

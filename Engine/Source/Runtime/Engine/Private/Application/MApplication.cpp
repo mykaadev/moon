@@ -125,13 +125,13 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Renderer = NewRenderer.StealValue();
 
-    TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer);
+    Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
+    TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer, *Application->Jobs);
     if (NewAssets.IsError())
     {
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
-    Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     Application->Audio = MAudio::Create();
     Application->Audio->SetMasterVolume(Application->VolumeSetting.Get());
 #if !ENGINE_BUILD_SHIPPING
@@ -459,6 +459,7 @@ int32 MApplication::Run(MApplicationClient& Client)
         }
         {
             ENGINE_TRACE_SCOPE("Render");
+            Assets->Update();
             Renderer->BeginFrame();
             if (Desc.bDrawWorld)
             {

@@ -57,9 +57,9 @@ Gameplay runs on one thread, and its results never depend on how many threads th
 | --- | --- | --- |
 | Gameplay, the world's behaviours and subsystems | the main thread | always |
 | Audio mixing | SDL's audio thread | built |
-| Loading and streaming: reading files, decoding images and sounds | worker threads, as requests that hand back results | with the job system |
+| Loading and streaming: reading files, decoding images and sounds | worker threads, as requests that hand back results | textures built; sounds with streamed music |
 | Physics' inner work | worker threads, through Box2D's (and later Box3D's) task callbacks | built |
-| Rendering | the main thread now; a render thread with the 3D renderer (step 7) | step 7 |
+| Rendering | the main thread, from a per-frame snapshot; a render thread with the 3D renderer (step 7) | snapshot built; thread in step 7 |
 
 The job system (`MJobSystem`, [Core utilities](../Reference/CoreUtilities.md#jobs-mjobsystem)) is Moon's own and small: worker threads, a parallel-for over ranges, counters to wait on, and the waiting thread helps with the work (enkiTS is the model). The rules that make this possible apply to all code from now on:
 

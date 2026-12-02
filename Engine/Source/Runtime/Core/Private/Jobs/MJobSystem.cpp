@@ -185,6 +185,11 @@ void MJobSystem::Wait(const FJobHandle& Job)
     }
 }
 
+bool MJobSystem::IsDone(const FJobHandle& Job)
+{
+    return !Job.IsValid() || Job.State->Remaining.Load() == 0;
+}
+
 void MJobSystem::ParallelFor(int32 Count, int32 MinBatch, FJobWork Work)
 {
     Wait(Start(Count, MinBatch, MoveTemp(Work)));

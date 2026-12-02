@@ -182,11 +182,14 @@ Loads the project's assets by asset id. `Application.GetAssets()` returns it.
 
 | Call | Gives |
 | --- | --- |
-| `LoadTexture(Id)` | `TResult<TSharedPtr<MTexture>>`; the same object again while anything holds it |
+| `LoadTexture(Id)` | `TResult<TSharedPtr<MTexture>>`, loaded now; the same object again while anything holds it |
+| `RequestTexture(Id)`, `FindTexture(Id)` | starts loading a texture on a [worker](CoreUtilities.md#jobs-mjobsystem) and returns at once; the texture, once it is loaded, else null. A failed texture is logged once and not tried again |
 | `LoadFont(Id, PixelHeight)` | `TResult<TSharedPtr<MFont>>`; one font object per id and pixel height |
 | `LoadSound(Id)` | `TResult<TSharedPtr<MSound>>`, a `.wav` file's samples; the same object again while anything holds it ([Audio](Audio.md)) |
 | `LoadData(Id)` | `TResult<MDataAsset>`, read from the file each time |
 | `GetRegistry()` | the index of every asset of the project |
+
+Loading by request is how the world's sprites load: the world renderer asks for a texture it does not have yet and draws the sprite a frame or two later. A worker reads and decodes the file into an `FImage` (`FImageFile::LoadPng`); once per frame, on the main thread, the application's call to `Update` turns finished images into textures (`MRenderer::CreateTexture`). Nothing waits on a file in the middle of a frame.
 
 Each call fails with a message that names the id, the file and what is wrong: no asset has the id, or the asset is a font where a texture was asked for. [Assets](Assets.md) explains ids, `.meta` files and data files; [Adding Content](../Guides/04-AddingContent.md) shows the whole workflow.
 

@@ -25,6 +25,9 @@ public: // Functions
     /** Loads a PNG image into a texture. Game code loads textures through the asset manager */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> LoadTexture(FStringView FilePath);
 
+    /** A texture of Image, which may have been decoded on another thread. Name names it in error messages. Main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateTexture(const struct FImage& Image, FStringView Name);
+
     /** Creates a texture that drawing can go into, Size pixels large, such as the picture of an editor's viewport */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateRenderTarget(FVector2 Size);
 

@@ -1,5 +1,8 @@
 #include "Rendering/MRenderer.h"
 
+#include "Rendering/Data/FImage.h"
+#include "Rendering/Library/FImageFile.h"
+
 #include "FileSystem/Library/FFileSystem.h"
 #include "Rendering/MFont.h"
 #include "Rendering/MTexture.h"
@@ -52,24 +55,30 @@ MRenderer::~MRenderer()
 
 TResult<TUniquePtr<MTexture>> MRenderer::LoadTexture(FStringView FilePath)
 {
-    const FString Path(FilePath);
-    SDL_Surface* const Image = SDL_LoadPNG(Path.GetCStr());
-    if (Image == nullptr)
+    const TResult<FImage> Image = FImageFile::LoadPng(FilePath);
+    if (Image.IsError())
     {
-        return MakeError("Cannot load the image '{}': {}.", FilePath, SDL_GetError());
+        return Image.GetError();
     }
+    return CreateTexture(Image.GetValue(), FilePath);
+}
 
-    SDL_Texture* const Created = SDL_CreateTextureFromSurface(SdlRenderer, Image);
-    const FVector2 Size{static_cast<float>(Image->w), static_cast<float>(Image->h)};
-    SDL_DestroySurface(Image);
+TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
+{
+    SDL_Surface* const Surface = SDL_CreateSurfaceFrom(Image.Width, Image.Height, SDL_PIXELFORMAT_RGBA32, const_cast<uint8*>(Image.Pixels.GetData()), Image.Width * 4);
+    if (Surface == nullptr)
+    {
+        return MakeError("Cannot use the pixels of '{}': {}.", Name, SDL_GetError());
+    }
+    SDL_Texture* const Created = SDL_CreateTextureFromSurface(SdlRenderer, Surface);
+    SDL_DestroySurface(Surface);
     if (Created == nullptr)
     {
-        return MakeError("Cannot create a texture from '{}': {}.", FilePath, SDL_GetError());
+        return MakeError("Cannot create a texture from '{}': {}.", Name, SDL_GetError());
     }
-
     SDL_SetTextureBlendMode(Created, SDL_BLENDMODE_BLEND);
     SDL_SetTextureScaleMode(Created, SDL_SCALEMODE_LINEAR);
-    return TUniquePtr<MTexture>(new MTexture(*Created, Size));
+    return TUniquePtr<MTexture>(new MTexture(*Created, {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
 }
 
 TResult<TUniquePtr<MFont>> MRenderer::LoadFont(FStringView FilePath, float PixelHeight)

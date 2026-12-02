@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "CoreMinimal.h"
+#include "Jobs/JobsTypes.h"
 #include "Assets/MDataAsset.h"
 
 // Loads the assets of the project by id. Each texture, font or sound is loaded once: loading it
@@ -19,8 +20,17 @@ public: // Functions
     MAssetManager(const MAssetManager&) = delete;
     MAssetManager& operator=(const MAssetManager&) = delete;
 
-    /** The texture of the image asset Id */
+    /** The texture of the image asset Id, loaded now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MTexture>> LoadTexture(FAssetId Id);
+
+    /** Starts loading the texture Id on a worker, unless it is loaded, loading or failed. FindTexture has it a few frames later */
+    void RequestTexture(FAssetId Id);
+
+    /** The texture Id when it is loaded, else null */
+    [[nodiscard]] TSharedPtr<class MTexture> FindTexture(FAssetId Id) const;
+
+    /** Turns the images that workers decoded into textures. The application calls it once per frame, on the main thread */
+    void Update();
 
     /** The font asset Id, rendered at PixelHeight */
     [[nodiscard]] TResult<TSharedPtr<class MFont>> LoadFont(FAssetId Id, float PixelHeight);
@@ -60,11 +70,24 @@ private:
         [[nodiscard]] bool operator==(const FFontKey& Other) const = default;
     };
 
-    /** Scans ContentDirectory for assets */
-    [[nodiscard]] static TResult<TUniquePtr<MAssetManager>> Create(FStringView ContentDirectory, class MRenderer& InRenderer);
+    /** A texture that a worker is decoding: the job, and what it hands back */
+    struct FPendingTexture final
+    {
+        /** The asset */
+        FAssetId Id;
+
+        /** The decoding job */
+        FJobHandle Job;
+
+        /** The decoded image or the error, written by the job, read once it is done */
+        TSharedPtr<struct FTextureDecode> Result;
+    };
+
+    /** Scans ContentDirectory for assets; textures are decoded on InJobs's workers */
+    [[nodiscard]] static TResult<TUniquePtr<MAssetManager>> Create(FStringView ContentDirectory, class MRenderer& InRenderer, class MJobSystem& InJobs);
 
     /** Constructor */
-    MAssetManager(TUniquePtr<class MAssetRegistry> InRegistry, class MRenderer& InRenderer);
+    MAssetManager(TUniquePtr<class MAssetRegistry> InRegistry, class MRenderer& InRenderer, class MJobSystem& InJobs);
 
     /** The source file of the asset Id, after checking that the asset exists and is of the type Expected */
     [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, EAssetType Expected) const;
@@ -72,6 +95,18 @@ private:
 private: // Variables
     /** Creates the textures and fonts */
     class MRenderer& Renderer;
+
+    /** Decodes textures off the main thread */
+    class MJobSystem& Jobs;
+
+    /** Textures loaded by request, kept while the manager lives */
+    TMap<FAssetId, TSharedPtr<class MTexture>> RequestedTextures;
+
+    /** Textures being decoded */
+    TArray<FPendingTexture> PendingTextures;
+
+    /** Textures that failed to load, so they are not requested again */
+    TSet<FAssetId> FailedTextures;
 
     /** The index of every asset of the project */
     TUniquePtr<class MAssetRegistry> Registry;
