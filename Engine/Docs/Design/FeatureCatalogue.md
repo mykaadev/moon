@@ -502,6 +502,7 @@ Every entry has the same fields.
 - **Prior art and references:** [Lua](https://www.lua.org), [sol2](https://github.com/ThePhD/sol2) (a model for bindings).
 - **Depends on:** reflection (built), so bindings need no hand-written glue; the command registry (built) for what scripts may do; the editor remembering the open scene and selection across a restart.
 - **Moon Miner stays C++.** Its code is never converted to Lua. If Lua comes in, a second, Lua version of Moon Miner may sit beside the C++ one, so the two can be compared.
+- **Built:** the fast restart, as Rebuild and Restart Editor ([Editor](../Reference/Editor.md#restarting-after-a-code-change)).
 - **Rough size:** S for the fast restart; M for Lua with generated bindings and reloading.
 - **Suggested roadmap step:** the fast restart in 6, with the editor; Lua after V0.1.
 

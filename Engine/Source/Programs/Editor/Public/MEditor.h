@@ -227,6 +227,15 @@ private: // Functions
     /** Writes the open scene into the project file as its startup scene */
     TResult<FCommandResult> SetStartupScene();
 
+    /** Writes what the editor shows into the session file, then starts the editor again, which reopens it; with bRebuild, builds the editor first. Fails while playing or with unsaved changes */
+    TResult<FCommandResult> Restart(bool bRebuild);
+
+    /** What the editor shows now: the documents, the selection and the views */
+    [[nodiscard]] struct FEditorSession CaptureSession();
+
+    /** Reopens what Session names: the scene, the prefab tabs, the active tab, the selection and the views */
+    void RestoreSession(const struct FEditorSession& Session);
+
     /** Follows the running build: its errors go to the log, and its end to a notice */
     void UpdateBuild();
 
@@ -336,6 +345,9 @@ private: // Variables
 
     /** The latest build */
     TUniquePtr<class MProjectBuildTask> Build;
+
+    /** True while a build runs that restarts the editor once it is done */
+    bool bRestartAfterBuild = false;
 
     /** The configuration of Build and Build & Run */
     TSetting<FString> BuildConfiguration;

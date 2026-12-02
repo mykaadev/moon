@@ -122,6 +122,9 @@ TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
         Items.Add(FMenus::Command(Editor, "build.build"));
         Items.Add(FMenus::Command(Editor, "build.cancel"));
         Items.Add(FMenus::Separator());
+        Items.Add(FMenus::Command(Editor, "editor.rebuildRestart"));
+        Items.Add(FMenus::Command(Editor, "editor.restart"));
+        Items.Add(FMenus::Separator());
         Items.Add(FMenus::Section("Configuration"));
         Items.Append(BuildConfigurationItems(Editor));
         break;

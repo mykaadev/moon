@@ -3,6 +3,7 @@
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "ViewportPanel/Data/FViewportData.h"
+#include "ViewportPanel/Library/FViewport.h"
 
 // The Viewport panel (Scene.Viewport), as the Main board draws it: a strip with the open
 // scene and the kind of its view; a bar with the tools (Select, Move, Rotate, Scale), the
@@ -36,6 +37,12 @@ public: // Functions
 
     /** The world point at the middle of the view, on the ground */
     [[nodiscard]] FVector GetViewCenter() const;
+
+    /** The panes and their cameras as text, to restore after a restart */
+    [[nodiscard]] FString WriteViews() { return FViewport::WriteViews(Data); }
+
+    /** Takes back the panes and cameras that WriteViews wrote */
+    void ReadViews(FStringView Text) { FViewport::ReadViews(Data, Editor, Text); }
 
     /** Chooses the tool, or the view */
     void SetTool(EViewportTool Tool);

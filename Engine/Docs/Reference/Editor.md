@@ -35,6 +35,12 @@ The editor starts with the "Level design" layout: the viewport in the middle, th
 
 **Build & Run** (Ctrl B) builds the project's game with the configuration chosen in the menu bar (**Development ▾**, or **Build → Configuration**), then starts it in its own window. **Build** (Ctrl Shift B) builds without starting it. Only the game is built, never the editor that runs, so the editor keeps going; play in the editor still runs the game it was built with. While a build runs, the status bar shows its progress and the button becomes **Cancel Build**; the compiler's errors and warnings go to the Output. A failed build opens a dialog with its first errors and **Show Output**.
 
+## Restarting after a code change
+
+Gameplay code is built into the editor, and the editor never swaps code while it runs. After a change to C++, **Build → Rebuild and Restart Editor** (Ctrl Alt R) builds the editor in its own configuration; when the build succeeds, the new editor starts and this one closes. **Restart Editor** starts it again without building, as after a build in another tool. Either way the new editor reopens what this one showed: the scene, the prefab tabs and the active one, the selection, and the viewport's panes and views.
+
+Both need everything saved and the game stopped, since the new editor reads the files from disk. Before it starts, the editor writes the session to `Engine/Sessions/<Project>Editor.toml` in the user's data folder; `-RestoreSession` on the command line reads it once and removes it.
+
 ## Two worlds
 
 | | Stopped | Playing |

@@ -1,6 +1,10 @@
 #include "MEditor.h"
 
 #include "Documents/MEditorDocument.h"
+#include "Platform/MProcess.h"
+#include "Platform/Library/FPlatformPaths.h"
+#include "Restart/Library/FEditorSessions.h"
+#include "Restart/Data/FEditorSession.h"
 
 #include "AgentPanel/UI/SAgentPanel.h"
 #include "Application/MApplication.h"
@@ -93,6 +97,19 @@ void MEditor::OnStart(MApplication& InApplication)
     RegisterCommands();
     RegisterShortcutSettings();
     OpenFirstScene();
+
+    // -RestoreSession reopens what the editor showed before it restarted
+    if (InApplication.GetCommandLine().HasFlag("RestoreSession"))
+    {
+        if (const TResult<FEditorSession> Session = FEditorSessions::Load(ProjectName); Session.IsOk())
+        {
+            RestoreSession(Session.GetValue());
+        }
+        else
+        {
+            FLog::Warning(LogEditor, "The editor's session cannot be restored: {}", Session.GetError().Message);
+        }
+    }
 
     // -Play starts the game at once, for scripts and screenshots
     if (InApplication.GetCommandLine().HasFlag("Play"))
@@ -663,11 +680,141 @@ void MEditor::UpdateBuild()
             break;
         case EBuildState::Canceled:
             break;
+        case EBuildState::Launched:
+            // The new editor has started and reopens the session; this one ends
+            if (bRestartAfterBuild)
+            {
+                Application->RequestExit(0);
+                break;
+            }
+            SUI::Notify(EUINotify::Success, Build->GetStatus());
+            break;
         default:
             SUI::Notify(EUINotify::Success, Build->GetStatus());
             break;
         }
+        bRestartAfterBuild = false;
     }
+}
+
+TResult<FCommandResult> MEditor::Restart(bool bRebuild)
+{
+    if (IsPlaying())
+    {
+        return MakeError("Stop the game first.");
+    }
+    for (const TUniquePtr<MEditorDocument>& Document : Documents)
+    {
+        if (Document->GetFile().GetUnsavedCount() > 0)
+        {
+            return MakeError("Save first (Ctrl S): the editor reopens the files as they are on disk.");
+        }
+    }
+    if (Build.IsValid() && Build->IsBuilding())
+    {
+        return MakeError("A build is running already.");
+    }
+    if (const TResult<void> Saved = FEditorSessions::Save(CaptureSession(), ProjectName); Saved.IsError())
+    {
+        return Saved.GetError();
+    }
+
+    // The editor's own configuration, built with the engine's script, starts the new editor when it succeeds
+#if ENGINE_BUILD_DEBUG
+    static constexpr FStringView Configuration = "Debug";
+#else
+    static constexpr FStringView Configuration = "Development";
+#endif
+    if (bRebuild)
+    {
+        TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(), Configuration, EBuildTarget::Editor);
+        if (Started.IsError())
+        {
+            return Started.GetError();
+        }
+        Build = Started.StealValue();
+        Build->SetLaunchArguments({"-RestoreSession"});
+        BuildErrors.SetNum(0);
+        BuildLinePart.Clear();
+        bRestartAfterBuild = true;
+        return FCommandResult{.Message = "Building the editor; it restarts with this scene and selection when the build succeeds."};
+    }
+
+    // Without a build, the same program starts again
+#if defined(_WIN32)
+    const FString Executable = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), FString::Format("{}Editor.exe", ProjectName));
+#else
+    const FString Executable = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), FString::Format("{}Editor", ProjectName));
+#endif
+    FProcessDesc Program;
+    Program.Arguments = {Executable, "-RestoreSession"};
+    Program.WorkingDirectory = FPath::GetDirectory(GetProjectFile());
+    if (const TResult<void> Launched = MProcess::Launch(Program); Launched.IsError())
+    {
+        return Launched.GetError();
+    }
+    Application->RequestExit(0);
+    return FCommandResult{.Message = "Restarting the editor."};
+}
+
+FEditorSession MEditor::CaptureSession()
+{
+    FEditorSession Session;
+    Session.Scene = GetSceneDocument().IsUntitled() ? FString() : GetSceneDocument().GetReference();
+    TArray<FString> Prefabs;
+    for (int32 Index = 1; Index < Documents.Num(); ++Index)
+    {
+        Prefabs.Add(Documents[Index]->GetFile().GetReference());
+    }
+    Session.Prefabs = FString::Join(Prefabs, ";");
+    Session.ActiveDocument = ActiveDocument;
+    TArray<FString> Ids;
+    for (const MEntity Entity : GetSelectedEntities())
+    {
+        if (Entity.GetId().IsValid())
+        {
+            Ids.Add(Entity.GetId().ToString());
+        }
+    }
+    Session.Selection = FString::Join(Ids, ";");
+    Session.Views = Viewport->WriteViews();
+    return Session;
+}
+
+void MEditor::RestoreSession(const FEditorSession& Session)
+{
+    // The scene, unless it is the one open already, then the prefab tabs
+    if (!Session.Scene.IsEmpty() && Session.Scene != GetSceneDocument().GetReference())
+    {
+        if (const TResult<int32> Opened = GetSceneDocument().Open(Session.Scene); Opened.IsError())
+        {
+            FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
+        }
+    }
+    for (const FString& Prefab : Session.Prefabs.Split(";", true))
+    {
+        if (const TResult<int32> Opened = OpenPrefabDocument(Prefab); Opened.IsError())
+        {
+            FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
+        }
+    }
+    ActivateDocument(FMath::Clamp(Session.ActiveDocument, 0, Documents.Num() - 1));
+
+    // The selection, by the entities' lasting ids
+    TArray<MEntity> Entities;
+    for (const FString& Id : Session.Selection.Split(";", true))
+    {
+        if (const TOptional<FEntityId> Parsed = FEntityId::Parse(Id))
+        {
+            if (const MEntity Entity = GetShownWorld().FindById(Parsed.GetValue()); Entity.IsValid())
+            {
+                Entities.Add(Entity);
+            }
+        }
+    }
+    SelectMany(Entities);
+    Viewport->ReadViews(Session.Views);
+    FLog::Info(LogEditor, "Restored the session: {}, {} {} open, {} selected.", Session.Scene.IsEmpty() ? FString("an untitled scene") : Session.Scene, Documents.Num(), Documents.Num() == 1 ? "tab" : "tabs", Entities.Num());
 }
 
 TResult<FCommandResult> MEditor::SetStartupScene()
@@ -988,6 +1135,31 @@ void MEditor::RegisterCommands()
         {
             CancelBuild();
             return FCommandResult{.Message = "Canceled the build."};
+        },
+    });
+    Commands->Register({
+        .Id = "editor.restart",
+        .Title = "Restart Editor",
+        .Category = "Build",
+        .Description = "Starts the editor again, as after building it elsewhere, reopening the scene, the prefab tabs, the selection and the views. Needs everything saved.",
+        .CanRun = [this]()
+        { return !IsPlaying(); },
+        .Run = [this](const MCommandArguments&)
+        {
+            return Restart(false);
+        },
+    });
+    Commands->Register({
+        .Id = "editor.rebuildRestart",
+        .Title = "Rebuild and Restart Editor",
+        .Category = "Build",
+        .Description = "Builds the editor with the project's code, then starts it again, reopening the scene, the prefab tabs, the selection and the views. Needs everything saved.",
+        .Shortcut = "Ctrl Alt R",
+        .CanRun = [this]()
+        { return !IsPlaying() && (!Build.IsValid() || !Build->IsBuilding()); },
+        .Run = [this](const MCommandArguments&)
+        {
+            return Restart(true);
         },
     });
     Commands->Register({

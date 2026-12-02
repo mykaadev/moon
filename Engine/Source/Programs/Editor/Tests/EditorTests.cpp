@@ -1,3 +1,4 @@
+#include "Restart/Library/FEditorSessions.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 
 #include <doctest/doctest.h>
@@ -29,4 +30,29 @@ TEST_CASE("A view bookmark keeps a view of one scene in one slot, and a new one 
 
     // A damaged entry is no bookmark
     CHECK_FALSE(FViewBookmarks::Find("Scenes/Moon|2|1|x|0|0|1|0|0|0", "Scenes/Moon", 2).IsSet());
+}
+
+TEST_CASE("An editor session survives its file: documents, selection and views")
+{
+    MEditorViewCamera View;
+    View.View = EEditorView::Right;
+    View.Target = {10.0f, 20.0f, 30.0f};
+    const FEditorSession Session{
+        .Scene = "Scenes/Moon",
+        .Prefabs = "Prefabs/Ship;Prefabs/Rock",
+        .ActiveDocument = 2,
+        .Selection = "4a6bb735-2429-4601-bfd7-f4d40dcae323",
+        .Views = FString::Format("1;0;{}", FViewBookmarks::WriteView(View)),
+    };
+    const TResult<FEditorSession> Read = FEditorSessions::Read(FEditorSessions::Write(Session));
+    REQUIRE(Read.IsOk());
+    CHECK(Read->Scene == "Scenes/Moon");
+    CHECK(Read->Prefabs == "Prefabs/Ship;Prefabs/Rock");
+    CHECK(Read->ActiveDocument == 2);
+    CHECK(Read->Selection == Session.Selection);
+    CHECK(Read->Views == Session.Views);
+    const TOptional<MEditorViewCamera> Back = FViewBookmarks::ReadView(FViewBookmarks::WriteView(View));
+    REQUIRE(Back.IsSet());
+    CHECK(Back->View == EEditorView::Right);
+    CHECK(Back->Target.Z == 30.0f);
 }

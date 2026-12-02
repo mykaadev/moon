@@ -23,6 +23,12 @@ public: // Functions
     /** The slots of Scene that hold a bookmark, in order */
     [[nodiscard]] static TArray<int32> GetSlots(FStringView Text, FStringView Scene);
 
+    /** One view as text: "View|X|Y|Z|PixelsPerCentimeter|Yaw|Pitch|Distance" */
+    [[nodiscard]] static FString WriteView(const MEditorViewCamera& View);
+
+    /** The view that WriteView wrote, or nothing when the text is not one */
+    [[nodiscard]] static TOptional<MEditorViewCamera> ReadView(FStringView Text);
+
     /** The number of slots, numbered from 1 */
     static constexpr int32 SlotCount = 9;
 };

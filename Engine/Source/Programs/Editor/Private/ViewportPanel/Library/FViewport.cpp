@@ -865,6 +865,42 @@ void FViewport::SelectPane(FViewportData& Data, int32 Index)
     Data.PictureSize = Data.Panes[Index].PictureSize;
 }
 
+FString FViewport::WriteViews(FViewportData& Data)
+{
+    SelectPane(Data, Data.ActivePane);
+    TArray<FString> Parts{FString::Format("{}", GetPaneCount(Data)), FString::Format("{}", Data.ActivePane)};
+    for (int32 Index = 0; Index < GetPaneCount(Data) && Index < Data.Panes.Num(); ++Index)
+    {
+        Parts.Add(FViewBookmarks::WriteView(Index == Data.CurrentPane ? Data.View : Data.Panes[Index].View));
+    }
+    return FString::Join(Parts, ";");
+}
+
+void FViewport::ReadViews(FViewportData& Data, MEditor& Editor, FStringView Text)
+{
+    const TArray<FString> Parts = FString(Text).Split(";", false);
+    if (Parts.Num() < 3)
+    {
+        return;
+    }
+    const TOptional<int64> Count = Parts[0].ToInt64();
+    const TOptional<int64> Active = Parts[1].ToInt64();
+    SetLayout(Data, Editor, Count.IsSet() && Count.GetValue() >= 4 ? EViewportLayout::Four : (Count.IsSet() && Count.GetValue() == 2 ? EViewportLayout::Two : EViewportLayout::One));
+    for (int32 Index = 0; Index + 2 < Parts.Num() && Index < Data.Panes.Num(); ++Index)
+    {
+        if (const TOptional<MEditorViewCamera> View = FViewBookmarks::ReadView(Parts[Index + 2]))
+        {
+            Data.Panes[Index].View = View.GetValue();
+        }
+    }
+    Data.CurrentPane = Active.IsSet() ? FMath::Clamp(static_cast<int32>(Active.GetValue()), 0, Data.Panes.Num() - 1) : 0;
+    Data.ActivePane = Data.CurrentPane;
+    Data.View = Data.Panes[Data.CurrentPane].View;
+
+    // The opened documents' first look at them would otherwise replace these views
+    Data.SeenOpenCount = Editor.GetDocumentSerial();
+}
+
 TArray<FMenuItem> FViewport::BuildLayoutMenu(const FViewportData& Data)
 {
     TArray<FMenuItem> Items;

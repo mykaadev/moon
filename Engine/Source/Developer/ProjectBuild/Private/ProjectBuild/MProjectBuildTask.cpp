@@ -172,6 +172,7 @@ void MProjectBuildTask::LaunchTarget()
 
     FProcessDesc Program;
     Program.Arguments = {Executable};
+    Program.Arguments.Append(LaunchArguments);
     Program.WorkingDirectory = ProjectDirectory;
     if (const TResult<void> Launched = MProcess::Launch(Program); Launched.IsError())
     {

@@ -197,6 +197,7 @@ Each tool is a [tool folder](../Reference/CodingStandard.md#module-layout) in th
 - [x] **Scene dialogs** (new, open, save as, save before closing) · editor: yes · docs: [Editor](../Reference/Editor.md#scenes)
 - [x] **Right-click menus** · editor: yes · docs: [Editor](../Reference/Editor.md#right-click-menus)
 - [x] **Play in the editor** (Play, Pause, Step, Stop) · editor: yes · Moon Miner: yes · docs: [Editor](../Reference/Editor.md#two-worlds), [guide 12](../Guides/12-UsingTheEditor.md)
+- [x] **Fast restart** after a code change (Rebuild and Restart Editor), reopening the scene, prefab tabs, selection and views · editor: yes · docs: [Editor](../Reference/Editor.md#restarting-after-a-code-change)
 - [x] **Play options** (simulate, play from here, eject and possess, time scale) and **camera piloting** · editor: yes · Moon Miner: yes (Play from Here starts the ship) · docs: [Editor](../Reference/Editor.md#play-options)
 - [x] **Prefab editor** in a document tab, with the Instances panel · editor: yes · CLI: yes (`prefab.edit`) · docs: [Editor](../Reference/Editor.md#prefab-tabs), [Prefabs](../Reference/Prefabs.md#editing-a-prefab-on-its-own)
 - [ ] **Asset editors**: sprite, flipbook, tilemap, data asset, input actions, sound, material, shader, HUD designer, curve, particle, static mesh viewer · editor: no · docs: [design canvas](UI/README.md), [catalogue](FeatureCatalogue.md)

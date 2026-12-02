@@ -61,6 +61,12 @@ public: // Functions
     /** Makes pane Index the one the commands and keys act on */
     static void ActivatePane(FViewportData& Data, int32 Index) { Data.ActivePane = Index; }
 
+    /** The panes and their cameras as text, the active pane first after the count: "Count;Active;View;View..." */
+    [[nodiscard]] static FString WriteViews(FViewportData& Data);
+
+    /** Takes the panes and their cameras back from WriteViews's text, keeping them through the next document check */
+    static void ReadViews(FViewportData& Data, class MEditor& Editor, FStringView Text);
+
     /** The layout menu: one, two or four panes */
     [[nodiscard]] static TArray<FMenuItem> BuildLayoutMenu(const FViewportData& Data);
 

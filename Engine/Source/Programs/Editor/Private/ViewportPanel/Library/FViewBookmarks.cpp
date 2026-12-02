@@ -37,7 +37,7 @@ FString FViewBookmarks::Set(FStringView Text, FStringView Scene, int32 Slot, con
             Kept.Add(Entry);
         }
     }
-    Kept.Add(FString::Format("{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", Scene, Slot, static_cast<int32>(View.View), View.Target.X, View.Target.Y, View.Target.Z, View.PixelsPerCentimeter, View.Yaw, View.Pitch, View.Distance));
+    Kept.Add(FString::Format("{}|{}|{}", Scene, Slot, WriteView(View)));
     return FString::Join(Kept, ";");
 }
 
@@ -50,37 +50,48 @@ TOptional<MEditorViewCamera> FViewBookmarks::Find(FStringView Text, FStringView 
             continue;
         }
 
-        // The fields after the scene and the slot, all numbers
-        const TArray<FString> Fields = Entry.Split("|", false);
-        if (Fields.Num() != 10)
-        {
-            return {};
-        }
-        double Numbers[8] = {};
-        for (int32 Index = 0; Index < 8; ++Index)
-        {
-            const TOptional<double> Number = Fields[Index + 2].ToDouble();
-            if (!Number.IsSet())
-            {
-                return {};
-            }
-            Numbers[Index] = Number.GetValue();
-        }
-        const int32 ViewNumber = static_cast<int32>(Numbers[0]);
-        if (ViewNumber < 0 || ViewNumber > static_cast<int32>(EEditorView::Left) || Numbers[4] <= 0.0)
-        {
-            return {};
-        }
-        MEditorViewCamera View;
-        View.View = static_cast<EEditorView>(ViewNumber);
-        View.Target = {static_cast<float>(Numbers[1]), static_cast<float>(Numbers[2]), static_cast<float>(Numbers[3])};
-        View.PixelsPerCentimeter = static_cast<float>(Numbers[4]);
-        View.Yaw = static_cast<float>(Numbers[5]);
-        View.Pitch = static_cast<float>(Numbers[6]);
-        View.Distance = static_cast<float>(Numbers[7]);
-        return View;
+        // The view after the scene and the slot
+        return ReadView(FStringView(Entry).Mid(FString::Format("{}|{}|", Scene, Slot).Len()));
     }
     return {};
+}
+
+FString FViewBookmarks::WriteView(const MEditorViewCamera& View)
+{
+    return FString::Format("{}|{}|{}|{}|{}|{}|{}|{}", static_cast<int32>(View.View), View.Target.X, View.Target.Y, View.Target.Z, View.PixelsPerCentimeter, View.Yaw, View.Pitch, View.Distance);
+}
+
+TOptional<MEditorViewCamera> FViewBookmarks::ReadView(FStringView Text)
+{
+    // Eight numbers
+    const TArray<FString> Fields = FString(Text).Split("|", false);
+    if (Fields.Num() != 8)
+    {
+        return {};
+    }
+    double Numbers[8] = {};
+    for (int32 Index = 0; Index < 8; ++Index)
+    {
+        const TOptional<double> Number = Fields[Index].ToDouble();
+        if (!Number.IsSet())
+        {
+            return {};
+        }
+        Numbers[Index] = Number.GetValue();
+    }
+    const int32 ViewNumber = static_cast<int32>(Numbers[0]);
+    if (ViewNumber < 0 || ViewNumber > static_cast<int32>(EEditorView::Left) || Numbers[4] <= 0.0)
+    {
+        return {};
+    }
+    MEditorViewCamera View;
+    View.View = static_cast<EEditorView>(ViewNumber);
+    View.Target = {static_cast<float>(Numbers[1]), static_cast<float>(Numbers[2]), static_cast<float>(Numbers[3])};
+    View.PixelsPerCentimeter = static_cast<float>(Numbers[4]);
+    View.Yaw = static_cast<float>(Numbers[5]);
+    View.Pitch = static_cast<float>(Numbers[6]);
+    View.Distance = static_cast<float>(Numbers[7]);
+    return View;
 }
 
 TArray<int32> FViewBookmarks::GetSlots(FStringView Text, FStringView Scene)

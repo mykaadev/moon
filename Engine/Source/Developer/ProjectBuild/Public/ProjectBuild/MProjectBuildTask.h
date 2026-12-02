@@ -27,6 +27,9 @@ public: // Functions
     /** Stops the build */
     void Cancel();
 
+    /** Passes Arguments to the game or editor that starts after the build, such as -RestoreSession */
+    void SetLaunchArguments(TArray<FString> Arguments) { LaunchArguments = MoveTemp(Arguments); }
+
     /** Where the task is */
     [[nodiscard]] EBuildState GetState() const { return State; }
 
@@ -79,6 +82,9 @@ private: // Variables
 
     /** What starts once the build finishes */
     EBuildTarget Target = EBuildTarget::Game;
+
+    /** The arguments the started program gets after its path */
+    TArray<FString> LaunchArguments;
 
     /** The running build */
     TUniquePtr<class MProcess> BuildProcess;

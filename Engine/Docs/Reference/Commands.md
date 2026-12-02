@@ -70,6 +70,8 @@ The open scene cannot be renamed, moved or deleted. `FAssetCommands::FindReferen
 | `edit.undo` | Undo | Ctrl Z | takes back the last change to the edit world |
 | `edit.redo` | Redo | Ctrl Y | makes the last undone change again |
 | `palette.open` | Run a Command | Ctrl K | opens the command palette |
+| `editor.rebuildRestart` | Rebuild and Restart Editor | Ctrl Alt R | builds the editor, then starts it again with the same scene, tabs, selection and views |
+| `editor.restart` | Restart Editor | | starts the editor again with the same scene, tabs, selection and views, without building |
 | `play.start` | Play in Editor | Alt P | runs the game in the viewport; `--simulate` runs it without its controls, with the view free; `--here` starts the player in the middle of the view |
 | `play.pause` | Pause or Resume | | pauses the game, or lets it run again |
 | `play.step` | Step One Frame | | while paused, one fixed step |
