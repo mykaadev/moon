@@ -13,6 +13,22 @@ Bindings.Colors.Add("TimeColor", bLate ? Warning : Muted);     // Color = "TimeC
 Hud.GetValue()->Draw(Renderer, Viewport, Bindings);
 ```
 
+## How it works
+
+```
+.widget + .style ──load──▶ MWidgetScreen: the tree of widgets and their styles
+each frame:  the game fills FWidgetBindings ──▶ Draw: lay every widget out on the screen,
+             from parent to child, using the bindings ──▶ draw them in file order
+```
+
+A screen keeps no state of its own apart from the menu's focus: what it shows each frame comes from the files and that frame's bindings. The game owns the values; the screen only shows them.
+
+| Gives | Costs |
+| --- | --- |
+| a layout changes without a rebuild, and while the game runs | a name the game never binds is not an error: its text shows as `{Name}`, its flag counts as off, its bar stays empty. Check the screen while it runs |
+| the game's code has no positions or colors in it | the whole screen is laid out each frame; fine for HUDs and menus, not for screens with thousands of widgets |
+| the same screen fits any window size, by its anchors | sizes are in pixels, so a screen does not grow with the window yet |
+
 ## Widget files
 
 A `.widget` file names its styles, then lists its widgets in drawing order; a widget names its parent, which comes before it.

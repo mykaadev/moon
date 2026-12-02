@@ -1,6 +1,6 @@
 # Debug Drawing
 
-Debug drawing shows what is normally invisible: the physics' colliders and contacts, or a game's own lines and circles, such as where an enemy plans to walk. Each kind of drawing is a **category** that people switch on and off; a category that is off costs nothing. Shipping builds have no debug drawing at all.
+Debug drawing shows what is normally invisible: the physics' colliders and contacts, or a game's own lines and circles, such as where an enemy plans to walk. Each kind of drawing is a **category** that people switch on and off; a call into a category that is off only looks up its name and keeps nothing. Shipping builds have no debug drawing at all.
 
 ## The categories
 
@@ -57,7 +57,13 @@ Positions are in the world, in centimeters. A shape lasts until the next fixed s
 
 ## How it is drawn
 
-The application draws the debug shapes after the world's sprites and before the game's `OnRender`, so the HUD stays on top. The world's render frame (`FRenderFrames::Build`) gathers the colliders' shapes and the step's shapes, blended between the last two steps like sprites, and `MWorldRenderer::DrawDebug` draws them. The editor's viewport draws the same shapes in Play, and the colliders of the edit world as lines in its view.
+The application draws the debug shapes after the world's sprites and before the game's `OnRender`, so the HUD stays on top. The world's render frame (`FRenderFrames::Build`) gathers the colliders' shapes, blended between the last two steps like sprites, and the shapes the step drew, where they were drawn; and `MWorldRenderer::DrawDebug` draws them. The editor's viewport draws the same shapes in Play, and the colliders of the edit world as lines in its view.
+
+| Gives | Costs |
+| --- | --- |
+| draw calls go anywhere in gameplay code, with no setup and no cleanup: the shapes go away by themselves at the next step | a shape drawn in `OnUpdate` lasts only until the next fixed step, so shapes that must stay drawn are drawn every fixed step |
+| colliders move smoothly between steps, like the sprites they belong to | a game's own shapes stay where the step drew them, so at a high frame rate they move in steps |
+| Shipping builds carry none of it | every use checks for a null `MDebugDraw` |
 
 ## What comes next
 

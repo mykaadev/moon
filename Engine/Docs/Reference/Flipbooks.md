@@ -16,6 +16,23 @@ bLoop = true                                       # false stays on the last fra
 
 Frames are read left to right, top to bottom. On an entity with a Sprite, the Flipbook component's `Flipbook` names the asset; `Speed` scales its rate, `bPlaying` holds the frame when off, and `Time` (not saved) is how long it has played. Each frame the subsystem gives the sprite the flipbook's sheet and the frame's region.
 
+## How it works
+
+```
+each frame (Late):  Time += DeltaTime × Speed            (only while bPlaying)
+                    frame = ⌊Time × FramesPerSecond⌋      (wrapped when bLoop, else held on the last)
+                    cell  = FirstFrame + frame:  column = cell % Columns, row = cell / Columns
+                    sprite.Texture = the sheet,  sprite.Region = that cell
+```
+
+The frame comes from `Time` alone, so the component holds no other state: a flipbook copied, saved or restarted shows the same frame for the same time.
+
+| Gives | Costs |
+| --- | --- |
+| one texture for every frame, so a hundred flames draw from one sheet | every frame has the same size and lasts as long as the others |
+| a flipbook is data: change the file and the playing ones follow | the sprite's texture and region belong to the flipbook while it plays; set them by hand only on a sprite without one |
+| frames follow game time: pausing or slowing the world pauses or slows them | it runs in the `Late` group, after gameplay: a flipbook that gameplay starts shows its first frame in the same frame |
+
 ## Sprite regions
 
 A sprite shows part of its texture when its `RegionSize` is above zero: the rectangle at `RegionPosition`, in the texture's pixels from its top left. The world renderer and the editor's viewport draw regions; a flipbook writes them, and they can be set by hand for a single picture of a sheet.

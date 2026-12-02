@@ -19,6 +19,11 @@ A setting's value comes from the highest layer that has a valid value for it:
 
 A file that is missing is an empty layer. A file that does not parse is reported with its line, and the layer is skipped. A value that does not fit its setting, such as `maybe` for a bool, is reported once and ignored, so the layers below decide.
 
+| Gives | Costs |
+| --- | --- |
+| the team shares the project's values, and each person keeps their own on top, without touching the shared file | a value can come from six places; the **Console Variables** panel and Project Settings show which layer it comes from |
+| a mistake in a file never stops a program | a wrong value is skipped with one message in the log, so the log is where to look when a change does not take |
+
 ## Files
 
 Settings files are TOML. A setting's name is its area, a dot, then the name; in a file, the area is the table:

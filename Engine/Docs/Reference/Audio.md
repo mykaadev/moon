@@ -2,6 +2,30 @@
 
 The audio plays sounds: short ones that play once, such as a hit, and loops that play until they are stopped, such as an engine. Any number of sounds play at once, each at its own volume, and all of them at the master volume. [Guide 18](../Guides/18-PlayingSounds.md) adds sounds to a game step by step.
 
+## How it works
+
+```
+LoadSound(Id) ──▶ MSound: every sample decoded, in memory, shared by every play
+Play(Sound)   ──▶ a voice: the sound's samples, panned by its place, queued on a stream of
+                  its own, at its volume × its bus's × the master volume × its distance
+the audio device's thread ──▶ mixes every voice's stream ──▶ speakers
+Update, each frame ──▶ queues a loop again, lets voices that played out go
+```
+
+The game's thread only starts, changes and stops voices; the mixing happens on the audio device's own thread, so a slow frame never makes the sound stutter.
+
+| Gives | Because |
+| --- | --- |
+| **Instant, cheap plays** | a sound's samples are in memory before it plays, so starting it reads nothing from disk, and a hundred plays of one hit share one copy |
+| **No stutter from slow frames** | the device mixes on its own thread from what is already queued |
+| **The same game without speakers** | without a device, voices still start and end on time, silently, so tests and servers run the same rules |
+
+| Costs | So |
+| --- | --- |
+| **Memory for every loaded sound** | an Ogg file decodes whole when it loads: small on disk, as large as a WAV in memory. Long music waits for streaming |
+| **A placed sound keeps its side** | its left and right are worked into its queued samples when it starts, so a sound that moves changes side only when its loop repeats; its distance, which sets its volume, follows it all the time |
+| **One voice per play** | each play is a stream; thousands at once would cost thousands of streams. Play the sounds a player can hear apart |
+
 ## Sounds
 
 A sound is a `.wav` or an `.ogg` file in `Content`, an asset of the type `Sound` ([asset types](Assets.md#asset-types-eassettype)). Import it as any other asset; it gets a `.meta` file with its id. WAV files with plain 8-, 16- or 32-bit samples, and Ogg Vorbis files, mono or stereo, at any sample rate, all play: the audio converts them to the device's format as they play. An Ogg file is a tenth of a WAV's size; it decodes whole when it loads, with [stb_vorbis](Licenses.md), so it costs the same memory as a WAV once loaded.
