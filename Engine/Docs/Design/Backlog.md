@@ -59,6 +59,8 @@ Places where the code takes a shortcut or works around a missing piece, found by
 
 | Shortcut | Where | Risk | Proper fix |
 | --- | --- | --- | --- |
+| **Asset pickers have no search**: the menu lists every asset of the kind, which is fine for Moon Miner's few dozen | `SPropertyGrid::DrawAssetMenu` | a project with hundreds of textures gets a long menu | a search field at the top of the menu, its text kept by the grid's library |
+| **Only the engine's own asset fields name their kind**: `AssetType` is on the sprite's, the flipbook's and the flipbook component's ids; a field without it offers every asset | every `FAssetId` property without `AssetType` | a field that takes a sound offers textures too | name the kind on each reflected asset id; game fields too |
 | **Making a prefab breaks references to the children**: they come back with ids derived from the root, not their old ids; reverting one reference property copies the prefab's own id | `prefab.create`, `prefab.revert --path` | an entity reference elsewhere in the scene points at nothing | remap the old ids to the new ones across the scene, and revert references through the same id map |
 | **Details compares several entities with their defaults only**: with several selected, the changed marks and the arrow back ignore prefab values | `SDetailsPanel::DrawMany` | resetting a value of several prefab instances sets the type's default, not each prefab's value | give each entity its own base, and reset each to its own |
 | **Components are copied by removing, adding and reading text** | `CopyComponents` in the prefab commands | values that are not written as text reset; a failed read leaves defaults without an error | copy property by property, remapping references, and report failures |

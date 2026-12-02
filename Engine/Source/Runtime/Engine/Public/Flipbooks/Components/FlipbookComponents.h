@@ -8,7 +8,7 @@
 struct MSTRUCT(DisplayName("Flipbook")) FFlipbookComponent final
 {
     /** The .flipbook asset */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, AssetType("Flipbook"))
     FAssetId Flipbook{};
 
     /** How fast it plays: 1 at the flipbook's own rate, 2 twice as fast */

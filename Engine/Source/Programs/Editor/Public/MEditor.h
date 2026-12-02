@@ -3,6 +3,7 @@
 #include "Application/MApplicationClient.h"
 #include "Assets/FAssetId.h"
 #include "Commands/MCommands.h"
+#include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"
 #include "MainWindow/Data/FMainWindowData.h"
@@ -156,6 +157,9 @@ public: // Functions
 
     /** The menu bar's and the status bar's state, which only the FMainWindow library reads and writes */
     [[nodiscard]] FMainWindowData& GetMainWindowData() { return MainWindowData; }
+
+    /** What was loaded to picture assets, which only the FAssetThumbnails library reads and writes */
+    [[nodiscard]] FAssetThumbnailData& GetThumbnails() { return Thumbnails; }
 
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
     void OnSceneFilesAdded();
@@ -317,6 +321,9 @@ private: // Variables
 
     /** The menu bar's and the status bar's state, which only the FMainWindow library reads and writes */
     FMainWindowData MainWindowData;
+
+    /** What was loaded to picture assets, which only the FAssetThumbnails library reads and writes */
+    FAssetThumbnailData Thumbnails;
 
     TUniquePtr<class SSceneDialogs> SceneDialogs;
 

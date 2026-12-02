@@ -328,7 +328,7 @@ Both return a `TResult<void>`; the Launcher's Documentation button uses `OpenFil
 | `-Screenshot=File.png` | with `-ExitAfterFrames`, save the last frame |
 | `-area.Name=Value` | sets a [setting](Settings.md) for this run, such as `-r.VSync=false` or `-log.Level=Verbose` |
 | `-Exec="Command;Command"` | runs [console](#the-console) commands after the game starts |
-| `-Click=Frame:X,Y[,right];...` | with `-ExitAfterFrames`, moves the mouse to a window point the frame before, clicks the left (or right) button there at that frame, and lets go the next, as a hand would; automated runs use it to open menus and press buttons before a screenshot |
+| `-Click=Frame:X,Y[,right\|move];...` | with `-ExitAfterFrames`, moves the mouse to a window point the frame before, clicks the left (or right) button there at that frame, and lets go the next, as a hand would; with `move`, only moves the mouse there at that frame. Automated runs use it to open menus, press buttons and show tooltips before a screenshot |
 
 Programs add their own options; games also accept `-Verbose` and `-Project=File` ([how a game finds its project](ProjectsAndLauncher.md#how-a-game-finds-its-project)). The [Launcher's options](ProjectsAndLauncher.md#command-line) are in its reference. A client reads its own options with `GetCommandLine()`.
 

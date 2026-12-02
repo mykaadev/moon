@@ -16,7 +16,7 @@
 struct FFlipbook final
 {
     /** The sprite sheet */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, AssetType("Texture"))
     FAssetId Texture{};
 
     /** The size of each frame on the sheet, in pixels */

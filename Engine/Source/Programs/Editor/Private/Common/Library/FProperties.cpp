@@ -1,6 +1,7 @@
 #include "Common/Library/FProperties.h"
 
 #include "Assets/FAssetId.h"
+#include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -163,6 +164,26 @@ bool FProperties::HasShown(const FStructInfo& Struct, const void* Object, const 
     return false;
 }
 
+TArray<FAssetEntry> FProperties::GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context)
+{
+    // The assets of the property's kind, or of every kind when it names none, by file name
+    TArray<FAssetEntry> Choices;
+    if (Context.Assets == nullptr)
+    {
+        return Choices;
+    }
+    const TOptional<EAssetType> Kind = Property.AssetType.IsEmpty() ? TOptional<EAssetType>() : FAssetTypes::FromName(Property.AssetType);
+    for (const FAssetEntry& Candidate : Context.Assets->GetEntries())
+    {
+        if (!Kind.IsSet() || Candidate.Type == Kind.GetValue())
+        {
+            Choices.Add(Candidate);
+        }
+    }
+    Choices.Sort([](const FAssetEntry& A, const FAssetEntry& B) { return FPath::GetFileName(A.SourcePath) < FPath::GetFileName(B.SourcePath); });
+    return Choices;
+}
+
 FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, const FPropertyGridContext& Context)
 {
     FPropertyPickerView View;
@@ -177,7 +198,8 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
     }
     else if (Property.Kind == EPropertyKind::AssetId)
     {
-        // The asset's file name, and a menu of the project's assets; an id that no asset has shows in pink
+        // The asset's file name, and a menu of the project's assets of the property's kind, each
+        // with its picture when the grid can draw one; an id that no asset has shows in pink
         const FAssetId& Asset = *static_cast<const FAssetId*>(Row.Value);
         const FAssetEntry* const Entry = Context.Assets != nullptr && Asset.IsValid() ? Context.Assets->Find(Asset) : nullptr;
         View.bMissing = Asset.IsValid() && Entry == nullptr;
@@ -185,12 +207,24 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
         View.Tooltip = View.bMissing ? FString("No asset has this id: it was deleted, or its .meta file is gone") : FString("An asset, kept by its id, so it survives renames and moves");
         View.Choices.Add(FString("None"));
         View.Chosen = Asset.IsValid() ? IndexNone : 0;
-        if (Context.Assets != nullptr)
+        const bool bPictured = static_cast<bool>(Context.DescribeAsset);
+        if (bPictured)
         {
-            for (const FAssetEntry& Candidate : Context.Assets->GetEntries())
+            View.Thumbnails.Add(FAssetThumbnailView{.Color = FColor::FromHex(0x8A919E), .Background = FColor::FromHex(0x1B1E24), .Icon = EUIIcon::Close});
+            View.Notes.Add(Property.AssetType.IsEmpty() ? FString("No asset") : FString::Format("No {}", Property.AssetType));
+            if (Entry != nullptr)
             {
-                View.Chosen = Candidate.Id == Asset ? View.Choices.Num() : View.Chosen;
-                View.Choices.Add(FPath::GetFileName(Candidate.SourcePath));
+                View.Current = Context.DescribeAsset(*Entry);
+            }
+        }
+        for (const FAssetEntry& Candidate : GetAssetChoices(Property, Context))
+        {
+            View.Chosen = Candidate.Id == Asset ? View.Choices.Num() : View.Chosen;
+            View.Choices.Add(FPath::GetFileName(Candidate.SourcePath));
+            if (bPictured)
+            {
+                View.Thumbnails.Add(Context.DescribeAsset(Candidate));
+                View.Notes.Add(FString(Candidate.Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Candidate.Type)));
             }
         }
     }
@@ -233,9 +267,10 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
     if (Property.Kind == EPropertyKind::AssetId)
     {
         FAssetId Picked;
-        if (Index > 0 && Context.Assets != nullptr && Index - 1 < Context.Assets->GetEntries().Num())
+        const TArray<FAssetEntry> Choices = GetAssetChoices(Property, Context);
+        if (Index > 0 && Index - 1 < Choices.Num())
         {
-            Picked = Context.Assets->GetEntries()[Index - 1].Id;
+            Picked = Choices[Index - 1].Id;
         }
         return Write(Row.Value, Picked, BeforeWrite);
     }

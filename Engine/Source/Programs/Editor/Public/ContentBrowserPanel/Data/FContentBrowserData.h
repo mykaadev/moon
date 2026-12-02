@@ -26,12 +26,6 @@ struct FContentBrowserData final
     /** The selected asset */
     FAssetId Selected{};
 
-    /** The textures shown as pictures and the sounds heard or described, kept while the panel exists, and the sound playing */
-    TMap<FAssetId, TSharedPtr<class MTexture>> Pictures{};
-    TMap<FAssetId, TSharedPtr<class MSound>> Sounds{};
-
-    /** Each sound's waveform, found once */
-    TMap<FAssetId, TArray<float>> Waveforms{};
     FSoundHandle Hearing{};
 
     /** What points at the selected asset, what it points at, and the line about it; the asset and the change count they were found at */

@@ -114,7 +114,7 @@ struct FParentComponent final
 struct FSpriteComponent final
 {
     /** The texture, an asset id */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, AssetType("Texture"))
     FAssetId Texture{};
 
     /** The size, in centimeters: X along the entity's forward axis, the texture's width; Y along its right axis, the texture's height */

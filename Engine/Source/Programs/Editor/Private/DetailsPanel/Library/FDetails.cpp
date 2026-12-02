@@ -4,6 +4,7 @@
 #include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
+#include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FProperties.h"
 #include "MEditor.h"
 #include "FileSystem/Library/FPath.h"
@@ -139,6 +140,7 @@ public: // Functions
             const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
             FDetailsComponentView Block{.TypeName = Type.Struct->Name, .DisplayName = Type.Struct->DisplayName, .bRemovable = bRemovable, .Struct = Type.Struct, .Component = Component};
             Block.Context = {.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Search = bNameMatches ? FStringView() : Search, .bChangedOnly = bChangedOnly};
+            Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset) { return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset); };
             Block.Context.Base = PrefabSource.IsValid() && !bRootPlace ? Type.Find(PrefabSource) : nullptr;
             if (bFilters && !FProperties::HasShown(*Type.Struct, Component, Block.Context))
             {

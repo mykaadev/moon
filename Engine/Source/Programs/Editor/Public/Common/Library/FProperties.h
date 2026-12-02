@@ -45,4 +45,8 @@ public: // Functions
 
     /** The function that tells OnBeforeEdit about a change to the row's value */
     [[nodiscard]] static TFunction<void()> MakeBeforeWrite(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
+
+private:
+    /** The assets a property's picker offers, in its menu's order after None */
+    [[nodiscard]] static TArray<struct FAssetEntry> GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);
 };

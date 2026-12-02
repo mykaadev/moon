@@ -70,6 +70,7 @@ public:
         DisplayName, // the name shown in place of the member's or the type's own
         Tooltip,     // the text shown when the mouse rests on it
         Redirect,    // the member's previous name, for old files
+        AssetType,   // the kind of asset an asset id may hold, by the name .meta files write
     };
 
     /** A text specifier */
@@ -120,6 +121,9 @@ public: // Functions
 
     /** The member's previous name, so files that use it still load */
     static consteval FText Redirect(const char* OldName) { return {ETextKind::Redirect, std::define_static_string(std::string_view(OldName))}; }
+
+    /** The kind of asset an asset id may hold, such as AssetType("Texture"); the editor offers only those */
+    static consteval FText AssetType(const char* Name) { return {ETextKind::AssetType, std::define_static_string(std::string_view(Name))}; }
 
     /** The smallest value the editor accepts */
     static consteval FLimit ClampMin(float Value) { return {false, Value}; }

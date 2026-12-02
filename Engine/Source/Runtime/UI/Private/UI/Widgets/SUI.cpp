@@ -2055,6 +2055,21 @@ void SUI::Tooltip(FStringView Text)
     }
 }
 
+bool SUI::BeginTooltipPanel()
+{
+    if (!ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+    {
+        return false;
+    }
+    ImGui::BeginTooltip();
+    return true;
+}
+
+void SUI::EndTooltipPanel()
+{
+    ImGui::EndTooltip();
+}
+
 void SUI::ProgressBar(float Fraction, FStringView Overlay)
 {
     const FString Text(Overlay);

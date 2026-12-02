@@ -1,5 +1,6 @@
 #include "MEditor.h"
 
+#include "Common/Library/FAssetThumbnails.h"
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -168,6 +169,7 @@ bool MEditor::OnCloseRequested(MApplication&)
 void MEditor::OnShutdown(MApplication& InApplication)
 {
     Stop();
+    FAssetThumbnails::Clear(Thumbnails);
     for (const FString& Command : ConsoleCommands)
     {
         InApplication.GetConsole().UnregisterCommand(Command);
@@ -582,6 +584,7 @@ void MEditor::FollowContentChanges()
     {
         return;
     }
+    FAssetThumbnails::ForgetChanged(Thumbnails, *this);
 
     // New files become assets, as if they were imported
     bool bAdded = false;

@@ -1,0 +1,216 @@
+#include "Common/Library/FAssetThumbnails.h"
+
+#include "Application/MApplication.h"
+#include "Assets/MAssetManager.h"
+#include "Assets/MAssetRegistry.h"
+#include "Audio/MSound.h"
+#include "Components/Data/Components.h"
+#include "FileSystem/FileSystemTypes.h"
+#include "FileSystem/Library/FPath.h"
+#include "Flipbooks/Library/FFlipbooks.h"
+#include "MEditor.h"
+#include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/MTexture.h"
+#include "World/Library/FTopDownPlane.h"
+
+#include <cfloat>
+
+FAssetThumbnailView FAssetThumbnails::Describe(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry)
+{
+    // The kind's look, then a picture of the asset itself where it has one
+    FAssetThumbnailView View{.Color = GetTypeColor(Entry.Type), .Background = GetTypeBackground(Entry.Type), .Icon = GetTypeIcon(Entry.Type)};
+    switch (Entry.Type)
+    {
+    case EAssetType::Texture:
+        if (const TSharedPtr<MTexture> Picture = FindPicture(Data, Editor, Entry.Id); Picture.IsValid())
+        {
+            View.PictureId = Picture->GetUITextureId();
+            View.PictureSize = Picture->GetSize();
+        }
+        break;
+    case EAssetType::Flipbook:
+        ShowFlipbook(Data, Editor, Entry, View);
+        break;
+    case EAssetType::Prefab:
+        ShowPrefab(Data, Editor, Entry, View);
+        break;
+    case EAssetType::Sound:
+        if (const TArray<float>* const Found = Data.Waveforms.Find(Entry.Id))
+        {
+            View.Waveform = *Found;
+        }
+        else
+        {
+            const TSharedPtr<MSound> Sound = FindSound(Data, Editor, Entry.Id);
+            View.Waveform = Data.Waveforms.Add(Entry.Id, Sound.IsValid() ? Sound->GetPeaks(40) : TArray<float>());
+        }
+        break;
+    default:
+        break;
+    }
+    return View;
+}
+
+TSharedPtr<MTexture> FAssetThumbnails::FindPicture(FAssetThumbnailData& Data, MEditor& Editor, FAssetId Id)
+{
+    if (const TSharedPtr<MTexture>* const Found = Data.Pictures.Find(Id))
+    {
+        return *Found;
+    }
+    TResult<TSharedPtr<MTexture>> Loaded = Editor.GetApplication().GetAssets().LoadTexture(Id);
+    return Data.Pictures.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MTexture>());
+}
+
+TSharedPtr<MSound> FAssetThumbnails::FindSound(FAssetThumbnailData& Data, MEditor& Editor, FAssetId Id)
+{
+    if (const TSharedPtr<MSound>* const Found = Data.Sounds.Find(Id))
+    {
+        return *Found;
+    }
+    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().GetAssets().LoadSound(Id);
+    return Data.Sounds.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MSound>());
+}
+
+void FAssetThumbnails::ForgetChanged(FAssetThumbnailData& Data, MEditor& Editor)
+{
+    for (const FFileChange& Change : Editor.GetApplication().GetAssets().GetChangedFiles())
+    {
+        for (const FAssetEntry& Entry : Editor.GetApplication().GetAssets().GetRegistry().GetEntries())
+        {
+            if (Entry.Type == EAssetType::Sound && FPath::Normalize(Entry.SourcePath) == Change.Path)
+            {
+                Data.Sounds.Remove(Entry.Id);
+                Data.Waveforms.Remove(Entry.Id);
+            }
+        }
+    }
+}
+
+void FAssetThumbnails::Clear(FAssetThumbnailData& Data)
+{
+    Data.Pictures.Clear();
+    Data.Sounds.Clear();
+    Data.Waveforms.Clear();
+}
+
+FColor FAssetThumbnails::GetTypeColor(EAssetType Type)
+{
+    switch (Type)
+    {
+    case EAssetType::Scene:        return FColor::FromHex(0x86A9F4);
+    case EAssetType::Prefab:       return FColor::FromHex(0x8FD3E0);
+    case EAssetType::Texture:      return FColor::FromHex(0xA9D18E);
+    case EAssetType::Flipbook:     return FColor::FromHex(0x7FD1B9);
+    case EAssetType::Sound:        return FColor::FromHex(0xC2A6F4);
+    case EAssetType::Font:         return FColor::FromHex(0xC5CAD3);
+    case EAssetType::Data:         return FColor::FromHex(0xE6B061);
+    case EAssetType::InputActions: return FColor::FromHex(0xF2A27E);
+    case EAssetType::Widget:       return FColor::FromHex(0xE58AB5);
+    case EAssetType::Style:        return FColor::FromHex(0xD9C27E);
+    }
+    return FColor::FromHex(0xC5CAD3);
+}
+
+FColor FAssetThumbnails::GetTypeBackground(EAssetType Type)
+{
+    // The kind's color, a sixth of the way from the panel's dark
+    return FColor::Lerp(FColor::FromHex(0x15181D), GetTypeColor(Type), 0.16f);
+}
+
+EUIIcon FAssetThumbnails::GetTypeIcon(EAssetType Type)
+{
+    switch (Type)
+    {
+    case EAssetType::Scene:        return EUIIcon::Scene;
+    case EAssetType::Prefab:       return EUIIcon::Prefab;
+    case EAssetType::Texture:      return EUIIcon::Sprite;
+    case EAssetType::Flipbook:     return EUIIcon::Film;
+    case EAssetType::Sound:        return EUIIcon::Sound;
+    case EAssetType::Font:         return EUIIcon::Type;
+    case EAssetType::Data:         return EUIIcon::Braces;
+    case EAssetType::InputActions: return EUIIcon::Gamepad;
+    case EAssetType::Widget:       return EUIIcon::LayoutPanel;
+    case EAssetType::Style:        return EUIIcon::Palette;
+    }
+    return EUIIcon::File;
+}
+
+FStringView FAssetThumbnails::GetTypeName(EAssetType Type)
+{
+    return Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Type);
+}
+
+void FAssetThumbnails::ShowFlipbook(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
+{
+    const FFlipbook* const Flipbook = Editor.GetApplication().GetAssets().FindFlipbook(Entry.Id);
+    const TSharedPtr<MTexture> Sheet = Flipbook != nullptr ? FindPicture(Data, Editor, Flipbook->Texture) : TSharedPtr<MTexture>();
+    if (!Sheet.IsValid())
+    {
+        return;
+    }
+    const FVector2 SheetSize = Sheet->GetSize();
+    const int32 Frame = FFlipbooks::GetFrameAt(*Flipbook, static_cast<float>(Editor.GetApplication().GetRunSeconds()));
+    const FVector2 Position = FFlipbooks::GetFramePosition(*Flipbook, Frame);
+    View.PictureId = Sheet->GetUITextureId();
+    View.PictureSize = Flipbook->FrameSize;
+    View.PictureUvMin = {Position.X / SheetSize.X, Position.Y / SheetSize.Y};
+    View.PictureUvMax = {(Position.X + Flipbook->FrameSize.X) / SheetSize.X, (Position.Y + Flipbook->FrameSize.Y) / SheetSize.Y};
+}
+
+void FAssetThumbnails::ShowPrefab(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
+{
+    MPrefabLibrary& Prefabs = Editor.GetApplication().GetPrefabs();
+    if (MWorld* const World = Prefabs.GetWorld(Entry.Id))
+    {
+        World->RefreshTransforms();
+    }
+
+    // Each shown sprite's box on the plane, with the screen's down as the plane's -Y; a prefab
+    // whose sprites are all hidden until the game shows them, such as a flame, shows them anyway
+    FVector2 Low{FLT_MAX, FLT_MAX};
+    FVector2 High{-FLT_MAX, -FLT_MAX};
+    TArray<FAssetPicturePart> Parts;
+    const TArray<FString> Paths = Prefabs.GetPaths(Entry.Id);
+    const bool bAnyShown = Paths.ContainsByPredicate([&Prefabs, &Entry](const FString& Path)
+    {
+        const MEntity Member = Prefabs.FindPath(Entry.Id, Path);
+        return Member.IsValid() && Member.Has<FSpriteComponent>() && Member.Get<FSpriteComponent>().bVisible;
+    });
+    for (const FString& Path : Paths)
+    {
+        const MEntity Member = Prefabs.FindPath(Entry.Id, Path);
+        const FSpriteComponent* const Sprite = Member.IsValid() ? Member.Find<FSpriteComponent>() : nullptr;
+        const FTransformComponent* const Transform = Member.IsValid() ? Member.Find<FTransformComponent>() : nullptr;
+        const TSharedPtr<MTexture> Picture = Sprite != nullptr && (Sprite->bVisible || !bAnyShown) && Transform != nullptr ? FindPicture(Data, Editor, Sprite->Texture) : TSharedPtr<MTexture>();
+        if (!Picture.IsValid())
+        {
+            continue;
+        }
+        const FVector2 Center = FTopDownPlane::ToPlane(Transform->World.Location);
+        const FVector2 Half{Sprite->Size.X * Transform->World.Scale.X * 0.5f, Sprite->Size.Y * Transform->World.Scale.Y * 0.5f};
+        FAssetPicturePart Part{.PictureId = Picture->GetUITextureId(), .Min = {Center.X - Half.X, -Center.Y - Half.Y}, .Max = {Center.X + Half.X, -Center.Y + Half.Y}, .Tint = Sprite->Tint};
+        if (Sprite->RegionSize.X > 0.0f && Sprite->RegionSize.Y > 0.0f)
+        {
+            const FVector2 Whole = Picture->GetSize();
+            Part.UvMin = {Sprite->RegionPosition.X / Whole.X, Sprite->RegionPosition.Y / Whole.Y};
+            Part.UvMax = {(Sprite->RegionPosition.X + Sprite->RegionSize.X) / Whole.X, (Sprite->RegionPosition.Y + Sprite->RegionSize.Y) / Whole.Y};
+        }
+        Low = {FMath::Min(Low.X, Part.Min.X), FMath::Min(Low.Y, Part.Min.Y)};
+        High = {FMath::Max(High.X, Part.Max.X), FMath::Max(High.Y, Part.Max.Y)};
+        Parts.Add(Part);
+    }
+    if (Parts.IsEmpty())
+    {
+        return;
+    }
+
+    // From the plane to the picture's box, from 0 to 1, keeping the prefab's shape
+    const float Span = FMath::Max(FMath::Max(High.X - Low.X, High.Y - Low.Y), 1.0f);
+    const FVector2 Offset{(Span - (High.X - Low.X)) * 0.5f, (Span - (High.Y - Low.Y)) * 0.5f};
+    for (FAssetPicturePart& Part : Parts)
+    {
+        Part.Min = (Part.Min - Low + Offset) * (1.0f / Span);
+        Part.Max = (Part.Max - Low + Offset) * (1.0f / Span);
+    }
+    View.Parts = MoveTemp(Parts);
+}

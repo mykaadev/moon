@@ -74,7 +74,8 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
         ScreenshotPath = Screenshot.GetValue();
     }
 
-    // -Click=40:1200,300,right;50:600,400 clicks at those frames, so automated runs can open menus
+    // -Click=40:1200,300,right;50:600,400;60:700,500,move clicks at those frames, or only moves the
+    // mouse there, so automated runs can open menus and show tooltips
     if (const TOptional<FString> Clicks = InCommandLine.GetValue("Click"))
     {
         if (!ExitAfterFrames.IsSet())
@@ -90,9 +91,9 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
             const TOptional<double> Y = Parts.Num() >= 2 ? Parts[1].View().ToDouble() : TOptional<double>();
             if (!Frame.IsSet() || !X.IsSet() || !Y.IsSet() || Frame.GetValue() < 0)
             {
-                return MakeError("-Click takes frame:x,y or frame:x,y,right, separated by ';', such as -Click=40:1200,300,right. '{}' is not one.", Click);
+                return MakeError("-Click takes frame:x,y, frame:x,y,right or frame:x,y,move, separated by ';', such as -Click=40:1200,300,right. '{}' is not one.", Click);
             }
-            ScriptedClicks.Add({.Frame = static_cast<uint64>(Frame.GetValue()), .Position = {static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue())}, .bRight = Parts.Num() >= 3 && Parts[2] == "right"});
+            ScriptedClicks.Add({.Frame = static_cast<uint64>(Frame.GetValue()), .Position = {static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue())}, .bRight = Parts.Num() >= 3 && Parts[2] == "right", .bMoveOnly = Parts.Num() >= 3 && Parts[2] == "move"});
         }
     }
     return {};
@@ -835,7 +836,14 @@ void MApplication::ApplyScriptedClicks()
     {
         // The mouse arrives a frame before it presses, as a hand's would, so widgets that wait a frame for the hover take the click
         const ImGuiMouseButton Button = Click.bRight ? ImGuiMouseButton_Right : ImGuiMouseButton_Left;
-        if (Click.Frame == FrameCount + 1)
+        if (Click.bMoveOnly)
+        {
+            if (Click.Frame == FrameCount)
+            {
+                UIInput.AddMousePosEvent(Click.Position.X, Click.Position.Y);
+            }
+        }
+        else if (Click.Frame == FrameCount + 1)
         {
             UIInput.AddMousePosEvent(Click.Position.X, Click.Position.Y);
         }

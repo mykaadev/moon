@@ -2,6 +2,7 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 
 #include "Application/MApplication.h"
+#include "Common/UI/SAssetThumbnail.h"
 #include "Common/UI/SMenuList.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
@@ -250,55 +251,19 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
         Canvas.StrokeRect(FVector2::Zero(), Size, Colors.Accent, 1.0f, SUI::Scaled(4.0f));
     }
 
-    // The picture: what the asset is, fitted, on its kind's tint, or its kind's icon
-    const FVector2 PictureMin{Padding, Padding};
-    const FVector2 PictureMax{Size.X - Padding, Padding + PictureHeight};
-    const FVector2 Room = PictureMax - PictureMin;
-    Canvas.FillRect(PictureMin, PictureMax, Tile.PictureId != 0 && Tile.Parts.IsEmpty() ? Colors.Picture : Tile.Background, SUI::Scaled(3.0f));
-    if (!Tile.Parts.IsEmpty())
-    {
-        // A prefab's sprites, in a square in the middle
-        const float Side = FMath::Min(Room.X, Room.Y) - SUI::Scaled(4.0f);
-        const FVector2 Square = PictureMin + (Room - FVector2{Side, Side}) * 0.5f;
-        for (const FContentPicturePart& Part : Tile.Parts)
-        {
-            Canvas.ImagePart(Part.PictureId, Square + Part.Min * Side, Square + Part.Max * Side, Part.UvMin, Part.UvMax, Part.Tint);
-        }
-    }
-    else if (Tile.PictureId != 0)
-    {
-        const float Scale = FMath::Min(Room.X / FMath::Max(Tile.PictureSize.X, 1.0f), Room.Y / FMath::Max(Tile.PictureSize.Y, 1.0f));
-        const FVector2 Fitted = Tile.PictureSize * Scale;
-        const FVector2 Min = PictureMin + (Room - Fitted) * 0.5f;
-        Canvas.ImagePart(Tile.PictureId, Min, Min + Fitted, Tile.PictureUvMin, Tile.PictureUvMax);
-    }
-    else if (!Tile.Waveform.IsEmpty())
-    {
-        // A sound's waveform: a bar for each part, as loud as its loudest sample, around the middle
-        const float Inset = SUI::Scaled(6.0f);
-        const float Step = (Room.X - Inset * 2.0f) / static_cast<float>(Tile.Waveform.Num());
-        const float Middle = PictureMin.Y + Room.Y * 0.5f;
-        for (int32 Index = 0; Index < Tile.Waveform.Num(); ++Index)
-        {
-            const float Half = FMath::Max(Tile.Waveform[Index] * (Room.Y * 0.5f - SUI::Scaled(4.0f)), 0.5f);
-            const float X = PictureMin.X + Inset + Step * (static_cast<float>(Index) + 0.5f);
-            Canvas.Line({X, Middle - Half}, {X, Middle + Half}, Tile.Color, FMath::Max(1.0f, Step * 0.6f));
-        }
-    }
-    else
-    {
-        Canvas.Icon(Tile.Icon, PictureMin + Room * 0.5f, FMath::Min(Room.Y * 0.55f, SUI::Scaled(34.0f)), Tile.Color);
-    }
+    // The picture of what the asset is
+    SAssetThumbnail::Draw(Canvas, Tile.Thumbnail, {Padding, Padding}, {Size.X - Padding, Padding + PictureHeight}, SUI::Scaled(3.0f));
+    const float PictureBottom = Padding + PictureHeight;
 
     // The name, then the kind
-    const float NameTop = PictureMax.Y + SUI::Scaled(3.0f);
+    const float NameTop = PictureBottom + SUI::Scaled(3.0f);
     {
         const SUIFontScope Small(EUIFont::Small);
         Canvas.TextInBox({Padding, NameTop}, {Size.X - Padding, NameTop + SUI::GetLineHeight(EUIFont::Small)}, Tile.Name, Colors.Text);
     }
     {
         const SUIFontScope Section(EUIFont::Section);
-        Canvas.Text({Padding, NameTop + SUI::GetLineHeight(EUIFont::Small)}, Tile.TypeName, Tile.Color);
+        Canvas.Text({Padding, NameTop + SUI::GetLineHeight(EUIFont::Small)}, Tile.TypeName, Tile.Thumbnail.Color);
     }
     if (Canvas.WasRightClicked())
     {

@@ -28,6 +28,7 @@ struct MSTRUCT(DisplayName("Health")) FHealthComponent final
 | `DisplayName("Name")` | the name shown in place of the member's |
 | `Tooltip("Text")` | shown when the mouse rests on it |
 | `ClampMin(Value)`, `ClampMax(Value)` | the editor keeps numbers within these |
+| `AssetType("Kind")` | for an `FAssetId`, the kind of asset it may hold, by the name `.meta` files write (`Texture`, `Flipbook`, `Sound`, `Prefab`, …); the editor's picker offers only those |
 | `Redirect("OldName")` | the member's previous name, so old files still load |
 
 `MSTRUCT(...)` takes `DisplayName` for the type, written between `struct` and the type's name. Without it, the type's name for people drops the prefix and the word Component: `FSpriteComponent` shows as "Sprite". A member's name gets spaces between its words, and a bool loses its `b`: `bIsDead` shows as "Is Dead".

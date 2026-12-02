@@ -46,6 +46,9 @@ public: // Variables
     /** The member's previous name, which old files may still use, or empty */
     FString Redirect;
 
+    /** For an asset id, the kind of asset it may hold, by the name .meta files write, such as "Texture"; empty for any kind */
+    FString AssetType;
+
     /** The source file and line where the member is declared, or empty and 0 without reflection */
     FString SourceFile;
     int32 SourceLine = 0;

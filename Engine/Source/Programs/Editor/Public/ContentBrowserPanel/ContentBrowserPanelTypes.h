@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
 #include "UI/UITypes.h"
 
@@ -46,25 +47,6 @@ struct FContentFolderView final
     bool bSelected = false;
 };
 
-// An asset's tile
-// One sprite of a prefab's picture on its tile
-struct FContentPicturePart final
-{
-    /** The sprite's texture, as the UI draws it */
-    uint64 PictureId = 0;
-
-    /** Where it lies in the picture, from 0 to 1 across and down */
-    FVector2 Min{};
-    FVector2 Max{};
-
-    /** The part of its texture it shows, from 0 to 1 */
-    FVector2 UvMin{0.0f, 0.0f};
-    FVector2 UvMax{1.0f, 1.0f};
-
-    /** Its tint */
-    FColor Tint = FColor::White();
-};
-
 // An asset's tile in the Content Browser
 struct FContentTileView final
 {
@@ -73,30 +55,12 @@ struct FContentTileView final
     FString Name{};
     FString TypeName{};
 
-    /** The kind's color, the tint behind its picture, and its icon when it has no picture */
-    FColor Color{};
-    FColor Background{};
-    EUIIcon Icon = EUIIcon::File;
+    /** The picture of what it is */
+    FAssetThumbnailView Thumbnail{};
 
     /** True when it is the selected asset, and what its tooltip says */
     bool bSelected = false;
     FString Tooltip{};
-
-    /** The picture: a texture's, or a flipbook's sheet; none for an asset that has none */
-    uint64 PictureId = 0;
-
-    /** The size of what the picture shows, in pixels: the texture, or a flipbook's frame */
-    FVector2 PictureSize{};
-
-    /** The part of the picture shown, from 0 to 1: all of it, or a flipbook's frame now */
-    FVector2 PictureUvMin{0.0f, 0.0f};
-    FVector2 PictureUvMax{1.0f, 1.0f};
-
-    /** A sound's loudness along its length, each from 0 to 1 */
-    TArray<float> Waveform{};
-
-    /** A prefab's sprites, laid out as the prefab places them */
-    TArray<FContentPicturePart> Parts{};
 };
 
 // What points at the selected asset

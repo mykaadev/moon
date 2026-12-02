@@ -3,6 +3,50 @@
 #include "CoreMinimal.h"
 #include "Reflection/Data/FReflectionInfo.h"
 #include "Reflection/ReflectionTypes.h"
+#include "UI/UITypes.h"
+
+// One sprite of a prefab's picture
+struct FAssetPicturePart final
+{
+    /** The sprite's texture, as the UI draws it */
+    uint64 PictureId = 0;
+
+    /** Where it lies in the picture, from 0 to 1 across and down */
+    FVector2 Min{};
+    FVector2 Max{};
+
+    /** The part of its texture it shows, from 0 to 1 */
+    FVector2 UvMin{0.0f, 0.0f};
+    FVector2 UvMax{1.0f, 1.0f};
+
+    /** Its tint */
+    FColor Tint = FColor::White();
+};
+
+// A picture of what an asset is, as a tile or a picker draws it
+struct FAssetThumbnailView final
+{
+    /** The kind's color, the tint behind the picture, and the kind's icon when there is no picture */
+    FColor Color{};
+    FColor Background{};
+    EUIIcon Icon = EUIIcon::File;
+
+    /** The picture: a texture's, or a flipbook's sheet; none for an asset that has none */
+    uint64 PictureId = 0;
+
+    /** The size of what the picture shows, in pixels: the texture, or a flipbook's frame */
+    FVector2 PictureSize{};
+
+    /** The part of the picture shown, from 0 to 1: all of it, or a flipbook's frame now */
+    FVector2 PictureUvMin{0.0f, 0.0f};
+    FVector2 PictureUvMax{1.0f, 1.0f};
+
+    /** A sound's loudness along its length, each from 0 to 1 */
+    TArray<float> Waveform{};
+
+    /** A prefab's sprites, laid out as the prefab places them */
+    TArray<FAssetPicturePart> Parts{};
+};
 
 // What an entry of a menu is
 enum class EMenuItemKind : uint8
@@ -51,6 +95,9 @@ struct FPropertyGridContext final
 {
     /** The project's assets, for asset ids, or null */
     const class MAssetRegistry* Assets = nullptr;
+
+    /** The picture of an asset and its kind's name, for the pickers' menus; may be empty */
+    TFunction<FAssetThumbnailView(const struct FAssetEntry& Entry)> DescribeAsset{};
 
     /** The world of the drawn object, for entity references, or null */
     class MWorld* World = nullptr;
@@ -125,4 +172,11 @@ struct FPropertyPickerView final
     /** The menu's entries, and the one in use, or IndexNone */
     TArray<FString> Choices{};
     int32 Chosen = IndexNone;
+
+    /** For assets, when the grid can picture them: a picture and the kind's name for each entry; empty otherwise */
+    TArray<FAssetThumbnailView> Thumbnails{};
+    TArray<FString> Notes{};
+
+    /** For an asset, the picture of the one in use */
+    TOptional<FAssetThumbnailView> Current{};
 };

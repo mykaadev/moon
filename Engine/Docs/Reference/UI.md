@@ -208,6 +208,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | Call | Does |
 | --- | --- |
 | `Tooltip(Text)` | text when the mouse rests on the last widget |
+| `BeginTooltipPanel()`, `EndTooltipPanel()` | a tooltip of any widgets, such as a picture: true while the mouse rests on the last widget, then draw and end it |
 | `ProgressBar(Fraction, Overlay)` | a progress bar |
 | `CommandLine(Command)` | "Same as running" and the command, with a copy button |
 | `Notify(Kind, Text)` | a notification in the corner |

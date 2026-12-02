@@ -439,6 +439,12 @@ public: // Functions
     /** Shows Text when the mouse rests on the last widget */
     static void Tooltip(FStringView Text);
 
+    /** True when the mouse rests on the last widget: then draw the tooltip's own widgets, such as a picture, and call EndTooltipPanel */
+    [[nodiscard]] static bool BeginTooltipPanel();
+
+    /** Ends a tooltip that BeginTooltipPanel began */
+    static void EndTooltipPanel();
+
     /** Draws a progress bar that fills the width, Fraction from 0 to 1, with text on it */
     static void ProgressBar(float Fraction, FStringView Overlay = "");
 
