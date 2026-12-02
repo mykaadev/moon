@@ -49,6 +49,25 @@ Gameplay modules ─► Engine
 - **Authoring:** editable documents, commands, transactions, importing, validation, cooking.
 - **Programs:** the game program, the Launcher, the Editor and a CLI.
 
+### Threads
+
+Gameplay runs on one thread, and its results never depend on how many threads there are. Everything else is built so that work can move off that thread without changing the systems around it:
+
+| Work | Thread | When |
+| --- | --- | --- |
+| Gameplay, the world's behaviours and subsystems | the main thread | always |
+| Audio mixing | SDL's audio thread | built |
+| Loading and streaming: reading files, decoding images and sounds | worker threads, as requests that hand back results | with the job system |
+| Physics' inner work | worker threads, through Box2D's (and later Box3D's) task callbacks | with the job system |
+| Rendering | the main thread now; a render thread with the 3D renderer (step 7) | step 7 |
+
+The job system is Moon's own and small: worker threads, a parallel-for over ranges, counters to wait on, and the waiting thread helps with the work (enkiTS is the model). The rules that make this possible apply to all code from now on:
+
+- **One owner per frame.** Every piece of data has one owner that writes it; others read it through the owner, never mid-frame from another system.
+- **Rendering reads a snapshot.** Each frame the game builds what to draw (sprites, text, debug shapes) as plain data, and rendering reads only that, never the live world. A render thread later takes the same snapshot.
+- **Loading is request, then result.** A load starts with a request and finishes with a result handed back on the main thread; nothing waits on a file in the middle of a frame.
+- **No mutable globals**, so a worker never meets hidden shared state.
+
 ### Project executables
 
 Everything links statically and no code is loaded at run time. The Editor and CLI therefore need to be built *with* a project's gameplay code to know its components. Each project builds its own executables, assembled from an engine program plus the project's modules:
@@ -330,7 +349,7 @@ Every step updates the documentation in the same change. It adds a test only whe
 
 ## 15. Not for V0.1
 
-Networking, visual scripting, garbage collection, world partition, custom physics solvers, a custom ECS, custom allocators, a custom build system, a header tool (unless a required compiler lacks reflection), live C++ hot reload, plugin marketplaces, job systems, advanced global illumination.
+Networking, visual scripting, garbage collection, world partition, custom physics solvers, a custom ECS, custom allocators, a custom build system, a header tool (unless a required compiler lacks reflection), live C++ hot reload, plugin marketplaces, advanced global illumination. (A small job system is planned; see [Threads](#threads).)
 
 The goal is not a miniature AAA engine. It is to understand and build a coherent engine layer over C++ that makes creating games easier. A feature earns its complexity only when a real game or tool needs it.
 
