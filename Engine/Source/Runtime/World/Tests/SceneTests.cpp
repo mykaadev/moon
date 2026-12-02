@@ -47,8 +47,8 @@ struct FSceneTestTarget final
     float Range = 10.0f;
 };
 
-// A behaviour that turns at a speed, around another entity
-class MSceneTestSpinner final : public MBehaviour
+// A behavior that turns at a speed, around another entity
+class MSceneTestSpinner final : public MBehavior
 {
 public: // Functions
     void OnFixedUpdate(float FixedDeltaTime) override { Angle += Speed * FixedDeltaTime; }
@@ -66,8 +66,8 @@ public: // Variables
     float Angle = 0.0f;
 };
 
-// A behaviour that blinks, and counts its starts
-class MSceneTestBlinker final : public MBehaviour
+// A behavior that blinks, and counts its starts
+class MSceneTestBlinker final : public MBehavior
 {
 public: // Functions
     void OnStart() override { ++Starts; }
@@ -180,15 +180,15 @@ TEST_CASE("Loading skips components that no type is registered for, and refuses 
     CHECK(FScene::ReadObjects(*World, Types, Newer).GetError().Message.Contains("newer"));
 }
 
-TEST_CASE("A scene saves an entity's behaviours with their variables, in the entity's order, and they run once loaded")
+TEST_CASE("A scene saves an entity's behaviors with their variables, in the entity's order, and they run once loaded")
 {
     MComponentRegistry Types;
     Types.Register<MSceneTestSpinner>();
     Types.Register<MSceneTestBlinker>();
     const FComponentType* const SpinnerType = Types.Find("MSceneTestSpinner");
     REQUIRE(SpinnerType != nullptr);
-    CHECK(SpinnerType->bBehaviour);
-    CHECK_FALSE(Types.Find("FTransformComponent")->bBehaviour);
+    CHECK(SpinnerType->bBehavior);
+    CHECK_FALSE(Types.Find("FTransformComponent")->bBehavior);
     CHECK(SpinnerType->Struct->DisplayName == "Scene Test Spinner");
     CHECK(SpinnerType->Struct->Properties[0].Name == "bEnabled");
 
@@ -199,10 +199,10 @@ TEST_CASE("A scene saves an entity's behaviours with their variables, in the ent
     const MEntity Moon = World->CreateEntity("Moon");
     Moon.SetId(FEntityId::New());
     Moon.Add<FTransformComponent>();
-    MSceneTestBlinker& Blinker = Moon.AddBehaviour<MSceneTestBlinker>();
+    MSceneTestBlinker& Blinker = Moon.AddBehavior<MSceneTestBlinker>();
     Blinker.Rate = 3.0f;
     Blinker.SetEnabled(false);
-    MSceneTestSpinner& Spinner = Moon.AddBehaviour<MSceneTestSpinner>();
+    MSceneTestSpinner& Spinner = Moon.AddBehavior<MSceneTestSpinner>();
     Spinner.Speed = 45.0f;
     Spinner.Around = FEntityRef::To(Planet);
     CHECK(SpinnerType->Find(Moon) == &Spinner);
@@ -213,15 +213,15 @@ TEST_CASE("A scene saves an entity's behaviours with their variables, in the ent
     CHECK(Text.Contains(FString::Format("[Components.SceneTestSpinner]\nSpeed = 45.0\nAround = \"{}\"\n", Planet.GetId().ToString())));
     CHECK(Text.Find("SceneTestBlinker") < Text.Find("SceneTestSpinner"));
 
-    // Read into another world, as Play copies a scene: the same behaviours, in the same order
+    // Read into another world, as Play copies a scene: the same behaviors, in the same order
     TUniquePtr<MWorld> Loaded = MWorld::Create();
     const FString Texts[] = {FScene::WriteObject(Planet, Types), Text};
     const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Types, Texts);
     REQUIRE(Read.IsOk());
     const MEntity LoadedMoon = (*Read)[1];
-    REQUIRE(LoadedMoon.GetBehaviours().Num() == 2);
-    MSceneTestBlinker* const LoadedBlinker = dynamic_cast<MSceneTestBlinker*>(LoadedMoon.GetBehaviours()[0]);
-    MSceneTestSpinner* const LoadedSpinner = LoadedMoon.FindBehaviour<MSceneTestSpinner>();
+    REQUIRE(LoadedMoon.GetBehaviors().Num() == 2);
+    MSceneTestBlinker* const LoadedBlinker = dynamic_cast<MSceneTestBlinker*>(LoadedMoon.GetBehaviors()[0]);
+    MSceneTestSpinner* const LoadedSpinner = LoadedMoon.FindBehavior<MSceneTestSpinner>();
     REQUIRE(LoadedBlinker != nullptr);
     REQUIRE(LoadedSpinner != nullptr);
     CHECK_FALSE(LoadedBlinker->IsEnabled());
@@ -236,6 +236,6 @@ TEST_CASE("A scene saves an entity's behaviours with their variables, in the ent
 
     // Removing it through its type takes it off the entity
     SpinnerType->Remove(LoadedMoon);
-    CHECK(LoadedMoon.FindBehaviour<MSceneTestSpinner>() == nullptr);
-    CHECK(LoadedMoon.GetBehaviours().Num() == 1);
+    CHECK(LoadedMoon.FindBehavior<MSceneTestSpinner>() == nullptr);
+    CHECK(LoadedMoon.GetBehaviors().Num() == 1);
 }

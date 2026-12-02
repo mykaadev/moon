@@ -8,9 +8,9 @@
 #include <type_traits>
 #include <typeinfo>
 
-// The component and behaviour types that tools can show, edit and save, in the order they were
+// The component and behavior types that tools can show, edit and save, in the order they were
 // registered. The application owns one; the world's own components are in it from the start, and
-// a game registers its own components and behaviours in its RegisterComponents:
+// a game registers its own components and behaviors in its RegisterComponents:
 //
 //     Types.Register<FShipComponent>();
 //     Types.Register<MShipController>();
@@ -23,20 +23,20 @@ public: // Functions
     MComponentRegistry(const MComponentRegistry&) = delete;
     MComponentRegistry& operator=(const MComponentRegistry&) = delete;
 
-    /** Adds ComponentType: a reflected struct, or a behaviour that can be made without arguments. Registering a type again changes nothing */
+    /** Adds ComponentType: a reflected struct, or a behavior that can be made without arguments. Registering a type again changes nothing */
     template <typename ComponentType>
     void Register()
     {
-        static_assert(FReflection::IsReflected<ComponentType>(), "Only a component with at least one MPROPERTY, or a behaviour, can be registered.");
+        static_assert(FReflection::IsReflected<ComponentType>(), "Only a component with at least one MPROPERTY, or a behavior, can be registered.");
         const FStructInfo& Struct = FReflection::GetStruct<ComponentType>();
         if (Find(Struct.Name) != nullptr)
         {
             return;
         }
-        if constexpr (std::is_base_of_v<MBehaviour, ComponentType>)
+        if constexpr (std::is_base_of_v<MBehavior, ComponentType>)
         {
-            static_assert(std::is_default_constructible_v<ComponentType>, "A behaviour that tools add and load needs a constructor without arguments.");
-            Types.Add({.Struct = &Struct, .Find = &FindBehaviourOn<ComponentType>, .Add = &AddBehaviourTo<ComponentType>, .Remove = &RemoveBehaviourFrom<ComponentType>, .bBehaviour = true});
+            static_assert(std::is_default_constructible_v<ComponentType>, "A behavior that tools add and load needs a constructor without arguments.");
+            Types.Add({.Struct = &Struct, .Find = &FindBehaviorOn<ComponentType>, .Add = &AddBehaviorTo<ComponentType>, .Remove = &RemoveBehaviorFrom<ComponentType>, .bBehavior = true});
         }
         else
         {
@@ -72,34 +72,34 @@ private:
         Entity.Remove<ComponentType>();
     }
 
-    /** The first behaviour on Entity of exactly BehaviourType, not of a type derived from it, or null */
-    template <typename BehaviourType>
-    [[nodiscard]] static void* FindBehaviourOn(MEntity Entity)
+    /** The first behavior on Entity of exactly BehaviorType, not of a type derived from it, or null */
+    template <typename BehaviorType>
+    [[nodiscard]] static void* FindBehaviorOn(MEntity Entity)
     {
-        for (MBehaviour* const Behaviour : Entity.GetBehaviours())
+        for (MBehavior* const Behavior : Entity.GetBehaviors())
         {
-            if (typeid(*Behaviour) == typeid(BehaviourType))
+            if (typeid(*Behavior) == typeid(BehaviorType))
             {
-                return static_cast<BehaviourType*>(Behaviour);
+                return static_cast<BehaviorType*>(Behavior);
             }
         }
         return nullptr;
     }
 
-    /** Gives Entity a behaviour of BehaviourType with its default values, after its others */
-    template <typename BehaviourType>
-    static void AddBehaviourTo(MEntity Entity)
+    /** Gives Entity a behavior of BehaviorType with its default values, after its others */
+    template <typename BehaviorType>
+    static void AddBehaviorTo(MEntity Entity)
     {
-        Entity.AddBehaviour<BehaviourType>();
+        Entity.AddBehavior<BehaviorType>();
     }
 
-    /** Removes Entity's behaviour of exactly BehaviourType */
-    template <typename BehaviourType>
-    static void RemoveBehaviourFrom(MEntity Entity)
+    /** Removes Entity's behavior of exactly BehaviorType */
+    template <typename BehaviorType>
+    static void RemoveBehaviorFrom(MEntity Entity)
     {
-        if (void* const Behaviour = FindBehaviourOn<BehaviourType>(Entity))
+        if (void* const Behavior = FindBehaviorOn<BehaviorType>(Entity))
         {
-            Entity.RemoveBehaviour(*static_cast<BehaviourType*>(Behaviour));
+            Entity.RemoveBehavior(*static_cast<BehaviorType*>(Behavior));
         }
     }
 

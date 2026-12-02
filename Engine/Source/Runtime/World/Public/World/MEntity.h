@@ -61,7 +61,7 @@ public: // Functions
     /** Gives the entity a lasting id, as scenes, the editor and undo do; the empty id takes it away */
     void SetId(FEntityId Id) const;
 
-    /** False for an entity that is switched off, or under one that is: it is not drawn, and behaviours that check this leave it alone */
+    /** False for an entity that is switched off, or under one that is: it is not drawn, and behaviors that check this leave it alone */
     [[nodiscard]] bool IsActive() const;
 
     /** The entity's own switch, whatever its parents say */
@@ -79,19 +79,19 @@ public: // Functions
     /** Destroys the entity and its children at the end of the current step, or at once outside a step */
     void Destroy() const;
 
-    /** Adds a behaviour of BehaviourType, made with Arguments, after the entity's others; it starts before the next step */
-    template <typename BehaviourType, typename... ArgumentTypes>
-    BehaviourType& AddBehaviour(ArgumentTypes&&... Arguments) const;
+    /** Adds a behavior of BehaviorType, made with Arguments, after the entity's others; it starts before the next step */
+    template <typename BehaviorType, typename... ArgumentTypes>
+    BehaviorType& AddBehavior(ArgumentTypes&&... Arguments) const;
 
-    /** The first behaviour of BehaviourType, or of a type derived from it; null when there is none */
-    template <typename BehaviourType>
-    [[nodiscard]] BehaviourType* FindBehaviour() const;
+    /** The first behavior of BehaviorType, or of a type derived from it; null when there is none */
+    template <typename BehaviorType>
+    [[nodiscard]] BehaviorType* FindBehavior() const;
 
-    /** Every behaviour on the entity, in the order they were added */
-    [[nodiscard]] TArray<class MBehaviour*> GetBehaviours() const;
+    /** Every behavior on the entity, in the order they were added */
+    [[nodiscard]] TArray<class MBehavior*> GetBehaviors() const;
 
-    /** Removes Behaviour from the entity: its OnDestroy runs now, and it goes at the end of the step, or at once outside a step */
-    void RemoveBehaviour(class MBehaviour& Behaviour) const;
+    /** Removes Behavior from the entity: its OnDestroy runs now, and it goes at the end of the step, or at once outside a step */
+    void RemoveBehavior(class MBehavior& Behavior) const;
 
     /** The world of the entity, or null for an invalid handle */
     [[nodiscard]] class MWorld* GetWorld() const { return World; }

@@ -32,7 +32,7 @@ Engine/
     Runtime/                  modules a shipped game uses
       Core/                   engine types, logging, files, math
       Assets/                 asset ids, .meta files, the asset registry, data files
-      World/                  entities, components, behaviours, subsystems, transforms, scenes, prefabs
+      World/                  entities, components, behaviors, subsystems, transforms, scenes, prefabs
       Physics2D/              2D physics on Box2D: bodies, colliders, contacts
       UI/                     the UI layer: style, fonts, icons, widgets on Dear ImGui
       Engine/                 application loop, input, rendering, assets, platform services
@@ -67,7 +67,7 @@ runtime     Engine ──► Physics2D ──► World ──► Assets ──�
 | --- | --- | --- |
 | **Core** ([types](CoreTypes.md), [utilities](CoreUtilities.md)) | toml++ (private) | engine types (`TArray`, `FString`, ...), [reflection](Reflection.md), logging, checks, results, files and paths, GUIDs, command line, settings, threading and jobs, math, random numbers |
 | **[Assets](Assets.md)** | Core; toml++ (private) | `FAssetId`, `FAssetMeta` and `FAssetMetaFile` (.meta files), `MAssetRegistry`, `MDataAsset` (data files) |
-| **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `MEntity`, components (the physics' `FBody2DComponent` and `FCollider2DComponent` included), `MBehaviour` and tick groups, `MSubsystem` and `MSession`, [scenes](Scenes.md), [prefabs](Prefabs.md), tweens, [debug drawing](DebugDraw.md) |
+| **[World](World.md)** | Core, Assets, EnTT | `MWorld`, `MEntity`, components (the physics' `FBody2DComponent` and `FCollider2DComponent` included), `MBehavior` and tick groups, `MSubsystem` and `MSession`, [scenes](Scenes.md), [prefabs](Prefabs.md), tweens, [debug drawing](DebugDraw.md) |
 | **[Physics2D](Physics2D.md)** | Core, World; Box2D (private) | `MPhysics2D`, the world subsystem that moves bodies and reports contacts, `FContact2D` |
 | **[UI](UI.md)** | Core; ImGui and toml++ (private) | `SUI` widgets, `MUIContext` (style, fonts, notifications), `FUIStyle` tokens, `EUIIcon`, panels and layouts |
 | **[Engine](EngineModule.md)** | Core, Assets, World, Physics2D, UI, ImGui; SDL3, stb_truetype, stb_vorbis and toml++ (private) | `MApplication` and the frame loop, the game's world with its physics, and `MWorldRenderer`, `MInput`, `MRenderer` with textures, fonts and `FCamera2D`, `MAssetManager`, `MAudio` with `MSound`, [flipbooks](Flipbooks.md), [game UI](GameUI.md), the console, ImGui and UI setup, processes, file dialogs, shell, platform paths |
@@ -174,7 +174,7 @@ Gameplay runs on one thread, the main thread, and its results never depend on ho
 
 | Work | Thread |
 | --- | --- |
-| gameplay: the game's callbacks, the world's subsystems and behaviours | the main thread |
+| gameplay: the game's callbacks, the world's subsystems and behaviors | the main thread |
 | the physics' inner work | worker threads of the [job system](CoreUtilities.md#jobs-mjobsystem), with the same results to the bit as one thread |
 | mixing sounds | the audio device's own thread |
 | reading files and decoding images | worker threads, as requests that hand back results |

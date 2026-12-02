@@ -81,7 +81,7 @@ Each line is one piece of the stack.
 ## World and gameplay framework
 
 - [x] **World, entities and components** (`MWorld`, EnTT inside) · engine: yes · editor: yes (edit and play worlds) · Moon Miner: yes · docs: [World](../Reference/World.md#entities-and-components), [guide 11](../Guides/11-BuildingOnTheWorld.md)
-- [x] **Behaviours and tick groups** (`MBehaviour`, scripts stacked on entities) · engine: yes · editor: saved in scenes and prefabs, run in Play, edited in Details as plain blocks for now · Moon Miner: not yet (its rules are scene subsystems) · docs: [World](../Reference/World.md#behaviours-and-tick-groups)
+- [x] **Behaviors and tick groups** (`MBehavior`, scripts stacked on entities) · engine: yes · editor: saved in scenes and prefabs, run in Play, edited in Details as plain blocks for now · Moon Miner: not yet (its rules are scene subsystems) · docs: [World](../Reference/World.md#behaviors-and-tick-groups)
 - [x] **Subsystems** (`MSubsystem`, scene and session scope) · engine: yes · editor: yes · Moon Miner: yes (rules, look, sounds, best score) · docs: [World](../Reference/World.md#subsystems)
 - [x] **Transforms and parents** · engine: yes · editor: yes (Outliner, gizmos) · Moon Miner: yes (ship and flame) · docs: [World](../Reference/World.md#transforms-and-parents)
 - [x] **Sprite and camera components** · engine: yes · editor: yes · Moon Miner: yes · docs: [World](../Reference/World.md#drawing-sprites-and-cameras)
@@ -91,7 +91,7 @@ Each line is one piece of the stack.
 - [ ] **Side-view plane** in drawing, physics and picking · engine: partial (scenes can choose it) · editor: no · Moon Miner: n/a (top-down) · docs: [Backlog](Backlog.md#engine-runtime)
 - [ ] **One camera with a view and a projection** for 2D and 3D · engine: no (`FCamera2D` stands in) · editor: partial (the editor's own perspective view) · Moon Miner: no · docs: [World](../Reference/World.md#what-comes-next)
 - [x] **Tween library** · engine: yes (`FEasing`, `MTweens`) · editor: no (the easing picker and timelines wait) · Moon Miner: yes (bank pulse, hit squash) · docs: [World](../Reference/World.md#tweens-mtweens)
-- [ ] **AI: behaviour trees and state machines** · engine: no · docs: [catalogue](Research/FeatureCatalogue.md#behaviour-trees-and-state-machines)
+- [ ] **AI: behavior trees and state machines** · engine: no · docs: [catalogue](Research/FeatureCatalogue.md#behavior-trees-and-state-machines)
 - [ ] **Navigation and pathfinding** · engine: no · docs: [catalogue](Research/FeatureCatalogue.md#navigation-meshes-and-pathfinding)
 - [ ] **Save games** · engine: partial (the `SaveGame` specifier and `bForSaveGame` writing exist; no save system) · Moon Miner: no · docs: [Reflection](../Reference/Reflection.md#specifiers), [catalogue](Research/FeatureCatalogue.md#save-games)
 - [ ] **Localization** · engine: no · docs: [catalogue](Research/FeatureCatalogue.md#localization)
@@ -100,7 +100,7 @@ Each line is one piece of the stack.
 ## Reflection and persistence
 
 - [x] **`MSTRUCT` and `MPROPERTY`** on C++26 annotations · engine: yes · editor: yes (Details) · Moon Miner: yes (categories, clamps, enums) · docs: [Reflection](../Reference/Reflection.md), [guide 13](../Guides/13-ReflectingComponents.md)
-- [x] **Component registry** · engine: yes · editor: yes (Add component) · Moon Miner: yes · docs: [Reflection](../Reference/Reflection.md#components-and-behaviours-in-tools)
+- [x] **Component registry** · engine: yes · editor: yes (Add component) · Moon Miner: yes · docs: [Reflection](../Reference/Reflection.md#components-and-behaviors-in-tools)
 - [x] **Property text** (deterministic TOML, `Redirect`) · engine: yes · editor: yes · Moon Miner: yes · docs: [Reflection](../Reference/Reflection.md#saving-as-text)
 - [x] **Scenes, one file per object** · engine: yes · editor: yes · Moon Miner: yes (`Scenes/Moon`) · docs: [Scenes](../Reference/Scenes.md), [guide 15](../Guides/15-MakingAScene.md)
 - [x] **Entity ids and references** (`FEntityId`, `FEntityRef`) · engine: yes · editor: yes (entity picker) · Moon Miner: yes · docs: [Scenes](../Reference/Scenes.md#entity-ids-and-references)

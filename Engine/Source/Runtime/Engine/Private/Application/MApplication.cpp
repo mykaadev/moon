@@ -557,7 +557,7 @@ int32 MApplication::Run(MApplicationClient& Client)
 
     Client.OnShutdown(*this);
 
-    // The game's world ends while the client still exists: its behaviours may
+    // The game's world ends while the client still exists: its behaviors may
     // use the client, which the program destroys before the application. An empty world
     // takes its place until the application goes
     ResetWorld();

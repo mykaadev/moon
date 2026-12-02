@@ -14,7 +14,7 @@
 //
 //     World.AddSubsystem<MPhysics2D>(ETickGroup::Physics);    // the application does this
 //
-//     // In a PostPhysics behaviour
+//     // In a PostPhysics behavior
 //     const MPhysics2D* Physics = World.GetSubsystem<MPhysics2D>();
 //     for (const FContact2D& Contact : Physics->GetContacts()) { ... }
 class MPhysics2D final : public MSubsystem

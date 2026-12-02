@@ -1,9 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "World/Data/FBehaviourListComponent.h"
+#include "World/Data/FBehaviorListComponent.h"
 #include "World/Data/FSubsystemEntry.h"
-#include "World/MBehaviour.h"
+#include "World/MBehavior.h"
 #include "World/MEntity.h"
 #include "World/MSession.h"
 #include "World/MSubsystem.h"
@@ -13,13 +13,13 @@
 // templates below need it in the header
 #include <entt/entt.hpp>
 
-// Entities, their components and behaviours, and the scene's subsystems. The application owns
+// Entities, their components and behaviors, and the scene's subsystems. The application owns
 // the game's world and steps it; tests make worlds of their own:
 //
 //     TUniquePtr<MWorld> World = MWorld::Create();
 //     MEntity Rock = World->CreateEntity("Rock");
 //     Rock.Add<FTransformComponent>();
-//     Rock.AddBehaviour<MSpinner>();
+//     Rock.AddBehavior<MSpinner>();
 //     World->FixedUpdate(1.0f / 60.0f);
 class MWorld final
 {
@@ -27,7 +27,7 @@ public: // Functions
     /** An empty world */
     [[nodiscard]] static TUniquePtr<MWorld> Create();
 
-    /** Destroys the world's behaviours and subsystems, then every entity */
+    /** Destroys the world's behaviors and subsystems, then every entity */
     ~MWorld();
 
     MWorld(const MWorld&) = delete;
@@ -81,7 +81,7 @@ public: // Functions
     /** The type names of Entity's components, such as "FSpriteComponent", sorted, for tools that list them */
     [[nodiscard]] TArray<FString> GetComponentNames(MEntity Entity) const;
 
-    /** Takes one fixed step: new subsystems and behaviours start, then each tick group runs (PrePhysics, Physics, PostPhysics, the world transforms, Late), its subsystems before its behaviours, then queued destruction. The application calls it; so do tests */
+    /** Takes one fixed step: new subsystems and behaviors start, then each tick group runs (PrePhysics, Physics, PostPhysics, the world transforms, Late), its subsystems before its behaviors, then queued destruction. The application calls it; so do tests */
     void FixedUpdate(float FixedDeltaTime);
 
     /** Takes one frame of real time, in the same order, without moving the previous transforms. The application calls it */
@@ -94,23 +94,23 @@ private:
     /** Constructor */
     MWorld() = default;
 
-    /** Runs the session's subsystems, the world's, then the entities' behaviours, of Group: their fixed step when bFixed is true, their frame otherwise */
+    /** Runs the session's subsystems, the world's, then the entities' behaviors, of Group: their fixed step when bFixed is true, their frame otherwise */
     void RunGroup(ETickGroup Group, bool bFixed, float DeltaTime);
 
-    /** Starts the subsystems that have not started; then sets up the new behaviours, runs OnEnable and OnDisable for those whose switch changed, and starts the new ones */
+    /** Starts the subsystems that have not started; then sets up the new behaviors, runs OnEnable and OnDisable for those whose switch changed, and starts the new ones */
     void StartNew();
 
-    /** Runs OnEnable or OnDisable on Behaviour when whether it should run changed: it is set up, on, and its entity is active */
-    static void UpdateRunning(MBehaviour& Behaviour);
+    /** Runs OnEnable or OnDisable on Behavior when whether it should run changed: it is set up, on, and its entity is active */
+    static void UpdateRunning(MBehavior& Behavior);
 
-    /** Gives Entity the behaviour Behaviour, after its others, and schedules it */
-    void AttachBehaviour(MEntity Entity, TUniquePtr<MBehaviour> Behaviour);
+    /** Gives Entity the behavior Behavior, after its others, and schedules it */
+    void AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior);
 
-    /** Takes Behaviour off its entity, then runs its OnDisable and OnDestroy; the world keeps it until no step is running */
-    void DetachBehaviour(MBehaviour& Behaviour);
+    /** Takes Behavior off its entity, then runs its OnDisable and OnDestroy; the world keeps it until no step is running */
+    void DetachBehavior(MBehavior& Behavior);
 
-    /** Lets go of the behaviours that were taken off their entities */
-    void ReleaseRemovedBehaviours();
+    /** Lets go of the behaviors that were taken off their entities */
+    void ReleaseRemovedBehaviors();
 
     /** Computes the world transform of every entity with a transform */
     void UpdateWorldTransforms();
@@ -128,11 +128,11 @@ private: // Variables
     /** The scene subsystems, in the order they were added */
     TArray<FSubsystemEntry> Subsystems;
 
-    /** Every entity's behaviours, in the order they were added: the order they start and run in. The entities own them */
-    TArray<MBehaviour*> Scheduled;
+    /** Every entity's behaviors, in the order they were added: the order they start and run in. The entities own them */
+    TArray<MBehavior*> Scheduled;
 
-    /** Behaviours taken off their entities, kept until no step is running, so a step never sees one vanish */
-    TArray<TUniquePtr<MBehaviour>> Removed;
+    /** Behaviors taken off their entities, kept until no step is running, so a step never sees one vanish */
+    TArray<TUniquePtr<MBehavior>> Removed;
 
     /** The session whose subsystems the world runs too, or null */
     class MSession* Session = nullptr;
@@ -205,7 +205,7 @@ void MEntity::Remove() const
 template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
-    static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "AddSubsystem takes a class that derives from MSubsystem; behaviours go on entities, with MEntity::AddBehaviour.");
+    static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "AddSubsystem takes a class that derives from MSubsystem; behaviors go on entities, with MEntity::AddBehavior.");
     for (const FSubsystemEntry& Entry : Subsystems)
     {
         ENGINE_CHECKF(Entry.Type != &SubsystemTypeKey<SubsystemType>, "A world has one subsystem of each type.");
@@ -246,28 +246,28 @@ void MWorld::Each(FunctionType&& Function)
     }
 }
 
-template <typename BehaviourType, typename... ArgumentTypes>
-BehaviourType& MEntity::AddBehaviour(ArgumentTypes&&... Arguments) const
+template <typename BehaviorType, typename... ArgumentTypes>
+BehaviorType& MEntity::AddBehavior(ArgumentTypes&&... Arguments) const
 {
-    static_assert(std::is_base_of_v<MBehaviour, BehaviourType>, "AddBehaviour takes a class that derives from MBehaviour; managers are subsystems, added with MWorld::AddSubsystem.");
-    ENGINE_CHECKF(IsValid(), "MEntity::AddBehaviour was called on an invalid entity.");
-    TUniquePtr<BehaviourType> Behaviour = MakeUnique<BehaviourType>(Forward<ArgumentTypes>(Arguments)...);
-    BehaviourType& Result = *Behaviour;
-    World->AttachBehaviour(*this, MoveTemp(Behaviour));
+    static_assert(std::is_base_of_v<MBehavior, BehaviorType>, "AddBehavior takes a class that derives from MBehavior; managers are subsystems, added with MWorld::AddSubsystem.");
+    ENGINE_CHECKF(IsValid(), "MEntity::AddBehavior was called on an invalid entity.");
+    TUniquePtr<BehaviorType> Behavior = MakeUnique<BehaviorType>(Forward<ArgumentTypes>(Arguments)...);
+    BehaviorType& Result = *Behavior;
+    World->AttachBehavior(*this, MoveTemp(Behavior));
     return Result;
 }
 
-template <typename BehaviourType>
-BehaviourType* MEntity::FindBehaviour() const
+template <typename BehaviorType>
+BehaviorType* MEntity::FindBehavior() const
 {
-    const FBehaviourListComponent* const List = IsValid() ? Find<FBehaviourListComponent>() : nullptr;
+    const FBehaviorListComponent* const List = IsValid() ? Find<FBehaviorListComponent>() : nullptr;
     if (List == nullptr)
     {
         return nullptr;
     }
-    for (const TUniquePtr<MBehaviour>& Behaviour : List->Behaviours)
+    for (const TUniquePtr<MBehavior>& Behavior : List->Behaviors)
     {
-        if (BehaviourType* const Typed = dynamic_cast<BehaviourType*>(Behaviour.Get()))
+        if (BehaviorType* const Typed = dynamic_cast<BehaviorType*>(Behavior.Get()))
         {
             return Typed;
         }

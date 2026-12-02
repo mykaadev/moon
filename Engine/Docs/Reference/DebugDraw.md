@@ -33,7 +33,7 @@ if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
     Debug->AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay", .Color = FColor::FromHex(0xF2A27E)});
 }
 
-// In a behaviour's OnFixedUpdate
+// In a behavior's OnFixedUpdate
 if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
 {
     Debug->Line("ai.paths", From, To);

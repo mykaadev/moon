@@ -178,10 +178,10 @@ private: // Variables
     /** The current run, on the world */
     TUniquePtr<MMiningRun> Run;
 
-    /** What the look behaviour follows */
+    /** What the look behavior follows */
     FMoonMinerLookState Look;
 
-    /** What the sound behaviour follows */
+    /** What the sound behavior follows */
     FMoonMinerSoundState Sounds;
 
     /** Which screen the game shows */

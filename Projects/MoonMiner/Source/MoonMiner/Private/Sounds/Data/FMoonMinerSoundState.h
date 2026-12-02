@@ -22,7 +22,7 @@
 #include "UI/Widgets/SUI.h"
 #include "World/Library/FTopDownPlane.h"
 
-// What the sounds of a run depend on. The game writes it; its sound behaviour reads it
+// What the sounds of a run depend on. The game writes it; its sound behavior reads it
 struct FMoonMinerSoundState final
 {
     /** Plays the sounds */

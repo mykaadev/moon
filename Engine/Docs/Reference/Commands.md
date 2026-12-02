@@ -26,7 +26,7 @@ tool, script  ─┘                                       after:  the same enti
 | --- | --- |
 | **Say what you touch** | code that changes entities inside a transaction calls `Modify` on each before changing it, or `Created` after making one. An entity it was not told about is not in the snapshot, and its change does not undo |
 | **Large changes keep large snapshots** | a transaction over thousands of entities writes each one as text twice; the history keeps the last 100 |
-| **Only saved data comes back** | a snapshot holds what a scene file holds: transient properties and unregistered components or behaviours are not restored by undo |
+| **Only saved data comes back** | a snapshot holds what a scene file holds: transient properties and unregistered components or behaviors are not restored by undo |
 | **The play world has no history** | while the game plays, changes apply at once, and Stop throws them away |
 
 **How to use it:** to change the edit world from tool code, run a command rather than changing the entities directly, and group several commands that make one change into one [transaction](#transactions), so they undo together. Write a [new command](#writing-a-command) when a change has no command yet.
@@ -61,7 +61,7 @@ The same line runs from the editor's console, from `-Exec` (several lines joined
 | `entity.duplicate` | Duplicate Entity | `entity` | adds a copy with every registered component, under the same parent, named "Rock 2" after "Rock"; without `entity`, a copy of each selected entity, all in one undo step, and the copies become the selection |
 | `entity.move` | Move to Folder | `entities`, `folder` | puts entities in an Outliner folder, or takes them out without `folder`; folders only organise the Outliner |
 | `folder.rename` | Rename Folder | `folder`, `name` (required) | renames a folder for every entity in it |
-| `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, nor are its children, and their behaviours do not run |
+| `entity.setActive` | Set Active | `entity`, `active` (required: `true` or `false`) | switches an entity on or off; one that is off is not drawn, nor are its children, and their behaviors do not run |
 | `entity.references` | Show References | `entity` | lists the entities whose components point at an entity (Alt Shift R) |
 | `entity.list` | List Entities | | lists the world's entities: name and number, id, components, parent, folder |
 | `entity.show` | Show Entity | `entity` | shows an entity as its object file would hold it |

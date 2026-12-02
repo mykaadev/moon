@@ -6,7 +6,7 @@
 #include "World/WorldTypes.h"
 
 // The subsystems that live across the whole session. Every world that the application steps
-// runs them, in their tick group, before the world's own subsystems and behaviours; they keep
+// runs them, in their tick group, before the world's own subsystems and behaviors; they keep
 // their state when a world ends. The application owns the session:
 //
 //     Application.GetSession().AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics);

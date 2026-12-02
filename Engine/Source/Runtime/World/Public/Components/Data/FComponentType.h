@@ -4,7 +4,7 @@
 #include "Reflection/Library/FReflection.h"
 #include "World/MEntity.h"
 
-// A component or behaviour type that tools know: its reflected description, and how to find,
+// A component or behavior type that tools know: its reflected description, and how to find,
 // add and remove it on an entity without naming the type
 struct FComponentType final
 {
@@ -20,6 +20,6 @@ struct FComponentType final
     /** Removes the component from Entity, when it has one */
     void (*Remove)(MEntity Entity) = nullptr;
 
-    /** True for a behaviour, a script on the entity; false for a component of plain data. An entity has one behaviour of each registered type in tools */
-    bool bBehaviour = false;
+    /** True for a behavior, a script on the entity; false for a component of plain data. An entity has one behavior of each registered type in tools */
+    bool bBehavior = false;
 };

@@ -4,7 +4,7 @@ A scene is a world saved to disk: the entities a person placed, with their compo
 
 ## How a scene is kept
 
-A scene is not one big file. Each entity a person placed is its own small text file, named by the entity's lasting [id](#entity-ids-and-references), and the scene is the folder that holds them. Each file lists the entity's components and [behaviours](World.md#behaviours-and-tick-groups) as tables, with only the values that differ from their defaults:
+A scene is not one big file. Each entity a person placed is its own small text file, named by the entity's lasting [id](#entity-ids-and-references), and the scene is the folder that holds them. Each file lists the entity's components and [behaviors](World.md#behaviors-and-tick-groups) as tables, with only the values that differ from their defaults:
 
 ```
 Arena/Objects/
@@ -65,7 +65,7 @@ Tint = "#7FD1B9FF"
 | Part | Holds |
 | --- | --- |
 | `[Object]` | the entity's lasting id, its name, the format, its parent's id when it has one, its Outliner folder when it is in one, `Active = false` when it is switched off, and `Prefab` for a [prefab instance](Prefabs.md#instances)'s root, whose tables then hold only what differs from the prefab |
-| `[Components.Name]` | a registered component, named by its type without `F` and `Component` (`FSpriteComponent` is `Sprite`), with its values that differ from the defaults as [property text](Reflection.md#saving-as-text). A table with no values still says that the entity has the component. A registered [behaviour](World.md#behaviours-and-tick-groups) has a table too, named without its `M` (`MShipController` is `ShipController`); behaviours come after the components, in the entity's order, and load in that order |
+| `[Components.Name]` | a registered component, named by its type without `F` and `Component` (`FSpriteComponent` is `Sprite`), with its values that differ from the defaults as [property text](Reflection.md#saving-as-text). A table with no values still says that the entity has the component. A registered [behavior](World.md#behaviors-and-tick-groups) has a table too, named without its `M` (`MShipController` is `ShipController`); behaviors come after the components, in the entity's order, and load in that order |
 | `[Overrides.<path>]` | only in an instance's object: what the instance changed on one of its other entities, which the prefab makes. [Prefabs](Prefabs.md#how-an-instance-is-saved) describes it |
 
 Writing the same entity always gives the same text, so saving a scene that did not change rewrites nothing, and a version control diff shows only what changed. Loading a scene then saving it gives the same files, byte for byte. A component in a file that no registered type is named for is skipped with a warning; an object written in a newer format, or with an id the world already has, stops the load with an error.
@@ -109,7 +109,7 @@ Turret.Target = FEntityRef::To(Ship);
 | `FScene::ReadObjectFiles(SceneFile)` | the texts of a scene's object files |
 | `FScene::GetObjectsDirectory(SceneFile)`, `GetObjectFile(SceneFile, Id)`, `IsObjectFile(Path)` | where the files are |
 
-`Types` is the application's [component registry](Reflection.md#components-and-behaviours-in-tools): only registered components and behaviours are written and read. A game registers its own in a static `RegisterComponents`, so they are known before its startup scene loads:
+`Types` is the application's [component registry](Reflection.md#components-and-behaviors-in-tools): only registered components and behaviors are written and read. A game registers its own in a static `RegisterComponents`, so they are known before its startup scene loads:
 
 ```cpp
 class MMoonMinerGame final : public MGame

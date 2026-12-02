@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// When in a step a behaviour runs. The groups run in this order
+// When in a step a behavior runs. The groups run in this order
 enum class ETickGroup : uint8
 {
     PrePhysics,  // Controls, movement, gameplay rules

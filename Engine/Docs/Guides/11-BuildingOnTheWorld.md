@@ -2,7 +2,7 @@
 
 **Guide 11 of 18** · Previous: [10. Input Actions](10-InputActions.md) · Next: [12. Using the Editor](12-UsingTheEditor.md) · [All guides](../README.md#guides)
 
-So far your game kept its things in its own members and drew them in `OnRender`. A game that grows puts them in the **world**: each thing is an entity with components, the data the engine reads, and behaviours, the scripts that give it its logic; the engine draws their sprites. Later steps of the engine save worlds, edit them in the editor and drive them with commands, all through the same entities. In this guide you build a field of drifting rocks, a ship, and a blinking light, then test the rules without a window.
+So far your game kept its things in its own members and drew them in `OnRender`. A game that grows puts them in the **world**: each thing is an entity with components, the data the engine reads, and behaviors, the scripts that give it its logic; the engine draws their sprites. Later steps of the engine save worlds, edit them in the editor and drive them with commands, all through the same entities. In this guide you build a field of drifting rocks, a ship, and a blinking light, then test the rules without a window.
 
 You need: a game with a texture in its startup data, as in [guide 4](04-AddingContent.md), and the input actions of [guide 10](10-InputActions.md).
 
@@ -34,15 +34,15 @@ void MMyGame::OnStart(MApplication& Application)
 
 Run the game: the engine draws the rocks from the camera. There is no code in `OnRender` for them. The world is seen from above: world +X is up on the screen and +Y is to the right ([World](../Reference/World.md#drawing-sprites-and-cameras) explains the plane).
 
-## Step 2: A behaviour
+## Step 2: A behavior
 
-Give the rocks a drift. A behaviour is a script on one entity: it keeps its own variables, and the world runs it each step:
+Give the rocks a drift. A behavior is a script on one entity: it keeps its own variables, and the world runs it each step:
 
 ```cpp
-#include "World/MBehaviour.h"
+#include "World/MBehavior.h"
 
 // Moves its entity at a steady velocity
-class MDrift final : public MBehaviour
+class MDrift final : public MBehavior
 {
 public:
     void OnFixedUpdate(float FixedDeltaTime) override
@@ -57,18 +57,18 @@ public:
 
 ```cpp
 // In OnStart, for each rock
-Rock.AddBehaviour<MDrift>().Velocity = {0.0f, 40.0f, 0.0f};
+Rock.AddBehavior<MDrift>().Velocity = {0.0f, 40.0f, 0.0f};
 ```
 
-The world runs each behaviour every fixed step, after your `OnFixedUpdate`. A behaviour runs in a tick group, `PrePhysics` unless its constructor sets another with `SetTickGroup`: `PrePhysics` for movement and rules, `PostPhysics` for what needs where things ended up, `Late` for cameras. In a group, behaviours run in the order they were added. The sprites move smoothly, because the engine blends them between the last two steps.
+The world runs each behavior every fixed step, after your `OnFixedUpdate`. A behavior runs in a tick group, `PrePhysics` unless its constructor sets another with `SetTickGroup`: `PrePhysics` for movement and rules, `PostPhysics` for what needs where things ended up, `Late` for cameras. In a group, behaviors run in the order they were added. The sprites move smoothly, because the engine blends them between the last two steps.
 
 ## Step 3: A ship that follows the controls
 
-The game still reads the input, and hands what the player wants to the ship's behaviour, which does the rest:
+The game still reads the input, and hands what the player wants to the ship's behavior, which does the rest:
 
 ```cpp
 // Steers its entity from the controls the game gives it
-class MShipController final : public MBehaviour
+class MShipController final : public MBehavior
 {
 public:
     void OnFixedUpdate(float FixedDeltaTime) override
@@ -85,23 +85,23 @@ public:
 };
 
 // In OnFixedUpdate: the controls for the next step
-Ship.FindBehaviour<MShipController>()->Move = Application.GetInput().GetAxis2D(MoveAction);
+Ship.FindBehavior<MShipController>()->Move = Application.GetInput().GetAxis2D(MoveAction);
 ```
 
-A `Late` behaviour on the camera can then follow the ship. Keep the ship's `MEntity` in a member: handles stay safe, and `IsValid()` turns false if it is destroyed.
+A `Late` behavior on the camera can then follow the ship. Keep the ship's `MEntity` in a member: handles stay safe, and `IsValid()` turns false if it is destroyed.
 
-## Step 4: Behaviours that work together, and a score that lasts
+## Step 4: Behaviors that work together, and a score that lasts
 
-An entity holds as many behaviours as it needs. Give the ship a light that blinks, as a second behaviour; it finds the controller on the same entity, and blinks faster while the ship moves:
+An entity holds as many behaviors as it needs. Give the ship a light that blinks, as a second behavior; it finds the controller on the same entity, and blinks faster while the ship moves:
 
 ```cpp
 // Makes its entity's sprite blink, faster while its ship steers
-class MBlink final : public MBehaviour
+class MBlink final : public MBehavior
 {
 public:
     void OnUpdate(float DeltaTime) override
     {
-        const MShipController* const Controller = FindBehaviour<MShipController>();
+        const MShipController* const Controller = FindBehavior<MShipController>();
         const float Speed = Controller != nullptr && Controller->Move.Length() > 0.0f ? Rate * 3.0f : Rate;
         Seconds += DeltaTime;
         GetEntity().Get<FSpriteComponent>().bVisible = FMath::Sin(Seconds * Speed * 6.28f) > 0.0f;
@@ -115,10 +115,10 @@ private:
     float Seconds = 0.0f;
 };
 
-Ship.AddBehaviour<MBlink>().Rate = 2.0f;
+Ship.AddBehavior<MBlink>().Rate = 2.0f;
 ```
 
-It blinks in `OnUpdate`, with real time, because the blink only looks: rules belong in `OnFixedUpdate`. A behaviour has more functions for the rest of its life: `OnSetup` once, before its first step, with the values set after `AddBehaviour` already in place: the place to find other behaviours; `OnStart` before its first step; `OnEnable` and `OnDisable` when it is switched on and off; and `OnDestroy` when it goes, with its entity or by `RemoveBehaviour`. [A behaviour's life](../Reference/World.md#a-behaviours-life) shows them in order.
+It blinks in `OnUpdate`, with real time, because the blink only looks: rules belong in `OnFixedUpdate`. A behavior has more functions for the rest of its life: `OnSetup` once, before its first step, with the values set after `AddBehavior` already in place: the place to find other behaviors; `OnStart` before its first step; `OnEnable` and `OnDisable` when it is switched on and off; and `OnDestroy` when it goes, with its entity or by `RemoveBehavior`. [A behavior's life](../Reference/World.md#a-behaviors-life) shows them in order.
 
 Something there is only one of, that other code asks for, is a **subsystem**: a manager that is not on an entity, found by its type. Add it to the world, and it lives as long as the world; add it to the session, and it lives across every world, so a score survives a new run:
 
@@ -135,12 +135,12 @@ if (Application.GetSession().GetSubsystem<MScoreKeeper>() == nullptr)
     Application.GetSession().AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics);
 }
 
-// Anywhere the world is known, such as in a behaviour: GetWorld().GetSubsystem<MScoreKeeper>()
+// Anywhere the world is known, such as in a behavior: GetWorld().GetSubsystem<MScoreKeeper>()
 MScoreKeeper* Scores = World.GetSubsystem<MScoreKeeper>();
 Scores->Best = FMath::Max(Scores->Best, Score);
 ```
 
-Parent another entity to the ship, and it moves with it: `Light.SetParent(Ship)`. Its `Local` transform is then relative to the ship, and it is destroyed with the ship, behaviours and all.
+Parent another entity to the ship, and it moves with it: `Light.SetParent(Ship)`. Its `Local` transform is then relative to the ship, and it is destroyed with the ship, behaviors and all.
 
 ## Step 5: Draw around the world
 
@@ -148,7 +148,7 @@ The engine draws in this order: your `OnRenderBackground` (a backdrop, such as s
 
 ## Step 6: Test the rules without a window
 
-A test makes a world of its own, adds the same behaviours, and steps it:
+A test makes a world of its own, adds the same behaviors, and steps it:
 
 ```cpp
 TEST_CASE("Rocks drift at their velocity")
@@ -156,16 +156,16 @@ TEST_CASE("Rocks drift at their velocity")
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Rock = World->CreateEntity("Rock");
     Rock.Add<FTransformComponent>();
-    Rock.AddBehaviour<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
+    Rock.AddBehavior<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
 
     World->FixedUpdate(1.0f);
     CHECK(Rock.Get<FTransformComponent>().World.Location.Equals({50.0f, 0.0f, 0.0f}));
 }
 ```
 
-Put the behaviours in your module's `Public/` headers so the tests can include them ([guide 6](06-WritingTests.md)).
+Put the behaviors in your module's `Public/` headers so the tests can include them ([guide 6](06-WritingTests.md)).
 
-Moon Miner is the complete example of subsystems and physics (its rules move to behaviours later): its ship, rocks and debris are [physics bodies](../Reference/Physics2D.md), scene subsystems steer them and apply the rules, another keeps the camera, crystals and flame in step, and its tests run whole runs headless.
+Moon Miner is the complete example of subsystems and physics (its rules move to behaviors later): its ship, rocks and debris are [physics bodies](../Reference/Physics2D.md), scene subsystems steer them and apply the rules, another keeps the camera, crystals and flame in step, and its tests run whole runs headless.
 
 ## Next
 

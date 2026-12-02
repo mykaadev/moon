@@ -16,7 +16,7 @@ The record of each step's choices, with the reasons at the time. What is built i
 
 | Page | Covers |
 | --- | --- |
-| [World](Decisions/World.md) | the design of the world: who owns and steps it, behaviours and subsystems, and why |
+| [World](Decisions/World.md) | the design of the world: who owns and steps it, behaviors and subsystems, and why |
 | [Scenes](Decisions/Scenes.md) | one file per entity, lasting ids, Play from the edited scene |
 | [Commands and undo](Decisions/CommandsAndUndo.md) | one command registry for menus, keys, the palette and the console; snapshots for undo |
 | [2D Physics](Decisions/Physics2D.md) | where the physics components live, the transform as the truth, the Physics tick group, units |

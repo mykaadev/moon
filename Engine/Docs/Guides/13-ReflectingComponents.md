@@ -2,15 +2,15 @@
 
 **Guide 13 of 18** · Previous: [12. Using the Editor](12-UsingTheEditor.md) · Next: [14. Commands and Undo](14-CommandsAndUndo.md) · [All guides](../README.md#guides)
 
-The editor's Details panel shows a component's or a behaviour's values when its type is reflected: its members are marked with `MPROPERTY` and its type is registered. In this guide you reflect the drift behaviour of [guide 11](11-BuildingOnTheWorld.md), see it in the editor while the game plays, and add it to an entity by hand.
+The editor's Details panel shows a component's or a behavior's values when its type is reflected: its members are marked with `MPROPERTY` and its type is registered. In this guide you reflect the drift behavior of [guide 11](11-BuildingOnTheWorld.md), see it in the editor while the game plays, and add it to an entity by hand.
 
-You need: the `MDrift` behaviour of [guide 11](11-BuildingOnTheWorld.md), and the editor of [guide 12](12-UsingTheEditor.md).
+You need: the `MDrift` behavior of [guide 11](11-BuildingOnTheWorld.md), and the editor of [guide 12](12-UsingTheEditor.md).
 
 ## Step 1: Mark the members
 
 ```cpp
 // Moves its entity at a steady velocity
-class MDrift final : public MBehaviour
+class MDrift final : public MBehavior
 {
 public:
     void OnFixedUpdate(float FixedDeltaTime) override
@@ -49,7 +49,7 @@ public:
 };
 ```
 
-`IMPLEMENT_GAME` finds it, and the engine calls it before the game starts and before its first scene loads; the editor calls it when it opens. Registering tells the tools that the type exists, so they can show it, add it and save it in scenes. A component without any `MPROPERTY` cannot be registered, and a behaviour needs a constructor without arguments, since the tools make it; the build says so.
+`IMPLEMENT_GAME` finds it, and the engine calls it before the game starts and before its first scene loads; the editor calls it when it opens. Registering tells the tools that the type exists, so they can show it, add it and save it in scenes. A component without any `MPROPERTY` cannot be registered, and a behavior needs a constructor without arguments, since the tools make it; the build says so.
 
 ## Step 3: See it while the game plays
 
@@ -57,7 +57,7 @@ Build, open the editor and press **Play**. Select a rock in the Outliner: Detail
 
 ## Step 4: Add it by hand
 
-Press **Stop**, add an entity, and press **Add** under Details: the menu lists every registered component and behaviour the entity does not have yet, yours included. Add **Sprite** and **Drift**, pick a texture in the sprite's **Texture** menu, and give the drift a velocity. Nothing moves while you edit, because the edit world does not run; press **Play**, and the game starts with a copy of what you built, drifting.
+Press **Stop**, add an entity, and press **Add** under Details: the menu lists every registered component and behavior the entity does not have yet, yours included. Add **Sprite** and **Drift**, pick a texture in the sprite's **Texture** menu, and give the drift a velocity. Nothing moves while you edit, because the edit world does not run; press **Play**, and the game starts with a copy of what you built, drifting.
 
 ## Next
 

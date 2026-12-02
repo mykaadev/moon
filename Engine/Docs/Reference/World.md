@@ -1,6 +1,6 @@
 # World
 
-A world holds **entities**. An entity holds **components**, the plain data the engine reads (its transform, its sprite, its body), and **behaviours**, scripts that give that one entity its logic: an entity can hold several, and they work together. A **subsystem** is a manager there is one of, found by its type, living as long as its world (a scene subsystem) or across the whole session. The application owns the game's world and steps it every fixed step and every frame; the game fills it in `OnStart` and never calls a step itself. [How the world stores entities](#how-the-world-stores-entities) explains how this is laid out and why, [Guide 11](../Guides/11-BuildingOnTheWorld.md) builds a small game on it.
+A world holds **entities**. An entity holds **components**, the plain data the engine reads (its transform, its sprite, its body), and **behaviors**, scripts that give that one entity its logic: an entity can hold several, and they work together. A **subsystem** is a manager there is one of, found by its type, living as long as its world (a scene subsystem) or across the whole session. The application owns the game's world and steps it every fixed step and every frame; the game fills it in `OnStart` and never calls a step itself. [How the world stores entities](#how-the-world-stores-entities) explains how this is laid out and why, [Guide 11](../Guides/11-BuildingOnTheWorld.md) builds a small game on it.
 
 ```cpp
 void MMyGame::OnStart(MApplication& Application)
@@ -9,7 +9,7 @@ void MMyGame::OnStart(MApplication& Application)
     const MEntity Rock = World.CreateEntity("Rock");
     Rock.Add<FTransformComponent>();
     Rock.Add<FSpriteComponent>({.Texture = RockTexture, .Size = {150.0f, 150.0f}});
-    Rock.AddBehaviour<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
+    Rock.AddBehavior<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
 }
 ```
 
@@ -17,9 +17,9 @@ void MMyGame::OnStart(MApplication& Application)
 
 | Part | Header | Is |
 | --- | --- | --- |
-| `MWorld` | `World/MWorld.h` | the entities, their components, their behaviours and the world's subsystems |
+| `MWorld` | `World/MWorld.h` | the entities, their components, their behaviors and the world's subsystems |
 | `MEntity` | `World/MEntity.h` | a handle to an entity |
-| `MBehaviour`, `ETickGroup` | `World/MBehaviour.h`, `World/WorldTypes.h` | a script on one entity, and when in a step it runs |
+| `MBehavior`, `ETickGroup` | `World/MBehavior.h`, `World/WorldTypes.h` | a script on one entity, and when in a step it runs |
 | `MSubsystem`, `MSession` | `World/MSubsystem.h`, `World/MSession.h` | a manager there is one of, found by its type; the subsystems that live across the session |
 | `FNameComponent`, `FTransformComponent`, `FParentComponent`, `FSpriteComponent`, `FCameraComponent` | `Components/Data/Components.h` | the engine's components; their enums are in `Components/ComponentsTypes.h` |
 | `MComponentRegistry` | `Components/MComponentRegistry.h` | the component types that tools can show, edit and save |
@@ -35,12 +35,12 @@ The World module depends on Core and Assets. It knows nothing of windows, input 
 
 ## How the world stores entities
 
-The world owns its entities, and each entity owns its components and its behaviours: destroying an entity destroys everything on it, and nothing else holds them. What may surprise you is how that is laid out in memory.
+The world owns its entities, and each entity owns its components and its behaviors: destroying an entity destroys everything on it, and nothing else holds them. What may surprise you is how that is laid out in memory.
 
 Picture the world as a spreadsheet, with a row for each entity and a column for each kind of component:
 
 ```
-              Transform    Sprite      Body 2D     Behaviours
+              Transform    Sprite      Body 2D     Behaviors
 Ship   (#1)   [0,120,0]    ship.png    Dynamic     MShipController, MBlink
 Rock   (#2)   [300,0,0]    rock.png    Kinematic   MRock
 Camera (#3)   [0,0,0]      -           -           -
@@ -51,7 +51,7 @@ An engine can keep that table in two ways:
 - **By row**: each entity is an object that holds its own cells, a list of pointers to its components.
 - **By column**: all the transforms sit together, all the sprites together, and an entity is only its row number. This is an entity-component-system, and it is how this world keeps its components, with [EnTT](https://github.com/skypjack/entt) inside.
 
-The ownership is the same either way; only the layout differs. `MEntity` is a row number and the world it belongs to: a safe handle, like a weak pointer, not the entity's data itself. Code that uses the world never sees the columns: `Ship.Add<FSpriteComponent>()`, `Ship.AddBehaviour<MShipController>()` and `Ship.Destroy()` read as they would on an object.
+The ownership is the same either way; only the layout differs. `MEntity` is a row number and the world it belongs to: a safe handle, like a weak pointer, not the entity's data itself. Code that uses the world never sees the columns: `Ship.Add<FSpriteComponent>()`, `Ship.AddBehavior<MShipController>()` and `Ship.Destroy()` read as they would on an object.
 
 ### Why columns
 
@@ -69,13 +69,13 @@ The ownership is the same either way; only the layout differs. `MEntity` is a ro
 | **No single object to look at in a debugger** | the ship's data is spread across columns; the editor's Details panel gathers it again |
 | **Components can move** | a column that grows can be moved in memory: keep the `MEntity` and look a component up again, never a pointer or a reference to it across adding entities or components |
 | **A small lookup per access** | `Ship.Get<FTransformComponent>()` finds the ship's cell in the column; cheap, not free |
-| **Behaviours do not get the speed** | each behaviour is an object of its own, so code in a behaviour runs at the speed of an object model. Work over very many entities at once belongs in a [subsystem](#subsystems) that loops over columns |
+| **Behaviors do not get the speed** | each behavior is an object of its own, so code in a behavior runs at the speed of an object model. Work over very many entities at once belongs in a [subsystem](#subsystems) that loops over columns |
 
-So each part works where it is strong: the engine's own work (drawing, physics, transforms) and work over masses of entities loop over columns, and gameplay for one thing (this ship, that door) is behaviours on entities, which is how people think about it.
+So each part works where it is strong: the engine's own work (drawing, physics, transforms) and work over masses of entities loop over columns, and gameplay for one thing (this ship, that door) is behaviors on entities, which is how people think about it.
 
 ### Who runs what
 
-Behaviours belong to their entities, and the world decides when they run. It keeps the order they run in for each [tick group](#behaviours-and-tick-groups), the order in which they were added, because walking the columns does not follow the order of creation, and a game must run the same way every time.
+Behaviors belong to their entities, and the world decides when they run. It keeps the order they run in for each [tick group](#behaviors-and-tick-groups), the order in which they were added, because walking the columns does not follow the order of creation, and a game must run the same way every time.
 
 ### Columns: one array for each component type
 
@@ -94,7 +94,7 @@ The world keeps one packed array for each component type, with an index from row
 | `Entity.Destroy()`, `World.DestroyEntity(Entity)` | destroys the entity and its children |
 | `Entity.IsValid()` | true while the entity exists |
 | `Entity.GetName()`, `Entity.GetNumber()` | its name, and a number for logs |
-| `Entity.SetActive(bActive)`, `Entity.IsActive()`, `Entity.IsActiveSelf()` | switches the entity off or on. An entity that is off, or under one that is, is not drawn, and its behaviours, and those of the entities under it, do not run; `IsActiveSelf` is its own switch, whatever its parents say |
+| `Entity.SetActive(bActive)`, `Entity.IsActive()`, `Entity.IsActiveSelf()` | switches the entity off or on. An entity that is off, or under one that is, is not drawn, and its behaviors, and those of the entities under it, do not run; `IsActiveSelf` is its own switch, whatever its parents say |
 | `Entity.GetFolder()`, `Entity.SetFolder(Folder)` | the Outliner folder it is in; folders only organise the editor's list |
 
 - A component is a plain struct whose name ends in `Component`. Give its members default values.
@@ -111,14 +111,14 @@ World.Each<FTransformComponent, FDriftComponent>([DeltaTime](MEntity Entity, FTr
 });
 ```
 
-`Each<A, B>` runs the function for every entity that has all the listed components. It is for work over many entities at once, in a subsystem or a tool; gameplay for one entity is a [behaviour](#behaviours-and-tick-groups). The order is fixed for a given history of the world, but it is not the order of creation: when order matters, as for rules that must give the same results every time, keep the entities in a `TArray<MEntity>` and walk that, as Moon Miner's run does.
+`Each<A, B>` runs the function for every entity that has all the listed components. It is for work over many entities at once, in a subsystem or a tool; gameplay for one entity is a [behavior](#behaviors-and-tick-groups). The order is fixed for a given history of the world, but it is not the order of creation: when order matters, as for rules that must give the same results every time, keep the entities in a `TArray<MEntity>` and walk that, as Moon Miner's run does.
 
-## Behaviours and tick groups
+## Behaviors and tick groups
 
-A behaviour is a script on one entity. Components hold the data the engine reads; a behaviour holds its own variables and gives its entity its logic. An entity holds as many behaviours as it needs, each added after the others:
+A behavior is a script on one entity. Components hold the data the engine reads; a behavior holds its own variables and gives its entity its logic. An entity holds as many behaviors as it needs, each added after the others:
 
 ```cpp
-class MDrift final : public MBehaviour
+class MDrift final : public MBehavior
 {
 public:
     void OnFixedUpdate(float FixedDeltaTime) override
@@ -129,12 +129,12 @@ public:
     FVector Velocity{};
 };
 
-Rock.AddBehaviour<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
+Rock.AddBehavior<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
 ```
 
-### A behaviour's life
+### A behavior's life
 
-A behaviour goes through the same stages every time, and each stage has a function to override. All of them are optional:
+A behavior goes through the same stages every time, and each stage has a function to override. All of them are optional:
 
 ```
 added ──▶ OnSetup ──▶ OnEnable ──▶ OnStart ──▶ OnFixedUpdate / OnUpdate, each step ──▶ OnDisable ──▶ OnDestroy
@@ -144,30 +144,30 @@ added ──▶ OnSetup ──▶ OnEnable ──▶ OnStart ──▶ OnFixedUp
 
 | Function | Runs | Use it for |
 | --- | --- | --- |
-| `OnSetup()` | once, when its entity is first active, even while the behaviour is switched off. Its saved values are already read | finding other behaviours and entities, keeping references, binding to events |
+| `OnSetup()` | once, when its entity is first active, even while the behavior is switched off. Its saved values are already read | finding other behaviors and entities, keeping references, binding to events |
 | `OnEnable()` | each time it begins to run: after `OnSetup` when it is on, and whenever it or its entity is switched back on | starting what runs only while it is on, such as a sound |
-| `OnStart()` | once, before its first step, after its first `OnEnable` | work that needs the other behaviours set up and running, such as reading their values |
+| `OnStart()` | once, before its first step, after its first `OnEnable` | work that needs the other behaviors set up and running, such as reading their values |
 | `OnFixedUpdate(FixedDeltaTime)` | each fixed step | rules, movement, physics bodies |
 | `OnUpdate(DeltaTime)` | each frame, with real time | what only looks, such as a blink |
 | `OnDisable()` | each time it stops running: it or its entity is switched off, or it goes while running | stopping what `OnEnable` started |
 | `OnDestroy()` | once, when it goes, if it was set up: removed, its entity destroyed, or its world ended | letting go of what `OnSetup` made |
 
-**New behaviours start in rounds.** At the start of a step, the world first sets up every new behaviour, then enables those that are on, then starts them. So in `OnSetup` every behaviour added with it exists, and by `OnStart` all of them are set up and running, whatever order they were added in. A behaviour that `OnSetup` or `OnStart` adds goes through the same rounds in the same step.
+**New behaviors start in rounds.** At the start of a step, the world first sets up every new behavior, then enables those that are on, then starts them. So in `OnSetup` every behavior added with it exists, and by `OnStart` all of them are set up and running, whatever order they were added in. A behavior that `OnSetup` or `OnStart` adds goes through the same rounds in the same step.
 
-**Switches take effect at the next step.** `SetEnabled` and `SetActive` only change the switch; `OnEnable` or `OnDisable` runs at the start of the next step, and nothing runs in between. A behaviour switched back on gets `OnEnable` again, but never a second `OnStart`.
+**Switches take effect at the next step.** `SetEnabled` and `SetActive` only change the switch; `OnEnable` or `OnDisable` runs at the start of the next step, and nothing runs in between. A behavior switched back on gets `OnEnable` again, but never a second `OnStart`.
 
-**Edited worlds never start behaviours.** A world that is only edited, as in the editor before Play, is never stepped, so its behaviours are never set up, and none of these functions run there.
+**Edited worlds never start behaviors.** A world that is only edited, as in the editor before Play, is never stepped, so its behaviors are never set up, and none of these functions run there.
 
 | Call | Does |
 | --- | --- |
-| `Entity.AddBehaviour<T>(Arguments...)` | makes a `T` with the arguments and puts it on the entity, after its others; the entity owns it, and it is set up and starts at the next step |
-| `Entity.FindBehaviour<T>()`, `Behaviour.FindBehaviour<T>()` | the entity's first behaviour of type `T`, or of a type derived from it; null when there is none. This is how behaviours on one entity work together |
-| `Entity.GetBehaviours()`, `Entity.RemoveBehaviour(Behaviour)` | every behaviour on the entity, in order; takes one off, running its `OnDisable` and `OnDestroy` |
+| `Entity.AddBehavior<T>(Arguments...)` | makes a `T` with the arguments and puts it on the entity, after its others; the entity owns it, and it is set up and starts at the next step |
+| `Entity.FindBehavior<T>()`, `Behavior.FindBehavior<T>()` | the entity's first behavior of type `T`, or of a type derived from it; null when there is none. This is how behaviors on one entity work together |
+| `Entity.GetBehaviors()`, `Entity.RemoveBehavior(Behavior)` | every behavior on the entity, in order; takes one off, running its `OnDisable` and `OnDestroy` |
 | `GetEntity()`, `GetWorld()` | the entity it is on, and its world |
 | `SetEnabled(bOn)`, `IsEnabled()` | turns it off and on: while off it neither starts nor runs, but stays on its entity |
 | `SetTickGroup(Group)` | in the constructor: when in a step it runs; `PrePhysics` when not set |
 
-A behaviour's `MPROPERTY` variables are saved in [scenes](Scenes.md) and [prefabs](Prefabs.md), with an instance's changes, and copied into the play world, once its type is [registered](Reflection.md#components-and-behaviours-in-tools) as a component's is.
+A behavior's `MPROPERTY` variables are saved in [scenes](Scenes.md) and [prefabs](Prefabs.md), with an instance's changes, and copied into the play world, once its type is [registered](Reflection.md#components-and-behaviors-in-tools) as a component's is.
 
 | Tick group | For |
 | --- | --- |
@@ -176,11 +176,11 @@ A behaviour's `MPROPERTY` variables are saved in [scenes](Scenes.md) and [prefab
 | `PostPhysics` | what needs where things ended up: hits, scores, placing sprites |
 | `Late` | after the world transforms are up to date: cameras |
 
-In each group, the subsystems run first, then the behaviours, in the order they were added, whichever entity they are on. A behaviour runs only while it is on and its entity is [active](#entities-and-components). A behaviour added during a step starts in the next one. When a behaviour is removed during a step, it leaves its entity and its `OnDisable` and `OnDestroy` run at once, and nothing of it runs again; but the world keeps it until the end of the step, so a pointer to it stays good until then.
+In each group, the subsystems run first, then the behaviors, in the order they were added, whichever entity they are on. A behavior runs only while it is on and its entity is [active](#entities-and-components). A behavior added during a step starts in the next one. When a behavior is removed during a step, it leaves its entity and its `OnDisable` and `OnDestroy` run at once, and nothing of it runs again; but the world keeps it until the end of the step, so a pointer to it stays good until then.
 
 ## Subsystems
 
-A subsystem is a manager there is one of, which other code finds by its type: a score keeper, a spawner, a save system, the physics. It is not on an entity. It runs each step of its tick group, before the behaviours, and gets the world it runs in:
+A subsystem is a manager there is one of, which other code finds by its type: a score keeper, a spawner, a save system, the physics. It is not on an entity. It runs each step of its tick group, before the behaviors, and gets the world it runs in:
 
 | Scope | Added with | Lives |
 | --- | --- | --- |
@@ -233,11 +233,11 @@ Tweens run in game time: they pause with the world, follow `p.TimeScale`, and st
 Each fixed step, after the game's `OnFixedUpdate`:
 
 1. the previous step's world transforms are kept, for blending;
-2. subsystems and behaviours added since the last step start (`OnStart`): subsystems first;
-3. the `PrePhysics` group, the `Physics` group, then the `PostPhysics` group, each its subsystems, then its behaviours;
+2. subsystems and behaviors added since the last step start (`OnStart`): subsystems first;
+3. the `PrePhysics` group, the `Physics` group, then the `PostPhysics` group, each its subsystems, then its behaviors;
 4. world transforms are computed;
 5. the `Late` group;
-6. queued destruction, and the behaviours removed in the step are let go.
+6. queued destruction, and the behaviors removed in the step are let go.
 
 Each frame, after the game's `OnUpdate`, `World.Update(DeltaTime)` runs the same order with `OnUpdate` and real time, without keeping previous transforms. `DeltaTime` follows `p.TimeScale`.
 
@@ -267,7 +267,7 @@ clear → the active camera → the game's OnRenderBackground → the world's sp
 
 ## Worlds in tools
 
-The engine's components are [reflected](Reflection.md): name, transform (its `Local`), sprite and camera. The application's component registry, `Application.GetComponentTypes()`, lists them for tools and [scenes](Scenes.md), and a game registers its own components there in a static `RegisterComponents` ([how](Reflection.md#components-and-behaviours-in-tools)).
+The engine's components are [reflected](Reflection.md): name, transform (its `Local`), sprite and camera. The application's component registry, `Application.GetComponentTypes()`, lists them for tools and [scenes](Scenes.md), and a game registers its own components there in a static `RegisterComponents` ([how](Reflection.md#components-and-behaviors-in-tools)).
 
 An entity placed in a scene has a lasting id: `Entity.GetId()`, `World.FindById(Id)` and `World.GetAuthoredEntities()`; components point at other entities with `FEntityRef`. [Scenes](Scenes.md#entity-ids-and-references) describes them. `World.Clear()` destroys every entity, as the editor does before it opens another scene.
 
@@ -283,7 +283,7 @@ A test makes a world of its own and steps it:
 TUniquePtr<MWorld> World = MWorld::Create();
 const MEntity Rock = World->CreateEntity("Rock");
 Rock.Add<FTransformComponent>();
-Rock.AddBehaviour<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
+Rock.AddBehavior<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
 World->FixedUpdate(1.0f);
 CHECK(Rock.Get<FTransformComponent>().World.Location.Equals({50.0f, 0.0f, 0.0f}));
 ```
@@ -292,6 +292,6 @@ Moon Miner's rule tests run whole runs this way, and a recorded test runs five s
 
 ## What comes next
 
-- Behaviours in Details as their own blocks, with an **Enabled** switch, and in their own part of the **Add** menu.
-- Events on components that behaviours bind to, such as a body's overlaps, so a behaviour hears only about its own entity.
+- Behaviors in Details as their own blocks, with an **Enabled** switch, and in their own part of the **Add** menu.
+- Events on components that behaviors bind to, such as a body's overlaps, so a behavior hears only about its own entity.
 - A real camera with a view and a projection (step 7).

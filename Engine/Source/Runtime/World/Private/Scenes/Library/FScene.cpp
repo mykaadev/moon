@@ -59,22 +59,22 @@ class FSceneText final
 public: // Functions
     FSceneText() = delete;
 
-    /** The tables of Entity's components under Prefix, such as "Components": with a Base, only what differs from it, and none for a component that differs in nothing. Components come in registration order, then behaviours in the entity's order, which loading keeps */
+    /** The tables of Entity's components under Prefix, such as "Components": with a Base, only what differs from it, and none for a component that differs in nothing. Components come in registration order, then behaviors in the entity's order, which loading keeps */
     [[nodiscard]] static FString WriteComponents(MEntity Entity, MEntity Base, const MComponentRegistry& Types, FStringView Prefix)
     {
         FString Text;
         for (const FComponentType& Type : Types.GetTypes())
         {
-            if (!Type.bBehaviour && Type.Struct != &FReflection::GetStruct<FNameComponent>())
+            if (!Type.bBehavior && Type.Struct != &FReflection::GetStruct<FNameComponent>())
             {
                 WriteComponent(Text, Type, Entity, Base, Prefix);
             }
         }
-        for (MBehaviour* const Behaviour : Entity.GetBehaviours())
+        for (MBehavior* const Behavior : Entity.GetBehaviors())
         {
             for (const FComponentType& Type : Types.GetTypes())
             {
-                if (Type.bBehaviour && Type.Find(Entity) == dynamic_cast<void*>(Behaviour))
+                if (Type.bBehavior && Type.Find(Entity) == dynamic_cast<void*>(Behavior))
                 {
                     WriteComponent(Text, Type, Entity, Base, Prefix);
                 }

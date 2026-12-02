@@ -34,7 +34,7 @@ public: // Variables
     static constexpr FStringView MiningRangeCategory = "mining.range";
 
 public: // Functions
-    /** A behaviour that follows Look */
+    /** A behavior that follows Look */
     explicit MMoonMinerLook(FMoonMinerLookState& InLook);
 
     /** Moves the camera, shows the ship and the flame, and sizes the crystals, after each step of the rules */

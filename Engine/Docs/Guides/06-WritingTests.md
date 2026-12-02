@@ -20,7 +20,7 @@ Add a test only when it protects something real:
 
 ## Step 2: Keep the rules apart from the drawing
 
-Game rules are easiest to test when they know nothing of keys and drawing. On the [world](../Reference/World.md), rules are behaviours on entities, or subsystems for rules over the whole world; the game hands them the controls and the engine draws the sprites. A test makes a world of its own, adds them, and steps it:
+Game rules are easiest to test when they know nothing of keys and drawing. On the [world](../Reference/World.md), rules are behaviors on entities, or subsystems for rules over the whole world; the game hands them the controls and the engine draws the sprites. A test makes a world of its own, adds them, and steps it:
 
 ```cpp
 TUniquePtr<MWorld> World = MWorld::Create();

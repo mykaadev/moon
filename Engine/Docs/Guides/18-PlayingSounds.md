@@ -56,7 +56,7 @@ else if (!bThrusting)
 
 ## 5. Play a sound when bodies touch
 
-The physics reports the bodies that began to touch in each step. A [scene subsystem](../Reference/World.md#subsystems) in the `PostPhysics` group reads them all in one loop and plays a bump for each ball that touched something, a ball being an entity with the `MBallHits` behaviour of [guide 17](17-MakingThingsCollide.md):
+The physics reports the bodies that began to touch in each step. A [scene subsystem](../Reference/World.md#subsystems) in the `PostPhysics` group reads them all in one loop and plays a bump for each ball that touched something, a ball being an entity with the `MBallHits` behavior of [guide 17](17-MakingThingsCollide.md):
 
 ```cpp
 class MBumpSounds final : public MSubsystem
@@ -68,7 +68,7 @@ public:
     {
         for (const FContact2D& Contact : World.GetSubsystem<MPhysics2D>()->GetContacts())
         {
-            if (Contact.A.FindBehaviour<MBallHits>() != nullptr || Contact.B.FindBehaviour<MBallHits>() != nullptr)
+            if (Contact.A.FindBehavior<MBallHits>() != nullptr || Contact.B.FindBehavior<MBallHits>() != nullptr)
             {
                 Audio.Play(Sound, {.Volume = 0.7f});
             }

@@ -18,7 +18,7 @@ Step-by-step pages: what to do, in what order.
 | 8 | [Adding a Third-Party Library](Guides/08-AddingAThirdPartyLibrary.md) | use an external library |
 | 9 | [Settings and the Console](Guides/09-SettingsAndConsole.md) | change settings while the game runs; add settings and console commands |
 | 10 | [Input Actions](Guides/10-InputActions.md) | read actions instead of keys; keyboard, mouse and gamepad bindings in data |
-| 11 | [Building on the World](Guides/11-BuildingOnTheWorld.md) | entities, components, behaviours and subsystems; sprites and cameras; headless tests |
+| 11 | [Building on the World](Guides/11-BuildingOnTheWorld.md) | entities, components, behaviors and subsystems; sprites and cameras; headless tests |
 | 12 | [Using the Editor](Guides/12-UsingTheEditor.md) | open a project's editor, add and move entities, play the game inside it, pause and step it |
 | 13 | [Reflecting Components](Guides/13-ReflectingComponents.md) | mark a component's members with `MPROPERTY`, register it, and edit it in Details |
 | 14 | [Commands and Undo](Guides/14-CommandsAndUndo.md) | build a scene with the command palette, the console and `-Exec`, then look at its history and undo it |
@@ -34,11 +34,11 @@ How each part works. Look things up here; you do not need to read these in order
 | Reference | Covers |
 | --- | --- |
 | [Architecture](Reference/Architecture.md) | folders, modules, programs, how a game build includes the engine, the frame loop |
-| [A Trip to the Moon](Reference/ATripToTheMoon.md) | what runs, in order, from a game's `main()` to its first behaviour, and where each step is in the code |
+| [A Trip to the Moon](Reference/ATripToTheMoon.md) | what runs, in order, from a game's `main()` to its first behavior, and where each step is in the code |
 | [Build System](Reference/BuildSystem.md) | `engine_module`, `engine_program`, `engine_project`, configurations, `Build.sh` |
 | [Core Types](Reference/CoreTypes.md) | `TArray`, `FString`, `TMap`, `TOptional`, `TUniquePtr`, `TResult`... and why the engine has its own |
 | [Core Utilities](Reference/CoreUtilities.md) | logging, checks, errors, files and paths, GUIDs, command line, threading, math, random numbers |
-| [World](Reference/World.md) | entities, components, behaviours, subsystems, transforms, sprites and cameras |
+| [World](Reference/World.md) | entities, components, behaviors, subsystems, transforms, sprites and cameras |
 | [Reflection](Reference/Reflection.md) | `MPROPERTY` and `MSTRUCT`, property kinds, reading types, saving as TOML, the component registry |
 | [Commands and Undo](Reference/Commands.md) | the command registry, every command, command lines, transactions, the palette and History |
 | [Scenes](Reference/Scenes.md) | scene folders and object files, entity ids and references, the startup scene, saving in the editor |

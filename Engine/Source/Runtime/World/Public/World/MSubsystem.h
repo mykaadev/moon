@@ -6,7 +6,7 @@
 // A manager there is one of, which other code finds by its type: a score keeper, a spawner, a
 // save system, the physics. A scene subsystem belongs to one world and lives as long as it; a
 // session subsystem lives across the whole session, through every world the program makes, such
-// as when Play stops or another scene opens. Each runs in its tick group, before the behaviours
+// as when Play stops or another scene opens. Each runs in its tick group, before the behaviors
 // of the entities:
 //
 //     World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics);              // a scene subsystem

@@ -65,10 +65,10 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetConsole()` | [the console](#the-console): its commands and output |
 | `GetWorld()` | the game's [world](World.md), with the [2D physics](Physics2D.md) in it; the application steps it after `OnFixedUpdate` and `OnUpdate`, and draws its sprites |
 | `GetSession()` | the [session](World.md#subsystems): subsystems that every world of the application runs, and that outlive each world |
-| `GetComponentTypes()` | the [component types](Reflection.md#components-and-behaviours-in-tools) that tools can show, edit and save; a game registers its own in a static `RegisterComponents` |
+| `GetComponentTypes()` | the [component types](Reflection.md#components-and-behaviors-in-tools) that tools can show, edit and save; a game registers its own in a static `RegisterComponents` |
 | `SetWorldRunning(bRunning)`, `IsWorldRunning()` | stop or resume stepping the game's world; the client's callbacks still run. The editor pauses a game this way |
 | `StepWorld()`, `IsWorldSteppingNow()` | while stopped, one fixed step of the world at the next fixed step; whether the world steps in the fixed step that runs now |
-| `ResetWorld()` | replace the game's world with an empty one; the old world's behaviours (with their `OnDestroy`) and scene subsystems end at once; the session's subsystems stay. The editor starts and ends play this way |
+| `ResetWorld()` | replace the game's world with an empty one; the old world's behaviors (with their `OnDestroy`) and scene subsystems end at once; the session's subsystems stay. The editor starts and ends play this way |
 | `LoadScene(SceneAsset)` | add the entities of a [scene](Scenes.md) to the game's world; returns how many |
 | `GetStartupData()` | the values of the project's startup data, or null when it has none |
 | `GetCommandLine()` | the command line, an [`MCommandLine`](CoreUtilities.md#command-line-mcommandline), for options of your own (`-Play`, `-Seed=3`) |

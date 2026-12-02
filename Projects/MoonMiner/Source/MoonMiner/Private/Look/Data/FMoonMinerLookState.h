@@ -24,7 +24,7 @@
 #include "World/Library/FTopDownPlane.h"
 #include "Game/GameTypes.h"
 
-// What the look of the world depends on. The game writes it; its look behaviour reads it
+// What the look of the world depends on. The game writes it; its look behavior reads it
 struct FMoonMinerLookState final
 {
     /** The run whose entities the look follows */

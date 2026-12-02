@@ -87,7 +87,7 @@ public: // Functions
     /** True when the world takes a step in the fixed step that runs now: always while it runs, once after StepWorld while it is stopped */
     [[nodiscard]] bool IsWorldSteppingNow() const { return bWorldRunning || bWorldStepPending; }
 
-    /** Replaces the game's world with an empty one; the old world's behaviours and world subsystems end now; the session's subsystems stay. An editor starts and ends play this way */
+    /** Replaces the game's world with an empty one; the old world's behaviors and world subsystems end now; the session's subsystems stay. An editor starts and ends play this way */
     void ResetWorld();
 
     /** Sets Name to Value in the user's settings and saves them, so the choice lasts between runs; a failure shows as a notice */

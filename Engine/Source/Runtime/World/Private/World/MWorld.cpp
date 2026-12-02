@@ -139,26 +139,26 @@ void MEntity::Destroy() const
     }
 }
 
-TArray<MBehaviour*> MEntity::GetBehaviours() const
+TArray<MBehavior*> MEntity::GetBehaviors() const
 {
-    TArray<MBehaviour*> Behaviours;
-    if (const FBehaviourListComponent* const List = IsValid() ? Find<FBehaviourListComponent>() : nullptr)
+    TArray<MBehavior*> Behaviors;
+    if (const FBehaviorListComponent* const List = IsValid() ? Find<FBehaviorListComponent>() : nullptr)
     {
-        for (const TUniquePtr<MBehaviour>& Behaviour : List->Behaviours)
+        for (const TUniquePtr<MBehavior>& Behavior : List->Behaviors)
         {
-            Behaviours.Add(Behaviour.Get());
+            Behaviors.Add(Behavior.Get());
         }
     }
-    return Behaviours;
+    return Behaviors;
 }
 
-void MEntity::RemoveBehaviour(MBehaviour& Behaviour) const
+void MEntity::RemoveBehavior(MBehavior& Behavior) const
 {
-    ENGINE_CHECKF(Behaviour.GetEntity() == *this, "MEntity::RemoveBehaviour was given a behaviour of another entity.");
-    World->DetachBehaviour(Behaviour);
+    ENGINE_CHECKF(Behavior.GetEntity() == *this, "MEntity::RemoveBehavior was given a behavior of another entity.");
+    World->DetachBehavior(Behavior);
     if (!World->bStepping && World->IterationDepth == 0)
     {
-        World->ReleaseRemovedBehaviours();
+        World->ReleaseRemovedBehaviors();
     }
 }
 
@@ -169,12 +169,12 @@ TUniquePtr<MWorld> MWorld::Create()
 
 MWorld::~MWorld()
 {
-    // Behaviours see the world end; what they destroy in OnDestroy waits for a step that never comes
+    // Behaviors see the world end; what they destroy in OnDestroy waits for a step that never comes
     bStepping = true;
-    const TArray<MBehaviour*> Ending = Scheduled;
-    for (MBehaviour* const Behaviour : Ending)
+    const TArray<MBehavior*> Ending = Scheduled;
+    for (MBehavior* const Behavior : Ending)
     {
-        DetachBehaviour(*Behaviour);
+        DetachBehavior(*Behavior);
     }
     Scheduled.Clear();
     Removed.Clear();
@@ -221,7 +221,7 @@ void MWorld::Clear()
     {
         DestroyNow(Entity);
     }
-    ReleaseRemovedBehaviours();
+    ReleaseRemovedBehaviors();
 }
 
 MEntity MWorld::FindById(FEntityId Id)
@@ -274,7 +274,7 @@ void MWorld::DestroyEntity(MEntity Entity)
         return;
     }
     DestroyNow(Entity);
-    ReleaseRemovedBehaviours();
+    ReleaseRemovedBehaviors();
 }
 
 int32 MWorld::GetEntityCount() const
@@ -359,18 +359,18 @@ void MWorld::StartNew()
         }
     }
 
-    // Then the behaviours, in three rounds so each sees the others set up: OnSetup, then OnEnable or
+    // Then the behaviors, in three rounds so each sees the others set up: OnSetup, then OnEnable or
     // OnDisable, then OnStart. What these calls add goes through the same rounds in this pass
     for (int32 Seen = -1; Seen != Scheduled.Num();)
     {
         Seen = Scheduled.Num();
         for (int32 Index = 0; Index < Scheduled.Num(); ++Index)
         {
-            MBehaviour& Behaviour = *Scheduled[Index];
-            if (!Behaviour.bSetUp && !Behaviour.bRemoved && Behaviour.Entity.IsActive())
+            MBehavior& Behavior = *Scheduled[Index];
+            if (!Behavior.bSetUp && !Behavior.bRemoved && Behavior.Entity.IsActive())
             {
-                Behaviour.bSetUp = true;
-                Behaviour.OnSetup();
+                Behavior.bSetUp = true;
+                Behavior.OnSetup();
             }
         }
         for (int32 Index = 0; Index < Scheduled.Num(); ++Index)
@@ -379,29 +379,29 @@ void MWorld::StartNew()
         }
         for (int32 Index = 0; Index < Scheduled.Num(); ++Index)
         {
-            MBehaviour& Behaviour = *Scheduled[Index];
-            if (Behaviour.bRunning && !Behaviour.bStarted && !Behaviour.bRemoved)
+            MBehavior& Behavior = *Scheduled[Index];
+            if (Behavior.bRunning && !Behavior.bStarted && !Behavior.bRemoved)
             {
-                Behaviour.bStarted = true;
-                Behaviour.OnStart();
+                Behavior.bStarted = true;
+                Behavior.OnStart();
             }
         }
     }
 }
 
-void MWorld::UpdateRunning(MBehaviour& Behaviour)
+void MWorld::UpdateRunning(MBehavior& Behavior)
 {
-    const bool bShouldRun = Behaviour.bSetUp && !Behaviour.bRemoved && Behaviour.bEnabled && Behaviour.Entity.IsActive();
-    if (bShouldRun != Behaviour.bRunning)
+    const bool bShouldRun = Behavior.bSetUp && !Behavior.bRemoved && Behavior.bEnabled && Behavior.Entity.IsActive();
+    if (bShouldRun != Behavior.bRunning)
     {
-        Behaviour.bRunning = bShouldRun;
+        Behavior.bRunning = bShouldRun;
         if (bShouldRun)
         {
-            Behaviour.OnEnable();
+            Behavior.OnEnable();
         }
         else
         {
-            Behaviour.OnDisable();
+            Behavior.OnDisable();
         }
     }
 }
@@ -430,74 +430,74 @@ void MWorld::RunGroup(ETickGroup Group, bool bFixed, float DeltaTime)
         }
     }
 
-    // Then the entities' behaviours of the group, in the order they were added; those added in this step wait for the next
+    // Then the entities' behaviors of the group, in the order they were added; those added in this step wait for the next
     const int32 Count = Scheduled.Num();
     for (int32 Index = 0; Index < Count; ++Index)
     {
-        MBehaviour& Behaviour = *Scheduled[Index];
-        if (Behaviour.TickGroup != Group || !Behaviour.bStarted || !Behaviour.bRunning || Behaviour.bRemoved || !Behaviour.bEnabled || !Behaviour.Entity.IsActive())
+        MBehavior& Behavior = *Scheduled[Index];
+        if (Behavior.TickGroup != Group || !Behavior.bStarted || !Behavior.bRunning || Behavior.bRemoved || !Behavior.bEnabled || !Behavior.Entity.IsActive())
         {
             continue;
         }
         if (bFixed)
         {
-            Behaviour.OnFixedUpdate(DeltaTime);
+            Behavior.OnFixedUpdate(DeltaTime);
         }
         else
         {
-            Behaviour.OnUpdate(DeltaTime);
+            Behavior.OnUpdate(DeltaTime);
         }
     }
 }
 
-void MWorld::AttachBehaviour(MEntity Entity, TUniquePtr<MBehaviour> Behaviour)
+void MWorld::AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior)
 {
-    Behaviour->Entity = Entity;
-    Scheduled.Add(Behaviour.Get());
-    FBehaviourListComponent* List = Entity.Find<FBehaviourListComponent>();
+    Behavior->Entity = Entity;
+    Scheduled.Add(Behavior.Get());
+    FBehaviorListComponent* List = Entity.Find<FBehaviorListComponent>();
     if (List == nullptr)
     {
-        List = &Entity.Add<FBehaviourListComponent>();
+        List = &Entity.Add<FBehaviorListComponent>();
     }
-    List->Behaviours.Add(MoveTemp(Behaviour));
+    List->Behaviors.Add(MoveTemp(Behavior));
 }
 
-void MWorld::DetachBehaviour(MBehaviour& Behaviour)
+void MWorld::DetachBehavior(MBehavior& Behavior)
 {
-    if (Behaviour.bRemoved)
+    if (Behavior.bRemoved)
     {
         return;
     }
-    Behaviour.bRemoved = true;
+    Behavior.bRemoved = true;
 
     // Off the entity first, so the calls below see it gone; the world keeps it until the step ends
-    FBehaviourListComponent* const List = Behaviour.Entity.IsValid() ? Behaviour.Entity.Find<FBehaviourListComponent>() : nullptr;
-    ENGINE_CHECKF(List != nullptr, "A behaviour's entity has no list of behaviours.");
-    for (int32 Index = 0; Index < List->Behaviours.Num(); ++Index)
+    FBehaviorListComponent* const List = Behavior.Entity.IsValid() ? Behavior.Entity.Find<FBehaviorListComponent>() : nullptr;
+    ENGINE_CHECKF(List != nullptr, "A behavior's entity has no list of behaviors.");
+    for (int32 Index = 0; Index < List->Behaviors.Num(); ++Index)
     {
-        if (List->Behaviours[Index].Get() == &Behaviour)
+        if (List->Behaviors[Index].Get() == &Behavior)
         {
-            Removed.Add(MoveTemp(List->Behaviours[Index]));
-            List->Behaviours.RemoveAt(Index);
+            Removed.Add(MoveTemp(List->Behaviors[Index]));
+            List->Behaviors.RemoveAt(Index);
             break;
         }
     }
-    if (Behaviour.bRunning)
+    if (Behavior.bRunning)
     {
-        Behaviour.bRunning = false;
-        Behaviour.OnDisable();
+        Behavior.bRunning = false;
+        Behavior.OnDisable();
     }
-    if (Behaviour.bSetUp)
+    if (Behavior.bSetUp)
     {
-        Behaviour.OnDestroy();
+        Behavior.OnDestroy();
     }
 }
 
-void MWorld::ReleaseRemovedBehaviours()
+void MWorld::ReleaseRemovedBehaviors()
 {
     if (!Removed.IsEmpty())
     {
-        Scheduled.RemoveAll([](const MBehaviour* Behaviour) { return Behaviour->bRemoved; });
+        Scheduled.RemoveAll([](const MBehavior* Behavior) { return Behavior->bRemoved; });
         Removed.Clear();
     }
 }
@@ -549,7 +549,7 @@ void MWorld::ApplyPendingDestroys()
     {
         DestroyNow(Entity);
     }
-    ReleaseRemovedBehaviours();
+    ReleaseRemovedBehaviors();
 }
 
 void MWorld::DestroyNow(MEntity Entity)
@@ -573,11 +573,11 @@ void MWorld::DestroyNow(MEntity Entity)
         DestroyNow(Child);
     }
 
-    // Its behaviours go first, in order, each seeing its entity still there. The list is found
+    // Its behaviors go first, in order, each seeing its entity still there. The list is found
     // again each time, because what their OnDestroy adds can move the lists in memory
-    for (const FBehaviourListComponent* List = Entity.Find<FBehaviourListComponent>(); List != nullptr && !List->Behaviours.IsEmpty(); List = Entity.Find<FBehaviourListComponent>())
+    for (const FBehaviorListComponent* List = Entity.Find<FBehaviorListComponent>(); List != nullptr && !List->Behaviors.IsEmpty(); List = Entity.Find<FBehaviorListComponent>())
     {
-        DetachBehaviour(*List->Behaviours[0]);
+        DetachBehavior(*List->Behaviors[0]);
     }
     if (!Entity.IsValid())
     {

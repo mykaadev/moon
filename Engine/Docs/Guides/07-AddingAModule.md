@@ -70,7 +70,7 @@ Platform-only dependencies go in `LINUX_DEPS` or `WINDOWS_DEPS`.
 | --- | --- |
 | `Core` | engine types, logging, files, math, random numbers |
 | `Assets` | asset ids, `.meta` files, the asset registry, data files ([Assets](../Reference/Assets.md)) |
-| `World` | worlds, entities, components, behaviours, subsystems, scenes and prefabs ([World](../Reference/World.md)) |
+| `World` | worlds, entities, components, behaviors, subsystems, scenes and prefabs ([World](../Reference/World.md)) |
 | `Physics2D` | 2D bodies, colliders and contacts ([Physics2D](../Reference/Physics2D.md)) |
 | `UI` | the UI layer: style, fonts, icons, widgets ([UI](../Reference/UI.md)); `Engine` brings it along |
 | `Engine` | application, input, rendering, the asset manager, platform services ([Engine Module](../Reference/EngineModule.md)) |

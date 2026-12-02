@@ -176,12 +176,12 @@ public: // Functions
             View.NoMatchText = bChangedOnly && Search.IsEmpty() ? FString("Every value is at its default.") : FString("No property matches.");
         }
 
-        // Components that reflection does not describe, by name; the engine's own bookkeeping shows elsewhere, and the behaviours show as their own blocks
+        // Components that reflection does not describe, by name; the engine's own bookkeeping shows elsewhere, and the behaviors show as their own blocks
         if (!bFilters)
         {
             for (const FString& Name : Editor.GetShownWorld().GetComponentNames(Entity))
             {
-                if (!Shown.Contains(Name) && !Name.Contains("MEntity") && !Name.Contains("FParentComponent") && !Name.Contains("FBehaviourListComponent"))
+                if (!Shown.Contains(Name) && !Name.Contains("MEntity") && !Name.Contains("FParentComponent") && !Name.Contains("FBehaviorListComponent"))
                 {
                     View.Others.Add(Name);
                 }
@@ -249,7 +249,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
     View.Icon = Entity.Has<FCameraComponent>() ? EUIIcon::Scene : (Entity.Has<FSpriteComponent>() ? EUIIcon::Sprite : EUIIcon::Entity);
     View.Name = FString(Entity.GetName());
     View.bActive = Entity.IsActiveSelf();
-    View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf() ? FStringView("An entity that is off is not drawn, nor are its children, and their behaviours do not run")
+    View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf() ? FStringView("An entity that is off is not drawn, nor are its children, and their behaviors do not run")
                                                                              : FStringView("On, but a parent is off, so it does not run"));
     View.bHasId = Entity.GetId().IsValid();
     View.IdText = View.bHasId ? Entity.GetId().ToString() : FString("none: made by the game while it plays");

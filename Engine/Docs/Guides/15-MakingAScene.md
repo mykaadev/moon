@@ -39,10 +39,10 @@ Build and run the game: its log says `Loaded the scene Showcase (4 entities)`, t
 
 ## Step 4: Point at another entity
 
-A component or behaviour that refers to another entity holds an `FEntityRef`, which saves the entity's id and finds it again after loading. Add one to the drift behaviour of [guide 13](13-ReflectingComponents.md):
+A component or behavior that refers to another entity holds an `FEntityRef`, which saves the entity's id and finds it again after loading. Add one to the drift behavior of [guide 13](13-ReflectingComponents.md):
 
 ```cpp
-class MDrift final : public MBehaviour
+class MDrift final : public MBehavior
 {
 public:
     void OnFixedUpdate(float FixedDeltaTime) override

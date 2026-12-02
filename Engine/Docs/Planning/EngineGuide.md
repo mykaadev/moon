@@ -8,7 +8,7 @@
 
 - **Runtime first:** a game runs without the editor, authoring tools or AI integration.
 - **Game first:** the engine grows out of real games, not ahead of them. Every feature names the game or tool that needs it.
-- **Composition first:** entities are assembled from components, which hold data, and behaviours, scripts that hold the logic.
+- **Composition first:** entities are assembled from components, which hold data, and behaviors, scripts that hold the logic.
 - **Agent-native:** people, scripts and AI use the same authoring operations, and everything a window can do, a command line can do.
 - **Persistent identity:** references survive renaming and moving assets and objects.
 - **One vocabulary:** prefixed type names, engine-owned containers and strings, the same module layout everywhere.
@@ -55,7 +55,7 @@ Gameplay runs on one thread, and its results never depend on how many threads th
 
 | Work | Thread | When |
 | --- | --- | --- |
-| Gameplay, the world's behaviours and subsystems | the main thread | always |
+| Gameplay, the world's behaviors and subsystems | the main thread | always |
 | Audio mixing | SDL's audio thread | built |
 | Loading and streaming: reading files, decoding images and sounds | worker threads, as requests that hand back results | textures built; sounds with streamed music |
 | Physics' inner work | worker threads, through Box2D's (and later Box3D's) task callbacks | built |
@@ -125,17 +125,17 @@ The engine provides a vocabulary for making games while staying recognizable C++
 EnTT, used privately inside `MWorld`. Entities have no inheritance hierarchy.
 
 - An authored entity has an immutable `FEntityId`; a runtime entity has a generation-checked handle tied to its world.
-- Components are plain data; behaviours are scripts stacked on an entity, and subsystems are managers.
+- Components are plain data; behaviors are scripts stacked on an entity, and subsystems are managers.
 - A component that points at another entity uses `FEntityRef`, never a raw handle.
 - Transforms support parent-child hierarchies, reject cycles, and define local and world transforms explicitly.
 - Structural changes during iteration are queued and applied afterwards.
 - The world owns entity and component lifetimes; no raw ECS handle is ever saved.
 - Editor and play worlds are separate; stopping play discards simulation changes.
 
-Gameplay is behaviours, scripts on one entity that stack and work together, in C++ always and later in a script language too. A subsystem is a separate manager there is one of, in a scene or across the session:
+Gameplay is behaviors, scripts on one entity that stack and work together, in C++ always and later in a script language too. A subsystem is a separate manager there is one of, in a scene or across the session:
 
 ```cpp
-class MPlayerMovement final : public MBehaviour
+class MPlayerMovement final : public MBehavior
 {
 public:
     void OnSetup() override;
@@ -147,12 +147,12 @@ public:
     float Speed = 600.0f;     // next: saved in scenes and prefabs, edited in Details
 };
 
-Player.AddBehaviour<MPlayerMovement>();
+Player.AddBehavior<MPlayerMovement>();
 
 class MScoreKeeper final : public MSubsystem { ... };
 ```
 
-Everything else that happens to an entity, such as a body's overlaps, is an event on the component it happens to, which a behaviour binds to in `OnStart`; the binding goes with the behaviour.
+Everything else that happens to an entity, such as a body's overlaps, is an event on the component it happens to, which a behavior binds to in `OnStart`; the binding goes with the behavior.
 
 The frame loop (already implemented for application clients) is:
 
@@ -327,7 +327,7 @@ All pinned by version and hash. A library that ships as a single header or a few
 
 Game first: write a small game, extract the engine from it, then grow that game until it uses every part of the engine.
 
-**The foundation is complete:** steps 0 to 3 and 5, with the editor shell of 2.5: the standalone engine and its projects, the world with behaviours and subsystems, reflection, scenes, nested prefabs, commands with undo, and the command-line tool. The UI layer (1.5) waits only on its exit test, a long working session with the layouts. The steps after it grow the example (4), then the editor (6) and 3D (7).
+**The foundation is complete:** steps 0 to 3 and 5, with the editor shell of 2.5: the standalone engine and its projects, the world with behaviors and subsystems, reflection, scenes, nested prefabs, commands with undo, and the command-line tool. The UI layer (1.5) waits only on its exit test, a long working session with the layouts. The steps after it grow the example (4), then the editor (6) and 3D (7).
 
 - [x] **0. Toolchain and window:** build helpers, presets, build script, sanitizers, doctest, SDL3 window, input, logging, math.
 - [x] **0.5 Engine foundations:** engine-owned core types; standalone engine with separate game projects; project descriptors and templates; the Launcher (create, open, build, run) with a headless mode; ImGui in every application; fixed-step loop with interpolation; processes, file dialogs, screenshots.
@@ -335,7 +335,7 @@ Game first: write a small game, extract the engine from it, then grow that game 
   *Done:* Moon Miner (`Projects/MoonMiner`), play-tested, with rule tests and an autopilot run. Sprites load with SDL's PNG loader and text uses stb_truetype, so no extra libraries came in. A minimal asset slice moved forward from step 3: asset ids, `.meta` files, the asset registry, data files and the project's startup data.
 - [ ] **1.5 UI layer:** the [UI Framework](Decisions/UIFramework.md): one style and one widget library on Dear ImGui for every tool, debug panel and plugin, following the approved [design canvas](UI/README.md). Exit test: the Launcher and the debug panels use only the layer; dockable panels with saved layouts work.
   *Status:* in progress. Built: the UI module with the design's tokens, embedded fonts and icons, the core widgets, Launcher v2; the panel registry with docking; layouts saved per user, with presets, named layouts and the tab menu; the developer overlay (F1) with Stats, Output Log and Insights in every game. The Launcher and the overlay draw only with the layer. Left for the exit test: the layouts checked by hand over a long working session.
-- [x] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, behaviours (later `MBehaviour` and `MSubsystem`); action input (contexts, bindings); the in-game console with console variables and layered settings. Exit test: the game plays the same, and a headless simulation runs in tests.
+- [x] **2. Extract the engine:** move reusable game code into modules; `MWorld` with EnTT inside, hierarchy, behaviors (later `MBehavior` and `MSubsystem`); action input (contexts, bindings); the in-game console with console variables and layered settings. Exit test: the game plays the same, and a headless simulation runs in tests.
   *Done:* [World](../Reference/World.md) (Moon Miner runs on it, and a recorded test proves it plays bit for bit the same, headless), [Input](../Reference/Input.md), [Settings](../Reference/Settings.md) and [the console](../Reference/EngineModule.md#the-console). The test runner panel and the standalone Insights viewer moved to the [backlog](Backlog.md), so the foundations and the editor come first.
 - [x] **2.5 Editor shell** (the foundations come first; their order is UI review, editor shell, reflection, commands and undo, scenes): `<Project>Editor` opened from the Launcher; the canvas's Main layout with the viewport, Outliner, Details and Content Browser; an edit world, and Play running the game in its own world inside the viewport, with Pause and Step. Exit test: play Moon Miner in its editor, pause, step, inspect and stop.
   *Foundations:* done, all five: the [UI review](UI/Review.md), the [editor shell](Decisions/EditorShell.md), [reflection](../Reference/Reflection.md), [commands and undo](Decisions/CommandsAndUndo.md) and [scenes](Decisions/Scenes.md).

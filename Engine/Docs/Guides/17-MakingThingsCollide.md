@@ -4,7 +4,7 @@
 
 Physics moves things and makes them bounce off each other, so your game code does not have to. In this guide you give a ball a body and a collider in the editor, build walls for it, watch it bounce when you play, then steer it and react to its hits from code.
 
-You need: a project's editor, as in [guide 12](12-UsingTheEditor.md), and a world with behaviours, as in [guide 11](11-BuildingOnTheWorld.md). [2D Physics](../Reference/Physics2D.md) describes everything this guide uses.
+You need: a project's editor, as in [guide 12](12-UsingTheEditor.md), and a world with behaviors, as in [guide 11](11-BuildingOnTheWorld.md). [2D Physics](../Reference/Physics2D.md) describes everything this guide uses.
 
 ## 1. Give a ball a body
 
@@ -35,11 +35,11 @@ Open **World Settings** and find **Gravity** under Physics. It is zero, as a top
 
 ## 4. Steer it from code
 
-Gameplay steers a body by setting its velocity before the physics steps, in a `PrePhysics` [behaviour](../Reference/World.md#behaviours-and-tick-groups):
+Gameplay steers a body by setting its velocity before the physics steps, in a `PrePhysics` [behavior](../Reference/World.md#behaviors-and-tick-groups):
 
 ```cpp
 // Pushes its ball toward where the player points
-class MBallSteer final : public MBehaviour
+class MBallSteer final : public MBehavior
 {
 public:
     void OnFixedUpdate(float FixedDeltaTime) override
@@ -52,21 +52,21 @@ public:
 };
 
 // In OnStart, on the ball
-Ball.AddBehaviour<MBallSteer>();
+Ball.AddBehavior<MBallSteer>();
 
 // In OnFixedUpdate: the aim for the next step
-Ball.FindBehaviour<MBallSteer>()->Aim = Application.GetInput().GetAxis2D(AimAction);
+Ball.FindBehavior<MBallSteer>()->Aim = Application.GetInput().GetAxis2D(AimAction);
 ```
 
 After each step, the physics writes the ball's new place into its transform and its new speed into `Velocity`, so the next step adds to the speed the ball really has. To put a body somewhere at once, set its transform instead, and set `bTeleport` so its sprite does not slide there.
 
 ## 5. React to hits
 
-The physics keeps the pairs that began to touch in the last step. A behaviour on the ball reads them after the physics, in the `PostPhysics` group:
+The physics keeps the pairs that began to touch in the last step. A behavior on the ball reads them after the physics, in the `PostPhysics` group:
 
 ```cpp
 // Turns its ball orange when it hits something
-class MBallHits final : public MBehaviour
+class MBallHits final : public MBehavior
 {
 public:
     MBallHits() { SetTickGroup(ETickGroup::PostPhysics); }

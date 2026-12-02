@@ -29,7 +29,7 @@
 class MMoonMinerSounds final : public MSubsystem
 {
 public: // Functions
-    /** A behaviour that follows State */
+    /** A behavior that follows State */
     explicit MMoonMinerSounds(FMoonMinerSoundState& InState);
 
     /** Starts and stops the loops, and plays what happened in the step */

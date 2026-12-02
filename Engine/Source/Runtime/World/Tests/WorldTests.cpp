@@ -14,10 +14,10 @@ struct FCounterComponent final
 };
 
 // Adds one to its entity's counter, and writes into a log when it starts, runs and goes
-class MCount : public MBehaviour
+class MCount : public MBehavior
 {
 public: // Functions
-    /** A behaviour in Group that writes Name into Log */
+    /** A behavior in Group that writes Name into Log */
     MCount(TArray<FString>& InLog, FStringView InName, ETickGroup Group = ETickGroup::PrePhysics)
         : Log(InLog), Name(InName)
     {
@@ -41,7 +41,7 @@ public: // Functions
     void OnDestroy() override { Log.Add(FString::Format("{} gone", Name)); }
 
 private: // Variables
-    /** Where the behaviour writes */
+    /** Where the behavior writes */
     TArray<FString>& Log;
 
     /** Its name in the log */
@@ -136,19 +136,19 @@ TEST_CASE("The component registry finds, adds and removes reflected components b
     CHECK(Registry.GetTypes().Num() == Count);
 }
 
-TEST_CASE("Behaviours sit on entities, start once, and run in each tick group in the order they were added")
+TEST_CASE("Behaviors sit on entities, start once, and run in each tick group in the order they were added")
 {
     TArray<FString> Log;
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Door = World->CreateEntity("Door");
     Door.Add<FCounterComponent>();
     const MEntity Lamp = World->CreateEntity("Lamp");
-    Door.AddBehaviour<MCount>(Log, "late", ETickGroup::Late);
-    Lamp.AddBehaviour<MCount>(Log, "pre", ETickGroup::PrePhysics);
-    Door.AddBehaviour<MCount>(Log, "post", ETickGroup::PostPhysics);
-    Door.AddBehaviour<MCount>(Log, "pre2", ETickGroup::PrePhysics);
+    Door.AddBehavior<MCount>(Log, "late", ETickGroup::Late);
+    Lamp.AddBehavior<MCount>(Log, "pre", ETickGroup::PrePhysics);
+    Door.AddBehavior<MCount>(Log, "post", ETickGroup::PostPhysics);
+    Door.AddBehavior<MCount>(Log, "pre2", ETickGroup::PrePhysics);
     CHECK(Log.IsEmpty());
-    CHECK(Door.GetBehaviours().Num() == 3);
+    CHECK(Door.GetBehaviors().Num() == 3);
 
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Log == TArray<FString>{"late start", "pre start", "post start", "pre2 start", "pre", "pre2", "post", "late"});
@@ -159,16 +159,16 @@ TEST_CASE("Behaviours sit on entities, start once, and run in each tick group in
     CHECK(Log == TArray<FString>{"pre", "pre2", "post", "late"});
 }
 
-TEST_CASE("A behaviour finds the others on its entity by type or base, and stops while it or its entity is off")
+TEST_CASE("A behavior finds the others on its entity by type or base, and stops while it or its entity is off")
 {
     TArray<FString> Log;
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Ship = World->CreateEntity("Ship");
-    MCount& Plain = Ship.AddBehaviour<MCount>(Log, "plain");
-    MSpecialCount& Special = Ship.AddBehaviour<MSpecialCount>(Log, "special");
-    CHECK(Ship.FindBehaviour<MSpecialCount>() == &Special);
-    CHECK(Ship.FindBehaviour<MCount>() == &Plain);
-    CHECK(Plain.FindBehaviour<MSpecialCount>() == &Special);
+    MCount& Plain = Ship.AddBehavior<MCount>(Log, "plain");
+    MSpecialCount& Special = Ship.AddBehavior<MSpecialCount>(Log, "special");
+    CHECK(Ship.FindBehavior<MSpecialCount>() == &Special);
+    CHECK(Ship.FindBehavior<MCount>() == &Plain);
+    CHECK(Plain.FindBehavior<MSpecialCount>() == &Special);
     CHECK(Plain.GetEntity() == Ship);
     CHECK(&Plain.GetWorld() == World.Get());
 
@@ -181,27 +181,27 @@ TEST_CASE("A behaviour finds the others on its entity by type or base, and stops
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Log == TArray<FString>{"special start", "plain", "special"});
 
-    // An inactive entity's behaviours wait
+    // An inactive entity's behaviors wait
     Log.SetNum(0);
     Ship.SetActive(false);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Log.IsEmpty());
 }
 
-TEST_CASE("A behaviour goes with its entity or when removed, running OnDestroy, and a step finishes before it is let go")
+TEST_CASE("A behavior goes with its entity or when removed, running OnDestroy, and a step finishes before it is let go")
 {
     TArray<FString> Log;
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Rock = World->CreateEntity("Rock");
-    MCount& First = Rock.AddBehaviour<MCount>(Log, "first");
-    Rock.AddBehaviour<MCount>(Log, "second");
+    MCount& First = Rock.AddBehavior<MCount>(Log, "first");
+    Rock.AddBehavior<MCount>(Log, "second");
     World->FixedUpdate(1.0f / 60.0f);
     Log.SetNum(0);
 
     // Removed outside a step: at once
-    Rock.RemoveBehaviour(First);
+    Rock.RemoveBehavior(First);
     CHECK(Log == TArray<FString>{"first gone"});
-    CHECK(Rock.GetBehaviours().Num() == 1);
+    CHECK(Rock.GetBehaviors().Num() == 1);
 
     // Its entity destroyed: OnDestroy runs, and nothing of it runs again
     Log.SetNum(0);
@@ -210,24 +210,24 @@ TEST_CASE("A behaviour goes with its entity or when removed, running OnDestroy, 
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Log == TArray<FString>{"second gone"});
 
-    // A behaviour that never started never gets OnDestroy
+    // A behavior that never started never gets OnDestroy
     const MEntity Star = World->CreateEntity("Star");
-    MCount& Unstarted = Star.AddBehaviour<MCount>(Log, "star");
+    MCount& Unstarted = Star.AddBehavior<MCount>(Log, "star");
     Log.SetNum(0);
-    Star.RemoveBehaviour(Unstarted);
+    Star.RemoveBehavior(Unstarted);
     CHECK(Log.IsEmpty());
 
-    // The world ending ends the behaviours still there
+    // The world ending ends the behaviors still there
     const MEntity Moon = World->CreateEntity("Moon");
-    Moon.AddBehaviour<MCount>(Log, "moon");
+    Moon.AddBehavior<MCount>(Log, "moon");
     World->FixedUpdate(1.0f / 60.0f);
     Log.SetNum(0);
     World.Reset();
     CHECK(Log == TArray<FString>{"moon gone"});
 }
 
-// A behaviour that logs every call of its lifecycle, and can add a partner in OnSetup
-class MLifecycle final : public MBehaviour
+// A behavior that logs every call of its lifecycle, and can add a partner in OnSetup
+class MLifecycle final : public MBehavior
 {
 public: // Functions
     MLifecycle(TArray<FString>& InLog, FString InName, bool bInAddPartner = false)
@@ -240,7 +240,7 @@ public: // Functions
         Log.Add(FString::Format("{} setup", Name));
         if (bAddPartner)
         {
-            GetEntity().AddBehaviour<MLifecycle>(Log, FString::Format("{}'s partner", Name));
+            GetEntity().AddBehavior<MLifecycle>(Log, FString::Format("{}'s partner", Name));
         }
     }
     void OnEnable() override { Log.Add(FString::Format("{} enable", Name)); }
@@ -255,16 +255,16 @@ private: // Variables
     bool bAddPartner = false;
 };
 
-TEST_CASE("A behaviour is set up, enabled and started in rounds, follows its switches, and is disabled before it is destroyed")
+TEST_CASE("A behavior is set up, enabled and started in rounds, follows its switches, and is disabled before it is destroyed")
 {
     TArray<FString> Log;
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Ship = World->CreateEntity("Ship");
-    MLifecycle& Engine = Ship.AddBehaviour<MLifecycle>(Log, "engine", true);
-    MLifecycle& Shield = Ship.AddBehaviour<MLifecycle>(Log, "shield");
+    MLifecycle& Engine = Ship.AddBehavior<MLifecycle>(Log, "engine", true);
+    MLifecycle& Shield = Ship.AddBehavior<MLifecycle>(Log, "shield");
     Shield.SetEnabled(false);
 
-    // Every new behaviour is set up before any is enabled, and enabled before any starts; a switched-off one is only set up.
+    // Every new behavior is set up before any is enabled, and enabled before any starts; a switched-off one is only set up.
     // What OnSetup adds joins the same pass
     World->FixedUpdate(1.0f);
     CHECK(Log == TArray<FString>{"engine setup", "shield setup", "engine's partner setup", "engine enable", "engine's partner enable", "engine start", "engine's partner start", "engine step", "engine's partner step"});
@@ -290,7 +290,7 @@ TEST_CASE("A behaviour is set up, enabled and started in rounds, follows its swi
 
     // Destroyed while running: disabled first, then destroyed, in the entity's order; the entity owns them
     Log.SetNum(0);
-    CHECK(Ship.GetBehaviours().Num() == 3);
+    CHECK(Ship.GetBehaviors().Num() == 3);
     Ship.Destroy();
     CHECK(Log == TArray<FString>{"engine disable", "engine destroy", "shield disable", "shield destroy", "engine's partner disable", "engine's partner destroy"});
 }
@@ -316,7 +316,7 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     {
         TUniquePtr<MWorld> World = MWorld::Create();
         World->SetSession(&Session);
-        World->CreateEntity("Counter").AddBehaviour<MCount>(Log, "count");
+        World->CreateEntity("Counter").AddBehavior<MCount>(Log, "count");
         CHECK(World->GetSubsystem<MScoreKeeper>() == &Scores);
         World->GetSubsystem<MScoreKeeper>()->Score = 7;
         World->FixedUpdate(1.0f / 60.0f);

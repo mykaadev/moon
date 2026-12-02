@@ -227,7 +227,7 @@ Classify each part of a change before you edit:
 |---|---|
 | Game characters, locations, content, one-off behavior | A gameplay module of the project |
 | Engine types, logging, checks, results, files, GUIDs, math, reflection, serialization primitives | `Core` |
-| Worlds, entities, components, behaviours, subsystems, scenes, prefabs | `World` |
+| Worlds, entities, components, behaviors, subsystems, scenes, prefabs | `World` |
 | Generic runtime: application loop, window, input, rendering, debug UI, platform services, asset loading, audio | `Engine`, or a new runtime module for a large feature with its own library, as `Physics2D` |
 | Project descriptors and templates | `Projects` |
 | Editable documents, commands, import, validation, cooking | `Authoring` |

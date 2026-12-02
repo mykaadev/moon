@@ -4,7 +4,7 @@
 #include "Components/Data/Components.h"
 #include "World/Library/FTopDownPlane.h"
 
-// The rules of a run, step by step. Each behaviour below runs one of these, in a fixed order;
+// The rules of a run, step by step. Each behavior below runs one of these, in a fixed order;
 // together with the physics, they are one step of the run. The physics moves the ship, the
 // rocks and the debris, and bounces the ship off the rocks and the walls; the rules steer them
 // by their velocities. Rocks and debris are handled in the run's order

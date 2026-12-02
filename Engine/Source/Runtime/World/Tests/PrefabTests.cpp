@@ -9,8 +9,8 @@
 
 #include <doctest/doctest.h>
 
-// A behaviour that turns its entity, which the rock prefab has
-class MPrefabTestSpin final : public MBehaviour
+// A behavior that turns its entity, which the rock prefab has
+class MPrefabTestSpin final : public MBehavior
 {
 public: // Functions
     void OnFixedUpdate(float FixedDeltaTime) override { Angle += Speed * FixedDeltaTime; }
@@ -37,7 +37,7 @@ public: // Functions
         Rock.SetId(FEntityId::New());
         Rock.Add<FTransformComponent>();
         Rock.Add<FSpriteComponent>({.Size = {64.0f, 64.0f}, .Tint = FColor::FromHex(0x808080)});
-        Rock.AddBehaviour<MPrefabTestSpin>().Speed = 20.0f;
+        Rock.AddBehavior<MPrefabTestSpin>().Speed = 20.0f;
         const MEntity Crystal = Source->CreateEntity("Crystal");
         Crystal.SetId(FEntityId::New());
         Crystal.Add<FTransformComponent>();
@@ -137,15 +137,15 @@ TEST_CASE("A scene saves only an instance's differences, and a prefab change rea
     CHECK(FScene::WriteObject((*Read)[0], Test.Types, Test.Library.Get()) == ChangedText);
 }
 
-TEST_CASE("An instance's behaviour has the prefab's values, saves only what it changes, and follows the prefab in the rest")
+TEST_CASE("An instance's behavior has the prefab's values, saves only what it changes, and follows the prefab in the rest")
 {
     FPrefabTestContent Test;
     const TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Changed = *Test.Library->Instantiate(*World, Test.PrefabId);
     const MEntity Untouched = *Test.Library->Instantiate(*World, Test.PrefabId);
-    REQUIRE(Changed.FindBehaviour<MPrefabTestSpin>() != nullptr);
-    CHECK(Changed.FindBehaviour<MPrefabTestSpin>()->Speed == 20.0f);
-    Changed.FindBehaviour<MPrefabTestSpin>()->Speed = 30.0f;
+    REQUIRE(Changed.FindBehavior<MPrefabTestSpin>() != nullptr);
+    CHECK(Changed.FindBehavior<MPrefabTestSpin>()->Speed == 20.0f);
+    Changed.FindBehavior<MPrefabTestSpin>()->Speed = 30.0f;
 
     const FString UntouchedText = FScene::WriteObject(Untouched, Test.Types, Test.Library.Get());
     CHECK_FALSE(UntouchedText.Contains("[Components."));
@@ -155,20 +155,20 @@ TEST_CASE("An instance's behaviour has the prefab's values, saves only what it c
 
     // The prefab's speed changes on disk; read back, only the untouched instance follows it
     const MEntity Source = Test.Library->FindPath(Test.PrefabId, "");
-    Source.FindBehaviour<MPrefabTestSpin>()->Speed = 60.0f;
+    Source.FindBehavior<MPrefabTestSpin>()->Speed = 60.0f;
     REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(Test.PrefabFile, Test.RockSource), FScene::WriteObject(Source, Test.Types)).IsOk());
     Test.Library->Forget();
     const TUniquePtr<MWorld> Loaded = MWorld::Create();
     const FString Texts[] = {ChangedText, UntouchedText};
     const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library.Get());
     REQUIRE(Read.IsOk());
-    CHECK((*Read)[0].GetBehaviours().Num() == 1);
-    CHECK((*Read)[0].FindBehaviour<MPrefabTestSpin>()->Speed == 30.0f);
-    CHECK((*Read)[1].FindBehaviour<MPrefabTestSpin>()->Speed == 60.0f);
+    CHECK((*Read)[0].GetBehaviors().Num() == 1);
+    CHECK((*Read)[0].FindBehavior<MPrefabTestSpin>()->Speed == 30.0f);
+    CHECK((*Read)[1].FindBehavior<MPrefabTestSpin>()->Speed == 60.0f);
 
-    // The instances' behaviours run in the world they were read into
+    // The instances' behaviors run in the world they were read into
     Loaded->FixedUpdate(1.0f);
-    CHECK((*Read)[1].FindBehaviour<MPrefabTestSpin>()->Angle == 60.0f);
+    CHECK((*Read)[1].FindBehavior<MPrefabTestSpin>()->Angle == 60.0f);
 }
 
 TEST_CASE("What an instance changes on its other entities is saved by path, and read back onto the same ids")

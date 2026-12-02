@@ -7,7 +7,7 @@
 #include "Run/RunTypes.h"
 
 // One run of Moon Miner on a world: the ship, the rocks and the debris are entities with 2D
-// physics bodies, the rules are behaviours, and this class starts runs and reads their state.
+// physics bodies, the rules are behaviors, and this class starts runs and reads their state.
 // The physics moves the bodies and bounces the ship off rocks and walls; the rules steer them
 // by their velocities. It knows nothing about keys or drawing; the game turns actions into
 // FShipControls and draws the state. A run lies flat on the world's XY plane, seen from above;

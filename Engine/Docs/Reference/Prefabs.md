@@ -13,7 +13,7 @@ instance Rock 2:    Sprite.Tint = orange                         (nothing else)
 Rock 2 in play:     Sprite.Tint = orange   Sprite.Size = 64     Spin.Speed = 20
 ```
 
-Change the prefab's size to 80 and every instance grows, because none of them changed its size. Change its tint and Rock 2 stays orange, because it changed that one value. Components and [behaviours](World.md#behaviours-and-tick-groups) layer the same way, value by value.
+Change the prefab's size to 80 and every instance grows, because none of them changed its size. Change its tint and Rock 2 stays orange, because it changed that one value. Components and [behaviors](World.md#behaviors-and-tick-groups) layer the same way, value by value.
 
 | Gives | Because |
 | --- | --- |
