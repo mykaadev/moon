@@ -1,4 +1,5 @@
 #include "Physics2D/MPhysics2D.h"
+#include "Jobs/MJobSystem.h"
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Components/Data/Components.h"
@@ -11,9 +12,9 @@ class FPhysicsTest final
 {
 public: // Functions
     /** A world with physics, and World Settings with Gravity */
-    explicit FPhysicsTest(FVector2 Gravity = {})
+    explicit FPhysicsTest(FVector2 Gravity = {}, MJobSystem* Jobs = nullptr)
         : World(MWorld::Create())
-        , Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics))
+        , Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.Add<FSceneSettingsComponent>({.Gravity = Gravity});
@@ -188,4 +189,40 @@ TEST_CASE("The physics' debug categories draw colliders from their components: a
     FPhysics2DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     REQUIRE(Shapes.Num() == 1);
     CHECK(Shapes[0].Kind == EDebugShape::Circle);
+}
+
+TEST_CASE("The physics gives the same result, to the bit, with workers and without")
+{
+    // A pile of dynamic circles falling onto a static floor, enough bodies for Box2D to split its work
+    const auto Run = [](MJobSystem* Jobs)
+    {
+        FPhysicsTest Test({0.0f, -980.0f}, Jobs);
+        const MEntity Floor = Test.Make("Floor", {0.0f, -500.0f});
+        Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {4000.0f, 100.0f}});
+        TArray<MEntity> Balls;
+        for (int32 Index = 0; Index < 400; ++Index)
+        {
+            const MEntity Ball = Test.Make("Ball", {static_cast<float>(Index % 20) * 60.0f - 600.0f, static_cast<float>(Index / 20) * 60.0f});
+            Ball.Add<FBody2DComponent>({.Type = EBody2DType::Dynamic});
+            Ball.Add<FCollider2DComponent>({.Radius = 25.0f});
+            Balls.Add(Ball);
+        }
+        Test.Step(120);
+        TArray<FVector2> Positions;
+        for (const MEntity Ball : Balls)
+        {
+            Positions.Add(FPhysicsTest::GetPosition(Ball));
+        }
+        return Positions;
+    };
+    const TArray<FVector2> Alone = Run(nullptr);
+    MJobSystem Jobs(3);
+    const TArray<FVector2> Shared = Run(&Jobs);
+    REQUIRE(Alone.Num() == Shared.Num());
+    int32 Different = 0;
+    for (int32 Index = 0; Index < Alone.Num(); ++Index)
+    {
+        Different += Alone[Index].X == Shared[Index].X && Alone[Index].Y == Shared[Index].Y ? 0 : 1;
+    }
+    CHECK(Different == 0);
 }

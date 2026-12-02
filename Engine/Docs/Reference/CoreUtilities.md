@@ -173,7 +173,33 @@ TAtomic<bool> bStopRequested = false; // safe to read and write from several thr
 bStopRequested = true;
 ```
 
-The engine is single-threaded for now; these exist for logging and for the few places that receive callbacks from other threads (such as [file dialogs](EngineModule.md#mfiledialog-native-file-and-folder-pickers)).
+Gameplay runs on the main thread; these guard the places where other threads meet it: logging, callbacks such as [file dialogs](EngineModule.md#mfiledialog-native-file-and-folder-pickers), and jobs.
+
+### Jobs: `MJobSystem`
+
+Work that splits into independent items runs on worker threads. The application owns one job system (`Application.GetJobs()`), with one worker per core but one, at most 8; physics uses it, and loading and decoding will.
+
+```cpp
+// Every item once, in batches of at least 64, on every thread; returns when all are done
+Jobs.ParallelFor(Rocks.Num(), 64, [&Rocks](int32 Begin, int32 End, int32 WorkerIndex)
+{
+    for (int32 Index = Begin; Index < End; ++Index) { Rocks[Index].Update(); }
+});
+
+// Started now, waited on later; the waiting thread takes batches too
+const FJobHandle Job = Jobs.Start(Count, 16, Work);
+DoSomethingElse();
+Jobs.Wait(Job);
+```
+
+| Call | Does |
+| --- | --- |
+| `MJobSystem(WorkerCount)` | a job system with that many workers; 0 runs every job at once, on the calling thread |
+| `Start(Count, MinBatch, Work)`, `Wait(Job)` | starts a job and returns at once; waits until it is done, running batches meanwhile |
+| `ParallelFor(Count, MinBatch, Work)` | `Start` and `Wait` in one |
+| `GetCurrentWorkerIndex()` | 0 on threads that are not workers, 1 to `GetWorkerCount()` on the workers; `Work` gets the same number, so it can keep data per thread without locks |
+
+A job's work must touch only its own items, or data it locks. The rules that keep threads apart are in the [Engine Guide](../Design/EngineGuide.md#threads): gameplay stays on the main thread, and its results never depend on the number of workers.
 
 ## Math
 

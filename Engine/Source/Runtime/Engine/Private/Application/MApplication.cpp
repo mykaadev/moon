@@ -1,6 +1,8 @@
 #include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
 
+#include "Jobs/MJobSystem.h"
+
 #include "Application/MApplicationClient.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
@@ -127,6 +129,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
+    Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     Application->Audio = MAudio::Create();
     Application->Audio->SetMasterVolume(Application->VolumeSetting.Get());
 #if !ENGINE_BUILD_SHIPPING
@@ -138,7 +141,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->GameWorld = MWorld::Create();
     Application->GameWorld->SetSession(&Application->Session);
-    Application->GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics);
+    Application->GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Application->Jobs.Get());
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
     if (Desc.StartupData.IsValid())
@@ -524,7 +527,7 @@ void MApplication::ResetWorld()
     Audio->StopAll();
     GameWorld = MWorld::Create();
     GameWorld->SetSession(&Session);
-    GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics);
+    GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs.Get());
     bWorldStepPending = false;
 }
 

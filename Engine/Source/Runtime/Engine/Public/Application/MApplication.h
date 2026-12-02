@@ -48,6 +48,9 @@ public: // Functions
     /** The audio, which plays sounds; the setting audio.Volume is its master volume */
     [[nodiscard]] class MAudio& GetAudio() { return *Audio; }
 
+    /** The worker threads for loading, decoding and physics; gameplay stays on the main thread */
+    [[nodiscard]] class MJobSystem& GetJobs() { return *Jobs; }
+
     /** The UI layer: its style, fonts and notifications */
     [[nodiscard]] class MUIContext& GetUI() { return *UIContext; }
 
@@ -170,6 +173,9 @@ private: // Variables
 
     /** The engine's settings and the game's */
     MSettings Settings;
+
+    /** The worker threads for loading, decoding and physics; it outlives the worlds */
+    TUniquePtr<class MJobSystem> Jobs;
 
     /** r.VSync: wait for the display between frames */
     TSetting<bool> VSyncSetting;

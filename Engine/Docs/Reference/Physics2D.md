@@ -26,7 +26,7 @@ A **sensor** (`bSensor`) touches nothing. It only notices the bodies that go int
 The physics is a [world subsystem](World.md#subsystems), `MPhysics2D`, in the [`Physics` tick group](World.md#behaviours-and-tick-groups), between `PrePhysics` and `PostPhysics`. The application adds it to every game world. It only works in fixed steps, so the same inputs always give the same results. Each fixed step:
 
 1. **It takes what gameplay changed** since the last step. A changed transform moves the body there at once. A changed velocity steers it. A changed Body 2D setting or collider makes the body again. A body whose entity is gone, switched off, or lost both components, goes away.
-2. **It steps**, in 4 substeps.
+2. **It steps**, in 4 substeps. Box2D splits the step over the application's [job system](CoreUtilities.md#jobs-mjobsystem); the results are the same, to the bit, with any number of workers, which a test checks.
 3. **It writes back** where each kinematic and dynamic body ended up, into its transform's `Local`, and how fast it goes, into its Body 2D's `Velocity` and `AngularVelocity`.
 4. **It reads the contacts**: the pairs that began to touch, and the bodies that went into sensors.
 

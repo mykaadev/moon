@@ -1,5 +1,7 @@
 #include "Physics2D/MPhysics2D.h"
 
+#include "Jobs/MJobSystem.h"
+
 #include "Components/MComponentRegistry.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 
@@ -61,10 +63,32 @@ void MPhysics2D::RegisterComponents(MComponentRegistry& Types)
     Types.Register<FCollider2DComponent>();
 }
 
-MPhysics2D::MPhysics2D()
+MPhysics2D::MPhysics2D(MJobSystem* InJobs)
+    : Jobs(InJobs)
 {
     b2WorldDef Definition = b2DefaultWorldDef();
     Definition.gravity = {0.0f, 0.0f};
+
+    // Box2D splits its step into one task per worker; each task runs once, on the job system
+    if (Jobs != nullptr && Jobs->GetWorkerCount() > 0)
+    {
+        Definition.workerCount = Jobs->GetWorkerCount() + 1;
+        Definition.userTaskContext = this;
+        Definition.enqueueTask = [](b2TaskCallbackFcn* Task, void* TaskContext, void* UserContext) -> void*
+        {
+            MPhysics2D& Physics = *static_cast<MPhysics2D*>(UserContext);
+            TUniquePtr<FJobHandle> Handle = MakeUnique<FJobHandle>(Physics.Jobs->Start(1, 1, [Task, TaskContext](int32, int32, int32)
+            {
+                Task(TaskContext);
+            }));
+            Physics.Tasks.Add(MoveTemp(Handle));
+            return Physics.Tasks.Last().Get();
+        };
+        Definition.finishTask = [](void* UserTask, void* UserContext)
+        {
+            static_cast<MPhysics2D*>(UserContext)->Jobs->Wait(*static_cast<FJobHandle*>(UserTask));
+        };
+    }
     WorldId = b2StoreWorldId(b2CreateWorld(&Definition));
 }
 
@@ -77,6 +101,7 @@ void MPhysics2D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World);
     b2World_Step(b2LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
+    Tasks.Clear();
     WriteToEntities();
     ReadEvents(World);
     DrawDebug(World, FixedDeltaTime);

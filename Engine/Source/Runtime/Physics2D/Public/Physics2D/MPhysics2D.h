@@ -23,8 +23,8 @@ public: // Functions
     /** Registers the physics' components (Body 2D and Collider 2D) with Types, so tools can show, edit and save them */
     static void RegisterComponents(class MComponentRegistry& Types);
 
-    /** A physics world with no bodies yet */
-    MPhysics2D();
+    /** A physics world with no bodies yet. With Jobs, Box2D splits its work over the job system's threads; the results do not depend on how many there are */
+    explicit MPhysics2D(class MJobSystem* InJobs = nullptr);
 
     /** Destroys the bodies and the physics world */
     ~MPhysics2D() override;
@@ -106,6 +106,12 @@ private:
     [[nodiscard]] static bool HasSameSettings(const FBody2DComponent& A, const FBody2DComponent& B);
 
 private: // Variables
+    /** The job system that runs Box2D's tasks, or null to run them on the calling thread */
+    class MJobSystem* Jobs = nullptr;
+
+    /** Box2D's tasks of the current step, until Box2D finishes them */
+    TArray<TUniquePtr<struct FJobHandle>> Tasks;
+
     /** The physics world, as a stored id */
     uint32 WorldId = 0;
 
