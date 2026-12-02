@@ -52,6 +52,7 @@ class MSceneTestSpinner final : public MBehavior
 {
 public: // Functions
     void OnFixedUpdate(float FixedDeltaTime) override { Angle += Speed * FixedDeltaTime; }
+    void OnValidate() override { ++Validations; }
 
 public: // Variables
     /** Degrees per second */
@@ -64,6 +65,9 @@ public: // Variables
 
     /** How far it has turned, which is not saved */
     float Angle = 0.0f;
+
+    /** How many times its values were checked */
+    int32 Validations = 0;
 };
 
 // A behavior that blinks, and counts its starts
@@ -227,6 +231,7 @@ TEST_CASE("A scene saves an entity's behaviors with their variables, in the enti
     CHECK_FALSE(LoadedBlinker->IsEnabled());
     CHECK(LoadedBlinker->Rate == 3.0f);
     CHECK(LoadedSpinner->Around.Resolve(*Loaded) == (*Read)[0]);
+    CHECK(LoadedSpinner->Validations == 1);
     CHECK(FScene::WriteObject(LoadedMoon, Types) == Text);
 
     // Stepped, the spinner runs and the blinker that is off does not start

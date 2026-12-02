@@ -104,6 +104,7 @@ public: // Functions
             }
             (void)FPropertyText::Read(*Type.Struct, Type.Find(To), Text);
         }
+        MComponentRegistry::Validate(To);
     }
 
     /** What the instance whose root is Root holds differently from its prefab */
@@ -237,6 +238,7 @@ public: // Functions
                     (void)FPropertyText::Read(*Types[Index].Struct, Own, Follower.Differences[Index]);
                 }
             }
+            MComponentRegistry::Validate(Follower.Entity);
         }
         World.RefreshTransforms();
     }

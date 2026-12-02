@@ -49,6 +49,9 @@ public: // Functions
     /** Runs once when a behavior that was set up goes: removed, its entity destroyed, or its world ended. One that never got OnSetup, as in a world that is edited and not played, never gets it */
     virtual void OnDestroy() {}
 
+    /** Runs after a person or a tool sets the behavior's values from outside its code: an edit in Details, a property command, undo and redo, and reading it from a scene or prefab file. Keep the values in range here, and work out what follows from them; do not touch other entities: it also runs in the editor's world, which never steps */
+    virtual void OnValidate() {}
+
     /** The entity it is on */
     [[nodiscard]] MEntity GetEntity() const { return Entity; }
 

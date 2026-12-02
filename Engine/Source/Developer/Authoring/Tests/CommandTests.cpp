@@ -229,6 +229,57 @@ TEST_CASE("Behaviors are added, changed, switched off and removed as components 
     CHECK(Rock.GetBehaviors().IsEmpty());
 }
 
+// A behavior that works out a value of its own from the one people set
+class MCommandTestOrbit final : public MBehavior
+{
+public: // Functions
+    void OnValidate() override
+    {
+        Diameter = Radius * 2.0f;
+        ++Validations;
+    }
+
+public: // Variables
+    /** Centimeters from the center */
+    MPROPERTY(EditAnywhere)
+    float Radius = 10.0f;
+
+    /** Twice the radius, worked out when it changes */
+    MPROPERTY(VisibleAnywhere, Transient)
+    float Diameter = 20.0f;
+
+    /** How many times its values were checked */
+    int32 Validations = 0;
+};
+
+TEST_CASE("A behavior checks its values after a command, a reset and an undo set them")
+{
+    FCommandTestWorld Test;
+    Test.Types.Register<MCommandTestOrbit>();
+    const MEntity Moon = Test.Run("entity.create --name=Moon").Entity;
+    Test.Run("component.add --component=CommandTestOrbit");
+    MCommandTestOrbit* Orbit = Moon.FindBehavior<MCommandTestOrbit>();
+    REQUIRE(Orbit != nullptr);
+
+    Test.Run("property.set --path=CommandTestOrbit.Radius --value=30");
+    CHECK(Orbit->Diameter == 60.0f);
+    Test.Run("property.reset --path=CommandTestOrbit.Radius");
+    CHECK(Orbit->Diameter == 20.0f);
+
+    // Undo reads the values back as text, so the behavior checks them again
+    REQUIRE(Test.Transactions.Undo());
+    Orbit = Moon.FindBehavior<MCommandTestOrbit>();
+    REQUIRE(Orbit != nullptr);
+    CHECK(Orbit->Radius == 30.0f);
+    CHECK(Orbit->Diameter == 60.0f);
+    CHECK(Orbit->Validations > 0);
+
+    // A wrong value is refused and leaves nothing to check
+    const int32 Before = Orbit->Validations;
+    (void)Test.Fail("property.set --path=CommandTestOrbit.Radius --value=wide");
+    CHECK(Orbit->Validations == Before);
+}
+
 TEST_CASE("Changes inside one transaction undo together, and a transaction that changed nothing is not kept")
 {
     FCommandTestWorld Test;

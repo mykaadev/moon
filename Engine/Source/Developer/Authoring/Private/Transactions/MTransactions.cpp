@@ -233,6 +233,7 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
                 FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name, Type.Struct->DisplayName, Read.GetError().Message);
             }
         }
+        MComponentRegistry::Validate(Entity);
     }
 
     // Last the ids and the parents, once every entity exists

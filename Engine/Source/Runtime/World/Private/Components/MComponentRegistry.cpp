@@ -1,6 +1,7 @@
 #include "Components/MComponentRegistry.h"
 
 #include "Components/Data/Components.h"
+#include "World/MBehavior.h"
 
 MComponentRegistry::MComponentRegistry()
 {
@@ -9,6 +10,14 @@ MComponentRegistry::MComponentRegistry()
     Register<FSpriteComponent>();
     Register<FCameraComponent>();
     Register<FSceneSettingsComponent>();
+}
+
+void MComponentRegistry::Validate(MEntity Entity)
+{
+    for (MBehavior* const Behavior : Entity.GetBehaviors())
+    {
+        Behavior->OnValidate();
+    }
 }
 
 const FComponentType* MComponentRegistry::Find(FStringView Name) const

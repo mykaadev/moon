@@ -50,6 +50,9 @@ public: // Functions
     /** Every type, in the order they were registered */
     [[nodiscard]] const TArray<FComponentType>& GetTypes() const { return Types; }
 
+    /** Runs OnValidate on each behavior of Entity, in the order they run: after a tool set their values from outside their code */
+    static void Validate(MEntity Entity);
+
 private:
     /** The component of Entity, or null */
     template <typename ComponentType>

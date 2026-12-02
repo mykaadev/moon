@@ -616,6 +616,7 @@ public: // Functions
         if (!bSet)
         {
             FReflection::ResetToDefault(*Target->Owner, Property, Target->Object);
+            MComponentRegistry::Validate(*Entity);
             GetWorld().RefreshTransforms();
             return FCommandResult{.Message = FString::Format("Reset {} of '{}'.", Path, Entity->GetName()), .Entity = *Entity};
         }
@@ -659,6 +660,7 @@ public: // Functions
             }
             return MakeError("{} must be a number.", Path);
         }
+        MComponentRegistry::Validate(*Entity);
         GetWorld().RefreshTransforms();
         const FString New = bStruct ? FString(*Arguments.Find("value")) : FPropertyText::WriteValue(Property, Value);
         return FCommandResult{.Message = bStruct ? FString::Format("Set {} of '{}'.", Path, Entity->GetName()) : FString::Format("Set {} of '{}': {} \xE2\x86\x92 {}.", Path, Entity->GetName(), Old, New), .Entity = *Entity};

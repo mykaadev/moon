@@ -459,9 +459,10 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     }
     Data.ChangedNow.SetNum(0);
 
-    // A moved entity jumps to its new place instead of sliding there
+    // A moved entity jumps to its new place instead of sliding there; its behaviors check their new values
     for (const MEntity Entity : Selected)
     {
+        MComponentRegistry::Validate(Entity);
         if (FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
         {
             Transform->bTeleport = true;

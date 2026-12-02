@@ -129,6 +129,7 @@ public: // Functions
                 return MakeError("'{}' cannot read its {}: {}", Entity.GetName(), Key, Read.GetError().Message);
             }
         }
+        MComponentRegistry::Validate(Entity);
         return {};
     }
 
