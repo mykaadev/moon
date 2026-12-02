@@ -5,14 +5,17 @@
 // The log category of Moon Miner
 inline constexpr FLogCategory LogMoonMiner{"MoonMiner"};
 
-// One line of the controls list on the title screen
-struct FControlHint final
+// The screens of game UI, from the .widget files that the startup data names
+struct FMoonMinerScreens final
 {
-    /** The keys */
-    FStringView Keys;
+    /** The HUD while a run is on */
+    TUniquePtr<class MWidgetScreen> Hud;
 
-    /** What the keys do */
-    FStringView Action;
+    /** The title screen, with its menu */
+    TUniquePtr<class MWidgetScreen> Title;
+
+    /** The end of a run, with its menu */
+    TUniquePtr<class MWidgetScreen> GameOver;
 };
 
 // Which screen the game shows

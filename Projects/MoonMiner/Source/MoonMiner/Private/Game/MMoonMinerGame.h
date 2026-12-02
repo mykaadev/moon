@@ -59,6 +59,9 @@ private:
     /** Adds the actions that the startup data names, and finds the ones the game reads */
     TResult<void> SetUpInput(MApplication& Application);
 
+    /** Loads the HUD, the title and the game-over screens that the startup data names */
+    TResult<void> LoadScreens(MApplication& Application);
+
     /** Shows another screen, and turns on the input context that it reads */
     void SetState(MInput& Input, EMoonMinerState NewState);
 
@@ -89,10 +92,10 @@ private:
     /** Draws an arrow at the screen edge that points to the base, while the base is off screen */
     void DrawBaseArrow(MRenderer& Renderer, FVector2 Viewport) const;
 
-    /** Draws the name of the game, the controls and the prompt to start */
+    /** Draws the title screen: the name of the game, the controls and the menu */
     void DrawTitle(MRenderer& Renderer, FVector2 Viewport) const;
 
-    /** Draws the result of the run and the prompt to play again */
+    /** Draws the result of the run and the menu */
     void DrawGameOver(MRenderer& Renderer, FVector2 Viewport) const;
 
     /** Draws Text with its top edge at Top, centered on CenterX */
@@ -126,11 +129,7 @@ private: // Variables
     /** How fast the stars move compared to the world, from 0 to 1 */
     static constexpr float StarParallax = 0.4f;
 
-    /** Distance from the HUD to the screen edge, in pixels */
-    static constexpr float HudMargin = 20.0f;
 
-    /** Width of the oxygen bar, in pixels */
-    static constexpr float OxygenBarWidth = 260.0f;
 
     /** Size of the arrow to the base, in pixels */
     static constexpr float ArrowSize = 44.0f;
@@ -141,11 +140,7 @@ private: // Variables
     /** Color of space */
     static constexpr FColor SpaceColor{10, 12, 18, 255};
 
-    /** Color that dims the field behind the title and the result */
-    static constexpr FColor ShadeColor{10, 12, 18, 170};
 
-    /** Color of the HUD panels */
-    static constexpr FColor PanelColor{24, 27, 33, 220};
 
     /** Color of the main text */
     static constexpr FColor TextColor{228, 231, 236, 255};
@@ -204,8 +199,15 @@ private: // Variables
     /** Leaves the game */
     FInputActionId QuitAction;
 
-    /** Starts a run */
+    /** Starts a run, or chooses the menu's focused button */
     FInputActionId StartAction;
+
+    /** Move up and down a menu */
+    FInputActionId MenuUpAction;
+    FInputActionId MenuDownAction;
+
+    /** The HUD, the title and the game-over screens */
+    FMoonMinerScreens Screens;
 
     /** Turns the ship: positive turns left */
     FInputActionId TurnAction;

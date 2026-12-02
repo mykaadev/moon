@@ -11,13 +11,15 @@ FStringView FAssetTypes::GetName(EAssetType Type)
     case EAssetType::Scene:        return "Scene";
     case EAssetType::Prefab:       return "Prefab";
     case EAssetType::Sound:        return "Sound";
+    case EAssetType::Widget:       return "Widget";
+    case EAssetType::Style:        return "Style";
     }
     return "";
 }
 
 TOptional<EAssetType> FAssetTypes::FromName(FStringView Name)
 {
-    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Scene, EAssetType::Prefab, EAssetType::Sound})
+    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Scene, EAssetType::Prefab, EAssetType::Sound, EAssetType::Widget, EAssetType::Style})
     {
         if (Name.Equals(GetName(Type), ECaseSensitivity::Insensitive))
         {
@@ -56,6 +58,14 @@ TOptional<EAssetType> FAssetTypes::FromFileExtension(FStringView Extension)
     if (Extension.Equals("wav", ECaseSensitivity::Insensitive))
     {
         return EAssetType::Sound;
+    }
+    if (Extension.Equals("widget", ECaseSensitivity::Insensitive))
+    {
+        return EAssetType::Widget;
+    }
+    if (Extension.Equals("style", ECaseSensitivity::Insensitive))
+    {
+        return EAssetType::Style;
     }
     return {};
 }

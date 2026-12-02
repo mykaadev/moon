@@ -1,0 +1,63 @@
+# Moon Miner's end of a run: why it ended, the ore, the score and the best, and a menu. The
+# game binds Reason, Banked, Score and Best, and ReasonColor
+
+[Widget]
+Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"
+
+[[Node]]
+Name = "Shade"
+Anchor = "Fill"
+Style = "Shade"
+
+[[Node]]
+Name = "Reason"
+Kind = "Text"
+Anchor = "Top"
+Offset = [0, 202]
+Style = "Title"
+Text = "{Reason}"
+Color = "ReasonColor"
+
+[[Node]]
+Name = "Banked"
+Kind = "Text"
+Anchor = "Top"
+Offset = [0, 302]
+Style = "HudOre"
+Text = "ORE BANKED {Banked}"
+
+[[Node]]
+Name = "Score"
+Kind = "Text"
+Anchor = "Top"
+Offset = [0, 336]
+Style = "Hud"
+Text = "SCORE {Score}"
+
+[[Node]]
+Name = "Best"
+Kind = "Text"
+Anchor = "Top"
+Offset = [0, 370]
+Style = "HudMuted"
+Text = "BEST {Best}"
+
+[[Node]]
+Name = "Again"
+Kind = "Button"
+Anchor = "Top"
+Offset = [0, 440]
+Size = [240, 34]
+Align = "Center"
+Style = "Button"
+Text = "PLAY AGAIN"
+
+[[Node]]
+Name = "Quit"
+Kind = "Button"
+Anchor = "Top"
+Offset = [0, 478]
+Size = [240, 34]
+Align = "Center"
+Style = "Button"
+Text = "QUIT"

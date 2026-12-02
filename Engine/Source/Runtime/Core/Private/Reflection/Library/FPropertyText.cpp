@@ -84,7 +84,7 @@ public: // Functions
         case EPropertyKind::Color:
             if (const std::optional<std::string> Read = Node.value_exact<std::string>())
             {
-                if (const TOptional<FColor> Color = ParseColor(FStringView(*Read)))
+                if (const TOptional<FColor> Color = FColor::FromText(FStringView(*Read)))
                 {
                     *static_cast<FColor*>(Value) = Color.GetValue();
                     return {};
@@ -170,27 +170,6 @@ private:
         float Result = static_cast<float>(Number);
         const std::from_chars_result Read = std::from_chars(Buffer, Written.ptr, Result);
         return Read.ec == std::errc() ? Result : static_cast<float>(Number);
-    }
-
-    /** A color from "#RRGGBB" or "#RRGGBBAA" */
-    [[nodiscard]] static TOptional<FColor> ParseColor(FStringView Text)
-    {
-        if (!Text.StartsWith("#") || (Text.Len() != 7 && Text.Len() != 9))
-        {
-            return {};
-        }
-        uint8 Channels[4] = {0, 0, 0, 255};
-        for (int32 Channel = 0; Channel * 2 + 1 < Text.Len(); ++Channel)
-        {
-            const char* const First = Text.GetData() + 1 + Channel * 2;
-            unsigned int Byte = 0;
-            if (std::from_chars(First, First + 2, Byte, 16).ptr != First + 2)
-            {
-                return {};
-            }
-            Channels[Channel] = static_cast<uint8>(Byte);
-        }
-        return FColor{Channels[0], Channels[1], Channels[2], Channels[3]};
     }
 };
 

@@ -432,6 +432,7 @@ Every entry has the same fields.
 - **Depends on:** the UI layer (built, for tools; it needs to draw in the game's window and with the game's fonts); the renderer's text and images (built, 2D); typed asset references; the tween library; input actions for navigation (built).
 - **Rough size:** L for the runtime; L for the designer.
 - **Suggested roadmap step:** 4 for the runtime and Moon Miner's HUD as data; the designer in 6.
+- **Built:** widget and style assets, anchored layout, bindings, focusable buttons for keys and gamepads, and reloading while the game runs ([Game UI](../Reference/GameUI.md)); Moon Miner's HUD and menus use them. Not yet: the designer, rows and columns, scaling, mouse, drawing through the UI layer.
 
 ### Input remapping UI
 

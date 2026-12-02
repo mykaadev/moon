@@ -1,0 +1,58 @@
+# Moon Miner's looks: the HUD font at three sizes, and the colors of the game.
+# Widgets name these styles; FontSize is in pixels
+
+[[Style]]
+Name = "Small"
+Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+FontSize = 16
+Color = "#E4E7ECFF"
+
+[[Style]]
+Name = "SmallMuted"
+Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+FontSize = 16
+Color = "#A0A7B4FF"
+
+[[Style]]
+Name = "Hud"
+Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+FontSize = 22
+Color = "#E4E7ECFF"
+
+[[Style]]
+Name = "HudMuted"
+Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+FontSize = 22
+Color = "#A0A7B4FF"
+
+[[Style]]
+Name = "HudOre"
+Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+FontSize = 22
+Color = "#F0AC46FF"
+
+[[Style]]
+Name = "Title"
+Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+FontSize = 64
+Color = "#E4E7ECFF"
+
+[[Style]]
+Name = "Shade"
+Background = "#0A0C12AA"
+
+[[Style]]
+Name = "BarBack"
+Background = "#181B21DC"
+
+[[Style]]
+Name = "Flash"
+Fill = "#DC3C3C00"
+
+[[Style]]
+Name = "Button"
+Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+FontSize = 22
+Color = "#A0A7B4FF"
+FocusColor = "#F0AC46FF"
+FocusBackground = "#181B21DC"

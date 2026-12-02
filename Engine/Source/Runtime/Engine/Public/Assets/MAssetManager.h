@@ -44,6 +44,12 @@ public: // Functions
     /** The values of the data asset Id, read from its file on each call */
     [[nodiscard]] TResult<MDataAsset> LoadData(FAssetId Id) const;
 
+    /** The text of the asset Id's file, read now, after checking that it is of the type Expected, such as a .widget file */
+    [[nodiscard]] TResult<FString> LoadText(FAssetId Id, EAssetType Expected) const;
+
+    /** The source file of the asset Id, after checking that the asset exists and is of the type Expected */
+    [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, EAssetType Expected) const;
+
     /** Reads the .input asset Id: its contexts, actions and bindings. Fails when it is missing, is not an .input file, or does not parse */
     [[nodiscard]] TResult<struct FInputActionSet> LoadInputActions(FAssetId Id) const;
 
@@ -101,8 +107,6 @@ private:
     /** Constructor */
     MAssetManager(TUniquePtr<class MAssetRegistry> InRegistry, class MRenderer& InRenderer, class MJobSystem& InJobs);
 
-    /** The source file of the asset Id, after checking that the asset exists and is of the type Expected */
-    [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, EAssetType Expected) const;
 
 private: // Variables
     /** Creates the textures and fonts */

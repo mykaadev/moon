@@ -95,7 +95,7 @@ Each line is one piece of the stack.
 - [ ] **Navigation and pathfinding** · engine: no · docs: [catalogue](FeatureCatalogue.md#navigation-meshes-and-pathfinding)
 - [ ] **Save games** · engine: partial (the `SaveGame` specifier and `bForSaveGame` writing exist; no save system) · Moon Miner: no · docs: [Reflection](../Reference/Reflection.md#specifiers), [catalogue](FeatureCatalogue.md#save-games)
 - [ ] **Localization** · engine: no · docs: [catalogue](FeatureCatalogue.md#localization)
-- [ ] **Runtime UI / HUD** from data · engine: no (Moon Miner draws its HUD in code) · editor: no · docs: [catalogue](FeatureCatalogue.md#runtime-ui-and-hud-designer)
+- [x] **Runtime UI / HUD** from data · engine: yes (`.widget` and `.style` assets, `MWidgetScreen`) · editor: no (the HUD designer waits) · Moon Miner: yes (HUD, title and game-over menus, gamepad) · docs: [Game UI](../Reference/GameUI.md)
 
 ## Reflection and persistence
 

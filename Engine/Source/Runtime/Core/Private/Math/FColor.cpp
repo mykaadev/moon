@@ -1,5 +1,7 @@
 #include "Math/FColor.h"
 
+#include <charconv>
+
 #include "Math/Library/FMath.h"
 
 #include <algorithm>
@@ -29,6 +31,26 @@ float FColor::GetContrastRatio(FColor First, FColor Second)
     const float FirstLuminance = First.GetRelativeLuminance();
     const float SecondLuminance = Second.GetRelativeLuminance();
     return (std::max(FirstLuminance, SecondLuminance) + 0.05f) / (std::min(FirstLuminance, SecondLuminance) + 0.05f);
+}
+
+TOptional<FColor> FColor::FromText(FStringView Text)
+{
+    if (!Text.StartsWith("#") || (Text.Len() != 7 && Text.Len() != 9))
+    {
+        return {};
+    }
+    uint8 Channels[4] = {0, 0, 0, 255};
+    for (int32 Channel = 0; Channel * 2 + 1 < Text.Len(); ++Channel)
+    {
+        const char* const First = Text.GetData() + 1 + Channel * 2;
+        unsigned int Byte = 0;
+        if (std::from_chars(First, First + 2, Byte, 16).ptr != First + 2)
+        {
+            return {};
+        }
+        Channels[Channel] = static_cast<uint8>(Byte);
+    }
+    return FColor{Channels[0], Channels[1], Channels[2], Channels[3]};
 }
 
 FColor FColor::FromHsv(float HueDegrees, float Saturation, float Value, uint8 Alpha)

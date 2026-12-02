@@ -18,12 +18,30 @@ Priority = 10
 Description = "On the title and game-over screens"
 
 [Contexts.Menu.Actions.Start]
-Description = "Start a run, or play again"
+Description = "Choose the menu's focused button: start a run, play again, or quit"
 Consume = true
 Bindings = [
     { Input = "Keyboard.Enter", Trigger = "Pressed" },
     { Input = "Gamepad.Start", Trigger = "Pressed" },
     { Input = "Gamepad.South", Trigger = "Pressed" },
+]
+
+[Contexts.Menu.Actions.MenuUp]
+Description = "Move up a menu"
+Consume = true
+Bindings = [
+    { Input = "Keyboard.Up", Trigger = "Pressed" },
+    { Input = "Keyboard.W", Trigger = "Pressed" },
+    { Input = "Gamepad.DPadUp", Trigger = "Pressed" },
+]
+
+[Contexts.Menu.Actions.MenuDown]
+Description = "Move down a menu"
+Consume = true
+Bindings = [
+    { Input = "Keyboard.Down", Trigger = "Pressed" },
+    { Input = "Keyboard.S", Trigger = "Pressed" },
+    { Input = "Gamepad.DPadDown", Trigger = "Pressed" },
 ]
 
 [Contexts.Flight]

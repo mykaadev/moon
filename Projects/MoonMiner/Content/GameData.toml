@@ -29,3 +29,8 @@ Hud = "f421e16c-6008-42ce-b551-ce51e5bc106c"
 
 [Input]
 Actions = "5a8b610d-8d1d-46bd-849e-2791899122f8"
+
+[UI]
+Hud = "3009643e-7d1a-4480-832f-f6c613da3654"
+Title = "29512de9-c941-4f9b-8187-0e6ec630af9b"
+GameOver = "2630bc90-6041-4ee6-9334-b26063a4d12c"

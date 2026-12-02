@@ -347,6 +347,16 @@ TResult<void> MAssetManager::RescanContent()
     return Registry->Rescan();
 }
 
+TResult<FString> MAssetManager::LoadText(FAssetId Id, EAssetType Expected) const
+{
+    const TResult<FString> Path = FindSourcePath(Id, Expected);
+    if (Path.IsError())
+    {
+        return Path.GetError();
+    }
+    return FFileSystem::ReadTextFile(Path.GetValue());
+}
+
 TResult<FString> MAssetManager::FindSourcePath(FAssetId Id, EAssetType Expected) const
 {
     const FAssetEntry* const Entry = Registry->Find(Id);

@@ -1,0 +1,158 @@
+# Moon Miner's title screen: the name, the controls, and a menu that the keys, the mouse or
+# a gamepad choose from
+
+[Widget]
+Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"
+
+[[Node]]
+Name = "Shade"
+Anchor = "Fill"
+Style = "Shade"
+
+[[Node]]
+Name = "Name"
+Kind = "Text"
+Anchor = "Top"
+Offset = [0, 144]
+Style = "Title"
+Text = "MOON MINER"
+
+[[Node]]
+Name = "Line1"
+Kind = "Text"
+Anchor = "Top"
+Offset = [0, 234]
+Style = "HudMuted"
+Text = "Mine ore. Dodge debris."
+
+[[Node]]
+Name = "Line2"
+Kind = "Text"
+Anchor = "Top"
+Offset = [0, 262]
+Style = "HudMuted"
+Text = "Get home before the oxygen runs out."
+
+[[Node]]
+Name = "Controls"
+Anchor = "Top"
+Offset = [0, 324]
+Size = [600, 120]
+
+[[Node]]
+Name = "Keys0"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopRight"
+Offset = [312, 0]
+Style = "Small"
+Text = "W / Up"
+
+[[Node]]
+Name = "Action0"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopLeft"
+Offset = [312, 0]
+Style = "SmallMuted"
+Text = "thrust"
+
+[[Node]]
+Name = "Keys1"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopRight"
+Offset = [312, 24]
+Style = "Small"
+Text = "A D / Left Right"
+
+[[Node]]
+Name = "Action1"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopLeft"
+Offset = [312, 24]
+Style = "SmallMuted"
+Text = "turn"
+
+[[Node]]
+Name = "Keys2"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopRight"
+Offset = [312, 48]
+Style = "Small"
+Text = "S / Down"
+
+[[Node]]
+Name = "Action2"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopLeft"
+Offset = [312, 48]
+Style = "SmallMuted"
+Text = "brake"
+
+[[Node]]
+Name = "Keys3"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopRight"
+Offset = [312, 72]
+Style = "Small"
+Text = "Space (hold)"
+
+[[Node]]
+Name = "Action3"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopLeft"
+Offset = [312, 72]
+Style = "SmallMuted"
+Text = "mine"
+
+[[Node]]
+Name = "Keys4"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopRight"
+Offset = [312, 96]
+Style = "Small"
+Text = "Escape"
+
+[[Node]]
+Name = "Action4"
+Kind = "Text"
+Parent = "Controls"
+Anchor = "TopLeft"
+Offset = [312, 96]
+Style = "SmallMuted"
+Text = "quit"
+
+[[Node]]
+Name = "Start"
+Kind = "Button"
+Anchor = "Top"
+Offset = [0, 470]
+Size = [240, 34]
+Align = "Center"
+Style = "Button"
+Text = "START"
+
+[[Node]]
+Name = "Quit"
+Kind = "Button"
+Anchor = "Top"
+Offset = [0, 508]
+Size = [240, 34]
+Align = "Center"
+Style = "Button"
+Text = "QUIT"
+
+[[Node]]
+Name = "Hint"
+Kind = "Text"
+Anchor = "Bottom"
+Offset = [0, 24]
+Style = "SmallMuted"
+Text = "Up and Down choose, Enter or A starts"

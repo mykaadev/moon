@@ -1,5 +1,7 @@
 #include "Game/MMoonMinerGame.h"
 
+#include "GameUI/MWidgetScreen.h"
+
 #include "World/Library/FTopDownPlane.h"
 
 
@@ -21,6 +23,12 @@ void MMoonMinerGame::OnStart(MApplication& Application)
         return;
     }
     Content = Loaded.StealValue();
+    if (const TResult<void> ScreensReady = LoadScreens(Application); ScreensReady.IsError())
+    {
+        FLog::Error(LogMoonMiner, "{}", ScreensReady.GetError().Message);
+        Application.RequestExit(1);
+        return;
+    }
     if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
     {
         FLog::Error(LogMoonMiner, "{}", InputReady.GetError().Message);
@@ -154,9 +162,29 @@ void MMoonMinerGame::OnUpdate(MApplication& Application, float DeltaTime)
     {
         Application.RequestExit();
     }
-    if (Input.WasActionPressed(StartAction) && State != EMoonMinerState::Playing)
+    // The title's and the game-over screen's menus: up and down move, Start chooses
+    if (State != EMoonMinerState::Playing && Screens.Title.IsValid())
     {
-        StartRun(Input);
+        MWidgetScreen& Menu = State == EMoonMinerState::Title ? *Screens.Title : *Screens.GameOver;
+        if (Input.WasActionPressed(MenuUpAction))
+        {
+            Menu.MoveFocus(-1);
+        }
+        if (Input.WasActionPressed(MenuDownAction))
+        {
+            Menu.MoveFocus(1);
+        }
+        if (Input.WasActionPressed(StartAction))
+        {
+            if (Menu.GetFocusedButton() == "Quit")
+            {
+                Application.RequestExit();
+            }
+            else
+            {
+                StartRun(Input);
+            }
+        }
     }
 
     FixedStepAlpha = Application.GetFixedStepAlpha();
@@ -205,6 +233,28 @@ void MMoonMinerGame::OnShutdown(MApplication& Application)
 #endif
 }
 
+TResult<void> MMoonMinerGame::LoadScreens(MApplication& Application)
+{
+    // The HUD, the title and the game-over screen, as the startup data names them under [UI]
+    TUniquePtr<MWidgetScreen>* const Targets[] = {&Screens.Hud, &Screens.Title, &Screens.GameOver};
+    static constexpr FStringView Keys[] = {"UI.Hud", "UI.Title", "UI.GameOver"};
+    for (int32 Index = 0; Index < 3; ++Index)
+    {
+        const TResult<FAssetId> Id = Application.GetStartupData()->GetAssetId(Keys[Index]);
+        if (Id.IsError())
+        {
+            return Id.GetError();
+        }
+        TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetAssets(), Id.GetValue());
+        if (Loaded.IsError())
+        {
+            return Loaded.GetError();
+        }
+        *Targets[Index] = Loaded.StealValue();
+    }
+    return {};
+}
+
 TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
 {
     const TResult<FAssetId> ActionsId = Application.GetStartupData()->GetAssetId("Input.Actions");
@@ -220,15 +270,17 @@ TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
     MInput& Input = Application.GetInput();
     QuitAction = Input.FindAction("Quit");
     StartAction = Input.FindAction("Start");
+    MenuUpAction = Input.FindAction("MenuUp");
+    MenuDownAction = Input.FindAction("MenuDown");
     TurnAction = Input.FindAction("Turn");
     ThrustAction = Input.FindAction("Thrust");
     BrakeAction = Input.FindAction("Brake");
     MineAction = Input.FindAction("Mine");
-    for (const FInputActionId Action : {QuitAction, StartAction, TurnAction, ThrustAction, BrakeAction, MineAction})
+    for (const FInputActionId Action : {QuitAction, StartAction, MenuUpAction, MenuDownAction, TurnAction, ThrustAction, BrakeAction, MineAction})
     {
         if (!Action.IsValid())
         {
-            return MakeError("The input actions of Moon Miner need Quit, Start, Turn, Thrust, Brake and Mine.");
+            return MakeError("The input actions of Moon Miner need Quit, Start, MenuUp, MenuDown, Turn, Thrust, Brake and Mine.");
         }
     }
     (void)Input.ActivateContext(GameContext);
@@ -363,33 +415,25 @@ void MMoonMinerGame::DrawRings(MRenderer& Renderer) const
 
 void MMoonMinerGame::DrawHud(MRenderer& Renderer, FVector2 Viewport) const
 {
-    const FMoonMinerContent& Art = Content.GetValue();
-
-    if (Run->GetHitFlashTime() > 0.0f)
-    {
-        const float Strength = Run->GetHitFlashTime() / MMiningRun::HitFlashLength;
-        Renderer.FillRect(FVector2::Zero(), Viewport, FColor{220, 60, 60, static_cast<uint8>(90.0f * Strength)});
-    }
-
-    // Oxygen, top left
+    // The HUD's look is in UI/Hud.widget; the game tells it the numbers and which colors show
+    FWidgetBindings Bindings;
     const float OxygenFraction = Run->GetOxygen() / MMiningRun::MaxOxygen;
     const bool bLowOxygen = OxygenFraction < 0.25f;
     const bool bBlinkOff = bLowOxygen && FMath::Sin(ElapsedTime * 10.0f) < 0.0f;
-    Renderer.DrawText(*Art.SmallFont, "OXYGEN", {HudMargin, HudMargin}, bBlinkOff ? DangerColor : MutedTextColor);
-    const FVector2 BarPosition{HudMargin, HudMargin + 24.0f};
-    Renderer.FillRect(BarPosition, {OxygenBarWidth, 14.0f}, PanelColor);
-    Renderer.FillRect(BarPosition + FVector2{2.0f, 2.0f}, {(OxygenBarWidth - 4.0f) * OxygenFraction, 10.0f}, bLowOxygen ? DangerColor : OxygenColor);
-
-    Renderer.DrawText(*Art.HudFont, FString::Format("ORE {}", Run->GetCarriedOre()), {HudMargin, HudMargin + 50.0f}, Run->GetCarriedOre() > 0 ? OreColor : TextColor);
-
-    // Score and time, top right
-    const FString Score = FString::Format("SCORE {}", Run->GetScore());
     const int32 Seconds = static_cast<int32>(FMath::Floor(Run->GetTimeLeft() + 0.999f));
-    const FString Time = FString::Format("{}:{:02}", Seconds / 60, Seconds % 60);
-    Renderer.DrawText(*Art.HudFont, Score, {Viewport.X - HudMargin - Renderer.MeasureText(*Art.HudFont, Score).X, HudMargin}, TextColor);
-    Renderer.DrawText(*Art.HudFont, Time, {Viewport.X - HudMargin - Renderer.MeasureText(*Art.HudFont, Time).X, HudMargin + 30.0f}, Seconds <= 30 ? WarningColor : MutedTextColor);
+    Bindings.Numbers.Add("Oxygen", OxygenFraction);
+    Bindings.Numbers.Add("Full", 1.0f);
+    Bindings.Colors.Add("OxygenLabel", bBlinkOff ? DangerColor : MutedTextColor);
+    Bindings.Colors.Add("OxygenFill", bLowOxygen ? DangerColor : OxygenColor);
+    Bindings.Texts.Add("Ore", FString::Format("{}", Run->GetCarriedOre()));
+    Bindings.Colors.Add("OreColor", Run->GetCarriedOre() > 0 ? OreColor : TextColor);
+    Bindings.Texts.Add("Score", FString::Format("{}", Run->GetScore()));
+    Bindings.Texts.Add("Time", FString::Format("{}:{:02}", Seconds / 60, Seconds % 60));
+    Bindings.Colors.Add("TimeColor", Seconds <= 30 ? WarningColor : MutedTextColor);
+    Bindings.Flags.Add("Hit", Run->GetHitFlashTime() > 0.0f);
+    Bindings.Colors.Add("HitFlash", FColor{220, 60, 60, static_cast<uint8>(90.0f * Run->GetHitFlashTime() / MMiningRun::HitFlashLength)});
 
-    // Messages, bottom center
+    // The message at the bottom, by what the ship does
     FString Message;
     FColor MessageColor = TextColor;
     if (Run->GetBankFlashTime() > 0.0f)
@@ -411,10 +455,10 @@ void MMoonMinerGame::DrawHud(MRenderer& Renderer, FVector2 Viewport) const
     {
         Message = "HOLD SPACE TO MINE";
     }
-    if (!Message.IsEmpty())
-    {
-        DrawCenteredText(Renderer, *Art.HudFont, Message, Viewport.X * 0.5f, Viewport.Y - HudMargin - 40.0f, MessageColor);
-    }
+    Bindings.Texts.Add("Message", Message);
+    Bindings.Colors.Add("MessageColor", MessageColor);
+    Bindings.Flags.Add("HasMessage", !Message.IsEmpty());
+    Screens.Hud->Draw(Renderer, Viewport, Bindings);
 
     DrawBaseArrow(Renderer, Viewport);
 }
@@ -446,50 +490,19 @@ void MMoonMinerGame::DrawBaseArrow(MRenderer& Renderer, FVector2 Viewport) const
 
 void MMoonMinerGame::DrawTitle(MRenderer& Renderer, FVector2 Viewport) const
 {
-    const FMoonMinerContent& Art = Content.GetValue();
-    Renderer.FillRect(FVector2::Zero(), Viewport, ShadeColor);
-
-    const float CenterX = Viewport.X * 0.5f;
-    const float Top = Viewport.Y * 0.2f;
-    DrawCenteredText(Renderer, *Art.TitleFont, "MOON MINER", CenterX, Top, TextColor);
-    DrawCenteredText(Renderer, *Art.HudFont, "Mine ore. Dodge debris.", CenterX, Top + 90.0f, MutedTextColor);
-    DrawCenteredText(Renderer, *Art.HudFont, "Get home before the oxygen runs out.", CenterX, Top + 118.0f, MutedTextColor);
-
-    // Keys end at the center line; actions start at it
-    static constexpr FControlHint ControlHints[] = {
-        {"W / Up", "thrust"},
-        {"A D / Left Right", "turn"},
-        {"S / Down", "brake"},
-        {"Space (hold)", "mine"},
-        {"Escape", "quit"},
-    };
-    float LineY = Top + 180.0f;
-    for (const FControlHint& Hint : ControlHints)
-    {
-        Renderer.DrawText(*Art.SmallFont, Hint.Keys, {FMath::Floor(CenterX - 12.0f - Renderer.MeasureText(*Art.SmallFont, Hint.Keys).X), LineY}, TextColor);
-        Renderer.DrawText(*Art.SmallFont, Hint.Action, {CenterX + 12.0f, LineY}, MutedTextColor);
-        LineY += 24.0f;
-    }
-
-    const bool bBlinkOn = FMath::Sin(ElapsedTime * 4.0f) > -0.3f;
-    if (bBlinkOn)
-    {
-        DrawCenteredText(Renderer, *Art.HudFont, "PRESS ENTER TO START", Viewport.X * 0.5f, LineY + 40.0f, OreColor);
-    }
+    Screens.Title->Draw(Renderer, Viewport, {});
 }
 
 void MMoonMinerGame::DrawGameOver(MRenderer& Renderer, FVector2 Viewport) const
 {
-    const FMoonMinerContent& Art = Content.GetValue();
-    Renderer.FillRect(FVector2::Zero(), Viewport, ShadeColor);
-
-    const float Top = Viewport.Y * 0.28f;
-    const FStringView Reason = Run->GetEnd() == ERunEnd::OutOfOxygen ? "OUT OF OXYGEN" : "TIME UP";
-    DrawCenteredText(Renderer, *Art.TitleFont, Reason, Viewport.X * 0.5f, Top, Run->GetEnd() == ERunEnd::OutOfOxygen ? DangerColor : WarningColor);
-    DrawCenteredText(Renderer, *Art.HudFont, FString::Format("ORE BANKED {}", Run->GetBankedOre()), Viewport.X * 0.5f, Top + 100.0f, OreColor);
-    DrawCenteredText(Renderer, *Art.HudFont, FString::Format("SCORE {}", Run->GetScore()), Viewport.X * 0.5f, Top + 134.0f, TextColor);
-    DrawCenteredText(Renderer, *Art.HudFont, FString::Format("BEST {}", Records->GetBestScore()), Viewport.X * 0.5f, Top + 168.0f, MutedTextColor);
-    DrawCenteredText(Renderer, *Art.HudFont, "PRESS ENTER TO PLAY AGAIN", Viewport.X * 0.5f, Top + 240.0f, OreColor);
+    FWidgetBindings Bindings;
+    const bool bOutOfOxygen = Run->GetEnd() == ERunEnd::OutOfOxygen;
+    Bindings.Texts.Add("Reason", FString(bOutOfOxygen ? FStringView("OUT OF OXYGEN") : FStringView("TIME UP")));
+    Bindings.Colors.Add("ReasonColor", bOutOfOxygen ? DangerColor : WarningColor);
+    Bindings.Texts.Add("Banked", FString::Format("{}", Run->GetBankedOre()));
+    Bindings.Texts.Add("Score", FString::Format("{}", Run->GetScore()));
+    Bindings.Texts.Add("Best", FString::Format("{}", Records->GetBestScore()));
+    Screens.GameOver->Draw(Renderer, Viewport, Bindings);
 }
 
 void MMoonMinerGame::DrawCenteredText(MRenderer& Renderer, const MFont& Font, FStringView Text, float CenterX, float Top, FColor Color)

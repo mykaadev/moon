@@ -60,6 +60,8 @@ Type = "Texture"
 | `Scene` | `.scene` | the entities of its `Objects` folder, with `Application.LoadScene` ([Scenes](Scenes.md)) |
 | `Prefab` | `.prefab` | the entities of its `Objects` folder, placed as instances with `Application.GetPrefabs().Instantiate` ([Prefabs](Prefabs.md)) |
 | `Sound` | `.wav` | `MSound` ([Audio](Audio.md)) |
+| `Widget` | `.widget` | `FWidgetTree`, drawn by `MWidgetScreen` ([Game UI](GameUI.md)) |
+| `Style` | `.style` | `FWidgetStyleSet` ([Game UI](GameUI.md#style-files)) |
 
 Other files in `Content/` (such as a `README.md` or a license text) are not assets and are ignored. `FAssetTypes` converts between types, their names and file extensions.
 

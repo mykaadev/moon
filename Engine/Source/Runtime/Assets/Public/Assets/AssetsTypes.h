@@ -13,6 +13,8 @@ enum class EAssetType : uint8
     Scene,        // A scene: .scene, with its objects in the Objects folder beside it
     Prefab,       // A prefab, a hierarchy of entities to place many times: .prefab, with its objects in the Objects folder beside it
     Sound,        // A sound: .wav
+    Widget,       // A screen of game UI, a tree of anchored widgets: .widget
+    Style,        // Named looks that widgets use: fonts and colors: .style
 };
 
 // One asset that the registry knows
