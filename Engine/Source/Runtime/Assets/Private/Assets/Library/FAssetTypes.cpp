@@ -56,7 +56,7 @@ TOptional<EAssetType> FAssetTypes::FromFileExtension(FStringView Extension)
     {
         return EAssetType::Prefab;
     }
-    if (Extension.Equals("wav", ECaseSensitivity::Insensitive))
+    if (Extension.Equals("wav", ECaseSensitivity::Insensitive) || Extension.Equals("ogg", ECaseSensitivity::Insensitive))
     {
         return EAssetType::Sound;
     }

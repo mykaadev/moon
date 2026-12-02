@@ -9,7 +9,7 @@
 class MSound final
 {
 public: // Functions
-    /** Reads the .wav file at Path */
+    /** Reads the .wav or .ogg file at Path */
     [[nodiscard]] static TResult<TUniquePtr<MSound>> Load(FStringView Path);
 
     /** Frees the samples */
@@ -22,6 +22,9 @@ public: // Functions
     [[nodiscard]] float GetDuration() const { return Duration; }
 
 private:
+    /** Decodes the Ogg Vorbis file at Path into 16-bit samples */
+    [[nodiscard]] static TResult<TUniquePtr<MSound>> LoadOgg(FStringView Path);
+
     // The audio plays the samples
     friend class MAudio;
 
@@ -29,7 +32,7 @@ private:
     MSound(uint8* InSamples, uint32 InByteCount, int32 InFormatCode, int32 InChannels, int32 InSampleRate);
 
 private: // Variables
-    /** The samples, as the file holds them */
+    /** The samples, as the file holds them, or decoded from it; SDL's memory */
     uint8* Samples = nullptr;
 
     /** How many bytes the samples take */

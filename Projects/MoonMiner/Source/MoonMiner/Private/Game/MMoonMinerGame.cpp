@@ -292,7 +292,7 @@ void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
     // A run starting or ending is heard; only a played run makes sounds
     if (NewState != State && Sounds.Audio != nullptr && NewState != EMoonMinerState::Title)
     {
-        Sounds.Audio->Play(NewState == EMoonMinerState::Playing ? Content.GetValue().StartSound : Content.GetValue().OverSound, {.Volume = 0.6f});
+        Sounds.Audio->Play(NewState == EMoonMinerState::Playing ? Content.GetValue().StartSound : Content.GetValue().OverSound, {.Volume = 0.6f, .Bus = "UI"});
     }
     Sounds.bEnabled = NewState == EMoonMinerState::Playing;
     Look.bCameraJump = Look.bCameraJump || (State == EMoonMinerState::Title) != (NewState == EMoonMinerState::Title);

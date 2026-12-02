@@ -20,7 +20,7 @@ A library offered under several licenses is fine when one of them is allowed. Mo
 
 ## What the engine ships
 
-- **License texts.** `Engine/ThirdParty/Licenses/` holds the license text of every library that goes into a program: SDL3 and the parts it bundles (`hidapi`, the `libm` math functions, `yuv2rgb`, and the stb_image and miniz that its PNG loading and saving use), Dear ImGui, toml++, EnTT, stb and Box2D. The fonts and icons keep theirs next to them, in `Engine/Source/Runtime/UI/Resources/Fonts/`. Libraries used only by tests, such as doctest, keep theirs in `Licenses/Tests/`, since no shipped program contains them.
+- **License texts.** `Engine/ThirdParty/Licenses/` holds the license text of every library that goes into a program: SDL3 and the parts it bundles (`hidapi`, the `libm` math functions, `yuv2rgb`, and the stb_image and miniz that its PNG loading and saving use), Dear ImGui, toml++, EnTT, stb (stb_truetype and stb_vorbis, under one license) and Box2D. The fonts and icons keep theirs next to them, in `Engine/Source/Runtime/UI/Resources/Fonts/`. Libraries used only by tests, such as doctest, keep theirs in `Licenses/Tests/`, since no shipped program contains them.
 - **`ThirdPartyNotices.txt`.** Every program and game the build makes (the Launcher, `<Project>`, `<Project>Editor`, `<Project>CLI`) gets this file next to it. The build writes it from the texts above ([Build System](BuildSystem.md#output-folders)), so a new license file is shipped without further work. A package of a game must carry it too.
 - **Content.** Each project's `Content/README.md` says where its files come from. Moon Miner's sprites and sounds are original, made for the game; its font is JetBrains Mono, with its license next to it.
 

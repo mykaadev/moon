@@ -138,6 +138,10 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Application->Assets = NewAssets.StealValue();
     Application->Audio = MAudio::Create();
     Application->Audio->SetMasterVolume(Application->VolumeSetting.Get());
+    for (int32 Index = 0; Index < Application->BusVolumeSettings.Num(); ++Index)
+    {
+        Application->Audio->SetBusVolume(MAudio::StandardBuses[Index], Application->BusVolumeSettings[Index].Get());
+    }
 #if !ENGINE_BUILD_SHIPPING
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     FPhysics2DDebug::AddCategories(Debug);
@@ -271,6 +275,24 @@ TResult<void> MApplication::InitializeSettings()
                                                  },
                                              },
         1.0f);
+
+    // The standard buses: music, effects and the UI's sounds, each with its own volume
+    for (const FStringView Bus : MAudio::StandardBuses)
+    {
+        const int32 Index = BusVolumeSettings.Num();
+        BusVolumeSettings.Add(Settings.Register<float>({
+                                                           .Name = FString::Format("audio.{}Volume", Bus),
+                                                           .Description = FString::Format("How loud the sounds of the {} bus play, from 0 (silent) to 1", Bus),
+                                                           .OnChanged = [this, Index, Bus]()
+                                                           {
+                                                               if (Audio.IsValid())
+                                                               {
+                                                                   Audio->SetBusVolume(Bus, BusVolumeSettings[Index].Get());
+                                                               }
+                                                           },
+                                                       },
+            1.0f));
+    }
 #if !ENGINE_BUILD_SHIPPING
     Console.RegisterCommand({
         .Name = "show",

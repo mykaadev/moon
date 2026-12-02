@@ -123,6 +123,7 @@ engine_register_dependency(EnTT ThirdPartyEnTT)
 engine_fetch_files(stb
     BASE_URL https://raw.githubusercontent.com/nothings/stb/6b5799bae8a1fe3792691ef4b72ae26434c3e799
     FILES stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f
+          stb_vorbis.c   97a8febc738e6a29fafc8d8bc557c7f17ad3db7ba6544485f59395cc6008b764
 )
 
 set(ENGINE_STB_TRUETYPE_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/Generated/StbTrueType.c")
@@ -130,6 +131,15 @@ file(WRITE "${ENGINE_STB_TRUETYPE_SOURCE}" "#define STB_TRUETYPE_IMPLEMENTATION\
 add_library(ThirdPartyStbTrueType STATIC "${ENGINE_STB_TRUETYPE_SOURCE}")
 target_include_directories(ThirdPartyStbTrueType SYSTEM PUBLIC "${stb_FILES_DIR}")
 engine_register_dependency(stb_truetype ThirdPartyStbTrueType)
+
+# --- stb_vorbis: decodes Ogg Vorbis sounds -------------------------------------------------
+# Its single C file, from the same stb version and under the same license (stb-LICENSE.txt).
+# The engine includes it with STB_VORBIS_HEADER_ONLY for the declarations
+set(ENGINE_STB_VORBIS_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/Generated/StbVorbis.c")
+file(WRITE "${ENGINE_STB_VORBIS_SOURCE}" "#include \"stb_vorbis.c\"\n")
+add_library(ThirdPartyStbVorbis STATIC "${ENGINE_STB_VORBIS_SOURCE}")
+target_include_directories(ThirdPartyStbVorbis SYSTEM PUBLIC "${stb_FILES_DIR}")
+engine_register_dependency(stb_vorbis ThirdPartyStbVorbis)
 
 # --- doctest: unit tests ----------------------------------------------------------------
 # Its single header. doctest_main adds the test runner's main(), compiled once, here

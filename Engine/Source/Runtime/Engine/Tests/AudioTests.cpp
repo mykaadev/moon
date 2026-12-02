@@ -1,5 +1,6 @@
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
+#include "Audio/Library/FAudioSpace.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 
@@ -119,4 +120,60 @@ TEST_CASE("A sound plays to its end, a loop plays until it is stopped, with or w
     CHECK_FALSE(Audio->Play(TSharedPtr<MSound>()).IsValid());
     Audio->SetMasterVolume(2.0f);
     CHECK(Audio->GetMasterVolume() == 1.0f);
+}
+
+// A fifth of a second of a 440 Hz tone, Ogg Vorbis, mono at 22050 samples a second, made with ffmpeg
+static constexpr unsigned char ToneOgg[] = {
+#embed "Data/Tone.ogg"
+};
+
+TEST_CASE("An Ogg Vorbis sound decodes to its length, and a broken one is an error")
+{
+    const FString Path = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}.ogg", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::WriteBinaryFile(Path, TArrayView<const uint8>(ToneOgg, static_cast<int32>(sizeof(ToneOgg)))).IsOk());
+    const TResult<TUniquePtr<MSound>> Sound = MSound::Load(Path);
+    REQUIRE(Sound.IsOk());
+    CHECK(Sound.GetValue()->GetDuration() == doctest::Approx(0.2f).epsilon(0.05));
+    const uint8 Broken[] = {'O', 'g', 'g', 'S', 0, 1, 2, 3};
+    REQUIRE(FFileSystem::WriteBinaryFile(Path, Broken).IsOk());
+    CHECK(MSound::Load(Path).GetError().Message.Contains("not an Ogg Vorbis file"));
+    (void)FFileSystem::DeleteFile(Path);
+}
+
+TEST_CASE("A placed sound fades with distance and pans to its side, keeping its loudness")
+{
+    const FAudioHearing Hearing{.Near = 100.0f, .Far = 1100.0f, .PanWidth = 500.0f};
+    CHECK(FAudioSpace::GetAttenuation({0.0f, 0.0f}, {50.0f, 0.0f}, Hearing) == 1.0f);
+    CHECK(FAudioSpace::GetAttenuation({0.0f, 0.0f}, {600.0f, 0.0f}, Hearing) == doctest::Approx(0.25f));
+    CHECK(FAudioSpace::GetAttenuation({0.0f, 0.0f}, {0.0f, 2000.0f}, Hearing) == 0.0f);
+    CHECK(FAudioSpace::GetPan({0.0f, 0.0f}, {-250.0f, 0.0f}, Hearing) == doctest::Approx(-0.5f));
+    CHECK(FAudioSpace::GetPan({0.0f, 0.0f}, {900.0f, 0.0f}, Hearing) == 1.0f);
+    float Left = 0.0f;
+    float Right = 0.0f;
+    FAudioSpace::GetSpeakerGains(0.0f, Left, Right);
+    CHECK(Left == doctest::Approx(Right));
+    CHECK(Left * Left + Right * Right == doctest::Approx(1.0f));
+    FAudioSpace::GetSpeakerGains(1.0f, Left, Right);
+    CHECK(Left == doctest::Approx(0.0f).epsilon(0.001));
+    CHECK(Right == doctest::Approx(1.0f));
+}
+
+TEST_CASE("A sound follows its bus's volume, and a placed sound plays without a device too")
+{
+    const TUniquePtr<MAudio> Audio = MAudio::Create();
+    REQUIRE(Audio.IsValid());
+    CHECK(Audio->GetBusVolume("Music") == 1.0f);
+    Audio->SetBusVolume("Music", 0.25f);
+    CHECK(Audio->GetBusVolume("Music") == 0.25f);
+    Audio->SetBusVolume("Music", 3.0f);
+    CHECK(Audio->GetBusVolume("Music") == 1.0f);
+
+    const FTestSoundFile File(0.1f);
+    const TSharedPtr<MSound> Sound(MSound::Load(File.Path).StealValue());
+    Audio->SetListener({0.0f, 0.0f});
+    const FSoundHandle Placed = Audio->Play(Sound, {.Volume = 1.0f, .Bus = "Effects", .Position = FVector2{300.0f, 0.0f}});
+    CHECK(Audio->IsPlaying(Placed));
+    Audio->SetPosition(Placed, {-300.0f, 0.0f});
+    WaitUntilStopped(*Audio, Placed);
+    CHECK_FALSE(Audio->IsPlaying(Placed));
 }

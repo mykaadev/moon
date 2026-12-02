@@ -207,6 +207,9 @@ private: // Variables
     /** audio.Volume: how loud every sound plays, from 0 to 1 */
     TSetting<float> VolumeSetting;
 
+    /** audio.MusicVolume, audio.EffectsVolume and audio.UIVolume: the volumes of the standard buses */
+    TArray<TSetting<float>> BusVolumeSettings;
+
     /** debug.Show: the debug drawing categories that are on, separated by commas */
     TSetting<FString> DebugShowSetting;
 

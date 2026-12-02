@@ -49,6 +49,24 @@ public: // Functions
     /** How loud every sound plays, from 0 to 1 */
     [[nodiscard]] float GetMasterVolume() const { return MasterVolume; }
 
+    /** The buses every application has, each with a volume setting: audio.MusicVolume, audio.EffectsVolume and audio.UIVolume */
+    static constexpr FStringView StandardBuses[] = {"Music", "Effects", "UI"};
+
+    /** Sets how loud the sounds of the bus Bus play, from 0 to 1, such as "Music" */
+    void SetBusVolume(FStringView Bus, float Volume);
+
+    /** How loud the bus Bus plays; 1 for a bus never set */
+    [[nodiscard]] float GetBusVolume(FStringView Bus) const;
+
+    /** Places the listener, such as at the camera, in centimeters on the scene's plane; placed sounds are heard from there */
+    void SetListener(FVector2 Position) { Listener = Position; }
+
+    /** Sets how far placed sounds carry */
+    void SetHearing(const FAudioHearing& InHearing) { Hearing = InHearing; }
+
+    /** Moves the placed sound Handle; its side changes the next time a loop repeats, its loudness at once */
+    void SetPosition(FSoundHandle Handle, FVector2 Position);
+
     /** True when sounds reach an audio device; false when they play silently */
     [[nodiscard]] bool HasDevice() const { return Device != 0; }
 
@@ -71,6 +89,15 @@ private: // Types
         /** Its own volume */
         float Volume = 1.0f;
 
+        /** The bus it follows */
+        FString Bus{};
+
+        /** Where it sounds, or unset for a sound with no place */
+        TOptional<FVector2> Position{};
+
+        /** For a placed sound, its samples as 32-bit stereo with its side's speaker gains; empty plays the sound's own samples */
+        TArray<uint8> Placed{};
+
         /** True while it loops */
         bool bLoop = false;
 
@@ -84,6 +111,15 @@ private:
 
     /** Ends Voice's stream */
     static void Release(FVoice& Voice);
+
+    /** For a placed Voice, makes its stereo samples with the side's gains from the listener now */
+    void PlaceSamples(FVoice& Voice) const;
+
+    /** Queues one copy of Voice's samples on its stream */
+    static void QueueSamples(const FVoice& Voice);
+
+    /** The gain of Voice's stream: its volume, its bus's, the master volume and, when placed, its distance */
+    [[nodiscard]] float GetGain(const FVoice& Voice) const;
 
 private: // Variables
     /** The audio device, or 0 without one */
@@ -100,4 +136,13 @@ private: // Variables
 
     /** How loud every sound plays */
     float MasterVolume = 1.0f;
+
+    /** The volume of each bus that was set, by name */
+    TMap<FString, float> BusVolumes;
+
+    /** Where placed sounds are heard from */
+    FVector2 Listener{};
+
+    /** How far placed sounds carry */
+    FAudioHearing Hearing{};
 };

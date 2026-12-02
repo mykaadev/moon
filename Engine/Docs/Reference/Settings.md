@@ -107,6 +107,7 @@ The [coding standard](CodingStandard.md#data-and-configuration) says code never 
 | `p.TimeScale` | float, cheat | 1 | game time for each second of real time: 0.5 is half speed, 0 pauses; `slomo` sets it |
 | `debug.Show` | text | empty | the [debug drawing](DebugDraw.md) categories that are on, such as `colliders,contacts`; not in Shipping builds |
 | `audio.Volume` | float | 1 | how loud every sound plays, from 0 (silent) to 1 ([Audio](Audio.md#in-the-application)) |
+| `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | float | 1 | how loud the sounds of each standard bus play ([Audio](Audio.md#buses)) |
 
 The `FApplicationDesc` fields are the defaults a program chooses; the layers override them.
 

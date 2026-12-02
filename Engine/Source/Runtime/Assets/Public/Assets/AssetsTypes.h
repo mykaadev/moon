@@ -12,7 +12,7 @@ enum class EAssetType : uint8
     InputActions, // Input contexts, actions and bindings: .input
     Scene,        // A scene: .scene, with its objects in the Objects folder beside it
     Prefab,       // A prefab, a hierarchy of entities to place many times: .prefab, with its objects in the Objects folder beside it
-    Sound,        // A sound: .wav
+    Sound,        // A sound: .wav or .ogg
     Widget,       // A screen of game UI, a tree of anchored widgets: .widget
     Style,        // Named looks that widgets use: fonts and colors: .style
     Flipbook,     // Frames of a sprite sheet shown one after another: .flipbook

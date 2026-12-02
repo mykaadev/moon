@@ -59,7 +59,7 @@ Type = "Texture"
 | `InputActions` | `.input` | `FInputActionSet` ([Input](Input.md#the-input-file)) |
 | `Scene` | `.scene` | the entities of its `Objects` folder, with `Application.LoadScene` ([Scenes](Scenes.md)) |
 | `Prefab` | `.prefab` | the entities of its `Objects` folder, placed as instances with `Application.GetPrefabs().Instantiate` ([Prefabs](Prefabs.md)) |
-| `Sound` | `.wav` | `MSound` ([Audio](Audio.md)) |
+| `Sound` | `.wav`, `.ogg` | `MSound` ([Audio](Audio.md)) |
 | `Widget` | `.widget` | `FWidgetTree`, drawn by `MWidgetScreen` ([Game UI](GameUI.md)) |
 | `Flipbook` | `.flipbook` | `FFlipbook` ([Flipbooks](Flipbooks.md)) |
 | `Style` | `.style` | `FWidgetStyleSet` ([Game UI](GameUI.md#style-files)) |

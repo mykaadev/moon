@@ -165,9 +165,9 @@ Each line is one piece of the stack.
 
 - [x] **Sounds** (`.wav` assets, play once or in a loop, volume, master volume, no-device mode) on SDL3 audio streams · engine: yes · editor: yes (double-click a sound to hear it) · Moon Miner: yes (engine, laser, ore, bank, hits, bumps) · docs: [Audio](../Reference/Audio.md), [guide 18](../Guides/18-PlayingSounds.md)
 - [ ] **Loops that stop when the world pauses** · engine: no · Moon Miner: no · docs: [Backlog](Backlog.md#moon-miner)
-- [ ] **Streamed music and compressed formats** · engine: no · docs: [Audio](../Reference/Audio.md#what-comes-next)
-- [ ] **Sounds in the world** (pan and fade with distance) · engine: no · docs: [Audio](../Reference/Audio.md#what-comes-next)
-- [ ] **Groups and buses** (effects, music) and the sound editor · engine: no · editor: no (SoundEditor board) · docs: [Audio](../Reference/Audio.md#what-comes-next)
+- [/] **Streamed music and compressed formats**: Ogg Vorbis sounds load (stb_vorbis), decoded whole; streaming waits · engine: partly · Moon Miner: yes (the game-over jingle) · docs: [Audio](../Reference/Audio.md#sounds)
+- [x] **Sounds in the world** (pan and fade with distance) · engine: yes · Moon Miner: yes (ore and bumps from their side) · docs: [Audio](../Reference/Audio.md#sounds-in-the-world)
+- [/] **Groups and buses** (effects, music) and the sound editor: buses with volume settings are built; the sound editor waits · engine: yes · editor: no (SoundEditor board) · docs: [Audio](../Reference/Audio.md#buses)
 
 ## Animation and tweening
 
