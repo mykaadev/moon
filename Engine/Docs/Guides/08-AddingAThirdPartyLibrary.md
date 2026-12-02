@@ -6,7 +6,7 @@ External libraries are declared in one file, `Engine/ThirdParty/ThirdParty.cmake
 
 You need: a module that will use the library, as in [guide 7](07-AddingAModule.md).
 
-Before you add one, check the [dependency list](../Design/EngineGuide.md#13-dependencies): it says which libraries the engine plans to use, and when. A new library comes in with the work that needs it.
+Before you add one, check the [libraries the engine is built on](../Reference/Architecture.md#libraries-the-engine-is-built-on): one may already do the job. A new library comes in with the work that needs it, and only under a license that [Licenses](../Reference/Licenses.md) allows.
 
 Check its license first. It must be on the allowed list in [Licenses](../Reference/Licenses.md#licenses-that-may-come-in), and so must every part it bundles or pulls in. A small library is usually better written as Moon's own, with the library as a model ([Writing our own from a model](../Reference/Licenses.md#writing-our-own-from-a-model)).
 

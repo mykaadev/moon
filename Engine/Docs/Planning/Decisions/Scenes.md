@@ -1,6 +1,6 @@
 # Scenes
 
-The fifth and last step of the foundations order (after [commands and undo](CommandsAndUndo.md)): the edit world is saved as a scene, a scene loads in the editor and in the game, and Play starts from the scene being edited. It completes the [Engine Guide](EngineGuide.md#8-one-file-per-object)'s plan of one file per object and step 3's exit test of the roadmap. The [reference](../Reference/Scenes.md) lists the files and the calls.
+The fifth and last step of the foundations order (after [commands and undo](CommandsAndUndo.md)): the edit world is saved as a scene, a scene loads in the editor and in the game, and Play starts from the scene being edited. It completes the [Engine Guide](../EngineGuide.md#8-one-file-per-object)'s plan of one file per object and step 3's exit test of the roadmap. The [reference](../../Reference/Scenes.md) lists the files and the calls.
 
 ## Decisions
 

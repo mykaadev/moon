@@ -1,6 +1,6 @@
 # Commands and Undo
 
-Every change to the edit world is a command: something with an id, typed inputs and a title, that a person, the console or a tool runs the same way, and that lands in the undo history. The command registry and the history live in the Authoring module (`Engine/Source/Developer/Authoring`), which only tools link. [Guide 14](../Guides/14-CommandsAndUndo.md) builds a small scene with commands and undoes it; the [design notes](../Design/CommandsAndUndo.md) explain the choices.
+Every change to the edit world is a command: something with an id, typed inputs and a title, that a person, the console or a tool runs the same way, and that lands in the undo history. The command registry and the history live in the Authoring module (`Engine/Source/Developer/Authoring`), which only tools link. [Guide 14](../Guides/14-CommandsAndUndo.md) builds a small scene with commands and undoes it.
 
 ## How it works
 

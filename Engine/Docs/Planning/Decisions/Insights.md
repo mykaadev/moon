@@ -4,7 +4,7 @@
 
 ## Goal
 
-A profiler that answers "why was this frame slow?" in a few clicks: a graph of frame times, the timeline of one frame with its zones on each thread, and a table of where the time went. It is our own, built on the [UI layer](UIFramework.md), following the Insights artboard of the [design canvas](UI/README.md). The capture API has engine names (`ENGINE_TRACE_*`), so the viewer behind it can change without touching game code.
+A profiler that answers "why was this frame slow?" in a few clicks: a graph of frame times, the timeline of one frame with its zones on each thread, and a table of where the time went. It is our own, built on the [UI layer](UIFramework.md), following the Insights artboard of the [design canvas](../UI/README.md). The capture API has engine names (`ENGINE_TRACE_*`), so the viewer behind it can change without touching game code.
 
 ## Decisions
 

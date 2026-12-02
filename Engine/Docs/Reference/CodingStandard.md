@@ -2,7 +2,7 @@
 
 Rules for all C++ and CMake in the engine and in each project. They keep the code easy to read, safe to change, and the same everywhere.
 
-The [Engine Guide](../Design/EngineGuide.md) owns the design: modules, world, reflection, assets, roadmap. This file owns how the code looks and behaves. If the two disagree, the disagreement is settled in the design first; neither file wins by default.
+This page says how engine and game code looks and behaves. How the parts of the engine fit together is in [Architecture](Architecture.md) and the other reference pages.
 
 ## Priorities
 
@@ -184,7 +184,7 @@ private: // Variables
 - A destructor releases resources (RAII), in the reverse order of creation.
 - Only the owner writes its data. Other code calls a named command, reads a `const` getter, or listens to an event of the owner.
 - An `M` class has no public mutable variable. An `F` struct and a component are plain data with public fields. The system that owns them writes them.
-- Write every system so work can later run on other threads ([Threads](../Design/EngineGuide.md#threads)): data has one owner per frame, rendering reads a per-frame snapshot rather than the live world, and loading is a request that hands back a result. Gameplay stays on the main thread, and its results never depend on the number of threads.
+- Write every system so work can later run on other threads ([Threads](Architecture.md#threads)): data has one owner per frame, rendering reads a per-frame snapshot rather than the live world, and loading is a request that hands back a result. Gameplay stays on the main thread, and its results never depend on the number of threads.
 - When many systems request one state (a hold, a pause, a lock, an input block), use a set of reasons on the owner: `AddHold(Reason)`, `RemoveHold(Reason)`. Never use one `bool` with a setter, because the last writer wins.
 - An event carries the new value or the id. Bind to an event in `OnStart`. Unbind in `OnDestroy` or `OnShutdown`. Never bind in a constructor.
 - A class comment says only what the class is and what it is for, in a few lines. It does not list what the class owns, writes, reads or uses, because such lists repeat the members and go stale. Each function and each variable has its own comment instead ([Comments](#comments)).

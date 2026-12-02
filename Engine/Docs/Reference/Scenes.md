@@ -1,6 +1,6 @@
 # Scenes
 
-A scene is a world saved to disk: the entities a person placed, with their components. The editor opens one scene at a time in its edit world, the game starts in the project's startup scene, and Play gives the game a copy of the scene being edited. [Guide 15](../Guides/15-MakingAScene.md) makes a scene and plays it; the [design notes](../Design/Scenes.md) explain the choices.
+A scene is a world saved to disk: the entities a person placed, with their components. The editor opens one scene at a time in its edit world, the game starts in the project's startup scene, and Play gives the game a copy of the scene being edited. [Guide 15](../Guides/15-MakingAScene.md) makes a scene and plays it.
 
 ## How a scene is kept
 

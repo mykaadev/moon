@@ -27,17 +27,16 @@ A library offered under several licenses is fine when one of them is allowed. Mo
 ## Before a library comes in
 
 1. Read its license file, and the license of every folder it bundles (folders named `third_party`, `external`, `vendor`, `contrib`, or a `LICENSE` deeper in the tree). SDL bundles five such parts.
-2. Check what it pulls in when it builds: a library can be MIT while its dependency is not. Examples among the [candidates](../Design/FeatureCatalogue.md#candidate-libraries): fastgltf uses simdjson (Apache 2.0); GameNetworkingSockets needs protobuf (BSD 3-clause) and a crypto library; msdfgen's optional extension uses FreeType, so Moon uses only its core.
+2. Check what it pulls in when it builds: a library can be MIT while its dependency is not. For example, fastgltf uses simdjson (Apache 2.0); GameNetworkingSockets needs protobuf (BSD 3-clause) and a crypto library; msdfgen's optional extension uses FreeType, so Moon uses only its core.
 3. Copy each license text into `Engine/ThirdParty/Licenses/` as `<Library>-LICENSE.txt`, and a `NOTICE` file as `<Library>-NOTICE.txt`. [Guide 8](../Guides/08-AddingAThirdPartyLibrary.md) shows where this fits.
-4. Add the library to the [dependency table](../Design/EngineGuide.md#13-dependencies) and the [catalogue's list](../Design/FeatureCatalogue.md#libraries-in-use), with its license.
+4. Add the library to [the libraries the engine is built on](Architecture.md#libraries-the-engine-is-built-on).
 
 ## Writing our own from a model
 
-Moon often writes its own small version of a library rather than adding it ([Feature Catalogue principles](../Design/FeatureCatalogue.md#principles)). The rules for that:
+Moon often writes its own small version of a library rather than adding it: a library that is a single file or a few thousand lines serves as a model, and Moon writes a simpler version in its own style, as fast as the model. The rules for that:
 
 - **Learn, do not copy.** Read how the model works, then close it and write Moon's version in Moon's style. No code is copied, and no file is translated line by line, even under a permissive license. If a part ends up close to the original, treat it as copied: keep the model's license text and credit it, or write that part again.
 - **Only open models.** Read the code of permissively licensed projects only (the allowed rows above). From anything else (Unreal Engine, Unity, copyleft projects, paid plugins) take only what is public: documentation, talks, papers, and how the product behaves.
-- **Ideas from earlier plugins.** NsTween, an earlier tween plugin for Unreal, shapes Moon's [tween library](../Design/FeatureCatalogue.md#tween-library) as a design. Its code, which is written against Unreal's API, does not come over.
 - **Algorithms are free; code is not.** An algorithm from a paper or a talk (easing equations, mesh clustering, a culling method) can be written by anyone. A particular implementation of it belongs to its author.
 
 ## Names

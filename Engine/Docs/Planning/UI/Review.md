@@ -102,5 +102,5 @@ Reviewed on 2026-12-01 against canvas version `1796079838-ff0f`. The "Canvas" ro
 | The create command with a short path | Canvas | The real path, so it runs as typed |
 | No Templates page on the board | Canvas | The code has one |
 | Narrow windows wrap | Canvas | The details go below the list |
-| Open in Editor working | Later, now built | The [editor shell](../EditorShell.md) opens from it |
+| Open in Editor working | Later, now built | The [editor shell](../Decisions/EditorShell.md) opens from it |
 | The 2D Side View and 3D Third Person template cards | Later | Templates come with their steps |

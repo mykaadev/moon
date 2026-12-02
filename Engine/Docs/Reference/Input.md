@@ -156,4 +156,4 @@ Tools read the same events from `MInputActions::GetEvents()`: each `FInputAction
 
 ## What comes next
 
-The editor's input actions window (step 6), as designed on the [canvas](../Design/UI/README.md), with a live test; players rebinding controls and keeping their bindings; more than one gamepad for local multiplayer.
+The editor's input actions window (step 6), with a live test; players rebinding controls and keeping their bindings; more than one gamepad for local multiplayer.

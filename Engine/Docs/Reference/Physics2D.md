@@ -1,6 +1,6 @@
 # 2D Physics
 
-The 2D physics moves bodies and finds where they touch. A body is an entity with a **Body 2D**, a **Collider 2D**, or both. Each fixed step, the physics moves the bodies, makes them bounce off each other, and tells gameplay what touched. [Guide 17](../Guides/17-MakingThingsCollide.md) walks through it in the editor and in code, and the [design page](../Design/Physics2D.md) explains the decisions.
+The 2D physics moves bodies and finds where they touch. A body is an entity with a **Body 2D**, a **Collider 2D**, or both. Each fixed step, the physics moves the bodies, makes them bounce off each other, and tells gameplay what touched. [Guide 17](../Guides/17-MakingThingsCollide.md) walks through it in the editor and in code.
 
 The components are plain data in the World module, so every tool reads and saves them like any other component. The simulation is the Physics2D module, built on [Box2D](https://box2d.org), which no public header shows.
 

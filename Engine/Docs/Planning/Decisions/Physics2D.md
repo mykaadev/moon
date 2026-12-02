@@ -1,8 +1,8 @@
 # 2D Physics
 
-**Status:** built, roadmap step 4. The [2D Physics reference](../Reference/Physics2D.md) describes the result; this page keeps the decisions.
+**Status:** built, roadmap step 4. The [2D Physics reference](../../Reference/Physics2D.md) describes the result; this page keeps the decisions.
 
-The roadmap asks Moon Miner to use every engine feature, physics included. The [Engine Guide](EngineGuide.md#physics) already chose Box2D for 2D: one library, used privately, with components that hold settings and never library pointers.
+The roadmap asks Moon Miner to use every engine feature, physics included. The [Engine Guide](../EngineGuide.md#physics) already chose Box2D for 2D: one library, used privately, with components that hold settings and never library pointers.
 
 ## Decisions
 

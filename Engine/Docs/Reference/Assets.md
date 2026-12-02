@@ -185,5 +185,5 @@ The Assets module has no window or GPU code, so tools and tests can use it witho
 ## What comes later
 
 - More asset types (sounds, scenes) as the engine gets the systems that use them.
-- Typed asset references in reflected structs, so data files are checked when they load ([roadmap step 3](../Design/EngineGuide.md#14-roadmap)).
+- Typed asset references in reflected structs, so data files are checked when they load.
 - Cooking: converting assets into fast-loading files for a shipped game.

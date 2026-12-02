@@ -1,12 +1,12 @@
 # Editor shell
 
-The first editor: a window per project that shows the game's world, lists its entities, edits their names and transforms, lists the project's assets, and plays the game inside a viewport. It is the second step of the foundations order (after the [UI review](UI/Review.md), before reflection, commands and scenes), and it follows the canvas's [Main board](UI/README.md) for its layout and look.
+The first editor: a window per project that shows the game's world, lists its entities, edits their names and transforms, lists the project's assets, and plays the game inside a viewport. It is the second step of the foundations order (after the [UI review](../UI/Review.md), before reflection, commands and scenes), and it follows the canvas's [Main board](../UI/README.md) for its layout and look.
 
 ## Decisions
 
 | Question | Decision | Why |
 | --- | --- | --- |
-| One editor, or one per project? | `<Project>Editor`, built with the project's gameplay modules, as the [Engine Guide](EngineGuide.md#project-executables) planned | everything links statically, so the editor must be built with the game to know its code |
+| One editor, or one per project? | `<Project>Editor`, built with the project's gameplay modules, as the [Engine Guide](../EngineGuide.md#project-executables) planned | everything links statically, so the editor must be built with the game to know its code |
 | What is in the edit world before scenes exist? | it starts **empty**; entities can be added by hand to try the panels | games build their worlds in code in `OnStart`; [scenes](Scenes.md), built later, now fill the edit world |
 | How does Play work? | a **new play world**, filled by the game's own `OnStart`, runs in the viewport; the Outliner and Details show it live, with Pause and Step; Stop throws it away | no game code changes; the edit world stays as it was |
 | Where does the viewport draw? | into a render target texture that the Viewport panel shows | the viewport is a dockable panel, as on the board |
@@ -34,7 +34,7 @@ The first editor: a window per project that shows the game's world, lists its en
 
 ## Status
 
-Built on 2026-12-01, in the passes below. The [Editor reference](../Reference/Editor.md) describes the result, and [guide 12](../Guides/12-UsingTheEditor.md) walks through it.
+Built on 2026-12-01, in the passes below. The [Editor reference](../../Reference/Editor.md) describes the result, and [guide 12](../../Guides/12-UsingTheEditor.md) walks through it.
 
 ## Built in passes
 

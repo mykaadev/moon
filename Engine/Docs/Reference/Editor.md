@@ -1,6 +1,6 @@
 # Editor
 
-Each project has its own editor, `<Project>Editor`, built next to the game from the same gameplay modules. It shows a world from above, lists its entities, edits their components, lists the project's assets, and plays the game inside its viewport. Every change to the edit world is a [command](Commands.md) and can be undone. [Guide 12](../Guides/12-UsingTheEditor.md) walks through it, and the [editor shell design](../Design/EditorShell.md) explains the decisions.
+Each project has its own editor, `<Project>Editor`, built next to the game from the same gameplay modules. It shows a world from above, lists its entities, edits their components, lists the project's assets, and plays the game inside its viewport. Every change to the edit world is a [command](Commands.md) and can be undone. [Guide 12](../Guides/12-UsingTheEditor.md) walks through it.
 
 ![The editor playing Moon Miner](../Images/Editor.png)
 
@@ -17,7 +17,7 @@ Debug and Development builds have an editor; Shipping builds are for players and
 
 | Part | Is |
 | --- | --- |
-| Menu bar | **Moon** and the project's name, then the menus: **File** (New Scene, Open Scene, Save All, Save Scene as…, Set as Startup Scene, Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Window** (every panel, and the [layouts](UI.md#layouts)), **View** (density, UI scale, the Content Browser), **Entity** (create, duplicate, delete, add and remove components), **Build** (Build & Run, Build, Cancel Build, the configuration), **Tools** (Run a Command…, History, Agent Session, Insights, Console Variables, Input) and **Help** (Documentation, Engine Guide, Keyboard Shortcuts, About Moon). The play controls sit in the middle of the free room. At the end: **Run a command…**, the **Agent** chip, **Insights**, the build configuration (**Development ▾**), **Save** with the number of unsaved objects, **Build & Run**, and the layout in use. Menu items show their commands' shortcuts and grey out while a command cannot run |
+| Menu bar | **Moon** and the project's name, then the menus: **File** (New Scene, Open Scene, Save All, Save Scene as…, Set as Startup Scene, Quit), **Edit** (Undo, Redo, Duplicate, Delete, Run a Command…, History), **Window** (every panel, and the [layouts](UI.md#layouts)), **View** (density, UI scale, the Content Browser), **Entity** (create, duplicate, delete, add and remove components), **Build** (Build & Run, Build, Cancel Build, the configuration), **Tools** (Run a Command…, History, Agent Session, Insights, Console Variables, Input) and **Help** (Documentation, Getting Started, Keyboard Shortcuts, About Moon). The play controls sit in the middle of the free room. At the end: **Run a command…**, the **Agent** chip, **Insights**, the build configuration (**Development ▾**), **Save** with the number of unsaved objects, **Build & Run**, and the layout in use. Menu items show their commands' shortcuts and grey out while a command cannot run |
 | **Viewport** (`Scene.Viewport`) | the shown world, drawn into a picture |
 | **Outliner** (`Scene.Outliner`) | the shown world's entities as a table: an eye that hides one in the viewport (in the editor only, not saved), the label with its folder and children under it, the type (Prefab for an instance's root, Camera, Sprite, Entity) and the first part of the id. The [changed mark](#the-changed-mark) at a row's left edge marks an unsaved entity, a sign one with a problem; a prefab instance's entities have the prefab's color. **Filter** shows only unsaved entities, ones with problems or [prefab](Prefabs.md) instances, leaves out types, and turns folders and the Id column on or off; the filters on show as chips. The search finds names, types and ids. The foot counts what shows, what is unsaved and what is selected. A click selects one entity; Ctrl and a click adds one to the selection or takes it out; Shift and a click selects every row from the last one picked to it ([many at once](#many-entities-at-once)) |
 | **Scenes** (`Scene.Scenes`) | the project's scenes, the open one marked; a click opens one, after asking about unsaved work |
@@ -233,4 +233,4 @@ The application gives an editor what it needs: `FApplicationDesc::DeveloperTools
 
 ## What comes next
 
-Later: mouse input for games in the viewport, several scenes in tabs, reimport and crash recovery. [The editor review](../Design/UI/EditorReview.md) lists every element of the boards and its state.
+Later: mouse input for games in the viewport, several scenes in tabs, reimport and crash recovery.

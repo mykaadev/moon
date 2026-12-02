@@ -1,8 +1,8 @@
 # Tech Stack Evaluation
 
-Every area of Moon's stack, weighed with the same questions: does it fit a game engine and its tools, how fast is it, how big is it (and is it a single file), is its license on the [allowed list](../Reference/Licenses.md#licenses-that-may-come-in), is it maintained, and how much work would Moon's own version be. The answer for each area is one of: **keep** (in use, stays), **use** (a large, hard library comes in when its work starts), **own** (Moon writes its own, with open libraries as models and no code copied), or **later**. The [principles](FeatureCatalogue.md#principles) decide close calls: keep it simple, one choice per area, small libraries are models.
+Every area of Moon's stack, weighed with the same questions: does it fit a game engine and its tools, how fast is it, how big is it (and is it a single file), is its license on the [allowed list](../../Reference/Licenses.md#licenses-that-may-come-in), is it maintained, and how much work would Moon's own version be. The answer for each area is one of: **keep** (in use, stays), **use** (a large, hard library comes in when its work starts), **own** (Moon writes its own, with open libraries as models and no code copied), or **later**. The [principles](FeatureCatalogue.md#principles) decide close calls: keep it simple, one choice per area, small libraries are models.
 
-Facts (versions, dates, licenses, sizes) were checked on 2026-12-01 against each project's repository and documentation. The [Feature Catalogue](FeatureCatalogue.md) follows these decisions; the [Stack status](StackStatus.md) tracks what is built.
+Facts (versions, dates, licenses, sizes) were checked on 2026-12-01 against each project's repository and documentation. The [Feature Catalogue](FeatureCatalogue.md) follows these decisions; the [Stack status](../StackStatus.md) tracks what is built.
 
 ## Contents
 
@@ -138,7 +138,7 @@ Rough size: layout ~1.5k lines, widgets ~2.5k, focus and navigation ~1k, binding
 - **[Yoga](https://github.com/facebook/yoga)** (MIT, v3.2.1, active): a full CSS flexbox engine, used by React Native and as the layout core of Unity's [UI Toolkit](https://docs.unity3d.com/Manual/UIElements.html). Too big for Moon's needs. Its docs are a good reference for the exact flexbox rules if Moon's layout grows.
 - **Unity UI Toolkit:** retained tree, UXML for structure, USS for style, a UI Builder designer, Yoga layout. It confirms that the retained tree with a designer is the industry shape. Only its public docs and behaviour may be studied.
 - **Godot Control/Container:** anchors and offsets on every control, and containers that place their children. MIT, so its code may be read as a model.
-- **[NoesisGUI](https://www.noesisengine.com/licensing.php):** proprietary and paid (Indie from €195 per project, Pro from €9,000). Not allowed under Moon's license rules ([Licenses](../Reference/Licenses.md)).
+- **[NoesisGUI](https://www.noesisengine.com/licensing.php):** proprietary and paid (Indie from €195 per project, Pro from €9,000). Not allowed under Moon's license rules ([Licenses](../../Reference/Licenses.md)).
 
 ### The designer
 
@@ -272,7 +272,7 @@ Risks to flag:
 | Basis Universal (v2.50, 2026-08) | Supercompressed textures that transcode at load to BC, ASTC, ETC. | Transcoder: one 1.7 MB `.cpp` plus ~1.7 MB of tables, plus a zstd decoder (0.9 MB) for KTX2 | Apache 2.0; zstd BSD (dual BSD/GPL-2, take BSD) | Strong for mobile and web; overkill for desktop only. | Medium |
 | BC formats direct + KTX2 container | Cook to BC7 (color), BC5 (normals), BC4 (masks), with mips, in a KTX2 file Moon reads itself. | KTX2 header: a few hundred lines. Models: stb_dxt (720 lines, PD/MIT) for BC1-5, bc7enc (`bc7enc.cpp` ~2,500 lines, MIT or Unlicense) for BC7. | own | Best for Linux, Windows and Apple-silicon Macs, which all sample BC. | Medium |
 
-License note: SDL 3.4 now bundles stb_image and miniz. Their license texts are now shipped with the other parts SDL bundles ([Licenses](../Reference/Licenses.md#what-the-engine-ships)).
+License note: SDL 3.4 now bundles stb_image and miniz. Their license texts are now shipped with the other parts SDL bundles ([Licenses](../../Reference/Licenses.md#what-the-engine-ships)).
 
 **RECOMMENDATION: keep `SDL_LoadPNG` for source images; later (step 8, cooking) write Moon's own BC encoders from the stb_dxt and bc7enc models and store them in KTX2, read by Moon.** Desktop GPUs all read BC, so a runtime transcoder adds 3+ MB of code for no gain. Start BC7 with a single mode (mode 6) and grow only if quality needs it.
 
@@ -328,7 +328,7 @@ All are written by Moon from public papers and talks. Steps refer to the roadmap
 
 ## Runtime systems
 
-Research for nine runtime areas, checked on 2026-12-01. Versions, dates and licenses come from each project's GitHub page and release list. Sizes are measured: lines in single files, or files and kilobytes of source in folders. "Model" means Moon writes its own and reads the library to learn, with no code copied ([Licenses](../Reference/Licenses.md#writing-our-own-from-a-model)). Effort uses the catalogue's S, M, L, XL.
+Research for nine runtime areas, checked on 2026-12-01. Versions, dates and licenses come from each project's GitHub page and release list. Sizes are measured: lines in single files, or files and kilobytes of source in folders. "Model" means Moon writes its own and reads the library to learn, with no code copied ([Licenses](../../Reference/Licenses.md#writing-our-own-from-a-model)). Effort uses the catalogue's S, M, L, XL.
 
 Two rules in the repository shape several answers:
 - **EngineGuide §15 (not for V0.1)** lists "a custom ECS", "live C++ hot reload" and "job systems". Any recommendation below that writes one of those is for after V0.1, or needs §15 changed first.
@@ -379,7 +379,7 @@ Moon reads TOML with [toml++](https://github.com/marzer/tomlplusplus) in about a
 
 ### 4. Audio
 
-Today: SDL3 audio streams, a small own mixer, `.wav` only ([Audio](../Reference/Audio.md)). Next: buses, music streamed from compressed files, sounds placed in the world, loops that pause with the world.
+Today: SDL3 audio streams, a small own mixer, `.wav` only ([Audio](../../Reference/Audio.md)). Next: buses, music streamed from compressed files, sounds placed in the world, loops that pause with the world.
 
 | Option | What it is | Size, single file | License | Fit | Effort |
 | --- | --- | --- | --- | --- | --- |
@@ -514,7 +514,7 @@ What SDL3 does **not** give: a file watcher (no watch API in `SDL_filesystem.h` 
 | Own tiny runner, doctest as model | registration, `CHECK`/`REQUIRE`, filters, JSON output | about 600 to 900 lines | MIT (Moon) | matches the "models first" rule | M |
 
 Notes:
-- doctest is a single file, so by the catalogue's rule it is a model candidate. It is also test-only and never ships ([Licenses](../Reference/Licenses.md) keeps it under `Licenses/Tests/`). Replacing it gives players nothing.
+- doctest is a single file, so by the catalogue's rule it is a model candidate. It is also test-only and never ships ([Licenses](../../Reference/Licenses.md) keeps it under `Licenses/Tests/`). Replacing it gives players nothing.
 - The hard parts of a runner are expression decomposition (`CHECK(a == b)` printing both values) and subcases. doctest solves both well.
 - doctest supports custom reporters (`REGISTER_REPORTER`). A small Moon reporter can write one JSON object per test, the same shape as the CLI's JSON.
 

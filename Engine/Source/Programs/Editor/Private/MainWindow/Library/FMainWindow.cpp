@@ -140,7 +140,7 @@ TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
         break;
     case EMainMenu::Help:
         Items.Add(FMainWindowSteps::Action("Documentation", EMainWindowAction::OpenDocument, "Docs/README.md"));
-        Items.Add(FMainWindowSteps::Action("Engine Guide", EMainWindowAction::OpenDocument, "Docs/Design/EngineGuide.md"));
+        Items.Add(FMainWindowSteps::Action("Getting Started", EMainWindowAction::OpenDocument, "Docs/Guides/01-GettingStarted.md"));
         Items.Add(FMainWindowSteps::Action("Keyboard Shortcuts", EMainWindowAction::OpenPalette, {}, true, false, "Ctrl K"));
         Items.Add(FMenus::Separator());
         Items.Add(FMainWindowSteps::Action("About Moon", EMainWindowAction::ShowAbout));

@@ -1,6 +1,6 @@
 # UI
 
-The UI module is the engine's UI layer: one style, three fonts, an icon set and a library of widgets, on top of Dear ImGui. The Launcher, debug panels, and later the editor and Insights draw with it, so they all look and behave the same. [Guide 5](../Guides/05-BuildingToolUI.md) uses it step by step; the [UI Framework design](../Design/UIFramework.md) explains the decisions.
+The UI module is the engine's UI layer: one style, three fonts, an icon set and a library of widgets, on top of Dear ImGui. The Launcher, debug panels, and later the editor and Insights draw with it, so they all look and behave the same. [Guide 5](../Guides/05-BuildingToolUI.md) uses it step by step.
 
 ## The parts
 
@@ -48,7 +48,7 @@ The context travels with the ImGui context, which the coding standard accepts as
 
 ### Color tokens
 
-From the approved design ([style guide artboard](../Design/UI/README.md)). Tests check that the code matches it, and that every text color has 4.5:1 contrast on every surface that holds text.
+From the approved design. Tests check that the code matches it, and that every text color has 4.5:1 contrast on every surface that holds text.
 
 | Token | Value | Used for |
 | --- | --- | --- |
@@ -332,4 +332,4 @@ Closed = []
 
 ## What comes next
 
-The [UI Framework design](../Design/UIFramework.md#what-comes-next) lists the planned parts: menus and toolbars built from commands, keyboard shortcuts, a Details view from reflection, asset and entity pickers, background tasks with progress, and the viewport widget.
+Planned: menus and toolbars built from commands, keyboard shortcuts, a Details view from reflection, asset and entity pickers, background tasks with progress, and the viewport widget.

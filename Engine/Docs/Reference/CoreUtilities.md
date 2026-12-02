@@ -48,7 +48,7 @@ void MPhysics::Step()
 - `MTraceRecording` copies frames out of the trace with names of its own, so they outlive it: `MTraceRecording::Capture()` takes the kept frames, `Save(Path)` writes an `.mtrace` file (binary: the names, then each frame's zones and counters), `MTraceRecording::Open(Path)` reads one back, and `ExportChromeTrace(Path)` writes the JSON that `chrome://tracing` and [Perfetto](https://ui.perfetto.dev) open: frames and zones as complete events in microseconds, counters as counter events. A damaged or foreign file fails with the reason.
 - Any thread can record; the thread that marks frames is thread 0.
 
-[Moon Insights](../Design/Insights.md) explains the plan for the viewer.
+
 
 ## Errors and checks
 
@@ -240,7 +240,7 @@ Jobs.Wait(Job);
 | `ParallelFor(Count, MinBatch, Work)` | `Start` and `Wait` in one |
 | `GetCurrentWorkerIndex()` | 0 on threads that are not workers, 1 to `GetWorkerCount()` on the workers; `Work` gets the same number, so it can keep data per thread without locks |
 
-A job's work must touch only its own items, or data it locks. The rules that keep threads apart are in the [Engine Guide](../Design/EngineGuide.md#threads): gameplay stays on the main thread, and its results never depend on the number of workers.
+A job's work must touch only its own items, or data it locks. The rules that keep threads apart are in [Threads](Architecture.md#threads): gameplay stays on the main thread, and its results never depend on the number of workers.
 
 ## Math
 

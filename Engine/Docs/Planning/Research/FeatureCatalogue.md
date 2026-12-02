@@ -1,6 +1,6 @@
 # Feature Catalogue
 
-A catalogue of planned and possible features, larger than the [Backlog](Backlog.md): the libraries Moon uses or may use, and one entry per feature with the same fields, so features can be compared and picked. Nothing here is built unless the [Stack status](StackStatus.md) says so. When a feature is picked up, it moves to the [roadmap](EngineGuide.md#14-roadmap) or a design page, as Backlog items do.
+A catalogue of planned and possible features, larger than the [Backlog](../Backlog.md): the libraries Moon uses or may use, and one entry per feature with the same fields, so features can be compared and picked. Nothing here is built unless the [Stack status](../StackStatus.md) says so. When a feature is picked up, it moves to the [roadmap](../EngineGuide.md#14-roadmap) or a design page, as Backlog items do.
 
 This page names other engines and products on purpose: what people already use shapes what they expect from Moon.
 
@@ -8,7 +8,7 @@ This page names other engines and products on purpose: what people already use s
 
 - **Keep it simple.** Moon is not trying to have every feature. An entry is built in its smallest form that serves Moon Miner and the editor, and grows only when a game needs more.
 - **Libraries are models first.** When a library is small (a single file, or a few thousand lines), Moon writes its own version and uses the library as a model: it reads how the library solves the problem, then writes a simpler version in Moon's style. No code is copied. Moon's version must work as well as the model and be at least as fast; when the model is faster, Moon's version learns why and does the same.
-- **Licenses first.** Every library, model, font and asset follows [Licenses](../Reference/Licenses.md): only permissive licenses, their texts shipped with every program, and no code copied from a model.
+- **Licenses first.** Every library, model, font and asset follows [Licenses](../../Reference/Licenses.md): only permissive licenses, their texts shipped with every program, and no code copied from a model.
 - **Only the files we need.** A library that ships as a single header or a few files is fetched as those files, not as its whole repository.
 - **Large, hard libraries are used.** Moon uses a library only when it is large and solves a hard problem well, such as a platform layer, a physics engine, a shader compiler or a mesh optimizer.
 - **One way to do each thing.** Each area has one choice, not a list of alternatives. Shaders are written in Slang. Tools and games share one UI library: Dear ImGui, under Moon's own UI layer. Gameplay is C++, with Lua as an option.
@@ -33,17 +33,17 @@ This page names other engines and products on purpose: what people already use s
 
 ### Libraries in use
 
-Every external library in the build today, pinned by version and hash in `Engine/ThirdParty/ThirdParty.cmake`. [Guide 8](../Guides/08-AddingAThirdPartyLibrary.md) shows how one is added.
+Every external library in the build today, pinned by version and hash in `Engine/ThirdParty/ThirdParty.cmake`. [Guide 8](../../Guides/08-AddingAThirdPartyLibrary.md) shows how one is added.
 
 | Library | What it is | Moon uses it for | License | Link |
 | --- | --- | --- | --- | --- |
 | SDL3 3.4 | a platform layer: windows, input, audio, 2D drawing, threads, dialogs | the window, keyboard, mouse and gamepad, the 2D renderer, PNG loading, audio streams, processes and file dialogs | zlib | [libsdl-org/SDL](https://github.com/libsdl-org/SDL) |
-| Dear ImGui 1.93, docking branch | an immediate-mode UI library: the UI is drawn again each frame from code | every tool and debug panel, only through the [UI layer](../Reference/UI.md) | MIT | [ocornut/imgui](https://github.com/ocornut/imgui) |
+| Dear ImGui 1.93, docking branch | an immediate-mode UI library: the UI is drawn again each frame from code | every tool and debug panel, only through the [UI layer](../../Reference/UI.md) | MIT | [ocornut/imgui](https://github.com/ocornut/imgui) |
 | toml++ 3.5 | a TOML parser | reading project, scene, prefab, settings and input files | MIT | [marzer/tomlplusplus](https://github.com/marzer/tomlplusplus) |
 | EnTT 4.0 | an entity-component system (ECS): fast storage of components by entity | the storage inside `MWorld`, privately | MIT | [skypjack/entt](https://github.com/skypjack/entt) |
 | stb_truetype | a single-file TrueType rasterizer | glyph textures for game text | public domain or MIT | [nothings/stb](https://github.com/nothings/stb) |
 | doctest 2.5 | a small, fast unit test framework | every module's and game's tests | MIT | [doctest/doctest](https://github.com/doctest/doctest) |
-| Box2D 3.2 | a 2D rigid-body physics engine | the [Physics2D](../Reference/Physics2D.md) module | MIT | [erincatto/box2d](https://github.com/erincatto/box2d) |
+| Box2D 3.2 | a 2D rigid-body physics engine | the [Physics2D](../../Reference/Physics2D.md) module | MIT | [erincatto/box2d](https://github.com/erincatto/box2d) |
 | Inter 4.1 | a UI typeface | the UI text, as a subset compiled in | SIL OFL 1.1 | [rsms/inter](https://github.com/rsms/inter) |
 | JetBrains Mono 2.304 | a monospaced typeface | code, ids and logs in the UI; Moon Miner's HUD | SIL OFL 1.1 | [JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono) |
 | Lucide 1.84 | an icon set | the UI icons, as a subset compiled in | ISC | [lucide-icons/lucide](https://github.com/lucide-icons/lucide) |
@@ -104,7 +104,7 @@ Every entry has the same fields.
 | **Prior art and references** | links to libraries, docs, talks and papers |
 | **Depends on** | what must exist first |
 | **Rough size** | S (days), M (a week or two), L (a month), XL (several months) |
-| **Suggested roadmap step** | the suggested [roadmap](EngineGuide.md#14-roadmap) step, or "after V0.1" |
+| **Suggested roadmap step** | the suggested [roadmap](../EngineGuide.md#14-roadmap) step, or "after V0.1" |
 
 ## Animation and tweening
 
@@ -117,7 +117,7 @@ Every entry has the same fields.
 - **Depends on:** the world's tick groups and subsystems (built); reflection paths (built); the [curve editor](#curve-editor) for custom easing and the timeline view; the [runtime UI](#runtime-ui-and-hud-designer) for UI tweens.
 - **Rough size:** M for the runtime (easing, tweens, sequences, handles, a world subsystem, tests); M for the editor side (easing picker, timeline asset and preview).
 - **Suggested roadmap step:** 4, runtime first, used by Moon Miner's HUD and juice; the timeline editor in 6.
-- **Built:** `FEasing` (the standard easings) in Core, and `MTweens` in every world: tweens of numbers, vectors and colors with easings or curves, delays, loops and yoyo, entity ties, handles to cancel, complete and pause ([World](../Reference/World.md#tweens-mtweens)). Not yet: sequences and timelines, tweens of reflected properties by path, the easing picker.
+- **Built:** `FEasing` (the standard easings) in Core, and `MTweens` in every world: tweens of numbers, vectors and colors with easings or curves, delays, loops and yoyo, entity ties, handles to cancel, complete and pause ([World](../../Reference/World.md#tweens-mtweens)). Not yet: sequences and timelines, tweens of reflected properties by path, the easing picker.
 
 ### Curve editor
 
@@ -139,12 +139,12 @@ Every entry has the same fields.
 - **Depends on:** sprite sheets and slicing (a sprite asset with regions); typed asset references (`TAssetRef<T>`); the sprite and flipbook editors (step 6).
 - **Rough size:** M (runtime and importer); M for the two editors.
 - **Suggested roadmap step:** 4 for the runtime, used by Moon Miner's flame and explosions; the editors in 6.
-- **Built:** `.flipbook` assets, the Flipbook component and the `MFlipbooks` subsystem, sprite regions in the renderer and the editor ([Flipbooks](../Reference/Flipbooks.md)); Moon Miner's flame. Not yet: per-frame durations, frame events, the editor.
+- **Built:** `.flipbook` assets, the Flipbook component and the `MFlipbooks` subsystem, sprite regions in the renderer and the editor ([Flipbooks](../../Reference/Flipbooks.md)); Moon Miner's flame. Not yet: per-frame durations, frame events, the editor.
 
 ### Skeletal animation
 
 - **What it is:** a mesh or a set of 2D parts bound to a skeleton of bones; animation clips move the bones, and the mesh follows (skinning). Clips blend, layer (run and shoot), and follow a state machine; inverse kinematics (IK) places feet on the ground or hands on a target.
-- **Why Moon needs it:** a 3D sample (step 7) and the "3D Third Person" template in the [Backlog](Backlog.md#tools) need a character that walks. 2D games use bones for smooth, cheap characters without hundreds of frames.
+- **Why Moon needs it:** a 3D sample (step 7) and the "3D Third Person" template in the [Backlog](../Backlog.md#tools) need a character that walks. 2D games use bones for smooth, cheap characters without hundreds of frames.
 - **Who uses it and what they are used to:** Unreal has Animation Blueprints, Control Rig and IK Rig. Unity has Mecanim's Animator state machines, and **Final IK** is a long-time Asset Store bestseller. Godot has `AnimationTree` with state machines and blend spaces. For 2D, **Spine** is the common paid tool, and Unity's 2D Animation package does bones in the editor. Characters usually come from **Mixamo**-style libraries as glTF or FBX.
 - **Prior art and references:** [ozz-animation](https://github.com/guillaumeblanc/ozz-animation), [Control Rig](https://dev.epicgames.com/documentation/en-us/unreal-engine/control-rig-in-unreal-engine), [Unity Mecanim](https://docs.unity3d.com/Manual/AnimationOverview.html), [Unity state machines](https://docs.unity3d.com/Manual/StateMachineBasics.html), [Final IK](https://assetstore.unity.com/packages/tools/animation/final-ik-14290), [Godot AnimationTree](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html), [Spine](https://www.esotericsoftware.com/spine-in-depth), [Unity 2D Animation](https://docs.unity3d.com/Packages/com.unity.2d.animation@10.1/manual/index.html).
 - **Depends on:** the [3D renderer](#3d-renderer-with-pbr-materials) (skinning in a shader), [glTF import](#gltf-import), the [curve editor](#curve-editor), and a state machine (see [behaviour trees and state machines](#behaviour-trees-and-state-machines)).
@@ -155,7 +155,7 @@ Every entry has the same fields.
 
 ### Tilemaps
 
-- **What it is:** a grid of tiles from a tileset (an image cut into equal cells), painted in layers, with collision and data per tile. One asset holds the whole map, as the [Engine Guide](EngineGuide.md#8-one-file-per-object) asks for bulk data.
+- **What it is:** a grid of tiles from a tileset (an image cut into equal cells), painted in layers, with collision and data per tile. One asset holds the whole map, as the [Engine Guide](../EngineGuide.md#8-one-file-per-object) asks for bulk data.
 - **Why Moon needs it:** most 2D levels are tilemaps; the audit calls the tilemap painter "probably the most-used 2D tool". Placing walls one sprite at a time, as entities, does not scale past a small room.
 - **Who uses it and what they are used to:** Godot's TileMap with terrains and per-tile physics; Unity's Tilemap with Rule Tiles; Unreal's Paper 2D tile maps. Many teams author in **Tiled** or **LDtk** and import.
 - **Prior art and references:** [Godot TileMaps](https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html), [Unity Tilemaps](https://docs.unity3d.com/Manual/tilemaps/tilemaps-landing.html), [Paper 2D tile maps](https://dev.epicgames.com/documentation/en-us/unreal-engine/paper-2d-tile-sets-and-tile-maps-in-unreal-engine), [Tiled](https://www.mapeditor.org), [LDtk](https://ldtk.io).
@@ -166,7 +166,7 @@ Every entry has the same fields.
 ### 2D lights and shadows
 
 - **What it is:** point and spot lights in a 2D scene that tint and brighten sprites, with occluders that cast hard or soft shadows, and normal maps that give flat sprites depth.
-- **Why Moon needs it:** a moon's dark side is a natural fit for Moon Miner: the ship's lamp lighting nearby rocks. The editor's Lit and Lighting view modes have nothing behind them until lights exist ([Backlog](Backlog.md#authoring-and-editor)).
+- **Why Moon needs it:** a moon's dark side is a natural fit for Moon Miner: the ship's lamp lighting nearby rocks. The editor's Lit and Lighting view modes have nothing behind them until lights exist ([Backlog](../Backlog.md#authoring-and-editor)).
 - **Who uses it and what they are used to:** Unity URP's 2D Renderer has 2D lights and Shadow Caster 2D; **Smart Lighting 2D** sells for more. Godot has `PointLight2D` with `LightOccluder2D`. Unreal's Paper 2D has none built in, so people use 3D lights on sprites.
 - **Prior art and references:** [Unity 2D lighting](https://docs.unity3d.com/Manual/urp/Lights-2D-intro.html), [Godot 2D lights and shadows](https://docs.godotengine.org/en/stable/tutorials/2d/2d_lights_and_shadows.html), [Smart Lighting 2D](https://assetstore.unity.com/packages/tools/particles-effects/smart-lighting-2d-112535), Red Blob Games on [2D visibility](https://www.redblobgames.com/articles/visibility/).
 - **Depends on:** the SDL_GPU renderer and shaders (the SDL 2D renderer has no custom shaders); light components in the World module.
@@ -187,7 +187,7 @@ Every entry has the same fields.
 
 ### 3D renderer with PBR materials
 
-- **What it is:** Moon's own renderer on SDL_GPU, as [decided](EngineGuide.md#renderer): one camera with a view and a projection, meshes with physically based (PBR) materials. PBR describes a surface by base color, metalness and roughness, so it looks right under any light. The renderer extracts what to draw from the world each frame and never edits entities.
+- **What it is:** Moon's own renderer on SDL_GPU, as [decided](../EngineGuide.md#renderer): one camera with a view and a projection, meshes with physically based (PBR) materials. PBR describes a surface by base color, metalness and roughness, so it looks right under any light. The renderer extracts what to draw from the world each frame and never edits entities.
 - **Why Moon needs it:** roadmap step 7's exit test is a 3D sample running beside the 2D games. The same renderer also replaces the SDL 2D path, so 2D gets shaders, lights and batching.
 - **Who uses it and what they are used to:** every engine has a standard lit material: Unreal's default lit model, Unity URP's Lit shader, Godot's `StandardMaterial3D`. People expect a material with texture slots and sliders that works without writing a shader.
 - **Prior art and references:** [SDL3 GPU](https://wiki.libsdl.org/SDL3/CategoryGPU), [Filament's PBR documentation](https://google.github.io/filament/Filament.html), [Real Shading in Unreal Engine 4](https://blog.selfshadow.com/publications/s2013-shading-course/) (SIGGRAPH 2013 course), [LearnOpenGL: PBR theory](https://learnopengl.com/PBR/Theory), [Godot StandardMaterial3D](https://docs.godotengine.org/en/stable/tutorials/3d/standard_material_3d.html), [Godot renderers](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html).
@@ -238,7 +238,7 @@ Every entry has the same fields.
 ### Global illumination options
 
 - **What it is:** global illumination (GI) is light that bounces off surfaces before it reaches the eye. Options from cheap to costly: a flat ambient color and a sky; baked lightmaps (light computed offline into textures); light probes (points that store incoming light); screen-space GI; dynamic systems such as probe grids (DDGI), radiance cascades or Lumen.
-- **Why Moon needs it:** rooms lit only by direct light look harsh. A small engine needs one cheap answer (ambient and probes, or baked lightmaps); "advanced global illumination" is [not for V0.1](EngineGuide.md#15-not-for-v01).
+- **Why Moon needs it:** rooms lit only by direct light look harsh. A small engine needs one cheap answer (ambient and probes, or baked lightmaps); "advanced global illumination" is [not for V0.1](../EngineGuide.md#15-not-for-v01).
 - **Who uses it and what they are used to:** Unreal's **Lumen** is fully dynamic; Unity offers baked lightmaps and light probes, with paid bakers on the Asset Store; Godot has LightmapGI, VoxelGI and SDFGI. People expect a "bake" button and a choice between quality and speed.
 - **Prior art and references:** [Godot global illumination](https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/index.html), [Lumen](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine), [DDGI](https://jcgt.org/published/0008/02/01/) (JCGT 2019), [Radiance Cascades](https://github.com/Raikiri/RadianceCascadesPaper), [SIGGRAPH 2022 Advances course](https://advances.realtimerendering.com/s2022/index.html) (Lumen talk), [xatlas](https://github.com/jpcy/xatlas).
 - **Depends on:** the [PBR renderer](#3d-renderer-with-pbr-materials); for baking, lightmap UVs and background tasks.
@@ -340,13 +340,13 @@ Every entry has the same fields.
 ### Hot reload of assets
 
 - **What it is:** the editor and development games watch the `Content` folder; when a file changes on disk (a PNG saved from an image editor, a TOML edited by hand or by an agent), the asset reloads in place and everything that holds it sees the new version.
-- **Why Moon needs it:** today assets load fresh only when the editor starts ([Editor review](UI/EditorReview.md#menus-and-prompts)), so every art tweak needs a restart. Agents that edit files directly need the editor to notice. It is also the trigger for the "source file changed: reimport?" prompt on the ContextMenus board. This is about assets; live C++ hot reload stays [not for V0.1](EngineGuide.md#15-not-for-v01).
+- **Why Moon needs it:** today assets load fresh only when the editor starts ([Editor review](../UI/EditorReview.md#menus-and-prompts)), so every art tweak needs a restart. Agents that edit files directly need the editor to notice. It is also the trigger for the "source file changed: reimport?" prompt on the ContextMenus board. This is about assets; live C++ hot reload stays [not for V0.1](../EngineGuide.md#15-not-for-v01).
 - **Who uses it and what they are used to:** Godot and Unity reimport changed files when the editor gets focus; Unreal asks to reimport changed sources. For code, Unreal has Live Coding and C++ teams buy **Live++**.
 - **Prior art and references:** [efsw](https://github.com/SpartanJ/efsw), [dmon](https://github.com/septag/dmon), [Unreal Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime), [Live++](https://liveplusplus.tech).
 - **Depends on:** asset handles that can swap their payload (`TAssetHandle<T>`); import settings for reimport.
 - **Rough size:** M.
 - **Suggested roadmap step:** 6.
-- **Built:** `MFileWatcher` (inotify, or stamps compared once a second), textures that swap their image in place, sounds and fonts that load fresh, prefabs read again, and editor documents that reopen ([Assets](../Reference/Assets.md#files-changed-while-the-program-runs)). Not yet: handles for every asset type, Windows' own change events.
+- **Built:** `MFileWatcher` (inotify, or stamps compared once a second), textures that swap their image in place, sounds and fonts that load fresh, prefabs read again, and editor documents that reopen ([Assets](../../Reference/Assets.md#files-changed-while-the-program-runs)). Not yet: handles for every asset type, Windows' own change events.
 
 ### Asset cooking and packaging
 
@@ -362,10 +362,10 @@ Every entry has the same fields.
 
 ### 3D physics
 
-- **What it is:** rigid bodies, colliders (boxes, spheres, capsules, convex hulls, meshes), queries and character movement in 3D, on Box3D as [decided](EngineGuide.md#physics), mirroring the Physics2D module's design.
+- **What it is:** rigid bodies, colliders (boxes, spheres, capsules, convex hulls, meshes), queries and character movement in 3D, on Box3D as [decided](../EngineGuide.md#physics), mirroring the Physics2D module's design.
 - **Why Moon needs it:** the step 7 exit test and the 3D third-person template need things that fall and collide.
 - **Who uses it and what they are used to:** Unreal's Chaos, Unity's PhysX and Havok, Godot's Jolt integration. People expect a character controller that climbs steps and slopes, layers and masks, and debug drawing.
-- **Prior art and references:** [Box3D](https://github.com/erincatto/box3d), [Jolt Physics](https://github.com/jrouwe/JoltPhysics), Moon's own [2D physics design](Physics2D.md).
+- **Prior art and references:** [Box3D](https://github.com/erincatto/box3d), [Jolt Physics](https://github.com/jrouwe/JoltPhysics), Moon's own [2D physics design](../Decisions/Physics2D.md).
 - **Depends on:** `FTransform` and `FQuat` (built); 3D debug drawing; the 3D renderer to see it.
 - **Rough size:** L.
 - **Suggested roadmap step:** 7.
@@ -373,7 +373,7 @@ Every entry has the same fields.
 ### Audio mixing and music
 
 - **What it is:** groups (buses) such as music, effects and voice with their own volumes and effects; music streamed from compressed files (Ogg, FLAC, MP3) rather than loaded whole; sounds placed in the world that pan and fade with distance; loops that pause with the world.
-- **Why Moon needs it:** Moon Miner's loops keep humming while Play is paused ([Backlog](Backlog.md#moon-miner)), its volumes are constants, and it has no music. A settings menu needs separate music and effects volumes. The [Audio reference](../Reference/Audio.md#what-comes-next) lists these as next.
+- **Why Moon needs it:** Moon Miner's loops keep humming while Play is paused ([Backlog](../Backlog.md#moon-miner)), its volumes are constants, and it has no music. A settings menu needs separate music and effects volumes. The [Audio reference](../../Reference/Audio.md#what-comes-next) lists these as next.
 - **Who uses it and what they are used to:** Unity's Audio Mixer, Unreal's MetaSounds and submixes, Godot's audio buses; larger teams use **FMOD** or **Wwise**. People expect a mixer view with meters, snapshots and ducking (lowering music under dialogue).
 - **Prior art and references:** [miniaudio](https://github.com/mackron/miniaudio), [dr_libs](https://github.com/mackron/dr_libs), [SDL3 audio](https://wiki.libsdl.org/SDL3/CategoryAudio), [Unity Audio Mixer](https://docs.unity3d.com/Manual/AudioMixer.html), [MetaSounds](https://dev.epicgames.com/documentation/en-us/unreal-engine/metasounds-in-unreal-engine), [Godot audio buses](https://docs.godotengine.org/en/stable/tutorials/audio/audio_buses.html), [FMOD](https://www.fmod.com), [Wwise](https://www.audiokinetic.com/en/wwise/overview/).
 - **Depends on:** the audio module (built); a decision between growing the SDL3 path and bringing in miniaudio; the SoundEditor board.
@@ -405,7 +405,7 @@ Every entry has the same fields.
 ### Save games
 
 - **What it is:** writing the player's progress to disk and reading it back: chosen properties of chosen entities and subsystems, with a version, in slots, written safely (a temporary file, then a rename), to the platform's save folder.
-- **Why Moon needs it:** Moon Miner's best score lives in a session subsystem and is lost when the game closes. The `SaveGame` specifier already exists in [reflection](../Reference/Reflection.md#specifiers), and property text can write only `SaveGame` properties, but nothing uses it. The format and location are an [open decision](EngineGuide.md#16-open-decisions).
+- **Why Moon needs it:** Moon Miner's best score lives in a session subsystem and is lost when the game closes. The `SaveGame` specifier already exists in [reflection](../../Reference/Reflection.md#specifiers), and property text can write only `SaveGame` properties, but nothing uses it. The format and location are an [open decision](../EngineGuide.md#16-open-decisions).
 - **Who uses it and what they are used to:** Unreal's `USaveGame` objects; Godot's guide to saving with `FileAccess`; Unity users buy **Easy Save**, one of the best-known Asset Store tools. People expect save slots, autosave, versioning, and cloud saves on stores.
 - **Prior art and references:** [Unreal saving and loading](https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine), [Godot saving games](https://docs.godotengine.org/en/stable/tutorials/io/saving_games.html), [Easy Save](https://assetstore.unity.com/packages/tools/utilities/easy-save-the-complete-save-game-data-serializer-system-768).
 - **Depends on:** reflection and property text (built); `FPlatformPaths` (built); schema versions.
@@ -427,18 +427,18 @@ Every entry has the same fields.
 ### Runtime UI and HUD designer
 
 - **What it is:** the in-game UI (menus, HUDs, dialogs) as data: widgets laid out with anchors and layout boxes, styled, bound to game values, animated by [tweens](#tween-library), navigable by gamepad; and an editor to design it (the HUDDesigner board). It uses the same UI library as the editor: Dear ImGui, under Moon's own UI layer. The layer adds what players need and Dear ImGui lacks: anchored layout with Clay's sizing rules as the model, style assets, values that tweens change before drawing, game-like gamepad focus with a back stack, and widget assets (data) that the layer reads and draws each frame, so the designer edits screens as data ([decision](TechStackEvaluation.md#decided)).
-- **Why Moon needs it:** Moon Miner's HUD colors, layout and key names are in C++ ([Backlog](Backlog.md#moon-miner)), so art changes need a rebuild and the hints do not follow rebinding. Every game needs menus, and the [input remapping UI](#input-remapping-ui) and settings menus need widgets.
+- **Why Moon needs it:** Moon Miner's HUD colors, layout and key names are in C++ ([Backlog](../Backlog.md#moon-miner)), so art changes need a rebuild and the hints do not follow rebinding. Every game needs menus, and the [input remapping UI](#input-remapping-ui) and settings menus need widgets.
 - **Who uses it and what they are used to:** Unreal's **UMG** with the Widget Designer, and Common UI for gamepad navigation; Unity's UI Toolkit (and the older uGUI); Godot's Control nodes. Middleware such as **Noesis GUI** (XAML) exists for engines without one. People expect anchors that scale to any screen, a preview at several resolutions, and data binding.
 - **Prior art and references:** [UMG quick start](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine), [Common UI](https://dev.epicgames.com/documentation/en-us/unreal-engine/common-ui-plugin-for-advanced-user-interfaces-in-unreal-engine), [Unity UI Toolkit](https://docs.unity3d.com/Manual/UIElements.html), [Godot UI](https://docs.godotengine.org/en/stable/tutorials/ui/index.html), [Slate](https://dev.epicgames.com/documentation/en-us/unreal-engine/slate-user-interface-programming-framework-for-unreal-engine), [Noesis GUI](https://www.noesisengine.com), [msdfgen](https://github.com/Chlumsky/msdfgen).
 - **Depends on:** the UI layer (built, for tools; it needs to draw in the game's window and with the game's fonts); the renderer's text and images (built, 2D); typed asset references; the tween library; input actions for navigation (built).
 - **Rough size:** L for the runtime; L for the designer.
 - **Suggested roadmap step:** 4 for the runtime and Moon Miner's HUD as data; the designer in 6.
-- **Built:** widget and style assets, anchored layout, bindings, focusable buttons for keys and gamepads, and reloading while the game runs ([Game UI](../Reference/GameUI.md)); Moon Miner's HUD and menus use them. Not yet: the designer, rows and columns, scaling, mouse, drawing through the UI layer.
+- **Built:** widget and style assets, anchored layout, bindings, focusable buttons for keys and gamepads, and reloading while the game runs ([Game UI](../../Reference/GameUI.md)); Moon Miner's HUD and menus use them. Not yet: the designer, rows and columns, scaling, mouse, drawing through the UI layer.
 
 ### Input remapping UI
 
 - **What it is:** a settings screen where players rebind actions to keys and buttons, see conflicts, and keep their bindings in a user layer on top of the game's `.input` files; plus glyphs that show the right button for the device in use.
-- **Why Moon needs it:** players expect it, and some need it for accessibility. The [Backlog](Backlog.md#gameplay-and-input) has "players rebinding controls"; the editor already rebinds its own shortcuts.
+- **Why Moon needs it:** players expect it, and some need it for accessibility. The [Backlog](../Backlog.md#gameplay-and-input) has "players rebinding controls"; the editor already rebinds its own shortcuts.
 - **Who uses it and what they are used to:** Unreal's Enhanced Input with player-mappable keys; Unity's Input System with interactive rebinding, and **Rewired** as the long-time Asset Store choice; Godot's `InputMap` changed from code. People expect conflict warnings, reset to defaults, and per-device glyphs.
 - **Prior art and references:** [Unreal Enhanced Input](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine), [Unity Input System bindings](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/ActionBindings.html), [Rewired](https://guavaman.com/projects/rewired/), [Godot input examples](https://docs.godotengine.org/en/stable/tutorials/inputs/input_examples.html).
 - **Depends on:** input actions (built); a user layer for `.input` files; the [runtime UI](#runtime-ui-and-hud-designer).
@@ -450,7 +450,7 @@ Every entry has the same fields.
 ### Test runner and automation
 
 - **What it is:** a panel (TestRunner board) that lists the test suites, runs unit tests, smoke runs and recorded autopilot runs over `Build.sh --test`, shows results and logs, and compares screenshots against approved ones; the same results as a file for continuous integration.
-- **Why Moon needs it:** the suites and `-Play -Seed -Autopilot` exist, but results live in a terminal. Screenshot compare would catch drawing changes that unit tests cannot. Agents need a structured result to decide what to fix. It is in the [Backlog](Backlog.md#tools).
+- **Why Moon needs it:** the suites and `-Play -Seed -Autopilot` exist, but results live in a terminal. Screenshot compare would catch drawing changes that unit tests cannot. Agents need a structured result to decide what to fix. It is in the [Backlog](../Backlog.md#tools).
 - **Who uses it and what they are used to:** Unreal's Session Frontend and Automation Test Framework (with Gauntlet for device runs); the Unity Test Framework in the Test Runner window; **GUT** for Godot. People expect run-on-save, filtering, and a click from a failure to the line.
 - **Prior art and references:** [Unreal Automation Test Framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine), [Unity Test Framework](https://docs.unity3d.com/Packages/com.unity.test-framework@1.4/manual/index.html), [GUT](https://github.com/bitwes/Gut), [doctest](https://github.com/doctest/doctest).
 - **Depends on:** a result format from the test programs; background tasks; screenshots (built).
@@ -459,7 +459,7 @@ Every entry has the same fields.
 
 ### Profiling
 
-- **What it is:** the rest of [Moon Insights](Insights.md#what-comes-next): channels switched at run time, `.mtrace` files, the standalone viewer, live streaming from a running game, GPU zones, and memory tracking.
+- **What it is:** the rest of [Moon Insights](../Decisions/Insights.md#what-comes-next): channels switched at run time, `.mtrace` files, the standalone viewer, live streaming from a running game, GPU zones, and memory tracking.
 - **Why Moon needs it:** the overlay panel answers "what happened in the last 600 frames"; it cannot compare sessions, look at a shipped build, or show GPU time. The step 7 renderer needs GPU zones from the start.
 - **Who uses it and what they are used to:** Unreal Insights; the Unity Profiler and Memory Profiler; Godot's built-in profiler; C++ teams use **Tracy**, **Optick** or **Superluminal**. People expect a timeline, flame graphs, frame comparisons, and a click from a hitch to its cause.
 - **Prior art and references:** [Unreal Insights](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-insights-in-unreal-engine), [Unity Profiler](https://docs.unity3d.com/Manual/Profiler.html), [Godot profiler](https://docs.godotengine.org/en/stable/tutorials/scripting/debug/the_profiler.html), [Tracy](https://github.com/wolfpld/tracy), [Optick](https://github.com/bombomby/optick), [Superluminal](https://superluminal.eu), [ImPlot](https://github.com/epezent/implot).
@@ -469,9 +469,9 @@ Every entry has the same fields.
 
 ### Plugins and extensions
 
-- **What it is:** a plugin is a package of optional modules (runtime, editor, or both) with a TOML descriptor, registered explicitly and linked statically, as the [Engine Guide](EngineGuide.md#9-configuration-and-plugins) plans; plus extension points: menus, panels, asset types, importers, commands and Details rows a plugin can add. A plugin manager lists and enables them; enabling one needs a rebuild.
+- **What it is:** a plugin is a package of optional modules (runtime, editor, or both) with a TOML descriptor, registered explicitly and linked statically, as the [Engine Guide](../EngineGuide.md#9-configuration-and-plugins) plans; plus extension points: menus, panels, asset types, importers, commands and Details rows a plugin can add. A plugin manager lists and enables them; enabling one needs a rebuild.
 - **Why Moon needs it:** features such as the tween library, AI or a tilemap importer should be optional, so a game links only what it uses. Without extension points every tool change edits the editor itself.
-- **Who uses it and what they are used to:** Unreal's `.uplugin` plugins and the Fab marketplace; Godot's GDExtension and the Asset Library; Unity's Package Manager and the Asset Store. A plugin marketplace is [not for V0.1](EngineGuide.md#15-not-for-v01).
+- **Who uses it and what they are used to:** Unreal's `.uplugin` plugins and the Fab marketplace; Godot's GDExtension and the Asset Library; Unity's Package Manager and the Asset Store. A plugin marketplace is [not for V0.1](../EngineGuide.md#15-not-for-v01).
 - **Prior art and references:** [Unreal plugins](https://dev.epicgames.com/documentation/en-us/unreal-engine/plugins-in-unreal-engine), [godot-cpp](https://github.com/godotengine/godot-cpp) (GDExtension bindings), [Godot Asset Library](https://godotengine.org/asset-library/asset), [Fab](https://www.fab.com).
 - **Depends on:** menu extension points (`FUIMenus::Extend`); the build calls (built); a descriptor format.
 - **Rough size:** M.
@@ -480,7 +480,7 @@ Every entry has the same fields.
 ### Project-less editor
 
 - **What it is:** an editor that opens without a game project, to edit engine content (templates, engine materials, the UI style) or browse projects. Today each project builds its own `<Project>Editor` with its gameplay modules linked in.
-- **Why Moon needs it:** engine content has no editor today; the [Backlog](Backlog.md#kept-from-earlier-steps) asks for a decision before step 6. The cost: an editor without a game's components cannot open its scenes, so it is a narrow tool.
+- **Why Moon needs it:** engine content has no editor today; the [Backlog](../Backlog.md#kept-from-earlier-steps) asks for a decision before step 6. The cost: an editor without a game's components cannot open its scenes, so it is a narrow tool.
 - **Who uses it and what they are used to:** Godot's Project Manager opens before any project; Unreal and Unity always open a project, with a launcher or hub in front. Moon's Launcher already plays the hub's part.
 - **Prior art and references:** [Godot Project Manager](https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html).
 - **Depends on:** a decision; the editor program built without gameplay modules.
@@ -492,7 +492,7 @@ Every entry has the same fields.
 ### Networking
 
 - **What it is:** multiplayer over a network: connections, reliable and unreliable messages, replication of entity state, client prediction and server reconciliation, lobbies.
-- **Why Moon needs it:** Moon does not need it for V0.1: networking is [not for V0.1](EngineGuide.md#15-not-for-v01). It is listed so that choices made now (deterministic fixed steps, entity ids, commands) do not close the door.
+- **Why Moon needs it:** Moon does not need it for V0.1: networking is [not for V0.1](../EngineGuide.md#15-not-for-v01). It is listed so that choices made now (deterministic fixed steps, entity ids, commands) do not close the door.
 - **Who uses it and what they are used to:** Unreal's built-in replication; Unity's Netcode for GameObjects, with **Mirror**, **FishNet** and **Photon Fusion** as common add-ons; Godot's high-level multiplayer API. People expect replicated properties marked in code, RPCs, and a way to test two clients on one machine.
 - **Prior art and references:** [Unreal networking](https://dev.epicgames.com/documentation/en-us/unreal-engine/networking-and-multiplayer-in-unreal-engine), [Unity Netcode for GameObjects](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.0/manual/index.html), [Mirror](https://mirror-networking.com), [Photon Fusion](https://assetstore.unity.com/packages/tools/network/photon-fusion-267958), [Godot multiplayer](https://docs.godotengine.org/en/stable/tutorials/networking/high_level_multiplayer.html), [GameNetworkingSockets](https://github.com/ValveSoftware/GameNetworkingSockets), [ENet](https://github.com/lsalzman/enet), [yojimbo](https://github.com/mas-bandwidth/yojimbo).
 - **Depends on:** a reflection specifier for replicated properties; deterministic simulation (partly there).
@@ -507,7 +507,7 @@ Every entry has the same fields.
 - **Prior art and references:** [Lua](https://www.lua.org), [sol2](https://github.com/ThePhD/sol2) (a model for bindings).
 - **Depends on:** reflection (built), so bindings need no hand-written glue; the command registry (built) for what scripts may do; the editor remembering the open scene and selection across a restart.
 - **Moon Miner stays C++.** Its code is never converted to Lua. If Lua comes in, a second, Lua version of Moon Miner may sit beside the C++ one, so the two can be compared.
-- **Built:** the fast restart, as Rebuild and Restart Editor ([Editor](../Reference/Editor.md#restarting-after-a-code-change)).
+- **Built:** the fast restart, as Rebuild and Restart Editor ([Editor](../../Reference/Editor.md#restarting-after-a-code-change)).
 - **Rough size:** S for the fast restart; M for Lua with generated bindings and reloading.
 - **Suggested roadmap step:** the fast restart in 6, with the editor; Lua after V0.1.
 

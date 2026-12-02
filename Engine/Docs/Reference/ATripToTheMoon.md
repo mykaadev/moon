@@ -197,7 +197,7 @@ WorldRenderer->DrawDebug(Frame, *Renderer);
 Client.OnRender(*Renderer);
 ```
 
-`FRenderFrames::Build` reads the world once and writes what to draw as plain data: the active [camera](World.md#drawing-sprites-and-cameras) with the highest priority, the visible sprites sorted by draw order, and the debug shapes. It blends each entity between its previous and its current world transform with `Alpha`. The world renderer then draws only from that frame, never from the world, so drawing can later run on a thread of its own ([Threads](../Design/EngineGuide.md#threads)). Moon Miner draws its stars in `OnRenderBackground`, and its rings, its screens (filling their [bindings](GameUI.md) each frame) and the arrow to the base in `OnRender`.
+`FRenderFrames::Build` reads the world once and writes what to draw as plain data: the active [camera](World.md#drawing-sprites-and-cameras) with the highest priority, the visible sprites sorted by draw order, and the debug shapes. It blends each entity between its previous and its current world transform with `Alpha`. The world renderer then draws only from that frame, never from the world, so drawing can later run on a thread of its own ([threads](Architecture.md#threads)). Moon Miner draws its stars in `OnRenderBackground`, and its rings, its screens (filling their [bindings](GameUI.md) each frame) and the arrow to the base in `OnRender`.
 
 The overlay's Insights panel shows these steps as [trace zones](CoreUtilities.md#profiling-ftrace): `PollEvents`, `FixedUpdate`, `World.FixedUpdate`, `Update`, `World.Update`, `Render`, `UI` and `Present`.
 

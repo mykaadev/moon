@@ -1,6 +1,6 @@
 # World
 
-A world holds **entities**. An entity holds **components**, the plain data the engine reads (its transform, its sprite, its body), and **behaviours**, scripts that give that one entity its logic: an entity can hold several, and they work together. A **subsystem** is a manager there is one of, found by its type, living as long as its world (a scene subsystem) or across the whole session. The application owns the game's world and steps it every fixed step and every frame; the game fills it in `OnStart` and never calls a step itself. [How the world stores entities](#how-the-world-stores-entities) explains how this is laid out and why, [Guide 11](../Guides/11-BuildingOnTheWorld.md) builds a small game on it, and the [World design](../Design/World.md) explains the decisions.
+A world holds **entities**. An entity holds **components**, the plain data the engine reads (its transform, its sprite, its body), and **behaviours**, scripts that give that one entity its logic: an entity can hold several, and they work together. A **subsystem** is a manager there is one of, found by its type, living as long as its world (a scene subsystem) or across the whole session. The application owns the game's world and steps it every fixed step and every frame; the game fills it in `OnStart` and never calls a step itself. [How the world stores entities](#how-the-world-stores-entities) explains how this is laid out and why, [Guide 11](../Guides/11-BuildingOnTheWorld.md) builds a small game on it.
 
 ```cpp
 void MMyGame::OnStart(MApplication& Application)

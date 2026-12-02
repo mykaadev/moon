@@ -14,7 +14,7 @@ This guide takes you from a fresh checkout to a running game. It takes about ten
 | ccache (optional, faster rebuilds) | any | `pacman -S ccache` |
 | mold (optional, faster linking) | any | `pacman -S mold` |
 
-The engine needs GCC because it uses C++26 reflection, which other compilers do not support yet. The libraries it uses (SDL3, Dear ImGui, toml++, stb_truetype, doctest) download automatically on the first build. The [dependency list](../Design/EngineGuide.md#13-dependencies) says what each one is for.
+The engine needs GCC because it uses C++26 reflection, which other compilers do not support yet. The libraries it uses (SDL3, Dear ImGui, EnTT, Box2D, toml++, stb, doctest) download automatically on the first build. [Libraries the engine is built on](../Reference/Architecture.md#libraries-the-engine-is-built-on) says what each one is for.
 
 On Windows, use GCC from MSYS2's MinGW-w64 toolchain and `Engine\Build.bat` instead of `Engine/Build.sh`. Windows has not been tested yet.
 

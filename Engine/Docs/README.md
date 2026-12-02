@@ -59,32 +59,16 @@ How each part works. Look things up here; you do not need to read these in order
 | [Coding Standard](Reference/CodingStandard.md) | naming, formatting, comments, header layout, types, ownership, errors versus checks, code placement, tests |
 | [Licenses](Reference/Licenses.md) | which licenses may come in, the notices every program ships with, checking a library before it comes in, writing our own from a model |
 
-## Design
-
-The [Engine Guide](Design/EngineGuide.md) is the long-term design: principles, the planned systems, and the [roadmap](Design/EngineGuide.md#14-roadmap) that says what is built and what comes next.
-
-| Design | Covers |
-| --- | --- |
-| [UI Framework](Design/UIFramework.md) | the UI layer: decisions, what is built, what comes next |
-| [Backlog](Design/Backlog.md) | designed or wanted work that waits for the foundations and the editor |
-| [Stack status](Design/StackStatus.md) | every piece of the stack: built or not, used in the editor and Moon Miner, documented |
-| [Feature Catalogue](Design/FeatureCatalogue.md) | planned and possible features, the libraries in use and the candidates, compared with other engines |
-| [Tech Stack Evaluation](Design/TechStackEvaluation.md) | every area of the stack weighed (fit, speed, size, license, upkeep, own effort): keep, use, own or later, with the open questions |
-| [Editor shell](Design/EditorShell.md) | the first editor: decisions, parts, what comes later |
-| [Commands and undo](Design/CommandsAndUndo.md) | one command registry for menus, keys, the palette and the console; snapshots for undo |
-| [Scenes](Design/Scenes.md) | one file per entity, lasting ids, Play from the edited scene |
-| [World](Design/World.md) | the design of the world: who owns and steps it, behaviours and subsystems, and why |
-| [The editor, step 6](Design/Editor.md) | what step 6 adds to the editor, in passes, and the decisions of each |
-| [2D Physics](Design/Physics2D.md) | where the physics components live, the transform as the truth, the Physics tick group, units |
-| [Moon Insights](Design/Insights.md) | the profiler: capture API, the Insights panel, the plan for the viewer |
-| [Interface design canvas](Design/UI/README.md) | the approved screens and tokens for the editor and tools, as a local copy |
-
 ## Games
 
 | Project | What it shows |
 | --- | --- |
 | `Projects/Sandbox` | the smallest game: a square that moves, a debug panel |
 | [Moon Miner](../../Projects/MoonMiner/README.md) | a complete small game: sprites, text, a camera, game states, assets, rule tests |
+
+## Not part of the documentation
+
+`Planning/` holds the project's own working notes: the backlog, the roadmap, research and the records of design decisions. The documentation never depends on them.
 
 ## How these docs are written
 

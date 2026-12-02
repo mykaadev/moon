@@ -2,14 +2,14 @@
 
 Work that is designed or wanted, but waits so that the foundations and the editor come first. Each item says where it came from and what it needs. When an item is picked up, it moves to the [roadmap](EngineGuide.md#14-roadmap) or a design page.
 
-Larger features, with what comparable engines offer and the libraries that could help, are in the [Feature Catalogue](FeatureCatalogue.md).
+Larger features, with what comparable engines offer and the libraries that could help, are in the [Feature Catalogue](Research/FeatureCatalogue.md).
 
 ## Tools
 
 | Item | From | Needs |
 | --- | --- | --- |
 | **Test runner panel**: suites, smoke runs, screenshot compare, over `Build.sh --test` | step 2; [TestRunner board](UI/README.md) | the suites and `-Play -Seed -Autopilot` exist; the panel, a result format and screenshot compare are new |
-| **Moon Insights viewer**: a standalone program, `.mtrace` files, channels, live connection to a game | step 2; [Insights](Insights.md) | the capture API and the overlay panel exist |
+| **Moon Insights viewer**: a standalone program, `.mtrace` files, channels, live connection to a game | step 2; [Insights](Decisions/Insights.md) | the capture API and the overlay panel exist |
 | **Read-only World panel** in the developer overlay | step 2 | declined for now; the editor's Outliner covers it |
 | **Project screenshots** as Launcher thumbnails | [UI review](UI/Review.md#launcher) | a game saves a screenshot on quit; the Launcher's picture area shows it |
 | **More templates**: 2D Side View, 3D Third Person | [UI review](UI/Review.md#launcher) | the side-view and 3D features they show; the Launcher's cards are ready for them |

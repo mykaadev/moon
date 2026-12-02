@@ -2,7 +2,7 @@
 
 **Status:** passes 1 to 5 are built; the asset editors wait for their engine features. Roadmap step 6 grows the [editor shell](EditorShell.md) into the editor: one editor for 2D and 3D, gizmos, play in the editor, and asset editors in document tabs. Exit test: the editor and the command-line tool edit the same documents through the same commands.
 
-Much of the step's surface was built with the foundations: the viewport with its tools, navigation gizmo and view menu, the Outliner, Details from reflection, the Content Browser, Play with Pause and Step, the command palette and History ([editor review](UI/EditorReview.md)). This page orders what is left, from the design canvas's audit and its boards.
+Much of the step's surface was built with the foundations: the viewport with its tools, navigation gizmo and view menu, the Outliner, Details from reflection, the Content Browser, Play with Pause and Step, the command palette and History ([editor review](../UI/EditorReview.md)). This page orders what is left, from the design canvas's audit and its boards.
 
 ## Passes
 
@@ -18,7 +18,7 @@ The sprite, flipbook and tilemap editors wait for their engine features (sprite 
 
 ## Pass 1: debug drawing
 
-Built: [Debug Drawing](../Reference/DebugDraw.md) describes the result. Every row that changed or is not saved in the editor now shows one mark, a blue dot at its left edge ([the changed mark](../Reference/Editor.md#the-changed-mark)).
+Built: [Debug Drawing](../../Reference/DebugDraw.md) describes the result. Every row that changed or is not saved in the editor now shows one mark, a blue dot at its left edge ([the changed mark](../../Reference/Editor.md#the-changed-mark)).
 
 | Question | Decision | Why |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Built: [Debug Drawing](../Reference/DebugDraw.md) describes the result. Every ro
 
 ## Pass 2: many entities at once
 
-Built: [Many entities at once](../Reference/Editor.md#many-entities-at-once) describes the result.
+Built: [Many entities at once](../../Reference/Editor.md#many-entities-at-once) describes the result.
 
 | Question | Decision | Why |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ Built: [Many entities at once](../Reference/Editor.md#many-entities-at-once) des
 
 ## Pass 3: the prefab editor
 
-Built: [Prefab tabs](../Reference/Editor.md#prefab-tabs), [the Instances panel](../Reference/Editor.md#the-instances-panel) and [Editing a prefab on its own](../Reference/Prefabs.md#editing-a-prefab-on-its-own) describe the result.
+Built: [Prefab tabs](../../Reference/Editor.md#prefab-tabs), [the Instances panel](../../Reference/Editor.md#the-instances-panel) and [Editing a prefab on its own](../../Reference/Prefabs.md#editing-a-prefab-on-its-own) describe the result.
 
 | Question | Decision | Why |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Built: [Prefab tabs](../Reference/Editor.md#prefab-tabs), [the Instances panel](
 
 ## Pass 4: play options and piloting
 
-Built: [Play options](../Reference/Editor.md#play-options) and [Piloting a camera](../Reference/Editor.md#piloting-a-camera) describe the result.
+Built: [Play options](../../Reference/Editor.md#play-options) and [Piloting a camera](../../Reference/Editor.md#piloting-a-camera) describe the result.
 
 | Question | Decision | Why |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Built: [Play options](../Reference/Editor.md#play-options) and [Piloting a camer
 
 ## Pass 5: panes and bookmarks
 
-Built: [Panes and bookmarks](../Reference/Editor.md#panes-and-bookmarks) describes the result.
+Built: [Panes and bookmarks](../../Reference/Editor.md#panes-and-bookmarks) describes the result.
 
 | Question | Decision | Why |
 | --- | --- | --- |

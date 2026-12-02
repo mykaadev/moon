@@ -1,12 +1,12 @@
 # World
 
-**Status:** built, roadmap step 2. The [World reference](../Reference/World.md) describes the result; this page keeps the decisions.
+**Status:** built, roadmap step 2. The [World reference](../../Reference/World.md) describes the result; this page keeps the decisions.
 
-Step 2 moves gameplay onto a world of entities, so that later steps can save it (step 3), edit it (step 6) and drive it with commands (step 5). The exit test: **Moon Miner plays the same on the world, and a headless simulation runs in tests.** The [Engine Guide](EngineGuide.md#5-world-and-gameplay-planned) already decides the shape; this page turns it into an API and a plan.
+Step 2 moves gameplay onto a world of entities, so that later steps can save it (step 3), edit it (step 6) and drive it with commands (step 5). The exit test: **Moon Miner plays the same on the world, and a headless simulation runs in tests.** The [Engine Guide](../EngineGuide.md#5-world-and-gameplay-planned) already decides the shape; this page turns it into an API and a plan.
 
 ## Decisions already made
 
-From the [Engine Guide](EngineGuide.md):
+From the [Engine Guide](../EngineGuide.md):
 
 - EnTT, used privately inside `MWorld`. No EnTT type appears in a public header.
 - Entities have no inheritance hierarchy. Components are plain data; behaviours are scripts stacked on an entity ([decision of 2026-12-02](#behaviours-on-entities)).

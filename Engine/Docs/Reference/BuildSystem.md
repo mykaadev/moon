@@ -64,7 +64,7 @@ Code can test the configuration with `ENGINE_BUILD_DEBUG`, `ENGINE_BUILD_DEVELOP
 
 ## Flags every engine and project file gets
 
-- C++26 with GCC's `-freflection` (C++26 reflection is [planned for property registration](../Design/EngineGuide.md#6-reflection-and-serialization-planned)).
+- C++26 with GCC's `-freflection` (the [reflection](Reflection.md) of `MPROPERTY` needs it).
 - `-Wall -Wextra -Wshadow`. Shadowing a member with a parameter is a warning, which is why constructor parameters are named `InValue` ([naming](CodingStandard.md#naming)).
 - Third-party libraries do not get these flags, and their headers are included as system headers, so their warnings stay out of your output.
 - No C++ modules or `import std`.

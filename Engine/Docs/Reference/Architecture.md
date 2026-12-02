@@ -167,6 +167,47 @@ The rules run in the steps; everything is drawn once per frame, blended between 
 - **DeltaTime** is clamped to 0.25 seconds, so a breakpoint or a dragged window never produces one huge step.
 - A minimized window sleeps instead of rendering.
 
+## Threads
+
+Gameplay runs on one thread, the main thread, and its results never depend on how many threads the machine has. Other work runs beside it, and is built so it can move to other threads without changing the code around it:
+
+| Work | Thread |
+| --- | --- |
+| gameplay: the game's callbacks, the world's subsystems and behaviours | the main thread |
+| the physics' inner work | worker threads of the [job system](CoreUtilities.md#jobs-mjobsystem), with the same results to the bit as one thread |
+| mixing sounds | the audio device's own thread |
+| reading files and decoding images | worker threads, as requests that hand back results |
+| drawing | the main thread, from a snapshot of what to draw |
+
+Four rules make this work, and all engine and game code follows them:
+
+- **One owner per piece of data.** Each piece of data has one owner that writes it; everything else reads it through the owner, never from another thread in the middle of a frame.
+- **Drawing reads a snapshot.** Each frame the game builds what to draw as plain data (`FRenderFrame`: the camera, the sorted sprites, the debug shapes), and drawing reads only that, never the live world. So drawing can later move to a thread of its own without touching gameplay.
+- **Loading is a request, then a result.** A load starts with a request and ends with a result handed back on the main thread; nothing waits on a file in the middle of a frame.
+- **No mutable globals**, so a worker never meets hidden shared state ([Coding Standard](CodingStandard.md)).
+
+| Gives | Costs |
+| --- | --- |
+| gameplay code never needs a lock, and gives the same results on every machine | gameplay itself uses one core; work over very many things goes to jobs, as the physics does |
+| work can move to other threads later without rewriting gameplay | data passes between threads as copies and results, not as shared pointers |
+
+## Libraries the engine is built on
+
+The engine writes its own code for small problems and uses a library where a problem is large and hard. Each is pinned by version and checked by hash when it downloads, in `Engine/ThirdParty/ThirdParty.cmake`; a library that is a single file or a few is fetched as those files only. Each one's license is on the allowed list in [Licenses](Licenses.md), and its text ships with every program.
+
+| Library | Version | Does | Where |
+| --- | --- | --- | --- |
+| SDL3 | 3.4 | the window, input, 2D drawing, audio streams, images, processes, file dialogs | the Engine module; no SDL type appears in a public header |
+| Dear ImGui | 1.93, docking | the immediate-mode UI under the engine's [UI layer](UI.md) | the UI module |
+| EnTT | 4.0 | the storage of entities and components ([how the world stores entities](World.md#how-the-world-stores-entities)) | inside the World module |
+| Box2D | 3.2 | the [2D physics](Physics2D.md) | inside the Physics2D module |
+| toml++ | 3.5 | reading TOML files: projects, data, scenes, settings | inside Core, Assets and Projects |
+| stb_truetype, stb_vorbis | one pinned version | turning fonts into glyphs; decoding Ogg sounds | Engine |
+| doctest | 2.5 | the tests | test programs only |
+| Inter, JetBrains Mono, Lucide | fonts | the UI's text, code and icons, compiled into the UI module | UI |
+
+[Guide 8](../Guides/08-AddingAThirdPartyLibrary.md) adds a library.
+
 ## Where to read next
 
 - [A Trip to the Moon](ATripToTheMoon.md): the code path from a game's `main()` to its first rule, stop by stop.
