@@ -63,7 +63,7 @@ The Content Browser shows a sound's length when it is selected. **Double-click a
 
 ## Where sounds come from in a game
 
-Sounds are presentation, as sprites are: rules never play them. A game listens to what its rules did and plays the matching sound. Moon Miner does it in a `PostPhysics` behaviour, `MMoonMinerSounds`, that compares the run's state with the last step's. More ore means a blip from the rock being mined, banked ore a chime, and a new hit flash a hit. Each contact that the [physics](Physics2D.md#contacts-and-sensors) reports between the ship and a rock or a wall is a bump, at the contact point, louder the faster the ship goes. The ship is the listener, so the blips and bumps come from their side. The engine and laser loops follow the controls, the start and game-over sounds (the second an Ogg file) play on the `UI` bus, and the title screen's demo run makes no sound.
+Sounds are presentation, as sprites are: rules never play them. A game listens to what its rules did and plays the matching sound. Moon Miner does it in a `PostPhysics` scene subsystem, `MMoonMinerSounds`, that compares the run's state with the last step's. More ore means a blip from the rock being mined, banked ore a chime, and a new hit flash a hit. Each contact that the [physics](Physics2D.md#contacts-and-sensors) reports between the ship and a rock or a wall is a bump, at the contact point, louder the faster the ship goes. The ship is the listener, so the blips and bumps come from their side. The engine and laser loops follow the controls, the start and game-over sounds (the second an Ogg file) play on the `UI` bus, and the title screen's demo run makes no sound.
 
 ## What comes next
 

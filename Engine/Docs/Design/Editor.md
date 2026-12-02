@@ -64,7 +64,7 @@ Built: [Play options](../Reference/Editor.md#play-options) and [Piloting a camer
 | What is Simulate? | Play that starts ejected: the game runs, its actions are muted, the view is the editor's | one mechanism, Eject, serves both; the game needs no simulate mode of its own |
 | How are the game's controls taken away? | `MInput::SetActionsMuted`: actions read as idle, raw devices still update | games read actions; the developer tools' keys read raw devices and must keep working |
 | How does a game learn where to start? | `MApplication::SetPlayStart`, which the game may read in `OnStart` | the engine cannot know what a game's player is; a game without one ignores it |
-| Where does the free view start after Eject? | where the game's camera was, when it had shown; Simulate keeps the editor's view | the place being looked at stays put, as in Unreal |
+| Where does the free view start after Eject? | where the game's camera was, when it had shown; Simulate keeps the editor's view | the place being looked at stays put |
 | How does piloting change the camera? | `property.set` on the camera's location and View Size when a drag or wheel turn ends | moves undo, and the console, the tool and agents see the same commands |
 | What waits? | the prefab tab's Simulate; a new-window Play | each needs a second world stepped or drawn outside the game's, which the application has one of |
 

@@ -1,6 +1,6 @@
 # Reflection
 
-Reflection lets the engine see a type's members: the editor shows and edits them, and [property text](#saving-as-text) saves and loads them. Mark a member with `MPROPERTY`, and C++26 static reflection reads the marker at compile time; there is no code generator, no generated file and no base class. [Guide 13](../Guides/13-ReflectingComponents.md) marks a component and edits it in the editor; the [Engine Guide](../Design/EngineGuide.md#6-reflection-and-serialization-planned) has the design.
+Reflection lets the engine see a type's members: the editor shows and edits them, and [property text](#saving-as-text) saves and loads them. Mark a member with `MPROPERTY`, and C++26 static reflection reads the marker at compile time; there is no code generator, no generated file and no base class to derive from. [Guide 13](../Guides/13-ReflectingComponents.md) marks a component and edits it in the editor; the [Engine Guide](../Design/EngineGuide.md#6-reflection-and-serialization-planned) has the design.
 
 ```cpp
 struct MSTRUCT(DisplayName("Health")) FHealthComponent final
@@ -130,6 +130,25 @@ static void RegisterComponents(MComponentRegistry& Types)
 ```
 
 Each `FComponentType` has the reflected `Struct`, and `Find`, `Add` and `Remove` for an entity, so the editor's [Details](Editor.md#details) can show every registered component of an entity and add new ones without naming their types. Only a type with at least one `MPROPERTY` can be registered.
+
+A [behaviour](World.md#behaviours-and-tick-groups) registers the same way, with the same call, and its `MPROPERTY` variables are then shown, edited, saved and undone as a component's are. Its `FComponentType` has `bBehaviour` set. An entity has one behaviour of each registered type in tools; its `Find` gives the behaviour of exactly that type, not one derived from it. A behaviour that tools add needs a constructor without arguments:
+
+```cpp
+class MShipController final : public MBehaviour
+{
+public:
+    void OnFixedUpdate(float FixedDeltaTime) override;
+
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    float Thrust = 900.0f;
+};
+
+Types.Register<MShipController>();
+```
+
+## Inherited properties
+
+A type's properties include those of the classes it derives from, listed first. Every behaviour so has `bEnabled`, from `MBehaviour`, shown as **Enabled**: a behaviour that is switched off is saved that way, and does not start or run.
 
 ## Compilers
 

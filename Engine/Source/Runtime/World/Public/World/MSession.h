@@ -1,13 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "World/Data/FBehaviourEntry.h"
+#include "World/Data/FSubsystemEntry.h"
 #include "World/MSubsystem.h"
 #include "World/WorldTypes.h"
 
 // The subsystems that live across the whole session. Every world that the application steps
-// runs them, in their tick group, before the world's own behaviours; they keep their state when
-// a world ends. The application owns the session:
+// runs them, in their tick group, before the world's own subsystems and behaviours; they keep
+// their state when a world ends. The application owns the session:
 //
 //     Application.GetSession().AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics);
 //     MScoreKeeper* Scores = World.GetSubsystem<MScoreKeeper>();
@@ -28,7 +28,7 @@ private:
 
 private: // Variables
     /** The subsystems, in the order they were added */
-    TArray<FBehaviourEntry> Subsystems;
+    TArray<FSubsystemEntry> Subsystems;
 };
 
 template <typename SubsystemType, typename... ArgumentTypes>
@@ -38,18 +38,18 @@ SubsystemType& MSession::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argum
     ENGINE_CHECKF(GetSubsystem<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    Subsystems.Add({.Group = Group, .Behaviour = MoveTemp(Subsystem), .SubsystemType = &SubsystemTypeKey<SubsystemType>});
+    Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Type = &SubsystemTypeKey<SubsystemType>});
     return Result;
 }
 
 template <typename SubsystemType>
 SubsystemType* MSession::GetSubsystem() const
 {
-    for (const FBehaviourEntry& Entry : Subsystems)
+    for (const FSubsystemEntry& Entry : Subsystems)
     {
-        if (Entry.SubsystemType == &SubsystemTypeKey<SubsystemType>)
+        if (Entry.Type == &SubsystemTypeKey<SubsystemType>)
         {
-            return static_cast<SubsystemType*>(Entry.Behaviour.Get());
+            return static_cast<SubsystemType*>(Entry.Subsystem.Get());
         }
     }
     return nullptr;

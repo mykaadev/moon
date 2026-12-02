@@ -27,7 +27,7 @@
 // Keeps the look of the world in step with the run: the camera follows the ship, the crystals
 // shrink as rocks lose ore, the flame burns (a flipbook) while the engine fires, the base turns and pulses
 // when ore is banked, and the ship springs back from a hit. The rules never read what it writes
-class MMoonMinerLook final : public MBehaviour
+class MMoonMinerLook final : public MSubsystem
 {
 public: // Variables
     /** The debug drawing category of the mining range */

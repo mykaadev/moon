@@ -5,11 +5,15 @@
 #include "Components/Data/FComponentType.h"
 #include "World/MWorld.h"
 
-// The component types that tools can show, edit and save, in the order they were registered.
-// The application owns one; the world's own components are in it from the start, and a game
-// registers its own in OnStart:
+#include <type_traits>
+#include <typeinfo>
+
+// The component and behaviour types that tools can show, edit and save, in the order they were
+// registered. The application owns one; the world's own components are in it from the start, and
+// a game registers its own components and behaviours in its RegisterComponents:
 //
-//     Application.GetComponentTypes().Register<FShipComponent>();
+//     Types.Register<FShipComponent>();
+//     Types.Register<MShipController>();
 class MComponentRegistry final
 {
 public: // Functions
@@ -19,13 +23,22 @@ public: // Functions
     MComponentRegistry(const MComponentRegistry&) = delete;
     MComponentRegistry& operator=(const MComponentRegistry&) = delete;
 
-    /** Adds ComponentType, a reflected struct. Registering a type again changes nothing */
+    /** Adds ComponentType: a reflected struct, or a behaviour that can be made without arguments. Registering a type again changes nothing */
     template <typename ComponentType>
     void Register()
     {
-        static_assert(FReflection::IsReflected<ComponentType>(), "Only a component with at least one MPROPERTY can be registered.");
+        static_assert(FReflection::IsReflected<ComponentType>(), "Only a component with at least one MPROPERTY, or a behaviour, can be registered.");
         const FStructInfo& Struct = FReflection::GetStruct<ComponentType>();
-        if (Find(Struct.Name) == nullptr)
+        if (Find(Struct.Name) != nullptr)
+        {
+            return;
+        }
+        if constexpr (std::is_base_of_v<MBehaviour, ComponentType>)
+        {
+            static_assert(std::is_default_constructible_v<ComponentType>, "A behaviour that tools add and load needs a constructor without arguments.");
+            Types.Add({.Struct = &Struct, .Find = &FindBehaviourOn<ComponentType>, .Add = &AddBehaviourTo<ComponentType>, .Remove = &RemoveBehaviourFrom<ComponentType>, .bBehaviour = true});
+        }
+        else
         {
             Types.Add({.Struct = &Struct, .Find = &FindOn<ComponentType>, .Add = &AddTo<ComponentType>, .Remove = &RemoveFrom<ComponentType>});
         }
@@ -57,6 +70,37 @@ private:
     static void RemoveFrom(MEntity Entity)
     {
         Entity.Remove<ComponentType>();
+    }
+
+    /** The first behaviour on Entity of exactly BehaviourType, not of a type derived from it, or null */
+    template <typename BehaviourType>
+    [[nodiscard]] static void* FindBehaviourOn(MEntity Entity)
+    {
+        for (MBehaviour* const Behaviour : Entity.GetBehaviours())
+        {
+            if (typeid(*Behaviour) == typeid(BehaviourType))
+            {
+                return static_cast<BehaviourType*>(Behaviour);
+            }
+        }
+        return nullptr;
+    }
+
+    /** Gives Entity a behaviour of BehaviourType with its default values, after its others */
+    template <typename BehaviourType>
+    static void AddBehaviourTo(MEntity Entity)
+    {
+        Entity.AddBehaviour<BehaviourType>();
+    }
+
+    /** Removes Entity's behaviour of exactly BehaviourType */
+    template <typename BehaviourType>
+    static void RemoveBehaviourFrom(MEntity Entity)
+    {
+        if (void* const Behaviour = FindBehaviourOn<BehaviourType>(Entity))
+        {
+            Entity.RemoveBehaviour(*static_cast<BehaviourType*>(Behaviour));
+        }
     }
 
 private: // Variables

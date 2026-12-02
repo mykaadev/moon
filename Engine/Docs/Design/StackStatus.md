@@ -81,8 +81,8 @@ Each line is one piece of the stack.
 ## World and gameplay framework
 
 - [x] **World, entities and components** (`MWorld`, EnTT inside) · engine: yes · editor: yes (edit and play worlds) · Moon Miner: yes · docs: [World](../Reference/World.md#entities-and-components), [guide 11](../Guides/11-BuildingOnTheWorld.md)
-- [x] **Behaviours and tick groups** (`MBehaviour`) · engine: yes · editor: yes (run in Play) · Moon Miner: yes · docs: [World](../Reference/World.md#behaviours-and-tick-groups)
-- [x] **Subsystems** (`MSubsystem`, world and session scope) · engine: yes · editor: yes · Moon Miner: yes (best score) · docs: [World](../Reference/World.md#subsystems)
+- [x] **Behaviours and tick groups** (`MBehaviour`, scripts stacked on entities) · engine: yes · editor: saved in scenes and prefabs, run in Play, edited in Details as plain blocks for now · Moon Miner: not yet (its rules are scene subsystems) · docs: [World](../Reference/World.md#behaviours-and-tick-groups)
+- [x] **Subsystems** (`MSubsystem`, scene and session scope) · engine: yes · editor: yes · Moon Miner: yes (rules, look, sounds, best score) · docs: [World](../Reference/World.md#subsystems)
 - [x] **Transforms and parents** · engine: yes · editor: yes (Outliner, gizmos) · Moon Miner: yes (ship and flame) · docs: [World](../Reference/World.md#transforms-and-parents)
 - [x] **Sprite and camera components** · engine: yes · editor: yes · Moon Miner: yes · docs: [World](../Reference/World.md#drawing-sprites-and-cameras)
 - [x] **Headless worlds for tests** · engine: yes · editor: n/a · Moon Miner: yes (rule tests, recorded runs) · docs: [World](../Reference/World.md#headless-worlds)

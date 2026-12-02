@@ -38,46 +38,46 @@ Open **World Settings** and find **Gravity** under Physics. It is zero, as a top
 Gameplay steers a body by setting its velocity before the physics steps, in a `PrePhysics` [behaviour](../Reference/World.md#behaviours-and-tick-groups):
 
 ```cpp
-// Pushes every ball toward where the player points
-class MSteerBalls final : public MBehaviour
+// Pushes its ball toward where the player points
+class MBallSteer final : public MBehaviour
 {
 public:
-    explicit MSteerBalls(FVector2& InAim) : Aim(InAim) {}
-
-    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override
+    void OnFixedUpdate(float FixedDeltaTime) override
     {
-        World.Each<FBallComponent, FBody2DComponent>([this, FixedDeltaTime](MEntity, FBallComponent&, FBody2DComponent& Body)
-        {
-            Body.Velocity += Aim * (800.0f * FixedDeltaTime);
-        });
+        GetEntity().Get<FBody2DComponent>().Velocity += Aim * (800.0f * FixedDeltaTime);
     }
 
-private:
-    FVector2& Aim;
+    /** Where the player points, which the game sets each step */
+    FVector2 Aim{};
 };
 
-// In OnStart
-World.AddBehaviour<MSteerBalls>(ETickGroup::PrePhysics, Aim);
+// In OnStart, on the ball
+Ball.AddBehaviour<MBallSteer>();
+
+// In OnFixedUpdate: the aim for the next step
+Ball.FindBehaviour<MBallSteer>()->Aim = Application.GetInput().GetAxis2D(AimAction);
 ```
 
 After each step, the physics writes the ball's new place into its transform and its new speed into `Velocity`, so the next step adds to the speed the ball really has. To put a body somewhere at once, set its transform instead, and set `bTeleport` so its sprite does not slide there.
 
 ## 5. React to hits
 
-The physics keeps the pairs that began to touch in the last step. Read them in a `PostPhysics` behaviour:
+The physics keeps the pairs that began to touch in the last step. A behaviour on the ball reads them after the physics, in the `PostPhysics` group:
 
 ```cpp
+// Turns its ball orange when it hits something
 class MBallHits final : public MBehaviour
 {
 public:
-    void OnFixedUpdate(MWorld& World, float) override
+    MBallHits() { SetTickGroup(ETickGroup::PostPhysics); }
+
+    void OnFixedUpdate(float) override
     {
-        for (const FContact2D& Contact : World.GetSubsystem<MPhysics2D>()->GetContacts())
+        for (const FContact2D& Contact : GetWorld().GetSubsystem<MPhysics2D>()->GetContacts())
         {
-            const MEntity Ball = Contact.A.Has<FBallComponent>() ? Contact.A : Contact.B;
-            if (Ball.Has<FBallComponent>())
+            if (Contact.A == GetEntity() || Contact.B == GetEntity())
             {
-                Ball.Get<FSpriteComponent>().Tint = FColor::FromHex(0xFF8040);
+                GetEntity().Get<FSpriteComponent>().Tint = FColor::FromHex(0xFF8040);
             }
         }
     }

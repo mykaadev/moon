@@ -9,8 +9,8 @@ Step 2 moves gameplay onto a world of entities, so that later steps can save it 
 From the [Engine Guide](EngineGuide.md):
 
 - EnTT, used privately inside `MWorld`. No EnTT type appears in a public header.
-- Entities have no inheritance hierarchy. Components are mostly plain data; behaviours query component sets.
-- One kind of logic object, `MBehaviour`; a subsystem is a behaviour there is one of, in a world or across the session ([later decision](#behaviours-and-subsystems)). This replaced the first plan of systems plus per-entity behaviours.
+- Entities have no inheritance hierarchy. Components are plain data; behaviours are scripts stacked on an entity ([decision of 2026-12-02](#behaviours-on-entities)).
+- Two kinds of logic object: `MBehaviour`, a script on one entity, and `MSubsystem`, a manager there is one of, in a scene or across the session.
 - A runtime entity has a generation-checked handle tied to its world; an authored entity (step 3) also has an immutable `FEntityId` GUID.
 - Transforms form parent-child hierarchies, reject cycles, and keep local and world transforms apart.
 - Structural changes during iteration are queued and applied afterwards.
@@ -46,12 +46,10 @@ Four choices decide how a world runs:
 ```cpp
 // In OnStart: the application owns the world and steps it; the game fills it
 MWorld& World = Application.GetWorld();
-World.AddBehaviour<MMovement>(ETickGroup::PrePhysics);   // in a group, behaviours run in the order they are added
-
 MEntity Ship = World.CreateEntity("Ship");
 Ship.Add<FTransformComponent>({.Location = {0.0f, 0.0f, 0.0f}});
-Ship.Add<FVelocityComponent>();
 Ship.Add<FSpriteComponent>({.Texture = ShipTexture, .Size = {90.0f, 90.0f}});
+Ship.AddBehaviour<MShipController>();     // a script on the ship; in a tick group, behaviours run in the order they are added
 
 // Nothing to call each frame: the loop steps the world, and the engine draws its sprites
 void MMyGame::OnRender(MRenderer& Renderer)
@@ -62,13 +60,13 @@ void MMyGame::OnRender(MRenderer& Renderer)
 
 | Part | Is |
 | --- | --- |
-| `MWorld` | owns entities, components, behaviours and world subsystems; `CreateEntity`, `DestroyEntity`, `AddBehaviour`, `AddSubsystem`, `GetSubsystem`, `Each<...>`, `Find(Name)`; `FixedUpdate` and `Update` are for the application and for tests |
+| `MWorld` | owns entities, components, behaviours and scene subsystems; `CreateEntity`, `DestroyEntity`, `AddSubsystem`, `GetSubsystem`, `Each<...>`, `Find(Name)`; `FixedUpdate` and `Update` are for the application and for tests |
 | `MEntity` | a handle: an index, a generation and the world. `IsValid()` turns false when the entity is destroyed, so stale handles never reach a new entity |
 | components | plain structs ending in `Component`; `Entity.Add<T>()`, `Get<T>()`, `Find<T>()` (null when missing), `Has<T>()`, `Remove<T>()` |
 | `Each<A, B>(Function)` | runs Function for every entity with A and B; adding or destroying entities inside is queued until the loop ends |
-| `MBehaviour` | a class with `OnStart(MWorld&)`, `OnFixedUpdate(MWorld&, float)` and `OnUpdate(MWorld&, float)`, in a tick group; the world owns it |
-| `MSubsystem`, `MSession` | a behaviour there is one of, found by type; in a world, or in the application's session, which outlives every world |
-| `ETickGroup` | `PrePhysics`, `PostPhysics`, `Late`: when in a step a behaviour runs |
+| `MBehaviour` | a script on one entity: `OnStart()`, `OnFixedUpdate(float)`, `OnUpdate(float)`, `OnDestroy()`, in a tick group; `Entity.AddBehaviour<T>()`, `FindBehaviour<T>()`, `RemoveBehaviour`; the world owns it |
+| `MSubsystem`, `MSession` | a manager there is one of, found by type, with `OnStart(MWorld&)`, `OnFixedUpdate(MWorld&, float)` and `OnUpdate(MWorld&, float)`; in a world, or in the application's session, which outlives every world |
+| `ETickGroup` | `PrePhysics`, `Physics`, `PostPhysics`, `Late`: when in a step a subsystem or a behaviour runs |
 | `FTransformComponent` | local location, rotation and scale, and a parent; the world computes world transforms after each fixed step and keeps the previous step's for blending |
 | `FNameComponent` | a name for people and for `Find` |
 | `FSpriteComponent` | a texture (`FAssetId`), a size in centimeters, a tint and a draw order; drawn on the scene's plane |
@@ -117,14 +115,17 @@ Today the rules are one class, `MMiningRun`, with arrays of rocks and debris, an
 - **2D state stayed the truth for Moon Miner** at first. Its rules kept 2D positions and angles, and a behaviour wrote the transforms from them. The arithmetic was unchanged, which is what made the recorded test pass bit for bit. The [2D physics](Physics2D.md) later made the transforms the truth: the physics moves the bodies and writes the transforms, and the rules steer them by their velocities.
 - **Additions:** `FTopDownPlane` for the top-down mapping, `bTeleport` on transforms for jumps that must not blend, `MApplicationClient::OnRenderBackground` for backdrops under the world, and `MWorldRenderer` (an object, so it keeps the textures it draws).
 
-## Behaviours and subsystems
+## Behaviours on entities
 
-Decided on 2026-12-01, after the first version shipped with two kinds of logic object: systems over many entities, and behaviours attached to one entity. Two kinds that both "run gameplay each step" were one too many, and per-entity objects work against data in components.
+Decided on 2026-12-02. It replaces a decision of 2026-12-01, under which `MBehaviour` ran over every entity with the components it needed, as the systems of an entity-component-system do, and `MSubsystem` derived from it. That kept gameplay away from the entities it was about: nothing showed on the ship in Details, and its variables could not be edited there. The engine follows composition instead, with scripts stacked on entities:
 
-- **One kind of logic: `MBehaviour`.** It runs over the entities that have the components it needs. Logic for one special entity is a behaviour over a component only that entity has. Components stay plain data with the `F` prefix; behaviours own nothing but their own settings.
-- **Subsystems come from behaviours.** `MSubsystem` derives from `MBehaviour`: it still runs each step, and there is one of each type, found with `GetSubsystem<T>()`.
-- **Two scopes.** A world subsystem lives as long as its world. A session subsystem lives in the application's `MSession`, which every world the application steps runs, so it outlives a world: an editor's Play stopping and starting, another scene opening. `GetSubsystem` looks in the world first, then the session.
-- **Moon Miner** keeps its best score in a session subsystem, `MMoonMinerRecords`.
+- **An entity is a container**: a name, a transform, and a stack of components and behaviours.
+- **Components stay plain data with the `F` prefix**: what the engine reads and runs, such as a sprite, a body or a collider. The entity storage underneath is unchanged, and the engine's own work over many entities (physics, drawing sprites) still loops over components.
+- **`MBehaviour` is a script on one entity.** An entity holds several, and they work together: `FindBehaviour<T>()` finds another on the same entity, and references reach other entities. A behaviour keeps its own variables. Its type registers with the component types, so its `MPROPERTY` variables are saved in scenes and prefabs, undone and edited in Details through the same paths as a component's; the scene file names it without its `M`.
+- **`MBehaviour` stays small**: `OnStart`, `OnFixedUpdate`, `OnUpdate` and `OnDestroy`. Everything else that happens to an entity is an event on the component it happens to, such as a body's overlaps, which a behaviour binds to in `OnStart`. Binding to one entity's event is the filter: a handler never sorts out whose event it is. The events live beside the component, not in its saved data, and a binding goes with the behaviour that made it.
+- **`MSubsystem` is a manager**, its own class: one of each type, found with `GetSubsystem<T>()`, not on an entity. A scene subsystem lives as long as its world; a session subsystem lives in the application's `MSession`, which every world the application steps runs, so it outlives a world: Play stopping and starting, another scene opening. `GetSubsystem` looks in the world first, then the session. Work over very many entities at once, such as thousands of bullets, belongs in a subsystem.
+- **C++ behaviours are always supported.** A script language comes later as a second way to write a behaviour, with the same lifecycle and the same fields in Details.
+- **Moon Miner** keeps its best score in a session subsystem, `MMoonMinerRecords`. Its rules run in scene subsystems until they move into behaviours on the ship and the rocks.
 
 ## What waits
 

@@ -14,8 +14,9 @@
 
 #include <type_traits>
 
-// Reads types at compile time with C++26 reflection. A type is reflected when it has at least
-// one MPROPERTY; its description is built once, at first use
+// Reads types at compile time with C++26 reflection. A type is reflected when it, or a class it
+// derives from, has at least one MPROPERTY; its description is built once, at first use, and lists
+// the properties it inherits first
 //
 //     const FStructInfo& Health = FReflection::GetStruct<FHealthComponent>();
 //     for (const FPropertyInfo& Property : Health.Properties) { ... Property.Get<float>(&Component) ... }
@@ -32,14 +33,14 @@ public: // Functions
         return Info;
     }
 
-    /** True when Type has at least one MPROPERTY */
+    /** True when Type, or a class it derives from, has at least one MPROPERTY */
     template <typename Type>
     [[nodiscard]] static consteval bool IsReflected()
     {
 #if ENGINE_WITH_REFLECTION
         if constexpr (std::is_class_v<Type>)
         {
-            for (const std::meta::info Member : std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked()))
+            for (const std::meta::info Member : GetMembers(^^Type))
             {
                 if (!std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FProperty).empty())
                 {
@@ -111,6 +112,26 @@ public: // Functions
     }
 
 private:
+#if ENGINE_WITH_REFLECTION
+    /** The data members of Type, with those of its base classes first, so a type shows what it inherits */
+    [[nodiscard]] static consteval std::vector<std::meta::info> GetMembers(std::meta::info Type)
+    {
+        std::vector<std::meta::info> Members;
+        for (const std::meta::info Base : std::meta::bases_of(Type, std::meta::access_context::unchecked()))
+        {
+            for (const std::meta::info Member : GetMembers(std::meta::type_of(Base)))
+            {
+                Members.push_back(Member);
+            }
+        }
+        for (const std::meta::info Member : std::meta::nonstatic_data_members_of(Type, std::meta::access_context::unchecked()))
+        {
+            Members.push_back(Member);
+        }
+        return Members;
+    }
+#endif
+
     /** Builds the description of Type from its annotations */
     template <typename Type>
     [[nodiscard]] static FStructInfo Describe();
@@ -224,7 +245,7 @@ FStructInfo FReflection::Describe()
     const FString TypeDisplayName = GetText<^^Type, FPropertySpecifiers::ETextKind::DisplayName>();
     Info.DisplayName = TypeDisplayName.IsEmpty() ? MakeTypeDisplayName(Info.Name) : TypeDisplayName;
 
-    template for (constexpr std::meta::info Member : std::define_static_array(std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
+    template for (constexpr std::meta::info Member : std::define_static_array(GetMembers(^^Type)))
     {
         if constexpr (!std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FProperty).empty())
         {

@@ -47,9 +47,9 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     // The rules and the look run on the application's world, which steps them
     GameWorld = &Application.GetWorld();
     Prefabs = &Application.GetPrefabs();
-    MMiningRun::AddBehaviours(*GameWorld);
-    GameWorld->AddBehaviour<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
-    GameWorld->AddBehaviour<MMoonMinerSounds>(ETickGroup::PostPhysics, Sounds);
+    MMiningRun::AddSubsystems(*GameWorld);
+    GameWorld->AddSubsystem<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
+    GameWorld->AddSubsystem<MMoonMinerSounds>(ETickGroup::PostPhysics, Sounds);
     Run = MakeUnique<MMiningRun>(*GameWorld);
     Look.Run = Run.Get();
     Sounds = {.Audio = &Application.GetAudio(), .Content = &Content.GetValue(), .Run = Run.Get()};

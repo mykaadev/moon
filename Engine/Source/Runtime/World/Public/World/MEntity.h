@@ -79,6 +79,20 @@ public: // Functions
     /** Destroys the entity and its children at the end of the current step, or at once outside a step */
     void Destroy() const;
 
+    /** Adds a behaviour of BehaviourType, made with Arguments, after the entity's others; it starts before the next step */
+    template <typename BehaviourType, typename... ArgumentTypes>
+    BehaviourType& AddBehaviour(ArgumentTypes&&... Arguments) const;
+
+    /** The first behaviour of BehaviourType, or of a type derived from it; null when there is none */
+    template <typename BehaviourType>
+    [[nodiscard]] BehaviourType* FindBehaviour() const;
+
+    /** Every behaviour on the entity, in the order they were added */
+    [[nodiscard]] TArray<class MBehaviour*> GetBehaviours() const;
+
+    /** Removes Behaviour from the entity: its OnDestroy runs now, and it goes at the end of the step, or at once outside a step */
+    void RemoveBehaviour(class MBehaviour& Behaviour) const;
+
     /** The world of the entity, or null for an invalid handle */
     [[nodiscard]] class MWorld* GetWorld() const { return World; }
 

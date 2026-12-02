@@ -1,17 +1,15 @@
 # World
 
-A world holds **entities**; entities hold **components**, which are plain data; **behaviours** hold the logic: each runs over the entities that have the components it needs, every step. A **subsystem** is a behaviour that there is one of, found by its type, living as long as its world or across the whole session. The application owns the game's world and steps it every fixed step and every frame; the game fills it in `OnStart` and never calls a step itself. [Guide 11](../Guides/11-BuildingOnTheWorld.md) builds a small game on it, and the [World design](../Design/World.md) explains the decisions.
+A world holds **entities**. An entity holds **components**, the plain data the engine reads (its transform, its sprite, its body), and **behaviours**, scripts that give that one entity its logic: an entity can hold several, and they work together. A **subsystem** is a manager there is one of, found by its type, living as long as its world (a scene subsystem) or across the whole session. The application owns the game's world and steps it every fixed step and every frame; the game fills it in `OnStart` and never calls a step itself. [How the world stores entities](#how-the-world-stores-entities) explains how this is laid out and why, [Guide 11](../Guides/11-BuildingOnTheWorld.md) builds a small game on it, and the [World design](../Design/World.md) explains the decisions.
 
 ```cpp
 void MMyGame::OnStart(MApplication& Application)
 {
     MWorld& World = Application.GetWorld();
-    World.AddBehaviour<MDrift>(ETickGroup::PrePhysics);
-
     const MEntity Rock = World.CreateEntity("Rock");
     Rock.Add<FTransformComponent>();
-    Rock.Add<FDriftComponent>({.Velocity = {50.0f, 0.0f, 0.0f}});
     Rock.Add<FSpriteComponent>({.Texture = RockTexture, .Size = {150.0f, 150.0f}});
+    Rock.AddBehaviour<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
 }
 ```
 
@@ -21,8 +19,8 @@ void MMyGame::OnStart(MApplication& Application)
 | --- | --- | --- |
 | `MWorld` | `World/MWorld.h` | the entities, their components, their behaviours and the world's subsystems |
 | `MEntity` | `World/MEntity.h` | a handle to an entity |
-| `MBehaviour`, `ETickGroup` | `World/MBehaviour.h`, `World/WorldTypes.h` | the logic, and when in a step it runs |
-| `MSubsystem`, `MSession` | `World/MSubsystem.h`, `World/MSession.h` | a behaviour there is one of, found by its type; the subsystems that live across the session |
+| `MBehaviour`, `ETickGroup` | `World/MBehaviour.h`, `World/WorldTypes.h` | a script on one entity, and when in a step it runs |
+| `MSubsystem`, `MSession` | `World/MSubsystem.h`, `World/MSession.h` | a manager there is one of, found by its type; the subsystems that live across the session |
 | `FNameComponent`, `FTransformComponent`, `FParentComponent`, `FSpriteComponent`, `FCameraComponent` | `Components/Data/Components.h` | the engine's components; their enums are in `Components/ComponentsTypes.h` |
 | `MComponentRegistry` | `Components/MComponentRegistry.h` | the component types that tools can show, edit and save |
 | `FScene` | `Scenes/Library/FScene.h` | where a scene's files are, and reading and writing them |
@@ -34,6 +32,54 @@ void MMyGame::OnStart(MApplication& Application)
 The module follows the [module layout](CodingStandard.md#module-layout): one folder per area (`World`, `Components`, `Scenes`, `Prefabs`, `DebugDraw`), each with its `Types` header. Code that only names a type includes the `Types` header or the type's own header; only `World/MWorld.h` brings in the entity storage.
 
 The World module depends on Core and Assets. It knows nothing of windows, input or rendering, so a world also runs headless, in tests and tools. EnTT stores the entities inside it; no EnTT type appears in any function or member that games use.
+
+## How the world stores entities
+
+The world owns its entities, and each entity owns its components and its behaviours: destroying an entity destroys everything on it, and nothing else holds them. What may surprise you is how that is laid out in memory.
+
+Picture the world as a spreadsheet, with a row for each entity and a column for each kind of component:
+
+```
+              Transform    Sprite      Body 2D     Behaviours
+Ship   (#1)   [0,120,0]    ship.png    Dynamic     MShipController, MBlink
+Rock   (#2)   [300,0,0]    rock.png    Kinematic   MRock
+Camera (#3)   [0,0,0]      -           -           -
+```
+
+An engine can keep that table in two ways:
+
+- **By row**: each entity is an object that holds its own cells, a list of pointers to its components.
+- **By column**: all the transforms sit together, all the sprites together, and an entity is only its row number. This is an entity-component-system, and it is how this world keeps its components, with [EnTT](https://github.com/skypjack/entt) inside.
+
+The ownership is the same either way; only the layout differs. `MEntity` is a row number and the world it belongs to: a safe handle, like a weak pointer, not the entity's data itself. Code that uses the world never sees the columns: `Ship.Add<FSpriteComponent>()`, `Ship.AddBehaviour<MShipController>()` and `Ship.Destroy()` read as they would on an object.
+
+### Why columns
+
+| Gives | Because |
+| --- | --- |
+| **Fast loops over one kind of data** | drawing every sprite, moving every body and computing every transform walk one column in a straight line, which the processor reads ahead of time. Objects scattered over memory make it follow a pointer to each one. Unnoticeable at a few hundred entities; the difference between smooth and stuttering at tens of thousands of bullets, particles or tiles |
+| **Cheap creation and destruction** | a new entity is a row number and a few cells, with no memory allocated for an object |
+| **Safe handles** | a destroyed entity's handle turns invalid through its generation, and never reaches an entity made later in its place |
+| **Copying, saving and undo** | components are plain data, so the editor snapshots them for undo, copies a scene into the play world and writes scene files without following pointers |
+| **Queries** | "every entity with a Body 2D and a Transform" is one loop, `Each`, not a walk over every object |
+| **Threads, later** | work on separate columns, such as the physics on bodies while drawing reads sprites, splits safely across threads |
+
+| Costs | So |
+| --- | --- |
+| **No single object to look at in a debugger** | the ship's data is spread across columns; the editor's Details panel gathers it again |
+| **Components can move** | a column that grows can be moved in memory: keep the `MEntity` and look a component up again, never a pointer or a reference to it across adding entities or components |
+| **A small lookup per access** | `Ship.Get<FTransformComponent>()` finds the ship's cell in the column; cheap, not free |
+| **Behaviours do not get the speed** | each behaviour is an object of its own, so code in a behaviour runs at the speed of an object model. Work over very many entities at once belongs in a [subsystem](#subsystems) that loops over columns |
+
+So each part works where it is strong: the engine's own work (drawing, physics, transforms) and work over masses of entities loop over columns, and gameplay for one thing (this ship, that door) is behaviours on entities, which is how people think about it.
+
+### Who runs what
+
+Behaviours belong to their entities, and the world decides when they run. It keeps the order they run in for each [tick group](#behaviours-and-tick-groups), the order in which they were added, because walking the columns does not follow the order of creation, and a game must run the same way every time.
+
+### Columns: one array for each component type
+
+The world keeps one packed array for each component type, with an index from row numbers into it (a **sparse set**). Adding and removing a component is cheap, which suits an editor where people do it all the time, and a loop over one type is packed tight. A loop over several types walks the shortest of their arrays and looks up the others for each row, which costs a little more.
 
 ## Entities and components
 
@@ -65,29 +111,44 @@ World.Each<FTransformComponent, FDriftComponent>([DeltaTime](MEntity Entity, FTr
 });
 ```
 
-`Each<A, B>` runs the function for every entity that has all the listed components. The order is fixed for a given history of the world, but it is not the order of creation: when order matters, as for rules that must give the same results every time, keep the entities in a `TArray<MEntity>` and walk that, as Moon Miner's run does.
+`Each<A, B>` runs the function for every entity that has all the listed components. It is for work over many entities at once, in a subsystem or a tool; gameplay for one entity is a [behaviour](#behaviours-and-tick-groups). The order is fixed for a given history of the world, but it is not the order of creation: when order matters, as for rules that must give the same results every time, keep the entities in a `TArray<MEntity>` and walk that, as Moon Miner's run does.
 
 ## Behaviours and tick groups
 
-Components hold the data; behaviours change it. A behaviour runs over the entities that have the components it needs, each step of its tick group:
+A behaviour is a script on one entity. Components hold the data the engine reads; a behaviour holds its own variables and gives its entity its logic. An entity holds as many behaviours as it needs, each added after the others:
 
 ```cpp
 class MDrift final : public MBehaviour
 {
 public:
-    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override
+    void OnFixedUpdate(float FixedDeltaTime) override
     {
-        World.Each<FTransformComponent, FDriftComponent>([FixedDeltaTime](MEntity, FTransformComponent& Transform, FDriftComponent& Drift)
-        {
-            Transform.Local.Location += Drift.Velocity * FixedDeltaTime;
-        });
+        GetEntity().Get<FTransformComponent>().Local.Location += Velocity * FixedDeltaTime;
     }
-    void OnStart(MWorld& World) override { ... }                     // optional, once before its first step
-    void OnUpdate(MWorld& World, float DeltaTime) override { ... }    // optional, real time
+
+    FVector Velocity{};
 };
 
-World.AddBehaviour<MDrift>(ETickGroup::PrePhysics);
+Rock.AddBehaviour<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
 ```
+
+| Function | Runs |
+| --- | --- |
+| `OnStart()` | once, before the behaviour's first step |
+| `OnFixedUpdate(FixedDeltaTime)` | each fixed step: rules, movement, physics bodies |
+| `OnUpdate(DeltaTime)` | each frame, with real time: what only looks, such as a blink |
+| `OnDestroy()` | once, when a behaviour that started goes: removed, its entity destroyed, or its world ended |
+
+| Call | Does |
+| --- | --- |
+| `Entity.AddBehaviour<T>(Arguments...)` | makes a `T` with the arguments and puts it on the entity, after its others; it starts before the next step |
+| `Entity.FindBehaviour<T>()`, `Behaviour.FindBehaviour<T>()` | the entity's first behaviour of type `T`, or of a type derived from it; null when there is none. This is how behaviours on one entity work together |
+| `Entity.GetBehaviours()`, `Entity.RemoveBehaviour(Behaviour)` | every behaviour on the entity, in order; takes one off, running its `OnDestroy` |
+| `GetEntity()`, `GetWorld()` | the entity it is on, and its world |
+| `SetEnabled(bOn)`, `IsEnabled()` | turns it off and on: while off it neither starts nor runs, but stays on its entity |
+| `SetTickGroup(Group)` | in the constructor: when in a step it runs; `PrePhysics` when not set |
+
+A behaviour's `MPROPERTY` variables are saved in [scenes](Scenes.md) and [prefabs](Prefabs.md), with an instance's changes, and copied into the play world, once its type is [registered](Reflection.md#components-in-tools) as a component's is. A behaviour in a world that is only edited, never stepped, never starts, so its `OnStart` and `OnDestroy` run only in play.
 
 | Tick group | For |
 | --- | --- |
@@ -96,32 +157,34 @@ World.AddBehaviour<MDrift>(ETickGroup::PrePhysics);
 | `PostPhysics` | what needs where things ended up: hits, scores, placing sprites |
 | `Late` | after the world transforms are up to date: cameras |
 
-Inside a group, behaviours run in the order they were added. The application adds the physics subsystem to the `Physics` group of every game world. A behaviour can hold references it needs, passed to `AddBehaviour` after the group. Logic for one special entity is a behaviour too, over a component that only that entity has: a `FBlinkComponent` on the light, and an `MBlink` behaviour that blinks whatever has one.
+In each group, the subsystems run first, then the behaviours, in the order they were added, whichever entity they are on. A behaviour runs only while it is on and its entity is [active](#entities-and-components). A behaviour added during a step starts in the next one. When a behaviour is removed during a step, its `OnDestroy` runs at once and nothing of it runs again, but the world lets go of it only at the end of the step, so a pointer to it stays good until then.
 
 ## Subsystems
 
-A subsystem is a behaviour that there is one of, and that other code finds by its type: a score keeper, a spawn director, a save system. It runs each step like any behaviour.
+A subsystem is a manager there is one of, which other code finds by its type: a score keeper, a spawner, a save system, the physics. It is not on an entity. It runs each step of its tick group, before the behaviours, and gets the world it runs in:
 
 | Scope | Added with | Lives |
 | --- | --- | --- |
-| world | `World.AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics)` | as long as its world |
+| scene | `World.AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics)` | as long as its world |
 | session | `Application.GetSession().AddSubsystem<MScoreKeeper>(...)` | across the whole session: every world the application makes runs it, and it keeps its state when Play stops or another scene opens |
 
 ```cpp
 class MScoreKeeper final : public MSubsystem
 {
 public:
+    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override { ... }   // optional, as OnStart(World) and OnUpdate(World, DeltaTime)
+
     int32 Score = 0;
 };
 
 if (MScoreKeeper* Scores = World.GetSubsystem<MScoreKeeper>()) { Scores->Score += 10; }
 ```
 
-`World.GetSubsystem<T>()` finds the world's own subsystem of that type first, then the session's; it is null when there is neither. A world or a session has one subsystem of each type. In each tick group, the session's subsystems run before the world's own behaviours.
+`World.GetSubsystem<T>()` finds the world's own subsystem of that type first, then the session's; it is null when there is neither. A world or a session has one subsystem of each type. In each tick group, the session's subsystems run before the world's own. A subsystem is also the place for work over many entities at once, such as thousands of bullets, with [`Each`](#loops-each).
 
 ## Tweens: `MTweens`
 
-Every game world has an `MTweens` subsystem, in the `Late` group: tweens change a value from A to B over time along an easing, for the small motions that make a game feel alive. A tween is described, then bound to what it changes, which starts it, in the style of LitMotion:
+Every game world has an `MTweens` subsystem, in the `Late` group: tweens change a value from A to B over time along an easing, for the small motions that make a game feel alive. A tween is described, then bound to what it changes, which starts it:
 
 ```cpp
 MTweens& Tweens = *World.GetSubsystem<MTweens>();
@@ -151,11 +214,11 @@ Tweens run in game time: they pause with the world, follow `p.TimeScale`, and st
 Each fixed step, after the game's `OnFixedUpdate`:
 
 1. the previous step's world transforms are kept, for blending;
-2. behaviours added since the last step start (`OnStart`);
-3. `PrePhysics` behaviours, the physics, then `PostPhysics` behaviours;
+2. subsystems and behaviours added since the last step start (`OnStart`): subsystems first;
+3. the `PrePhysics` group, the `Physics` group, then the `PostPhysics` group, each its subsystems, then its behaviours;
 4. world transforms are computed;
-5. `Late` behaviours;
-6. queued destruction.
+5. the `Late` group;
+6. queued destruction, and the behaviours removed in the step are let go.
 
 Each frame, after the game's `OnUpdate`, `World.Update(DeltaTime)` runs the same order with `OnUpdate` and real time, without keeping previous transforms. `DeltaTime` follows `p.TimeScale`.
 
@@ -199,10 +262,9 @@ A test makes a world of its own and steps it:
 
 ```cpp
 TUniquePtr<MWorld> World = MWorld::Create();
-World->AddBehaviour<MDrift>(ETickGroup::PrePhysics);
 const MEntity Rock = World->CreateEntity("Rock");
 Rock.Add<FTransformComponent>();
-Rock.Add<FDriftComponent>({.Velocity = {50.0f, 0.0f, 0.0f}});
+Rock.AddBehaviour<MDrift>().Velocity = {50.0f, 0.0f, 0.0f};
 World->FixedUpdate(1.0f);
 CHECK(Rock.Get<FTransformComponent>().World.Location.Equals({50.0f, 0.0f, 0.0f}));
 ```
@@ -211,4 +273,6 @@ Moon Miner's rule tests run whole runs this way, and a recorded test runs five s
 
 ## What comes next
 
-A real camera with a view and a projection (step 7).
+- Behaviours in Details as their own blocks, with an **Enabled** switch, and in their own part of the **Add** menu.
+- Events on components that behaviours bind to, such as a body's overlaps, so a behaviour hears only about its own entity.
+- A real camera with a view and a projection (step 7).

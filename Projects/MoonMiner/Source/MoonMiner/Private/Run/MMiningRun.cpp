@@ -394,7 +394,7 @@ public: // Functions
 };
 
 // Counts down the hit cooldown and the flashes: the first part of a step
-class MMiningClock final : public MBehaviour
+class MMiningClock final : public MSubsystem
 {
 public: // Functions
     /** Runs the first part of a step */
@@ -408,7 +408,7 @@ public: // Functions
 };
 
 // Steers the ship from its controls
-class MMiningShip final : public MBehaviour
+class MMiningShip final : public MSubsystem
 {
 public: // Functions
     /** Steers the ship */
@@ -422,7 +422,7 @@ public: // Functions
 };
 
 // Turns the rocks back from the base and the edge, and wraps the debris, in the run's order
-class MMiningField final : public MBehaviour
+class MMiningField final : public MSubsystem
 {
 public: // Functions
     /** The rocks' rules, then the debris' */
@@ -445,7 +445,7 @@ public: // Functions
 };
 
 // Lets debris that the physics found touching the ship hit it
-class MMiningHits final : public MBehaviour
+class MMiningHits final : public MSubsystem
 {
 public: // Functions
     /** Hits the ship with the debris that touches it */
@@ -461,7 +461,7 @@ public: // Functions
 };
 
 // Mines the rock in range while the laser is on
-class MMiningLaser final : public MBehaviour
+class MMiningLaser final : public MSubsystem
 {
 public: // Functions
     /** Takes ore from the rock in range */
@@ -475,7 +475,7 @@ public: // Functions
 };
 
 // Uses and refills oxygen, banks ore, counts the time, and ends the run: the last part of a step
-class MMiningOxygen final : public MBehaviour
+class MMiningOxygen final : public MSubsystem
 {
 public: // Functions
     /** Runs the last part of a step */
@@ -493,7 +493,7 @@ MMiningRun::MMiningRun(MWorld& InWorld)
 {
 }
 
-void MMiningRun::AddBehaviours(MWorld& World)
+void MMiningRun::AddSubsystems(MWorld& World)
 {
     // The physics moves the bodies; a world from the application has it already
     if (World.GetSubsystem<MPhysics2D>() == nullptr)
@@ -502,12 +502,12 @@ void MMiningRun::AddBehaviours(MWorld& World)
     }
 
     // Before the physics: the clocks, the ship's controls, the rocks' and the debris' rules. After it: the hits, the laser, oxygen and time
-    World.AddBehaviour<MMiningClock>(ETickGroup::PrePhysics);
-    World.AddBehaviour<MMiningShip>(ETickGroup::PrePhysics);
-    World.AddBehaviour<MMiningField>(ETickGroup::PrePhysics);
-    World.AddBehaviour<MMiningHits>(ETickGroup::PostPhysics);
-    World.AddBehaviour<MMiningLaser>(ETickGroup::PostPhysics);
-    World.AddBehaviour<MMiningOxygen>(ETickGroup::PostPhysics);
+    World.AddSubsystem<MMiningClock>(ETickGroup::PrePhysics);
+    World.AddSubsystem<MMiningShip>(ETickGroup::PrePhysics);
+    World.AddSubsystem<MMiningField>(ETickGroup::PrePhysics);
+    World.AddSubsystem<MMiningHits>(ETickGroup::PostPhysics);
+    World.AddSubsystem<MMiningLaser>(ETickGroup::PostPhysics);
+    World.AddSubsystem<MMiningOxygen>(ETickGroup::PostPhysics);
 }
 
 void MMiningRun::Reset(uint64 Seed)

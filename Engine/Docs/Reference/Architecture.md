@@ -143,7 +143,7 @@ OnShutdown
 
 ## Where to read next
 
-- [A Trip to the Moon](ATripToTheMoon.md): the code path from a game's `main()` to its first behaviour, stop by stop.
+- [A Trip to the Moon](ATripToTheMoon.md): the code path from a game's `main()` to its first rule, stop by stop.
 - [Build System](BuildSystem.md): the CMake functions and the build script.
 - [Core Types](CoreTypes.md): the types all engine code is written with.
 - [Engine Module](EngineModule.md): the application, input, rendering, assets and platform APIs.

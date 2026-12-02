@@ -17,7 +17,7 @@ public: // Functions
         : World(MWorld::Create())
         , Run(*World)
     {
-        MMiningRun::AddBehaviours(*World);
+        MMiningRun::AddSubsystems(*World);
     }
 
     /** Takes one fixed step with Controls */

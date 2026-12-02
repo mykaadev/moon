@@ -56,10 +56,10 @@ else if (!bThrusting)
 
 ## 5. Play a sound when bodies touch
 
-The physics reports the bodies that began to touch in each step. A `PostPhysics` [behaviour](../Reference/World.md#behaviours-and-tick-groups) that plays a bump for each of them:
+The physics reports the bodies that began to touch in each step. A [scene subsystem](../Reference/World.md#subsystems) in the `PostPhysics` group reads them all in one loop and plays a bump for each ball that touched something:
 
 ```cpp
-class MBumpSounds final : public MBehaviour
+class MBumpSounds final : public MSubsystem
 {
 public:
     MBumpSounds(MAudio& InAudio, TSharedPtr<MSound> InSound) : Audio(InAudio), Sound(MoveTemp(InSound)) {}
@@ -81,7 +81,7 @@ private:
 };
 
 // In OnStart
-World.AddBehaviour<MBumpSounds>(ETickGroup::PostPhysics, Application.GetAudio(), BumpSound);
+World.AddSubsystem<MBumpSounds>(ETickGroup::PostPhysics, Application.GetAudio(), BumpSound);
 ```
 
 Rules never play sounds themselves: the sound follows what the rules did. So tests of the rules stay silent, and the sounds can change without touching the rules.

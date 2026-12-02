@@ -29,5 +29,5 @@ Moon Miner's ship, rocks and debris are bodies:
 | Debris | kinematic | circle sensor | it wraps around the world's edge; a hit comes from `IsTouching(Piece, Ship)` while the hit cooldown allows |
 | Wall | none: a static body | box, just outside the world's edge | the ship bounces off; rocks and debris pass through walls, as kinematic bodies do |
 
-The rules that steer run in `PrePhysics`, and those that read the result (hits, mining, oxygen) in `PostPhysics`. The behaviour that copied 2D positions into transforms is gone: the physics writes the transforms. The recorded autopilot runs were recorded again: the physics solves the same bounces in its own way, so every run ends differently, while the game plays the same.
+The rules that steer run in `PrePhysics`, and those that read the result (hits, mining, oxygen) in `PostPhysics`. The step that copied 2D positions into transforms is gone: the physics writes the transforms. The recorded autopilot runs were recorded again: the physics solves the same bounces in its own way, so every run ends differently, while the game plays the same.
 

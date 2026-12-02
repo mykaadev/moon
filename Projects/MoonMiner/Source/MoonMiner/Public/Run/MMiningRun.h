@@ -13,18 +13,18 @@
 // FShipControls and draws the state. A run lies flat on the world's XY plane, seen from above;
 // its 2D positions have X to the right and Y up
 //
-//     MMiningRun::AddBehaviours(World);          // once
+//     MMiningRun::AddSubsystems(World);         // once
 //     MMiningRun Run(World);
 //     Run.Reset(Seed);
 //     Run.SetControls(Controls);              // before each step; the world takes the steps
 class MMiningRun final
 {
 public: // Functions
-    /** A run on World, which must have the behaviours of AddBehaviours */
+    /** A run on World, which must have the subsystems of AddSubsystems */
     explicit MMiningRun(MWorld& InWorld);
 
-    /** Adds the behaviours of the rules to World, in the order they run, and the 2D physics when World has none */
-    static void AddBehaviours(MWorld& World);
+    /** Adds the subsystems of the rules to World, in the order they run, and the 2D physics when World has none */
+    static void AddSubsystems(MWorld& World);
 
     /** Starts a new run, replacing the entities of the last one. The same Seed gives the same field of rocks and debris */
     void Reset(uint64 Seed);

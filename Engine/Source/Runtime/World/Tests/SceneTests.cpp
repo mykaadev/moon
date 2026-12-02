@@ -47,6 +47,40 @@ struct FSceneTestTarget final
     float Range = 10.0f;
 };
 
+// A behaviour that turns at a speed, around another entity
+class MSceneTestSpinner final : public MBehaviour
+{
+public: // Functions
+    void OnFixedUpdate(float FixedDeltaTime) override { Angle += Speed * FixedDeltaTime; }
+
+public: // Variables
+    /** Degrees per second */
+    MPROPERTY(EditAnywhere)
+    float Speed = 90.0f;
+
+    /** What it turns around */
+    MPROPERTY(EditAnywhere)
+    FEntityRef Around;
+
+    /** How far it has turned, which is not saved */
+    float Angle = 0.0f;
+};
+
+// A behaviour that blinks, and counts its starts
+class MSceneTestBlinker final : public MBehaviour
+{
+public: // Functions
+    void OnStart() override { ++Starts; }
+
+public: // Variables
+    /** Blinks per second */
+    MPROPERTY(EditAnywhere)
+    float Rate = 1.0f;
+
+    /** How many times OnStart ran */
+    int32 Starts = 0;
+};
+
 TEST_CASE("Entities have lasting ids that the world finds, and references follow them")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
@@ -144,4 +178,64 @@ TEST_CASE("Loading skips components that no type is registered for, and refuses 
     CHECK(FScene::ReadObjects(*World, Types, Broken).IsError());
     const TArray<FString> Newer{FString::Format("[Object]\nId = \"{}\"\nFormat = 9\n", FEntityId::New().ToString())};
     CHECK(FScene::ReadObjects(*World, Types, Newer).GetError().Message.Contains("newer"));
+}
+
+TEST_CASE("A scene saves an entity's behaviours with their variables, in the entity's order, and they run once loaded")
+{
+    MComponentRegistry Types;
+    Types.Register<MSceneTestSpinner>();
+    Types.Register<MSceneTestBlinker>();
+    const FComponentType* const SpinnerType = Types.Find("MSceneTestSpinner");
+    REQUIRE(SpinnerType != nullptr);
+    CHECK(SpinnerType->bBehaviour);
+    CHECK_FALSE(Types.Find("FTransformComponent")->bBehaviour);
+    CHECK(SpinnerType->Struct->DisplayName == "Scene Test Spinner");
+    CHECK(SpinnerType->Struct->Properties[0].Name == "bEnabled");
+
+    // A moon with a blinker that is off, then a spinner around the planet
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Planet = World->CreateEntity("Planet");
+    Planet.SetId(FEntityId::New());
+    const MEntity Moon = World->CreateEntity("Moon");
+    Moon.SetId(FEntityId::New());
+    Moon.Add<FTransformComponent>();
+    MSceneTestBlinker& Blinker = Moon.AddBehaviour<MSceneTestBlinker>();
+    Blinker.Rate = 3.0f;
+    Blinker.SetEnabled(false);
+    MSceneTestSpinner& Spinner = Moon.AddBehaviour<MSceneTestSpinner>();
+    Spinner.Speed = 45.0f;
+    Spinner.Around = FEntityRef::To(Planet);
+    CHECK(SpinnerType->Find(Moon) == &Spinner);
+    CHECK(SpinnerType->Find(Planet) == nullptr);
+
+    const FString Text = FScene::WriteObject(Moon, Types);
+    CHECK(Text.Contains("[Components.SceneTestBlinker]\nbEnabled = false\nRate = 3.0\n"));
+    CHECK(Text.Contains(FString::Format("[Components.SceneTestSpinner]\nSpeed = 45.0\nAround = \"{}\"\n", Planet.GetId().ToString())));
+    CHECK(Text.Find("SceneTestBlinker") < Text.Find("SceneTestSpinner"));
+
+    // Read into another world, as Play copies a scene: the same behaviours, in the same order
+    TUniquePtr<MWorld> Loaded = MWorld::Create();
+    const FString Texts[] = {FScene::WriteObject(Planet, Types), Text};
+    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Types, Texts);
+    REQUIRE(Read.IsOk());
+    const MEntity LoadedMoon = (*Read)[1];
+    REQUIRE(LoadedMoon.GetBehaviours().Num() == 2);
+    MSceneTestBlinker* const LoadedBlinker = dynamic_cast<MSceneTestBlinker*>(LoadedMoon.GetBehaviours()[0]);
+    MSceneTestSpinner* const LoadedSpinner = LoadedMoon.FindBehaviour<MSceneTestSpinner>();
+    REQUIRE(LoadedBlinker != nullptr);
+    REQUIRE(LoadedSpinner != nullptr);
+    CHECK_FALSE(LoadedBlinker->IsEnabled());
+    CHECK(LoadedBlinker->Rate == 3.0f);
+    CHECK(LoadedSpinner->Around.Resolve(*Loaded) == (*Read)[0]);
+    CHECK(FScene::WriteObject(LoadedMoon, Types) == Text);
+
+    // Stepped, the spinner runs and the blinker that is off does not start
+    Loaded->FixedUpdate(1.0f);
+    CHECK(LoadedSpinner->Angle == 45.0f);
+    CHECK(LoadedBlinker->Starts == 0);
+
+    // Removing it through its type takes it off the entity
+    SpinnerType->Remove(LoadedMoon);
+    CHECK(LoadedMoon.FindBehaviour<MSceneTestSpinner>() == nullptr);
+    CHECK(LoadedMoon.GetBehaviours().Num() == 1);
 }

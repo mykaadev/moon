@@ -56,7 +56,7 @@ public: // Functions
     /** The text of a new scene file */
     [[nodiscard]] static FString MakeSceneFileText();
 
-    /** The name a component's table has in object files, such as "Sprite" for FSpriteComponent */
+    /** The name a component's or a behaviour's table has in object files, such as "Sprite" for FSpriteComponent and "ShipController" for MShipController */
     [[nodiscard]] static FString GetComponentKey(const struct FStructInfo& Struct);
 
     /** The object file of Entity, an entity with a lasting id. With Prefabs, an instance's root writes only what differs from its prefab, with the overrides of the instance's other entities; any other entity is written whole, as WriteEntity writes it */

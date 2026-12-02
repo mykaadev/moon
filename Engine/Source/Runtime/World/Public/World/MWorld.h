@@ -1,7 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "World/Data/FBehaviourEntry.h"
+#include "World/Data/FBehaviourListComponent.h"
+#include "World/Data/FSubsystemEntry.h"
+#include "World/MBehaviour.h"
 #include "World/MEntity.h"
 #include "World/MSession.h"
 #include "World/MSubsystem.h"
@@ -11,13 +13,13 @@
 // templates below need it in the header
 #include <entt/entt.hpp>
 
-// Entities, their components, and the behaviours that run over them. The
-// application owns the game's world and steps it; tests make worlds of their own:
+// Entities, their components and behaviours, and the scene's subsystems. The application owns
+// the game's world and steps it; tests make worlds of their own:
 //
 //     TUniquePtr<MWorld> World = MWorld::Create();
-//     World->AddBehaviour<MMovement>(ETickGroup::PrePhysics);
 //     MEntity Rock = World->CreateEntity("Rock");
 //     Rock.Add<FTransformComponent>();
+//     Rock.AddBehaviour<MSpinner>();
 //     World->FixedUpdate(1.0f / 60.0f);
 class MWorld final
 {
@@ -55,11 +57,7 @@ public: // Functions
     /** Destroys every entity now, as a tool does before it opens another scene. Not during a step */
     void Clear();
 
-    /** Adds a behaviour to a tick group, made with Arguments; in a group, behaviours run in the order they were added */
-    template <typename BehaviourType, typename... ArgumentTypes>
-    BehaviourType& AddBehaviour(ETickGroup Group, ArgumentTypes&&... Arguments);
-
-    /** Adds the world subsystem SubsystemType to Group, made with Arguments; there is one of each type, and it lives as long as the world */
+    /** Adds the scene subsystem SubsystemType to Group, made with Arguments; there is one of each type, and it lives as long as the world */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
@@ -67,7 +65,7 @@ public: // Functions
     template <typename SubsystemType>
     [[nodiscard]] SubsystemType* GetSubsystem() const;
 
-    /** The session whose subsystems this world runs too, before its own behaviours; the application sets it */
+    /** The session whose subsystems this world runs too, before its own; the application sets it */
     void SetSession(class MSession* InSession) { Session = InSession; }
 
     /** Runs Function(MEntity, ComponentTypes&...) for every entity that has all the components. Destroying entities inside is safe: it waits for the end of the step */
@@ -83,7 +81,7 @@ public: // Functions
     /** The type names of Entity's components, such as "FSpriteComponent", sorted, for tools that list them */
     [[nodiscard]] TArray<FString> GetComponentNames(MEntity Entity) const;
 
-    /** Takes one fixed step: new behaviours start, then PrePhysics behaviours, PostPhysics behaviours, world transforms, Late behaviours, then queued destruction. The application calls it; so do tests */
+    /** Takes one fixed step: new subsystems and behaviours start, then each tick group runs (PrePhysics, Physics, PostPhysics, the world transforms, Late), its subsystems before its behaviours, then queued destruction. The application calls it; so do tests */
     void FixedUpdate(float FixedDeltaTime);
 
     /** Takes one frame of real time, in the same order, without moving the previous transforms. The application calls it */
@@ -96,11 +94,20 @@ private:
     /** Constructor */
     MWorld() = default;
 
-    /** Runs the session's subsystems, then the world's behaviours, of Group: their fixed step when bFixed is true, their frame otherwise */
-    void RunBehaviours(ETickGroup Group, bool bFixed, float DeltaTime);
+    /** Runs the session's subsystems, the world's, then the entities' behaviours, of Group: their fixed step when bFixed is true, their frame otherwise */
+    void RunGroup(ETickGroup Group, bool bFixed, float DeltaTime);
 
-    /** Calls OnStart on the behaviours that have not started yet */
-    void StartBehaviours();
+    /** Calls OnStart on the subsystems and the behaviours that have not started yet */
+    void StartNew();
+
+    /** Gives Entity the behaviour Behaviour, after its others */
+    void AttachBehaviour(MEntity Entity, TUniquePtr<MBehaviour> Behaviour);
+
+    /** Takes Behaviour off its entity and runs its OnDestroy; the world lets go of it once no step is running */
+    void DetachBehaviour(MBehaviour& Behaviour);
+
+    /** Lets go of the behaviours that were removed */
+    void ReleaseRemovedBehaviours();
 
     /** Computes the world transform of every entity with a transform */
     void UpdateWorldTransforms();
@@ -115,8 +122,14 @@ private: // Variables
     /** The entities and their components */
     entt::registry Registry;
 
-    /** The behaviours and world subsystems, in the order they were added */
-    TArray<FBehaviourEntry> Behaviours;
+    /** The scene subsystems, in the order they were added */
+    TArray<FSubsystemEntry> Subsystems;
+
+    /** Every entity's behaviours, in the order they were added: the order they run in */
+    TArray<TUniquePtr<MBehaviour>> Behaviours;
+
+    /** True when a removed behaviour waits to be let go */
+    bool bBehavioursRemoved = false;
 
     /** The session whose subsystems the world runs too, or null */
     class MSession* Session = nullptr;
@@ -186,37 +199,28 @@ void MEntity::Remove() const
     }
 }
 
-template <typename BehaviourType, typename... ArgumentTypes>
-BehaviourType& MWorld::AddBehaviour(ETickGroup Group, ArgumentTypes&&... Arguments)
-{
-    TUniquePtr<BehaviourType> Behaviour = MakeUnique<BehaviourType>(Forward<ArgumentTypes>(Arguments)...);
-    BehaviourType& Result = *Behaviour;
-    Behaviours.Add({.Group = Group, .Behaviour = MoveTemp(Behaviour)});
-    return Result;
-}
-
 template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
-    static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "AddSubsystem takes a class that derives from MSubsystem; use AddBehaviour for other behaviours.");
-    for (const FBehaviourEntry& Entry : Behaviours)
+    static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "AddSubsystem takes a class that derives from MSubsystem; behaviours go on entities, with MEntity::AddBehaviour.");
+    for (const FSubsystemEntry& Entry : Subsystems)
     {
-        ENGINE_CHECKF(Entry.SubsystemType != &SubsystemTypeKey<SubsystemType>, "A world has one subsystem of each type.");
+        ENGINE_CHECKF(Entry.Type != &SubsystemTypeKey<SubsystemType>, "A world has one subsystem of each type.");
     }
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    Behaviours.Add({.Group = Group, .Behaviour = MoveTemp(Subsystem), .SubsystemType = &SubsystemTypeKey<SubsystemType>});
+    Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Type = &SubsystemTypeKey<SubsystemType>});
     return Result;
 }
 
 template <typename SubsystemType>
 SubsystemType* MWorld::GetSubsystem() const
 {
-    for (const FBehaviourEntry& Entry : Behaviours)
+    for (const FSubsystemEntry& Entry : Subsystems)
     {
-        if (Entry.SubsystemType == &SubsystemTypeKey<SubsystemType>)
+        if (Entry.Type == &SubsystemTypeKey<SubsystemType>)
         {
-            return static_cast<SubsystemType*>(Entry.Behaviour.Get());
+            return static_cast<SubsystemType*>(Entry.Subsystem.Get());
         }
     }
     return Session != nullptr ? Session->GetSubsystem<SubsystemType>() : nullptr;
@@ -237,4 +241,33 @@ void MWorld::Each(FunctionType&& Function)
     {
         ApplyPendingDestroys();
     }
+}
+
+template <typename BehaviourType, typename... ArgumentTypes>
+BehaviourType& MEntity::AddBehaviour(ArgumentTypes&&... Arguments) const
+{
+    static_assert(std::is_base_of_v<MBehaviour, BehaviourType>, "AddBehaviour takes a class that derives from MBehaviour; managers are subsystems, added with MWorld::AddSubsystem.");
+    ENGINE_CHECKF(IsValid(), "MEntity::AddBehaviour was called on an invalid entity.");
+    TUniquePtr<BehaviourType> Behaviour = MakeUnique<BehaviourType>(Forward<ArgumentTypes>(Arguments)...);
+    BehaviourType& Result = *Behaviour;
+    World->AttachBehaviour(*this, MoveTemp(Behaviour));
+    return Result;
+}
+
+template <typename BehaviourType>
+BehaviourType* MEntity::FindBehaviour() const
+{
+    const FBehaviourListComponent* const List = IsValid() ? Find<FBehaviourListComponent>() : nullptr;
+    if (List == nullptr)
+    {
+        return nullptr;
+    }
+    for (MBehaviour* const Behaviour : List->Behaviours)
+    {
+        if (BehaviourType* const Typed = dynamic_cast<BehaviourType*>(Behaviour))
+        {
+            return Typed;
+        }
+    }
+    return nullptr;
 }

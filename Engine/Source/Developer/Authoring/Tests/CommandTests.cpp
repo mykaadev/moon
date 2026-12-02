@@ -191,6 +191,44 @@ TEST_CASE("Property commands check the value and its limits, and leave it alone 
     CHECK(Ship.Get<FSpriteComponent>().Size == FVector2{100.0f, 100.0f});
 }
 
+// A behaviour with a variable, as a game's script has
+class MCommandTestSpinner final : public MBehaviour
+{
+public: // Variables
+    /** Degrees per second */
+    MPROPERTY(EditAnywhere)
+    float Speed = 90.0f;
+};
+
+TEST_CASE("Behaviours are added, changed, switched off and removed as components are, and each change undoes")
+{
+    FCommandTestWorld Test;
+    Test.Types.Register<MCommandTestSpinner>();
+    const MEntity Rock = Test.Run("entity.create --name=Rock").Entity;
+    Test.Run("component.add --component=CommandTestSpinner");
+    REQUIRE(Rock.FindBehaviour<MCommandTestSpinner>() != nullptr);
+    CHECK(Test.Fail("component.add --component=MCommandTestSpinner").Contains("already"));
+
+    Test.Run("property.set --path=CommandTestSpinner.Speed --value=45");
+    CHECK(Rock.FindBehaviour<MCommandTestSpinner>()->Speed == 45.0f);
+    Test.Run("property.set --path=CommandTestSpinner.bEnabled --value=false");
+    CHECK_FALSE(Rock.FindBehaviour<MCommandTestSpinner>()->IsEnabled());
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Rock.FindBehaviour<MCommandTestSpinner>()->IsEnabled());
+
+    // Removed, then brought back by undo with its speed
+    Test.Run("component.remove --component=CommandTestSpinner");
+    CHECK(Rock.GetBehaviours().IsEmpty());
+    REQUIRE(Test.Transactions.Undo());
+    REQUIRE(Rock.FindBehaviour<MCommandTestSpinner>() != nullptr);
+    CHECK(Rock.FindBehaviour<MCommandTestSpinner>()->Speed == 45.0f);
+
+    // Undoing the add takes it off
+    REQUIRE(Test.Transactions.Undo());
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Rock.GetBehaviours().IsEmpty());
+}
+
 TEST_CASE("Changes inside one transaction undo together, and a transaction that changed nothing is not kept")
 {
     FCommandTestWorld Test;

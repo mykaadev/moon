@@ -30,7 +30,7 @@ The physics is a [world subsystem](World.md#subsystems), `MPhysics2D`, in the [`
 3. **It writes back** where each kinematic and dynamic body ended up, into its transform's `Local`, and how fast it goes, into its Body 2D's `Velocity` and `AngularVelocity`.
 4. **It reads the contacts**: the pairs that began to touch, and the bodies that went into sensors.
 
-So gameplay steers a body by setting its velocity in a `PrePhysics` behaviour, and reacts to what happened in a `PostPhysics` behaviour. To move a body somewhere at once, set its transform, and set the transform's `bTeleport` so the sprite does not slide there.
+So gameplay steers a body by setting its velocity in a `PrePhysics` behaviour on its entity, and reacts to what happened in a `PostPhysics` one. To move a body somewhere at once, set its transform, and set the transform's `bTeleport` so the sprite does not slide there.
 
 ## Units and the plane
 
@@ -43,20 +43,25 @@ So gameplay steers a body by setting its velocity in a `PrePhysics` behaviour, a
 ## Contacts and sensors
 
 ```cpp
-// A PostPhysics behaviour: what the ship hit in the last step
+// A behaviour on the ship, after the physics: what the ship hit in the last step
 class MShipHits final : public MBehaviour
 {
 public:
-    void OnFixedUpdate(MWorld& World, float) override
+    MShipHits() { SetTickGroup(ETickGroup::PostPhysics); }
+
+    void OnFixedUpdate(float) override
     {
-        const MPhysics2D* const Physics = World.GetSubsystem<MPhysics2D>();
+        const MPhysics2D* const Physics = GetWorld().GetSubsystem<MPhysics2D>();
         for (const FContact2D& Contact : Physics->GetContacts())
         {
-            if (Contact.A.Has<FMineComponent>() && Contact.B.Has<FShipComponent>()) { ... }
+            const MEntity Other = Contact.A == GetEntity() ? Contact.B : (Contact.B == GetEntity() ? Contact.A : MEntity());
+            if (Other.IsValid() && Other.Has<FMineComponent>()) { ... }
         }
     }
 };
 ```
+
+A subsystem that handles very many bodies at once, such as thousands of bullets, reads the same lists in one loop.
 
 | Call | Gives |
 | --- | --- |

@@ -13,30 +13,46 @@ struct FCounterComponent final
     int32 Count = 0;
 };
 
-// Adds one to every counter, and remembers the order it ran in
-class MCount final : public MBehaviour
+// Adds one to its entity's counter, and writes into a log when it starts, runs and goes
+class MCount : public MBehaviour
 {
 public: // Functions
-    /** A behaviour that writes Name into Log when it runs */
-    MCount(TArray<FString>& InLog, FStringView InName)
+    /** A behaviour in Group that writes Name into Log */
+    MCount(TArray<FString>& InLog, FStringView InName, ETickGroup Group = ETickGroup::PrePhysics)
         : Log(InLog), Name(InName)
     {
+        SetTickGroup(Group);
     }
 
-    /** Adds one to every counter */
-    void OnFixedUpdate(MWorld& World, float) override
+    /** Writes that it started */
+    void OnStart() override { Log.Add(FString::Format("{} start", Name)); }
+
+    /** Adds one to the counter */
+    void OnFixedUpdate(float) override
     {
         Log.Add(Name);
-        World.Each<FCounterComponent>([](MEntity, FCounterComponent& Counter)
-            { ++Counter.Count; });
+        if (FCounterComponent* const Counter = GetEntity().Find<FCounterComponent>())
+        {
+            ++Counter->Count;
+        }
     }
 
+    /** Writes that it went */
+    void OnDestroy() override { Log.Add(FString::Format("{} gone", Name)); }
+
 private: // Variables
-    /** Where the behaviour writes that it ran */
+    /** Where the behaviour writes */
     TArray<FString>& Log;
 
     /** Its name in the log */
     FString Name;
+};
+
+// A count that a test finds by its own type and by its base
+class MSpecialCount final : public MCount
+{
+public: // Functions
+    using MCount::MCount;
 };
 
 TEST_CASE("Entities hold components, are found by name, and their handles turn invalid when destroyed")
@@ -120,21 +136,94 @@ TEST_CASE("The component registry finds, adds and removes reflected components b
     CHECK(Registry.GetTypes().Num() == Count);
 }
 
-TEST_CASE("A step runs the behaviours of each tick group in order, in the order they were added")
+TEST_CASE("Behaviours sit on entities, start once, and run in each tick group in the order they were added")
 {
     TArray<FString> Log;
     TUniquePtr<MWorld> World = MWorld::Create();
-    World->AddBehaviour<MCount>(ETickGroup::Late, Log, "late");
-    World->AddBehaviour<MCount>(ETickGroup::PrePhysics, Log, "pre");
-    World->AddBehaviour<MCount>(ETickGroup::PostPhysics, Log, "post");
-    World->AddBehaviour<MCount>(ETickGroup::PrePhysics, Log, "pre2");
     const MEntity Door = World->CreateEntity("Door");
     Door.Add<FCounterComponent>();
+    const MEntity Lamp = World->CreateEntity("Lamp");
+    Door.AddBehaviour<MCount>(Log, "late", ETickGroup::Late);
+    Lamp.AddBehaviour<MCount>(Log, "pre", ETickGroup::PrePhysics);
+    Door.AddBehaviour<MCount>(Log, "post", ETickGroup::PostPhysics);
+    Door.AddBehaviour<MCount>(Log, "pre2", ETickGroup::PrePhysics);
     CHECK(Log.IsEmpty());
+    CHECK(Door.GetBehaviours().Num() == 3);
 
     World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Log == TArray<FString>{"late start", "pre start", "post start", "pre2 start", "pre", "pre2", "post", "late"});
+    CHECK(Door.Get<FCounterComponent>().Count == 3);
+
+    Log.SetNum(0);
+    World->FixedUpdate(1.0f / 60.0f);
     CHECK(Log == TArray<FString>{"pre", "pre2", "post", "late"});
-    CHECK(Door.Get<FCounterComponent>().Count == 4);
+}
+
+TEST_CASE("A behaviour finds the others on its entity by type or base, and stops while it or its entity is off")
+{
+    TArray<FString> Log;
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Ship = World->CreateEntity("Ship");
+    MCount& Plain = Ship.AddBehaviour<MCount>(Log, "plain");
+    MSpecialCount& Special = Ship.AddBehaviour<MSpecialCount>(Log, "special");
+    CHECK(Ship.FindBehaviour<MSpecialCount>() == &Special);
+    CHECK(Ship.FindBehaviour<MCount>() == &Plain);
+    CHECK(Plain.FindBehaviour<MSpecialCount>() == &Special);
+    CHECK(Plain.GetEntity() == Ship);
+    CHECK(&Plain.GetWorld() == World.Get());
+
+    // Off: it neither starts nor runs, until it is on again
+    Special.SetEnabled(false);
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Log == TArray<FString>{"plain start", "plain"});
+    Log.SetNum(0);
+    Special.SetEnabled(true);
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Log == TArray<FString>{"special start", "plain", "special"});
+
+    // An inactive entity's behaviours wait
+    Log.SetNum(0);
+    Ship.SetActive(false);
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Log.IsEmpty());
+}
+
+TEST_CASE("A behaviour goes with its entity or when removed, running OnDestroy, and a step finishes before it is let go")
+{
+    TArray<FString> Log;
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Rock = World->CreateEntity("Rock");
+    MCount& First = Rock.AddBehaviour<MCount>(Log, "first");
+    Rock.AddBehaviour<MCount>(Log, "second");
+    World->FixedUpdate(1.0f / 60.0f);
+    Log.SetNum(0);
+
+    // Removed outside a step: at once
+    Rock.RemoveBehaviour(First);
+    CHECK(Log == TArray<FString>{"first gone"});
+    CHECK(Rock.GetBehaviours().Num() == 1);
+
+    // Its entity destroyed: OnDestroy runs, and nothing of it runs again
+    Log.SetNum(0);
+    Rock.Destroy();
+    CHECK(Log == TArray<FString>{"second gone"});
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Log == TArray<FString>{"second gone"});
+
+    // A behaviour that never started never gets OnDestroy
+    const MEntity Star = World->CreateEntity("Star");
+    MCount& Unstarted = Star.AddBehaviour<MCount>(Log, "star");
+    Log.SetNum(0);
+    Star.RemoveBehaviour(Unstarted);
+    CHECK(Log.IsEmpty());
+
+    // The world ending ends the behaviours still there
+    const MEntity Moon = World->CreateEntity("Moon");
+    Moon.AddBehaviour<MCount>(Log, "moon");
+    World->FixedUpdate(1.0f / 60.0f);
+    Log.SetNum(0);
+    World.Reset();
+    CHECK(Log == TArray<FString>{"moon gone"});
 }
 
 // A subsystem that keeps a score, and counts the steps it ran
@@ -150,7 +239,7 @@ public: // Variables
     int32 Steps = 0;
 };
 
-TEST_CASE("Subsystems are found by type; a session subsystem outlives its world and runs before the world's behaviours")
+TEST_CASE("Subsystems are found by type; a session subsystem outlives its world and runs before the world's own")
 {
     MSession Session;
     MScoreKeeper& Scores = Session.AddSubsystem<MScoreKeeper>(ETickGroup::PrePhysics);
@@ -158,7 +247,7 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     {
         TUniquePtr<MWorld> World = MWorld::Create();
         World->SetSession(&Session);
-        World->AddBehaviour<MCount>(ETickGroup::PrePhysics, Log, "count");
+        World->CreateEntity("Counter").AddBehaviour<MCount>(Log, "count");
         CHECK(World->GetSubsystem<MScoreKeeper>() == &Scores);
         World->GetSubsystem<MScoreKeeper>()->Score = 7;
         World->FixedUpdate(1.0f / 60.0f);

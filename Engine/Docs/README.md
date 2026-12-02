@@ -95,3 +95,8 @@ The same rules apply to every new page:
 - **Link the page that explains a term** where the term first appears on a page: a type, a file format, a command-line option, a build function. Link to the exact section (`EngineModule.md#mrenderer`), not only to the page.
 - **References** are not numbered. Each one explains one part of the engine and links to the guide that shows it in use.
 - **Plain language:** short sentences, active voice, American spelling, as in the [Coding Standard](Reference/CodingStandard.md#language).
+- **Explain, don't only list.** A page that introduces an idea answers three questions in order: how it works, why it works that way, and how to use it. Start from a concrete picture (the world as a table of rows and columns, a step as a list of stages), then the reasons, then the calls. Tables of calls come after the explanation, not instead of it.
+- **Be honest about trade-offs.** Where a design gives something up, say what it gives, what it costs, and when the cost matters, so a reader knows where each part fits and where it does not.
+- **Deep but simple.** Go as deep as a reader needs to use the part well and to avoid its traps, in the simplest words that are still exact. Cut anything a reader does not need.
+- **Only this engine.** Explain the engine on its own terms. Never compare it with other engines, products or tools, nor describe it through them. A library the engine is built on is named where it matters, as a part of the engine, and its license is in [Licenses](Reference/Licenses.md).
+- **Keep the docs alive.** A change to the code changes its docs in the same commit: what was true and is no longer goes, and nothing is described twice. One page explains each idea; others link to it.

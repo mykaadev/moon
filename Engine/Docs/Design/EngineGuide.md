@@ -8,7 +8,7 @@
 
 - **Runtime first:** a game runs without the editor, authoring tools or AI integration.
 - **Game first:** the engine grows out of real games, not ahead of them. Every feature names the game or tool that needs it.
-- **Composition first:** entities are assembled from components; behaviours hold the logic.
+- **Composition first:** entities are assembled from components, which hold data, and behaviours, scripts that hold the logic.
 - **Agent-native:** people, scripts and AI use the same authoring operations, and everything a window can do, a command line can do.
 - **Persistent identity:** references survive renaming and moving assets and objects.
 - **One vocabulary:** prefixed type names, engine-owned containers and strings, the same module layout everywhere.
@@ -125,26 +125,33 @@ The engine provides a vocabulary for making games while staying recognizable C++
 EnTT, used privately inside `MWorld`. Entities have no inheritance hierarchy.
 
 - An authored entity has an immutable `FEntityId`; a runtime entity has a generation-checked handle tied to its world.
-- Components are mostly plain data; behaviours query and process component sets.
+- Components are plain data; behaviours are scripts stacked on an entity, and subsystems are managers.
 - A component that points at another entity uses `FEntityRef`, never a raw handle.
 - Transforms support parent-child hierarchies, reject cycles, and define local and world transforms explicitly.
 - Structural changes during iteration are queued and applied afterwards.
 - The world owns entity and component lifetimes; no raw ECS handle is ever saved.
 - Editor and play worlds are separate; stopping play discards simulation changes.
 
-Gameplay is behaviours, and a subsystem is a behaviour there is one of, in a world or across the session:
+Gameplay is behaviours, scripts on one entity that stack and work together, in C++ always and later in a script language too. A subsystem is a separate manager there is one of, in a scene or across the session:
 
 ```cpp
 class MPlayerMovement final : public MBehaviour
 {
 public:
-    void OnStart(MWorld& World) override;
-    void OnUpdate(MWorld& World, float DeltaTime) override;
-    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
+    void OnStart() override;
+    void OnUpdate(float DeltaTime) override;
+    void OnFixedUpdate(float FixedDeltaTime) override;
+    void OnDestroy() override;
+
+    float Speed = 600.0f;     // next: saved in scenes and prefabs, edited in Details
 };
+
+Player.AddBehaviour<MPlayerMovement>();
 
 class MScoreKeeper final : public MSubsystem { ... };
 ```
+
+Everything else that happens to an entity, such as a body's overlaps, is an event on the component it happens to, which a behaviour binds to in `OnStart`; the binding goes with the behaviour.
 
 The frame loop (already implemented for application clients) is:
 

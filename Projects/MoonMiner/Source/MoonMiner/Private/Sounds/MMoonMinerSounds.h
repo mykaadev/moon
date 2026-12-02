@@ -26,7 +26,7 @@
 // Plays the sounds of a run from what changed in each step: the engine and the laser loop while
 // they run; one ore, banked ore and a debris hit play once, and so does each bump that the
 // physics reports between the ship and a rock or a wall
-class MMoonMinerSounds final : public MBehaviour
+class MMoonMinerSounds final : public MSubsystem
 {
 public: // Functions
     /** A behaviour that follows State */

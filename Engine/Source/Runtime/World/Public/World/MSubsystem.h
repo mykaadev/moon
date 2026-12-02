@@ -1,14 +1,31 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "World/MBehaviour.h"
+#include "World/WorldTypes.h"
 
-// A behaviour that there is one of, which other code finds by its type: a score keeper, a spawn
-// director, a save system. A world subsystem lives as long as its world; a session subsystem
-// lives across the whole session, through every world the program makes, such as when Play
-// stops or another scene opens. Both run each step, as every behaviour does
-class MSubsystem : public MBehaviour
+// A manager there is one of, which other code finds by its type: a score keeper, a spawner, a
+// save system, the physics. A scene subsystem belongs to one world and lives as long as it; a
+// session subsystem lives across the whole session, through every world the program makes, such
+// as when Play stops or another scene opens. Each runs in its tick group, before the behaviours
+// of the entities:
+//
+//     World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics);              // a scene subsystem
+//     Application.GetSession().AddSubsystem<MRecords>(ETickGroup::Late); // a session subsystem
+//     MRecords* Records = World.GetSubsystem<MRecords>();
+class MSubsystem
 {
+public: // Functions
+    /** Virtual, so a world or the session can destroy any subsystem */
+    virtual ~MSubsystem() = default;
+
+    /** Runs once in World, before the subsystem's first step there */
+    virtual void OnStart([[maybe_unused]] class MWorld& World) {}
+
+    /** Runs once for each fixed step of World */
+    virtual void OnFixedUpdate([[maybe_unused]] class MWorld& World, [[maybe_unused]] float FixedDeltaTime) {}
+
+    /** Runs once for each frame of World, with real time */
+    virtual void OnUpdate([[maybe_unused]] class MWorld& World, [[maybe_unused]] float DeltaTime) {}
 };
 
 // A key unique to each subsystem type: the address of a constant that each type has its own of

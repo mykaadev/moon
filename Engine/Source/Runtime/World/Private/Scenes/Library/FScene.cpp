@@ -59,30 +59,49 @@ class FSceneText final
 public: // Functions
     FSceneText() = delete;
 
-    /** The tables of Entity's components under Prefix, such as "Components": with a Base, only what differs from it, and none for a component that differs in nothing */
+    /** The tables of Entity's components under Prefix, such as "Components": with a Base, only what differs from it, and none for a component that differs in nothing. Components come in registration order, then behaviours in the entity's order, which loading keeps */
     [[nodiscard]] static FString WriteComponents(MEntity Entity, MEntity Base, const MComponentRegistry& Types, FStringView Prefix)
     {
         FString Text;
         for (const FComponentType& Type : Types.GetTypes())
         {
-            const void* const Component = Type.Find(Entity);
-            if (Component == nullptr || Type.Struct == &FReflection::GetStruct<FNameComponent>())
+            if (!Type.bBehaviour && Type.Struct != &FReflection::GetStruct<FNameComponent>())
             {
-                continue;
+                WriteComponent(Text, Type, Entity, Base, Prefix);
             }
-            const void* const BaseComponent = Base.IsValid() ? Type.Find(Base) : nullptr;
-            if (BaseComponent == nullptr)
+        }
+        for (MBehaviour* const Behaviour : Entity.GetBehaviours())
+        {
+            for (const FComponentType& Type : Types.GetTypes())
             {
-                Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, FScene::GetComponentKey(*Type.Struct), FPropertyText::Write(*Type.Struct, Component)));
-                continue;
-            }
-            const FString Differences = FPropertyText::WriteDifferences(*Type.Struct, Component, BaseComponent);
-            if (!Differences.IsEmpty())
-            {
-                Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, FScene::GetComponentKey(*Type.Struct), Differences));
+                if (Type.bBehaviour && Type.Find(Entity) == dynamic_cast<void*>(Behaviour))
+                {
+                    WriteComponent(Text, Type, Entity, Base, Prefix);
+                }
             }
         }
         return Text;
+    }
+
+    /** Appends to Text the table of Entity's component of Type, when it has one: with a Base, only what differs from it */
+    static void WriteComponent(FString& Text, const FComponentType& Type, MEntity Entity, MEntity Base, FStringView Prefix)
+    {
+        const void* const Component = Type.Find(Entity);
+        if (Component == nullptr)
+        {
+            return;
+        }
+        const void* const BaseComponent = Base.IsValid() ? Type.Find(Base) : nullptr;
+        if (BaseComponent == nullptr)
+        {
+            Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, FScene::GetComponentKey(*Type.Struct), FPropertyText::Write(*Type.Struct, Component)));
+            return;
+        }
+        const FString Differences = FPropertyText::WriteDifferences(*Type.Struct, Component, BaseComponent);
+        if (!Differences.IsEmpty())
+        {
+            Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, FScene::GetComponentKey(*Type.Struct), Differences));
+        }
     }
 
     /** Reads the component tables under Prefix of Object into Entity, adding the components it does not have */
@@ -194,7 +213,7 @@ FString FScene::MakeSceneFileText()
 FString FScene::GetComponentKey(const FStructInfo& Struct)
 {
     FStringView Key = Struct.Name;
-    if (Key.Len() > 1 && Key[0] == 'F')
+    if (Key.Len() > 1 && (Key[0] == 'F' || Key[0] == 'M') && FChar::IsUpper(Key[1]))
     {
         Key = Key.Mid(1);
     }
