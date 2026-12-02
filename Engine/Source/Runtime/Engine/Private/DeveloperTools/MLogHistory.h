@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Logging/FLog.h"
+#include "Logging/Library/FLog.h"
 #include "Threading/MMutex.h"
 
 #if !ENGINE_BUILD_SHIPPING

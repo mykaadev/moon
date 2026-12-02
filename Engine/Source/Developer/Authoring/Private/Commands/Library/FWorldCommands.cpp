@@ -1,7 +1,7 @@
 #include "Commands/Library/FWorldCommands.h"
 
 #include "Commands/Library/FAssetCommands.h"
-#include "Reflection/FPropertyText.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "Scenes/Library/FScene.h"

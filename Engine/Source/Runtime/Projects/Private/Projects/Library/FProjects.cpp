@@ -1,7 +1,7 @@
 #include "Projects/Library/FProjects.h"
 
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 
 #include <toml.hpp>
 

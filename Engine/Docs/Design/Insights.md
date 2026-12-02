@@ -19,7 +19,7 @@ A profiler that answers "why was this frame slow?" in a few clicks: a graph of f
 
 ## What is built
 
-- **Core: `FTrace`, `FTraceScope`, the macros.** Zones (name, start, end, depth, thread), counters, frames, the history, recording on and off, and timer statistics (`FTraceFrame::ComputeTimers`: count, inclusive, exclusive, maximum per zone name).
+- **Core: `FTrace`, `MTraceScope`, the macros.** Zones (name, start, end, depth, thread), counters, frames, the history, recording on and off, and timer statistics (`FTraceFrame::ComputeTimers`: count, inclusive, exclusive, maximum per zone name).
 - **Engine: frame zones.** Each frame is marked, and the loop records `PollEvents`, `FixedUpdate` (once per step), `Update`, `Render`, `UI` and `Present`.
 - **Insights panel** in the developer overlay (Debug group, bottom): Pause/Record, Next Hitch, the frame graph (240 frames, green under 8.3 ms, amber under 16.7 ms, red above, with the two budget lines), the timeline of the selected frame (one band per thread, one row per depth, colored by zone name, tooltips, click to highlight a zone name), and the timers table.
 - **`-ShowPanels=Debug.Insights`** opens it at start, for scripts and screenshots.

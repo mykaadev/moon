@@ -6,7 +6,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
 #include "MEditor.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FPath.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 

@@ -1,6 +1,6 @@
-#include "Profiling/FTrace.h"
+#include "Profiling/Library/FTrace.h"
 
-#include "Misc/FCheck.h"
+#include "Misc/Library/FCheck.h"
 
 #include <algorithm>
 #include <chrono>
@@ -20,15 +20,15 @@ double FTraceFrame::GetMilliseconds() const
     return static_cast<double>(EndNanoseconds - StartNanoseconds) / 1.0e6;
 }
 
-TArray<FTraceTimer> FTraceFrame::ComputeTimers() const
+TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
 {
     // The time of each zone's children, found by looking for zones one level deeper
     // that lie inside it on the same thread
     TArray<FTraceTimer> Timers;
-    for (const FTraceZone& Zone : Zones)
+    for (const FTraceZone& Zone : Frame.Zones)
     {
         uint64 ChildNanoseconds = 0;
-        for (const FTraceZone& Other : Zones)
+        for (const FTraceZone& Other : Frame.Zones)
         {
             if (Other.Thread == Zone.Thread && Other.Depth == Zone.Depth + 1 && Other.StartNanoseconds >= Zone.StartNanoseconds && Other.EndNanoseconds <= Zone.EndNanoseconds)
             {

@@ -1,7 +1,7 @@
 #include "Transactions/MTransactions.h"
 
-#include "Profiling/FTrace.h"
-#include "Reflection/FPropertyText.h"
+#include "Profiling/Library/FTrace.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 

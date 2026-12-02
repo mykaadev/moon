@@ -1,7 +1,7 @@
 #include "ProjectBrowser/Library/FProjectBrowser.h"
 
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"

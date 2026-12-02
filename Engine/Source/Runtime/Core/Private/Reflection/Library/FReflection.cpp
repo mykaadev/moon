@@ -1,6 +1,6 @@
-#include "Reflection/FReflection.h"
+#include "Reflection/Library/FReflection.h"
 
-#include "Strings/FChar.h"
+#include "Strings/Library/FChar.h"
 
 FString FReflection::MakePropertyDisplayName(FStringView Name, bool bIsBool)
 {

@@ -2,7 +2,7 @@
 
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
-#include "Reflection/FReflection.h"
+#include "Reflection/Library/FReflection.h"
 #include "Commands/CommandsTypes.h"
 
 // The commands that change the entities of a world: entity.create, entity.rename,

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Misc/FGuid.h"
 #include "Strings/FString.h"
 #include "Strings/FStringView.h"

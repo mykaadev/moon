@@ -1,7 +1,7 @@
 #include "Assets/MAssetRegistry.h"
 
 #include "Assets/Library/FAssetMetaFile.h"
-#include "FileSystem/FFileSystem.h"
+#include "FileSystem/Library/FFileSystem.h"
 
 TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(FStringView ContentDirectory)
 {

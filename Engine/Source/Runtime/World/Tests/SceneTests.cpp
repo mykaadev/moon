@@ -1,5 +1,5 @@
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "World/FEntityRef.h"

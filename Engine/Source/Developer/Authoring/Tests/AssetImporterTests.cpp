@@ -1,7 +1,7 @@
 #include "Assets/Library/FAssetImporter.h"
 #include "Assets/Library/FAssetMetaFile.h"
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 
 #include <doctest/doctest.h>
 

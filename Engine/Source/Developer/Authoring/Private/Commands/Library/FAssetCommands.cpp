@@ -2,8 +2,8 @@
 
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FAssetTypes.h"
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Scenes/MSceneDocument.h"
 #include "Components/MComponentRegistry.h"
 #include "Scenes/Library/FScene.h"

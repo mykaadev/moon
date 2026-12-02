@@ -2,8 +2,8 @@
 
 #include "Assets/FAssetId.h"
 #include "Assets/MAssetRegistry.h"
-#include "FileSystem/FPath.h"
-#include "Reflection/FPropertyText.h"
+#include "FileSystem/Library/FPath.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
 

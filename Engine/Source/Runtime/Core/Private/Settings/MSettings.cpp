@@ -1,8 +1,8 @@
 #include "Settings/MSettings.h"
 
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
-#include "Logging/FLog.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Logging/Library/FLog.h"
 
 #include <toml.hpp>
 

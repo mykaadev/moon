@@ -5,7 +5,7 @@
 #include "Application/MApplication.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
-#include "Profiling/FTrace.h"
+#include "Profiling/Library/FTrace.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 

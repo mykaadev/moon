@@ -1,7 +1,7 @@
 #include "Platform/Library/FPlatformShell.h"
 
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 
 #include <SDL3/SDL.h>
 

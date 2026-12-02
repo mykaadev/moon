@@ -5,7 +5,7 @@
 #include "Assets/Library/FAssetImporter.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FPath.h"
 #include "Scenes/MSceneDocument.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Projects/Data/FProjectDescriptor.h"

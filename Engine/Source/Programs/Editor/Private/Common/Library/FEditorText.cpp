@@ -1,6 +1,6 @@
 #include "Common/Library/FEditorText.h"
 
-#include "Profiling/FTrace.h"
+#include "Profiling/Library/FTrace.h"
 
 FString FEditorText::FormatAge(double Time)
 {

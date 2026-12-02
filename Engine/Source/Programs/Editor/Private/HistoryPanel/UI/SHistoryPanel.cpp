@@ -4,7 +4,7 @@
 
 #include "Application/MApplication.h"
 #include "MEditor.h"
-#include "Profiling/FTrace.h"
+#include "Profiling/Library/FTrace.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/MUIContext.h"

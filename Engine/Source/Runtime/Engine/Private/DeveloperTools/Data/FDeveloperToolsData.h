@@ -2,8 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
-#include "Logging/FLog.h"
-#include "Profiling/FTrace.h"
+#include "Logging/Library/FLog.h"
+#include "Profiling/Library/FTrace.h"
 
 #if !ENGINE_BUILD_SHIPPING
 

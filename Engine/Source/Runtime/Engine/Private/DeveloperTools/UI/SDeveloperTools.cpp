@@ -439,7 +439,7 @@ void SDeveloperTools::DrawTimers(const FTraceFrame& Frame)
         SUI::AlignRight(SUI::MeasureText(Text, EUIFont::Mono));
         SUI::TextMono(Text, Tone);
     };
-    for (const FTraceTimer& Timer : Frame.ComputeTimers())
+    for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frame))
     {
         SUI::TableRow();
         SUI::TableColumn();

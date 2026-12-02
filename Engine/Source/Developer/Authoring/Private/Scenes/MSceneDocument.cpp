@@ -2,9 +2,9 @@
 
 #include "Assets/Library/FAssetImporter.h"
 
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
-#include "Reflection/FPropertyText.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"

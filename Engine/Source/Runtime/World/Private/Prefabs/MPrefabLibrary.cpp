@@ -2,7 +2,7 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "Assets/Library/FAssetTypes.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FPath.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "Scenes/Library/FScene.h"

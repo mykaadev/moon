@@ -5,7 +5,7 @@
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
 #include "Audio/MAudio.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FPath.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Platform/Library/FPlatformPaths.h"

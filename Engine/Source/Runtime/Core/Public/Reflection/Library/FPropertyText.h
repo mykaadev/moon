@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/FReflection.h"
+#include "Reflection/Library/FReflection.h"
 
 // Writes reflected values as TOML and reads them back. Only values that differ from the
 // type's defaults are written, in declaration order, so files stay small, show what was

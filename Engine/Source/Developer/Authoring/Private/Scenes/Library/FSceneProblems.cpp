@@ -1,7 +1,7 @@
 #include "Scenes/Library/FSceneProblems.h"
 
 #include "Assets/MAssetRegistry.h"
-#include "Reflection/FReflection.h"
+#include "Reflection/Library/FReflection.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "World/FEntityRef.h"

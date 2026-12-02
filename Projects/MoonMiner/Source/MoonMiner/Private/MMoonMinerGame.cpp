@@ -15,7 +15,7 @@
 #include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 #include "Components/Data/Components.h"
-#include "DebugDraw/MDebugDraw.h"
+#include "Debug/MDebugDraw.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "World/Library/FTopDownPlane.h"

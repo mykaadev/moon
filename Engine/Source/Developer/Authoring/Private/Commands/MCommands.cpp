@@ -1,7 +1,7 @@
 #include "Commands/MCommands.h"
 #include "Transactions/MScopedTransaction.h"
 
-#include "Profiling/FTrace.h"
+#include "Profiling/Library/FTrace.h"
 
 TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Words)
 {

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/FReflection.h"
+#include "Reflection/Library/FReflection.h"
 #include "World/FEntityId.h"
 #include "World/MWorld.h"
 

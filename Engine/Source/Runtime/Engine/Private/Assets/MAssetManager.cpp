@@ -1,7 +1,7 @@
 #include "Assets/MAssetManager.h"
 #include "Input/Library/FInputActionFile.h"
 
-#include "FileSystem/FFileSystem.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "Input/Data/FInputActionSet.h"
 
 #include "Assets/MAssetRegistry.h"

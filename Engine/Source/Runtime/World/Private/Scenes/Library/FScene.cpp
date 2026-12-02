@@ -1,9 +1,9 @@
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
 
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
-#include "Reflection/FPropertyText.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 

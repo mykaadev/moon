@@ -5,7 +5,7 @@
     #include "Application/MApplication.h"
     #include "Console/MConsole.h"
     #include "Input/MInput.h"
-    #include "Profiling/FTrace.h"
+    #include "Profiling/Library/FTrace.h"
 
 void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Application)
 {
@@ -184,7 +184,7 @@ TArray<FString> FDeveloperConsole::GetStatsLines(const FDeveloperConsoleData& Da
         double Render = 0.0;
         double Tools = 0.0;
         int32 Steps = 0;
-        for (const FTraceTimer& Timer : Frame.ComputeTimers())
+        for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frame))
         {
             if (Timer.Name == "Update" || Timer.Name == "FixedUpdate")
             {

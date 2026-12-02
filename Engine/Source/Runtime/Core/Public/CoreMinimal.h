@@ -10,7 +10,7 @@
 #include "Containers/TSet.h"
 #include "Containers/TStaticArray.h"
 
-#include "Strings/FChar.h"
+#include "Strings/Library/FChar.h"
 #include "Strings/FString.h"
 #include "Strings/FStringView.h"
 
@@ -20,19 +20,20 @@
 #include "Templates/TUniquePtr.h"
 #include "Templates/Utility.h"
 
-#include "Misc/FCheck.h"
+#include "Misc/Library/FCheck.h"
 #include "Misc/FGuid.h"
 #include "Misc/TResult.h"
 
-#include "Logging/FLog.h"
-#include "Profiling/FTrace.h"
+#include "Logging/Library/FLog.h"
+#include "Profiling/Library/FTrace.h"
+#include "Profiling/MTraceScope.h"
 
 #include "Threading/TAtomic.h"
 #include "Threading/MMutex.h"
 
 #include "Math/FColor.h"
 #include "Math/FQuat.h"
-#include "Math/FMath.h"
+#include "Math/Library/FMath.h"
 #include "Math/MRandomStream.h"
 #include "Math/FRotator.h"
 #include "Math/FTransform.h"

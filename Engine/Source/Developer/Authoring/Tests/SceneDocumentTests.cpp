@@ -1,6 +1,6 @@
 #include "Commands/MCommands.h"
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Scenes/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"

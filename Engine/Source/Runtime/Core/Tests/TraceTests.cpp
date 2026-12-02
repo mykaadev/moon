@@ -1,4 +1,5 @@
-#include "Profiling/FTrace.h"
+#include "Profiling/Library/FTrace.h"
+#include "Profiling/MTraceScope.h"
 
 #include <doctest/doctest.h>
 
@@ -25,7 +26,7 @@ TEST_CASE("Frame timers sum inclusive and exclusive time per zone name")
     };
     CHECK(Frame.GetMilliseconds() == doctest::Approx(10.0));
 
-    const TArray<FTraceTimer> Timers = Frame.ComputeTimers();
+    const TArray<FTraceTimer> Timers = FTrace::ComputeTimers(Frame);
     REQUIRE(Timers.Num() == 5);
     CHECK(Timers[0].Name == "Frame");
     CHECK(Timers[0].InclusiveMilliseconds == doctest::Approx(10.0));
@@ -47,8 +48,8 @@ TEST_CASE("Zones are recorded with their nesting in the frame they ran in")
     FTrace::Clear();
     FTrace::BeginFrame();
     {
-        const FTraceScope Outer("Outer");
-        const FTraceScope Inner("Inner");
+        const MTraceScope Outer("Outer");
+        const MTraceScope Inner("Inner");
     }
     FTrace::Counter("Sprites", 12.0);
     FTrace::BeginFrame();

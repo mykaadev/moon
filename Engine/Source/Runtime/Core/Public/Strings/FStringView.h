@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreTypes.h"
-#include "Misc/FCheck.h"
-#include "Strings/FChar.h"
+#include "Misc/Library/FCheck.h"
+#include "Strings/Library/FChar.h"
 #include "Templates/TOptional.h"
 
 #include <compare>

@@ -1,6 +1,6 @@
 #include "Platform/Library/FPlatformPaths.h"
 
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FPath.h"
 
 #include <SDL3/SDL.h>
 

@@ -16,7 +16,7 @@
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "MainWindow/UI/SEditorToolbar.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneDialogs/UI/SSceneDialogs.h"

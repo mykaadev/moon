@@ -44,7 +44,7 @@ void MPhysics::Step()
 - Names must be string literals; the macros refuse anything else. Use `Area.Name` names, such as `Physics.Step` or `MoonMiner.DrawWorld`.
 - Zones nest: a scope inside another scope is drawn one row lower, and its time counts as the parent's child time.
 - The application marks frames (`ENGINE_TRACE_FRAME()`) and records its own zones; game code only adds scopes.
-- `FTrace` keeps the last 600 frames. `SetRecording(false)` freezes them, `ReadFrames(Visitor)` reads them, and `FTraceFrame::ComputeTimers()` sums the time per zone name: count, inclusive, exclusive (without child zones) and maximum.
+- `FTrace` keeps the last 600 frames. `SetRecording(false)` freezes them, `ReadFrames(Visitor)` reads them, and `FTrace::ComputeTimers(Frame)` sums the time per zone name: count, inclusive, exclusive (without child zones) and maximum.
 - Any thread can record; the thread that marks frames is thread 0.
 
 [Moon Insights](../Design/Insights.md) explains the plan for the viewer.

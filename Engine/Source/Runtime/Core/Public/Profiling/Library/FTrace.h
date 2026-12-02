@@ -7,81 +7,7 @@
 #include "Templates/TFunction.h"
 #include "Threading/TAtomic.h"
 #include "Threading/MMutex.h"
-
-// One timed region of code in a frame
-struct FTraceZone final
-{
-    /** The name given to ENGINE_TRACE_SCOPE. A string literal, so it lives as long as the program */
-    const char* Name = nullptr;
-
-    /** When the zone began, in nanoseconds on the trace clock */
-    uint64 StartNanoseconds = 0;
-
-    /** When the zone ended, in nanoseconds on the trace clock */
-    uint64 EndNanoseconds = 0;
-
-    /** How many zones it is inside: 0 for a top-level zone */
-    int32 Depth = 0;
-
-    /** The thread the zone ran on: 0 for the thread that marks frames, then 1, 2, ... in order of first use */
-    int32 Thread = 0;
-};
-
-// A named value recorded during a frame, such as the number of sprites drawn
-struct FTraceCounter final
-{
-    /** The name given to ENGINE_TRACE_COUNTER. A string literal */
-    const char* Name = nullptr;
-
-    /** The value */
-    double Value = 0.0;
-};
-
-// The time spent in all zones of one name during a frame
-struct FTraceTimer final
-{
-    /** The zone name */
-    FStringView Name;
-
-    /** How many zones have the name */
-    int32 Count = 0;
-
-    /** Total time inside the zones, children included, in milliseconds */
-    double InclusiveMilliseconds = 0.0;
-
-    /** Total time inside the zones, minus their child zones, in milliseconds */
-    double ExclusiveMilliseconds = 0.0;
-
-    /** The longest zone, in milliseconds */
-    double MaxMilliseconds = 0.0;
-};
-
-// One recorded frame: its zones and counters
-struct FTraceFrame final
-{
-public: // Functions
-    /** The length of the frame, in milliseconds */
-    [[nodiscard]] double GetMilliseconds() const;
-
-    /** The time spent in each zone name, the slowest first */
-    [[nodiscard]] TArray<FTraceTimer> ComputeTimers() const;
-
-public: // Variables
-    /** Frames counted since the program started, from 1 */
-    uint64 Index = 0;
-
-    /** When the frame began, in nanoseconds on the trace clock */
-    uint64 StartNanoseconds = 0;
-
-    /** When the frame ended, in nanoseconds on the trace clock */
-    uint64 EndNanoseconds = 0;
-
-    /** The zones, in the order they ended */
-    TArray<FTraceZone> Zones;
-
-    /** The counters, in the order they were recorded */
-    TArray<FTraceCounter> Counters;
-};
+#include "Profiling/ProfilingTypes.h"
 
 // Records timed zones and counters into a history of recent frames, for profilers. Like
 // the log, it is one service for the whole program, safe to use from any thread. Record
@@ -97,6 +23,9 @@ public: // Variables
 class FTrace final
 {
 public: // Functions
+    /** Frame's time per zone name: how often it ran, its time with and without the zones inside it, and its longest */
+    [[nodiscard]] static TArray<FTraceTimer> ComputeTimers(const FTraceFrame& Frame);
+
     FTrace() = delete;
 
     /** Ends the current frame, keeps it in the history while recording, and starts the next one */
@@ -165,31 +94,10 @@ private: // Variables
     static thread_local int32 ThreadNumber;
 };
 
-// Times the scope it lives in, as a zone named Name
-class FTraceScope final
-{
-public: // Functions
-    /** Constructor */
-    explicit FTraceScope(const char* Name) { FTrace::BeginZone(Name); }
-
-    /** Ends the zone */
-    ~FTraceScope() { FTrace::EndZone(); }
-
-    FTraceScope(const FTraceScope&) = delete;
-    FTraceScope& operator=(const FTraceScope&) = delete;
-};
-
-#define ENGINE_TRACE_JOIN_INNER(First, Second) First##Second
-#define ENGINE_TRACE_JOIN(First, Second) ENGINE_TRACE_JOIN_INNER(First, Second)
-
 #if ENGINE_BUILD_SHIPPING
-    #define ENGINE_TRACE_SCOPE(Name)
     #define ENGINE_TRACE_FRAME()
     #define ENGINE_TRACE_COUNTER(Name, Value)
 #else
-    /** Times the rest of the scope as a zone. Name must be a string literal */
-    #define ENGINE_TRACE_SCOPE(Name) const FTraceScope ENGINE_TRACE_JOIN(TraceScope, __LINE__)(Name "")
-
     /** Marks the start of a frame */
     #define ENGINE_TRACE_FRAME() FTrace::BeginFrame()
 

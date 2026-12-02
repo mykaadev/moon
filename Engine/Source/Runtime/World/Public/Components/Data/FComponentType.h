@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/FReflection.h"
+#include "Reflection/Library/FReflection.h"
 #include "World/MEntity.h"
 
 // A component type that tools know: its reflected description, and how to find, add and

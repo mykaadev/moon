@@ -86,7 +86,7 @@ TUniquePtr<class MRenderer> Renderer;
 struct SDL_Window* Window = nullptr;
 ```
 
-- Include a header by its path under `Public/`: `#include "Logging/FLog.h"`.
+- Include a header by its path under `Public/`: `#include "Logging/Library/FLog.h"`.
 - A header includes `CoreMinimal.h` for the Core types, and the exact header for each other type that it needs complete.
 - A public header never includes a third-party header. Use an inline forward declaration (`struct SDL_Window*`) when a public function must pass a third-party type.
 - Order the includes of a `.cpp` file in groups, with one blank line between groups: the matching header, engine and project headers, third-party headers, standard library headers. `clang-format` sorts each group.

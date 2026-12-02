@@ -1,5 +1,5 @@
-#include "FileSystem/FFileSystem.h"
-#include "FileSystem/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "TestHelpers.h"
 
 TEST_CASE("FPath splits and joins path text")
