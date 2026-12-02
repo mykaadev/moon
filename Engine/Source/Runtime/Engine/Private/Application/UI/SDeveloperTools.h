@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Application/UI/SDeveloperConsole.h"
+#include "DeveloperTools/UI/SDeveloperConsole.h"
 #include "Application/UI/SDeveloperInput.h"
 #include "Input/MInput.h"
 

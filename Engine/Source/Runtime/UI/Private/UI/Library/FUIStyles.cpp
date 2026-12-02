@@ -71,3 +71,35 @@ FColor FUIStyles::GetToneColor(const FUIStyle& Style, EUITone Tone)
     }
     return Style.Colors.Text;
 }
+
+TArrayView<const EUIDensity> FUIStyles::GetDensities()
+{
+    return Densities;
+}
+
+FStringView FUIStyles::GetDensityName(EUIDensity Density)
+{
+    switch (Density)
+    {
+    case EUIDensity::Compact:     return "Compact";
+    case EUIDensity::Comfortable: return "Comfortable";
+    }
+    return "Compact";
+}
+
+TOptional<EUIDensity> FUIStyles::FindDensity(FStringView Name)
+{
+    for (const EUIDensity Density : Densities)
+    {
+        if (Name.Equals(GetDensityName(Density), ECaseSensitivity::Insensitive))
+        {
+            return Density;
+        }
+    }
+    return {};
+}
+
+TArrayView<const float> FUIStyles::GetScales()
+{
+    return Scales;
+}

@@ -225,32 +225,6 @@ TResult<void> MApplication::InitializeSettings()
                                                      },
                                                  },
         FString(LogLevelNames[static_cast<int32>(FLog::GetMinimumLevel())]));
-    UIDensitySetting = Settings.Register<FString>({
-                                                      .Name = "ui.Density",
-                                                      .Description = "Compact or comfortable rows in tool panels",
-                                                      .Options = {"Compact", "Comfortable"},
-                                                      .OnChanged = [this]()
-                                                      {
-                                                          if (UIContext.IsValid())
-                                                          {
-                                                              UIContext->SetStyle(GetSettingsStyle());
-                                                          }
-                                                      },
-                                                  },
-        FString("Compact"));
-    UIScaleSetting = Settings.Register<float>({
-                                                  .Name = "ui.Scale",
-                                                  .Description = "The size of tool panels on top of the display scale, such as 1.25",
-                                                  .OnChanged = [this]()
-                                                  {
-                                                      if (UIContext.IsValid())
-                                                      {
-                                                          UIContext->SetStyle(GetSettingsStyle());
-                                                      }
-                                                  },
-                                              },
-        1.0f);
-
     TimeScaleSetting = Settings.Register<float>({
                                                     .Name = "p.TimeScale",
                                                     .Description = "Game time for each second of real time: 0.5 is half speed, 0 pauses",
@@ -361,12 +335,6 @@ void MApplication::ApplyLogLevel()
             FLog::SetMinimumLevel(static_cast<ELogLevel>(Index));
         }
     }
-}
-
-FUIStyle MApplication::GetSettingsStyle() const
-{
-    const EUIDensity Density = UIDensitySetting.Get() == "Comfortable" ? EUIDensity::Comfortable : EUIDensity::Compact;
-    return FUIStyles::Make(Density, FMath::Clamp(UIScaleSetting.Get(), 0.5f, 3.0f));
 }
 
 MApplication::~MApplication()
@@ -717,7 +685,7 @@ TResult<void> MApplication::InitializeImGui()
     // is taken out of the display scale; otherwise it would count twice
     const float PixelDensity = FMath::Max(SDL_GetWindowPixelDensity(Window), 1.0f);
     const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window) / PixelDensity, 1.0f);
-    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(GetSettingsStyle(), DisplayScale);
+    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, DisplayScale);
     if (NewUIContext.IsError())
     {
         return NewUIContext.GetError();

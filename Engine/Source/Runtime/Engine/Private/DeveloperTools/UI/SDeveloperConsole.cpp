@@ -1,54 +1,30 @@
-#include "Application/UI/SDeveloperConsole.h"
+#include "DeveloperTools/UI/SDeveloperConsole.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Application/MApplication.h"
-    #include "UI/Widgets/SUI.h"
+    #include "Console/MConsole.h"
+    #include "DeveloperTools/Library/FDeveloperConsole.h"
     #include "UI/MUIContext.h"
+    #include "UI/Widgets/SUI.h"
 
 // The id of the Console Variables panel
 static constexpr FStringView VariablesPanelId = "Debug.ConsoleVariables";
 
 SDeveloperConsole::SDeveloperConsole(MApplication& InApplication, TOptional<EKey> InToggleKey)
     : Application(InApplication)
-    , ToggleKey(InToggleKey)
 {
+    Data.ToggleKey = InToggleKey;
 }
 
 SDeveloperConsole::~SDeveloperConsole()
 {
-    ENGINE_CHECKF(!bStarted, "SDeveloperConsole::Stop was not called before it was destroyed.");
+    ENGINE_CHECKF(!Data.bStarted, "SDeveloperConsole::Stop was not called before it was destroyed.");
 }
 
 void SDeveloperConsole::Start()
 {
-    MConsole& Console = Application.GetConsole();
-    Console.RegisterCommand({
-        .Name = "stat fps",
-        .Description = "Show or hide the frame rate",
-        .Run = [this](MConsole&, TArrayView<const FString>)
-        {
-            bShowFrameRate = !bShowFrameRate;
-        },
-    });
-    Console.RegisterCommand({
-        .Name = "stat unit",
-        .Description = "Show or hide the frame, game, render and UI times",
-        .Run = [this](MConsole&, TArrayView<const FString>)
-        {
-            bShowFrameTimes = !bShowFrameTimes;
-        },
-    });
-    Console.RegisterCommand({
-        .Name = "stat none",
-        .Description = "Hide the stats",
-        .Run = [this](MConsole&, TArrayView<const FString>)
-        {
-            bShowFrameRate = false;
-            bShowFrameTimes = false;
-        },
-    });
-
+    FDeveloperConsole::Start(Data, Application);
     Application.GetUI().GetPanels().Register({
         .Id = FString(VariablesPanelId),
         .Title = "Console Variables",
@@ -61,43 +37,25 @@ void SDeveloperConsole::Start()
             DrawVariablesPanel();
         },
     });
-    #if ENGINE_BUILD_DEBUG
-    static constexpr FStringView BuildName = "Debug";
-    #else
-    static constexpr FStringView BuildName = "Development";
-    #endif
-    Application.GetConsole().Print(FString::Format("{} \xC2\xB7 {} \xC2\xB7 console ready. Type help.", Application.GetTitle(), BuildName), EConsoleTone::Muted);
-    bStarted = true;
 }
 
 void SDeveloperConsole::Stop()
 {
-    if (!bStarted)
+    if (Data.bStarted)
     {
-        return;
+        Application.GetUI().GetPanels().Unregister(VariablesPanelId);
     }
-    MConsole& Console = Application.GetConsole();
-    Console.UnregisterCommand("stat fps");
-    Console.UnregisterCommand("stat unit");
-    Console.UnregisterCommand("stat none");
-    Application.GetUI().GetPanels().Unregister(VariablesPanelId);
-    bStarted = false;
+    FDeveloperConsole::Stop(Data, Application);
 }
 
 void SDeveloperConsole::Update()
 {
-    bJustOpened = false;
-    if (ToggleKey.IsSet() && Application.GetInput().WasKeyPressed(ToggleKey.GetValue()))
-    {
-        bOpen = !bOpen;
-        bJustOpened = bOpen;
-        bFocusInput = bOpen;
-    }
-    if (bOpen)
+    FDeveloperConsole::Update(Data, Application);
+    if (Data.bOpen)
     {
         DrawConsole();
     }
-    if (bShowFrameRate || bShowFrameTimes)
+    if (FDeveloperConsole::IsStatsShown(Data))
     {
         DrawStats();
     }
@@ -109,22 +67,15 @@ void SDeveloperConsole::DrawConsole()
     const FVector2 WorkPosition = SUI::GetWorkPosition();
     const FVector2 WorkSize = SUI::GetWorkSize();
     const float Height = FMath::Max(WorkSize.Y * 0.52f, SUI::Scaled(220.0f));
-    MConsole& Console = Application.GetConsole();
-
     ConsoleBottom = WorkPosition.Y + Height;
     SUI::BeginOverlay("Console", WorkPosition, {WorkSize.X, Height}, EUIOverlay::Strip, true);
-    // The input line: a rule, a little space, the field, and the accent edge under it
     const float InputHeight = SUI::GetItemSpacing().Y * 3.0f + SUI::Scaled(2.0f) + SUI::GetFieldHeight(EUIFont::Mono) + SUI::Scaled(2.0f);
     SUI::BeginLog("Output", {0.0f, SUI::GetAvailableSize().Y - InputHeight}, EUILog::Plain);
-    for (const FConsoleLine& Line : Console.GetLines())
+    for (const FConsoleLine& Line : Application.GetConsole().GetLines())
     {
         SUI::LogLine(Line.Text, GetLineTone(Line.Tone));
     }
     SUI::EndLog(true);
-
-    // The suggestions follow what was typed by the last frame, so Tab completes what the user sees
-    Suggestions = Console.GetSuggestions(Input, MaxSuggestions);
-    SelectedSuggestion = FMath::Clamp(SelectedSuggestion, 0, FMath::Max(Suggestions.Num() - 1, 0));
 
     // The input line: a rule above it, the prompt and the field
     SUI::Separator();
@@ -136,39 +87,27 @@ void SDeveloperConsole::DrawConsole()
         SUI::Text("\xE2\x80\xBA", EUITone::Accent);
     }
     SUI::SameLine(8.0f);
-    const FString Before = Input;
-    const EUIFieldEvent Event = SUI::CommandField("Input", Input, "Type a command or variable. Tab completes, \xE2\x86\x91 \xE2\x86\x93 history", bFocusInput,
+    const FString Before = Data.Input;
+    FString Input = Data.Input;
+    const EUIFieldEvent Event = SUI::CommandField("Input", Input, "Type a command or variable. Tab completes, \xE2\x86\x91 \xE2\x86\x93 history", Data.bFocusInput,
         [this](EUIFieldKey Key)
         {
-            return OnFieldKey(Key);
+            return FDeveloperConsole::OnFieldKey(Data, Application, Key);
         });
     SUI::Unindent(10.0f);
-    bFocusInput = false;
-
-    // The key that opened the console does not type into it
-    if (bJustOpened)
-    {
-        Input = Before;
-    }
-    if (Input != Before)
-    {
-        SelectedSuggestion = 0;
-    }
+    FDeveloperConsole::FocusHandled(Data);
+    FDeveloperConsole::SetInput(Data, Input, Before);
     if (Event == EUIFieldEvent::Submitted)
     {
-        Console.Execute(Input);
-        Input.Clear();
-        HistoryIndex = -1;
-        SelectedSuggestion = 0;
-        bFocusInput = true;
+        FDeveloperConsole::Submit(Data, Application);
     }
     else if (Event == EUIFieldEvent::Cancelled)
     {
-        bOpen = false;
+        FDeveloperConsole::Close(Data);
     }
     SUI::EndOverlay();
 
-    if (bOpen && !Suggestions.IsEmpty())
+    if (Data.bOpen && !Data.Suggestions.IsEmpty())
     {
         DrawSuggestions(WorkPosition.Y + Height);
     }
@@ -180,18 +119,16 @@ void SDeveloperConsole::DrawSuggestions(float Top)
     static constexpr FUIColumn Columns[] = {{"Name", 170.0f}, {"Type", 70.0f}, {"Value", 70.0f}, {"Description", 0.0f, 1.0f}};
     const float Width = FMath::Min(SUI::Scaled(520.0f), SUI::GetWorkSize().X - SUI::Scaled(34.0f));
     SUI::BeginOverlay("ConsoleSuggestions", {SUI::GetWorkPosition().X + SUI::Scaled(24.0f), Top - SUI::Scaled(2.0f)}, {Width, 0.0f}, EUIOverlay::Popup, true);
-    if (SUI::BeginTable("Suggestions", Columns, SUI::GetTableHeight(Suggestions.Num(), false), false))
+    if (SUI::BeginTable("Suggestions", Columns, SUI::GetTableHeight(Data.Suggestions.Num(), false), false))
     {
-        for (int32 Index = 0; Index < Suggestions.Num(); ++Index)
+        for (int32 Index = 0; Index < Data.Suggestions.Num(); ++Index)
         {
-            const FConsoleSuggestion& Suggestion = Suggestions[Index];
+            const FConsoleSuggestion& Suggestion = Data.Suggestions[Index];
             SUI::TableRow();
             SUI::TableColumn();
-            if (SUI::SelectableRow(Suggestion.Label, Index == SelectedSuggestion))
+            if (SUI::SelectableRow(Suggestion.Label, Index == Data.SelectedSuggestion))
             {
-                Input = Suggestion.Completion;
-                SelectedSuggestion = 0;
-                bFocusInput = true;
+                FDeveloperConsole::PickSuggestion(Data, Index);
             }
             SUI::TextMono(Suggestion.Label);
             SUI::TableColumn();
@@ -208,63 +145,17 @@ void SDeveloperConsole::DrawSuggestions(float Top)
 
 void SDeveloperConsole::DrawStats()
 {
-    TArray<FString> Lines;
-    const float FrameRate = Application.GetFrameRate();
-    if (bShowFrameRate)
-    {
-        Lines.Add(FrameRate > 0.0f ? FString::Format("{:.0f} fps  {:.2f} ms", FrameRate, 1000.0f / FrameRate) : FString("measuring\xE2\x80\xA6"));
-    }
-    if (bShowFrameTimes)
-    {
-        // The newest complete frame of the trace: the loop records its own zones
-        const TOptional<FSettingInfo> MaxStepsSetting = Application.GetSettings().FindSetting("p.MaxStepsPerFrame");
-        const FString MaxSteps = MaxStepsSetting.IsSet() ? MaxStepsSetting->Value : FString("?");
-        FTrace::ReadFrames([&Lines, &MaxSteps](TArrayView<const FTraceFrame> Frames)
-        {
-            if (Frames.IsEmpty())
-            {
-                return;
-            }
-            const FTraceFrame& Frame = Frames[Frames.Num() - 1];
-            double Game = 0.0;
-            double Render = 0.0;
-            double Tools = 0.0;
-            int32 Steps = 0;
-            for (const FTraceTimer& Timer : Frame.ComputeTimers())
-            {
-                if (Timer.Name == "Update" || Timer.Name == "FixedUpdate")
-                {
-                    Game += Timer.InclusiveMilliseconds;
-                }
-                Render += Timer.Name == "Render" ? Timer.InclusiveMilliseconds : 0.0;
-                Tools += Timer.Name == "UI" ? Timer.InclusiveMilliseconds : 0.0;
-                Steps += Timer.Name == "FixedUpdate" ? Timer.Count : 0;
-            }
-            Lines.Add(FString::Format("Frame  {:6.2f} ms", Frame.GetMilliseconds()));
-            Lines.Add(FString::Format("Game   {:6.2f} ms", Game));
-            Lines.Add(FString::Format("Render {:6.2f} ms", Render));
-            Lines.Add(FString::Format("UI     {:6.2f} ms", Tools));
-            Lines.Add(FString::Format("Steps  {} / {}", Steps, MaxSteps));
-        });
-        if (Lines.Num() <= (bShowFrameRate ? 1 : 0))
-        {
-            Lines.Add("measuring\xE2\x80\xA6");
-        }
-        if (!FTrace::IsRecording())
-        {
-            Lines.Add("Insights paused");
-        }
-    }
-
     // Measured each frame, so the corner fits its text
+    const TArray<FString> Lines = FDeveloperConsole::GetStatsLines(Data, Application);
     float Width = 0.0f;
     for (const FString& Line : Lines)
     {
         Width = FMath::Max(Width, SUI::MeasureText(Line, EUIFont::Mono));
     }
     Width += SUI::Scaled(18.0f);
+
     // The top-right corner of the game, between the docked panels and below the console
-    const float Top = FMath::Max(SUI::GetCentralPosition().Y, bOpen ? ConsoleBottom : 0.0f);
+    const float Top = FMath::Max(SUI::GetCentralPosition().Y, Data.bOpen ? ConsoleBottom : 0.0f);
     const FVector2 Position{SUI::GetCentralPosition().X + SUI::GetCentralSize().X - Width - SUI::Scaled(10.0f), Top + SUI::Scaled(10.0f)};
     SUI::BeginOverlay("Stats", Position, {Width, 0.0f}, EUIOverlay::Corner, false);
     for (const FString& Line : Lines)
@@ -276,26 +167,28 @@ void SDeveloperConsole::DrawStats()
 
 void SDeveloperConsole::DrawVariablesPanel()
 {
-    MSettings& Settings = Application.GetSettings();
 
     // The filter first, then which kinds of settings show
     static constexpr FStringView Kinds[] = {"All", "Cheat", "Read at start"};
     SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetSegmentedWidth(Kinds) - SUI::GetItemSpacing().X);
-    (void)SUI::SearchBox("Filter", VariableFilter, "Filter, e.g. r. or game.");
+    FString Filter = Data.VariableFilter;
+    if (SUI::SearchBox("Filter", Filter, "Filter, e.g. r. or game."))
+    {
+        FDeveloperConsole::SetVariableFilter(Data, Filter);
+    }
     SUI::SameLine();
-    (void)SUI::Segmented("Kind", Kinds, VariableKindFilter);
+    int32 Kind = Data.VariableKindFilter;
+    if (SUI::Segmented("Kind", Kinds, Kind))
+    {
+        FDeveloperConsole::SetVariableKind(Data, Kind);
+    }
 
     static constexpr FUIColumn Columns[] = {{"Name", 0.0f, 1.3f}, {"Value", 0.0f, 1.0f}, {"Default", 80.0f}, {"Set by", 104.0f}, {"Flags", 90.0f}};
     const float FooterHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::GetItemSpacing().Y * 4.0f + SUI::Scaled(8.0f);
     if (SUI::BeginTable("Variables", Columns, SUI::GetAvailableSize().Y - FooterHeight))
     {
-        for (const FSettingInfo& Setting : Settings.GetSettings())
+        for (const FSettingInfo& Setting : FDeveloperConsole::GetShownSettings(Data, Application.GetSettings()))
         {
-            const bool bKindShown = VariableKindFilter == 0 || (VariableKindFilter == 1 && Setting.bCheat) || (VariableKindFilter == 2 && Setting.bReadOnly);
-            if (!bKindShown || (!VariableFilter.IsEmpty() && !Setting.Name.Contains(VariableFilter, ECaseSensitivity::Insensitive)))
-            {
-                continue;
-            }
             SUI::TableRow();
             SUI::TableColumn();
             if (Setting.Value != Setting.DefaultValue)
@@ -315,7 +208,7 @@ void SDeveloperConsole::DrawVariablesPanel()
                 SUI::SameLine();
                 if (SUI::IconButton(EUIIcon::Reset, FString::Format("Undo the console's change to {}", Setting.Name)))
                 {
-                    Settings.ResetValue(Setting.Name, ESettingLayer::Console);
+                    FDeveloperConsole::ResetValue(Application, Setting.Name);
                 }
             }
             SUI::TableColumn();
@@ -339,9 +232,8 @@ void SDeveloperConsole::DrawVariablesPanel()
 
 void SDeveloperConsole::DrawVariablesFooter()
 {
-    MSettings& Settings = Application.GetSettings();
     static constexpr FStringView SaveLabel = "Save Changes to User";
-    const bool bHasUserFile = !Settings.GetFile(ESettingLayer::User).IsEmpty();
+    const bool bHasUserFile = FDeveloperConsole::HasUserFile(Application.GetSettings());
     const float ButtonWidth = SUI::GetButtonWidth(SaveLabel);
 
     SUI::Separator();
@@ -353,19 +245,17 @@ void SDeveloperConsole::DrawVariablesFooter()
     }
     SUI::SameLine();
     SUI::AlignRight(ButtonWidth);
-    const bool bCanSave = Settings.HasValues(ESettingLayer::Console) && bHasUserFile;
     {
-        const SUIDisabledScope Disabled(!bCanSave);
+        const SUIDisabledScope Disabled(!FDeveloperConsole::CanKeepChanges(Application.GetSettings()));
         if (SUI::Button(SaveLabel, EUIButton::Outline))
         {
-            Settings.MoveValues(ESettingLayer::Console, ESettingLayer::User);
-            if (const TResult<void> Saved = Settings.SaveFile(ESettingLayer::User); Saved.IsError())
+            if (const TResult<void> Kept = FDeveloperConsole::KeepChanges(Application); Kept.IsError())
             {
-                Application.GetUI().Notify(EUINotify::Error, Saved.GetError().Message);
+                SUI::Notify(EUINotify::Error, Kept.GetError().Message);
             }
             else
             {
-                Application.GetUI().Notify(EUINotify::Success, "Saved the changes to your user settings.");
+                SUI::Notify(EUINotify::Success, "Saved the changes to your user settings.");
             }
         }
     }
@@ -374,13 +264,12 @@ void SDeveloperConsole::DrawVariablesFooter()
 
 void SDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
 {
-    MSettings& Settings = Application.GetSettings();
     const SUIDisabledScope Disabled(Setting.bReadOnly);
-    const auto Apply = [this, &Settings, &Setting](FStringView Value)
+    const auto Apply = [this, &Setting](FStringView Value)
     {
-        if (const TResult<void> Set = Settings.SetValue(Setting.Name, Value, ESettingLayer::Console); Set.IsError())
+        if (const TResult<void> Set = FDeveloperConsole::SetValue(Application, Setting.Name, Value); Set.IsError())
         {
-            Application.GetUI().Notify(EUINotify::Error, Set.GetError().Message);
+            SUI::Notify(EUINotify::Error, Set.GetError().Message);
         }
     };
 
@@ -412,43 +301,10 @@ void SDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
     // Numbers and text apply as soon as they are valid; while they are not, the field keeps what is typed.
     // A value that differs from the default has the changed mark on its row
     FString Text = Setting.Value;
-    if (SUI::TextField(Setting.Name, Text, "", EUIFont::Mono, EUITone::Normal) && Settings.FindSetting(Setting.Name).IsSet())
+    if (SUI::TextField(Setting.Name, Text, "", EUIFont::Mono, EUITone::Normal))
     {
-        (void)Settings.SetValue(Setting.Name, Text, ESettingLayer::Console);
+        (void)FDeveloperConsole::SetValue(Application, Setting.Name, Text);
     }
-}
-
-TOptional<FString> SDeveloperConsole::OnFieldKey(EUIFieldKey Key)
-{
-    if (Key == EUIFieldKey::Tab)
-    {
-        if (Suggestions.IsEmpty())
-        {
-            return {};
-        }
-        const FString Completion = Suggestions[SelectedSuggestion].Completion;
-        SelectedSuggestion = 0;
-        return Completion;
-    }
-
-    // With suggestions, Up and Down choose among them; without, they walk the history
-    if (!Suggestions.IsEmpty())
-    {
-        SelectedSuggestion = FMath::Clamp(SelectedSuggestion + (Key == EUIFieldKey::Up ? -1 : 1), 0, Suggestions.Num() - 1);
-        return {};
-    }
-    const TArray<FString>& History = Application.GetConsole().GetHistory();
-    if (Key == EUIFieldKey::Up && HistoryIndex + 1 < History.Num())
-    {
-        ++HistoryIndex;
-        return History[HistoryIndex];
-    }
-    if (Key == EUIFieldKey::Down && HistoryIndex >= 0)
-    {
-        --HistoryIndex;
-        return HistoryIndex >= 0 ? History[HistoryIndex] : FString();
-    }
-    return {};
 }
 
 EUITone SDeveloperConsole::GetLineTone(EConsoleTone Tone)

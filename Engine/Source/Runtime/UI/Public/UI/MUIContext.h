@@ -2,6 +2,7 @@
 
 #include "UI/Library/FUIStyles.h"
 #include "CoreMinimal.h"
+#include "Settings/MSettings.h"
 #include "UI/Data/FUILayout.h"
 #include "UI/MUIPanelRegistry.h"
 #include "UI/Data/FUIStyle.h"
@@ -11,24 +12,30 @@
 // its notifications. The application creates it right after the ImGui context and destroys
 // it before; every SUI widget then draws with it
 //
-//     Application.GetUI().SetStyle(FUIStyles::Make(EUIDensity::Comfortable));
+//     Application.GetUI().SetDensity(EUIDensity::Comfortable);
 //     Application.GetUI().Notify(EUINotify::Success, "Project created.");
 //     Application.GetUI().GetPanels().Register({.Id = "MyGame.Stats", .Title = "Stats", .Draw = ...});
 //     Application.GetUI().ApplyLayout("Debug");
 class MUIContext final
 {
 public: // Functions
-    /** Loads the fonts into the current ImGui context and applies Style. Fails when no ImGui context exists */
-    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(const FUIStyle& Style, float DisplayScale);
+    /** Loads the fonts into the current ImGui context, registers the UI's own settings (ui.Density and ui.Scale) in Settings, and applies the style they ask for. Settings must outlive the context. Fails when no ImGui context exists */
+    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, float DisplayScale);
 
-    /** Saves the layout and detaches from the ImGui context */
+    /** Saves the layout, removes the UI's settings and detaches from the ImGui context */
     ~MUIContext();
 
     MUIContext(const MUIContext&) = delete;
     MUIContext& operator=(const MUIContext&) = delete;
 
-    /** Changes the look, for example the density or the user's scale */
+    /** Changes the look for this run only, for example in a test; the user's choices go through SetDensity and SetScale */
     void SetStyle(const FUIStyle& InStyle);
+
+    /** Uses Density from now on, and keeps it as the user's choice */
+    void SetDensity(EUIDensity Density);
+
+    /** Uses the user's scale Scale (one of FUIStyles::GetScales) from now on, and keeps it as the user's choice */
+    void SetScale(float Scale);
 
     /** Changes the display scale, for example when the window moves to another monitor */
     void SetDisplayScale(float InDisplayScale);
@@ -120,7 +127,16 @@ private:
     };
 
     /** Constructor */
-    MUIContext(const FUIStyle& InStyle, float InDisplayScale);
+    MUIContext(class MSettings& InSettings, float InDisplayScale);
+
+    /** Registers ui.Density and ui.Scale; a change to either, from any layer, changes the look */
+    void RegisterSettings();
+
+    /** The style that the settings ask for */
+    [[nodiscard]] FUIStyle MakeSettingsStyle() const;
+
+    /** Sets the user's value of the setting Name, and saves the user's settings file when there is one */
+    void SetUserValue(FStringView Name, FStringView Value);
 
     /** Writes the style into the ImGui style */
     void ApplyStyle();
@@ -201,6 +217,15 @@ private:
     [[nodiscard]] static FStringView GetPanelId(FStringView WindowName);
 
 private: // Variables
+    /** The application's settings, where the UI keeps its own; they outlive the context */
+    class MSettings* Settings = nullptr;
+
+    /** ui.Density: compact or comfortable rows */
+    TSetting<FString> DensitySetting;
+
+    /** ui.Scale: the user's UI scale, on top of the display scale */
+    TSetting<float> ScaleSetting;
+
     /** Seconds that a notification stays on screen */
     static constexpr float NotificationSeconds = 4.0f;
 

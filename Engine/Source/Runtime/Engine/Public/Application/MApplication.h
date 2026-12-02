@@ -111,6 +111,9 @@ public: // Functions
     /** Frames per second, measured over the last half second; 0 until the first half second has passed */
     [[nodiscard]] float GetFrameRate() const { return FrameRate; }
 
+    /** The most fixed steps the application takes in one frame, to catch up after a slow one */
+    [[nodiscard]] int32 GetMaxFixedStepsPerFrame() const { return MaxStepsSetting.Get(); }
+
     /** Seconds that each fixed step advances */
     [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / FixedStepRateSetting.Get(); }
 
@@ -133,9 +136,6 @@ private:
 
     /** Sets the log's minimum level to the setting log.Level */
     void ApplyLogLevel();
-
-    /** The UI style that the settings ui.Density and ui.Scale ask for */
-    [[nodiscard]] FUIStyle GetSettingsStyle() const;
 
     /** Sends platform events to ImGui and to the input state */
     void PollEvents();
@@ -182,12 +182,6 @@ private: // Variables
 
     /** log.Level: the least important log messages that are written */
     TSetting<FString> LogLevelSetting;
-
-    /** ui.Density: compact or comfortable rows */
-    TSetting<FString> UIDensitySetting;
-
-    /** ui.Scale: the user's UI scale, on top of the display scale */
-    TSetting<float> UIScaleSetting;
 
     /** p.TimeScale: game time for each second of real time, a cheat */
     TSetting<float> TimeScaleSetting;

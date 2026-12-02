@@ -99,7 +99,7 @@ private: // Variables
     friend class MUIContext;
 };
 
-TResult<TUniquePtr<MUIContext>> MUIContext::Create(const FUIStyle& Style, float DisplayScale)
+TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, float DisplayScale)
 {
     if (ImGui::GetCurrentContext() == nullptr)
     {
@@ -107,7 +107,9 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(const FUIStyle& Style, float 
     }
     ENGINE_CHECKF(ImGui::GetIO().UserData == nullptr, "The ImGui context already has a UI context.");
 
-    TUniquePtr<MUIContext> Context(new MUIContext(Style, DisplayScale));
+    TUniquePtr<MUIContext> Context(new MUIContext(Settings, DisplayScale));
+    Context->RegisterSettings();
+    Context->Style = Context->MakeSettingsStyle();
     Context->TextFont = FUIFontLoader::AddTextFont(InterRegularData, static_cast<int32>(sizeof(InterRegularData)), "Inter");
     Context->StrongFont = FUIFontLoader::AddTextFont(InterSemiBoldData, static_cast<int32>(sizeof(InterSemiBoldData)), "Inter SemiBold");
     Context->MonoFont = FUIFontLoader::AddFont(MonoData, static_cast<int32>(sizeof(MonoData)), "JetBrains Mono", FUIFontLoader::ReferenceSize, false);
@@ -123,14 +125,16 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(const FUIStyle& Style, float 
     return Context;
 }
 
-MUIContext::MUIContext(const FUIStyle& InStyle, float InDisplayScale)
-    : Style(InStyle), DisplayScale(InDisplayScale)
+MUIContext::MUIContext(MSettings& InSettings, float InDisplayScale)
+    : Settings(&InSettings), DisplayScale(InDisplayScale)
 {
 }
 
 MUIContext::~MUIContext()
 {
     SaveSettings();
+    Settings->Unregister("ui.Density");
+    Settings->Unregister("ui.Scale");
     if (ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData == this)
     {
         ImGui::GetIO().UserData = nullptr;
@@ -141,6 +145,69 @@ void MUIContext::SetStyle(const FUIStyle& InStyle)
 {
     Style = InStyle;
     ApplyStyle();
+}
+
+void MUIContext::SetDensity(EUIDensity Density)
+{
+    SetUserValue("ui.Density", FUIStyles::GetDensityName(Density));
+}
+
+void MUIContext::SetScale(float Scale)
+{
+    SetUserValue("ui.Scale", FString::Format("{}", FMath::Clamp(Scale, FUIStyles::MinScale, FUIStyles::MaxScale)));
+}
+
+void MUIContext::RegisterSettings()
+{
+    TArray<FString> DensityNames;
+    for (const EUIDensity Density : FUIStyles::GetDensities())
+    {
+        DensityNames.Add(FString(FUIStyles::GetDensityName(Density)));
+    }
+    DensitySetting = Settings->Register<FString>({
+                                                     .Name = "ui.Density",
+                                                     .Description = "Compact or comfortable rows in tool panels",
+                                                     .Options = DensityNames,
+                                                     .OnChanged = [this]()
+                                                     {
+                                                         SetStyle(MakeSettingsStyle());
+                                                     },
+                                                 },
+        FString(FUIStyles::GetDensityName(EUIDensity::Compact)));
+    ScaleSetting = Settings->Register<float>({
+                                                 .Name = "ui.Scale",
+                                                 .Description = "The size of tool panels on top of the display scale, such as 1.25",
+                                                 .OnChanged = [this]()
+                                                 {
+                                                     SetStyle(MakeSettingsStyle());
+                                                 },
+                                             },
+        1.0f);
+}
+
+FUIStyle MUIContext::MakeSettingsStyle() const
+{
+    const EUIDensity Density = FUIStyles::FindDensity(DensitySetting.Get()).Get(EUIDensity::Compact);
+    return FUIStyles::Make(Density, FMath::Clamp(ScaleSetting.Get(), FUIStyles::MinScale, FUIStyles::MaxScale));
+}
+
+void MUIContext::SetUserValue(FStringView Name, FStringView Value)
+{
+    if (const TResult<void> Set = Settings->SetValue(Name, Value, ESettingLayer::User); Set.IsError())
+    {
+        Notify(EUINotify::Error, Set.GetError().Message);
+        return;
+    }
+
+    // Automated runs have no user file, and keep the change for this run only
+    if (Settings->GetFile(ESettingLayer::User).IsEmpty())
+    {
+        return;
+    }
+    if (const TResult<void> Saved = Settings->SaveFile(ESettingLayer::User); Saved.IsError())
+    {
+        Notify(EUINotify::Error, Saved.GetError().Message);
+    }
 }
 
 void MUIContext::SetDisplayScale(float InDisplayScale)
