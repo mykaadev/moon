@@ -209,6 +209,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | --- | --- |
 | `Tooltip(Text)` | text when the mouse rests on the last widget |
 | `BeginTooltipPanel()`, `EndTooltipPanel()` | a tooltip of any widgets, such as a picture: true while the mouse rests on the last widget, then draw and end it |
+| `BeginDragSource(Type, Payload)`, `EndDragSource()`, `GetDragged(Type)` | drag and drop: the last widget starts a drag carrying Payload as a Type (true while it goes on: draw what follows the mouse, then end it); what a drag of a Type carries now, so targets can show they take it |
 | `ProgressBar(Fraction, Overlay)` | a progress bar |
 | `CommandLine(Command)` | "Same as running" and the command, with a copy button |
 | `Notify(Kind, Text)` | a notification in the corner |
@@ -238,6 +239,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `IsHovered()`, `WasClicked()`, `WasDoubleClicked()`, `WasPressed()`, `GetMousePosition()`, `GetSize()` | the mouse (`WasPressed`: any button went down over it this frame) and the size |
 | `IsDragging(Button)`, `GetMouseDelta()`, `GetWheel()` | a button held after pressing on the canvas (left, right or middle), the mouse's move this frame, the wheel over the canvas |
 | `Image(TextureId, Min, Max)`, `ImagePart(TextureId, Min, Max, UvMin, UvMax, Tint)` | a texture inside the canvas, or part of one, tinted |
+| `GetDrop(Type)`, `BeginDragSource(Type, Payload)` | the canvas as a drop target: an `FUIDrop` with `bOver` while a drag of the Type is over it, `bDropped` in the frame it is let go, and its `Payload`; the canvas as a drag source, called before any widget inside it |
 | `Icon(Icon, Center, Height, Color)` | an icon at any size, centered on a point |
 
 ### Scopes

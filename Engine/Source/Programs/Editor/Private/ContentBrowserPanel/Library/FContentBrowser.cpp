@@ -5,8 +5,9 @@
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MSound.h"
 #include "Commands/Library/FWorldCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Commands/MCommands.h"
+#include "Common/Library/FAssetPlacement.h"
+#include "Common/Library/FAssetThumbnails.h"
 #include "Components/Data/Components.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -169,30 +170,6 @@ public: // Functions
         }
         Folders.Sort([](const FContentFolderView& Left, const FContentFolderView& Right) { return Left.Path < Right.Path; });
         return Folders;
-    }
-
-    /** Adds an entity in the middle of the view with a sprite of the texture Entry, Size centimeters: in the edit world as one transaction of commands, in the play world at once */
-    static void PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, FVector2 Size)
-    {
-        const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
-        if (Editor.IsPlaying())
-        {
-            const MEntity Sprite = Editor.AddEntity(Editor.GetViewCenter());
-            Sprite.Get<FNameComponent>().Name = Name;
-            Sprite.Add<FSpriteComponent>({.Texture = Entry.Id, .Size = Size});
-            return;
-        }
-        const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", FPath::GetFileName(Entry.SourcePath)), EChangeSource::Editor);
-        const FVector Location = Editor.GetViewCenter();
-        const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", MCommandArguments().Set("name", Name).Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
-        if (!Created.IsSet())
-        {
-            return;
-        }
-        const FString Reference = FWorldCommands::GetReference(Created->Entity);
-        (void)Editor.RunCommand("component.add", MCommandArguments().Set("entity", Reference).Set("component", "Sprite"));
-        (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Sprite.Texture").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
-        (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Sprite.Size").Set("value", FString::Format("[{}, {}]", Size.X, Size.Y)));
     }
 
     /** Plays the sound Entry once, ending the one heard before */
@@ -474,9 +451,10 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
         FContentTileView Tile{.Id = Entry.Id, .Name = FPath::GetFileName(Entry.SourcePath), .TypeName = FString(FAssetThumbnails::GetTypeName(Entry.Type))};
         Tile.Thumbnail = FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
-        const FStringView Hint = Entry.Type == EAssetType::Texture ? FStringView("Double-click to place it as a sprite")
+        const FStringView Hint = Entry.Type == EAssetType::Texture ? FStringView("Double-click to place it as a sprite, or drag it into the view")
+                                 : Entry.Type == EAssetType::Flipbook ? FStringView("Double-click to place it as a sprite that plays it, or drag it into the view")
                                  : Entry.Type == EAssetType::Scene ? FStringView("Double-click to open it")
-                                 : Entry.Type == EAssetType::Prefab ? FStringView("Double-click to edit it in a tab of its own")
+                                 : Entry.Type == EAssetType::Prefab ? FStringView("Double-click to edit it in a tab of its own, or drag it into the view")
                                  : Entry.Type == EAssetType::Sound ? FStringView("Double-click to hear it")
                                                                    : FStringView();
         Tile.Tooltip = Hint.IsEmpty() ? Entry.SourcePath : FString::Format("{}\n{}", Entry.SourcePath, Hint);
@@ -517,10 +495,9 @@ FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Edi
         return {};
     }
     const FAssetEntry Entry = *Found;
-    if (Entry.Type == EAssetType::Texture)
+    if (Entry.Type == EAssetType::Texture || Entry.Type == EAssetType::Flipbook)
     {
-        const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor.GetThumbnails(), Editor, Id);
-        FContentBrowserSteps::PlaceSprite(Editor, Entry, Picture.IsValid() ? Picture->GetSize() : FVector2{100.0f, 100.0f});
+        FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
     }
     else if (Entry.Type == EAssetType::Prefab && !Editor.IsPlaying())
     {

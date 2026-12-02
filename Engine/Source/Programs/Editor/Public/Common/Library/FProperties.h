@@ -24,6 +24,12 @@ public: // Functions
     /** What a picker row shows: an enum's value, an asset's file or an entity's name, and the menu of choices */
     [[nodiscard]] static FPropertyPickerView DescribePicker(const FPropertyRowView& Row, const FPropertyGridContext& Context);
 
+    /** True when the row is an asset field that takes the asset whose id is Payload: one of its kind */
+    [[nodiscard]] static bool CanDrop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload);
+
+    /** Sets an asset field to the asset whose id is Payload, after BeforeWrite; false when it does not take it */
+    static bool Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload, const TFunction<void()>& BeforeWrite);
+
     /** Sets a picker row's value to its menu's choice Index, after BeforeWrite; false when nothing changes */
     static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index, const TFunction<void()>& BeforeWrite);
 

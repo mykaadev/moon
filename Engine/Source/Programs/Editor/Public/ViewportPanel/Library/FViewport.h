@@ -61,6 +61,12 @@ public: // Functions
     /** Makes pane Index the one the commands and keys act on */
     static void ActivatePane(FViewportData& Data, int32 Index) { Data.ActivePane = Index; }
 
+    /** What dropping the dragged asset Payload on the view would do, such as "Place Arrow.png"; empty when the view cannot take it */
+    [[nodiscard]] static FString DescribeDrop(const FViewportData& Data, class MEditor& Editor, FStringView Payload);
+
+    /** Places the dragged asset Payload where it was let go, at Mouse on the shown pane's picture */
+    static void Drop(const FViewportData& Data, class MEditor& Editor, FStringView Payload, FVector2 Mouse);
+
     /** The panes and their cameras as text, the active pane first after the count: "Count;Active;View;View..." */
     [[nodiscard]] static FString WriteViews(FViewportData& Data);
 

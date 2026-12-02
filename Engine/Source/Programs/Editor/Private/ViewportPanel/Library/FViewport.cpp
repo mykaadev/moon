@@ -2,13 +2,16 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetManager.h"
+#include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
 #include "Commands/MCommands.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Documents/MEditorDocument.h"
+#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -1107,6 +1110,28 @@ TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& E
         }
     }
     return Items;
+}
+
+FString FViewport::DescribeDrop(const FViewportData& Data, MEditor& Editor, FStringView Payload)
+{
+    // The editor's view takes what can be placed; the game's camera does not
+    (void)Data;
+    const FAssetEntry* const Entry = FAssetPlacement::FindDragged(Editor, Payload);
+    if (Entry == nullptr || Editor.IsViewingGame() || !FAssetPlacement::CanPlace(Editor, *Entry))
+    {
+        return FString();
+    }
+    return FString::Format("Place {}", FPath::GetFileName(Entry->SourcePath));
+}
+
+void FViewport::Drop(const FViewportData& Data, MEditor& Editor, FStringView Payload, FVector2 Mouse)
+{
+    // On the plane, under the mouse
+    if (const FAssetEntry* const Entry = FAssetPlacement::FindDragged(Editor, Payload); Entry != nullptr && !Editor.IsViewingGame())
+    {
+        const FAssetEntry Dropped = *Entry;
+        FAssetPlacement::Place(Editor, Dropped, Data.View.Unproject(Mouse, Data.PictureSize));
+    }
 }
 
 TArray<FMenuItem> FViewport::BuildContextMenu(const FViewportData& Data, MEditor& Editor)

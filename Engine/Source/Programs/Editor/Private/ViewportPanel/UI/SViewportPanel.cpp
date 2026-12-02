@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "Rendering/MRenderer.h"
@@ -143,6 +144,35 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     if (Editor.IsPlaying())
     {
         DrawPlayOverlay(Canvas, Size);
+    }
+
+    // An asset dragged from the Content Browser: each pane that can place it is outlined, and the
+    // one under the mouse says what letting go does
+    if (const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType); Dragged.IsSet())
+    {
+        const FString Action = FViewport::DescribeDrop(Data, Editor, Dragged.GetValue());
+        const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FAssetPlacement::DragType);
+        if (!Action.IsEmpty())
+        {
+            const FUIColors& Colors = SUI::GetStyle().Colors;
+            Canvas.StrokeRect({1.0f, 1.0f}, Size - FVector2{1.0f, 1.0f}, Drop.bOver ? Colors.Accent : Colors.Accent.WithAlpha(110), Drop.bOver ? 2.0f : 1.0f);
+            if (Drop.bOver)
+            {
+                // A pill at the top of the pane says what letting go does
+                Canvas.FillRect({0.0f, 0.0f}, Size, Colors.Accent.WithAlpha(18));
+                const float Padding = SUI::Scaled(10.0f);
+                const float PillWidth = SUI::MeasureText(Action, EUIFont::Text) + Padding * 2.0f;
+                const float PillHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::Scaled(8.0f);
+                const FVector2 PillMin{(Size.X - PillWidth) * 0.5f, SUI::Scaled(12.0f)};
+                Canvas.FillRect(PillMin, PillMin + FVector2{PillWidth, PillHeight}, Colors.Accent, PillHeight * 0.5f);
+                Canvas.Text({PillMin.X + Padding, PillMin.Y + SUI::Scaled(4.0f)}, Action, Colors.Base);
+            }
+        }
+        if (Drop.bDropped)
+        {
+            FViewport::ActivatePane(Data, Index);
+            FViewport::Drop(Data, Editor, Drop.Payload, Canvas.GetMousePosition());
+        }
     }
 
     // A press, or the wheel, makes the pane under the mouse the active one, which takes the mouse's work and the keys

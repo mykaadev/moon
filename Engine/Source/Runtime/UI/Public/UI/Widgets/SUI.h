@@ -445,6 +445,15 @@ public: // Functions
     /** Ends a tooltip that BeginTooltipPanel began */
     static void EndTooltipPanel();
 
+    /** True when a drag begins or goes on from the last widget, carrying Payload as a Type: then draw what follows the mouse, and call EndDragSource */
+    [[nodiscard]] static bool BeginDragSource(FStringView Type, FStringView Payload);
+
+    /** Ends what BeginDragSource began */
+    static void EndDragSource();
+
+    /** What a drag of the kind Type going on now carries, wherever the mouse is; empty while there is none */
+    [[nodiscard]] static TOptional<FString> GetDragged(FStringView Type);
+
     /** Draws a progress bar that fills the width, Fraction from 0 to 1, with text on it */
     static void ProgressBar(float Fraction, FStringView Overlay = "");
 

@@ -2070,6 +2070,33 @@ void SUI::EndTooltipPanel()
     ImGui::EndTooltip();
 }
 
+bool SUI::BeginDragSource(FStringView Type, FStringView Payload)
+{
+    if (!ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
+    {
+        return false;
+    }
+    const FString TypeText(Type);
+    ImGui::SetDragDropPayload(TypeText.GetCStr(), Payload.GetData(), Payload.Len(), ImGuiCond_Once);
+    return true;
+}
+
+void SUI::EndDragSource()
+{
+    ImGui::EndDragDropSource();
+}
+
+TOptional<FString> SUI::GetDragged(FStringView Type)
+{
+    const ImGuiPayload* const Payload = ImGui::GetDragDropPayload();
+    const FString TypeText(Type);
+    if (Payload == nullptr || !Payload->IsDataType(TypeText.GetCStr()))
+    {
+        return {};
+    }
+    return FString(FStringView(static_cast<const char*>(Payload->Data), static_cast<int32>(Payload->DataSize)));
+}
+
 void SUI::ProgressBar(float Fraction, FStringView Overlay)
 {
     const FString Text(Overlay);

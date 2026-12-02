@@ -1,7 +1,9 @@
 #include "UI/Widgets/SUICanvas.h"
 
-#include "UI/Widgets/SUI.h"
 #include "UI/Library/FUIImGui.h"
+#include "UI/Widgets/SUI.h"
+
+#include <imgui_internal.h>
 
 #include <cfloat>
 
@@ -12,6 +14,7 @@ SUICanvas::SUICanvas(FStringView Id, FVector2 InSize)
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     // Any button can press the canvas, so it can be dragged with the right or middle button too
     ImGui::InvisibleButton("##Canvas", FUIImGui::ToVec2(Size), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+    WidgetId = ImGui::GetItemID();
     ImGui::PopID();
     bHovered = ImGui::IsItemHovered();
     bClicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
@@ -60,6 +63,30 @@ void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) 
     ImFont* const IconFont = ImGui::GetFont();
     const ImVec2 Measured = IconFont->CalcTextSizeA(Height, FLT_MAX, 0.0f, Glyph.GetCStr());
     ImGui::GetWindowDrawList()->AddText(IconFont, Height, ImVec2(Origin.X + Center.X - Measured.x * 0.5f, Origin.Y + Center.Y - Measured.y * 0.5f), FUIImGui::ToU32(Color), Glyph.GetCStr());
+}
+
+FUIDrop SUICanvas::GetDrop(FStringView Type) const
+{
+    // A drop target over the whole canvas, which takes the payload before it is let go, to show it is welcome
+    FUIDrop Drop;
+    if (!ImGui::BeginDragDropTargetCustom(ImRect(FUIImGui::ToVec2(Origin), FUIImGui::ToVec2(Origin + Size)), WidgetId))
+    {
+        return Drop;
+    }
+    const FString TypeText(Type);
+    if (const ImGuiPayload* const Payload = ImGui::AcceptDragDropPayload(TypeText.GetCStr(), ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect))
+    {
+        Drop.bOver = true;
+        Drop.bDropped = Payload->IsDelivery();
+        Drop.Payload = FString(FStringView(static_cast<const char*>(Payload->Data), static_cast<int32>(Payload->DataSize)));
+    }
+    ImGui::EndDragDropTarget();
+    return Drop;
+}
+
+bool SUICanvas::BeginDragSource(FStringView Type, FStringView Payload) const
+{
+    return SUI::BeginDragSource(Type, Payload);
 }
 
 FVector2 SUICanvas::GetMousePosition() const

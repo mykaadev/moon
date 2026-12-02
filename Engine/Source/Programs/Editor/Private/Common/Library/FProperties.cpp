@@ -250,6 +250,28 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
     return View;
 }
 
+bool FProperties::CanDrop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload)
+{
+    // An asset of the field's kind, or of any kind when it names none
+    if (Row.Property->Kind != EPropertyKind::AssetId || Context.Assets == nullptr)
+    {
+        return false;
+    }
+    const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
+    const FAssetEntry* const Entry = Id.IsSet() ? Context.Assets->Find(Id.GetValue()) : nullptr;
+    const TOptional<EAssetType> Kind = Row.Property->AssetType.IsEmpty() ? TOptional<EAssetType>() : FAssetTypes::FromName(Row.Property->AssetType);
+    return Entry != nullptr && (!Kind.IsSet() || Entry->Type == Kind.GetValue());
+}
+
+bool FProperties::Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload, const TFunction<void()>& BeforeWrite)
+{
+    if (!CanDrop(Row, Context, Payload))
+    {
+        return false;
+    }
+    return Write(Row.Value, FAssetId::Parse(Payload).GetValue(), BeforeWrite);
+}
+
 bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index, const TFunction<void()>& BeforeWrite)
 {
     const FPropertyInfo& Property = *Row.Property;

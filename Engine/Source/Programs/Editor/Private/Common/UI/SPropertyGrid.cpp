@@ -1,5 +1,6 @@
 #include "Common/UI/SPropertyGrid.h"
 
+#include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FProperties.h"
 #include "Common/UI/SAssetThumbnail.h"
 #include "Math/FCurve.h"
@@ -162,9 +163,17 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Context);
         const EUIIcon Icon = Property.Kind == EPropertyKind::Enum ? EUIIcon::More : (Property.Kind == EPropertyKind::AssetId ? EUIIcon::Sprite : EUIIcon::Entity);
         const FString MenuId = FString::Format("{}.Choices", Id);
-        if (DrawPicker(FString::Format("{}.Picker", Id), Icon, Picker.Label, Picker.bMissing, Width, Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr))
+        // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
+        const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType);
+        const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
+        FUIDrop Drop;
+        if (DrawPicker(FString::Format("{}.Picker", Id), Icon, Picker.Label, Picker.bMissing, Width, Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr, bWelcome, Drop))
         {
             SUI::OpenPopupMenu(MenuId);
+        }
+        if (Drop.bDropped && FProperties::Drop(Row, Context, Drop.Payload, BeforeWrite))
+        {
+            return true;
         }
         if (!Picker.Tooltip.IsEmpty())
         {
@@ -218,7 +227,7 @@ bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, floa
     return bChanged;
 }
 
-bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width, const FAssetThumbnailView* Thumbnail)
+bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width, const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop)
 {
     // A field-like button: the icon or the asset's small picture, the label, and an arrow at the end
     const FUIColors& Colors = SUI::GetStyle().Colors;
@@ -239,6 +248,17 @@ bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, 
     }
     Picker.TextInBox({SUI::Scaled(24.0f), TextTop}, {Size.X - SUI::Scaled(20.0f), TextTop + SUI::GetLineHeight(EUIFont::Text)}, Label, bMissing ? Colors.MissingText : Colors.Text);
     Picker.Text({Size.X - SUI::Scaled(16.0f), TextTop}, SUI::IconText(EUIIcon::ChevronDown), Colors.TextFaint);
+
+    // While an asset it takes is dragged: outlined, and filled while the drag is over it
+    if (bWelcome)
+    {
+        OutDrop = Picker.GetDrop(FAssetPlacement::DragType);
+        if (OutDrop.bOver)
+        {
+            Picker.FillRect({0.0f, 0.0f}, Size, Colors.Accent.WithAlpha(40), Rounding);
+        }
+        Picker.StrokeRect({0.0f, 0.0f}, Size, Colors.Accent, OutDrop.bOver ? 2.0f : 1.0f, Rounding);
+    }
     return Picker.WasClicked();
 }
 

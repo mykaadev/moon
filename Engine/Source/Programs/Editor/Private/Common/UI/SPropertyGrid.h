@@ -30,8 +30,8 @@ private:
     /** Draws Count numbers side by side, each with its axis's color; true when one changed */
     [[nodiscard]] static bool DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit, const FPropertyInfo& Property, float Width);
 
-    /** Draws a field-like button with Icon, or Thumbnail when given, and Label, pink when bMissing; true when clicked */
-    [[nodiscard]] static bool DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width, const FAssetThumbnailView* Thumbnail);
+    /** Draws a field-like button with Icon, or Thumbnail when given, and Label, pink when bMissing; while bWelcome, outlined as a target for a dragged asset, with what is let go on it in OutDrop. True when clicked */
+    [[nodiscard]] static bool DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width, const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop);
 
     /** Draws an asset picker's menu as rows with pictures, inside the open popup; the index picked in this frame, or IndexNone */
     [[nodiscard]] static int32 DrawAssetMenu(FStringView Id, const FPropertyPickerView& Picker);

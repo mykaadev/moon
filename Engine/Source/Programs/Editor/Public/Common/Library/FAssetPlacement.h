@@ -1,0 +1,29 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+// Placing assets in the shown world, as a double-click in the Content Browser or a drop on the
+// viewport does: a texture as a sprite, a flipbook as a sprite that plays it, a prefab or another
+// scene as an instance. Each placing is one undo step, made of the commands that do the same
+class FAssetPlacement final
+{
+public: // Variables
+    /** The kind of drag that carries an asset's id, from the Content Browser to the view and to asset fields */
+    static constexpr FStringView DragType = "Asset";
+
+public: // Functions
+    FAssetPlacement() = delete;
+
+    /** True when Entry can be placed in the shown world now: a texture or a flipbook at any time; a prefab or a scene, not the open one, while the game is not playing */
+    [[nodiscard]] static bool CanPlace(class MEditor& Editor, const struct FAssetEntry& Entry);
+
+    /** Places Entry at Location in the shown world; false when it cannot be placed */
+    static bool Place(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location);
+
+    /** The asset a drag carries, by the id it carries; null when no asset has it */
+    [[nodiscard]] static const struct FAssetEntry* FindDragged(class MEditor& Editor, FStringView Payload);
+
+private:
+    /** Places a sprite of the texture Entry, Size centimeters large, at Location; with a Flipbook, it plays that flipbook and is named after it */
+    static void PlaceSprite(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location, FVector2 Size, const struct FAssetEntry* Flipbook);
+};

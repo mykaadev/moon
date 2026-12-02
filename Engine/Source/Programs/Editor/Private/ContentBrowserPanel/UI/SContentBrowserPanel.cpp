@@ -2,6 +2,7 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 
 #include "Application/MApplication.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SAssetThumbnail.h"
 #include "Common/UI/SMenuList.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
@@ -241,6 +242,19 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     const float PictureHeight = SUI::Scaled(FContentBrowser::GetPictureHeight(Data));
     const float Height = Padding * 2.0f + PictureHeight + SUI::Scaled(3.0f) + SUI::GetLineHeight(EUIFont::Small) + SUI::GetLineHeight(EUIFont::Section);
     const SUICanvas Canvas(FString::Format("Asset.{}", Tile.Id.ToString()), {Width, Height});
+
+    // Dragging the tile carries the asset to the view or to an asset field, its picture under the mouse
+    const bool bDragging = Canvas.BeginDragSource(FAssetPlacement::DragType, Tile.Id.ToString());
+    if (bDragging)
+    {
+        {
+            const float Side = SUI::Scaled(56.0f);
+            const SUICanvas Preview("DragPicture", {Side, Side});
+            SAssetThumbnail::Draw(Preview, Tile.Thumbnail, {0.0f, 0.0f}, {Side, Side}, SUI::Scaled(4.0f));
+        }
+        SUI::TextInFont(Tile.Name, EUIFont::Small, EUITone::Muted);
+        SUI::EndDragSource();
+    }
     const FVector2 Size = Canvas.GetSize();
     if (Tile.bSelected || Canvas.IsHovered())
     {
@@ -274,7 +288,10 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     {
         FContentBrowser::Select(Data, Tile.Id);
     }
-    SUI::Tooltip(Tile.Tooltip);
+    if (!bDragging)
+    {
+        SUI::Tooltip(Tile.Tooltip);
+    }
     return Canvas.WasDoubleClicked();
 }
 

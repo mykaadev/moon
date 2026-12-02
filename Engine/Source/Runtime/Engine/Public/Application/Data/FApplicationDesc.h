@@ -58,11 +58,15 @@ public: // Variables
         /** True for the right button, false for the left */
         bool bRight = false;
 
-        /** True to only move the mouse there, pressing nothing, such as to show a tooltip */
+        /** True to move the mouse there and press nothing, such as to show a tooltip or to carry a drag */
         bool bMoveOnly = false;
+
+        /** True to press the left button there and hold it, for a drag; true in bRelease to let it go there */
+        bool bPressOnly = false;
+        bool bReleaseOnly = false;
     };
 
-    /** With ExitAfterFrames, clicks to make, from -Click=frame:x,y[,right|move];... */
+    /** With ExitAfterFrames, clicks to make, from -Click=frame:x,y[,right|move|down|up];... */
     TArray<FScriptedClick> ScriptedClicks;
 
     /** The folder with the assets of the project. Empty for an application without assets */
