@@ -27,7 +27,7 @@ The `{}` placeholders are [format strings](CoreTypes.md#format-strings). A messa
 - Verbose is hidden unless the program runs with `-Verbose` or `-log.Level=Verbose` (the [setting](Settings.md#the-engines-settings) `log.Level` can also be set in a settings file).
 - Logging is safe from any thread.
 - A category shared by several files goes in a header as `inline constexpr FLogCategory LogX{"X"};`.
-- To receive every written line, for example to show the log in a panel, derive from `ILogListener`, implement `OnLogLine(const FLogLine&)`, and register with `FLog::AddListener(Listener)`; call `FLog::RemoveListener` before the listener is destroyed. Lines arrive on the thread that logs them, so keep the work short and guard shared data. The engine's Log panel works this way.
+- To receive every written line, for example to show the log in a panel, derive from `ILogListener`, implement `OnLogLine(const FLogLine&)`, and register with `FLog::AddListener(Listener)`; call `FLog::RemoveListener` before the listener is destroyed. Lines arrive on the thread that logs them, while the log is locked: keep the work short, guard shared data, and never write to the log or add or remove a listener from `OnLogLine`, or the thread waits on itself forever. The engine's Log panel works this way.
 
 ## Profiling: `FTrace`
 
@@ -43,7 +43,7 @@ void MPhysics::Step()
 
 - Names must be string literals; the macros refuse anything else. Use `Area.Name` names, such as `Physics.Step` or `MoonMiner.DrawWorld`.
 - Zones nest: a scope inside another scope is drawn one row lower, and its time counts as the parent's child time.
-- The application marks frames (`ENGINE_TRACE_FRAME()`) and records its own zones; game code only adds scopes.
+- The application marks frames (`ENGINE_TRACE_FRAME()`) and records its own zones; game code only adds scopes and counters.
 - `FTrace` keeps the last 600 frames. `SetRecording(false)` freezes them, `ReadFrames(Visitor)` reads them, and `FTrace::ComputeTimers(Frame)` sums the time per zone name: count, inclusive, exclusive (without child zones) and maximum.
 - `MTraceRecording` copies frames out of the trace with names of its own, so they outlive it: `MTraceRecording::Capture()` takes the kept frames, `Save(Path)` writes an `.mtrace` file (binary: the names, then each frame's zones and counters), `MTraceRecording::Open(Path)` reads one back, and `ExportChromeTrace(Path)` writes the JSON that `chrome://tracing` and [Perfetto](https://ui.perfetto.dev) open: frames and zones as complete events in microseconds, counters as counter events. A damaged or foreign file fails with the reason.
 - Any thread can record; the thread that marks frames is thread 0.
@@ -128,8 +128,8 @@ When the right side of `Combine` is absolute, it wins: `Combine("A", "/B")` is `
 | `CreateDirectories(Path)` | `TResult<void>`; creates missing parents, succeeds if it exists |
 | `CopyFile(From, To)` | `TResult<void>`; replaces the destination |
 | `DeleteDirectoryRecursively(Path)` | `TResult<void>`; succeeds if it does not exist |
-| `ListFiles(Directory, bRecursive)` | `TResult<TArray<FString>>`, sorted full paths |
-| `ListDirectories(Directory)` | `TResult<TArray<FString>>`, sorted full paths |
+| `ListFiles(Directory, bRecursive)` | `TResult<TArray<FString>>`, sorted paths, each starting with `Directory` |
+| `ListDirectories(Directory)` | `TResult<TArray<FString>>`, sorted paths, each starting with `Directory` |
 | `GetChangeStamp(Path)` | `TOptional<uint64>`: the file's modification time and size in one number; two stamps differ when the file changed between them |
 | `GetCurrentDirectory()`, `GetTempDirectory()` | `FString` |
 
@@ -165,7 +165,7 @@ Text += FTomlWriter::Line("Recent", FTomlWriter::Strings(RecentFiles));
 
 ## Writing JSON: `FJsonWriter`
 
-JSON for tools and agents (the [CLI](CLI.md)'s `-Json` results, and later the test reporter, trace exports and the MCP adapter) is written on one line by one writer. Values are written first, then put into arrays and objects:
+JSON for tools and agents (the [CLI](CLI.md)'s `-Json` results and trace exports, and later the test reporter and the MCP adapter) is written on one line by one writer. Values are written first, then put into arrays and objects:
 
 ```cpp
 const TArray<FJsonField> Fields = {{"command", FJsonWriter::String(Line)}, {"ok", FJsonWriter::Bool(bOk)}};
@@ -176,7 +176,7 @@ const FString Json = FJsonWriter::Object(Fields);
 
 ## GUIDs: `FGuid`
 
-128-bit identifiers that are unique without any central registry. Used for [project ids](ProjectsAndLauncher.md#the-project-file) and [asset ids](Assets.md#asset-ids-fassetid) now, and later for scene objects.
+128-bit identifiers that are unique without any central registry. Used for [project ids](ProjectsAndLauncher.md#the-project-file), [asset ids](Assets.md#asset-ids-fassetid) and entity ids (`FEntityId`).
 
 ```cpp
 const FGuid Id = FGuid::NewGuid();                     // random
@@ -218,10 +218,10 @@ Gameplay runs on the main thread; these guard the places where other threads mee
 
 ### Jobs: `MJobSystem`
 
-Work that splits into independent items runs on worker threads. The application owns one job system (`Application.GetJobs()`), with one worker per core but one, at most 8; physics uses it, and loading and decoding will.
+Work that splits into independent items runs on worker threads. The application owns one job system (`Application.GetJobs()`), with one worker per core but one, at most 8; physics and texture loading use it.
 
 ```cpp
-// Every item once, in batches of at least 64, on every thread; returns when all are done
+// Every item once, in batches of at least 64 (the last may be smaller), on every thread; returns when all are done
 Jobs.ParallelFor(Rocks.Num(), 64, [&Rocks](int32 Begin, int32 End, int32 WorkerIndex)
 {
     for (int32 Index = Begin; Index < End; ++Index) { Rocks[Index].Update(); }
@@ -280,10 +280,10 @@ It uses SplitMix64, a small, fast generator with a fixed definition, so a saved 
 ```cpp
 FCurve Thrust = FCurve::MakeLine(0.0f, 1.0f, 800.0f, 0.25f);   // 1 at speed 0, down to 0.25 at 800
 const float Strength = Thrust.Evaluate(Speed);                   // flat beyond the ends
-Thrust.AddKey(400.0f, 0.9f);                                     // in order, with smooth slopes
+Thrust.AddKey(400.0f, 0.9f);                                     // in order; cubic, with smooth slopes
 ```
 
-A curve is a list of `FCurveKey`s sorted by `Time`, each with a `Value`, the slopes it arrives and leaves with, and the `ECurveMode` of the segment after it: `Constant` keeps the value, `Linear` draws a line, `Cubic` a smooth curve shaped by the slopes (Hermite). Before the first key the curve holds the first value, after the last the last; without keys it is 0. `MoveKey` and `RemoveKey` keep the keys in order, `SmoothKey` gives a key its neighbours' slope, and `GetRange` the keys' extent. As a [reflected property](Reflection.md#what-a-property-may-hold) it shows as a small graph in Details that opens the curve editor, and saves as one line of text: `"0 1 0 0 linear; 800 0.25 0 0 linear"`, time, value, the two slopes and the mode for each key.
+A curve is a list of `FCurveKey`s sorted by `Time`, each with a `Value`, the slopes it arrives and leaves with, and the `ECurveMode` of the segment after it: `Constant` keeps the value, `Linear` draws a line, `Cubic` a smooth curve shaped by the slopes (Hermite). Before the first key the curve holds the first value, after the last the last; without keys it is 0. `MoveKey` and `RemoveKey` keep the keys in order, `SmoothKey` gives a key its neighbours' slope, and `GetRange` the keys' extent. As a [reflected property](Reflection.md#what-a-property-may-hold) it shows as a small graph in Details that opens the curve editor, and saves as one line of text, such as `"0 1 0 0 linear; 800 0.25 0 0 cubic"`: time, value, the two slopes and the mode for each key. `AddKey` makes a `Cubic` key unless it is given a mode; `MakeLine` gives both of its keys the line's slope.
 
 **2D world space:** +X right, +Y up, one unit is one centimeter. [`FCamera2D`](EngineModule.md#fcamera2d) maps it to the screen.
 

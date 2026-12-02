@@ -86,5 +86,6 @@ TEST_CASE("FGuid creates, prints and parses identifiers")
 
     CHECK_FALSE(FGuid::Parse("not-a-guid").IsSet());
     CHECK_FALSE(FGuid::Parse("d477ab66-4a2a-49ed-8311-c837cbdae3eZ").IsSet());
+    CHECK_FALSE(FGuid::Parse("d477ab66-4a2a-49ed-8311-c837cbda-3e1").IsSet()); // a dash out of place
     CHECK(FString::Format("{}", First) == Text);
 }

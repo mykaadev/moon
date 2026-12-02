@@ -249,7 +249,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
     View.Icon = Entity.Has<FCameraComponent>() ? EUIIcon::Scene : (Entity.Has<FSpriteComponent>() ? EUIIcon::Sprite : EUIIcon::Entity);
     View.Name = FString(Entity.GetName());
     View.bActive = Entity.IsActiveSelf();
-    View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf() ? FStringView("An entity that is off is not drawn, nor are its children, and behaviours that check IsActive leave it alone")
+    View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf() ? FStringView("An entity that is off is not drawn, nor are its children, and their behaviours do not run")
                                                                              : FStringView("On, but a parent is off, so it does not run"));
     View.bHasId = Entity.GetId().IsValid();
     View.IdText = View.bHasId ? Entity.GetId().ToString() : FString("none: made by the game while it plays");

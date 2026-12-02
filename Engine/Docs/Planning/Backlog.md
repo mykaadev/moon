@@ -89,6 +89,14 @@ Places where the code takes a shortcut or works around a missing piece, found by
 | **Piloting writes two commands per move**, location and View Size, one undo step each | `FViewport::UpdatePilot` | a zoom and a pan in one drag take two undos | one transaction for a pilot move |
 | **The same parsing and text written in several places** | `--location` in two commands, the clipboard header, the build progress | the copies accept different input and drift apart | one parser and one constant each |
 
+### Build
+
+| Shortcut | Where | Risk | Proper fix |
+| --- | --- | --- | --- |
+| **`Build.bat` has no `--target`** | `Engine/Build.bat`; `MProjectBuildTask` passes it on Windows too | on Windows, Build & Run in the editor builds the editor as well, under the running editor | parse `--target` in `Build.bat` as `Build.sh` does |
+| **SDL3 and Box2D are not system headers** | `FetchContent_Declare` in `Engine/ThirdParty/ThirdParty.cmake` | a newer compiler's warning inside their headers would show in engine builds | declare both with `SYSTEM` |
+| **A moved project or engine keeps its old paths** until `--clean` | `Build.sh` configures only when `build.ninja` is missing | the cached `ENGINE_DIR` and source paths point at the old place, and the build fails with a CMake cache message | reconfigure when the cached source or engine folder differs from the current one |
+
 ### Moon Miner
 
 | Shortcut | Where | Risk | Proper fix |

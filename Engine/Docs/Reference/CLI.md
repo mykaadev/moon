@@ -13,11 +13,11 @@ Each argument that does not start with `-` is one command line, quoted as a whol
 | Option | Does |
 | --- | --- |
 | `-Scene=Scenes/Moon` | opens that scene; without it, the project's startup scene, or a new untitled scene when there is none |
-| `-Session` | reads commands from standard input, one per line, until the end or `quit`. A failed command does not stop a session |
+| `-Session` | reads commands from standard input, one per line, until the end, `quit` or `exit`; commands given as arguments are ignored. A failed command does not stop a session |
 | `-Json` | writes one JSON object per command, for tools and agents: `{"command":"…","ok":true,"message":"…","entity":"Ship"}` |
 | `-Save` | saves the scene's changes at the end, as `file.saveAll` does |
 | `-Project=File` | the project file, when the executable is not inside its project |
-| `-Verbose` | shows the log; otherwise only warnings and errors show, on standard error, so standard output holds only the results |
+| `-Verbose` | shows the whole log, with its info lines on standard output among the results; otherwise only warnings and errors show, on standard error, so standard output holds only the results |
 
 `help` lists every command by category; `help entity.create` describes one, with its inputs. Lines that start with `#` are comments, so a file of commands can explain itself:
 
@@ -37,4 +37,4 @@ Two commands help to look before changing anything: `entity.list` lists the worl
 
 ## How it is built
 
-[`engine_project`](BuildSystem.md#engine_project) makes `<Name>CLI` next to `<Name>Editor`, from a generated `main()` and the `CliProgram` module (`Engine/Source/Programs/CLI`), which calls `RunCliProgram`. Shipping builds have neither. The project's tests include `<Name>CLI.Smoke`, which runs `help`.
+[`engine_project`](BuildSystem.md#engine_project) makes `<Name>CLI` next to `<Name>Editor`, from a generated `main()` and the `CliProgram` module (`Engine/Source/Programs/CLI`), which calls `RunCliProgram`. Shipping builds have neither. The project's tests include `<Name>CLI.Smoke`, which runs `help entity.list`.

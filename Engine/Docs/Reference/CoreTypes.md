@@ -152,7 +152,7 @@ Greet("World");
 Greet(PlayerName);
 ```
 
-The text must outlive the view, and it is not null-terminated. Convert with `FString(View)` when you need to keep it.
+The text must outlive the view, and it does not always end with a null character. Convert with `FString(View)` when you need to keep it.
 
 ### Format strings
 
@@ -166,7 +166,7 @@ The text must outlive the view, and it is not null-terminated. Convert with `FSt
 | `{:08x}` | hex, 8 digits, zero-padded |
 | `{{` and `}}` | literal braces |
 
-Engine types (`FString`, `FStringView`, `FGuid`, `FAssetId`, and the [math types](CoreUtilities.md#math) `FVector`, `FVector2`, `FColor`) can be formatted directly. A wrong number of arguments is a compile error.
+Engine types (`FString`, `FStringView`, `FGuid`, `FAssetId`, and the [math types](CoreUtilities.md#math) `FVector`, `FVector2`, `FRotator`, `FColor`) can be formatted directly. Too few arguments, or a placeholder that does not fit its argument, is a compile error; extra arguments are ignored.
 
 ## Optional values: `TOptional<T>`
 
@@ -196,10 +196,10 @@ The object is destroyed with its last owner. `TUniquePtr<Derived>` converts to `
 ### `TSharedPtr<T>` and `TWeakPtr<T>`: shared ownership
 
 ```cpp
-TSharedPtr<FTexture> Texture = MakeShared<FTexture>(Size);
-TSharedPtr<FTexture> Also = Texture;          // two owners
-TWeakPtr<FTexture> Cache = Texture;           // does not keep it alive
-if (TSharedPtr<FTexture> Alive = Cache.Pin()) { ... }
+TSharedPtr<MTexture> Texture = MakeShared<MTexture>(Size);
+TSharedPtr<MTexture> Also = Texture;          // two owners
+TWeakPtr<MTexture> Cache = Texture;           // does not keep it alive
+if (TSharedPtr<MTexture> Alive = Cache.Pin()) { ... }
 ```
 
 Use shared ownership only when several parts of the code really co-own something.

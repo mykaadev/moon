@@ -99,3 +99,23 @@ TEST_CASE("Creating a project refuses bad names and existing folders")
     REQUIRE(Again.IsError());
     CHECK(Again.GetError().Message.Contains("not empty"));
 }
+
+TEST_CASE("A template without a project file fails and leaves nothing behind")
+{
+    const MTemporaryDirectory Temporary;
+    const FString Templates = WriteTinyTemplate(Temporary.GetPath());
+    REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Templates, "Tiny/__ProjectName__.project")).IsOk());
+    const FProjectTemplate Template = FProjects::FindTemplates(Templates).GetValue()[0];
+    const FString Parent = FPath::Combine(Temporary.GetPath(), "Projects");
+
+    // A new folder goes away again
+    REQUIRE(FProjects::CreateFromTemplate(Template, "Game", Parent, "/opt/Engine").IsError());
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Parent, "Game")));
+
+    // A folder that was there, empty, stays, and stays empty
+    const FString Empty = FPath::Combine(Parent, "Other");
+    REQUIRE(FFileSystem::CreateDirectories(Empty).IsOk());
+    REQUIRE(FProjects::CreateFromTemplate(Template, "Other", Parent, "/opt/Engine").IsError());
+    CHECK(FFileSystem::IsDirectory(Empty));
+    CHECK(FFileSystem::IsDirectoryEmpty(Empty));
+}

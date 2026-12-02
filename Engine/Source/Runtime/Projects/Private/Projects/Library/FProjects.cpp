@@ -139,18 +139,14 @@ TResult<void> FProjects::ValidateName(FStringView Name)
         }
     }
 
-    // Build target names that the engine already uses
+    // Build target names that the engine already uses: its modules, its programs and the
+    // libraries it registers, since a project's gameplay module takes the project's name
     static constexpr FStringView ReservedNames[] = {
-        "Core",
-        "Assets",
-        "Authoring",
-        "UI",
-        "Engine",
-        "Projects",
-        "GameProgram",
-        "Launcher",
+        "Core", "Assets", "World", "Physics2D", "UI", "Engine", "Projects",
+        "Authoring", "ProjectBuild",
+        "GameProgram", "EditorProgram", "CliProgram", "Launcher", "Insights",
         "EngineSettings",
-        "doctest",
+        "SDL3", "ImGui", "EnTT", "Box2D", "stb_truetype", "stb_vorbis", "doctest", "doctest_main",
     };
     for (const FStringView Reserved : ReservedNames)
     {
@@ -229,19 +225,27 @@ TResult<FString> FProjects::CreateFromTemplate(const FProjectTemplate& Template,
     const TResult<void> Copied = CopyTemplateFiles(Template, ProjectDirectory, ProjectName, ProjectId, EngineFolder);
     if (Copied.IsError())
     {
-        if (!bDirectoryExisted)
-        {
-            (void)FFileSystem::DeleteDirectoryRecursively(ProjectDirectory);
-        }
+        RemoveCopiedFiles(ProjectDirectory, bDirectoryExisted);
         return Copied.GetError();
     }
 
     const FString ProjectFile = FPath::Combine(ProjectDirectory, FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
     if (!FFileSystem::IsFile(ProjectFile))
     {
+        RemoveCopiedFiles(ProjectDirectory, bDirectoryExisted);
         return MakeError("The template '{}' did not produce a '{}' file. Add one to the template.", Template.Name, FPath::GetFileName(ProjectFile));
     }
     return ProjectFile;
+}
+
+void FProjects::RemoveCopiedFiles(FStringView ProjectDirectory, bool bDirectoryExisted)
+{
+    // The folder was empty or missing before, so everything in it now came from the template
+    (void)FFileSystem::DeleteDirectoryRecursively(ProjectDirectory);
+    if (bDirectoryExisted)
+    {
+        (void)FFileSystem::CreateDirectories(ProjectDirectory);
+    }
 }
 
 TResult<void> FProjects::CopyTemplateFiles(const FProjectTemplate& Template, FStringView ProjectDirectory, FStringView ProjectName, FStringView ProjectId, FStringView EngineDirectory)

@@ -15,6 +15,10 @@ TEST_CASE("Project names must be usable as folders, classes and targets")
     CHECK(FProjects::ValidateName("core").IsError());
     CHECK(FProjects::ValidateName("Assets").IsError());
     CHECK(FProjects::ValidateName("ui").IsError());
+    CHECK(FProjects::ValidateName("World").IsError());
+    CHECK(FProjects::ValidateName("physics2d").IsError());
+    CHECK(FProjects::ValidateName("EditorProgram").IsError());
+    CHECK(FProjects::ValidateName("Box2D").IsError());
 }
 
 TEST_CASE("A project descriptor survives a save and load")

@@ -1180,7 +1180,7 @@ TArray<FMenuItem> FViewport::BuildContextMenu(const FViewportData& Data, MEditor
         Items.Add(FMenus::Unavailable("Align to Grid", "Select an entity with a transform first"));
         Items.Add(FMenus::Unavailable("Reset Rotation", "Select an entity with a transform first"));
     }
-    Items.Add(FMenus::Unavailable("Snap to Floor", "Needs collision, which is not built yet", "End"));
+    Items.Add(FMenus::Unavailable("Snap to Floor", "Needs 3D collision, which is not built yet", "End"));
 
     // Folders and prefabs
     Items.Add(FMenus::Separator());

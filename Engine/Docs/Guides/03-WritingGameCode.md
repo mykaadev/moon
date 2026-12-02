@@ -131,7 +131,7 @@ In Debug and Development builds, **F1** shows the developer overlay: a menu bar,
 
 Register it in `OnStart` and unregister it in `OnShutdown`. [Guide 5](05-BuildingToolUI.md) builds panels and tool windows step by step.
 
-A debug panel shows values; it does not change tuning values such as `Speed`. Tuning values are `static constexpr` members with their unit in the comment, and settings are read-only at runtime. The [Coding Standard](../Reference/CodingStandard.md#code-and-data) explains why.
+A debug panel shows values; it does not change tuning values such as `Speed`. Tuning values are `MPROPERTY` values with defaults, which [reflection](../Reference/Reflection.md) shows in the editor and saves in scenes, and code never changes a setting: people do, through files, the command line or the console. The [Coding Standard](../Reference/CodingStandard.md#code-and-data) explains why.
 
 While the UI has keyboard focus (typing in a text field, for example), key presses do not reach `MInput`.
 

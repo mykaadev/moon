@@ -40,7 +40,7 @@ Put the rules header in the module's `Public/` folder, so the tests can include 
 2. Add a file named `<Thing>Tests.cpp`:
 
    ```cpp
-   #include "Combat/Weapon.h"
+   #include "Combat/FWeapon.h"
 
    #include <doctest/doctest.h>
 

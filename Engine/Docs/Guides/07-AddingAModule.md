@@ -12,15 +12,15 @@ You need: a project, as in [guide 2](02-CreatingAProject.md).
 Combat/
   CMakeLists.txt        one engine_module(...) call
   Public/               headers other modules may include
-    Combat/Weapon.h
+    Combat/FWeapon.h
   Private/              everything else: .cpp files and internal headers
-    Combat/Weapon.cpp
+    Combat/FWeapon.cpp
   Tests/                optional: unit tests (guide 6)
 ```
 
-Every `.h` and `.cpp` under `Public/` and `Private/` is compiled automatically. Adding a file needs no build change; it is picked up on the next build.
+Every header under `Public/` and `Private/`, and every `.cpp` under `Private/`, is compiled automatically; a module needs at least one `.cpp`. Adding a file needs no build change; it is picked up on the next build.
 
-A subfolder inside `Public/` (like `Combat/` above) is optional but keeps includes readable: `#include "Combat/Weapon.h"`.
+A subfolder inside `Public/` (like `Combat/` above) is optional but keeps includes readable: `#include "Combat/FWeapon.h"`.
 
 ## Adding a gameplay module to a project
 
@@ -70,12 +70,14 @@ Platform-only dependencies go in `LINUX_DEPS` or `WINDOWS_DEPS`.
 | --- | --- |
 | `Core` | engine types, logging, files, math, random numbers |
 | `Assets` | asset ids, `.meta` files, the asset registry, data files ([Assets](../Reference/Assets.md)) |
+| `World` | worlds, entities, components, behaviours, subsystems, scenes and prefabs ([World](../Reference/World.md)) |
+| `Physics2D` | 2D bodies, colliders and contacts ([Physics2D](../Reference/Physics2D.md)) |
 | `UI` | the UI layer: style, fonts, icons, widgets ([UI](../Reference/UI.md)); `Engine` brings it along |
 | `Engine` | application, input, rendering, the asset manager, platform services ([Engine Module](../Reference/EngineModule.md)) |
 | `Projects` | `.project` files and templates |
-| `Authoring` | tools only: asset import. A shipped game never links it |
+| `Authoring` | tools only: commands, undo and asset import. A shipped game never links it |
 | any of your modules | by its name |
-| `SDL3`, `ImGui`, `toml++`, `stb_truetype`, `doctest` | third-party libraries ([guide 8](08-AddingAThirdPartyLibrary.md) adds more) |
+| `SDL3`, `ImGui`, `toml++`, `EnTT`, `Box2D`, `stb_truetype`, `stb_vorbis`, `doctest` | third-party libraries ([guide 8](08-AddingAThirdPartyLibrary.md) adds more) |
 
 A misspelled name stops the build with a message naming the module and the dependency it could not find. [Dependency names](../Reference/BuildSystem.md#dependency-names) explains how names are found.
 

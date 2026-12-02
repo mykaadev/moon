@@ -22,7 +22,7 @@ Images are PNG files. Sounds are WAV files, which [guide 18](18-PlayingSounds.md
 Open the project in the Launcher: it [imports new content before it builds](../Reference/ProjectsAndLauncher.md#opening-a-project-step-by-step). Or import from a terminal:
 
 ```bash
-Engine/Binaries/Debug/Launcher -ImportContent=Projects/MyGame/MyGame.project
+Engine/Binaries/Development/Launcher -ImportContent=Projects/MyGame/MyGame.project
 ```
 
 Each new file gets a [`.meta` file](../Reference/Assets.md#meta-files-fassetmeta) next to it:

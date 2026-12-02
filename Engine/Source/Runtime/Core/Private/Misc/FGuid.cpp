@@ -31,12 +31,14 @@ TOptional<FGuid> FGuid::Parse(FStringView Text)
 
     uint32 Words[4] = {};
     int32 DigitCount = 0;
-    for (const char Character : Text)
+    for (int32 Index = 0; Index < Text.Len(); ++Index)
     {
-        if (Character == '-')
+        // The dashes sit only where the check above found them; anywhere else, one is not a digit
+        if (Index == 8 || Index == 13 || Index == 18 || Index == 23)
         {
             continue;
         }
+        const char Character = Text[Index];
 
         uint32 Digit = 0;
         if (Character >= '0' && Character <= '9')

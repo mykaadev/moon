@@ -22,7 +22,7 @@ You need: the engine built, as in [guide 1](01-GettingStarted.md).
 The Launcher can create a project without opening a window:
 
 ```sh
-Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=~/Games
+Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=$HOME/Games
 Engine/Build.sh --project ~/Games/MyGame --run
 ```
 
@@ -81,9 +81,9 @@ The game ends up at `MyGame/Binaries/<Configuration>/MyGame`. When it starts, it
 
 ## Moving or renaming a project
 
-- **Moving the folder** works as long as the engine stays where it was. The Launcher remembers the old path and shows *Folder not found*; select the project and press **Locate Folder…** to pick the `.project` file at its new place.
+- **Moving the folder** works as long as the engine stays where it was; build once with `--clean` afterwards, since the old build folder holds the old paths. The Launcher remembers the old path and shows *Folder not found*; select the project and press **Locate Folder…** to pick the `.project` file at its new place.
 - **Renaming** means renaming the folder, the `.project` file, the `Name` inside it, the module folder under `Source/`, and the names in both `CMakeLists.txt` files. Creating a new project and moving the code over is usually simpler.
-- **Moving the engine**: each project's `CMakePresets.json` stores the engine folder in `ENGINE_DIR`. Update it, or always build through `Engine/Build.sh`, which passes its own location.
+- **Moving the engine**: each project's `CMakePresets.json` stores the engine folder in `ENGINE_DIR`. Update it, or build through `Engine/Build.sh` with `--clean` once, which sets the build folder up again with the engine's new location.
 
 ## Next
 

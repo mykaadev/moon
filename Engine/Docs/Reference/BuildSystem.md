@@ -15,7 +15,7 @@ engine_module(Runtime
 )
 ```
 
-Creates a static library from every `.h` and `.cpp` under `Public/` and `Private/` (`Public/` headers are visible to dependents; `Private/` ones are not). If the module has a `Tests/` folder, it also creates `<Name>Tests` and registers it with CTest ([guide 6](../Guides/06-WritingTests.md)). Engine module tests build only in engine builds; project module tests always build.
+Creates a static library from the headers under `Public/` and `Private/` and the `.cpp` files under `Private/`, of which there must be at least one (`Public/` headers are visible to dependents; `Private/` ones are not; a `.cpp` under `Public/` is never compiled). If the module has a `Tests/` folder, it also creates `<Name>Tests` and registers it with CTest ([guide 6](../Guides/06-WritingTests.md)). Engine module tests build when `ENGINE_BUILD_TESTS` is on, which it is by default only in engine builds; project module tests always build.
 
 Files are found automatically. A new file is picked up on the next build without touching the CMake file.
 
@@ -23,7 +23,7 @@ Files are found automatically. A new file is picked up on the next build without
 
 ```cmake
 engine_program(Launcher
-    DEPS                  Engine Projects toml++
+    DEPS                  Engine Projects Authoring ProjectBuild toml++
     SMOKE_TEST_ARGUMENTS  -ExitAfterFrames=10 -NoSettings
 )
 ```
@@ -66,7 +66,7 @@ Code can test the configuration with `ENGINE_BUILD_DEBUG`, `ENGINE_BUILD_DEVELOP
 
 - C++26 with GCC's `-freflection` (the [reflection](Reflection.md) of `MPROPERTY` needs it).
 - `-Wall -Wextra -Wshadow`. Shadowing a member with a parameter is a warning, which is why constructor parameters are named `InValue` ([naming](CodingStandard.md#naming)).
-- Third-party libraries do not get these flags, and their headers are included as system headers, so their warnings stay out of your output.
+- Third-party libraries do not get these flags. The single-file libraries (ImGui, toml++, EnTT, stb, doctest) are included as system headers, so their warnings stay out of your output; SDL3 and Box2D are not yet, and build clean today.
 - No C++ modules or `import std`.
 
 ## `Build.sh`
@@ -80,7 +80,7 @@ Engine/Build.sh [Debug|Development|Shipping] [--project <path>] [--target <name>
 | *(none)* | Development build of the engine: libraries, Launcher, engine tests |
 | `Debug` / `Development` / `Shipping` | the configuration (default Development) |
 | `--project <path>` | build a game project instead: a `.project` file or its folder |
-| `--target <name>` | build only that target, such as the game `MoonMiner` without its editor; the editor's Build & Run uses it, so a running editor is never rebuilt under itself |
+| `--target <name>` | build only that target, such as the game `MoonMiner` without its editor; the editor's Build & Run uses it, so a running editor is never rebuilt under itself. `Build.sh` only: `Build.bat` does not take it yet |
 | `--test` | run the tests after building ([guide 6](../Guides/06-WritingTests.md#step-4-run-tests)) |
 | `--run` | start the Launcher, or the game with `--project` |
 | `--clean` | delete that configuration's build files and programs first |
@@ -93,14 +93,14 @@ The first build of a folder configures CMake (`<folder>/Intermediate/<Configurat
 
 `Engine/CMakePresets.json` and each project's `CMakePresets.json` define the same three configurations, building into the same `Intermediate/<Configuration>` folders as `Build.sh`. IDEs and the script therefore share build folders.
 
-A project's presets set `ENGINE_DIR`, the engine's location. `Build.sh` always passes its own location instead. [Guide 1](../Guides/01-GettingStarted.md#step-5-work-in-an-ide) sets up an IDE.
+A project's presets set `ENGINE_DIR`, the engine's location. `Build.sh` passes its own location when it sets up a build folder; a folder an IDE set up first keeps the IDE's, until `--clean`. [Guide 1](../Guides/01-GettingStarted.md#step-5-work-in-an-ide) sets up an IDE.
 
 ## Output folders
 
 | Folder | Content |
 | --- | --- |
 | `<root>/Intermediate/<Configuration>/` | CMake and Ninja files, object files, downloaded libraries |
-| `<root>/Binaries/<Configuration>/` | executables: Launcher, `*Tests`, the game, its editor and its CLI; and `ThirdPartyNotices.txt` |
+| `<root>/Binaries/<Configuration>/` | executables: Launcher, Insights (not in Shipping), `*Tests`, the game, its editor and its CLI; and `ThirdPartyNotices.txt` |
 
 `<root>` is the folder whose `CMakeLists.txt` was built: `Engine/` or the project folder.
 

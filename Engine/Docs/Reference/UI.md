@@ -1,6 +1,6 @@
 # UI
 
-The UI module is the engine's UI layer: one style, three fonts, an icon set and a library of widgets, on top of Dear ImGui. The Launcher, debug panels, and later the editor and Insights draw with it, so they all look and behave the same. [Guide 5](../Guides/05-BuildingToolUI.md) uses it step by step.
+The UI module is the engine's UI layer: one style, three fonts, an icon set and a library of widgets, on top of Dear ImGui. The Launcher, the editor, the Insights viewer and the debug panels draw with it, so they all look and behave the same. [Guide 5](../Guides/05-BuildingToolUI.md) uses it step by step.
 
 ## The parts
 
@@ -18,7 +18,7 @@ The UI module is the engine's UI layer: one style, three fonts, an icon set and 
 | `FUIStyles` | `UI/Library/FUIStyles.h` | makes a style for a density and scale, and picks a tone's colors from it |
 | `EUIButton`, `EUIFont`, `EUITone`, `EUIDensity`, `EUIDock`, `EUIIcon`, `FUIColumn`, `FUIChipColors`, ... | `UI/UITypes.h` | the small types the widgets take, and the icons as characters of the icon font |
 
-No ImGui type appears in these headers. The module depends on Core, and uses ImGui privately. The [Engine module](EngineModule.md) depends on it, so every application and game has it.
+No public header includes ImGui; `MUIContext` only declares two ImGui types by name in its private part. The module depends on Core, and uses ImGui privately. The [Engine module](EngineModule.md) depends on it, so every application and game has it.
 
 ## The context
 
@@ -26,7 +26,9 @@ No ImGui type appears in these headers. The module depends on Core, and uses ImG
 
 | Call | Does |
 | --- | --- |
-| `SetStyle(Style)` | changes the look, for example `FUIStyles::Make(EUIDensity::Comfortable, 1.25f)` |
+| `SetDensity(Density)`, `SetScale(Scale)` | change the look and keep it as the user's choice, in `ui.Density` and `ui.Scale` |
+| `SetStyle(Style)` | changes the look for this run only, such as in a test, for example `FUIStyles::Make(EUIDensity::Comfortable, 1.25f)`; the next density or scale change replaces it |
+| `SetDefaultLayout(Name)` | the layout the panels start with when the user has none, and that **Reset Layout** brings back; the editor sets `Level design` |
 | `SetDisplayScale(Scale)` | changes the display scale, for example on another monitor |
 | `GetStyle()`, `GetScale()` | the look, and pixels per design pixel |
 | `GetPanels()` | the [panel registry](#panels-and-layouts) |
@@ -48,7 +50,7 @@ The context travels with the ImGui context, which the coding standard accepts as
 
 ### Color tokens
 
-From the approved design. Tests check that the code matches it, and that every text color has 4.5:1 contrast on every surface that holds text.
+From the approved design. Tests check the main tokens against it, and that the Normal, Muted, Faint and status text colors have 4.5:1 contrast on every surface that holds text. The Quiet and Dim tones are below that on purpose: they are for text that may fade, such as hints.
 
 | Token | Value | Used for |
 | --- | --- | --- |
@@ -89,7 +91,7 @@ From the approved design. Tests check that the code matches it, and that every t
 | Body / mono / title / section text | 12 / 11 / 16 / 10 | 13 / 12 / 17 / 10.5 |
 | Small / small mono text | 11 / 10.5 | 11.5 / 11 |
 
-All in design pixels, multiplied by the display scale and the user's scale (`FUIStyle::Scale`: 1, 1.25 or 1.5). Text sizes are em sizes, as in design tools. The display scale is the screen's content scale without its pixel density: the UI works in window coordinates, and the renderer turns those into pixels on a high-density screen.
+All in design pixels, multiplied by the display scale and the user's scale (`FUIStyle::Scale`, from 0.5 to 3; the menus offer 1, 1.25 and 1.5). Text sizes are em sizes, as in design tools. The display scale is the screen's content scale without its pixel density: the UI works in window coordinates, and the renderer turns those into pixels on a high-density screen.
 
 ### Fonts
 
@@ -152,7 +154,7 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 | `SetNextWidth(Width)` | the width of the next field; negative leaves that much room on the right |
 | `GetButtonWidth(Label, Icon)`, `GetFieldHeight(Font)` | the width a button will take and the height of a field, for laying out rows |
 
-Fields fill the width of their panel unless `SetNextWidth` says otherwise.
+Fields fill the width of their panel unless `SetNextWidth` says otherwise; in a `BeginWindow` window they are 160 design pixels wide.
 
 ### Layout
 
@@ -168,7 +170,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `BeginGroup()` / `EndGroup()` | a block that `SameLine` treats as one widget |
 | `BeginWindow(Title, bOpen)` / `EndWindow()` | a floating panel; call `EndWindow` in every case |
 | `BeginFullWindow(Id, Surface)` / `EndFullWindow()` | the whole window as UI |
-| `BeginOverlay(Id, Position, Size, Kind, bInteractive)` / `EndOverlay()` | a window without a title bar at a fixed place; a width or height of 0 fits the content. `EUIOverlay`: `Strip` (see-through chrome with an accent edge below, the console), `Corner` (a small see-through box, the stats), `Popup` (a raised box with a rounded border, suggestions) |
+| `BeginOverlay(Id, Position, Size, Kind, bInteractive)` / `EndOverlay()` | a window without a title bar at a fixed place; a width or height of 0 makes it fit its content, on both axes. `EUIOverlay`: `Strip` (see-through chrome with an accent edge below, the console), `Corner` (a small see-through box, the stats), `Popup` (a raised box with a rounded border, suggestions) |
 | `BeginPanel(Id, Size, Surface, bBorder)` / `EndPanel()` | a region; size 0 fills the rest |
 | `PanelHeader(Title, Detail)` | the title strip of a panel |
 | `GetAvailableSize()`, `Scaled(Size)`, `MeasureText(Text)`, `MeasureText(Text, Font)`, `MeasureTextHeight(Text, Width)`, `GetLineHeight(Font)`, `GetItemSpacing()` | measurements, in screen pixels |
@@ -214,7 +216,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | `CommandLine(Command)` | "Same as running" and the command, with a copy button |
 | `Notify(Kind, Text)` | a notification in the corner |
 | `OpenConfirm(Id)`, `ConfirmDialog(Id, Title, Text, ConfirmLabel, Kind)` | a modal question; returns `Confirmed` or `Cancelled` when answered |
-| `BeginDialog(Id)` / `EndDialog()`, `DialogButtons(ConfirmLabel, Kind, bCanConfirm)` | a dialog of your own, opened with `OpenConfirm`: a title, the content, then the last row with "Enter = default · Esc = cancel", Cancel and the confirm button on the right. Enter takes the confirm button, or Cancel when the confirm button destroys something |
+| `BeginDialog(Id)` / `EndDialog()`, `DialogButtons(ConfirmLabel, Kind, bCanConfirm)` | a dialog of your own, opened with `OpenConfirm`: a title, the content, then the last row with "Enter = default · Esc = cancel", then the confirm button and Cancel on the right. Enter takes the confirm button, or Cancel when the confirm button destroys something |
 | `CloseDialog()` | closes the dialog being drawn, such as a palette after it ran a command |
 
 ### Keyboard and focus
@@ -248,6 +250,7 @@ Fields fill the width of their panel unless `SetNextWidth` says otherwise.
 | --- | --- |
 | `SUIDisabledScope(bDisabled)` | widgets are off when `bDisabled` is true |
 | `SUIFontScope(Font)` | text uses `Font` |
+| `SUIIdScope(Id)` | widgets with the same label in different rows stay apart, such as a Delete button in each row |
 
 ## Panels and layouts
 
@@ -255,18 +258,20 @@ A panel is a window that the UI draws for you, docked or floating. Register it o
 
 ```cpp
 Application.GetUI().GetPanels().Register({
-    .Id = "Debug.Output",          // unique and stable: layouts refer to it
-    .Title = "Output Log",         // the tab title
-    .Group = "Debug",              // the group in the Window menu
+    .Id = "MyGame.Stats",          // unique and stable: layouts refer to it
+    .Title = "Game Stats",         // the tab title
+    .Group = "My Game",            // the group in the Window menu
     .Icon = EUIIcon::Terminal,
-    .DefaultDock = EUIDock::Bottom,
+    .DefaultDock = EUIDock::Right,
     .bOpenByDefault = true,
     .Draw = [this]()
     {
-        DrawOutput();
+        DrawStats();
     },
 });
 ```
+
+A panel that is renamed lists its earlier ids in `OldIds`, so layouts and open states saved under them still find it.
 
 | `MUIPanelRegistry` call | Does |
 | --- | --- |
@@ -322,14 +327,14 @@ Open = ["Debug.Insights", "Debug.Stats", "MoonMiner.Run"]
 Closed = []
 ```
 
-- **The user's layout.** `MApplication` keeps it at `~/.local/share/Engine/Layouts/<Title>.toml` (Linux), writes it a second after each change and on exit, and reads it at start. Automated runs (`-ExitAfterFrames`) neither read nor write it, so screenshots show the layout they ask for. Files in the older format, with only `[Panels]`, still load.
+- **The user's layout.** `MApplication` keeps it at `~/.local/share/Engine/Layouts/<UserFileName>.toml` (Linux; the application's `UserFileName`, or its title when that is empty), writes it a second after each change and on exit, and reads it at start. Automated runs (`-ExitAfterFrames`) neither read nor write it, so screenshots show the layout they ask for. Files in the older format, with only `[Panels]`, still load.
 - **Presets.** `Default`, `Level design`, `Debug`, `Minimal` and `Insights` (the profiler over the whole window) live in `Engine/Config/Layouts/` and are compiled into every program. A preset opens the panels it names; other panels open as their description wants, and its `[Panels]` section opens and closes them by id. The panels a user opened and closed last time win over a preset's lists; on a first run, and in automated runs, the preset decides. The parts of a preset that hold no registered panel are left out, and the rest takes the space, so the editor presets also suit a game.
-- **Saved layouts.** **Save Layout as…** writes the current layout to `~/.local/share/Engine/Layouts/<Title>/<Name>.toml`; the Window menu lists it after the presets, marked "yours". The preset names are taken.
+- **Saved layouts.** **Save Layout as…** writes the current layout to `~/.local/share/Engine/Layouts/<UserFileName>/<Name>.toml`; the Window menu lists it after the presets, marked "yours". The preset names are taken.
 - **Modified.** Moving, docking, floating, opening or closing a panel marks the layout as modified; resizing does not. Choosing or saving a layout clears the mark.
-- **Unknown panels.** Ids that no registered panel has, such as the panels of a plugin that is off, stay in the file. When such a panel registers later in the session, it goes back to its place.
+- **Unknown panels.** Ids that no registered panel has, such as the panels of a plugin that is off, stay in the file. When such a panel registers later in the session, a docked one goes back to its tab stack; a floating one returns to its place the next time the layout is applied.
 - **Readable sizes.** When a layout is built, a column beside the central area is at least 280 design pixels wide and a row at least 160 high, up to half the space. A floating panel is kept inside the window.
-- `-Layout=Debug` on the command line shows the overlay with that layout, for scripts and screenshots.
+- `-Layout=Debug` on the command line shows the overlay with that layout, and `-ShowPanels=Id,Id` with those panels open and in front, for scripts and screenshots.
 
 ## What comes next
 
-Planned: menus and toolbars built from commands, keyboard shortcuts, a Details view from reflection, asset and entity pickers, background tasks with progress, and the viewport widget.
+Planned: the editor's command menus, property grid, asset and entity pickers and viewport, which live in the editor today, become UI widgets any tool can use; background tasks with progress.

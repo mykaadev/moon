@@ -1,5 +1,7 @@
 #include "Math/MRandomStream.h"
 
+#include <cmath>
+
 #include "Misc/Library/FCheck.h"
 
 MRandomStream::MRandomStream(uint64 InSeed)
@@ -26,7 +28,9 @@ float MRandomStream::Fraction()
 
 float MRandomStream::FloatInRange(float Min, float Max)
 {
-    return Min + (Max - Min) * Fraction();
+    // Rounding can land on Max itself; the value nearest below it keeps the range open at Max
+    const float Value = Min + (Max - Min) * Fraction();
+    return Value < Max || Max <= Min ? Value : std::nextafter(Max, Min);
 }
 
 int32 MRandomStream::IntInRange(int32 Min, int32 Max)

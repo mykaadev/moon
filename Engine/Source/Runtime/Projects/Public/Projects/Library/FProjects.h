@@ -29,14 +29,18 @@ public: // Functions
 
     /**
      * Creates ParentDirectory/ProjectName from Template and returns the path of the new
-     * .project file. Fails, and leaves no files behind, when the project folder already has
-     * content or a file cannot be written
+     * .project file. Fails when the name is not allowed or the project folder already has
+     * content; fails and removes what it copied when a file cannot be written or the template
+     * has no .project file
      */
     [[nodiscard]] static TResult<FString> CreateFromTemplate(const FProjectTemplate& Template, FStringView ProjectName, FStringView ParentDirectory, FStringView EngineDirectory);
 
 private:
     /** Copies Template's files into ProjectDirectory and fills in the placeholders */
     static TResult<void> CopyTemplateFiles(const FProjectTemplate& Template, FStringView ProjectDirectory, FStringView ProjectName, FStringView ProjectId, FStringView EngineDirectory);
+
+    /** Removes what a failed creation copied into ProjectDirectory, keeping the folder when it existed before */
+    static void RemoveCopiedFiles(FStringView ProjectDirectory, bool bDirectoryExisted);
 
 private: // Variables
     /** The longest project name, in characters */

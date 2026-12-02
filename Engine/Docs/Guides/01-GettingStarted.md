@@ -55,7 +55,7 @@ The [Launcher](../Reference/ProjectsAndLauncher.md#the-launcher) lists your proj
 
 ## Step 4: Play the sample
 
-Select **Sandbox** and press **Open**. When the build finishes, the game starts: move the square with the arrow keys or WASD, press F1 to toggle the debug panel, Escape to quit.
+Select **Sandbox** and press **Build & Run**. When the build finishes, the game starts: move the square with the arrow keys or WASD, press F1 to toggle the debug panel, Escape to quit.
 
 You can also build and run it from the terminal:
 

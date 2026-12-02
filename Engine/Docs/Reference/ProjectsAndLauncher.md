@@ -35,9 +35,9 @@ The name becomes a folder, a C++ class prefix (`MSandboxGame`), a module and the
 - start with a letter;
 - contain only letters, digits and underscores;
 - be at most 32 characters;
-- not be a name the engine build already uses (`Core`, `Engine`, `Projects`, `GameProgram`, `Launcher`, ...), compared without regard to case.
+- not be a name the engine build already uses (`Core`, `World`, `Engine`, `GameProgram`, `Launcher`, `Box2D`, ...), compared without regard to case.
 
-`FProjects::ValidateName(Name)` applies these rules and explains what is wrong. The reserved names are the [engine's modules](Architecture.md#modules) and programs.
+`FProjects::ValidateName(Name)` applies these rules and explains what is wrong. The reserved names are the [engine's modules](Architecture.md#modules), its programs and the libraries it registers, since the project's gameplay module takes the project's name.
 
 ## Project layout
 
@@ -75,7 +75,7 @@ Every other file is copied into the new project. While copying:
 | file contents | `{{ProjectId}}` | a new GUID |
 | file contents | `{{EngineDirectory}}` | the absolute path of the engine folder |
 
-Creating a project fails, without leaving files behind, when the name is invalid or the target folder already has content.
+Creating a project fails when the name is invalid or the target folder already has content. When a file cannot be written, or the template has no `.project` file, it fails and removes what it copied.
 
 ### Making a new template
 
@@ -83,7 +83,7 @@ Creating a project fails, without leaving files behind, when the name is invalid
 2. Change `Name` and `Description` in its `Template.toml`.
 3. Add or change files, using the placeholders above.
 
-The Launcher lists it immediately, and `-Template=<YourTemplate>` selects it from the command line. An engine test checks that the Blank template produces a loadable project with no placeholders left over; consider doing the same for yours.
+The Launcher lists it immediately, and `-Template=<Name>`, the `Name` in its `Template.toml`, selects it from the command line. An engine test checks that the Blank template produces a loadable project with no placeholders left over; consider doing the same for yours.
 
 ## The Launcher
 
@@ -99,9 +99,9 @@ The sidebar shows the engine's version and build, switches between the views and
 | --- | --- |
 | **Projects** | the recent projects, most recent first, with a search field; each row shows a status chip (*Built · Development*, *Not built*, *Building…*, *Build failed* or *Folder not found*) and when it was last opened (*Today, 18:52*, *Yesterday*, *3 days ago*). Selecting one shows its details: a picture area, id, version, startup data, folder. The configuration control picks Debug, Development or Shipping. **Build & Run** builds and starts the game (double-clicking a row does the same); for a missing folder, **Locate Folder…** asks for the moved `.project` file and the list follows it. **Open in Editor** builds the project and starts its [editor](Editor.md) instead (from a Development build when Shipping is chosen, since Shipping has no editor). The **⋯** menu has **Show in Folder** and **Remove from List**, which forgets the project after a confirmation; the files stay. **Open Other…** picks any `.project` file. The **Output** panel shows the build state, a progress bar read from the build's `[step/steps]` lines, and the build log, colored by line. |
 | **New Project** | template cards with a picture, the name (checked as you type: the name rules, a project of the same name, a folder that already exists), the folder, an optional description, the tree of files it will create, and **Create Project**. A new project shows "Created …" in Output. |
-| **Templates** | the available templates; clicking one starts a new project from it. |
+| **Templates** | the available templates; each card's **Use This Template** opens New Project with it. |
 
-Every action shows its command-line twin under "Same as running", with a copy button: the build command for a project, and the `-NewProject` command for a new one. Notifications in the corner report a finished build, a failed build, or an error.
+Every action shows its command-line twin under "Same as running", with a copy button: the build command for a project, and the `-NewProject` command for a new one. Notifications in the corner report a failed build, an error, or a copied command; a build that succeeds starts its program and closes the Launcher.
 
 The details sit beside the list in wide windows and below it in narrow ones.
 
@@ -121,7 +121,7 @@ The Launcher remembers recent projects and when each was last opened, the last f
 ~/.local/share/Engine/Launcher.toml       (Linux)
 ```
 
-On first start with no recent projects, it adds the projects found in the `Projects/` folder next to `Engine/`.
+Whenever it starts with no recent projects, it adds each `Projects/<Folder>/<Folder>.project` next to `Engine/`.
 
 ### Command line
 
@@ -147,7 +147,7 @@ On first start with no recent projects, it adds the projects found in the `Proje
 | `SProjectBrowser` | Launcher | draws the window (sidebar, Projects, New Project, Templates) from the data and hands every click and edit to `FProjectBrowser` |
 | `FLauncherSettings` | Launcher | what the launcher remembers between runs: recent projects, when each was opened, the last new-project folder and the build configuration |
 | `FLauncherSettingsFile` | Launcher | reads and writes `FLauncherSettings` as a TOML file, and keeps its recent list |
+| `MProjectBuildTask` | ProjectBuild | import content, build, then start the game, the editor or nothing; the Launcher's Build & Run and Open in Editor, and the editor's Build & Run, use it |
+| [`FAssetImporter`](Assets.md#importing-fassetimporter) | Authoring | create the `.meta` files of new content |
 
 The launcher's own code follows the [tool layout](CodingStandard.md#module-layout): `Private/ProjectBrowser/` holds `Data/`, `Library/` and `UI/`. A program has no `Public/` folder, since nothing links against it.
-| `MProjectBuildTask` | ProjectBuild | import content, build, then start the game, the editor or nothing; the Launcher's Open and the editor's Build & Run use it |
-| [`FAssetImporter`](Assets.md#importing-fassetimporter) | Authoring | create the `.meta` files of new content |

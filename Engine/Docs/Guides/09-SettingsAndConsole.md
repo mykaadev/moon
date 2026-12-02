@@ -104,8 +104,9 @@ void MMyGame::OnShutdown(MApplication& Application)
 A command runs code with the words typed after its name:
 
 ```cpp
+#if !ENGINE_BUILD_SHIPPING
 Application.GetConsole().RegisterCommand({
-    .Name = "show paths",
+    .Name = "toggle paths",
     .Description = "Show or hide the enemies' paths: MyGame.ShowPaths",
     .Run = [this, &Settings = Application.GetSettings()](MConsole& Console, TArrayView<const FString>)
     {
@@ -113,9 +114,12 @@ Application.GetConsole().RegisterCommand({
         Console.Print(FString::Format("Paths {}.", ShowPaths.Get() ? "on" : "off"), EConsoleTone::Success);
     },
 });
+#endif
 ```
 
-Remove it in `OnShutdown` with `Application.GetConsole().UnregisterCommand("show paths")`. A name can have several words, such as `give ore`; the console picks the longest name that the typed words start with, and passes the rest as arguments. Moon Miner's `show colliders` is a complete example.
+Remove it in `OnShutdown` with `Application.GetConsole().UnregisterCommand("toggle paths")`, inside the same `#if`, since the setting it uses exists only outside Shipping. A name can have several words, such as `give ore`; the console picks the longest name that the typed words start with, and passes the rest as arguments. Pick names the engine does not use: `help` lists them. The engine's `slomo`, which sets `p.TimeScale`, is a complete example.
+
+To draw something on demand, such as the paths themselves, a [debug drawing](../Reference/DebugDraw.md) category is often simpler than a command: the engine's `show` switches it, and the editor's viewport lists it.
 
 ## Step 6: Run commands at start
 

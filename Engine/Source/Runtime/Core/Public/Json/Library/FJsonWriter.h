@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 #include "Json/JsonTypes.h"
 
-// Writes JSON text on one line, as tools and agents read it: the CLI's results, and later the
-// test reporter, trace exports and the MCP adapter. Values are written first, then put in
+// Writes JSON text on one line, as tools and agents read it: the CLI's results and trace
+// exports, and later the test reporter and the MCP adapter. Values are written first, then put in
 // arrays and objects
 //
 //     const FString Line = FJsonWriter::Object({{"command", FJsonWriter::String(Command)}, {"ok", FJsonWriter::Bool(true)}});

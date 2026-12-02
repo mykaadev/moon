@@ -8,7 +8,7 @@ You need: a game class, as in [guide 3](03-WritingGameCode.md).
 
 ## Step 1: A debug panel
 
-In Debug and Development builds, **F1** shows the developer overlay: a menu bar, and the panels docked around the game. The engine brings three panels, **Stats**, **Output Log** and **Insights**. Add your own in `OnStart`, and remove it in `OnShutdown`:
+In Debug and Development builds, **F1** shows the developer overlay: a menu bar, and the panels docked around the game. The engine brings five panels: **Stats** and **Output Log**, open at first, and **Insights**, **Console Variables** and **Input**. Add your own in `OnStart`, and remove it in `OnShutdown`:
 
 ```cpp
 #include "UI/Widgets/SUI.h"
