@@ -42,10 +42,13 @@ MyGame/
     MyGame/                   the gameplay module
       CMakeLists.txt          one engine_module(...) call
       Private/
-        MyGameGame.cpp        MMyGameGame: your game class
+        Game/
+          MMyGameGame.h       MMyGameGame: your game class
+          MMyGameGame.cpp     its code
 ```
 
 - `Source/MyGame` is a [module](../Reference/Architecture.md#modules): a folder of code that builds into one library. Its `CMakeLists.txt` is one [`engine_module`](../Reference/BuildSystem.md#engine_module) call. [Guide 7](07-AddingAModule.md) adds more modules.
+- Code is grouped in areas, such as `Game/`, as the [module layout](../Reference/CodingStandard.md#module-layout) describes; as the game grows, each system gets an area of its own.
 - `Content/` holds your game's assets. [Guide 4](04-AddingContent.md) adds some.
 
 The game class starts like this:

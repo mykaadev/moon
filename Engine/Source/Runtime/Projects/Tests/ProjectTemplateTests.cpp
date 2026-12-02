@@ -72,7 +72,7 @@ TEST_CASE("The engine's Blank template creates a loadable project")
     CHECK(FProjects::LoadDescriptor(ProjectFile.GetValue()).IsOk());
 
     const FString ProjectDirectory = FPath::GetDirectory(ProjectFile.GetValue());
-    CHECK(FFileSystem::IsFile(FPath::Combine(ProjectDirectory, "Source/BlankCheck/Private/MBlankCheckGame.cpp")));
+    CHECK(FFileSystem::IsFile(FPath::Combine(ProjectDirectory, "Source/BlankCheck/Private/Game/MBlankCheckGame.cpp")));
 
     // No placeholder may survive in any created file
     const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ProjectDirectory, true);

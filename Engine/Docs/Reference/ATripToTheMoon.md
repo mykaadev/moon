@@ -126,7 +126,7 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
 
 `MApplication::Run` first loads the project's [startup scene](Scenes.md#the-startup-scene) into the world with `LoadScene`, when the project file names one. Moon Miner's is `Scenes/Moon`, made in the editor: a `Camera`, a `View` whose `FMoonMinerViewComponent` points at the camera with an [entity reference](Scenes.md#entity-ids-and-references) and holds the framing, both in the Outliner folder `Setup`, and the scene's [World Settings](Scenes.md#world-settings), whose background the application uses as the clear color. Then it calls `Client.OnStart(*this)` once, before the first frame. This is where a game sets itself up. `MMoonMinerGame::OnStart` does it in this order:
 
-1. `FMoonMinerContent::Load` ([FMoonMinerContent.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/Content/Library/FMoonMinerContents.cpp)) reads the sprite and font ids from the startup data, checks each sprite, and loads the fonts.
+1. `FMoonMinerContents::Load` ([FMoonMinerContents.cpp](../../../Projects/MoonMiner/Source/MoonMiner/Private/Content/Library/FMoonMinerContents.cpp)) reads the sprite and font ids from the startup data, checks each sprite, and loads the fonts.
 2. `SetUpInput` calls `Application.AddInputActions` with the id at `Input.Actions`. The asset manager loads the [`.input` file](Input.md#the-input-file), and `MInput` adds its contexts and actions. The game keeps the ids of Quit, Start, Turn, Thrust, Brake and Mine, and activates the `Game` context.
 3. It adds the [behaviours](World.md#behaviours-and-tick-groups) to the application's world, finds its [session subsystem](World.md#subsystems), and finds the camera through the scene's view:
 
@@ -156,7 +156,7 @@ Back in `RunGameProgram`, `RegisterComponentsFunction` runs first: `RegisterGame
 
 `AddBehaviours` adds three `PrePhysics` behaviours (clock, ship, field), which steer the bodies, and three `PostPhysics` behaviours (hits, laser, oxygen), which read where the [physics](Physics2D.md) put them, in the order the rules run. The look behaviour comes after them in `PostPhysics`. `Reset` makes the ship a dynamic body, the rocks kinematic bodies, the debris kinematic sensors, and four walls at the world's edge. `MMoonMinerRecords` keeps the best score. It lives in the application's session, not in the world, so in the editor it is already there when Play starts a second time, and the best score carries over. Nothing has stepped yet: `OnStart` only fills the world. When something fails, `OnStart` calls `RequestExit(1)` and returns, and the loop never starts.
 
-[Sandbox](../../../Projects/Sandbox/Source/Sandbox/Private/MSandboxGame.cpp) is the short version: its `OnStart` sets the clear color, registers a panel and shows the overlay. It never touches the world, which stays empty; the application still steps and draws it every frame.
+[Sandbox](../../../Projects/Sandbox/Source/Sandbox/Private/Game/MSandboxGame.cpp) is the short version: its `OnStart` sets the clear color, registers a panel and shows the overlay. It never touches the world, which stays empty; the application still steps and draws it every frame.
 
 ### Adding a behaviour
 

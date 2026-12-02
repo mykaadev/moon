@@ -446,7 +446,7 @@ FString FProjectBrowser::GetNewProjectTree(const FProjectBrowserData& Data)
         "\xE2\x94\x9C\xE2\x94\x80 Content/\n"
         "\xE2\x94\x94\xE2\x94\x80 Source/{0}/\n"
         "   \xE2\x94\x9C\xE2\x94\x80 CMakeLists.txt\n"
-        "   \xE2\x94\x94\xE2\x94\x80 Private/M{0}Game.cpp   class M{0}Game",
+        "   \xE2\x94\x94\xE2\x94\x80 Private/Game/M{0}Game.h, .cpp   class M{0}Game",
         Name);
 }
 
