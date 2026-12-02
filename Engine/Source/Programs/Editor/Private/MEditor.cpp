@@ -189,7 +189,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     Application = nullptr;
 }
 
-void MEditor::Play()
+void MEditor::Play(bool bSimulate, TOptional<FVector> Start)
 {
     if (Game.IsValid())
     {
@@ -216,10 +216,31 @@ void MEditor::Play()
         FLog::Error(LogEditor, "The scene cannot be copied into the play world: {}", Copied.GetError().Message);
     }
 
+    Application->SetPlayStart(Start);
     Game = CreateGame();
     ENGINE_CHECKF(Game.IsValid(), "CreateGame() returned nothing for the project '{}'.", ProjectName);
-    FLog::Info(LogEditor, "Playing {}.", ProjectName);
+    FLog::Info(LogEditor, "{} {}.", bSimulate ? "Simulating" : "Playing", ProjectName);
     Game->OnStart(*Application);
+    SetEjected(bSimulate);
+}
+
+void MEditor::SetEjected(bool bInEjected)
+{
+    bEjected = Game.IsValid() && bInEjected;
+    Application->GetInput().SetActionsMuted(bEjected);
+}
+
+float MEditor::GetTimeScale() const
+{
+    return Application->GetTimeScale();
+}
+
+void MEditor::SetTimeScale(float Scale)
+{
+    if (const TResult<void> Set = Application->GetSettings().SetValue("p.TimeScale", FString::Format("{}", Scale), ESettingLayer::Console); Set.IsError())
+    {
+        FLog::Warning(LogEditor, "{}", Set.GetError().Message);
+    }
 }
 
 void MEditor::TogglePause()
@@ -255,6 +276,8 @@ void MEditor::Stop()
     Application->SetWorldRunning(true);
     Game.Reset();
     bPaused = false;
+    SetEjected(false);
+    Application->SetPlayStart({});
     Selected.SetNum(0);
     FLog::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectName);
 }
@@ -825,14 +848,52 @@ void MEditor::RegisterCommands()
         .Id = "play.start",
         .Title = "Play in Editor",
         .Category = "Play",
-        .Description = "Runs the game in the viewport, in a world of its own. The edit world stays as it is.",
+        .Description = "Runs the game in the viewport, in a world of its own. The edit world stays as it is. --simulate runs it without the game's controls, with the view free; --here starts the player in the middle of the view.",
         .Shortcut = "Alt P",
+        .Inputs = {{.Name = "simulate", .Type = "bool", .Description = "Run the world without giving the game its controls"}, {.Name = "here", .Type = "bool", .Description = "Start the player in the middle of the view"}},
         .CanRun = [this]()
         { return !IsPlaying(); },
+        .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        {
+            const auto IsOn = [&Arguments](FStringView Name)
+            {
+                const FString* const Value = Arguments.Find(Name);
+                return Value != nullptr && *Value != "false";
+            };
+            const bool bSimulate = IsOn("simulate");
+            Play(bSimulate, IsOn("here") ? TOptional<FVector>(GetViewCenter()) : TOptional<FVector>());
+            return FCommandResult{.Message = FString::Format("{} {}.", bSimulate ? "Simulating" : "Playing", ProjectName)};
+        },
+    });
+    Commands->Register({
+        .Id = "play.eject",
+        .Title = "Eject or Possess",
+        .Category = "Play",
+        .Description = "While the game plays, leaves its camera for the editor's free view, muting its controls; again, gives the game its view and controls back.",
+        .Shortcut = "F8",
+        .CanRun = [this]()
+        { return IsPlaying(); },
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
-            Play();
-            return FCommandResult{.Message = FString::Format("Playing {}.", ProjectName)};
+            SetEjected(!bEjected);
+            return FCommandResult{.Message = bEjected ? FString("Ejected: the view is free, and the game's controls are muted.") : FString("Possessed: the game has its view and controls.")};
+        },
+    });
+    Commands->Register({
+        .Id = "play.timeScale",
+        .Title = "Set Time Scale",
+        .Category = "Play",
+        .Description = "Sets how fast game time runs, for this run of the editor: 0.5 is half speed, 1 is normal.",
+        .Inputs = {{.Name = "scale", .Type = "number", .bRequired = true, .Description = "From 0 to 10"}},
+        .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        {
+            const TOptional<double> Scale = Arguments.Find("scale")->ToDouble();
+            if (!Scale.IsSet() || Scale.GetValue() < 0.0 || Scale.GetValue() > 10.0)
+            {
+                return MakeError("The time scale must be a number from 0 to 10, not '{}'.", *Arguments.Find("scale"));
+            }
+            SetTimeScale(static_cast<float>(Scale.GetValue()));
+            return FCommandResult{.Message = FString::Format("Time scale {}.", GetTimeScale())};
         },
     });
     Commands->Register({

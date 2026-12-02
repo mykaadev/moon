@@ -22,6 +22,9 @@ public: // Functions
     /** The build configurations, for the bar's configuration menu */
     [[nodiscard]] static TArray<FMenuItem> BuildConfigurationItems(class MEditor& Editor);
 
+    /** The play options beside Play: play in the viewport, simulate, play from here, eject, and the time scale */
+    [[nodiscard]] static TArray<FMenuItem> BuildPlayOptions(class MEditor& Editor);
+
     /** Runs what was chosen in one of the main window's menus */
     [[nodiscard]] static FMenus::FRunResult RunMenuItem(class MEditor& Editor, const FMenuItem& Item);
 

@@ -146,7 +146,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
     const FPlayControlsView Play = FMainWindow::GetPlayControls(Editor);
     const float PlayWidth = FMath::Max(SUI::GetButtonWidth(Play.PlayLabel, Play.PlayIcon), SUI::Scaled(66.0f));
     const float IconWidth = SUI::GetFieldHeight();
-    const float GroupWidth = PlayWidth + IconWidth * 2.0f + SUI::GetItemSpacing().X * 2.0f + SUI::Scaled(8.0f);
+    const float GroupWidth = PlayWidth + IconWidth * 3.0f + SUI::GetItemSpacing().X * 3.0f + SUI::Scaled(8.0f);
     SUI::SameLine();
     SUI::AlignCenter(GroupWidth + EndWidth);
 
@@ -158,6 +158,18 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
         FMainWindow::PressPlay(Editor);
     }
     SUI::Tooltip(Play.PlayTooltip);
+    SUI::SameLine(2.0f);
+    SUI::AlignMiddle(SUI::GetFieldHeight());
+    if (SUI::ToolButton("", EUIIcon::ChevronDown, EUITone::Muted))
+    {
+        SUI::OpenPopupMenu("Toolbar.PlayOptions");
+    }
+    SUI::Tooltip("Play options: simulate, play from here, eject, time scale");
+    if (SUI::BeginPopupMenu("Toolbar.PlayOptions"))
+    {
+        DrawMenu(FMainWindow::BuildPlayOptions(Editor));
+        SUI::EndPopupMenu();
+    }
     SUI::SameLine(2.0f);
     {
         const SUIDisabledScope Disabled(!Play.bCanStep);

@@ -39,7 +39,7 @@ Click in the viewport, then press **Enter** and fly with the arrow keys: while t
 
 Press **Pause**. The game stops; select the ship in the Outliner, and Details shows its components, Moon Miner's own Ship component included, with the ship's position, velocity and controls. Press **Step** (the button next to Resume) a few times: each press runs one fixed step, so the ship moves a sixtieth of a second at a time. Move a rock in Details; it jumps there at once. Press **Resume** to let the game run again; the rock goes back, because Moon Miner keeps its own positions and writes them into the world every step.
 
-The console works here as in a game: press **`** and type `play.pause`, `play.step`, `play.stop` or `play.start`; **Esc** stops the game too.
+The console works here as in a game: press **`** and type `play.pause`, `play.step`, `play.stop` or `play.start`; **Esc** stops the game too. Press **F8** while it plays to leave the game's camera and look around freely, and F8 again to take the controls back; the arrow beside Play has Simulate, Play from Here and the time scale ([Play options](../Reference/Editor.md#play-options)).
 
 ## Step 6: Stop
 

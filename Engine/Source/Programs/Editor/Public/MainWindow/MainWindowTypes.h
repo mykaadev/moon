@@ -25,6 +25,7 @@ enum class EMainWindowAction : uint8
     FocusPanel,    // Value: the panel's id
     ToggleContent,
     SetConfiguration, // Value: Debug, Development or Shipping
+    SetTimeScale,  // Value: the scale, such as 0.5
     OpenDocument,  // Value: the path in the engine's folder
     OpenPalette,
     ShowAbout,

@@ -222,6 +222,9 @@ private: // Variables
     /** The seed of the next run */
     uint64 NextSeed = 1;
 
+    /** Where each run starts the ship, when the editor plays from a place in the view; unset for the base */
+    TOptional<FVector2> ShipStart;
+
     /** The best score of the session, which outlives the game's world */
     MMoonMinerRecords* Records = nullptr;
 

@@ -116,6 +116,20 @@ The Instances panel (Scene > Instances) lists the instances of the prefab in the
 
 **Ctrl Z** undoes the last change to the edit world and **Ctrl Y** makes it again; the Edit menu names what they take back. **Ctrl K**, or **Run a command…** in the menu bar, opens the command palette: type part of a command's title or id, choose it with the arrows, type its inputs if it needs them, and press Enter. The History panel lists each change with who made it (You, or the Console), how many commands it ran and when; a click shows the commands. [Commands and Undo](Commands.md) lists every command and shortcut.
 
+## Play options
+
+The arrow beside **Play** opens the play options:
+
+- **Play in Viewport**: the game, through its own camera, with its controls.
+- **Simulate**: the game's world runs, but the game gets no controls: its input actions are muted, and the view stays the editor's, to watch, select and move entities in the play world.
+- **Play from Here**: the game is asked to start its player in the middle of the view, through `Application.GetPlayStart()`; Moon Miner starts its ship there.
+- **Eject** (F8), while the game plays: the view leaves the game's camera where it was and moves freely, with picking and the gizmo on the play world, and the game's controls are muted. **Possess** (F8 again) gives the game its view and controls back.
+- **Time Scale**: 0.1× to 2× game time, the setting `p.TimeScale`, for this run of the editor; the play stats show it as speed.
+
+## Piloting a camera
+
+**Pilot** on the viewport's right-click menu, with a camera entity selected, or `view.pilot --entity=Camera`, looks through the camera: the view takes its place and fits its View Size to the picture's shorter side. Moving or zooming the view then moves the camera, through `property.set`, once each drag or turn of the wheel ends, so each move undoes. The strip above the tools says which camera moves, with **Stop Piloting**.
+
 ## The changed mark
 
 A row whose value changed, or that is not saved yet, has one mark: a blue dot over the row's left edge, always the same few pixels in from the panel's edge, so the marks of every panel line up. It takes no room of its own: in the Outliner, whose rows reach the panel's edges, it lies over the start of the row; in Details, the strip between the panel's edge and the rows takes the row's stripe, selection and hover colors, and the mark lies on it. Outliner rows show it for entities with unsaved changes; Details shows it for each property that differs from its default (or from its prefab, for an instance) and for each component that has such a property; Project Settings and Console Variables show it for each setting a layer changed. It never moves the row's content, and no count or badge repeats it. `SUI::MarkRowChanged()` draws it ([UI](UI.md#tables-properties-logs-tabs)).
@@ -167,6 +181,9 @@ Every [command](Commands.md#the-editors-commands) runs from the console by its i
 | `play.pause` | | Pause, or let the game run again |
 | `play.step` | | while paused, one fixed step |
 | `play.stop` | Esc | Stop; Esc works even while the game has the keyboard |
+| `play.start --simulate`, `play.start --here` | | Simulate; Play from Here |
+| `play.eject` | F8 | Eject from the game's camera, or Possess it again |
+| `play.timeScale --scale=0.5` | | how fast game time runs |
 
 `select <name>` selects the first entity of the shown world with that name, and `select Rock, Ship` several, the last one primary; selecting changes nothing, so it is a console command only.
 

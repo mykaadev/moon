@@ -77,6 +77,8 @@ Games never write this: the game program does it for them ([how a game is built]
 | `GetFrameRate()` | frames per second, measured over the last half second (0 before that) |
 | `GetFixedDeltaTime()` | seconds per fixed step |
 | `GetFixedStepAlpha()` | 0..1, progress towards the next fixed step, for smooth drawing |
+| `GetTimeScale()` | game time for each second of real time, the setting `p.TimeScale` |
+| `SetPlayStart(Location)`, `GetPlayStart()` | where the game is asked to start its player, such as by the editor's Play from Here; unset for the game's own start. A game with a player reads it in `OnStart`, as Moon Miner starts its ship there |
 | `RequestExit(ExitCode = 0)` | finish this frame, then leave `Run`. A nonzero code reports a failure: `Run` returns the first one, so [smoke tests](../Guides/06-WritingTests.md#smoke-tests) catch it |
 | `GetPlatformWindow()` | the SDL window, for platform code inside the engine |
 

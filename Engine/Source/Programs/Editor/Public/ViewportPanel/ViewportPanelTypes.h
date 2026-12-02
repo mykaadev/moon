@@ -219,6 +219,9 @@ struct FSceneStripView final
 
     /** True when + can open another scene */
     bool bCanOpenOther = false;
+
+    /** The name of the camera entity the view pilots; empty when it pilots none */
+    FString Piloted{};
 };
 
 // A tool's button

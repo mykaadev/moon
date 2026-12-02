@@ -12,6 +12,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | File, Edit, Window, View, Entity, Build, Tools, Help | Main, PanelsLayouts | Built (pass 1) |
 | View: density, UI scale | PanelsLayouts | Built (pass 1), with the drawer |
 | Play or Pause, Step, Stop, with Alt P and Esc | Main | Built |
+| Play options: Simulate, Play from Here, Eject and Possess (F8), time scale | Audit | Built (editor pass 4). Play in a new window is not built: the application draws one window |
 | Run a command… Ctrl K | Main | Built |
 | Agent chip ("Agent · idle") | Main | Built (pass 1): "Agent · off" until the CLI's session mode exists; it opens the Agent Session panel of the Commands board |
 | Insights | Main | Built |
@@ -43,7 +44,8 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Grid and axes | Main | Built |
 | Camera frame with "Camera · 1920 × 1080" | Main | Built (pass 2) |
 | Icons for cameras (and lights in 3D) | Main | Built (pass 2) for cameras; lights come with 3D |
-| Play banner and stats (fps, fixed steps, frame, entities, draws) | Main | Built (pass 2) |
+| Play banner and stats (fps, fixed steps, frame, entities, draws) | Main | Built (pass 2); speed since editor pass 4 |
+| Pilot a camera entity (Pilot Camera Here) | ContextMenus | Built (editor pass 4), as Pilot on the right-click menu and `view.pilot` |
 | Navigation gizmo and the view menu (Perspective, Top, Bottom, Front, Back, Right, Left) | Main | Built (pass 2), with keys 5, 7, 1, 3 and Ctrl; hidden while the game plays through its own camera |
 | Navigation hint ("drag: pan · wheel: zoom") | Main | Built (pass 2) |
 

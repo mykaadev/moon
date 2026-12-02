@@ -127,6 +127,15 @@ public: // Functions
      */
     [[nodiscard]] float GetFixedStepAlpha() const { return FixedStepAccumulator / GetFixedDeltaTime(); }
 
+    /** Game time for each second of real time: the setting p.TimeScale */
+    [[nodiscard]] float GetTimeScale() const { return TimeScaleSetting.Get(); }
+
+    /** Asks the game to start its player at Location, as an editor's Play from Here does; nothing for the game's own start */
+    void SetPlayStart(TOptional<FVector> Location) { PlayStart = Location; }
+
+    /** Where the game is asked to start its player; unset for the game's own start. A game that has a player reads it as it starts */
+    [[nodiscard]] const TOptional<FVector>& GetPlayStart() const { return PlayStart; }
+
     /** The platform window, for platform services such as native dialogs */
     [[nodiscard]] struct SDL_Window* GetPlatformWindow() const { return Window; }
 
@@ -191,6 +200,9 @@ private: // Variables
 
     /** p.TimeScale: game time for each second of real time, a cheat */
     TSetting<float> TimeScaleSetting;
+
+    /** Where the game is asked to start its player, or unset */
+    TOptional<FVector> PlayStart;
 
     /** audio.Volume: how loud every sound plays, from 0 to 1 */
     TSetting<float> VolumeSetting;

@@ -211,6 +211,18 @@ void MInput::UpdateActions(float DeltaTime)
             Current.GamepadAxes[Index] = bVertical ? -Value : Value;
         }
     }
+
+    // Muted actions see devices at rest, so held actions end as if released
+    if (bActionsMuted)
+    {
+        FInputDeviceState Idle = Current;
+        Idle.Keys.Fill(false);
+        Idle.MouseButtons.Fill(false);
+        Idle.GamepadButtons.Fill(false);
+        Idle.GamepadAxes.Fill(0.0f);
+        Actions.Update(Idle, Idle, DeltaTime);
+        return;
+    }
     Actions.Update(Current, Previous, DeltaTime);
 }
 

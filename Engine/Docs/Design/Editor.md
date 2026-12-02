@@ -1,6 +1,6 @@
 # The editor, step 6
 
-**Status:** in progress: passes 1, 2 and 3 are built. Roadmap step 6 grows the [editor shell](EditorShell.md) into the editor: one editor for 2D and 3D, gizmos, play in the editor, and asset editors in document tabs. Exit test: the editor and the command-line tool edit the same documents through the same commands.
+**Status:** in progress: passes 1 to 4 are built. Roadmap step 6 grows the [editor shell](EditorShell.md) into the editor: one editor for 2D and 3D, gizmos, play in the editor, and asset editors in document tabs. Exit test: the editor and the command-line tool edit the same documents through the same commands.
 
 Much of the step's surface was built with the foundations: the viewport with its tools, navigation gizmo and view menu, the Outliner, Details from reflection, the Content Browser, Play with Pause and Step, the command palette and History ([editor review](UI/EditorReview.md)). This page orders what is left, from the design canvas's audit and its boards.
 
@@ -54,4 +54,17 @@ Built: [Prefab tabs](../Reference/Editor.md#prefab-tabs), [the Instances panel](
 | How are overrides listed? | `FPrefabCommands::ListOverrides` compares each property as text, after mapping the prefab's references to the instance's ids | the scene file already saves overrides as text differences; one way to compare keeps both in step |
 | What do Revert and Apply act on? | one value, through `--path` on the existing commands, run on the scene's history whichever tab is active | the Instances panel's rows are single values; the console and agents get the same power |
 | Which board elements wait? | Simulate | it needs a physics step for a world that is not the game's; it comes with play options (pass 4) |
+
+## Pass 4: play options and piloting
+
+Built: [Play options](../Reference/Editor.md#play-options) and [Piloting a camera](../Reference/Editor.md#piloting-a-camera) describe the result.
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What is Simulate? | Play that starts ejected: the game runs, its actions are muted, the view is the editor's | one mechanism, Eject, serves both; the game needs no simulate mode of its own |
+| How are the game's controls taken away? | `MInput::SetActionsMuted`: actions read as idle, raw devices still update | games read actions; the developer tools' keys read raw devices and must keep working |
+| How does a game learn where to start? | `MApplication::SetPlayStart`, which the game may read in `OnStart` | the engine cannot know what a game's player is; a game without one ignores it |
+| Where does the free view start after Eject? | where the game's camera was, when it had shown; Simulate keeps the editor's view | the place being looked at stays put, as in Unreal |
+| How does piloting change the camera? | `property.set` on the camera's location and View Size when a drag or wheel turn ends | moves undo, and the console, the tool and agents see the same commands |
+| What waits? | the prefab tab's Simulate; a new-window Play | each needs a second world stepped or drawn outside the game's, which the application has one of |
 

@@ -95,18 +95,19 @@ void SViewportPanel::Draw()
     {
         Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
     }
-    const bool bPlaying = Editor.IsPlaying();
-    if (bPlaying)
-    {
-        DrawPlayOverlay(Canvas, Size);
-    }
-    else
+    // The game through its camera; or the editor's view, of the play world too while ejected
+    const bool bViewingGame = Editor.IsViewingGame();
+    if (!bViewingGame)
     {
         DrawOverlays(Canvas, Size);
     }
+    if (Editor.IsPlaying())
+    {
+        DrawPlayOverlay(Canvas, Size);
+    }
 
     // The gizmo takes the mouse first, then the navigation gizmo, then the camera and the selection
-    const bool bOverNavigation = !bPlaying && DrawNavigation(Canvas, Size);
+    const bool bOverNavigation = !bViewingGame && DrawNavigation(Canvas, Size);
     const FViewportInput Input{
         .Mouse = Canvas.GetMousePosition(),
         .Delta = Canvas.GetMouseDelta(),
@@ -123,6 +124,7 @@ void SViewportPanel::Draw()
     {
         SUI::OpenPopupMenu("Viewport.Context");
     }
+    FViewport::UpdatePilot(Data, Editor, Input.bDraggingRight || Input.bDraggingMiddle);
     if (SUI::BeginPopupMenu("Viewport.Context"))
     {
         DrawMenu(FViewport::BuildContextMenu(Data, Editor));
@@ -216,6 +218,21 @@ void SViewportPanel::DrawSceneStrip()
     if (!Strip.Prefab.Path.IsEmpty())
     {
         DrawPrefabStrip(Strip.Prefab);
+    }
+
+    // While piloting, which camera moves with the view, and the way out
+    if (!Strip.Piloted.IsEmpty())
+    {
+        SUI::Icon(EUIIcon::Entity, EUITone::Accent);
+        SUI::SameLine();
+        SUI::TextInFont(FString::Format("Piloting {}", Strip.Piloted), EUIFont::Small, EUITone::Accent);
+        SUI::SameLine();
+        SUI::TextInFont("moving or zooming the view moves the camera", EUIFont::Small, EUITone::Faint);
+        SUI::SameLine();
+        if (SUI::Button("Stop Piloting", EUIButton::Ghost, EUIIcon::Close))
+        {
+            (void)Editor.RunCommand("view.stopPiloting");
+        }
     }
 }
 
@@ -523,7 +540,7 @@ void SViewportPanel::Render(MRenderer& Renderer)
     MApplication& Application = Editor.GetApplication();
     MWorld& World = Editor.GetShownWorld();
     Renderer.SetRenderTarget(Picture.Get());
-    if (MGame* const Game = Editor.GetGame())
+    if (MGame* const Game = Editor.GetGame(); Game != nullptr && !Editor.IsEjected())
     {
         // The game as it draws itself: its camera, its backdrop, the sprites and its overlay. While paused, edits in Details show at once
         if (Editor.IsPaused())
@@ -540,6 +557,7 @@ void SViewportPanel::Render(MRenderer& Renderer)
         WorldRenderer->DrawDebug(Frame, Renderer);
         Game->OnRender(Renderer);
         Data.PlayCamera = Renderer.GetCamera();
+        Data.bPlayCameraShown = true;
         FVector2 Place;
         float Radius = 0.0f;
         if (FViewport::GetPlaySelection(Data, Editor, Place, Radius))

@@ -316,6 +316,43 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
             return FCommandResult{};
         },
     });
+    Commands.Register({
+        .Id = "view.pilot",
+        .Title = "Pilot Camera",
+        .Category = "Viewport",
+        .Description = "Looks through a camera entity: the view takes its place and size, and moving or zooming the view moves the camera, through commands that undo.",
+        .Inputs = {{.Name = "entity", .Type = "entity", .Description = "The camera; left out, the selection"}},
+        .CanRun = [&Editor]()
+        { return !Editor.IsPlaying(); },
+        .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        {
+            const FString* const Name = Arguments.Find("entity");
+            const TResult<MEntity> Found = Name != nullptr ? FWorldCommands::FindEntity(Editor.GetShownWorld(), *Name) : TResult<MEntity>(Editor.GetSelection());
+            if (Found.IsError())
+            {
+                return Found.GetError();
+            }
+            if (!Found->IsValid() || !Found->Has<FCameraComponent>() || !Found->Has<FTransformComponent>())
+            {
+                return MakeError("Piloting needs an entity with a Camera and a Transform.");
+            }
+            Pilot(Data, Editor, *Found);
+            return FCommandResult{.Message = FString::Format("Piloting '{}': moving the view moves it.", Found->GetName())};
+        },
+    });
+    Commands.Register({
+        .Id = "view.stopPiloting",
+        .Title = "Stop Piloting",
+        .Category = "Viewport",
+        .Description = "Stops looking through the piloted camera; it stays where the view left it.",
+        .CanRun = [&Data]()
+        { return Data.Piloted.IsValid(); },
+        .Run = [&Data](const MCommandArguments&) -> TResult<FCommandResult>
+        {
+            StopPiloting(Data);
+            return FCommandResult{};
+        },
+    });
     for (const EEditorView ViewToSet : ViewportViews)
     {
         Commands.Register({
@@ -342,6 +379,8 @@ void FViewport::Stop(MEditor& Editor)
     }
     Editor.GetCommands().Unregister("view.mode");
     Editor.GetCommands().Unregister("view.focus");
+    Editor.GetCommands().Unregister("view.pilot");
+    Editor.GetCommands().Unregister("view.stopPiloting");
     for (const EEditorView View : ViewportViews)
     {
         Editor.GetCommands().Unregister(FString::Format("view.{}", FString(MEditorViewCamera::GetName(View)).ToLower()));
@@ -358,6 +397,17 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
 {
     Data.PictureSize = Size * Density;
     Data.Density = Density;
+    // Ejecting keeps what the game's camera showed, so the free view starts there; Simulate keeps the editor's view
+    Data.bPlayCameraShown = Data.bPlayCameraShown && Editor.IsPlaying();
+    if (Editor.IsEjected() != Data.bWasEjected)
+    {
+        Data.bWasEjected = Editor.IsEjected();
+        if (Data.bWasEjected && Data.bPlayCameraShown && Data.View.IsOrthographic())
+        {
+            Data.View.Target = FTopDownPlane::FromPlane(Data.PlayCamera.Center, Data.View.Target.Z);
+            Data.View.PixelsPerCentimeter = Data.PlayCamera.PixelsPerCentimeter;
+        }
+    }
     if (Editor.GetDocumentSerial() != Data.SeenOpenCount)
     {
         Data.SeenOpenCount = Editor.GetDocumentSerial();
@@ -393,10 +443,11 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
 bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewportInput& Input, bool bGizmo, bool bOverNavigation)
 {
     const bool bPlaying = Editor.IsPlaying();
+    const bool bViewingGame = Editor.IsViewingGame();
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
-    // The camera: the right or middle button pans (orbits in perspective), the wheel zooms toward the mouse
-    if (!bPlaying)
+    // The camera: the right or middle button pans (orbits in perspective), the wheel zooms toward the mouse; not while the game's camera shows
+    if (!bViewingGame)
     {
         const FVector2 Delta = Input.Delta * Data.Density;
         if (Input.bDraggingRight)
@@ -423,7 +474,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     // A click picks the entity alone; with Ctrl, it joins or leaves the selection
     if (Input.bClicked && !bGizmo && !bOverNavigation)
     {
-        if (bPlaying)
+        if (bViewingGame)
         {
             Editor.Select(FViewportSteps::PickInPlay(Data, Editor, Mouse));
         }
@@ -452,10 +503,10 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
 
 bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewportInput& Input)
 {
-    // The gizmo works on the selection in the edit world, or the play world while paused
+    // The gizmo works on the selection in the edit world, or the play world while paused or ejected
     const MEntity Entity = Editor.GetSelection();
     FTransformComponent* const Transform = Entity.IsValid() ? Entity.Find<FTransformComponent>() : nullptr;
-    const bool bUsable = Transform != nullptr && Data.Tool != EViewportTool::Select && (!Editor.IsPlaying() || Editor.IsPaused());
+    const bool bUsable = Transform != nullptr && Data.Tool != EViewportTool::Select && (!Editor.IsPlaying() || Editor.IsPaused() || Editor.IsEjected());
     if (!bUsable)
     {
         Data.Dragging = EGizmoPart::None;
@@ -679,6 +730,10 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     const MEditorViewCamera& View = Data.View;
     const FString ViewKind = View.View == EEditorView::Top ? FString("top-down \xC2\xB7 ortho") : (View.IsOrthographic() ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(View.View)).ToLower()) : FString("3D \xC2\xB7 perspective"));
     FSceneStripView Strip{.bCanOpenOther = !Editor.IsPlaying()};
+    if (const MEntity Piloted = Data.Piloted.IsValid() && !Editor.IsPlaying() ? Editor.GetShownWorld().FindById(Data.Piloted) : MEntity(); Piloted.IsValid())
+    {
+        Strip.Piloted = FString(Piloted.GetName());
+    }
     if (const MSceneDocument& Active = Editor.GetScene(); Active.IsPrefab() && !Editor.IsPlaying())
     {
         const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Editor.GetApplication().GetAssets().GetRegistry());
@@ -706,6 +761,70 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
         });
     }
     return Strip;
+}
+
+void FViewport::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
+{
+    const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
+    const FTransformComponent* const Transform = Camera.IsValid() ? Camera.Find<FTransformComponent>() : nullptr;
+    if (Lens == nullptr || Transform == nullptr || Editor.IsPlaying())
+    {
+        return;
+    }
+
+    // A camera of the 2D plane looks down it: the view looks from the same side, with its size on the picture's shorter side
+    if (!Data.View.IsOrthographic())
+    {
+        SetView(Data, EEditorView::Top);
+    }
+    Data.View.Target = Transform->World.Location;
+    Data.Piloted = Camera.GetId();
+    Data.bPilotFit = true;
+    Data.PilotTarget = Data.View.Target;
+    Data.PilotPixels = Data.View.PixelsPerCentimeter;
+}
+
+void FViewport::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bDragging)
+{
+    if (!Data.Piloted.IsValid())
+    {
+        return;
+    }
+    const MEntity Camera = Editor.IsPlaying() ? MEntity() : Editor.GetShownWorld().FindById(Data.Piloted);
+    if (!Camera.IsValid() || !Camera.Has<FCameraComponent>() || !Camera.Has<FTransformComponent>())
+    {
+        StopPiloting(Data);
+        return;
+    }
+    // The zoom fits the camera's size once the picture has a size
+    if (const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y); Data.bPilotFit && Shorter > 0.0f)
+    {
+        Data.View.PixelsPerCentimeter = Shorter / Camera.Get<FCameraComponent>().ViewSize;
+        Data.PilotPixels = Data.View.PixelsPerCentimeter;
+        Data.bPilotFit = false;
+    }
+    const bool bMoved = (Data.View.Target - Data.PilotTarget).Length() > 0.01f;
+    const bool bZoomed = !Data.bPilotFit && FMath::Abs(Data.View.PixelsPerCentimeter - Data.PilotPixels) > Data.PilotPixels * 0.0001f;
+    if (bDragging || (!bMoved && !bZoomed))
+    {
+        return;
+    }
+
+    // The camera's own place is relative to its parent's
+    const FString Reference = FWorldCommands::GetReference(Camera);
+    if (bMoved)
+    {
+        const MEntity Parent = Camera.GetParent();
+        const FVector Local = Data.View.Target - (Parent.IsValid() && Parent.Has<FTransformComponent>() ? Parent.Get<FTransformComponent>().World.Location : FVector::Zero());
+        (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Transform.Local.Location").Set("value", FString::Format("[{}, {}, {}]", Local.X, Local.Y, Local.Z)));
+    }
+    if (bZoomed && Data.View.PixelsPerCentimeter > 0.0f && FMath::Min(Data.PictureSize.X, Data.PictureSize.Y) > 0.0f)
+    {
+        const float ViewSize = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y) / Data.View.PixelsPerCentimeter;
+        (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Camera.ViewSize").Set("value", FString::Format("{}", ViewSize)));
+    }
+    Data.PilotTarget = Data.View.Target;
+    Data.PilotPixels = Data.View.PixelsPerCentimeter;
 }
 
 void FViewport::BrowseToPrefab(MEditor& Editor)
@@ -885,7 +1004,14 @@ TArray<FMenuItem> FViewport::BuildContextMenu(const FViewportData& Data, MEditor
     // The view
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "view.focus"));
-    Items.Add(FMenus::Unavailable("Pilot Camera Here", "Looking through a camera entity is not built yet"));
+    if (Selected.IsValid() && Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
+    {
+        Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)), FString::Format("Pilot '{}'", Selected.GetName())));
+    }
+    else
+    {
+        Items.Add(FMenus::Unavailable("Pilot Camera", "Select a camera entity first"));
+    }
     Items.Add(FMenus::Unavailable("Bookmark This View", "View bookmarks are not built yet"));
     return Items;
 }
@@ -1234,10 +1360,12 @@ FPlayOverlayView FViewport::GetPlayOverlay(const FViewportData& Data, MEditor& E
     MApplication& Application = Editor.GetApplication();
     const float FrameRate = Application.GetFrameRate();
     FPlayOverlayView View;
-    View.Banner = FString(Editor.IsPaused() ? FStringView("Paused \xC2\xB7 step one frame at a time") : FStringView("Playing in editor \xC2\xB7 changes are discarded on Stop"));
+    View.Banner = FString(Editor.IsEjected() ? (Editor.IsPaused() ? FStringView("Ejected and paused \xC2\xB7 F8 gives the game its view and controls") : FStringView("Ejected \xC2\xB7 the game runs without its controls \xC2\xB7 F8 gives them back"))
+                          : (Editor.IsPaused() ? FStringView("Paused \xC2\xB7 step one frame at a time") : FStringView("Playing in editor \xC2\xB7 changes are discarded on Stop")));
     View.Stats = {
         FString::Format("fps       {}", Editor.IsPaused() || FrameRate <= 0.0f ? FString("\xE2\x80\x94") : FString::Format("{:.0f}", FrameRate)),
         FString::Format("fixed     {:.0f} Hz", 1.0f / Application.GetFixedDeltaTime()),
+        FString::Format("speed     {}\xC3\x97", Application.GetTimeScale()),
         FString::Format("frame     {}", Application.GetFrameCount()),
         FString::Format("entities  {}", Editor.GetShownWorld().GetEntityCount()),
         FString::Format("draws     {} \xC2\xB7 {} tris", Data.DrawnSprites, Data.DrawnSprites * 2),

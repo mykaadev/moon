@@ -4,6 +4,7 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
+#include "Commands/MCommandArguments.h"
 #include "MEditor.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -160,6 +161,26 @@ TArray<FMenuItem> FMainWindow::BuildConfigurationItems(MEditor& Editor)
     return Items;
 }
 
+TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::Command(Editor, "play.start", {}, "Play in Viewport"));
+    Items.Add(FMenus::Command(Editor, "play.start", MCommandArguments().Set("simulate", "true"), "Simulate"));
+    Items.Add(FMenus::Command(Editor, "play.start", MCommandArguments().Set("here", "true"), "Play from Here"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "play.eject", {}, Editor.IsEjected() ? FStringView("Possess") : FStringView("Eject")));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Section("Time Scale"));
+    const float Current = Editor.GetTimeScale();
+    for (const FStringView Scale : {"0.1", "0.25", "0.5", "1", "2"})
+    {
+        const TOptional<double> Parsed = FString(Scale).ToDouble();
+        const float Value = Parsed.IsSet() ? static_cast<float>(Parsed.GetValue()) : 1.0f;
+        Items.Add(FMainWindowSteps::Action(FString::Format("{}\xC3\x97", Scale), EMainWindowAction::SetTimeScale, Scale, true, FMath::Abs(Current - Value) < 0.001f));
+    }
+    return Items;
+}
+
 FMenus::FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Kind != EMenuItemKind::Action)
@@ -191,6 +212,9 @@ FMenus::FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& It
         break;
     case EMainWindowAction::SetConfiguration:
         Editor.SetBuildConfiguration(Item.Value);
+        break;
+    case EMainWindowAction::SetTimeScale:
+        (void)Editor.RunCommand("play.timeScale", MCommandArguments().Set("scale", Item.Value));
         break;
     case EMainWindowAction::OpenDocument:
         if (const TResult<void> Opened = FPlatformShell::OpenFile(FPath::Combine(ENGINE_DIRECTORY, Item.Value)); Opened.IsError())

@@ -49,6 +49,15 @@ public: // Functions
     [[nodiscard]] static FSceneStripView GetSceneStrip(const FViewportData& Data, class MEditor& Editor);
     static void OpenOtherScene(class MEditor& Editor);
 
+    /** Looks through the camera entity Camera: the view takes its place and size, and moving or zooming the view moves it */
+    static void Pilot(FViewportData& Data, class MEditor& Editor, MEntity Camera);
+
+    /** Stops piloting; the camera stays where the view left it */
+    static void StopPiloting(FViewportData& Data) { Data.Piloted = FEntityId(); }
+
+    /** Writes the view's place and zoom into the piloted camera, through property.set, once a drag or a turn of the wheel ends. bDragging is true while a mouse button moves the view */
+    static void UpdatePilot(FViewportData& Data, class MEditor& Editor, bool bDragging);
+
     /** Shows the active prefab in the Content Browser, through content.browse */
     static void BrowseToPrefab(class MEditor& Editor);
 

@@ -1,5 +1,7 @@
 #include "Game/MMoonMinerGame.h"
 
+#include "World/Library/FTopDownPlane.h"
+
 
 void MMoonMinerGame::RegisterComponents(MComponentRegistry& Types)
 {
@@ -24,6 +26,14 @@ void MMoonMinerGame::OnStart(MApplication& Application)
         FLog::Error(LogMoonMiner, "{}", InputReady.GetError().Message);
         Application.RequestExit(1);
         return;
+    }
+
+    // An editor's Play from Here starts the ship at that place, inside the world's edge
+    if (const TOptional<FVector>& Start = Application.GetPlayStart(); Start.IsSet())
+    {
+        const FVector2 Place = FTopDownPlane::ToPlane(Start.GetValue());
+        const float Limit = MMiningRun::WorldHalfSize - MMiningRun::ShipRadius;
+        ShipStart = FVector2{FMath::Clamp(Place.X, -Limit, Limit), FMath::Clamp(Place.Y, -Limit, Limit)};
     }
 
     // The rules and the look run on the application's world, which steps them
@@ -253,6 +263,11 @@ void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
 void MMoonMinerGame::ResetRun(uint64 Seed)
 {
     Run->Reset(Seed);
+    if (ShipStart.IsSet())
+    {
+        FTransformComponent& Ship = Run->GetState().Ship.Get<FTransformComponent>();
+        Ship.Local.Location = FTopDownPlane::FromPlane(ShipStart.GetValue(), Ship.Local.Location.Z);
+    }
     Sounds.CarriedOre = 0;
     Sounds.BankedOre = 0;
     Sounds.HitFlashTime = 0.0f;

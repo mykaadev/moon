@@ -70,15 +70,19 @@ The open scene cannot be renamed, moved or deleted. `FAssetCommands::FindReferen
 | `edit.undo` | Undo | Ctrl Z | takes back the last change to the edit world |
 | `edit.redo` | Redo | Ctrl Y | makes the last undone change again |
 | `palette.open` | Run a Command | Ctrl K | opens the command palette |
-| `play.start` | Play in Editor | Alt P | runs the game in the viewport |
+| `play.start` | Play in Editor | Alt P | runs the game in the viewport; `--simulate` runs it without its controls, with the view free; `--here` starts the player in the middle of the view |
 | `play.pause` | Pause or Resume | | pauses the game, or lets it run again |
 | `play.step` | Step One Frame | | while paused, one fixed step |
 | `play.stop` | Stop | Esc | ends the game and throws its world away |
+| `play.eject` | Eject or Possess | F8 | leaves the game's camera for the editor's free view, muting the game's controls; again, gives them back |
+| `play.timeScale` | Set Time Scale | | `--scale=0.5`: how fast game time runs, for this run of the editor |
 | `file.quit` | Quit | | closes the editor, after asking when the scene has unsaved objects |
 | `scene.new`, `scene.open`, `scene.saveAs`, `file.saveAll`, `scene.setStartup` | | Ctrl O, Ctrl S | the [scene commands](Scenes.md#commands) |
 | `entity.create`, `entity.delete`, `entity.duplicate` | | Ctrl Shift N, Del, Ctrl D | as above, on the selection |
 | `outliner.rename` | Rename | F2 | renames the selected entity in place, in the Outliner |
 | `view.focus` | Focus on Selection | F | moves the view so the selected entity is in its middle |
+| `view.pilot` | Pilot Camera | | `--entity=Camera`, or the selection: the view looks through a camera entity, and moving or zooming the view moves it, through `property.set` |
+| `view.stopPiloting` | Stop Piloting | | stops looking through the piloted camera |
 | `build.run` | Build & Run | Ctrl B | builds the game with the chosen configuration and starts it |
 | `build.build` | Build | Ctrl Shift B | builds the game without starting it |
 | `build.cancel` | Cancel Build | | stops the running build |

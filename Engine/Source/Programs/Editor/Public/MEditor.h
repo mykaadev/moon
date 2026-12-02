@@ -39,8 +39,23 @@ public: // Functions
     void OnShutdown(class MApplication& InApplication) override;
     //~ End MApplicationClient
 
-    /** Starts the game in a new play world */
-    void Play();
+    /** Starts the game in a new play world; with bSimulate, the world runs without the game's controls and the view stays free. Start asks the game to start its player there, as Play from Here does */
+    void Play(bool bSimulate = false, TOptional<FVector> Start = {});
+
+    /** True while the game plays and the view has left the game's camera: the editor's view moves freely, and the game's controls are muted */
+    [[nodiscard]] bool IsEjected() const { return Game.IsValid() && bEjected; }
+
+    /** True while the viewport shows the game through its own camera, with its controls */
+    [[nodiscard]] bool IsViewingGame() const { return Game.IsValid() && !bEjected; }
+
+    /** Leaves the game's camera and mutes its controls, or takes them back */
+    void SetEjected(bool bInEjected);
+
+    /** Game time for each second of real time, the setting p.TimeScale */
+    [[nodiscard]] float GetTimeScale() const;
+
+    /** Sets the game's time scale for this run of the editor */
+    void SetTimeScale(float Scale);
 
     /** Pauses the game, or lets it run again */
     void TogglePause();
@@ -250,6 +265,9 @@ private: // Variables
 
     /** True while the game is paused */
     bool bPaused = false;
+
+    /** True while the view has left the game's camera */
+    bool bEjected = false;
 
     /** The selected entities, the primary one last */
     TArray<MEntity> Selected;

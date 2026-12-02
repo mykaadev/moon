@@ -69,6 +69,12 @@ public: // Functions
     /** The value of a 2D action, no longer than 1; X is right, Y is forward */
     [[nodiscard]] FVector2 GetAxis2D(FInputActionId Action) const;
 
+    /** Mutes the actions, or lets them be read again: while muted every action is idle, as in an editor that runs the game without giving it the controls. The keys and buttons still read for tools */
+    void SetActionsMuted(bool bMuted) { bActionsMuted = bMuted; }
+
+    /** True while the actions are muted */
+    [[nodiscard]] bool AreActionsMuted() const { return bActionsMuted; }
+
     /** The actions, their contexts and what happened to them this frame, for tools */
     [[nodiscard]] const MInputActions& GetActions() const { return Actions; }
 
@@ -136,4 +142,7 @@ private: // Variables
 
     /** The name of the gamepad in use, or empty */
     FString GamepadName;
+
+    /** True while the actions are muted */
+    bool bActionsMuted = false;
 };

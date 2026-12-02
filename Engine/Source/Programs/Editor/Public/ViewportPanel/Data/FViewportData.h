@@ -13,6 +13,22 @@
 // The viewport's state: the one source of truth for the tool, which only its library reads and writes
 struct FViewportData final
 {
+    /** True once the game's camera has shown in this play, so ejecting can start from it */
+    bool bPlayCameraShown = false;
+
+    /** True while the view was ejected from the game's camera last frame, to notice the change */
+    bool bWasEjected = false;
+
+    /** The camera entity the view looks through and moves, while piloting; none otherwise */
+    FEntityId Piloted{};
+
+    /** The view's center and zoom when the piloted camera was last written, to notice a move */
+    FVector PilotTarget{};
+    float PilotPixels = 0.0f;
+
+    /** True until the view's zoom fits the piloted camera's size, which needs the picture's size */
+    bool bPilotFit = false;
+
     /** The prefab tab that waits for "close without saving" to be confirmed; -1 for none */
     int32 PendingClose = -1;
 

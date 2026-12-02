@@ -74,7 +74,8 @@ Places where the code takes a shortcut or works around a missing piece, found by
 | **View modes without the systems behind them**: Lighting paints sprites gray, Complexity estimates overdraw from bounding boxes | the viewport's view modes | they read as real diagnostics and are slow on large scenes | hide modes that have no system behind them |
 | **A prefab tab reopens only after the Instances panel applies**: Apply from the Outliner or the console leaves an open prefab tab with the old values; a tab with unsaved changes never reopens | `MEditor::ReopenSavedPrefabs`, `FPrefabInstances` | saving the stale tab writes the old values back over the applied ones | reload documents when their files change, with the file watcher |
 | **The Instances panel lists overrides every frame**, and reads every scene file every few seconds for the other scenes' counts | `FPrefabInstances::GetView` | slow with many instances or scenes | list overrides when the scene changes; count instances from an index of references |
-| **A prefab tab cannot simulate**: the board's Simulate switch is not built | the prefab strip | people cannot see a prefab's physics without placing it in a scene and playing | step the prefab's world with its own physics, with play options |
+| **A prefab tab cannot simulate**: the board's Simulate switch is not built | the prefab strip | people cannot see a prefab's physics without placing it in a scene and playing | step the prefab's world with physics of its own, beside the game's world |
+| **Piloting writes two commands per move**, location and View Size, one undo step each | `FViewport::UpdatePilot` | a zoom and a pan in one drag take two undos | one transaction for a pilot move |
 | **The same parsing and text written in several places** | `--location` in two commands, the clipboard header, the build progress | the copies accept different input and drift apart | one parser and one constant each |
 
 ### Moon Miner

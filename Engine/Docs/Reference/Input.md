@@ -111,6 +111,7 @@ Holds count real time, so a half-second hold takes half a second at any `p.TimeS
 | `AddActions(Set)` | adds the contexts and actions of a parsed file |
 | `IsKeyDown(Key)`, `WasKeyPressed(Key)`, `WasKeyReleased(Key)`, `IsMouseButtonDown(Button)`, `WasMouseButtonPressed(Button)` | raw devices, for tools and quick tests |
 | `GetDevices()`, `GetGamepadName()`, `GetActions()` | the state of every device and action, for tools |
+| `SetActionsMuted(bMuted)`, `AreActionsMuted()` | mutes every action, as if no key were held, while the raw devices still read for tools; the editor mutes them while it simulates or has ejected from the game |
 
 `Application.AddInputActions(Id)` loads an `.input` asset and adds it in one call; `MAssetManager::LoadInputActions(Id)` only loads it. Contexts start off: the game activates the ones it needs.
 
