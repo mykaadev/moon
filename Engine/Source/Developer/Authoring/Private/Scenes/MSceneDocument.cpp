@@ -9,6 +9,7 @@
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
+#include "Commands/Library/FPrefabCommands.h"
 
 // The name in an object file's [Object] table
 struct FSceneDocumentObjectName final
@@ -26,6 +27,7 @@ MSceneDocument::MSceneDocument(MTransactions& InTransactions, const MComponentRe
 void MSceneDocument::New()
 {
     Clear();
+    Kind = EDocumentKind::Scene;
     EnsureSettings();
     ++OpenCount;
 }
@@ -40,7 +42,10 @@ void MSceneDocument::Clear()
 
 TResult<int32> MSceneDocument::Open(FStringView Reference)
 {
-    const FString File = GetSceneFile(ContentDirectory, Reference);
+    // A folder with a .prefab file holds a prefab; else it is a scene
+    const FString PrefabFile = GetPrefabFile(ContentDirectory, Reference);
+    const EDocumentKind NewKind = FFileSystem::IsFile(PrefabFile) ? EDocumentKind::Prefab : EDocumentKind::Scene;
+    const FString File = NewKind == EDocumentKind::Prefab ? PrefabFile : GetSceneFile(ContentDirectory, Reference);
     const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(File);
     if (Texts.IsError())
     {
@@ -53,8 +58,9 @@ TResult<int32> MSceneDocument::Open(FStringView Reference)
     if (Entities.IsError())
     {
         New();
-        return MakeError("The scene '{}' cannot open: {}", Reference, Entities.GetError().Message);
+        return MakeError("'{}' cannot open: {}", Reference, Entities.GetError().Message);
     }
+    Kind = NewKind;
     SceneFile = File;
     Saved = WriteObjects();
     EnsureSettings();
@@ -69,7 +75,14 @@ TResult<int32> MSceneDocument::Save()
     {
         return MakeError("The scene has no file yet: save it with a name, as scene.saveAs --name=Arena does.");
     }
-    return WriteChanges();
+    const TResult<int32> Written = WriteChanges();
+
+    // A saved prefab is read again the next time it is placed or followed
+    if (Written.IsOk() && *Written > 0 && IsPrefab() && Prefabs != nullptr)
+    {
+        Prefabs->Forget();
+    }
+    return Written;
 }
 
 TResult<int32> MSceneDocument::SaveAs(FStringView Name)
@@ -193,7 +206,7 @@ MEntity MSceneDocument::GetSettings() const
 
 void MSceneDocument::EnsureSettings()
 {
-    if (GetSettings().IsValid())
+    if (IsPrefab() || GetSettings().IsValid())
     {
         return;
     }
@@ -227,6 +240,11 @@ TArray<FString> MSceneDocument::ListScenes() const
     }
     Scenes.Sort();
     return Scenes;
+}
+
+FString MSceneDocument::GetPrefabFile(FStringView ContentDirectory, FStringView Reference)
+{
+    return FPath::Combine(FPath::Combine(ContentDirectory, Reference), FString::Format("{}.prefab", FPath::GetFileName(Reference)));
 }
 
 FString MSceneDocument::GetSceneFile(FStringView ContentDirectory, FStringView Reference)
@@ -300,19 +318,20 @@ TResult<int32> MSceneDocument::WriteChanges()
     return Changed;
 }
 
-void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const TFunction<bool()>& CanEdit, const TFunction<void()>& OnSceneAdded)
+void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& Context)
 {
-    // Leaving a scene with unsaved changes takes --discard
-    const auto CheckDiscard = [&Scene](const MCommandArguments& Arguments) -> TResult<void>
+    // Leaving a document with unsaved changes takes --discard
+    const auto CheckDiscard = [](MSceneDocument& Document, const MCommandArguments& Arguments) -> TResult<void>
     {
         const FString* const Discard = Arguments.Find("discard");
-        if (Scene.GetUnsavedCount() > 0 && (Discard == nullptr || *Discard != "true"))
+        if (Document.GetUnsavedCount() > 0 && (Discard == nullptr || *Discard != "true"))
         {
-            return MakeError("{} has {} unsaved {}: save with file.saveAll, or add --discard.", Scene.GetName(), Scene.GetUnsavedCount(), Scene.GetUnsavedCount() == 1 ? "object" : "objects");
+            return MakeError("{} has {} unsaved {}: save with file.saveAll, or add --discard.", Document.GetName(), Document.GetUnsavedCount(), Document.GetUnsavedCount() == 1 ? "object" : "objects");
         }
         return {};
     };
-    const FCommandInput Discard{.Name = "discard", .Type = "bool", .Description = "Leave the scene even with unsaved changes"};
+    const FCommandInput Discard{.Name = "discard", .Type = "bool", .Description = "Leave the document even with unsaved changes"};
+    const TFunction<MSceneDocument&()> GetScene = Context.GetScene;
 
     Commands.Register({
         .Id = "scene.new",
@@ -320,10 +339,11 @@ void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const 
         .Category = "Scene",
         .Description = "Starts an empty scene without a file. The undo history starts again.",
         .Inputs = {Discard},
-        .CanRun = CanEdit,
-        .Run = [&Scene, CheckDiscard](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        .CanRun = Context.CanEdit,
+        .Run = [GetScene, CheckDiscard](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
-            if (const TResult<void> Checked = CheckDiscard(Arguments); Checked.IsError())
+            MSceneDocument& Scene = GetScene();
+            if (const TResult<void> Checked = CheckDiscard(Scene, Arguments); Checked.IsError())
             {
                 return Checked.GetError();
             }
@@ -338,10 +358,11 @@ void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const 
         .Description = "Loads a scene into the edit world, in place of the open one. The undo history starts again.",
         .Shortcut = "Ctrl O",
         .Inputs = {{.Name = "scene", .Type = "FString", .bRequired = true, .Description = "The scene's folder in Content, such as Scenes/Arena"}, Discard},
-        .CanRun = CanEdit,
-        .Run = [&Scene, CheckDiscard](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        .CanRun = Context.CanEdit,
+        .Run = [GetScene, CheckDiscard](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
-            if (const TResult<void> Checked = CheckDiscard(Arguments); Checked.IsError())
+            MSceneDocument& Scene = GetScene();
+            if (const TResult<void> Checked = CheckDiscard(Scene, Arguments); Checked.IsError())
             {
                 return Checked.GetError();
             }
@@ -359,9 +380,14 @@ void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const 
         .Category = "Scene",
         .Description = "Gives the scene a file, Scenes/Name/Name.scene, and writes every object.",
         .Inputs = {{.Name = "name", .Type = "FString", .bRequired = true, .Description = "Letters, digits, _ and -, starting with a letter"}},
-        .CanRun = CanEdit,
-        .Run = [&Scene, OnSceneAdded](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        .CanRun = Context.CanEdit,
+        .Run = [GetScene, OnSceneAdded = Context.OnSceneAdded](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
+            MSceneDocument& Scene = GetScene();
+            if (Scene.IsPrefab())
+            {
+                return MakeError("{} is a prefab, which keeps its file: save it with file.saveAll.", Scene.GetName());
+            }
             const TResult<int32> Written = Scene.SaveAs(*Arguments.Find("name"));
             if (Written.IsError())
             {
@@ -375,26 +401,89 @@ void FSceneCommands::Register(MCommands& Commands, MSceneDocument& Scene, const 
         },
     });
     Commands.Register({
+        .Id = "prefab.edit",
+        .Title = "Edit Prefab",
+        .Category = "Prefab",
+        .Description = "Opens a prefab to change it with the same commands as a scene. Saving it updates every instance that did not change a value itself.",
+        .Inputs = {{.Name = "prefab", .Type = "FString", .bRequired = true, .Description = "The prefab's folder in Content, such as Prefabs/Ship"}, Discard},
+        .CanRun = Context.CanEdit,
+        .Run = [GetScene, CheckDiscard, OpenPrefab = Context.OpenPrefab](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        {
+            const FString Reference = *Arguments.Find("prefab");
+            MSceneDocument& Scene = GetScene();
+            if (!FFileSystem::IsFile(MSceneDocument::GetPrefabFile(Scene.GetContentDirectory(), Reference)))
+            {
+                return MakeError("'{}' is not a prefab: give the prefab's folder in Content, such as Prefabs/Ship.", Reference);
+            }
+            if (OpenPrefab)
+            {
+                const TResult<int32> Opened = OpenPrefab(Reference);
+                if (Opened.IsError())
+                {
+                    return Opened.GetError();
+                }
+                return FCommandResult{.Message = FString::Format("Editing the prefab {} ({} entities).", FPath::GetFileName(Reference), *Opened)};
+            }
+            if (const TResult<void> Checked = CheckDiscard(Scene, Arguments); Checked.IsError())
+            {
+                return Checked.GetError();
+            }
+            const TResult<int32> Opened = Scene.Open(Reference);
+            if (Opened.IsError())
+            {
+                return Opened.GetError();
+            }
+            return FCommandResult{.Message = FString::Format("Editing the prefab {} ({} entities).", Scene.GetName(), *Opened)};
+        },
+    });
+    Commands.Register({
         .Id = "file.saveAll",
         .Title = "Save All",
         .Category = "File",
-        .Description = "Writes the scene's objects that changed, and removes the files of the deleted ones.",
+        .Description = "Writes the objects that changed in every open scene and prefab, and removes the files of the deleted ones. The scene's prefab instances take a saved prefab's new values where they did not change them.",
         .Shortcut = "Ctrl S",
-        .Run = [&Scene](const MCommandArguments&) -> TResult<FCommandResult>
+        .Run = [GetScene, GetDocuments = Context.GetDocuments](const MCommandArguments&) -> TResult<FCommandResult>
         {
-            const TResult<int32> Written = Scene.Save();
-            if (Written.IsError())
+            MSceneDocument& Scene = GetScene();
+            const TArray<MSceneDocument*> Documents = GetDocuments ? GetDocuments() : TArray<MSceneDocument*>{&Scene};
+            int32 Written = 0;
+            TArray<FString> Names;
+            for (MSceneDocument* const Document : Documents)
             {
-                return Written.GetError();
+                if (Document->IsUntitled() && Document != &Scene)
+                {
+                    continue;
+                }
+                // A prefab saved while a scene is open beside it: the scene's instances follow it
+                const auto Save = [Document]()
+                {
+                    return Document->Save();
+                };
+                const TResult<int32> Saved = Document->IsPrefab() && Document != &Scene && Scene.GetPrefabs() != nullptr
+                    ? FPrefabCommands::FollowPrefabs(Scene.GetWorld(), Scene.GetTypes(), *Scene.GetPrefabs(), Save)
+                    : Document->Save();
+                if (Saved.IsError())
+                {
+                    return Saved.GetError();
+                }
+                if (*Saved > 0)
+                {
+                    Names.Add(Document->GetName());
+                }
+                Written += *Saved;
             }
-            return FCommandResult{.Message = *Written == 0 ? FString::Format("{} has nothing to save.", Scene.GetName()) : FString::Format("Saved {} ({} {}).", Scene.GetName(), *Written, *Written == 1 ? "file" : "files")};
+            if (Written == 0)
+            {
+                return FCommandResult{.Message = Documents.Num() == 1 ? FString::Format("{} has nothing to save.", Scene.GetName()) : FString("Nothing to save.")};
+            }
+            return FCommandResult{.Message = FString::Format("Saved {} ({} {}).", FString::Join(Names, ", "), Written, Written == 1 ? "file" : "files")};
         },
     });
 }
 
 void FSceneCommands::Unregister(MCommands& Commands)
 {
-    for (const FStringView Id : {"scene.new", "scene.open", "scene.saveAs", "file.saveAll"})
+    for (const FStringView Id : {"scene.new", "scene.open", "scene.saveAs", "prefab.edit", "file.saveAll"})
     {
         Commands.Unregister(Id);
     }

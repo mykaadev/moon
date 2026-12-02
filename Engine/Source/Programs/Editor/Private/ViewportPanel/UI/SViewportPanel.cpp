@@ -132,31 +132,120 @@ void SViewportPanel::Draw()
 
 void SViewportPanel::DrawSceneStrip()
 {
-    // One tab: the open scene and how the view sees it; + opens another scene
+    // A tab for each open document: an icon, the name and how the view sees it, the changed mark, and × on a prefab's tab; then + opens another scene
     const FSceneStripView Strip = FViewport::GetSceneStrip(Data, Editor);
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Height = SUI::Scaled(26.0f);
-    const float TabWidth = SUI::MeasureText(Strip.Name) + SUI::MeasureText(Strip.Kind, EUIFont::Small) + SUI::Scaled(46.0f);
+    FString HoveredTooltip;
     {
         const SUICanvas Canvas("SceneStrip", {SUI::GetAvailableSize().X, Height});
         const FVector2 Size = Canvas.GetSize();
-        Canvas.FillRect({0.0f, 0.0f}, Size, Colors.Base);
-        Canvas.FillRect({0.0f, 0.0f}, {TabWidth, Size.Y}, Colors.Panel);
-        Canvas.FillRect({0.0f, 0.0f}, {TabWidth, SUI::Scaled(2.0f)}, Colors.Accent);
-        Canvas.Line({0.0f, Size.Y - 0.5f}, {Size.X, Size.Y - 0.5f}, Colors.LineSoft);
+        const FVector2 Mouse = Canvas.GetMousePosition();
         const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
-        Canvas.Text({SUI::Scaled(10.0f), TextTop}, SUI::IconText(EUIIcon::Scene), Colors.TextMuted);
-        Canvas.Text({SUI::Scaled(28.0f), TextTop}, Strip.Name, Colors.Text);
-        const SUIFontScope Font(EUIFont::Small);
-        Canvas.Text({SUI::Scaled(34.0f) + SUI::MeasureText(Strip.Name, EUIFont::Text), (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f}, Strip.Kind, Colors.TextQuiet);
-        const bool bOverPlus = Canvas.GetMousePosition().X > TabWidth && Canvas.GetMousePosition().X < TabWidth + SUI::Scaled(28.0f);
-        Canvas.Text({TabWidth + SUI::Scaled(10.0f), TextTop}, "+", Canvas.IsHovered() && bOverPlus ? Colors.Text : Colors.TextMuted);
+        const float SmallTop = (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f;
+        const float CloseWidth = SUI::Scaled(18.0f);
+        Canvas.FillRect({0.0f, 0.0f}, Size, Colors.Base);
+        Canvas.Line({0.0f, Size.Y - 0.5f}, {Size.X, Size.Y - 0.5f}, Colors.LineSoft);
+        float Left = 0.0f;
+        for (int32 Index = 0; Index < Strip.Tabs.Num(); ++Index)
+        {
+            const FDocumentTabView& Tab = Strip.Tabs[Index];
+            const float Width = SUI::MeasureText(Tab.Name) + SUI::MeasureText(Tab.Kind, EUIFont::Small) + SUI::Scaled(46.0f) + (Tab.bCanClose ? CloseWidth : 0.0f);
+            const bool bHovered = Canvas.IsHovered() && Mouse.X >= Left && Mouse.X < Left + Width;
+            Canvas.FillRect({Left, 0.0f}, {Left + Width, Size.Y}, Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
+            if (Tab.bActive)
+            {
+                Canvas.FillRect({Left, 0.0f}, {Left + Width, SUI::Scaled(2.0f)}, Colors.Accent);
+            }
+            if (Tab.bUnsaved)
+            {
+                Canvas.FillCircle({Left + SUI::Scaled(4.0f), Size.Y * 0.5f}, SUI::Scaled(2.5f), Colors.Accent);
+            }
+            Canvas.Line({Left + Width - 0.5f, SUI::Scaled(5.0f)}, {Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)}, Colors.LineSoft);
+            Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Prefab : EUIIcon::Scene), Tab.bActive ? Colors.TextMuted : Colors.TextFaint);
+            Canvas.Text({Left + SUI::Scaled(28.0f), TextTop}, Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
+            {
+                const SUIFontScope Font(EUIFont::Small);
+                Canvas.Text({Left + SUI::Scaled(34.0f) + SUI::MeasureText(Tab.Name, EUIFont::Text), SmallTop}, Tab.Kind, Colors.TextQuiet);
+            }
+            const bool bOverClose = Tab.bCanClose && bHovered && Mouse.X >= Left + Width - CloseWidth - SUI::Scaled(4.0f);
+            if (Tab.bCanClose)
+            {
+                Canvas.Text({Left + Width - CloseWidth, TextTop}, "\xC3\x97", bOverClose ? Colors.Text : Colors.TextFaint);
+            }
+            if (bHovered)
+            {
+                HoveredTooltip = Tab.Tooltip;
+            }
+            if (bHovered && Canvas.WasClicked())
+            {
+                if (bOverClose)
+                {
+                    if (FViewport::RequestClose(Data, Editor, Index))
+                    {
+                        SUI::OpenConfirm("Viewport.CloseDocument");
+                    }
+                }
+                else
+                {
+                    FViewport::ActivateDocument(Editor, Index);
+                }
+            }
+            Left += Width;
+        }
+        const bool bOverPlus = Canvas.IsHovered() && Mouse.X > Left && Mouse.X < Left + SUI::Scaled(28.0f);
+        Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, "+", bOverPlus ? Colors.Text : Colors.TextMuted);
+        if (bOverPlus)
+        {
+            HoveredTooltip = "Open another scene";
+        }
         if (Canvas.WasClicked() && bOverPlus && Strip.bCanOpenOther)
         {
             FViewport::OpenOtherScene(Editor);
         }
     }
-    SUI::Tooltip(Strip.Tooltip);
+    SUI::Tooltip(HoveredTooltip);
+
+    // A prefab with unsaved changes asks before its tab closes
+    const EUIConfirm Answer = SUI::ConfirmDialog("Viewport.CloseDocument", FString::Format("Close {} without saving?", FViewport::GetPendingCloseName(Data, Editor)),
+        "Its changes are lost. Save All (Ctrl S) keeps them and updates its instances.", "Close", EUIButton::Danger);
+    if (Answer != EUIConfirm::Waiting)
+    {
+        FViewport::ConfirmClose(Data, Editor, Answer == EUIConfirm::Confirmed);
+    }
+    if (!Strip.Prefab.Path.IsEmpty())
+    {
+        DrawPrefabStrip(Strip.Prefab);
+    }
+}
+
+void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
+{
+    SUI::Icon(EUIIcon::Prefab, EUITone::Prefab);
+    SUI::SameLine();
+    SUI::TextInFont("Prefab", EUIFont::Small, EUITone::Muted);
+    SUI::SameLine();
+    SUI::TextInFont(Prefab.Path, EUIFont::MonoSmall);
+    SUI::SameLine();
+    SUI::TextInFont(Prefab.Id, EUIFont::MonoSmall, EUITone::Faint);
+    SUI::SameLine();
+    if (SUI::Button("Browse", EUIButton::Ghost, EUIIcon::FolderOpen))
+    {
+        FViewport::BrowseToPrefab(Editor);
+    }
+    SUI::Tooltip("Shows the prefab in the Content Browser");
+    SUI::SameLine(12.0f);
+    if (SUI::ToolButton("Collision", Prefab.bCollision ? EUIIcon::Check : EUIIcon::None, Prefab.bCollision ? EUITone::Accent : EUITone::Muted))
+    {
+        FViewport::ToggleCollision(Editor);
+    }
+    SUI::Tooltip("Shows the colliders, as the debug drawing's colliders category does");
+    SUI::SameLine(2.0f);
+    if (SUI::ToolButton("Pivot", Prefab.bPivot ? EUIIcon::Check : EUIIcon::None, Prefab.bPivot ? EUITone::Accent : EUITone::Muted))
+    {
+        FViewport::TogglePivot(Data);
+    }
+    SUI::Tooltip("Shows the prefab's origin, where an instance's place is");
 }
 
 void SViewportPanel::DrawToolBar()

@@ -31,6 +31,13 @@ static constexpr FStringView TilesSetting = "editor.ContentBrowser.Tiles";
 class FContentBrowserSteps final
 {
 public: // Functions
+    /** Opens the prefab Entry in a tab of its own, through prefab.edit */
+    static void EditPrefab(MEditor& Editor, const FAssetEntry& Entry)
+    {
+        const FString Reference = FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry()));
+        (void)Editor.RunCommand("prefab.edit", MCommandArguments().Set("prefab", Reference));
+    }
+
     FContentBrowserSteps() = delete;
 
     /** The folder of Entry in Content: the directory of its file, or for a scene or a prefab the directory of its folder */
@@ -449,7 +456,7 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
         Tile.bSelected = Entry.Id == Data.Selected;
         const FStringView Hint = Entry.Type == EAssetType::Texture ? FStringView("Double-click to place it as a sprite")
                                  : Entry.Type == EAssetType::Scene ? FStringView("Double-click to open it")
-                                 : Entry.Type == EAssetType::Prefab ? FStringView("Double-click to place an instance")
+                                 : Entry.Type == EAssetType::Prefab ? FStringView("Double-click to edit it in a tab of its own")
                                  : Entry.Type == EAssetType::Sound ? FStringView("Double-click to hear it")
                                                                    : FStringView();
         Tile.Tooltip = Hint.IsEmpty() ? Entry.SourcePath : FString::Format("{}\n{}", Entry.SourcePath, Hint);
@@ -505,7 +512,7 @@ FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Edi
     }
     else if (Entry.Type == EAssetType::Prefab && !Editor.IsPlaying())
     {
-        (void)Editor.RunCommand("prefab.place", MCommandArguments().Set("prefab", Id.ToString()));
+        FContentBrowserSteps::EditPrefab(Editor, Entry);
     }
     else if (Entry.Type == EAssetType::Sound)
     {
@@ -545,6 +552,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     }
     else if (Entry->Type == EAssetType::Prefab)
     {
+        Items.Add(FContentBrowserSteps::Action("Edit Prefab", EContentAction::EditPrefab, bCanEdit, false, "Opens the prefab in a tab of its own. command: prefab.edit"));
         Items.Add(FContentBrowserSteps::Action("Place in Scene", EContentAction::PlaceInScene, bCanEdit, false, "command: prefab.place"));
     }
     else
@@ -588,8 +596,11 @@ FMenus::FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEdit
     case EContentAction::OpenScene:
         FContentBrowserSteps::OpenScene(Editor, Entry);
         break;
+    case EContentAction::EditPrefab:
+        FContentBrowserSteps::EditPrefab(Editor, Entry);
+        break;
     case EContentAction::PlaceInScene:
-        (void)Editor.RunCommand("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()));
+        (void)Editor.RunCommandInScene("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()));
         break;
     case EContentAction::PlaySound:
         return FContentBrowserSteps::PlaySound(Data, Editor, Entry);

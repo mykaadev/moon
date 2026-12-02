@@ -49,6 +49,27 @@ public: // Functions
     [[nodiscard]] static FSceneStripView GetSceneStrip(const FViewportData& Data, class MEditor& Editor);
     static void OpenOtherScene(class MEditor& Editor);
 
+    /** Shows the active prefab in the Content Browser, through content.browse */
+    static void BrowseToPrefab(class MEditor& Editor);
+
+    /** Shows or hides the colliders, as the debug drawing's colliders category */
+    static void ToggleCollision(class MEditor& Editor);
+
+    /** Shows or hides the active prefab's origin */
+    static void TogglePivot(FViewportData& Data) { Data.bShowPivot = !Data.bShowPivot; }
+
+    /** Shows the document of tab Index in the panels */
+    static void ActivateDocument(class MEditor& Editor, int32 Index);
+
+    /** Closes the prefab tab Index; one with unsaved changes waits until ConfirmClose. True when it waits */
+    [[nodiscard]] static bool RequestClose(FViewportData& Data, class MEditor& Editor, int32 Index);
+
+    /** Closes the tab that waits, losing its unsaved changes; or forgets it, when bClose is false */
+    static void ConfirmClose(FViewportData& Data, class MEditor& Editor, bool bClose);
+
+    /** The name of the tab that waits to close */
+    [[nodiscard]] static FString GetPendingCloseName(const FViewportData& Data, class MEditor& Editor);
+
     /** The tools' buttons */
     [[nodiscard]] static TArray<FViewportToolView> GetTools(const FViewportData& Data);
 

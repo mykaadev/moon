@@ -1,6 +1,6 @@
 # The editor, step 6
 
-**Status:** in progress: passes 1 and 2 are built. Roadmap step 6 grows the [editor shell](EditorShell.md) into the editor: one editor for 2D and 3D, gizmos, play in the editor, and asset editors in document tabs. Exit test: the editor and the command-line tool edit the same documents through the same commands.
+**Status:** in progress: passes 1, 2 and 3 are built. Roadmap step 6 grows the [editor shell](EditorShell.md) into the editor: one editor for 2D and 3D, gizmos, play in the editor, and asset editors in document tabs. Exit test: the editor and the command-line tool edit the same documents through the same commands.
 
 Much of the step's surface was built with the foundations: the viewport with its tools, navigation gizmo and view menu, the Outliner, Details from reflection, the Content Browser, Play with Pause and Step, the command palette and History ([editor review](UI/EditorReview.md)). This page orders what is left, from the design canvas's audit and its boards.
 
@@ -40,3 +40,18 @@ Built: [Many entities at once](../Reference/Editor.md#many-entities-at-once) des
 | How is an edit to several undone? | one transaction that records every selected entity before the first change, with one command line per entity | one press is one change for the person, so one undo step; the lines replay it in the tool |
 | Which tools carry the others? | Move, by the same distance in the world; Rotate and Scale act on the primary | moving a group is the common case; turning a group around a shared pivot needs a pivot choice, which comes with the gizmo's pivot options |
 | Is selecting a command? | no: the console's `select` takes a list | selecting changes nothing in the world, so it stays out of the history and the command tool |
+
+## Pass 3: the prefab editor
+
+Built: [Prefab tabs](../Reference/Editor.md#prefab-tabs), [the Instances panel](../Reference/Editor.md#the-instances-panel) and [Editing a prefab on its own](../Reference/Prefabs.md#editing-a-prefab-on-its-own) describe the result.
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What is a prefab document? | the scene document with a kind: `MSceneDocument` opens a `.prefab` as well as a `.scene`, and writes it back as the same kind | one document kind that the editor and the command-line tool both open, which is the step's exit test |
+| How does the tool open one? | `prefab.edit` opens it in the scene's place; the editor passes a function that opens a tab instead | the tool has one document; the command is the same either way |
+| What does a tab hold? | `MEditorDocument`: a world, its undo history and its file; the commands work on the active tab's history | each tab undoes its own changes; panels need no change beyond asking for the active document |
+| What happens to instances when a prefab saves? | `file.saveAll` saves the prefab through `FollowPrefabs`, so the scene's instances take the new values and keep their overrides | the same rule as Apply: editing the prefab updates every instance that did not override the value |
+| How are overrides listed? | `FPrefabCommands::ListOverrides` compares each property as text, after mapping the prefab's references to the instance's ids | the scene file already saves overrides as text differences; one way to compare keeps both in step |
+| What do Revert and Apply act on? | one value, through `--path` on the existing commands, run on the scene's history whichever tab is active | the Instances panel's rows are single values; the console and agents get the same power |
+| Which board elements wait? | Simulate | it needs a physics step for a world that is not the game's; it comes with play options (pass 4) |
+

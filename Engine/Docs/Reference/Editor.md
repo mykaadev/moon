@@ -98,6 +98,20 @@ The console's `select Rock, Ship` selects entities by name or `#` and number; th
 
 The editor opens the project's startup scene, or the one `-Scene=Scenes/Arena` names, or an untitled scene. **Ctrl S** saves the objects that changed; an untitled scene asks for a name first, and becomes `Content/Scenes/<Name>`. Before New Scene, another scene or quitting would lose unsaved objects, the editor asks **Save changes before closing?** with Save All, Don't Save and Cancel. [Scenes](Scenes.md) describes the files.
 
+## Prefab tabs
+
+A prefab opens in a tab of its own above the viewport, beside the scene's: double-click it in the Content Browser, choose **Edit Prefab** on its right-click menu, or run `prefab.edit --prefab=Prefabs/Ship`. The tab shows the prefab alone, "prefab · isolated", with no scene around it; the view fits it, and a marker shows its pivot, the origin where an instance's place is.
+
+- Each tab has its own world and its own undo history. The Outliner, Details, the viewport and History follow the active tab, and the selection starts empty when the tab changes; the Outliner and Details name the world "Prefab".
+- The strip under the tabs names the prefab and its id, with **Browse**, which shows it in the Content Browser, and the **Collision** and **Pivot** switches.
+- **Ctrl S** (Save All) writes every open document. A saved prefab's instances in the scene take its new values at once, keeping what they override.
+- A tab with unsaved changes shows the changed mark; its **×** asks **Close without saving?** first. Quitting asks about every open document.
+- **Play** always plays the scene: its tab comes forward first.
+
+## The Instances panel
+
+The Instances panel (Scene > Instances) lists the instances of the prefab in the active tab, or of the selected instance's prefab: the open scene's first, by name, then the other scenes that hold some, with how many. A row of the open scene opens to show each value the instance overrides, as the prefab's value → the instance's, with **Revert** (`prefab.revert --path`) and **Apply to Prefab** (`prefab.apply --path`), which every instance that did not override the value follows. **Select** shows the scene's tab with the instance selected. [What an instance overrides](Prefabs.md#what-an-instance-overrides) describes the list.
+
 ## Undo, the palette and History
 
 **Ctrl Z** undoes the last change to the edit world and **Ctrl Y** makes it again; the Edit menu names what they take back. **Ctrl K**, or **Run a command…** in the menu bar, opens the command palette: type part of a command's title or id, choose it with the arrows, type its inputs if it needs them, and press Enter. The History panel lists each change with who made it (You, or the Console), how many commands it ran and when; a click shows the commands. [Commands and Undo](Commands.md) lists every command and shortcut.
@@ -179,4 +193,4 @@ The application gives an editor what it needs: `FApplicationDesc::DeveloperTools
 
 ## What comes next
 
-Later: mouse input for games in the viewport, several scenes in tabs, prefabs, reimport and crash recovery. [The editor review](../Design/UI/EditorReview.md) lists every element of the boards and its state.
+Later: mouse input for games in the viewport, several scenes in tabs, reimport and crash recovery. [The editor review](../Design/UI/EditorReview.md) lists every element of the boards and its state.

@@ -257,7 +257,7 @@ bool FOutliner::HasFilters(const FOutlinerData& Data)
 
 FStringView FOutliner::GetWorldTag(MEditor& Editor)
 {
-    return Editor.IsPlaying() ? FStringView("Play world") : FStringView("Edit world");
+    return Editor.IsPlaying() ? FStringView("Play world") : (Editor.GetScene().IsPrefab() ? FStringView("Prefab") : FStringView("Edit world"));
 }
 
 EUITone FOutliner::GetWorldTagTone(MEditor& Editor)

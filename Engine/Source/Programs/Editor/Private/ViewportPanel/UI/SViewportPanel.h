@@ -44,8 +44,11 @@ private:
     /** Draws the panel: the scene strip, the tool bar, the picture with its overlays, and the mouse's work */
     void Draw();
 
-    /** Draws the strip with the open scene */
+    /** Draws the strip with a tab for each open document */
     void DrawSceneStrip();
+
+    /** Draws the strip under the tabs while a prefab's tab is active: its path and id, Browse, and what the view shows */
+    void DrawPrefabStrip(const struct FPrefabStripView& Prefab);
 
     /** Draws the bar of tools, snaps, view modes and the Show menu */
     void DrawToolBar();

@@ -104,10 +104,37 @@ public: // Functions
     [[nodiscard]] MCommands& GetCommands() const { return *Commands; }
 
     /** The edit world's undo history */
-    [[nodiscard]] MTransactions& GetTransactions() const { return *Transactions; }
+    [[nodiscard]] MTransactions& GetTransactions() const;
 
     /** The scene open in the edit world */
-    [[nodiscard]] class MSceneDocument& GetScene() const { return *Scene; }
+    [[nodiscard]] class MSceneDocument& GetScene() const;
+
+    /** The scene, the first document, which Play runs and the scene dialogs open and save, whichever document is active */
+    [[nodiscard]] class MSceneDocument& GetSceneDocument() const;
+
+    /** The open documents, the scene first */
+    [[nodiscard]] TArray<class MEditorDocument*> GetDocuments() const;
+
+    /** The index of the document that the panels show */
+    [[nodiscard]] int32 GetActiveDocument() const { return ActiveDocument; }
+
+    /** Shows the document Index in the panels: the commands work on it, and the selection starts empty */
+    void ActivateDocument(int32 Index);
+
+    /** Opens the prefab Reference, such as Prefabs/Ship, in a tab of its own, or shows its tab when it is open. Returns how many entities it has */
+    TResult<int32> OpenPrefabDocument(FStringView Reference);
+
+    /** Closes the prefab tab Index, losing what it did not save; the scene's tab does not close */
+    void CloseDocument(int32 Index);
+
+    /** A number that changes whenever the panels show another document or the document reopens, so views can follow */
+    [[nodiscard]] uint64 GetDocumentSerial() const;
+
+    /** Reopens each prefab tab that has no unsaved changes, after its files changed beside it, such as by prefab.apply */
+    void ReopenSavedPrefabs();
+
+    /** Runs the command Id on the scene, whichever document is active, such as for a prefab's instances */
+    TOptional<FCommandResult> RunCommandInScene(FStringView Id, const MCommandArguments& Arguments = {});
 
     /** The scene dialogs: Open Scene, Save Scene as, and the question before changes are lost */
     [[nodiscard]] FSceneDialogsData& GetSceneDialogsData() { return SceneDialogsData; }
@@ -201,17 +228,19 @@ private: // Variables
     /** The application, from OnStart to OnShutdown */
     class MApplication* Application = nullptr;
 
-    /** The world the editor edits while stopped */
-    TUniquePtr<MWorld> EditWorld;
 
-    /** The edit world's undo history */
-    TUniquePtr<MTransactions> Transactions;
 
     /** The commands */
     TUniquePtr<MCommands> Commands;
 
-    /** The scene open in the edit world */
-    TUniquePtr<class MSceneDocument> Scene;
+    /** The open documents, the scene first */
+    TArray<TUniquePtr<class MEditorDocument>> Documents;
+
+    /** The document that the panels show */
+    int32 ActiveDocument = 0;
+
+    /** Counts document switches, for GetDocumentSerial */
+    uint64 ActivationCount = 0;
 
     /** The ids of the console commands that run registered commands */
     TArray<FString> ConsoleCommands;
@@ -269,6 +298,9 @@ private: // Variables
 
     /** The Problems panel */
     TUniquePtr<class SProblemsPanel> ProblemsPanel;
+
+    /** The Instances panel */
+    TUniquePtr<class SPrefabInstancesPanel> PrefabInstancesPanel;
 
     /** The problems found last, the history's change count then, and the frame */
     TArray<FSceneProblem> Problems;

@@ -1,5 +1,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 
+#include "Documents/MEditorDocument.h"
+
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Scenes/MSceneDocument.h"
@@ -14,7 +16,17 @@ public: // Functions
     /** Asks before the waiting action when the scene has unsaved changes, or runs it now */
     static void AskOrRun(MEditor& Editor)
     {
-        if (Editor.GetScene().GetUnsavedCount() > 0)
+        // Quitting loses every open document's changes; the other actions only the scene's
+        int32 Unsaved = Editor.GetSceneDocument().GetUnsavedCount();
+        if (Editor.GetSceneDialogsData().Pending == ESceneDialogsPending::Quit)
+        {
+            Unsaved = 0;
+            for (MEditorDocument* const Document : Editor.GetDocuments())
+            {
+                Unsaved += Document->GetFile().GetUnsavedCount();
+            }
+        }
+        if (Unsaved > 0)
         {
             Editor.GetSceneDialogsData().OpenNext = FString(FSceneDialogs::SavePromptId);
             return;
@@ -69,14 +81,14 @@ void FSceneDialogs::Quit(MEditor& Editor)
 void FSceneDialogs::ShowOpen(MEditor& Editor)
 {
     FSceneDialogsData& Data = Editor.GetSceneDialogsData();
-    const TArray<FString> Scenes = Editor.GetScene().ListScenes();
+    const TArray<FString> Scenes = Editor.GetSceneDocument().ListScenes();
     Data.Chosen = Scenes.IsEmpty() ? FString() : Scenes[0];
     Data.OpenNext = FString(OpenDialogId);
 }
 
 void FSceneDialogs::SaveAll(MEditor& Editor)
 {
-    if (Editor.GetScene().IsUntitled())
+    if (Editor.GetSceneDocument().IsUntitled())
     {
         ShowSaveAs(Editor);
         return;
@@ -94,7 +106,7 @@ void FSceneDialogs::SaveAll(MEditor& Editor)
 void FSceneDialogs::ShowSaveAs(MEditor& Editor)
 {
     FSceneDialogsData& Data = Editor.GetSceneDialogsData();
-    Data.Name = Editor.GetScene().IsUntitled() ? FString("NewScene") : FString::Format("{}Copy", Editor.GetScene().GetName());
+    Data.Name = Editor.GetSceneDocument().IsUntitled() ? FString("NewScene") : FString::Format("{}Copy", Editor.GetSceneDocument().GetName());
     Data.OpenNext = FString(SaveAsDialogId);
 }
 
@@ -109,7 +121,7 @@ FString FSceneDialogs::TakeDialogToOpen(MEditor& Editor)
 FUnsavedSummary FSceneDialogs::DescribeUnsaved(MEditor& Editor)
 {
     // The scene and the names of its unsaved objects, the first six of them
-    MSceneDocument& Scene = Editor.GetScene();
+    MSceneDocument& Scene = Editor.GetSceneDocument();
     const TArray<FString> Names = Scene.GetUnsavedNames();
     FUnsavedSummary Summary;
     Summary.Summary = FString::Format("{} {} in {} {} unsaved changes.", Names.Num(), Names.Num() == 1 ? "object" : "objects", Scene.GetName(), Names.Num() == 1 ? "has" : "have");
@@ -166,7 +178,7 @@ void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
 
 TArray<FString> FSceneDialogs::GetScenes(MEditor& Editor)
 {
-    return Editor.GetScene().ListScenes();
+    return Editor.GetSceneDocument().ListScenes();
 }
 
 const FString& FSceneDialogs::GetChosen(MEditor& Editor)

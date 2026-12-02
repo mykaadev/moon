@@ -144,6 +144,22 @@ struct FPropertyTarget final
     void* Object = nullptr;
 };
 
+// One value that an entity of a prefab instance holds differently from its prefab
+struct FPrefabOverride final
+{
+    /** The entity of the instance */
+    MEntity Entity{};
+
+    /** What differs: a property, such as "Sprite.Tint", or "Name" and "Active" for an entity inside the instance */
+    FString Path{};
+
+    /** The prefab's value, as text; empty when the prefab's entity does not have the component */
+    FString PrefabValue{};
+
+    /** The instance's value, as text */
+    FString InstanceValue{};
+};
+
 // One place that points at an asset
 struct FAssetReference final
 {

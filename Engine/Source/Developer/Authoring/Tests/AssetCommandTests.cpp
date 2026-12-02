@@ -25,8 +25,8 @@ public: // Functions
         REQUIRE(FAssetImporter::ImportNewFiles(Content).IsOk());
         Rescan();
         FWorldCommands::Register(Commands, {.Types = &Types});
-        FSceneCommands::Register(Commands, Scene, {}, [this]()
-            { (void)FAssetImporter::ImportNewFiles(Content); Rescan(); });
+        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument& { return Scene; }, .OnSceneAdded = [this]()
+            { (void)FAssetImporter::ImportNewFiles(Content); Rescan(); }});
         FAssetCommands::Register(Commands, GetContext());
 
         // The scene Arena: a ship whose sprite is the picture; then a new scene, so Arena is not the open one

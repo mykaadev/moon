@@ -18,7 +18,7 @@
 class FPrefabCommandRunner final
 {
 public: // Functions
-    explicit FPrefabCommandRunner(MCommands& InCommands, const FPrefabCommandContext& InContext)
+    explicit FPrefabCommandRunner(MCommands* InCommands, const FPrefabCommandContext& InContext)
         : Commands(InCommands), Context(InContext)
     {
     }
@@ -27,10 +27,10 @@ public: // Functions
     [[nodiscard]] bool CanEdit() const { return !Context.CanEdit || Context.CanEdit(); }
 
     /** The world */
-    [[nodiscard]] MWorld& GetWorld() const { return Commands.GetTransactions().GetWorld(); }
+    [[nodiscard]] MWorld& GetWorld() const { return Commands->GetTransactions().GetWorld(); }
 
     /** The undo history */
-    [[nodiscard]] MTransactions& GetTransactions() const { return Commands.GetTransactions(); }
+    [[nodiscard]] MTransactions& GetTransactions() const { return Commands->GetTransactions(); }
 
     /** The entity that the input Input names */
     [[nodiscard]] TResult<MEntity> GetEntity(const MCommandArguments& Arguments, FStringView Input = "entity") const
@@ -104,6 +104,141 @@ public: // Functions
             }
             (void)FPropertyText::Read(*Type.Struct, Type.Find(To), Text);
         }
+    }
+
+    /** What the instance whose root is Root holds differently from its prefab */
+    [[nodiscard]] TArray<FPrefabOverride> ListOverrides(MEntity Root) const
+    {
+        TArray<FPrefabOverride> Overrides;
+        const FPrefabLinkComponent* const RootLink = Root.Find<FPrefabLinkComponent>();
+        if (RootLink == nullptr)
+        {
+            return Overrides;
+        }
+
+        // The prefab's references between its entities name the instance's entities, so they compare equal
+        TArray<FString> PrefabIds;
+        TArray<FString> InstanceIds;
+        GetIds(RootLink->Prefab, Root.GetId(), PrefabIds, InstanceIds);
+        const auto ToInstance = [&PrefabIds, &InstanceIds](FString Text)
+        {
+            for (int32 Index = 0; Index < PrefabIds.Num(); ++Index)
+            {
+                Text = Text.Replace(PrefabIds[Index], InstanceIds[Index]);
+            }
+            return Text;
+        };
+        for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
+        {
+            const FString& Path = Member.Get<FPrefabLinkComponent>().Path;
+            const MEntity Base = Context.Prefabs->FindPath(RootLink->Prefab, Path);
+            if (!Base.IsValid())
+            {
+                continue;
+            }
+            const bool bRoot = Member == Root;
+            if (!bRoot && Member.GetName() != Base.GetName())
+            {
+                Overrides.Add({.Entity = Member, .Path = "Name", .PrefabValue = FString(Base.GetName()), .InstanceValue = FString(Member.GetName())});
+            }
+            if (!bRoot && Member.IsActiveSelf() != Base.IsActiveSelf())
+            {
+                Overrides.Add({.Entity = Member, .Path = "Active", .PrefabValue = Base.IsActiveSelf() ? "true" : "false", .InstanceValue = Member.IsActiveSelf() ? "true" : "false"});
+            }
+            for (const FComponentType& Type : Context.Types->GetTypes())
+            {
+                const void* const Component = Type.Find(Member);
+                if (Component == nullptr || Type.Struct == &FReflection::GetStruct<FNameComponent>() || Type.Struct == &FReflection::GetStruct<FPrefabLinkComponent>() || (bRoot && IsTransform(Type)))
+                {
+                    continue;
+                }
+                const FString Key = FScene::GetComponentKey(*Type.Struct);
+                const void* const BaseComponent = Type.Find(Base);
+                if (BaseComponent == nullptr)
+                {
+                    Overrides.Add({.Entity = Member, .Path = Key, .InstanceValue = "added"});
+                    continue;
+                }
+                for (const FPropertyInfo& Property : Type.Struct->Properties)
+                {
+                    if (Property.bTransient)
+                    {
+                        continue;
+                    }
+                    const FString Own = FPropertyText::WriteValue(Property, Property.GetAddress(const_cast<void*>(Component)));
+                    const FString Prefab = ToInstance(FPropertyText::WriteValue(Property, Property.GetAddress(const_cast<void*>(BaseComponent))));
+                    if (Own != Prefab)
+                    {
+                        Overrides.Add({.Entity = Member, .Path = FString::Format("{}.{}", Key, Property.Name), .PrefabValue = Prefab, .InstanceValue = Own});
+                    }
+                }
+            }
+        }
+        return Overrides;
+    }
+
+    /** An entity of an instance, with what it changed against its prefab, so it can take the prefab's new values and keep its own */
+    struct FFollower
+    {
+        /** The entity */
+        MEntity Entity;
+
+        /** Its link to the prefab */
+        FPrefabLinkComponent Link;
+
+        /** Its differences from the prefab, one text per component type, in the registry's order */
+        TArray<FString> Differences;
+    };
+
+    /** What each entity of World's instances changed against its prefab as it is now; the instance whose root is Exclude is left out. A prefab that holds another changes with it */
+    [[nodiscard]] TArray<FFollower> CaptureFollowers(MWorld& World, FEntityId Exclude) const
+    {
+        TArray<FFollower> Followers;
+        World.Each<FPrefabLinkComponent>(
+            [this, Exclude, &Followers](MEntity Other, FPrefabLinkComponent& Link)
+            {
+                const MEntity Base = Link.Root != Exclude ? Context.Prefabs->FindPath(Link.Prefab, Link.Path) : MEntity();
+                if (!Base.IsValid())
+                {
+                    return;
+                }
+                FFollower Follower{.Entity = Other, .Link = Link, .Differences = {}};
+                for (const FComponentType& Type : Context.Types->GetTypes())
+                {
+                    const void* const Own = Type.Find(Other);
+                    const void* const BaseComponent = Type.Find(Base);
+                    Follower.Differences.Add(Own != nullptr && BaseComponent != nullptr ? FPropertyText::WriteDifferences(*Type.Struct, Own, BaseComponent) : FString());
+                }
+                Followers.Add(MoveTemp(Follower));
+            });
+        return Followers;
+    }
+
+    /** Gives each follower its prefab's values as the prefab's files now have them, then its own changes again */
+    void RestoreFollowers(MWorld& World, const TArray<FFollower>& Followers) const
+    {
+        for (const FFollower& Follower : Followers)
+        {
+            const MEntity Base = Context.Prefabs->FindPath(Follower.Link.Prefab, Follower.Link.Path);
+            if (!Base.IsValid() || !Follower.Entity.IsValid())
+            {
+                continue;
+            }
+            TArray<FString> FollowerPrefabIds;
+            TArray<FString> FollowerIds;
+            GetIds(Follower.Link.Prefab, Follower.Link.Root, FollowerPrefabIds, FollowerIds);
+            CopyComponents(Base, Follower.Entity, Follower.Link.Path.IsEmpty(), false, FollowerPrefabIds, FollowerIds);
+            const TArray<FComponentType>& Types = Context.Types->GetTypes();
+            for (int32 Index = 0; Index < Types.Num(); ++Index)
+            {
+                void* const Own = Types[Index].Find(Follower.Entity);
+                if (Own != nullptr && !Follower.Differences[Index].IsEmpty())
+                {
+                    (void)FPropertyText::Read(*Types[Index].Struct, Own, Follower.Differences[Index]);
+                }
+            }
+        }
+        World.RefreshTransforms();
     }
 
     /** Text without the lines of its [Object] table that start with one of Keys */
@@ -349,31 +484,48 @@ public: // Functions
             return MakeError("{}", Context.Prefabs->GetProblem(Prefab).GetValue());
         }
 
-        // What each entity of the other instances changed, against its prefab as it is now; a prefab that holds this one changes with it
-        struct FFollower
+        const TArray<FFollower> Followers = CaptureFollowers(GetWorld(), Root.GetId());
+
+        // One property of the entity goes into the prefab's entity at the same place
+        if (const FString* const Path = Arguments.Find("path"))
         {
-            MEntity Entity;
-            FPrefabLinkComponent Link;
-            TArray<FString> Differences;
-        };
-        TArray<FFollower> Followers;
-        GetWorld().Each<FPrefabLinkComponent>(
-            [this, Root, &Followers](MEntity Other, FPrefabLinkComponent& Link)
+            const MEntity Target = Context.Prefabs->FindPath(Prefab, Entity->Get<FPrefabLinkComponent>().Path);
+            if (Target.IsValid() && (*Path == "Name" || *Path == "Active"))
             {
-                const MEntity Base = Link.Root != Root.GetId() ? Context.Prefabs->FindPath(Link.Prefab, Link.Path) : MEntity();
-                if (!Base.IsValid())
+                if (*Path == "Name")
                 {
-                    return;
+                    Target.Get<FNameComponent>().Name = FString(Entity->GetName());
                 }
-                FFollower Follower{.Entity = Other, .Link = Link, .Differences = {}};
-                for (const FComponentType& Type : Context.Types->GetTypes())
+                else
                 {
-                    const void* const Own = Type.Find(Other);
-                    const void* const BaseComponent = Type.Find(Base);
-                    Follower.Differences.Add(Own != nullptr && BaseComponent != nullptr ? FPropertyText::WriteDifferences(*Type.Struct, Own, BaseComponent) : FString());
+                    Target.SetActive(Entity->IsActiveSelf());
                 }
-                Followers.Add(MoveTemp(Follower));
-            });
+            }
+            else
+            {
+                const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(*Context.Types, *Entity, *Path);
+                const TResult<FPropertyTarget> Into = Target.IsValid() ? FWorldCommands::FindProperty(*Context.Types, Target, *Path) : TResult<FPropertyTarget>(MakeError("The prefab has no {}.", *Path));
+                if (Own.IsError())
+                {
+                    return Own.GetError();
+                }
+                if (Into.IsError())
+                {
+                    return MakeError("The prefab has no {}.", *Path);
+                }
+                FReflection::Copy(*Own->Property, Into->Object, Own->Object);
+            }
+            for (const MEntity Object : FScene::GetObjectEntities(*PrefabWorld))
+            {
+                if (const TResult<void> Saved = FFileSystem::WriteTextFile(FScene::GetObjectFile(*File, Object.GetId()), FScene::WriteObject(Object, *Context.Types, Context.Prefabs)); Saved.IsError())
+                {
+                    return Saved.GetError();
+                }
+            }
+            Context.Prefabs->Forget();
+            RestoreFollowers(GetWorld(), Followers);
+            return FCommandResult{.Message = FString::Format("Applied {} of '{}' to its prefab; {} other {} follow it where they did not change it.", *Path, Entity->GetName(), Followers.Num(), Followers.Num() == 1 ? "entity" : "entities"), .Entity = *Entity};
+        }
 
         // The instance's values go into the prefab's world, with references between its entities following; the root keeps its own place
         TArray<FString> PrefabIds;
@@ -406,29 +558,7 @@ public: // Functions
         }
         Context.Prefabs->Forget();
 
-        // The other instances take their prefabs' new values, then their own changes again
-        for (const FFollower& Follower : Followers)
-        {
-            const MEntity Base = Context.Prefabs->FindPath(Follower.Link.Prefab, Follower.Link.Path);
-            if (!Base.IsValid() || !Follower.Entity.IsValid())
-            {
-                continue;
-            }
-            TArray<FString> FollowerPrefabIds;
-            TArray<FString> FollowerIds;
-            GetIds(Follower.Link.Prefab, Follower.Link.Root, FollowerPrefabIds, FollowerIds);
-            CopyComponents(Base, Follower.Entity, Follower.Link.Path.IsEmpty(), false, FollowerPrefabIds, FollowerIds);
-            const TArray<FComponentType>& Types = Context.Types->GetTypes();
-            for (int32 Index = 0; Index < Types.Num(); ++Index)
-            {
-                void* const Own = Types[Index].Find(Follower.Entity);
-                if (Own != nullptr && !Follower.Differences[Index].IsEmpty())
-                {
-                    (void)FPropertyText::Read(*Types[Index].Struct, Own, Follower.Differences[Index]);
-                }
-            }
-        }
-        GetWorld().RefreshTransforms();
+        RestoreFollowers(GetWorld(), Followers);
         return FCommandResult{.Message = FString::Format("Applied '{}' to its prefab ({} {} written); {} other {} follow it where they did not change a value.", Root.GetName(), Written, Written == 1 ? "object" : "objects", Followers.Num(), Followers.Num() == 1 ? "entity" : "entities"), .Entity = Root};
     }
 
@@ -453,6 +583,18 @@ public: // Functions
         GetTransactions().Modify(*Entity);
 
         // One property, or every component but a root's place, with the name and the switch of an entity inside the instance
+        if (const FString* const Path = Arguments.Find("path"); Path != nullptr && (*Path == "Name" || *Path == "Active"))
+        {
+            if (*Path == "Name")
+            {
+                Entity->Get<FNameComponent>().Name = FString(Base.GetName());
+            }
+            else
+            {
+                Entity->SetActive(Base.IsActiveSelf());
+            }
+            return FCommandResult{.Message = FString::Format("Reverted {} of '{}' to the prefab's value.", *Path, Entity->GetName()), .Entity = *Entity};
+        }
         if (const FString* const Path = Arguments.Find("path"))
         {
             const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(*Context.Types, *Entity, *Path);
@@ -533,7 +675,7 @@ public: // Functions
 
 private: // Variables
     /** The registry, whose transactions the commands use */
-    MCommands& Commands;
+    MCommands* Commands = nullptr;
 
     /** What the tool gave */
     FPrefabCommandContext Context;
@@ -541,7 +683,7 @@ private: // Variables
 
 void FPrefabCommands::Register(MCommands& Commands, const FPrefabCommandContext& Context)
 {
-    const TSharedPtr<FPrefabCommandRunner> Runner = MakeShared<FPrefabCommandRunner>(Commands, Context);
+    const TSharedPtr<FPrefabCommandRunner> Runner = MakeShared<FPrefabCommandRunner>(&Commands, Context);
     const TFunction<bool()> CanEdit = [Runner]()
     {
         return Runner->CanEdit();
@@ -577,8 +719,8 @@ void FPrefabCommands::Register(MCommands& Commands, const FPrefabCommandContext&
         .Id = "prefab.apply",
         .Title = "Apply Overrides to Prefab",
         .Category = "Prefab",
-        .Description = "Writes an instance's values into its prefab; every other instance follows them where it did not change a value itself. The prefab's files change, which undo does not take back.",
-        .Inputs = {Entity},
+        .Description = "Writes an instance's values into its prefab, or one property of an entity with --path; every other instance follows them where it did not change a value itself. The prefab's files change, which undo does not take back.",
+        .Inputs = {Entity, {.Name = "path", .Type = "property path", .Description = "Such as Sprite.Tint; left out, every value of the instance"}},
         .CanRun = CanEdit,
         .Run = [Runner](const MCommandArguments& Arguments)
         {
@@ -611,6 +753,22 @@ void FPrefabCommands::Register(MCommands& Commands, const FPrefabCommandContext&
             return Runner->Unpack(Arguments);
         },
     });
+}
+
+TResult<int32> FPrefabCommands::FollowPrefabs(MWorld& World, const MComponentRegistry& Types, MPrefabLibrary& Prefabs, const TFunction<TResult<int32>()>& ChangePrefabs)
+{
+    const FPrefabCommandRunner Runner(nullptr, {.Prefabs = &Prefabs, .Types = &Types});
+    const auto Followers = Runner.CaptureFollowers(World, FEntityId());
+    const TResult<int32> Changed = ChangePrefabs();
+    Prefabs.Forget();
+    Runner.RestoreFollowers(World, Followers);
+    return Changed;
+}
+
+TArray<FPrefabOverride> FPrefabCommands::ListOverrides(MEntity Root, const MComponentRegistry& Types, MPrefabLibrary& Prefabs)
+{
+    const FPrefabCommandRunner Runner(nullptr, {.Prefabs = &Prefabs, .Types = &Types});
+    return Runner.ListOverrides(Root);
 }
 
 void FPrefabCommands::Unregister(MCommands& Commands)

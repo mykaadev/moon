@@ -46,7 +46,10 @@ public: // Functions
     TResult<FCommandResult> RunLine(FStringView Line, EChangeSource Source);
 
     /** The undo history */
-    [[nodiscard]] MTransactions& GetTransactions() const { return Transactions; }
+    [[nodiscard]] MTransactions& GetTransactions() const { return *Transactions; }
+
+    /** Points the commands at InTransactions and its world from now on, such as when a tool makes another open document the active one */
+    void SetTransactions(MTransactions& InTransactions) { Transactions = &InTransactions; }
 
     /** The latest runs, the oldest first, at most MaxRecentRuns */
     [[nodiscard]] const TArray<FCommandRecord>& GetRecentRuns() const { return RecentRuns; }
@@ -59,7 +62,7 @@ public: // Functions
 
 private: // Variables
     /** The undo history */
-    MTransactions& Transactions;
+    MTransactions* Transactions = nullptr;
 
     /** The commands, in order */
     TArray<FCommandDesc> Commands;

@@ -31,6 +31,8 @@ The exit code is 0 when every command worked, and 1 otherwise. Changes that are 
 
 The tool finds its project as the game does, imports new content files, registers the game's components, and opens the scene with the project's prefabs, so it reads and writes the same files as the editor: one file per object, prefab instances as differences. A command without `--entity` acts on the last entity it made or named, as the editor's commands act on the selection.
 
+`prefab.edit --prefab=Prefabs/Ship` opens a prefab in the scene's place, so the same commands change it and `file.saveAll` writes it as a prefab ([Editing a prefab on its own](Prefabs.md#editing-a-prefab-on-its-own)).
+
 Two commands help to look before changing anything: `entity.list` lists the world's entities, with their numbers, ids, components, parents and folders, and `entity.show --entity=Ship` shows an entity as its object file would hold it.
 
 ## How it is built

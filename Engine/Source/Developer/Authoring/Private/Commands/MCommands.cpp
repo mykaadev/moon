@@ -75,7 +75,7 @@ FString MCommandArguments::ToString() const
 }
 
 MCommands::MCommands(MTransactions& InTransactions)
-    : Transactions(InTransactions)
+    : Transactions(&InTransactions)
 {
 }
 
@@ -171,11 +171,11 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
     }
     TResult<FCommandResult> Result = MakeError("");
     {
-        const MScopedTransaction Transaction(Transactions, Command->Title, Source);
+        const MScopedTransaction Transaction(*Transactions, Command->Title, Source);
         Result = Function(Arguments);
         if (Result.IsOk())
         {
-            Transactions.AddCommand(Line);
+            Transactions->AddCommand(Line);
         }
     }
     return Remember(Line, Source, MoveTemp(Result));

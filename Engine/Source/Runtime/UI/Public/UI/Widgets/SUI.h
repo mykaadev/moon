@@ -291,7 +291,7 @@ public: // Functions
      */
     static void MarkRowChanged();
 
-    /** Moves to the next cell of the row */
+    /** Moves to the next cell of the row; a cell may stay empty */
     static void TableColumn();
 
     /** Makes the whole current row selectable, and stays in its first cell. True in the frame it is clicked */

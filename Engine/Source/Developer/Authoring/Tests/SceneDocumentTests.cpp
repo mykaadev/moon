@@ -25,7 +25,7 @@ public: // Functions
                 .Select = [this](MEntity Entity)
                 { Selection = Entity; },
             });
-        FSceneCommands::Register(Commands, Scene, {});
+        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument& { return Scene; }});
     }
 
     ~FSceneDocumentTest() { (void)FFileSystem::DeleteDirectoryRecursively(Content); }

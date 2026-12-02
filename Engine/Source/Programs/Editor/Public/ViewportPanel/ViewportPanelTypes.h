@@ -171,12 +171,54 @@ struct FNavigationBall final
 };
 
 // The tab over the picture: the open scene and the kind of its view
+struct FDocumentTabView final
+{
+    /** The document's name, such as "Moon" or "Ship" */
+    FString Name{};
+
+    /** How the view sees it, such as "top-down · ortho", or "prefab · isolated" */
+    FString Kind{};
+
+    /** True for the document the panels show */
+    bool bActive = false;
+
+    /** True when it has changes that are not saved */
+    bool bUnsaved = false;
+
+    /** True when it can close: a prefab's tab */
+    bool bCanClose = false;
+
+    /** What the tab is, for its tooltip */
+    FString Tooltip{};
+};
+
+// The strip under the tabs while a prefab's tab is active: which prefab, and what the view shows of it
+struct FPrefabStripView final
+{
+    /** The prefab, such as "Prefabs/Ship"; empty while a scene's tab is active */
+    FString Path{};
+
+    /** Its asset id */
+    FString Id{};
+
+    /** True while the colliders show */
+    bool bCollision = false;
+
+    /** True while the prefab's origin shows */
+    bool bPivot = false;
+};
+
+// The strip above the viewport: a tab for each open document, and + to open another scene
 struct FSceneStripView final
 {
-    FString Name{};
-    FString Kind{};
+    /** The active prefab's strip */
+    FPrefabStripView Prefab{};
+
+    /** The tabs, the scene first */
+    TArray<FDocumentTabView> Tabs{};
+
+    /** True when + can open another scene */
     bool bCanOpenOther = false;
-    FString Tooltip{};
 };
 
 // A tool's button

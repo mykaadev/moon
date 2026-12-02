@@ -1,0 +1,19 @@
+#include "Documents/MEditorDocument.h"
+
+#include "Scenes/MSceneDocument.h"
+#include "Transactions/MTransactions.h"
+#include "World/MWorld.h"
+
+MEditorDocument::MEditorDocument(const MComponentRegistry& Types, FStringView ContentDirectory, MPrefabLibrary* Prefabs)
+    : World(MWorld::Create())
+    , Transactions(MakeUnique<MTransactions>(*World, Types))
+    , File(MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs))
+{
+}
+
+MEditorDocument::~MEditorDocument()
+{
+    File.Reset();
+    Transactions.Reset();
+    World.Reset();
+}

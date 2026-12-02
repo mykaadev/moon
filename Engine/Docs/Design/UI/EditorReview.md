@@ -102,6 +102,19 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Delete with references | ContextMenus | Built (pass 5), in the Content details |
 | Failing build | ContextMenus | Built (pass 1) for Build & Run: the first errors and Show output. The board's "Play last good build" has no meaning here: gameplay code is built into the editor |
 
+## Prefab editor
+
+| Element | Board | State |
+| --- | --- | --- |
+| Document tabs: scene and prefabs, the changed mark, × with a prompt for unsaved changes | PrefabEditor | Built (editor pass 3) |
+| Prefab strip: path, id, Browse, Collision, Pivot | PrefabEditor | Built (editor pass 3); Save is the main toolbar's Save All |
+| Simulate | PrefabEditor | Not built: needs a physics step for a world that is not the game's; comes with play options |
+| Example picker | PrefabEditor | Not built: the board's own demo control, not an editor element |
+| Prefab Hierarchy with Label and Type | PrefabEditor | Built as the Outliner, which follows the active tab |
+| Viewport "isolated", framed on the prefab, pivot marker | PrefabEditor | Built (editor pass 3) |
+| Details with override marks | PrefabEditor | Built: the marks show on instances in the scene's tab |
+| Instances panel: Instance, Scene, Overrides, Status; per-value Revert and Apply to Prefab | PrefabEditor | Built (editor pass 3); other scenes show how many instances they hold, and open to show overrides once opened |
+
 ## Project Settings
 
 | Element | Board | State |

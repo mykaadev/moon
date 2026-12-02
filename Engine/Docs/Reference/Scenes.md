@@ -121,8 +121,8 @@ Opening or starting a scene clears the edit world and the undo history. `-Scene=
 | --- | --- | --- | --- |
 | `scene.new` | New Scene | `discard` | starts an empty scene without a file |
 | `scene.open` | Open Scene | `scene` (required), `discard` | opens a scene, such as `--scene=Scenes/Arena` |
-| `scene.saveAs` | Save Scene as | `name` (required) | gives the scene the folder `Scenes/<name>`, makes it an asset, and writes every object |
-| `file.saveAll` | Save All | | writes the objects that changed, and removes the files of deleted ones |
+| `scene.saveAs` | Save Scene as | `name` (required) | gives the scene the folder `Scenes/<name>`, makes it an asset, and writes every object; not for a prefab |
+| `file.saveAll` | Save All | | writes the objects that changed, and removes the files of deleted ones, in every open document: the scene and any [prefab being edited](Prefabs.md#editing-a-prefab-on-its-own) |
 | `scene.setStartup` | Set as Startup Scene | | writes the open scene into the project file |
 
 `scene.new` and `scene.open` fail while the scene has unsaved objects, unless `--discard` is given; the editor's menus ask first instead. See [Commands and Undo](Commands.md) for how commands run.

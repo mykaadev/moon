@@ -83,12 +83,27 @@ The editor's **Outliner** marks every entity of an instance with the prefab colo
 | --- | --- | --- | --- |
 | `prefab.create` | Make Prefab | `entity` (required), `name`, `folder` | makes `Content/Prefabs/<name>` from an entity and the entities under it. An instance of the new prefab takes their place, with the root's id, name and place. Instances among them nest in the prefab, and an instance's root makes a variant. Fails for an entity inside an instance |
 | `prefab.place` | Place Prefab | `prefab` (required), `location`, `parent` | places an instance of a prefab or a scene, such as `--prefab=Prefabs/Rock --location=[300, 0, 0]` |
-| `prefab.apply` | Apply Overrides to Prefab | `entity` (required) | writes an instance's values into its prefab's files. Every other instance in the open scene, and those inside other prefabs, follow at once where they did not change a value. Not for scene instances |
-| `prefab.revert` | Revert to Prefab | `entity` (required), `path` | takes an entity of an instance back to the prefab's values, or one property such as `--path=Sprite.Tint` |
+| `prefab.apply` | Apply Overrides to Prefab | `entity` (required), `path` | writes an instance's values into its prefab's files, or one value of an entity with `--path=Sprite.Tint`. Every other instance in the open scene, and those inside other prefabs, follow at once where they did not change a value. Not for scene instances |
+| `prefab.revert` | Revert to Prefab | `entity` (required), `path` | takes an entity of an instance back to the prefab's values, or one value such as `--path=Sprite.Tint` |
+| `prefab.edit` | Edit Prefab | `prefab` (required), `discard` | opens a prefab, such as `--prefab=Prefabs/Ship`, to change it through the same commands as a scene; `file.saveAll` writes it. The editor opens it in a tab of its own |
 | `prefab.unpack` | Unpack Prefab | `entity` (required) | makes an instance's entities plain entities, one level deep: the entities of instances that the prefab held stay part of those instances |
 
-An instance's root keeps its own place: its `Transform` is never applied to the prefab nor reverted. Making and applying a prefab write files, which undo does not take back; placing, reverting, unpacking, and the instance that making puts in place, can be undone. `entity.duplicate`, `edit.copy` and `edit.paste` copy an instance whole, with its overrides, under new ids. A prefab is named by its id, its file's path in `Content`, or its folder, such as `Prefabs/Rock`; the [asset commands](Commands.md#the-asset-commands) rename, move, duplicate and delete prefabs as they do scenes, with their folders.
+An instance's root keeps its own place: its `Transform` is never applied to the prefab nor reverted. Making and applying a prefab write files, which undo does not take back; placing, reverting, unpacking, and the instance that making puts in place, can be undone. A `path` of `Name` or `Active` reverts or applies the name or the switch of an entity inside the instance. `entity.duplicate`, `edit.copy` and `edit.paste` copy an instance whole, with its overrides, under new ids. A prefab is named by its id, its file's path in `Content`, or its folder, such as `Prefabs/Rock`; the [asset commands](Commands.md#the-asset-commands) rename, move, duplicate and delete prefabs as they do scenes, with their folders.
+
+## Editing a prefab on its own
+
+`prefab.edit --prefab=Prefabs/Ship` opens the prefab as a document, as `scene.open` opens a scene: its entities in a world, changed through the same commands, with undo. `file.saveAll` writes it back as a prefab, and the instances in the open scene take the new values at once, keeping what they override. In the command-line tool the prefab takes the scene's place; the editor opens it in a tab of its own beside the scene ([Prefab tabs](Editor.md#prefab-tabs)).
+
+```sh
+MoonMinerCLI "prefab.edit --prefab=Prefabs/Ship" "property.set --entity=Ship --path=Sprite.DrawOrder --value=40" "file.saveAll"
+```
+
+## What an instance overrides
+
+`FPrefabCommands::ListOverrides(Root, Types, Prefabs)` lists what an instance holds differently from its prefab: for each entity, each property by its path, such as `Sprite.Tint`, with the prefab's value and the instance's as text, and `Name` and `Active` for entities inside it. A component that the prefab's entity lacks shows with an empty prefab value. The root's place is its own and never listed. References between the instance's entities compare as equal to the prefab's. The editor's [Instances panel](Editor.md#the-instances-panel) shows it.
+
+`FPrefabCommands::FollowPrefabs(World, Types, Prefabs, Change)` runs a function that writes prefab files, so that World's instances take the new values and keep their own: the editor saves its prefab tabs through it.
 
 ## Not yet
 
-The prefab editor of the PrefabEditor board, which edits a prefab in a tab of its own; until then, change a prefab through an instance and Apply. Removing an entity of a prefab from one instance: switch it off.
+Removing an entity of a prefab from one instance: switch it off. Simulating physics inside a prefab's tab.

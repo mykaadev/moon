@@ -1,5 +1,7 @@
 #include "MEditor.h"
 
+#include "Documents/MEditorDocument.h"
+
 #include "AgentPanel/UI/SAgentPanel.h"
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
@@ -12,6 +14,7 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "CommandsPanel/UI/SCommandsPanel.h"
+#include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
 #include "ProblemsPanel/UI/SProblemsPanel.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "MainWindow/Library/FMainWindow.h"
@@ -50,11 +53,10 @@ MEditor::~MEditor()
 void MEditor::OnStart(MApplication& InApplication)
 {
     Application = &InApplication;
-    EditWorld = MWorld::Create();
-    Transactions = MakeUnique<MTransactions>(*EditWorld, InApplication.GetComponentTypes());
-    Commands = MakeUnique<MCommands>(*Transactions);
+    Documents.Add(MakeUnique<MEditorDocument>(InApplication.GetComponentTypes(), InApplication.GetAssets().GetRegistry().GetContentDirectory(), &InApplication.GetPrefabs()));
+    ActiveDocument = 0;
+    Commands = MakeUnique<MCommands>(Documents[0]->GetTransactions());
     OnSceneFilesAdded();
-    Scene = MakeUnique<MSceneDocument>(*Transactions, InApplication.GetComponentTypes(), InApplication.GetAssets().GetRegistry().GetContentDirectory(), &InApplication.GetPrefabs());
     SceneDialogs = MakeUnique<SSceneDialogs>(*this);
     BuildConfiguration = InApplication.GetSettings().Register<FString>(
         {
@@ -73,6 +75,7 @@ void MEditor::OnStart(MApplication& InApplication)
     StatusBar = MakeUnique<SEditorStatusBar>(*this);
     CommandsPanel = MakeUnique<SCommandsPanel>(*this);
     ProblemsPanel = MakeUnique<SProblemsPanel>(*this);
+    PrefabInstancesPanel = MakeUnique<SPrefabInstancesPanel>(*this);
     AgentPanel = MakeUnique<SAgentPanel>(*this);
     ProjectSettings = MakeUnique<SProjectSettingsPanel>(*this);
     Viewport->Start();
@@ -82,6 +85,7 @@ void MEditor::OnStart(MApplication& InApplication)
     History->Start();
     CommandsPanel->Start();
     ProblemsPanel->Start();
+    PrefabInstancesPanel->Start();
     AgentPanel->Start();
     ProjectSettings->Start();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
@@ -127,8 +131,13 @@ void MEditor::OnRender(MRenderer& Renderer)
 
 bool MEditor::OnCloseRequested(MApplication&)
 {
-    // Unsaved work is asked about first
-    if (Scene->GetUnsavedCount() == 0)
+    // Unsaved work in any open document is asked about first
+    int32 Unsaved = 0;
+    for (const TUniquePtr<MEditorDocument>& Document : Documents)
+    {
+        Unsaved += Document->GetFile().GetUnsavedCount();
+    }
+    if (Unsaved == 0)
     {
         return true;
     }
@@ -153,6 +162,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     ShortcutSettings.SetNum(0);
     ProjectSettings->Stop();
     AgentPanel->Stop();
+    PrefabInstancesPanel->Stop();
     ProblemsPanel->Stop();
     CommandsPanel->Stop();
     History->Stop();
@@ -162,6 +172,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     Viewport->Stop();
     SceneDialogs.Reset();
     AgentPanel.Reset();
+    PrefabInstancesPanel.Reset();
     ProblemsPanel.Reset();
     CommandsPanel.Reset();
     StatusBar.Reset();
@@ -174,9 +185,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     Viewport.Reset();
     Toolbar.Reset();
     Commands.Reset();
-    Scene.Reset();
-    Transactions.Reset();
-    EditWorld.Reset();
+    Documents.Clear();
     Application = nullptr;
 }
 
@@ -187,6 +196,9 @@ void MEditor::Play()
         return;
     }
 
+    // The game plays the scene, so the scene's tab shows
+    ActivateDocument(0);
+
     // A fresh world for the game, which fills it in its OnStart as it does when it runs alone
     Application->ResetWorld();
     Application->SetWorldRunning(true);
@@ -195,7 +207,7 @@ void MEditor::Play()
 
     // The play world starts as a copy of the edit world, as a saved scene would load
     TArray<FString> Objects;
-    for (const MEntity Entity : FScene::GetObjectEntities(*EditWorld))
+    for (const MEntity Entity : FScene::GetObjectEntities(Documents[0]->GetWorld()))
     {
         Objects.Add(FScene::WriteObject(Entity, Application->GetComponentTypes(), &Application->GetPrefabs()));
     }
@@ -247,9 +259,117 @@ void MEditor::Stop()
     FLog::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectName);
 }
 
+MTransactions& MEditor::GetTransactions() const
+{
+    return Documents[ActiveDocument]->GetTransactions();
+}
+
+MSceneDocument& MEditor::GetScene() const
+{
+    return Documents[ActiveDocument]->GetFile();
+}
+
+MSceneDocument& MEditor::GetSceneDocument() const
+{
+    return Documents[0]->GetFile();
+}
+
+TArray<MEditorDocument*> MEditor::GetDocuments() const
+{
+    TArray<MEditorDocument*> Open;
+    for (const TUniquePtr<MEditorDocument>& Document : Documents)
+    {
+        Open.Add(Document.Get());
+    }
+    return Open;
+}
+
+void MEditor::ActivateDocument(int32 Index)
+{
+    if (!Documents.IsValidIndex(Index) || Index == ActiveDocument)
+    {
+        return;
+    }
+    ActiveDocument = Index;
+    Commands->SetTransactions(Documents[Index]->GetTransactions());
+    Selected.SetNum(0);
+    SelectedFolder.Clear();
+    ++ActivationCount;
+}
+
+TResult<int32> MEditor::OpenPrefabDocument(FStringView Reference)
+{
+    // A prefab that is open already: its tab shows
+    for (int32 Index = 1; Index < Documents.Num(); ++Index)
+    {
+        if (Documents[Index]->GetFile().GetReference() == Reference)
+        {
+            ActivateDocument(Index);
+            return Documents[Index]->GetWorld().GetEntityCount();
+        }
+    }
+    TUniquePtr<MEditorDocument> Document = MakeUnique<MEditorDocument>(Application->GetComponentTypes(), Application->GetAssets().GetRegistry().GetContentDirectory(), &Application->GetPrefabs());
+    const TResult<int32> Opened = Document->GetFile().Open(Reference);
+    if (Opened.IsError())
+    {
+        return Opened.GetError();
+    }
+    if (!Document->GetFile().IsPrefab())
+    {
+        return MakeError("'{}' is not a prefab.", Reference);
+    }
+    Documents.Add(MoveTemp(Document));
+    ActivateDocument(Documents.Num() - 1);
+    return Opened;
+}
+
+void MEditor::CloseDocument(int32 Index)
+{
+    if (Index <= 0 || !Documents.IsValidIndex(Index))
+    {
+        return;
+    }
+    const int32 Next = ActiveDocument == Index ? Index - 1 : (ActiveDocument > Index ? ActiveDocument - 1 : ActiveDocument);
+    ActiveDocument = 0;
+    Commands->SetTransactions(Documents[0]->GetTransactions());
+    Documents.RemoveAt(Index);
+    ActiveDocument = -1;
+    ActivateDocument(Next);
+}
+
+uint64 MEditor::GetDocumentSerial() const
+{
+    return ActivationCount * 1000003ull + GetScene().GetOpenCount();
+}
+
+void MEditor::ReopenSavedPrefabs()
+{
+    for (int32 Index = 1; Index < Documents.Num(); ++Index)
+    {
+        MSceneDocument& File = Documents[Index]->GetFile();
+        if (File.GetUnsavedCount() == 0)
+        {
+            const FString Reference = File.GetReference();
+            (void)File.Open(Reference);
+            if (Index == ActiveDocument)
+            {
+                Selected.SetNum(0);
+            }
+        }
+    }
+}
+
+TOptional<FCommandResult> MEditor::RunCommandInScene(FStringView Id, const MCommandArguments& Arguments)
+{
+    Commands->SetTransactions(Documents[0]->GetTransactions());
+    TOptional<FCommandResult> Result = RunCommand(Id, Arguments);
+    Commands->SetTransactions(Documents[ActiveDocument]->GetTransactions());
+    return Result;
+}
+
 MWorld& MEditor::GetShownWorld()
 {
-    return Game.IsValid() ? Application->GetWorld() : *EditWorld;
+    return Game.IsValid() ? Application->GetWorld() : Documents[ActiveDocument]->GetWorld();
 }
 
 MEntity MEditor::AddEntity(const FVector& Location)
@@ -338,10 +458,10 @@ const TArray<FSceneProblem>& MEditor::GetProblems()
 {
     // Found again after each change, and once a second for changes made outside commands
     const uint64 Frame = Application->GetFrameCount();
-    if (ProblemsAt != Transactions->GetChangeCount() || Frame >= ProblemsFrame + 60)
+    if (ProblemsAt != GetTransactions().GetChangeCount() || Frame >= ProblemsFrame + 60)
     {
-        Problems = FSceneProblems::Find(Transactions->GetWorld(), Application->GetComponentTypes(), Application->GetAssets().GetRegistry());
-        ProblemsAt = Transactions->GetChangeCount();
+        Problems = FSceneProblems::Find(GetTransactions().GetWorld(), Application->GetComponentTypes(), Application->GetAssets().GetRegistry());
+        ProblemsAt = GetTransactions().GetChangeCount();
         ProblemsFrame = Frame;
     }
     return Problems;
@@ -461,7 +581,7 @@ FAssetCommandContext MEditor::GetAssetContext()
 {
     return {
         .Assets = &Application->GetAssets().GetRegistry(),
-        .Scene = Scene.Get(),
+        .Scene = &GetSceneDocument(),
         .Types = &Application->GetComponentTypes(),
         .ProjectFile = GetProjectFile(),
         .CanEdit = [this]()
@@ -534,11 +654,11 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     const FAssetEntry* Found = nullptr;
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
-        Found = FPath::Normalize(Entry.SourcePath) == FPath::Normalize(Scene->GetSceneFile()) ? Registry.Find(Entry.Id) : Found;
+        Found = FPath::Normalize(Entry.SourcePath) == FPath::Normalize(GetSceneDocument().GetSceneFile()) ? Registry.Find(Entry.Id) : Found;
     }
     if (Found == nullptr)
     {
-        return MakeError("{} is not an asset yet; save it with a name first.", Scene->GetName());
+        return MakeError("{} is not an asset yet; save it with a name first.", GetSceneDocument().GetName());
     }
     const FString ProjectFile = FPath::Combine(FPath::GetDirectory(FPath::Normalize(Registry.GetContentDirectory())), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
     TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(ProjectFile);
@@ -552,7 +672,7 @@ TResult<FCommandResult> MEditor::SetStartupScene()
         return Saved.GetError();
     }
     StartupScene = Found->Id;
-    return FCommandResult{.Message = FString::Format("{} is the startup scene of {}.", Scene->GetName(), ProjectName)};
+    return FCommandResult{.Message = FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName)};
 }
 
 void MEditor::OpenFirstScene()
@@ -574,30 +694,48 @@ void MEditor::OpenFirstScene()
     }
     if (Reference.IsEmpty())
     {
-        Scene->New();
+        GetSceneDocument().New();
         return;
     }
-    if (const TResult<int32> Opened = Scene->Open(Reference); Opened.IsError())
+    if (const TResult<int32> Opened = GetSceneDocument().Open(Reference); Opened.IsError())
     {
         FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
-        Scene->New();
+        GetSceneDocument().New();
         return;
     }
-    FLog::Info(LogEditor, "Opened the scene {}.", Scene->GetName());
+    FLog::Info(LogEditor, "Opened the scene {}.", GetSceneDocument().GetName());
 }
 
 void MEditor::RegisterCommands()
 {
     // The scene's commands, and the world's, which change the edit world only while the game does not play
-    FSceneCommands::Register(
-        *Commands, *Scene,
-        [this]()
+    FSceneCommands::Register(*Commands,
         {
-            return !IsPlaying();
-        },
-        [this]()
-        {
-            OnSceneFilesAdded();
+            .GetScene = [this]() -> MSceneDocument&
+            {
+                return GetSceneDocument();
+            },
+            .GetDocuments = [this]()
+            {
+                TArray<MSceneDocument*> Files;
+                for (const TUniquePtr<MEditorDocument>& Document : Documents)
+                {
+                    Files.Add(&Document->GetFile());
+                }
+                return Files;
+            },
+            .CanEdit = [this]()
+            {
+                return !IsPlaying();
+            },
+            .OnSceneAdded = [this]()
+            {
+                OnSceneFilesAdded();
+            },
+            .OpenPrefab = [this](FStringView Reference)
+            {
+                return OpenPrefabDocument(Reference);
+            },
         });
     FWorldCommands::Register(*Commands,
         {
@@ -646,11 +784,11 @@ void MEditor::RegisterCommands()
         .Description = "Takes back the last change to the edit world.",
         .Shortcut = "Ctrl Z",
         .CanRun = [this]()
-        { return !IsPlaying() && Transactions->CanUndo(); },
+        { return !IsPlaying() && GetTransactions().CanUndo(); },
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
-            const FString Title = Transactions->GetInfo(Transactions->GetDoneCount() - 1).Title;
-            Transactions->Undo();
+            const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount() - 1).Title;
+            GetTransactions().Undo();
             return FCommandResult{.Message = FString::Format("Undid {}.", Title)};
         },
     });
@@ -661,11 +799,11 @@ void MEditor::RegisterCommands()
         .Description = "Makes the last change that was undone again.",
         .Shortcut = "Ctrl Y",
         .CanRun = [this]()
-        { return !IsPlaying() && Transactions->CanRedo(); },
+        { return !IsPlaying() && GetTransactions().CanRedo(); },
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
-            const FString Title = Transactions->GetInfo(Transactions->GetDoneCount()).Title;
-            Transactions->Redo();
+            const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount()).Title;
+            GetTransactions().Redo();
             return FCommandResult{.Message = FString::Format("Redid {}.", Title)};
         },
     });
@@ -743,7 +881,7 @@ void MEditor::RegisterCommands()
         .Category = "Scene",
         .Description = "Makes the open scene the one the game starts in and the editor opens, in the project file.",
         .CanRun = [this]()
-        { return !Scene->IsUntitled(); },
+        { return !GetSceneDocument().IsUntitled(); },
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
         {
             return SetStartupScene();

@@ -1,19 +1,25 @@
 #include "ViewportPanel/Library/FViewport.h"
 
-#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Application/MApplication.h"
+#include "Assets/MAssetManager.h"
+#include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FWorldCommands.h"
+#include "Commands/MCommandArguments.h"
 #include "Commands/MCommands.h"
+#include "Components/Data/Components.h"
+#include "Debug/MDebugDraw.h"
+#include "Documents/MEditorDocument.h"
 #include "MEditor.h"
+#include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
+#include "Scenes/Library/FScene.h"
 #include "Scenes/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
-#include "Components/Data/Components.h"
-#include "Debug/MDebugDraw.h"
-#include "Prefabs/MPrefabLibrary.h"
-#include "Scenes/Library/FScene.h"
 #include "World/Library/FTopDownPlane.h"
-#include "Commands/Library/FWorldCommands.h"
+
+#include <cfloat>
 
 // The snaps
 static constexpr float SnapLocation = 16.0f;
@@ -352,12 +358,35 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
 {
     Data.PictureSize = Size * Density;
     Data.Density = Density;
-    if (Editor.GetScene().GetOpenCount() != Data.SeenOpenCount)
+    if (Editor.GetDocumentSerial() != Data.SeenOpenCount)
     {
-        Data.SeenOpenCount = Editor.GetScene().GetOpenCount();
+        Data.SeenOpenCount = Editor.GetDocumentSerial();
         const MEntity SceneSettings = Editor.GetScene().GetSettings();
         const bool bSide = SceneSettings.IsValid() && SceneSettings.Get<FSceneSettingsComponent>().Plane == EScenePlane::Side;
         SetView(Data, bSide ? EEditorView::Front : EEditorView::Top);
+
+        // A prefab is seen on its own: the view fits its sprites, with room around them
+        if (Editor.GetScene().IsPrefab())
+        {
+            MWorld& World = Editor.GetShownWorld();
+            World.RefreshTransforms();
+            FVector Min{FLT_MAX, FLT_MAX, FLT_MAX};
+            FVector Max{-FLT_MAX, -FLT_MAX, -FLT_MAX};
+            World.Each<FTransformComponent>([&Min, &Max](MEntity Entity, const FTransformComponent& Transform)
+            {
+                const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
+                const float Half = Sprite != nullptr ? FMath::Max(Sprite->Size.X, Sprite->Size.Y) * 0.5f : 50.0f;
+                const FVector Location = Transform.World.Location;
+                Min = {FMath::Min(Min.X, Location.X - Half), FMath::Min(Min.Y, Location.Y - Half), FMath::Min(Min.Z, Location.Z)};
+                Max = {FMath::Max(Max.X, Location.X + Half), FMath::Max(Max.Y, Location.Y + Half), FMath::Max(Max.Z, Location.Z)};
+            });
+            if (Min.X <= Max.X)
+            {
+                Data.View.Target = (Min + Max) * 0.5f;
+                const float Extent = FMath::Max(FMath::Max(Max.X - Min.X, Max.Y - Min.Y), 100.0f);
+                Data.View.PixelsPerCentimeter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y) * 0.4f / Extent;
+            }
+        }
     }
 }
 
@@ -648,12 +677,91 @@ bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewpor
 FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Editor)
 {
     const MEditorViewCamera& View = Data.View;
-    return {
-        .Name = Editor.GetScene().GetName(),
-        .Kind = View.View == EEditorView::Top ? FString("top-down \xC2\xB7 ortho") : (View.IsOrthographic() ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(View.View)).ToLower()) : FString("3D \xC2\xB7 perspective")),
-        .bCanOpenOther = !Editor.IsPlaying(),
-        .Tooltip = FString(Editor.IsPlaying() ? FStringView("The scene being played") : FStringView("The open scene; + opens another one")),
-    };
+    const FString ViewKind = View.View == EEditorView::Top ? FString("top-down \xC2\xB7 ortho") : (View.IsOrthographic() ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(View.View)).ToLower()) : FString("3D \xC2\xB7 perspective"));
+    FSceneStripView Strip{.bCanOpenOther = !Editor.IsPlaying()};
+    if (const MSceneDocument& Active = Editor.GetScene(); Active.IsPrefab() && !Editor.IsPlaying())
+    {
+        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Editor.GetApplication().GetAssets().GetRegistry());
+        const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+        Strip.Prefab = {
+            .Path = Active.GetReference(),
+            .Id = Entry.IsOk() ? Entry->Id.ToString() : FString(),
+            .bCollision = Debug != nullptr && Debug->IsShown(FPhysics2DDebug::Colliders),
+            .bPivot = Data.bShowPivot,
+        };
+    }
+    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
+    for (int32 Index = 0; Index < Documents.Num(); ++Index)
+    {
+        MSceneDocument& File = Documents[Index]->GetFile();
+        const bool bPrefab = File.IsPrefab();
+        Strip.Tabs.Add({
+            .Name = File.GetName(),
+            .Kind = bPrefab ? FString("prefab \xC2\xB7 isolated") : ViewKind,
+            .bActive = Index == Editor.GetActiveDocument(),
+            .bUnsaved = File.GetUnsavedCount() > 0,
+            .bCanClose = bPrefab && !Editor.IsPlaying(),
+            .Tooltip = bPrefab ? FString::Format("The prefab {}, alone, with no scene around it. Saving it updates every instance that did not change a value", File.GetReference())
+                               : FString(Editor.IsPlaying() ? FStringView("The scene being played") : FStringView("The open scene; + opens another one")),
+        });
+    }
+    return Strip;
+}
+
+void FViewport::BrowseToPrefab(MEditor& Editor)
+{
+    const MSceneDocument& Active = Editor.GetScene();
+    if (Active.IsPrefab())
+    {
+        (void)Editor.RunCommand("content.browse", MCommandArguments().Set("asset", FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension)));
+    }
+}
+
+void FViewport::ToggleCollision(MEditor& Editor)
+{
+    if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+    {
+        Debug->SetShown(FPhysics2DDebug::Colliders, !Debug->IsShown(FPhysics2DDebug::Colliders));
+    }
+}
+
+void FViewport::ActivateDocument(MEditor& Editor, int32 Index)
+{
+    if (!Editor.IsPlaying())
+    {
+        Editor.ActivateDocument(Index);
+    }
+}
+
+bool FViewport::RequestClose(FViewportData& Data, MEditor& Editor, int32 Index)
+{
+    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
+    if (Index <= 0 || !Documents.IsValidIndex(Index))
+    {
+        return false;
+    }
+    if (Documents[Index]->GetFile().GetUnsavedCount() > 0)
+    {
+        Data.PendingClose = Index;
+        return true;
+    }
+    Editor.CloseDocument(Index);
+    return false;
+}
+
+void FViewport::ConfirmClose(FViewportData& Data, MEditor& Editor, bool bClose)
+{
+    if (bClose)
+    {
+        Editor.CloseDocument(Data.PendingClose);
+    }
+    Data.PendingClose = -1;
+}
+
+FString FViewport::GetPendingCloseName(const FViewportData& Data, MEditor& Editor)
+{
+    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
+    return Documents.IsValidIndex(Data.PendingClose) ? Documents[Data.PendingClose]->GetFile().GetName() : FString();
 }
 
 void FViewport::OpenOtherScene(MEditor& Editor)
@@ -1011,6 +1119,14 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
         {
             FViewportSteps::AddShape(Overlay.Lines, Data, Shape);
         }
+    }
+
+    // A prefab's origin: where an instance's place is, which the prefab's root sits on
+    if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetScene().IsPrefab())
+    {
+        const FVector2 Origin = FViewportSteps::ToCanvas(Data, FVector{}).Screen;
+        Overlay.Markers.Add({.Position = Origin, .Color = Accent});
+        Overlay.Texts.Add({.Position = Origin + FVector2{9.0f * Data.Density, 2.0f * Data.Density}, .Text = "pivot", .Color = Faint});
     }
 
     // Camera frames, dashed, with the camera's name and the size it shows

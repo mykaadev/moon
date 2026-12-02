@@ -61,7 +61,7 @@ The open scene cannot be renamed, moved or deleted. `FAssetCommands::FindReferen
 
 ## The prefab commands
 
-`prefab.create`, `prefab.place`, `prefab.apply`, `prefab.revert` and `prefab.unpack` make prefabs, place instances of prefabs and of scenes, and move values between an instance and its prefab. [Prefabs](Prefabs.md#commands) describes them.
+`prefab.create`, `prefab.place`, `prefab.apply`, `prefab.revert`, `prefab.unpack` and `prefab.edit` make prefabs, place instances of prefabs and of scenes, move values between an instance and its prefab, and open a prefab to edit it on its own. [Prefabs](Prefabs.md#commands) describes them.
 
 ## The editor's commands
 

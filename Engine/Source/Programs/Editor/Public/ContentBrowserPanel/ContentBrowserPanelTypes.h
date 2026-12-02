@@ -107,6 +107,7 @@ struct FContentMoveChoiceView final
 enum class EContentAction : uint8
 {
     OpenScene,
+    EditPrefab,
     PlaceInScene,
     PlaySound,
     OpenInApp,

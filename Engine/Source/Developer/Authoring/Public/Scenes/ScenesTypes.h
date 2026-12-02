@@ -1,6 +1,33 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "World/MEntity.h"
+
+// What kind of file a document is
+enum class EDocumentKind : uint8
+{
+    Scene,  // A .scene: a level, with its World Settings
+    Prefab, // A .prefab: entities that scenes place as instances
+};
+
+// What the scene commands work on, and how a tool takes part in them
+struct FSceneCommandContext final
+{
+    /** The scene document, which scene.new, scene.open and scene.saveAs change */
+    TFunction<class MSceneDocument&()> GetScene{};
+
+    /** Every open document, which file.saveAll saves. Null: only the scene */
+    TFunction<TArray<class MSceneDocument*>()> GetDocuments{};
+
+    /** False while the documents must not change, such as while a game plays. Null: they always can */
+    TFunction<bool()> CanEdit{};
+
+    /** Runs after scene.saveAs made a new scene asset. May be null */
+    TFunction<void()> OnSceneAdded{};
+
+    /** Opens a prefab, such as Prefabs/Ship, as a tool shows it, such as in a tab of its own. Null: prefab.edit opens it in the scene document */
+    TFunction<TResult<int32>(FStringView)> OpenPrefab{};
+};
 
 // Something wrong with an entity of a scene, and the command that fixes it
 struct FSceneProblem final

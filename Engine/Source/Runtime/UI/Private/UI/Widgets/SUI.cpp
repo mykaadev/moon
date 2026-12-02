@@ -1413,7 +1413,12 @@ void SUI::TableColumn()
     if (const ImGuiTable* const Table = ImGui::GetCurrentTable())
     {
         const float Top = Table->RowPosY1 + FMath::Max(0.0f, FMath::Round((Table->RowMinHeight - ImGui::GetFrameHeight()) * 0.5f));
-        ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, Top));
+        const float Left = ImGui::GetCursorScreenPos().x;
+        ImGui::SetCursorScreenPos(ImVec2(Left, Top));
+
+        // An item of no size claims the spot, so a cell may stay empty; the content then starts at the same place
+        ImGui::Dummy(ImVec2(0.0f, 0.0f));
+        ImGui::SetCursorScreenPos(ImVec2(Left, Top));
     }
     ImGui::AlignTextToFramePadding();
 }

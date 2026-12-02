@@ -29,8 +29,8 @@ public: // Functions
         Prefabs = MakeUnique<MPrefabLibrary>(*Registry, Types);
         Scene = MakeUnique<MSceneDocument>(Transactions, Types, Content, Prefabs.Get());
         FWorldCommands::Register(Commands, {.Types = &Types, .Prefabs = Prefabs.Get()});
-        FSceneCommands::Register(Commands, *Scene, {}, [this]()
-            { REQUIRE(Registry->Rescan().IsOk()); });
+        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument& { return *Scene; }, .OnSceneAdded = [this]()
+            { REQUIRE(Registry->Rescan().IsOk()); }});
         FPrefabCommands::Register(Commands,
             {
                 .Prefabs = Prefabs.Get(),
@@ -245,4 +245,93 @@ TEST_CASE("Prefabs nest, a variant starts from an instance, unpacking goes one l
     Test.Run("scene.open --scene=Scenes/World");
     CHECK(MPrefabLibrary::GetInstanceEntities(Test.Find("Field")).Num() == Count);
     CHECK(Test.Fail("prefab.apply --entity=Field").Contains("instance of a scene"));
+}
+
+TEST_CASE("A prefab opens as a document, changes through the same commands as a scene, and saves as a prefab")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    Test.Run("prefab.edit --prefab=Prefabs/Rock --discard");
+    CHECK(Test.Scene->IsPrefab());
+    CHECK_FALSE(Test.Scene->GetSettings().IsValid());
+    CHECK(Test.Scene->GetName() == "Rock");
+
+    Test.Run("property.set --entity=Rock --path=Sprite.Tint --value=\"#20A040FF\"");
+    CHECK(Test.Scene->GetUnsavedCount() == 1);
+    Test.Run("file.saveAll");
+    CHECK(Test.Scene->GetUnsavedCount() == 0);
+
+    // The file stays a prefab, and a new instance takes the saved value
+    const TResult<FString> Header = FFileSystem::ReadTextFile(MSceneDocument::GetPrefabFile(Test.Content, "Prefabs/Rock"));
+    REQUIRE(Header.IsOk());
+    CHECK(Header->Contains("[Prefab]"));
+    Test.Run("scene.new --discard");
+    Test.Run("prefab.place --prefab=Prefabs/Rock");
+    CHECK(Test.Find("Rock").Get<FSpriteComponent>().Tint == FColor::FromHex(0x20A040));
+    CHECK(Test.Fail("prefab.edit --prefab=Prefabs/Missing").Contains("is not a prefab"));
+}
+
+TEST_CASE("Saving a prefab in a document of its own makes the scene's instances follow, keeping their own changes")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    Test.Run("prefab.place --prefab=Prefabs/Rock");
+    const MEntity Own = Test.Find("Rock 2");
+    Own.Get<FTransformComponent>().Local.Location = {500.0f, 0.0f, 0.0f};
+    Own.Get<FSpriteComponent>().DrawOrder = 7;
+
+    // A second document, as an editor's prefab tab has, with a world and history of its own
+    TUniquePtr<MWorld> PrefabWorld = MWorld::Create();
+    MTransactions PrefabTransactions(*PrefabWorld, Test.Types);
+    MSceneDocument Prefab(PrefabTransactions, Test.Types, Test.Content, Test.Prefabs.Get());
+    REQUIRE(Prefab.Open("Prefabs/Rock").IsOk());
+    REQUIRE(Prefab.IsPrefab());
+    const TResult<MEntity> Root = FWorldCommands::FindEntity(*PrefabWorld, "Rock");
+    REQUIRE(Root.IsOk());
+    Root->Get<FSpriteComponent>().Tint = FColor::FromHex(0x3060C0);
+
+    const TResult<int32> Saved = FPrefabCommands::FollowPrefabs(*Test.World, Test.Types, *Test.Prefabs, [&Prefab]()
+    {
+        return Prefab.Save();
+    });
+    REQUIRE(Saved.IsOk());
+    CHECK(*Saved >= 1);
+    CHECK(Test.Find("Rock").Get<FSpriteComponent>().Tint == FColor::FromHex(0x3060C0));
+    CHECK(Own.Get<FSpriteComponent>().Tint == FColor::FromHex(0x3060C0));
+    CHECK(Own.Get<FSpriteComponent>().DrawOrder == 7);
+    CHECK(Own.Get<FTransformComponent>().Local.Location.X == 500.0f);
+}
+
+TEST_CASE("An instance lists what it holds differently from its prefab, and each value reverts or applies on its own")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    const MEntity Own = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
+    const MEntity Other = Test.Run("prefab.place --prefab=Prefabs/Rock").Entity;
+    CHECK(FPrefabCommands::ListOverrides(Own, Test.Types, *Test.Prefabs).IsEmpty());
+
+    Own.Get<FSpriteComponent>().DrawOrder = 9;
+    Own.Get<FSpriteComponent>().Tint = FColor::FromHex(0x102030);
+    const MEntity Crystal = Own.FindChild("Crystal");
+    Crystal.Get<FNameComponent>().Name = "Shard";
+    const TArray<FPrefabOverride> Overrides = FPrefabCommands::ListOverrides(Own, Test.Types, *Test.Prefabs);
+    REQUIRE(Overrides.Num() == 3);
+    CHECK(Overrides[0].Path == "Sprite.Tint");
+    CHECK(Overrides[1].Path == "Sprite.DrawOrder");
+    CHECK(Overrides[1].InstanceValue == "9");
+    CHECK(Overrides[2].Path == "Name");
+    CHECK(Overrides[2].Entity == Crystal);
+    CHECK(Overrides[2].PrefabValue == "Crystal");
+
+    // One value back to the prefab's, the others kept
+    Test.Run(FString::Format("prefab.revert --entity={} --path=Name", FWorldCommands::GetReference(Crystal)));
+    CHECK(Crystal.GetName() == "Crystal");
+    Test.Run(FString::Format("prefab.revert --entity={} --path=Sprite.Tint", FWorldCommands::GetReference(Own)));
+    CHECK(FPrefabCommands::ListOverrides(Own, Test.Types, *Test.Prefabs).Num() == 1);
+
+    // One value into the prefab: the other instance follows, and the instance no longer differs
+    Test.Run(FString::Format("prefab.apply --entity={} --path=Sprite.DrawOrder", FWorldCommands::GetReference(Own)));
+    CHECK(Other.Get<FSpriteComponent>().DrawOrder == 9);
+    CHECK(FPrefabCommands::ListOverrides(Own, Test.Types, *Test.Prefabs).IsEmpty());
+    CHECK(Own.Get<FTransformComponent>().Local.Location.X == 300.0f);
 }

@@ -13,6 +13,9 @@
 // The viewport's state: the one source of truth for the tool, which only its library reads and writes
 struct FViewportData final
 {
+    /** The prefab tab that waits for "close without saving" to be confirmed; -1 for none */
+    int32 PendingClose = -1;
+
     /** The editor's camera, and the game's camera of the last picture while playing */
     MEditorViewCamera View{};
     FCamera2D PlayCamera{};
@@ -34,6 +37,9 @@ struct FViewportData final
     bool bShowIcons = true;
     bool bShowCameraFrames = true;
     bool bShowBounds = true;
+
+    /** True while a prefab's origin, where an instance's place is, shows in its tab */
+    bool bShowPivot = true;
     TSetting<FString> ShowSetting{};
 
     /** The world point that was right-clicked, where Place Here puts entities, and the folder typed in Group into Folder */

@@ -3,11 +3,14 @@
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "Scenes/Library/FSceneCommands.h"
+#include "Scenes/ScenesTypes.h"
 
-// The scene that a tool has open in its world: its file, and each object's text as it was last
-// loaded or saved, so Save writes only the objects that changed and removes the files of the
-// ones that were deleted. Opening or starting a scene clears the world and its undo history.
-// A scene is named by its folder under the content folder, such as "Scenes/Arena"
+// The document that a tool has open in its world, a scene or a prefab: its file, and each
+// object's text as it was last loaded or saved, so Save writes only the objects that changed and
+// removes the files of the ones that were deleted. Both kinds keep one file per object; a scene
+// also has its World Settings. Opening or starting a document clears the world and its undo
+// history. A document is named by its folder under the content folder, such as "Scenes/Arena"
+// or "Prefabs/Ship"
 //
 //     MSceneDocument Scene(Transactions, Types, ContentDirectory);
 //     Scene.Open("Scenes/Arena");
@@ -25,7 +28,7 @@ public: // Functions
     /** Starts a scene without a file, in an empty world */
     void New();
 
-    /** Opens the scene Reference, such as "Scenes/Arena", in the world. Returns how many entities it has */
+    /** Opens the scene or prefab Reference, such as "Scenes/Arena" or "Prefabs/Ship", in the world: a prefab when the folder holds a .prefab file. Returns how many entities it has */
     TResult<int32> Open(FStringView Reference);
 
     /** Writes the objects that changed and removes the files of the deleted ones. Fails for a scene without a file. Returns how many files it changed */
@@ -33,6 +36,18 @@ public: // Functions
 
     /** Gives the scene the file Scenes/Name/Name.scene, which must not exist yet, makes it an asset with a .meta file, and writes every object. Returns how many files it wrote */
     TResult<int32> SaveAs(FStringView Name);
+
+    /** What kind of document this is */
+    [[nodiscard]] EDocumentKind GetKind() const { return Kind; }
+
+    /** True for a prefab */
+    [[nodiscard]] bool IsPrefab() const { return Kind == EDocumentKind::Prefab; }
+
+    /** The content folder its files are in */
+    [[nodiscard]] const FString& GetContentDirectory() const { return ContentDirectory; }
+
+    /** The component types it reads and writes */
+    [[nodiscard]] const class MComponentRegistry& GetTypes() const { return Types; }
 
     /** True for a scene that has no file yet */
     [[nodiscard]] bool IsUntitled() const { return SceneFile.IsEmpty(); }
@@ -70,6 +85,9 @@ public: // Functions
     /** Every scene in the content folder, as references such as "Scenes/Arena", sorted */
     [[nodiscard]] TArray<FString> ListScenes() const;
 
+    /** The prefab file that Reference names in ContentDirectory: Prefabs/Ship is Prefabs/Ship/Ship.prefab */
+    [[nodiscard]] static FString GetPrefabFile(FStringView ContentDirectory, FStringView Reference);
+
     /** The scene file that Reference names in ContentDirectory: Scenes/Arena is Scenes/Arena/Arena.scene */
     [[nodiscard]] static FString GetSceneFile(FStringView ContentDirectory, FStringView Reference);
 
@@ -90,6 +108,9 @@ private:
     void Clear();
 
 private: // Variables
+    /** What kind of document is open */
+    EDocumentKind Kind = EDocumentKind::Scene;
+
     /** The undo history, whose world holds the scene */
     MTransactions& Transactions;
 

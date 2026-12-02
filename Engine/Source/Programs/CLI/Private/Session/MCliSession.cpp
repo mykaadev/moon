@@ -46,7 +46,7 @@ TResult<void> MCliSession::Start(FRegisterComponentsFunction RegisterComponents)
             .GetSelection = [this]() { return Selection; },
             .Select = Select,
         });
-    FSceneCommands::Register(Commands, *Scene, {}, Rescan);
+    FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument& { return *Scene; }, .OnSceneAdded = Rescan});
     FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
     FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
     return {};
