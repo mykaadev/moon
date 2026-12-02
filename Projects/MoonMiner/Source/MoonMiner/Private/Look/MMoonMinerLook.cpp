@@ -97,10 +97,9 @@ void MMoonMinerLook::OnUpdate(MWorld&, float)
         return;
     }
 
-    // The flame's wide end stays on the engine while its length flickers
-    const float FlameLength = FlameSpriteSize * (0.85f + 0.15f * FMath::Sin(Look.ElapsedTime * 40.0f));
-    Look.Flame.Get<FSpriteComponent>().Size = {FlameLength, FlameSpriteSize * 0.7f};
-    Look.Flame.Get<FTransformComponent>().Local.Location = {-(EngineOffset + FlameLength * 0.5f), 0.0f, 0.0f};
+    // The flame sits behind the engine; its flipbook flickers it, with its wide end on the engine in every frame
+    Look.Flame.Get<FSpriteComponent>().Size = {FlameSpriteSize, FlameSpriteSize * 0.7f};
+    Look.Flame.Get<FTransformComponent>().Local.Location = {-(EngineOffset + FlameSpriteSize * 0.5f), 0.0f, 0.0f};
 
     // The base turns with real time, so it is not blended between steps
     FTransformComponent& Base = Look.Run->GetBase().Get<FTransformComponent>();

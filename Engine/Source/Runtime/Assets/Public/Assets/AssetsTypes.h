@@ -15,6 +15,7 @@ enum class EAssetType : uint8
     Sound,        // A sound: .wav
     Widget,       // A screen of game UI, a tree of anchored widgets: .widget
     Style,        // Named looks that widgets use: fonts and colors: .style
+    Flipbook,     // Frames of a sprite sheet shown one after another: .flipbook
 };
 
 // One asset that the registry knows

@@ -12,6 +12,7 @@
 #include "MEditor.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/MTexture.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "Scenes/Library/FScene.h"
 #include "Scenes/MSceneDocument.h"
@@ -1280,6 +1281,13 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
             const FVector2 V = FVector2::FromAngle(Angle - FMath::Pi * 0.5f) * (Sprite.Size.Y * Transform.World.Scale.Y * 0.5f);
             const FVector2 PlaneCorners[] = {Center - U - V, Center + U - V, Center + U + V, Center - U + V};
             FSpriteQuad Quad{.Entity = Entity, .Texture = Sprite.Texture.IsValid() ? Find(Sprite.Texture) : nullptr, .Tint = Sprite.Tint, .DrawOrder = Sprite.DrawOrder};
+            if (Quad.Texture != nullptr && Sprite.RegionSize.X > 0.0f && Sprite.RegionSize.Y > 0.0f)
+            {
+                // A region shows part of the texture, as a flipbook frame does
+                const FVector2 Whole = Quad.Texture->GetSize();
+                Quad.TexelMin = {Sprite.RegionPosition.X / Whole.X, Sprite.RegionPosition.Y / Whole.Y};
+                Quad.TexelMax = {(Sprite.RegionPosition.X + Sprite.RegionSize.X) / Whole.X, (Sprite.RegionPosition.Y + Sprite.RegionSize.Y) / Whole.Y};
+            }
             if (!Entity.IsActive())
             {
                 // An entity that is off shows faintly in the editor, so it can still be found

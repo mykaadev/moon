@@ -72,6 +72,8 @@ public: // Functions
         case EAssetType::Widget:
         case EAssetType::Style:
             return EUITone::Agent;
+        case EAssetType::Flipbook:
+            return EUITone::Ok;
         }
         return EUITone::Muted;
     }
@@ -118,6 +120,8 @@ public: // Functions
             return FString("a screen of game UI");
         case EAssetType::Style:
             return FString("fonts and colors for game UI");
+        case EAssetType::Flipbook:
+            return FString("frames of a sprite sheet");
         case EAssetType::Sound:
         {
             const TSharedPtr<MSound> Sound = FindSound(Data, Editor, Entry);
@@ -334,7 +338,7 @@ TArray<FContentTypeChipView> FContentBrowser::GetTypeChips(const FContentBrowser
     // All, then a chip for each kind of asset that the project has
     const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssets().GetRegistry().GetEntries();
     TArray<FContentTypeChipView> Chips{{.Label = FString("All"), .Type = {}, .bOn = !Data.TypeFilter.IsSet()}};
-    for (const EAssetType Type : {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Widget, EAssetType::Style})
+    for (const EAssetType Type : {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Widget, EAssetType::Style, EAssetType::Flipbook})
     {
         const bool bPresent = Entries.ContainsByPredicate([Type](const FAssetEntry& Entry) { return Entry.Type == Type; });
         if (bPresent)

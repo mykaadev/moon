@@ -45,7 +45,9 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
                         .Center = FTopDownPlane::ToPlane(Blended.Location),
                         .Size = {Sprite.Size.X * Blended.Scale.X, Sprite.Size.Y * Blended.Scale.Y},
                         .Angle = FTopDownPlane::ToPlaneAngle(Blended.Rotation),
-                        .Tint = Sprite.Tint},
+                        .Tint = Sprite.Tint,
+                        .RegionPosition = Sprite.RegionPosition,
+                        .RegionSize = Sprite.RegionSize},
             .DrawOrder = Sprite.DrawOrder,
             .Number = Entity.GetNumber()});
     });

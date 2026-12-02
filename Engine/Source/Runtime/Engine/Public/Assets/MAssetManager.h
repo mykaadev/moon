@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "CoreMinimal.h"
+#include "Flipbooks/Data/FFlipbook.h"
 #include "Jobs/JobsTypes.h"
 #include "Assets/MDataAsset.h"
 
@@ -43,6 +44,9 @@ public: // Functions
 
     /** The values of the data asset Id, read from its file on each call */
     [[nodiscard]] TResult<MDataAsset> LoadData(FAssetId Id) const;
+
+    /** The flipbook Id, read once and kept until its file changes; null, after logging why, when it cannot be read */
+    [[nodiscard]] const struct FFlipbook* FindFlipbook(FAssetId Id);
 
     /** The text of the asset Id's file, read now, after checking that it is of the type Expected, such as a .widget file */
     [[nodiscard]] TResult<FString> LoadText(FAssetId Id, EAssetType Expected) const;
@@ -135,6 +139,9 @@ private: // Variables
 
     /** Loaded sounds, by asset */
     TMap<FAssetId, TWeakPtr<class MSound>> Sounds;
+
+    /** Read flipbooks, by asset; unset for one that cannot be read, so it is not read again each frame */
+    TMap<FAssetId, TOptional<struct FFlipbook>> Flipbooks;
 
     /** Watches the content folder, outside Shipping builds; null when it cannot */
     TUniquePtr<class MFileWatcher> Watcher;

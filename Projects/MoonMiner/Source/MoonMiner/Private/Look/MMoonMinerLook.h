@@ -25,7 +25,7 @@
 #include "Look/Components/LookComponents.h"
 
 // Keeps the look of the world in step with the run: the camera follows the ship, the crystals
-// shrink as rocks lose ore, the flame burns while the engine fires, the base turns and pulses
+// shrink as rocks lose ore, the flame burns (a flipbook) while the engine fires, the base turns and pulses
 // when ore is banked, and the ship springs back from a hit. The rules never read what it writes
 class MMoonMinerLook final : public MBehaviour
 {
@@ -40,7 +40,7 @@ public: // Functions
     /** Moves the camera, shows the ship and the flame, and sizes the crystals, after each step of the rules */
     void OnFixedUpdate(MWorld& World, float) override;
 
-    /** Flickers the flame and turns the base, each frame */
+    /** Places the flame behind the engine and turns the base, each frame */
     void OnUpdate(MWorld&, float) override;
 
 public: // Variables

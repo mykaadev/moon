@@ -80,6 +80,10 @@ struct FSpriteQuad final
     FVector2 Corners[4]{};
     FColor Tint = FColor::White();
 
+    /** The texture's coordinates at the top-left and the bottom-right corner, from 0 to 1: a sprite's region */
+    FVector2 TexelMin{0.0f, 0.0f};
+    FVector2 TexelMax{1.0f, 1.0f};
+
     /** How far from the camera, for sorting, the draw order, and true when a corner is behind the camera */
     float Depth = 0.0f;
     int32 DrawOrder = 0;

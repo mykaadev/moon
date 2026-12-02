@@ -1,6 +1,7 @@
 #include "Assets/MAssetManager.h"
 
 #include "FileSystem/Library/FPath.h"
+#include "Flipbooks/Library/FFlipbooks.h"
 #include "FileSystem/MFileWatcher.h"
 #include "Jobs/MJobSystem.h"
 #include "Rendering/Data/FImage.h"
@@ -319,6 +320,9 @@ void MAssetManager::ApplyChanges()
             case EAssetType::Sound:
                 Sounds.Remove(Entry.Id);
                 break;
+            case EAssetType::Flipbook:
+                Flipbooks.Remove(Entry.Id);
+                break;
             case EAssetType::Font:
             {
                 TArray<FFontKey> Sizes;
@@ -345,6 +349,24 @@ void MAssetManager::ApplyChanges()
 TResult<void> MAssetManager::RescanContent()
 {
     return Registry->Rescan();
+}
+
+const FFlipbook* MAssetManager::FindFlipbook(FAssetId Id)
+{
+    if (const TOptional<FFlipbook>* const Read = Flipbooks.Find(Id))
+    {
+        return Read->IsSet() ? &Read->GetValue() : nullptr;
+    }
+    const TResult<FString> Text = LoadText(Id, EAssetType::Flipbook);
+    TResult<FFlipbook> Parsed = Text.IsOk() ? FFlipbooks::Parse(Text.GetValue(), FString::Format("{}", Id)) : TResult<FFlipbook>(Text.GetError());
+    if (Parsed.IsError())
+    {
+        FLog::Error(LogAssetManager, "A flipbook cannot be read: {}", Parsed.GetError().Message);
+        Flipbooks.Add(Id, TOptional<FFlipbook>());
+        return nullptr;
+    }
+    const TOptional<FFlipbook>& Kept = Flipbooks.Add(Id, Parsed.StealValue());
+    return &Kept.GetValue();
 }
 
 TResult<FString> MAssetManager::LoadText(FAssetId Id, EAssetType Expected) const

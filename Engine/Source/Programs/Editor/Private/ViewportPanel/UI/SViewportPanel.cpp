@@ -661,7 +661,6 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
     }
     const TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }) : TArray<FSpriteQuad>();
     static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
-    static constexpr FVector2 Coordinates[] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
     for (int32 Index = 0; Index < Quads.Num(); ++Index)
     {
         const FSpriteQuad& Quad = Quads[Index];
@@ -679,6 +678,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         }
         bool bTextured = true;
         const FColor Color = FViewport::GetQuadColor(Data, Quads, Index, bTextured);
+        const FVector2 Coordinates[] = {Quad.TexelMin, {Quad.TexelMax.X, Quad.TexelMin.Y}, Quad.TexelMax, {Quad.TexelMin.X, Quad.TexelMax.Y}};
         FRenderVertex Vertices[4];
         for (int32 Corner = 0; Corner < 4; ++Corner)
         {

@@ -51,6 +51,7 @@ How each part works. Look things up here; you do not need to read these in order
 | [Settings](Reference/Settings.md) | typed settings in layers: defaults, project and platform files, the user's file, the command line, the console |
 | [Engine Module](Reference/EngineModule.md) | application, input, rendering (sprites, text, camera), the asset manager, audio, processes, file dialogs |
 | [UI](Reference/UI.md) | the UI layer: style, fonts, icons and the widgets that every tool and debug panel uses |
+| [Flipbooks](Reference/Flipbooks.md) | sprite sheet animation: `.flipbook` assets, the Flipbook component, sprite regions |
 | [Game UI](Reference/GameUI.md) | a game's screens as data: anchored widgets in `.widget` files, styles, bindings and menus |
 | [Assets](Reference/Assets.md) | asset ids, `.meta` files, the registry, data files, startup data, importing |
 | [Projects and the Launcher](Reference/ProjectsAndLauncher.md) | `.project` files, templates, how the Launcher opens a project |

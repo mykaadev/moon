@@ -134,7 +134,7 @@ Each line is one piece of the stack.
 - [x] **World renderer** (sprites sorted by draw order, then by entity) · engine: yes · editor: yes · Moon Miner: yes · docs: [World](../Reference/World.md#drawing-sprites-and-cameras)
 - [ ] **Draw batching** · engine: no · docs: [Engine Guide](EngineGuide.md#renderer)
 - [ ] **Sprite sheets and slicing** · engine: no · editor: no (SpriteEditor board) · docs: [The editor, step 6](Editor.md#passes)
-- [ ] **Sprite flipbook animation** · engine: no · editor: no · docs: [catalogue](FeatureCatalogue.md#sprite-flipbook-animation)
+- [x] **Sprite flipbook animation** · engine: yes · editor: Details only (the FlipbookEditor board waits) · Moon Miner: yes (the ship's flame) · docs: [Flipbooks](../Reference/Flipbooks.md)
 - [ ] **Tilemaps** · engine: no · editor: no (TilemapEditor board) · docs: [catalogue](FeatureCatalogue.md#tilemaps)
 - [ ] **2D lights and shadows** · engine: no · editor: no (Lit equals Unlit) · docs: [catalogue](FeatureCatalogue.md#2d-lights-and-shadows)
 - [ ] **Particles** · engine: no · docs: [catalogue](FeatureCatalogue.md#particles-and-vfx)
@@ -173,7 +173,7 @@ Each line is one piece of the stack.
 
 - [/] **Tween library** (easing, sequences, timelines): easing, tweens with delays, loops, yoyo, curves and handles are built; sequences and timelines wait · engine: yes · Moon Miner: yes · docs: [World](../Reference/World.md#tweens-mtweens)
 - [x] **Curves and the curve editor** · engine: yes · editor: yes · docs: [Core utilities](../Reference/CoreUtilities.md#fcurve); several curves on one graph and curve assets wait
-- [ ] **Sprite flipbooks** · engine: no · editor: no (FlipbookEditor board) · docs: [catalogue](FeatureCatalogue.md#sprite-flipbook-animation)
+- [x] **Sprite flipbooks** · engine: yes · editor: Details only (FlipbookEditor board waits) · docs: [Flipbooks](../Reference/Flipbooks.md)
 - [ ] **Skeletal animation** · engine: no · docs: [catalogue](FeatureCatalogue.md#skeletal-animation)
 
 ## Editor

@@ -21,6 +21,10 @@ struct FRenderSprite final
 
     /** The tint */
     FColor Tint = FColor::White();
+
+    /** The part of the texture it shows, in pixels; a zero size for the whole texture */
+    FVector2 RegionPosition{};
+    FVector2 RegionSize{};
 };
 
 // The camera a frame is seen through

@@ -1,5 +1,6 @@
 #include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
+#include "Flipbooks/MFlipbooks.h"
 #include "Tweens/MTweens.h"
 
 #include "FileSystem/FileSystemTypes.h"
@@ -143,11 +144,13 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
     MPhysics2D::RegisterComponents(Application->ComponentTypes);
+    MFlipbooks::RegisterComponents(Application->ComponentTypes);
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->GameWorld = MWorld::Create();
     Application->GameWorld->SetSession(&Application->Session);
     Application->GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Application->Jobs.Get());
     Application->GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
+    Application->GameWorld->AddSubsystem<MFlipbooks>(ETickGroup::Late, *Application->Assets);
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
     if (Desc.StartupData.IsValid())
@@ -544,6 +547,7 @@ void MApplication::ResetWorld()
     GameWorld->SetSession(&Session);
     GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs.Get());
     GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
+    GameWorld->AddSubsystem<MFlipbooks>(ETickGroup::Late, *Assets);
     bWorldStepPending = false;
 }
 

@@ -1,0 +1,10 @@
+# The ship's flame: four frames of FlameSheet.png, each shorter or brighter than the last,
+# flickering while the engine fires
+
+[Flipbook]
+Texture = "4fed83b2-901b-4cd0-9088-8c6d2f76e4c6"
+FrameSize = [64.0, 64.0]
+Columns = 4
+FrameCount = 4
+FramesPerSecond = 18.0
+bLoop = true

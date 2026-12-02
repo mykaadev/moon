@@ -67,8 +67,8 @@ public: // Functions
     /** The width and height that DrawText would cover, in pixels */
     [[nodiscard]] FVector2 MeasureText(const class MFont& Font, FStringView Text) const;
 
-    /** Draws a texture in world space, centered on Center, WorldSize centimeters large; Tint multiplies its colors */
-    void DrawSprite(const class MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians = 0.0f, FColor Tint = FColor::White());
+    /** Draws a texture in world space, centered on Center, WorldSize centimeters large; Tint multiplies its colors. A region size above zero draws only the part of the texture at RegionPosition, in pixels */
+    void DrawSprite(const class MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians = 0.0f, FColor Tint = FColor::White(), FVector2 RegionPosition = {}, FVector2 RegionSize = {});
 
     /** Draws the outline of a circle in world space */
     void DrawWorldCircle(FVector2 Center, float Radius, FColor Color);

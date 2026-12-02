@@ -247,11 +247,12 @@ FVector2 MRenderer::MeasureText(const MFont& Font, FStringView Text) const
     return {FMath::Max(Width, LineWidth), Height};
 }
 
-void MRenderer::DrawSprite(const MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians, FColor Tint)
+void MRenderer::DrawSprite(const MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians, FColor Tint, FVector2 RegionPosition, FVector2 RegionSize)
 {
     const FVector2 ScreenCenter = Camera.WorldToScreen(Center, GetOutputSize());
     const FVector2 ScreenSize = WorldSize * Camera.PixelsPerCentimeter;
-    DrawTexturePart(Texture, FVector2::Zero(), Texture.GetSize(), ScreenCenter - ScreenSize * 0.5f, ScreenSize, Tint, RotationRadians);
+    const bool bWhole = RegionSize.X <= 0.0f || RegionSize.Y <= 0.0f;
+    DrawTexturePart(Texture, bWhole ? FVector2::Zero() : RegionPosition, bWhole ? Texture.GetSize() : RegionSize, ScreenCenter - ScreenSize * 0.5f, ScreenSize, Tint, RotationRadians);
 }
 
 void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)

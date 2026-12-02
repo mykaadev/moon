@@ -61,6 +61,7 @@ Type = "Texture"
 | `Prefab` | `.prefab` | the entities of its `Objects` folder, placed as instances with `Application.GetPrefabs().Instantiate` ([Prefabs](Prefabs.md)) |
 | `Sound` | `.wav` | `MSound` ([Audio](Audio.md)) |
 | `Widget` | `.widget` | `FWidgetTree`, drawn by `MWidgetScreen` ([Game UI](GameUI.md)) |
+| `Flipbook` | `.flipbook` | `FFlipbook` ([Flipbooks](Flipbooks.md)) |
 | `Style` | `.style` | `FWidgetStyleSet` ([Game UI](GameUI.md#style-files)) |
 
 Other files in `Content/` (such as a `README.md` or a license text) are not assets and are ignored. `FAssetTypes` converts between types, their names and file extensions.

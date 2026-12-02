@@ -6,6 +6,10 @@ Format = 1
 [Components.Transform]
 
 [Components.Sprite]
-Texture = "2e5072dc-ecbd-4419-b7ff-cff7f8d78403"
+Texture = "4fed83b2-901b-4cd0-9088-8c6d2f76e4c6"
 DrawOrder = 29
 bVisible = false
+RegionSize = [64.0, 64.0]
+
+[Components.Flipbook]
+Flipbook = "fb3202ea-784f-454b-a9bd-90550d394248"

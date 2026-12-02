@@ -177,7 +177,7 @@ The application draws the game's world every frame:
 clear → the active camera → the game's OnRenderBackground → the world's sprites → the game's OnRender → tool UI
 ```
 
-- `FSpriteComponent` draws a texture flat on the scene's plane at the entity's world transform: `Texture` (an asset id), `Size` in centimeters (X along the entity's forward axis, the texture's width; Y along its right axis), `Tint`, `DrawOrder` (higher on top) and `bVisible`. Positions and rotations blend between the last two steps, so motion is smooth at any frame rate.
+- `FSpriteComponent` draws a texture flat on the scene's plane at the entity's world transform: `Texture` (an asset id), `Size` in centimeters (X along the entity's forward axis, the texture's width; Y along its right axis), `Tint`, `DrawOrder` (higher on top), `bVisible`, and a region (`RegionPosition`, `RegionSize`) that shows only part of the texture, as a [flipbook](Flipbooks.md) frame does. Positions and rotations blend between the last two steps, so motion is smooth at any frame rate.
 - `FCameraComponent` on an entity with a transform makes it a camera: `ViewSize` is how much of the world, in centimeters, fits on the short side of the screen; the active camera with the highest `Priority` is used. Without a camera, the renderer's camera stays as the game set it.
 - Today's renderer draws the top-down plane: `FTopDownPlane` converts between the world and 2D positions (2D x is world Y, 2D y is world X) and angles (a 2D angle θ is the yaw 90° − θ). A sprite that faces +X in the world faces up on the screen.
 - `OnRenderBackground` is for backdrops drawn under the world, such as a starfield; `OnRender` for what goes on top, such as rings, debug shapes and the HUD.

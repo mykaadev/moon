@@ -128,6 +128,14 @@ struct FSpriteComponent final
     /** False to hide the sprite without removing it */
     MPROPERTY(EditAnywhere)
     bool bVisible = true;
+
+    /** The corner of the part of the texture it shows, in the texture's pixels from its top left; a flipbook sets it */
+    MPROPERTY(EditAnywhere, Category("Region"))
+    FVector2 RegionPosition{};
+
+    /** The size of the part of the texture it shows, in pixels; zero shows the whole texture */
+    MPROPERTY(EditAnywhere, Category("Region"), ClampMin(0.0f))
+    FVector2 RegionSize{};
 };
 
 // What the player sees: the engine draws the world from the active camera with the highest

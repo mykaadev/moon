@@ -37,7 +37,7 @@ void MWorldRenderer::DrawSprites(const FRenderFrame& Frame, MRenderer& Renderer)
     {
         if (const MTexture* const Texture = FindTexture(Sprite.Texture))
         {
-            Renderer.DrawSprite(*Texture, Sprite.Center, Sprite.Size, Sprite.Angle, Sprite.Tint);
+            Renderer.DrawSprite(*Texture, Sprite.Center, Sprite.Size, Sprite.Angle, Sprite.Tint, Sprite.RegionPosition, Sprite.RegionSize);
         }
     }
 }

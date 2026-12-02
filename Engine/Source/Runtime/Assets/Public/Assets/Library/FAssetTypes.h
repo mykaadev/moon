@@ -9,7 +9,7 @@ class FAssetTypes final
 public: // Functions
     FAssetTypes() = delete;
 
-    /** The name of Type, as written in .meta files: "Texture", "Font", "Data", "InputActions", "Scene", "Prefab", "Sound", "Widget" or "Style" */
+    /** The name of Type, as written in .meta files: "Texture", "Font", "Data", "InputActions", "Scene", "Prefab", "Sound", "Widget", "Style" or "Flipbook" */
     [[nodiscard]] static FStringView GetName(EAssetType Type);
 
     /** The type with the name Name, compared without regard to case. Empty for an unknown name */

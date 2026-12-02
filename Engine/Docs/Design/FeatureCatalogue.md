@@ -139,6 +139,7 @@ Every entry has the same fields.
 - **Depends on:** sprite sheets and slicing (a sprite asset with regions); typed asset references (`TAssetRef<T>`); the sprite and flipbook editors (step 6).
 - **Rough size:** M (runtime and importer); M for the two editors.
 - **Suggested roadmap step:** 4 for the runtime, used by Moon Miner's flame and explosions; the editors in 6.
+- **Built:** `.flipbook` assets, the Flipbook component and the `MFlipbooks` subsystem, sprite regions in the renderer and the editor ([Flipbooks](../Reference/Flipbooks.md)); Moon Miner's flame. Not yet: per-frame durations, frame events, the editor.
 
 ### Skeletal animation
 
