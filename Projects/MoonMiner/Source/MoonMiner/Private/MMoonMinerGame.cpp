@@ -12,13 +12,13 @@
 #include "Rendering/MFont.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
-#include "World/Components.h"
-#include "World/MDebugDraw.h"
-#include "World/FScene.h"
-#include "World/MPrefabLibrary.h"
-#include "World/FTopDownPlane.h"
+#include "Components/Data/Components.h"
+#include "DebugDraw/MDebugDraw.h"
+#include "Scenes/Library/FScene.h"
+#include "Prefabs/MPrefabLibrary.h"
+#include "World/Library/FTopDownPlane.h"
 
 static constexpr FLogCategory LogMoonMiner{"MoonMiner"};
 

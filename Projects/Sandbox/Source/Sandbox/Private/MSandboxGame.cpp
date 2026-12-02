@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Input/MInput.h"
 #include "Rendering/MRenderer.h"
-#include "UI/SUI.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 
 static constexpr FLogCategory LogSandbox{"Sandbox"};

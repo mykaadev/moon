@@ -1,8 +1,8 @@
 #include "MMiningRun.h"
 
 #include "Physics2D/MPhysics2D.h"
-#include "World/Components.h"
-#include "World/FTopDownPlane.h"
+#include "Components/Data/Components.h"
+#include "World/Library/FTopDownPlane.h"
 
 // The rules of a run, step by step. Each behaviour below runs one of these, in a fixed order;
 // together with the physics, they are one step of the run. The physics moves the ship, the

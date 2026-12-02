@@ -1,6 +1,6 @@
 #include "FMoonMinerContent.h"
 
-#include "World/MPrefabLibrary.h"
+#include "Prefabs/MPrefabLibrary.h"
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetManager.h"
