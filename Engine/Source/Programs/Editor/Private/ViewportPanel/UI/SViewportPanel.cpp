@@ -11,6 +11,8 @@
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "Debug/MDebugDraw.h"
+#include "World/Data/FRenderFrame.h"
+#include "World/Library/FRenderFrames.h"
 #include "World/MWorldRenderer.h"
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)
@@ -442,13 +444,11 @@ void SViewportPanel::Render(MRenderer& Renderer)
         const float Alpha = Editor.IsPaused() ? 1.0f : Application.GetFixedStepAlpha();
         Renderer.Clear(Renderer.GetClearColor());
         Renderer.SetCamera(FCamera2D());
-        WorldRenderer->ApplyCamera(World, Renderer, Alpha);
+        const FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Application.GetSession().GetSubsystem<MDebugDraw>());
+        WorldRenderer->ApplyCamera(Frame, Renderer);
         Game->OnRenderBackground(Renderer);
-        WorldRenderer->DrawSprites(World, Renderer, Alpha);
-        if (const MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>())
-        {
-            WorldRenderer->DrawDebug(World, Renderer, Alpha, *Debug);
-        }
+        WorldRenderer->DrawSprites(Frame, Renderer);
+        WorldRenderer->DrawDebug(Frame, Renderer);
         Game->OnRender(Renderer);
         Data.PlayCamera = Renderer.GetCamera();
         FVector2 Place;

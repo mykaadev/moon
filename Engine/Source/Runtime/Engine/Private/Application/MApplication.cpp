@@ -2,6 +2,8 @@
 #include "Application/MApplication.h"
 
 #include "Jobs/MJobSystem.h"
+#include "World/Data/FRenderFrame.h"
+#include "World/Library/FRenderFrames.h"
 
 #include "Application/MApplicationClient.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
@@ -465,14 +467,12 @@ int32 MApplication::Run(MApplicationClient& Client)
                 const FVector2 GamePosition = SUI::GetCentralPosition();
                 const FVector2 GameSize = SUI::GetCentralSize();
                 Renderer->SetViewport({GamePosition.X * PixelScale.x, GamePosition.Y * PixelScale.y}, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y});
-                const float Alpha = GetFixedStepAlpha();
-                WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
+                // The world's frame as plain data, then drawing reads only that
+                const FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Session.GetSubsystem<MDebugDraw>());
+                WorldRenderer->ApplyCamera(Frame, *Renderer);
                 Client.OnRenderBackground(*Renderer);
-                WorldRenderer->DrawSprites(*GameWorld, *Renderer, Alpha);
-                if (const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>())
-                {
-                    WorldRenderer->DrawDebug(*GameWorld, *Renderer, Alpha, *Debug);
-                }
+                WorldRenderer->DrawSprites(Frame, *Renderer);
+                WorldRenderer->DrawDebug(Frame, *Renderer);
                 Client.OnRender(*Renderer);
                 Renderer->ResetViewport();
             }

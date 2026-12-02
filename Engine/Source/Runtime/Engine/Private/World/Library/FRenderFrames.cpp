@@ -1,0 +1,71 @@
+#include "World/Library/FRenderFrames.h"
+
+#include "Components/Data/Components.h"
+#include "Debug/MDebugDraw.h"
+#include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "World/Library/FTopDownPlane.h"
+#include "World/MWorld.h"
+
+FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* Debug)
+{
+    FRenderFrame Frame;
+
+    // The active camera with the highest priority
+    int32 BestPriority = 0;
+    World.Each<FCameraComponent, FTransformComponent>([&Frame, &BestPriority, Alpha](MEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
+    {
+        if (Camera.bActive && (!Frame.Camera.bValid || Camera.Priority > BestPriority))
+        {
+            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+            Frame.Camera = {.bValid = true, .Center = FTopDownPlane::ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
+            BestPriority = Camera.Priority;
+        }
+    });
+
+    // The sprites, sorted by draw order; of equal ones, by entity, so the order is the same every frame
+    struct FSortedSprite final
+    {
+        /** The sprite as it is drawn */
+        FRenderSprite Sprite;
+
+        /** Its draw order, and its entity's number */
+        int32 DrawOrder = 0;
+        uint32 Number = 0;
+    };
+    TArray<FSortedSprite> Sorted;
+    World.Each<FSpriteComponent, FTransformComponent>([&Sorted, Alpha](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
+    {
+        if (!Sprite.bVisible || !Sprite.Texture.IsValid() || !Entity.IsActive())
+        {
+            return;
+        }
+        // The texture's width lies along the entity's forward axis
+        const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+        Sorted.Add({.Sprite = {.Texture = Sprite.Texture,
+                        .Center = FTopDownPlane::ToPlane(Blended.Location),
+                        .Size = {Sprite.Size.X * Blended.Scale.X, Sprite.Size.Y * Blended.Scale.Y},
+                        .Angle = FTopDownPlane::ToPlaneAngle(Blended.Rotation),
+                        .Tint = Sprite.Tint},
+            .DrawOrder = Sprite.DrawOrder,
+            .Number = Entity.GetNumber()});
+    });
+    Sorted.Sort([](const FSortedSprite& Left, const FSortedSprite& Right)
+    {
+        return Left.DrawOrder != Right.DrawOrder ? Left.DrawOrder < Right.DrawOrder : Left.Number < Right.Number;
+    });
+    Frame.Sprites.Reserve(Sorted.Num());
+    for (const FSortedSprite& Entry : Sorted)
+    {
+        Frame.Sprites.Add(Entry.Sprite);
+    }
+
+    if (Debug != nullptr)
+    {
+        FPhysics2DDebug::AddColliderShapes(*Debug, World, Alpha, Frame.DebugShapes);
+        for (const FDebugShape& Shape : Debug->GetShapes())
+        {
+            Frame.DebugShapes.Add(Shape);
+        }
+    }
+    return Frame;
+}

@@ -188,14 +188,15 @@ Each turn of the loop in `MApplication::Run`:
 `Renderer->BeginFrame` clears the window. The game is then drawn in the central area, the part that the menu bar and the docked panels leave free:
 
 ```cpp
-const float Alpha = GetFixedStepAlpha();
-WorldRenderer->ApplyCamera(*GameWorld, *Renderer, Alpha);
+const FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Session.GetSubsystem<MDebugDraw>());
+WorldRenderer->ApplyCamera(Frame, *Renderer);
 Client.OnRenderBackground(*Renderer);
-WorldRenderer->DrawSprites(*GameWorld, *Renderer, Alpha);
+WorldRenderer->DrawSprites(Frame, *Renderer);
+WorldRenderer->DrawDebug(Frame, *Renderer);
 Client.OnRender(*Renderer);
 ```
 
-`ApplyCamera` picks the active [camera](World.md#drawing-sprites-and-cameras) with the highest priority, and sets the renderer's camera from it. `DrawSprites` draws the visible sprites by draw order. Both blend each entity between its previous and its current world transform with `Alpha`. Moon Miner draws its stars in `OnRenderBackground`, and its rings and HUD in `OnRender`.
+`FRenderFrames::Build` reads the world once and writes what to draw as plain data: the active [camera](World.md#drawing-sprites-and-cameras) with the highest priority, the visible sprites sorted by draw order, and the debug shapes. It blends each entity between its previous and its current world transform with `Alpha`. The world renderer then draws only from that frame, never from the world, so drawing can later run on a thread of its own ([Threads](../Design/EngineGuide.md#threads)). Moon Miner draws its stars in `OnRenderBackground`, and its rings and HUD in `OnRender`.
 
 The overlay's Insights panel shows these steps as [trace zones](CoreUtilities.md#profiling-ftrace): `PollEvents`, `FixedUpdate`, `World.FixedUpdate`, `Update`, `World.Update`, `Render`, `UI` and `Present`.
 

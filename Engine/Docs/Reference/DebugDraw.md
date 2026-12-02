@@ -57,7 +57,7 @@ Positions are in the world, in centimeters. A shape lasts until the next fixed s
 
 ## How it is drawn
 
-The application draws the debug shapes after the world's sprites and before the game's `OnRender`, so the HUD stays on top. `MWorldRenderer::DrawDebug` draws the shapes and the colliders, blended between the last two steps like sprites. The editor's viewport draws the same shapes in Play, and the colliders of the edit world as lines in its view.
+The application draws the debug shapes after the world's sprites and before the game's `OnRender`, so the HUD stays on top. The world's render frame (`FRenderFrames::Build`) gathers the colliders' shapes and the step's shapes, blended between the last two steps like sprites, and `MWorldRenderer::DrawDebug` draws them. The editor's viewport draws the same shapes in Play, and the colliders of the edit world as lines in its view.
 
 ## What comes next
 

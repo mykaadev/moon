@@ -3,8 +3,9 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
-// Draws a world with the 2D renderer, seen from above, as FTopDownPlane maps it. The
-// application draws the game's world with it each frame; nothing in it changes the world
+// Draws a world's render frame with the 2D renderer, seen from above. It never reads a world:
+// the game builds an FRenderFrame (FRenderFrames::Build), and this draws it, so drawing can move
+// to a thread of its own. It keeps the textures the frames name
 class MWorldRenderer final
 {
 public: // Functions
@@ -17,14 +18,14 @@ public: // Functions
     MWorldRenderer(const MWorldRenderer&) = delete;
     MWorldRenderer& operator=(const MWorldRenderer&) = delete;
 
-    /** Points the renderer's camera at the world's active camera, blended Alpha of the way from the last step to this one. Leaves the camera alone when the world has none */
-    void ApplyCamera(class MWorld& World, class MRenderer& Renderer, float Alpha);
+    /** Points the renderer's camera at Frame's camera; leaves it alone when Frame has none */
+    void ApplyCamera(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
-    /** Draws the visible sprites, lowest draw order first, blended Alpha of the way from the last step to this one */
-    void DrawSprites(class MWorld& World, class MRenderer& Renderer, float Alpha);
+    /** Draws Frame's sprites, in order */
+    void DrawSprites(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
-    /** Draws the debug shapes of Debug and the colliders whose categories it shows, over the world, blended Alpha of the way from the last step to this one */
-    void DrawDebug(class MWorld& World, class MRenderer& Renderer, float Alpha, const class MDebugDraw& Debug);
+    /** Draws Frame's debug shapes, over the sprites */
+    void DrawDebug(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
     /** Draws Shape with Renderer, on the top-down plane */
     static void DrawShape(class MRenderer& Renderer, const struct FDebugShape& Shape);

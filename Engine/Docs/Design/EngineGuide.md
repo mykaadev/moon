@@ -64,7 +64,7 @@ Gameplay runs on one thread, and its results never depend on how many threads th
 The job system (`MJobSystem`, [Core utilities](../Reference/CoreUtilities.md#jobs-mjobsystem)) is Moon's own and small: worker threads, a parallel-for over ranges, counters to wait on, and the waiting thread helps with the work (enkiTS is the model). The rules that make this possible apply to all code from now on:
 
 - **One owner per frame.** Every piece of data has one owner that writes it; others read it through the owner, never mid-frame from another system.
-- **Rendering reads a snapshot.** Each frame the game builds what to draw (sprites, text, debug shapes) as plain data, and rendering reads only that, never the live world. A render thread later takes the same snapshot.
+- **Rendering reads a snapshot.** Each frame the game builds what to draw as plain data (`FRenderFrame`: the camera, the sorted sprites, the debug shapes), and rendering reads only that, never the live world. A render thread later takes the same snapshot.
 - **Loading is request, then result.** A load starts with a request and finishes with a result handed back on the main thread; nothing waits on a file in the middle of a frame.
 - **No mutable globals**, so a worker never meets hidden shared state.
 

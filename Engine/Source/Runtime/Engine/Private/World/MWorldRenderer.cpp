@@ -1,14 +1,13 @@
 #include "World/MWorldRenderer.h"
 
-#include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "World/Data/FRenderFrame.h"
+
 #include "Assets/MAssetManager.h"
 #include "Rendering/FCamera2D.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
-#include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "World/Library/FTopDownPlane.h"
-#include "World/MWorld.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
 
@@ -19,67 +18,27 @@ MWorldRenderer::MWorldRenderer(MAssetManager& InAssets)
 
 MWorldRenderer::~MWorldRenderer() = default;
 
-void MWorldRenderer::ApplyCamera(MWorld& World, MRenderer& Renderer, float Alpha)
+void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
 {
-    const FCameraComponent* Best = nullptr;
-    FTransform BestTransform;
-    World.Each<FCameraComponent, FTransformComponent>([&Best, &BestTransform, Alpha](MEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
-    {
-        if (Camera.bActive && (Best == nullptr || Camera.Priority > Best->Priority))
-        {
-            Best = &Camera;
-            BestTransform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-        }
-    });
-    if (Best == nullptr)
+    if (!Frame.Camera.bValid)
     {
         return;
     }
-
     const FVector2 Viewport = Renderer.GetOutputSize();
     FCamera2D Camera;
-    Camera.Center = FTopDownPlane::ToPlane(BestTransform.Location);
-    Camera.PixelsPerCentimeter = FMath::Min(Viewport.X, Viewport.Y) / FMath::Max(Best->ViewSize, 1.0f);
+    Camera.Center = Frame.Camera.Center;
+    Camera.PixelsPerCentimeter = FMath::Min(Viewport.X, Viewport.Y) / Frame.Camera.ViewSize;
     Renderer.SetCamera(Camera);
 }
 
-void MWorldRenderer::DrawSprites(MWorld& World, MRenderer& Renderer, float Alpha)
+void MWorldRenderer::DrawSprites(const FRenderFrame& Frame, MRenderer& Renderer)
 {
-    // The sprites to draw, sorted by draw order; of equal ones, by entity, so the order is the same every frame
-    struct FSpriteToDraw final
+    for (const FRenderSprite& Sprite : Frame.Sprites)
     {
-        /** The sprite */
-        const FSpriteComponent* Sprite = nullptr;
-
-        /** Where it is this frame */
-        FTransform Transform;
-
-        /** The entity's number */
-        uint32 Number = 0;
-    };
-    TArray<FSpriteToDraw> Sprites;
-    World.Each<FSpriteComponent, FTransformComponent>([&Sprites, Alpha](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
-    {
-        if (Sprite.bVisible && Sprite.Texture.IsValid() && Entity.IsActive())
+        if (const MTexture* const Texture = FindTexture(Sprite.Texture))
         {
-            Sprites.Add({&Sprite, FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), Entity.GetNumber()});
+            Renderer.DrawSprite(*Texture, Sprite.Center, Sprite.Size, Sprite.Angle, Sprite.Tint);
         }
-    });
-    Sprites.Sort([](const FSpriteToDraw& Left, const FSpriteToDraw& Right)
-    {
-        return Left.Sprite->DrawOrder != Right.Sprite->DrawOrder ? Left.Sprite->DrawOrder < Right.Sprite->DrawOrder : Left.Number < Right.Number;
-    });
-
-    for (const FSpriteToDraw& Entry : Sprites)
-    {
-        const MTexture* const Texture = FindTexture(Entry.Sprite->Texture);
-        if (Texture == nullptr)
-        {
-            continue;
-        }
-        // The texture's width lies along the entity's forward axis
-        const FVector2 Size{Entry.Sprite->Size.X * Entry.Transform.Scale.X, Entry.Sprite->Size.Y * Entry.Transform.Scale.Y};
-        Renderer.DrawSprite(*Texture, FTopDownPlane::ToPlane(Entry.Transform.Location), Size, FTopDownPlane::ToPlaneAngle(Entry.Transform.Rotation), Entry.Sprite->Tint);
     }
 }
 
@@ -100,15 +59,9 @@ const MTexture* MWorldRenderer::FindTexture(FAssetId Id)
     return Textures.Find(Id)->Get();
 }
 
-void MWorldRenderer::DrawDebug(MWorld& World, MRenderer& Renderer, float Alpha, const MDebugDraw& Debug)
+void MWorldRenderer::DrawDebug(const FRenderFrame& Frame, MRenderer& Renderer)
 {
-    TArray<FDebugShape> Colliders;
-    FPhysics2DDebug::AddColliderShapes(Debug, World, Alpha, Colliders);
-    for (const FDebugShape& Shape : Colliders)
-    {
-        DrawShape(Renderer, Shape);
-    }
-    for (const FDebugShape& Shape : Debug.GetShapes())
+    for (const FDebugShape& Shape : Frame.DebugShapes)
     {
         DrawShape(Renderer, Shape);
     }
