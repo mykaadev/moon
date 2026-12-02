@@ -119,6 +119,33 @@ if (MScoreKeeper* Scores = World.GetSubsystem<MScoreKeeper>()) { Scores->Score +
 
 `World.GetSubsystem<T>()` finds the world's own subsystem of that type first, then the session's; it is null when there is neither. A world or a session has one subsystem of each type. In each tick group, the session's subsystems run before the world's own behaviours.
 
+## Tweens: `MTweens`
+
+Every game world has an `MTweens` subsystem, in the `Late` group: tweens change a value from A to B over time along an easing, for the small motions that make a game feel alive. A tween is described, then bound to what it changes, which starts it, in the style of LitMotion:
+
+```cpp
+MTweens& Tweens = *World.GetSubsystem<MTweens>();
+const FTweenHandle Pulse = Tweens.Create(1.0f, 1.12f, 0.12f)   // from, to, seconds
+    .WithEase(EEase::OutQuad)                                     // or WithCurve(Curve)
+    .WithLoops(2, ETweenLoop::Yoyo)                               // there and back; -1 loops forever
+    .WithDelay(0.1f)
+    .WithEntity(Base)                                             // ends when Base is destroyed
+    .OnComplete([]() { ... })
+    .Bind([Base](float Scale) { Base.Get<FSpriteComponent>().Size = RestSize * Scale; });
+```
+
+| Call | Does |
+| --- | --- |
+| `Create(From, To, Seconds)` | describes a tween of a `float`, `FVector2`, `FVector` or `FColor` |
+| `WithEase(EEase)`, `WithCurve(FCurve)` | the shape of the change: one of the [easings](CoreUtilities.md#easing-feasing), or a [curve](CoreUtilities.md#fcurve) from 0 to 1 |
+| `WithDelay(Seconds)`, `WithLoops(Count, ETweenLoop)` | a wait first, and passes that restart or come back (`Yoyo`) |
+| `WithEntity(Entity)`, `OnComplete(Function)` | ties it to an entity; a function for the end |
+| `Bind(Apply)` | starts it: `Apply` gets the start value at once, then a value each frame, and the end value last |
+| `Cancel(Handle)`, `Complete(Handle)`, `SetPaused(Handle, bPaused)`, `IsActive(Handle)` | stops it where it is; jumps to the end and calls `OnComplete`; holds it; whether it still runs |
+| `CancelAll(Entity)`, `GetActiveCount()` | stops an entity's tweens; how many run |
+
+Tweens run in game time: they pause with the world, follow `p.TimeScale`, and step in `OnUpdate`, so they are for the look, not for the rules, which run in fixed steps. A callback that starts a tween starts it at the next update. Moon Miner's base pulses when ore is banked, and its ship squashes and springs back when debris hits it.
+
 ## One step
 
 Each fixed step, after the game's `OnFixedUpdate`:

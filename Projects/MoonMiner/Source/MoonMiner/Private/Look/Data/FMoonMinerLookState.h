@@ -20,6 +20,7 @@
 #include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
+#include "Tweens/MTweens.h"
 #include "World/Library/FTopDownPlane.h"
 #include "Game/GameTypes.h"
 
@@ -55,6 +56,14 @@ struct FMoonMinerLookState final
 
     /** True when the camera must jump to its place instead of gliding there */
     bool bCameraJump = true;
+
+    /** The banked ore and the hit flash the look last saw, to notice a bank and a hit */
+    int32 SeenBankedOre = 0;
+    float SeenHitFlash = 0.0f;
+
+    /** The base's pulse when ore is banked, and the base's size at rest */
+    FTweenHandle BasePulse{};
+    FVector2 BaseRestSize{};
 
     /** Seconds since the game started, for flickering and turning */
     float ElapsedTime = 0.0f;

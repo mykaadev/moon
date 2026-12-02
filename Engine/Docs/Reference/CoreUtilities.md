@@ -253,6 +253,7 @@ A job's work must touch only its own items, or data it locks. The rules that kee
 | `FRotator` | a rotation as people write it: `Pitch`, `Yaw`, `Roll` in degrees (Roll about X, Pitch about Y, Yaw about Z, applied in that order); `ToQuat()`, `GetForward()`, `NormalizeAxis` |
 | `FQuat` | a rotation for runtime code: `FromAxisAngle`, `*` (applies the right one first), `RotateVector`, `Inverse`, `Slerp`, `ToRotator()` |
 | `FTransform` | location, rotation and scale: `TransformPosition`, `Local * Parent` gives the world transform, `GetRelativeTo`, `Blend` |
+| `FEasing`, `EEase` | the standard easing curves, for tweens and animation ([easing](#easing-feasing)) |
 | `FCurve` | a value that changes over a range, set by people: keys of time and value joined by constant, linear or cubic segments ([curves](#fcurve)) |
 | `FColor` | 8-bit RGBA color: `FromHex(0x86A9F4)` reads colors as design documents write them; `FromHsv(Hue, Saturation, Value)` makes heat colors; `WithAlpha`, `Lerp`; `GetContrastRatio(A, B)` gives the WCAG contrast (text needs 4.5) |
 
@@ -269,6 +270,10 @@ Random.Reset();                                            // replay from the se
 ```
 
 It uses SplitMix64, a small, fast generator with a fixed definition, so a saved seed replays the same level, run or test on every compiler. Use one stream for each thing that must replay on its own, such as one per level. It is not for security.
+
+### Easing: `FEasing`
+
+`FEasing::Apply(EEase::OutBack, Alpha)` shapes a change: it takes the time's progress from 0 to 1 and gives the change's progress, 0 at the start and 1 at the end. `EEase` has `Linear` and the usual families, each as In (starts slow), Out (ends slow) and InOut: Quad, Cubic, Sine, Expo and Back (overshoots), plus InElastic, OutElastic, InBounce and OutBounce. They are the standard easing curves, written from their math. [Tweens](World.md#tweens-mtweens) use them.
 
 ### `FCurve`
 

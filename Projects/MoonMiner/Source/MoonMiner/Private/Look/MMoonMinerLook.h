@@ -25,8 +25,8 @@
 #include "Look/Components/LookComponents.h"
 
 // Keeps the look of the world in step with the run: the camera follows the ship, the crystals
-// shrink as rocks lose ore, the flame burns while the engine fires, and the base turns. The
-// rules never read what it writes
+// shrink as rocks lose ore, the flame burns while the engine fires, the base turns and pulses
+// when ore is banked, and the ship springs back from a hit. The rules never read what it writes
 class MMoonMinerLook final : public MBehaviour
 {
 public: // Variables
@@ -49,6 +49,10 @@ public: // Variables
 
     /** Distance from the ship's center to its engine, in centimeters */
     static constexpr float EngineOffset = 40.0f;
+
+private:
+    /** Starts the tweens of a bank and a hit, when the run had one since the last step */
+    void PlayJuice(class MTweens& Tweens, const struct FMiningRunComponent& RunState);
 
 private: // Variables
     /** What the look follows */

@@ -1,5 +1,6 @@
 #include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
+#include "Tweens/MTweens.h"
 
 #include "FileSystem/FileSystemTypes.h"
 
@@ -146,6 +147,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Application->GameWorld = MWorld::Create();
     Application->GameWorld->SetSession(&Application->Session);
     Application->GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Application->Jobs.Get());
+    Application->GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
     if (Desc.StartupData.IsValid())
@@ -541,6 +543,7 @@ void MApplication::ResetWorld()
     GameWorld = MWorld::Create();
     GameWorld->SetSession(&Session);
     GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs.Get());
+    GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
     bWorldStepPending = false;
 }
 

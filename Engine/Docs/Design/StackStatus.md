@@ -90,7 +90,7 @@ Each line is one piece of the stack.
 - [x] **Console and console variables** · engine: yes · editor: yes · Moon Miner: partial (uses the engine's commands, such as `show colliders`; registers none) · docs: [Engine Module](../Reference/EngineModule.md#the-console), [guide 9](../Guides/09-SettingsAndConsole.md)
 - [ ] **Side-view plane** in drawing, physics and picking · engine: partial (scenes can choose it) · editor: no · Moon Miner: n/a (top-down) · docs: [Backlog](Backlog.md#engine-runtime)
 - [ ] **One camera with a view and a projection** for 2D and 3D · engine: no (`FCamera2D` stands in) · editor: partial (the editor's own perspective view) · Moon Miner: no · docs: [World](../Reference/World.md#what-comes-next)
-- [ ] **Tween library** · engine: no · editor: no · Moon Miner: no · docs: [catalogue](FeatureCatalogue.md#tween-library)
+- [x] **Tween library** · engine: yes (`FEasing`, `MTweens`) · editor: no (the easing picker and timelines wait) · Moon Miner: yes (bank pulse, hit squash) · docs: [World](../Reference/World.md#tweens-mtweens)
 - [ ] **AI: behaviour trees and state machines** · engine: no · docs: [catalogue](FeatureCatalogue.md#behaviour-trees-and-state-machines)
 - [ ] **Navigation and pathfinding** · engine: no · docs: [catalogue](FeatureCatalogue.md#navigation-meshes-and-pathfinding)
 - [ ] **Save games** · engine: partial (the `SaveGame` specifier and `bForSaveGame` writing exist; no save system) · Moon Miner: no · docs: [Reflection](../Reference/Reflection.md#specifiers), [catalogue](FeatureCatalogue.md#save-games)
@@ -171,7 +171,7 @@ Each line is one piece of the stack.
 
 ## Animation and tweening
 
-- [ ] **Tween library** (easing, sequences, timelines) · engine: no · editor: no · Moon Miner: no · docs: [catalogue](FeatureCatalogue.md#tween-library)
+- [/] **Tween library** (easing, sequences, timelines): easing, tweens with delays, loops, yoyo, curves and handles are built; sequences and timelines wait · engine: yes · Moon Miner: yes · docs: [World](../Reference/World.md#tweens-mtweens)
 - [x] **Curves and the curve editor** · engine: yes · editor: yes · docs: [Core utilities](../Reference/CoreUtilities.md#fcurve); several curves on one graph and curve assets wait
 - [ ] **Sprite flipbooks** · engine: no · editor: no (FlipbookEditor board) · docs: [catalogue](FeatureCatalogue.md#sprite-flipbook-animation)
 - [ ] **Skeletal animation** · engine: no · docs: [catalogue](FeatureCatalogue.md#skeletal-animation)

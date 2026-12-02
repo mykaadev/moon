@@ -37,6 +37,12 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
         Crystal.Get<FTransformComponent>().Local.Rotation = RockEntity.Get<FTransformComponent>().Local.Rotation.Inverse() * Upright;
     }
 
+    // Juice: the base pulses when ore is banked, and the ship squashes and springs back when debris hits it
+    if (MTweens* const Tweens = World.GetSubsystem<MTweens>())
+    {
+        PlayJuice(*Tweens, RunState);
+    }
+
     // The mining range, for development: how far the laser reaches from the ship, and a line to the rock it would mine
     MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
     if (Debug != nullptr && Debug->IsShown(MiningRangeCategory) && Look.bShowShip)
@@ -48,6 +54,40 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
             Debug->Line(MiningRangeCategory, ShipLocation, FTopDownPlane::FromPlane(Rock->Position));
         }
     }
+}
+
+void MMoonMinerLook::PlayJuice(MTweens& Tweens, const FMiningRunComponent& RunState)
+{
+    // A new run starts counting again
+    Look.SeenBankedOre = FMath::Min(Look.SeenBankedOre, RunState.BankedOre);
+    if (RunState.BankedOre > Look.SeenBankedOre)
+    {
+        const MEntity Base = Look.Run->GetBase();
+        if (Base.IsValid() && Base.Has<FSpriteComponent>())
+        {
+            if (!Tweens.IsActive(Look.BasePulse))
+            {
+                Look.BaseRestSize = Base.Get<FSpriteComponent>().Size;
+            }
+            Tweens.Cancel(Look.BasePulse);
+            const FVector2 Rest = Look.BaseRestSize;
+            Look.BasePulse = Tweens.Create(1.0f, 1.12f, 0.12f).WithEase(EEase::OutQuad).WithLoops(2, ETweenLoop::Yoyo).WithEntity(Base).Bind([Base, Rest](float Scale)
+            {
+                Base.Get<FSpriteComponent>().Size = Rest * Scale;
+            });
+        }
+    }
+    if (RunState.HitFlashTime > Look.SeenHitFlash && Look.ShipLook.IsValid())
+    {
+        const MEntity Ship = Look.ShipLook;
+        Tweens.CancelAll(Ship);
+        Tweens.Create(0.7f, 1.0f, 0.45f).WithEase(EEase::OutElastic).WithEntity(Ship).Bind([Ship](float Scale)
+        {
+            Ship.Get<FTransformComponent>().Local.Scale = FVector(Scale, Scale, 1.0f);
+        });
+    }
+    Look.SeenBankedOre = RunState.BankedOre;
+    Look.SeenHitFlash = RunState.HitFlashTime;
 }
 
 void MMoonMinerLook::OnUpdate(MWorld&, float)

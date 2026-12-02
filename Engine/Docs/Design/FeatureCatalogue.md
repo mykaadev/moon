@@ -117,6 +117,7 @@ Every entry has the same fields.
 - **Depends on:** the world's tick groups and subsystems (built); reflection paths (built); the [curve editor](#curve-editor) for custom easing and the timeline view; the [runtime UI](#runtime-ui-and-hud-designer) for UI tweens.
 - **Rough size:** M for the runtime (easing, tweens, sequences, handles, a world subsystem, tests); M for the editor side (easing picker, timeline asset and preview).
 - **Suggested roadmap step:** 4, runtime first, used by Moon Miner's HUD and juice; the timeline editor in 6.
+- **Built:** `FEasing` (the standard easings) in Core, and `MTweens` in every world: tweens of numbers, vectors and colors with easings or curves, delays, loops and yoyo, entity ties, handles to cancel, complete and pause ([World](../Reference/World.md#tweens-mtweens)). Not yet: sequences and timelines, tweens of reflected properties by path, the easing picker.
 
 ### Curve editor
 
