@@ -2,40 +2,9 @@
 
 #include "Assets/FAssetId.h"
 #include "Assets/MAssetRegistry.h"
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "CoreMinimal.h"
-
-// One place that points at an asset
-struct FAssetReference final
-{
-    /** Where the reference is, such as "Scenes/Arena › Ship" or "MoonMiner.project" */
-    FString Where;
-
-    /** The field that holds it, such as "Sprite.Texture" */
-    FString Field;
-};
-
-// What the asset commands need from the tool that runs them
-struct FAssetCommandContext final
-{
-    /** The project's assets */
-    const MAssetRegistry* Assets = nullptr;
-
-    /** The open scene, whose entities count as they are now, unsaved changes included; may be null */
-    const class MSceneDocument* Scene = nullptr;
-
-    /** The registered components, to read the open scene's entities */
-    const class MComponentRegistry* Types = nullptr;
-
-    /** The project file, whose startup scene is a reference */
-    FString ProjectFile;
-
-    /** False while assets must not change, such as while a game plays. Null: they always can */
-    TFunction<bool()> CanEdit{};
-
-    /** Runs after files changed, so the registry can scan the content folder again */
-    TFunction<void()> OnChanged{};
-};
+#include "Commands/CommandsTypes.h"
 
 // The commands that change the project's assets as files: asset.import, asset.rename,
 // asset.duplicate, asset.move and asset.delete. Import copies a file into Content and gives it

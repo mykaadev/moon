@@ -1,6 +1,6 @@
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
-#include "FAssetCommands.h"
+#include "Commands/Library/FAssetCommands.h"
 #include "Reflection/FPropertyText.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"

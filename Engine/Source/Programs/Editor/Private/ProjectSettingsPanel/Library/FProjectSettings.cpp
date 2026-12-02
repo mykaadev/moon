@@ -4,7 +4,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetManager.h"
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"

@@ -3,8 +3,8 @@
 #include "AgentPanel/UI/SAgentPanel.h"
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
-#include "FAssetCommands.h"
-#include "FAssetImporter.h"
+#include "Commands/Library/FAssetCommands.h"
+#include "Assets/Library/FAssetImporter.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
 #include "CommandPalette/UI/SCommandPalette.h"
@@ -20,9 +20,9 @@
 #include "HistoryPanel/UI/SHistoryPanel.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneDialogs/UI/SSceneDialogs.h"
-#include "MSceneDocument.h"
+#include "Scenes/MSceneDocument.h"
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
-#include "FPrefabCommands.h"
+#include "Commands/Library/FPrefabCommands.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Library/FProjects.h"
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
@@ -32,7 +32,7 @@
 #include "Components/Data/Components.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 static constexpr FLogCategory LogEditor{"Editor"};
 static constexpr FLogCategory LogBuild{"Build"};

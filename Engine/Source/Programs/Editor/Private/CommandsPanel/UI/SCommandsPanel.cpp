@@ -3,7 +3,7 @@
 #include "CommandsPanel/Library/FRecentCommands.h"
 
 #include "Application/MApplication.h"
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "Profiling/FTrace.h"
 #include "UI/Widgets/SUI.h"

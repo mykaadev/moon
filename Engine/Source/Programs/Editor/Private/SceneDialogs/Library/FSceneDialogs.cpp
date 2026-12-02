@@ -2,7 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "MEditor.h"
-#include "MSceneDocument.h"
+#include "Scenes/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
 
 // The steps the public functions share

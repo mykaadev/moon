@@ -1,6 +1,6 @@
-#include "MSceneDocument.h"
+#include "Scenes/MSceneDocument.h"
 
-#include "FAssetImporter.h"
+#include "Assets/Library/FAssetImporter.h"
 
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"

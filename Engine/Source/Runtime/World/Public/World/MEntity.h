@@ -80,7 +80,7 @@ public: // Functions
     void Destroy() const;
 
     /** The world of the entity, or null for an invalid handle */
-    [[nodiscard]] MWorld* GetWorld() const { return World; }
+    [[nodiscard]] class MWorld* GetWorld() const { return World; }
 
     /** A number for logs, unique among the living entities of the world */
     [[nodiscard]] uint32 GetNumber() const { return Handle; }
@@ -93,7 +93,7 @@ private:
     friend class MWorld;
 
     /** A handle to Handle in InWorld */
-    MEntity(MWorld* InWorld, uint32 InHandle)
+    MEntity(class MWorld* InWorld, uint32 InHandle)
         : World(InWorld), Handle(InHandle)
     {
     }
@@ -103,7 +103,7 @@ private: // Variables
     static constexpr uint32 NullHandle = 0xFFFFFFFFu;
 
     /** The world, or null */
-    MWorld* World = nullptr;
+    class MWorld* World = nullptr;
 
     /** The entity's number and generation, as the storage knows them */
     uint32 Handle = NullHandle;

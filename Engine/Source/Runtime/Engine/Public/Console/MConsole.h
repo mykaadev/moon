@@ -4,8 +4,6 @@
 #include "Settings/MSettings.h"
 #include "Console/ConsoleTypes.h"
 
-class MConsole;
-
 // The console: it runs commands, and reads and changes settings for the session. Typing a
 // setting's name shows its value; the name and a value sets it in the console layer:
 //
@@ -22,8 +20,8 @@ public: // Functions
     /** A console that changes Settings, with its own commands registered */
     explicit MConsole(MSettings& InSettings);
 
-    MConsole(const MConsole&) = delete;
-    MConsole& operator=(const MConsole&) = delete;
+    MConsole(const class MConsole&) = delete;
+    class MConsole& operator=(const class MConsole&) = delete;
 
     /** Adds a command. Its name must be new */
     void RegisterCommand(FConsoleCommandDesc Desc);

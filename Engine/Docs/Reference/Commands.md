@@ -47,7 +47,7 @@ A component is named by its name for people or its type, `Sprite` or `FSpriteCom
 
 ## The asset commands
 
-`FAssetCommands` (Authoring, `FAssetCommands.h`) changes the project's assets as files. An asset is named by its id or by its path in `Content`, such as `Sprites/Ship.png`; a scene also by its folder, `Scenes/Arena`. They change files, not the world, so they have no undo, and they cannot run while the game plays.
+`FAssetCommands` (Authoring, `Commands/Library/FAssetCommands.h`) changes the project's assets as files. An asset is named by its id or by its path in `Content`, such as `Sprites/Ship.png`; a scene also by its folder, `Scenes/Arena`. They change files, not the world, so they have no undo, and they cannot run while the game plays.
 
 | Id | Title | Inputs | Does |
 | --- | --- | --- | --- |

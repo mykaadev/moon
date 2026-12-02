@@ -2,12 +2,6 @@
 
 #include "CoreMinimal.h"
 
-class MBehaviour;
-class MEntity;
-class MSession;
-class MSubsystem;
-class MWorld;
-
 // When in a step a behaviour runs. The groups run in this order
 enum class ETickGroup : uint8
 {

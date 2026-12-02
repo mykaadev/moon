@@ -1,7 +1,8 @@
 #pragma once
 
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "CoreMinimal.h"
+#include "Scenes/Library/FSceneCommands.h"
 
 // The scene that a tool has open in its world: its file, and each object's text as it was last
 // loaded or saved, so Save writes only the objects that changed and removes the files of the
@@ -120,16 +121,3 @@ private: // Variables
     uint64 OpenCount = 0;
 };
 
-// The scene commands: scene.new, scene.open (Ctrl O), scene.saveAs and file.saveAll (Ctrl S).
-// Opening or starting a scene with unsaved changes fails unless --discard is given
-class FSceneCommands final
-{
-public: // Functions
-    FSceneCommands() = delete;
-
-    /** Registers the commands for Scene. CanEdit is false while the scene must not change, such as while a game plays; OnSceneAdded runs after scene.saveAs made a new scene asset. Either may be null */
-    static void Register(MCommands& Commands, MSceneDocument& Scene, const TFunction<bool()>& CanEdit, const TFunction<void()>& OnSceneAdded = {});
-
-    /** Removes them */
-    static void Unregister(MCommands& Commands);
-};

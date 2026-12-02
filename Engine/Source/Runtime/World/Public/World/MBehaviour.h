@@ -14,11 +14,11 @@ public: // Functions
     virtual ~MBehaviour() = default;
 
     /** Runs once, before the behaviour's first step */
-    virtual void OnStart([[maybe_unused]] MWorld& World) {}
+    virtual void OnStart([[maybe_unused]] class MWorld& World) {}
 
     /** Runs once for each fixed step */
-    virtual void OnFixedUpdate([[maybe_unused]] MWorld& World, [[maybe_unused]] float FixedDeltaTime) {}
+    virtual void OnFixedUpdate([[maybe_unused]] class MWorld& World, [[maybe_unused]] float FixedDeltaTime) {}
 
     /** Runs once for each frame, with real time */
-    virtual void OnUpdate([[maybe_unused]] MWorld& World, [[maybe_unused]] float DeltaTime) {}
+    virtual void OnUpdate([[maybe_unused]] class MWorld& World, [[maybe_unused]] float DeltaTime) {}
 };

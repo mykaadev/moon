@@ -2,8 +2,6 @@
 
 #include "CoreMinimal.h"
 
-class MConsole;
-
 // How a line of console output looks
 enum class EConsoleTone : uint8
 {
@@ -52,7 +50,7 @@ struct FConsoleCommandDesc final
     bool bCheat = false;
 
     /** Runs the command with the words after its name. Prints its result with Console.Print */
-    TFunction<void(MConsole& Console, TArrayView<const FString> Arguments)> Run{};
+    TFunction<void(class MConsole& Console, TArrayView<const FString> Arguments)> Run{};
 };
 
 // A completion for what the user is typing

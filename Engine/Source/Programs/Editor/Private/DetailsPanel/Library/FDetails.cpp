@@ -1,7 +1,7 @@
 #include "DetailsPanel/Library/FDetails.h"
 
 #include "Application/MApplication.h"
-#include "FAssetCommands.h"
+#include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
 #include "Common/Library/FProperties.h"
@@ -9,14 +9,14 @@
 #include "FileSystem/FPath.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Reflection/FPropertyText.h"
-#include "MSceneDocument.h"
-#include "MTransactions.h"
+#include "Scenes/MSceneDocument.h"
+#include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 // The steps the public functions share
 class FDetailsSteps final

@@ -1,8 +1,9 @@
-#include "MCommands.h"
-#include "MTransactions.h"
+#include "Commands/MCommands.h"
+#include "Transactions/MScopedTransaction.h"
+#include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 #include <doctest/doctest.h>
 

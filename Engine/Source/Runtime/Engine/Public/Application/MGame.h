@@ -4,8 +4,6 @@
 #include "CoreMinimal.h"
 #include "Application/Library/FGameComponents.h"
 
-class MComponentRegistry;
-
 // The base class of the main class of a game project
 class MGame : public MApplicationClient
 {
@@ -15,7 +13,7 @@ class MGame : public MApplicationClient
 TUniquePtr<MGame> CreateGame();
 
 /** Registers the game's components: GameClass::RegisterComponents, when the game has one. IMPLEMENT_GAME implements it */
-void RegisterGameComponents(MComponentRegistry& Types);
+void RegisterGameComponents(class MComponentRegistry& Types);
 
 // Declares GameClass as the game of the project. Put it in one .cpp file of the project:
 //
@@ -27,4 +25,4 @@ void RegisterGameComponents(MComponentRegistry& Types);
 //     static void RegisterComponents(MComponentRegistry& Types) { Types.Register<FShipComponent>(); }
 #define IMPLEMENT_GAME(GameClass)                                      \
     TUniquePtr<MGame> CreateGame() { return MakeUnique<GameClass>(); } \
-    void RegisterGameComponents(MComponentRegistry& Types) { FGameComponents::Register<GameClass>(Types); }
+    void RegisterGameComponents(class MComponentRegistry& Types) { FGameComponents::Register<GameClass>(Types); }

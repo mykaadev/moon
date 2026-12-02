@@ -1,10 +1,10 @@
-#include "FAssetCommands.h"
+#include "Commands/Library/FAssetCommands.h"
 
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "MSceneDocument.h"
+#include "Scenes/MSceneDocument.h"
 #include "Components/MComponentRegistry.h"
 #include "Scenes/Library/FScene.h"
 #include "World/MWorld.h"

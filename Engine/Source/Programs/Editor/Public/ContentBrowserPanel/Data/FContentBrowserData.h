@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FAssetCommands.h"
+#include "Commands/Library/FAssetCommands.h"
 #include "Assets/FAssetId.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "Audio/MAudio.h"

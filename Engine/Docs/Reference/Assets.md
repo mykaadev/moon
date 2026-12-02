@@ -143,8 +143,8 @@ See [Engine Module](EngineModule.md#massetmanager). In short: `LoadTexture`, `Lo
 | `FAssetMetaFile` | Assets | `Assets/Library/FAssetMetaFile.h` |
 | `MAssetRegistry` | Assets | `Assets/MAssetRegistry.h` |
 | `MDataAsset` | Assets | `Assets/MDataAsset.h` |
-| `FAssetImporter` | Authoring | `FAssetImporter.h` |
-| `FAssetCommands`, `FAssetReference` | Authoring | `FAssetCommands.h` |
+| `FAssetImporter` | Authoring | `Assets/Library/FAssetImporter.h` |
+| `FAssetCommands`, `FAssetReference` | Authoring | `Commands/Library/FAssetCommands.h` |
 | `MAssetManager` | Engine | `Assets/MAssetManager.h` |
 
 The Assets module has no window or GPU code, so tools and tests can use it without opening a window. [Architecture: Modules](Architecture.md#modules) shows where it sits.

@@ -3,7 +3,7 @@
 #include "ProblemsPanel/Library/FProblems.h"
 
 #include "Application/MApplication.h"
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"

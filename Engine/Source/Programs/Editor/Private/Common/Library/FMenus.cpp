@@ -1,12 +1,13 @@
 #include "Common/Library/FMenus.h"
+#include "Transactions/MScopedTransaction.h"
 
 #include "Application/MApplication.h"
-#include "FAssetCommands.h"
+#include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
 #include "MEditor.h"
 #include "FileSystem/FPath.h"
-#include "MTransactions.h"
+#include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 
 FMenuItem FMenus::Command(MEditor& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label, EUITone Tone)

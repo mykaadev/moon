@@ -1,18 +1,18 @@
-#include "FPrefabCommands.h"
+#include "Commands/Library/FPrefabCommands.h"
 
-#include "FAssetCommands.h"
+#include "Commands/Library/FAssetCommands.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "Reflection/FPropertyText.h"
-#include "MTransactions.h"
+#include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 // The command functions, which share the context
 class FPrefabCommandRunner final

@@ -1,12 +1,12 @@
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "MSceneDocument.h"
-#include "MTransactions.h"
+#include "Scenes/MSceneDocument.h"
+#include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "Scenes/Library/FScene.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 #include <doctest/doctest.h>
 

@@ -1,18 +1,18 @@
 #include "ViewportPanel/Library/FViewport.h"
 
 #include "Application/MApplication.h"
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
-#include "MSceneDocument.h"
-#include "MTransactions.h"
+#include "Scenes/MSceneDocument.h"
+#include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "Components/Data/Components.h"
 #include "DebugDraw/MDebugDraw.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
 #include "World/Library/FTopDownPlane.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 // The snaps
 static constexpr float SnapLocation = 16.0f;

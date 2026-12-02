@@ -1,32 +1,8 @@
 #pragma once
 
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "CoreMinimal.h"
-
-// What the prefab commands need from the tool that runs them
-struct FPrefabCommandContext final
-{
-    /** The project's prefabs */
-    class MPrefabLibrary* Prefabs = nullptr;
-
-    /** The project's assets, where new prefabs go */
-    const class MAssetRegistry* Assets = nullptr;
-
-    /** The registered components */
-    const class MComponentRegistry* Types = nullptr;
-
-    /** False while the world must not change, such as while a game plays. Null: it always can */
-    TFunction<bool()> CanEdit{};
-
-    /** Runs after files changed, so the registry can scan the content folder again */
-    TFunction<void()> OnChanged{};
-
-    /** Told about the entity that a command placed */
-    TFunction<void(MEntity)> Select{};
-
-    /** Where prefab.place puts an instance when --location is left out */
-    TFunction<FVector()> GetNewLocation{};
-};
+#include "Commands/CommandsTypes.h"
 
 // The commands of prefabs: prefab.create makes a prefab from an entity and the entities under
 // it, which become its first instance, and the instances among them nest in it; prefab.place

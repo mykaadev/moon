@@ -1,0 +1,73 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Transactions/MTransactions.h"
+#include "Commands/MCommandArguments.h"
+#include "Commands/CommandsTypes.h"
+
+// The registry of commands, and the one way to run them: menus, shortcuts, the palette, the
+// console and tools all call Run, so they get the same checks and land in the same history.
+// An undoable command opens a transaction titled with its Title, unless one is open already,
+// which it then joins
+//
+//     Commands.Register({.Id = "entity.rename", .Title = "Rename Entity", ..., .Run = ...});
+//     TResult<FCommandResult> Result = Commands.RunLine("entity.rename --entity=Ship --name=Hero", EChangeSource::Console);
+class MCommands final
+{
+public: // Functions
+    /** A registry whose undoable commands record into InTransactions */
+    explicit MCommands(MTransactions& InTransactions);
+
+    MCommands(const MCommands&) = delete;
+    MCommands& operator=(const MCommands&) = delete;
+
+    /** Adds a command. Its id must be new */
+    void Register(FCommandDesc Command);
+
+    /** Removes the command with Id, when there is one */
+    void Unregister(FStringView Id);
+
+    /** Gives the command Id the keys Shortcut, such as "Ctrl D", or none when empty. False when there is no such command */
+    bool SetShortcut(FStringView Id, FStringView Shortcut);
+
+    /** The command with Id, or null */
+    [[nodiscard]] const FCommandDesc* Find(FStringView Id) const;
+
+    /** Every command, in the order they were registered */
+    [[nodiscard]] const TArray<FCommandDesc>& GetCommands() const { return Commands; }
+
+    /** True when the command with Id exists and can run now */
+    [[nodiscard]] bool CanRun(FStringView Id) const;
+
+    /** Checks the arguments against the command's inputs, then runs it; an undoable one inside a transaction from Source */
+    TResult<FCommandResult> Run(FStringView Id, const MCommandArguments& Arguments, EChangeSource Source);
+
+    /** Runs a typed line, such as "entity.create --name=Rock" */
+    TResult<FCommandResult> RunLine(FStringView Line, EChangeSource Source);
+
+    /** The undo history */
+    [[nodiscard]] MTransactions& GetTransactions() const { return Transactions; }
+
+    /** The latest runs, the oldest first, at most MaxRecentRuns */
+    [[nodiscard]] const TArray<FCommandRecord>& GetRecentRuns() const { return RecentRuns; }
+
+    /** The most runs GetRecentRuns keeps */
+    static constexpr int32 MaxRecentRuns = 200;
+
+    /** Command and its inputs as a line to type, such as "entity.create --name=<FString> [--parent=<entity>]" */
+    [[nodiscard]] static FString GetUsage(const FCommandDesc& Command);
+
+private: // Variables
+    /** The undo history */
+    MTransactions& Transactions;
+
+    /** The commands, in order */
+    TArray<FCommandDesc> Commands;
+
+    /** The latest runs */
+    TArray<FCommandRecord> RecentRuns;
+
+private:
+    /** Keeps a run in RecentRuns, and hands Result back */
+    TResult<FCommandResult> Remember(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result);
+};

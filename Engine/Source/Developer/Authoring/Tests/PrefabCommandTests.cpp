@@ -1,16 +1,16 @@
-#include "FAssetCommands.h"
+#include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "MSceneDocument.h"
-#include "FPrefabCommands.h"
-#include "MTransactions.h"
+#include "Scenes/MSceneDocument.h"
+#include "Commands/Library/FPrefabCommands.h"
+#include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 #include <doctest/doctest.h>
 

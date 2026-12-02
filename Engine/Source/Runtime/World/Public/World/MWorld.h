@@ -68,7 +68,7 @@ public: // Functions
     [[nodiscard]] SubsystemType* GetSubsystem() const;
 
     /** The session whose subsystems this world runs too, before its own behaviours; the application sets it */
-    void SetSession(MSession* InSession) { Session = InSession; }
+    void SetSession(class MSession* InSession) { Session = InSession; }
 
     /** Runs Function(MEntity, ComponentTypes&...) for every entity that has all the components. Destroying entities inside is safe: it waits for the end of the step */
     template <typename... ComponentTypes, typename FunctionType>
@@ -119,7 +119,7 @@ private: // Variables
     TArray<FBehaviourEntry> Behaviours;
 
     /** The session whose subsystems the world runs too, or null */
-    MSession* Session = nullptr;
+    class MSession* Session = nullptr;
 
     /** Entities to destroy at the end of the step */
     TArray<MEntity> PendingDestroys;

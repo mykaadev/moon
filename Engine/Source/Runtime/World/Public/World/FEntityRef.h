@@ -20,7 +20,7 @@ public: // Functions
     [[nodiscard]] static FEntityRef To(MEntity Entity) { return FEntityRef{Entity.IsValid() ? Entity.GetId() : FEntityId()}; }
 
     /** The entity in World, or an invalid handle when it is empty or the entity is gone */
-    [[nodiscard]] MEntity Resolve(MWorld& World) const { return Id.IsValid() ? World.FindById(Id) : MEntity(); }
+    [[nodiscard]] MEntity Resolve(class MWorld& World) const { return Id.IsValid() ? World.FindById(Id) : MEntity(); }
 
     /** False for an empty reference */
     [[nodiscard]] constexpr bool IsSet() const { return Id.IsValid(); }

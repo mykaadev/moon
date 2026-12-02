@@ -1,11 +1,11 @@
-#include "FSceneProblems.h"
+#include "Scenes/Library/FSceneProblems.h"
 
 #include "Assets/MAssetRegistry.h"
 #include "Reflection/FReflection.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "World/FEntityRef.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegistry& Types, const MAssetRegistry& Assets)
 {

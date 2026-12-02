@@ -2,7 +2,7 @@
 
 #include "Common/Library/FEditorText.h"
 #include "MEditor.h"
-#include "MTransactions.h"
+#include "Transactions/MTransactions.h"
 
 void FHistory::ToggleExpanded(FHistoryData& Data, double Time)
 {

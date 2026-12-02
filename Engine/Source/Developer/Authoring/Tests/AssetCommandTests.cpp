@@ -1,14 +1,14 @@
-#include "FAssetCommands.h"
-#include "FAssetImporter.h"
+#include "Commands/Library/FAssetCommands.h"
+#include "Assets/Library/FAssetImporter.h"
 #include "Assets/Data/FAssetMeta.h"
 #include "Assets/MAssetRegistry.h"
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
-#include "MSceneDocument.h"
-#include "MTransactions.h"
+#include "Scenes/MSceneDocument.h"
+#include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 #include <doctest/doctest.h>
 

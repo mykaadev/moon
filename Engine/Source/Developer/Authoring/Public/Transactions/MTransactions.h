@@ -3,35 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "World/MWorld.h"
-
-// Who made a change, for History
-enum class EChangeSource : uint8
-{
-    /** A person, through the editor's panels, menus and shortcuts */
-    Editor,
-
-    /** A typed command: the console, or -Exec */
-    Console,
-
-    /** A command-line tool, such as <Project>CLI, run by a person, a script or an agent */
-    Tool,
-};
-
-// One change that can be undone, as History lists it
-struct FTransactionInfo final
-{
-    /** What it did, for people, such as "Delete Entities" */
-    FString Title{};
-
-    /** Who made it */
-    EChangeSource Source = EChangeSource::Editor;
-
-    /** When it was made, in seconds on the trace clock (FTrace::Now), which starts with the program */
-    double Time = 0.0;
-
-    /** The commands it ran, as they would be typed, in order */
-    TArray<FString> Commands{};
-};
+#include "Transactions/TransactionsTypes.h"
 
 // The undo history of one world. A change happens inside a transaction: Begin it, call
 // Modify on each entity before changing it (or Created after making one), make the change,
@@ -206,26 +178,3 @@ private: // Variables
     uint64 ChangeCount = 0;
 };
 
-// Begins a transaction and ends it when it goes out of scope
-//
-//     const MScopedTransaction Transaction(Transactions, "Delete Entities", EChangeSource::Editor);
-class MScopedTransaction final
-{
-public: // Functions
-    /** Begins a transaction titled Title */
-    MScopedTransaction(MTransactions& InTransactions, FStringView Title, EChangeSource Source)
-        : Transactions(InTransactions)
-    {
-        Transactions.Begin(Title, Source);
-    }
-
-    /** Ends it */
-    ~MScopedTransaction() { Transactions.End(); }
-
-    MScopedTransaction(const MScopedTransaction&) = delete;
-    MScopedTransaction& operator=(const MScopedTransaction&) = delete;
-
-private: // Variables
-    /** The history */
-    MTransactions& Transactions;
-};

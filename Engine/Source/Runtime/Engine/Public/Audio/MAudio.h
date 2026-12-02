@@ -3,8 +3,6 @@
 #include "CoreMinimal.h"
 #include "Audio/AudioTypes.h"
 
-class MSound;
-
 // Plays sounds through the computer's default audio device. Any number of sounds play at once,
 // each at its own volume, once or in a loop, and all of them at the master volume. Without an
 // audio device, the sounds still start and end on time, silently, so a game behaves the same.
@@ -28,7 +26,7 @@ public: // Functions
     MAudio& operator=(const MAudio&) = delete;
 
     /** Starts Sound with Params, and returns its handle; an invalid handle when Sound is null */
-    FSoundHandle Play(const TSharedPtr<MSound>& Sound, const FSoundParams& Params = {});
+    FSoundHandle Play(const TSharedPtr<class MSound>& Sound, const FSoundParams& Params = {});
 
     /** Stops the sound of Handle at once */
     void Stop(FSoundHandle Handle);
@@ -65,7 +63,7 @@ private: // Types
         uint32 Id = 0;
 
         /** The sound */
-        TSharedPtr<MSound> Sound;
+        TSharedPtr<class MSound> Sound;
 
         /** The stream that carries it to the device, or null without a device */
         struct SDL_AudioStream* Stream = nullptr;

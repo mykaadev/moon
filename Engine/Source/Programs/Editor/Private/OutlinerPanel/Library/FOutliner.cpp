@@ -3,11 +3,11 @@
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
-#include "MSceneDocument.h"
+#include "Scenes/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 void FOutliner::RegisterCommands(FOutlinerData& Data, MEditor& Editor)
 {

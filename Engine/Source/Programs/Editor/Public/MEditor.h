@@ -2,12 +2,12 @@
 
 #include "Application/MApplicationClient.h"
 #include "Assets/FAssetId.h"
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"
 #include "MainWindow/Data/FMainWindowData.h"
 #include "SceneDialogs/Data/FSceneDialogsData.h"
-#include "FSceneProblems.h"
+#include "Scenes/Library/FSceneProblems.h"
 #include "Settings/MSettings.h"
 #include "World/MWorld.h"
 

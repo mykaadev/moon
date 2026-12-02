@@ -1,17 +1,17 @@
 #include "CliProgram.h"
 
-#include "FAssetCommands.h"
-#include "FAssetImporter.h"
+#include "Commands/Library/FAssetCommands.h"
+#include "Assets/Library/FAssetImporter.h"
 #include "Assets/MAssetRegistry.h"
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "FileSystem/FPath.h"
-#include "MSceneDocument.h"
-#include "FPrefabCommands.h"
+#include "Scenes/MSceneDocument.h"
+#include "Commands/Library/FPrefabCommands.h"
 #include "Projects/Data/FProjectDescriptor.h"
-#include "MTransactions.h"
+#include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "FWorldCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 
 #include <cstdio>
 #include <iostream>

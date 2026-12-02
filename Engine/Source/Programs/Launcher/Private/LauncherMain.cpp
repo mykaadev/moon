@@ -1,5 +1,5 @@
 #include "Application/MApplication.h"
-#include "FAssetImporter.h"
+#include "Assets/Library/FAssetImporter.h"
 #include "CoreMinimal.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"

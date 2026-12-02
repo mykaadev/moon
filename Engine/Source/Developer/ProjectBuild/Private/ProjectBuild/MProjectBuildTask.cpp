@@ -1,6 +1,6 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 
-#include "FAssetImporter.h"
+#include "Assets/Library/FAssetImporter.h"
 #include "FileSystem/FFileSystem.h"
 #include "FileSystem/FPath.h"
 #include "Platform/MProcess.h"

@@ -247,7 +247,7 @@ Inside an area, each kind of code has one place:
 
 ```text
 Runtime/Engine/Public/Audio/
-    AudioTypes.h             the area's enums, small structs and forward declarations
+    AudioTypes.h             the area's enums and small structs
     MAudio.h                 MAudio: a system that owns state or resources and has a lifecycle
     Data/FSoundSettings.h    F structs: plain data
     Library/FSoundMath.h     F classes of static functions: the logic over the data
@@ -259,7 +259,7 @@ Runtime/Engine/Private/Audio/
 
 | Place | Holds | Rules |
 | --- | --- | --- |
-| `<Area>Types.h` | the area's enums, small plain structs, constants and forward declarations | Includes only `CoreMinimal.h`, other `Types` headers, and the header of a small type that one of its structs holds by value (such as `World/MEntity.h`). Code that only names a type includes this header, not the header of a whole system, so each file includes little |
+| `<Area>Types.h` | the area's enums, small plain structs and constants | Includes only `CoreMinimal.h`, other `Types` headers, and the header of a small type that one of its structs holds by value (such as `World/MEntity.h`). Code that only names a type includes this header, not the header of a whole system, so each file includes little. Other types it only refers to are declared inline where they are used (`class MWorld&`), as everywhere |
 | area root | `M` classes, and value types that are the area's main subject (`FVector`, `FString`, `TArray`) | An `M` class owns its state and changes it through its own functions |
 | `Data/` | `F` structs: plain data, the single source of truth of a tool or a library | No logic beyond trivial accessors. Only the area's library writes it |
 | `Library/` | `F` classes of static functions: the public header under `Public/`, the code and internal headers under `Private/` | Takes the data it works on as a parameter and keeps no state of its own. Reading and writing a file of some data (`FLauncherSettingsFile` reads and writes `FLauncherSettings`) is library work, not a function of the data |

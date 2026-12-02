@@ -1,6 +1,6 @@
 #include "CommandPalette/Library/FPalette.h"
 
-#include "MCommands.h"
+#include "Commands/MCommands.h"
 #include "MEditor.h"
 
 bool FPalette::TakeOpenRequest(FPaletteData& Data)
