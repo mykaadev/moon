@@ -15,9 +15,13 @@ struct FContentBrowserData final
     /** The shown folder in Content; empty for Content itself */
     FString Folder{};
 
-    /** The kind shown, or every kind when empty, and text that the names must contain */
-    TOptional<EAssetType> TypeFilter{};
+    /** The kinds shown, or every kind when empty, and text that the names must contain */
+    TArray<EAssetType> TypeFilters{};
     FString Search{};
+
+    /** True while the row of filter chips shows; and the kinds that have a chip there */
+    bool bShowFilters = false;
+    TArray<EAssetType> FilterChips{};
 
     /** The selected asset */
     FAssetId Selected{};

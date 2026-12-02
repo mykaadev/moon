@@ -533,6 +533,39 @@ void SUI::TagOnLastItem(FStringView Text, EUITone Tone)
     DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), FUIImGui::ToU32(Chip.Text), FUIImGui::Begin(Text), FUIImGui::End(Text));
 }
 
+bool SUI::ToggleChip(FStringView Id, FStringView Label, FColor Color, bool bOn)
+{
+    // A rounded box on the line of the widgets beside it, the label in the middle
+    const ImVec2 TextSize = ImGui::CalcTextSize(FUIImGui::Begin(Label), FUIImGui::End(Label));
+    const ImVec2 Padding(Scaled(9.0f), Scaled(2.0f));
+    const float Height = FMath::Min(ImGui::GetFrameHeight(), TextSize.y + Padding.y * 2.0f + Scaled(4.0f));
+    const ImVec2 Size(TextSize.x + Padding.x * 2.0f, Height);
+    const ImVec2 Min(ImGui::GetCursorScreenPos().x, ImGui::GetCursorScreenPos().y + FMath::Max(0.0f, (ImGui::GetFrameHeight() - Size.y) * 0.5f));
+    const ImVec2 Max(Min.x + Size.x, Min.y + Size.y);
+    const FString ButtonId = FString::Format("##Chip.{}", Id);
+    const bool bClicked = ImGui::InvisibleButton(ButtonId.GetCStr(), ImVec2(Size.x, FMath::Max(Size.y, ImGui::GetFrameHeight())));
+    const bool bHovered = ImGui::IsItemHovered();
+
+    // Off: the color's border and text, a faint fill under the mouse; on: filled with the color, dark text
+    ImDrawList* const DrawList = ImGui::GetWindowDrawList();
+    const float Rounding = Size.y * 0.5f;
+    if (bOn)
+    {
+        DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(bHovered ? Color.WithAlpha(230) : Color), Rounding);
+    }
+    else
+    {
+        if (bHovered)
+        {
+            DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Color.WithAlpha(40)), Rounding);
+        }
+        DrawList->AddRect(Min, Max, FUIImGui::ToU32(Color.WithAlpha(bHovered ? 255 : 170)), Rounding, 0, 1.0f);
+    }
+    const FColor TextColor = bOn ? GetStyle().Colors.Base : Color;
+    DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + (Size.y - TextSize.y) * 0.5f), FUIImGui::ToU32(TextColor), FUIImGui::Begin(Label), FUIImGui::End(Label));
+    return bClicked;
+}
+
 void SUI::Tag(FStringView Text, EUITone Tone)
 {
     SUIDraw::Chip(Text, FUIStyles::GetChipColors(GetStyle(), Tone), Scaled(3.0f));

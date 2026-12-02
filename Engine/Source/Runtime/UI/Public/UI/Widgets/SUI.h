@@ -89,6 +89,9 @@ public: // Functions
     static void Badge(FStringView Text, EUITone Tone);
 
     /** Draws a small squared tag, such as "plugin", "step 6" or "Cheat", in the colors of Tone */
+    /** Draws a chip that turns on and off, in Color: its border and text in Color while off, filled with Color while on, as a filter. True in the frame it is clicked */
+    [[nodiscard]] static bool ToggleChip(FStringView Id, FStringView Label, FColor Color, bool bOn);
+
     static void Tag(FStringView Text, EUITone Tone);
 
     /** Draws a small squared tag inside the right end of the last widget, such as "step 6" on a button */

@@ -39,6 +39,18 @@ public: // Functions
     [[nodiscard]] static TArray<FContentTypeChipView> GetTypeChips(const FContentBrowserData& Data, class MEditor& Editor);
     static void ChooseType(FContentBrowserData& Data, const FContentTypeChipView& Chip);
 
+    /** True when the row of filter chips shows: while filters are on in the view menu, or while a filter is on */
+    [[nodiscard]] static bool IsFilterRowShown(const FContentBrowserData& Data) { return Data.bShowFilters || !Data.TypeFilters.IsEmpty(); }
+
+    /** Turns every filter off */
+    static void ClearFilters(FContentBrowserData& Data) { Data.TypeFilters.SetNum(0); }
+
+    /** The color of a kind of asset, the same in its chip, its tiles and its pickers */
+    [[nodiscard]] static FColor GetTypeColor(EAssetType Type);
+
+    /** The dark tint behind a kind of asset's tile */
+    [[nodiscard]] static FColor GetTypeBackground(EAssetType Type);
+
     /** The search, and typing it */
     [[nodiscard]] static const FString& GetSearch(const FContentBrowserData& Data) { return Data.Search; }
     static void SetSearch(FContentBrowserData& Data, FStringView Text) { Data.Search = FString(Text); }

@@ -93,21 +93,6 @@ void SContentBrowserPanel::DrawToolBar()
         }
     }
 
-    // A chip for each kind of asset that the project has
-    SUI::SameLine(12.0f);
-    const TArray<FContentTypeChipView> Chips = FContentBrowser::GetTypeChips(Data, Editor);
-    for (int32 Index = 0; Index < Chips.Num(); ++Index)
-    {
-        if (Index > 0)
-        {
-            SUI::SameLine(4.0f);
-        }
-        if (SUI::Button(FString::Format("{}##Type", Chips[Index].Label), Chips[Index].bOn ? EUIButton::Outline : EUIButton::Ghost))
-        {
-            FContentBrowser::ChooseType(Data, Chips[Index]);
-        }
-    }
-
     // The search, the view options, then Import…
     SUI::SameLine(12.0f);
     const float ImportWidth = SUI::GetButtonWidth("Import\xE2\x80\xA6", EUIIcon::Plus);
@@ -118,7 +103,7 @@ void SContentBrowserPanel::DrawToolBar()
         FContentBrowser::SetSearch(Data, Search);
     }
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::Settings, "View options: folder rows and tile size", EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Settings, "View options: folder rows, tile size and filters", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("Content.View");
     }
@@ -133,6 +118,31 @@ void SContentBrowserPanel::DrawToolBar()
         if (SUI::Button("Import\xE2\x80\xA6", EUIButton::Secondary, EUIIcon::Plus))
         {
             FContentBrowser::Import(Data, Editor);
+        }
+    }
+
+    // The filter row: a chip for each chosen kind, in its color, filled while it filters
+    if (FContentBrowser::IsFilterRowShown(Data))
+    {
+        const TArray<FContentTypeChipView> Chips = FContentBrowser::GetTypeChips(Data, Editor);
+        for (int32 Index = 0; Index < Chips.Num(); ++Index)
+        {
+            if (Index > 0)
+            {
+                SUI::SameLine(4.0f);
+            }
+            if (SUI::ToggleChip(Chips[Index].Label, Chips[Index].Label, Chips[Index].Color, Chips[Index].bOn))
+            {
+                FContentBrowser::ChooseType(Data, Chips[Index]);
+            }
+        }
+        if (!Data.TypeFilters.IsEmpty())
+        {
+            SUI::SameLine(8.0f);
+            if (SUI::Button("Clear##Filters", EUIButton::Ghost))
+            {
+                FContentBrowser::ClearFilters(Data);
+            }
         }
     }
     SUI::Tooltip(FContentBrowser::GetImportTooltip(Data));

@@ -22,8 +22,16 @@ struct FContentCrumbView final
 // A chip that shows only one kind of asset, or every kind
 struct FContentTypeChipView final
 {
+    /** The kind's name for people, such as "Sound" */
     FString Label{};
-    TOptional<EAssetType> Type{};
+
+    /** The kind it filters by */
+    EAssetType Type = EAssetType::Texture;
+
+    /** The kind's color */
+    FColor Color{};
+
+    /** True while it filters */
     bool bOn = false;
 };
 
@@ -122,4 +130,7 @@ enum class EContentAction : uint8
     TilesSmall,
     TilesMedium,
     TilesLarge,
+    ToggleFilters,
+    ToggleFilterChip, // Value: the kind's name, as .meta files write it
+    ClearFilters,
 };

@@ -143,6 +143,7 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 | `Button(Label, Kind, Icon)`, `WideButton(Label, Kind, Icon, Reserve)`, `IconButton(Icon, Tooltip, Kind)` | kinds: `Primary` (one per view), `Secondary`, `Ghost`, `Danger`, `Outline` (a thin border, for toolbars), `Alert` (an outlined action about a problem, such as "Next Hitch"); `WideButton` fills the width less `Reserve` pixels |
 | `NavItem(Icon, Label, bSelected)` | a sidebar entry |
 | `Checkbox(Label, bValue)`, `Switch(Label, bValue)` | |
+| `ToggleChip(Id, Label, Color, bOn)` | a rounded chip in a color, bordered while off and filled while on, as a filter |
 | `Segmented(Id, Options, Selected, Tooltips, Width)`, `GetSegmentedWidth(Options)` | options side by side; with a width, they share it equally |
 | `TextField(Id, Value, Hint, Font, Tone)`, `SearchBox(Id, Text, Hint)` | an `FString`; up to 1023 bytes. The tone colors the text, and `Error` also the border |
 | `CommandField(Id, Value, Hint, bFocus, OnKey)` | a monospace line for typed commands, without a frame; returns `Submitted` (Enter) or `Cancelled` (Escape); `OnKey` gets Tab, Up and Down and can replace the text |
