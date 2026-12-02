@@ -17,6 +17,7 @@
 #include "Scenes/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
+#include "ViewportPanel/Library/FViewBookmarks.h"
 #include "World/Library/FTopDownPlane.h"
 
 #include <cfloat>
@@ -253,6 +254,18 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         FViewportSteps::GetShown(Data, Index) = Shown.Contains(ShowNames[Index]);
     }
 
+    // The layout and the bookmarks last between runs
+    Data.BookmarkSetting = Editor.GetApplication().GetSettings().Register<FString>({.Name = "editor.ViewBookmarks", .Description = "The viewport's bookmarks of every scene"}, FString());
+    const TSetting<int32> PaneSetting = Editor.GetApplication().GetSettings().Register<int32>({.Name = "editor.ViewportPanes", .Description = "How many panes the viewport shows: 1, 2 or 4"}, 1);
+    Data.Layout = PaneSetting.Get() >= 4 ? EViewportLayout::Four : (PaneSetting.Get() == 2 ? EViewportLayout::Two : EViewportLayout::One);
+    while (Data.Panes.Num() < GetPaneCount(Data))
+    {
+        static constexpr EEditorView FirstViews[] = {EEditorView::Top, EEditorView::Front, EEditorView::Right, EEditorView::Perspective};
+        FViewportPane Pane;
+        Pane.View.View = GetPaneCount(Data) == 2 && Data.Panes.Num() == 1 ? EEditorView::Front : FirstViews[Data.Panes.Num()];
+        Data.Panes.Add(Pane);
+    }
+
     // A command for each tool and each view, with the keys of the keybindings board
     MCommands& Commands = Editor.GetCommands();
     for (const FViewportToolInfo& Info : ViewportTools)
@@ -317,6 +330,48 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         },
     });
     Commands.Register({
+        .Id = "view.layout",
+        .Title = "Viewport Layout",
+        .Category = "Viewport",
+        .Description = "Shows one, two or four panes, each with a view of its own; the pane last clicked takes the keys and commands.",
+        .Inputs = {{.Name = "panes", .Type = "1, 2 or 4", .bRequired = true}},
+        .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        {
+            const FString& Panes = *Arguments.Find("panes");
+            if (Panes != "1" && Panes != "2" && Panes != "4")
+            {
+                return MakeError("The viewport shows 1, 2 or 4 panes, not '{}'.", Panes);
+            }
+            SetLayout(Data, Editor, Panes == "4" ? EViewportLayout::Four : (Panes == "2" ? EViewportLayout::Two : EViewportLayout::One));
+            return FCommandResult{};
+        },
+    });
+    for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
+    {
+        Commands.Register({
+            .Id = FString::Format("view.bookmark{}", Slot),
+            .Title = FString::Format("Set Bookmark {}", Slot),
+            .Category = "Bookmarks",
+            .Description = FString::Format("Keeps the view in bookmark {} of the open scene, for this user.", Slot),
+            .Shortcut = FString::Format("Ctrl Shift {}", Slot),
+            .Run = [&Data, &Editor, Slot](const MCommandArguments&)
+            {
+                return SetBookmark(Data, Editor, Slot);
+            },
+        });
+        Commands.Register({
+            .Id = FString::Format("view.goToBookmark{}", Slot),
+            .Title = FString::Format("Go to Bookmark {}", Slot),
+            .Category = "Bookmarks",
+            .Description = FString::Format("Moves the view to bookmark {} of the open scene.", Slot),
+            .Shortcut = FString::Format("Shift {}", Slot),
+            .Run = [&Data, &Editor, Slot](const MCommandArguments&)
+            {
+                return GoToBookmark(Data, Editor, Slot);
+            },
+        });
+    }
+    Commands.Register({
         .Id = "view.pilot",
         .Title = "Pilot Camera",
         .Category = "Viewport",
@@ -380,12 +435,20 @@ void FViewport::Stop(MEditor& Editor)
     Editor.GetCommands().Unregister("view.mode");
     Editor.GetCommands().Unregister("view.focus");
     Editor.GetCommands().Unregister("view.pilot");
+    Editor.GetCommands().Unregister("view.layout");
+    for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
+    {
+        Editor.GetCommands().Unregister(FString::Format("view.bookmark{}", Slot));
+        Editor.GetCommands().Unregister(FString::Format("view.goToBookmark{}", Slot));
+    }
     Editor.GetCommands().Unregister("view.stopPiloting");
     for (const EEditorView View : ViewportViews)
     {
         Editor.GetCommands().Unregister(FString::Format("view.{}", FString(MEditorViewCamera::GetName(View)).ToLower()));
     }
     Editor.GetApplication().GetSettings().Unregister("editor.ViewportShow");
+    Editor.GetApplication().GetSettings().Unregister("editor.ViewBookmarks");
+    Editor.GetApplication().GetSettings().Unregister("editor.ViewportPanes");
 }
 
 FVector FViewport::GetViewCenter(const FViewportData& Data)
@@ -763,6 +826,78 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     return Strip;
 }
 
+int32 FViewport::GetPaneCount(const FViewportData& Data)
+{
+    return Data.Layout == EViewportLayout::Four ? 4 : (Data.Layout == EViewportLayout::Two ? 2 : 1);
+}
+
+void FViewport::SetLayout(FViewportData& Data, MEditor& Editor, EViewportLayout Layout)
+{
+    // Every pane's camera is kept, then the new panes look at what the first one does
+    SelectPane(Data, 0);
+    Data.Layout = Layout;
+    const int32 Count = GetPaneCount(Data);
+    static constexpr EEditorView NewViews[] = {EEditorView::Top, EEditorView::Front, EEditorView::Right, EEditorView::Perspective};
+    while (Data.Panes.Num() < Count)
+    {
+        FViewportPane Pane{.View = Data.View};
+        Pane.View.View = Count == 2 ? EEditorView::Front : NewViews[Data.Panes.Num()];
+        Data.Panes.Add(Pane);
+    }
+    Data.ActivePane = FMath::Min(Data.ActivePane, Count - 1);
+    SelectPane(Data, Data.ActivePane);
+    Editor.GetApplication().SetUserSetting("editor.ViewportPanes", FString::Format("{}", Count));
+}
+
+void FViewport::SelectPane(FViewportData& Data, int32 Index)
+{
+    if (Data.Panes.IsEmpty())
+    {
+        Data.Panes.Add({.View = Data.View, .PictureSize = Data.PictureSize});
+    }
+    if (!Data.Panes.IsValidIndex(Index))
+    {
+        return;
+    }
+    Data.Panes[FMath::Clamp(Data.CurrentPane, 0, Data.Panes.Num() - 1)] = {.View = Data.View, .PictureSize = Data.PictureSize};
+    Data.CurrentPane = Index;
+    Data.View = Data.Panes[Index].View;
+    Data.PictureSize = Data.Panes[Index].PictureSize;
+}
+
+TArray<FMenuItem> FViewport::BuildLayoutMenu(const FViewportData& Data)
+{
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::Action("One Pane", static_cast<int32>(EViewportAction::SetLayout), Data.Layout == EViewportLayout::One, true, "1"));
+    Items.Add(FMenus::Action("Two Panes", static_cast<int32>(EViewportAction::SetLayout), Data.Layout == EViewportLayout::Two, true, "2"));
+    Items.Add(FMenus::Action("Four Panes", static_cast<int32>(EViewportAction::SetLayout), Data.Layout == EViewportLayout::Four, true, "4"));
+    return Items;
+}
+
+TResult<FCommandResult> FViewport::SetBookmark(FViewportData& Data, MEditor& Editor, int32 Slot)
+{
+    const MSceneDocument& Document = Editor.GetScene();
+    if (Document.IsUntitled())
+    {
+        return MakeError("Save the scene first: bookmarks are kept by its name.");
+    }
+    Editor.GetApplication().SetUserSetting("editor.ViewBookmarks", FViewBookmarks::Set(Data.BookmarkSetting.Get(), Document.GetReference(), Slot, Data.View));
+    return FCommandResult{.Message = FString::Format("Bookmark {} keeps this view of {}.", Slot, Document.GetName())};
+}
+
+TResult<FCommandResult> FViewport::GoToBookmark(FViewportData& Data, MEditor& Editor, int32 Slot)
+{
+    const MSceneDocument& Document = Editor.GetScene();
+    const TOptional<MEditorViewCamera> Saved = FViewBookmarks::Find(Data.BookmarkSetting.Get(), Document.GetReference(), Slot);
+    if (!Saved.IsSet())
+    {
+        return MakeError("{} has no bookmark {}: Ctrl Shift {} keeps one.", Document.GetName(), Slot, Slot);
+    }
+    Data.View = Saved.GetValue();
+    StopPiloting(Data);
+    return FCommandResult{};
+}
+
 void FViewport::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
 {
     const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
@@ -1012,7 +1147,19 @@ TArray<FMenuItem> FViewport::BuildContextMenu(const FViewportData& Data, MEditor
     {
         Items.Add(FMenus::Unavailable("Pilot Camera", "Select a camera entity first"));
     }
-    Items.Add(FMenus::Unavailable("Bookmark This View", "View bookmarks are not built yet"));
+    Items.Add(FMenus::SubmenuBegin("Bookmark This View", !Editor.GetScene().IsUntitled()));
+    for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
+    {
+        Items.Add(FMenus::Command(Editor, FString::Format("view.bookmark{}", Slot), {}, FString::Format("Bookmark {}", Slot)));
+    }
+    Items.Add(FMenus::SubmenuEnd());
+    const TArray<int32> Slots = FViewBookmarks::GetSlots(Data.BookmarkSetting.Get(), Editor.GetScene().GetReference());
+    Items.Add(FMenus::SubmenuBegin("Go to Bookmark", !Slots.IsEmpty()));
+    for (const int32 Slot : Slots)
+    {
+        Items.Add(FMenus::Command(Editor, FString::Format("view.goToBookmark{}", Slot), {}, FString::Format("Bookmark {}", Slot)));
+    }
+    Items.Add(FMenus::SubmenuEnd());
     return Items;
 }
 
@@ -1037,6 +1184,9 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
     }
     switch (static_cast<EViewportAction>(Item.Action))
     {
+    case EViewportAction::SetLayout:
+        SetLayout(Data, Editor, Item.Value == "4" ? EViewportLayout::Four : (Item.Value == "2" ? EViewportLayout::Two : EViewportLayout::One));
+        break;
     case EViewportAction::ToggleShow:
         for (int32 Index = 0; Index < 5; ++Index)
         {

@@ -233,9 +233,18 @@ struct FViewportToolView final
     FString Tooltip{};
 };
 
+// How many panes the viewport shows
+enum class EViewportLayout : uint8
+{
+    One,  // One view
+    Two,  // Two views side by side
+    Four, // Four views in a grid
+};
+
 // The viewport's own menu actions
 enum class EViewportAction : uint8
 {
+    SetLayout,    // Value: 1, 2 or 4
     ToggleShow,   // Value: Grid, Sprites, Icons, CameraFrames or Bounds
     ToggleDebug,  // Value: the debug category
     SetView,      // Value: the view's number

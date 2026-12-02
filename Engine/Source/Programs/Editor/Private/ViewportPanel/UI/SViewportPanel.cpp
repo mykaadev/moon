@@ -48,7 +48,7 @@ void SViewportPanel::Stop()
 {
     FViewport::Stop(Editor);
     Editor.GetApplication().GetUI().GetPanels().Unregister(FViewport::PanelId);
-    Picture.Reset();
+    Pictures.Clear();
     WorldRenderer.Reset();
 }
 
@@ -86,15 +86,54 @@ void SViewportPanel::Draw()
     DrawSceneStrip();
     DrawToolBar();
 
-    // The picture, then what lies over it
-    const SUICanvas Canvas("Picture", SUI::GetAvailableSize());
-    const FVector2 Size = Canvas.GetSize();
-    FViewport::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
-    bDrawn = true;
-    if (Picture.IsValid())
+    // The panes in a row or a grid; the game, through its camera, takes the whole panel in the active pane
+    const int32 Count = Editor.IsViewingGame() ? 1 : FViewport::GetPaneCount(Data);
+    const FVector2 Room = SUI::GetAvailableSize();
+    const float Gap = SUI::Scaled(2.0f);
+    const int32 Columns = Count >= 2 ? 2 : 1;
+    const int32 Rows = Count >= 4 ? 2 : 1;
+    const FVector2 PaneSize{FMath::Floor((Room.X - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns)), FMath::Floor((Room.Y - Gap * static_cast<float>(Rows - 1)) / static_cast<float>(Rows))};
+    DrawnPanes.SetNum(0);
+    bool bOpenMenu = false;
+    for (int32 Place = 0; Place < Count; ++Place)
     {
-        Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
+        if (Place % Columns != 0)
+        {
+            SUI::SameLine(Gap);
+        }
+        else if (Place > 0)
+        {
+            SUI::Space(Gap);
+        }
+        const int32 Index = Count == 1 ? Data.ActivePane : Place;
+        bOpenMenu = DrawPane(Index, PaneSize, Count > 1) || bOpenMenu;
+        DrawnPanes.Add(Index);
     }
+    FViewport::SelectPane(Data, Data.ActivePane);
+
+    // The right-click menu acts on the active pane
+    if (bOpenMenu)
+    {
+        SUI::OpenPopupMenu("Viewport.Context");
+    }
+    if (SUI::BeginPopupMenu("Viewport.Context"))
+    {
+        DrawMenu(FViewport::BuildContextMenu(Data, Editor));
+        SUI::EndPopupMenu();
+    }
+}
+
+bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
+{
+    // The picture, then what lies over it
+    FViewport::SelectPane(Data, Index);
+    const SUICanvas Canvas(FString::Format("Picture{}", Index), Size);
+    FViewport::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
+    if (Pictures.IsValidIndex(Index) && Pictures[Index].IsValid())
+    {
+        Canvas.Image(Pictures[Index]->GetUITextureId(), FVector2::Zero(), Size);
+    }
+
     // The game through its camera; or the editor's view, of the play world too while ejected
     const bool bViewingGame = Editor.IsViewingGame();
     if (!bViewingGame)
@@ -106,8 +145,22 @@ void SViewportPanel::Draw()
         DrawPlayOverlay(Canvas, Size);
     }
 
+    // A press makes the pane the active one, which takes the mouse's work and the keys
+    if (Canvas.WasPressed())
+    {
+        FViewport::ActivatePane(Data, Index);
+    }
+    if (bSplit && Index == Data.ActivePane && !Editor.IsPlaying())
+    {
+        Canvas.StrokeRect({0.5f, 0.5f}, Size - FVector2{0.5f, 0.5f}, SUI::GetStyle().Colors.Accent, 1.0f);
+    }
+
     // The gizmo takes the mouse first, then the navigation gizmo, then the camera and the selection
     const bool bOverNavigation = !bViewingGame && DrawNavigation(Canvas, Size);
+    if (Index != Data.ActivePane)
+    {
+        return false;
+    }
     const FViewportInput Input{
         .Mouse = Canvas.GetMousePosition(),
         .Delta = Canvas.GetMouseDelta(),
@@ -120,16 +173,9 @@ void SViewportPanel::Draw()
         .bCtrl = SUI::IsCtrlDown(),
     };
     const bool bGizmo = FViewport::UpdateGizmo(Data, Editor, Input);
-    if (FViewport::HandleInput(Data, Editor, Input, bGizmo, bOverNavigation))
-    {
-        SUI::OpenPopupMenu("Viewport.Context");
-    }
+    const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bGizmo, bOverNavigation);
     FViewport::UpdatePilot(Data, Editor, Input.bDraggingRight || Input.bDraggingMiddle);
-    if (SUI::BeginPopupMenu("Viewport.Context"))
-    {
-        DrawMenu(FViewport::BuildContextMenu(Data, Editor));
-        SUI::EndPopupMenu();
-    }
+    return bOpenMenu;
 }
 
 void SViewportPanel::DrawSceneStrip()
@@ -306,7 +352,8 @@ void SViewportPanel::DrawToolBar()
     const float ModesWidth = SUI::GetSegmentedWidth(ModeNames);
     const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
     SUI::SameLine();
-    SUI::AlignRight(ModesWidth + SUI::GetButtonWidth(ShowLabel) + SUI::GetItemSpacing().X);
+    const float LayoutWidth = SUI::GetFieldHeight();
+    SUI::AlignRight(ModesWidth + SUI::GetButtonWidth(ShowLabel) + LayoutWidth + SUI::GetItemSpacing().X * 2.0f);
     int32 Mode = FViewport::GetMode(Data);
     if (SUI::Segmented("Viewport.Mode", ModeNames, Mode, ModeTips))
     {
@@ -320,6 +367,17 @@ void SViewportPanel::DrawToolBar()
     if (SUI::BeginPopupMenu("Viewport.Show"))
     {
         DrawMenu(FViewport::BuildShowMenu(Data, Editor));
+        SUI::EndPopupMenu();
+    }
+    SUI::SameLine();
+    if (SUI::ToolButton("", EUIIcon::Grid, FViewport::GetPaneCount(Data) > 1 ? EUITone::Accent : EUITone::Muted, LayoutWidth))
+    {
+        SUI::OpenPopupMenu("Viewport.Layout");
+    }
+    SUI::Tooltip("Layout: one, two or four panes");
+    if (SUI::BeginPopupMenu("Viewport.Layout"))
+    {
+        DrawMenu(FViewport::BuildLayoutMenu(Data));
         SUI::EndPopupMenu();
     }
 }
@@ -520,12 +578,27 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
 
 void SViewportPanel::Render(MRenderer& Renderer)
 {
+    // Each pane drawn this frame, into its own picture
+    for (const int32 Index : DrawnPanes)
+    {
+        while (Pictures.Num() <= Index)
+        {
+            Pictures.Add(TUniquePtr<MTexture>());
+        }
+        FViewport::SelectPane(Data, Index);
+        RenderPane(Renderer, Pictures[Index]);
+    }
+    DrawnPanes.SetNum(0);
+    FViewport::SelectPane(Data, Data.ActivePane);
+}
+
+void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Picture)
+{
     const FVector2 PictureSize{FMath::Floor(Data.PictureSize.X), FMath::Floor(Data.PictureSize.Y)};
-    if (!bDrawn || PictureSize.X < 1.0f || PictureSize.Y < 1.0f)
+    if (PictureSize.X < 1.0f || PictureSize.Y < 1.0f)
     {
         return;
     }
-    bDrawn = false;
 
     // The picture follows the panel's size
     if (!Picture.IsValid() || Picture->GetSize().X != PictureSize.X || Picture->GetSize().Y != PictureSize.Y)

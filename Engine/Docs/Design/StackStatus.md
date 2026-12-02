@@ -182,7 +182,7 @@ Each tool is a [tool folder](../Reference/CodingStandard.md#module-layout) in th
 
 - [x] **Main window** (menu bar, play controls, Build & Run, status bar) · editor: yes · Moon Miner: yes · docs: [Editor](../Reference/Editor.md#the-window)
 - [x] **Viewport** (tools and gizmos, snaps, view modes, Show menu, navigation gizmo, view menu, play banner) · editor: yes · Moon Miner: yes · docs: [Editor](../Reference/Editor.md#the-viewport). The Lighting and Complexity modes have no system behind them yet ([Backlog](Backlog.md#authoring-and-editor))
-- [ ] **Viewport: pilot a camera, split viewports, view bookmarks** · editor: no · docs: [The editor, step 6](Editor.md#passes) (passes 4 and 5)
+- [x] **Viewport: pilot a camera, split viewports, view bookmarks** · editor: yes · docs: [Editor](../Reference/Editor.md#panes-and-bookmarks)
 - [x] **Outliner** (folders, filters, search, multi-select) · editor: yes · Moon Miner: yes · docs: [Editor](../Reference/Editor.md#the-window)
 - [x] **Details** (from reflection, prefab bar, changed marks, many entities) · editor: yes · Moon Miner: yes · docs: [Editor](../Reference/Editor.md#details)
 - [x] **Many entities at once** · editor: yes · docs: [Editor](../Reference/Editor.md#many-entities-at-once)

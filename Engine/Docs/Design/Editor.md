@@ -1,6 +1,6 @@
 # The editor, step 6
 
-**Status:** in progress: passes 1 to 4 are built. Roadmap step 6 grows the [editor shell](EditorShell.md) into the editor: one editor for 2D and 3D, gizmos, play in the editor, and asset editors in document tabs. Exit test: the editor and the command-line tool edit the same documents through the same commands.
+**Status:** passes 1 to 5 are built; the asset editors wait for their engine features. Roadmap step 6 grows the [editor shell](EditorShell.md) into the editor: one editor for 2D and 3D, gizmos, play in the editor, and asset editors in document tabs. Exit test: the editor and the command-line tool edit the same documents through the same commands.
 
 Much of the step's surface was built with the foundations: the viewport with its tools, navigation gizmo and view menu, the Outliner, Details from reflection, the Content Browser, Play with Pause and Step, the command palette and History ([editor review](UI/EditorReview.md)). This page orders what is left, from the design canvas's audit and its boards.
 
@@ -67,4 +67,16 @@ Built: [Play options](../Reference/Editor.md#play-options) and [Piloting a camer
 | Where does the free view start after Eject? | where the game's camera was, when it had shown; Simulate keeps the editor's view | the place being looked at stays put, as in Unreal |
 | How does piloting change the camera? | `property.set` on the camera's location and View Size when a drag or wheel turn ends | moves undo, and the console, the tool and agents see the same commands |
 | What waits? | the prefab tab's Simulate; a new-window Play | each needs a second world stepped or drawn outside the game's, which the application has one of |
+
+## Pass 5: panes and bookmarks
+
+Built: [Panes and bookmarks](../Reference/Editor.md#panes-and-bookmarks) describes the result.
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Several viewport panels, or panes in one? | panes in the one Viewport panel, with one, two or four | the tools, snaps, Show flags and view mode stay shared, as people expect of one viewport; the commands have one viewport to act on |
+| How does the library know which pane? | the panel selects a pane before drawing or rendering it; outside drawing, the active pane is selected | the library's functions keep working on one view, unchanged |
+| Which pane takes the keys? | the one last pressed in, outlined | hover changes too often to aim a key at |
+| What does Play show? | the game through its camera, over the whole panel | a game has one camera; ejecting brings the panes back |
+| Where do bookmarks live? | the user's settings, by scene, nine slots | a bookmark is a person's way around a scene; in the scene file it would show as a change to everyone |
 

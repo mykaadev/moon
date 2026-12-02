@@ -16,6 +16,7 @@ SUICanvas::SUICanvas(FStringView Id, FVector2 InSize)
     bActive = ImGui::IsItemActive();
     bDoubleClicked = bHovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
     bRightClicked = SUI::WasRightClicked();
+    bPressed = bHovered && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsMouseClicked(ImGuiMouseButton_Middle));
     ImGui::PushClipRect(FUIImGui::ToVec2(Origin), FUIImGui::ToVec2(Origin + Size), true);
 }
 

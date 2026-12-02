@@ -46,6 +46,8 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Icons for cameras (and lights in 3D) | Main | Built (pass 2) for cameras; lights come with 3D |
 | Play banner and stats (fps, fixed steps, frame, entities, draws) | Main | Built (pass 2); speed since editor pass 4 |
 | Pilot a camera entity (Pilot Camera Here) | ContextMenus | Built (editor pass 4), as Pilot on the right-click menu and `view.pilot` |
+| Bookmark This View | ContextMenus | Built (editor pass 5), with Go to Bookmark; Ctrl Shift and Shift with 1 to 9 |
+| Split viewports | Audit | Built (editor pass 5): one, two or four panes |
 | Navigation gizmo and the view menu (Perspective, Top, Bottom, Front, Back, Right, Left) | Main | Built (pass 2), with keys 5, 7, 1, 3 and Ctrl; hidden while the game plays through its own camera |
 | Navigation hint ("drag: pan · wheel: zoom") | Main | Built (pass 2) |
 

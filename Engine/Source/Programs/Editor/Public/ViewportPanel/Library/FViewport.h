@@ -49,6 +49,27 @@ public: // Functions
     [[nodiscard]] static FSceneStripView GetSceneStrip(const FViewportData& Data, class MEditor& Editor);
     static void OpenOtherScene(class MEditor& Editor);
 
+    /** How many panes the layout shows */
+    [[nodiscard]] static int32 GetPaneCount(const FViewportData& Data);
+
+    /** Shows one, two or four panes; new panes look from Front, Right and in perspective, at what the first pane looks at */
+    static void SetLayout(FViewportData& Data, class MEditor& Editor, EViewportLayout Layout);
+
+    /** Makes pane Index the current one, whose camera and picture size View and PictureSize then hold */
+    static void SelectPane(FViewportData& Data, int32 Index);
+
+    /** Makes pane Index the one the commands and keys act on */
+    static void ActivatePane(FViewportData& Data, int32 Index) { Data.ActivePane = Index; }
+
+    /** The layout menu: one, two or four panes */
+    [[nodiscard]] static TArray<FMenuItem> BuildLayoutMenu(const FViewportData& Data);
+
+    /** Keeps the active pane's view in bookmark Slot of the active document */
+    static TResult<FCommandResult> SetBookmark(FViewportData& Data, class MEditor& Editor, int32 Slot);
+
+    /** Moves the active pane's view to bookmark Slot of the active document */
+    static TResult<FCommandResult> GoToBookmark(FViewportData& Data, class MEditor& Editor, int32 Slot);
+
     /** Looks through the camera entity Camera: the view takes its place and size, and moving or zooming the view moves it */
     static void Pilot(FViewportData& Data, class MEditor& Editor, MEntity Camera);
 

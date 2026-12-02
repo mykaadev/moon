@@ -83,6 +83,9 @@ The open scene cannot be renamed, moved or deleted. `FAssetCommands::FindReferen
 | `view.focus` | Focus on Selection | F | moves the view so the selected entity is in its middle |
 | `view.pilot` | Pilot Camera | | `--entity=Camera`, or the selection: the view looks through a camera entity, and moving or zooming the view moves it, through `property.set` |
 | `view.stopPiloting` | Stop Piloting | | stops looking through the piloted camera |
+| `view.layout` | Viewport Layout | | `--panes=1`, `2` or `4`: how many panes the viewport shows |
+| `view.bookmark1` to `view.bookmark9` | Set Bookmark 1 to 9 | Ctrl Shift 1 to 9 | keeps the view in a bookmark of the open scene |
+| `view.goToBookmark1` to `view.goToBookmark9` | Go to Bookmark 1 to 9 | Shift 1 to 9 | moves the view to the bookmark |
 | `build.run` | Build & Run | Ctrl B | builds the game with the chosen configuration and starts it |
 | `build.build` | Build | Ctrl Shift B | builds the game without starting it |
 | `build.cancel` | Cancel Build | | stops the running build |

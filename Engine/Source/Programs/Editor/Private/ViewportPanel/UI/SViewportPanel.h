@@ -11,7 +11,8 @@
 // the sprites, a marker for every entity, camera frames and the gizmo of the tool. The
 // navigation gizmo and the view menu sit at the bottom left. While the game plays, it shows
 // the game through its own camera, with a banner and the play stats. It draws and renders;
-// the FViewport library decides what is drawn and does what the mouse asks, over FViewportData
+// the FViewport library decides what is drawn and does what the mouse asks, over FViewportData.
+// It splits into two or four panes, each with a camera of its own
 class SViewportPanel final
 {
 public: // Functions
@@ -41,8 +42,14 @@ public: // Functions
     void SetView(EEditorView View);
 
 private:
-    /** Draws the panel: the scene strip, the tool bar, the picture with its overlays, and the mouse's work */
+    /** Draws the panel: the scene strip, the tool bar, then each pane */
     void Draw();
+
+    /** Draws pane Index at Size: its picture with its overlays, and the mouse's work when it is the active pane. True when it asks for the right-click menu */
+    [[nodiscard]] bool DrawPane(int32 Index, FVector2 Size, bool bSplit);
+
+    /** Draws the shown world into Picture, as the current pane sees it, making the picture when its size changed */
+    void RenderPane(class MRenderer& Renderer, TUniquePtr<class MTexture>& Picture);
 
     /** Draws the strip with a tab for each open document */
     void DrawSceneStrip();
@@ -75,9 +82,9 @@ private: // Variables
     /** Finds the sprites' textures, and draws the game while it plays */
     TUniquePtr<class MWorldRenderer> WorldRenderer;
 
-    /** The picture the world is drawn into */
-    TUniquePtr<class MTexture> Picture;
+    /** The picture of each pane, which the world is drawn into */
+    TArray<TUniquePtr<class MTexture>> Pictures;
 
-    /** True when the panel was drawn in this frame, so the picture is seen */
-    bool bDrawn = false;
+    /** The panes drawn in this frame, whose pictures are seen */
+    TArray<int32> DrawnPanes;
 };

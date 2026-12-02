@@ -126,6 +126,12 @@ The arrow beside **Play** opens the play options:
 - **Eject** (F8), while the game plays: the view leaves the game's camera where it was and moves freely, with picking and the gizmo on the play world, and the game's controls are muted. **Possess** (F8 again) gives the game its view and controls back.
 - **Time Scale**: 0.1× to 2× game time, the setting `p.TimeScale`, for this run of the editor; the play stats show it as speed.
 
+## Panes and bookmarks
+
+The grid button at the end of the viewport's tool bar, or `view.layout --panes=2`, splits the viewport into one, two side by side, or four panes. Each pane has a camera of its own: new panes look from Front, Right and in perspective, at what the first one looks at. The pane last pressed in is the active one, outlined: the tools, keys and commands act on it. While the game plays through its camera, it takes the whole panel. The layout is kept between runs.
+
+**Ctrl Shift 1** to **9** keeps the active pane's view in a bookmark of the open scene, and **Shift 1** to **9** goes back to it; the right-click menu has Bookmark This View and Go to Bookmark. Bookmarks belong to the user, in the setting `editor.ViewBookmarks`, not to the scene file, so they never show as unsaved changes; an untitled scene has none until it is saved.
+
 ## Piloting a camera
 
 **Pilot** on the viewport's right-click menu, with a camera entity selected, or `view.pilot --entity=Camera`, looks through the camera: the view takes its place and fits its View Size to the picture's shorter side. Moving or zooming the view then moves the camera, through `property.set`, once each drag or turn of the wheel ends, so each move undoes. The strip above the tools says which camera moves, with **Stop Piloting**.
@@ -156,7 +162,7 @@ A right-click opens a menu of what is under the mouse, built from [commands](Com
 | An entity in the Outliner | Rename (F2, in place), Duplicate, Copy, Paste as Child; Create Child (an empty entity, a sprite, or an instance of a prefab), Move to Folder (a folder of the scene, out of its folder, or a new one), Prefab (Make Prefab from This, or for an instance: Select Prefab Asset, Revert Overrides, Apply Overrides to Prefab, Unpack); Focus in Viewport, Show References, Switch Off or On; Delete |
 | A folder in the Outliner | Rename Folder… (in Details), Fold or Unfold, Remove Folder, Keep Entities |
 | The Outliner's empty space | Create Entity, Create Sprite, Paste, Show Folders, Unfold All |
-| The viewport | what is under the mouse is selected first. Place Here (an empty entity, a sprite, a camera or a prefab at the clicked spot); Align to Grid, Reset Rotation, Snap to Floor; Group into Folder, Make Prefab from Selection; Focus on Selection, Pilot Camera Here, Bookmark This View |
+| The viewport | what is under the mouse is selected first. Place Here (an empty entity, a sprite, a camera or a prefab at the clicked spot); Align to Grid, Reset Rotation, Snap to Floor; Group into Folder, Make Prefab from Selection; Focus on Selection, Pilot (with a camera selected), Bookmark This View, Go to Bookmark |
 | An asset in the Content Browser | Open Scene, Place in Scene, Play Sound, or Open in Default App; Show in Folder, Rename, Duplicate; Reimport, Reimport with New File…, Create; Show References, Copy GUID; Delete |
 | A property's label in Details | Reset to Default (with the default), Copy Value, Paste Value (from the clipboard's text), Copy Property Path; Show in C++ Source, which opens the file where the member is declared and names the line; Revert to Prefab Value (with the prefab's value), for an entity of a prefab instance |
 

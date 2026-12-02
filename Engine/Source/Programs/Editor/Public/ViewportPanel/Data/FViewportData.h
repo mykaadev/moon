@@ -6,6 +6,7 @@
 #include "Settings/MSettings.h"
 #include "UI/UITypes.h"
 #include "UI/Data/FUIStyle.h"
+#include "ViewportPanel/Data/FViewportPane.h"
 #include "ViewportPanel/MEditorViewCamera.h"
 #include "World/MWorld.h"
 #include "ViewportPanel/ViewportPanelTypes.h"
@@ -18,6 +19,21 @@ struct FViewportData final
 
     /** True while the view was ejected from the game's camera last frame, to notice the change */
     bool bWasEjected = false;
+
+    /** How many panes the panel shows */
+    EViewportLayout Layout = EViewportLayout::One;
+
+    /** Each pane's camera and picture size. View and PictureSize below are the current pane's, which outside drawing is the active pane */
+    TArray<FViewportPane> Panes{};
+
+    /** The pane the mouse last pressed in, which the commands and keys act on */
+    int32 ActivePane = 0;
+
+    /** The pane whose camera View and PictureSize hold now */
+    int32 CurrentPane = 0;
+
+    /** The saved view bookmarks of every scene, as the setting editor.ViewBookmarks holds them */
+    TSetting<FString> BookmarkSetting{};
 
     /** The camera entity the view looks through and moves, while piloting; none otherwise */
     FEntityId Piloted{};

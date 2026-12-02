@@ -37,6 +37,9 @@ public: // Functions
     /** True in the frame the right button is released on the canvas without dragging: a right-click that opens a menu */
     [[nodiscard]] bool WasRightClicked() const { return bRightClicked; }
 
+    /** True in the frame any mouse button went down over the canvas */
+    [[nodiscard]] bool WasPressed() const { return bPressed; }
+
     /** True while Button, pressed on the canvas, is held down, as when dragging */
     [[nodiscard]] bool IsDragging(EUIMouseButton Button) const;
 
@@ -100,4 +103,7 @@ private: // Variables
 
     /** True in the frame of a right-click on the canvas */
     bool bRightClicked = false;
+
+    /** True when a mouse button went down over it this frame */
+    bool bPressed = false;
 };
