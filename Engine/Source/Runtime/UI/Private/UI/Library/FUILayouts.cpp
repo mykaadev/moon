@@ -1,5 +1,7 @@
 #include "UI/Library/FUILayouts.h"
 
+#include "Toml/Library/FTomlWriter.h"
+
 #include <toml.hpp>
 
 #include <optional>
@@ -46,43 +48,7 @@ public: // Functions
         return Result;
     }
 
-    /** Text as a TOML basic string, in double quotes */
-    [[nodiscard]] static std::string Quote(FStringView Text)
-    {
-        static constexpr char Hex[] = "0123456789ABCDEF";
-        std::string Quoted = "\"";
-        for (const char Character : Text)
-        {
-            const unsigned char Code = static_cast<unsigned char>(Character);
-            if (Character == '"' || Character == '\\')
-            {
-                Quoted += '\\';
-                Quoted += Character;
-            }
-            else if (Code < 0x20 || Code == 0x7F)
-            {
-                Quoted += "\\u00";
-                Quoted += Hex[Code >> 4];
-                Quoted += Hex[Code & 0xF];
-            }
-            else
-            {
-                Quoted += Character;
-            }
-        }
-        return Quoted + "\"";
-    }
 
-    /** Items as a TOML array of quoted strings */
-    [[nodiscard]] static std::string Strings(const TArray<FString>& Items)
-    {
-        std::string Result = "[";
-        for (int32 Index = 0; Index < Items.Num(); ++Index)
-        {
-            Result += (Index > 0 ? ", " : "") + Quote(Items[Index]);
-        }
-        return Result + "]";
-    }
 
     /** Value rounded to three decimals, so files stay short and stable */
     [[nodiscard]] static double Round(double Value)
@@ -193,7 +159,7 @@ FString FUILayouts::ToToml(const FUILayout& Layout)
     std::ostringstream Stream;
     Stream << "# Where the panels go. Written by the application; delete the file to start again\n\n";
     Stream << "[Layout]\n";
-    Stream << "Name = " << FUILayoutToml::Quote(Layout.Name) << "\n";
+    Stream << "Name = " << FTomlWriter::String(Layout.Name).ToStdString() << "\n";
     Stream << "Format = " << FUILayout::FormatVersion << "\n";
     if (Layout.bModified)
     {
@@ -211,10 +177,10 @@ FString FUILayouts::ToToml(const FUILayout& Layout)
             Stream << "Children = [" << Node.Children[0] << ", " << Node.Children[1] << "]\n";
             continue;
         }
-        Stream << "Tabs = " << FUILayoutToml::Strings(Node.Tabs) << "\n";
+        Stream << "Tabs = " << FTomlWriter::Strings(Node.Tabs).ToStdString() << "\n";
         if (!Node.Active.IsEmpty())
         {
-            Stream << "Active = " << FUILayoutToml::Quote(Node.Active) << "\n";
+            Stream << "Active = " << FTomlWriter::String(Node.Active).ToStdString() << "\n";
         }
         if (Node.bCentral)
         {
@@ -227,21 +193,21 @@ FString FUILayouts::ToToml(const FUILayout& Layout)
             {
                 DockNames.Add(FString(GetDockName(Dock)));
             }
-            Stream << "Docks = " << FUILayoutToml::Strings(DockNames) << "\n";
+            Stream << "Docks = " << FTomlWriter::Strings(DockNames).ToStdString() << "\n";
         }
     }
 
     for (const FUILayoutFloating& Window : Layout.Floating)
     {
         Stream << "\n[[Floating]]\n";
-        Stream << "Panel = " << FUILayoutToml::Quote(Window.Panel) << "\n";
+        Stream << "Panel = " << FTomlWriter::String(Window.Panel).ToStdString() << "\n";
         Stream << "Rect = [" << FUILayoutToml::Round(Window.Position.X) << ", " << FUILayoutToml::Round(Window.Position.Y) << ", "
                << FUILayoutToml::Round(Window.Size.X) << ", " << FUILayoutToml::Round(Window.Size.Y) << "]\n";
     }
 
     Stream << "\n[Panels]\n";
-    Stream << "Open = " << FUILayoutToml::Strings(Layout.Panels.Open) << "\n";
-    Stream << "Closed = " << FUILayoutToml::Strings(Layout.Panels.Closed) << "\n";
+    Stream << "Open = " << FTomlWriter::Strings(Layout.Panels.Open).ToStdString() << "\n";
+    Stream << "Closed = " << FTomlWriter::Strings(Layout.Panels.Closed).ToStdString() << "\n";
     return FString(Stream.str());
 }
 

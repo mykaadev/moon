@@ -1,5 +1,7 @@
 #include "Reflection/Library/FPropertyText.h"
 
+#include "Toml/Library/FTomlWriter.h"
+
 #include <toml.hpp>
 
 #include <charconv>
@@ -339,28 +341,5 @@ FString FPropertyText::FormatFloat(float Value)
 
 FString FPropertyText::Quote(FStringView Text)
 {
-    FString Quoted("\"");
-    for (const char Character : Text)
-    {
-        switch (Character)
-        {
-        case '"':  Quoted.Append("\\\""); break;
-        case '\\': Quoted.Append("\\\\"); break;
-        case '\n': Quoted.Append("\\n"); break;
-        case '\r': Quoted.Append("\\r"); break;
-        case '\t': Quoted.Append("\\t"); break;
-        default:
-            if (static_cast<uint8>(Character) < 0x20 || Character == 0x7F)
-            {
-                Quoted.Append(FString::Format("\\u{:04X}", static_cast<uint8>(Character)));
-            }
-            else
-            {
-                Quoted.AppendChar(Character);
-            }
-            break;
-        }
-    }
-    Quoted.AppendChar('"');
-    return Quoted;
+    return FTomlWriter::String(Text);
 }

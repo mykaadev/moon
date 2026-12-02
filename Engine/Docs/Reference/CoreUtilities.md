@@ -133,6 +133,22 @@ When the right side of `Combine` is absolute, it wins: `Combine("A", "/B")` is `
 
 Paths are UTF-8, so non-English file names work on every platform.
 
+## Writing TOML: `FTomlWriter`
+
+Every TOML file the engine writes by hand (`.meta` files, `.project` files, settings layers, layouts, the Launcher's settings) goes through one writer, so they all read the same and stay valid. Reflected structs are written by [property text](Reflection.md#saving-as-text), which quotes through the same writer.
+
+```cpp
+FString Text = FTomlWriter::Table("Project", true);
+Text += FTomlWriter::Line("Name", FTomlWriter::String(Descriptor.Name));
+Text += FTomlWriter::Line("Recent", FTomlWriter::Strings(RecentFiles));
+```
+
+| Call | Writes |
+| --- | --- |
+| `Table(Name, bFirst)` | `[Name]`, with a blank line before it unless it is the first |
+| `Line(Key, Value)` | `Key = Value`, with the key quoted only when it needs it |
+| `String(Text)`, `Integer(Value)`, `Bool(bValue)`, `Strings(Values)` | values: strings in double quotes with escapes, numbers, `true` or `false`, and arrays of strings |
+
 ## GUIDs: `FGuid`
 
 128-bit identifiers that are unique without any central registry. Used for [project ids](ProjectsAndLauncher.md#the-project-file) and [asset ids](Assets.md#asset-ids-fassetid) now, and later for scene objects.

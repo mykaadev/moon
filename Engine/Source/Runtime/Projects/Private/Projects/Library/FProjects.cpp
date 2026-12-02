@@ -1,4 +1,5 @@
 #include "Projects/Library/FProjects.h"
+#include "Toml/Library/FTomlWriter.h"
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -6,7 +7,6 @@
 #include <toml.hpp>
 
 #include <optional>
-#include <sstream>
 #include <string>
 
 TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
@@ -101,25 +101,20 @@ TResult<void> FProjects::SaveDescriptor(const FProjectDescriptor& Descriptor, FS
         return NameCheck.GetError();
     }
 
-    toml::table Project{
-        {"Name", Descriptor.Name.ToStdString()},
-        {"Id", Descriptor.Id.ToString().ToStdString()},
-        {"Version", Descriptor.Version.ToStdString()},
-        {"Description", Descriptor.Description.ToStdString()},
-    };
+    FString Text = FTomlWriter::Table("Project", true);
+    Text += FTomlWriter::Line("Name", FTomlWriter::String(Descriptor.Name));
+    Text += FTomlWriter::Line("Id", FTomlWriter::String(Descriptor.Id.ToString()));
+    Text += FTomlWriter::Line("Version", FTomlWriter::String(Descriptor.Version));
+    Text += FTomlWriter::Line("Description", FTomlWriter::String(Descriptor.Description));
     if (Descriptor.StartupData.IsValid())
     {
-        Project.insert("StartupData", Descriptor.StartupData.ToString().ToStdString());
+        Text += FTomlWriter::Line("StartupData", FTomlWriter::String(Descriptor.StartupData.ToString()));
     }
     if (Descriptor.StartupScene.IsValid())
     {
-        Project.insert("StartupScene", Descriptor.StartupScene.ToString().ToStdString());
+        Text += FTomlWriter::Line("StartupScene", FTomlWriter::String(Descriptor.StartupScene.ToString()));
     }
-    const toml::table Root{{"Project", Project}};
-
-    std::ostringstream Stream;
-    Stream << toml::toml_formatter(Root, toml::format_flags::allow_unicode_strings) << '\n';
-    return FFileSystem::WriteTextFile(FilePath, FString(Stream.str()));
+    return FFileSystem::WriteTextFile(FilePath, Text);
 }
 
 TResult<void> FProjects::ValidateName(FStringView Name)

@@ -1,4 +1,5 @@
 #include "Assets/Library/FAssetMetaFile.h"
+#include "Toml/Library/FTomlWriter.h"
 #include "Assets/Library/FAssetTypes.h"
 
 #include "FileSystem/Library/FFileSystem.h"
@@ -7,7 +8,6 @@
 #include <toml.hpp>
 
 #include <optional>
-#include <sstream>
 #include <string>
 
 TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath)
@@ -52,15 +52,10 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath)
 
 TResult<void> FAssetMetaFile::Save(const FAssetMeta& Meta, FStringView MetaPath)
 {
-    const toml::table Asset{
-        {"Id", Meta.Id.ToString().ToStdString()},
-        {"Type", std::string(FAssetTypes::GetName(Meta.Type).ToStdView())},
-    };
-    const toml::table Root{{"Asset", Asset}};
-
-    std::ostringstream Stream;
-    Stream << toml::toml_formatter(Root, toml::format_flags::allow_unicode_strings) << '\n';
-    return FFileSystem::WriteTextFile(MetaPath, FString(Stream.str()));
+    FString Text = FTomlWriter::Table("Asset", true);
+    Text += FTomlWriter::Line("Id", FTomlWriter::String(Meta.Id.ToString()));
+    Text += FTomlWriter::Line("Type", FTomlWriter::String(FAssetTypes::GetName(Meta.Type)));
+    return FFileSystem::WriteTextFile(MetaPath, Text);
 }
 
 FString FAssetMetaFile::GetMetaPath(FStringView SourcePath)

@@ -26,7 +26,7 @@ Facts (versions, dates, licenses, sizes) were checked on 2026-12-01 against each
 | Mesh import | own, and use | Moon's own glTF reader (models: cgltf, jsmn); meshoptimizer for optimization, LODs and clusters. *Changed from "fastgltf: use"* |
 | Modern rendering | own | the simplest version of each: frustum culling, PBR, cascaded shadows, post-processing and a tiny render graph in step 7; LOD late in 7; clustered lighting when needed; Hi-Z and cluster geometry after V0.1 |
 | ECS storage | keep, then own | EnTT now; Moon's own sparse-set storage (EnTT as the model) after V0.1 |
-| TOML | keep, then own | toml++ now, with one writer (Moon's); Moon's own reader later, checked with toml-test |
+| TOML | keep, then own | toml++ reads; every file is written by Moon's own `FTomlWriter` (done); Moon's own reader later, checked with toml-test |
 | JSON | own | a small writer now (CLI, test reporter, trace export), a reader with the MCP adapter |
 | 2D physics | keep | Box2D |
 | 3D physics | use | Box3D; Jolt if Box3D is still alpha when step 7 starts |

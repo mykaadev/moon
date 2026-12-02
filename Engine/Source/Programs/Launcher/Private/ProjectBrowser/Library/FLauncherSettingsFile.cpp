@@ -1,4 +1,5 @@
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
+#include "Toml/Library/FTomlWriter.h"
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -6,7 +7,6 @@
 #include <toml.hpp>
 
 #include <optional>
-#include <sstream>
 #include <string>
 
 static constexpr FLogCategory LogLauncherSettings{"Launcher"};
@@ -62,36 +62,23 @@ FLauncherSettings FLauncherSettingsFile::Load(FStringView FilePath)
 
 TResult<void> FLauncherSettingsFile::Save(const FLauncherSettings& Settings, FStringView FilePath)
 {
-    toml::array Recent;
-    for (const FString& Project : Settings.RecentProjects)
-    {
-        Recent.push_back(Project.ToStdString());
-    }
-
-    toml::table Opened;
+    FString Text = FTomlWriter::Line("RecentProjects", FTomlWriter::Strings(Settings.RecentProjects));
+    Text += FTomlWriter::Line("LastNewProjectFolder", FTomlWriter::String(Settings.LastNewProjectFolder));
+    Text += FTomlWriter::Line("BuildConfiguration", FTomlWriter::String(Settings.BuildConfiguration));
+    Text += FTomlWriter::Table("OpenedTimes");
     for (const FString& Project : Settings.RecentProjects)
     {
         if (const int64* const Seconds = Settings.OpenedTimes.Find(Project))
         {
-            Opened.insert(Project.ToStdString(), static_cast<int64_t>(*Seconds));
+            Text += FTomlWriter::Line(Project, FTomlWriter::Integer(*Seconds));
         }
     }
-
-    const toml::table Root{
-        {"RecentProjects", Recent},
-        {"OpenedTimes", Opened},
-        {"LastNewProjectFolder", Settings.LastNewProjectFolder.ToStdString()},
-        {"BuildConfiguration", Settings.BuildConfiguration.ToStdString()},
-    };
-
-    std::ostringstream Stream;
-    Stream << toml::toml_formatter(Root, toml::format_flags::allow_unicode_strings) << '\n';
 
     if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(FilePath)); Created.IsError())
     {
         return Created;
     }
-    return FFileSystem::WriteTextFile(FilePath, FString(Stream.str()));
+    return FFileSystem::WriteTextFile(FilePath, Text);
 }
 
 void FLauncherSettingsFile::AddRecentProject(FLauncherSettings& Settings, FStringView ProjectFile, int64 OpenedAt)

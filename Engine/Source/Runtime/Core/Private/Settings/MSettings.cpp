@@ -1,5 +1,7 @@
 #include "Settings/MSettings.h"
 
+#include "Toml/Library/FTomlWriter.h"
+
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Logging/Library/FLog.h"
@@ -19,32 +21,6 @@ class FSettingsToml final
 public: // Functions
     FSettingsToml() = delete;
 
-    /** Text as a TOML basic string, in double quotes */
-    [[nodiscard]] static std::string Quote(FStringView Text)
-    {
-        static constexpr char Hex[] = "0123456789ABCDEF";
-        std::string Quoted = "\"";
-        for (const char Character : Text)
-        {
-            const unsigned char Code = static_cast<unsigned char>(Character);
-            if (Character == '"' || Character == '\\')
-            {
-                Quoted += '\\';
-                Quoted += Character;
-            }
-            else if (Code < 0x20 || Code == 0x7F)
-            {
-                Quoted += "\\u00";
-                Quoted += Hex[Code >> 4];
-                Quoted += Hex[Code & 0xF];
-            }
-            else
-            {
-                Quoted += Character;
-            }
-        }
-        return Quoted + "\"";
-    }
 
     /** The value of a TOML node as setting text, or empty for a node that is not a single value */
     [[nodiscard]] static TOptional<FString> ToText(const toml::node& Node)
@@ -227,7 +203,7 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         }
         else
         {
-            Stream << FSettingsToml::Quote(Value.Text);
+            Stream << FTomlWriter::String(Value.Text).ToStdString();
         }
         Stream << "\n";
     }
