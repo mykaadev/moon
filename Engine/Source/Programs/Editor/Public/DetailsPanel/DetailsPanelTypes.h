@@ -80,6 +80,15 @@ struct FDetailsComponentView final
     void* Component = nullptr;
     FPropertyGridContext Context{};
     FPropertyEditFunction OnBeforeEdit{};
+
+    /** True for a behavior's block, which shows its on and off switch in its header */
+    bool bBehavior = false;
+
+    /** For a behavior: whether it is switched on */
+    bool bEnabled = false;
+
+    /** For a behavior: what its switch does, shown when the mouse rests on it */
+    FString EnabledTooltip{};
 };
 
 // The components of an entity, or of several, as Details lists them

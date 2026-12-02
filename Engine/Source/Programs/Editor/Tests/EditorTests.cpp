@@ -1,5 +1,8 @@
+#include "Common/Library/FProperties.h"
+#include "Reflection/Library/FReflection.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
+#include "World/MBehavior.h"
 
 #include <doctest/doctest.h>
 
@@ -55,4 +58,34 @@ TEST_CASE("An editor session survives its file: documents, selection and views")
     REQUIRE(Back.IsSet());
     CHECK(Back->View == EEditorView::Right);
     CHECK(Back->Target.Z == 30.0f);
+}
+
+// A behavior with one value of its own, for the property grid
+class MEditorTestSpin final : public MBehavior
+{
+public:
+    /** Degrees per second */
+    MPROPERTY(EditAnywhere)
+    float Speed = 90.0f;
+};
+
+TEST_CASE("The property grid leaves out the property a panel shows elsewhere, such as a behavior's switch")
+{
+    MEditorTestSpin Spin;
+    const FStructInfo& Struct = FReflection::GetStruct<MEditorTestSpin>();
+
+    // Without a hidden property, the switch it inherits is a row like any other
+    const TArray<FPropertyRowView> All = FProperties::BuildRows("Spin", Struct, &Spin, {});
+    TArray<FString> AllPaths;
+    for (const FPropertyRowView& Row : All)
+    {
+        AllPaths.Add(Row.Path);
+    }
+    CHECK(AllPaths.Contains("bEnabled"));
+    CHECK(AllPaths.Contains("Speed"));
+
+    // Hidden, only the behavior's own values are left
+    const TArray<FPropertyRowView> Shown = FProperties::BuildRows("Spin", Struct, &Spin, {.HiddenProperty = "bEnabled"});
+    REQUIRE(Shown.Num() == 1);
+    CHECK(Shown[0].Path == "Speed");
 }

@@ -108,6 +108,9 @@ struct FPropertyGridContext final
     /** Only the properties that differ from their defaults */
     bool bChangedOnly = false;
 
+    /** A property of the drawn struct, by its name, that the grid leaves out because the panel shows it elsewhere, such as a behavior's switch in its header; empty for none */
+    FStringView HiddenProperty{};
+
     /** Told when a property's label is right-clicked, with the property's path from the drawn struct, such as "Local.Location"; may be null */
     TFunction<void(FStringView Path)> OnContextMenu{};
 

@@ -23,13 +23,14 @@ public: // Functions
     /** True when Property shows with Context's search and filter; a struct whose name matches shows all of its properties */
     [[nodiscard]] static bool IsShown(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context)
     {
-        if (!Property.bVisible)
+        if (!Property.bVisible || (!Context.HiddenProperty.IsEmpty() && Property.Name == Context.HiddenProperty))
         {
             return false;
         }
         if (Property.Kind == EPropertyKind::Struct)
         {
             FPropertyGridContext Inner = Context;
+            Inner.HiddenProperty = {};
             Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
             Inner.Base = Context.Base != nullptr ? Property.GetAddress(const_cast<void*>(Context.Base)) : nullptr;
             return FProperties::HasShown(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)), Inner);
@@ -99,6 +100,7 @@ public: // Functions
                     void* const InnerObject = Row.Value;
                     Rows.Add(MoveTemp(Row));
                     FPropertyGridContext Inner = Context;
+                    Inner.HiddenProperty = {};
                     Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
                     Inner.Base = InnerBase;
                     AddRows(Rows, InnerId, InnerPrefix, *Property.Struct, InnerObject, Inner, Depth + 1);

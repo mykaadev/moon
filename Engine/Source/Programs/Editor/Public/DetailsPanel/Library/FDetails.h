@@ -65,6 +65,9 @@ public: // Functions
     /** The components of the primary selected entity, filtered by the search and Changed */
     [[nodiscard]] static FDetailsComponentsView GetComponents(FDetailsData& Data, class MEditor& Editor);
 
+    /** Switches the behavior of Block on or off, as one undoable edit */
+    static void SetBehaviorEnabled(FDetailsData& Data, class MEditor& Editor, const struct FDetailsComponentView& Block, bool bEnabled);
+
     /** Folds a component's properties, or shows them */
     static void ToggleFolded(FDetailsData& Data, FStringView TypeName);
 

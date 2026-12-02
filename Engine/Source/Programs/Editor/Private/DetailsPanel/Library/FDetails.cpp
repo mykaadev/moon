@@ -14,6 +14,7 @@
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "Components/MComponentRegistry.h"
+#include "World/MBehavior.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
@@ -128,23 +129,26 @@ public: // Functions
         const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
         const MEntity PrefabSource = Link != nullptr ? Application.GetPrefabs().FindPath(Link->Prefab, Link->Path) : MEntity();
         const bool bInstanceRoot = PrefabSource.IsValid() && Link->Path.IsEmpty();
-        for (const FComponentType& Type : Types.GetTypes())
+        // One block: a component, or a behavior with Behavior set
+        const auto AddBlock = [&](const FComponentType& Type, void* Component, const MBehavior* Behavior)
         {
-            void* const Component = Type.Find(Entity);
-            Shown.Add(Type.Struct->Name);
-            if (Component == nullptr || Type.Struct->Name == "FNameComponent")
-            {
-                continue;
-            }
             const bool bNameMatches = !Search.IsEmpty() && Type.Struct->DisplayName.Contains(Search, ECaseSensitivity::Insensitive) && !bChangedOnly;
             const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
             FDetailsComponentView Block{.TypeName = Type.Struct->Name, .DisplayName = Type.Struct->DisplayName, .bRemovable = bRemovable, .Struct = Type.Struct, .Component = Component};
             Block.Context = {.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Search = bNameMatches ? FStringView() : Search, .bChangedOnly = bChangedOnly};
             Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset) { return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset); };
             Block.Context.Base = PrefabSource.IsValid() && !bRootPlace ? Type.Find(PrefabSource) : nullptr;
+            if (Behavior != nullptr)
+            {
+                // A behavior's switch shows in its header, not among its values
+                Block.bBehavior = true;
+                Block.bEnabled = Behavior->IsEnabled();
+                Block.EnabledTooltip = FString(Block.bEnabled ? FStringView("On: it runs while its entity is active. Switch it off to stop it") : FStringView("Off: it does not run. Switch it on to run it"));
+                Block.Context.HiddenProperty = "bEnabled";
+            }
             if (bFilters && !FProperties::HasShown(*Type.Struct, Component, Block.Context))
             {
-                continue;
+                return;
             }
             Block.bChanged = FProperties::CountChanged(*Type.Struct, Component, Block.Context.Base) > 0;
             Block.bFolded = Data.Folded.Contains(Type.Struct->Name) && !bFilters;
@@ -170,6 +174,29 @@ public: // Functions
                 }
             };
             View.Components.Add(MoveTemp(Block));
+        };
+
+        // The components in the order they were registered, then the behaviors in the order they run
+        for (const FComponentType& Type : Types.GetTypes())
+        {
+            Shown.Add(Type.Struct->Name);
+            void* const Component = Type.bBehavior ? nullptr : Type.Find(Entity);
+            if (Component != nullptr && Type.Struct->Name != "FNameComponent")
+            {
+                AddBlock(Type, Component, nullptr);
+            }
+        }
+        for (MBehavior* const Behavior : Entity.GetBehaviors())
+        {
+            void* const Object = dynamic_cast<void*>(Behavior);
+            for (const FComponentType& Type : Types.GetTypes())
+            {
+                if (Type.bBehavior && Type.Find(Entity) == Object)
+                {
+                    AddBlock(Type, Object, Behavior);
+                    break;
+                }
+            }
         }
         if (View.Components.IsEmpty() && bFilters)
         {
@@ -341,13 +368,23 @@ void FDetails::Unpack(MEditor& Editor)
 
 TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
 {
-    // The registered components that the entity does not have yet; scene settings belong to the scene only
+    // The registered components that the entity does not have yet, then the behaviors; scene settings belong to the scene only
     const MEntity Entity = Editor.GetSelection();
-    TArray<FMenuItem> Items{FMenus::Section("Add component")};
-    for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
+    TArray<FMenuItem> Items;
+    for (const bool bBehaviors : {false, true})
     {
-        if (Type.Find(Entity) == nullptr && Type.Struct->Name != "FSceneSettingsComponent")
+        bool bSectionAdded = false;
+        for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
         {
+            if (Type.bBehavior != bBehaviors || Type.Find(Entity) != nullptr || Type.Struct->Name == "FSceneSettingsComponent")
+            {
+                continue;
+            }
+            if (!bSectionAdded)
+            {
+                Items.Add(FMenus::Section(bBehaviors ? "Behaviors" : "Components"));
+                bSectionAdded = true;
+            }
             Items.Add(FMenus::Action(Type.Struct->DisplayName, static_cast<int32>(EDetailsAction::AddComponent), false, true, Type.Struct->DisplayName));
         }
     }
@@ -357,6 +394,21 @@ TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
 FDetailsComponentsView FDetails::GetComponents(FDetailsData& Data, MEditor& Editor)
 {
     return FDetailsSteps::BuildComponents(Data, Editor, Editor.GetSelection(), true, true);
+}
+
+void FDetails::SetBehaviorEnabled(FDetailsData& Data, MEditor& Editor, const FDetailsComponentView& Block, bool bEnabled)
+{
+    // The switch is the behavior's bEnabled property, so it is undone, saved and copied to the other selected entities as any edit is
+    for (const FPropertyInfo& Property : Block.Struct->Properties)
+    {
+        if (Property.Name == "bEnabled" && Property.Kind == EPropertyKind::Bool)
+        {
+            Block.OnBeforeEdit(FPropertyEdit{.Path = Property.Name});
+            Property.Get<bool>(Block.Component) = bEnabled;
+            AfterEdit(Data, Editor);
+            return;
+        }
+    }
 }
 
 void FDetails::ToggleFolded(FDetailsData& Data, FStringView TypeName)

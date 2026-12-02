@@ -290,6 +290,18 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
             FDetails::ToggleFolded(Data, Block.TypeName);
         }
         SUI::SameLine(2.0f);
+        if (Block.bBehavior)
+        {
+            // A behavior's switch sits before its name
+            bool bEnabled = Block.bEnabled;
+            const SUIIdScope Scope(Block.TypeName);
+            if (SUI::Checkbox("##Enabled", bEnabled))
+            {
+                FDetails::SetBehaviorEnabled(Data, Editor, Block, bEnabled);
+            }
+            SUI::Tooltip(Block.EnabledTooltip);
+            SUI::SameLine(2.0f);
+        }
         SUI::Heading(Block.DisplayName);
         if (Block.bRemovable)
         {
