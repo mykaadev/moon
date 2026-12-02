@@ -4,6 +4,7 @@
 #include "Input/InputTypes.h"
 #include "Logging/Library/FLog.h"
 #include "Profiling/Library/FTrace.h"
+#include "Profiling/MTraceRecording.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
@@ -50,6 +51,10 @@ struct FInsightsView final
 
     /** True while the trace keeps new frames */
     bool bRecording = true;
+
+    /** The opened trace file's name; empty while the panel shows the live trace */
+    FString OpenedName;
+
 };
 
 // The developer overlay's state: its toggle key, the Output Log's filters, and what Insights
@@ -71,6 +76,12 @@ struct FDeveloperToolsData final
 
     /** The zone that Insights highlights; empty for none */
     FString SelectedZoneName;
+
+    /** The trace file Insights shows instead of the live trace; null for the live trace */
+    TSharedPtr<class MTraceRecording> Opened;
+
+    /** The opened file's path */
+    FString OpenedPath;
 };
 
 #endif

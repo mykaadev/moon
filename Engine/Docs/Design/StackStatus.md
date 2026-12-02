@@ -221,7 +221,7 @@ Each tool is a [tool folder](../Reference/CodingStandard.md#module-layout) in th
 ## Debug and profiling
 
 - [x] **Insights capture and overlay panel** (frame graph, timeline, timers) · engine: yes · editor: yes · Moon Miner: yes · docs: [Moon Insights](Insights.md#what-is-built)
-- [ ] **Insights viewer**: channels, `.mtrace` files, standalone program, live streaming, GPU zones, memory · engine: no · docs: [Moon Insights](Insights.md#what-comes-next), [catalogue](FeatureCatalogue.md#profiling)
+- [/] **Insights viewer**: `.mtrace` files, Chrome trace export and the standalone program are built; channels, sessions, live streaming, GPU zones and memory wait · engine: partly · docs: [Moon Insights](Insights.md#what-comes-next), [catalogue](FeatureCatalogue.md#profiling)
 - [x] **Stats and Output Log panels** · engine: yes · editor: yes · Moon Miner: yes · docs: [Engine Module](../Reference/EngineModule.md#the-developer-overlay)
 - [x] **Debug drawing** (categories, `show`, `debug.Show`, physics shapes) · engine: yes · editor: yes (Show menu) · Moon Miner: yes · docs: [Debug Drawing](../Reference/DebugDraw.md)
 - [ ] **Debug text in the world, timed shapes** · engine: no · docs: [Debug Drawing](../Reference/DebugDraw.md#what-comes-next)

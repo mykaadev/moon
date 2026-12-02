@@ -28,7 +28,7 @@ engine_program(Launcher
 )
 ```
 
-Creates an executable from every file under `Private/`. With `SMOKE_TEST_ARGUMENTS`, a test runs the program with those arguments and SDL's invisible "dummy" video driver. The [Launcher](ProjectsAndLauncher.md#the-launcher) is built this way.
+Creates an executable from every file under `Private/`. With `SMOKE_TEST_ARGUMENTS`, a test runs the program with those arguments and SDL's invisible "dummy" video driver. The [Launcher](ProjectsAndLauncher.md#the-launcher) and the Insights viewer ([Engine Module](EngineModule.md#the-developer-overlay)) are built this way.
 
 ### `engine_project`
 

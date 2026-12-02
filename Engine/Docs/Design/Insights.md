@@ -24,12 +24,13 @@ A profiler that answers "why was this frame slow?" in a few clicks: a graph of f
 - **Insights panel** in the developer overlay (Debug group, bottom): Pause/Record, Next Hitch, the frame graph (240 frames, green under 8.3 ms, amber under 16.7 ms, red above, with the two budget lines), the timeline of the selected frame (one band per thread, one row per depth, colored by zone name, tooltips, click to highlight a zone name), and the timers table.
 - **`-ShowPanels=Debug.Insights`** opens it at start, for scripts and screenshots.
 - The loop records `World.FixedUpdate` and `World.Update` for the game's world. Moon Miner adds `MoonMiner.DrawStars`, `MoonMiner.DrawWorld` and `MoonMiner.DrawScreen`, as an example.
+- **Trace files** (`MTraceRecording`): Save, Open and Export in the panel and as `trace.*` console commands; `.mtrace` files in the user's `Engine/Traces` folder; Chrome trace JSON for `chrome://tracing` and Perfetto.
+- **The standalone viewer**: the `Insights` program with the Insights layout preset, opening `-Trace=<file>`; previous and next frame buttons.
 
 ## What comes next
 
 1. **Channels** (Frames, CPU, GPU, Log, Counters, Assets, Memory), switched on and off at run time; an off channel costs one check.
-2. **Trace files** (`.mtrace`): save the history, open it later.
-3. **The standalone viewer** (`Insights` program on the UI layer), opened from the Launcher and the editor: sessions, zoom and pan, frame ranges, the details panel with known-hitch hints (shader compile on the main thread, synchronous asset loads), counters as small graphs, the log linked to frames.
-4. **Live streaming** from a running game to the viewer over a local socket.
-5. **GPU zones** from renderer timestamp queries, when the step 7 renderer exists.
-6. **Memory tracking** through allocation hooks in development builds.
+2. **The viewer's board, beyond files**: opening it from the Launcher and the editor, an Open Trace dialog for any folder, sessions, zoom and pan with Fit Frame, frame ranges, the details panel with known-hitch hints (shader compile on the main thread, synchronous asset loads), counters as small graphs, the log linked to frames.
+3. **Live streaming** from a running game to the viewer over a local socket.
+4. **GPU zones** from renderer timestamp queries, when the step 7 renderer exists.
+5. **Memory tracking** through allocation hooks in development builds.

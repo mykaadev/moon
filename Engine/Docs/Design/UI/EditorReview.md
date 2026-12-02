@@ -15,7 +15,7 @@ Where two boards differ, the Main board decides for the editor, and the other bo
 | Play options: Simulate, Play from Here, Eject and Possess (F8), time scale | Audit | Built (editor pass 4). Play in a new window is not built: the application draws one window |
 | Run a command… Ctrl K | Main | Built |
 | Agent chip ("Agent · idle") | Main | Built (pass 1): "Agent · off" until the CLI's session mode exists; it opens the Agent Session panel of the Commands board |
-| Insights | Main | Built |
+| Insights | Main | Built; Save, Open and Export of traces, and the standalone viewer, since autonomous item 15 |
 | Build configuration ("Development ▾") | Main | Built (pass 1), saved per user |
 | Save with the number of unsaved objects | Main | Built |
 | Build & Run | Main | Built (pass 1): builds the game only, then starts it; Cancel Build while it runs |

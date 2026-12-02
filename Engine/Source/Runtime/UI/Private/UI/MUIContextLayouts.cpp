@@ -33,6 +33,10 @@ static constexpr unsigned char MinimalLayoutData[] = {
 #embed "../../../../../Config/Layouts/Minimal.toml"
 };
 
+static constexpr unsigned char InsightsLayoutData[] = {
+#embed "../../../../../Config/Layouts/Insights.toml"
+};
+
 // The preset layouts by name
 class FUIPresetLayouts final
 {
@@ -42,7 +46,7 @@ public: // Functions
     /** The names of the presets, in menu order */
     [[nodiscard]] static TArrayView<const FStringView> GetNames()
     {
-        static constexpr FStringView Names[] = {"Default", "Level design", "Debug", "Minimal"};
+        static constexpr FStringView Names[] = {"Default", "Level design", "Debug", "Minimal", "Insights"};
         return Names;
     }
 
@@ -64,6 +68,10 @@ public: // Functions
         if (Name == "Minimal")
         {
             return ToText(MinimalLayoutData, sizeof(MinimalLayoutData));
+        }
+        if (Name == "Insights")
+        {
+            return ToText(InsightsLayoutData, sizeof(InsightsLayoutData));
         }
         return {};
     }

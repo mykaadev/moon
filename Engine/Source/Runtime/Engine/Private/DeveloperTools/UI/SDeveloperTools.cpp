@@ -14,6 +14,7 @@
 static constexpr FStringView StatsPanelId = "Debug.Stats";
 static constexpr FStringView LogPanelId = "Debug.Output";
 static constexpr FStringView InsightsPanelId = "Debug.Insights";
+static constexpr FLogCategory LogInsights{"Insights"};
 
 SDeveloperTools::SDeveloperTools(MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InConsoleKey)
     : Application(InApplication), Console(InApplication, InConsoleKey), InputPanel(InApplication)
@@ -67,7 +68,65 @@ void SDeveloperTools::Start()
     });
     Console.Start();
     InputPanel.Start();
+    RegisterTraceCommands();
+
+    // -Trace=Frames-1-600.mtrace shows a saved trace from the start, as the Insights viewer does
+    if (const TOptional<FString> Trace = Application.GetCommandLine().GetValue("Trace"))
+    {
+        if (const TResult<void> Opened = FDeveloperTools::OpenTrace(Data, Trace.GetValue()); Opened.IsError())
+        {
+            FLog::Error(LogInsights, "{}", Opened.GetError().Message);
+        }
+        Application.GetUI().FocusPanel(InsightsPanelId);
+    }
     Data.bStarted = true;
+}
+
+void SDeveloperTools::RegisterTraceCommands()
+{
+    MConsole& Target = Application.GetConsole();
+    Target.RegisterCommand({
+        .Name = "trace.save",
+        .Description = "Save the frames Insights shows as an .mtrace file in the traces folder",
+        .Run = [this](MConsole& Out, TArrayView<const FString>)
+        {
+            const TResult<FString> Saved = FDeveloperTools::SaveTrace(Data);
+            Out.Print(Saved.IsOk() ? FString::Format("Saved {}", Saved.GetValue()) : Saved.GetError().Message, Saved.IsOk() ? EConsoleTone::Success : EConsoleTone::Error);
+        },
+    });
+    Target.RegisterCommand({
+        .Name = "trace.open",
+        .Arguments = "<file>",
+        .Description = "Show a saved trace in Insights: a path, or a name in the traces folder",
+        .Run = [this](MConsole& Out, TArrayView<const FString> Arguments)
+        {
+            if (Arguments.IsEmpty())
+            {
+                Out.Print("trace.open needs a file, such as Frames-1-600.mtrace", EConsoleTone::Error);
+                return;
+            }
+            const TResult<void> Opened = FDeveloperTools::OpenTrace(Data, Arguments[0]);
+            Out.Print(Opened.IsOk() ? FString::Format("Showing {}", Arguments[0]) : Opened.GetError().Message, Opened.IsOk() ? EConsoleTone::Success : EConsoleTone::Error);
+            Application.GetUI().FocusPanel(InsightsPanelId);
+        },
+    });
+    Target.RegisterCommand({
+        .Name = "trace.export",
+        .Description = "Write the frames Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto",
+        .Run = [this](MConsole& Out, TArrayView<const FString>)
+        {
+            const TResult<FString> Exported = FDeveloperTools::ExportTrace(Data);
+            Out.Print(Exported.IsOk() ? FString::Format("Exported {}", Exported.GetValue()) : Exported.GetError().Message, Exported.IsOk() ? EConsoleTone::Success : EConsoleTone::Error);
+        },
+    });
+    Target.RegisterCommand({
+        .Name = "trace.live",
+        .Description = "Show the live trace in Insights again",
+        .Run = [this](MConsole&, TArrayView<const FString>)
+        {
+            FDeveloperTools::ShowLiveTrace(Data);
+        },
+    });
 }
 
 void SDeveloperTools::Stop()
@@ -79,6 +138,10 @@ void SDeveloperTools::Stop()
     Application.GetUI().GetPanels().Unregister(StatsPanelId);
     Application.GetUI().GetPanels().Unregister(LogPanelId);
     Application.GetUI().GetPanels().Unregister(InsightsPanelId);
+    for (const FStringView Name : {"trace.save", "trace.open", "trace.export", "trace.live"})
+    {
+        Application.GetConsole().UnregisterCommand(Name);
+    }
     Console.Stop();
     InputPanel.Stop();
     Data.bStarted = false;
@@ -184,7 +247,59 @@ void SDeveloperTools::DrawInsightsPanel()
     {
         FDeveloperTools::ToggleRecording(Data);
     }
-    SUI::Tooltip(View.bRecording ? "Stop keeping frames, to look at them." : "Keep frames again; the newest is shown.");
+    SUI::Tooltip(View.OpenedName.IsEmpty() ? FStringView(View.bRecording ? "Stop keeping frames, to look at them." : "Keep frames again; the newest is shown.") : FStringView("Leave the file and record the live trace again."));
+
+    // The shown frames to a file, a file to show, and a Chrome trace for other viewers
+    SUI::SameLine();
+    if (SUI::Button("Save", EUIButton::Outline, EUIIcon::Save))
+    {
+        const TResult<FString> Saved = FDeveloperTools::SaveTrace(Data);
+        SUI::Notify(Saved.IsOk() ? EUINotify::Success : EUINotify::Error, Saved.IsOk() ? FString::Format("Saved {}", Saved.GetValue()) : Saved.GetError().Message);
+    }
+    SUI::Tooltip("Save the shown frames as an .mtrace file in the traces folder (trace.save)");
+    SUI::SameLine();
+    if (SUI::Button("Open", EUIButton::Outline, EUIIcon::FolderOpen))
+    {
+        SUI::OpenPopupMenu("Insights.Open");
+    }
+    SUI::Tooltip("Show a saved trace instead of the live one (trace.open)");
+    if (SUI::BeginPopupMenu("Insights.Open"))
+    {
+        const TArray<FString> Traces = FDeveloperTools::ListSavedTraces();
+        if (Traces.IsEmpty())
+        {
+            SUI::TextInFont("No saved traces yet: Save keeps one.", EUIFont::Small, EUITone::Faint);
+        }
+        for (const FString& Name : Traces)
+        {
+            if (SUI::MenuItem(Name, "", Name == View.OpenedName))
+            {
+                if (const TResult<void> Opened = FDeveloperTools::OpenTrace(Data, Name); Opened.IsError())
+                {
+                    SUI::Notify(EUINotify::Error, Opened.GetError().Message);
+                }
+            }
+        }
+        SUI::EndPopupMenu();
+    }
+    SUI::SameLine();
+    if (SUI::Button("Export", EUIButton::Outline, EUIIcon::ExternalLink))
+    {
+        const TResult<FString> Exported = FDeveloperTools::ExportTrace(Data);
+        SUI::Notify(Exported.IsOk() ? EUINotify::Success : EUINotify::Error, Exported.IsOk() ? FString::Format("Exported {}: open it in chrome://tracing or Perfetto", Exported.GetValue()) : Exported.GetError().Message);
+    }
+    SUI::Tooltip("Write the shown frames as a Chrome trace, a JSON file that chrome://tracing and Perfetto open (trace.export)");
+    if (!View.OpenedName.IsEmpty())
+    {
+        SUI::SameLine();
+        SUI::Tag(View.OpenedName, EUITone::Accent);
+        SUI::SameLine();
+        if (SUI::Button("Live", EUIButton::Ghost))
+        {
+            FDeveloperTools::ShowLiveTrace(Data);
+        }
+        SUI::Tooltip("Show the live trace again (trace.live)");
+    }
     SUI::SameLine();
     if (View.Selected.Index > 0)
     {
@@ -196,7 +311,19 @@ void SDeveloperTools::DrawInsightsPanel()
     }
     static constexpr FStringView NextHitchLabel = "Next Hitch \xE2\x80\xBA";
     SUI::SameLine();
-    SUI::AlignRight(SUI::GetButtonWidth(NextHitchLabel));
+    SUI::AlignRight(SUI::GetButtonWidth(NextHitchLabel) + SUI::GetFieldHeight() * 2.0f + SUI::GetItemSpacing().X * 3.0f + SUI::Scaled(8.0f));
+    if (SUI::ToolButton("\xE2\x97\x80", EUIIcon::None, EUITone::Muted, SUI::GetFieldHeight()))
+    {
+        FDeveloperTools::SelectNearbyFrame(Data, View, -1);
+    }
+    SUI::Tooltip("Previous frame");
+    SUI::SameLine();
+    if (SUI::ToolButton("\xE2\x96\xB6", EUIIcon::None, EUITone::Muted, SUI::GetFieldHeight()))
+    {
+        FDeveloperTools::SelectNearbyFrame(Data, View, 1);
+    }
+    SUI::Tooltip("Next frame");
+    SUI::SameLine();
     if (SUI::Button(NextHitchLabel, EUIButton::Alert))
     {
         FDeveloperTools::SelectNextHitch(Data, View);

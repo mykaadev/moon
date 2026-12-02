@@ -43,7 +43,11 @@ MAssetManager::MAssetManager(TUniquePtr<MAssetRegistry> InRegistry, MRenderer& I
     : Renderer(InRenderer), Jobs(InJobs), Registry(MoveTemp(InRegistry))
 {
 #if !ENGINE_BUILD_SHIPPING
-    // Files changed by other programs, such as an image editor, reload while the program runs
+    // Files changed by other programs, such as an image editor, reload while the program runs; a program without content has none to watch
+    if (!FFileSystem::IsDirectory(Registry->GetContentDirectory()))
+    {
+        return;
+    }
     if (TResult<TUniquePtr<MFileWatcher>> Created = MFileWatcher::Create(Registry->GetContentDirectory()); Created.IsOk())
     {
         Watcher = Created.StealValue();

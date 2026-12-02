@@ -45,6 +45,7 @@ void MPhysics::Step()
 - Zones nest: a scope inside another scope is drawn one row lower, and its time counts as the parent's child time.
 - The application marks frames (`ENGINE_TRACE_FRAME()`) and records its own zones; game code only adds scopes.
 - `FTrace` keeps the last 600 frames. `SetRecording(false)` freezes them, `ReadFrames(Visitor)` reads them, and `FTrace::ComputeTimers(Frame)` sums the time per zone name: count, inclusive, exclusive (without child zones) and maximum.
+- `MTraceRecording` copies frames out of the trace with names of its own, so they outlive it: `MTraceRecording::Capture()` takes the kept frames, `Save(Path)` writes an `.mtrace` file (binary: the names, then each frame's zones and counters), `MTraceRecording::Open(Path)` reads one back, and `ExportChromeTrace(Path)` writes the JSON that `chrome://tracing` and [Perfetto](https://ui.perfetto.dev) open: frames and zones as complete events in microseconds, counters as counter events. A damaged or foreign file fails with the reason.
 - Any thread can record; the thread that marks frames is thread 0.
 
 [Moon Insights](../Design/Insights.md) explains the plan for the viewer.

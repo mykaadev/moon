@@ -57,7 +57,7 @@ void DrawPlayerPanel()
 ![The Sandbox with its developer overlay](../Images/Sandbox.png)
 
 - The UI draws the panel in a window that can be docked, moved and closed. **Window** in the menu bar lists every panel by group: choosing a closed panel opens it, and choosing an open one brings it to the front. Right-click a tab for **Move to Left**, **Float** and the rest.
-- Where the panels are and which are open is remembered per user, between runs. **Window → Layouts** switches between the presets (Default, Level design, Debug, Minimal) and layouts you save with **Save Layout as…**; [Layouts](../Reference/UI.md#layouts) explains the file. A panel goes to its `DefaultDock` until the user moves it.
+- Where the panels are and which are open is remembered per user, between runs. **Window → Layouts** switches between the presets (Default, Level design, Debug, Minimal, Insights) and layouts you save with **Save Layout as…**; [Layouts](../Reference/UI.md#layouts) explains the file. A panel goes to its `DefaultDock` until the user moves it.
 - `BeginProperties` and `Property` make a two-column grid with striped rows: the label on the left, the next widget on the right. Paths, ids and numbers that people copy go in `TextMono`.
 - Everything stays inside `#if !ENGINE_BUILD_SHIPPING`, so it never ships.
 

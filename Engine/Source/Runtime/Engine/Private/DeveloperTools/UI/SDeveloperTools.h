@@ -42,6 +42,9 @@ private:
     /** Draws the Output Log panel */
     void DrawLogPanel();
 
+    /** Registers the console commands that save, open and export traces */
+    void RegisterTraceCommands();
+
     /** Draws the Insights panel: recording, the frame graph, the timeline and the timers */
     void DrawInsightsPanel();
 

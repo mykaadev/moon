@@ -2,6 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "Application/ApplicationTypes.h"
+#include "Assets/FAssetId.h"
+#include "Input/InputTypes.h"
+#include "Misc/MCommandLine.h"
 
 // The settings an application starts with
 struct FApplicationDesc final

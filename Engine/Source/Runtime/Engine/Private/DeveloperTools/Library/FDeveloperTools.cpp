@@ -4,6 +4,10 @@
 
     #include "Application/MApplication.h"
     #include "DeveloperTools/MLogHistory.h"
+    #include "FileSystem/Library/FFileSystem.h"
+    #include "FileSystem/Library/FPath.h"
+    #include "Platform/Library/FPlatformPaths.h"
+    #include "Profiling/MTraceRecording.h"
     #include "Input/MInput.h"
     #include "Rendering/MRenderer.h"
     #include "UI/MUIContext.h"
@@ -75,10 +79,11 @@ void FDeveloperTools::ClearLog(MLogHistory& History)
 
 FInsightsView FDeveloperTools::GetInsights(const FDeveloperToolsData& Data)
 {
-    // Copy what the panel needs, so the trace is locked only briefly
+    // Copy what the panel needs, so the trace is locked only briefly; an opened file instead of the live trace
     FInsightsView View;
-    View.bRecording = FTrace::IsRecording();
-    FTrace::ReadFrames([&Data, &View](TArrayView<const FTraceFrame> Frames)
+    View.bRecording = Data.Opened.IsValid() ? false : FTrace::IsRecording();
+    View.OpenedName = Data.Opened.IsValid() ? FPath::GetFileName(Data.OpenedPath) : FString();
+    const auto Read = [&Data, &View](TArrayView<const FTraceFrame> Frames)
     {
         const int32 First = FMath::Max(0, Frames.Num() - GraphFrames);
         for (int32 Index = First; Index < Frames.Num(); ++Index)
@@ -97,12 +102,143 @@ FInsightsView FDeveloperTools::GetInsights(const FDeveloperToolsData& Data)
         {
             View.Selected = Frames[Frames.Num() - 1];
         }
-    });
+    };
+    if (Data.Opened.IsValid())
+    {
+        Read(Data.Opened->GetFrames());
+    }
+    else
+    {
+        FTrace::ReadFrames(Read);
+    }
     return View;
+}
+
+TArray<FString> FDeveloperTools::ListSavedTraces()
+{
+    TArray<FString> Names;
+    if (const TResult<FString> Folder = GetTracesDirectory(); Folder.IsOk())
+    {
+        if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder.GetValue()); Files.IsOk())
+        {
+            for (int32 Index = Files->Num() - 1; Index >= 0; --Index)
+            {
+                if ((*Files)[Index].EndsWith(FString::Format(".{}", MTraceRecording::FileExtension)))
+                {
+                    Names.Add(FPath::GetFileName((*Files)[Index]));
+                }
+            }
+        }
+    }
+    return Names;
+}
+
+TResult<FString> FDeveloperTools::GetTracesDirectory()
+{
+    const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+    if (UserData.IsError())
+    {
+        return UserData.GetError();
+    }
+    return FPath::Combine(UserData.GetValue(), "Traces");
+}
+
+TResult<FString> FDeveloperTools::SaveTrace(const FDeveloperToolsData& Data)
+{
+    const TResult<FString> Folder = GetTracesDirectory();
+    if (Folder.IsError())
+    {
+        return Folder.GetError();
+    }
+    if (const TResult<void> Made = FFileSystem::CreateDirectories(Folder.GetValue()); Made.IsError())
+    {
+        return Made.GetError();
+    }
+
+    // Named by the frames it holds, such as Frames-1200-1799.mtrace
+    const MTraceRecording Live = Data.Opened.IsValid() ? MTraceRecording() : MTraceRecording::Capture();
+    const MTraceRecording& Recording = Data.Opened.IsValid() ? *Data.Opened : Live;
+    const TArrayView<const FTraceFrame> Frames = Recording.GetFrames();
+    if (Frames.IsEmpty())
+    {
+        return MakeError("There are no frames to save: record some first.");
+    }
+    const FString Base = FString::Format("Frames-{}-{}", Frames[0].Index, Frames[Frames.Num() - 1].Index);
+    FString Path = FPath::Combine(Folder.GetValue(), FString::Format("{}.{}", Base, MTraceRecording::FileExtension));
+    for (int32 Copy = 2; FFileSystem::Exists(Path); ++Copy)
+    {
+        Path = FPath::Combine(Folder.GetValue(), FString::Format("{} {}.{}", Base, Copy, MTraceRecording::FileExtension));
+    }
+    if (const TResult<void> Saved = Recording.Save(Path); Saved.IsError())
+    {
+        return Saved.GetError();
+    }
+    return Path;
+}
+
+TResult<FString> FDeveloperTools::ExportTrace(const FDeveloperToolsData& Data)
+{
+    // Beside the opened file, or beside a new save of the live trace
+    FString Source = Data.OpenedPath;
+    if (!Data.Opened.IsValid())
+    {
+        const TResult<FString> Saved = SaveTrace(Data);
+        if (Saved.IsError())
+        {
+            return Saved.GetError();
+        }
+        Source = Saved.GetValue();
+    }
+    const TResult<MTraceRecording> Recording = MTraceRecording::Open(Source);
+    if (Recording.IsError())
+    {
+        return Recording.GetError();
+    }
+    const FString Path = FPath::Combine(FPath::GetDirectory(Source), FString::Format("{}.json", FPath::GetBaseFileName(Source)));
+    if (const TResult<void> Exported = Recording->ExportChromeTrace(Path); Exported.IsError())
+    {
+        return Exported.GetError();
+    }
+    return Path;
+}
+
+TResult<void> FDeveloperTools::OpenTrace(FDeveloperToolsData& Data, FStringView Path)
+{
+    FString File(Path);
+    if (!FFileSystem::IsFile(File))
+    {
+        if (const TResult<FString> Folder = GetTracesDirectory(); Folder.IsOk())
+        {
+            File = FPath::Combine(Folder.GetValue(), Path);
+        }
+    }
+    TResult<MTraceRecording> Opened = MTraceRecording::Open(File);
+    if (Opened.IsError())
+    {
+        return Opened.GetError();
+    }
+    Data.Opened = MakeShared<MTraceRecording>(Opened.StealValue());
+    Data.OpenedPath = File;
+    Data.SelectedFrameIndex = 0;
+    return {};
+}
+
+void FDeveloperTools::ShowLiveTrace(FDeveloperToolsData& Data)
+{
+    Data.Opened.Reset();
+    Data.OpenedPath.Clear();
+    Data.SelectedFrameIndex = 0;
 }
 
 void FDeveloperTools::ToggleRecording(FDeveloperToolsData& Data)
 {
+    // From an opened file, back to the live trace, recording
+    if (Data.Opened.IsValid())
+    {
+        ShowLiveTrace(Data);
+        FTrace::SetRecording(true);
+        return;
+    }
     const bool bRecording = FTrace::IsRecording();
     FTrace::SetRecording(!bRecording);
     if (!bRecording)
@@ -137,6 +273,15 @@ void FDeveloperTools::SelectNextHitch(FDeveloperToolsData& Data, const FInsights
     if (const TOptional<uint64> Hitch = Next.IsSet() ? Next : First; Hitch.IsSet())
     {
         SelectFrame(Data, Hitch.GetValue());
+    }
+}
+
+void FDeveloperTools::SelectNearbyFrame(FDeveloperToolsData& Data, const FInsightsView& View, int32 Step)
+{
+    const int32 Place = View.Indices.Find(View.Selected.Index);
+    if (Place != IndexNone && View.Indices.IsValidIndex(Place + Step))
+    {
+        SelectFrame(Data, View.Indices[Place + Step]);
     }
 }
 

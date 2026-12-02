@@ -1,0 +1,52 @@
+#include "Profiling/MTraceRecording.h"
+
+#include <doctest/doctest.h>
+
+// A frame with a zone inside another and a counter, as the trace records them
+static FTraceFrame MakeFrame(uint64 Index, uint64 Start)
+{
+    FTraceFrame Frame;
+    Frame.Index = Index;
+    Frame.StartNanoseconds = Start;
+    Frame.EndNanoseconds = Start + 16'000'000;
+    Frame.Zones.Add({.Name = "Physics.Step", .StartNanoseconds = Start + 2'000'000, .EndNanoseconds = Start + 5'000'000, .Depth = 1, .Thread = 2});
+    Frame.Zones.Add({.Name = "Update", .StartNanoseconds = Start + 1'000'000, .EndNanoseconds = Start + 9'000'000, .Depth = 0, .Thread = 0});
+    Frame.Counters.Add({.Name = "Sprites", .Value = 182.0});
+    return Frame;
+}
+
+TEST_CASE("A trace recording keeps its frames through an .mtrace file, with names of its own")
+{
+    const FTraceFrame Frames[] = {MakeFrame(7, 1'000'000'000), MakeFrame(8, 1'016'000'000)};
+    const MTraceRecording Recording = MTraceRecording::FromFrames(Frames);
+    const TArray<uint8> Bytes = Recording.Write();
+    const TResult<MTraceRecording> Read = MTraceRecording::Read(TArrayView<const uint8>(Bytes.GetData(), Bytes.Num()));
+    REQUIRE(Read.IsOk());
+    const TArrayView<const FTraceFrame> Back = Read->GetFrames();
+    REQUIRE(Back.Num() == 2);
+    CHECK(Back[1].Index == 8);
+    CHECK(Back[1].EndNanoseconds == 1'032'000'000);
+    REQUIRE(Back[0].Zones.Num() == 2);
+    CHECK(FStringView(Back[0].Zones[0].Name) == "Physics.Step");
+    CHECK(Back[0].Zones[0].Thread == 2);
+    CHECK(Back[0].Zones[0].Name != Frames[0].Zones[0].Name);
+    CHECK(FStringView(Back[1].Counters[0].Name) == "Sprites");
+    CHECK(Back[1].Counters[0].Value == 182.0);
+
+    // Damaged or foreign bytes fail with a reason
+    TArray<uint8> Cut = Recording.Write();
+    Cut.SetNum(Cut.Num() - 5);
+    CHECK(MTraceRecording::Read(TArrayView<const uint8>(Cut.GetData(), Cut.Num())).GetError().Message.Contains("cut short"));
+    const uint8 Foreign[] = {'P', 'N', 'G', 0, 0, 0, 0, 0, 1};
+    CHECK(MTraceRecording::Read(Foreign).IsError());
+}
+
+TEST_CASE("A trace recording exports Chrome trace events: the frames and zones in microseconds, and the counters")
+{
+    const FTraceFrame Frames[] = {MakeFrame(7, 1'000'000'000)};
+    const FString Json = MTraceRecording::FromFrames(Frames).WriteChromeTrace();
+    CHECK(Json.StartsWith("{\"traceEvents\":["));
+    CHECK(Json.Contains("\"name\":\"Physics.Step\",\"ph\":\"X\",\"ts\":2000,\"dur\":3000"));
+    CHECK(Json.Contains("\"name\":\"Sprites\",\"ph\":\"C\""));
+    CHECK(Json.Contains("\"name\":\"Frame 7\""));
+}
