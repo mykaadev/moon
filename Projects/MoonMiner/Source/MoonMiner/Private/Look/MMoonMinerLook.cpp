@@ -20,7 +20,7 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     Camera.Local.Location = Look.bFollowShip ? FTopDownPlane::FromPlane(Ship.Position) : FVector::Zero();
     Camera.bTeleport = Look.bCameraJump;
     Look.bCameraJump = false;
-    Look.Camera.Get<FCameraComponent>().ViewSize = Look.ViewSize;
+    Look.Camera.Get<FCameraComponent>().ViewSize = Look.ViewSize * (Look.bFollowShip && !Look.SpeedZoom.Keys.IsEmpty() ? Look.SpeedZoom.Evaluate(Ship.Velocity.Length()) : 1.0f);
 
     Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;
     Look.Flame.Get<FSpriteComponent>().bVisible = Look.bShowFlame && Ship.bThrusting;

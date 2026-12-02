@@ -50,6 +50,9 @@ struct FMoonMinerLookState final
     /** How much of the world fits on the short side of the screen, in centimeters */
     float ViewSize = 3200.0f;
 
+    /** The view size times this, by the ship's speed, while the camera follows the ship */
+    FCurve SpeedZoom{};
+
     /** True when the camera must jump to its place instead of gliding there */
     bool bCameraJump = true;
 

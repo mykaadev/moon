@@ -127,6 +127,7 @@ Every entry has the same fields.
 - **Depends on:** a `FCurve` type in Core, reflected so it saves as property text; a property kind for curves in Details; the UI layer's canvas.
 - **Rough size:** M (type, widget, Details row, asset); L with multi-curve editing and timelines.
 - **Suggested roadmap step:** 6, among the asset editors; the `FCurve` type can come earlier, with the tween library.
+- **Built:** `FCurve` in Core, the `Curve` property kind, and the curve editor as a Details field (`SUI::CurveField`); Moon Miner's view widens with speed through one. Not yet: several curves on one graph, dragged tangents, curve assets.
 
 ### Sprite flipbook animation
 

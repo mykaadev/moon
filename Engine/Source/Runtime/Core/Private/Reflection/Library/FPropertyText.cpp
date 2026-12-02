@@ -98,6 +98,12 @@ public: // Functions
                 return {};
             }
             return MakeError("{} must be {} id in quotes, such as \"8cf913e2-72b4-4c3a-9218-093f128ead01\".", Key, Property.Kind == EPropertyKind::AssetId ? "an asset" : "an entity");
+        case EPropertyKind::Curve:
+            if (const std::optional<std::string> Read = Node.value_exact<std::string>(); Read && Property.FromText != nullptr && Property.FromText(Value, FStringView(*Read)))
+            {
+                return {};
+            }
+            return MakeError("{} must be a curve in quotes, keys of time, value, two slopes and a mode, such as \"0 1 0 0 cubic; 800 0.25 0 0 linear\".", Key);
         case EPropertyKind::Enum:
             if (const std::optional<std::string> Read = Node.value_exact<std::string>())
             {
@@ -255,6 +261,7 @@ FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Val
     }
     case EPropertyKind::AssetId:
     case EPropertyKind::EntityRef:
+    case EPropertyKind::Curve:
         return Quote(Property.ToText != nullptr ? Property.ToText(Value) : FString());
     case EPropertyKind::Enum:
     {

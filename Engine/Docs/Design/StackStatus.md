@@ -75,7 +75,7 @@ Each line is one piece of the stack.
 - [ ] **Background tasks with progress** (`FUITask`) · engine: no · editor: no · Moon Miner: n/a · docs: [UI Framework](UIFramework.md#what-comes-next)
 - [ ] **Step 1.5 exit test**: the layouts used in a long working session · engine: built, test pending · docs: [roadmap](EngineGuide.md#14-roadmap)
 - [ ] **Keyboard focus order per panel** (accessibility) · engine: partial (scale and contrast only) · editor: partial · docs: [UI](../Reference/UI.md#keyboard-and-focus)
-- [ ] **Curve editor widget** · engine: no · editor: no · Moon Miner: no · docs: [catalogue](FeatureCatalogue.md#curve-editor)
+- [x] **Curve editor widget** · engine: yes (`FCurve`) · editor: yes (a Details field) · Moon Miner: yes (the view widens with speed) · docs: [Core utilities](../Reference/CoreUtilities.md#fcurve), [UI](../Reference/UI.md)
 - [ ] **Node graph widget** · engine: no · editor: no · Moon Miner: n/a · docs: [catalogue](FeatureCatalogue.md#node-graph-material-editor)
 
 ## World and gameplay framework
@@ -172,7 +172,7 @@ Each line is one piece of the stack.
 ## Animation and tweening
 
 - [ ] **Tween library** (easing, sequences, timelines) · engine: no · editor: no · Moon Miner: no · docs: [catalogue](FeatureCatalogue.md#tween-library)
-- [ ] **Curves and the curve editor** · engine: no · editor: no · docs: [catalogue](FeatureCatalogue.md#curve-editor)
+- [x] **Curves and the curve editor** · engine: yes · editor: yes · docs: [Core utilities](../Reference/CoreUtilities.md#fcurve); several curves on one graph and curve assets wait
 - [ ] **Sprite flipbooks** · engine: no · editor: no (FlipbookEditor board) · docs: [catalogue](FeatureCatalogue.md#sprite-flipbook-animation)
 - [ ] **Skeletal animation** · engine: no · docs: [catalogue](FeatureCatalogue.md#skeletal-animation)
 

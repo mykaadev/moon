@@ -147,6 +147,7 @@ Call widgets every frame, from `OnUpdate`. A widget that changes a value returns
 | `TextField(Id, Value, Hint, Font, Tone)`, `SearchBox(Id, Text, Hint)` | an `FString`; up to 1023 bytes. The tone colors the text, and `Error` also the border |
 | `CommandField(Id, Value, Hint, bFocus, OnKey)` | a monospace line for typed commands, without a frame; returns `Submitted` (Enter) or `Cancelled` (Escape); `OnKey` gets Tab, Up and Down and can replace the text |
 | `DragFloat(Id, Value, {.Min, .Max, .Speed, .Unit, .Decimals})` | drag, or double-click to type |
+| `CurveField(Id, Curve, Width)` | an [`FCurve`](CoreUtilities.md#fcurve) as a small graph; a click opens the curve editor: double-click adds a key, a drag moves one, a right-click sets its mode (constant, linear, cubic), smooths or deletes it; the chosen key's time and value can be typed; Line, Ease and Flat replace the curve with a common shape over its range |
 | `SetNextWidth(Width)` | the width of the next field; negative leaves that much room on the right |
 | `GetButtonWidth(Label, Icon)`, `GetFieldHeight(Font)` | the width a button will take and the height of a field, for laying out rows |
 

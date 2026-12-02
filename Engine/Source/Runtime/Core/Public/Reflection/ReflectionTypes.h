@@ -25,6 +25,7 @@ enum class EPropertyKind : uint8
     AssetId,   // FAssetId, the identity of an asset
     EntityRef, // FEntityRef, an entity of the same world, by its id
     Enum,      // an enum: one of its named values
+    Curve,     // FCurve, a value that changes over a range
     Struct,    // a type with properties of its own
 };
 

@@ -164,6 +164,9 @@ public: // Functions
     /** Draws a color as a swatch, which opens a picker, and its "#RRGGBBAA" text, which can be typed. True in the frame it changes */
     static bool ColorHexField(FStringView Id, FColor& Value);
 
+    /** Draws a curve as a small graph Width pixels wide, which opens a curve editor: double-click adds a key, a drag moves one, a right-click changes its mode or deletes it. True in the frame the curve changes */
+    static bool CurveField(FStringView Id, struct FCurve& Value, float Width);
+
     /** Draws a slider from Min to Max with the value on it, Decimals digits after the point. True in the frame it changes */
     static bool SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals = 2);
 

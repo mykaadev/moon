@@ -1,5 +1,7 @@
 #include "Common/UI/SPropertyGrid.h"
 
+#include "Math/FCurve.h"
+
 #include "Common/Library/FProperties.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -145,6 +147,11 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     {
         FColor Edited = *static_cast<FColor*>(Row.Value);
         return SUI::ColorHexField(Id, Edited) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+    }
+    case EPropertyKind::Curve:
+    {
+        FCurve Edited = *static_cast<FCurve*>(Row.Value);
+        return SUI::CurveField(Id, Edited, Width) && FProperties::Write(Row.Value, MoveTemp(Edited), BeforeWrite);
     }
     case EPropertyKind::Enum:
     case EPropertyKind::AssetId:

@@ -61,6 +61,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
                 Look.Camera = Camera;
                 FlyingViewSize = View.FlyingViewSize;
                 TitleViewSize = View.TitleViewSize;
+                Look.SpeedZoom = View.SpeedZoom;
             }
         });
     if (!Look.Camera.IsValid())

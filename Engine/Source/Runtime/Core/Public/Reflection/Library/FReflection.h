@@ -96,6 +96,8 @@ public: // Functions
             return "Entity reference";
         case EPropertyKind::Enum:
             return "Enum";
+        case EPropertyKind::Curve:
+            return "Curve";
         case EPropertyKind::Struct:
             return "Struct";
         }

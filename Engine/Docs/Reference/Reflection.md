@@ -46,6 +46,7 @@ struct MSTRUCT(DisplayName("Health")) FHealthComponent final
 | `AssetId` | `FAssetId` | the asset's file name, and a menu of the project's assets |
 | `EntityRef` | [`FEntityRef`](Scenes.md#entity-ids-and-references) | the entity's name, and a menu of the world's entities |
 | `Enum` | any `enum class` | the value's name with spaces ("Very Large"), and a menu of the enum's values |
+| `Curve` | [`FCurve`](CoreUtilities.md#fcurve) | a small graph of the curve, which opens the curve editor |
 | `Struct` | a struct with properties of its own, such as `FTransform` | its properties, indented |
 
 `MPROPERTY` on a member of any other type stops the build with a message. A module can add a value type by specializing `TPropertyKind`, as the asset module does for `FAssetId`; a type whose kind the engine cannot write by itself also gives `ToText` and `FromText`:
@@ -104,6 +105,7 @@ Only the values that differ from the type's defaults are written, one line each,
 | `Rotation` | the quaternion: `[X, Y, Z, W]` |
 | `Color` | `"#RRGGBBAA"` |
 | `AssetId`, `EntityRef` | the GUID text; an empty reference is `""` |
+| `Curve` | the keys in quotes, each "time value arrive-slope leave-slope mode", separated by `;`: `"0 1 0 0 cubic; 800 0.25 0 0 linear"` |
 | `Enum` | the value's name in quotes: `"Large"`. A number is read too; a name the enum does not have fails and lists the names |
 
 | Call | Does |

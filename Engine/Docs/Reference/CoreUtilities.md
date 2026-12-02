@@ -239,6 +239,7 @@ A job's work must touch only its own items, or data it locks. The rules that kee
 | `FRotator` | a rotation as people write it: `Pitch`, `Yaw`, `Roll` in degrees (Roll about X, Pitch about Y, Yaw about Z, applied in that order); `ToQuat()`, `GetForward()`, `NormalizeAxis` |
 | `FQuat` | a rotation for runtime code: `FromAxisAngle`, `*` (applies the right one first), `RotateVector`, `Inverse`, `Slerp`, `ToRotator()` |
 | `FTransform` | location, rotation and scale: `TransformPosition`, `Local * Parent` gives the world transform, `GetRelativeTo`, `Blend` |
+| `FCurve` | a value that changes over a range, set by people: keys of time and value joined by constant, linear or cubic segments ([curves](#fcurve)) |
 | `FColor` | 8-bit RGBA color: `FromHex(0x86A9F4)` reads colors as design documents write them; `FromHsv(Hue, Saturation, Value)` makes heat colors; `WithAlpha`, `Lerp`; `GetContrastRatio(A, B)` gives the WCAG contrast (text needs 4.5) |
 
 Vectors support `+ - * /`, `DotProduct`, `Length`, `GetSafeNormal()` (zero for a zero vector instead of dividing by zero), `Equals(Other, Tolerance)`. `FVector2` also has `Distance`, `DistanceSquared`, and angles: `FromAngle(Radians)` (a unit vector), `GetAngle()` and `Rotated(Radians)`. Angles turn counterclockwise from +X when Y points up, as in the 2D world.
@@ -254,6 +255,16 @@ Random.Reset();                                            // replay from the se
 ```
 
 It uses SplitMix64, a small, fast generator with a fixed definition, so a saved seed replays the same level, run or test on every compiler. Use one stream for each thing that must replay on its own, such as one per level. It is not for security.
+
+### `FCurve`
+
+```cpp
+FCurve Thrust = FCurve::MakeLine(0.0f, 1.0f, 800.0f, 0.25f);   // 1 at speed 0, down to 0.25 at 800
+const float Strength = Thrust.Evaluate(Speed);                   // flat beyond the ends
+Thrust.AddKey(400.0f, 0.9f);                                     // in order, with smooth slopes
+```
+
+A curve is a list of `FCurveKey`s sorted by `Time`, each with a `Value`, the slopes it arrives and leaves with, and the `ECurveMode` of the segment after it: `Constant` keeps the value, `Linear` draws a line, `Cubic` a smooth curve shaped by the slopes (Hermite). Before the first key the curve holds the first value, after the last the last; without keys it is 0. `MoveKey` and `RemoveKey` keep the keys in order, `SmoothKey` gives a key its neighbours' slope, and `GetRange` the keys' extent. As a [reflected property](Reflection.md#what-a-property-may-hold) it shows as a small graph in Details that opens the curve editor, and saves as one line of text: `"0 1 0 0 linear; 800 0.25 0 0 linear"`, time, value, the two slopes and the mode for each key.
 
 **2D world space:** +X right, +Y up, one unit is one centimeter. [`FCamera2D`](EngineModule.md#fcamera2d) maps it to the screen.
 
