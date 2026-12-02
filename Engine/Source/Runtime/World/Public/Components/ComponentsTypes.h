@@ -9,3 +9,10 @@ enum class EScenePlane : uint8
     Side,    // the world's YZ plane, seen from the front
 };
 
+// How a scene orders sprites of the same draw order
+enum class ESpriteSort : uint8
+{
+    DrawOrder,          // the draw order alone: of equal ones, those that share a texture together, then the older first
+    DrawOrderThenHeight, // then lower on the screen on top, as in a top-down role-playing game
+};
+

@@ -132,7 +132,7 @@ Each line is one piece of the stack.
 - [x] **Text from TrueType fonts** (stb_truetype glyph atlas) · engine: yes · editor: n/a (the editor uses the UI fonts) · Moon Miner: yes (HUD) · docs: [Engine Module](../Reference/EngineModule.md#mtexture-and-mfont)
 - [x] **`FCamera2D`** · engine: yes · editor: yes · Moon Miner: yes · docs: [Engine Module](../Reference/EngineModule.md#fcamera2d)
 - [x] **World renderer** (sprites sorted by draw order, then by entity) · engine: yes · editor: yes · Moon Miner: yes · docs: [World](../Reference/World.md#drawing-sprites-and-cameras)
-- [ ] **Draw batching** · engine: no · docs: [Engine Guide](EngineGuide.md#renderer)
+- [x] **Draw batching** and sprite sorting (draw order, then height or texture) · engine: yes (`FSpriteBatches`, one call per run of a texture) · docs: [World](../Reference/World.md#drawing-sprites-and-cameras)
 - [ ] **Sprite sheets and slicing** · engine: no · editor: no (SpriteEditor board) · docs: [The editor, step 6](Editor.md#passes)
 - [x] **Sprite flipbook animation** · engine: yes · editor: Details only (the FlipbookEditor board waits) · Moon Miner: yes (the ship's flame) · docs: [Flipbooks](../Reference/Flipbooks.md)
 - [ ] **Tilemaps** · engine: no · editor: no (TilemapEditor board) · docs: [catalogue](FeatureCatalogue.md#tilemaps)

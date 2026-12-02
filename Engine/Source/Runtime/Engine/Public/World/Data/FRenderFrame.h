@@ -8,13 +8,13 @@
 struct FRenderSprite final
 {
     /** The texture */
-    FAssetId Texture;
+    FAssetId Texture{};
 
     /** The middle of the sprite, in centimeters on the 2D plane */
-    FVector2 Center;
+    FVector2 Center{};
 
     /** The size, in centimeters, with the entity's scale */
-    FVector2 Size;
+    FVector2 Size{};
 
     /** The facing, in radians counterclockwise from the screen's right */
     float Angle = 0.0f;

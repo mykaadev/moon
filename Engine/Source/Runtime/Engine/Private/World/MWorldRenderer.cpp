@@ -1,12 +1,12 @@
 #include "World/MWorldRenderer.h"
 
-#include "World/Data/FRenderFrame.h"
-
 #include "Assets/MAssetManager.h"
+#include "Debug/MDebugDraw.h"
 #include "Rendering/FCamera2D.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
-#include "Debug/MDebugDraw.h"
+#include "World/Data/FRenderFrame.h"
+#include "World/Library/FSpriteBatches.h"
 #include "World/Library/FTopDownPlane.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
@@ -33,13 +33,29 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
 
 void MWorldRenderer::DrawSprites(const FRenderFrame& Frame, MRenderer& Renderer)
 {
-    for (const FRenderSprite& Sprite : Frame.Sprites)
+    // Each run of sprites that share a texture is one call: their triangles, with their tints and regions in the corners
+    const TArray<FSpriteBatch> Batches = FSpriteBatches::MakeBatches(Frame.Sprites);
+    const FCamera2D Camera = Renderer.GetCamera();
+    const FVector2 OutputSize = Renderer.GetOutputSize();
+    TArray<FRenderVertex> Vertices;
+    TArray<int32> Indices;
+    for (const FSpriteBatch& Batch : Batches)
     {
-        if (const MTexture* const Texture = FindTexture(Sprite.Texture))
+        const MTexture* const Texture = FindTexture(Batch.Texture);
+        if (Texture == nullptr)
         {
-            Renderer.DrawSprite(*Texture, Sprite.Center, Sprite.Size, Sprite.Angle, Sprite.Tint, Sprite.RegionPosition, Sprite.RegionSize);
+            continue;
         }
+        Vertices.SetNum(0);
+        Indices.SetNum(0);
+        for (int32 Index = Batch.First; Index < Batch.First + Batch.Count; ++Index)
+        {
+            FSpriteBatches::AddQuad(Vertices, Indices, Frame.Sprites[Index], Camera, OutputSize, Texture->GetSize());
+        }
+        Renderer.DrawTriangles(Texture, Vertices, Indices);
     }
+    ENGINE_TRACE_COUNTER("Render.Sprites", Frame.Sprites.Num());
+    ENGINE_TRACE_COUNTER("Render.SpriteBatches", Batches.Num());
 }
 
 const MTexture* MWorldRenderer::FindTexture(FAssetId Id)

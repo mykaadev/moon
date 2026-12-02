@@ -3,6 +3,7 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "Scenes/Library/FScene.h"
 #include "World/Library/FTopDownPlane.h"
 #include "World/MWorld.h"
 
@@ -22,7 +23,10 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
         }
     });
 
-    // The sprites, sorted by draw order; of equal ones, by entity, so the order is the same every frame
+    // The sprites, sorted by draw order; of equal ones, as the scene's sort says, then those that
+    // share a texture together, so they draw in one batch, then by entity, the same every frame
+    const MEntity Settings = FScene::FindSettings(World);
+    const bool bByHeight = Settings.IsValid() && Settings.Has<FSceneSettingsComponent>() && Settings.Get<FSceneSettingsComponent>().SpriteSort == ESpriteSort::DrawOrderThenHeight;
     struct FSortedSprite final
     {
         /** The sprite as it is drawn */
@@ -51,9 +55,21 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
             .DrawOrder = Sprite.DrawOrder,
             .Number = Entity.GetNumber()});
     });
-    Sorted.Sort([](const FSortedSprite& Left, const FSortedSprite& Right)
+    Sorted.Sort([bByHeight](const FSortedSprite& Left, const FSortedSprite& Right)
     {
-        return Left.DrawOrder != Right.DrawOrder ? Left.DrawOrder < Right.DrawOrder : Left.Number < Right.Number;
+        if (Left.DrawOrder != Right.DrawOrder)
+        {
+            return Left.DrawOrder < Right.DrawOrder;
+        }
+        if (bByHeight && Left.Sprite.Center.Y != Right.Sprite.Center.Y)
+        {
+            return Left.Sprite.Center.Y > Right.Sprite.Center.Y;
+        }
+        if (Left.Sprite.Texture != Right.Sprite.Texture)
+        {
+            return Left.Sprite.Texture.GetTypeHash() < Right.Sprite.Texture.GetTypeHash();
+        }
+        return Left.Number < Right.Number;
     });
     Frame.Sprites.Reserve(Sorted.Num());
     for (const FSortedSprite& Entry : Sorted)

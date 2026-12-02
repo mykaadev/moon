@@ -259,7 +259,7 @@ A plugin (later) is a package of optional modules with a TOML descriptor, regist
 
 The renderer consumes data extracted from the world; it never edits entities. Backend types stay private.
 
-Now: SDL's 2D renderer with rectangles, PNG textures, world-space sprites through `FCamera2D`, text from a TrueType glyph atlas, and ImGui. Next: draw sorting and batching. The SDL path and `FCamera2D` are stand-ins: the step 7 renderer has one camera with a view and a projection (perspective or orthographic), and draws 2D scenes as flat quads with it, sorted by view depth and then by sorting layer. For 3D, the renderer is our own, on SDL_GPU (decided 2026-12-01): SDL_GPU is the thin layer over Vulkan, Direct3D 12 and Metal, as an RHI is, and the renderer above it owns the frame: physically based materials, lights and shadows, post-processing. Shaders are written once in Slang and compiled offline to SPIR-V, DXIL and Metal.
+Now: SDL's 2D renderer with rectangles, PNG textures, world-space sprites through `FCamera2D`, text from a TrueType glyph atlas, ImGui, sprites sorted by draw order and drawn in one call per run of a texture ([World](../Reference/World.md#drawing-sprites-and-cameras)). The SDL path and `FCamera2D` are stand-ins: the step 7 renderer has one camera with a view and a projection (perspective or orthographic), and draws 2D scenes as flat quads with it, sorted by view depth and then by sorting layer. For 3D, the renderer is our own, on SDL_GPU (decided 2026-12-01): SDL_GPU is the thin layer over Vulkan, Direct3D 12 and Metal, as an RHI is, and the renderer above it owns the frame: physically based materials, lights and shadows, post-processing. Shaders are written once in Slang and compiled offline to SPIR-V, DXIL and Metal.
 
 ### Physics
 
