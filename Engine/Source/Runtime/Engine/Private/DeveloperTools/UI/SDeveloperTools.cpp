@@ -518,18 +518,14 @@ void SDeveloperTools::DrawTimeline(const FTraceFrame& Frame)
             Canvas.StrokeRect(Min, Max, Colors.Accent, SUI::Scaled(1.5f), SUI::Scaled(2.0f));
         }
 
-        // The label shows only when all of it fits: the name alone, or the name and the time
+        // The name and the time when they fit; otherwise the name, cut where the bar ends, on any bar a few pixels wide
         const float Milliseconds = static_cast<float>(Zone.EndNanoseconds - Zone.StartNanoseconds) / 1.0e6f;
         const FString Label = FString::Format("{}  {}", Name, FDeveloperTools::FormatMilliseconds(Milliseconds));
         const float Room = Max.X - Min.X - SUI::Scaled(8.0f);
-        const FVector2 TextPosition{Min.X + SUI::Scaled(4.0f), Min.Y + (ZoneHeight - SUI::GetLineHeight(EUIFont::Small)) * 0.5f};
-        if (SUI::MeasureText(Label, EUIFont::Small) <= Room)
+        if (Room >= SUI::Scaled(6.0f))
         {
-            Canvas.Text(TextPosition, Label, Colors.Text);
-        }
-        else if (SUI::MeasureText(Name, EUIFont::Small) <= Room)
-        {
-            Canvas.Text(TextPosition, Name, Colors.Text);
+            const FVector2 TextPosition{Min.X + SUI::Scaled(4.0f), Min.Y + (ZoneHeight - SUI::GetLineHeight(EUIFont::Small)) * 0.5f};
+            Canvas.TextInBox(TextPosition, {Max.X - SUI::Scaled(4.0f), Max.Y}, SUI::MeasureText(Label, EUIFont::Small) <= Room ? FStringView(Label) : Name, Colors.Text);
         }
         if (Canvas.IsHovered() && Mouse.X >= Min.X && Mouse.X <= Max.X && Mouse.Y >= Min.Y && Mouse.Y <= Max.Y)
         {

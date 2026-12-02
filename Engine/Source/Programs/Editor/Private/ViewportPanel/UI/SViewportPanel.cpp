@@ -145,8 +145,8 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         DrawPlayOverlay(Canvas, Size);
     }
 
-    // A press makes the pane the active one, which takes the mouse's work and the keys
-    if (Canvas.WasPressed())
+    // A press, or the wheel, makes the pane under the mouse the active one, which takes the mouse's work and the keys
+    if (Canvas.WasPressed() || (Canvas.IsHovered() && Canvas.GetWheel() != 0.0f))
     {
         FViewport::ActivatePane(Data, Index);
     }
@@ -564,11 +564,13 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         const SUIFontScope Small(EUIFont::MonoSmall);
         Canvas.Text({LabelMin.X + LabelWidth + SUI::Scaled(8.0f), FMath::Round(LabelMin.Y + (LabelHeight - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f)}, FViewport::GetMoveHint(Data), Colors.TextFaint);
     }
+    // Each pane has its own view menu, which changes that pane's camera
+    const FString MenuId = FString::Format("Viewport.Views{}", Data.CurrentPane);
     if (bLabelHovered && Canvas.WasClicked())
     {
-        SUI::OpenPopupMenu("Viewport.Views");
+        SUI::OpenPopupMenu(MenuId);
     }
-    if (SUI::BeginPopupMenu("Viewport.Views"))
+    if (SUI::BeginPopupMenu(MenuId))
     {
         DrawMenu(FViewport::BuildViewMenu(Data));
         SUI::EndPopupMenu();
