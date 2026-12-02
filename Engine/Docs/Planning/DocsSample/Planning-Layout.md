@@ -4,32 +4,51 @@
 Engine/Docs/
 ├─ README.md          the index: one screen
 ├─ Guides/            about 10 short tasks, each 1–2 screens
-├─ Reference/         one page per system, each 1–2 screens
+├─ Reference/         one page per system, each 1–2 screens, with fresh screenshots
 └─ Planning/          yours
-   ├─ Roadmap.md      the phases and steps, a box each
-   ├─ Backlog.md      one line per item: what, and why it waits
-   ├─ Decisions.md    one line per decision: date, choice, reason
-   └─ UI/             the design boards, as they are
+   ├─ Roadmap.md      the phases: a table of features each, with checkmarks
+   ├─ Backlog.md      one table: what, why it waits, what it needs
+   ├─ Decisions.md    one table: date, choice, reason
+   └─ UI/             the design boards, kept matching the built UI
 ```
 
 **Deleted:**
 - Research/: Tech Stack Evaluation and Feature Catalogue, 24,000 words.
-- Stack Status: its open items move into the Roadmap.
+- Stack Status: its open items move into the Roadmap's tables.
 - Engine Guide: its principles go into the README, and its roadmap into Roadmap.md.
-- Decisions/*: each page becomes a few lines in Decisions.md.
+- Decisions/*: each page becomes a few rows in Decisions.md.
 - A Trip to the Moon.
 
 ## Roadmap.md would read
 
-**Phase 2: Finish behaviors**
-- [ ] Behaviors in Details: the Enabled switch in the header, components then behaviors, Behaviors in **Add**
-- [ ] `OnValidate`; subsystem settings in Project and World Settings
-- [ ] Behaviors read input
-- [ ] Events on components (touch, sensors), unbound automatically
-- [ ] References to behaviors; two behaviors of one type on an entity
+✅ done · ⬜ to do · ➖ not needed
 
-**Phase 3: Moon Miner on behaviors**
-- [ ] …
+### Phase 2: Finish behaviors
+
+| # | Feature | Needs | Engine | Editor | Moon Miner | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | Behaviors on entities, with their life | reflection | ✅ | ✅ | ⬜ | ✅ | ⬜ |
+| 2.2 | Behavior blocks in Details: Enabled in the header, components first, Behaviors in **Add** | 2.1 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| 2.3 | `OnValidate` | 2.1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 2.4 | Subsystem settings | reflection | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 2.5 | Behaviors read input | input actions | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| 2.6 | Events on components (touch, sensors), unbound automatically | 2D physics | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| 2.7 | References to behaviors; two of one type on an entity | 2.1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+
+### Phase 3: Moon Miner on behaviors
+
+| # | Feature | Needs | Engine | Editor | Moon Miner | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3.1 | The ship's controller | 2.5 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 3.2 | Rocks, debris and base; Rock nests Crystal | 2.6 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| … | | | | | | | |
+
+## Backlog.md would read
+
+| Item | Why it waits | Needs |
+| --- | --- | --- |
+| Tilemaps and the tilemap editor | no game needs one yet | sprite sheets |
+| Players rebinding controls | no menu for it yet | a user layer for input files |
 
 ## Decisions.md would read
 

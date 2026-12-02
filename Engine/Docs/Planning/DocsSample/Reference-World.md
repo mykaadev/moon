@@ -12,9 +12,6 @@ World
 └─ Camera   Transform · Camera
 ```
 
-The world also has **subsystems**: managers there is one of, such as the physics or a score keeper.
-?issue: why are we talking about  something and we do not show it right away? like if we are talking about behavior and then subsystems the enxt example should be a subsystem, otherwise the reader gets lost
-
 ## A behavior
 
 ```cpp
@@ -58,12 +55,14 @@ Each behavior runs in a **tick group**, which sets when in the step it runs: `Pr
 
 ## A subsystem
 
+Some things belong to the whole game rather than to one entity: the physics, a score keeper, a spawner. Each is a **subsystem**, a manager there is one of, found by its type:
+
 ```cpp
 World.AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics);   // lives as long as the world
 MScoreKeeper* Score = World.GetSubsystem<MScoreKeeper>();
 ```
 
-Use a subsystem for what belongs to the whole game rather than to one entity. One added to `Application.GetSession()` survives when the world is replaced, such as when Play stops in the editor.
+One added to `Application.GetSession()` instead survives when the world is replaced, such as when Play stops in the editor.
 
 ## How it is stored
 
