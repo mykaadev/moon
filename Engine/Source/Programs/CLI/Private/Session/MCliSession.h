@@ -46,8 +46,6 @@ private:
     /** Every command by category, or one command's inputs */
     [[nodiscard]] FString Help(FStringView Id) const;
 
-    /** Text as a JSON string, with quotes */
-    [[nodiscard]] static FString Quote(FStringView Text);
 
     /** Prints a command's result: as text, errors on standard error, or as one JSON object per line */
     void Print(FStringView Line, bool bOk, FStringView Message, FStringView Entity) const;

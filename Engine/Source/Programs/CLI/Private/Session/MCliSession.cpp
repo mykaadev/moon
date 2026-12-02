@@ -1,5 +1,7 @@
 #include "Session/MCliSession.h"
 
+#include "Json/Library/FJsonWriter.h"
+
 static constexpr FLogCategory LogCli{"CLI"};
 
 MCliSession::MCliSession(FStringView InContentDirectory, FStringView InProjectFile, bool bInJson)
@@ -132,40 +134,16 @@ FString MCliSession::Help(FStringView Id) const
     return FString::Join(Lines, "\n");
 }
 
-FString MCliSession::Quote(FStringView Text)
-{
-    FString Out("\"");
-    for (int32 Index = 0; Index < Text.Len(); ++Index)
-    {
-        const char Character = Text[Index];
-        switch (Character)
-        {
-        case '"':
-            Out.Append("\\\"");
-            break;
-        case '\\':
-            Out.Append("\\\\");
-            break;
-        case '\n':
-            Out.Append("\\n");
-            break;
-        case '\t':
-            Out.Append("\\t");
-            break;
-        default:
-            Out.Append(FStringView(&Character, 1));
-            break;
-        }
-    }
-    Out.Append("\"");
-    return Out;
-}
-
 void MCliSession::Print(FStringView Line, bool bOk, FStringView Message, FStringView Entity) const
 {
     if (bJson)
     {
-        const FString Json = FString::Format("{{\"command\":{},\"ok\":{},\"message\":{}{}}}", Quote(Line), bOk ? "true" : "false", Quote(Message), Entity.IsEmpty() ? FString() : FString::Format(",\"entity\":{}", Quote(Entity)));
+        TArray<FJsonField> Fields = {{"command", FJsonWriter::String(Line)}, {"ok", FJsonWriter::Bool(bOk)}, {"message", FJsonWriter::String(Message)}};
+        if (!Entity.IsEmpty())
+        {
+            Fields.Add({"entity", FJsonWriter::String(Entity)});
+        }
+        const FString Json = FJsonWriter::Object(Fields);
         std::fprintf(stdout, "%s\n", Json.GetCStr());
         std::fflush(stdout);
         return;

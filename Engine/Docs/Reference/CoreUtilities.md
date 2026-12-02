@@ -149,6 +149,17 @@ Text += FTomlWriter::Line("Recent", FTomlWriter::Strings(RecentFiles));
 | `Line(Key, Value)` | `Key = Value`, with the key quoted only when it needs it |
 | `String(Text)`, `Integer(Value)`, `Bool(bValue)`, `Strings(Values)` | values: strings in double quotes with escapes, numbers, `true` or `false`, and arrays of strings |
 
+## Writing JSON: `FJsonWriter`
+
+JSON for tools and agents (the [CLI](CLI.md)'s `-Json` results, and later the test reporter, trace exports and the MCP adapter) is written on one line by one writer. Values are written first, then put into arrays and objects:
+
+```cpp
+const TArray<FJsonField> Fields = {{"command", FJsonWriter::String(Line)}, {"ok", FJsonWriter::Bool(bOk)}};
+const FString Json = FJsonWriter::Object(Fields);
+```
+
+`String` escapes quotes, backslashes and every control character; `Number` writes the shortest text that reads back the same, and `null` for a value JSON cannot hold. A JSON reader comes with the MCP adapter.
+
 ## GUIDs: `FGuid`
 
 128-bit identifiers that are unique without any central registry. Used for [project ids](ProjectsAndLauncher.md#the-project-file) and [asset ids](Assets.md#asset-ids-fassetid) now, and later for scene objects.
