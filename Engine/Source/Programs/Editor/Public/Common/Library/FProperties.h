@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Common/Data/PropertyGridData.h"
+#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
 
 // The property grid's library: which properties of a reflected struct show and in which rows,

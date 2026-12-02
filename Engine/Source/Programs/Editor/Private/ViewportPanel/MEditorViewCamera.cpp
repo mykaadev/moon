@@ -1,4 +1,4 @@
-#include "ViewportPanel/Data/MEditorViewCamera.h"
+#include "ViewportPanel/MEditorViewCamera.h"
 
 #include <cmath>
 

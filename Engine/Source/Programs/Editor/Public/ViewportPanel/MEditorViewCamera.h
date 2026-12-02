@@ -1,28 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-
-// A direction the editor's viewport looks from
-enum class EEditorView : uint8
-{
-    Perspective,
-    Top,
-    Bottom,
-    Front,
-    Back,
-    Right,
-    Left,
-};
-
-// A point of the world on the viewport's picture
-struct FViewPoint final
-{
-    /** Where it is, in pixels of the picture */
-    FVector2 Screen;
-
-    /** How far in front of the camera it is; not above 0 for a point behind it */
-    float Depth = 0.0f;
-};
+#include "ViewportPanel/ViewportPanelTypes.h"
 
 // The camera of the editor's viewport: one of the six orthographic views along the world's
 // axes, or a perspective view that orbits a target. Top looks down the world's Z axis with

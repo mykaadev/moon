@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Common/Data/PropertyGridData.h"
+#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
 #include "UI/UITypes.h"
 
