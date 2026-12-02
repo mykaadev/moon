@@ -1,7 +1,10 @@
 #include "Physics2D/MPhysics2D.h"
 
+#include "Components/MComponentRegistry.h"
+#include "Physics2D/Debug/FPhysics2DDebug.h"
+
 #include "Components/Data/Components.h"
-#include "DebugDraw/MDebugDraw.h"
+#include "Debug/MDebugDraw.h"
 #include "Scenes/Library/FScene.h"
 #include "World/Library/FTopDownPlane.h"
 
@@ -51,6 +54,12 @@ public: // Functions
     /** The number of the entity that user data UserData names */
     [[nodiscard]] static uint32 FromUserData(void* UserData) { return static_cast<uint32>(reinterpret_cast<uintptr_t>(UserData)); }
 };
+
+void MPhysics2D::RegisterComponents(MComponentRegistry& Types)
+{
+    Types.Register<FBody2DComponent>();
+    Types.Register<FCollider2DComponent>();
+}
 
 MPhysics2D::MPhysics2D()
 {
@@ -393,19 +402,19 @@ void MPhysics2D::DrawDebug(MWorld& World, float FixedDeltaTime)
     for (const FRecentContact& Recent : RecentContacts)
     {
         const FVector Point = FTopDownPlane::FromPlane(Recent.Contact.Point);
-        Debug->Circle(MDebugDraw::Contacts, Point, 6.0f);
-        Debug->Line(MDebugDraw::Contacts, Point, FTopDownPlane::FromPlane(Recent.Contact.Point + Recent.Contact.Normal * 30.0f));
+        Debug->Circle(FPhysics2DDebug::Contacts, Point, 6.0f);
+        Debug->Line(FPhysics2DDebug::Contacts, Point, FTopDownPlane::FromPlane(Recent.Contact.Point + Recent.Contact.Normal * 30.0f));
     }
 
     // Each moving body's velocity, as the way it goes in a quarter of a second
-    if (Debug->IsShown(MDebugDraw::Velocities))
+    if (Debug->IsShown(FPhysics2DDebug::Velocities))
     {
         for (const FBody& Body : Bodies)
         {
             if (Body.Settings.IsSet() && Body.Settings->Type != EBody2DType::Static)
             {
                 const FVector2 Position = FTopDownPlane::ToPlane(Body.Transform.Location);
-                Debug->Line(MDebugDraw::Velocities, Body.Transform.Location, FTopDownPlane::FromPlane(Position + Body.Velocity * 0.25f, Body.Transform.Location.Z));
+                Debug->Line(FPhysics2DDebug::Velocities, Body.Transform.Location, FTopDownPlane::FromPlane(Position + Body.Velocity * 0.25f, Body.Transform.Location.Z));
             }
         }
     }

@@ -1,4 +1,6 @@
 #include "Physics2D/MPhysics2D.h"
+#include "Debug/MDebugDraw.h"
+#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Components/Data/Components.h"
 #include "World/Library/FTopDownPlane.h"
 
@@ -165,4 +167,25 @@ TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
     Ship.Destroy();
     Test.Step();
     CHECK(Test.Physics.GetBodyCount() == 1);
+}
+
+TEST_CASE("The physics' debug categories draw colliders from their components: a sensor is a trigger, a collider without a body is static")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    FPhysics2DDebug::AddCategories(Debug);
+    const MEntity Wall = World->CreateEntity("Wall");
+    Wall.Add<FTransformComponent>();
+    Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box});
+    const MEntity Zone = World->CreateEntity("Zone");
+    Zone.Add<FTransformComponent>();
+    Zone.Add<FCollider2DComponent>({.bSensor = true});
+    World->RefreshTransforms();
+    TArray<FDebugShape> Shapes;
+    FPhysics2DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
+    CHECK(Shapes.IsEmpty());
+    Debug.SetShown(FPhysics2DDebug::Triggers, true);
+    FPhysics2DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
+    REQUIRE(Shapes.Num() == 1);
+    CHECK(Shapes[0].Kind == EDebugShape::Circle);
 }

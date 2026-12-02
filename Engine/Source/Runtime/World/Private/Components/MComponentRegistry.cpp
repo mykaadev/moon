@@ -1,7 +1,6 @@
 #include "Components/MComponentRegistry.h"
 
 #include "Components/Data/Components.h"
-#include "Components/Data/Physics2DComponents.h"
 
 MComponentRegistry::MComponentRegistry()
 {
@@ -10,8 +9,6 @@ MComponentRegistry::MComponentRegistry()
     Register<FSpriteComponent>();
     Register<FCameraComponent>();
     Register<FSceneSettingsComponent>();
-    Register<FBody2DComponent>();
-    Register<FCollider2DComponent>();
 }
 
 const FComponentType* MComponentRegistry::Find(FStringView Name) const

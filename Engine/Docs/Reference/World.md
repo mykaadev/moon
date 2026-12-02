@@ -27,7 +27,7 @@ void MMyGame::OnStart(MApplication& Application)
 | `MComponentRegistry` | `Components/MComponentRegistry.h` | the component types that tools can show, edit and save |
 | `FScene` | `Scenes/Library/FScene.h` | where a scene's files are, and reading and writing them |
 | `MPrefabLibrary` | `Prefabs/MPrefabLibrary.h` | loaded prefabs, and placing them |
-| `MDebugDraw` | `DebugDraw/MDebugDraw.h` | debug shapes in categories that people switch on and off |
+| `MDebugDraw` | `Debug/MDebugDraw.h` | debug shapes in categories that people switch on and off |
 | `FTopDownPlane` | `World/Library/FTopDownPlane.h` | between 2D positions and angles and the top-down world plane |
 | `MWorldRenderer` | `World/MWorldRenderer.h` (Engine) | draws a world's sprites from its camera |
 

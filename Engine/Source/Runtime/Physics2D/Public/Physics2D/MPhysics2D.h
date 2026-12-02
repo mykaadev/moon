@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Components/Data/Physics2DComponents.h"
+#include "Physics2D/Components/Physics2DComponents.h"
 #include "Physics2D/Physics2DTypes.h"
 #include "World/MWorld.h"
 
@@ -20,6 +20,9 @@
 class MPhysics2D final : public MSubsystem
 {
 public: // Functions
+    /** Registers the physics' components (Body 2D and Collider 2D) with Types, so tools can show, edit and save them */
+    static void RegisterComponents(class MComponentRegistry& Types);
+
     /** A physics world with no bodies yet */
     MPhysics2D();
 

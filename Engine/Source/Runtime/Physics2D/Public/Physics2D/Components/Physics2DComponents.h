@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Components/ComponentsTypes.h"
+#include "Physics2D/Physics2DTypes.h"
 #include "Reflection/PropertyMarkers.h"
 
 // Makes an entity a body of the 2D physics: it moves at its velocity, and with a Collider 2D,

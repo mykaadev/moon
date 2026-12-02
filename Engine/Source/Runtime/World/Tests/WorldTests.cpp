@@ -1,7 +1,6 @@
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
-#include "DebugDraw/MDebugDraw.h"
-#include "Components/Data/Physics2DComponents.h"
+#include "Debug/MDebugDraw.h"
 #include "World/Library/FTopDownPlane.h"
 #include "World/MWorld.h"
 
@@ -268,31 +267,16 @@ TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the 
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay", .Color = FColor::FromHex(0xF2A27E)});
+    Debug.AddCategory({.Name = "ai.goals", .Label = "AI Goals", .Group = "Gameplay", .Color = FColor::FromHex(0x7DCB9A)});
     Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
     CHECK(Debug.GetShapes().IsEmpty());
 
-    Debug.SetShownList("AI.Paths, contacts");
+    Debug.SetShownList("AI.Paths, ai.goals");
     CHECK(Debug.IsShown("ai.paths"));
-    CHECK(Debug.GetShownList() == "ai.paths,contacts");
+    CHECK(Debug.GetShownList() == "ai.goals,ai.paths");
     Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
     REQUIRE(Debug.GetShapes().Num() == 1);
     CHECK(Debug.GetShapes()[0].Color == FColor::FromHex(0xF2A27E));
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Debug.GetShapes().IsEmpty());
-
-    // Colliders come from their components: a sensor is a trigger, a collider without a body is static
-    const MEntity Wall = World->CreateEntity("Wall");
-    Wall.Add<FTransformComponent>();
-    Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box});
-    const MEntity Zone = World->CreateEntity("Zone");
-    Zone.Add<FTransformComponent>();
-    Zone.Add<FCollider2DComponent>({.bSensor = true});
-    World->RefreshTransforms();
-    TArray<FDebugShape> Shapes;
-    Debug.AddColliderShapes(*World, 1.0f, Shapes);
-    CHECK(Shapes.IsEmpty());
-    Debug.SetShown(MDebugDraw::Triggers, true);
-    Debug.AddColliderShapes(*World, 1.0f, Shapes);
-    REQUIRE(Shapes.Num() == 1);
-    CHECK(Shapes[0].Kind == EDebugShape::Circle);
 }

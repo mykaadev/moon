@@ -6,13 +6,14 @@
 #include "Assets/MAssetManager.h"
 #include "Audio/MAudio.h"
 #include "FileSystem/FPath.h"
+#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Rendering/MRenderer.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 #include "Components/Data/Components.h"
-#include "DebugDraw/MDebugDraw.h"
+#include "Debug/MDebugDraw.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "World/MWorldRenderer.h"
@@ -129,8 +130,11 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Application->Audio = MAudio::Create();
     Application->Audio->SetMasterVolume(Application->VolumeSetting.Get());
 #if !ENGINE_BUILD_SHIPPING
-    Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics).SetShownList(Application->DebugShowSetting.Get());
+    MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    FPhysics2DDebug::AddCategories(Debug);
+    Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
+    MPhysics2D::RegisterComponents(Application->ComponentTypes);
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->GameWorld = MWorld::Create();
     Application->GameWorld->SetSession(&Application->Session);

@@ -1,4 +1,5 @@
 #include "CliProgram.h"
+#include "Physics2D/MPhysics2D.h"
 
 #include "Commands/Library/FAssetCommands.h"
 #include "Assets/Library/FAssetImporter.h"
@@ -46,6 +47,7 @@ public: // Functions
             return Registry.GetError();
         }
         Assets = Registry.StealValue();
+        MPhysics2D::RegisterComponents(Types);
         RegisterComponents(Types);
         Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
         Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());

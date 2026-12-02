@@ -1,5 +1,6 @@
 #include "ViewportPanel/Library/FViewport.h"
 
+#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Application/MApplication.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
@@ -8,7 +9,7 @@
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "Components/Data/Components.h"
-#include "DebugDraw/MDebugDraw.h"
+#include "Debug/MDebugDraw.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
 #include "World/Library/FTopDownPlane.h"
@@ -1005,7 +1006,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     if (const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
     {
         TArray<FDebugShape> Shapes;
-        Debug->AddColliderShapes(World, 1.0f, Shapes);
+        FPhysics2DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);
         for (const FDebugShape& Shape : Shapes)
         {
             FViewportSteps::AddShape(Overlay.Lines, Data, Shape);

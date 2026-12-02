@@ -10,7 +10,7 @@
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
-#include "DebugDraw/MDebugDraw.h"
+#include "Debug/MDebugDraw.h"
 #include "World/MWorldRenderer.h"
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)

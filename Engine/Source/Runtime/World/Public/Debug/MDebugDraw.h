@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "DebugDraw/DebugDrawTypes.h"
+#include "Debug/DebugTypes.h"
 #include "World/MWorld.h"
 
 // Debug drawing: shapes that gameplay and the engine ask for, in categories that people switch
@@ -17,9 +17,6 @@
 class MDebugDraw final : public MSubsystem
 {
 public: // Functions
-    /** Debug drawing with the engine's categories, all of them off */
-    MDebugDraw();
-
     /** Forgets the last step's shapes; it runs at the start of each fixed step */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
 
@@ -55,21 +52,6 @@ public: // Functions
 
     /** The shapes of this step */
     [[nodiscard]] TArrayView<const FDebugShape> GetShapes() const { return Shapes; }
-
-    /**
-     * Adds to Out the shape of each collider of World whose category is on: static colliders,
-     * moving bodies and triggers, from their components, where their transforms are blended
-     * Alpha of the way from the last step to this one. It reads the components, so it works in
-     * a world that never steps, such as an editor's
-     */
-    void AddColliderShapes(MWorld& World, float Alpha, TArray<FDebugShape>& Out) const;
-
-    /** The engine's categories: static colliders, moving bodies, sensors, contacts and velocities */
-    static constexpr FStringView Colliders = "colliders";
-    static constexpr FStringView Bodies = "bodies";
-    static constexpr FStringView Triggers = "triggers";
-    static constexpr FStringView Contacts = "contacts";
-    static constexpr FStringView Velocities = "velocities";
 
 private:
     /** Keeps Shape, in Category's color, when Category is on */

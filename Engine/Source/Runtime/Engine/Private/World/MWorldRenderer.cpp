@@ -1,11 +1,12 @@
 #include "World/MWorldRenderer.h"
 
+#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Assets/MAssetManager.h"
 #include "Rendering/FCamera2D.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Components/Data/Components.h"
-#include "DebugDraw/MDebugDraw.h"
+#include "Debug/MDebugDraw.h"
 #include "World/Library/FTopDownPlane.h"
 #include "World/MWorld.h"
 
@@ -102,7 +103,7 @@ const MTexture* MWorldRenderer::FindTexture(FAssetId Id)
 void MWorldRenderer::DrawDebug(MWorld& World, MRenderer& Renderer, float Alpha, const MDebugDraw& Debug)
 {
     TArray<FDebugShape> Colliders;
-    Debug.AddColliderShapes(World, Alpha, Colliders);
+    FPhysics2DDebug::AddColliderShapes(Debug, World, Alpha, Colliders);
     for (const FDebugShape& Shape : Colliders)
     {
         DrawShape(Renderer, Shape);

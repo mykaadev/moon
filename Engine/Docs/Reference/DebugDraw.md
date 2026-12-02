@@ -24,7 +24,7 @@ The colliders also show in the editor's edit world, which never steps, so a leve
 
 ## Drawing from gameplay
 
-`MDebugDraw` (`DebugDraw/MDebugDraw.h`, in the World module) is a session [subsystem](World.md#subsystems): the application adds one outside Shipping builds, and every world finds it.
+`MDebugDraw` (`Debug/MDebugDraw.h`, in the World module) is a session [subsystem](World.md#subsystems): the application adds one outside Shipping builds, and every world finds it.
 
 ```cpp
 // In OnStart: the game's own category
@@ -46,9 +46,14 @@ if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
 | `Line(Category, From, To)`, `Circle(Category, Center, Radius)`, `Box(Category, Center, Size, Rotation)` | keeps a shape for this step, in the category's color, when the category is on; nothing when it is off |
 | `AddCategory({Name, Label, Group, Color})` | a game's own category; a name already there stays as it is |
 | `IsShown(Name)`, `SetShown(Name, bShown)`, `GetShownList()`, `SetShownList(List)` | which categories are on |
-| `GetShapes()`, `AddColliderShapes(World, Alpha, Out)` | for renderers: this step's shapes, and the colliders' shapes from their components |
+| `GetShapes()` | for renderers: this step's shapes |
+| `FPhysics2DDebug::AddCategories(Debug)`, `FPhysics2DDebug::AddColliderShapes(Debug, World, Alpha, Out)` | the physics' categories, and the colliders' shapes from their components; Physics2D owns both, and the application adds the categories to its session's debug drawing |
 
 Positions are in the world, in centimeters. A shape lasts until the next fixed step begins, so draw in fixed steps: a frame without a step still shows the last step's shapes. `World.GetSubsystem<MDebugDraw>()` is null in Shipping builds and in worlds without the application's session, such as a test's, so always check it.
+
+## Where the code is
+
+`MDebugDraw` (`Debug/MDebugDraw.h`) and its types (`Debug/DebugTypes.h`) are in the World module's `Debug` area: the one place for debug views that any module adds to. A module's own categories and shapes stay in that module, as the physics' do in `Physics2D/Debug/FPhysics2DDebug.h`.
 
 ## How it is drawn
 
