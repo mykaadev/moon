@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Audio/AudioTypes.h"
-#include "Audio/MSound.h"
+#include "Audio/FSoundCue.h"
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
@@ -32,11 +32,11 @@ public: // Variables
 
     /** The laser's hum, a loop while it mines */
     MPROPERTY(EditAnywhere, Category("Sounds"))
-    TAssetRef<MSound> HumSound{};
+    FSoundCue HumSound{.Volume = 0.35f};
 
     /** One ore mined */
     MPROPERTY(EditAnywhere, Category("Sounds"))
-    TAssetRef<MSound> OreSound{};
+    FSoundCue OreSound{.Volume = 0.6f};
 
 private: // Variables
     /** The run, or null outside one */

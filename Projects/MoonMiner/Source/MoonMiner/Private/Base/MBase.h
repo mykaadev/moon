@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Audio/MSound.h"
+#include "Audio/FSoundCue.h"
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
@@ -27,7 +27,7 @@ public: // Variables
 
     /** Ore banked */
     MPROPERTY(EditAnywhere, Category("Sounds"))
-    TAssetRef<MSound> BankSound{};
+    FSoundCue BankSound{.Volume = 0.7f};
 
 private: // Variables
     /** The run, or null outside one */

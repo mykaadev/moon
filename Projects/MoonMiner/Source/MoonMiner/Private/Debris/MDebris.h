@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Audio/MSound.h"
+#include "Audio/FSoundCue.h"
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
@@ -17,7 +17,7 @@ public: // Functions
 public: // Variables
     /** Hitting the ship */
     MPROPERTY(EditAnywhere, Category("Sounds"))
-    TAssetRef<MSound> HitSound{};
+    FSoundCue HitSound{.Volume = 0.9f};
 
 private:
     /** Hits the ship, with its sound, when the cooldown allows */

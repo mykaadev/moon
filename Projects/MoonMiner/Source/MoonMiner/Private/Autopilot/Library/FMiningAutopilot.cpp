@@ -10,7 +10,7 @@ FShipControls FMiningAutopilot::Decide(const MMiningRun& Run)
 
     if (bGoHome || Run.GetRocks().IsEmpty())
     {
-        FShipControls Controls = FlyTo(Ship, FVector2::Zero(), MMiningRun::BaseRadius * 0.5f);
+        FShipControls Controls = FlyTo(Ship, FVector2::Zero(), Run.GetSettings().BaseRadius * 0.5f);
         Controls.bMine = false;
         return Controls;
     }
@@ -34,7 +34,7 @@ FShipControls FMiningAutopilot::Decide(const MMiningRun& Run)
             Closest = &Rock;
         }
     }
-    return FlyTo(Ship, Closest->Position, Closest->Radius + MMiningRun::MiningRange * 0.5f);
+    return FlyTo(Ship, Closest->Position, Closest->Radius + Run.GetSettings().MiningRange * 0.5f);
 }
 
 FShipControls FMiningAutopilot::FlyTo(const FShip& Ship, FVector2 Target, float StopDistance)

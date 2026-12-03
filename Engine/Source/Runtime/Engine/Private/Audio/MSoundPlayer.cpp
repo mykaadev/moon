@@ -39,9 +39,14 @@ void MSoundPlayer::OnUpdate(MWorld& World, float)
     Playing.RemoveAll([this](FSoundHandle Handle) { return !Audio.IsPlaying(Handle); });
 }
 
-FSoundHandle MSoundPlayer::Play(const TAssetRef<MSound>& Sound, const FSoundParams& Params)
+FSoundHandle MSoundPlayer::Play(const FSoundCue& Cue, TOptional<FVector2> Position, float VolumeScale)
 {
-    const TSharedPtr<MSound> Found = bMuted ? nullptr : Find(Sound);
+    return Start(Cue, {.Volume = Cue.Volume * VolumeScale, .Position = Position});
+}
+
+FSoundHandle MSoundPlayer::Start(const FSoundCue& Cue, const FSoundParams& Params)
+{
+    const TSharedPtr<MSound> Found = bMuted ? nullptr : Find(Cue.Sound);
     if (!Found.IsValid())
     {
         return {};
@@ -55,13 +60,11 @@ FSoundHandle MSoundPlayer::Play(const TAssetRef<MSound>& Sound, const FSoundPara
     return Handle;
 }
 
-void MSoundPlayer::SetLooping(FSoundHandle& Handle, const TAssetRef<MSound>& Sound, bool bOn, const FSoundParams& Params)
+void MSoundPlayer::SetLooping(FSoundHandle& Handle, const FSoundCue& Cue, bool bOn)
 {
     if (bOn && !Audio.IsPlaying(Handle))
     {
-        FSoundParams Loop = Params;
-        Loop.bLoop = true;
-        Handle = Play(Sound, Loop);
+        Handle = Start(Cue, {.Volume = Cue.Volume, .bLoop = true});
     }
     else if (!bOn && Audio.IsPlaying(Handle))
     {

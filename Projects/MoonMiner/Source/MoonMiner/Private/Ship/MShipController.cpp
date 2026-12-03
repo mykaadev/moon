@@ -43,7 +43,7 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
     bThrusting = Controls.bThrust;
     if (Sounds != nullptr)
     {
-        Sounds->SetLooping(ThrustLoop, ThrustSound, bThrusting, {.Volume = 0.45f});
+        Sounds->SetLooping(ThrustLoop, ThrustSound, bThrusting);
     }
     if (Controls.bThrust)
     {
@@ -82,5 +82,5 @@ void MShipController::OnTouchBegin(const FTouch2D& Touch)
         return;
     }
     const float Speed = GetEntity().Get<FBody2DComponent>().Velocity.Length();
-    Sounds->Play(BumpSound, {.Volume = FMath::Clamp(Speed / 600.0f, 0.25f, 1.0f) * 0.8f, .Position = Touch.Point});
+    Sounds->Play(BumpSound, Touch.Point, FMath::Clamp(Speed / 600.0f, 0.25f, 1.0f));
 }

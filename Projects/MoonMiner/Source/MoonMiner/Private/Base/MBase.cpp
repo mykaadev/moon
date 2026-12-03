@@ -22,7 +22,7 @@ void MBase::OnFixedUpdate(float FixedDeltaTime)
     {
         if (Run->RefillAndBank(FixedDeltaTime) > 0 && Sounds != nullptr)
         {
-            Sounds->Play(BankSound, {.Volume = 0.7f});
+            Sounds->Play(BankSound);
         }
     }
 }

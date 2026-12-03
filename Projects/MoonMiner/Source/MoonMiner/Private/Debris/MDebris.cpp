@@ -28,14 +28,14 @@ void MDebris::OnFixedUpdate(float)
 
     FVector2 Position = FMiningRules::GetPosition(GetEntity());
     bool bWrapped = false;
-    if (FMath::Abs(Position.X) > MMiningRun::WorldHalfSize)
+    if (FMath::Abs(Position.X) > Run->GetSettings().WorldHalfSize)
     {
-        Position.X -= 2.0f * MMiningRun::WorldHalfSize * (Position.X > 0.0f ? 1.0f : -1.0f);
+        Position.X -= 2.0f * Run->GetSettings().WorldHalfSize * (Position.X > 0.0f ? 1.0f : -1.0f);
         bWrapped = true;
     }
-    if (FMath::Abs(Position.Y) > MMiningRun::WorldHalfSize)
+    if (FMath::Abs(Position.Y) > Run->GetSettings().WorldHalfSize)
     {
-        Position.Y -= 2.0f * MMiningRun::WorldHalfSize * (Position.Y > 0.0f ? 1.0f : -1.0f);
+        Position.Y -= 2.0f * Run->GetSettings().WorldHalfSize * (Position.Y > 0.0f ? 1.0f : -1.0f);
         bWrapped = true;
     }
 
@@ -68,6 +68,6 @@ void MDebris::Hit()
 {
     if (Run->HitShip(GetEntity()) && Sounds != nullptr)
     {
-        Sounds->Play(HitSound, {.Volume = 0.9f});
+        Sounds->Play(HitSound);
     }
 }

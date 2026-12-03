@@ -135,6 +135,26 @@ TEST_CASE("Oxygen drops by 2.5 each second outside the base")
     CHECK(Before - Run.GetOxygen() == doctest::Approx(5.0f).epsilon(0.01));
 }
 
+TEST_CASE("The infinite oxygen cheat is a setting that the rules read in play")
+{
+    FTestRun Test;
+    MMiningRun& Run = *Test.Run;
+    REQUIRE(Run.Reset(1).IsOk());
+    LeaveBaseAndStop(Test);
+
+    MEntity Settings = FScene::FindSettings(*Test.World);
+    REQUIRE(Settings.IsValid());
+    Settings.Get<FMiningRunSettings>().bInfiniteOxygen = true;
+    Test.Step(FShipControls());
+    const float Before = Run.GetOxygen();
+    StepFor(Test, FShipControls(), 2.0f);
+    CHECK(Run.GetOxygen() == Before);
+
+    Settings.Get<FMiningRunSettings>().bInfiniteOxygen = false;
+    StepFor(Test, FShipControls(), 2.0f);
+    CHECK(Run.GetOxygen() < Before);
+}
+
 TEST_CASE("Oxygen running out ends the run")
 {
     FTestRun Test;

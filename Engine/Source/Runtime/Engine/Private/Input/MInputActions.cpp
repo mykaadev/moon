@@ -337,6 +337,26 @@ FVector2 MInputActions::ReadBinding(const FInputBinding& Binding, const FInputDe
     return {Magnitude <= Binding.DeadZone ? 0.0f : (Value.X > 0.0f ? 1.0f : -1.0f) * (Magnitude - Binding.DeadZone) / Range, 0.0f};
 }
 
+TArray<FInputBinding> MInputActions::GetBindings(FInputActionId Action) const
+{
+    TArray<FInputBinding> Bindings;
+    for (const FContext& Context : Contexts)
+    {
+        for (const FMapping& Mapping : Context.Mappings)
+        {
+            if (Mapping.Action != Action.Index)
+            {
+                continue;
+            }
+            for (const FBindingState& State : Mapping.Bindings)
+            {
+                Bindings.Add(State.Binding);
+            }
+        }
+    }
+    return Bindings;
+}
+
 const MInputActions::FAction& MInputActions::GetAction(FInputActionId Id) const
 {
     ENGINE_CHECKF(Id.Index >= 0 && Id.Index < Actions.Num(), "The input action id {} is not valid. Check FindAction's result.", Id.Index);

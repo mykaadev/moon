@@ -50,7 +50,7 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     if (Debug != nullptr && Debug->IsShown(MiningRangeCategory) && Look.bShowShip)
     {
         const FVector ShipLocation = FTopDownPlane::FromPlane(Ship.Position);
-        Debug->Circle(MiningRangeCategory, ShipLocation, MMiningRun::MiningRange);
+        Debug->Circle(MiningRangeCategory, ShipLocation, Look.Run->GetSettings().MiningRange);
         if (const TOptional<FOreRock> Rock = Look.Run->GetRockInRange(); Rock.IsSet())
         {
             Debug->Line(MiningRangeCategory, ShipLocation, FTopDownPlane::FromPlane(Rock->Position));

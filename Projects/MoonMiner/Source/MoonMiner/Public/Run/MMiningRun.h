@@ -49,6 +49,9 @@ public: // Functions
     /** The run's state */
     [[nodiscard]] const FMiningRunState& GetState() const { return State; }
 
+    /** The scene's Mining Run settings, as the run read them at its last step */
+    [[nodiscard]] const FMiningRunSettings& GetSettings() const { return Settings; }
+
     /** The base's entity */
     [[nodiscard]] MEntity GetBase() const { return State.Base; }
 
@@ -64,7 +67,7 @@ public: // Functions
     /** The entity of the rock that the laser would mine: the nearest within range, the later one of two equally near; or an invalid one */
     [[nodiscard]] MEntity FindRockInRange() const;
 
-    /** Oxygen left, from 0 to MaxOxygen */
+    /** Oxygen left, from 0 to the settings' MaxOxygen */
     [[nodiscard]] float GetOxygen() const { return State.Oxygen; }
 
     /** Seconds left in the run */
@@ -76,8 +79,8 @@ public: // Functions
     /** Ore brought to the base */
     [[nodiscard]] int32 GetBankedOre() const { return State.BankedOre; }
 
-    /** The score: banked ore times ScorePerOre */
-    [[nodiscard]] int32 GetScore() const { return State.BankedOre * ScorePerOre; }
+    /** The score: banked ore times the settings' ScorePerOre */
+    [[nodiscard]] int32 GetScore() const { return State.BankedOre * Settings.ScorePerOre; }
 
     /** True while the ship is inside the base ring */
     [[nodiscard]] bool IsShipInBase() const;
@@ -106,70 +109,6 @@ public: // Functions
     /** Refills oxygen for DeltaTime seconds, and banks the ore in the ship; returns the ore banked */
     int32 RefillAndBank(float DeltaTime);
 
-public: // Variables
-    /** Half the width and height of the square world, in centimeters */
-    static constexpr float WorldHalfSize = 4000.0f;
-
-    /** Radius of the base ring, in centimeters. Inside it, oxygen refills and ore is banked */
-    static constexpr float BaseRadius = 350.0f;
-
-    /** How far the ship's center can be from a rock's edge to mine it, in centimeters */
-    static constexpr float MiningRange = 160.0f;
-
-    /** Oxygen at the start of a run */
-    static constexpr float MaxOxygen = 100.0f;
-
-    /** Length of a run, in seconds */
-    static constexpr float RunLength = 180.0f;
-
-    /** Score for each banked ore */
-    static constexpr int32 ScorePerOre = 10;
-
-    /** Seconds that the red flash lasts after a debris hit */
-    static constexpr float HitFlashLength = 0.4f;
-
-    /** Oxygen used each second */
-    static constexpr float OxygenUse = 2.5f;
-
-    /** Extra oxygen used each second while thrusting */
-    static constexpr float ThrustOxygenUse = 1.5f;
-
-    /** Oxygen gained each second inside the base */
-    static constexpr float OxygenRefill = 30.0f;
-
-    /** Oxygen lost when debris hits the ship */
-    static constexpr float DebrisHitOxygen = 12.0f;
-
-    /** Speed added to the ship, away from the debris, when debris hits it, in centimeters per second */
-    static constexpr float DebrisPush = 450.0f;
-
-    /** Seconds after a debris hit during which debris cannot hit again */
-    static constexpr float HitCooldown = 1.0f;
-
-    /** Seconds that the message lasts after ore is banked */
-    static constexpr float BankFlashLength = 2.0f;
-
-    /** Number of rocks at the start of a run */
-    static constexpr int32 RockCount = 40;
-
-    /** Number of debris pieces */
-    static constexpr int32 DebrisCount = 10;
-
-    /** Rocks start at least this far from the base, in centimeters */
-    static constexpr float RockClearRadius = 900.0f;
-
-    /** Smallest gap between two rocks at the start, in centimeters */
-    static constexpr float RockSpacing = 120.0f;
-
-    /** Fastest rock drift, in centimeters per second */
-    static constexpr float RockMaxDrift = 25.0f;
-
-    /** Slowest debris speed, in centimeters per second */
-    static constexpr float DebrisMinSpeed = 300.0f;
-
-    /** Fastest debris speed, in centimeters per second */
-    static constexpr float DebrisMaxSpeed = 550.0f;
-
 private: // Variables
     /** The world the run lives in */
     MWorld& World;
@@ -179,4 +118,7 @@ private: // Variables
 
     /** The state of the current run */
     FMiningRunState State;
+
+    /** The scene's Mining Run settings */
+    FMiningRunSettings Settings;
 };

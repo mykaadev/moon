@@ -38,7 +38,7 @@ void MMiningLaser::OnFixedUpdate(float FixedDeltaTime)
     const MEntity InRange = Controller != nullptr && Controller->Controls.bMine ? Run->FindRockInRange() : MEntity();
     if (Sounds != nullptr)
     {
-        Sounds->SetLooping(HumLoop, HumSound, InRange.IsValid(), {.Volume = 0.35f});
+        Sounds->SetLooping(HumLoop, HumSound, InRange.IsValid());
     }
     if (!InRange.IsValid())
     {
@@ -61,7 +61,7 @@ void MMiningLaser::OnFixedUpdate(float FixedDeltaTime)
         Run->AddCarriedOre(1);
         if (Sounds != nullptr)
         {
-            Sounds->Play(OreSound, {.Volume = 0.6f, .Position = FTopDownPlane::ToPlane(InRange.Get<FTransformComponent>().World.Location)});
+            Sounds->Play(OreSound, FTopDownPlane::ToPlane(InRange.Get<FTransformComponent>().World.Location));
         }
     }
     if (Rock.Ore == 0)

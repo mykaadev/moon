@@ -2,6 +2,7 @@
 
 #include "Audio/MSoundPlayer.h"
 #include "FMoonMinerTypes.h"
+#include "GameUI/Library/FWidgetKeys.h"
 #include "GameUI/MWidgetScreen.h"
 #include "Rocks/MRock.h"
 
@@ -19,6 +20,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     GameWorld = &Application.GetWorld();
     Prefabs = &Application.GetPrefabs();
     Audio = &Application.GetAudio();
+    PlayerInput = &Application.GetInput();
     bool bFoundView = false;
     GameWorld->Each<FMoonMinerViewComponent>([this, &bFoundView](MEntity, const FMoonMinerViewComponent& Found)
     {
@@ -50,7 +52,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     if (const TOptional<FVector>& Start = Application.GetPlayStart(); Start.IsSet())
     {
         const FVector2 Place = FTopDownPlane::ToPlane(Start.GetValue());
-        const float Limit = MMiningRun::WorldHalfSize - ShipStartMargin;
+        const float Limit = FScene::GetSettings<FMiningRunSettings>(*GameWorld).WorldHalfSize - ShipStartMargin;
         ShipStart = FVector2{FMath::Clamp(Place.X, -Limit, Limit), FMath::Clamp(Place.Y, -Limit, Limit)};
     }
 
@@ -110,12 +112,6 @@ void MMoonMinerGame::OnStart(MApplication& Application)
         Debug->AddCategory({.Name = FString(MMoonMinerLook::MiningRangeCategory), .Label = "Mining Range", .Group = "Moon Miner", .Color = FColor::FromHex(0xF2A27E)});
     }
 #endif
-
-    // The scene's World Settings give the background; without a scene, space is the game's own color
-    if (!FScene::FindSettings(*GameWorld).IsValid())
-    {
-        Application.GetRenderer().SetClearColor(SpaceColor);
-    }
     FLog::Info(LogMoonMiner, "Started. Press Enter to play, Escape to quit.");
 }
 
@@ -274,7 +270,8 @@ void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
     }
     if (NewState != State && NewState != EMoonMinerState::Title && Audio != nullptr)
     {
-        Audio->Play(NewState == EMoonMinerState::Playing ? Content->StartSound : Content->OverSound, {.Volume = 0.6f, .Bus = "UI"});
+        const bool bStart = NewState == EMoonMinerState::Playing;
+        Audio->Play(bStart ? Content->StartSound : Content->OverSound, {.Volume = bStart ? View.StartSound.Volume : View.OverSound.Volume, .Bus = "UI"});
     }
     Look.bCameraJump = Look.bCameraJump || (State == EMoonMinerState::Title) != (NewState == EMoonMinerState::Title);
     State = NewState;
@@ -354,11 +351,11 @@ void MMoonMinerGame::DrawStars(MRenderer& Renderer, FVector2 Viewport) const
 
 void MMoonMinerGame::DrawRings(MRenderer& Renderer) const
 {
-    Renderer.DrawWorldCircle(FVector2::Zero(), MMiningRun::BaseRadius, BaseRingColor);
+    Renderer.DrawWorldCircle(FVector2::Zero(), Run->GetSettings().BaseRadius, GetColor("BaseRing"));
     if (const TOptional<FOreRock> Target = Run->GetMiningTarget(); Target.IsSet())
     {
         const float Pulse = 0.5f + 0.5f * FMath::Sin(ElapsedTime * 12.0f);
-        Renderer.DrawWorldCircle(Blend(Target->PreviousPosition, Target->Position), Target->Radius + 12.0f + Pulse * 6.0f, OreColor);
+        Renderer.DrawWorldCircle(Blend(Target->PreviousPosition, Target->Position), Target->Radius + 12.0f + Pulse * 6.0f, GetColor("Ore"));
     }
 }
 
@@ -366,43 +363,45 @@ void MMoonMinerGame::DrawHud(MRenderer& Renderer, FVector2 Viewport) const
 {
     // The HUD's look is in UI/Hud.widget; the game tells it the numbers and which colors show
     FWidgetBindings Bindings;
-    const float OxygenFraction = Run->GetOxygen() / MMiningRun::MaxOxygen;
+    const float OxygenFraction = Run->GetOxygen() / Run->GetSettings().MaxOxygen;
     const bool bLowOxygen = OxygenFraction < 0.25f;
     const bool bBlinkOff = bLowOxygen && FMath::Sin(ElapsedTime * 10.0f) < 0.0f;
     const int32 Seconds = static_cast<int32>(FMath::Floor(Run->GetTimeLeft() + 0.999f));
     Bindings.Numbers.Add("Oxygen", OxygenFraction);
     Bindings.Numbers.Add("Full", 1.0f);
-    Bindings.Colors.Add("OxygenLabel", bBlinkOff ? DangerColor : MutedTextColor);
-    Bindings.Colors.Add("OxygenFill", bLowOxygen ? DangerColor : OxygenColor);
+    Bindings.Colors.Add("OxygenLabel", bBlinkOff ? GetColor("Danger") : GetColor("MutedText"));
+    Bindings.Colors.Add("OxygenFill", bLowOxygen ? GetColor("Danger") : GetColor("Oxygen"));
     Bindings.Texts.Add("Ore", FString::Format("{}", Run->GetCarriedOre()));
-    Bindings.Colors.Add("OreColor", Run->GetCarriedOre() > 0 ? OreColor : TextColor);
+    Bindings.Colors.Add("OreColor", Run->GetCarriedOre() > 0 ? GetColor("Ore")  : GetColor("Text"));
     Bindings.Texts.Add("Score", FString::Format("{}", Run->GetScore()));
     Bindings.Texts.Add("Time", FString::Format("{}:{:02}", Seconds / 60, Seconds % 60));
-    Bindings.Colors.Add("TimeColor", Seconds <= 30 ? WarningColor : MutedTextColor);
+    Bindings.Colors.Add("TimeColor", Seconds <= 30 ? GetColor("Warning") : GetColor("MutedText"));
     Bindings.Flags.Add("Hit", Run->GetHitFlashTime() > 0.0f);
-    Bindings.Colors.Add("HitFlash", FColor{220, 60, 60, static_cast<uint8>(90.0f * Run->GetHitFlashTime() / MMiningRun::HitFlashLength)});
+    FColor HitFlash = GetColor("HitFlash");
+    HitFlash.A = static_cast<uint8>(static_cast<float>(HitFlash.A) * Run->GetHitFlashTime() / Run->GetSettings().HitFlashLength);
+    Bindings.Colors.Add("HitFlash", HitFlash);
 
     // The message at the bottom, by what the ship does
     FString Message;
-    FColor MessageColor = TextColor;
+    FColor MessageColor = GetColor("Text");
     if (Run->GetBankFlashTime() > 0.0f)
     {
         Message = FString::Format("+{} ORE BANKED", Run->GetLastBankedOre());
-        MessageColor = OkColor;
+        MessageColor = GetColor("Ok");
     }
     else if (Run->IsShipInBase())
     {
-        Message = Run->GetOxygen() < MMiningRun::MaxOxygen ? "REFILLING OXYGEN" : "AT BASE";
-        MessageColor = OxygenColor;
+        Message = Run->GetOxygen() < Run->GetSettings().MaxOxygen ? "REFILLING OXYGEN" : "AT BASE";
+        MessageColor = GetColor("Oxygen");
     }
     else if (Run->GetMiningTarget().IsSet())
     {
         Message = "MINING";
-        MessageColor = OreColor;
+        MessageColor = GetColor("Ore");
     }
     else if (Run->GetRockInRange().IsSet())
     {
-        Message = "HOLD SPACE TO MINE";
+        Message = FString::Format("HOLD {} TO MINE", PlayerInput->GetActionKeys(PlayerInput->FindAction("Mine")).ToUpper());
     }
     Bindings.Texts.Add("Message", Message);
     Bindings.Colors.Add("MessageColor", MessageColor);
@@ -416,7 +415,7 @@ void MMoonMinerGame::DrawBaseArrow(MRenderer& Renderer, FVector2 Viewport) const
 {
     const FMoonMinerContent& Art = Content.GetValue();
     const FVector2 BaseOnScreen = Renderer.GetCamera().WorldToScreen(FVector2::Zero(), Viewport);
-    const float Reach = MMiningRun::BaseRadius * Renderer.GetCamera().PixelsPerCentimeter;
+    const float Reach = Run->GetSettings().BaseRadius * Renderer.GetCamera().PixelsPerCentimeter;
     if (BaseOnScreen.X > -Reach && BaseOnScreen.Y > -Reach && BaseOnScreen.X < Viewport.X + Reach && BaseOnScreen.Y < Viewport.Y + Reach)
     {
         return;
@@ -429,17 +428,19 @@ void MMoonMinerGame::DrawBaseArrow(MRenderer& Renderer, FVector2 Viewport) const
     const float EdgeY = (Half.Y - ArrowInset) / FMath::Max(FMath::Abs(Direction.Y), FMath::SmallNumber);
     const FVector2 ArrowCenter = Half + Direction * FMath::Min(EdgeX, EdgeY);
     const float ScreenAngle = FMath::Atan2(-Direction.Y, Direction.X);
-    Renderer.DrawTexture(*Art.Arrow, ArrowCenter - FVector2{ArrowSize, ArrowSize} * 0.5f, {ArrowSize, ArrowSize}, ScreenAngle, OxygenColor);
+    Renderer.DrawTexture(*Art.Arrow, ArrowCenter - FVector2{ArrowSize, ArrowSize} * 0.5f, {ArrowSize, ArrowSize}, ScreenAngle, GetColor("Oxygen"));
 
     const int32 Meters = static_cast<int32>(Run->GetShip().Position.Length() / 100.0f);
     const FString Label = FString::Format("BASE {} m", Meters);
     const FVector2 LabelPosition = ArrowCenter - Direction * 46.0f;
-    DrawCenteredText(Renderer, *Art.SmallFont, Label, LabelPosition.X, LabelPosition.Y - 8.0f, OxygenColor);
+    DrawCenteredText(Renderer, *Art.SmallFont, Label, LabelPosition.X, LabelPosition.Y - 8.0f, GetColor("Oxygen"));
 }
 
 void MMoonMinerGame::DrawTitle(MRenderer& Renderer, FVector2 Viewport) const
 {
-    Screens.Title->Draw(Renderer, Viewport, {});
+    FWidgetBindings Bindings;
+    FWidgetKeys::Add(Bindings, *PlayerInput);
+    Screens.Title->Draw(Renderer, Viewport, Bindings);
 }
 
 void MMoonMinerGame::DrawGameOver(MRenderer& Renderer, FVector2 Viewport) const
@@ -447,11 +448,16 @@ void MMoonMinerGame::DrawGameOver(MRenderer& Renderer, FVector2 Viewport) const
     FWidgetBindings Bindings;
     const bool bOutOfOxygen = Run->GetEnd() == ERunEnd::OutOfOxygen;
     Bindings.Texts.Add("Reason", FString(bOutOfOxygen ? FStringView("OUT OF OXYGEN") : FStringView("TIME UP")));
-    Bindings.Colors.Add("ReasonColor", bOutOfOxygen ? DangerColor : WarningColor);
+    Bindings.Colors.Add("ReasonColor", bOutOfOxygen ? GetColor("Danger") : GetColor("Warning"));
     Bindings.Texts.Add("Banked", FString::Format("{}", Run->GetBankedOre()));
     Bindings.Texts.Add("Score", FString::Format("{}", Run->GetScore()));
     Bindings.Texts.Add("Best", FString::Format("{}", Records->GetBestScore()));
     Screens.GameOver->Draw(Renderer, Viewport, Bindings);
+}
+
+FColor MMoonMinerGame::GetColor(FStringView Name) const
+{
+    return Screens.Hud->GetStyleColor(FString::Format("Color.{}", Name));
 }
 
 void MMoonMinerGame::DrawCenteredText(MRenderer& Renderer, const MFont& Font, FStringView Text, float CenterX, float Top, FColor Color)

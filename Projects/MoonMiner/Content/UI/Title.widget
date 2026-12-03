@@ -46,7 +46,7 @@ Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 0]
 Style = "Small"
-Text = "W / Up"
+Text = "{Keys.Thrust}"
 
 [[Node]]
 Name = "Action0"
@@ -64,7 +64,7 @@ Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 24]
 Style = "Small"
-Text = "A D / Left Right"
+Text = "{Keys.Turn}"
 
 [[Node]]
 Name = "Action1"
@@ -82,7 +82,7 @@ Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 48]
 Style = "Small"
-Text = "S / Down"
+Text = "{Keys.Brake}"
 
 [[Node]]
 Name = "Action2"
@@ -100,7 +100,7 @@ Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 72]
 Style = "Small"
-Text = "Space (hold)"
+Text = "{Keys.Mine} (hold)"
 
 [[Node]]
 Name = "Action3"
@@ -118,7 +118,7 @@ Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 96]
 Style = "Small"
-Text = "Escape"
+Text = "{Keys.Quit}"
 
 [[Node]]
 Name = "Action4"
@@ -155,4 +155,4 @@ Kind = "Text"
 Anchor = "Bottom"
 Offset = [0, 24]
 Style = "SmallMuted"
-Text = "Up and Down choose, Enter or A starts"
+Text = "{Keys.MenuUp} and {Keys.MenuDown} choose, {Keys.Start} starts"

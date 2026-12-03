@@ -93,6 +93,24 @@ FVector2 MInput::GetAxis2D(FInputActionId Action) const
     return Actions.GetAxis2D(Action);
 }
 
+FString MInput::GetActionKeys(FInputActionId Action) const
+{
+    const EInputDevice Device = GamepadName.IsEmpty() ? EInputDevice::Keyboard : EInputDevice::Gamepad;
+    TArray<FString> Names;
+    for (const FInputBinding& Binding : Actions.GetBindings(Action))
+    {
+        // A source's name is its device, a dot, then the input
+        const FString Name = Binding.Source.GetName();
+        const int32 Dot = Name.Find(".");
+        const FString Input(Dot == IndexNone ? Name.View() : Name.View().RightChop(Dot + 1));
+        if (Binding.Source.Device == Device && !Names.Contains(Input))
+        {
+            Names.Add(Input);
+        }
+    }
+    return FString::Join(Names, " / ");
+}
+
 FStringView MInput::GetKeyName(EKey Key)
 {
     // clang-format off

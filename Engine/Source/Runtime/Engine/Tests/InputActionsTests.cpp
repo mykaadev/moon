@@ -2,6 +2,7 @@
 #include "Input/Library/FInputActionFile.h"
 #include "Input/FInputSource.h"
 #include "Input/Data/FInputDeviceState.h"
+#include "GameUI/Library/FWidgetKeys.h"
 #include "Input/MInput.h"
 #include "World/MBehavior.h"
 #include "World/MSession.h"
@@ -213,4 +214,22 @@ TEST_CASE("A behavior reads the input of its world's session")
     CHECK(Pilot.Steps == 1);
     CHECK(Pilot.Move == Input.FindAction("Move"));
     CHECK(Pilot.Steer == FVector2{});
+}
+
+TEST_CASE("An action names its keys for people, and widgets get them as Keys texts")
+{
+    MInput Input;
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(*Set).IsOk());
+
+    // Without a gamepad, the keyboard's inputs, each once
+    CHECK(Input.GetActionKeys(Input.FindAction("Move")) == "W / S / D / A");
+    CHECK(Input.GetActionKeys(Input.FindAction("Dash")) == "Space");
+    CHECK(Input.GetActionKeys(Input.FindAction("Turn")).IsEmpty());
+
+    FWidgetBindings Bindings;
+    FWidgetKeys::Add(Bindings, Input, true);
+    REQUIRE(Bindings.Texts.Find("Keys.Dash") != nullptr);
+    CHECK(*Bindings.Texts.Find("Keys.Dash") == "SPACE");
 }

@@ -69,6 +69,9 @@ public: // Functions
     /** What happened to the actions in the last update */
     [[nodiscard]] const TArray<FInputActionEvent>& GetEvents() const { return Events; }
 
+    /** The bindings of Action in every context, in the contexts' order */
+    [[nodiscard]] TArray<FInputBinding> GetBindings(FInputActionId Action) const;
+
 private:
     /** The state of one binding of one context */
     struct FBindingState final

@@ -88,6 +88,9 @@ public: // Functions
     /** The name of Key as a US keyboard shows it, such as "F1", "A" or "Space", for menus and hints */
     [[nodiscard]] static FStringView GetKeyName(EKey Key);
 
+    /** The inputs that drive Action, for people: its keys, or its gamepad inputs while a gamepad is connected, such as "W / Up" */
+    [[nodiscard]] FString GetActionKeys(FInputActionId Action) const;
+
 private:
     // The application owns the frame loop and is the only writer of the device state
     friend class MApplication;

@@ -29,6 +29,8 @@ MMiningRun& MMiningRun::AddSubsystems(MWorld& World, MPrefabLibrary& Prefabs)
 
 void MMiningRun::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 {
+    // Settings changed in play, such as a cheat, count from the next step
+    Settings = FScene::GetSettings<FMiningRunSettings>(World);
     if (!IsActive() || !State.Ship.IsValid())
     {
         return;
@@ -38,10 +40,10 @@ void MMiningRun::OnFixedUpdate(MWorld&, float FixedDeltaTime)
     State.BankFlashTime = FMath::Max(0.0f, State.BankFlashTime - FixedDeltaTime);
 
     // Outside the base the ship breathes, more while its engine fires
-    if (!IsShipInBase())
+    if (!IsShipInBase() && !Settings.bInfiniteOxygen)
     {
         const MShipController* const Controller = State.Ship.FindBehavior<MShipController>();
-        const float Use = OxygenUse + (Controller != nullptr && Controller->IsThrusting() ? ThrustOxygenUse : 0.0f);
+        const float Use = Settings.OxygenUse + (Controller != nullptr && Controller->IsThrusting() ? Settings.ThrustOxygenUse : 0.0f);
         State.Oxygen = FMath::Max(0.0f, State.Oxygen - Use * FixedDeltaTime);
     }
     State.TimeLeft = FMath::Max(0.0f, State.TimeLeft - FixedDeltaTime);
@@ -82,10 +84,10 @@ TResult<void> MMiningRun::Reset(uint64 Seed)
     {
         State.Base.Destroy();
     }
-    State = FMiningRunState{.Random = MRandomStream(Seed), .Oxygen = MaxOxygen, .TimeLeft = RunLength};
+    Settings = FScene::GetSettings<FMiningRunSettings>(World);
+    State = FMiningRunState{.Random = MRandomStream(Seed), .Oxygen = Settings.MaxOxygen, .TimeLeft = Settings.RunLength};
 
     // Each size of rock takes its radius and ore from its prefab
-    const FMiningRunSettings Settings = FScene::GetSettings<FMiningRunSettings>(World);
     const FAssetId RockPrefabs[] = {Settings.SmallRock, Settings.MediumRock, Settings.LargeRock};
     float Radii[3] = {};
     int32 BaseOre[3] = {};
@@ -111,7 +113,7 @@ TResult<void> MMiningRun::Reset(uint64 Seed)
     State.Ship.Get<FTransformComponent>().Local = FMiningRules::MakeTransform(FVector2::Zero(), FMath::Pi / 2.0f);
 
     // The rocks drift as kinematic bodies: the ship bounces off them, and cannot push them
-    for (const FOreRock& Rock : FMiningRules::MakeRocks(State.Random, Radii, BaseOre))
+    for (const FOreRock& Rock : FMiningRules::MakeRocks(State.Random, Settings, Radii, BaseOre))
     {
         TResult<MEntity> Entity = Prefabs.Instantiate(World, RockPrefabs[static_cast<int32>(Rock.Size)]);
         if (Entity.IsError())
@@ -129,7 +131,7 @@ TResult<void> MMiningRun::Reset(uint64 Seed)
     }
 
     // The debris move as kinematic sensors, which touch nothing and notice the ship
-    for (const FDebris& Piece : FMiningRules::MakeDebris(State.Random))
+    for (const FDebris& Piece : FMiningRules::MakeDebris(State.Random, Settings))
     {
         TResult<MEntity> Entity = Prefabs.Instantiate(World, Settings.Debris);
         if (Entity.IsError())
@@ -145,8 +147,8 @@ TResult<void> MMiningRun::Reset(uint64 Seed)
 
     // Four walls just outside the world's edge. A box is as long as its facing: the side walls face up, the others to the right
     static constexpr float WallThickness = 200.0f;
-    const float WallLength = 2.0f * (WorldHalfSize + WallThickness);
-    const float WallCenter = WorldHalfSize + WallThickness * 0.5f;
+    const float WallLength = 2.0f * (Settings.WorldHalfSize + WallThickness);
+    const float WallCenter = Settings.WorldHalfSize + WallThickness * 0.5f;
     const FVector2 WallPlaces[] = {{WallCenter, 0.0f}, {-WallCenter, 0.0f}, {0.0f, WallCenter}, {0.0f, -WallCenter}};
     for (int32 Index = 0; Index < 4; ++Index)
     {
@@ -251,7 +253,7 @@ MEntity MMiningRun::FindRockInRange() const
 {
     const FVector2 ShipPosition = FMiningRules::GetPosition(State.Ship);
     MEntity Closest;
-    float ClosestGap = MiningRange;
+    float ClosestGap = Settings.MiningRange;
     for (const MEntity Rock : State.Rocks)
     {
         const float Gap = FVector2::Distance(ShipPosition, FMiningRules::GetPosition(Rock)) - Rock.FindBehavior<MRock>()->GetRadius();
@@ -272,7 +274,7 @@ TOptional<FOreRock> MMiningRun::GetRockInRange() const
 
 bool MMiningRun::IsShipInBase() const
 {
-    return State.Ship.IsValid() && FMiningRules::GetPosition(State.Ship).LengthSquared() <= BaseRadius * BaseRadius;
+    return State.Ship.IsValid() && FMiningRules::GetPosition(State.Ship).LengthSquared() <= Settings.BaseRadius * Settings.BaseRadius;
 }
 
 void MMiningRun::RemoveRock(MEntity Rock)
@@ -287,7 +289,7 @@ void MMiningRun::RemoveRock(MEntity Rock)
 
 bool MMiningRun::HitShip(MEntity Piece)
 {
-    if (State.HitCooldownLeft > 0.0f)
+    if (State.HitCooldownLeft > 0.0f || Settings.bNoDebrisHits)
     {
         return false;
     }
@@ -295,24 +297,24 @@ bool MMiningRun::HitShip(MEntity Piece)
     const FVector2 Normal = Offset.IsNearlyZero() ? FVector2{0.0f, 1.0f} : Offset.GetSafeNormal();
     FBody2DComponent& ShipBody = State.Ship.Get<FBody2DComponent>();
     FBody2DComponent& PieceBody = Piece.Get<FBody2DComponent>();
-    ShipBody.Velocity += Normal * DebrisPush;
+    ShipBody.Velocity += Normal * Settings.DebrisPush;
     PieceBody.Velocity -= Normal * (2.0f * FVector2::DotProduct(PieceBody.Velocity, Normal));
-    State.Oxygen = FMath::Max(0.0f, State.Oxygen - DebrisHitOxygen);
-    State.HitCooldownLeft = HitCooldown;
-    State.HitFlashTime = HitFlashLength;
+    State.Oxygen = FMath::Max(0.0f, State.Oxygen - Settings.DebrisHitOxygen);
+    State.HitCooldownLeft = Settings.HitCooldown;
+    State.HitFlashTime = Settings.HitFlashLength;
     return true;
 }
 
 int32 MMiningRun::RefillAndBank(float DeltaTime)
 {
-    State.Oxygen = FMath::Min(MaxOxygen, State.Oxygen + OxygenRefill * DeltaTime);
+    State.Oxygen = FMath::Min(Settings.MaxOxygen, State.Oxygen + Settings.OxygenRefill * DeltaTime);
     const int32 Banked = State.CarriedOre;
     if (Banked > 0)
     {
         State.BankedOre += Banked;
         State.LastBankedOre = Banked;
         State.CarriedOre = 0;
-        State.BankFlashTime = BankFlashLength;
+        State.BankFlashTime = Settings.BankFlashLength;
     }
     return Banked;
 }

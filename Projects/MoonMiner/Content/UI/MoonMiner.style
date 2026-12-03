@@ -56,3 +56,50 @@ FontSize = 22
 Color = "#A0A7B4FF"
 FocusColor = "#F0AC46FF"
 FocusBackground = "#181B21DC"
+
+# Colors that the game picks by what happens
+
+# The main text
+[[Style]]
+Name = "Color.Text"
+Color = "#E4E7ECFF"
+
+# Less important text
+[[Style]]
+Name = "Color.MutedText"
+Color = "#A0A7B4FF"
+
+# Ore, mining and the start prompt
+[[Style]]
+Name = "Color.Ore"
+Color = "#F0AC46FF"
+
+# Oxygen and the base
+[[Style]]
+Name = "Color.Oxygen"
+Color = "#78CDE1FF"
+
+# The base ring
+[[Style]]
+Name = "Color.BaseRing"
+Color = "#78CDE18C"
+
+# Good news
+[[Style]]
+Name = "Color.Ok"
+Color = "#7DCB9AFF"
+
+# Warnings
+[[Style]]
+Name = "Color.Warning"
+Color = "#E6B061FF"
+
+# Danger
+[[Style]]
+Name = "Color.Danger"
+Color = "#EE7D86FF"
+
+# The flash of a debris hit, at its strongest
+[[Style]]
+Name = "Color.HitFlash"
+Color = "#DC3C3C5A"

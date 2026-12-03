@@ -1,17 +1,17 @@
 #pragma once
 
 #include "Audio/AudioTypes.h"
-#include "Audio/MSound.h"
+#include "Audio/FSoundCue.h"
 #include "CoreMinimal.h"
 #include "World/MSubsystem.h"
 
-// Plays the sounds of a world, which its behaviors ask for by reference; it loads each sound
+// Plays the sounds of a world, which its behaviors name as sound cues; it loads each sound
 // once. The listener stands at the world's camera. Its sounds hold while the world is paused,
 // and stop when the world goes
 //
 //     if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
 //     {
-//         Sounds->Play(HitSound, {.Volume = 0.9f});
+//         Sounds->Play(HitSound);
 //     }
 class MSoundPlayer final : public MSubsystem
 {
@@ -28,11 +28,11 @@ public: // Functions
     /** Places the listener at the world's camera, and lets go of sounds that ended */
     void OnUpdate(MWorld& World, float DeltaTime) override;
 
-    /** Starts Sound with Params; an invalid handle when the reference is empty or the sound cannot load */
-    FSoundHandle Play(const TAssetRef<MSound>& Sound, const FSoundParams& Params = {});
+    /** Starts Cue, at Position when set, at its volume times VolumeScale; an invalid handle when it has no sound or the sound cannot load */
+    FSoundHandle Play(const FSoundCue& Cue, TOptional<FVector2> Position = {}, float VolumeScale = 1.0f);
 
-    /** Starts Sound as a loop in Handle while bOn, and stops it when not */
-    void SetLooping(FSoundHandle& Handle, const TAssetRef<MSound>& Sound, bool bOn, const FSoundParams& Params = {});
+    /** Starts Cue as a loop in Handle while bOn, and stops it when not */
+    void SetLooping(FSoundHandle& Handle, const FSoundCue& Cue, bool bOn);
 
     /** Stops the sound of Handle */
     void Stop(FSoundHandle Handle);
@@ -50,6 +50,9 @@ public: // Functions
     [[nodiscard]] bool IsPlaying(FSoundHandle Handle) const;
 
 private:
+    /** Starts Cue's sound with Params, held while the world is paused */
+    FSoundHandle Start(const FSoundCue& Cue, const FSoundParams& Params);
+
     /** The sound of Reference, loaded on first use; null when it cannot load */
     [[nodiscard]] TSharedPtr<MSound> Find(const TAssetRef<MSound>& Reference);
 

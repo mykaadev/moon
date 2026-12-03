@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Audio/AudioTypes.h"
-#include "Audio/MSound.h"
+#include "Audio/FSoundCue.h"
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
 #include "Run/RunTypes.h"
@@ -55,11 +55,11 @@ public: // Variables
 
     /** The engine's rumble, a loop while thrusting */
     MPROPERTY(EditAnywhere, Category("Sounds"))
-    TAssetRef<MSound> ThrustSound{};
+    FSoundCue ThrustSound{.Volume = 0.45f};
 
     /** A bump into a rock or a wall, louder the faster the ship goes */
     MPROPERTY(EditAnywhere, Category("Sounds"))
-    TAssetRef<MSound> BumpSound{};
+    FSoundCue BumpSound{.Volume = 0.8f};
 
 private:
     /** Bumps into what the ship began to touch, unless it is a sensor */

@@ -30,7 +30,7 @@ TResult<FMoonMinerContent> FMoonMinerContents::Load(MAssetManager& Assets, const
     }
 
     TSharedPtr<MSound>* const Sounds[] = {&Content.StartSound, &Content.OverSound};
-    const FAssetId SoundIds[] = {View.StartSound.Id, View.OverSound.Id};
+    const FAssetId SoundIds[] = {View.StartSound.Sound.Id, View.OverSound.Sound.Id};
     for (int32 Index = 0; Index < 2; ++Index)
     {
         TResult<TSharedPtr<MSound>> Sound = Assets.LoadSound(SoundIds[Index]);

@@ -96,6 +96,9 @@ private:
     void DrawGameOver(MRenderer& Renderer, FVector2 Viewport) const;
 
     /** Draws Text with its top edge at Top, centered on CenterX */
+    /** The color that the HUD's style names Color.<Name> */
+    [[nodiscard]] FColor GetColor(FStringView Name) const;
+
     static void DrawCenteredText(MRenderer& Renderer, const MFont& Font, FStringView Text, float CenterX, float Top, FColor Color);
 
 #if !ENGINE_BUILD_SHIPPING
@@ -109,6 +112,9 @@ private: // Variables
 
     /** Plays the start and game-over sounds */
     MAudio* Audio = nullptr;
+
+    /** The player's input, whose bindings the screens name */
+    const MInput* PlayerInput = nullptr;
 
     /** How far inside the world's edge a ship started by Play from Here stays, in centimeters */
     static constexpr float ShipStartMargin = 50.0f;
@@ -129,35 +135,6 @@ private: // Variables
 
     /** Distance from the arrow to the screen edge, in pixels */
     static constexpr float ArrowInset = 40.0f;
-
-    /** Color of space */
-    static constexpr FColor SpaceColor{10, 12, 18, 255};
-
-
-
-    /** Color of the main text */
-    static constexpr FColor TextColor{228, 231, 236, 255};
-
-    /** Color of less important text */
-    static constexpr FColor MutedTextColor{160, 167, 180, 255};
-
-    /** Color of ore, mining and the start prompt */
-    static constexpr FColor OreColor{240, 172, 70, 255};
-
-    /** Color of oxygen and the base */
-    static constexpr FColor OxygenColor{120, 205, 225, 255};
-
-    /** Color of the base ring */
-    static constexpr FColor BaseRingColor{120, 205, 225, 140};
-
-    /** Color of good news */
-    static constexpr FColor OkColor{125, 203, 154, 255};
-
-    /** Color of warnings */
-    static constexpr FColor WarningColor{230, 176, 97, 255};
-
-    /** Color of danger */
-    static constexpr FColor DangerColor{238, 125, 134, 255};
 
     /** The textures and fonts. Empty when they did not load */
     TOptional<FMoonMinerContent> Content;

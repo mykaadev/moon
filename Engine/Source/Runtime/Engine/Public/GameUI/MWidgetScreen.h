@@ -41,6 +41,9 @@ public: // Functions
     /** The widgets */
     [[nodiscard]] const FWidgetTree& GetTree() const { return Tree; }
 
+    /** The text color of the style named Name, so code can pick colors that the style file sets */
+    [[nodiscard]] FColor GetStyleColor(FStringView Name) const { return FindStyle(Name).Color; }
+
 private:
     /** A screen of WidgetId in Assets, not loaded yet */
     MWidgetScreen(class MAssetManager& InAssets, FAssetId InWidgetId);

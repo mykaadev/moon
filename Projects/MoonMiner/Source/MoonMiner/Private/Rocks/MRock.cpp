@@ -26,7 +26,7 @@ void MRock::OnFixedUpdate(float)
     FVector2 Position = FMiningRules::GetPosition(GetEntity());
 
     // Rocks turn back before they reach the base, so the way home stays open
-    const float ClearDistance = MMiningRun::BaseRadius + Radius + 150.0f;
+    const float ClearDistance = Run->GetSettings().BaseRadius + Radius + 150.0f;
     if (Position.LengthSquared() < ClearDistance * ClearDistance && FVector2::DotProduct(Body.Velocity, Position) < 0.0f)
     {
         const FVector2 Outward = Position.GetSafeNormal();
@@ -34,7 +34,7 @@ void MRock::OnFixedUpdate(float)
     }
 
     // The walls stop only the ship; a rock turns back at the edge by this rule
-    const float Limit = MMiningRun::WorldHalfSize - Radius;
+    const float Limit = Run->GetSettings().WorldHalfSize - Radius;
     bool bMoved = false;
     if (FMath::Abs(Position.X) > Limit)
     {
