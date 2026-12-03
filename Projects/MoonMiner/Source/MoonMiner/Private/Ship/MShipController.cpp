@@ -31,25 +31,25 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
 
     // The physics moves the ship, and bounces it off the walls and the rocks
     FBody2DComponent& Body = GetEntity().Get<FBody2DComponent>();
-    Body.AngularVelocity = FMath::Clamp(Controls.Turn, -1.0f, 1.0f) * MMiningRun::ShipTurnRateDegrees;
+    Body.AngularVelocity = FMath::Clamp(Controls.Turn, -1.0f, 1.0f) * TurnRate;
     bThrusting = Controls.bThrust;
     if (Controls.bThrust)
     {
-        Body.Velocity += FVector2::FromAngle(FMiningRules::GetAngle(GetEntity())) * (MMiningRun::ShipThrust * FixedDeltaTime);
+        Body.Velocity += FVector2::FromAngle(FMiningRules::GetAngle(GetEntity())) * (Thrust * FixedDeltaTime);
     }
     else
     {
-        Body.Velocity *= FMath::Exp(-MMiningRun::ShipDrag * FixedDeltaTime);
+        Body.Velocity *= FMath::Exp(-Drag * FixedDeltaTime);
     }
     if (Controls.bBrake)
     {
         const float Speed = Body.Velocity.Length();
-        const float NewSpeed = FMath::Max(0.0f, Speed - MMiningRun::ShipBrake * FixedDeltaTime);
+        const float NewSpeed = FMath::Max(0.0f, Speed - Brake * FixedDeltaTime);
         Body.Velocity = Body.Velocity.GetSafeNormal() * NewSpeed;
     }
     const float Speed = Body.Velocity.Length();
-    if (Speed > MMiningRun::ShipTopSpeed)
+    if (Speed > TopSpeed)
     {
-        Body.Velocity *= MMiningRun::ShipTopSpeed / Speed;
+        Body.Velocity *= TopSpeed / Speed;
     }
 }

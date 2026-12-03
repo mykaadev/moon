@@ -1,6 +1,6 @@
 [Object]
 Id = "ed83d51d-5e2f-4023-ac62-f8051dd279cb"
-Name = "Ship"
+Name = "Look"
 Format = 1
 
 [Components.Transform]

@@ -21,6 +21,9 @@ public: // Functions
     /** Starts the platform layer and opens the window. Fails with a readable error, for example when there is no display */
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
 
+    /** Registers the components of the engine's modules, beyond the world's own, with Types */
+    static void RegisterEngineComponents(class MComponentRegistry& Types);
+
     /** Releases the world and its renderer, ImGui, the assets, the renderer, the window and the platform layer, in that order */
     ~MApplication();
 

@@ -22,7 +22,6 @@
 #include "UI/Widgets/SUI.h"
 #include "World/Library/FTopDownPlane.h"
 #include "Look/Data/FMoonMinerLookState.h"
-#include "Look/Components/LookComponents.h"
 
 // Keeps the look of the world in step with the run: the camera follows the ship, the crystals
 // shrink as rocks lose ore, the flame burns (a flipbook) while the engine fires, the base turns and pulses

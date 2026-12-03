@@ -21,7 +21,7 @@ TResult<void> MCliSession::Start(FRegisterComponentsFunction RegisterComponents)
         return Registry.GetError();
     }
     Assets = Registry.StealValue();
-    MPhysics2D::RegisterComponents(Types);
+    MApplication::RegisterEngineComponents(Types);
     RegisterComponents(Types);
     Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
     Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());

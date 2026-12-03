@@ -1,39 +1,11 @@
 #pragma once
 
-#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "Run/RunTypes.h"
 
-// The art and sound of Moon Miner. The startup data of the project names each piece by asset
-// id, under [Sprites], [Prefabs], [Sounds] and [Fonts]. The world's sprites are asset ids, which
-// the engine draws; the HUD's arrow, the fonts and the sounds are loaded by FMoonMinerContents
+// The HUD's art, the fonts and the sounds of Moon Miner, which the project's startup data names by asset id
 struct FMoonMinerContent final
 {
 public: // Variables
-    /** A small rock */
-    FAssetId RockSmall;
-
-    /** A medium rock */
-    FAssetId RockMedium;
-
-    /** A large rock */
-    FAssetId RockLarge;
-
-    /** An ore crystal */
-    FAssetId Ore;
-
-    /** A debris piece */
-    FAssetId Debris;
-
-    /** The base station */
-    FAssetId Base;
-
-    /** The prefab of a rock's ore crystal, placed under each rock */
-    FAssetId CrystalPrefab;
-
-    /** The prefab of the ship's look, placed under the ship: its sprite, with the Flame prefab nested inside */
-    FAssetId ShipPrefab;
-
     /** The HUD arrow, pointing right */
     TSharedPtr<class MTexture> Arrow;
 

@@ -27,6 +27,26 @@ public: // Variables
     /** True while it reads the player's actions into Controls */
     bool bReadsInput = false;
 
+    /** Speed gained each second while thrusting, in centimeters per second */
+    MPROPERTY(EditAnywhere, Category("Flight"), ClampMin(0.0f))
+    float Thrust = 900.0f;
+
+    /** Speed lost each second while braking, in centimeters per second */
+    MPROPERTY(EditAnywhere, Category("Flight"), ClampMin(0.0f))
+    float Brake = 1200.0f;
+
+    /** Turning speed, in degrees per second */
+    MPROPERTY(EditAnywhere, Category("Flight"), ClampMin(0.0f))
+    float TurnRate = 220.0f;
+
+    /** Share of the speed lost each second without thrust */
+    MPROPERTY(EditAnywhere, Category("Flight"), ClampMin(0.0f))
+    float Drag = 0.6f;
+
+    /** Fastest speed, in centimeters per second */
+    MPROPERTY(EditAnywhere, Category("Flight"), ClampMin(0.0f))
+    float TopSpeed = 900.0f;
+
 private: // Variables
     /** The run, or null outside one */
     class MMiningRun* Run = nullptr;

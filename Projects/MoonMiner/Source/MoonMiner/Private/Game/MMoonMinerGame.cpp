@@ -1,23 +1,15 @@
 #include "Game/MMoonMinerGame.h"
 
-#include "Base/MBase.h"
-#include "Debris/MDebris.h"
+#include "FMoonMinerTypes.h"
 #include "GameUI/MWidgetScreen.h"
 #include "Rocks/MRock.h"
-#include "Ship/MMiningLaser.h"
-#include "Ship/MShipController.h"
 
 #include "World/Library/FTopDownPlane.h"
 
 
 void MMoonMinerGame::RegisterComponents(MComponentRegistry& Types)
 {
-    Types.Register<MShipController>();
-    Types.Register<MMiningLaser>();
-    Types.Register<MRock>();
-    Types.Register<MDebris>();
-    Types.Register<MBase>();
-    Types.Register<FMoonMinerViewComponent>();
+    FMoonMinerTypes::Register(Types);
 }
 
 void MMoonMinerGame::OnStart(MApplication& Application)
@@ -47,14 +39,14 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     if (const TOptional<FVector>& Start = Application.GetPlayStart(); Start.IsSet())
     {
         const FVector2 Place = FTopDownPlane::ToPlane(Start.GetValue());
-        const float Limit = MMiningRun::WorldHalfSize - MMiningRun::ShipRadius;
+        const float Limit = MMiningRun::WorldHalfSize - ShipStartMargin;
         ShipStart = FVector2{FMath::Clamp(Place.X, -Limit, Limit), FMath::Clamp(Place.Y, -Limit, Limit)};
     }
 
     // The rules and the look run on the application's world, which steps them
     GameWorld = &Application.GetWorld();
     Prefabs = &Application.GetPrefabs();
-    Run = &MMiningRun::AddSubsystems(*GameWorld);
+    Run = &MMiningRun::AddSubsystems(*GameWorld, *Prefabs);
     GameWorld->AddSubsystem<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
     GameWorld->AddSubsystem<MMoonMinerSounds>(ETickGroup::PostPhysics, Sounds);
     Look.Run = Run;
@@ -312,7 +304,11 @@ void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
 
 void MMoonMinerGame::ResetRun(uint64 Seed)
 {
-    Run->Reset(Seed);
+    if (const TResult<void> Reset = Run->Reset(Seed); Reset.IsError())
+    {
+        FLog::Error(LogMoonMiner, "{}", Reset.GetError().Message);
+        return;
+    }
     if (ShipStart.IsSet())
     {
         FTransformComponent& Ship = Run->GetState().Ship.Get<FTransformComponent>();
@@ -321,32 +317,9 @@ void MMoonMinerGame::ResetRun(uint64 Seed)
     Sounds.CarriedOre = 0;
     Sounds.BankedOre = 0;
     Sounds.HitFlashTime = 0.0f;
-    const FMoonMinerContent& Art = Content.GetValue();
-    const FMiningRunState& RunState = Run->GetState();
-
-    Run->GetBase().Add<FSpriteComponent>({.Texture = Art.Base, .Size = {BaseSpriteSize, BaseSpriteSize}, .DrawOrder = 0});
-    for (const MEntity RockEntity : RunState.Rocks)
-    {
-        const MRock& Rock = *RockEntity.FindBehavior<MRock>();
-        const float Size = Rock.Radius * 2.0f / RockSpriteCoverage;
-        RockEntity.Add<FSpriteComponent>({.Texture = FMoonMinerContents::GetRockSprite(Art, Rock.Size), .Size = {Size, Size}, .DrawOrder = 10});
-
-        // The crystal is an instance of the Crystal prefab, under the rock
-        const TResult<MEntity> Crystal = Prefabs->Instantiate(*GameWorld, Art.CrystalPrefab, RockEntity);
-        RockEntity.Add<FMoonMinerCrystalComponent>({.Crystal = Crystal.IsOk() ? *Crystal : MEntity()});
-    }
-    for (const MEntity Piece : RunState.Debris)
-    {
-        Piece.Add<FSpriteComponent>({.Texture = Art.Debris, .Size = {DebrisSpriteSize, DebrisSpriteSize}, .DrawOrder = 20});
-    }
-    // The ship's look is an instance of the Ship prefab, under the ship: its sprite, and the Flame prefab nested inside it
-    const TResult<MEntity> ShipLook = Prefabs->Instantiate(*GameWorld, Art.ShipPrefab, RunState.Ship);
-    Look.ShipLook = ShipLook.IsOk() ? *ShipLook : MEntity();
-    Look.Flame = Look.ShipLook.IsValid() ? Look.ShipLook.FindChild("Flame") : MEntity();
-    if (Look.ShipLook.IsValid())
-    {
-        Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;
-    }
+    Look.ShipLook = Run->GetState().Ship.FindChild("Look");
+    Look.Flame = Look.ShipLook.FindChild("Flame");
+    Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;
     Look.bCameraJump = true;
 }
 

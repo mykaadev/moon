@@ -9,12 +9,19 @@ void MRock::OnSetup()
     Run = GetWorld().GetSubsystem<MMiningRun>();
 }
 
+float MRock::GetRadius() const
+{
+    const FCollider2DComponent* const Collider = GetEntity().Find<FCollider2DComponent>();
+    return Collider != nullptr ? Collider->Radius : 0.0f;
+}
+
 void MRock::OnFixedUpdate(float)
 {
     if (Run == nullptr || !Run->IsActive())
     {
         return;
     }
+    const float Radius = GetRadius();
     FBody2DComponent& Body = GetEntity().Get<FBody2DComponent>();
     FVector2 Position = FMiningRules::GetPosition(GetEntity());
 

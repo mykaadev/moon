@@ -1,0 +1,22 @@
+[Object]
+Id = "21f0231f-cae2-4310-9b2e-42f58fa77bb1"
+Name = "MediumRock"
+Format = 1
+
+[Components.Transform]
+
+[Components.Sprite]
+Texture = "fba8f2ec-ae76-4fa6-9c21-ca95acfee472"
+Size = [170.45, 170.45]
+DrawOrder = 10
+
+[Components.Body2D]
+Type = "Kinematic"
+
+[Components.Collider2D]
+Radius = 75.0
+Friction = 0.0
+
+[Components.Rock]
+Size = "Medium"
+BaseOre = 4

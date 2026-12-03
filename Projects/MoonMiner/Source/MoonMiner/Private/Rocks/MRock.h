@@ -14,14 +14,17 @@ public: // Functions
     /** Turns the rock back from the base and the edge; the physics drifts and spins it */
     void OnFixedUpdate(float FixedDeltaTime) override;
 
+    /** The radius of the rock's collider, in centimeters */
+    [[nodiscard]] float GetRadius() const;
+
 public: // Variables
-    /** How big the rock is, which picks its sprite */
-    MPROPERTY(VisibleAnywhere, Category("Ore"))
+    /** How big the rock is */
+    MPROPERTY(EditAnywhere, Category("Ore"))
     ERockSize Size = ERockSize::Small;
 
-    /** Collision radius, in centimeters */
-    MPROPERTY(VisibleAnywhere, Category("Ore"))
-    float Radius = 0.0f;
+    /** Ore of the rock nearest the base; rocks at the world edge hold three times as much */
+    MPROPERTY(EditAnywhere, Category("Ore"), ClampMin(1.0f))
+    int32 BaseOre = 2;
 
     /** Ore left in the rock */
     MPROPERTY(EditAnywhere, Category("Ore"), ClampMin(0.0f))

@@ -19,6 +19,11 @@ public: // Functions
     /** The rock being mined, or an invalid entity */
     [[nodiscard]] MEntity GetTarget() const { return Target; }
 
+public: // Variables
+    /** Seconds to mine one ore */
+    MPROPERTY(EditAnywhere, ClampMin(0.05f))
+    float Interval = 0.35f;
+
 private: // Variables
     /** The run, or null outside one */
     class MMiningRun* Run = nullptr;

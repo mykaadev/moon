@@ -101,6 +101,12 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
     return {};
 }
 
+void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
+{
+    MPhysics2D::RegisterComponents(Types);
+    MFlipbooks::RegisterComponents(Types);
+}
+
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
 {
     ENGINE_CHECKF(Desc.FixedUpdateRate > 0.0f, "FixedUpdateRate must be positive.");
@@ -150,8 +156,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     FPhysics2DDebug::AddCategories(Debug);
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
-    MPhysics2D::RegisterComponents(Application->ComponentTypes);
-    MFlipbooks::RegisterComponents(Application->ComponentTypes);
+    RegisterEngineComponents(Application->ComponentTypes);
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->GameWorld = MWorld::Create();
     Application->GameWorld->SetSession(&Application->Session);

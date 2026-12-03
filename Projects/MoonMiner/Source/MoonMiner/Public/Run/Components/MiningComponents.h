@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Math/FCurve.h"
 #include "World/FEntityRef.h"
@@ -25,4 +26,32 @@ struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
     /** How much more of the moon shows as the ship speeds up: the flying view size times this, by the ship's speed */
     MPROPERTY(EditAnywhere, Category("Framing"), Tooltip("The flying view size times this, by the ship's speed in cm/s: the view widens as the ship goes faster"))
     FCurve SpeedZoom = FCurve::MakeLine(0.0f, 1.0f, 900.0f, 1.3f);
+};
+
+// The prefabs that a run makes its entities from, in the scene's World Settings
+struct MSTRUCT(DisplayName("Mining Run")) FMiningRunSettings final
+{
+    /** The ship */
+    MPROPERTY(EditAnywhere, AssetType("Prefab"))
+    FAssetId Ship{};
+
+    /** A small rock */
+    MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Rocks"))
+    FAssetId SmallRock{};
+
+    /** A medium rock */
+    MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Rocks"))
+    FAssetId MediumRock{};
+
+    /** A large rock */
+    MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Rocks"))
+    FAssetId LargeRock{};
+
+    /** A piece of debris */
+    MPROPERTY(EditAnywhere, AssetType("Prefab"))
+    FAssetId Debris{};
+
+    /** The base */
+    MPROPERTY(EditAnywhere, AssetType("Prefab"))
+    FAssetId Base{};
 };

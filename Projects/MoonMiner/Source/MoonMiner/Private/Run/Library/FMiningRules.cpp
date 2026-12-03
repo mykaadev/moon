@@ -30,12 +30,8 @@ FTransform FMiningRules::MakeTransform(FVector2 Position, float Angle)
     return {FTopDownPlane::FromPlane(Position), FTopDownPlane::FromPlaneAngle(Angle), FVector::One()};
 }
 
-TArray<FOreRock> FMiningRules::MakeRocks(MRandomStream& Random)
+TArray<FOreRock> FMiningRules::MakeRocks(MRandomStream& Random, const float (&Radii)[3], const int32 (&BaseOre)[3])
 {
-    // Base ore of a small, medium and large rock. Rocks at the world edge hold three times as much
-    static constexpr int32 BaseOre[] = {2, 4, 6};
-    static constexpr float Radii[] = {45.0f, 75.0f, 105.0f};
-
     TArray<FOreRock> Rocks;
     for (int32 Count = 0; Count < MMiningRun::RockCount; ++Count)
     {
@@ -61,6 +57,7 @@ TArray<FOreRock> FMiningRules::MakeRocks(MRandomStream& Random)
 
         const float Distance = Rock.Position.Length();
         const float DistanceFraction = FMath::Clamp((Distance - MMiningRun::RockClearRadius) / (MMiningRun::WorldHalfSize - MMiningRun::RockClearRadius), 0.0f, 1.0f);
+        // Rocks at the world edge hold three times as much as those near the base
         const int32 Ore = BaseOre[static_cast<int32>(Rock.Size)];
         Rock.StartOre = Ore + static_cast<int32>(FMath::Floor(static_cast<float>(Ore) * 2.0f * DistanceFraction + 0.5f));
         Rock.Ore = Rock.StartOre;

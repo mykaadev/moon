@@ -7,26 +7,26 @@
 #include "Run/RunTypes.h"
 
 // One run of Moon Miner on a world, as a subsystem of the world: it makes the ship, the rocks,
-// the debris and the base, holds the clock, the oxygen and the ore, and ends the run. The
+// the debris and the base from the prefabs in the scene's Mining Run settings, holds the clock, the oxygen and the ore, and ends the run. The
 // entities' behaviors steer them and mine; the 2D physics moves them. A run lies flat on the
 // world's XY plane, seen from above; its 2D positions have X to the right and Y up
 //
-//     MMiningRun& Run = MMiningRun::AddSubsystems(World);
+//     MMiningRun& Run = MMiningRun::AddSubsystems(World, Prefabs);
 //     Run.Reset(Seed);
 class MMiningRun final : public MSubsystem
 {
 public: // Functions
-    /** A run on World, with no entities until Reset */
-    explicit MMiningRun(MWorld& InWorld);
+    /** A run on World, which makes its entities with Prefabs, and has none until Reset */
+    MMiningRun(MWorld& InWorld, class MPrefabLibrary& InPrefabs);
 
     /** Adds the run to World, and the 2D physics when World has none; returns the run */
-    static MMiningRun& AddSubsystems(MWorld& World);
+    static MMiningRun& AddSubsystems(MWorld& World, class MPrefabLibrary& Prefabs);
 
     /** Counts the clocks down, uses oxygen outside the base, counts the time, and ends the run */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
 
-    /** Starts a new run, replacing the entities of the last one. The same Seed gives the same field of rocks and debris */
-    void Reset(uint64 Seed);
+    /** Starts a new run, replacing the entities of the last one. The same Seed gives the same field of rocks and debris. Fails when a prefab is missing */
+    TResult<void> Reset(uint64 Seed);
 
     /** Gives the ship Controls for the next steps, instead of the player's */
     void SetControls(const FShipControls& Controls);
@@ -113,12 +113,6 @@ public: // Variables
     /** Radius of the base ring, in centimeters. Inside it, oxygen refills and ore is banked */
     static constexpr float BaseRadius = 350.0f;
 
-    /** Collision radius of the ship, in centimeters */
-    static constexpr float ShipRadius = 45.0f;
-
-    /** Collision radius of a debris piece, in centimeters */
-    static constexpr float DebrisRadius = 22.0f;
-
     /** How far the ship's center can be from a rock's edge to mine it, in centimeters */
     static constexpr float MiningRange = 160.0f;
 
@@ -133,27 +127,6 @@ public: // Variables
 
     /** Seconds that the red flash lasts after a debris hit */
     static constexpr float HitFlashLength = 0.4f;
-
-    /** Forward acceleration while thrusting, in centimeters per second squared */
-    static constexpr float ShipThrust = 900.0f;
-
-    /** Deceleration while braking, in centimeters per second squared */
-    static constexpr float ShipBrake = 1200.0f;
-
-    /** Turn rate, in degrees per second */
-    static constexpr float ShipTurnRateDegrees = 220.0f;
-
-    /** Share of the speed lost each second when the engine is off, as an exponential rate per second */
-    static constexpr float ShipDrag = 0.6f;
-
-    /** Top speed, in centimeters per second */
-    static constexpr float ShipTopSpeed = 900.0f;
-
-    /** Share of the speed that the ship keeps when it bounces off a rock or the world edge */
-    static constexpr float ShipBounce = 0.4f;
-
-    /** Seconds to take one ore */
-    static constexpr float MiningInterval = 0.35f;
 
     /** Oxygen used each second */
     static constexpr float OxygenUse = 2.5f;
@@ -200,6 +173,9 @@ public: // Variables
 private: // Variables
     /** The world the run lives in */
     MWorld& World;
+
+    /** The prefabs that the run's entities are made from */
+    class MPrefabLibrary& Prefabs;
 
     /** The state of the current run */
     FMiningRunState State;

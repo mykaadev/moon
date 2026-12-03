@@ -1,0 +1,20 @@
+[Object]
+Id = "e2a5f87f-8950-4d37-8c7b-06f687048259"
+Name = "Debris"
+Format = 1
+
+[Components.Transform]
+
+[Components.Sprite]
+Texture = "f4b9de4a-7d75-4fb8-adc8-0224b1a0b51d"
+Size = [60.0, 60.0]
+DrawOrder = 20
+
+[Components.Body2D]
+Type = "Kinematic"
+
+[Components.Collider2D]
+Radius = 22.0
+bSensor = true
+
+[Components.Debris]

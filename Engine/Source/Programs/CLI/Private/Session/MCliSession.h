@@ -2,7 +2,7 @@
 
 #include "CliProgram.h"
 #include "CoreMinimal.h"
-#include "Physics2D/MPhysics2D.h"
+#include "Application/MApplication.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Assets/Library/FAssetImporter.h"
 #include "Assets/MAssetRegistry.h"

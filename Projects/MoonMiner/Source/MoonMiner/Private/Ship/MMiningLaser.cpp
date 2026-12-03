@@ -36,9 +36,9 @@ void MMiningLaser::OnFixedUpdate(float FixedDeltaTime)
 
     Timer += FixedDeltaTime;
     MRock& Rock = *InRange.FindBehavior<MRock>();
-    while (Timer >= MMiningRun::MiningInterval && Rock.Ore > 0)
+    while (Timer >= Interval && Rock.Ore > 0)
     {
-        Timer -= MMiningRun::MiningInterval;
+        Timer -= Interval;
         --Rock.Ore;
         Run->AddCarriedOre(1);
     }

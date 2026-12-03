@@ -32,9 +32,9 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     for (const MEntity RockEntity : RunState.Rocks)
     {
         const MRock& Rock = *RockEntity.FindBehavior<MRock>();
-        const MEntity Crystal = RockEntity.Get<FMoonMinerCrystalComponent>().Crystal;
+        const MEntity Crystal = RockEntity.FindChild("Crystal");
         const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
-        const float Size = Rock.Radius * (0.6f + 0.6f * OreFraction);
+        const float Size = Rock.GetRadius() * (0.6f + 0.6f * OreFraction);
         Crystal.Get<FSpriteComponent>().Size = {Size, Size};
         Crystal.Get<FTransformComponent>().Local.Rotation = RockEntity.Get<FTransformComponent>().Local.Rotation.Inverse() * Upright;
     }

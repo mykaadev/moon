@@ -36,7 +36,7 @@ struct FMoonMinerLookState final
     /** The ship's flame, a child of the ship */
     MEntity Flame{};
 
-    /** The ship's look: an instance of the Ship prefab under the ship, with the flame inside it */
+    /** The ship's look, a child of the ship that holds its sprite and the flame */
     MEntity ShipLook{};
 
     /** True while the camera follows the ship; false keeps it on the base */

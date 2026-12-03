@@ -1,4 +1,13 @@
+#include "Assets/MAssetRegistry.h"
 #include "Autopilot/Library/FMiningAutopilot.h"
+#include "Components/MComponentRegistry.h"
+#include "FMoonMinerTypes.h"
+#include "FileSystem/Library/FPath.h"
+#include "Flipbooks/MFlipbooks.h"
+#include "Physics2D/MPhysics2D.h"
+#include "Platform/Library/FPlatformPaths.h"
+#include "Prefabs/MPrefabLibrary.h"
+#include "Scenes/Library/FScene.h"
 #include "Run/MMiningRun.h"
 #include "World/MWorld.h"
 
@@ -12,26 +21,44 @@ static constexpr float StepTime = 1.0f / 60.0f;
 class FTestRun final
 {
 public: // Functions
-    /** A world with a run on it */
+    /** A world with the Moon scene and a run on it, made from the project's prefabs */
     FTestRun()
-        : World(MWorld::Create())
-        , Run(MMiningRun::AddSubsystems(*World))
     {
+        MPhysics2D::RegisterComponents(Types);
+        MFlipbooks::RegisterComponents(Types);
+        FMoonMinerTypes::Register(Types);
+        const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
+        REQUIRE(Created.IsOk());
+        Assets = Created.StealValue();
+        Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
+        World = MWorld::Create();
+        REQUIRE(FScene::Load(*World, Types, FPath::Combine(Content, "Scenes/Moon/Moon.scene"), Prefabs.Get()).IsOk());
+        Run = &MMiningRun::AddSubsystems(*World, *Prefabs);
     }
 
     /** Takes one fixed step with Controls */
     void Step(const FShipControls& Controls)
     {
-        Run.SetControls(Controls);
+        Run->SetControls(Controls);
         World->FixedUpdate(StepTime);
     }
 
 public: // Variables
+    /** The game's types */
+    MComponentRegistry Types;
+
+    /** The project's content */
+    TUniquePtr<MAssetRegistry> Assets;
+
+    /** The project's prefabs */
+    TUniquePtr<MPrefabLibrary> Prefabs;
+
     /** The world */
     TUniquePtr<MWorld> World;
 
     /** The run on it */
-    MMiningRun& Run;
+    MMiningRun* Run = nullptr;
 };
 
 // Steps Test for Seconds with the same controls
@@ -49,24 +76,24 @@ static void LeaveBaseAndStop(FTestRun& Test)
 {
     FShipControls Thrust;
     Thrust.bThrust = true;
-    while (Test.Run.IsShipInBase())
+    while (Test.Run->IsShipInBase())
     {
         Test.Step(Thrust);
     }
     FShipControls Brake;
     Brake.bBrake = true;
     StepFor(Test, Brake, 1.0f);
-    REQUIRE(Test.Run.GetShip().Velocity.IsNearlyZero());
+    REQUIRE(Test.Run->GetShip().Velocity.IsNearlyZero());
 }
 
 TEST_CASE("The same seed gives the same field")
 {
     FTestRun FirstTest;
     FTestRun SecondTest;
-    MMiningRun& First = FirstTest.Run;
-    MMiningRun& Second = SecondTest.Run;
-    First.Reset(7);
-    Second.Reset(7);
+    MMiningRun& First = *FirstTest.Run;
+    MMiningRun& Second = *SecondTest.Run;
+    REQUIRE(First.Reset(7).IsOk());
+    REQUIRE(Second.Reset(7).IsOk());
     REQUIRE(First.GetRocks().Num() == Second.GetRocks().Num());
     for (int32 Index = 0; Index < First.GetRocks().Num(); ++Index)
     {
@@ -75,16 +102,16 @@ TEST_CASE("The same seed gives the same field")
     }
 
     FTestRun OtherTest;
-    MMiningRun& Other = OtherTest.Run;
-    Other.Reset(8);
+    MMiningRun& Other = *OtherTest.Run;
+    REQUIRE(Other.Reset(8).IsOk());
     CHECK(Other.GetRocks()[0].Position != First.GetRocks()[0].Position);
 }
 
 TEST_CASE("A run starts with full oxygen, three minutes and the ship at the base")
 {
     FTestRun Test;
-    MMiningRun& Run = Test.Run;
-    Run.Reset(1);
+    MMiningRun& Run = *Test.Run;
+    REQUIRE(Run.Reset(1).IsOk());
     CHECK(Run.GetOxygen() == doctest::Approx(100.0f));
     CHECK(Run.GetTimeLeft() == doctest::Approx(180.0f));
     CHECK(Run.IsShipInBase());
@@ -98,8 +125,8 @@ TEST_CASE("A run starts with full oxygen, three minutes and the ship at the base
 TEST_CASE("Oxygen drops by 2.5 each second outside the base")
 {
     FTestRun Test;
-    MMiningRun& Run = Test.Run;
-    Run.Reset(1);
+    MMiningRun& Run = *Test.Run;
+    REQUIRE(Run.Reset(1).IsOk());
     LeaveBaseAndStop(Test);
 
     const float Before = Run.GetOxygen();
@@ -111,8 +138,8 @@ TEST_CASE("Oxygen drops by 2.5 each second outside the base")
 TEST_CASE("Oxygen running out ends the run")
 {
     FTestRun Test;
-    MMiningRun& Run = Test.Run;
-    Run.Reset(1);
+    MMiningRun& Run = *Test.Run;
+    REQUIRE(Run.Reset(1).IsOk());
 
     // A debris hit can push the ship back into the base, so the ship leaves again each time
     for (int32 Step = 0; Step < 120 * 60 && Run.GetEnd() == ERunEnd::None; ++Step)
@@ -129,8 +156,8 @@ TEST_CASE("Oxygen running out ends the run")
 TEST_CASE("Inside the base the oxygen holds, and the run ends after 180 seconds")
 {
     FTestRun Test;
-    MMiningRun& Run = Test.Run;
-    Run.Reset(1);
+    MMiningRun& Run = *Test.Run;
+    REQUIRE(Run.Reset(1).IsOk());
     StepFor(Test, FShipControls(), 179.5f);
     CHECK(Run.GetEnd() == ERunEnd::None);
     CHECK(Run.GetOxygen() == doctest::Approx(100.0f));
@@ -142,8 +169,8 @@ TEST_CASE("Inside the base the oxygen holds, and the run ends after 180 seconds"
 TEST_CASE("A whole run with the autopilot mines ore, banks it, and scores 10 for each banked ore")
 {
     FTestRun Test;
-    MMiningRun& Run = Test.Run;
-    Run.Reset(3);
+    MMiningRun& Run = *Test.Run;
+    REQUIRE(Run.Reset(3).IsOk());
     int32 MostCarried = 0;
     while (Run.GetEnd() == ERunEnd::None)
     {
@@ -184,8 +211,8 @@ struct FRecordedRun final
 static FRecordedRun RecordRun(uint64 Seed)
 {
     FTestRun Test;
-    MMiningRun& Run = Test.Run;
-    Run.Reset(Seed);
+    MMiningRun& Run = *Test.Run;
+    REQUIRE(Run.Reset(Seed).IsOk());
     FRecordedRun Record;
     Record.Seed = Seed;
     while (Run.GetEnd() == ERunEnd::None)

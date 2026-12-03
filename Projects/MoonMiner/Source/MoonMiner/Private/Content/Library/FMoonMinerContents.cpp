@@ -1,6 +1,5 @@
 #include "Content/Library/FMoonMinerContents.h"
 
-#include "Prefabs/MPrefabLibrary.h"
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetManager.h"
@@ -14,8 +13,8 @@ class FMoonMinerContentLoader final
 {
 public: // Functions
     /** Constructor */
-    FMoonMinerContentLoader(MAssetManager& InAssets, MPrefabLibrary& InPrefabs, const MDataAsset& InData)
-        : Assets(InAssets), Prefabs(InPrefabs), Data(InData)
+    FMoonMinerContentLoader(MAssetManager& InAssets, const MDataAsset& InData)
+        : Assets(InAssets), Data(InData)
     {
     }
 
@@ -35,30 +34,6 @@ public: // Functions
             return nullptr;
         }
         return Texture.StealValue();
-    }
-
-    /** The id of the texture that the data names at Key, checked by loading it once, or an invalid id after adding the problem */
-    [[nodiscard]] FAssetId FindSprite(FStringView Key)
-    {
-        const TSharedPtr<MTexture> Texture = LoadTexture(Key);
-        return Texture.IsValid() ? Data.GetAssetId(Key).GetValue() : FAssetId();
-    }
-
-    /** The id of the prefab that the data names at Key, checked by reading it once, or an invalid id after adding the problem */
-    [[nodiscard]] FAssetId FindPrefab(FStringView Key)
-    {
-        const TResult<FAssetId> Id = Data.GetAssetId(Key);
-        if (Id.IsError())
-        {
-            Problems.Add(Id.GetError().Message);
-            return FAssetId();
-        }
-        if (const TOptional<FString> Problem = Prefabs.GetProblem(Id.GetValue()); Problem.IsSet())
-        {
-            Problems.Add(FString::Format("{}: {}", Key, Problem.GetValue()));
-            return FAssetId();
-        }
-        return Id.GetValue();
     }
 
     /** The sound that the data names at Key, or empty after adding the problem */
@@ -104,9 +79,6 @@ private: // Variables
     /** Loads the assets */
     MAssetManager& Assets;
 
-    /** Reads the prefabs */
-    MPrefabLibrary& Prefabs;
-
     /** The startup data */
     const MDataAsset& Data;
 
@@ -122,16 +94,8 @@ TResult<FMoonMinerContent> FMoonMinerContents::Load(MApplication& Application)
         return MakeError("The project has no StartupData. Set StartupData in MoonMiner.project to the id of Content/GameData.toml.");
     }
 
-    FMoonMinerContentLoader Loader(Application.GetAssets(), Application.GetPrefabs(), *Data);
+    FMoonMinerContentLoader Loader(Application.GetAssets(), *Data);
     FMoonMinerContent Content;
-    Content.RockSmall = Loader.FindSprite("Sprites.RockSmall");
-    Content.RockMedium = Loader.FindSprite("Sprites.RockMedium");
-    Content.RockLarge = Loader.FindSprite("Sprites.RockLarge");
-    Content.Ore = Loader.FindSprite("Sprites.Ore");
-    Content.Debris = Loader.FindSprite("Sprites.Debris");
-    Content.Base = Loader.FindSprite("Sprites.Base");
-    Content.CrystalPrefab = Loader.FindPrefab("Prefabs.Crystal");
-    Content.ShipPrefab = Loader.FindPrefab("Prefabs.Ship");
     Content.Arrow = Loader.LoadTexture("Sprites.Arrow");
     Content.SmallFont = Loader.LoadFont("Fonts.Hud", 16.0f);
     Content.HudFont = Loader.LoadFont("Fonts.Hud", 22.0f);
@@ -150,15 +114,4 @@ TResult<FMoonMinerContent> FMoonMinerContents::Load(MApplication& Application)
         return MakeError("Cannot load the content of Moon Miner:\n{}", FString::Join(Loader.GetProblems(), "\n"));
     }
     return Content;
-}
-
-FAssetId FMoonMinerContents::GetRockSprite(const FMoonMinerContent& Content, ERockSize Size)
-{
-    switch (Size)
-    {
-    case ERockSize::Small:  return Content.RockSmall;
-    case ERockSize::Medium: return Content.RockMedium;
-    case ERockSize::Large:  return Content.RockLarge;
-    }
-    return Content.RockSmall;
 }

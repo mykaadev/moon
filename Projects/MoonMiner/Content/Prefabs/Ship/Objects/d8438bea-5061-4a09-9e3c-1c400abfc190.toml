@@ -1,0 +1,17 @@
+[Object]
+Id = "d8438bea-5061-4a09-9e3c-1c400abfc190"
+Name = "Ship"
+Format = 1
+
+[Components.Transform]
+
+[Components.Body2D]
+
+[Components.Collider2D]
+Radius = 45.0
+Friction = 0.0
+Restitution = 0.4
+
+[Components.MiningLaser]
+
+[Components.ShipController]

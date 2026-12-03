@@ -6,3 +6,13 @@ Format = 1
 [Components.SceneSettings]
 Background = "#0A0C12FF"
 Notes = "The moon of Moon Miner: the camera and how the game frames it. Each run makes the base, the ship, the rocks and the debris when it starts."
+
+[Components.Physics2DSettings]
+
+[Components.MiningRunSettings]
+Ship = "cd9e6024-316a-4ca3-a427-7bec5b786040"
+SmallRock = "1fc7ee99-dc94-4f98-a9bb-35d1c3019dcf"
+MediumRock = "0eb738ab-d70d-429a-a083-c81519501962"
+LargeRock = "e25a1b50-c369-4130-9841-1cb121bd4915"
+Debris = "1f1e75cb-e5a1-4e66-be09-fc6144bc56ba"
+Base = "c85ecba0-28a5-4dd8-b5c4-41ac54979e60"

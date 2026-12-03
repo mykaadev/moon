@@ -109,14 +109,8 @@ private: // Variables
     float FlyingViewSize = 1500.0f;
     float TitleViewSize = 3200.0f;
 
-    /** Drawn size of a debris piece, in centimeters */
-    static constexpr float DebrisSpriteSize = 60.0f;
-
-    /** Drawn size of the base station, in centimeters */
-    static constexpr float BaseSpriteSize = 560.0f;
-
-    /** Share of a rock sprite that the rock fills, from 0 to 1 */
-    static constexpr float RockSpriteCoverage = 0.88f;
+    /** How far inside the world's edge a ship started by Play from Here stays, in centimeters */
+    static constexpr float ShipStartMargin = 50.0f;
 
     /** Number of stars */
     static constexpr int32 StarCount = 500;
