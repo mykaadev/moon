@@ -53,8 +53,5 @@
 | Insights has no GPU, Assets or Memory channels | `FInsights::GetChannels` | GPU queries, asset-load zones, a memory tracker |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
-| `Build.bat` has no `--target` | `Engine/Build.bat` | parse it as `Build.sh` does (roadmap 4.11) |
-| SDL3 and Box2D are not `SYSTEM` headers | `Engine/ThirdParty/ThirdParty.cmake` | declare both `SYSTEM` (roadmap 4.11) |
-| A moved project or engine keeps its old paths until `--clean` | `Build.sh` | reconfigure when the cached folders differ (roadmap 4.11) |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |
 | Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |

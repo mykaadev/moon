@@ -2,6 +2,9 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-03 | Skies, light and weather are a module of their own, Atmosphere, with a showcase world, built after the 3D renderer and before the 3D sample | one place for everything a sky needs, which every 3D game can take or leave |
+| 2026-12-03 | 3D comes before the editor tools: the renderer and Box3D physics, then Atmosphere, then a 3D sample | the samples are the benchmark; 3D is where the engine must prove it handles thousands of things |
+| 2026-12-03 | Every sample has a benchmark mode: thousands of entities, scripted, measured, runnable without a window | the samples test and measure the engine, which is why the world is an entity-component system |
 | 2026-12-03 | Insights' live link goes through files in the traces folder for now | it works with no network code; a socket stream can replace it |
 | 2026-12-03 | Save games are TOML files in slots under the user's data folder; automated runs keep them in memory | one reflected struct per slot; tests never touch the disk |
 | 2026-12-03 | One camera type, `FCameraView`, orthographic or perspective, for every view | 2D is a 3D scene seen through an orthographic camera |

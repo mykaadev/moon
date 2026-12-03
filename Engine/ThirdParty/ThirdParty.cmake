@@ -18,6 +18,7 @@ set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(SDL3
     URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-3.4.20.tar.gz
     URL_HASH SHA256=f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f
+    SYSTEM
 )
 FetchContent_MakeAvailable(SDL3)
 engine_register_dependency(SDL3 SDL3::SDL3)
@@ -158,6 +159,7 @@ set(BOX2D_VALIDATE OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(box2d
     URL https://github.com/erincatto/box2d/archive/refs/tags/v3.2.0.tar.gz
     URL_HASH SHA256=ffec747b27a2267016f8d0240d658c82d187fb2271fa0f69fcbe53fbc067180d
+    SYSTEM
 )
 FetchContent_MakeAvailable(box2d)
 engine_register_dependency(Box2D box2d::box2d)

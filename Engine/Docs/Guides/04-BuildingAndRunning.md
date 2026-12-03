@@ -30,7 +30,7 @@ Leave the configuration out for Development.
 | `--target <name>` | builds one program only, such as `MyGame` |
 | `--clean` | deletes that configuration's build first |
 
-On Windows, `Engine\Build.bat` takes the configuration, `--project` and `--test`.
+On Windows, `Engine\Build.bat` takes the same options. A project or engine that moved to another folder is configured again on its own.
 
 ## 3. Find what it made
 

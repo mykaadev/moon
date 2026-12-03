@@ -85,6 +85,17 @@ if [[ $Clean == 1 ]]; then
     rm -rf "$BuildDirectory" "$SourceDirectory/Binaries/$Configuration"
 fi
 
+# Build files made in another folder, before the project or the engine moved, start over
+Cache="$BuildDirectory/CMakeCache.txt"
+if [[ -f "$Cache" ]]; then
+    BuiltFrom="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$Cache")"
+    BuiltWith="$(sed -n 's/^ENGINE_DIR:[A-Z]*=//p' "$Cache")"
+    if [[ "$BuiltFrom" != "$SourceDirectory" || ( -n "$Project" && "$BuiltWith" != "$EngineDirectory" ) ]]; then
+        echo "The build files were made in another folder; configuring again."
+        rm -rf "$BuildDirectory"
+    fi
+fi
+
 # Configure only the first time; afterwards the build re-runs CMake when needed
 if [[ ! -f "$BuildDirectory/build.ninja" ]]; then
     cmake -S "$SourceDirectory" -B "$BuildDirectory" -G Ninja \
