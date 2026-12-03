@@ -4,6 +4,8 @@
 #include "World/Library/FTopDownPlane.h"
 #include "World/MWorld.h"
 
+#include "World/TBehaviorEvent.h"
+
 #include <doctest/doctest.h>
 
 // A component with a number, for the tests
@@ -437,4 +439,42 @@ TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the 
     CHECK(Debug.GetShapes()[0].Color == FColor::FromHex(0xF2A27E));
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Debug.GetShapes().IsEmpty());
+}
+
+// A behavior that counts what it hears
+class MWorldTestListener final : public MBehavior
+{
+public: // Functions
+    void OnHeard(int32 Amount) { Heard += Amount; }
+
+public: // Variables
+    /** The sum of what it heard */
+    int32 Heard = 0;
+};
+
+TEST_CASE("An event reaches behaviors that are on, and forgets the ones that are gone")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Rock = World->CreateEntity("Rock");
+    TBehaviorEvent<int32> Event;
+    MWorldTestListener& First = Rock.AddBehavior<MWorldTestListener>();
+    MWorldTestListener& Second = Rock.AddBehavior<MWorldTestListener>();
+    Event.Add(&First, &MWorldTestListener::OnHeard);
+    Event.Add(&Second, &MWorldTestListener::OnHeard);
+
+    Event.Broadcast(*World, 2);
+    CHECK(First.Heard == 2);
+    CHECK(Second.Heard == 2);
+
+    // Switched off, it hears nothing; removed, its binding goes, and a new behavior does not get it
+    Second.SetEnabled(false);
+    Event.Broadcast(*World, 3);
+    CHECK(First.Heard == 5);
+    CHECK(Second.Heard == 2);
+    Rock.RemoveBehavior(First);
+    MWorldTestListener& Third = Rock.AddBehavior<MWorldTestListener>();
+    Event.Broadcast(*World, 4);
+    CHECK(Third.Heard == 0);
+    Event.Remove(Second);
+    CHECK(Event.IsEmpty());
 }

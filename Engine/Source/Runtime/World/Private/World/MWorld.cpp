@@ -453,6 +453,8 @@ void MWorld::RunGroup(ETickGroup Group, bool bFixed, float DeltaTime)
 void MWorld::AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior)
 {
     Behavior->Entity = Entity;
+    Behavior->Serial = NextBehaviorSerial++;
+    BehaviorsBySerial.Add(Behavior->Serial, Behavior.Get());
     Scheduled.Add(Behavior.Get());
     FBehaviorListComponent* List = Entity.Find<FBehaviorListComponent>();
     if (List == nullptr)
@@ -462,6 +464,12 @@ void MWorld::AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior)
     List->Behaviors.Add(MoveTemp(Behavior));
 }
 
+MBehavior* MWorld::FindBehavior(uint64 Serial) const
+{
+    MBehavior* const* const Found = BehaviorsBySerial.Find(Serial);
+    return Found != nullptr ? *Found : nullptr;
+}
+
 void MWorld::DetachBehavior(MBehavior& Behavior)
 {
     if (Behavior.bRemoved)
@@ -469,6 +477,7 @@ void MWorld::DetachBehavior(MBehavior& Behavior)
         return;
     }
     Behavior.bRemoved = true;
+    BehaviorsBySerial.Remove(Behavior.Serial);
 
     // Off the entity first, so the calls below see it gone; the world keeps it until the step ends
     FBehaviorListComponent* const List = Behavior.Entity.IsValid() ? Behavior.Entity.Find<FBehaviorListComponent>() : nullptr;

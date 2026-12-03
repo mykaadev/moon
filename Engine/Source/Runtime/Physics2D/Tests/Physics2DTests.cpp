@@ -146,6 +146,61 @@ TEST_CASE("A sensor notices a body that goes through it, and touches nothing")
     CHECK(Ship.Get<FBody2DComponent>().Velocity.X == doctest::Approx(600.0f));
 }
 
+// A behavior that counts what goes into its entity's sensor, and what leaves
+class MPhysicsTestGate final : public MBehavior
+{
+public: // Functions
+    void OnSetup() override
+    {
+        FBody2DEvents& Events = GetEntity().FindOrAdd<FBody2DEvents>();
+        Events.OnTouchBegin.Add(this, &MPhysicsTestGate::OnEntered);
+        Events.OnTouchEnd.Add(this, &MPhysicsTestGate::OnLeft);
+    }
+
+    void OnEntered(const FTouch2D& Touch)
+    {
+        ++Entered;
+        Visitor = Touch.Other;
+        Normal = Touch.Normal;
+    }
+
+    void OnLeft(MEntity Other) { Left += Other == Visitor ? 1 : 0; }
+
+public: // Variables
+    /** How many times a body went in */
+    int32 Entered = 0;
+
+    /** How many times the last visitor left */
+    int32 Left = 0;
+
+    /** The last body that went in */
+    MEntity Visitor;
+
+    /** The direction from the sensor to the last visitor */
+    FVector2 Normal;
+};
+
+TEST_CASE("Behaviors hear their entity's touches after the physics step, and a removed behavior hears nothing")
+{
+    const FPhysicsTest Test;
+    const MEntity Zone = Test.Make("Zone", {200.0f, 0.0f});
+    Zone.Add<FCollider2DComponent>({.Radius = 60.0f, .bSensor = true});
+    const MEntity Ship = Test.Make("Ship", {0.0f, 0.0f});
+    Ship.Add<FBody2DComponent>({.Velocity = {600.0f, 0.0f}});
+    Ship.Add<FCollider2DComponent>({.Radius = 20.0f});
+    MPhysicsTestGate& Gate = Zone.AddBehavior<MPhysicsTestGate>();
+    MPhysicsTestGate& Gone = Ship.AddBehavior<MPhysicsTestGate>();
+    Test.Step();
+    Ship.RemoveBehavior(Gone);
+
+    Test.Step(60);
+    CHECK(Gate.Entered == 1);
+    CHECK(Gate.Visitor == Ship);
+    CHECK(Gate.Normal.X < -0.9f);
+    CHECK(Gate.Left == 1);
+    CHECK(Ship.Get<FBody2DEvents>().OnTouchBegin.IsEmpty());
+}
+
 TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
 {
     const FPhysicsTest Test;

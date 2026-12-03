@@ -99,8 +99,11 @@ private:
     /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
     [[nodiscard]] MEntity FindShapeEntity(MWorld& World, uint64 ShapeId) const;
 
-    /** Adds or removes the pair A, B from what touches */
+    /** Adds or removes the pair A, B from what touches; a pair that stops touching is kept in Ended */
     void SetTouching(MEntity A, MEntity B, bool bTouching);
+
+    /** Fires the touch events of the entities whose touches began or ended in the step */
+    void FireEvents(MWorld& World);
 
     /** True when A and B make the same body: everything but the velocities is the same */
     [[nodiscard]] static bool HasSameSettings(const FBody2DComponent& A, const FBody2DComponent& B);
@@ -126,6 +129,9 @@ private: // Variables
 
     /** The pairs that touch now, in the order they began to */
     TArray<FContact2D> Touching;
+
+    /** The pairs that stopped touching in the last step */
+    TArray<FContact2D> Ended;
 
     /** A contact that began a short time ago, still drawn */
     struct FRecentContact

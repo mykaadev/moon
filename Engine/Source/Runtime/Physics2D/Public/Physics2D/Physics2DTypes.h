@@ -19,6 +19,19 @@ struct FContact2D final
     FVector2 Normal;
 };
 
+// A touch as one of the two entities sees it
+struct FTouch2D final
+{
+    /** The other entity */
+    MEntity Other;
+
+    /** Where they touch, in centimeters on the 2D plane; for a sensor, where the body is */
+    FVector2 Point;
+
+    /** The direction from this entity to the other where they touch, of length 1, on the 2D plane */
+    FVector2 Normal;
+};
+
 // How a body moves
 enum class EBody2DType : uint8
 {

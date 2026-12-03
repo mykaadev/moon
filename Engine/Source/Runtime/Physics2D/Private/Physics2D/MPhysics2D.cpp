@@ -106,6 +106,7 @@ void MPhysics2D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
     WriteToEntities();
     ReadEvents(World);
     DrawDebug(World, FixedDeltaTime);
+    FireEvents(World);
 }
 
 bool MPhysics2D::HasSameSettings(const FBody2DComponent& A, const FBody2DComponent& B)
@@ -303,6 +304,7 @@ void MPhysics2D::SetTouching(MEntity A, MEntity B, bool bTouching)
         {
             if (!bTouching)
             {
+                Ended.Add(Pair);
                 Touching.RemoveAt(Index);
             }
             return;
@@ -318,6 +320,7 @@ void MPhysics2D::ReadEvents(MWorld& World)
 {
     // Bodies that began or stopped touching, then sensors that a body went into or left
     Contacts.SetNum(0);
+    Ended.SetNum(0);
     const b2WorldId Id = b2LoadWorldId(WorldId);
     const b2ContactEvents Touches = b2World_GetContactEvents(Id);
     for (int32 Index = 0; Index < Touches.beginCount; ++Index)
@@ -370,6 +373,35 @@ void MPhysics2D::ReadEvents(MWorld& World)
     for (int32 Index = 0; Index < Sensors.endCount; ++Index)
     {
         SetTouching(FindShapeEntity(World, b2StoreShapeId(Sensors.endEvents[Index].sensorShapeId)), FindShapeEntity(World, b2StoreShapeId(Sensors.endEvents[Index].visitorShapeId)), false);
+    }
+}
+
+void MPhysics2D::FireEvents(MWorld& World)
+{
+    // Each side of each pair, in the order the physics reported them; an entity a call destroyed hears nothing more
+    const TArray<FContact2D> Began(Contacts);
+    for (const FContact2D& Contact : Began)
+    {
+        if (FBody2DEvents* const Events = Contact.A.Find<FBody2DEvents>(); Events != nullptr && Contact.B.IsValid())
+        {
+            Events->OnTouchBegin.Broadcast(World, FTouch2D{.Other = Contact.B, .Point = Contact.Point, .Normal = Contact.Normal});
+        }
+        if (FBody2DEvents* const Events = Contact.B.Find<FBody2DEvents>(); Events != nullptr && Contact.A.IsValid())
+        {
+            Events->OnTouchBegin.Broadcast(World, FTouch2D{.Other = Contact.A, .Point = Contact.Point, .Normal = -Contact.Normal});
+        }
+    }
+    const TArray<FContact2D> Stopped(Ended);
+    for (const FContact2D& Pair : Stopped)
+    {
+        if (FBody2DEvents* const Events = Pair.A.Find<FBody2DEvents>(); Events != nullptr && Pair.B.IsValid())
+        {
+            Events->OnTouchEnd.Broadcast(World, Pair.B);
+        }
+        if (FBody2DEvents* const Events = Pair.B.Find<FBody2DEvents>(); Events != nullptr && Pair.A.IsValid())
+        {
+            Events->OnTouchEnd.Broadcast(World, Pair.A);
+        }
     }
 }
 

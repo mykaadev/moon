@@ -74,6 +74,9 @@ public: // Functions
     /** When it runs in a step */
     [[nodiscard]] ETickGroup GetTickGroup() const { return TickGroup; }
 
+    /** A number no other behavior of its world has had */
+    [[nodiscard]] uint64 GetSerial() const { return Serial; }
+
 protected:
     /** Constructor; derived behaviors set their tick group in theirs */
     MBehavior() = default;
@@ -91,6 +94,9 @@ private: // Variables
 
     /** When it runs in a step */
     ETickGroup TickGroup = ETickGroup::PrePhysics;
+
+    /** A number no other behavior of its world has had; 0 before it is added */
+    uint64 Serial = 0;
 
     /** False while it is turned off: it does not start or run, but stays on its entity */
     MPROPERTY(EditAnywhere)

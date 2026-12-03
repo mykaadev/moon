@@ -3,6 +3,17 @@
 #include "CoreMinimal.h"
 #include "Physics2D/Physics2DTypes.h"
 #include "Reflection/PropertyMarkers.h"
+#include "World/TBehaviorEvent.h"
+
+// What happens to an entity's body, for behaviors to bind to. Never saved
+struct FBody2DEvents final
+{
+    /** Fires after the physics step in which the body began to touch another, or a body went into it as a sensor, or it went into a sensor */
+    TBehaviorEvent<const FTouch2D&> OnTouchBegin;
+
+    /** Fires after the physics step in which the body stopped touching Other, or left it */
+    TBehaviorEvent<MEntity> OnTouchEnd;
+};
 
 // The 2D physics' settings for one scene
 struct MSTRUCT(DisplayName("Physics 2D")) FPhysics2DSettings final

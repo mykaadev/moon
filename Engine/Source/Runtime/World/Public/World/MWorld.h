@@ -57,6 +57,9 @@ public: // Functions
     /** Destroys every entity now, as a tool does before it opens another scene. Not during a step */
     void Clear();
 
+    /** The behavior with the serial number Serial while it is on its entity, or null */
+    [[nodiscard]] MBehavior* FindBehavior(uint64 Serial) const;
+
     /** Adds the scene subsystem SubsystemType to Group, made with Arguments; there is one of each type, and it lives as long as the world */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
@@ -134,6 +137,12 @@ private: // Variables
     /** Behaviors taken off their entities, kept until no step is running, so a step never sees one vanish */
     TArray<TUniquePtr<MBehavior>> Removed;
 
+    /** The behaviors on entities, by their serial numbers */
+    TMap<uint64, MBehavior*> BehaviorsBySerial;
+
+    /** The serial number of the next behavior added */
+    uint64 NextBehaviorSerial = 1;
+
     /** The session whose subsystems the world runs too, or null */
     class MSession* Session = nullptr;
 
@@ -185,6 +194,13 @@ template <typename ComponentType>
 ComponentType* MEntity::Find() const
 {
     return IsValid() ? World->Registry.try_get<ComponentType>(static_cast<entt::entity>(Handle)) : nullptr;
+}
+
+template <typename ComponentType>
+ComponentType& MEntity::FindOrAdd() const
+{
+    ENGINE_CHECKF(IsValid(), "MEntity::FindOrAdd was called on an invalid entity.");
+    return World->Registry.get_or_emplace<ComponentType>(static_cast<entt::entity>(Handle));
 }
 
 template <typename ComponentType>

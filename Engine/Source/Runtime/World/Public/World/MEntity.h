@@ -35,6 +35,10 @@ public: // Functions
     template <typename ComponentType>
     [[nodiscard]] ComponentType* Find() const;
 
+    /** The component of the entity, added with its defaults when it has none */
+    template <typename ComponentType>
+    ComponentType& FindOrAdd() const;
+
     /** True when the entity has the component */
     template <typename ComponentType>
     [[nodiscard]] bool Has() const;
