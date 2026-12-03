@@ -7,8 +7,8 @@
 static constexpr FLogCategory LogInsightsMain{"Insights"};
 
 /**
- * The Insights viewer: the engine's profiler over the whole window, for traces saved from a
- * game or the editor (.mtrace files), without running either
+ * The Insights viewer: the engine's profiler over the whole window, for saved traces (.mtrace
+ * files) and for the live traces of running games and editors
  *
  * Command-line options:
  *   -Trace=File            the trace to show: a path, or a name in the traces folder

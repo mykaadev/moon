@@ -521,6 +521,7 @@ int32 MApplication::Run(MApplicationClient& Client)
                 Renderer->SetViewport({GamePosition.X * PixelScale.x, GamePosition.Y * PixelScale.y}, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y});
                 // The world's frame as plain data, then drawing reads only that
                 const FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Session.GetSubsystem<MDebugDraw>());
+                ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
                 WorldRenderer->ApplyCamera(Frame, *Renderer);
                 Client.OnRenderBackground(*Renderer);
                 WorldRenderer->DrawSprites(Frame, *Renderer);
@@ -741,6 +742,7 @@ void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
         FixedStepAccumulator -= FixedDeltaTime;
         ++Steps;
     }
+    ENGINE_TRACE_COUNTER("Application.FixedSteps", Steps);
 
     // Too far behind: drop whole steps and keep the fraction for interpolation
     while (FixedStepAccumulator >= FixedDeltaTime)

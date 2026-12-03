@@ -107,6 +107,7 @@ void MRenderer::FillRect(FVector2 Position, FVector2 Size, FColor Color)
 {
     SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
     const SDL_FRect Rect{Position.X, Position.Y, Size.X, Size.Y};
+    ++DrawCalls;
     SDL_RenderFillRect(SdlRenderer, &Rect);
 }
 
@@ -136,6 +137,7 @@ void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
         Points[Index] = SDL_FPoint{Screen.X, Screen.Y};
     }
     SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
+    ++DrawCalls;
     SDL_RenderLines(SdlRenderer, Points.GetData(), Points.Num());
 }
 
@@ -145,6 +147,7 @@ void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color)
     const FVector2 Start = Camera.PlaneToScreen(From, ViewportSize);
     const FVector2 End = Camera.PlaneToScreen(To, ViewportSize);
     SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
+    ++DrawCalls;
     SDL_RenderLine(SdlRenderer, Start.X, Start.Y, End.X, End.Y);
 }
 
@@ -165,6 +168,7 @@ void MRenderer::DrawTriangles(const MTexture* Texture, TArrayView<const FRenderV
         SDL_SetTextureColorMod(Texture->SdlTexture, 255, 255, 255);
         SDL_SetTextureAlphaMod(Texture->SdlTexture, 255);
     }
+    ++DrawCalls;
     SDL_RenderGeometry(SdlRenderer, Texture != nullptr ? Texture->SdlTexture : nullptr, Points.GetData(), Points.Num(), Indices.GetData(), Indices.Num());
 }
 
@@ -192,6 +196,7 @@ void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickne
 
 void MRenderer::BeginFrame()
 {
+    DrawCalls = 0;
     SDL_SetRenderScale(SdlRenderer, 1.0f, 1.0f);
     SDL_SetRenderDrawColor(SdlRenderer, ClearColor.R, ClearColor.G, ClearColor.B, ClearColor.A);
     SDL_RenderClear(SdlRenderer);
@@ -234,6 +239,7 @@ void MRenderer::ResetViewport()
 
 void MRenderer::EndFrame()
 {
+    ENGINE_TRACE_COUNTER("Render.DrawCalls", DrawCalls);
     SDL_RenderPresent(SdlRenderer);
 }
 

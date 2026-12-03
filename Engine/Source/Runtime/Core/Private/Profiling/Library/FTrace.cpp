@@ -10,6 +10,7 @@ TArray<FTraceFrame> FTrace::Frames;
 FTraceFrame FTrace::Current;
 TAtomic<bool> FTrace::bIsRecording = !ENGINE_BUILD_SHIPPING;
 TAtomic<int32> FTrace::NextThreadNumber = 1;
+TAtomic<uint32> FTrace::ChannelMask = 0xFFFFFFFFu;
 thread_local const char* FTrace::OpenNames[FTrace::MaxDepth] = {};
 thread_local uint64 FTrace::OpenStarts[FTrace::MaxDepth] = {};
 thread_local int32 FTrace::OpenCount = 0;
@@ -73,16 +74,20 @@ void FTrace::BeginFrame()
         }
         Frames.Add(MoveTemp(Current));
     }
+    // Log lines from before the first frame, such as loading, go into the first frame
+    TArray<FTraceMessage> Startup = Current.Index == 0 ? MoveTemp(Current.Messages) : TArray<FTraceMessage>();
     const uint64 NextIndex = Current.Index + 1;
     Current = FTraceFrame();
     Current.Index = NextIndex;
+    Current.Messages = MoveTemp(Startup);
     Current.StartNanoseconds = Time;
 }
 
 void FTrace::BeginZone(const char* Name)
 {
     ENGINE_CHECKF(OpenCount < MaxDepth, "Trace zones are nested deeper than {}.", MaxDepth);
-    OpenNames[OpenCount] = Name;
+    // An off channel keeps the nesting but records nothing
+    OpenNames[OpenCount] = IsChannelOn(ETraceChannel::Cpu) ? Name : nullptr;
     OpenStarts[OpenCount] = Now();
     ++OpenCount;
 }
@@ -91,7 +96,7 @@ void FTrace::EndZone()
 {
     ENGINE_CHECKF(OpenCount > 0, "A trace zone ended that never began.");
     --OpenCount;
-    if (!bIsRecording)
+    if (!bIsRecording || OpenNames[OpenCount] == nullptr)
     {
         return;
     }
@@ -109,12 +114,29 @@ void FTrace::EndZone()
 
 void FTrace::Counter(const char* Name, double Value)
 {
-    if (!bIsRecording)
+    if (!bIsRecording || !IsChannelOn(ETraceChannel::Counters))
     {
         return;
     }
     const MScopeLock Lock(Mutex);
     Current.Counters.Add(FTraceCounter{Name, Value});
+}
+
+void FTrace::Message(ELogLevel Level, FStringView Category, FStringView Text)
+{
+    if (!bIsRecording || !IsChannelOn(ETraceChannel::Log))
+    {
+        return;
+    }
+    const MScopeLock Lock(Mutex);
+    Current.Messages.Add(FTraceMessage{.Category = FString(Category), .Level = Level, .Text = FString(Text)});
+}
+
+void FTrace::SetChannel(ETraceChannel Channel, bool bOn)
+{
+    const uint32 Bit = 1u << static_cast<uint32>(Channel);
+    const uint32 Mask = ChannelMask.Load();
+    ChannelMask = bOn ? (Mask | Bit) : (Mask & ~Bit);
 }
 
 void FTrace::SetRecording(bool bRecording)

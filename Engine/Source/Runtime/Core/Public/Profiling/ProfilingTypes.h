@@ -1,12 +1,35 @@
 #pragma once
 
 #include "Containers/TArray.h"
+#include "Logging/LoggingTypes.h"
+#include "Strings/FString.h"
 #include "Containers/TArrayView.h"
 #include "CoreTypes.h"
 #include "Strings/FStringView.h"
 #include "Templates/TFunction.h"
 #include "Threading/TAtomic.h"
 #include "Threading/MMutex.h"
+
+// What a trace records, each switched on or off while the program runs; frames are always recorded
+enum class ETraceChannel : uint8
+{
+    Cpu,      // timed zones
+    Counters, // counter values
+    Log,      // log lines
+};
+
+// A log line written during a frame
+struct FTraceMessage final
+{
+    /** The log category */
+    FString Category;
+
+    /** How important it is */
+    ELogLevel Level = ELogLevel::Info;
+
+    /** The text */
+    FString Text;
+};
 
 // One timed region of code in a frame
 struct FTraceZone final
@@ -79,4 +102,7 @@ public: // Variables
 
     /** The counters, in the order they were recorded */
     TArray<FTraceCounter> Counters;
+
+    /** The log lines, in the order they were written */
+    TArray<FTraceMessage> Messages;
 };

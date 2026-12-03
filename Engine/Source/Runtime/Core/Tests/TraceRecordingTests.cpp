@@ -12,6 +12,7 @@ static FTraceFrame MakeFrame(uint64 Index, uint64 Start)
     Frame.Zones.Add({.Name = "Physics.Step", .StartNanoseconds = Start + 2'000'000, .EndNanoseconds = Start + 5'000'000, .Depth = 1, .Thread = 2});
     Frame.Zones.Add({.Name = "Update", .StartNanoseconds = Start + 1'000'000, .EndNanoseconds = Start + 9'000'000, .Depth = 0, .Thread = 0});
     Frame.Counters.Add({.Name = "Sprites", .Value = 182.0});
+    Frame.Messages.Add({.Category = "Assets", .Level = ELogLevel::Warning, .Text = "Slow load"});
     return Frame;
 }
 
@@ -32,6 +33,10 @@ TEST_CASE("A trace recording keeps its frames through an .mtrace file, with name
     CHECK(Back[0].Zones[0].Name != Frames[0].Zones[0].Name);
     CHECK(FStringView(Back[1].Counters[0].Name) == "Sprites");
     CHECK(Back[1].Counters[0].Value == 182.0);
+    REQUIRE(Back[1].Messages.Num() == 1);
+    CHECK(Back[1].Messages[0].Category == "Assets");
+    CHECK(Back[1].Messages[0].Level == ELogLevel::Warning);
+    CHECK(Back[1].Messages[0].Text == "Slow load");
 
     // Damaged or foreign bytes fail with a reason
     TArray<uint8> Cut = Recording.Write();
@@ -49,4 +54,5 @@ TEST_CASE("A trace recording exports Chrome trace events: the frames and zones i
     CHECK(Json.Contains("\"name\":\"Physics.Step\",\"ph\":\"X\",\"ts\":2000,\"dur\":3000"));
     CHECK(Json.Contains("\"name\":\"Sprites\",\"ph\":\"C\""));
     CHECK(Json.Contains("\"name\":\"Frame 7\""));
+    CHECK(Json.Contains("\"name\":\"Slow load\",\"cat\":\"Assets\",\"ph\":\"i\""));
 }

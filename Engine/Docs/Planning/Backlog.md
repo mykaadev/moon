@@ -9,7 +9,6 @@ Larger features, with what comparable engines offer and the libraries that could
 | Item | From | Needs |
 | --- | --- | --- |
 | **Test runner panel**: suites, smoke runs, screenshot compare, over `Build.sh --test` | step 2; [TestRunner board](UI/README.md) | the suites and `-Play -Seed -Autopilot` exist; the panel, a result format and screenshot compare are new |
-| **Moon Insights viewer**: a standalone program, `.mtrace` files, channels, live connection to a game | step 2; [Insights](Decisions/Insights.md) | the capture API and the overlay panel exist |
 | **Read-only World panel** in the developer overlay | step 2 | declined for now; the editor's Outliner covers it |
 | **Project screenshots** as Launcher thumbnails | [UI review](UI/Review.md#launcher) | a game saves a screenshot on quit; the Launcher's picture area shows it |
 | **More templates**: 2D Side View, 3D Third Person | [UI review](UI/Review.md#launcher) | the side-view and 3D features they show; the Launcher's cards are ready for them |
@@ -70,9 +69,11 @@ Places where the code takes a shortcut or works around a missing piece, found by
 | **Play in the editor repeats the application's draw sequence**, and the play world never gets the scene's background | `SViewportPanel` (Play), `MEditor::Play` | the editor's Play looks different from the game; two places to change | one shared world-frame draw, and scene settings applied after any copy |
 | **A prefab tab with unsaved changes keeps its old values when its files change**, and only warns | `MEditor::FollowContentChanges` | saving it writes over the outside change | a merge of the outside change into the document, or a choice to reopen |
 | **Outside Linux, the file watcher lists every content file once a second on the main thread** | `MFileWatcher::CompareStamps` | a large project hitches each second | Windows' change events (ReadDirectoryChangesW), or the comparison on a worker |
-| **The Insights viewer has only the overlay panel's parts**: no sessions, trace channels, zoom and pan, Fit Frame, counters or log tabs, and Open lists only the traces folder | `Insights` program, `SDeveloperTools` | the board's viewer is not there yet; traces elsewhere open only by `-Trace` or `trace.open` | the viewer's own panels on the UI layer, after live streaming |
 | **Rebuild and Restart links over the running editor**: on Linux the new file replaces the old; on Windows a running program cannot be overwritten | `MEditor::Restart` | the Windows build fails to link while the editor runs | build to a new folder or rename the running program before linking, as the Windows build comes |
 | **Piloting writes two commands per move**, location and View Size, one undo step each | `FViewport::UpdatePilot` | a zoom and a pan in one drag take two undos | one transaction for a pilot move |
+| **Insights' live link goes through files**: a listening program writes `Traces/Live/Listening` each second and others rewrite their newest 300 frames to a live file | `FInsightsLink` | only programs on the same machine and user connect; each beat copies and writes whole frames | a socket stream of new frames only, with a session handshake |
+| **Insights has no GPU, Assets or Memory channels**, which the board shows | `FInsights::GetChannels` | the frames show CPU zones, counters and log lines only | GPU timing queries, asset-load zones on the loader threads, and a memory tracker |
+| **Worker threads have no names in the timeline**: they show as "Thread N" | `FInsights::GetThreadName`, `FTrace::GetThreadNumber` | it is hard to tell the loader from job workers | name threads when they start, and record the names in the trace |
 | **The same parsing and text written in several places** | `--location` in two commands, the clipboard header, the build progress | the copies accept different input and drift apart | one parser and one constant each |
 
 ### Build

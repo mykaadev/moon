@@ -1,4 +1,5 @@
 #include "Logging/Library/FLog.h"
+#include "Profiling/Library/FTrace.h"
 
 #include <chrono>
 #include <cstdio>
@@ -11,6 +12,9 @@ TArray<ILogListener*> FLog::Listeners;
 void FLog::Write(ELogLevel Level, const FLogCategory& Category, FStringView Message)
 {
     const double Seconds = GetSecondsSinceStart();
+#if !ENGINE_BUILD_SHIPPING
+    FTrace::Message(Level, Category.Name, Message);
+#endif
     std::FILE* const Stream = Level >= ELogLevel::Warning ? stderr : stdout;
 
     const MScopeLock Lock(OutputMutex);

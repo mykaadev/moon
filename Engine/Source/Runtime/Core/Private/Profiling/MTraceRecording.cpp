@@ -36,11 +36,37 @@ public: // Functions
         Offset += static_cast<int32>(sizeof(ValueType));
         return true;
     }
+
+    /** Adds Text's length, then its bytes, to Bytes */
+    static void PutText(TArray<uint8>& Bytes, FStringView Text)
+    {
+        Put<uint32>(Bytes, static_cast<uint32>(Text.Len()));
+        for (int32 Index = 0; Index < Text.Len(); ++Index)
+        {
+            Bytes.Add(static_cast<uint8>(Text[Index]));
+        }
+    }
+
+    /** Reads text that PutText wrote at Offset and moves past it; false when the bytes end first */
+    [[nodiscard]] static bool TakeText(TArrayView<const uint8> Bytes, int32& Offset, FString& Text)
+    {
+        uint32 Length = 0;
+        if (!Take(Bytes, Offset, Length) || Offset + static_cast<int32>(Length) > Bytes.Num())
+        {
+            return false;
+        }
+        Text = FString(FStringView(reinterpret_cast<const char*>(Bytes.GetData() + Offset), static_cast<int32>(Length)));
+        Offset += static_cast<int32>(Length);
+        return true;
+    }
 };
 
 // The first bytes of an .mtrace file, and its format
 static constexpr char TraceFileMagic[8] = {'M', 'T', 'R', 'A', 'C', 'E', '\0', '\0'};
-static constexpr uint32 TraceFileFormat = 1;
+static constexpr uint32 TraceFileFormat = 2;
+
+// The oldest format this program reads; format 1 has no log lines
+static constexpr uint32 OldestTraceFileFormat = 1;
 
 MTraceRecording MTraceRecording::Capture()
 {
@@ -127,6 +153,13 @@ TArray<uint8> MTraceRecording::Write() const
             FTraceFileBytes::Put<uint32>(Bytes, IndexOf(Counter.Name));
             FTraceFileBytes::Put<double>(Bytes, Counter.Value);
         }
+        FTraceFileBytes::Put<uint32>(Bytes, static_cast<uint32>(Frame.Messages.Num()));
+        for (const FTraceMessage& Message : Frame.Messages)
+        {
+            FTraceFileBytes::Put<uint8>(Bytes, static_cast<uint8>(Message.Level));
+            FTraceFileBytes::PutText(Bytes, Message.Category);
+            FTraceFileBytes::PutText(Bytes, Message.Text);
+        }
     }
     return Bytes;
 }
@@ -140,7 +173,7 @@ TResult<MTraceRecording> MTraceRecording::Read(TArrayView<const uint8> Bytes)
     int32 Offset = 8;
     uint32 Format = 0;
     uint32 NameCount = 0;
-    if (!FTraceFileBytes::Take(Bytes, Offset, Format) || Format != TraceFileFormat)
+    if (!FTraceFileBytes::Take(Bytes, Offset, Format) || Format < OldestTraceFileFormat || Format > TraceFileFormat)
     {
         return MakeError("The .mtrace file has format {}; this program reads format {}.", Format, TraceFileFormat);
     }
@@ -210,6 +243,22 @@ TResult<MTraceRecording> MTraceRecording::Read(TArrayView<const uint8> Bytes)
             Counter.Name = NameAt(Name);
             Frame.Counters.Add(Counter);
         }
+        uint32 MessageCount = 0;
+        if (Format >= 2 && !FTraceFileBytes::Take(Bytes, Offset, MessageCount))
+        {
+            return Broken();
+        }
+        for (uint32 MessageIndex = 0; MessageIndex < MessageCount; ++MessageIndex)
+        {
+            FTraceMessage Message;
+            uint8 Level = 0;
+            if (!FTraceFileBytes::Take(Bytes, Offset, Level) || Level > static_cast<uint8>(ELogLevel::Error) || !FTraceFileBytes::TakeText(Bytes, Offset, Message.Category) || !FTraceFileBytes::TakeText(Bytes, Offset, Message.Text))
+            {
+                return Broken();
+            }
+            Message.Level = static_cast<ELogLevel>(Level);
+            Frame.Messages.Add(MoveTemp(Message));
+        }
         Recording.Frames.Add(MoveTemp(Frame));
     }
     return Recording;
@@ -260,6 +309,10 @@ FString MTraceRecording::WriteChromeTrace() const
         for (const FTraceCounter& Counter : Frame.Counters)
         {
             Events.Add(Object({{"name", FJsonWriter::String(Counter.Name != nullptr ? FStringView(Counter.Name) : FStringView())}, {"ph", FJsonWriter::String("C")}, {"ts", Microseconds(Frame.StartNanoseconds)}, {"pid", FJsonWriter::Integer(1)}, {"args", Object({{"value", FJsonWriter::Number(Counter.Value)}})}}));
+        }
+        for (const FTraceMessage& Message : Frame.Messages)
+        {
+            Events.Add(Object({{"name", FJsonWriter::String(Message.Text)}, {"cat", FJsonWriter::String(Message.Category)}, {"ph", FJsonWriter::String("i")}, {"s", FJsonWriter::String("g")}, {"ts", Microseconds(Frame.StartNanoseconds)}, {"pid", FJsonWriter::Integer(1)}, {"tid", FJsonWriter::Integer(0)}}));
         }
     }
     return Object({{"traceEvents", FJsonWriter::Array(Events)}, {"displayTimeUnit", FJsonWriter::String("ms")}});

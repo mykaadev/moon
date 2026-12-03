@@ -53,6 +53,14 @@ TEST_CASE("FFileSystem writes, reads and lists files")
     const FString Copy = FPath::Combine(Temporary.GetPath(), "Copy.txt");
     REQUIRE(FFileSystem::CopyFile(File, Copy).IsOk());
 
+    // Move keeps an existing file; Replace swaps it
+    const FString Newer = FPath::Combine(Temporary.GetPath(), "Newer.txt");
+    REQUIRE(FFileSystem::WriteTextFile(Newer, "newer").IsOk());
+    CHECK(FFileSystem::Move(Newer, Copy).IsError());
+    REQUIRE(FFileSystem::Replace(Newer, Copy).IsOk());
+    CHECK(FFileSystem::ReadTextFile(Copy).GetValue() == "newer");
+    CHECK_FALSE(FFileSystem::Exists(Newer));
+
     const TResult<TArray<FString>> TopLevel = FFileSystem::ListFiles(Temporary.GetPath());
     REQUIRE(TopLevel.IsOk());
     CHECK(TopLevel.GetValue() == TArray<FString>{Copy});

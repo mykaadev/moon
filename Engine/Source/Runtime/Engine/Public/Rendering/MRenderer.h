@@ -112,4 +112,7 @@ private: // Variables
 
     /** The camera that world-space drawing uses */
     FCameraView Camera;
+
+    /** The draws sent to the platform renderer since BeginFrame */
+    int32 DrawCalls = 0;
 };

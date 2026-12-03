@@ -40,6 +40,15 @@ public: // Functions
     /** Records a value in the current frame. Name must be a string literal */
     static void Counter(const char* Name, double Value);
 
+    /** Records a log line in the current frame */
+    static void Message(ELogLevel Level, FStringView Category, FStringView Text);
+
+    /** Switches the channel Channel on or off; an off channel costs one check */
+    static void SetChannel(ETraceChannel Channel, bool bOn);
+
+    /** True while the channel Channel records */
+    [[nodiscard]] static bool IsChannelOn(ETraceChannel Channel) { return (ChannelMask.Load() & (1u << static_cast<uint32>(Channel))) != 0; }
+
     /** Starts or stops keeping frames. Stopping keeps the history as it is, for looking at it */
     static void SetRecording(bool bRecording);
 
@@ -77,6 +86,9 @@ private: // Variables
 
     /** True while frames are kept */
     static TAtomic<bool> bIsRecording;
+
+    /** One bit per channel, set while it records */
+    static TAtomic<uint32> ChannelMask;
 
     /** The number the next new thread gets */
     static TAtomic<int32> NextThreadNumber;

@@ -5,6 +5,7 @@
 #include "DeveloperTools/MLogHistory.h"
 #include "DeveloperTools/UI/SDeveloperConsole.h"
 #include "DeveloperTools/UI/SDeveloperInput.h"
+#include "Insights/UI/SInsights.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
@@ -23,7 +24,7 @@ public: // Functions
     SDeveloperTools(const SDeveloperTools&) = delete;
     SDeveloperTools& operator=(const SDeveloperTools&) = delete;
 
-    /** Adds the panels and starts the console and the Input panel */
+    /** Adds the panels and starts the console, the Input panel and Insights */
     void Start();
 
     /** Removes them */
@@ -42,24 +43,6 @@ private:
     /** Draws the Output Log panel */
     void DrawLogPanel();
 
-    /** Registers the console commands that save, open and export traces */
-    void RegisterTraceCommands();
-
-    /** Draws the Insights panel: recording, the frame graph, the timeline and the timers */
-    void DrawInsightsPanel();
-
-    /** Draws the bars of the newest frames, coloured by speed; a click selects a frame */
-    void DrawFrameGraph(const FInsightsView& View);
-
-    /** Draws Frame's zones, one track per thread; a click highlights a zone */
-    void DrawTimeline(const FTraceFrame& Frame);
-
-    /** Draws Frame's timers, one row per zone name */
-    void DrawTimers(const FTraceFrame& Frame);
-
-    /** The color a frame bar is drawn in */
-    [[nodiscard]] static FColor GetSpeedColor(EFrameSpeed Speed);
-
 private: // Variables
     /** The application */
     class MApplication& Application;
@@ -75,6 +58,9 @@ private: // Variables
 
     /** The Input panel */
     SDeveloperInput InputPanel;
+
+    /** The Insights panel */
+    SInsights Insights;
 };
 
 #endif
