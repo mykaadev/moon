@@ -58,7 +58,7 @@ struct FViewportData final
 
     /** The tool, the view mode, and the snaps */
     EViewportTool Tool = EViewportTool::Move;
-    EViewMode Mode = EViewMode::Lit;
+    EViewMode Mode = EViewMode::Unlit;
     bool bSnapLocation = true;
     bool bSnapRotation = true;
     bool bSnapScale = false;

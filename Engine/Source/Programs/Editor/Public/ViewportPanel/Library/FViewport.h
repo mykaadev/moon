@@ -140,9 +140,6 @@ public: // Functions
     /** The sprites of the shown world as the view sees them, sorted for drawing; Find gives a sprite's texture */
     [[nodiscard]] static TArray<FSpriteQuad> GatherSprites(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
 
-    /** The color and texture a sprite draws with in the view mode: lighting without color, complexity by how many sprites lie under it */
-    [[nodiscard]] static FColor GetQuadColor(const FViewportData& Data, TArrayView<const FSpriteQuad> Quads, int32 Index, bool& bOutTextured);
-
     /** The grid's lines on the picture, in its pixels: a line every meter (or ten), and the axes */
     [[nodiscard]] static TArray<FGridLine> GetGridLines(const FViewportData& Data, FColor LineColor);
 

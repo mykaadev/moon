@@ -12,6 +12,8 @@
 #include "Debug/MDebugDraw.h"
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/Library/FPath.h"
+#include "Flipbooks/Components/FlipbookComponents.h"
+#include "Flipbooks/Library/FFlipbooks.h"
 #include "MEditor.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -293,12 +295,12 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         .Id = "view.mode",
         .Title = "View Mode",
         .Category = "Viewport",
-        .Description = "Chooses how the viewport draws the scene: Lit, Unlit, Wireframe, Lighting or Complexity.",
-        .Inputs = {{.Name = "mode", .Type = "Lit | Unlit | Wireframe | Lighting | Complexity", .bRequired = true}},
+        .Description = "Chooses how the viewport draws the scene: Unlit or Wireframe.",
+        .Inputs = {{.Name = "mode", .Type = "Unlit | Wireframe", .bRequired = true}},
         .Run = [&Data](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
-            static constexpr FStringView Names[] = {"Lit", "Unlit", "Wireframe", "Lighting", "Complexity"};
-            for (int32 Index = 0; Index < 5; ++Index)
+            static constexpr FStringView Names[] = {"Unlit", "Wireframe"};
+            for (int32 Index = 0; Index < 2; ++Index)
             {
                 if (Arguments.Find("mode")->Equals(Names[Index], ECaseSensitivity::Insensitive))
                 {
@@ -306,7 +308,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
                     return FCommandResult{};
                 }
             }
-            return MakeError("There is no view mode '{}': use Lit, Unlit, Wireframe, Lighting or Complexity.", *Arguments.Find("mode"));
+            return MakeError("There is no view mode '{}': use Unlit or Wireframe.", *Arguments.Find("mode"));
         },
     });
     Commands.Register({
@@ -803,7 +805,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     {
         Strip.Piloted = FString(Piloted.GetName());
     }
-    if (const MSceneDocument& Active = Editor.GetScene(); Active.IsPrefab() && !Editor.IsPlaying())
+    if (const MSceneDocument& Active = Editor.GetScene(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {
         const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Editor.GetApplication().GetAssets().GetRegistry());
         const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
@@ -812,6 +814,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
             .Id = Entry.IsOk() ? Entry->Id.ToString() : FString(),
             .bCollision = Debug != nullptr && Debug->IsShown(FPhysics2DDebug::Colliders),
             .bPivot = Data.bShowPivot,
+            .bSimulating = Editor.IsSimulatingPrefab(),
         };
     }
     const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
@@ -1308,13 +1311,27 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
             const FVector2 U = FVector2::FromAngle(Angle) * (Sprite.Size.X * Transform.World.Scale.X * 0.5f);
             const FVector2 V = FVector2::FromAngle(Angle - FMath::Pi * 0.5f) * (Sprite.Size.Y * Transform.World.Scale.Y * 0.5f);
             const FVector2 PlaneCorners[] = {Center - U - V, Center + U - V, Center + U + V, Center - U + V};
-            FSpriteQuad Quad{.Entity = Entity, .Texture = Sprite.Texture.IsValid() ? Find(Sprite.Texture) : nullptr, .Tint = Sprite.Tint, .DrawOrder = Sprite.DrawOrder};
-            if (Quad.Texture != nullptr && Sprite.RegionSize.X > 0.0f && Sprite.RegionSize.Y > 0.0f)
+            // In the edit world, a flipbook plays on the drawn sprite only; the world keeps its authored frame
+            FAssetId Texture = Sprite.Texture;
+            FVector2 RegionPosition = Sprite.RegionPosition;
+            FVector2 RegionSize = Sprite.RegionSize;
+            if (const FFlipbookComponent* const Player = Editor.IsPlaying() ? nullptr : Entity.Find<FFlipbookComponent>(); Player != nullptr && Player->Flipbook.IsValid())
+            {
+                if (const FFlipbook* const Flipbook = Editor.GetApplication().GetAssets().FindFlipbook(Player->Flipbook))
+                {
+                    const float Seconds = Player->Time + (Player->bPlaying ? static_cast<float>(Editor.GetApplication().GetRunSeconds()) * Player->Speed : 0.0f);
+                    Texture = Flipbook->Texture;
+                    RegionPosition = FFlipbooks::GetFramePosition(*Flipbook, FFlipbooks::GetFrameAt(*Flipbook, Seconds));
+                    RegionSize = Flipbook->FrameSize;
+                }
+            }
+            FSpriteQuad Quad{.Entity = Entity, .Texture = Texture.IsValid() ? Find(Texture) : nullptr, .Tint = Sprite.Tint, .DrawOrder = Sprite.DrawOrder};
+            if (Quad.Texture != nullptr && RegionSize.X > 0.0f && RegionSize.Y > 0.0f)
             {
                 // A region shows part of the texture, as a flipbook frame does
                 const FVector2 Whole = Quad.Texture->GetSize();
-                Quad.TexelMin = {Sprite.RegionPosition.X / Whole.X, Sprite.RegionPosition.Y / Whole.Y};
-                Quad.TexelMax = {(Sprite.RegionPosition.X + Sprite.RegionSize.X) / Whole.X, (Sprite.RegionPosition.Y + Sprite.RegionSize.Y) / Whole.Y};
+                Quad.TexelMin = {RegionPosition.X / Whole.X, RegionPosition.Y / Whole.Y};
+                Quad.TexelMax = {(RegionPosition.X + RegionSize.X) / Whole.X, (RegionPosition.Y + RegionSize.Y) / Whole.Y};
             }
             if (!Entity.IsActive())
             {
@@ -1344,38 +1361,6 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
         });
     Data.DrawnSprites = Quads.Num();
     return Quads;
-}
-
-FColor FViewport::GetQuadColor(const FViewportData& Data, TArrayView<const FSpriteQuad> Quads, int32 Index, bool& bOutTextured)
-{
-    const FSpriteQuad& Quad = Quads[Index];
-    bOutTextured = true;
-    if (Data.Mode == EViewMode::Lighting)
-    {
-        bOutTextured = false;
-        return FColor{185, 191, 202, 255};
-    }
-    if (Data.Mode != EViewMode::Complexity)
-    {
-        return Quad.Tint;
-    }
-
-    // How many sprites drawn before this one cover its middle
-    int32 Covered = 0;
-    for (int32 Other = 0; Other < Index; ++Other)
-    {
-        FVector2 Min = Quads[Other].Corners[0];
-        FVector2 Max = Quads[Other].Corners[0];
-        for (const FVector2& Corner : Quads[Other].Corners)
-        {
-            Min = FVector2{FMath::Min(Min.X, Corner.X), FMath::Min(Min.Y, Corner.Y)};
-            Max = FVector2{FMath::Max(Max.X, Corner.X), FMath::Max(Max.Y, Corner.Y)};
-        }
-        const FVector2 Middle = (Quad.Corners[0] + Quad.Corners[2]) * 0.5f;
-        Covered += Middle.X >= Min.X && Middle.X <= Max.X && Middle.Y >= Min.Y && Middle.Y <= Max.Y ? 1 : 0;
-    }
-    bOutTextured = false;
-    return FColor::FromHsv(120.0f * (1.0f - FMath::Min(static_cast<float>(Covered) / 3.0f, 1.0f)), 0.65f, 0.55f);
 }
 
 TArray<FGridLine> FViewport::GetGridLines(const FViewportData& Data, FColor LineColor)
@@ -1575,7 +1560,6 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
             Gizmo.bCenterActive = Data.Dragging == EGizmoPart::Center;
         }
     }
-    Overlay.bComplexityLegend = Data.Mode == EViewMode::Complexity;
     return Overlay;
 }
 
@@ -1585,7 +1569,7 @@ FPlayOverlayView FViewport::GetPlayOverlay(const FViewportData& Data, MEditor& E
     const float FrameRate = Application.GetFrameRate();
     FPlayOverlayView View;
     View.Banner = FString(Editor.IsEjected() ? (Editor.IsPaused() ? FStringView("Ejected and paused \xC2\xB7 F8 gives the game its view and controls") : FStringView("Ejected \xC2\xB7 the game runs without its controls \xC2\xB7 F8 gives them back"))
-                          : (Editor.IsPaused() ? FStringView("Paused \xC2\xB7 step one frame at a time") : FStringView("Playing in editor \xC2\xB7 changes are discarded on Stop")));
+                          : (Editor.IsPaused() ? FStringView("Paused \xC2\xB7 step one frame at a time") : (Editor.IsSimulatingPrefab() ? FStringView("Simulating the prefab \xC2\xB7 changes are discarded on Stop") : FStringView("Playing in editor \xC2\xB7 changes are discarded on Stop"))));
     View.Stats = {
         FString::Format("fps       {}", Editor.IsPaused() || FrameRate <= 0.0f ? FString("\xE2\x80\x94") : FString::Format("{:.0f}", FrameRate)),
         FString::Format("fixed     {:.0f} Hz", 1.0f / Application.GetFixedDeltaTime()),

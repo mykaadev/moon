@@ -67,8 +67,8 @@ private:
     /** Draws the bar of tools, snaps, view modes and the Show menu */
     void DrawToolBar();
 
-    /** Draws what lies over the picture while editing. Size is the picture's size in UI pixels */
-    void DrawOverlays(const class SUICanvas& Canvas, FVector2 Size);
+    /** Draws what lies over the picture while editing */
+    void DrawOverlays(const class SUICanvas& Canvas);
 
     /** Draws the banner, the frame and the stats while the game plays */
     void DrawPlayOverlay(const class SUICanvas& Canvas, FVector2 Size);

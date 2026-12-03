@@ -140,7 +140,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     const bool bViewingGame = Editor.IsViewingGame();
     if (!bViewingGame)
     {
-        DrawOverlays(Canvas, Size);
+        DrawOverlays(Canvas);
     }
     else
     {
@@ -345,6 +345,12 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
         FViewport::TogglePivot(Data);
     }
     SUI::Tooltip("Shows the prefab's origin, where an instance's place is");
+    SUI::SameLine(12.0f);
+    if (SUI::ToolButton(Prefab.bSimulating ? "Stop" : "Simulate", Prefab.bSimulating ? EUIIcon::Stop : EUIIcon::Play, Prefab.bSimulating ? EUITone::Warning : EUITone::Ok))
+    {
+        Editor.RunCommand(Prefab.bSimulating ? "play.stop" : "prefab.simulate");
+    }
+    SUI::Tooltip(Prefab.bSimulating ? "Throws the running copy away" : "Runs a copy of the prefab with its physics, flipbooks and behaviors; edits to the copy are thrown away");
 }
 
 void SViewportPanel::DrawToolBar()
@@ -383,8 +389,8 @@ void SViewportPanel::DrawToolBar()
     }
 
     // At the end: the view modes and the Show menu
-    static constexpr FStringView ModeNames[] = {"Lit", "Unlit", "Wireframe", "Lighting", "Complexity"};
-    static constexpr FStringView ModeTips[] = {"Final lighting", "Base colour only", "Edges only", "Lighting only, no colour", "Cost per pixel"};
+    static constexpr FStringView ModeNames[] = {"Unlit", "Wireframe"};
+    static constexpr FStringView ModeTips[] = {"The sprites' colors", "Edges only"};
     const float ModesWidth = SUI::GetSegmentedWidth(ModeNames);
     const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
     SUI::SameLine();
@@ -446,7 +452,7 @@ void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
     }
 }
 
-void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
+void SViewportPanel::DrawOverlays(const SUICanvas& Canvas)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const FViewportOverlayView Overlay = FViewport::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint);
@@ -521,28 +527,6 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
             const FVector2 Half{SUI::Scaled(6.0f), SUI::Scaled(6.0f)};
             Canvas.FillRect(Gizmo.Center - Half, Gizmo.Center + Half, Gizmo.bCenterActive ? FColor::FromHex(0xF2CC8F) : Colors.Text);
         }
-    }
-
-    if (Overlay.bComplexityLegend)
-    {
-        const SUIFontScope Font(EUIFont::Small);
-        const float Width = SUI::Scaled(220.0f);
-        const float Height = SUI::GetLineHeight(EUIFont::Small) * 2.0f + SUI::Scaled(26.0f);
-        const FVector2 Min{Size.X - Width - SUI::Scaled(8.0f), Size.Y - Height - SUI::Scaled(8.0f)};
-        Canvas.FillRect(Min, Min + FVector2{Width, Height}, FColor{12, 14, 17, 230}, SUI::Scaled(3.0f));
-        Canvas.StrokeRect(Min, Min + FVector2{Width, Height}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
-        Canvas.Text(Min + FVector2{SUI::Scaled(9.0f), SUI::Scaled(6.0f)}, "Complexity \xC2\xB7 sprites drawn on each pixel", Colors.Text);
-        const float BarTop = Min.Y + SUI::Scaled(10.0f) + SUI::GetLineHeight(EUIFont::Small);
-        const float BarWidth = Width - SUI::Scaled(18.0f);
-        for (int32 Step = 0; Step < 32; ++Step)
-        {
-            const float T = static_cast<float>(Step) / 31.0f;
-            const FColor Heat = FColor::FromHsv(120.0f * (1.0f - T), 0.65f, 0.6f);
-            const float Left = Min.X + SUI::Scaled(9.0f) + BarWidth * static_cast<float>(Step) / 32.0f;
-            Canvas.FillRect({Left, BarTop}, {Left + BarWidth / 32.0f + 1.0f, BarTop + SUI::Scaled(8.0f)}, Heat);
-        }
-        Canvas.Text({Min.X + SUI::Scaled(9.0f), BarTop + SUI::Scaled(10.0f)}, "one", Colors.TextFaint);
-        Canvas.Text({Min.X + Width - SUI::Scaled(9.0f) - SUI::MeasureText("four or more", EUIFont::Small), BarTop + SUI::Scaled(10.0f)}, "four or more", Colors.TextFaint);
     }
 }
 
@@ -714,15 +698,13 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
             }
             continue;
         }
-        bool bTextured = true;
-        const FColor Color = FViewport::GetQuadColor(Data, Quads, Index, bTextured);
         const FVector2 Coordinates[] = {Quad.TexelMin, {Quad.TexelMax.X, Quad.TexelMin.Y}, Quad.TexelMax, {Quad.TexelMin.X, Quad.TexelMax.Y}};
         FRenderVertex Vertices[4];
         for (int32 Corner = 0; Corner < 4; ++Corner)
         {
-            Vertices[Corner] = {Quad.Corners[Corner], Color, Coordinates[Corner]};
+            Vertices[Corner] = {Quad.Corners[Corner], Quad.Tint, Coordinates[Corner]};
         }
-        Renderer.DrawTriangles(bTextured ? Quad.Texture : nullptr, Vertices, Indices);
+        Renderer.DrawTriangles(Quad.Texture, Vertices, Indices);
     }
     Renderer.SetRenderTarget(nullptr);
 }

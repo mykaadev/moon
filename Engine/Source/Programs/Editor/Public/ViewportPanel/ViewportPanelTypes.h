@@ -29,11 +29,8 @@ enum class EViewportTool : uint8
 // How the viewport draws the scene
 enum class EViewMode : uint8
 {
-    Lit,        // final colors
-    Unlit,      // base colors
-    Wireframe,  // edges only
-    Lighting,   // light without color
-    Complexity, // cost per pixel
+    Unlit,     // the sprites' colors
+    Wireframe, // edges only
 };
 
 // A part of the gizmo
@@ -145,7 +142,6 @@ struct FViewportOverlayView final
     TArray<FOverlayText> Texts{};
     TArray<FOverlayMarker> Markers{};
     FGizmoView Gizmo{};
-    bool bComplexityLegend = false;
 };
 
 // What the picture shows while the game plays
@@ -201,6 +197,9 @@ struct FPrefabStripView final
 
     /** True while the prefab's origin shows */
     bool bPivot = false;
+
+    /** True while a copy of the prefab runs */
+    bool bSimulating = false;
 };
 
 // The strip above the viewport: a tab for each open document, and + to open another scene

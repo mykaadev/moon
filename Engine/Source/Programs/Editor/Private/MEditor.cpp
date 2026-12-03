@@ -221,29 +221,42 @@ void MEditor::Play(bool bSimulate, TOptional<FVector> Start)
     // The game plays the scene, so the scene's tab shows
     ActivateDocument(0);
 
-    // A fresh world for the game, which fills it in its OnStart as it does when it runs alone
-    Application->ResetWorld();
-    Application->SetWorldRunning(true);
-    bPaused = false;
-    Selected.SetNum(0);
-
-    // The play world starts as a copy of the edit world, as a saved scene would load
-    TArray<FString> Objects;
-    for (const MEntity Entity : FScene::GetObjectEntities(Documents[0]->GetWorld()))
-    {
-        Objects.Add(FScene::WriteObject(Entity, Application->GetComponentTypes(), &Application->GetPrefabs()));
-    }
-    if (const TResult<TArray<MEntity>> Copied = FScene::ReadObjects(Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->GetPrefabs()); Copied.IsError())
-    {
-        FLog::Error(LogEditor, "The scene cannot be copied into the play world: {}", Copied.GetError().Message);
-    }
-
+    // The play world starts as a copy of the edit world, as a saved scene would load; the game fills the rest in its OnStart
+    CopyIntoPlayWorld(Documents[0]->GetWorld());
     Application->SetPlayStart(Start);
     Game = CreateGame();
     ENGINE_CHECKF(Game.IsValid(), "CreateGame() returned nothing for the project '{}'.", ProjectName);
     FLog::Info(LogEditor, "{} {}.", bSimulate ? "Simulating" : "Playing", ProjectName);
     Game->OnStart(*Application);
     SetEjected(bSimulate);
+}
+
+void MEditor::SimulatePrefab()
+{
+    if (IsPlaying() || ActiveDocument <= 0)
+    {
+        return;
+    }
+    CopyIntoPlayWorld(Documents[ActiveDocument]->GetWorld());
+    bSimulatingPrefab = true;
+    FLog::Info(LogEditor, "Simulating {}.", GetScene().GetReference());
+}
+
+void MEditor::CopyIntoPlayWorld(MWorld& World)
+{
+    Application->ResetWorld();
+    Application->SetWorldRunning(true);
+    bPaused = false;
+    Selected.SetNum(0);
+    TArray<FString> Objects;
+    for (const MEntity Entity : FScene::GetObjectEntities(World))
+    {
+        Objects.Add(FScene::WriteObject(Entity, Application->GetComponentTypes(), &Application->GetPrefabs()));
+    }
+    if (const TResult<TArray<MEntity>> Copied = FScene::ReadObjects(Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->GetPrefabs()); Copied.IsError())
+    {
+        FLog::Error(LogEditor, "The objects cannot be copied into the play world: {}", Copied.GetError().Message);
+    }
 }
 
 void MEditor::SetEjected(bool bInEjected)
@@ -267,7 +280,7 @@ void MEditor::SetTimeScale(float Scale)
 
 void MEditor::TogglePause()
 {
-    if (!Game.IsValid())
+    if (!IsPlaying())
     {
         return;
     }
@@ -277,7 +290,7 @@ void MEditor::TogglePause()
 
 void MEditor::Step()
 {
-    if (Game.IsValid() && bPaused)
+    if (IsPlaying() && bPaused)
     {
         Application->StepWorld();
     }
@@ -285,6 +298,16 @@ void MEditor::Step()
 
 void MEditor::Stop()
 {
+    if (bSimulatingPrefab)
+    {
+        Application->ResetWorld();
+        Application->SetWorldRunning(true);
+        bSimulatingPrefab = false;
+        bPaused = false;
+        Selected.SetNum(0);
+        FLog::Info(LogEditor, "Stopped the simulation; its world is gone.");
+        return;
+    }
     if (!Game.IsValid())
     {
         return;
@@ -335,6 +358,10 @@ void MEditor::ActivateDocument(int32 Index)
     {
         return;
     }
+    if (bSimulatingPrefab)
+    {
+        Stop();
+    }
     ActiveDocument = Index;
     Commands->SetTransactions(Documents[Index]->GetTransactions());
     Selected.SetNum(0);
@@ -373,6 +400,10 @@ void MEditor::CloseDocument(int32 Index)
     if (Index <= 0 || !Documents.IsValidIndex(Index))
     {
         return;
+    }
+    if (bSimulatingPrefab)
+    {
+        Stop();
     }
     const int32 Next = ActiveDocument == Index ? Index - 1 : (ActiveDocument > Index ? ActiveDocument - 1 : ActiveDocument);
     ActiveDocument = 0;
@@ -414,7 +445,7 @@ TOptional<FCommandResult> MEditor::RunCommandInScene(FStringView Id, const MComm
 
 MWorld& MEditor::GetShownWorld()
 {
-    return Game.IsValid() ? Application->GetWorld() : Documents[ActiveDocument]->GetWorld();
+    return IsPlaying() ? Application->GetWorld() : Documents[ActiveDocument]->GetWorld();
 }
 
 MEntity MEditor::AddEntity(const FVector& Location)
@@ -1161,7 +1192,7 @@ void MEditor::RegisterCommands()
         .Id = "play.stop",
         .Title = "Stop",
         .Category = "Play",
-        .Description = "Ends the game and throws its world away; the edit world shows again.",
+        .Description = "Ends the game or the prefab's simulation and throws the play world away; the edit world shows again.",
         .Shortcut = "Esc",
         .CanRun = [this]()
         { return IsPlaying(); },
@@ -1169,6 +1200,19 @@ void MEditor::RegisterCommands()
         {
             Stop();
             return FCommandResult{.Message = "Stopped."};
+        },
+    });
+    Commands->Register({
+        .Id = "prefab.simulate",
+        .Title = "Simulate Prefab",
+        .Category = "Play",
+        .Description = "Runs a copy of the open prefab in the play world, with its physics, flipbooks and behaviors but no game. Stop throws the copy away.",
+        .CanRun = [this]()
+        { return !IsPlaying() && ActiveDocument > 0; },
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
+        {
+            SimulatePrefab();
+            return FCommandResult{.Message = FString::Format("Simulating {}.", GetScene().GetReference())};
         },
     });
     Commands->Register({

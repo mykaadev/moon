@@ -1,22 +1,18 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "AgentPanel/Data/FAgentData.h"
 
-// The Agent Session panel (Tools.Agent): whether an AI agent is connected to the editor,
-// what it may do without asking (Ask every time, Ask for deletes, Allow all), a request that
-// waits for approval, and the agent's latest reads and play controls. It only draws; the
-// session and the permission are the FAgentSession library's, over FAgentData
+// The Agent Session panel (Tools.Agent): whether an AI agent is connected to the editor
 class SAgentPanel final
 {
 public: // Functions
     /** The panel of InEditor */
     explicit SAgentPanel(class MEditor& InEditor);
 
-    /** Registers the panel and the permission setting */
+    /** Registers the panel */
     void Start();
 
-    /** Removes them */
+    /** Removes the panel */
     void Stop();
 
 private:
@@ -26,7 +22,4 @@ private:
 private: // Variables
     /** The editor */
     class MEditor& Editor;
-
-    /** The panel's state, which only the FAgentSession library reads and writes */
-    FAgentData Data;
 };

@@ -43,6 +43,12 @@ public: // Functions
     /** Starts the game in a new play world; with bSimulate, the world runs without the game's controls and the view stays free. Start asks the game to start its player there, as Play from Here does */
     void Play(bool bSimulate = false, TOptional<FVector> Start = {});
 
+    /** Runs the active prefab's copy in the play world, with its physics, flipbooks and behaviors, but no game; Stop ends it */
+    void SimulatePrefab();
+
+    /** True while a prefab's copy runs in the play world */
+    [[nodiscard]] bool IsSimulatingPrefab() const { return bSimulatingPrefab; }
+
     /** True while the game plays and the view has left the game's camera: the editor's view moves freely, and the game's controls are muted */
     [[nodiscard]] bool IsEjected() const { return Game.IsValid() && bEjected; }
 
@@ -64,11 +70,11 @@ public: // Functions
     /** While paused, runs the game for one fixed step */
     void Step();
 
-    /** Ends the game and throws its world away; the edit world shows again */
+    /** Ends the game or the prefab's simulation and throws the play world away; the edit world shows again */
     void Stop();
 
-    /** True while the game plays, paused or not */
-    [[nodiscard]] bool IsPlaying() const { return Game.IsValid(); }
+    /** True while the play world shows, for the game or a prefab's simulation, paused or not */
+    [[nodiscard]] bool IsPlaying() const { return Game.IsValid() || bSimulatingPrefab; }
 
     /** True while the game is paused */
     [[nodiscard]] bool IsPaused() const { return bPaused; }
@@ -76,7 +82,7 @@ public: // Functions
     /** The game while it plays, or null */
     [[nodiscard]] class MGame* GetGame() const { return Game.Get(); }
 
-    /** The world the panels show: the play world while playing, the edit world otherwise */
+    /** The world the panels show: the play world while it runs, the edit world otherwise */
     [[nodiscard]] MWorld& GetShownWorld();
 
     /** The primary selected entity, the one picked last, or an invalid handle when nothing is selected */
@@ -216,6 +222,9 @@ public: // Functions
     [[nodiscard]] class SProjectSettingsPanel& GetProjectSettings() const { return *ProjectSettings; }
 
 private: // Functions
+    /** Fills the play world, made fresh, with copies of the objects of World */
+    void CopyIntoPlayWorld(MWorld& World);
+
     /** Registers the editor's commands, and each command in the console */
     void RegisterCommands();
 
@@ -279,8 +288,11 @@ private: // Variables
     /** The game while it plays */
     TUniquePtr<class MGame> Game;
 
-    /** True while the game is paused */
+    /** True while the play world is paused */
     bool bPaused = false;
+
+    /** True while a prefab's copy runs in the play world */
+    bool bSimulatingPrefab = false;
 
     /** True while the view has left the game's camera */
     bool bEjected = false;
