@@ -38,7 +38,7 @@
 class MMoonMinerGame final : public MGame
 {
 public: // Functions
-    /** The game's components, which the editor shows and edits in Details, and scenes save */
+    /** Registers the game's components with Types */
     static void RegisterComponents(MComponentRegistry& Types);
 
     //~ Begin MApplicationClient

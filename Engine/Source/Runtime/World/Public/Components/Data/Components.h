@@ -50,9 +50,8 @@ struct FEntityInactiveComponent final
 {
 };
 
-// The settings of a scene, held by one entity of the scene, as a world's settings are in
-// the editor's World Settings panel: the scene's 2D plane, the color behind everything, and
-// notes for people. The editor makes the entity; the Outliner does not list it
+// The settings of a scene, held by one entity of the scene: its 2D plane, the color behind
+// everything, and notes for people
 struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
 {
     /** The 2D plane: the editor looks at it from above or from the front */
