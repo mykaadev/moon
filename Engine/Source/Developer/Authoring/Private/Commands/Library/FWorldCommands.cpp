@@ -568,6 +568,10 @@ public: // Functions
         {
             return MakeError("Every entity keeps its name; rename it instead.");
         }
+        if (Type->bSceneSettings)
+        {
+            return MakeError("{} belongs to the scene: change it in World Settings.", Type->Struct->DisplayName);
+        }
 
         // An instance keeps the components its prefab gives it, so the prefab's changes still reach them
         if (const FPrefabLinkComponent* const Link = Entity->Find<FPrefabLinkComponent>(); !bAdd && Link != nullptr && Context.Prefabs != nullptr)

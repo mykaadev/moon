@@ -17,7 +17,8 @@ public: // Functions
         , Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
-        Settings.Add<FSceneSettingsComponent>({.Gravity = Gravity});
+        Settings.Add<FSceneSettingsComponent>();
+        Settings.Add<FPhysics2DSettings>({.Gravity = Gravity});
     }
 
     /** An entity at Position on the 2D plane, in centimeters */

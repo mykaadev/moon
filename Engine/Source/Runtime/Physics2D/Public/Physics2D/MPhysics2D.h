@@ -20,7 +20,7 @@
 class MPhysics2D final : public MSubsystem
 {
 public: // Functions
-    /** Registers the physics' components (Body 2D and Collider 2D) with Types, so tools can show, edit and save them */
+    /** Registers the physics' components and scene settings with Types */
     static void RegisterComponents(class MComponentRegistry& Types);
 
     /** A physics world with no bodies yet. With Jobs, Box2D splits its work over the job system's threads; the results do not depend on how many there are */

@@ -138,3 +138,35 @@ TEST_CASE("Opening a scene replaces the world and the history, and unsaved chang
     CHECK(Test.Scene.GetSettings().Has<FSceneSettingsComponent>());
     CHECK(Test.Scene.GetUnsavedCount() == 0);
 }
+
+// A subsystem's settings for one scene, as a game registers them
+struct MSTRUCT(DisplayName("Test Spawner")) FSceneDocumentTestSpawnerSettings final
+{
+    /** How many rocks it keeps */
+    MPROPERTY(EditAnywhere)
+    int32 Count = 3;
+};
+
+TEST_CASE("Scene settings live in World Settings, are saved with the scene, and an older scene gets their defaults")
+{
+    FSceneDocumentTest Test;
+    Test.Run("entity.create --name=Base");
+    Test.Run("scene.saveAs --name=Arena");
+
+    // Registered after the scene was saved: the scene opens with the defaults, and nothing to save
+    Test.Types.RegisterSceneSettings<FSceneDocumentTestSpawnerSettings>();
+    Test.Run("scene.open --scene=Scenes/Arena");
+    REQUIRE(Test.Scene.GetSettings().Has<FSceneDocumentTestSpawnerSettings>());
+    CHECK(Test.Scene.GetUnsavedCount() == 0);
+    CHECK(FScene::GetSettings<FSceneDocumentTestSpawnerSettings>(*Test.World).Count == 3);
+
+    // Changed in World Settings, it is saved and read back
+    Test.Run("property.set --entity=World Settings --path=Test Spawner.Count --value=5");
+    Test.Run("file.saveAll");
+    Test.Run("scene.open --scene=Scenes/Arena");
+    CHECK(FScene::GetSettings<FSceneDocumentTestSpawnerSettings>(*Test.World).Count == 5);
+
+    // It belongs to the scene, so no other entity takes it, and Add does not offer it
+    CHECK(Test.Fail("component.add --entity=Base --component=Test Spawner").Contains("World Settings"));
+    CHECK(Test.Fail("component.remove --entity=World Settings --component=Test Spawner").Contains("World Settings"));
+}

@@ -81,7 +81,7 @@ struct FDetailsComponentView final
     FPropertyGridContext Context{};
     FPropertyEditFunction OnBeforeEdit{};
 
-    /** True for a behavior's block, which shows its on and off switch in its header */
+    /** True for a behavior's block, which has an on and off switch */
     bool bBehavior = false;
 
     /** For a behavior: whether it is switched on */

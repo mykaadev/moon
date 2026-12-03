@@ -94,6 +94,15 @@ public: // Functions
     /** The entity of World that holds the scene's settings, or an invalid handle */
     [[nodiscard]] static MEntity FindSettings(MWorld& World);
 
+    /** The scene settings SettingsType of World, or its defaults when the scene has none */
+    template <typename SettingsType>
+    [[nodiscard]] static SettingsType GetSettings(MWorld& World)
+    {
+        const MEntity Settings = FindSettings(World);
+        const SettingsType* const Found = Settings.IsValid() ? Settings.Find<SettingsType>() : nullptr;
+        return Found != nullptr ? *Found : SettingsType{};
+    }
+
     /** The version of the object file format that this engine writes */
     static constexpr int32 FileFormat = 1;
 

@@ -223,13 +223,25 @@ MEntity MSceneDocument::GetSettings() const
 
 void MSceneDocument::EnsureSettings()
 {
-    if (IsPrefab() || GetSettings().IsValid())
+    if (IsPrefab())
     {
         return;
     }
-    const MEntity Settings = Transactions.GetWorld().CreateEntity("World Settings");
+
+    // Settings the scene was saved without take their defaults
+    MEntity Settings = GetSettings();
+    if (Settings.IsValid())
+    {
+        if (Types.AddSceneSettings(Settings))
+        {
+            Saved.Add(Settings.GetId().ToString(), FScene::WriteObject(Settings, Types, Prefabs));
+            CountedAt = UINT64_MAX;
+        }
+        return;
+    }
+    Settings = Transactions.GetWorld().CreateEntity("World Settings");
     Settings.SetId(FEntityId::New());
-    Settings.Add<FSceneSettingsComponent>();
+    (void)Types.AddSceneSettings(Settings);
     Saved.Add(Settings.GetId().ToString(), FScene::WriteObject(Settings, Types, Prefabs));
     CountedAt = UINT64_MAX;
 }

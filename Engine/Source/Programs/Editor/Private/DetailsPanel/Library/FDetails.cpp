@@ -368,7 +368,7 @@ void FDetails::Unpack(MEditor& Editor)
 
 TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
 {
-    // The registered components that the entity does not have yet, then the behaviors; scene settings belong to the scene only
+    // The components the entity does not have yet, then the behaviors; never scene settings
     const MEntity Entity = Editor.GetSelection();
     TArray<FMenuItem> Items;
     for (const bool bBehaviors : {false, true})
@@ -376,7 +376,7 @@ TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
         bool bSectionAdded = false;
         for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
         {
-            if (Type.bBehavior != bBehaviors || Type.Find(Entity) != nullptr || Type.Struct->Name == "FSceneSettingsComponent")
+            if (Type.bBehavior != bBehaviors || Type.Find(Entity) != nullptr || Type.bSceneSettings)
             {
                 continue;
             }
@@ -398,7 +398,7 @@ FDetailsComponentsView FDetails::GetComponents(FDetailsData& Data, MEditor& Edit
 
 void FDetails::SetBehaviorEnabled(FDetailsData& Data, MEditor& Editor, const FDetailsComponentView& Block, bool bEnabled)
 {
-    // The switch is the behavior's bEnabled property, so it is undone, saved and copied to the other selected entities as any edit is
+    // The switch edits the bEnabled property, as any value is edited
     for (const FPropertyInfo& Property : Block.Struct->Properties)
     {
         if (Property.Name == "bEnabled" && Property.Kind == EPropertyKind::Bool)

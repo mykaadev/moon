@@ -44,13 +44,24 @@ public: // Functions
         }
     }
 
+    /** Adds a struct of settings that each scene holds once */
+    template <typename SettingsType>
+    void RegisterSceneSettings()
+    {
+        Register<SettingsType>();
+        Types.Last().bSceneSettings = true;
+    }
+
+    /** Gives Settings, a scene's settings entity, each scene settings struct it lacks, with its defaults. True when it added one */
+    bool AddSceneSettings(MEntity Settings) const;
+
     /** The type named Name, such as "FSpriteComponent", or null */
     [[nodiscard]] const FComponentType* Find(FStringView Name) const;
 
     /** Every type, in the order they were registered */
     [[nodiscard]] const TArray<FComponentType>& GetTypes() const { return Types; }
 
-    /** Runs OnValidate on each behavior of Entity, in the order they run: after a tool set their values from outside their code */
+    /** Runs OnValidate on each behavior of Entity */
     static void Validate(MEntity Entity);
 
 private:

@@ -9,7 +9,7 @@ MComponentRegistry::MComponentRegistry()
     Register<FTransformComponent>();
     Register<FSpriteComponent>();
     Register<FCameraComponent>();
-    Register<FSceneSettingsComponent>();
+    RegisterSceneSettings<FSceneSettingsComponent>();
 }
 
 void MComponentRegistry::Validate(MEntity Entity)
@@ -18,6 +18,20 @@ void MComponentRegistry::Validate(MEntity Entity)
     {
         Behavior->OnValidate();
     }
+}
+
+bool MComponentRegistry::AddSceneSettings(MEntity Settings) const
+{
+    bool bAdded = false;
+    for (const FComponentType& Type : Types)
+    {
+        if (Type.bSceneSettings && Type.Find(Settings) == nullptr)
+        {
+            Type.Add(Settings);
+            bAdded = true;
+        }
+    }
+    return bAdded;
 }
 
 const FComponentType* MComponentRegistry::Find(FStringView Name) const

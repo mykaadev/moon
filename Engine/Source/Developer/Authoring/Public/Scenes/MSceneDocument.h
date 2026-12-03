@@ -104,7 +104,7 @@ private:
     /** Writes the changed objects to SceneFile and removes the deleted ones */
     TResult<int32> WriteChanges();
 
-    /** Makes the settings entity when the scene has none, as it was when loaded, so it is not an unsaved change */
+    /** Makes the settings entity when the scene has none, and gives it the settings structs it lacks, without counting either as unsaved */
     void EnsureSettings();
 
     /** Empties the world and the history, and forgets the file */

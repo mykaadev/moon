@@ -61,6 +61,7 @@ void MPhysics2D::RegisterComponents(MComponentRegistry& Types)
 {
     Types.Register<FBody2DComponent>();
     Types.Register<FCollider2DComponent>();
+    Types.RegisterSceneSettings<FPhysics2DSettings>();
 }
 
 MPhysics2D::MPhysics2D(MJobSystem* InJobs)
@@ -115,8 +116,7 @@ bool MPhysics2D::HasSameSettings(const FBody2DComponent& A, const FBody2DCompone
 void MPhysics2D::TakeFromEntities(MWorld& World)
 {
     // The scene's gravity
-    const MEntity SceneSettings = FScene::FindSettings(World);
-    const FVector2 WantedGravity = SceneSettings.IsValid() ? SceneSettings.Get<FSceneSettingsComponent>().Gravity : FVector2{};
+    const FVector2 WantedGravity = FScene::GetSettings<FPhysics2DSettings>(World).Gravity;
     if (WantedGravity != Gravity)
     {
         Gravity = WantedGravity;

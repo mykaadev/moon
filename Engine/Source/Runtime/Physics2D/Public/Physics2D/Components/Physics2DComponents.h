@@ -4,6 +4,14 @@
 #include "Physics2D/Physics2DTypes.h"
 #include "Reflection/PropertyMarkers.h"
 
+// The 2D physics' settings for one scene
+struct MSTRUCT(DisplayName("Physics 2D")) FPhysics2DSettings final
+{
+    /** What pulls every dynamic Body 2D, in centimeters per second squared on the 2D plane: x to the right, y up */
+    MPROPERTY(EditAnywhere, Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2 on the 2D plane: x to the right, y up. Zero for a top-down scene; about (0, -980) for a side view"))
+    FVector2 Gravity{};
+};
+
 // Makes an entity a body of the 2D physics: it moves at its velocity, and with a Collider 2D,
 // it touches other bodies. The physics reads where the body is from the entity's transform,
 // and writes it back after each step, with the velocity. Gameplay steers a body by setting
