@@ -77,6 +77,9 @@ public: // Functions
     /** Removes Part from Entity */
     static void RemovePart(MEntity Entity, const FComponentPart& Part);
 
+    /** Gives To each registered part of From but the name, with From's saved values; an entity reference to an id in Ids points at the id it maps to */
+    void CopyParts(MEntity From, MEntity To, const TMap<FEntityId, FEntityId>& Ids) const;
+
     /** Gives Entity exactly the parts named by Keys, the behaviors in their order, adding the missing ones with their defaults and removing the others */
     void SetParts(MEntity Entity, TArrayView<const FString> Keys) const;
 
@@ -123,6 +126,9 @@ private:
     {
         return typeid(Behavior) == typeid(BehaviorType);
     }
+
+    /** Points each entity reference in Object, a Struct, whose id is in Ids at the id it maps to */
+    static void RemapReferences(const FStructInfo& Struct, void* Object, const TMap<FEntityId, FEntityId>& Ids);
 
     /** The type that Name names, without a place, and the place that its "-2" and on give; null for none */
     [[nodiscard]] const FComponentType* ParseName(FStringView Name, int32& OutIndex) const;

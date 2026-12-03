@@ -183,18 +183,37 @@ public: // Functions
         const FPrefabLinkComponent* const Link = Source.Find<FPrefabLinkComponent>();
         if (Link != nullptr && Link->Path.IsEmpty() && Context.Prefabs != nullptr)
         {
-            TArray<FString> Texts{FScene::WriteObject(Source, *Context.Types, Context.Prefabs)};
-            (void)FScene::RenewIds(Texts, Context.Prefabs);
-            const TResult<TArray<MEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts, Context.Prefabs);
+            const TResult<MEntity> Made = Context.Prefabs->Instantiate(GetWorld(), Link->Prefab, Source.GetParent());
             if (Made.IsError())
             {
                 return Made.GetError();
             }
-            const MEntity Copy = (*Made)[0];
+            const MEntity Copy = *Made;
+
+            // Each member takes the source member's values at the same path; references among them follow
+            const TArray<MEntity> Members = MPrefabLibrary::GetInstanceEntities(Source);
+            TMap<FEntityId, FEntityId> Ids;
+            for (const MEntity Member : Members)
+            {
+                Ids.Add(Member.GetId(), MPrefabLibrary::GetInstanceId(Copy.GetId(), Member.Get<FPrefabLinkComponent>().Path));
+            }
+            for (const MEntity Member : Members)
+            {
+                const MEntity Target = GetWorld().FindById(*Ids.Find(Member.GetId()));
+                if (!Target.IsValid())
+                {
+                    continue;
+                }
+                Target.Get<FNameComponent>().Name = FString(Member.GetName());
+                Target.SetActive(Member.IsActiveSelf());
+                Context.Types->CopyParts(Member, Target, Ids);
+                MComponentRegistry::Validate(Target);
+            }
             for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Copy))
             {
                 GetTransactions().Created(Member);
             }
+            Copy.SetFolder(Source.GetFolder());
             Copy.Get<FNameComponent>().Name = Name;
             return Copy;
         }
@@ -203,16 +222,8 @@ public: // Functions
         const MEntity Copy = GetWorld().CreateEntity(Name);
         GetTransactions().Created(Copy);
         Copy.SetId(FEntityId::New());
-        for (const FComponentPart& From : Context.Types->GetParts(Source))
-        {
-            if (const TOptional<FComponentPart> To = Context.Types->FindOrAddPart(Copy, From.Key))
-            {
-                for (const FPropertyInfo& Property : From.Type->Struct->Properties)
-                {
-                    FReflection::Copy(Property, To->Object, From.Object);
-                }
-            }
-        }
+        Context.Types->CopyParts(Source, Copy, {});
+        MComponentRegistry::Validate(Copy);
         Copy.Get<FNameComponent>().Name = Name;
         Copy.SetFolder(Source.GetFolder());
         Copy.SetParent(Source.GetParent());

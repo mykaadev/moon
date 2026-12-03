@@ -2,6 +2,7 @@
 
 #include "Components/Data/Components.h"
 #include "Strings/Library/FChar.h"
+#include "World/FEntityRef.h"
 #include "World/MBehavior.h"
 
 MComponentRegistry::MComponentRegistry()
@@ -11,6 +12,49 @@ MComponentRegistry::MComponentRegistry()
     Register<FSpriteComponent>();
     Register<FCameraComponent>();
     RegisterSceneSettings<FSceneSettingsComponent>();
+}
+
+void MComponentRegistry::CopyParts(MEntity From, MEntity To, const TMap<FEntityId, FEntityId>& Ids) const
+{
+    for (const FComponentPart& Part : GetParts(From))
+    {
+        if (Part.Type->Struct == &FReflection::GetStruct<FNameComponent>())
+        {
+            continue;
+        }
+        const TOptional<FComponentPart> Copy = FindOrAddPart(To, Part.Key);
+        if (!Copy.IsSet())
+        {
+            continue;
+        }
+        for (const FPropertyInfo& Property : Part.Type->Struct->Properties)
+        {
+            if (!Property.bTransient)
+            {
+                FReflection::Copy(Property, Copy->Object, Part.Object);
+            }
+        }
+        RemapReferences(*Part.Type->Struct, Copy->Object, Ids);
+    }
+}
+
+void MComponentRegistry::RemapReferences(const FStructInfo& Struct, void* Object, const TMap<FEntityId, FEntityId>& Ids)
+{
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (Property.Kind == EPropertyKind::Struct)
+        {
+            RemapReferences(*Property.Struct, Property.GetAddress(Object), Ids);
+        }
+        else if (Property.Kind == EPropertyKind::EntityRef)
+        {
+            FEntityRef& Reference = *static_cast<FEntityRef*>(Property.GetAddress(Object));
+            if (const FEntityId* const Mapped = Reference.IsSet() ? Ids.Find(Reference.Id) : nullptr)
+            {
+                Reference.Id = *Mapped;
+            }
+        }
+    }
 }
 
 void MComponentRegistry::Validate(MEntity Entity)

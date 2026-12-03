@@ -210,36 +210,46 @@ TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEn
     }
     const FEntityId Id = RootId.IsValid() ? RootId : FEntityId::New();
 
-    // Each entity of the prefab as an object with its id in the instance; every mention of an old id follows, such as a parent or an entity reference
-    TArray<FString> OldIds;
-    TArray<FString> NewIds;
-    for (const FString& Path : Found->PathList)
+    if (World.FindById(Id).IsValid())
     {
-        OldIds.Add(Found->Paths.Find(Path)->GetId().ToString());
-        NewIds.Add(GetInstanceId(Id, Path).ToString());
-    }
-    TArray<FString> Texts;
-    for (const FString& Path : Found->PathList)
-    {
-        FString Text = FScene::WriteEntity(*Found->Paths.Find(Path), Types);
-        for (int32 Index = 0; Index < OldIds.Num(); ++Index)
-        {
-            Text = Text.Replace(OldIds[Index], NewIds[Index]);
-        }
-        Texts.Add(MoveTemp(Text));
-    }
-    const TResult<TArray<MEntity>> Made = FScene::ReadObjects(World, Types, Texts);
-    if (Made.IsError())
-    {
-        return Made.GetError();
+        return MakeError("An entity already has the id {}.", Id.ToString());
     }
 
-    // Each entity knows its prefab, its place in it and its instance; the root, first by its empty path, goes under Parent
-    for (int32 Index = 0; Index < Made->Num(); ++Index)
+    // Each entity of the prefab gets its id in the instance; references between them follow
+    TMap<FEntityId, FEntityId> Ids;
+    for (const FString& Path : Found->PathList)
     {
-        (*Made)[Index].Add<FPrefabLinkComponent>({.Prefab = Prefab, .Path = Found->PathList[Index], .Root = Id});
+        Ids.Add(Found->Paths.Find(Path)->GetId(), GetInstanceId(Id, Path));
     }
-    const MEntity Root = (*Made)[0];
+
+    // Each entity is copied with its components, and knows its prefab, its place in it and its instance
+    TArray<MEntity> Made;
+    for (const FString& Path : Found->PathList)
+    {
+        const MEntity Source = *Found->Paths.Find(Path);
+        const MEntity Entity = World.CreateEntity(Source.GetName());
+        Entity.SetId(*Ids.Find(Source.GetId()));
+        Entity.SetFolder(Source.GetFolder());
+        Entity.SetActive(Source.IsActiveSelf());
+        Types.CopyParts(Source, Entity, Ids);
+        Entity.Add<FPrefabLinkComponent>({.Prefab = Prefab, .Path = Path, .Root = Id});
+        Made.Add(Entity);
+    }
+
+    // Then the parents inside the instance, and each entity's check of its values
+    for (int32 Index = 0; Index < Made.Num(); ++Index)
+    {
+        const MEntity SourceParent = Found->Paths.Find(Found->PathList[Index])->GetParent();
+        const FEntityId* const ParentId = SourceParent.IsValid() ? Ids.Find(SourceParent.GetId()) : nullptr;
+        if (ParentId != nullptr)
+        {
+            (void)Made[Index].SetParent(World.FindById(*ParentId));
+        }
+        MComponentRegistry::Validate(Made[Index]);
+    }
+
+    // The root, first by its empty path, goes under Parent
+    const MEntity Root = Made[0];
     if (Parent.IsValid())
     {
         (void)Root.SetParent(Parent);

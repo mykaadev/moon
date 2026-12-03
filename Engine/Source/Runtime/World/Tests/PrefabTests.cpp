@@ -6,6 +6,7 @@
 #include "Components/Data/Components.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "World/FEntityRef.h"
 
 #include <doctest/doctest.h>
 
@@ -20,6 +21,14 @@ public: // Variables
     MPROPERTY(EditAnywhere)
     float Speed = 90.0f;
 
+    /** What it turns around */
+    MPROPERTY(EditAnywhere)
+    FEntityRef Around;
+
+    /** A note, which may hold any text */
+    MPROPERTY(EditAnywhere)
+    FString Note;
+
     /** How far it has turned */
     float Angle = 0.0f;
 };
@@ -28,7 +37,8 @@ public: // Variables
 class FPrefabTestContent final
 {
 public: // Functions
-    FPrefabTestContent()
+    /** The content; with bSpinAroundCrystal, the rock's spin names the crystal */
+    explicit FPrefabTestContent(bool bSpinAroundCrystal = false)
     {
         // The prefab's objects, made in a world of their own and written as a scene's are
         Types.Register<MPrefabTestSpin>();
@@ -43,6 +53,12 @@ public: // Functions
         Crystal.Add<FTransformComponent>();
         Crystal.Add<FSpriteComponent>({.Size = {16.0f, 16.0f}});
         REQUIRE(Crystal.SetParent(Rock));
+        if (bSpinAroundCrystal)
+        {
+            Rock.FindBehavior<MPrefabTestSpin>()->Around = FEntityRef::To(Crystal);
+            Rock.FindBehavior<MPrefabTestSpin>()->Note = Crystal.GetId().ToString();
+        }
+        CrystalSource = Crystal.GetId();
         REQUIRE(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(PrefabFile)).IsOk());
         REQUIRE(FFileSystem::WriteTextFile(PrefabFile, MPrefabLibrary::MakePrefabFileText()).IsOk());
         for (const MEntity Entity : {Rock, Crystal})
@@ -70,6 +86,7 @@ public: // Variables
     FString PrefabFile = FPath::Combine(Content, "Prefabs/Rock/Rock.prefab");
     FAssetId PrefabId = FAssetId::New();
     FEntityId RockSource;
+    FEntityId CrystalSource;
     MComponentRegistry Types;
     TUniquePtr<MAssetRegistry> Registry;
     TUniquePtr<MPrefabLibrary> Library;
@@ -77,7 +94,7 @@ public: // Variables
 
 TEST_CASE("A prefab instance has new ids, links to the prefab, and keeps its children")
 {
-    FPrefabTestContent Test;
+    FPrefabTestContent Test(true);
     const TUniquePtr<MWorld> World = MWorld::Create();
     const TResult<MEntity> First = Test.Library->Instantiate(*World, Test.PrefabId);
     const TResult<MEntity> Second = Test.Library->Instantiate(*World, Test.PrefabId);
@@ -95,6 +112,14 @@ TEST_CASE("A prefab instance has new ids, links to the prefab, and keeps its chi
     CHECK(MPrefabLibrary::FindInstanceRoot(Crystal) == *First);
     CHECK_FALSE(MPrefabLibrary::IsSavedAsObject(Crystal));
     CHECK(Test.Library->Instantiate(*World, FAssetId::New()).IsError());
+
+    // A reference inside the prefab points into the instance; text that only looks like an id stays as it is
+    const MPrefabTestSpin* const Spin = First->FindBehavior<MPrefabTestSpin>();
+    REQUIRE(Spin != nullptr);
+    CHECK(Spin->Speed == 20.0f);
+    CHECK(Spin->Around.Resolve(*World) == Crystal);
+    CHECK(Spin->Note == Test.CrystalSource.ToString());
+    CHECK(Test.Library->Instantiate(*World, Test.PrefabId, MEntity(), First->GetId()).IsError());
 
     // The same root id gives the same ids inside, so references to them hold each time a scene opens
     const TUniquePtr<MWorld> Again = MWorld::Create();
