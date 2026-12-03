@@ -178,54 +178,20 @@ public: // Functions
     /** A copy of Source beside it, recorded as made in the open transaction */
     [[nodiscard]] TResult<MEntity> DuplicateOne(MEntity Source) const
     {
-        // An instance's root makes a whole new instance, with the same changes to its prefab
+        // An instance's root makes a whole new instance with the same values; any other entity a copy of its parts
         const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source.GetName());
-        const FPrefabLinkComponent* const Link = Source.Find<FPrefabLinkComponent>();
-        if (Link != nullptr && Link->Path.IsEmpty() && Context.Prefabs != nullptr)
+        const MEntity Sources[] = {Source};
+        const TResult<TArray<MEntity>> Made = FScene::CopyObjects(Sources, GetWorld(), *Context.Types, Context.Prefabs);
+        if (Made.IsError())
         {
-            const TResult<MEntity> Made = Context.Prefabs->Instantiate(GetWorld(), Link->Prefab, Source.GetParent());
-            if (Made.IsError())
-            {
-                return Made.GetError();
-            }
-            const MEntity Copy = *Made;
-
-            // Each member takes the source member's values at the same path; references among them follow
-            const TArray<MEntity> Members = MPrefabLibrary::GetInstanceEntities(Source);
-            TMap<FEntityId, FEntityId> Ids;
-            for (const MEntity Member : Members)
-            {
-                Ids.Add(Member.GetId(), MPrefabLibrary::GetInstanceId(Copy.GetId(), Member.Get<FPrefabLinkComponent>().Path));
-            }
-            for (const MEntity Member : Members)
-            {
-                const MEntity Target = GetWorld().FindById(*Ids.Find(Member.GetId()));
-                if (!Target.IsValid())
-                {
-                    continue;
-                }
-                Target.Get<FNameComponent>().Name = FString(Member.GetName());
-                Target.SetActive(Member.IsActiveSelf());
-                Context.Types->CopyParts(Member, Target, Ids);
-                MComponentRegistry::Validate(Target);
-            }
-            for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Copy))
-            {
-                GetTransactions().Created(Member);
-            }
-            Copy.SetFolder(Source.GetFolder());
-            Copy.Get<FNameComponent>().Name = Name;
-            return Copy;
+            return Made.GetError();
         }
-
-        // A new entity with a copy of each registered component, beside the original
-        const MEntity Copy = GetWorld().CreateEntity(Name);
-        GetTransactions().Created(Copy);
-        Copy.SetId(FEntityId::New());
-        Context.Types->CopyParts(Source, Copy, {});
-        MComponentRegistry::Validate(Copy);
+        const MEntity Copy = (*Made)[0];
+        for (const MEntity Member : Copy.Has<FPrefabLinkComponent>() ? MPrefabLibrary::GetInstanceEntities(Copy) : TArray<MEntity>{Copy})
+        {
+            GetTransactions().Created(Member);
+        }
         Copy.Get<FNameComponent>().Name = Name;
-        Copy.SetFolder(Source.GetFolder());
         Copy.SetParent(Source.GetParent());
         return Copy;
     }
@@ -370,9 +336,8 @@ public: // Functions
         }
 
         // New ids for every object and every instance's entities, also where the objects name each other, such as a child's parent
-        TArray<FString> Texts = FString(Text.View().Mid(ClipboardHeader.Len())).Split(ObjectSeparator, true);
-        (void)FScene::RenewIds(Texts, Context.Prefabs);
-        TResult<TArray<MEntity>> Made = FScene::ReadObjects(GetWorld(), *Context.Types, Texts, Context.Prefabs);
+        const TArray<FString> Texts = FString(Text.View().Mid(ClipboardHeader.Len())).Split(ObjectSeparator, true);
+        TResult<TArray<MEntity>> Made = FScene::ReadObjectsAsNew(GetWorld(), *Context.Types, Texts, Context.Prefabs);
         if (Made.IsError())
         {
             return Made.GetError();

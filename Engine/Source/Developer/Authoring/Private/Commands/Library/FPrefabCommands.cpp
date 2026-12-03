@@ -249,27 +249,6 @@ public: // Functions
         World.RefreshTransforms();
     }
 
-    /** Text without the lines of its [Object] table that start with one of Keys */
-    [[nodiscard]] static FString RemoveHeaderLines(FStringView Text, TArrayView<const FStringView> Keys)
-    {
-        TArray<FString> Kept;
-        bool bInHeader = true;
-        for (const FString& Line : FString(Text).Split("\n"))
-        {
-            bInHeader = bInHeader && (Kept.IsEmpty() || !Line.StartsWith("["));
-            bool bDrop = false;
-            for (const FStringView Key : Keys)
-            {
-                bDrop = bDrop || (bInHeader && Line.StartsWith(Key));
-            }
-            if (!bDrop)
-            {
-                Kept.Add(Line);
-            }
-        }
-        return FString::Join(Kept, "\n");
-    }
-
     /** prefab.create */
     [[nodiscard]] TResult<FCommandResult> Create(const MCommandArguments& Arguments) const
     {
@@ -311,24 +290,23 @@ public: // Functions
         }
 
         // Copies with new ids in a world of their own: the root without a parent or a folder, at the origin
-        TArray<FString> Texts;
+        TArray<MEntity> Objects;
         for (const MEntity Entity : Entities)
         {
             if (MPrefabLibrary::IsSavedAsObject(Entity))
             {
-                Texts.Add(FScene::WriteObject(Entity, *Context.Types, Context.Prefabs));
+                Objects.Add(Entity);
             }
         }
-        (void)FScene::RenewIds(Texts, Context.Prefabs);
-        const FStringView HeaderKeys[] = {"Parent = ", "Folder = "};
-        Texts[0] = RemoveHeaderLines(Texts[0], HeaderKeys);
         const TUniquePtr<MWorld> Scratch = MWorld::Create();
-        const TResult<TArray<MEntity>> Copies = FScene::ReadObjects(*Scratch, *Context.Types, Texts, Context.Prefabs);
+        TMap<FEntityId, FEntityId> CopyIds;
+        const TResult<TArray<MEntity>> Copies = FScene::CopyObjects(Objects, *Scratch, *Context.Types, Context.Prefabs, &CopyIds);
         if (Copies.IsError())
         {
             return Copies.GetError();
         }
         (*Copies)[0].Get<FNameComponent>().Name = Name;
+        (*Copies)[0].SetFolder("");
         if (FTransformComponent* const Transform = (*Copies)[0].Find<FTransformComponent>())
         {
             Transform->Local.Location = FVector::Zero();
@@ -372,6 +350,16 @@ public: // Functions
         {
             GetTransactions().Modify(Entity);
         }
+        // Each old entity's id in the instance, through its copy's place in the prefab
+        TMap<FEntityId, FEntityId> InstanceIds;
+        for (const auto& [OldId, CopyId] : CopyIds)
+        {
+            const FEntityId NewId = MPrefabLibrary::GetInstanceId(RootId, MPrefabLibrary::MakePath(Scratch->FindById(CopyId), (*Copies)[0].GetId()));
+            if (NewId != OldId)
+            {
+                InstanceIds.Add(OldId, NewId);
+            }
+        }
         Root->Destroy();
         const TResult<MEntity> Instance = Context.Prefabs->Instantiate(GetWorld(), Meta.Id, Parent, RootId);
         if (Instance.IsError())
@@ -384,6 +372,16 @@ public: // Functions
         }
         Instance->Get<FNameComponent>().Name = RootName;
         Instance->SetFolder(RootFolder);
+
+        // References elsewhere in the scene to the old entities point at the instance's
+        for (const MEntity Other : GetWorld().GetAuthoredEntities())
+        {
+            if (Context.Types->HasReferencesTo(Other, InstanceIds))
+            {
+                GetTransactions().Modify(Other);
+                Context.Types->RemapReferences(Other, InstanceIds);
+            }
+        }
         if (FTransformComponent* const Transform = Instance->Find<FTransformComponent>(); Transform != nullptr && Place.IsSet())
         {
             Transform->Local = Place.GetValue();

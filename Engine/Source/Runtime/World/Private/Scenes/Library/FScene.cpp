@@ -254,43 +254,135 @@ TArray<MEntity> FScene::GetObjectEntities(MWorld& World)
     return Entities;
 }
 
-TArray<FEntityId> FScene::RenewIds(TArray<FString>& Texts, MPrefabLibrary* Prefabs)
+TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> Sources, MWorld& Into, const MComponentRegistry& Types, MPrefabLibrary* Prefabs, TMap<FEntityId, FEntityId>* OutIds)
 {
-    // Each object's new id, and for an instance, the new ids of its entities, which derive from the root's
-    TArray<FEntityId> NewIds;
-    TArray<FString> From;
-    TArray<FString> To;
-    for (const FString& Text : Texts)
+    // First each copy with its new id: an instance's root makes its whole instance
+    TMap<FEntityId, FEntityId> Ids;
+    TArray<MEntity> Made;
+    TArray<TArray<MEntity>> Members;
+    for (const MEntity Source : Sources)
+    {
+        const FEntityId NewId = FEntityId::New();
+        const FPrefabLinkComponent* const Link = Source.Find<FPrefabLinkComponent>();
+        if (Link != nullptr && Link->Path.IsEmpty() && Prefabs != nullptr)
+        {
+            const TResult<MEntity> Instance = Prefabs->Instantiate(Into, Link->Prefab, MEntity(), NewId);
+            if (Instance.IsError())
+            {
+                return Instance.GetError();
+            }
+            Members.Add(MPrefabLibrary::GetInstanceEntities(Source));
+            for (const MEntity Member : Members.Last())
+            {
+                Ids.Add(Member.GetId(), MPrefabLibrary::GetInstanceId(NewId, Member.Get<FPrefabLinkComponent>().Path));
+            }
+            Made.Add(*Instance);
+            continue;
+        }
+        const MEntity Copy = Into.CreateEntity(Source.GetName());
+        Copy.SetId(NewId);
+        if (Source.GetId().IsValid())
+        {
+            Ids.Add(Source.GetId(), NewId);
+        }
+        Members.Add({Source});
+        Made.Add(Copy);
+    }
+
+    // Then the values: each entity gets exactly its source's parts, with references among the copies pointing at the copies
+    for (int32 Index = 0; Index < Made.Num(); ++Index)
+    {
+        Made[Index].SetFolder(Sources[Index].GetFolder());
+        for (const MEntity Member : Members[Index])
+        {
+            const FEntityId* const NewId = Ids.Find(Member.GetId());
+            const MEntity Target = NewId != nullptr ? Into.FindById(*NewId) : Made[Index];
+            if (!Target.IsValid())
+            {
+                continue;
+            }
+            TArray<FString> Keys;
+            for (const FComponentPart& Part : Types.GetParts(Member))
+            {
+                Keys.Add(Part.Key);
+            }
+            Types.SetParts(Target, Keys);
+            Types.CopyParts(Member, Target, Ids);
+            Target.Get<FNameComponent>().Name = FString(Member.GetName());
+            Target.SetActive(Member.IsActiveSelf());
+            MComponentRegistry::Validate(Target);
+        }
+    }
+
+    // Last the parents among the copies
+    for (int32 Index = 0; Index < Made.Num(); ++Index)
+    {
+        const MEntity Parent = Sources[Index].GetParent();
+        const FEntityId* const NewParent = Parent.IsValid() ? Ids.Find(Parent.GetId()) : nullptr;
+        if (NewParent != nullptr)
+        {
+            (void)Made[Index].SetParent(Into.FindById(*NewParent));
+        }
+    }
+    Into.RefreshTransforms();
+    if (OutIds != nullptr)
+    {
+        *OutIds = MoveTemp(Ids);
+    }
+    return Made;
+}
+
+TResult<TArray<MEntity>> FScene::ReadObjectsAsNew(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs)
+{
+    // Each object's parent is kept aside, and the objects are read without one in a world of their own
+    TArray<FString> Texts;
+    TArray<TOptional<FEntityId>> Parents;
+    for (const FString& Object : Objects)
     {
         FSceneObjectHeader Header;
-        (void)FPropertyText::Read(FReflection::GetStruct<FSceneObjectHeader>(), &Header, Text, "Object");
-        const TOptional<FEntityId> OldId = FEntityId::Parse(Header.Id);
-        const FEntityId NewId = FEntityId::New();
-        NewIds.Add(NewId);
-        if (!OldId.IsSet())
+        (void)FPropertyText::Read(FReflection::GetStruct<FSceneObjectHeader>(), &Header, Object, "Object");
+        Parents.Add(FEntityId::Parse(Header.Parent));
+        TArray<FString> Lines;
+        bool bInHeader = false;
+        for (const FString& Line : Object.Split("\n", false))
+        {
+            bInHeader = Line.StartsWith("[") ? Line.TrimStartAndEnd() == "[Object]" : bInHeader;
+            if (!bInHeader || !Line.StartsWith("Parent = "))
+            {
+                Lines.Add(Line);
+            }
+        }
+        Texts.Add(FString::Join(Lines, "\n"));
+    }
+    const TUniquePtr<MWorld> Scratch = MWorld::Create();
+    const TResult<TArray<MEntity>> Read = ReadObjects(*Scratch, Types, Texts, Prefabs);
+    if (Read.IsError())
+    {
+        return Read.GetError();
+    }
+
+    // Copied in with new ids; a parent among the objects is the copy, any other one already in World
+    TMap<FEntityId, FEntityId> Ids;
+    const TResult<TArray<MEntity>> Copies = CopyObjects(*Read, World, Types, Prefabs, &Ids);
+    if (Copies.IsError())
+    {
+        return Copies.GetError();
+    }
+    for (int32 Index = 0; Index < Copies->Num(); ++Index)
+    {
+        if (!Parents[Index].IsSet())
         {
             continue;
         }
-        From.Add(Header.Id);
-        To.Add(NewId.ToString());
-        const TOptional<FAssetId> Prefab = FAssetId::Parse(Header.Prefab);
-        for (const FString& Path : Prefab.IsSet() && Prefabs != nullptr ? Prefabs->GetPaths(Prefab.GetValue()) : TArray<FString>())
+        const FEntityId* const Copied = Ids.Find(Parents[Index].GetValue());
+        const MEntity Parent = World.FindById(Copied != nullptr ? *Copied : Parents[Index].GetValue());
+        if (Parent.IsValid())
         {
-            if (!Path.IsEmpty())
-            {
-                From.Add(MPrefabLibrary::GetInstanceId(OldId.GetValue(), Path).ToString());
-                To.Add(MPrefabLibrary::GetInstanceId(NewId, Path).ToString());
-            }
+            (void)(*Copies)[Index].SetParent(Parent);
         }
     }
-    for (FString& Text : Texts)
-    {
-        for (int32 Index = 0; Index < From.Num(); ++Index)
-        {
-            Text = Text.Replace(From[Index], To[Index]);
-        }
-    }
-    return NewIds;
+    World.RefreshTransforms();
+    return Copies;
 }
 
 TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs)

@@ -80,6 +80,12 @@ public: // Functions
     /** Gives To each registered part of From but the name, with From's saved values; an entity reference to an id in Ids points at the id it maps to */
     void CopyParts(MEntity From, MEntity To, const TMap<FEntityId, FEntityId>& Ids) const;
 
+    /** True when a registered part of Entity holds an entity reference to an id in Ids */
+    [[nodiscard]] bool HasReferencesTo(MEntity Entity, const TMap<FEntityId, FEntityId>& Ids) const;
+
+    /** Points each entity reference in Entity's registered parts whose id is in Ids at the id it maps to */
+    void RemapReferences(MEntity Entity, const TMap<FEntityId, FEntityId>& Ids) const;
+
     /** Gives Entity exactly the parts named by Keys, the behaviors in their order, adding the missing ones with their defaults and removing the others */
     void SetParts(MEntity Entity, TArrayView<const FString> Keys) const;
 
@@ -127,8 +133,8 @@ private:
         return typeid(Behavior) == typeid(BehaviorType);
     }
 
-    /** Points each entity reference in Object, a Struct, whose id is in Ids at the id it maps to */
-    static void RemapReferences(const FStructInfo& Struct, void* Object, const TMap<FEntityId, FEntityId>& Ids);
+    /** Points each entity reference in Object, a Struct, whose id is in Ids at the id it maps to; with bOnlyFind, changes nothing. True when one was found */
+    static bool RemapReferences(const FStructInfo& Struct, void* Object, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind = false);
 
     /** The type that Name names, without a place, and the place that its "-2" and on give; null for none */
     [[nodiscard]] const FComponentType* ParseName(FStringView Name, int32& OutIndex) const;

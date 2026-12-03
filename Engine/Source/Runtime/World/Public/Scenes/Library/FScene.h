@@ -66,11 +66,12 @@ public: // Functions
     [[nodiscard]] static TArray<MEntity> GetObjectEntities(MWorld& World);
 
     /**
-     * Gives each object in Texts a new id, and the instances among them new ids for their
-     * entities too, which derive from the root's; every mention of an old id in Texts follows,
-     * such as a parent or an entity reference. Returns the new ids, in the order of Texts
+     * Copies Sources, entities that are saved as objects, into Into with new ids: a plain entity
+     * with its registered parts, an instance's root as a new instance with each entity's values.
+     * Parents and entity references among the copies point at the copies. Returns the copies, in
+     * the order of Sources; OutIds, when given, gets each source entity's id and its copy's
      */
-    static TArray<FEntityId> RenewIds(TArray<FString>& Texts, class MPrefabLibrary* Prefabs);
+    static TResult<TArray<MEntity>> CopyObjects(TArrayView<const MEntity> Sources, MWorld& Into, const class MComponentRegistry& Types, class MPrefabLibrary* Prefabs, TMap<FEntityId, FEntityId>* OutIds = nullptr);
 
     /**
      * Makes in World the entities that Objects, texts of object files, describe, then gives them
@@ -81,6 +82,9 @@ public: // Functions
      * of Objects: for an instance, its root
      */
     static TResult<TArray<MEntity>> ReadObjects(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
+
+    /** Reads Objects as ReadObjects does, as new entities: each object, and each entity of an instance, gets a new id, and parents and entity references among them follow */
+    static TResult<TArray<MEntity>> ReadObjectsAsNew(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 
     /** The texts of the object files of the scene SceneFile, sorted by file name. Fails when the scene file is missing */
     [[nodiscard]] static TResult<TArray<FString>> ReadObjectFiles(FStringView SceneFile);

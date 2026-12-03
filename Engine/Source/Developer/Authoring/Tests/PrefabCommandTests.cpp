@@ -12,9 +12,18 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Commands/Library/FWorldCommands.h"
 
+#include "World/FEntityRef.h"
+
 #include <doctest/doctest.h>
 
 static constexpr FLogCategory LogPrefabCommandTests{"PrefabCommandTests"};
+
+// A component that aims at another entity
+struct FPrefabTestAim final
+{
+    MPROPERTY(EditAnywhere)
+    FEntityRef Target;
+};
 
 // A content folder with a scene document, the world's, scene's and prefab commands, as an editor has
 class FPrefabCommandTest final
@@ -122,6 +131,27 @@ TEST_CASE("Making a prefab writes its files and makes the entities its first ins
     CHECK_FALSE(Test.Find("Rock").Has<FPrefabLinkComponent>());
     CHECK_FALSE(Test.Find("Crystal").Has<FPrefabLinkComponent>());
     CHECK(FFileSystem::IsFile(Prefab->SourcePath));
+}
+
+TEST_CASE("Making a prefab keeps references from the rest of the scene to its entities, and undoes them")
+{
+    FPrefabCommandTest Test;
+    Test.Types.Register<FPrefabTestAim>();
+    Test.Run("entity.create --name=Rock");
+    Test.Run("entity.create --name=Crystal --parent=Rock");
+    const MEntity Turret = Test.Run("entity.create --name=Turret").Entity;
+    const FEntityId OldCrystal = Test.Find("Crystal").GetId();
+    Turret.Add<FPrefabTestAim>({.Target = FEntityRef::To(Test.Find("Crystal"))});
+
+    Test.Run("prefab.create --entity=Rock");
+    const MEntity Crystal = Test.Find("Crystal");
+    CHECK(Crystal.Has<FPrefabLinkComponent>());
+    CHECK(Crystal.GetId() != OldCrystal);
+    CHECK(Turret.Get<FPrefabTestAim>().Target.Resolve(*Test.World) == Crystal);
+
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Test.World->FindById(OldCrystal).IsValid());
+    CHECK(Test.Find("Turret").Get<FPrefabTestAim>().Target.Id == OldCrystal);
 }
 
 TEST_CASE("Applying an instance reaches every other instance where it did not change the value")

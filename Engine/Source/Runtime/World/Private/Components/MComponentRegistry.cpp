@@ -38,23 +38,49 @@ void MComponentRegistry::CopyParts(MEntity From, MEntity To, const TMap<FEntityI
     }
 }
 
-void MComponentRegistry::RemapReferences(const FStructInfo& Struct, void* Object, const TMap<FEntityId, FEntityId>& Ids)
+bool MComponentRegistry::HasReferencesTo(MEntity Entity, const TMap<FEntityId, FEntityId>& Ids) const
 {
+    for (const FComponentPart& Part : GetParts(Entity))
+    {
+        if (RemapReferences(*Part.Type->Struct, Part.Object, Ids, true))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void MComponentRegistry::RemapReferences(MEntity Entity, const TMap<FEntityId, FEntityId>& Ids) const
+{
+    for (const FComponentPart& Part : GetParts(Entity))
+    {
+        (void)RemapReferences(*Part.Type->Struct, Part.Object, Ids);
+    }
+}
+
+bool MComponentRegistry::RemapReferences(const FStructInfo& Struct, void* Object, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind)
+{
+    bool bFound = false;
     for (const FPropertyInfo& Property : Struct.Properties)
     {
         if (Property.Kind == EPropertyKind::Struct)
         {
-            RemapReferences(*Property.Struct, Property.GetAddress(Object), Ids);
+            bFound = RemapReferences(*Property.Struct, Property.GetAddress(Object), Ids, bOnlyFind) || bFound;
         }
         else if (Property.Kind == EPropertyKind::EntityRef)
         {
             FEntityRef& Reference = *static_cast<FEntityRef*>(Property.GetAddress(Object));
             if (const FEntityId* const Mapped = Reference.IsSet() ? Ids.Find(Reference.Id) : nullptr)
             {
-                Reference.Id = *Mapped;
+                bFound = true;
+                if (!bOnlyFind)
+                {
+                    Reference.Id = *Mapped;
+                }
             }
         }
     }
+    return bFound;
 }
 
 void MComponentRegistry::Validate(MEntity Entity)
