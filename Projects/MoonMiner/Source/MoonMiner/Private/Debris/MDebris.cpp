@@ -1,0 +1,63 @@
+#include "Debris/MDebris.h"
+
+#include "Components/Data/Components.h"
+#include "Physics2D/Components/Physics2DComponents.h"
+#include "Run/Library/FMiningRules.h"
+#include "Run/MMiningRun.h"
+
+void MDebris::OnSetup()
+{
+    Run = GetWorld().GetSubsystem<MMiningRun>();
+    FBody2DEvents& Events = GetEntity().FindOrAdd<FBody2DEvents>();
+    Events.OnTouchBegin.Add(this, &MDebris::OnTouchBegin);
+    Events.OnTouchEnd.Add(this, &MDebris::OnTouchEnd);
+}
+
+void MDebris::OnFixedUpdate(float)
+{
+    if (Run == nullptr || !Run->IsActive())
+    {
+        return;
+    }
+    if (bTouchingShip)
+    {
+        Run->HitShip(GetEntity());
+    }
+
+    FVector2 Position = FMiningRules::GetPosition(GetEntity());
+    bool bWrapped = false;
+    if (FMath::Abs(Position.X) > MMiningRun::WorldHalfSize)
+    {
+        Position.X -= 2.0f * MMiningRun::WorldHalfSize * (Position.X > 0.0f ? 1.0f : -1.0f);
+        bWrapped = true;
+    }
+    if (FMath::Abs(Position.Y) > MMiningRun::WorldHalfSize)
+    {
+        Position.Y -= 2.0f * MMiningRun::WorldHalfSize * (Position.Y > 0.0f ? 1.0f : -1.0f);
+        bWrapped = true;
+    }
+
+    // A wrapped piece jumps; blending across the world would draw it in between
+    if (bWrapped)
+    {
+        FMiningRules::SetPosition(GetEntity(), Position);
+        GetEntity().Get<FTransformComponent>().bTeleport = true;
+    }
+}
+
+void MDebris::OnTouchBegin(const FTouch2D& Touch)
+{
+    if (Run != nullptr && Run->IsActive() && Touch.Other == Run->GetState().Ship)
+    {
+        bTouchingShip = true;
+        Run->HitShip(GetEntity());
+    }
+}
+
+void MDebris::OnTouchEnd(MEntity Other)
+{
+    if (Run != nullptr && Other == Run->GetState().Ship)
+    {
+        bTouchingShip = false;
+    }
+}

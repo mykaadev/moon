@@ -1,5 +1,7 @@
 #include "Look/MMoonMinerLook.h"
 
+#include "Rocks/MRock.h"
+
 #include "Game/GameTypes.h"
 
 MMoonMinerLook::MMoonMinerLook(FMoonMinerLookState& InLook)
@@ -13,7 +15,7 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     {
         return;
     }
-    const FMiningRunComponent& RunState = Look.Run->GetState();
+    const FMiningRunState& RunState = Look.Run->GetState();
     const FShip Ship = Look.Run->GetShip();
 
     FTransformComponent& Camera = Look.Camera.Get<FTransformComponent>();
@@ -29,7 +31,7 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     const FQuat Upright = FTopDownPlane::FromPlaneAngle(0.0f);
     for (const MEntity RockEntity : RunState.Rocks)
     {
-        const FRockComponent& Rock = RockEntity.Get<FRockComponent>();
+        const MRock& Rock = *RockEntity.FindBehavior<MRock>();
         const MEntity Crystal = RockEntity.Get<FMoonMinerCrystalComponent>().Crystal;
         const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
         const float Size = Rock.Radius * (0.6f + 0.6f * OreFraction);
@@ -56,7 +58,7 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     }
 }
 
-void MMoonMinerLook::PlayJuice(MTweens& Tweens, const FMiningRunComponent& RunState)
+void MMoonMinerLook::PlayJuice(MTweens& Tweens, const FMiningRunState& RunState)
 {
     // A new run starts counting again
     Look.SeenBankedOre = FMath::Min(Look.SeenBankedOre, RunState.BankedOre);

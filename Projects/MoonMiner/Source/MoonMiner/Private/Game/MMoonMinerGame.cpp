@@ -1,15 +1,22 @@
 #include "Game/MMoonMinerGame.h"
 
+#include "Base/MBase.h"
+#include "Debris/MDebris.h"
 #include "GameUI/MWidgetScreen.h"
+#include "Rocks/MRock.h"
+#include "Ship/MMiningLaser.h"
+#include "Ship/MShipController.h"
 
 #include "World/Library/FTopDownPlane.h"
 
 
 void MMoonMinerGame::RegisterComponents(MComponentRegistry& Types)
 {
-    Types.Register<FShipComponent>();
-    Types.Register<FRockComponent>();
-    Types.Register<FMiningRunComponent>();
+    Types.Register<MShipController>();
+    Types.Register<MMiningLaser>();
+    Types.Register<MRock>();
+    Types.Register<MDebris>();
+    Types.Register<MBase>();
     Types.Register<FMoonMinerViewComponent>();
 }
 
@@ -47,12 +54,11 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     // The rules and the look run on the application's world, which steps them
     GameWorld = &Application.GetWorld();
     Prefabs = &Application.GetPrefabs();
-    MMiningRun::AddSubsystems(*GameWorld);
+    Run = &MMiningRun::AddSubsystems(*GameWorld);
     GameWorld->AddSubsystem<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
     GameWorld->AddSubsystem<MMoonMinerSounds>(ETickGroup::PostPhysics, Sounds);
-    Run = MakeUnique<MMiningRun>(*GameWorld);
-    Look.Run = Run.Get();
-    Sounds = {.Audio = &Application.GetAudio(), .Content = &Content.GetValue(), .Run = Run.Get()};
+    Look.Run = Run;
+    Sounds = {.Audio = &Application.GetAudio(), .Content = &Content.GetValue(), .Run = Run};
     Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
     if (Records == nullptr)
     {
@@ -139,19 +145,14 @@ void MMoonMinerGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTi
         ResetRun(NextSeed);
     }
 
-    // The title screen shows the field drifting by; the ship stays still
-    FShipControls Controls;
-    if (State == EMoonMinerState::Playing)
-    {
-        Controls = ReadControls(Application.GetInput());
+    // The title screen shows the field drifting by; the ship stays still. While playing, the ship reads the player's actions
+    Run->SetPlayerControlled(State == EMoonMinerState::Playing);
 #if !ENGINE_BUILD_SHIPPING
-        if (bAutopilot)
-        {
-            Controls = FMiningAutopilot::Decide(*Run);
-        }
-#endif
+    if (State == EMoonMinerState::Playing && bAutopilot)
+    {
+        Run->SetControls(FMiningAutopilot::Decide(*Run));
     }
-    Run->SetControls(Controls);
+#endif
     (void)FixedDeltaTime;
 }
 
@@ -272,11 +273,7 @@ TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
     StartAction = Input.FindAction("Start");
     MenuUpAction = Input.FindAction("MenuUp");
     MenuDownAction = Input.FindAction("MenuDown");
-    TurnAction = Input.FindAction("Turn");
-    ThrustAction = Input.FindAction("Thrust");
-    BrakeAction = Input.FindAction("Brake");
-    MineAction = Input.FindAction("Mine");
-    for (const FInputActionId Action : {QuitAction, StartAction, MenuUpAction, MenuDownAction, TurnAction, ThrustAction, BrakeAction, MineAction})
+    for (const FInputActionId Action : {QuitAction, StartAction, MenuUpAction, MenuDownAction, Input.FindAction("Turn"), Input.FindAction("Thrust"), Input.FindAction("Brake"), Input.FindAction("Mine")})
     {
         if (!Action.IsValid())
         {
@@ -325,12 +322,12 @@ void MMoonMinerGame::ResetRun(uint64 Seed)
     Sounds.BankedOre = 0;
     Sounds.HitFlashTime = 0.0f;
     const FMoonMinerContent& Art = Content.GetValue();
-    const FMiningRunComponent& RunState = Run->GetState();
+    const FMiningRunState& RunState = Run->GetState();
 
     Run->GetBase().Add<FSpriteComponent>({.Texture = Art.Base, .Size = {BaseSpriteSize, BaseSpriteSize}, .DrawOrder = 0});
     for (const MEntity RockEntity : RunState.Rocks)
     {
-        const FRockComponent& Rock = RockEntity.Get<FRockComponent>();
+        const MRock& Rock = *RockEntity.FindBehavior<MRock>();
         const float Size = Rock.Radius * 2.0f / RockSpriteCoverage;
         RockEntity.Add<FSpriteComponent>({.Texture = FMoonMinerContents::GetRockSprite(Art, Rock.Size), .Size = {Size, Size}, .DrawOrder = 10});
 
@@ -358,16 +355,6 @@ void MMoonMinerGame::StartRun(MInput& Input)
     ResetRun(NextSeed);
     ++NextSeed;
     SetState(Input, EMoonMinerState::Playing);
-}
-
-FShipControls MMoonMinerGame::ReadControls(const MInput& Input) const
-{
-    FShipControls Controls;
-    Controls.Turn = Input.GetAxis(TurnAction);
-    Controls.bThrust = Input.IsActionActive(ThrustAction);
-    Controls.bBrake = Input.IsActionActive(BrakeAction);
-    Controls.bMine = Input.IsActionActive(MineAction);
-    return Controls;
 }
 
 FVector2 MMoonMinerGame::Blend(FVector2 Previous, FVector2 Current) const

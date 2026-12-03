@@ -109,3 +109,53 @@ enum class ERunEnd : uint8
     OutOfOxygen, // The oxygen reached zero
     OutOfTime,   // The run length is over
 };
+
+// The state of a run: the clock, the oxygen, the ore, and the ship, rocks and debris in a
+// fixed order, so every step handles them in the same order
+struct FMiningRunState final
+{
+    /** The random numbers of the run */
+    MRandomStream Random{0};
+
+    /** The ship's entity */
+    MEntity Ship{};
+
+    /** The base's entity */
+    MEntity Base{};
+
+    /** The rocks that still hold ore, in the order the rules handle them */
+    TArray<MEntity> Rocks{};
+
+    /** The debris pieces, in the order the rules handle them */
+    TArray<MEntity> Debris{};
+
+    /** The four walls at the world's edge, which the ship bounces off */
+    TArray<MEntity> Walls{};
+
+    /** Oxygen left */
+    float Oxygen = 100.0f;
+
+    /** Seconds left in the run */
+    float TimeLeft = 180.0f;
+
+    /** Ore in the ship */
+    int32 CarriedOre = 0;
+
+    /** Ore brought to the base */
+    int32 BankedOre = 0;
+
+    /** Why the run ended */
+    ERunEnd End = ERunEnd::None;
+
+    /** Seconds before debris can hit the ship again */
+    float HitCooldownLeft = 0.0f;
+
+    /** Seconds left of the red flash */
+    float HitFlashTime = 0.0f;
+
+    /** Seconds left of the banked-ore message */
+    float BankFlashTime = 0.0f;
+
+    /** Ore in the last banking */
+    int32 LastBankedOre = 0;
+};

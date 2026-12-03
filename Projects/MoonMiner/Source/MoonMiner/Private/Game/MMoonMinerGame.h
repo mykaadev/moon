@@ -71,8 +71,6 @@ private:
     /** Starts a new run with the next seed */
     void StartRun(MInput& Input);
 
-    /** The controls that the Flight actions ask for */
-    [[nodiscard]] FShipControls ReadControls(const MInput& Input) const;
 
     /** The point between the previous and the current step that this frame shows */
     [[nodiscard]] FVector2 Blend(FVector2 Previous, FVector2 Current) const;
@@ -176,7 +174,7 @@ private: // Variables
     MWorld* GameWorld = nullptr;
 
     /** The current run, on the world */
-    TUniquePtr<MMiningRun> Run;
+    MMiningRun* Run = nullptr;
 
     /** What the look behavior follows */
     FMoonMinerLookState Look;
@@ -208,18 +206,6 @@ private: // Variables
 
     /** The HUD, the title and the game-over screens */
     FMoonMinerScreens Screens;
-
-    /** Turns the ship: positive turns left */
-    FInputActionId TurnAction;
-
-    /** Pushes the ship forward */
-    FInputActionId ThrustAction;
-
-    /** Slows the ship down */
-    FInputActionId BrakeAction;
-
-    /** Runs the mining laser */
-    FInputActionId MineAction;
 
     /** The seed of the next run */
     uint64 NextSeed = 1;

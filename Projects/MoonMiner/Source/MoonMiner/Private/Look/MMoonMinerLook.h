@@ -52,7 +52,7 @@ public: // Variables
 
 private:
     /** Starts the tweens of a bank and a hit, when the run had one since the last step */
-    void PlayJuice(class MTweens& Tweens, const struct FMiningRunComponent& RunState);
+    void PlayJuice(class MTweens& Tweens, const struct FMiningRunState& RunState);
 
 private: // Variables
     /** What the look follows */

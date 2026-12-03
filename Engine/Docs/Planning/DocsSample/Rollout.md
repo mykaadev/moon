@@ -10,3 +10,4 @@ What changed during phases 2 to 4, to write once, in the sample's style, after s
 | 2.5 | Behaviors read input: `GetWorld().GetSubsystem<MInput>()`, find actions in `OnSetup`, read them each step |
 | 2.6 | Touch events: `GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MShip::OnTouched)` in `OnSetup`; fired right after the physics step; bindings of removed behaviors go on their own; switched-off behaviors hear nothing; a destroyed entity gives no `OnTouchEnd` |
 | 2.7 | Two behaviors of one type: the second is `Spinner-2` in files and commands, "Spinner (2)" in Details; **Add** always offers behaviors. `TBehaviorRef<T>`: a saved reference to another entity's behavior; its picker lists only entities that have one |
+| 3.1 | Moon Miner: the run is a world subsystem; the ship has `MShipController` (reads Flight actions) and `MMiningLaser`; rocks, debris and the base are `MRock`, `MDebris` (hits from touch events) and `MBase` |

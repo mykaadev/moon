@@ -6,31 +6,36 @@
 #include "Run/Components/MiningComponents.h"
 #include "Run/RunTypes.h"
 
-// One run of Moon Miner on a world: the ship, the rocks and the debris are entities with 2D
-// physics bodies, the rules are behaviors, and this class starts runs and reads their state.
-// The physics moves the bodies and bounces the ship off rocks and walls; the rules steer them
-// by their velocities. It knows nothing about keys or drawing; the game turns actions into
-// FShipControls and draws the state. A run lies flat on the world's XY plane, seen from above;
-// its 2D positions have X to the right and Y up
+// One run of Moon Miner on a world, as a subsystem of the world: it makes the ship, the rocks,
+// the debris and the base, holds the clock, the oxygen and the ore, and ends the run. The
+// entities' behaviors steer them and mine; the 2D physics moves them. A run lies flat on the
+// world's XY plane, seen from above; its 2D positions have X to the right and Y up
 //
-//     MMiningRun::AddSubsystems(World);         // once
-//     MMiningRun Run(World);
+//     MMiningRun& Run = MMiningRun::AddSubsystems(World);
 //     Run.Reset(Seed);
-//     Run.SetControls(Controls);              // before each step; the world takes the steps
-class MMiningRun final
+class MMiningRun final : public MSubsystem
 {
 public: // Functions
-    /** A run on World, which must have the subsystems of AddSubsystems */
+    /** A run on World, with no entities until Reset */
     explicit MMiningRun(MWorld& InWorld);
 
-    /** Adds the subsystems of the rules to World, in the order they run, and the 2D physics when World has none */
-    static void AddSubsystems(MWorld& World);
+    /** Adds the run to World, and the 2D physics when World has none; returns the run */
+    static MMiningRun& AddSubsystems(MWorld& World);
+
+    /** Counts the clocks down, uses oxygen outside the base, counts the time, and ends the run */
+    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
 
     /** Starts a new run, replacing the entities of the last one. The same Seed gives the same field of rocks and debris */
     void Reset(uint64 Seed);
 
-    /** Sets the controls for the next steps */
+    /** Gives the ship Controls for the next steps, instead of the player's */
     void SetControls(const FShipControls& Controls);
+
+    /** Lets the ship read the player's controls, or holds it still */
+    void SetPlayerControlled(bool bPlayer);
+
+    /** True while the run goes on */
+    [[nodiscard]] bool IsActive() const { return State.End == ERunEnd::None; }
 
     /** The ship, as its entity holds it now */
     [[nodiscard]] FShip GetShip() const;
@@ -41,47 +46,65 @@ public: // Functions
     /** The debris pieces */
     [[nodiscard]] TArray<FDebris> GetDebris() const;
 
-    /** The entities of the ship, the rocks, the debris and the base, for the game to dress */
-    [[nodiscard]] const FMiningRunComponent& GetState() const;
+    /** The run's state */
+    [[nodiscard]] const FMiningRunState& GetState() const { return State; }
 
     /** The base's entity */
-    [[nodiscard]] MEntity GetBase() const { return Base; }
+    [[nodiscard]] MEntity GetBase() const { return State.Base; }
 
     /** The rock that the laser is mining, or nothing */
     [[nodiscard]] TOptional<FOreRock> GetMiningTarget() const;
 
+    /** The entity of the rock that the laser is mining, or an invalid one */
+    [[nodiscard]] MEntity GetMiningRock() const;
+
     /** The rock that the laser would mine, or nothing */
     [[nodiscard]] TOptional<FOreRock> GetRockInRange() const;
 
+    /** The entity of the rock that the laser would mine: the nearest within range, the later one of two equally near; or an invalid one */
+    [[nodiscard]] MEntity FindRockInRange() const;
+
     /** Oxygen left, from 0 to MaxOxygen */
-    [[nodiscard]] float GetOxygen() const { return GetState().Oxygen; }
+    [[nodiscard]] float GetOxygen() const { return State.Oxygen; }
 
     /** Seconds left in the run */
-    [[nodiscard]] float GetTimeLeft() const { return GetState().TimeLeft; }
+    [[nodiscard]] float GetTimeLeft() const { return State.TimeLeft; }
 
     /** Ore in the ship, not banked yet */
-    [[nodiscard]] int32 GetCarriedOre() const { return GetState().CarriedOre; }
+    [[nodiscard]] int32 GetCarriedOre() const { return State.CarriedOre; }
 
     /** Ore brought to the base */
-    [[nodiscard]] int32 GetBankedOre() const { return GetState().BankedOre; }
+    [[nodiscard]] int32 GetBankedOre() const { return State.BankedOre; }
 
     /** The score: banked ore times ScorePerOre */
-    [[nodiscard]] int32 GetScore() const { return GetState().BankedOre * ScorePerOre; }
+    [[nodiscard]] int32 GetScore() const { return State.BankedOre * ScorePerOre; }
 
     /** True while the ship is inside the base ring */
     [[nodiscard]] bool IsShipInBase() const;
 
     /** Why the run ended, or ERunEnd::None while it goes on */
-    [[nodiscard]] ERunEnd GetEnd() const { return GetState().End; }
+    [[nodiscard]] ERunEnd GetEnd() const { return State.End; }
 
     /** Seconds left of the red flash after a debris hit */
-    [[nodiscard]] float GetHitFlashTime() const { return GetState().HitFlashTime; }
+    [[nodiscard]] float GetHitFlashTime() const { return State.HitFlashTime; }
 
     /** Seconds left of the banked-ore message */
-    [[nodiscard]] float GetBankFlashTime() const { return GetState().BankFlashTime; }
+    [[nodiscard]] float GetBankFlashTime() const { return State.BankFlashTime; }
 
     /** Ore in the last banking */
-    [[nodiscard]] int32 GetLastBankedOre() const { return GetState().LastBankedOre; }
+    [[nodiscard]] int32 GetLastBankedOre() const { return State.LastBankedOre; }
+
+    /** Puts Ore mined from a rock into the ship */
+    void AddCarriedOre(int32 Ore) { State.CarriedOre += Ore; }
+
+    /** Takes a rock that ran out of ore out of the run, and destroys it */
+    void RemoveRock(MEntity Rock);
+
+    /** Lets Piece hit the ship, when the hit cooldown allows: it costs oxygen and pushes the two apart */
+    void HitShip(MEntity Piece);
+
+    /** Refills oxygen for DeltaTime seconds, and banks the ore in the ship */
+    void RefillAndBank(float DeltaTime);
 
 public: // Variables
     /** Half the width and height of the square world, in centimeters */
@@ -178,9 +201,6 @@ private: // Variables
     /** The world the run lives in */
     MWorld& World;
 
-    /** The run's entity, with its FMiningRunComponent */
-    MEntity RunEntity;
-
-    /** The base's entity */
-    MEntity Base;
+    /** The state of the current run */
+    FMiningRunState State;
 };

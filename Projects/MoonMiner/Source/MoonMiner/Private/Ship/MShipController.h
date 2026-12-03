@@ -1,0 +1,45 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Input/InputTypes.h"
+#include "Run/RunTypes.h"
+#include "World/MBehavior.h"
+
+// Steers the ship by its body's velocity: turns, thrusts and brakes from the player's actions,
+// or from controls that it is given
+class MShipController final : public MBehavior
+{
+public: // Functions
+    /** Finds the run and the player's actions */
+    void OnSetup() override;
+
+    /** Reads the controls, then turns, thrusts and brakes the ship */
+    void OnFixedUpdate(float FixedDeltaTime) override;
+
+    /** True while the engine fires */
+    [[nodiscard]] bool IsThrusting() const { return bThrusting; }
+
+public: // Variables
+    /** What the ship is asked to do in the next step */
+    MPROPERTY(VisibleAnywhere)
+    FShipControls Controls{};
+
+    /** True while it reads the player's actions into Controls */
+    bool bReadsInput = false;
+
+private: // Variables
+    /** The run, or null outside one */
+    class MMiningRun* Run = nullptr;
+
+    /** The player's input, or null in a world without it */
+    class MInput* Input = nullptr;
+
+    /** The player's actions */
+    FInputActionId TurnAction;
+    FInputActionId ThrustAction;
+    FInputActionId BrakeAction;
+    FInputActionId MineAction;
+
+    /** True while the engine fires */
+    bool bThrusting = false;
+};
