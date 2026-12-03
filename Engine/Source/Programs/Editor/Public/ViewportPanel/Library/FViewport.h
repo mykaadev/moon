@@ -67,6 +67,12 @@ public: // Functions
     /** Places the dragged asset Payload where it was let go, at Mouse on the shown pane's picture */
     static void Drop(const FViewportData& Data, class MEditor& Editor, FStringView Payload, FVector2 Mouse);
 
+    /** Shows what the dragged asset Payload would place under Mouse on the current pane */
+    static void UpdateDropPreview(FViewportData& Data, class MEditor& Editor, FStringView Payload, FVector2 Mouse);
+
+    /** Stops showing the drop preview once no drag is over the view */
+    static void EndDropPreview(FViewportData& Data);
+
     /** The panes and their cameras as text, the active pane first after the count: "Count;Active;View;View..." */
     [[nodiscard]] static FString WriteViews(FViewportData& Data);
 
@@ -140,6 +146,9 @@ public: // Functions
     /** The sprites of the shown world as the view sees them, sorted for drawing; Find gives a sprite's texture */
     [[nodiscard]] static TArray<FSpriteQuad> GatherSprites(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
 
+    /** The drop preview's sprites on the current pane, faded, sorted for drawing; empty when there is none */
+    [[nodiscard]] static TArray<FSpriteQuad> GatherDropPreview(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
+
     /** The grid's lines on the picture, in its pixels: a line every meter (or ten), and the axes */
     [[nodiscard]] static TArray<FGridLine> GetGridLines(const FViewportData& Data, FColor LineColor);
 
@@ -161,4 +170,8 @@ public: // Functions
     /** The view's name with its menu's arrow, and how to move in it */
     [[nodiscard]] static FString GetViewLabel(const FViewportData& Data);
     [[nodiscard]] static FStringView GetMoveHint(const FViewportData& Data);
+
+private:
+    /** The sprites of World on the shown world's plane as the view sees them, sorted for drawing; bEditWorld skips what the editor hides */
+    [[nodiscard]] static TArray<FSpriteQuad> GatherWorldSprites(FViewportData& Data, class MEditor& Editor, class MWorld& World, bool bEditWorld, const TFunction<const class MTexture*(FAssetId)>& Find);
 };

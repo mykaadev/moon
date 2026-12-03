@@ -11,6 +11,8 @@
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "Flipbooks/Data/FFlipbook.h"
 #include "MEditor.h"
+#include "Prefabs/MPrefabLibrary.h"
+#include "World/MWorld.h"
 #include "Rendering/MTexture.h"
 #include "Scenes/MSceneDocument.h"
 #include "Transactions/MScopedTransaction.h"
@@ -38,31 +40,68 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
     {
         return false;
     }
-    switch (Entry.Type)
+    const FAssetEntry* Texture = nullptr;
+    const FAssetEntry* Flipbook = nullptr;
+    FVector2 Size;
+    if (GetSprite(Editor, Entry, Texture, Size, Flipbook))
     {
-    case EAssetType::Texture:
+        PlaceSprite(Editor, *Texture, Location, Size, Flipbook);
+        return true;
+    }
+
+    // A prefab or a scene, as an instance
+    const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Location.X, Location.Y, Location.Z);
+    const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", FPath::GetBaseFileName(Entry.SourcePath)), EChangeSource::Editor);
+    return Editor.RunCommand("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()).Set("location", At)).IsSet();
+}
+
+MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry, MWorld& World)
+{
+    const FAssetEntry* Texture = nullptr;
+    const FAssetEntry* Flipbook = nullptr;
+    FVector2 Size;
+    if (GetSprite(Editor, Entry, Texture, Size, Flipbook))
+    {
+        const MEntity Sprite = World.CreateEntity(FPath::GetBaseFileName(Entry.SourcePath));
+        Sprite.Add<FTransformComponent>({});
+        Sprite.Add<FSpriteComponent>({.Texture = Texture->Id, .Size = Size});
+        if (Flipbook != nullptr)
+        {
+            Sprite.Add<FFlipbookComponent>({.Flipbook = Flipbook->Id});
+        }
+        return Sprite;
+    }
+    if (Entry.Type != EAssetType::Prefab && Entry.Type != EAssetType::Scene)
+    {
+        return {};
+    }
+    const TResult<MEntity> Instance = Editor.GetApplication().GetPrefabs().Instantiate(World, Entry.Id);
+    return Instance.IsOk() ? Instance.GetValue() : MEntity();
+}
+
+bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const FAssetEntry*& OutTexture, FVector2& OutSize, const FAssetEntry*& OutFlipbook)
+{
+    if (Entry.Type == EAssetType::Texture)
     {
         // As large as the texture, a centimeter for each pixel
         const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor.GetThumbnails(), Editor, Entry.Id);
-        PlaceSprite(Editor, Entry, Location, Picture.IsValid() ? Picture->GetSize() : FVector2{100.0f, 100.0f}, nullptr);
+        OutTexture = &Entry;
+        OutSize = Picture.IsValid() ? Picture->GetSize() : FVector2{100.0f, 100.0f};
+        OutFlipbook = nullptr;
         return true;
     }
-    case EAssetType::Flipbook:
+    const FFlipbook* const Flipbook = Entry.Type == EAssetType::Flipbook ? Editor.GetApplication().GetAssets().FindFlipbook(Entry.Id) : nullptr;
+    if (Flipbook == nullptr)
     {
-        // A sprite of the flipbook's sheet, as large as one frame, that plays it
-        const FFlipbook* const Flipbook = Editor.GetApplication().GetAssets().FindFlipbook(Entry.Id);
-        const FAssetEntry* const Sheet = Editor.GetApplication().GetAssets().GetRegistry().Find(Flipbook->Texture);
-        PlaceSprite(Editor, Sheet != nullptr ? *Sheet : Entry, Location, Flipbook->FrameSize, &Entry);
-        return true;
+        return false;
     }
-    default:
-    {
-        // A prefab or a scene, as an instance
-        const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Location.X, Location.Y, Location.Z);
-        const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", FPath::GetBaseFileName(Entry.SourcePath)), EChangeSource::Editor);
-        return Editor.RunCommand("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()).Set("location", At)).IsSet();
-    }
-    }
+
+    // A sprite of the flipbook's sheet, as large as one frame, that plays it
+    const FAssetEntry* const Sheet = Editor.GetApplication().GetAssets().GetRegistry().Find(Flipbook->Texture);
+    OutTexture = Sheet != nullptr ? Sheet : &Entry;
+    OutSize = Flipbook->FrameSize;
+    OutFlipbook = &Entry;
+    return true;
 }
 
 const FAssetEntry* FAssetPlacement::FindDragged(MEditor& Editor, FStringView Payload)

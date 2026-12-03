@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "World/MEntity.h"
 
 // Placing assets in the shown world, as a double-click in the Content Browser or a drop on the
 // viewport does: a texture as a sprite, a flipbook as a sprite that plays it, a prefab or another
@@ -20,10 +21,16 @@ public: // Functions
     /** Places Entry at Location in the shown world; false when it cannot be placed */
     static bool Place(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location);
 
+    /** Adds to World what placing Entry adds, outside undo, and returns its root; invalid when it cannot be built */
+    static MEntity BuildPreview(class MEditor& Editor, const struct FAssetEntry& Entry, class MWorld& World);
+
     /** The asset a drag carries, by the id it carries; null when no asset has it */
     [[nodiscard]] static const struct FAssetEntry* FindDragged(class MEditor& Editor, FStringView Payload);
 
 private:
+    /** The texture, size and flipbook of the sprite that a texture or flipbook Entry places; false for other assets */
+    [[nodiscard]] static bool GetSprite(class MEditor& Editor, const struct FAssetEntry& Entry, const struct FAssetEntry*& OutTexture, FVector2& OutSize, const struct FAssetEntry*& OutFlipbook);
+
     /** Places a sprite of the texture Entry, Size centimeters large, at Location; with a Flipbook, it plays that flipbook and is named after it */
     static void PlaceSprite(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location, FVector2 Size, const struct FAssetEntry* Flipbook);
 };

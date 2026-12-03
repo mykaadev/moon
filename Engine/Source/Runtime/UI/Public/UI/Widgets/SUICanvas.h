@@ -92,7 +92,7 @@ public: // Functions
     void TextInBox(FVector2 Min, FVector2 Max, FStringView Text, FColor Color) const;
 
     /** A drag of the kind Type over the canvas: over it now, let go on it in this frame, and what it carries */
-    [[nodiscard]] FUIDrop GetDrop(FStringView Type) const;
+    [[nodiscard]] FUIDrop GetDrop(FStringView Type, bool bHideDragPicture = false) const;
 
     /** True when a drag that began on the canvas is starting or going on: then draw what follows the mouse, and call SUI::EndDragSource. Call it before any widget inside the canvas */
     [[nodiscard]] bool BeginDragSource(FStringView Type, FStringView Payload) const;

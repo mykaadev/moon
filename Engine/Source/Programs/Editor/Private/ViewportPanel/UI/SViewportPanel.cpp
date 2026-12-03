@@ -157,7 +157,15 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     if (const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType); Dragged.IsSet())
     {
         const FString Action = FViewport::DescribeDrop(Data, Editor, Dragged.GetValue());
-        const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FAssetPlacement::DragType);
+        const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FAssetPlacement::DragType, true);
+        if (Drop.bOver)
+        {
+            FViewport::UpdateDropPreview(Data, Editor, Drop.Payload, Canvas.GetMousePosition());
+        }
+        else if (Data.DropPreviewPane == Index)
+        {
+            FViewport::EndDropPreview(Data);
+        }
         if (!Action.IsEmpty())
         {
             const FUIColors& Colors = SUI::GetStyle().Colors;
@@ -176,9 +184,14 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         }
         if (Drop.bDropped)
         {
+            FViewport::EndDropPreview(Data);
             FViewport::ActivatePane(Data, Index);
             FViewport::Drop(Data, Editor, Drop.Payload, Canvas.GetMousePosition());
         }
+    }
+    else if (Data.DropPreview.IsValid())
+    {
+        FViewport::EndDropPreview(Data);
     }
 
     // A press, or the wheel, makes the pane under the mouse the active one, which takes the mouse's work and the keys
@@ -681,7 +694,10 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
             }
         }
     }
-    const TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }) : TArray<FSpriteQuad>();
+    TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }) : TArray<FSpriteQuad>();
+
+    // What a dragged asset would place, faded, over the world
+    Quads.Append(FViewport::GatherDropPreview(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }));
     static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
     for (int32 Index = 0; Index < Quads.Num(); ++Index)
     {

@@ -1135,7 +1135,7 @@ void FViewport::Drop(const FViewportData& Data, MEditor& Editor, FStringView Pay
     if (const FAssetEntry* const Entry = FAssetPlacement::FindDragged(Editor, Payload); Entry != nullptr && !Editor.IsViewingGame())
     {
         const FAssetEntry Dropped = *Entry;
-        FAssetPlacement::Place(Editor, Dropped, Data.View.Unproject(Mouse, Data.PictureSize));
+        FAssetPlacement::Place(Editor, Dropped, Data.View.Unproject(Mouse * Data.Density, Data.PictureSize));
     }
 }
 
@@ -1296,13 +1296,65 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
 
 TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Editor, const TFunction<const MTexture*(FAssetId)>& Find)
 {
+    TArray<FSpriteQuad> Quads = GatherWorldSprites(Data, Editor, Editor.GetShownWorld(), true, Find);
+    Data.DrawnSprites = Quads.Num();
+    return Quads;
+}
+
+TArray<FSpriteQuad> FViewport::GatherDropPreview(FViewportData& Data, MEditor& Editor, const TFunction<const MTexture*(FAssetId)>& Find)
+{
+    if (!Data.DropPreview.IsValid() || Data.DropPreviewPane != Data.CurrentPane)
+    {
+        return {};
+    }
+    TArray<FSpriteQuad> Quads = GatherWorldSprites(Data, Editor, *Data.DropPreview, false, Find);
+    for (FSpriteQuad& Quad : Quads)
+    {
+        Quad.Tint.A = static_cast<uint8>(Quad.Tint.A * 3 / 5);
+    }
+    return Quads;
+}
+
+void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringView Payload, FVector2 Mouse)
+{
+    // Built once per dragged asset, then moved under the mouse on the plane
+    const FAssetEntry* const Entry = FAssetPlacement::FindDragged(Editor, Payload);
+    if (Entry == nullptr)
+    {
+        EndDropPreview(Data);
+        return;
+    }
+    if (!Data.DropPreview.IsValid() || Data.DropPreviewAsset != Entry->Id)
+    {
+        Data.DropPreview = MWorld::Create();
+        Data.DropPreviewAsset = Entry->Id;
+        Data.DropPreviewRoot = FAssetPlacement::BuildPreview(Editor, *Entry, *Data.DropPreview);
+    }
+    Data.DropPreviewPane = Data.CurrentPane;
+    if (FTransformComponent* const Transform = Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.Find<FTransformComponent>() : nullptr)
+    {
+        Transform->Local.Location = Data.View.Unproject(Mouse * Data.Density, Data.PictureSize);
+        Data.DropPreview->RefreshTransforms();
+    }
+}
+
+void FViewport::EndDropPreview(FViewportData& Data)
+{
+    Data.DropPreview.Reset();
+    Data.DropPreviewAsset = FAssetId();
+    Data.DropPreviewRoot = MEntity();
+    Data.DropPreviewPane = IndexNone;
+}
+
+TArray<FSpriteQuad> FViewport::GatherWorldSprites(FViewportData& Data, MEditor& Editor, MWorld& World, bool bEditWorld, const TFunction<const MTexture*(FAssetId)>& Find)
+{
     const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     // Each sprite lies on its plane: the texture's width along the entity's forward axis, as the world renderer draws it
     TArray<FSpriteQuad> Quads;
-    Editor.GetShownWorld().Each<FSpriteComponent, FTransformComponent>(
+    World.Each<FSpriteComponent, FTransformComponent>(
         [&](MEntity Entity, FSpriteComponent& Sprite, FTransformComponent& Transform)
         {
-            if (!Sprite.bVisible || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
+            if (!Sprite.bVisible || (bEditWorld && !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
             {
                 return;
             }
@@ -1359,7 +1411,6 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
             }
             return Left.Depth > Right.Depth;
         });
-    Data.DrawnSprites = Quads.Num();
     return Quads;
 }
 

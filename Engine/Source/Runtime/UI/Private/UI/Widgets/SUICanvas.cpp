@@ -65,7 +65,7 @@ void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) 
     ImGui::GetWindowDrawList()->AddText(IconFont, Height, ImVec2(Origin.X + Center.X - Measured.x * 0.5f, Origin.Y + Center.Y - Measured.y * 0.5f), FUIImGui::ToU32(Color), Glyph.GetCStr());
 }
 
-FUIDrop SUICanvas::GetDrop(FStringView Type) const
+FUIDrop SUICanvas::GetDrop(FStringView Type, bool bHideDragPicture) const
 {
     // A drop target over the whole canvas, which takes the payload before it is let go, to show it is welcome
     FUIDrop Drop;
@@ -74,7 +74,7 @@ FUIDrop SUICanvas::GetDrop(FStringView Type) const
         return Drop;
     }
     const FString TypeText(Type);
-    if (const ImGuiPayload* const Payload = ImGui::AcceptDragDropPayload(TypeText.GetCStr(), ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect))
+    if (const ImGuiPayload* const Payload = ImGui::AcceptDragDropPayload(TypeText.GetCStr(), ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect | (bHideDragPicture ? ImGuiDragDropFlags_AcceptNoPreviewTooltip : 0)))
     {
         Drop.bOver = true;
         Drop.bDropped = Payload->IsDelivery();

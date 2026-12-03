@@ -97,4 +97,16 @@ struct FViewportData final
 
     /** The number of sprites drawn in the last picture */
     int32 DrawnSprites = 0;
+
+    /** A world with only what the asset dragged over the view would place, drawn under the mouse */
+    TUniquePtr<MWorld> DropPreview;
+
+    /** The asset in DropPreview */
+    FAssetId DropPreviewAsset{};
+
+    /** The root of DropPreview, moved under the mouse */
+    MEntity DropPreviewRoot{};
+
+    /** The pane the drag is over; IndexNone when none */
+    int32 DropPreviewPane = IndexNone;
 };
