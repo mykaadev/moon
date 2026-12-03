@@ -3,7 +3,7 @@
 #include "Assets/MAssetManager.h"
 #include "Audio/MAudio.h"
 #include "Components/Data/Components.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogSounds{"Sounds"};
@@ -27,11 +27,12 @@ void MSoundPlayer::OnUpdate(MWorld& World, float)
     // The active camera with the highest priority hears
     bool bFound = false;
     int32 BestPriority = 0;
-    World.Each<FCameraComponent, FTransformComponent>([this, &bFound, &BestPriority](MEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
+    const FScenePlane Plane = FScenePlane::Of(World);
+    World.Each<FCameraComponent, FTransformComponent>([this, &bFound, &BestPriority, Plane](MEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
     {
         if (Camera.bActive && (!bFound || Camera.Priority > BestPriority))
         {
-            Audio.SetListener(FTopDownPlane::ToPlane(Transform.World.Location));
+            Audio.SetListener(Plane.ToPlane(Transform.World.Location));
             bFound = true;
             BestPriority = Camera.Priority;
         }

@@ -3,7 +3,7 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Components/Physics2DComponents.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
 void FPhysics2DDebug::AddCategories(MDebugDraw& Debug)
@@ -21,8 +21,9 @@ void FPhysics2DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
     {
         return;
     }
+    const FScenePlane Plane = FScenePlane::Of(World);
     World.Each<FCollider2DComponent, FTransformComponent>(
-        [&Debug, Alpha, &Out](MEntity Entity, const FCollider2DComponent& Collider, const FTransformComponent& Transform)
+        [&Debug, Alpha, &Out, Plane](MEntity Entity, const FCollider2DComponent& Collider, const FTransformComponent& Transform)
         {
             // A sensor is a trigger; a collider with a body that moves is a moving body; any other is static
             const FBody2DComponent* const Body = Entity.Find<FBody2DComponent>();
@@ -35,13 +36,13 @@ void FPhysics2DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
 
             // The shape's center: its offset turns with the entity, X along its facing and Y to its left
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            const float Angle = FTopDownPlane::ToPlaneAngle(Blended.Rotation);
+            const float Angle = Plane.ToPlaneAngle(Blended.Rotation);
             const float Cosine = FMath::Cos(Angle);
             const float Sine = FMath::Sin(Angle);
             const FVector2 Offset{Collider.Offset.X * Cosine - Collider.Offset.Y * Sine, Collider.Offset.X * Sine + Collider.Offset.Y * Cosine};
             FDebugShape Shape;
             Shape.Kind = Collider.Shape == ECollider2DShape::Circle ? EDebugShape::Circle : EDebugShape::Box;
-            Shape.From = FTopDownPlane::FromPlane(FTopDownPlane::ToPlane(Blended.Location) + Offset, Blended.Location.Z);
+            Shape.From = Plane.FromPlane(Plane.ToPlane(Blended.Location) + Offset, Plane.GetDepth(Blended.Location));
             Shape.Radius = Collider.Radius;
             Shape.Size = Collider.Size;
             Shape.Rotation = Blended.Rotation;

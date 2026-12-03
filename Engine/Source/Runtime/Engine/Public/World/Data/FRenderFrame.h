@@ -3,8 +3,9 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
+#include "World/FScenePlane.h"
 
-// One sprite to draw, on the top-down plane, as it is this frame
+// One sprite to draw, on the scene's plane, as it is this frame
 struct FRenderSprite final
 {
     /** The texture */
@@ -45,6 +46,9 @@ struct FRenderCamera final
 // this, never the world, so rendering can move to a thread of its own
 struct FRenderFrame final
 {
+    /** The scene's plane, which the debug shapes are drawn on */
+    FScenePlane Plane;
+
     /** The camera */
     FRenderCamera Camera;
 

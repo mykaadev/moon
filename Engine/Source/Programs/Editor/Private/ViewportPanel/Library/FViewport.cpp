@@ -22,7 +22,7 @@
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 
 #include <cfloat>
 
@@ -182,13 +182,14 @@ public: // Functions
     /** The entity nearest the picture point Mouse while the game plays, through the game's camera */
     [[nodiscard]] static MEntity PickInPlay(const FViewportData& Data, MEditor& Editor, FVector2 Mouse)
     {
+        const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
         const FVector2 PlanePoint = Data.PlayCamera.ScreenToWorld(Mouse, Data.PictureSize);
         MEntity Best;
         float BestDistance = 0.0f;
         Editor.GetShownWorld().Each<FTransformComponent>(
             [&](MEntity Entity, FTransformComponent& Transform)
             {
-                const float Distance = (PlanePoint - FTopDownPlane::ToPlane(Transform.World.Location)).Length();
+                const float Distance = (PlanePoint - Plane.ToPlane(Transform.World.Location)).Length();
                 float Radius = 9.0f * Data.Density / Data.PlayCamera.PixelsPerCentimeter;
                 if (const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>())
                 {
@@ -203,11 +204,11 @@ public: // Functions
         return Best;
     }
 
-    /** A debug shape on the scene's plane, as lines on the canvas */
-    static void AddShape(TArray<FOverlayLine>& Lines, const FViewportData& Data, const FDebugShape& Shape)
+    /** A debug shape on Plane, as lines on the canvas */
+    static void AddShape(TArray<FOverlayLine>& Lines, const FViewportData& Data, const FScenePlane& Plane, const FDebugShape& Shape)
     {
         TArray<FVector> Points;
-        const FVector2 Center = FTopDownPlane::ToPlane(Shape.From);
+        const FVector2 Center = Plane.ToPlane(Shape.From);
         switch (Shape.Kind)
         {
         case EDebugShape::Line:
@@ -216,16 +217,16 @@ public: // Functions
         case EDebugShape::Circle:
             for (int32 Index = 0; Index <= 32; ++Index)
             {
-                Points.Add(FTopDownPlane::FromPlane(Center + FVector2::FromAngle(2.0f * FMath::Pi * static_cast<float>(Index) / 32.0f) * Shape.Radius, Shape.From.Z));
+                Points.Add(Plane.FromPlane(Center + FVector2::FromAngle(2.0f * FMath::Pi * static_cast<float>(Index) / 32.0f) * Shape.Radius, Plane.GetDepth(Shape.From)));
             }
             break;
         case EDebugShape::Box:
         {
-            const FVector2 Along = FVector2::FromAngle(FTopDownPlane::ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
+            const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
             const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
             for (const FVector2 Corner : {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across, Center + Along + Across})
             {
-                Points.Add(FTopDownPlane::FromPlane(Corner, Shape.From.Z));
+                Points.Add(Plane.FromPlane(Corner, Plane.GetDepth(Shape.From)));
             }
             break;
         }
@@ -462,6 +463,7 @@ FVector FViewport::GetViewCenter(const FViewportData& Data)
 
 void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, float Density)
 {
+    const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     Data.PictureSize = Size * Density;
     Data.Density = Density;
     // Ejecting keeps what the game's camera showed, so the free view starts there; Simulate keeps the editor's view
@@ -471,7 +473,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
         Data.bWasEjected = Editor.IsEjected();
         if (Data.bWasEjected && Data.bPlayCameraShown && Data.View.IsOrthographic())
         {
-            Data.View.Target = FTopDownPlane::FromPlane(Data.PlayCamera.Center, Data.View.Target.Z);
+            Data.View.Target = Plane.FromPlane(Data.PlayCamera.Center, Plane.GetDepth(Data.View.Target));
             Data.View.PixelsPerCentimeter = Data.PlayCamera.PixelsPerCentimeter;
         }
     }
@@ -1291,6 +1293,7 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
 
 TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Editor, const TFunction<const MTexture*(FAssetId)>& Find)
 {
+    const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     // Each sprite lies on its plane: the texture's width along the entity's forward axis, as the world renderer draws it
     TArray<FSpriteQuad> Quads;
     Editor.GetShownWorld().Each<FSpriteComponent, FTransformComponent>(
@@ -1300,8 +1303,8 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
             {
                 return;
             }
-            const FVector2 Center = FTopDownPlane::ToPlane(Transform.World.Location);
-            const float Angle = FTopDownPlane::ToPlaneAngle(Transform.World.Rotation);
+            const FVector2 Center = Plane.ToPlane(Transform.World.Location);
+            const float Angle = Plane.ToPlaneAngle(Transform.World.Rotation);
             const FVector2 U = FVector2::FromAngle(Angle) * (Sprite.Size.X * Transform.World.Scale.X * 0.5f);
             const FVector2 V = FVector2::FromAngle(Angle - FMath::Pi * 0.5f) * (Sprite.Size.Y * Transform.World.Scale.Y * 0.5f);
             const FVector2 PlaneCorners[] = {Center - U - V, Center + U - V, Center + U + V, Center - U + V};
@@ -1320,7 +1323,7 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
             }
             for (int32 Index = 0; Index < 4; ++Index)
             {
-                const FViewPoint Point = Data.View.Project(FTopDownPlane::FromPlane(PlaneCorners[Index], Transform.World.Location.Z), Data.PictureSize);
+                const FViewPoint Point = Data.View.Project(Plane.FromPlane(PlaneCorners[Index], Plane.GetDepth(Transform.World.Location)), Data.PictureSize);
                 Quad.Corners[Index] = Point.Screen;
                 Quad.bBehind = Quad.bBehind || Point.Depth <= 1.0f;
                 Quad.Depth += Point.Depth * 0.25f;
@@ -1440,18 +1443,20 @@ FColor FViewport::GetBackground(MEditor& Editor, FColor Base)
 
 bool FViewport::GetPlaySelection(const FViewportData& Data, MEditor& Editor, FVector2& OutPlace, float& OutRadius)
 {
+    const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     const MEntity Selected = Editor.GetSelection();
     if (!Selected.IsValid() || !Selected.Has<FTransformComponent>())
     {
         return false;
     }
-    OutPlace = FTopDownPlane::ToPlane(Selected.Get<FTransformComponent>().World.Location);
+    OutPlace = Plane.ToPlane(Selected.Get<FTransformComponent>().World.Location);
     OutRadius = 9.0f * Data.Density / Data.PlayCamera.PixelsPerCentimeter;
     return true;
 }
 
 FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint)
 {
+    const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     FViewportOverlayView Overlay;
     MWorld& World = Editor.GetShownWorld();
 
@@ -1462,7 +1467,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
         FPhysics2DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);
         for (const FDebugShape& Shape : Shapes)
         {
-            FViewportSteps::AddShape(Overlay.Lines, Data, Shape);
+            FViewportSteps::AddShape(Overlay.Lines, Data, Plane, Shape);
         }
     }
 
@@ -1482,12 +1487,12 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
             {
                 const float HalfHeight = Camera.ViewSize * 0.5f;
                 const float HalfWidth = HalfHeight * 16.0f / 9.0f;
-                const FVector2 Center = FTopDownPlane::ToPlane(Transform.World.Location);
+                const FVector2 Center = Plane.ToPlane(Transform.World.Location);
                 FVector2 Corners[4];
                 const FVector2 Offsets[] = {{-HalfWidth, HalfHeight}, {HalfWidth, HalfHeight}, {HalfWidth, -HalfHeight}, {-HalfWidth, -HalfHeight}};
                 for (int32 Index = 0; Index < 4; ++Index)
                 {
-                    Corners[Index] = FViewportSteps::ToCanvas(Data, FTopDownPlane::FromPlane(Center + Offsets[Index], 0.0f)).Screen;
+                    Corners[Index] = FViewportSteps::ToCanvas(Data, Plane.FromPlane(Center + Offsets[Index], 0.0f)).Screen;
                 }
                 const FColor Color = Editor.IsSelected(Entity) ? Accent : Faint.WithAlpha(150);
                 for (int32 Index = 0; Index < 4; ++Index)
@@ -1517,15 +1522,15 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
                 const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
                 if (Data.bShowBounds && bSelected && Sprite != nullptr)
                 {
-                    const FVector2 Center = FTopDownPlane::ToPlane(Transform.World.Location);
-                    const float Angle = FTopDownPlane::ToPlaneAngle(Transform.World.Rotation);
+                    const FVector2 Center = Plane.ToPlane(Transform.World.Location);
+                    const float Angle = Plane.ToPlaneAngle(Transform.World.Rotation);
                     const FVector2 U = FVector2::FromAngle(Angle) * (Sprite->Size.X * Transform.World.Scale.X * 0.5f);
                     const FVector2 V = FVector2::FromAngle(Angle - FMath::Pi * 0.5f) * (Sprite->Size.Y * Transform.World.Scale.Y * 0.5f);
                     const FVector2 Corners[] = {Center - U - V, Center + U - V, Center + U + V, Center - U + V};
                     for (int32 Index = 0; Index < 4; ++Index)
                     {
-                        const FVector2 From = FViewportSteps::ToCanvas(Data, FTopDownPlane::FromPlane(Corners[Index], Transform.World.Location.Z)).Screen;
-                        const FVector2 To = FViewportSteps::ToCanvas(Data, FTopDownPlane::FromPlane(Corners[(Index + 1) % 4], Transform.World.Location.Z)).Screen;
+                        const FVector2 From = FViewportSteps::ToCanvas(Data, Plane.FromPlane(Corners[Index], Plane.GetDepth(Transform.World.Location))).Screen;
+                        const FVector2 To = FViewportSteps::ToCanvas(Data, Plane.FromPlane(Corners[(Index + 1) % 4], Plane.GetDepth(Transform.World.Location))).Screen;
                         Overlay.Lines.Add({.From = From, .To = To, .Color = Accent, .Width = 1.5f});
                     }
                 }

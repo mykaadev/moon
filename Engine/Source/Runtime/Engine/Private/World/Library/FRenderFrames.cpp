@@ -4,21 +4,23 @@
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Scenes/Library/FScene.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
 FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* Debug)
 {
     FRenderFrame Frame;
+    const FScenePlane Plane = FScenePlane::Of(World);
+    Frame.Plane = Plane;
 
     // The active camera with the highest priority
     int32 BestPriority = 0;
-    World.Each<FCameraComponent, FTransformComponent>([&Frame, &BestPriority, Alpha](MEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
+    World.Each<FCameraComponent, FTransformComponent>([&Frame, &BestPriority, Alpha, Plane](MEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
     {
         if (Camera.bActive && (!Frame.Camera.bValid || Camera.Priority > BestPriority))
         {
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            Frame.Camera = {.bValid = true, .Center = FTopDownPlane::ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
+            Frame.Camera = {.bValid = true, .Center = Plane.ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
             BestPriority = Camera.Priority;
         }
     });
@@ -37,18 +39,18 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
         uint32 Number = 0;
     };
     TArray<FSortedSprite> Sorted;
-    World.Each<FSpriteComponent, FTransformComponent>([&Sorted, Alpha](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
+    World.Each<FSpriteComponent, FTransformComponent>([&Sorted, Alpha, Plane](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
     {
         if (!Sprite.bVisible || !Sprite.Texture.IsValid() || !Entity.IsActive())
         {
             return;
         }
-        // The texture's width lies along the entity's forward axis
+        // The texture's width lies along the axis whose direction the plane's angle measures
         const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
         Sorted.Add({.Sprite = {.Texture = Sprite.Texture,
-                        .Center = FTopDownPlane::ToPlane(Blended.Location),
+                        .Center = Plane.ToPlane(Blended.Location),
                         .Size = {Sprite.Size.X * Blended.Scale.X, Sprite.Size.Y * Blended.Scale.Y},
-                        .Angle = FTopDownPlane::ToPlaneAngle(Blended.Rotation),
+                        .Angle = Plane.ToPlaneAngle(Blended.Rotation),
                         .Tint = Sprite.Tint,
                         .RegionPosition = Sprite.RegionPosition,
                         .RegionSize = Sprite.RegionSize},

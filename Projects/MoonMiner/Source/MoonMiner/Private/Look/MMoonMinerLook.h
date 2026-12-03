@@ -20,7 +20,7 @@
 #include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 #include "Look/Data/FMoonMinerLookState.h"
 
 // Keeps the look of the world in step with the run: the camera follows the ship, the crystals

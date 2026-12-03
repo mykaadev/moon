@@ -59,6 +59,26 @@ MEntity MEntity::FindChild(FStringView Name) const
     return {};
 }
 
+FTransform MEntity::ComputeWorldTransform() const
+{
+    const FTransformComponent* const Own = Find<FTransformComponent>();
+    if (Own == nullptr)
+    {
+        return FTransform::Identity();
+    }
+    FTransform Result = Own->Local;
+    for (MEntity Parent = GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
+    {
+        const FTransformComponent* const Above = Parent.Find<FTransformComponent>();
+        if (Above == nullptr)
+        {
+            break;
+        }
+        Result = Result * Above->Local;
+    }
+    return Result;
+}
+
 TArray<MEntity> MEntity::GetChildren() const
 {
     TArray<MEntity> Result;

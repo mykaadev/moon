@@ -1,7 +1,7 @@
 #include "Components/Data/Components.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/Library/FSpriteBatches.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -11,7 +11,7 @@ static MEntity AddSprite(MWorld& World, FAssetId Texture, FVector2 Place, int32 
 {
     const MEntity Entity = World.CreateEntity("Sprite");
     FTransformComponent& Transform = Entity.Add<FTransformComponent>();
-    Transform.Local.Location = FTopDownPlane::FromPlane(Place);
+    Transform.Local.Location = FScenePlane{}.FromPlane(Place);
     Entity.Add<FSpriteComponent>({.Texture = Texture, .DrawOrder = DrawOrder});
     return Entity;
 }

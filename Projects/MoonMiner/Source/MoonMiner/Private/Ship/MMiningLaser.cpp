@@ -3,7 +3,7 @@
 #include "Audio/MSoundPlayer.h"
 #include "Components/Data/Components.h"
 #include "Rocks/MRock.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 #include "Run/MMiningRun.h"
 #include "Ship/MShipController.h"
 
@@ -61,7 +61,7 @@ void MMiningLaser::OnFixedUpdate(float FixedDeltaTime)
         Run->AddCarriedOre(1);
         if (Sounds != nullptr)
         {
-            Sounds->Play(OreSound, FTopDownPlane::ToPlane(InRange.Get<FTransformComponent>().World.Location));
+            Sounds->Play(OreSound, FScenePlane::Of(GetWorld()).ToPlane(InRange.Get<FTransformComponent>().World.Location));
         }
     }
     if (Rock.Ore == 0)

@@ -20,7 +20,7 @@
 #include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 
 // The best score of the session. It lives in the session, not in a world, so it lasts through
 // every run and, in the editor, from one Play to the next

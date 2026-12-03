@@ -20,7 +20,7 @@
 #include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 #include "Game/GameTypes.h"
 #include "Look/MMoonMinerLook.h"
 #include "Records/MMoonMinerRecords.h"

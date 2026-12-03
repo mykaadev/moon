@@ -21,7 +21,7 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "Tweens/MTweens.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 #include "Game/GameTypes.h"
 
 // What the look of the world depends on. The game writes it; its look behavior reads it

@@ -6,7 +6,7 @@
 #include "GameUI/MWidgetScreen.h"
 #include "Rocks/MRock.h"
 
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 
 
 void MMoonMinerGame::RegisterComponents(MComponentRegistry& Types)
@@ -51,7 +51,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     // An editor's Play from Here starts the ship at that place, inside the world's edge
     if (const TOptional<FVector>& Start = Application.GetPlayStart(); Start.IsSet())
     {
-        const FVector2 Place = FTopDownPlane::ToPlane(Start.GetValue());
+        const FVector2 Place = FScenePlane::Of(*GameWorld).ToPlane(Start.GetValue());
         const float Limit = FScene::GetSettings<FMiningRunSettings>(*GameWorld).WorldHalfSize - ShipStartMargin;
         ShipStart = FVector2{FMath::Clamp(Place.X, -Limit, Limit), FMath::Clamp(Place.Y, -Limit, Limit)};
     }
@@ -301,7 +301,8 @@ void MMoonMinerGame::ResetRun(uint64 Seed)
     if (ShipStart.IsSet())
     {
         FTransformComponent& Ship = Run->GetState().Ship.Get<FTransformComponent>();
-        Ship.Local.Location = FTopDownPlane::FromPlane(ShipStart.GetValue(), Ship.Local.Location.Z);
+        const FScenePlane Plane = FScenePlane::Of(*GameWorld);
+        Ship.Local.Location = Plane.FromPlane(ShipStart.GetValue(), Plane.GetDepth(Ship.Local.Location));
     }
     Look.ShipLook = Run->GetState().Ship.FindChild("Look");
     Look.Flame = Look.ShipLook.FindChild("Flame");

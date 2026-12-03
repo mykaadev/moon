@@ -3,7 +3,7 @@
 #include "Audio/MSoundPlayer.h"
 #include "Components/Data/Components.h"
 #include "Run/MMiningRun.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 
 MBase::MBase()
 {
@@ -31,6 +31,7 @@ void MBase::OnUpdate(float DeltaTime)
 {
     // It turns in frame time, so it is not blended between steps
     FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
-    Transform.Local.Rotation = FTopDownPlane::FromPlaneAngle(FTopDownPlane::ToPlaneAngle(Transform.Local.Rotation) + FMath::DegreesToRadians(TurnRate) * DeltaTime);
+    const FScenePlane Plane = FScenePlane::Of(GetWorld());
+    Transform.Local.Rotation = Plane.FromPlaneAngle(Plane.ToPlaneAngle(Transform.Local.Rotation) + FMath::DegreesToRadians(TurnRate) * DeltaTime);
     Transform.bTeleport = true;
 }

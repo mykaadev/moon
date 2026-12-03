@@ -2,32 +2,33 @@
 
 #include "Components/Data/Components.h"
 #include "Run/Components/MiningComponents.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 
 FVector2 FMiningRules::GetPosition(MEntity Entity)
 {
-    return FTopDownPlane::ToPlane(Entity.Get<FTransformComponent>().Local.Location);
+    return FScenePlane::Of(*Entity.GetWorld()).ToPlane(Entity.Get<FTransformComponent>().Local.Location);
 }
 
 FVector2 FMiningRules::GetPreviousPosition(MEntity Entity)
 {
-    return FTopDownPlane::ToPlane(Entity.Get<FTransformComponent>().PreviousWorld.Location);
+    return FScenePlane::Of(*Entity.GetWorld()).ToPlane(Entity.Get<FTransformComponent>().PreviousWorld.Location);
 }
 
 float FMiningRules::GetAngle(MEntity Entity)
 {
-    return FTopDownPlane::ToPlaneAngle(Entity.Get<FTransformComponent>().Local.Rotation);
+    return FScenePlane::Of(*Entity.GetWorld()).ToPlaneAngle(Entity.Get<FTransformComponent>().Local.Rotation);
 }
 
 void FMiningRules::SetPosition(MEntity Entity, FVector2 Position)
 {
     FTransformComponent& Transform = Entity.Get<FTransformComponent>();
-    Transform.Local.Location = FTopDownPlane::FromPlane(Position, Transform.Local.Location.Z);
+    const FScenePlane Plane = FScenePlane::Of(*Entity.GetWorld());
+    Transform.Local.Location = Plane.FromPlane(Position, Plane.GetDepth(Transform.Local.Location));
 }
 
-FTransform FMiningRules::MakeTransform(FVector2 Position, float Angle)
+FTransform FMiningRules::MakeTransform(const FScenePlane& Plane, FVector2 Position, float Angle)
 {
-    return {FTopDownPlane::FromPlane(Position), FTopDownPlane::FromPlaneAngle(Angle), FVector::One()};
+    return {Plane.FromPlane(Position), Plane.FromPlaneAngle(Angle), FVector::One()};
 }
 
 TArray<FOreRock> FMiningRules::MakeRocks(MRandomStream& Random, const FMiningRunSettings& Settings, const float (&Radii)[3], const int32 (&BaseOre)[3])

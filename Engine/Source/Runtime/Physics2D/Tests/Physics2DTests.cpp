@@ -3,7 +3,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Components/Data/Components.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 
 #include <doctest/doctest.h>
 
@@ -11,13 +11,13 @@
 class FPhysicsTest final
 {
 public: // Functions
-    /** A world with physics, and World Settings with Gravity */
-    explicit FPhysicsTest(FVector2 Gravity = {}, MJobSystem* Jobs = nullptr)
+    /** A world with physics, and World Settings with Gravity, on Plane */
+    explicit FPhysicsTest(FVector2 Gravity = {}, MJobSystem* Jobs = nullptr, EScenePlane Plane = EScenePlane::TopDown)
         : World(MWorld::Create())
         , Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
-        Settings.Add<FSceneSettingsComponent>();
+        Settings.Add<FSceneSettingsComponent>({.Plane = Plane});
         Settings.Add<FPhysics2DSettings>({.Gravity = Gravity});
     }
 
@@ -26,7 +26,7 @@ public: // Functions
     {
         const MEntity Entity = World->CreateEntity(Name);
         Entity.Add<FTransformComponent>();
-        Entity.Get<FTransformComponent>().Local.Location = FTopDownPlane::FromPlane(Position);
+        Entity.Get<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane(Position);
         return Entity;
     }
 
@@ -40,7 +40,7 @@ public: // Functions
     }
 
     /** Where Entity is on the 2D plane, in centimeters */
-    [[nodiscard]] static FVector2 GetPosition(MEntity Entity) { return FTopDownPlane::ToPlane(Entity.Get<FTransformComponent>().Local.Location); }
+    [[nodiscard]] static FVector2 GetPosition(MEntity Entity) { return FScenePlane{}.ToPlane(Entity.Get<FTransformComponent>().Local.Location); }
 
 public: // Variables
     /** The world */
@@ -55,7 +55,7 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
     const FPhysicsTest Test({0.0f, -980.0f});
     // A floor turned to face right, so its length lies along the 2D x axis
     const MEntity Floor = Test.Make("Floor", {0.0f, 0.0f});
-    Floor.Get<FTransformComponent>().Local.Rotation = FTopDownPlane::FromPlaneAngle(0.0f);
+    Floor.Get<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
     Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {2000.0f, 100.0f}});
     const MEntity Ball = Test.Make("Ball", {0.0f, 500.0f});
     Ball.Add<FBody2DComponent>();
@@ -82,9 +82,9 @@ TEST_CASE("A kinematic body moves at its velocity, and a transform that gameplay
     Test.Step(60);
     CHECK(FPhysicsTest::GetPosition(Platform).X == doctest::Approx(100.0f).epsilon(0.001));
     // It started facing up, a quarter turn from the 2D x axis, and turned another quarter
-    CHECK(FTopDownPlane::ToPlaneAngle(Platform.Get<FTransformComponent>().Local.Rotation) == doctest::Approx(FMath::Pi).epsilon(0.001));
+    CHECK(FScenePlane{}.ToPlaneAngle(Platform.Get<FTransformComponent>().Local.Rotation) == doctest::Approx(FMath::Pi).epsilon(0.001));
 
-    Platform.Get<FTransformComponent>().Local.Location = FTopDownPlane::FromPlane({1000.0f, 0.0f});
+    Platform.Get<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane({1000.0f, 0.0f});
     Platform.Get<FBody2DComponent>().Velocity = {0.0f, 60.0f};
     Test.Step();
     CHECK(FPhysicsTest::GetPosition(Platform).X == doctest::Approx(1000.0f));
@@ -281,4 +281,41 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
         Different += Alone[Index].X == Shared[Index].X && Alone[Index].Y == Shared[Index].Y ? 0 : 1;
     }
     CHECK(Different == 0);
+}
+
+TEST_CASE("A body under a parent is simulated where it is in the world, and written back relative to its parent")
+{
+    const FPhysicsTest Test({0.0f, -980.0f});
+    const MEntity Floor = Test.Make("Floor", {0.0f, 0.0f});
+    Floor.Get<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
+    Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {2000.0f, 100.0f}});
+    const MEntity Holder = Test.Make("Holder", {300.0f, 500.0f});
+    const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f});
+    REQUIRE(Ball.SetParent(Holder));
+    Ball.Add<FBody2DComponent>();
+    Ball.Add<FCollider2DComponent>({.Radius = 50.0f});
+
+    // It rests on the floor in the world: one radius above the floor's top, under the holder
+    Test.Step(240);
+    CHECK(FScenePlane{}.ToPlane(Ball.ComputeWorldTransform().Location).Y == doctest::Approx(100.0f).epsilon(0.02));
+    CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(-400.0f).epsilon(0.02));
+    CHECK(FMath::Abs(FPhysicsTest::GetPosition(Ball).X) < 0.01f);
+    CHECK(Test.Physics.IsTouching(Ball, Floor));
+}
+
+TEST_CASE("On the side plane, gravity pulls along world -Z and the depth is kept")
+{
+    const FPhysicsTest Test({0.0f, -980.0f}, nullptr, EScenePlane::Side);
+    const FScenePlane Side{.Plane = EScenePlane::Side};
+    const MEntity Ball = Test.World->CreateEntity("Ball");
+    Ball.Add<FTransformComponent>({.Local = {Side.FromPlane({40.0f, 500.0f}, 7.0f), FQuat::Identity(), FVector::One()}});
+    Ball.Add<FBody2DComponent>();
+    Ball.Add<FCollider2DComponent>({.Radius = 50.0f});
+
+    // Half a second of free fall, along world Z
+    Test.Step(30);
+    const FVector Location = Ball.Get<FTransformComponent>().Local.Location;
+    CHECK(Location.Z == doctest::Approx(500.0f - 122.5f).epsilon(0.02));
+    CHECK(Location.Y == doctest::Approx(40.0f));
+    CHECK(Location.X == 7.0f);
 }

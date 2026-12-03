@@ -56,6 +56,9 @@ public: // Functions
     /** The first child of this entity named Name, in the world's order, or an invalid handle */
     [[nodiscard]] MEntity FindChild(FStringView Name) const;
 
+    /** Its world transform now, from its own and its parents' local transforms, without waiting for the world's update; identity without a transform */
+    [[nodiscard]] FTransform ComputeWorldTransform() const;
+
     /** The entities directly under this one, in the order they were put there */
     [[nodiscard]] TArray<MEntity> GetChildren() const;
 

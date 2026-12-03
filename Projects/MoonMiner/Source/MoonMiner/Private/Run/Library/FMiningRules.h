@@ -21,8 +21,8 @@ public: // Functions
     /** Moves Entity to Position on the 2D plane at once; the physics takes it from there */
     static void SetPosition(MEntity Entity, FVector2 Position);
 
-    /** A transform at a 2D position, facing a 2D angle */
-    [[nodiscard]] static FTransform MakeTransform(FVector2 Position, float Angle);
+    /** A transform at a 2D position on Plane, facing a 2D angle */
+    [[nodiscard]] static FTransform MakeTransform(const struct FScenePlane& Plane, FVector2 Position, float Angle);
 
     /** The rocks of a new run as Settings ask, in order, from Random. Radii and BaseOre give each size's radius and ore, smallest first */
     [[nodiscard]] static TArray<FOreRock> MakeRocks(MRandomStream& Random, const struct FMiningRunSettings& Settings, const float (&Radii)[3], const int32 (&BaseOre)[3]);

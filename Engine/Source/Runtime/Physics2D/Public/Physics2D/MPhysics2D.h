@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Physics2D/Components/Physics2DComponents.h"
 #include "Physics2D/Physics2DTypes.h"
+#include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
 // The 2D physics of a world. Each entity with a Body 2D or a Collider 2D, and a transform,
@@ -68,7 +69,7 @@ private: // Types
         TOptional<FBody2DComponent> Settings;
         TOptional<FCollider2DComponent> Collider;
 
-        /** The transform, velocity and turning that the physics last took or wrote */
+        /** The world transform, velocity and turning that the physics last took or wrote */
         FTransform Transform;
         FVector2 Velocity;
         float AngularVelocity = 0.0f;
@@ -81,8 +82,8 @@ private:
     /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed */
     void TakeFromEntities(MWorld& World);
 
-    /** Makes the body of Body.Entity, with its settings and collider */
-    void MakeBody(FBody& Body, const struct FTransformComponent& Transform);
+    /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */
+    void MakeBody(FBody& Body, const FTransform& WorldTransform);
 
     /** Destroys Body's physics body, and forgets what it touched */
     void DestroyBody(const FBody& Body);
@@ -151,4 +152,7 @@ private: // Variables
 
     /** The gravity the physics world has, in centimeters per second squared */
     FVector2 Gravity;
+
+    /** The scene's plane, on which the bodies lie */
+    FScenePlane Plane;
 };

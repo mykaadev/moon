@@ -8,7 +8,6 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Scenes/Library/FScene.h"
-#include "World/Library/FTopDownPlane.h"
 
 #include <box2d/box2d.h>
 
@@ -25,11 +24,11 @@ public: // Functions
     /** A 2D vector in meters, in centimeters */
     [[nodiscard]] static FVector2 FromMeters(b2Vec2 Value) { return {Value.x * MPhysics2D::CentimetersPerMeter, Value.y * MPhysics2D::CentimetersPerMeter}; }
 
-    /** Where the transform Local puts a body on the 2D plane, in meters */
-    [[nodiscard]] static b2Vec2 GetPosition(const FTransform& Local) { return ToMeters(FTopDownPlane::ToPlane(Local.Location)); }
+    /** Where the world transform Placed puts a body on Plane, in meters */
+    [[nodiscard]] static b2Vec2 GetPosition(const FScenePlane& Plane, const FTransform& Placed) { return ToMeters(Plane.ToPlane(Placed.Location)); }
 
-    /** Which way the transform Local turns a body on the 2D plane */
-    [[nodiscard]] static b2Rot GetRotation(const FTransform& Local) { return b2MakeRot(FTopDownPlane::ToPlaneAngle(Local.Rotation)); }
+    /** Which way the world transform Placed turns a body on Plane */
+    [[nodiscard]] static b2Rot GetRotation(const FScenePlane& Plane, const FTransform& Placed) { return b2MakeRot(Plane.ToPlaneAngle(Placed.Rotation)); }
 
     /** The physics' kind of body for Settings; static without them */
     [[nodiscard]] static b2BodyType GetType(const TOptional<FBody2DComponent>& Settings)
@@ -116,6 +115,18 @@ bool MPhysics2D::HasSameSettings(const FBody2DComponent& A, const FBody2DCompone
 
 void MPhysics2D::TakeFromEntities(MWorld& World)
 {
+    // The scene's plane: when it changes, every body is made again on the new one
+    if (const FScenePlane WantedPlane = FScenePlane::Of(World); WantedPlane != Plane)
+    {
+        for (FBody& Body : Bodies)
+        {
+            DestroyBody(Body);
+        }
+        Bodies.Clear();
+        BodyIndices.Clear();
+        Plane = WantedPlane;
+    }
+
     // The scene's gravity
     const FVector2 WantedGravity = FScene::GetSettings<FPhysics2DSettings>(World).Gravity;
     if (WantedGravity != Gravity)
@@ -130,7 +141,7 @@ void MPhysics2D::TakeFromEntities(MWorld& World)
         Body.bWanted = false;
     }
     World.Each<FTransformComponent>(
-        [this](MEntity Entity, FTransformComponent& Transform)
+        [this](MEntity Entity, FTransformComponent&)
         {
             const FBody2DComponent* const Settings = Entity.Find<FBody2DComponent>();
             const FCollider2DComponent* const Collider = Entity.Find<FCollider2DComponent>();
@@ -145,7 +156,7 @@ void MPhysics2D::TakeFromEntities(MWorld& World)
             if (Body != nullptr && (!bSameSettings || !bSameCollider))
             {
                 DestroyBody(*Body);
-                MakeBody(*Body, Transform);
+                MakeBody(*Body, Entity.ComputeWorldTransform());
             }
             if (Body == nullptr)
             {
@@ -154,16 +165,17 @@ void MPhysics2D::TakeFromEntities(MWorld& World)
                 Made.Entity = Entity;
                 Bodies.Add(MoveTemp(Made));
                 Body = &Bodies.Last();
-                MakeBody(*Body, Transform);
+                MakeBody(*Body, Entity.ComputeWorldTransform());
             }
             Body->bWanted = true;
 
             // What gameplay changed since the last step: a transform moves the body at once, a velocity steers it
             const b2BodyId Id = b2LoadBodyId(Body->BodyId);
-            if (Transform.Local.Location != Body->Transform.Location || Transform.Local.Rotation != Body->Transform.Rotation)
+            const FTransform Placed = Entity.ComputeWorldTransform();
+            if (Placed.Location != Body->Transform.Location || Placed.Rotation != Body->Transform.Rotation)
             {
-                b2Body_SetTransform(Id, FBox2D::GetPosition(Transform.Local), FBox2D::GetRotation(Transform.Local));
-                Body->Transform = Transform.Local;
+                b2Body_SetTransform(Id, FBox2D::GetPosition(Plane, Placed), FBox2D::GetRotation(Plane, Placed));
+                Body->Transform = Placed;
             }
             if (Settings != nullptr && Settings->Velocity != Body->Velocity)
             {
@@ -193,21 +205,21 @@ void MPhysics2D::TakeFromEntities(MWorld& World)
     Bodies = MoveTemp(Kept);
 }
 
-void MPhysics2D::MakeBody(FBody& Body, const FTransformComponent& Transform)
+void MPhysics2D::MakeBody(FBody& Body, const FTransform& WorldTransform)
 {
     const FBody2DComponent* const Settings = Body.Entity.Find<FBody2DComponent>();
     const FCollider2DComponent* const Collider = Body.Entity.Find<FCollider2DComponent>();
     Body.Settings = Settings != nullptr ? TOptional<FBody2DComponent>(*Settings) : TOptional<FBody2DComponent>();
     Body.Collider = Collider != nullptr ? TOptional<FCollider2DComponent>(*Collider) : TOptional<FCollider2DComponent>();
-    Body.Transform = Transform.Local;
+    Body.Transform = WorldTransform;
     Body.Velocity = Settings != nullptr ? Settings->Velocity : FVector2{};
     Body.AngularVelocity = Settings != nullptr ? Settings->AngularVelocity : 0.0f;
 
     // The body where the entity is, with its settings; a collider alone is a static body
     b2BodyDef Definition = b2DefaultBodyDef();
     Definition.type = FBox2D::GetType(Body.Settings);
-    Definition.position = FBox2D::GetPosition(Transform.Local);
-    Definition.rotation = FBox2D::GetRotation(Transform.Local);
+    Definition.position = FBox2D::GetPosition(Plane, WorldTransform);
+    Definition.rotation = FBox2D::GetRotation(Plane, WorldTransform);
     Definition.userData = FBox2D::ToUserData(Body.Entity.GetNumber());
     if (Settings != nullptr)
     {
@@ -273,13 +285,25 @@ void MPhysics2D::WriteToEntities()
             continue;
         }
         const b2BodyId Id = b2LoadBodyId(Body.BodyId);
+        // The body's place in the world, made local to the parent when there is one
         FTransformComponent& Transform = Body.Entity.Get<FTransformComponent>();
-        Transform.Local.Location = FTopDownPlane::FromPlane(FBox2D::FromMeters(b2Body_GetPosition(Id)), Transform.Local.Location.Z);
-        Transform.Local.Rotation = FTopDownPlane::FromPlaneAngle(b2Rot_GetAngle(b2Body_GetRotation(Id)));
+        FTransform Placed = Body.Entity.ComputeWorldTransform();
+        Placed.Location = Plane.FromPlane(FBox2D::FromMeters(b2Body_GetPosition(Id)), Plane.GetDepth(Placed.Location));
+        Placed.Rotation = Plane.FromPlaneAngle(b2Rot_GetAngle(b2Body_GetRotation(Id)));
+        const MEntity Parent = Body.Entity.GetParent();
+        if (Parent.IsValid() && Parent.Has<FTransformComponent>())
+        {
+            Transform.Local = Placed.GetRelativeTo(Parent.ComputeWorldTransform());
+            Placed = Body.Entity.ComputeWorldTransform();
+        }
+        else
+        {
+            Transform.Local = Placed;
+        }
         FBody2DComponent& Settings = Body.Entity.Get<FBody2DComponent>();
         Settings.Velocity = FBox2D::FromMeters(b2Body_GetLinearVelocity(Id));
         Settings.AngularVelocity = FMath::RadiansToDegrees(b2Body_GetAngularVelocity(Id));
-        Body.Transform = Transform.Local;
+        Body.Transform = Placed;
         Body.Velocity = Settings.Velocity;
         Body.AngularVelocity = Settings.AngularVelocity;
     }
@@ -458,9 +482,9 @@ void MPhysics2D::DrawDebug(MWorld& World, float FixedDeltaTime)
     // A dot where they touched, with a line along the direction from A to B
     for (const FRecentContact& Recent : RecentContacts)
     {
-        const FVector Point = FTopDownPlane::FromPlane(Recent.Contact.Point);
+        const FVector Point = Plane.FromPlane(Recent.Contact.Point);
         Debug->Circle(FPhysics2DDebug::Contacts, Point, 6.0f);
-        Debug->Line(FPhysics2DDebug::Contacts, Point, FTopDownPlane::FromPlane(Recent.Contact.Point + Recent.Contact.Normal * 30.0f));
+        Debug->Line(FPhysics2DDebug::Contacts, Point, Plane.FromPlane(Recent.Contact.Point + Recent.Contact.Normal * 30.0f));
     }
 
     // Each moving body's velocity, as the way it goes in a quarter of a second
@@ -470,8 +494,8 @@ void MPhysics2D::DrawDebug(MWorld& World, float FixedDeltaTime)
         {
             if (Body.Settings.IsSet() && Body.Settings->Type != EBody2DType::Static)
             {
-                const FVector2 Position = FTopDownPlane::ToPlane(Body.Transform.Location);
-                Debug->Line(FPhysics2DDebug::Velocities, Body.Transform.Location, FTopDownPlane::FromPlane(Position + Body.Velocity * 0.25f, Body.Transform.Location.Z));
+                const FVector2 Position = Plane.ToPlane(Body.Transform.Location);
+                Debug->Line(FPhysics2DDebug::Velocities, Body.Transform.Location, Plane.FromPlane(Position + Body.Velocity * 0.25f, Plane.GetDepth(Body.Transform.Location)));
             }
         }
     }

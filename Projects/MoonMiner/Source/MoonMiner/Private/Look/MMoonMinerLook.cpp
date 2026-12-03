@@ -11,6 +11,7 @@ MMoonMinerLook::MMoonMinerLook(FMoonMinerLookState& InLook)
 
 void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
 {
+    const FScenePlane Plane = FScenePlane::Of(World);
     if (Look.Run == nullptr)
     {
         return;
@@ -19,7 +20,7 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     const FShip Ship = Look.Run->GetShip();
 
     FTransformComponent& Camera = Look.Camera.Get<FTransformComponent>();
-    Camera.Local.Location = Look.bFollowShip ? FTopDownPlane::FromPlane(Ship.Position) : FVector::Zero();
+    Camera.Local.Location = Look.bFollowShip ? Plane.FromPlane(Ship.Position) : FVector::Zero();
     Camera.bTeleport = Look.bCameraJump;
     Look.bCameraJump = false;
     Look.Camera.Get<FCameraComponent>().ViewSize = Look.ViewSize * (Look.bFollowShip && !Look.SpeedZoom.Keys.IsEmpty() ? Look.SpeedZoom.Evaluate(Ship.Velocity.Length()) : 1.0f);
@@ -28,7 +29,7 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     Look.Flame.Get<FSpriteComponent>().bVisible = Look.bShowFlame && Ship.bThrusting;
 
     // The crystal shrinks as the rock runs out of ore, and stays upright while the rock spins
-    const FQuat Upright = FTopDownPlane::FromPlaneAngle(0.0f);
+    const FQuat Upright = Plane.FromPlaneAngle(0.0f);
     for (const MEntity RockEntity : RunState.Rocks)
     {
         const MRock& Rock = *RockEntity.FindBehavior<MRock>();
@@ -49,11 +50,11 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
     if (Debug != nullptr && Debug->IsShown(MiningRangeCategory) && Look.bShowShip)
     {
-        const FVector ShipLocation = FTopDownPlane::FromPlane(Ship.Position);
+        const FVector ShipLocation = Plane.FromPlane(Ship.Position);
         Debug->Circle(MiningRangeCategory, ShipLocation, Look.Run->GetSettings().MiningRange);
         if (const TOptional<FOreRock> Rock = Look.Run->GetRockInRange(); Rock.IsSet())
         {
-            Debug->Line(MiningRangeCategory, ShipLocation, FTopDownPlane::FromPlane(Rock->Position));
+            Debug->Line(MiningRangeCategory, ShipLocation, Plane.FromPlane(Rock->Position));
         }
     }
 }

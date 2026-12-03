@@ -1,7 +1,7 @@
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
 #include "World/TBehaviorEvent.h"
@@ -394,13 +394,39 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
 
 TEST_CASE("The top-down plane maps 2D right to world +Y, 2D up to world +X, and angles to yaw")
 {
-    CHECK(FTopDownPlane::FromPlane({3.0f, 5.0f}).Equals({5.0f, 3.0f, 0.0f}));
-    CHECK(FTopDownPlane::ToPlane({5.0f, 3.0f, 7.0f}).Equals({3.0f, 5.0f}));
+    CHECK(FScenePlane{}.FromPlane({3.0f, 5.0f}).Equals({5.0f, 3.0f, 0.0f}));
+    CHECK(FScenePlane{}.ToPlane({5.0f, 3.0f, 7.0f}).Equals({3.0f, 5.0f}));
 
     // Facing up on screen is facing world forward, no yaw
-    CHECK(FTopDownPlane::FromPlaneAngle(FMath::Pi * 0.5f).Equals(FQuat::Identity()));
-    CHECK(FTopDownPlane::FromPlaneAngle(0.0f).Equals(FRotator{0.0f, 90.0f, 0.0f}.ToQuat()));
-    CHECK(FTopDownPlane::ToPlaneAngle(FTopDownPlane::FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
+    CHECK(FScenePlane{}.FromPlaneAngle(FMath::Pi * 0.5f).Equals(FQuat::Identity()));
+    CHECK(FScenePlane{}.FromPlaneAngle(0.0f).Equals(FRotator{0.0f, 90.0f, 0.0f}.ToQuat()));
+    CHECK(FScenePlane{}.ToPlaneAngle(FScenePlane{}.FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
+}
+
+TEST_CASE("The side plane maps 2D right to world +Y, 2D up to world +Z, depth to X, and angles to roll")
+{
+    const FScenePlane Side{.Plane = EScenePlane::Side};
+    CHECK(Side.FromPlane({3.0f, 5.0f}, 7.0f).Equals({7.0f, 3.0f, 5.0f}));
+    CHECK(Side.ToPlane({7.0f, 3.0f, 5.0f}).Equals({3.0f, 5.0f}));
+    CHECK(Side.GetDepth({7.0f, 3.0f, 5.0f}) == 7.0f);
+
+    // An unturned entity faces the screen's right; a quarter turn faces up
+    CHECK(Side.ToPlaneAngle(FQuat::Identity()) == doctest::Approx(0.0f));
+    CHECK(Side.FromPlaneAngle(0.0f).Equals(FQuat::Identity()));
+    CHECK(Side.FromPlaneAngle(FMath::Pi * 0.5f).RotateVector(FVector::Right()).Equals(FVector::Up()));
+    CHECK(Side.ToPlaneAngle(Side.FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
+}
+
+TEST_CASE("An entity's world transform can be computed now, through its parents' local transforms")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Base = World->CreateEntity("Base");
+    Base.Add<FTransformComponent>({.Local = {{100.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector{2.0f, 2.0f, 2.0f}}});
+    const MEntity Arm = World->CreateEntity("Arm");
+    Arm.Add<FTransformComponent>({.Local = {{10.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
+    REQUIRE(Arm.SetParent(Base));
+    CHECK(Arm.ComputeWorldTransform().Location.Equals({120.0f, 0.0f, 0.0f}));
+    CHECK(World->CreateEntity("Bare").ComputeWorldTransform().Equals(FTransform::Identity()));
 }
 
 TEST_CASE("The world finds entities by lasting id and children by name, as ids and parents change")

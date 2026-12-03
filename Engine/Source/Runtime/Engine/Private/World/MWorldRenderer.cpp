@@ -7,7 +7,6 @@
 #include "Rendering/MTexture.h"
 #include "World/Data/FRenderFrame.h"
 #include "World/Library/FSpriteBatches.h"
-#include "World/Library/FTopDownPlane.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
 
@@ -73,17 +72,17 @@ void MWorldRenderer::DrawDebug(const FRenderFrame& Frame, MRenderer& Renderer)
 {
     for (const FDebugShape& Shape : Frame.DebugShapes)
     {
-        DrawShape(Renderer, Shape);
+        DrawShape(Renderer, Frame.Plane, Shape);
     }
 }
 
-void MWorldRenderer::DrawShape(MRenderer& Renderer, const FDebugShape& Shape)
+void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, const FDebugShape& Shape)
 {
-    const FVector2 Center = FTopDownPlane::ToPlane(Shape.From);
+    const FVector2 Center = Plane.ToPlane(Shape.From);
     switch (Shape.Kind)
     {
         case EDebugShape::Line:
-            Renderer.DrawWorldLine(Center, FTopDownPlane::ToPlane(Shape.To), Shape.Color);
+            Renderer.DrawWorldLine(Center, Plane.ToPlane(Shape.To), Shape.Color);
             break;
         case EDebugShape::Circle:
             Renderer.DrawWorldCircle(Center, Shape.Radius, Shape.Color);
@@ -91,7 +90,7 @@ void MWorldRenderer::DrawShape(MRenderer& Renderer, const FDebugShape& Shape)
         case EDebugShape::Box:
         {
             // The corners, turned with the box's facing: X along it, Y across
-            const FVector2 Along = FVector2::FromAngle(FTopDownPlane::ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
+            const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
             const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
             const FVector2 Corners[] = {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
             for (int32 Index = 0; Index < 4; ++Index)

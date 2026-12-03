@@ -11,7 +11,7 @@
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MTexture.h"
-#include "World/Library/FTopDownPlane.h"
+#include "World/FScenePlane.h"
 
 #include <cfloat>
 
@@ -186,7 +186,7 @@ void FAssetThumbnails::ShowPrefab(FAssetThumbnailData& Data, MEditor& Editor, co
         {
             continue;
         }
-        const FVector2 Center = FTopDownPlane::ToPlane(Transform->World.Location);
+        const FVector2 Center = FScenePlane::Of(*Member.GetWorld()).ToPlane(Transform->World.Location);
         const FVector2 Half{Sprite->Size.X * Transform->World.Scale.X * 0.5f, Sprite->Size.Y * Transform->World.Scale.Y * 0.5f};
         FAssetPicturePart Part{.PictureId = Picture->GetUITextureId(), .Min = {Center.X - Half.X, -Center.Y - Half.Y}, .Max = {Center.X + Half.X, -Center.Y + Half.Y}, .Tint = Sprite->Tint};
         if (Sprite->RegionSize.X > 0.0f && Sprite->RegionSize.Y > 0.0f)
