@@ -2,7 +2,7 @@
 
 #include "Assets/MAssetManager.h"
 #include "Debug/MDebugDraw.h"
-#include "Rendering/FCamera2D.h"
+#include "Rendering/FCameraView.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "World/Data/FRenderFrame.h"
@@ -24,17 +24,14 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
         return;
     }
     const FVector2 Viewport = Renderer.GetOutputSize();
-    FCamera2D Camera;
-    Camera.Center = Frame.Camera.Center;
-    Camera.PixelsPerCentimeter = FMath::Min(Viewport.X, Viewport.Y) / Frame.Camera.ViewSize;
-    Renderer.SetCamera(Camera);
+    Renderer.SetCamera(FCameraView::FacingPlane(Frame.Plane, Frame.Camera.Center, FMath::Min(Viewport.X, Viewport.Y) / Frame.Camera.ViewSize));
 }
 
 void MWorldRenderer::DrawSprites(const FRenderFrame& Frame, MRenderer& Renderer)
 {
     // Each run of sprites that share a texture is one call: their triangles, with their tints and regions in the corners
     const TArray<FSpriteBatch> Batches = FSpriteBatches::MakeBatches(Frame.Sprites);
-    const FCamera2D Camera = Renderer.GetCamera();
+    const FCameraView Camera = Renderer.GetCamera();
     const FVector2 OutputSize = Renderer.GetOutputSize();
     TArray<FRenderVertex> Vertices;
     TArray<int32> Indices;

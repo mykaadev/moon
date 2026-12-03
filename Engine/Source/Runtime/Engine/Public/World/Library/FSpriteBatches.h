@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Rendering/FCamera2D.h"
+#include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
 #include "World/Data/FRenderFrame.h"
 
@@ -27,5 +27,5 @@ public: // Functions
     [[nodiscard]] static TArray<FSpriteBatch> MakeBatches(TArrayView<const FRenderSprite> Sprites);
 
     /** Adds Sprite's four corners to Vertices and its two triangles to Indices, as Camera shows it on a screen of OutputSize pixels; TextureSize turns its region into texture coordinates */
-    static void AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite, const FCamera2D& Camera, FVector2 OutputSize, FVector2 TextureSize);
+    static void AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite, const FCameraView& Camera, FVector2 OutputSize, FVector2 TextureSize);
 };

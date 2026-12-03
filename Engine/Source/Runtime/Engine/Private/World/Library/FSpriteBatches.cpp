@@ -17,10 +17,10 @@ TArray<FSpriteBatch> FSpriteBatches::MakeBatches(TArrayView<const FRenderSprite>
     return Batches;
 }
 
-void FSpriteBatches::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite, const FCamera2D& Camera, FVector2 OutputSize, FVector2 TextureSize)
+void FSpriteBatches::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite, const FCameraView& Camera, FVector2 OutputSize, FVector2 TextureSize)
 {
     // The sprite's right and up on the screen, whose Y points down, turned counterclockwise by its angle
-    const FVector2 Center = Camera.WorldToScreen(Sprite.Center, OutputSize);
+    const FVector2 Center = Camera.PlaneToScreen(Sprite.Center, OutputSize);
     const FVector2 Half = Sprite.Size * (Camera.PixelsPerCentimeter * 0.5f);
     const float Cosine = std::cos(Sprite.Angle);
     const float Sine = std::sin(Sprite.Angle);

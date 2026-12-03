@@ -55,7 +55,7 @@ TEST_CASE("A scene that sorts by height draws sprites lower on the screen on top
 
 TEST_CASE("A sprite's quad has its corners turned with it, its tint, and its region's texture coordinates")
 {
-    const FCamera2D Camera{.Center = {0.0f, 0.0f}, .PixelsPerCentimeter = 1.0f};
+    const FCameraView Camera = FCameraView::FacingPlane(FScenePlane{}, {0.0f, 0.0f}, 1.0f);
     const FRenderSprite Sprite{.Center = {0.0f, 0.0f}, .Size = {100.0f, 50.0f}, .Angle = 0.0f, .Tint = FColor::FromHex(0x102030), .RegionPosition = {64.0f, 0.0f}, .RegionSize = {64.0f, 64.0f}};
     TArray<FRenderVertex> Vertices;
     TArray<int32> Indices;

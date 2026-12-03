@@ -46,43 +46,36 @@ FVector MEditorViewCamera::GetUp() const
     return FVector::CrossProduct(GetForward(), GetRight());
 }
 
-FViewPoint MEditorViewCamera::Project(const FVector& Location, FVector2 PictureSize) const
+FCameraView MEditorViewCamera::GetCameraView() const
 {
-    const FVector Forward = GetForward();
-    const FVector Right = GetRight();
-    const FVector Up = GetUp();
-    const FVector2 Center = PictureSize * 0.5f;
     if (IsOrthographic())
     {
-        const FVector Offset = Location - Target;
-        return {{Center.X + FVector::DotProduct(Offset, Right) * PixelsPerCentimeter, Center.Y - FVector::DotProduct(Offset, Up) * PixelsPerCentimeter}, FVector::DotProduct(Offset, Forward) + 1.0e6f};
+        return FCameraView::Orthographic(Target, GetForward(), GetRight(), GetUp(), PixelsPerCentimeter);
     }
-    const FVector Eye = Target - Forward * Distance;
-    const FVector Offset = Location - Eye;
-    const float Depth = FVector::DotProduct(Offset, Forward);
-    const float Focal = PictureSize.Y * FocalPerHeight;
-    const float Safe = FMath::Max(Depth, 1.0f);
-    return {{Center.X + Focal * FVector::DotProduct(Offset, Right) / Safe, Center.Y - Focal * FVector::DotProduct(Offset, Up) / Safe}, Depth};
+    return FCameraView::Perspective(Target - GetForward() * Distance, GetForward(), GetRight(), GetUp(), FocalPerHeight);
+}
+
+FCameraPoint MEditorViewCamera::Project(const FVector& Location, FVector2 PictureSize) const
+{
+    return GetCameraView().Project(Location, PictureSize);
 }
 
 FVector MEditorViewCamera::Unproject(FVector2 Screen, FVector2 PictureSize) const
 {
-    const FVector2 Offset = Screen - PictureSize * 0.5f;
+    const FCameraView Camera = GetCameraView();
+    const FVector Start = Camera.GetRayStart(Screen, PictureSize);
     if (IsOrthographic())
     {
-        return Target + GetRight() * (Offset.X / PixelsPerCentimeter) - GetUp() * (Offset.Y / PixelsPerCentimeter);
+        return Start;
     }
 
     // The ray through the pixel meets the ground, or the plane through the target when it looks up
-    const FVector Forward = GetForward();
-    const float Focal = PictureSize.Y * FocalPerHeight;
-    const FVector Ray = (Forward + GetRight() * (Offset.X / Focal) - GetUp() * (Offset.Y / Focal)).GetSafeNormal();
-    const FVector Eye = Target - Forward * Distance;
+    const FVector Ray = Camera.GetRayDirection(Screen, PictureSize);
     if (Ray.Z < -1.0e-4f)
     {
-        return Eye + Ray * ((Target.Z - Eye.Z) / Ray.Z);
+        return Start + Ray * ((Target.Z - Start.Z) / Ray.Z);
     }
-    return Eye + Ray * Distance;
+    return Start + Ray * Distance;
 }
 
 void MEditorViewCamera::Pan(FVector2 Delta)

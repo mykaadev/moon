@@ -654,7 +654,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         }
         const float Alpha = Editor.IsPaused() ? 1.0f : Application.GetFixedStepAlpha();
         Renderer.Clear(Renderer.GetClearColor());
-        Renderer.SetCamera(FCamera2D());
+        Renderer.SetCamera(FCameraView());
         const FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Application.GetSession().GetSubsystem<MDebugDraw>());
         WorldRenderer->ApplyCamera(Frame, Renderer);
         Game->OnRenderBackground(Renderer);
@@ -676,7 +676,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
     // The edit world as the view sees it: the grid, then the sprites in the view mode
     World.RefreshTransforms();
     Renderer.Clear(FViewport::GetBackground(Editor, SUI::GetStyle().Colors.Base));
-    Renderer.SetCamera(FCamera2D());
+    Renderer.SetCamera(FCameraView());
     if (Data.bShowGrid)
     {
         for (const FGridLine& Line : FViewport::GetGridLines(Data, SUI::GetStyle().Colors.LineSoft))

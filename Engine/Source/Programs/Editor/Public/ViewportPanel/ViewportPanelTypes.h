@@ -16,15 +16,6 @@ enum class EEditorView : uint8
     Left,
 };
 
-// A point of the world on the viewport's picture
-struct FViewPoint final
-{
-    /** Where it is, in pixels of the picture */
-    FVector2 Screen;
-
-    /** How far in front of the camera it is; not above 0 for a point behind it */
-    float Depth = 0.0f;
-};
 
 // What a drag in the viewport does to the selection
 enum class EViewportTool : uint8

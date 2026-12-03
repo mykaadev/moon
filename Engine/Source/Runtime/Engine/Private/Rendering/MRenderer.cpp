@@ -177,7 +177,7 @@ void MRenderer::SetClearColor(FColor Color)
     ClearColor = Color;
 }
 
-void MRenderer::SetCamera(const FCamera2D& InCamera)
+void MRenderer::SetCamera(const FCameraView& InCamera)
 {
     Camera = InCamera;
 }
@@ -249,7 +249,7 @@ FVector2 MRenderer::MeasureText(const MFont& Font, FStringView Text) const
 
 void MRenderer::DrawSprite(const MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians, FColor Tint, FVector2 RegionPosition, FVector2 RegionSize)
 {
-    const FVector2 ScreenCenter = Camera.WorldToScreen(Center, GetOutputSize());
+    const FVector2 ScreenCenter = Camera.PlaneToScreen(Center, GetOutputSize());
     const FVector2 ScreenSize = WorldSize * Camera.PixelsPerCentimeter;
     const bool bWhole = RegionSize.X <= 0.0f || RegionSize.Y <= 0.0f;
     DrawTexturePart(Texture, bWhole ? FVector2::Zero() : RegionPosition, bWhole ? Texture.GetSize() : RegionSize, ScreenCenter - ScreenSize * 0.5f, ScreenSize, Tint, RotationRadians);
@@ -264,7 +264,7 @@ void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
     for (int32 Index = 0; Index <= SegmentCount; ++Index)
     {
         const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(SegmentCount);
-        const FVector2 Screen = Camera.WorldToScreen(Center + FVector2::FromAngle(Angle) * Radius, ViewportSize);
+        const FVector2 Screen = Camera.PlaneToScreen(Center + FVector2::FromAngle(Angle) * Radius, ViewportSize);
         Points[Index] = SDL_FPoint{Screen.X, Screen.Y};
     }
     SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
@@ -274,8 +274,8 @@ void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
 void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color)
 {
     const FVector2 ViewportSize = GetOutputSize();
-    const FVector2 Start = Camera.WorldToScreen(From, ViewportSize);
-    const FVector2 End = Camera.WorldToScreen(To, ViewportSize);
+    const FVector2 Start = Camera.PlaneToScreen(From, ViewportSize);
+    const FVector2 End = Camera.PlaneToScreen(To, ViewportSize);
     SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
     SDL_RenderLine(SdlRenderer, Start.X, Start.Y, End.X, End.Y);
 }

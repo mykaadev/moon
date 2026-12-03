@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Rendering/FCameraView.h"
 #include "ViewportPanel/ViewportPanelTypes.h"
 
 // The camera of the editor's viewport: one of the six orthographic views along the world's
@@ -8,18 +9,21 @@
 // world +X up and +Y to the right, as the 2D plane of a top-down scene; Front looks along
 // +X, with +Y to the right and +Z up
 //
-//     const FViewPoint Point = View.Project(Location, PictureSize);
+//     const FCameraPoint Point = View.Project(Location, PictureSize);
 class MEditorViewCamera final
 {
 public: // Functions
     /** True for the six views along the axes */
     [[nodiscard]] bool IsOrthographic() const { return View != EEditorView::Perspective; }
 
+    /** The view it gives: orthographic along its axis, or perspective from its orbit */
+    [[nodiscard]] FCameraView GetCameraView() const;
+
     /** The world point at the picture point Screen: on the plane through Target that faces the camera, or on the ground for the perspective view */
     [[nodiscard]] FVector Unproject(FVector2 Screen, FVector2 PictureSize) const;
 
     /** Where the world point Location shows in a picture of PictureSize pixels */
-    [[nodiscard]] FViewPoint Project(const FVector& Location, FVector2 PictureSize) const;
+    [[nodiscard]] FCameraPoint Project(const FVector& Location, FVector2 PictureSize) const;
 
     /** Moves the view by Delta pixels of the picture, as a drag does */
     void Pan(FVector2 Delta);

@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Math/FTransform.h"
-#include "Rendering/FCamera2D.h"
+#include "Rendering/FCameraView.h"
 #include "Settings/MSettings.h"
 #include "UI/UITypes.h"
 #include "UI/Data/FUIStyle.h"
@@ -50,7 +50,7 @@ struct FViewportData final
 
     /** The editor's camera, and the game's camera of the last picture while playing */
     MEditorViewCamera View{};
-    FCamera2D PlayCamera{};
+    FCameraView PlayCamera{};
 
     /** The picture's size in pixels, and the pixels per UI pixel, from the last time the panel was drawn */
     FVector2 PictureSize{};

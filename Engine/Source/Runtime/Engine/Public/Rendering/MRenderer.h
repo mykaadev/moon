@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Rendering/FCamera2D.h"
+#include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
 
 // Draws each frame. Two coordinate spaces:
@@ -47,10 +47,10 @@ public: // Functions
     [[nodiscard]] FColor GetClearColor() const { return ClearColor; }
 
     /** Sets the camera that world-space drawing uses */
-    void SetCamera(const FCamera2D& InCamera);
+    void SetCamera(const FCameraView& InCamera);
 
     /** The camera that world-space drawing uses */
-    [[nodiscard]] const FCamera2D& GetCamera() const { return Camera; }
+    [[nodiscard]] const FCameraView& GetCamera() const { return Camera; }
 
     /** The drawable area in pixels: the game's part of the window, which the tool panels may make smaller. Changes when the window is resized */
     [[nodiscard]] FVector2 GetOutputSize() const;
@@ -121,5 +121,5 @@ private: // Variables
     FColor ClearColor = FColor::Black();
 
     /** The camera that world-space drawing uses */
-    FCamera2D Camera;
+    FCameraView Camera;
 };

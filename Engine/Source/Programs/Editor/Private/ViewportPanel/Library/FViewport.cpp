@@ -69,9 +69,9 @@ public: // Functions
     FViewportSteps() = delete;
 
     /** Where Location shows on the canvas, in UI pixels */
-    [[nodiscard]] static FViewPoint ToCanvas(const FViewportData& Data, const FVector& Location)
+    [[nodiscard]] static FCameraPoint ToCanvas(const FViewportData& Data, const FVector& Location)
     {
-        FViewPoint Point = Data.View.Project(Location, Data.PictureSize);
+        FCameraPoint Point = Data.View.Project(Location, Data.PictureSize);
         Point.Screen = Point.Screen / Data.Density;
         return Point;
     }
@@ -95,8 +95,8 @@ public: // Functions
     /** The end of the gizmo's handle along Axis from Origin, on the canvas; a handle is HandleLength pixels long whatever the zoom, and Length is the world length it stands for */
     [[nodiscard]] static FVector2 GetHandleEnd(const FViewportData& Data, const FVector& Origin, const FVector& Axis, float& Length)
     {
-        const FViewPoint Start = ToCanvas(Data, Origin);
-        const FViewPoint Probe = ToCanvas(Data, Origin + Axis * 10.0f);
+        const FCameraPoint Start = ToCanvas(Data, Origin);
+        const FCameraPoint Probe = ToCanvas(Data, Origin + Axis * 10.0f);
         const float PixelsPerTen = (Probe.Screen - Start.Screen).Length();
         if (PixelsPerTen < 1.0e-3f)
         {
@@ -168,7 +168,7 @@ public: // Functions
                 {
                     return;
                 }
-                const FViewPoint Point = Data.View.Project(Transform.World.Location, Data.PictureSize);
+                const FCameraPoint Point = Data.View.Project(Transform.World.Location, Data.PictureSize);
                 const float Distance = (Point.Screen - Screen).Length();
                 if (Point.Depth > 0.0f && Distance <= BestDistance)
                 {
@@ -183,7 +183,7 @@ public: // Functions
     [[nodiscard]] static MEntity PickInPlay(const FViewportData& Data, MEditor& Editor, FVector2 Mouse)
     {
         const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-        const FVector2 PlanePoint = Data.PlayCamera.ScreenToWorld(Mouse, Data.PictureSize);
+        const FVector2 PlanePoint = Data.PlayCamera.ScreenToPlane(Mouse, Data.PictureSize);
         MEntity Best;
         float BestDistance = 0.0f;
         Editor.GetShownWorld().Each<FTransformComponent>(
@@ -233,8 +233,8 @@ public: // Functions
         }
         for (int32 Index = 1; Index < Points.Num(); ++Index)
         {
-            const FViewPoint From = ToCanvas(Data, Points[Index - 1]);
-            const FViewPoint To = ToCanvas(Data, Points[Index]);
+            const FCameraPoint From = ToCanvas(Data, Points[Index - 1]);
+            const FCameraPoint To = ToCanvas(Data, Points[Index]);
             if (From.Depth > 0.0f && To.Depth > 0.0f)
             {
                 Lines.Add({.From = From.Screen, .To = To.Screen, .Color = Shape.Color, .Width = 1.0f});
@@ -473,7 +473,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
         Data.bWasEjected = Editor.IsEjected();
         if (Data.bWasEjected && Data.bPlayCameraShown && Data.View.IsOrthographic())
         {
-            Data.View.Target = Plane.FromPlane(Data.PlayCamera.Center, Plane.GetDepth(Data.View.Target));
+            Data.View.Target = Plane.FromPlane(Data.PlayCamera.GetPlaneCenter(), Plane.GetDepth(Data.View.Target));
             Data.View.PixelsPerCentimeter = Data.PlayCamera.PixelsPerCentimeter;
         }
     }
@@ -1323,7 +1323,7 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
             }
             for (int32 Index = 0; Index < 4; ++Index)
             {
-                const FViewPoint Point = Data.View.Project(Plane.FromPlane(PlaneCorners[Index], Plane.GetDepth(Transform.World.Location)), Data.PictureSize);
+                const FCameraPoint Point = Data.View.Project(Plane.FromPlane(PlaneCorners[Index], Plane.GetDepth(Transform.World.Location)), Data.PictureSize);
                 Quad.Corners[Index] = Point.Screen;
                 Quad.bBehind = Quad.bBehind || Point.Depth <= 1.0f;
                 Quad.Depth += Point.Depth * 0.25f;
@@ -1419,14 +1419,14 @@ TArray<FGridLine> FViewport::GetGridLines(const FViewportData& Data, FColor Line
     const float BaseY = FMath::Round(View.Target.Y / Spacing) * Spacing;
     for (float Offset = -Extent; Offset <= Extent; Offset += Spacing)
     {
-        const FViewPoint A0 = View.Project({BaseX - Extent, BaseY + Offset, 0.0f}, PictureSize);
-        const FViewPoint A1 = View.Project({BaseX + Extent, BaseY + Offset, 0.0f}, PictureSize);
+        const FCameraPoint A0 = View.Project({BaseX - Extent, BaseY + Offset, 0.0f}, PictureSize);
+        const FCameraPoint A1 = View.Project({BaseX + Extent, BaseY + Offset, 0.0f}, PictureSize);
         if (A0.Depth > 5.0f && A1.Depth > 5.0f)
         {
             Lines.Add({.From = A0.Screen, .To = A1.Screen, .Color = FMath::Abs(BaseY + Offset) < 0.5f ? AxisColors[0].WithAlpha(150) : LineColor});
         }
-        const FViewPoint B0 = View.Project({BaseX + Offset, BaseY - Extent, 0.0f}, PictureSize);
-        const FViewPoint B1 = View.Project({BaseX + Offset, BaseY + Extent, 0.0f}, PictureSize);
+        const FCameraPoint B0 = View.Project({BaseX + Offset, BaseY - Extent, 0.0f}, PictureSize);
+        const FCameraPoint B1 = View.Project({BaseX + Offset, BaseY + Extent, 0.0f}, PictureSize);
         if (B0.Depth > 5.0f && B1.Depth > 5.0f)
         {
             Lines.Add({.From = B0.Screen, .To = B1.Screen, .Color = FMath::Abs(BaseX + Offset) < 0.5f ? AxisColors[1].WithAlpha(150) : LineColor});
@@ -1510,7 +1510,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
             [&](MEntity Entity, FTransformComponent& Transform)
             {
                 const bool bSelected = Editor.IsSelected(Entity);
-                const FViewPoint Point = FViewportSteps::ToCanvas(Data, Transform.World.Location);
+                const FCameraPoint Point = FViewportSteps::ToCanvas(Data, Transform.World.Location);
                 if (Point.Depth <= 0.0f || Editor.IsHiddenInEditor(Entity))
                 {
                     return;

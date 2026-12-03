@@ -329,7 +329,7 @@ float MMoonMinerGame::Blend(float Previous, float Current) const
 
 void MMoonMinerGame::DrawStars(MRenderer& Renderer, FVector2 Viewport) const
 {
-    const FVector2 Center = Renderer.GetCamera().Center * StarParallax;
+    const FVector2 Center = Renderer.GetCamera().GetPlaneCenter() * StarParallax;
     const float Scale = Renderer.GetCamera().PixelsPerCentimeter;
     for (int32 Index = 0; Index < StarCount; ++Index)
     {
@@ -415,7 +415,7 @@ void MMoonMinerGame::DrawHud(MRenderer& Renderer, FVector2 Viewport) const
 void MMoonMinerGame::DrawBaseArrow(MRenderer& Renderer, FVector2 Viewport) const
 {
     const FMoonMinerContent& Art = Content.GetValue();
-    const FVector2 BaseOnScreen = Renderer.GetCamera().WorldToScreen(FVector2::Zero(), Viewport);
+    const FVector2 BaseOnScreen = Renderer.GetCamera().PlaneToScreen(FVector2::Zero(), Viewport);
     const float Reach = Run->GetSettings().BaseRadius * Renderer.GetCamera().PixelsPerCentimeter;
     if (BaseOnScreen.X > -Reach && BaseOnScreen.Y > -Reach && BaseOnScreen.X < Viewport.X + Reach && BaseOnScreen.Y < Viewport.Y + Reach)
     {
