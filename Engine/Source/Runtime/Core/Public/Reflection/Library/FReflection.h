@@ -287,6 +287,13 @@ FStructInfo FReflection::Describe()
             Property.Tooltip = GetText<Member, FPropertySpecifiers::ETextKind::Tooltip>();
             Property.Redirect = GetText<Member, FPropertySpecifiers::ETextKind::Redirect>();
             Property.AssetType = GetText<Member, FPropertySpecifiers::ETextKind::AssetType>();
+            if constexpr (requires { TPropertyKind<MemberType>::AssetType; })
+            {
+                if (Property.AssetType.IsEmpty())
+                {
+                    Property.AssetType = FString(TPropertyKind<MemberType>::AssetType);
+                }
+            }
             constexpr std::source_location Location = std::meta::source_location_of(Member);
             Property.SourceFile = FString(FStringView(Location.file_name()));
             Property.SourceLine = static_cast<int32>(Location.line());

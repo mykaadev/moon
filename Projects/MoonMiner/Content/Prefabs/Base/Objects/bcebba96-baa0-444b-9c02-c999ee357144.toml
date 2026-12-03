@@ -10,3 +10,4 @@ Texture = "ebfcb2f4-f1b6-45dd-a627-d31c65f5add4"
 Size = [560.0, 560.0]
 
 [Components.Base]
+BankSound = "bd06f456-2987-4c4c-9e81-7d6b3359ceb2"

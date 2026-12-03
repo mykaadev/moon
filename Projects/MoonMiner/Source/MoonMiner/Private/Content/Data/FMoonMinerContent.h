@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The HUD's art, the fonts and the sounds of Moon Miner, which the project's startup data names by asset id
+// The HUD's arrow and fonts, and the sounds of a run starting and ending, loaded from the assets that the game's view names
 struct FMoonMinerContent final
 {
 public: // Variables
@@ -17,24 +17,6 @@ public: // Variables
 
     /** Large titles */
     TSharedPtr<class MFont> TitleFont;
-
-    /** The engine's rumble, a loop */
-    TSharedPtr<class MSound> ThrustSound;
-
-    /** The mining laser's hum, a loop */
-    TSharedPtr<class MSound> LaserSound;
-
-    /** One ore mined */
-    TSharedPtr<class MSound> OreSound;
-
-    /** Ore banked at the base */
-    TSharedPtr<class MSound> BankSound;
-
-    /** Debris hitting the ship */
-    TSharedPtr<class MSound> HitSound;
-
-    /** The ship bumping into a rock or a wall */
-    TSharedPtr<class MSound> BumpSound;
 
     /** A run starting */
     TSharedPtr<class MSound> StartSound;

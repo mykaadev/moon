@@ -1,7 +1,10 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Audio/MSound.h"
 #include "CoreMinimal.h"
+#include "Rendering/MFont.h"
+#include "Rendering/MTexture.h"
 #include "Math/FCurve.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
@@ -26,6 +29,38 @@ struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
     /** How much more of the moon shows as the ship speeds up: the flying view size times this, by the ship's speed */
     MPROPERTY(EditAnywhere, Category("Framing"), Tooltip("The flying view size times this, by the ship's speed in cm/s: the view widens as the ship goes faster"))
     FCurve SpeedZoom = FCurve::MakeLine(0.0f, 1.0f, 900.0f, 1.3f);
+
+    /** The input actions that the game reads */
+    MPROPERTY(EditAnywhere, AssetType("InputActions"), Category("Assets"))
+    FAssetId InputActions{};
+
+    /** The HUD over a run */
+    MPROPERTY(EditAnywhere, AssetType("Widget"), Category("Assets"))
+    FAssetId HudScreen{};
+
+    /** The title screen */
+    MPROPERTY(EditAnywhere, AssetType("Widget"), Category("Assets"))
+    FAssetId TitleScreen{};
+
+    /** The game-over screen */
+    MPROPERTY(EditAnywhere, AssetType("Widget"), Category("Assets"))
+    FAssetId GameOverScreen{};
+
+    /** The font of the HUD's text */
+    MPROPERTY(EditAnywhere, Category("Assets"))
+    TAssetRef<MFont> Font{};
+
+    /** The arrow that points home, pointing right */
+    MPROPERTY(EditAnywhere, Category("Assets"))
+    TAssetRef<MTexture> Arrow{};
+
+    /** Plays when a run starts */
+    MPROPERTY(EditAnywhere, Category("Sounds"))
+    TAssetRef<MSound> StartSound{};
+
+    /** Plays when a run ends */
+    MPROPERTY(EditAnywhere, Category("Sounds"))
+    TAssetRef<MSound> OverSound{};
 };
 
 // The prefabs that a run makes its entities from, in the scene's World Settings

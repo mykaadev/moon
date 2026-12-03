@@ -3,12 +3,12 @@
 #include "Content/Data/FMoonMinerContent.h"
 #include "CoreMinimal.h"
 
-// Loads Moon Miner's art and sound from the project's startup data, and finds pieces of it
+// Loads the HUD's arrow and fonts, and the start and end sounds
 class FMoonMinerContents final
 {
 public: // Functions
     FMoonMinerContents() = delete;
 
-    /** Loads every texture, font and sound that the startup data names. Fails with every missing or wrong entry at once */
-    [[nodiscard]] static TResult<FMoonMinerContent> Load(class MApplication& Application);
+    /** Loads the arrow, the fonts and the sounds that View names, from Assets */
+    [[nodiscard]] static TResult<FMoonMinerContent> Load(class MAssetManager& Assets, const struct FMoonMinerViewComponent& View);
 };

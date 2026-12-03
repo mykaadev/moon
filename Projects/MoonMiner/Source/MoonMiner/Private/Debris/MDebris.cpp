@@ -1,5 +1,6 @@
 #include "Debris/MDebris.h"
 
+#include "Audio/MSoundPlayer.h"
 #include "Components/Data/Components.h"
 #include "Physics2D/Components/Physics2DComponents.h"
 #include "Run/Library/FMiningRules.h"
@@ -8,6 +9,7 @@
 void MDebris::OnSetup()
 {
     Run = GetWorld().GetSubsystem<MMiningRun>();
+    Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
     FBody2DEvents& Events = GetEntity().FindOrAdd<FBody2DEvents>();
     Events.OnTouchBegin.Add(this, &MDebris::OnTouchBegin);
     Events.OnTouchEnd.Add(this, &MDebris::OnTouchEnd);
@@ -21,7 +23,7 @@ void MDebris::OnFixedUpdate(float)
     }
     if (bTouchingShip)
     {
-        Run->HitShip(GetEntity());
+        Hit();
     }
 
     FVector2 Position = FMiningRules::GetPosition(GetEntity());
@@ -50,7 +52,7 @@ void MDebris::OnTouchBegin(const FTouch2D& Touch)
     if (Run != nullptr && Run->IsActive() && Touch.Other == Run->GetState().Ship)
     {
         bTouchingShip = true;
-        Run->HitShip(GetEntity());
+        Hit();
     }
 }
 
@@ -59,5 +61,13 @@ void MDebris::OnTouchEnd(MEntity Other)
     if (Run != nullptr && Other == Run->GetState().Ship)
     {
         bTouchingShip = false;
+    }
+}
+
+void MDebris::Hit()
+{
+    if (Run->HitShip(GetEntity()) && Sounds != nullptr)
+    {
+        Sounds->Play(HitSound, {.Volume = 0.9f});
     }
 }

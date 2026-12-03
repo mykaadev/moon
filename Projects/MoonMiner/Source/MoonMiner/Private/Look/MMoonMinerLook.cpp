@@ -34,8 +34,8 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
         const MRock& Rock = *RockEntity.FindBehavior<MRock>();
         const MEntity Crystal = RockEntity.FindChild("Crystal");
         const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
-        const float Size = Rock.GetRadius() * (0.6f + 0.6f * OreFraction);
-        Crystal.Get<FSpriteComponent>().Size = {Size, Size};
+        const float Scale = 0.5f + 0.5f * OreFraction;
+        Crystal.Get<FTransformComponent>().Local.Scale = FVector(Scale, Scale, 1.0f);
         Crystal.Get<FTransformComponent>().Local.Rotation = RockEntity.Get<FTransformComponent>().Local.Rotation.Inverse() * Upright;
     }
 
@@ -90,21 +90,4 @@ void MMoonMinerLook::PlayJuice(MTweens& Tweens, const FMiningRunState& RunState)
     }
     Look.SeenBankedOre = RunState.BankedOre;
     Look.SeenHitFlash = RunState.HitFlashTime;
-}
-
-void MMoonMinerLook::OnUpdate(MWorld&, float)
-{
-    if (Look.Run == nullptr)
-    {
-        return;
-    }
-
-    // The flame sits behind the engine; its flipbook flickers it, with its wide end on the engine in every frame
-    Look.Flame.Get<FSpriteComponent>().Size = {FlameSpriteSize, FlameSpriteSize * 0.7f};
-    Look.Flame.Get<FTransformComponent>().Local.Location = {-(EngineOffset + FlameSpriteSize * 0.5f), 0.0f, 0.0f};
-
-    // The base turns with real time, so it is not blended between steps
-    FTransformComponent& Base = Look.Run->GetBase().Get<FTransformComponent>();
-    Base.Local.Rotation = FTopDownPlane::FromPlaneAngle(Look.ElapsedTime * 0.1f);
-    Base.bTeleport = true;
 }

@@ -36,18 +36,8 @@ public: // Functions
     /** A behavior that follows Look */
     explicit MMoonMinerLook(FMoonMinerLookState& InLook);
 
-    /** Moves the camera, shows the ship and the flame, and sizes the crystals, after each step of the rules */
+    /** Moves the camera, shows the ship and the flame, and shrinks the crystals, after each step of the rules */
     void OnFixedUpdate(MWorld& World, float) override;
-
-    /** Places the flame behind the engine and turns the base, each frame */
-    void OnUpdate(MWorld&, float) override;
-
-public: // Variables
-    /** Size of the flame sprite, in centimeters */
-    static constexpr float FlameSpriteSize = 70.0f;
-
-    /** Distance from the ship's center to its engine, in centimeters */
-    static constexpr float EngineOffset = 40.0f;
 
 private:
     /** Starts the tweens of a bank and a hit, when the run had one since the last step */

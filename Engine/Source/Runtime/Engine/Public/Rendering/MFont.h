@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
 #include "Rendering/MTexture.h"
 
@@ -77,4 +78,11 @@ private: // Variables
 
     /** The distance from one line to the next, in pixels */
     float LineHeight = 0.0f;
+};
+
+// A reference to a font holds a Font asset
+template <>
+struct TAssetTypeName<MFont>
+{
+    static constexpr FStringView Name = "Font";
 };

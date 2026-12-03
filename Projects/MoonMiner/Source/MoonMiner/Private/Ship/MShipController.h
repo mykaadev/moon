@@ -1,17 +1,23 @@
 #pragma once
 
+#include "Audio/AudioTypes.h"
+#include "Audio/MSound.h"
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
 #include "Run/RunTypes.h"
 #include "World/MBehavior.h"
 
 // Steers the ship by its body's velocity: turns, thrusts and brakes from the player's actions,
-// or from controls that it is given
+// or from controls that it is given. Its engine rumbles while it thrusts, and it bumps into
+// what it touches
 class MShipController final : public MBehavior
 {
 public: // Functions
-    /** Finds the run and the player's actions */
+    /** Finds the run, the player's actions and the world's sounds, and listens for touches */
     void OnSetup() override;
+
+    /** Stops the engine's rumble */
+    void OnDisable() override;
 
     /** Reads the controls, then turns, thrusts and brakes the ship */
     void OnFixedUpdate(float FixedDeltaTime) override;
@@ -47,6 +53,18 @@ public: // Variables
     MPROPERTY(EditAnywhere, Category("Flight"), ClampMin(0.0f))
     float TopSpeed = 900.0f;
 
+    /** The engine's rumble, a loop while thrusting */
+    MPROPERTY(EditAnywhere, Category("Sounds"))
+    TAssetRef<MSound> ThrustSound{};
+
+    /** A bump into a rock or a wall, louder the faster the ship goes */
+    MPROPERTY(EditAnywhere, Category("Sounds"))
+    TAssetRef<MSound> BumpSound{};
+
+private:
+    /** Bumps into what the ship began to touch, unless it is a sensor */
+    void OnTouchBegin(const struct FTouch2D& Touch);
+
 private: // Variables
     /** The run, or null outside one */
     class MMiningRun* Run = nullptr;
@@ -62,4 +80,10 @@ private: // Variables
 
     /** True while the engine fires */
     bool bThrusting = false;
+
+    /** The world's sounds, or null in a world without them */
+    class MSoundPlayer* Sounds = nullptr;
+
+    /** The engine's rumble while it plays */
+    FSoundHandle ThrustLoop{};
 };

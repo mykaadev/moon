@@ -1,6 +1,9 @@
 #include "Base/MBase.h"
 
+#include "Audio/MSoundPlayer.h"
+#include "Components/Data/Components.h"
 #include "Run/MMiningRun.h"
+#include "World/Library/FTopDownPlane.h"
 
 MBase::MBase()
 {
@@ -10,12 +13,24 @@ MBase::MBase()
 void MBase::OnSetup()
 {
     Run = GetWorld().GetSubsystem<MMiningRun>();
+    Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
 }
 
 void MBase::OnFixedUpdate(float FixedDeltaTime)
 {
     if (Run != nullptr && Run->IsActive() && Run->IsShipInBase())
     {
-        Run->RefillAndBank(FixedDeltaTime);
+        if (Run->RefillAndBank(FixedDeltaTime) > 0 && Sounds != nullptr)
+        {
+            Sounds->Play(BankSound, {.Volume = 0.7f});
+        }
     }
+}
+
+void MBase::OnUpdate(float DeltaTime)
+{
+    // It turns in frame time, so it is not blended between steps
+    FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+    Transform.Local.Rotation = FTopDownPlane::FromPlaneAngle(FTopDownPlane::ToPlaneAngle(Transform.Local.Rotation) + FMath::DegreesToRadians(TurnRate) * DeltaTime);
+    Transform.bTeleport = true;
 }

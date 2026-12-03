@@ -13,5 +13,9 @@ Friction = 0.0
 Restitution = 0.4
 
 [Components.MiningLaser]
+HumSound = "3af84d0d-a35d-473a-afd7-60aa8b3de6fb"
+OreSound = "7cf30aca-1fd7-402f-952a-d00d072d3449"
 
 [Components.ShipController]
+ThrustSound = "7db21833-9414-49ef-ae64-1a04fc4d1287"
+BumpSound = "4d8acaa1-e299-4ee4-916c-b6b88006d3e9"

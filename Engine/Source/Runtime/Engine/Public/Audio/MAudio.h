@@ -34,6 +34,9 @@ public: // Functions
     /** Stops every sound at once */
     void StopAll();
 
+    /** Holds the sound of Handle where it is, or lets it go on */
+    void SetPaused(FSoundHandle Handle, bool bPaused);
+
     /** Changes how loud the sound of Handle plays, from 0 to 1 */
     void SetVolume(FSoundHandle Handle, float Volume);
 
@@ -100,6 +103,9 @@ private: // Types
 
         /** True while it loops */
         bool bLoop = false;
+
+        /** True while it is held */
+        bool bPaused = false;
 
         /** Seconds since it started, for a sound without a device */
         float Elapsed = 0.0f;

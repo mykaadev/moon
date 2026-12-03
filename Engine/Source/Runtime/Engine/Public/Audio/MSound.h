@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
 
 // A sound read into memory: its samples, ready to play any number of times at once. The asset
@@ -52,4 +53,11 @@ private: // Variables
 
     /** How long the sound lasts, in seconds */
     float Duration = 0.0f;
+};
+
+// A reference to a sound holds a Sound asset
+template <>
+struct TAssetTypeName<MSound>
+{
+    static constexpr FStringView Name = "Sound";
 };

@@ -1,5 +1,6 @@
 #include "Game/MMoonMinerGame.h"
 
+#include "Audio/MSoundPlayer.h"
 #include "FMoonMinerTypes.h"
 #include "GameUI/MWidgetScreen.h"
 #include "Rocks/MRock.h"
@@ -14,7 +15,17 @@ void MMoonMinerGame::RegisterComponents(MComponentRegistry& Types)
 
 void MMoonMinerGame::OnStart(MApplication& Application)
 {
-    TResult<FMoonMinerContent> Loaded = FMoonMinerContents::Load(Application);
+    // The startup scene's view names the camera, the framing and the HUD's assets
+    GameWorld = &Application.GetWorld();
+    Prefabs = &Application.GetPrefabs();
+    Audio = &Application.GetAudio();
+    bool bFoundView = false;
+    GameWorld->Each<FMoonMinerViewComponent>([this, &bFoundView](MEntity, const FMoonMinerViewComponent& Found)
+    {
+        View = bFoundView ? View : Found;
+        bFoundView = true;
+    });
+    TResult<FMoonMinerContent> Loaded = bFoundView ? FMoonMinerContents::Load(Application.GetAssets(), View) : TResult<FMoonMinerContent>(MakeError("The startup scene needs an entity with a Moon Miner View."));
     if (Loaded.IsError())
     {
         FLog::Error(LogMoonMiner, "{}", Loaded.GetError().Message);
@@ -44,32 +55,22 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     }
 
     // The rules and the look run on the application's world, which steps them
-    GameWorld = &Application.GetWorld();
-    Prefabs = &Application.GetPrefabs();
     Run = &MMiningRun::AddSubsystems(*GameWorld, *Prefabs);
     GameWorld->AddSubsystem<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
-    GameWorld->AddSubsystem<MMoonMinerSounds>(ETickGroup::PostPhysics, Sounds);
     Look.Run = Run;
-    Sounds = {.Audio = &Application.GetAudio(), .Content = &Content.GetValue(), .Run = Run};
     Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
     if (Records == nullptr)
     {
         Records = &Application.GetSession().AddSubsystem<MMoonMinerRecords>(ETickGroup::PostPhysics);
     }
 
-    // The startup scene's view names the camera and the framing; without a scene, the game makes its own camera
-    GameWorld->Each<FMoonMinerViewComponent>(
-        [this](MEntity, FMoonMinerViewComponent& View)
-        {
-            const MEntity Camera = View.Camera.Resolve(*GameWorld);
-            if (!Look.Camera.IsValid() && Camera.IsValid() && Camera.Has<FCameraComponent>())
-            {
-                Look.Camera = Camera;
-                FlyingViewSize = View.FlyingViewSize;
-                TitleViewSize = View.TitleViewSize;
-                Look.SpeedZoom = View.SpeedZoom;
-            }
-        });
+    // Without a camera of its own in the scene, the game makes one
+    const MEntity Camera = View.Camera.Resolve(*GameWorld);
+    if (Camera.IsValid() && Camera.Has<FCameraComponent>())
+    {
+        Look.Camera = Camera;
+    }
+    Look.SpeedZoom = View.SpeedZoom;
     if (!Look.Camera.IsValid())
     {
         Look.Camera = GameWorld->CreateEntity("Camera");
@@ -182,7 +183,6 @@ void MMoonMinerGame::OnUpdate(MApplication& Application, float DeltaTime)
 
     FixedStepAlpha = Application.GetFixedStepAlpha();
     ElapsedTime += DeltaTime;
-    Look.ElapsedTime = ElapsedTime;
 }
 
 void MMoonMinerGame::OnRenderBackground(MRenderer& Renderer)
@@ -228,17 +228,11 @@ void MMoonMinerGame::OnShutdown(MApplication& Application)
 
 TResult<void> MMoonMinerGame::LoadScreens(MApplication& Application)
 {
-    // The HUD, the title and the game-over screen, as the startup data names them under [UI]
     TUniquePtr<MWidgetScreen>* const Targets[] = {&Screens.Hud, &Screens.Title, &Screens.GameOver};
-    static constexpr FStringView Keys[] = {"UI.Hud", "UI.Title", "UI.GameOver"};
+    const FAssetId Ids[] = {View.HudScreen, View.TitleScreen, View.GameOverScreen};
     for (int32 Index = 0; Index < 3; ++Index)
     {
-        const TResult<FAssetId> Id = Application.GetStartupData()->GetAssetId(Keys[Index]);
-        if (Id.IsError())
-        {
-            return Id.GetError();
-        }
-        TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetAssets(), Id.GetValue());
+        TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetAssets(), Ids[Index]);
         if (Loaded.IsError())
         {
             return Loaded.GetError();
@@ -250,12 +244,7 @@ TResult<void> MMoonMinerGame::LoadScreens(MApplication& Application)
 
 TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
 {
-    const TResult<FAssetId> ActionsId = Application.GetStartupData()->GetAssetId("Input.Actions");
-    if (ActionsId.IsError())
-    {
-        return ActionsId.GetError();
-    }
-    if (const TResult<void> Added = Application.AddInputActions(ActionsId.GetValue()); Added.IsError())
+    if (const TResult<void> Added = Application.AddInputActions(View.InputActions); Added.IsError())
     {
         return Added.GetError();
     }
@@ -278,18 +267,21 @@ TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
 
 void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
 {
-    // A run starting or ending is heard; only a played run makes sounds
-    if (NewState != State && Sounds.Audio != nullptr && NewState != EMoonMinerState::Title)
+    // Only a played run makes sounds, and its start and end are heard
+    if (MSoundPlayer* const Sounds = GameWorld->GetSubsystem<MSoundPlayer>())
     {
-        Sounds.Audio->Play(NewState == EMoonMinerState::Playing ? Content.GetValue().StartSound : Content.GetValue().OverSound, {.Volume = 0.6f, .Bus = "UI"});
+        Sounds->SetMuted(NewState != EMoonMinerState::Playing);
     }
-    Sounds.bEnabled = NewState == EMoonMinerState::Playing;
+    if (NewState != State && NewState != EMoonMinerState::Title && Audio != nullptr)
+    {
+        Audio->Play(NewState == EMoonMinerState::Playing ? Content->StartSound : Content->OverSound, {.Volume = 0.6f, .Bus = "UI"});
+    }
     Look.bCameraJump = Look.bCameraJump || (State == EMoonMinerState::Title) != (NewState == EMoonMinerState::Title);
     State = NewState;
     Look.bFollowShip = State != EMoonMinerState::Title;
     Look.bShowShip = State != EMoonMinerState::Title;
     Look.bShowFlame = State == EMoonMinerState::Playing;
-    Look.ViewSize = State == EMoonMinerState::Title ? TitleViewSize : FlyingViewSize;
+    Look.ViewSize = State == EMoonMinerState::Title ? View.TitleViewSize : View.FlyingViewSize;
     if (State == EMoonMinerState::Playing)
     {
         Input.DeactivateContext(MenuContext);
@@ -314,9 +306,6 @@ void MMoonMinerGame::ResetRun(uint64 Seed)
         FTransformComponent& Ship = Run->GetState().Ship.Get<FTransformComponent>();
         Ship.Local.Location = FTopDownPlane::FromPlane(ShipStart.GetValue(), Ship.Local.Location.Z);
     }
-    Sounds.CarriedOre = 0;
-    Sounds.BankedOre = 0;
-    Sounds.HitFlashTime = 0.0f;
     Look.ShipLook = Run->GetState().Ship.FindChild("Look");
     Look.Flame = Look.ShipLook.FindChild("Flame");
     Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;

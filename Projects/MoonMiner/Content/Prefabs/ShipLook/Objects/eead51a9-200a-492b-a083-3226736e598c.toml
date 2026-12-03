@@ -4,3 +4,6 @@ Name = "Flame"
 Format = 1
 Parent = "ed83d51d-5e2f-4023-ac62-f8051dd279cb"
 Prefab = "dda75f22-ddfb-46df-abd4-8122e64de03b"
+
+[Components.Transform]
+Local.Location = [-75.0, 0.0, 0.0]

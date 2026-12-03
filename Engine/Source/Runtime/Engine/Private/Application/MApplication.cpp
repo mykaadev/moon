@@ -13,6 +13,7 @@
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
 #include "Audio/MAudio.h"
+#include "Audio/MSoundPlayer.h"
 #include "FileSystem/Library/FPath.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
@@ -158,11 +159,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 #endif
     RegisterEngineComponents(Application->ComponentTypes);
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
-    Application->GameWorld = MWorld::Create();
-    Application->GameWorld->SetSession(&Application->Session);
-    Application->GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Application->Jobs.Get());
-    Application->GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
-    Application->GameWorld->AddSubsystem<MFlipbooks>(ETickGroup::Late, *Application->Assets);
+    Application->ResetWorld();
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
     if (Desc.StartupData.IsValid())
@@ -580,7 +577,17 @@ void MApplication::ResetWorld()
     GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs.Get());
     GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
     GameWorld->AddSubsystem<MFlipbooks>(ETickGroup::Late, *Assets);
+    GameWorld->AddSubsystem<MSoundPlayer>(ETickGroup::Late, *Audio, *Assets).SetPaused(!bWorldRunning);
     bWorldStepPending = false;
+}
+
+void MApplication::SetWorldRunning(bool bRunning)
+{
+    bWorldRunning = bRunning;
+    if (MSoundPlayer* const Sounds = GameWorld->GetSubsystem<MSoundPlayer>())
+    {
+        Sounds->SetPaused(!bRunning);
+    }
 }
 
 void MApplication::SetUserSetting(FStringView Name, FStringView Value)

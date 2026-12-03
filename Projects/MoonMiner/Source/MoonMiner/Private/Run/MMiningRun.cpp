@@ -285,11 +285,11 @@ void MMiningRun::RemoveRock(MEntity Rock)
     Rock.Destroy();
 }
 
-void MMiningRun::HitShip(MEntity Piece)
+bool MMiningRun::HitShip(MEntity Piece)
 {
     if (State.HitCooldownLeft > 0.0f)
     {
-        return;
+        return false;
     }
     const FVector2 Offset = FMiningRules::GetPosition(State.Ship) - FMiningRules::GetPosition(Piece);
     const FVector2 Normal = Offset.IsNearlyZero() ? FVector2{0.0f, 1.0f} : Offset.GetSafeNormal();
@@ -300,16 +300,19 @@ void MMiningRun::HitShip(MEntity Piece)
     State.Oxygen = FMath::Max(0.0f, State.Oxygen - DebrisHitOxygen);
     State.HitCooldownLeft = HitCooldown;
     State.HitFlashTime = HitFlashLength;
+    return true;
 }
 
-void MMiningRun::RefillAndBank(float DeltaTime)
+int32 MMiningRun::RefillAndBank(float DeltaTime)
 {
     State.Oxygen = FMath::Min(MaxOxygen, State.Oxygen + OxygenRefill * DeltaTime);
-    if (State.CarriedOre > 0)
+    const int32 Banked = State.CarriedOre;
+    if (Banked > 0)
     {
-        State.BankedOre += State.CarriedOre;
-        State.LastBankedOre = State.CarriedOre;
+        State.BankedOre += Banked;
+        State.LastBankedOre = Banked;
         State.CarriedOre = 0;
         State.BankFlashTime = BankFlashLength;
     }
+    return Banked;
 }

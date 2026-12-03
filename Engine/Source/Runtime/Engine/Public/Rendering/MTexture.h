@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
 
 // An image in GPU memory, ready to draw. The renderer creates textures; game code gets
@@ -41,4 +42,11 @@ private: // Variables
 
     /** Width and height, in pixels */
     FVector2 Size;
+};
+
+// A reference to a texture holds a Texture asset
+template <>
+struct TAssetTypeName<MTexture>
+{
+    static constexpr FStringView Name = "Texture";
 };

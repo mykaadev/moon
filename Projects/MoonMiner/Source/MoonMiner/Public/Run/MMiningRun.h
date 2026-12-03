@@ -100,11 +100,11 @@ public: // Functions
     /** Takes a rock that ran out of ore out of the run, and destroys it */
     void RemoveRock(MEntity Rock);
 
-    /** Lets Piece hit the ship, when the hit cooldown allows: it costs oxygen and pushes the two apart */
-    void HitShip(MEntity Piece);
+    /** Lets Piece hit the ship, when the hit cooldown allows: it costs oxygen and pushes the two apart. True when it hit */
+    bool HitShip(MEntity Piece);
 
-    /** Refills oxygen for DeltaTime seconds, and banks the ore in the ship */
-    void RefillAndBank(float DeltaTime);
+    /** Refills oxygen for DeltaTime seconds, and banks the ore in the ship; returns the ore banked */
+    int32 RefillAndBank(float DeltaTime);
 
 public: // Variables
     /** Half the width and height of the square world, in centimeters */

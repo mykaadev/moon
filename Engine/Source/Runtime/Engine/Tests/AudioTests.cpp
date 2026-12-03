@@ -1,6 +1,8 @@
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
 #include "Audio/Library/FAudioSpace.h"
+#include "Reflection/Library/FReflection.h"
+#include "Reflection/PropertyMarkers.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 
@@ -176,4 +178,50 @@ TEST_CASE("A sound follows its bus's volume, and a placed sound plays without a 
     Audio->SetPosition(Placed, {-300.0f, 0.0f});
     WaitUntilStopped(*Audio, Placed);
     CHECK_FALSE(Audio->IsPlaying(Placed));
+}
+
+TEST_CASE("A held sound waits where it is, and goes on to its end when let go")
+{
+    const FTestSoundFile File(0.03f);
+    const TSharedPtr<MSound> Sound(MSound::Load(File.Path).StealValue());
+    const TUniquePtr<MAudio> Audio = MAudio::Create();
+
+    const FSoundHandle Once = Audio->Play(Sound);
+    Audio->SetPaused(Once, true);
+    for (int32 Frame = 0; Frame < 10; ++Frame)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        Audio->Update(0.01f);
+    }
+    CHECK(Audio->IsPlaying(Once));
+
+    Audio->SetPaused(Once, false);
+    WaitUntilStopped(*Audio, Once);
+    CHECK_FALSE(Audio->IsPlaying(Once));
+}
+
+// A behavior's sound, as a reference
+struct FAudioTestSounds final
+{
+    /** The sound */
+    MPROPERTY(EditAnywhere)
+    TAssetRef<MSound> Hit{};
+};
+
+TEST_CASE("A sound reference is saved as its asset id, and offers only sounds")
+{
+    const FStructInfo& Info = FReflection::GetStruct<FAudioTestSounds>();
+    REQUIRE(Info.Properties.Num() == 1);
+    const FPropertyInfo& Hit = Info.Properties[0];
+    CHECK(Hit.Kind == EPropertyKind::AssetId);
+    CHECK(Hit.AssetType == "Sound");
+
+    FAudioTestSounds Sounds;
+    Sounds.Hit.Id = FAssetId::New();
+    const FString Text = Hit.ToText(&Sounds.Hit);
+    CHECK(Text == Sounds.Hit.Id.ToString());
+    FAudioTestSounds Read;
+    REQUIRE(Hit.FromText(&Read.Hit, Text));
+    CHECK(Read.Hit == Sounds.Hit);
+    CHECK(static_cast<const void*>(&Read.Hit.Id) == static_cast<const void*>(&Read.Hit));
 }

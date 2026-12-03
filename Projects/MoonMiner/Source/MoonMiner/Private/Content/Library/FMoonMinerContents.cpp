@@ -1,117 +1,44 @@
 #include "Content/Library/FMoonMinerContents.h"
 
-
-#include "Application/MApplication.h"
 #include "Assets/MAssetManager.h"
 #include "Audio/MSound.h"
 #include "Rendering/MFont.h"
 #include "Rendering/MTexture.h"
+#include "Run/Components/MiningComponents.h"
 
-// Loads the entries of the startup data and collects every problem, so one run of the
-// game reports all of them
-class FMoonMinerContentLoader final
+TResult<FMoonMinerContent> FMoonMinerContents::Load(MAssetManager& Assets, const FMoonMinerViewComponent& View)
 {
-public: // Functions
-    /** Constructor */
-    FMoonMinerContentLoader(MAssetManager& InAssets, const MDataAsset& InData)
-        : Assets(InAssets), Data(InData)
+    TResult<TSharedPtr<MTexture>> Arrow = Assets.LoadTexture(View.Arrow.Id);
+    if (Arrow.IsError())
     {
+        return MakeError("The view's arrow: {}", Arrow.GetError().Message);
     }
+    FMoonMinerContent Content;
+    Content.Arrow = Arrow.GetValue();
 
-    /** The texture that the data names at Key, or empty after adding the problem */
-    [[nodiscard]] TSharedPtr<MTexture> LoadTexture(FStringView Key)
+    // One font, at three sizes
+    TSharedPtr<MFont>* const Fonts[] = {&Content.SmallFont, &Content.HudFont, &Content.TitleFont};
+    static constexpr float Sizes[] = {16.0f, 22.0f, 64.0f};
+    for (int32 Index = 0; Index < 3; ++Index)
     {
-        const TResult<FAssetId> Id = Data.GetAssetId(Key);
-        if (Id.IsError())
-        {
-            Problems.Add(Id.GetError().Message);
-            return nullptr;
-        }
-        TResult<TSharedPtr<MTexture>> Texture = Assets.LoadTexture(Id.GetValue());
-        if (Texture.IsError())
-        {
-            Problems.Add(FString::Format("{}: {}", Key, Texture.GetError().Message));
-            return nullptr;
-        }
-        return Texture.StealValue();
-    }
-
-    /** The sound that the data names at Key, or empty after adding the problem */
-    [[nodiscard]] TSharedPtr<MSound> LoadSound(FStringView Key)
-    {
-        const TResult<FAssetId> Id = Data.GetAssetId(Key);
-        if (Id.IsError())
-        {
-            Problems.Add(Id.GetError().Message);
-            return nullptr;
-        }
-        TResult<TSharedPtr<MSound>> Sound = Assets.LoadSound(Id.GetValue());
-        if (Sound.IsError())
-        {
-            Problems.Add(FString::Format("{}: {}", Key, Sound.GetError().Message));
-            return nullptr;
-        }
-        return Sound.StealValue();
-    }
-
-    /** The font that the data names at Key, at PixelHeight, or empty after adding the problem */
-    [[nodiscard]] TSharedPtr<MFont> LoadFont(FStringView Key, float PixelHeight)
-    {
-        const TResult<FAssetId> Id = Data.GetAssetId(Key);
-        if (Id.IsError())
-        {
-            Problems.Add(Id.GetError().Message);
-            return nullptr;
-        }
-        TResult<TSharedPtr<MFont>> Font = Assets.LoadFont(Id.GetValue(), PixelHeight);
+        TResult<TSharedPtr<MFont>> Font = Assets.LoadFont(View.Font.Id, Sizes[Index]);
         if (Font.IsError())
         {
-            Problems.Add(FString::Format("{}: {}", Key, Font.GetError().Message));
-            return nullptr;
+            return MakeError("The view's font: {}", Font.GetError().Message);
         }
-        return Font.StealValue();
+        *Fonts[Index] = Font.GetValue();
     }
 
-    /** Every problem so far */
-    [[nodiscard]] const TArray<FString>& GetProblems() const { return Problems; }
-
-private: // Variables
-    /** Loads the assets */
-    MAssetManager& Assets;
-
-    /** The startup data */
-    const MDataAsset& Data;
-
-    /** Every problem so far */
-    TArray<FString> Problems;
-};
-
-TResult<FMoonMinerContent> FMoonMinerContents::Load(MApplication& Application)
-{
-    const MDataAsset* const Data = Application.GetStartupData();
-    if (Data == nullptr)
+    TSharedPtr<MSound>* const Sounds[] = {&Content.StartSound, &Content.OverSound};
+    const FAssetId SoundIds[] = {View.StartSound.Id, View.OverSound.Id};
+    for (int32 Index = 0; Index < 2; ++Index)
     {
-        return MakeError("The project has no StartupData. Set StartupData in MoonMiner.project to the id of Content/GameData.toml.");
-    }
-
-    FMoonMinerContentLoader Loader(Application.GetAssets(), *Data);
-    FMoonMinerContent Content;
-    Content.Arrow = Loader.LoadTexture("Sprites.Arrow");
-    Content.SmallFont = Loader.LoadFont("Fonts.Hud", 16.0f);
-    Content.HudFont = Loader.LoadFont("Fonts.Hud", 22.0f);
-    Content.TitleFont = Loader.LoadFont("Fonts.Hud", 64.0f);
-    Content.ThrustSound = Loader.LoadSound("Sounds.Thrust");
-    Content.LaserSound = Loader.LoadSound("Sounds.Laser");
-    Content.OreSound = Loader.LoadSound("Sounds.Ore");
-    Content.BankSound = Loader.LoadSound("Sounds.Bank");
-    Content.HitSound = Loader.LoadSound("Sounds.Hit");
-    Content.BumpSound = Loader.LoadSound("Sounds.Bump");
-    Content.StartSound = Loader.LoadSound("Sounds.Start");
-    Content.OverSound = Loader.LoadSound("Sounds.Over");
-
-    if (!Loader.GetProblems().IsEmpty())
-    {
-        return MakeError("Cannot load the content of Moon Miner:\n{}", FString::Join(Loader.GetProblems(), "\n"));
+        TResult<TSharedPtr<MSound>> Sound = Assets.LoadSound(SoundIds[Index]);
+        if (Sound.IsError())
+        {
+            return MakeError("The view's sounds: {}", Sound.GetError().Message);
+        }
+        *Sounds[Index] = Sound.GetValue();
     }
     return Content;
 }

@@ -65,6 +65,4 @@ struct FMoonMinerLookState final
     FTweenHandle BasePulse{};
     FVector2 BaseRestSize{};
 
-    /** Seconds since the game started, for flickering and turning */
-    float ElapsedTime = 0.0f;
 };

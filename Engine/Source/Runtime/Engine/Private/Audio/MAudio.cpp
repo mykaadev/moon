@@ -185,6 +185,29 @@ void MAudio::Stop(FSoundHandle Handle)
     }
 }
 
+void MAudio::SetPaused(FSoundHandle Handle, bool bPaused)
+{
+    for (FVoice& Voice : Voices)
+    {
+        if (Voice.Id != Handle.Id || Voice.bPaused == bPaused)
+        {
+            continue;
+        }
+        Voice.bPaused = bPaused;
+
+        // A stream taken off the device keeps what it has queued until it goes back on
+        if (Voice.Stream != nullptr && bPaused)
+        {
+            SDL_UnbindAudioStream(Voice.Stream);
+        }
+        else if (Voice.Stream != nullptr)
+        {
+            SDL_BindAudioStream(Device, Voice.Stream);
+        }
+        return;
+    }
+}
+
 void MAudio::StopAll()
 {
     for (FVoice& Voice : Voices)
@@ -241,6 +264,10 @@ void MAudio::Update(float DeltaTime)
     for (int32 Index = Voices.Num() - 1; Index >= 0; --Index)
     {
         FVoice& Voice = Voices[Index];
+        if (Voice.bPaused)
+        {
+            continue;
+        }
         Voice.Elapsed += DeltaTime;
         bool bFinished = false;
         if (Voice.Stream != nullptr)

@@ -78,8 +78,8 @@ public: // Functions
     /** The project's prefabs: scenes read their instances through it, and a game places prefabs with Instantiate */
     [[nodiscard]] class MPrefabLibrary& GetPrefabs() { return *Prefabs; }
 
-    /** Stops or resumes stepping the game's world; the client's own callbacks still run. An editor pauses a game this way */
-    void SetWorldRunning(bool bRunning) { bWorldRunning = bRunning; }
+    /** Stops or resumes stepping the game's world, and holds its sounds while it stops; the client's own callbacks still run. An editor pauses a game this way */
+    void SetWorldRunning(bool bRunning);
 
     /** True while the application steps the game's world */
     [[nodiscard]] bool IsWorldRunning() const { return bWorldRunning; }

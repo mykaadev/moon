@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Audio/MSound.h"
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
@@ -7,13 +8,21 @@
 class MDebris final : public MBehavior
 {
 public: // Functions
-    /** Finds the run, and listens for touches */
+    /** Finds the run and the world's sounds, and listens for touches */
     void OnSetup() override;
 
     /** Wraps the piece around the world edge, and hits the ship while it still touches it */
     void OnFixedUpdate(float FixedDeltaTime) override;
 
+public: // Variables
+    /** Hitting the ship */
+    MPROPERTY(EditAnywhere, Category("Sounds"))
+    TAssetRef<MSound> HitSound{};
+
 private:
+    /** Hits the ship, with its sound, when the cooldown allows */
+    void Hit();
+
     /** Hits the ship when the piece begins to touch it */
     void OnTouchBegin(const struct FTouch2D& Touch);
 
@@ -26,4 +35,7 @@ private: // Variables
 
     /** True while the piece touches the ship */
     bool bTouchingShip = false;
+
+    /** The world's sounds, or null in a world without them */
+    class MSoundPlayer* Sounds = nullptr;
 };

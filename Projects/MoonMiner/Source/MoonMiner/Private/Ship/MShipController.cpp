@@ -1,5 +1,6 @@
 #include "Ship/MShipController.h"
 
+#include "Audio/MSoundPlayer.h"
 #include "Input/MInput.h"
 #include "Physics2D/Components/Physics2DComponents.h"
 #include "Run/Library/FMiningRules.h"
@@ -9,6 +10,8 @@ void MShipController::OnSetup()
 {
     Run = GetWorld().GetSubsystem<MMiningRun>();
     Input = GetWorld().GetSubsystem<MInput>();
+    Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
+    GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MShipController::OnTouchBegin);
     if (Input != nullptr)
     {
         TurnAction = Input->FindAction("Turn");
@@ -22,6 +25,11 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
 {
     if (Run == nullptr || !Run->IsActive())
     {
+        bThrusting = false;
+        if (Sounds != nullptr)
+        {
+            Sounds->SetLooping(ThrustLoop, ThrustSound, false);
+        }
         return;
     }
     if (bReadsInput && Input != nullptr)
@@ -33,6 +41,10 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
     FBody2DComponent& Body = GetEntity().Get<FBody2DComponent>();
     Body.AngularVelocity = FMath::Clamp(Controls.Turn, -1.0f, 1.0f) * TurnRate;
     bThrusting = Controls.bThrust;
+    if (Sounds != nullptr)
+    {
+        Sounds->SetLooping(ThrustLoop, ThrustSound, bThrusting, {.Volume = 0.45f});
+    }
     if (Controls.bThrust)
     {
         Body.Velocity += FVector2::FromAngle(FMiningRules::GetAngle(GetEntity())) * (Thrust * FixedDeltaTime);
@@ -52,4 +64,23 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
     {
         Body.Velocity *= TopSpeed / Speed;
     }
+}
+
+void MShipController::OnDisable()
+{
+    if (Sounds != nullptr)
+    {
+        Sounds->SetLooping(ThrustLoop, ThrustSound, false);
+    }
+}
+
+void MShipController::OnTouchBegin(const FTouch2D& Touch)
+{
+    const FCollider2DComponent* const Collider = Touch.Other.Find<FCollider2DComponent>();
+    if (Sounds == nullptr || Run == nullptr || !Run->IsActive() || (Collider != nullptr && Collider->bSensor))
+    {
+        return;
+    }
+    const float Speed = GetEntity().Get<FBody2DComponent>().Velocity.Length();
+    Sounds->Play(BumpSound, {.Volume = FMath::Clamp(Speed / 600.0f, 0.25f, 1.0f) * 0.8f, .Position = Touch.Point});
 }

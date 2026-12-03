@@ -24,7 +24,6 @@
 #include "Game/GameTypes.h"
 #include "Look/MMoonMinerLook.h"
 #include "Records/MMoonMinerRecords.h"
-#include "Sounds/MMoonMinerSounds.h"
 
 // Moon Miner: mine moon rocks, dodge debris, and bring the ore home before the oxygen runs
 // out. The rules live in MMiningRun on the application's world; this class turns actions into
@@ -56,10 +55,10 @@ public: // Functions
     //~ End MApplicationClient
 
 private:
-    /** Adds the actions that the startup data names, and finds the ones the game reads */
+    /** Adds the actions that the view names, and checks that the game's are there */
     TResult<void> SetUpInput(MApplication& Application);
 
-    /** Loads the HUD, the title and the game-over screens that the startup data names */
+    /** Loads the HUD, the title and the game-over screens that the view names */
     TResult<void> LoadScreens(MApplication& Application);
 
     /** Shows another screen, and turns on the input context that it reads */
@@ -105,9 +104,11 @@ private:
 #endif
 
 private: // Variables
-    /** World that the shorter side of the window shows during a run and on the title screen, in centimeters; the scene's view sets them */
-    float FlyingViewSize = 1500.0f;
-    float TitleViewSize = 3200.0f;
+    /** How the startup scene frames the game, and the HUD's assets */
+    FMoonMinerViewComponent View;
+
+    /** Plays the start and game-over sounds */
+    MAudio* Audio = nullptr;
 
     /** How far inside the world's edge a ship started by Play from Here stays, in centimeters */
     static constexpr float ShipStartMargin = 50.0f;
@@ -172,9 +173,6 @@ private: // Variables
 
     /** What the look behavior follows */
     FMoonMinerLookState Look;
-
-    /** What the sound behavior follows */
-    FMoonMinerSoundState Sounds;
 
     /** Which screen the game shows */
     EMoonMinerState State = EMoonMinerState::Title;
