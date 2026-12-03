@@ -2,6 +2,10 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-03 | The 3D renderer is our own on Vulkan 1.3+ (volk, VMA), replacing SDL_GPU; SDL3 keeps windows, input and sound | exact GPU timings per pass, bindless, async compute, mesh shaders and ray tracing, which SDL_GPU leaves out |
+| 2026-12-03 | Light in physical units: lux, nits, camera exposure in EV100, auto exposure; SDR output for now | day, night and indoors look right together, and values can be checked against the real world |
+| 2026-12-03 | Clouds are volumes you can fly through and above | the space sample climbs from the ground through the clouds into orbit |
+| 2026-12-03 | The 3D sample is a ship in a small star system at real scale: positions in double precision, drawing relative to the camera | it tests the sky, the clouds, the light and the performance at every scale in one flight |
 | 2026-12-03 | Skies, light and weather are a module of their own, Atmosphere, with a showcase world, built after the 3D renderer and before the 3D sample | one place for everything a sky needs, which every 3D game can take or leave |
 | 2026-12-03 | 3D comes before the editor tools: the renderer and Box3D physics, then Atmosphere, then a 3D sample | the samples are the benchmark; 3D is where the engine must prove it handles thousands of things |
 | 2026-12-03 | Every sample has a benchmark mode: thousands of entities, scripted, measured, runnable without a window | the samples test and measure the engine, which is why the world is an entity-component system |
@@ -26,7 +30,7 @@
 | 2026-12-01 | The transform is the truth; physics takes changes before each step and writes results after | one place to put an entity |
 | 2026-12-01 | Physics runs in its own tick group, between `PrePhysics` and `PostPhysics`, in centimeters and degrees outside | gameplay steers before and reacts after; one unit conversion at one boundary |
 | 2026-12-01 | Gravity is a scene setting, zero by default | a top-down scene has none |
-| 2026-12-01 | The 3D renderer is Moon's own on SDL_GPU; shaders in Slang, compiled offline | SDL_GPU covers Vulkan, Direct3D 12 and Metal; the renderer above it is the part worth building |
+| 2026-12-01 | (Replaced 2026-12-03 by Vulkan) The 3D renderer is Moon's own on SDL_GPU; shaders in Slang, compiled offline | SDL_GPU covers Vulkan, Direct3D 12 and Metal; the renderer above it is the part worth building |
 | 2026-12-01 | One UI library, Dear ImGui under `SUI`, for tools and games | one library to learn; what players need grows in the layer |
 | 2026-12-01 | No live C++ reload: rebuild, then a fast restart into the same scene; Lua later | patching running machine code is fragile |
 | 2026-12-01 | Windows builds use GCC with MinGW-w64 | only GCC has C++26 reflection |

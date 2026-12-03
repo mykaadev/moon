@@ -63,46 +63,49 @@ Game first: the engine grows out of Moon Miner, and Moon Miner grows until it us
 
 ### Phase 5: 3D renderer and 3D physics
 
-The engine draws and simulates in 3D, for thousands of things at once.
+The engine draws and simulates in 3D, for thousands of things at once and at the size of planets, and measures every pass on the GPU.
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 5.1 | One renderer on SDL_GPU (Vulkan, Direct3D 12, Metal): sprites, text and the UI move onto it | 4.5 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 5.2 | Shaders in Slang, compiled when building | 5.1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| 5.3 | Static meshes from glTF, a lit material (color, texture), a sun and ambient light, depth | 5.2 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 5.4 | Instanced drawing and culling for thousands of meshes | 5.3 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| 5.5 | 3D physics on Box3D: bodies, colliders, touch events, in its own module | 4.4 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 5.6 | The 3D editor view: perspective navigation, 3D gizmos, picking meshes | 5.3 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
-| 5.7 | Shadows and post-processing | 5.4 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| 5.1 | Our own Vulkan renderer (volk, VMA): frames in flight, GPU timings of every pass in Insights, debug labels; sprites, text and the UI move onto it | 4.5 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 5.2 | Shaders in Slang, compiled to SPIR-V when building, reloaded while running | 5.1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| 5.3 | Light in physical units: lux and nits, a camera with exposure (EV100), auto exposure, AgX and PBR Neutral tonemapping, SDR output | 5.2 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 5.4 | Static meshes from glTF, physically based materials, a sun and ambient light, depth | 5.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 5.5 | Bindless resources, indirect and instanced drawing, GPU culling, for thousands of meshes | 5.4 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| 5.6 | Large worlds: positions in double precision, drawing relative to the camera, reversed depth | 5.4 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 5.7 | 3D physics on Box3D, in its own module: bodies, colliders, touch events, in large worlds | 5.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 5.8 | The 3D editor view: perspective navigation, 3D gizmos, picking meshes | 5.4 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| 5.9 | Shadows from the sun over long distances, bloom | 5.5 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| 5.10 | Tools to test light: false-color exposure, a brightness probe in nits and EV, a reference scene, golden-image tests | 5.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 
 ### Phase 6: Atmosphere
 
-A module of its own for skies, light and weather, and a small showcase world: a valley with rocks, trees and water, seen through a whole day and every kind of weather. It also runs as a benchmark, at each quality level.
+A module of its own for skies, light and weather, and a small showcase world: a valley with rocks, trees and water, seen through a whole day and every kind of weather, from the ground, from inside the clouds and from orbit. It also runs as a benchmark, at each quality level.
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 6.1 | Time of day, date and place: the sun and the moon move across the sky, the moon has its phases | 5.3 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 6.2 | A physical sky: light scattered by air, haze and ozone, sunrise and sunset colors, from tables computed on the GPU | 6.1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| 6.1 | Time of day, date and place: the sun and the moon move across the sky, the moon has its phases | 5.4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 6.2 | A physical sky, from the ground to orbit: light scattered by air, haze and ozone, sunrise and sunset colors, from tables computed on the GPU | 6.1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | 6.3 | The sky lights the world: sun and moon lights take their color from the air, the sky gives ambient light | 6.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | 6.4 | Night: stars, the Milky Way, the moon's disc | 6.1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| 6.5 | Distance haze and height fog | 6.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| 6.6 | Clouds: a cheap layer, and volumetric clouds with their shadows on the ground | 6.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| 6.5 | Distance haze, height fog, and light shafts in a grid of fog cells | 6.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| 6.6 | Volumetric clouds you can fly through and above, with their shadows on the ground; a cheap cloud layer for low quality | 6.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | 6.7 | Weather: clear, cloudy, overcast, fog, rain, storm, snow, with smooth changes; wind; rain and snow falling; wet and snowy ground; lightning | 6.6 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6.8 | Planets and presets as assets: Earth-like, thin and red, no air at all | 6.2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 6.9 | The editor: scrub the time of day, pick the weather, edit presets in Details; quality levels | 6.7 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| 6.9 | The editor: scrub the time of day, pick the weather, edit presets in Details; quality levels; views of the sky tables and the cloud and fog density | 6.7 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | 6.10 | The showcase world, with its benchmark mode | 6.9 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 
-### Phase 7: The 3D sample
+### Phase 7: The space sample
 
-A small 3D game beside Moon Miner: a moon rover collects crystals across a rocky surface and gets back to base before its battery runs out. Like Moon Miner, it is the example, the sandbox and the benchmark: thousands of rocks with bodies, drawn and simulated at once.
+A small star system at real scale: a sun and a few planets and moons, thousands of kilometers across. A ship takes off from one world, climbs through its clouds into orbit, crosses to another and lands. Like Moon Miner, it is the example, the sandbox and the benchmark, at every scale from the ground to between worlds.
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.1 | The rover: driving on uneven ground, a follow camera | 5.5 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| 7.2 | The run: crystals, battery, base, score, falling rocks | 7.1 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| 7.3 | Meshes, sounds, the HUD, and the moon's airless sky from Atmosphere | 7.2, 6.8 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| 7.4 | Benchmark mode: thousands of bodies and meshes, measured | 7.2 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| 7.5 | The material editor | 5.7 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 7.1 | Planets: terrain on a sphere whose detail rises as you come closer, heights and materials made from noise | 5.6 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 7.2 | The system: a sun, planets and moons on their orbits, asteroid belts, each world with its Atmosphere preset | 7.1, 6.8 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 7.3 | The ship: flight near the ground, climbing to orbit, cruising between worlds, landing; chase and cockpit cameras | 7.2, 5.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 7.4 | A reason to fly: carry crystals between worlds; the HUD, sounds | 7.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 7.5 | Benchmark mode: scripted flights through every scale, thousands of asteroids with bodies | 7.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 
 ### Phase 8: Editor
 
@@ -114,7 +117,7 @@ A small 3D game beside Moon Miner: a moon rover collects crystals across a rocky
 | 8.4 | Input actions editor with a live test | 1.5 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 8.5 | Import settings and reimport | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 8.6 | Reference viewer, from an index of references | 1.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.7 | Curve editor, tilemap editor, HUD designer, data asset editor | 1.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 8.7 | Curve editor, tilemap editor, HUD designer, data asset editor, material editor | 1.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 8.8 | Menu extension points, background tasks with progress | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 
 ### Phase 9: Ship and automate
