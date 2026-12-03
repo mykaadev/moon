@@ -69,7 +69,7 @@ public: // Functions
     static void SetBehaviorEnabled(FDetailsData& Data, class MEditor& Editor, const struct FDetailsComponentView& Block, bool bEnabled);
 
     /** Folds a component's properties, or shows them */
-    static void ToggleFolded(FDetailsData& Data, FStringView TypeName);
+    static void ToggleFolded(FDetailsData& Data, FStringView Key);
 
     /** Removes the component TypeName from the entity of View */
     static void RemoveComponent(class MEditor& Editor, const FDetailsComponentView& View);

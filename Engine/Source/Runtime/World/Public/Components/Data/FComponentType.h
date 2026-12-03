@@ -20,6 +20,9 @@ struct FComponentType final
     /** Removes the component from Entity, when it has one */
     void (*Remove)(MEntity Entity) = nullptr;
 
+    /** For a behavior: true when Behavior is of exactly this type. Null for a component */
+    bool (*IsType)(const class MBehavior& Behavior) = nullptr;
+
     /** True for settings that each scene holds once, on its settings entity */
     bool bSceneSettings = false;
 

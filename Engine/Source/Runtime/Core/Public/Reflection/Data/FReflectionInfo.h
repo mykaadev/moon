@@ -56,6 +56,9 @@ public: // Variables
     /** What it holds */
     EPropertyKind Kind = EPropertyKind::Bool;
 
+    /** For an entity reference: the type of behavior the entity must have; null for any entity */
+    const struct FStructInfo& (*GetRequiredType)() = nullptr;
+
     /** The type it holds when Kind is Struct; null otherwise */
     const struct FStructInfo* Struct = nullptr;
 

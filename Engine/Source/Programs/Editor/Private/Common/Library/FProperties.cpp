@@ -5,6 +5,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Components/MComponentRegistry.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
 
@@ -37,6 +38,25 @@ public: // Functions
         }
         const bool bSearch = Context.Search.IsEmpty() || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive);
         return bSearch && (!Context.bChangedOnly || !IsUnchanged(Struct, Property, Object, Context.Base));
+    }
+
+    /** The entities an entity reference can pick: the world's authored ones that have the behavior it needs, if it needs one */
+    [[nodiscard]] static TArray<MEntity> GetEntityChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context)
+    {
+        TArray<MEntity> Choices;
+        if (Context.World == nullptr)
+        {
+            return Choices;
+        }
+        const FComponentType* const Required = Property.GetRequiredType != nullptr && Context.Types != nullptr ? Context.Types->Find(Property.GetRequiredType().Name) : nullptr;
+        for (const MEntity Candidate : Context.World->GetAuthoredEntities())
+        {
+            if (Required == nullptr || Required->Find(Candidate) != nullptr)
+            {
+                Choices.Add(Candidate);
+            }
+        }
+        return Choices;
     }
 
     /** A read-only value as text: an enum by its value's name, an entity by its name, anything else as it is saved */
@@ -240,13 +260,10 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
         View.Tooltip = View.bMissing ? FString("No entity of this world has this id") : FString("An entity, kept by its id, so it survives renames, saving and Play");
         View.Choices.Add(FString("None"));
         View.Chosen = Reference.IsSet() ? IndexNone : 0;
-        if (Context.World != nullptr)
+        for (const MEntity Candidate : FPropertiesSteps::GetEntityChoices(Property, Context))
         {
-            for (const MEntity Candidate : Context.World->GetAuthoredEntities())
-            {
-                View.Chosen = Candidate == Entity ? View.Choices.Num() : View.Chosen;
-                View.Choices.Add(FString::Format("{}##{}", Candidate.GetName(), Candidate.GetNumber()));
-            }
+            View.Chosen = Candidate == Entity ? View.Choices.Num() : View.Chosen;
+            View.Choices.Add(FString::Format("{}##{}", Candidate.GetName(), Candidate.GetNumber()));
         }
     }
     return View;
@@ -301,9 +318,9 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
     if (Property.Kind == EPropertyKind::EntityRef)
     {
         FEntityRef Picked;
-        if (Index > 0 && Context.World != nullptr)
+        if (Index > 0)
         {
-            const TArray<MEntity> Entities = Context.World->GetAuthoredEntities();
+            const TArray<MEntity> Entities = FPropertiesSteps::GetEntityChoices(Property, Context);
             if (Index - 1 < Entities.Num())
             {
                 Picked = FEntityRef::To(Entities[Index - 1]);

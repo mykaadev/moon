@@ -102,6 +102,9 @@ struct FPropertyGridContext final
     /** The world of the drawn object, for entity references, or null */
     class MWorld* World = nullptr;
 
+    /** The registered types, to offer only the entities that have the behavior a reference needs; null offers every entity */
+    const class MComponentRegistry* Types = nullptr;
+
     /** Only the properties whose names hold this text, or every one when empty */
     FStringView Search{};
 

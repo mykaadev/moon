@@ -5,6 +5,8 @@
 #include "World/FEntityRef.h"
 #include "Scenes/Library/FScene.h"
 
+#include "World/TBehaviorRef.h"
+
 #include <doctest/doctest.h>
 
 // A scene folder in a temporary directory, deleted at the end of the test
@@ -243,4 +245,71 @@ TEST_CASE("A scene saves an entity's behaviors with their variables, in the enti
     SpinnerType->Remove(LoadedMoon);
     CHECK(LoadedMoon.FindBehavior<MSceneTestSpinner>() == nullptr);
     CHECK(LoadedMoon.GetBehaviors().Num() == 1);
+}
+
+TEST_CASE("A scene saves two behaviors of one type apart, and reads them back in their order")
+{
+    MComponentRegistry Types;
+    Types.Register<MSceneTestSpinner>();
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Moon = World->CreateEntity("Moon");
+    Moon.SetId(FEntityId::New());
+    Moon.AddBehavior<MSceneTestSpinner>().Speed = 10.0f;
+    Moon.AddBehavior<MSceneTestSpinner>().Speed = 20.0f;
+
+    const FString Text = FScene::WriteObject(Moon, Types);
+    CHECK(Text.Contains("[Components.SceneTestSpinner]\nSpeed = 10.0\n"));
+    CHECK(Text.Contains("[Components.SceneTestSpinner-2]\nSpeed = 20.0\n"));
+
+    TUniquePtr<MWorld> Loaded = MWorld::Create();
+    const FString Texts[] = {Text};
+    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Types, Texts);
+    REQUIRE(Read.IsOk());
+    const TArray<MBehavior*> Behaviors = (*Read)[0].GetBehaviors();
+    REQUIRE(Behaviors.Num() == 2);
+    CHECK(dynamic_cast<MSceneTestSpinner*>(Behaviors[0])->Speed == 10.0f);
+    CHECK(dynamic_cast<MSceneTestSpinner*>(Behaviors[1])->Speed == 20.0f);
+    CHECK(FScene::WriteObject((*Read)[0], Types) == Text);
+}
+
+// A behavior that points at another entity's spinner
+class MSceneTestTurret final : public MBehavior
+{
+public: // Variables
+    /** The spinner it follows */
+    MPROPERTY(EditAnywhere)
+    TBehaviorRef<MSceneTestSpinner> Follows;
+};
+
+TEST_CASE("A reference to a behavior is saved as its entity's id and finds the behavior again")
+{
+    MComponentRegistry Types;
+    Types.Register<MSceneTestSpinner>();
+    Types.Register<MSceneTestTurret>();
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Moon = World->CreateEntity("Moon");
+    Moon.SetId(FEntityId::New());
+    Moon.AddBehavior<MSceneTestSpinner>().Speed = 15.0f;
+    const MEntity Base = World->CreateEntity("Base");
+    Base.SetId(FEntityId::New());
+    MSceneTestTurret& Turret = Base.AddBehavior<MSceneTestTurret>();
+    Turret.Follows = TBehaviorRef<MSceneTestSpinner>::To(Moon);
+    REQUIRE(Turret.Follows.Resolve(*World) != nullptr);
+    CHECK(Turret.Follows.Resolve(*World)->Speed == 15.0f);
+
+    // Read into another world, it finds the spinner there, not the one it found before
+    const FString Text = FScene::WriteObject(Base, Types);
+    CHECK(Text.Contains(FString::Format("Follows = \"{}\"", Moon.GetId().ToString())));
+    TUniquePtr<MWorld> Loaded = MWorld::Create();
+    const FString Texts[] = {FScene::WriteObject(Moon, Types), Text};
+    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Types, Texts);
+    REQUIRE(Read.IsOk());
+    const MSceneTestTurret* const LoadedTurret = (*Read)[1].FindBehavior<MSceneTestTurret>();
+    REQUIRE(LoadedTurret != nullptr);
+    CHECK(LoadedTurret->Follows.Resolve(*Loaded) == (*Read)[0].FindBehavior<MSceneTestSpinner>());
+
+    // Once the spinner goes, it finds nothing
+    Moon.RemoveBehavior(*Moon.FindBehavior<MSceneTestSpinner>());
+    CHECK(Turret.Follows.Resolve(*World) == nullptr);
+    CHECK(Types.Find("MSceneTestTurret")->Struct->Properties[1].GetRequiredType != nullptr);
 }

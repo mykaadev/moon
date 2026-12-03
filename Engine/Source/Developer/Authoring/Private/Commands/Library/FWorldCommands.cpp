@@ -203,21 +203,14 @@ public: // Functions
         const MEntity Copy = GetWorld().CreateEntity(Name);
         GetTransactions().Created(Copy);
         Copy.SetId(FEntityId::New());
-        for (const FComponentType& Type : Context.Types->GetTypes())
+        for (const FComponentPart& From : Context.Types->GetParts(Source))
         {
-            const void* const From = Type.Find(Source);
-            if (From == nullptr)
+            if (const TOptional<FComponentPart> To = Context.Types->FindOrAddPart(Copy, From.Key))
             {
-                continue;
-            }
-            if (Type.Find(Copy) == nullptr)
-            {
-                Type.Add(Copy);
-            }
-            void* const To = Type.Find(Copy);
-            for (const FPropertyInfo& Property : Type.Struct->Properties)
-            {
-                FReflection::Copy(Property, To, From);
+                for (const FPropertyInfo& Property : From.Type->Struct->Properties)
+                {
+                    FReflection::Copy(Property, To->Object, From.Object);
+                }
             }
         }
         Copy.Get<FNameComponent>().Name = Name;
@@ -235,11 +228,11 @@ public: // Functions
             [this, &Lines](MEntity Entity, FNameComponent&)
             {
                 TArray<FString> Components;
-                for (const FComponentType& Type : Context.Types->GetTypes())
+                for (const FComponentPart& Part : Context.Types->GetParts(Entity))
                 {
-                    if (Type.Find(Entity) != nullptr && Type.Struct != &FReflection::GetStruct<FNameComponent>())
+                    if (Part.Type->Struct != &FReflection::GetStruct<FNameComponent>())
                     {
-                        Components.Add(Type.Struct->DisplayName);
+                        Components.Add(MComponentRegistry::GetDisplayName(Part));
                     }
                 }
                 FString Line = FString::Format("{} (#{}) \xC2\xB7 {} \xC2\xB7 {}", Entity.GetName(), Entity.GetNumber(), Entity.GetId().IsValid() ? Entity.GetId().ToString() : FString("no id"), Components.IsEmpty() ? FString("no components") : FString::Join(Components, ", "));
@@ -550,19 +543,21 @@ public: // Functions
         {
             return Entity.GetError();
         }
-        const FComponentType* const Type = FWorldCommands::FindComponentType(*Context.Types, *Arguments.Find("component"));
+        // A behavior can be added again; a part is removed by its key, such as Spinner-2
+        const FString& Name = *Arguments.Find("component");
+        const TOptional<FComponentPart> Part = Context.Types->FindPart(*Entity, Name);
+        const FComponentType* const Type = Part.IsSet() ? Part->Type : Context.Types->FindPartType(Name);
         if (Type == nullptr)
         {
-            return MakeError("No registered component is named '{}'.", *Arguments.Find("component"));
+            return MakeError("No registered component is named '{}'.", Name);
         }
-        const bool bHas = Type->Find(*Entity) != nullptr;
-        if (bAdd && bHas)
+        if (bAdd && Part.IsSet() && !Type->bBehavior)
         {
             return MakeError("'{}' has a {} component already.", Entity->GetName(), Type->Struct->DisplayName);
         }
-        if (!bAdd && !bHas)
+        if (!bAdd && !Part.IsSet())
         {
-            return MakeError("'{}' has no {} component.", Entity->GetName(), Type->Struct->DisplayName);
+            return MakeError("'{}' has no {} component.", Entity->GetName(), Name);
         }
         if (!bAdd && Type->Struct == &FReflection::GetStruct<FNameComponent>())
         {
@@ -577,9 +572,9 @@ public: // Functions
         if (const FPrefabLinkComponent* const Link = Entity->Find<FPrefabLinkComponent>(); !bAdd && Link != nullptr && Context.Prefabs != nullptr)
         {
             const MEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
-            if (Base.IsValid() && Type->Find(Base) != nullptr)
+            if (Base.IsValid() && Context.Types->FindPart(Base, Part->Key).IsSet())
             {
-                return MakeError("{} comes from the prefab of '{}': remove it in the prefab, or unpack the instance first with prefab.unpack.", Type->Struct->DisplayName, Entity->GetName());
+                return MakeError("{} comes from the prefab of '{}': remove it in the prefab, or unpack the instance first with prefab.unpack.", MComponentRegistry::GetDisplayName(*Part), Entity->GetName());
             }
         }
         GetTransactions().Modify(*Entity);
@@ -589,10 +584,10 @@ public: // Functions
         }
         else
         {
-            Type->Remove(*Entity);
+            MComponentRegistry::RemovePart(*Entity, *Part);
         }
         GetWorld().RefreshTransforms();
-        const FString Message = bAdd ? FString::Format("Added {} to '{}'.", Type->Struct->DisplayName, Entity->GetName()) : FString::Format("Removed {} from '{}'.", Type->Struct->DisplayName, Entity->GetName());
+        const FString Message = bAdd ? FString::Format("Added {} to '{}'.", Type->Struct->DisplayName, Entity->GetName()) : FString::Format("Removed {} from '{}'.", MComponentRegistry::GetDisplayName(*Part), Entity->GetName());
         return FCommandResult{.Message = Message, .Entity = *Entity};
     }
 
@@ -942,19 +937,6 @@ FString FWorldCommands::GetReference(MEntity Entity)
     return Entity.GetWorld()->Find(Entity.GetName()) == Entity ? FString(Entity.GetName()) : FString::Format("#{}", Entity.GetNumber());
 }
 
-const FComponentType* FWorldCommands::FindComponentType(const MComponentRegistry& Types, FStringView Name)
-{
-    for (const FComponentType& Type : Types.GetTypes())
-    {
-        // Its type's name, its display name, or the key that object files use, such as FBody2DComponent, Body 2D or Body2D
-        if (Type.Struct->Name == Name || Type.Struct->DisplayName == Name || FScene::GetComponentKey(*Type.Struct) == Name)
-        {
-            return &Type;
-        }
-    }
-    return nullptr;
-}
-
 TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& Types, MEntity Entity, FStringView Path)
 {
     const TArray<FString> Names = FString(Path).Split(".");
@@ -962,19 +944,14 @@ TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& 
     {
         return MakeError("'{}' must name a component and a property, such as Sprite.Tint.", Path);
     }
-    const FComponentType* const Type = FindComponentType(Types, Names[0]);
-    if (Type == nullptr)
+    const TOptional<FComponentPart> Part = Types.FindPart(Entity, Names[0]);
+    if (!Part.IsSet())
     {
-        return MakeError("No registered component is named '{}'.", Names[0]);
-    }
-    void* Object = Type->Find(Entity);
-    if (Object == nullptr)
-    {
-        return MakeError("'{}' has no {} component.", Entity.GetName(), Type->Struct->DisplayName);
+        return Types.FindPartType(Names[0]) == nullptr ? MakeError("No registered component is named '{}'.", Names[0]) : MakeError("'{}' has no {} component.", Entity.GetName(), Names[0]);
     }
 
     // Each name after the component is a property; all but the last hold structs
-    FPropertyTarget Target{.Component = Type, .Owner = Type->Struct, .Object = Object};
+    FPropertyTarget Target{.Component = Part->Type, .Owner = Part->Type->Struct, .Object = Part->Object};
     for (int32 Index = 1; Index < Names.Num(); ++Index)
     {
         Target.Property = nullptr;

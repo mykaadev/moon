@@ -34,9 +34,6 @@ public: // Functions
     /** The property that Path names on Entity: a component, by its type name or its name for people, then property names, such as "Sprite.Tint" or "FTransformComponent.Local.Location" */
     [[nodiscard]] static TResult<FPropertyTarget> FindProperty(const class MComponentRegistry& Types, MEntity Entity, FStringView Path);
 
-    /** The component type that Name names: by its type name, its name for people, or its key in object files, such as "FBody2DComponent", "Body 2D" or "Body2D" */
-    [[nodiscard]] static const struct FComponentType* FindComponentType(const class MComponentRegistry& Types, FStringView Name);
-
     /** Base when no entity of World has that name, otherwise Base followed by the first number that makes it free, such as "Rock 2" */
     [[nodiscard]] static FString MakeUniqueName(MWorld& World, FStringView Base);
 

@@ -2,7 +2,9 @@
 #include "Reflection/Library/FReflection.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
+#include "Components/MComponentRegistry.h"
 #include "World/MBehavior.h"
+#include "World/TBehaviorRef.h"
 
 #include <doctest/doctest.h>
 
@@ -88,4 +90,37 @@ TEST_CASE("The property grid leaves out the property a panel shows elsewhere, su
     const TArray<FPropertyRowView> Shown = FProperties::BuildRows("Spin", Struct, &Spin, {.HiddenProperty = "bEnabled"});
     REQUIRE(Shown.Num() == 1);
     CHECK(Shown[0].Path == "Speed");
+}
+
+// A behavior that points at another entity's spin
+class MEditorTestFollower final : public MBehavior
+{
+public:
+    /** The spin it follows */
+    MPROPERTY(EditAnywhere)
+    TBehaviorRef<MEditorTestSpin> Follows;
+};
+
+TEST_CASE("A reference to a behavior offers only the entities that have one")
+{
+    MComponentRegistry Types;
+    Types.Register<MEditorTestSpin>();
+    Types.Register<MEditorTestFollower>();
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Wheel = World->CreateEntity("Wheel");
+    Wheel.SetId(FEntityId::New());
+    Wheel.AddBehavior<MEditorTestSpin>();
+    const MEntity Rock = World->CreateEntity("Rock");
+    Rock.SetId(FEntityId::New());
+    MEditorTestFollower& Follower = Rock.AddBehavior<MEditorTestFollower>();
+
+    const FPropertyGridContext Context{.World = World.Get(), .Types = &Types, .HiddenProperty = "bEnabled"};
+    const TArray<FPropertyRowView> Rows = FProperties::BuildRows("Follower", FReflection::GetStruct<MEditorTestFollower>(), &Follower, Context);
+    REQUIRE(Rows.Num() == 1);
+    const FPropertyPickerView Picker = FProperties::DescribePicker(Rows[0], Context);
+    REQUIRE(Picker.Choices.Num() == 2);
+    CHECK(Picker.Choices[1].StartsWith("Wheel"));
+
+    CHECK(FProperties::Pick(Rows[0], Context, 1, [] {}));
+    CHECK(Follower.Follows.Resolve(*World) == Wheel.FindBehavior<MEditorTestSpin>());
 }

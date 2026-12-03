@@ -63,45 +63,25 @@ public: // Functions
     [[nodiscard]] static FString WriteComponents(MEntity Entity, MEntity Base, const MComponentRegistry& Types, FStringView Prefix)
     {
         FString Text;
-        for (const FComponentType& Type : Types.GetTypes())
+        for (const FComponentPart& Part : Types.GetParts(Entity))
         {
-            if (!Type.bBehavior && Type.Struct != &FReflection::GetStruct<FNameComponent>())
+            if (Part.Type->Struct == &FReflection::GetStruct<FNameComponent>())
             {
-                WriteComponent(Text, Type, Entity, Base, Prefix);
+                continue;
             }
-        }
-        for (MBehavior* const Behavior : Entity.GetBehaviors())
-        {
-            for (const FComponentType& Type : Types.GetTypes())
+            const TOptional<FComponentPart> BasePart = Base.IsValid() ? Types.FindPart(Base, Part.Key) : TOptional<FComponentPart>();
+            if (!BasePart.IsSet())
             {
-                if (Type.bBehavior && Type.Find(Entity) == dynamic_cast<void*>(Behavior))
-                {
-                    WriteComponent(Text, Type, Entity, Base, Prefix);
-                }
+                Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, Part.Key, FPropertyText::Write(*Part.Type->Struct, Part.Object)));
+                continue;
+            }
+            const FString Differences = FPropertyText::WriteDifferences(*Part.Type->Struct, Part.Object, BasePart->Object);
+            if (!Differences.IsEmpty())
+            {
+                Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, Part.Key, Differences));
             }
         }
         return Text;
-    }
-
-    /** Appends to Text the table of Entity's component of Type, when it has one: with a Base, only what differs from it */
-    static void WriteComponent(FString& Text, const FComponentType& Type, MEntity Entity, MEntity Base, FStringView Prefix)
-    {
-        const void* const Component = Type.Find(Entity);
-        if (Component == nullptr)
-        {
-            return;
-        }
-        const void* const BaseComponent = Base.IsValid() ? Type.Find(Base) : nullptr;
-        if (BaseComponent == nullptr)
-        {
-            Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, FScene::GetComponentKey(*Type.Struct), FPropertyText::Write(*Type.Struct, Component)));
-            return;
-        }
-        const FString Differences = FPropertyText::WriteDifferences(*Type.Struct, Component, BaseComponent);
-        if (!Differences.IsEmpty())
-        {
-            Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, FScene::GetComponentKey(*Type.Struct), Differences));
-        }
     }
 
     /** Reads the component tables under Prefix of Object into Entity, adding the components it does not have */
@@ -110,21 +90,13 @@ public: // Functions
         const TResult<TArray<FString>> Keys = FPropertyText::GetTableNames(Object, Prefix);
         for (const FString& Key : Keys.IsOk() ? *Keys : TArray<FString>())
         {
-            const FComponentType* Found = nullptr;
-            for (const FComponentType& Type : Types.GetTypes())
-            {
-                Found = Found == nullptr && (FScene::GetComponentKey(*Type.Struct) == Key || Type.Struct->Name == Key) ? &Type : Found;
-            }
-            if (Found == nullptr)
+            const TOptional<FComponentPart> Part = Types.FindOrAddPart(Entity, Key);
+            if (!Part.IsSet())
             {
                 FLog::Warning(LogScene, "'{}' has a component '{}' that no registered type is named. It is skipped.", Entity.GetName(), Key);
                 continue;
             }
-            if (Found->Find(Entity) == nullptr)
-            {
-                Found->Add(Entity);
-            }
-            if (const TResult<void> Read = FPropertyText::Read(*Found->Struct, Found->Find(Entity), Object, FString::Format("{}.{}", Prefix, Key)); Read.IsError())
+            if (const TResult<void> Read = FPropertyText::Read(*Part->Type->Struct, Part->Object, Object, FString::Format("{}.{}", Prefix, Key)); Read.IsError())
             {
                 return MakeError("'{}' cannot read its {}: {}", Entity.GetName(), Key, Read.GetError().Message);
             }
@@ -209,20 +181,6 @@ bool FScene::IsObjectFile(FStringView Path)
 FString FScene::MakeSceneFileText()
 {
     return FString::Format("[Scene]\nFormat = {}\n", FileFormat);
-}
-
-FString FScene::GetComponentKey(const FStructInfo& Struct)
-{
-    FStringView Key = Struct.Name;
-    if (Key.Len() > 1 && (Key[0] == 'F' || Key[0] == 'M') && FChar::IsUpper(Key[1]))
-    {
-        Key = Key.Mid(1);
-    }
-    if (Key.EndsWith("Component") && Key.Len() > 9)
-    {
-        Key = Key.LeftChop(9);
-    }
-    return FString(Key);
 }
 
 FString FScene::WriteEntity(MEntity Entity, const MComponentRegistry& Types)

@@ -168,12 +168,9 @@ MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
         State.bHasParent = true;
         State.ParentNumber = Parent.GetNumber();
     }
-    for (const FComponentType& Type : Types.GetTypes())
+    for (const FComponentPart& Part : Types.GetParts(Entity))
     {
-        if (const void* const Component = Type.Find(Entity))
-        {
-            State.Components.Add({.Struct = Type.Struct, .Text = FPropertyText::Write(*Type.Struct, Component)});
-        }
+        State.Components.Add({.Struct = Part.Type->Struct, .Key = Part.Key, .Text = FPropertyText::Write(*Part.Type->Struct, Part.Object)});
     }
     return State;
 }
@@ -204,33 +201,29 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
         {
             continue;
         }
-        for (const FComponentType& Type : Types.GetTypes())
+        TArray<FString> Keys;
+        for (const FComponentState& Component : State.Components)
         {
-            const FComponentState* Wanted = nullptr;
-            for (const FComponentState& Component : State.Components)
+            Keys.Add(Component.Key);
+        }
+        Types.SetParts(Entity, Keys);
+        for (const FComponentState& Wanted : State.Components)
+        {
+            const TOptional<FComponentPart> Part = Types.FindPart(Entity, Wanted.Key);
+            if (!Part.IsSet())
             {
-                Wanted = Component.Struct == Type.Struct ? &Component : Wanted;
-            }
-            if (Wanted == nullptr)
-            {
-                Type.Remove(Entity);
                 continue;
             }
-            if (Type.Find(Entity) == nullptr)
-            {
-                Type.Add(Entity);
-            }
-            void* const Component = Type.Find(Entity);
-            for (const FPropertyInfo& Property : Type.Struct->Properties)
+            for (const FPropertyInfo& Property : Wanted.Struct->Properties)
             {
                 if (!Property.bTransient)
                 {
-                    FReflection::ResetToDefault(*Type.Struct, Property, Component);
+                    FReflection::ResetToDefault(*Wanted.Struct, Property, Part->Object);
                 }
             }
-            if (const TResult<void> Read = FPropertyText::Read(*Type.Struct, Component, Wanted->Text); Read.IsError())
+            if (const TResult<void> Read = FPropertyText::Read(*Wanted.Struct, Part->Object, Wanted.Text); Read.IsError())
             {
-                FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name, Type.Struct->DisplayName, Read.GetError().Message);
+                FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name, Wanted.Struct->DisplayName, Read.GetError().Message);
             }
         }
         MComponentRegistry::Validate(Entity);

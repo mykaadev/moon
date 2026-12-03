@@ -88,6 +88,9 @@ private: // Types
         /** The component's type */
         const struct FStructInfo* Struct = nullptr;
 
+        /** Its name on the entity, such as "Sprite" or "Spinner-2" */
+        FString Key{};
+
         /** Its values that differ from the defaults */
         FString Text{};
 

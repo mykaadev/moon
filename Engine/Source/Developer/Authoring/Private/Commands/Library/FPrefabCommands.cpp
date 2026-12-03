@@ -81,28 +81,28 @@ public: // Functions
      */
     void CopyComponents(MEntity From, MEntity To, bool bKeepTransform, bool bAddMissing, const TArray<FString>& FromIds, const TArray<FString>& ToIds) const
     {
-        for (const FComponentType& Type : Context.Types->GetTypes())
+        for (const FComponentPart& Source : Context.Types->GetParts(From))
         {
-            const void* const Source = Type.Find(From);
-            if (Source == nullptr || Type.Struct == &FReflection::GetStruct<FNameComponent>() || (bKeepTransform && IsTransform(Type)))
+            const FComponentType& Type = *Source.Type;
+            if (Type.Struct == &FReflection::GetStruct<FNameComponent>() || (bKeepTransform && IsTransform(Type)))
             {
                 continue;
             }
-            if (Type.Find(To) != nullptr)
-            {
-                Type.Remove(To);
-            }
-            else if (!bAddMissing)
+            const TOptional<FComponentPart> Own = bAddMissing ? Context.Types->FindOrAddPart(To, Source.Key) : Context.Types->FindPart(To, Source.Key);
+            if (!Own.IsSet())
             {
                 continue;
             }
-            Type.Add(To);
-            FString Text = FPropertyText::Write(*Type.Struct, Source);
+            for (const FPropertyInfo& Property : Type.Struct->Properties)
+            {
+                FReflection::ResetToDefault(*Type.Struct, Property, Own->Object);
+            }
+            FString Text = FPropertyText::Write(*Type.Struct, Source.Object);
             for (int32 Index = 0; Index < FromIds.Num(); ++Index)
             {
                 Text = Text.Replace(FromIds[Index], ToIds[Index]);
             }
-            (void)FPropertyText::Read(*Type.Struct, Type.Find(To), Text);
+            (void)FPropertyText::Read(*Type.Struct, Own->Object, Text);
         }
         MComponentRegistry::Validate(To);
     }
@@ -146,15 +146,17 @@ public: // Functions
             {
                 Overrides.Add({.Entity = Member, .Path = "Active", .PrefabValue = Base.IsActiveSelf() ? "true" : "false", .InstanceValue = Member.IsActiveSelf() ? "true" : "false"});
             }
-            for (const FComponentType& Type : Context.Types->GetTypes())
+            for (const FComponentPart& Part : Context.Types->GetParts(Member))
             {
-                const void* const Component = Type.Find(Member);
-                if (Component == nullptr || Type.Struct == &FReflection::GetStruct<FNameComponent>() || Type.Struct == &FReflection::GetStruct<FPrefabLinkComponent>() || (bRoot && IsTransform(Type)))
+                const FComponentType& Type = *Part.Type;
+                const void* const Component = Part.Object;
+                if (Type.Struct == &FReflection::GetStruct<FNameComponent>() || Type.Struct == &FReflection::GetStruct<FPrefabLinkComponent>() || (bRoot && IsTransform(Type)))
                 {
                     continue;
                 }
-                const FString Key = FScene::GetComponentKey(*Type.Struct);
-                const void* const BaseComponent = Type.Find(Base);
+                const FString& Key = Part.Key;
+                const TOptional<FComponentPart> BasePart = Context.Types->FindPart(Base, Key);
+                const void* const BaseComponent = BasePart.IsSet() ? BasePart->Object : nullptr;
                 if (BaseComponent == nullptr)
                 {
                     Overrides.Add({.Entity = Member, .Path = Key, .InstanceValue = "added"});
@@ -187,7 +189,10 @@ public: // Functions
         /** Its link to the prefab */
         FPrefabLinkComponent Link;
 
-        /** Its differences from the prefab, one text per component type, in the registry's order */
+        /** The keys of its parts that the prefab's entity has too */
+        TArray<FString> Keys;
+
+        /** Its differences from the prefab, one text for each of Keys */
         TArray<FString> Differences;
     };
 
@@ -203,12 +208,14 @@ public: // Functions
                 {
                     return;
                 }
-                FFollower Follower{.Entity = Other, .Link = Link, .Differences = {}};
-                for (const FComponentType& Type : Context.Types->GetTypes())
+                FFollower Follower{.Entity = Other, .Link = Link, .Keys = {}, .Differences = {}};
+                for (const FComponentPart& Own : Context.Types->GetParts(Other))
                 {
-                    const void* const Own = Type.Find(Other);
-                    const void* const BaseComponent = Type.Find(Base);
-                    Follower.Differences.Add(Own != nullptr && BaseComponent != nullptr ? FPropertyText::WriteDifferences(*Type.Struct, Own, BaseComponent) : FString());
+                    if (const TOptional<FComponentPart> BasePart = Context.Types->FindPart(Base, Own.Key))
+                    {
+                        Follower.Keys.Add(Own.Key);
+                        Follower.Differences.Add(FPropertyText::WriteDifferences(*Own.Type->Struct, Own.Object, BasePart->Object));
+                    }
                 }
                 Followers.Add(MoveTemp(Follower));
             });
@@ -229,13 +236,12 @@ public: // Functions
             TArray<FString> FollowerIds;
             GetIds(Follower.Link.Prefab, Follower.Link.Root, FollowerPrefabIds, FollowerIds);
             CopyComponents(Base, Follower.Entity, Follower.Link.Path.IsEmpty(), false, FollowerPrefabIds, FollowerIds);
-            const TArray<FComponentType>& Types = Context.Types->GetTypes();
-            for (int32 Index = 0; Index < Types.Num(); ++Index)
+            for (int32 Index = 0; Index < Follower.Keys.Num(); ++Index)
             {
-                void* const Own = Types[Index].Find(Follower.Entity);
-                if (Own != nullptr && !Follower.Differences[Index].IsEmpty())
+                const TOptional<FComponentPart> Own = Context.Types->FindPart(Follower.Entity, Follower.Keys[Index]);
+                if (Own.IsSet() && !Follower.Differences[Index].IsEmpty())
                 {
-                    (void)FPropertyText::Read(*Types[Index].Struct, Own, Follower.Differences[Index]);
+                    (void)FPropertyText::Read(*Own->Type->Struct, Own->Object, Follower.Differences[Index]);
                 }
             }
             MComponentRegistry::Validate(Follower.Entity);

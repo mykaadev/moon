@@ -97,21 +97,22 @@ public: // Functions
     }
 
     /** Adds or removes a component: in the play world at once, in the edit world through the command, which can be undone */
-    static void AddOrRemove(MEditor& Editor, MEntity Entity, const FComponentType& Type, bool bAdd)
+    static void AddOrRemove(MEditor& Editor, MEntity Entity, FStringView Name, bool bAdd)
     {
         if (Editor.IsPlaying())
         {
-            if (bAdd)
+            const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
+            if (const FComponentType* const Type = Types.FindByAnyName(Name); bAdd && Type != nullptr)
             {
-                Type.Add(Entity);
+                Type->Add(Entity);
             }
-            else
+            else if (const TOptional<FComponentPart> Part = Types.FindPart(Entity, Name); !bAdd && Part.IsSet())
             {
-                Type.Remove(Entity);
+                MComponentRegistry::RemovePart(Entity, *Part);
             }
             return;
         }
-        (void)Editor.RunCommand(bAdd ? "component.add" : "component.remove", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Type.Struct->DisplayName));
+        (void)Editor.RunCommand(bAdd ? "component.add" : "component.remove", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Name));
     }
 
     /** The components of Entity as blocks, with the property grid's context and the edit hooks */
@@ -129,15 +130,28 @@ public: // Functions
         const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
         const MEntity PrefabSource = Link != nullptr ? Application.GetPrefabs().FindPath(Link->Prefab, Link->Path) : MEntity();
         const bool bInstanceRoot = PrefabSource.IsValid() && Link->Path.IsEmpty();
-        // One block: a component, or a behavior with Behavior set
-        const auto AddBlock = [&](const FComponentType& Type, void* Component, const MBehavior* Behavior)
+        // One block for each component, then each behavior in the order they run
+        for (const FComponentType& Type : Types.GetTypes())
         {
-            const bool bNameMatches = !Search.IsEmpty() && Type.Struct->DisplayName.Contains(Search, ECaseSensitivity::Insensitive) && !bChangedOnly;
+            Shown.Add(Type.Struct->Name);
+        }
+        for (const FComponentPart& Part : Types.GetParts(Entity))
+        {
+            const FComponentType& Type = *Part.Type;
+            void* const Component = Part.Object;
+            const MBehavior* const Behavior = Part.Behavior;
+            if (Type.Struct == &FReflection::GetStruct<FNameComponent>())
+            {
+                continue;
+            }
+            const FString DisplayName = MComponentRegistry::GetDisplayName(Part);
+            const bool bNameMatches = !Search.IsEmpty() && DisplayName.Contains(Search, ECaseSensitivity::Insensitive) && !bChangedOnly;
             const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
-            FDetailsComponentView Block{.TypeName = Type.Struct->Name, .DisplayName = Type.Struct->DisplayName, .bRemovable = bRemovable, .Struct = Type.Struct, .Component = Component};
-            Block.Context = {.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Search = bNameMatches ? FStringView() : Search, .bChangedOnly = bChangedOnly};
+            FDetailsComponentView Block{.Key = Part.Key, .DisplayName = DisplayName, .bRemovable = bRemovable, .Struct = Type.Struct, .Component = Component};
+            Block.Context = {.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Types = &Types, .Search = bNameMatches ? FStringView() : Search, .bChangedOnly = bChangedOnly};
             Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset) { return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset); };
-            Block.Context.Base = PrefabSource.IsValid() && !bRootPlace ? Type.Find(PrefabSource) : nullptr;
+            const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace ? Types.FindPart(PrefabSource, Part.Key) : TOptional<FComponentPart>();
+            Block.Context.Base = BasePart.IsSet() ? BasePart->Object : nullptr;
             if (Behavior != nullptr)
             {
                 // A behavior's switch shows in its header, not among its values
@@ -148,14 +162,14 @@ public: // Functions
             }
             if (bFilters && !FProperties::HasShown(*Type.Struct, Component, Block.Context))
             {
-                return;
+                continue;
             }
             Block.bChanged = FProperties::CountChanged(*Type.Struct, Component, Block.Context.Base) > 0;
-            Block.bFolded = Data.Folded.Contains(Type.Struct->Name) && !bFilters;
-            Block.RemoveTooltip = FString::Format("Remove {}", Type.Struct->DisplayName);
+            Block.bFolded = Data.Folded.Contains(Part.Key) && !bFilters;
+            Block.RemoveTooltip = FString::Format("Remove {}", DisplayName);
 
             // A right-clicked label opens the property's menu; each change goes into a transaction before it is written
-            const FString ComponentName = Type.Struct->DisplayName;
+            const FString ComponentName = Part.Index > 0 ? Part.Key : Type.Struct->DisplayName;
             Block.Context.OnContextMenu = [&Data, Entity, ComponentName](FStringView Path)
             {
                 Data.ContextEntity = Entity;
@@ -174,29 +188,6 @@ public: // Functions
                 }
             };
             View.Components.Add(MoveTemp(Block));
-        };
-
-        // The components in the order they were registered, then the behaviors in the order they run
-        for (const FComponentType& Type : Types.GetTypes())
-        {
-            Shown.Add(Type.Struct->Name);
-            void* const Component = Type.bBehavior ? nullptr : Type.Find(Entity);
-            if (Component != nullptr && Type.Struct->Name != "FNameComponent")
-            {
-                AddBlock(Type, Component, nullptr);
-            }
-        }
-        for (MBehavior* const Behavior : Entity.GetBehaviors())
-        {
-            void* const Object = dynamic_cast<void*>(Behavior);
-            for (const FComponentType& Type : Types.GetTypes())
-            {
-                if (Type.bBehavior && Type.Find(Entity) == Object)
-                {
-                    AddBlock(Type, Object, Behavior);
-                    break;
-                }
-            }
         }
         if (View.Components.IsEmpty() && bFilters)
         {
@@ -368,7 +359,7 @@ void FDetails::Unpack(MEditor& Editor)
 
 TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
 {
-    // The components the entity does not have yet, then the behaviors; never scene settings
+    // The components the entity does not have yet, then every behavior, which an entity can have more than one of; never scene settings
     const MEntity Entity = Editor.GetSelection();
     TArray<FMenuItem> Items;
     for (const bool bBehaviors : {false, true})
@@ -376,7 +367,7 @@ TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
         bool bSectionAdded = false;
         for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
         {
-            if (Type.bBehavior != bBehaviors || Type.Find(Entity) != nullptr || Type.bSceneSettings)
+            if (Type.bBehavior != bBehaviors || (!Type.bBehavior && Type.Find(Entity) != nullptr) || Type.bSceneSettings)
             {
                 continue;
             }
@@ -411,24 +402,17 @@ void FDetails::SetBehaviorEnabled(FDetailsData& Data, MEditor& Editor, const FDe
     }
 }
 
-void FDetails::ToggleFolded(FDetailsData& Data, FStringView TypeName)
+void FDetails::ToggleFolded(FDetailsData& Data, FStringView Key)
 {
-    if (Data.Folded.Remove(FString(TypeName)) == 0)
+    if (Data.Folded.Remove(FString(Key)) == 0)
     {
-        Data.Folded.Add(FString(TypeName));
+        Data.Folded.Add(FString(Key));
     }
 }
 
 void FDetails::RemoveComponent(MEditor& Editor, const FDetailsComponentView& View)
 {
-    for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
-    {
-        if (Type.Struct == View.Struct)
-        {
-            FDetailsSteps::AddOrRemove(Editor, Editor.GetSelection(), Type, false);
-            return;
-        }
-    }
+    FDetailsSteps::AddOrRemove(Editor, Editor.GetSelection(), View.Key, false);
 }
 
 void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
@@ -711,13 +695,7 @@ FMenus::FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, co
     switch (static_cast<EDetailsAction>(Item.Action))
     {
     case EDetailsAction::AddComponent:
-        for (const FComponentType& Type : Editor.GetApplication().GetComponentTypes().GetTypes())
-        {
-            if (Type.Struct->DisplayName == Item.Value)
-            {
-                FDetailsSteps::AddOrRemove(Editor, Editor.GetSelection(), Type, true);
-            }
-        }
+        FDetailsSteps::AddOrRemove(Editor, Editor.GetSelection(), Item.Value, true);
         break;
     case EDetailsAction::CopyValue:
         if (const TResult<FPropertyTarget> Target = FDetailsSteps::FindContext(Data, Editor); Target.IsOk())

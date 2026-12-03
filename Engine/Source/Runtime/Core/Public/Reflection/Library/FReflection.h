@@ -261,6 +261,10 @@ FStructInfo FReflection::Describe()
                     Property.ToText = &ToTextAs<MemberType>;
                     Property.FromText = &FromTextAs<MemberType>;
                 }
+                if constexpr (requires { TPropertyKind<MemberType>::GetRequiredType; })
+                {
+                    Property.GetRequiredType = &TPropertyKind<MemberType>::GetRequiredType;
+                }
             }
             else if constexpr (std::is_enum_v<MemberType>)
             {

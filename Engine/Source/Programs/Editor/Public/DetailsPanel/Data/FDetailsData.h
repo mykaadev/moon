@@ -13,7 +13,7 @@ struct FDetailsData final
     FString Search{};
     bool bChangedOnly = false;
 
-    /** The components that are folded, by type name */
+    /** The components that are folded, by their keys */
     TArray<FString> Folded{};
 
     /** The edit that is open while a field is held */

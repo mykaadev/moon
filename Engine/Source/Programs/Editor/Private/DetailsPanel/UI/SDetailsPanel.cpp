@@ -287,14 +287,14 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
         }
         if (SUI::IconButton(Block.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Block.bFolded ? "Show its properties" : "Fold it"))
         {
-            FDetails::ToggleFolded(Data, Block.TypeName);
+            FDetails::ToggleFolded(Data, Block.Key);
         }
         SUI::SameLine(2.0f);
         if (Block.bBehavior)
         {
             // A behavior's switch sits before its name
             bool bEnabled = Block.bEnabled;
-            const SUIIdScope Scope(Block.TypeName);
+            const SUIIdScope Scope(Block.Key);
             if (SUI::Checkbox("##Enabled", bEnabled))
             {
                 FDetails::SetBehaviorEnabled(Data, Editor, Block, bEnabled);
@@ -313,7 +313,7 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
                 continue;
             }
         }
-        if (!Block.bFolded && SPropertyGrid::Draw(Block.TypeName, *Block.Struct, Block.Component, Block.Context, Block.OnBeforeEdit))
+        if (!Block.bFolded && SPropertyGrid::Draw(Block.Key, *Block.Struct, Block.Component, Block.Context, Block.OnBeforeEdit))
         {
             FDetails::AfterEdit(Data, Editor);
         }

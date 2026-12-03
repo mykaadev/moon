@@ -207,7 +207,6 @@ TEST_CASE("Behaviors are added, changed, switched off and removed as components 
     const MEntity Rock = Test.Run("entity.create --name=Rock").Entity;
     Test.Run("component.add --component=CommandTestSpinner");
     REQUIRE(Rock.FindBehavior<MCommandTestSpinner>() != nullptr);
-    CHECK(Test.Fail("component.add --component=MCommandTestSpinner").Contains("already"));
 
     Test.Run("property.set --path=CommandTestSpinner.Speed --value=45");
     CHECK(Rock.FindBehavior<MCommandTestSpinner>()->Speed == 45.0f);
@@ -278,6 +277,42 @@ TEST_CASE("A behavior checks its values after a command, a reset and an undo set
     const int32 Before = Orbit->Validations;
     (void)Test.Fail("property.set --path=CommandTestOrbit.Radius --value=wide");
     CHECK(Orbit->Validations == Before);
+}
+
+TEST_CASE("An entity can have two behaviors of one type, each with its own key, saved, edited and undone apart")
+{
+    FCommandTestWorld Test;
+    Test.Types.Register<MCommandTestSpinner>();
+    const MEntity Rock = Test.Run("entity.create --name=Rock").Entity;
+    Test.Run("component.add --component=CommandTestSpinner");
+    Test.Run("component.add --component=CommandTestSpinner");
+    REQUIRE(Rock.GetBehaviors().Num() == 2);
+    MCommandTestSpinner* const First = dynamic_cast<MCommandTestSpinner*>(Rock.GetBehaviors()[0]);
+    MCommandTestSpinner* const Second = dynamic_cast<MCommandTestSpinner*>(Rock.GetBehaviors()[1]);
+
+    // The second is CommandTestSpinner-2
+    Test.Run("property.set --path=CommandTestSpinner-2.Speed --value=30");
+    CHECK(First->Speed == 90.0f);
+    CHECK(Second->Speed == 30.0f);
+    const TArray<FComponentPart> Parts = Test.Types.GetParts(Rock);
+    REQUIRE(!Parts.IsEmpty());
+    CHECK(Parts.Last().Key == "CommandTestSpinner-2");
+    CHECK(MComponentRegistry::GetDisplayName(Parts.Last()) == "Command Test Spinner (2)");
+    CHECK(Test.Fail("property.set --path=CommandTestSpinner-3.Speed --value=1").Contains("has no"));
+
+    // Removing the first makes the second the only one; undo brings both back, in their order
+    Test.Run("component.remove --component=CommandTestSpinner");
+    REQUIRE(Rock.GetBehaviors().Num() == 1);
+    CHECK(Rock.FindBehavior<MCommandTestSpinner>()->Speed == 30.0f);
+    REQUIRE(Test.Transactions.Undo());
+    REQUIRE(Rock.GetBehaviors().Num() == 2);
+    CHECK(dynamic_cast<MCommandTestSpinner*>(Rock.GetBehaviors()[0])->Speed == 90.0f);
+    CHECK(dynamic_cast<MCommandTestSpinner*>(Rock.GetBehaviors()[1])->Speed == 30.0f);
+
+    // A duplicate has both
+    const MEntity Copy = Test.Run("entity.duplicate --entity=Rock").Entity;
+    REQUIRE(Copy.GetBehaviors().Num() == 2);
+    CHECK(dynamic_cast<MCommandTestSpinner*>(Copy.GetBehaviors()[1])->Speed == 30.0f);
 }
 
 TEST_CASE("Changes inside one transaction undo together, and a transaction that changed nothing is not kept")

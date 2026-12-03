@@ -70,7 +70,8 @@ struct FDetailsHeaderView final
 // A component's block: its header, and what the property grid needs to draw and edit it
 struct FDetailsComponentView final
 {
-    FString TypeName{};
+    /** Its name on the entity, such as "Sprite" or "Spinner-2" */
+    FString Key{};
     FString DisplayName{};
     bool bChanged = false;
     bool bFolded = false;

@@ -13,12 +13,9 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
     World.Each<FNameComponent>(
         [&](MEntity Entity, FNameComponent&)
         {
-            for (const FComponentType& Type : Types.GetTypes())
+            for (const FComponentPart& Part : Types.GetParts(Entity))
             {
-                if (const void* const Component = Type.Find(Entity))
-                {
-                    FindInProperties(Entity, *Type.Struct, Component, Type.Struct->DisplayName, Assets, Problems);
-                }
+                FindInProperties(Entity, *Part.Type->Struct, Part.Object, Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName, Assets, Problems);
             }
             if (Entity.Has<FSpriteComponent>() && !Entity.Has<FTransformComponent>())
             {

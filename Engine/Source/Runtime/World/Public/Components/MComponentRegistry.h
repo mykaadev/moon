@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Reflection/Library/FReflection.h"
+#include "Components/Data/FComponentPart.h"
 #include "Components/Data/FComponentType.h"
 #include "World/MWorld.h"
 
@@ -36,7 +37,7 @@ public: // Functions
         if constexpr (std::is_base_of_v<MBehavior, ComponentType>)
         {
             static_assert(std::is_default_constructible_v<ComponentType>, "A behavior that tools add and load needs a constructor without arguments.");
-            Types.Add({.Struct = &Struct, .Find = &FindBehaviorOn<ComponentType>, .Add = &AddBehaviorTo<ComponentType>, .Remove = &RemoveBehaviorFrom<ComponentType>, .bBehavior = true});
+            Types.Add({.Struct = &Struct, .Find = &FindBehaviorOn<ComponentType>, .Add = &AddBehaviorTo<ComponentType>, .Remove = &RemoveBehaviorFrom<ComponentType>, .IsType = &IsBehaviorOf<ComponentType>, .bBehavior = true});
         }
         else
         {
@@ -57,6 +58,36 @@ public: // Functions
 
     /** The type named Name, such as "FSpriteComponent", or null */
     [[nodiscard]] const FComponentType* Find(FStringView Name) const;
+
+    /** The type that Name names: its type's name, its display name or its key, such as FBody2DComponent, Body 2D or Body2D; or null */
+    [[nodiscard]] const FComponentType* FindByAnyName(FStringView Name) const;
+
+    /** The type of the part that Name names, such as the spinner's for "Spinner-2"; or null */
+    [[nodiscard]] const FComponentType* FindPartType(FStringView Name) const;
+
+    /** The components of Entity that are registered, in the order they were registered, then its registered behaviors in the order they run */
+    [[nodiscard]] TArray<FComponentPart> GetParts(MEntity Entity) const;
+
+    /** The part of Entity that Name names: a type's name as FindByAnyName takes it, with "-2" and on for the second behavior of a type and on; or nothing */
+    [[nodiscard]] TOptional<FComponentPart> FindPart(MEntity Entity, FStringView Name) const;
+
+    /** The part of Entity that Name names, added first when the entity lacks it: a missing behavior is added after the others, with any before it of its type; nothing for a name no type has */
+    TOptional<FComponentPart> FindOrAddPart(MEntity Entity, FStringView Name) const;
+
+    /** Removes Part from Entity */
+    static void RemovePart(MEntity Entity, const FComponentPart& Part);
+
+    /** Gives Entity exactly the parts named by Keys, the behaviors in their order, adding the missing ones with their defaults and removing the others */
+    void SetParts(MEntity Entity, TArrayView<const FString> Keys) const;
+
+    /** The name of Part for people, such as "Sprite", or "Spinner (2)" for a second behavior of one type */
+    [[nodiscard]] static FString GetDisplayName(const FComponentPart& Part);
+
+    /** The key of a type's first part, its name without its prefix or "Component", such as "Body2D" */
+    [[nodiscard]] static FString GetKey(const FStructInfo& Struct);
+
+    /** The key of the part of Type at Index among the entity's of its type, such as "Spinner-2" */
+    [[nodiscard]] static FString GetKey(const FStructInfo& Struct, int32 Index);
 
     /** Every type, in the order they were registered */
     [[nodiscard]] const TArray<FComponentType>& GetTypes() const { return Types; }
@@ -85,6 +116,16 @@ private:
     {
         Entity.Remove<ComponentType>();
     }
+
+    /** True when Behavior is of exactly BehaviorType */
+    template <typename BehaviorType>
+    [[nodiscard]] static bool IsBehaviorOf(const MBehavior& Behavior)
+    {
+        return typeid(Behavior) == typeid(BehaviorType);
+    }
+
+    /** The type that Name names, without a place, and the place that its "-2" and on give; null for none */
+    [[nodiscard]] const FComponentType* ParseName(FStringView Name, int32& OutIndex) const;
 
     /** The first behavior on Entity of exactly BehaviorType, not of a type derived from it, or null */
     template <typename BehaviorType>
