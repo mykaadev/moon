@@ -356,9 +356,6 @@ private: // Variables
     uint64 ProblemsAt = UINT64_MAX;
     uint64 ProblemsFrame = 0;
 
-    /** The Agent Session panel */
-    TUniquePtr<class SAgentPanel> AgentPanel;
-
     /** The Project Settings window */
     TUniquePtr<class SProjectSettingsPanel> ProjectSettings;
 

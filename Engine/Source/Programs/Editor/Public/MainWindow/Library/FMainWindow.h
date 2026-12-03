@@ -39,7 +39,6 @@ public: // Functions
     static void PressSave(class MEditor& Editor);
     static void PressBuild(class MEditor& Editor);
     static void ShowInsights(class MEditor& Editor);
-    static void ShowAgent(class MEditor& Editor);
     static void OpenPalette(class MEditor& Editor);
 
     /** The status bar */

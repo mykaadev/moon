@@ -1,6 +1,5 @@
 #include "MainWindow/Library/FMainWindow.h"
 
-#include "AgentPanel/Library/FAgentSession.h"
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetManager.h"
@@ -130,7 +129,7 @@ TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
         break;
     case EMainMenu::Tools:
         Items.Add(FMenus::Command(Editor, "palette.open", {}, "Run a Command\xE2\x80\xA6"));
-        for (const FStringView Panel : {"Scene.History", "Tools.Agent", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"})
+        for (const FStringView Panel : {"Scene.History", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"})
         {
             if (const FUIPanelDesc* const Desc = Editor.GetApplication().GetUI().GetPanels().FindDesc(Panel))
             {
@@ -269,7 +268,6 @@ FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
 {
     const int32 Unsaved = Editor.GetScene().GetUnsavedCount();
     const bool bBuilding = Editor.GetBuild() != nullptr && Editor.GetBuild()->IsBuilding();
-    const bool bConnected = FAgentSession::IsConnected();
     return {
         .SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save"),
         .bCanSave = Unsaved > 0,
@@ -278,9 +276,6 @@ FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
         .BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run")),
         .bBuilding = bBuilding,
         .BuildTooltip = bBuilding ? FString("Stop the running build") : FString::Format("Build the game ({}) and start it in its own window (Ctrl B)", Editor.GetBuildConfiguration()),
-        .AgentChip = FString(FAgentSession::GetChipText()),
-        .bAgentConnected = bConnected,
-        .AgentTooltip = FString(bConnected ? FStringView("An agent is connected; open the Agent Session") : FStringView("No agent is connected; open the Agent Session")),
     };
 }
 
@@ -298,11 +293,6 @@ void FMainWindow::PressBuild(MEditor& Editor)
 void FMainWindow::ShowInsights(MEditor& Editor)
 {
     Editor.GetApplication().GetUI().FocusPanel("Debug.Insights");
-}
-
-void FMainWindow::ShowAgent(MEditor& Editor)
-{
-    Editor.GetApplication().GetUI().FocusPanel("Tools.Agent");
 }
 
 void FMainWindow::OpenPalette(MEditor& Editor)

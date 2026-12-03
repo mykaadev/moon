@@ -25,9 +25,6 @@ private:
     /** Draws Play, Step and Stop, in the middle of what EndWidth leaves */
     void DrawPlayControls(float EndWidth);
 
-    /** Draws the agent's chip, Width pixels wide */
-    void DrawAgentChip(const struct FToolbarView& Bar, float Width);
-
     /** Draws the field-like button that opens the command palette, Width pixels wide */
     void DrawPaletteButton(float Width);
 

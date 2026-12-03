@@ -53,9 +53,6 @@ struct FToolbarView final
     FString BuildLabel{};
     bool bBuilding = false;
     FString BuildTooltip{};
-    FString AgentChip{};
-    bool bAgentConnected = false;
-    FString AgentTooltip{};
 };
 
 // The status bar along the bottom

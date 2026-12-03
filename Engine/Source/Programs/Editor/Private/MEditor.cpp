@@ -9,7 +9,6 @@
 #include "Restart/Library/FEditorSessions.h"
 #include "Restart/Data/FEditorSession.h"
 
-#include "AgentPanel/UI/SAgentPanel.h"
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
 #include "Commands/Library/FAssetCommands.h"
@@ -83,7 +82,6 @@ void MEditor::OnStart(MApplication& InApplication)
     CommandsPanel = MakeUnique<SCommandsPanel>(*this);
     ProblemsPanel = MakeUnique<SProblemsPanel>(*this);
     PrefabInstancesPanel = MakeUnique<SPrefabInstancesPanel>(*this);
-    AgentPanel = MakeUnique<SAgentPanel>(*this);
     ProjectSettings = MakeUnique<SProjectSettingsPanel>(*this);
     Viewport->Start();
     Outliner->Start();
@@ -93,7 +91,6 @@ void MEditor::OnStart(MApplication& InApplication)
     CommandsPanel->Start();
     ProblemsPanel->Start();
     PrefabInstancesPanel->Start();
-    AgentPanel->Start();
     ProjectSettings->Start();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
 
@@ -183,7 +180,6 @@ void MEditor::OnShutdown(MApplication& InApplication)
     }
     ShortcutSettings.SetNum(0);
     ProjectSettings->Stop();
-    AgentPanel->Stop();
     PrefabInstancesPanel->Stop();
     ProblemsPanel->Stop();
     CommandsPanel->Stop();
@@ -193,7 +189,6 @@ void MEditor::OnShutdown(MApplication& InApplication)
     Outliner->Stop();
     Viewport->Stop();
     SceneDialogs.Reset();
-    AgentPanel.Reset();
     PrefabInstancesPanel.Reset();
     ProblemsPanel.Reset();
     CommandsPanel.Reset();

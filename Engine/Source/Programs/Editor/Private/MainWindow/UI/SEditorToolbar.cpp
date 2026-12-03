@@ -30,19 +30,15 @@ void SEditorToolbar::Draw()
         // The play controls sit in the middle of the room that the end of the bar leaves
         const FToolbarView Bar = FMainWindow::GetToolbar(Editor);
         const float PaletteWidth = SUI::Scaled(200.0f);
-        const float AgentWidth = SUI::MeasureText(Bar.AgentChip, EUIFont::Small) + SUI::Scaled(36.0f);
-        const float EndWidth = PaletteWidth + AgentWidth + SUI::GetButtonWidth("Insights", EUIIcon::History) + SUI::GetButtonWidth(Bar.Configuration) + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
-            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Package) + SUI::GetItemSpacing().X * 6.0f + SUI::GetLayoutStatusWidth();
+        const float EndWidth = PaletteWidth + SUI::GetButtonWidth("Insights", EUIIcon::History) + SUI::GetButtonWidth(Bar.Configuration) + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
+            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Package) + SUI::GetItemSpacing().X * 5.0f + SUI::GetLayoutStatusWidth();
         DrawPlayControls(EndWidth);
 
-        // At the end: the command palette, the agent, the profiler, the build configuration, Save, Build & Run, the layout
+        // At the end: the command palette, the profiler, the build configuration, Save, Build & Run, the layout
         SUI::SameLine();
         SUI::AlignRight(EndWidth);
         SUI::AlignMiddle(SUI::GetFieldHeight() - SUI::Scaled(2.0f));
         DrawPaletteButton(PaletteWidth);
-        SUI::SameLine();
-        SUI::AlignMiddle(SUI::GetFieldHeight() - SUI::Scaled(4.0f));
-        DrawAgentChip(Bar, AgentWidth);
         SUI::SameLine();
         SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::Button("Insights", EUIButton::Outline, EUIIcon::History))
@@ -191,24 +187,6 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
     }
     SUI::Tooltip("Stop and discard the play world (Esc)");
     SUI::EndFramedGroup(Colors.Field, Play.bPlaying ? FColor::FromHex(0x6B5326) : Colors.LineSoft);
-}
-
-void SEditorToolbar::DrawAgentChip(const FToolbarView& Bar, float Width)
-{
-    // A chip in the agent's colors; it opens the Agent Session panel
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const SUICanvas Chip("Toolbar.Agent", {Width, SUI::GetFieldHeight() - SUI::Scaled(4.0f)});
-    const FVector2 Size = Chip.GetSize();
-    Chip.FillRect({0.0f, 0.0f}, Size, Chip.IsHovered() ? Colors.ChipAgent.WithAlpha(255) : Colors.ChipAgent, Size.Y * 0.5f);
-    const SUIFontScope Font(EUIFont::Small);
-    const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f;
-    Chip.Text({SUI::Scaled(9.0f), TextTop}, SUI::IconText(EUIIcon::Agent), Colors.ChipAgentText);
-    Chip.Text({SUI::Scaled(27.0f), TextTop}, Bar.AgentChip, Colors.ChipAgentText.WithAlpha(Bar.bAgentConnected ? 255 : 170));
-    if (Chip.WasClicked())
-    {
-        FMainWindow::ShowAgent(Editor);
-    }
-    SUI::Tooltip(Bar.AgentTooltip);
 }
 
 void SEditorToolbar::DrawPaletteButton(float Width)

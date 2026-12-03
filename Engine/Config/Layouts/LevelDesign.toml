@@ -49,10 +49,10 @@ Docks = ["RightTop"]
 
 [[Node]]
 Id = 5
-Tabs = ["Scene.Details", "Scene.WorldSettings", "Scene.History", "Tools.Agent"]
+Tabs = ["Scene.Details", "Scene.WorldSettings", "Scene.History"]
 Active = "Scene.Details"
 Docks = ["RightBottom", "Right"]
 
 [Panels]
 Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Scenes", "Scene.Details", "Scene.WorldSettings", "Assets.ContentBrowser", "Debug.Output", "Agent.Commands", "Debug.Problems"]
-Closed = ["Debug.Stats", "Debug.Insights", "Scene.History", "Tools.Agent"]
+Closed = ["Debug.Stats", "Debug.Insights", "Scene.History"]
