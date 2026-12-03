@@ -812,7 +812,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
         Strip.Prefab = {
             .Path = Active.GetReference(),
             .Id = Entry.IsOk() ? Entry->Id.ToString() : FString(),
-            .bCollision = Debug != nullptr && Debug->IsShown(FPhysics2DDebug::Colliders),
+            .bCollision = Debug != nullptr && IsCollisionShown(*Debug),
             .bPivot = Data.bShowPivot,
             .bSimulating = Editor.IsSimulatingPrefab(),
         };
@@ -1020,8 +1020,18 @@ void FViewport::ToggleCollision(MEditor& Editor)
 {
     if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
     {
-        Debug->SetShown(FPhysics2DDebug::Colliders, !Debug->IsShown(FPhysics2DDebug::Colliders));
+        // Still colliders, moving bodies and triggers together
+        const bool bShow = !IsCollisionShown(*Debug);
+        for (const FStringView Category : {FPhysics2DDebug::Colliders, FPhysics2DDebug::Bodies, FPhysics2DDebug::Triggers})
+        {
+            Debug->SetShown(Category, bShow);
+        }
     }
+}
+
+bool FViewport::IsCollisionShown(const MDebugDraw& Debug)
+{
+    return Debug.IsShown(FPhysics2DDebug::Colliders) || Debug.IsShown(FPhysics2DDebug::Bodies);
 }
 
 void FViewport::ActivateDocument(MEditor& Editor, int32 Index)

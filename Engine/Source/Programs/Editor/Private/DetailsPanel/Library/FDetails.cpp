@@ -199,7 +199,7 @@ public: // Functions
         {
             for (const FString& Name : Editor.GetShownWorld().GetComponentNames(Entity))
             {
-                if (!Shown.Contains(Name) && !Name.Contains("MEntity") && !Name.Contains("FParentComponent") && !Name.Contains("FBehaviorListComponent"))
+                if (!Shown.Contains(Name) && !Name.Contains("MEntity") && !Name.Contains("FParentComponent") && !Name.Contains("FBehaviorListComponent") && !Name.Contains("FEntityIdComponent"))
                 {
                     View.Others.Add(Name);
                 }

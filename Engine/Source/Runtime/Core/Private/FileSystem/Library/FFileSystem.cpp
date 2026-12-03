@@ -3,6 +3,7 @@
 #include "FileSystem/Library/FStdPathConversion.h"
 #include "Misc/FGuid.h"
 
+#include <chrono>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -199,6 +200,17 @@ TOptional<uint64> FFileSystem::GetChangeStamp(FStringView Path)
     const uintmax_t Size = std::filesystem::file_size(File, Error);
     const uint64 Ticks = static_cast<uint64>(Time.time_since_epoch().count());
     return HashCombine(Ticks, Error ? 0ull : static_cast<uint64>(Size));
+}
+
+TOptional<double> FFileSystem::GetSecondsSinceChange(FStringView Path)
+{
+    std::error_code Error;
+    const std::filesystem::file_time_type Time = std::filesystem::last_write_time(FStdPathConversion::ToStdPath(Path), Error);
+    if (Error)
+    {
+        return {};
+    }
+    return std::chrono::duration<double>(std::filesystem::file_time_type::clock::now() - Time).count();
 }
 
 TResult<TArray<FString>> FFileSystem::ListFiles(FStringView Directory, bool bRecursive)

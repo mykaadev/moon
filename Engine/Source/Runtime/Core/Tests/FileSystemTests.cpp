@@ -61,6 +61,12 @@ TEST_CASE("FFileSystem writes, reads and lists files")
     CHECK(FFileSystem::ReadTextFile(Copy).GetValue() == "newer");
     CHECK_FALSE(FFileSystem::Exists(Newer));
 
+    // A file just written changed a moment ago; a missing one has no age
+    const TOptional<double> Age = FFileSystem::GetSecondsSinceChange(Copy);
+    REQUIRE(Age.IsSet());
+    CHECK(Age.GetValue() < 60.0);
+    CHECK_FALSE(FFileSystem::GetSecondsSinceChange(Newer).IsSet());
+
     const TResult<TArray<FString>> TopLevel = FFileSystem::ListFiles(Temporary.GetPath());
     REQUIRE(TopLevel.IsOk());
     CHECK(TopLevel.GetValue() == TArray<FString>{Copy});

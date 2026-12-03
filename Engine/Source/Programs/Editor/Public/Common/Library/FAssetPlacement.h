@@ -31,6 +31,9 @@ private:
     /** The texture, size and flipbook of the sprite that a texture or flipbook Entry places; false for other assets */
     [[nodiscard]] static bool GetSprite(class MEditor& Editor, const struct FAssetEntry& Entry, const struct FAssetEntry*& OutTexture, FVector2& OutSize, const struct FAssetEntry*& OutFlipbook);
 
-    /** Places a sprite of the texture Entry, Size centimeters large, at Location; with a Flipbook, it plays that flipbook and is named after it */
-    static void PlaceSprite(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location, FVector2 Size, const struct FAssetEntry* Flipbook);
+    /** Places a sprite of the texture Entry, Size centimeters large, at Location, under Parent when it is valid; with a Flipbook, it plays that flipbook and is named after it */
+    static void PlaceSprite(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location, FVector2 Size, const struct FAssetEntry* Flipbook, MEntity Parent);
+
+    /** The root of the prefab open in the editor, which placed things go under; invalid in a scene or while playing */
+    [[nodiscard]] static MEntity FindPrefabRoot(class MEditor& Editor);
 };

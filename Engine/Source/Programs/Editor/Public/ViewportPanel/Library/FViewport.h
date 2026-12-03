@@ -100,7 +100,7 @@ public: // Functions
     /** Shows the active prefab in the Content Browser, through content.browse */
     static void BrowseToPrefab(class MEditor& Editor);
 
-    /** Shows or hides the colliders, as the debug drawing's colliders category */
+    /** Shows or hides the colliders of still and moving bodies, and the triggers */
     static void ToggleCollision(class MEditor& Editor);
 
     /** Shows or hides the active prefab's origin */
@@ -172,6 +172,9 @@ public: // Functions
     [[nodiscard]] static FStringView GetMoveHint(const FViewportData& Data);
 
 private:
+    /** True while Debug shows the still colliders or the moving bodies */
+    [[nodiscard]] static bool IsCollisionShown(const class MDebugDraw& Debug);
+
     /** The sprites of World on the shown world's plane as the view sees them, sorted for drawing; bEditWorld skips what the editor hides */
     [[nodiscard]] static TArray<FSpriteQuad> GatherWorldSprites(FViewportData& Data, class MEditor& Editor, class MWorld& World, bool bEditWorld, const TFunction<const class MTexture*(FAssetId)>& Find);
 };

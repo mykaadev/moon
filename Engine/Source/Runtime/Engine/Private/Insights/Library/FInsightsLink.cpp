@@ -180,13 +180,13 @@ void FInsightsLink::WatchLiveFiles(FInsightsData& Data, FStringView Folder, doub
             continue;
         }
 
-        // A file first seen counts as ended until it changes, and is removed when it stays unchanged,
+        // A file first seen is as old as its last change, and is removed when it stays unchanged,
         // with what a program that was killed while writing left behind
         FInsightsWatch Watch = Data.LiveFiles.FindRef(File);
         const TOptional<uint64> Stamp = FFileSystem::GetChangeStamp(File);
         if (!Watch.Stamp.IsSet())
         {
-            Watch.ChangedSeconds = Now - AliveSeconds * 2.0;
+            Watch.ChangedSeconds = Now - FFileSystem::GetSecondsSinceChange(File).Get(AliveSeconds * 2.0);
         }
         else if (Watch.Stamp != Stamp)
         {

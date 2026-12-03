@@ -280,6 +280,7 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
     for (const FDetailsComponentView& Block : View.Components)
     {
         // The header: fold, name, remove; a component with changed values has the changed mark at its left edge
+        const SUIIdScope Scope(Block.Key);
         SUI::Separator();
         if (Block.bChanged)
         {
@@ -294,7 +295,6 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
         {
             // A behavior's switch sits before its name
             bool bEnabled = Block.bEnabled;
-            const SUIIdScope Scope(Block.Key);
             if (SUI::Checkbox("##Enabled", bEnabled))
             {
                 FDetails::SetBehaviorEnabled(Data, Editor, Block, bEnabled);

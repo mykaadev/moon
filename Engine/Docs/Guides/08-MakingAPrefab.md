@@ -26,7 +26,7 @@ Drag **Rock.prefab** from the Content Browser into the view. The rock shows unde
 
 ## 4. Nest prefabs
 
-A prefab can hold instances of other prefabs. Open Rock's tab, right-click the rock in the Outliner, and choose **Create Child → From Prefab** and a prefab, such as a crystal. Save: every rock now carries the crystal, and changes to the crystal prefab reach all of them.
+A prefab can hold instances of other prefabs. Open Rock's tab and drag a prefab, such as a crystal, from the Content Browser onto the rock: it goes under the rock, where you drop it. **Create Child → From Prefab** in the Outliner's right-click menu does the same. Save: every rock now carries the crystal, and changes to the crystal prefab reach all of them.
 
 ![Moon Miner's LargeRock prefab in its tab, with a Crystal instance nested in it](../Images/Guide-Prefab.png)
 

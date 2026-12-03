@@ -351,7 +351,7 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     {
         FViewport::ToggleCollision(Editor);
     }
-    SUI::Tooltip("Shows the colliders, as the debug drawing's colliders category does");
+    SUI::Tooltip("Shows the colliders of still and moving bodies, and the triggers");
     SUI::SameLine(2.0f);
     if (SUI::ToolButton("Pivot", Prefab.bPivot ? EUIIcon::Check : EUIIcon::None, Prefab.bPivot ? EUITone::Accent : EUITone::Muted))
     {
