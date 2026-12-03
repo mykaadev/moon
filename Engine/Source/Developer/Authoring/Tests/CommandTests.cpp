@@ -91,7 +91,8 @@ TEST_CASE("Entity commands make, rename, duplicate and delete entities, and each
     CHECK(Test.Selection == Rock);
     CHECK(Rock.Get<FTransformComponent>().Local.Location == FVector{0.0f, 120.0f, 0.0f});
     const MEntity Copy = Test.Run("entity.duplicate").Entity;
-    CHECK(Copy.GetName() == "Rock 2");
+    REQUIRE(Copy.GetName() == "Rock 2");
+    const FEntityId CopyId = Copy.GetId();
     CHECK(Copy.Get<FTransformComponent>().Local.Location == FVector{0.0f, 120.0f, 0.0f});
     CHECK(Test.Run("entity.create --name=Rock 2").Entity.GetName() == "Rock 3");
     Test.Run("entity.rename --entity=Rock 3 --name=Pebble");
@@ -110,10 +111,11 @@ TEST_CASE("Entity commands make, rename, duplicate and delete entities, and each
     CHECK(Test.World->GetEntityCount() == 2);
     CHECK(Test.Transactions.Undo());
     CHECK(Test.World->GetEntityCount() == 1);
+    // The copy comes back as a new entity with its old id; the old handle stays gone
     CHECK(Test.Transactions.Redo());
     CHECK(Test.World->GetEntityCount() == 2);
-    CHECK(Copy.IsValid());
-    CHECK(Copy.GetName() == "Rock 2");
+    CHECK_FALSE(Copy.IsValid());
+    CHECK(Test.World->FindById(CopyId).GetName() == "Rock 2");
 
     // A new change forgets what was undone
     CHECK(Test.Transactions.CanRedo());
@@ -122,11 +124,13 @@ TEST_CASE("Entity commands make, rename, duplicate and delete entities, and each
     CHECK(Test.Transactions.Num() == 3);
 }
 
-TEST_CASE("Undoing a deletion brings back the entities, their numbers, components and parents")
+TEST_CASE("Undoing a deletion brings back the entities, their ids, components and parents")
 {
     FCommandTestWorld Test;
     const MEntity Ship = Test.Run("entity.create --name=Ship").Entity;
     const MEntity Flame = Test.Run("entity.create --name=Flame --parent=Ship --location=[-40, 0, 0]").Entity;
+    const FEntityId ShipId = Ship.GetId();
+    const FEntityId FlameId = Flame.GetId();
     Test.Run("component.add --entity=Flame --component=Sprite");
     Test.Run("property.set --entity=Flame --path=Sprite.Tint --value=\"#FF8000FF\"");
     Test.Run("entity.delete --entities=Ship");
@@ -135,22 +139,26 @@ TEST_CASE("Undoing a deletion brings back the entities, their numbers, component
     CHECK(Test.World->GetEntityCount() == 0);
     CHECK_FALSE(Test.Selection.IsValid());
 
+    // They come back as new entities with their old ids; the old handles stay gone
     REQUIRE(Test.Transactions.Undo());
-    REQUIRE(Ship.IsValid());
-    REQUIRE(Flame.IsValid());
-    CHECK(Flame.GetParent() == Ship);
-    CHECK(Flame.Get<FTransformComponent>().Local.Location == FVector{-40.0f, 0.0f, 0.0f});
-    CHECK(Flame.Get<FSpriteComponent>().Tint == FColor{255, 128, 0, 255});
-    CHECK_FALSE(Ship.Has<FSpriteComponent>());
+    CHECK_FALSE(Ship.IsValid());
+    const MEntity NewShip = Test.World->FindById(ShipId);
+    const MEntity NewFlame = Test.World->FindById(FlameId);
+    REQUIRE(NewShip.IsValid());
+    REQUIRE(NewFlame.IsValid());
+    CHECK(NewFlame.GetParent() == NewShip);
+    CHECK(NewFlame.Get<FTransformComponent>().Local.Location == FVector{-40.0f, 0.0f, 0.0f});
+    CHECK(NewFlame.Get<FSpriteComponent>().Tint == FColor{255, 128, 0, 255});
+    CHECK_FALSE(NewShip.Has<FSpriteComponent>());
 
     // Further back: the tint, then the sprite, then the flame
     REQUIRE(Test.Transactions.Undo());
-    CHECK(Flame.Get<FSpriteComponent>().Tint == FColor::White());
+    CHECK(NewFlame.Get<FSpriteComponent>().Tint == FColor::White());
     REQUIRE(Test.Transactions.Undo());
-    CHECK_FALSE(Flame.Has<FSpriteComponent>());
+    CHECK_FALSE(NewFlame.Has<FSpriteComponent>());
     REQUIRE(Test.Transactions.Undo());
-    CHECK_FALSE(Flame.IsValid());
-    CHECK(Ship.IsValid());
+    CHECK_FALSE(NewFlame.IsValid());
+    CHECK(NewShip.IsValid());
 
     // And forward again, to the deletion
     while (Test.Transactions.Redo())
@@ -158,7 +166,25 @@ TEST_CASE("Undoing a deletion brings back the entities, their numbers, component
     }
     CHECK(Test.World->GetEntityCount() == 0);
     REQUIRE(Test.Transactions.Undo());
-    CHECK(Flame.GetParent() == Ship);
+    CHECK(Test.World->FindById(FlameId).GetParent() == Test.World->FindById(ShipId));
+}
+
+TEST_CASE("Undo finds an entity by its id even when another entity took its old storage slot")
+{
+    FCommandTestWorld Test;
+    const MEntity Rock = Test.Run("entity.create --name=Rock").Entity;
+    const FEntityId RockId = Rock.GetId();
+    Test.Run("entity.delete --entities=Rock");
+
+    // Made outside the history, so it may take the rock's slot
+    const MEntity Other = Test.World->CreateEntity("Other");
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Other.IsValid());
+    CHECK(Other.GetName() == "Other");
+    CHECK(Test.World->FindById(RockId).GetName() == "Rock");
+    REQUIRE(Test.Transactions.Redo());
+    CHECK_FALSE(Test.World->FindById(RockId).IsValid());
+    CHECK(Other.IsValid());
 }
 
 TEST_CASE("Property commands check the value and its limits, and leave it alone when it is wrong")

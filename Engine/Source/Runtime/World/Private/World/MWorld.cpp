@@ -28,7 +28,12 @@ bool MEntity::SetParent(MEntity Parent) const
             return false;
         }
     }
+    if (const MEntity Old = GetParent(); Old.IsValid())
+    {
+        World->RemoveChild(Old.Handle, Handle);
+    }
     World->Registry.emplace_or_replace<FParentComponent>(static_cast<entt::entity>(Handle), FParentComponent{Parent});
+    World->ChildrenByParent.FindOrAdd(Parent.Handle).Add(Handle);
     return true;
 }
 
@@ -40,16 +45,31 @@ MEntity MEntity::GetParent() const
 
 MEntity MEntity::FindChild(FStringView Name) const
 {
-    MEntity Found;
-    World->Each<FParentComponent>(
-        [this, Name, &Found](MEntity Child, FParentComponent& Parent)
+    if (const TArray<uint32>* const Children = World->ChildrenByParent.Find(Handle))
+    {
+        for (const uint32 Child : *Children)
         {
-            if (!Found.IsValid() && Parent.Parent == *this && Child.GetName() == Name)
+            const MEntity Entity(World, Child);
+            if (Entity.GetName() == Name)
             {
-                Found = Child;
+                return Entity;
             }
-        });
-    return Found;
+        }
+    }
+    return {};
+}
+
+TArray<MEntity> MEntity::GetChildren() const
+{
+    TArray<MEntity> Result;
+    if (const TArray<uint32>* const Children = World->ChildrenByParent.Find(Handle))
+    {
+        for (const uint32 Child : *Children)
+        {
+            Result.Add(MEntity(World, Child));
+        }
+    }
+    return Result;
 }
 
 FStringView MEntity::GetName() const
@@ -123,11 +143,14 @@ void MEntity::SetId(FEntityId Id) const
     }
     else if (FEntityIdComponent* const Existing = Find<FEntityIdComponent>())
     {
+        World->EntitiesById.Remove(Existing->Id);
         Existing->Id = Id;
+        World->EntitiesById.Add(Id, Handle);
     }
     else
     {
         Add<FEntityIdComponent>({.Id = Id});
+        World->EntitiesById.Add(Id, Handle);
     }
 }
 
@@ -162,6 +185,13 @@ void MEntity::RemoveBehavior(MBehavior& Behavior) const
     }
 }
 
+MWorld::MWorld()
+{
+    // The indexes follow the ids and parents that go away, however they go
+    Registry.on_destroy<FEntityIdComponent>().connect<&MWorld::OnIdRemoved>(*this);
+    Registry.on_destroy<FParentComponent>().connect<&MWorld::OnParentRemoved>(*this);
+}
+
 TUniquePtr<MWorld> MWorld::Create()
 {
     return TUniquePtr<MWorld>(new MWorld());
@@ -179,27 +209,14 @@ MWorld::~MWorld()
     Scheduled.Clear();
     Removed.Clear();
     Subsystems.Clear();
+    Registry.on_destroy<FEntityIdComponent>().disconnect<&MWorld::OnIdRemoved>(*this);
+    Registry.on_destroy<FParentComponent>().disconnect<&MWorld::OnParentRemoved>(*this);
 }
 
 MEntity MWorld::CreateEntity(FStringView Name)
 {
     const MEntity Entity(this, static_cast<uint32>(Registry.create()));
     Registry.emplace<FNameComponent>(static_cast<entt::entity>(Entity.Handle), FNameComponent{FString(Name)});
-    return Entity;
-}
-
-MEntity MWorld::RestoreEntity(uint32 Number, FStringView Name)
-{
-    // The storage takes the number when its place is free, and makes a new one otherwise
-    const entt::entity Wanted = static_cast<entt::entity>(Number);
-    const entt::entity Made = Registry.create(Wanted);
-    if (Made != Wanted)
-    {
-        Registry.destroy(Made);
-        return {};
-    }
-    const MEntity Entity(this, Number);
-    Registry.emplace<FNameComponent>(Made, FNameComponent{FString(Name)});
     return Entity;
 }
 
@@ -226,18 +243,8 @@ void MWorld::Clear()
 
 MEntity MWorld::FindById(FEntityId Id)
 {
-    if (!Id.IsValid())
-    {
-        return {};
-    }
-    for (const entt::entity Handle : Registry.view<FEntityIdComponent>())
-    {
-        if (Registry.get<FEntityIdComponent>(Handle).Id == Id)
-        {
-            return MEntity(this, static_cast<uint32>(Handle));
-        }
-    }
-    return {};
+    const uint32* const Number = Id.IsValid() ? EntitiesById.Find(Id) : nullptr;
+    return Number != nullptr ? MEntity(this, *Number) : MEntity();
 }
 
 TArray<MEntity> MWorld::GetAuthoredEntities()
@@ -569,15 +576,7 @@ void MWorld::DestroyNow(MEntity Entity)
     }
 
     // Children go with their parent
-    TArray<MEntity> Children;
-    for (const entt::entity Handle : Registry.view<FParentComponent>())
-    {
-        if (Registry.get<FParentComponent>(Handle).Parent == Entity)
-        {
-            Children.Add(MEntity(this, static_cast<uint32>(Handle)));
-        }
-    }
-    for (const MEntity Child : Children)
+    for (const MEntity Child : Entity.GetChildren())
     {
         DestroyNow(Child);
     }
@@ -593,4 +592,35 @@ void MWorld::DestroyNow(MEntity Entity)
         return;
     }
     Registry.destroy(static_cast<entt::entity>(Entity.Handle));
+}
+
+void MWorld::OnIdRemoved(entt::registry& Storage, entt::entity Handle)
+{
+    // Another entity may have taken the id since
+    const FEntityId Id = Storage.get<FEntityIdComponent>(Handle).Id;
+    const uint32* const Number = EntitiesById.Find(Id);
+    if (Number != nullptr && *Number == static_cast<uint32>(Handle))
+    {
+        EntitiesById.Remove(Id);
+    }
+}
+
+void MWorld::OnParentRemoved(entt::registry& Storage, entt::entity Handle)
+{
+    const MEntity Parent = Storage.get<FParentComponent>(Handle).Parent;
+    RemoveChild(Parent.Handle, static_cast<uint32>(Handle));
+}
+
+void MWorld::RemoveChild(uint32 Parent, uint32 Child)
+{
+    TArray<uint32>* const Children = ChildrenByParent.Find(Parent);
+    if (Children == nullptr)
+    {
+        return;
+    }
+    Children->Remove(Child);
+    if (Children->IsEmpty())
+    {
+        ChildrenByParent.Remove(Parent);
+    }
 }

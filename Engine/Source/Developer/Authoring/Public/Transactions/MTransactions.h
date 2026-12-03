@@ -9,7 +9,7 @@
 // Modify on each entity before changing it (or Created after making one), make the change,
 // and End it. The transaction keeps each entity's state before and after, as text of its
 // registered components, its parent and its lasting id, so Undo and Redo set the states back.
-// Entities come back with the numbers and ids they had, so later transactions still find them
+// Entities are found again by their lasting ids; one that comes back is a new entity with its old id
 //
 //     Transactions.Begin("Rename Entity", EChangeSource::Editor);
 //     Transactions.Modify(Ship);
@@ -100,9 +100,6 @@ private: // Types
     /** An entity at one moment */
     struct FEntityState
     {
-        /** The entity's number */
-        uint32 Number = 0;
-
         /** False when the entity did not exist */
         bool bAlive = false;
 
@@ -123,11 +120,8 @@ private: // Types
         /** The entity's own switch */
         bool bActiveSelf = true;
 
-        /** True when the entity has a parent */
-        bool bHasParent = false;
-
-        /** The parent's number */
-        uint32 ParentNumber = 0;
+        /** The parent's lasting id; invalid when it has no parent */
+        FEntityId Parent{};
 
         /** The registered components */
         TArray<FComponentState> Components{};
@@ -149,14 +143,14 @@ private: // Types
     };
 
 private: // Functions
-    /** The state of the entity with Number now */
-    [[nodiscard]] FEntityState Capture(uint32 Number) const;
+    /** The state of Entity now, giving it and its parent lasting ids when they have none */
+    [[nodiscard]] FEntityState Capture(MEntity Entity);
 
-    /** Makes the entities as States say */
-    void Apply(const TArray<FEntityState>& States);
+    /** Makes the entities that are as Current be as Wanted, entry by entry */
+    void Apply(const TArray<FEntityState>& Wanted, const TArray<FEntityState>& Current);
 
-    /** True when the open transaction already keeps the entity with Number */
-    [[nodiscard]] bool IsKept(uint32 Number) const;
+    /** True when the open transaction already keeps Entity */
+    [[nodiscard]] bool IsKept(MEntity Entity) const;
 
 private: // Variables
     /** The world */
@@ -173,6 +167,9 @@ private: // Variables
 
     /** The transaction being made */
     FRecord Open;
+
+    /** The entities of the open transaction, in the order of its states */
+    TArray<MEntity> OpenEntities;
 
     /** How many Begin calls wait for their End */
     int32 Depth = 0;

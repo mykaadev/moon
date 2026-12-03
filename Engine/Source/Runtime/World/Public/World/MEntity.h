@@ -56,6 +56,9 @@ public: // Functions
     /** The first child of this entity named Name, in the world's order, or an invalid handle */
     [[nodiscard]] MEntity FindChild(FStringView Name) const;
 
+    /** The entities directly under this one, in the order they were put there */
+    [[nodiscard]] TArray<MEntity> GetChildren() const;
+
     /** The name given when the entity was created */
     [[nodiscard]] FStringView GetName() const;
 

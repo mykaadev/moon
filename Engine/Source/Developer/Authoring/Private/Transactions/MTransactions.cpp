@@ -35,34 +35,28 @@ void MTransactions::Modify(MEntity Entity)
 
     // The entity and everything under it, since destroying it takes its children along
     TArray<MEntity> Family{Entity};
-    World.Each<FNameComponent>(
-        [&Family, Entity](MEntity Other, FNameComponent&)
-        {
-            for (MEntity Parent = Other.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
-            {
-                if (Parent == Entity)
-                {
-                    Family.Add(Other);
-                    return;
-                }
-            }
-        });
+    for (int32 Index = 0; Index < Family.Num(); ++Index)
+    {
+        Family.Append(Family[Index].GetChildren());
+    }
     for (const MEntity Member : Family)
     {
-        if (!IsKept(Member.GetNumber()))
+        if (!IsKept(Member))
         {
-            Open.Before.Add(Capture(Member.GetNumber()));
+            Open.Before.Add(Capture(Member));
+            OpenEntities.Add(Member);
         }
     }
 }
 
 void MTransactions::Created(MEntity Entity)
 {
-    if (Depth == 0 || !Entity.IsValid() || Entity.GetWorld() != &World || IsKept(Entity.GetNumber()))
+    if (Depth == 0 || !Entity.IsValid() || Entity.GetWorld() != &World || IsKept(Entity))
     {
         return;
     }
-    Open.Before.Add(FEntityState{.Number = Entity.GetNumber()});
+    Open.Before.Add(FEntityState());
+    OpenEntities.Add(Entity);
 }
 
 void MTransactions::AddCommand(FStringView Line)
@@ -83,11 +77,12 @@ void MTransactions::End()
 
     // Kept only when an entity changed
     bool bChanged = false;
-    for (const FEntityState& Before : Open.Before)
+    for (int32 Index = 0; Index < Open.Before.Num(); ++Index)
     {
-        Open.After.Add(Capture(Before.Number));
-        bChanged = bChanged || !(Open.After.Last() == Before);
+        Open.After.Add(OpenEntities[Index].IsValid() ? Capture(OpenEntities[Index]) : FEntityState());
+        bChanged = bChanged || !(Open.After.Last() == Open.Before[Index]);
     }
+    OpenEntities.Clear();
     if (!bChanged)
     {
         Open = FRecord();
@@ -115,7 +110,7 @@ bool MTransactions::Undo()
         return false;
     }
     --DoneCount;
-    Apply(Records[DoneCount].Before);
+    Apply(Records[DoneCount].Before, Records[DoneCount].After);
     ++ChangeCount;
     return true;
 }
@@ -126,7 +121,7 @@ bool MTransactions::Redo()
     {
         return false;
     }
-    Apply(Records[DoneCount].After);
+    Apply(Records[DoneCount].After, Records[DoneCount].Before);
     ++DoneCount;
     ++ChangeCount;
     return true;
@@ -144,18 +139,13 @@ void MTransactions::Clear()
     ++ChangeCount;
 }
 
-MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
+MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
 {
-    FEntityState State{.Number = Number};
-    const MEntity Entity = World.GetEntity(Number);
-    if (!Entity.IsValid())
+    if (!Entity.GetId().IsValid())
     {
-        return State;
+        Entity.SetId(FEntityId::New());
     }
-    State.bAlive = true;
-    State.Name = FString(Entity.GetName());
-    State.Id = Entity.GetId();
-    State.Folder = FString(Entity.GetFolder());
+    FEntityState State{.bAlive = true, .Name = FString(Entity.GetName()), .Id = Entity.GetId(), .Folder = FString(Entity.GetFolder())};
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
     {
         State.Prefab = Link->Prefab;
@@ -165,8 +155,11 @@ MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
     State.bActiveSelf = Entity.IsActiveSelf();
     if (const MEntity Parent = Entity.GetParent(); Parent.IsValid())
     {
-        State.bHasParent = true;
-        State.ParentNumber = Parent.GetNumber();
+        if (!Parent.GetId().IsValid())
+        {
+            Parent.SetId(FEntityId::New());
+        }
+        State.Parent = Parent.GetId();
     }
     for (const FComponentPart& Part : Types.GetParts(Entity))
     {
@@ -175,71 +168,86 @@ MTransactions::FEntityState MTransactions::Capture(uint32 Number) const
     return State;
 }
 
-void MTransactions::Apply(const TArray<FEntityState>& States)
+void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEntityState>& Current)
 {
-    // First the entities that must go, then the ones that must come back
-    for (const FEntityState& State : States)
+    // Each entry's entity as it is now, found by the id it has now
+    TArray<MEntity> Entities;
+    for (const FEntityState& State : Current)
     {
-        if (!State.bAlive)
+        Entities.Add(State.bAlive ? World.FindById(State.Id) : MEntity());
+    }
+
+    // First the entities that must go, then the ones that must come back
+    for (int32 Index = 0; Index < Wanted.Num(); ++Index)
+    {
+        if (!Wanted[Index].bAlive && Entities[Index].IsValid())
         {
-            World.DestroyEntity(World.GetEntity(State.Number));
+            World.DestroyEntity(Entities[Index]);
         }
     }
-    for (const FEntityState& State : States)
+    for (int32 Index = 0; Index < Wanted.Num(); ++Index)
     {
-        if (State.bAlive && !World.GetEntity(State.Number).IsValid() && !World.RestoreEntity(State.Number, State.Name).IsValid())
+        if (Wanted[Index].bAlive && !Entities[Index].IsValid())
         {
-            FLog::Warning(LogTransactions, "'{}' cannot come back: another entity has its number.", State.Name);
+            Entities[Index] = World.CreateEntity(Wanted[Index].Name);
         }
     }
 
     // Then the components: each property that is kept goes back to its default, then reads the text
-    for (const FEntityState& State : States)
+    for (int32 Index = 0; Index < Wanted.Num(); ++Index)
     {
-        const MEntity Entity = World.GetEntity(State.Number);
+        const FEntityState& State = Wanted[Index];
+        const MEntity Entity = Entities[Index];
         if (!State.bAlive || !Entity.IsValid())
         {
             continue;
         }
+        Entity.Get<FNameComponent>().Name = State.Name;
         TArray<FString> Keys;
         for (const FComponentState& Component : State.Components)
         {
             Keys.Add(Component.Key);
         }
         Types.SetParts(Entity, Keys);
-        for (const FComponentState& Wanted : State.Components)
+        for (const FComponentState& Component : State.Components)
         {
-            const TOptional<FComponentPart> Part = Types.FindPart(Entity, Wanted.Key);
+            const TOptional<FComponentPart> Part = Types.FindPart(Entity, Component.Key);
             if (!Part.IsSet())
             {
                 continue;
             }
-            for (const FPropertyInfo& Property : Wanted.Struct->Properties)
+            for (const FPropertyInfo& Property : Component.Struct->Properties)
             {
                 if (!Property.bTransient)
                 {
-                    FReflection::ResetToDefault(*Wanted.Struct, Property, Part->Object);
+                    FReflection::ResetToDefault(*Component.Struct, Property, Part->Object);
                 }
             }
-            if (const TResult<void> Read = FPropertyText::Read(*Wanted.Struct, Part->Object, Wanted.Text); Read.IsError())
+            if (const TResult<void> Read = FPropertyText::Read(*Component.Struct, Part->Object, Component.Text); Read.IsError())
             {
-                FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name, Wanted.Struct->DisplayName, Read.GetError().Message);
+                FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name, Component.Struct->DisplayName, Read.GetError().Message);
             }
         }
         MComponentRegistry::Validate(Entity);
     }
 
-    // Last the ids and the parents, once every entity exists
-    for (const FEntityState& State : States)
+    // Then the ids, so that the parents can be found by theirs
+    for (int32 Index = 0; Index < Wanted.Num(); ++Index)
     {
-        const MEntity Entity = World.GetEntity(State.Number);
+        if (Wanted[Index].bAlive && Entities[Index].IsValid() && Entities[Index].GetId() != Wanted[Index].Id)
+        {
+            Entities[Index].SetId(Wanted[Index].Id);
+        }
+    }
+
+    // Last the folders, links, switches and parents
+    for (int32 Index = 0; Index < Wanted.Num(); ++Index)
+    {
+        const FEntityState& State = Wanted[Index];
+        const MEntity Entity = Entities[Index];
         if (!State.bAlive || !Entity.IsValid())
         {
             continue;
-        }
-        if (Entity.GetId() != State.Id)
-        {
-            Entity.SetId(State.Id);
         }
         if (Entity.GetFolder() != State.Folder)
         {
@@ -264,7 +272,11 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
         {
             Entity.SetActive(State.bActiveSelf);
         }
-        const MEntity Parent = State.bHasParent ? World.GetEntity(State.ParentNumber) : MEntity();
+        const MEntity Parent = World.FindById(State.Parent);
+        if (State.Parent.IsValid() && !Parent.IsValid())
+        {
+            FLog::Warning(LogTransactions, "'{}' cannot find its parent again.", State.Name);
+        }
         if (Entity.GetParent() != Parent)
         {
             Entity.SetParent(Parent);
@@ -273,14 +285,7 @@ void MTransactions::Apply(const TArray<FEntityState>& States)
     World.RefreshTransforms();
 }
 
-bool MTransactions::IsKept(uint32 Number) const
+bool MTransactions::IsKept(MEntity Entity) const
 {
-    for (const FEntityState& State : Open.Before)
-    {
-        if (State.Number == Number)
-        {
-            return true;
-        }
-    }
-    return false;
+    return OpenEntities.Contains(Entity);
 }

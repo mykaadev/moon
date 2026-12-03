@@ -36,8 +36,6 @@ public: // Functions
     /** Makes an entity with a name, for people and for Find */
     MEntity CreateEntity(FStringView Name);
 
-    /** Makes an entity again with the number it had (GetNumber), for tools that undo its destruction. Returns an invalid handle when that number, or another entity in its place, is in use */
-    MEntity RestoreEntity(uint32 Number, FStringView Name);
 
     /** The first entity named Name, or an invalid handle */
     [[nodiscard]] MEntity Find(FStringView Name);
@@ -95,7 +93,7 @@ private:
     friend class MEntity;
 
     /** Constructor */
-    MWorld() = default;
+    MWorld();
 
     /** Runs the session's subsystems, the world's, then the entities' behaviors, of Group: their fixed step when bFixed is true, their frame otherwise */
     void RunGroup(ETickGroup Group, bool bFixed, float DeltaTime);
@@ -124,7 +122,22 @@ private:
     /** Destroys Entity and its children now */
     void DestroyNow(MEntity Entity);
 
+    /** Takes an entity whose id goes out of the id map */
+    void OnIdRemoved(entt::registry& Storage, entt::entity Handle);
+
+    /** Takes an entity whose parent goes out of its parent's children */
+    void OnParentRemoved(entt::registry& Storage, entt::entity Handle);
+
+    /** Takes Child out of Parent's children */
+    void RemoveChild(uint32 Parent, uint32 Child);
+
 private: // Variables
+    /** The entity with each lasting id, by its number */
+    TMap<FEntityId, uint32> EntitiesById;
+
+    /** The children of each parent, by number, in the order they were put under it */
+    TMap<uint32, TArray<uint32>> ChildrenByParent;
+
     /** The entities and their components */
     entt::registry Registry;
 

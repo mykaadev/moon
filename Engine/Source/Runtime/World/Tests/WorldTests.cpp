@@ -403,23 +403,34 @@ TEST_CASE("The top-down plane maps 2D right to world +Y, 2D up to world +X, and 
     CHECK(FTopDownPlane::ToPlaneAngle(FTopDownPlane::FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
 }
 
-TEST_CASE("A destroyed entity can be made again with its number, but not while the number is in use")
+TEST_CASE("The world finds entities by lasting id and children by name, as ids and parents change")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Base = World->CreateEntity("Base");
     const MEntity Rock = World->CreateEntity("Rock");
-    const uint32 Number = Rock.GetNumber();
-    CHECK_FALSE(World->RestoreEntity(Number, "Copy").IsValid());
+    const MEntity Crystal = World->CreateEntity("Crystal");
+    const FEntityId RockId = FEntityId::New();
+    Rock.SetId(RockId);
+    CHECK(World->FindById(RockId) == Rock);
 
-    Rock.Destroy();
-    CHECK_FALSE(Rock.IsValid());
-    const MEntity Again = World->RestoreEntity(Number, "Rock");
-    REQUIRE(Again.IsValid());
-    CHECK(Again == Rock);
-    CHECK(Again.GetName() == "Rock");
-    CHECK(World->GetEntityCount() == 1);
-    CHECK(World->GetEntity(Number) == Rock);
-    Rock.Destroy();
-    CHECK_FALSE(World->GetEntity(Number).IsValid());
+    const FEntityId NewId = FEntityId::New();
+    Rock.SetId(NewId);
+    CHECK_FALSE(World->FindById(RockId).IsValid());
+    CHECK(World->FindById(NewId) == Rock);
+
+    REQUIRE(Crystal.SetParent(Rock));
+    CHECK(Rock.FindChild("Crystal") == Crystal);
+    REQUIRE(Crystal.SetParent(Base));
+    CHECK_FALSE(Rock.FindChild("Crystal").IsValid());
+    CHECK(Base.GetChildren() == TArray<MEntity>{Crystal});
+
+    // Destroying the base takes the crystal along, and both leave the indexes
+    Crystal.SetId(RockId);
+    Base.Destroy();
+    CHECK_FALSE(Crystal.IsValid());
+    CHECK_FALSE(World->FindById(RockId).IsValid());
+    CHECK(World->FindById(NewId) == Rock);
+    CHECK(Rock.GetChildren().IsEmpty());
 }
 
 TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the next fixed step")

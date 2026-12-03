@@ -65,6 +65,9 @@ public: // Functions
 
     [[nodiscard]] constexpr bool operator==(const FEntityId& Other) const = default;
 
+    /** A hash of the id, for hashed containers */
+    [[nodiscard]] constexpr uint64 GetTypeHash() const { return Guid.GetTypeHash(); }
+
 public: // Variables
     /** The GUID */
     FGuid Guid{};
