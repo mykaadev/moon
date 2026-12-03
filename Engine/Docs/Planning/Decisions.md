@@ -1,0 +1,54 @@
+# Decisions
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-03 | Insights' live link goes through files in the traces folder for now | it works with no network code; a socket stream can replace it |
+| 2026-12-03 | Save games are TOML files in slots under the user's data folder; automated runs keep them in memory | one reflected struct per slot; tests never touch the disk |
+| 2026-12-03 | One camera type, `FCameraView`, orthographic or perspective, for every view | 2D is a 3D scene seen through an orthographic camera |
+| 2026-12-03 | Every plane conversion goes through the scene's plane (`FScenePlane`): top-down or side | one rule for drawing, physics, sound and picking |
+| 2026-12-03 | Game screens draw through the UI layer | one UI library for tools and games, scaled and with the mouse |
+| 2026-12-03 | Copies of entities go through reflection, never text | references remap and no value is lost |
+| 2026-12-03 | The world keeps an id map; undo finds entities by `FEntityId` | an entity that comes back is found by its lasting id |
+| 2026-12-03 | Only real view modes stay (Unlit, Wireframe); agent approvals removed | no buttons for systems that do not exist |
+| 2026-12-03 | Moon Miner's rules live on behaviors; the run and the records stay subsystems | gameplay shows and is edited on the entity it is about |
+| 2026-12-02 | Docs: a short guide per task and a short reference page per system; planning is a roadmap, a backlog and this table | the long pages were hard to search and to keep true |
+| 2026-12-02 | Behaviors are scripts on entities; the entity owns them, the world schedules them | gameplay shows and is edited on the entity it is about |
+| 2026-12-02 | A subsystem is a manager there is one of: per scene or per session | game-wide work has one home, found by type |
+| 2026-12-02 | American spelling everywhere, `MBehavior` included | the coding standard |
+| 2026-12-02 | Finish or remove a system before starting the next | no refactors under half-built systems |
+| 2026-12-02 | Built for threads now: one owner per frame, rendering reads a snapshot, loading is request then result | work can move to other threads later without changing the systems around it |
+| 2026-12-02 | Moon's own small job system; Box2D's tasks run on it | small, and the waiting thread helps with the work |
+| 2026-12-02 | Each tool is laid out as UI (drawing only), Library (static functions) and one data struct | logic stays testable and out of the drawing |
+| 2026-12-01 | Box2D for 2D physics, inside its own module; Box3D for 3D | a hard problem, solved well, MIT license; one style of API for both |
+| 2026-12-01 | The transform is the truth; physics takes changes before each step and writes results after | one place to put an entity |
+| 2026-12-01 | Physics runs in its own tick group, between `PrePhysics` and `PostPhysics`, in centimeters and degrees outside | gameplay steers before and reacts after; one unit conversion at one boundary |
+| 2026-12-01 | Gravity is a scene setting, zero by default | a top-down scene has none |
+| 2026-12-01 | The 3D renderer is Moon's own on SDL_GPU; shaders in Slang, compiled offline | SDL_GPU covers Vulkan, Direct3D 12 and Metal; the renderer above it is the part worth building |
+| 2026-12-01 | One UI library, Dear ImGui under `SUI`, for tools and games | one library to learn; what players need grows in the layer |
+| 2026-12-01 | No live C++ reload: rebuild, then a fast restart into the same scene; Lua later | patching running machine code is fragile |
+| 2026-12-01 | Windows builds use GCC with MinGW-w64 | only GCC has C++26 reflection |
+| 2026-12-01 | Only permissive licenses; notices ship with every program; no code copied from models | games made with the engine can ship anywhere |
+| 2026-12-01 | Single-header libraries are fetched as single files, pinned by hash | no whole repositories in every build |
+| 2026-12-01 | Classes: `F` for plain structs and static libraries, `M` for classes with state, `S` for classes that draw | the prefix says what a type is |
+| 2026-12-01 | Files are named after their main type, prefix included | a file is found by its type's name |
+| 2026-12-01 | Scenes, not levels; one file per entity, named by its id | two people can change two entities without a conflict |
+| 2026-12-01 | Entities have a lasting `FEntityId`; components point at others with `FEntityRef` | ids survive saving, undo and Play |
+| 2026-12-01 | Save writes only objects whose text changed | the deterministic writer makes comparing exact |
+| 2026-12-01 | Play copies the edit world into a new play world; Stop throws it away; the play world keeps no history | the game changes its copy freely |
+| 2026-12-01 | One command registry for menus, keys, the palette, the console and the CLI | people, scripts and agents get the same checks |
+| 2026-12-01 | Undo keeps each touched entity's values as property text, before and after | property text is deterministic and already exists |
+| 2026-12-01 | One drag in Details is one undo step | it is one action to the person making it |
+| 2026-12-01 | Prefab instances save only their differences; prefabs nest; a scene can be placed as an instance | small files that follow the prefab |
+| 2026-12-01 | One editor per project, `<Project>Editor`, built with its gameplay code | everything links statically |
+| 2026-12-01 | One editor for 2D and 3D | a 2D scene is a 3D scene with an orthographic camera |
+| 2026-12-01 | Moon Miner is the one example; it grows to use every engine feature | no second game to keep alive |
+| 2026-11-30 | The engine owns the worlds and steps them, in tick groups: `PrePhysics`, `Physics`, `PostPhysics`, `Late` | the same order in the game, the editor's Play and tests |
+| 2026-11-30 | Fixed steps, with frames blending the last two | deterministic simulation and tests, smooth motion |
+| 2026-11-30 | EnTT inside the World module; no EnTT type in a function games use | storage is a detail games never see |
+| 2026-11-30 | Reflection with C++26 annotations (`MPROPERTY`, `MSTRUCT`); no code generator | no generated files, no base class |
+| 2026-11-30 | Coordinates: +X forward, +Y right, +Z up, centimeters; quaternions at run time | one convention for 2D and 3D |
+| 2026-11-30 | Engine types in every public API (`TArray`, `FString`, `TOptional`…), never `std::` | one vocabulary, checked access |
+| 2026-11-30 | Our own profiler, Insights, with trace macros that compile out of Shipping | one look with the tools; zero cost in shipped games |
+| 2026-11-30 | The UI module sits below Engine; fonts and icons are compiled into programs | every program gets the style; no font files to find |
+| 2026-11-30 | Standalone `Engine/` folder; games are separate projects with their own CMake file | the engine is shared by every game |
+| 2026-11-30 | CMake and Ninja underneath, one declarative call per module | IDEs understand it; no second build system |

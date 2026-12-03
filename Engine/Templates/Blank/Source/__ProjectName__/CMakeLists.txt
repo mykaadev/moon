@@ -1,3 +1,3 @@
 engine_module({{ProjectName}}
-    PRIVATE_DEPS  Engine
+    PUBLIC_DEPS   Engine
 )

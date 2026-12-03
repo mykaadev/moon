@@ -28,8 +28,8 @@ A library offered under several licenses is fine when one of them is allowed. Mo
 
 1. Read its license file, and the license of every folder it bundles (folders named `third_party`, `external`, `vendor`, `contrib`, or a `LICENSE` deeper in the tree). SDL bundles five such parts.
 2. Check what it pulls in when it builds: a library can be MIT while its dependency is not. For example, fastgltf uses simdjson (Apache 2.0); GameNetworkingSockets needs protobuf (BSD 3-clause) and a crypto library; msdfgen's optional extension uses FreeType, so Moon uses only its core.
-3. Copy each license text into `Engine/ThirdParty/Licenses/` as `<Library>-LICENSE.txt`, and a `NOTICE` file as `<Library>-NOTICE.txt`. [Guide 8](../Guides/08-AddingAThirdPartyLibrary.md) shows where this fits.
-4. Add the library to [the libraries the engine is built on](Architecture.md#libraries-the-engine-is-built-on).
+3. Copy each license text into `Engine/ThirdParty/Licenses/` as `<Library>-LICENSE.txt`, and a `NOTICE` file as `<Library>-NOTICE.txt`. [Build System](BuildSystem.md#third-party-libraries) shows where this fits.
+4. Add the library to the table of libraries in [Build System](BuildSystem.md#third-party-libraries).
 
 ## Writing our own from a model
 

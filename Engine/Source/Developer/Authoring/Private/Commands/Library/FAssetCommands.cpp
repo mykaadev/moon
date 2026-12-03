@@ -18,7 +18,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Id = "asset.import",
         .Title = "Import Asset",
         .Category = "Asset",
-        .Description = "Copies a file into a folder of Content and makes it an asset with a new id: an image, a font, a data or an input file.",
+        .Description = "Copies a file into a folder of Content and makes it an asset with a new id: an image, a sound, a font, a data or an input file.",
         .Inputs = {{.Name = "file", .Type = "path", .bRequired = true, .Description = "The file to copy"}, Folder},
         .CanRun = CanEdit,
         .Run = [Context](const MCommandArguments& Arguments)

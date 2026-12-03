@@ -1,24 +1,12 @@
 # 1. Getting Started
 
-**Guide 1 of 18** · Next: [2. Creating a Project](02-CreatingAProject.md) · [All guides](../README.md#guides)
+**Guide 1 of 10** · Next: [2. Creating a Project](02-CreatingAProject.md)
 
-This guide takes you from a fresh checkout to a running game. It takes about ten minutes, most of it the first build.
+You will build the engine, open the Launcher, and play Moon Miner, the example game.
 
-## Step 1: Install the tools
+You need: Linux with GCC 16.2 or newer, CMake 3.30 or newer and Ninja. ccache and mold are optional and make rebuilds faster. On Windows, use the MinGW-w64 GCC from MSYS2 and `Engine\Build.bat` (not tested yet).
 
-| Tool | Version | Arch Linux |
-| --- | --- | --- |
-| GCC | 16.2 or newer | `pacman -S gcc` |
-| CMake | 3.30 or newer | `pacman -S cmake` |
-| Ninja | any recent | `pacman -S ninja` |
-| ccache (optional, faster rebuilds) | any | `pacman -S ccache` |
-| mold (optional, faster linking) | any | `pacman -S mold` |
-
-The engine needs GCC because it uses C++26 reflection, which other compilers do not support yet. The libraries it uses (SDL3, Dear ImGui, EnTT, Box2D, toml++, stb, doctest) download automatically on the first build. [Libraries the engine is built on](../Reference/Architecture.md#libraries-the-engine-is-built-on) says what each one is for.
-
-On Windows, use GCC from MSYS2's MinGW-w64 toolchain and `Engine\Build.bat` instead of `Engine/Build.sh`. Windows has not been tested yet.
-
-## Step 2: Build the engine
+## 1. Build the engine
 
 From the repository root:
 
@@ -26,72 +14,54 @@ From the repository root:
 Engine/Build.sh
 ```
 
-The first build takes a minute or two because it also compiles SDL. Later builds only recompile what changed.
+The first build takes a few minutes: it downloads the libraries the engine uses and compiles them once. Later builds only compile what changed.
 
-This builds the **Launcher** and the engine's tests. To run the tests too:
+GCC is required because the engine uses C++26 reflection, which other compilers do not support yet.
 
-```sh
-Engine/Build.sh Debug --test
-```
-
-`Debug` is one of three [build configurations](../Reference/BuildSystem.md#build-configurations): Debug finds bugs, Development is for daily work, Shipping is what players get. Every option of the build script is in the [`Build.sh` reference](../Reference/BuildSystem.md#buildsh).
-
-## Step 3: Open the Launcher
+## 2. Open the Launcher
 
 ```sh
 Engine/Build.sh --run
 ```
 
-or run `Engine/Binaries/Development/Launcher` directly.
+![The Launcher](../Images/Guide-Launcher.png)
 
-![The launcher](../Images/Launcher.png)
+The Launcher lists your projects. The first time, it finds the two in `Projects/`: **MoonMiner** and **Sandbox**. The Toolchain box at the bottom left checks your compiler, CMake and Ninja.
 
-The [Launcher](../Reference/ProjectsAndLauncher.md#the-launcher) lists your projects. The first time, it finds the projects in the `Projects/` folder: the sample `Sandbox` and the game `MoonMiner`.
+## 3. Play Moon Miner
 
-- **Build & Run** builds the selected project and starts its game. The build output appears at the bottom.
-- **New Project** makes a new project from a template. [Guide 2](02-CreatingAProject.md) shows how.
-- **Build configuration** picks Debug, Development or Shipping for the next build.
-- **Documentation**, in the sidebar, opens these docs.
+Select **MoonMiner** and press **Build & Run**. The build output appears under **Output**; when it succeeds, the game starts.
 
-## Step 4: Play the sample
+![Moon Miner](../Images/Guide-MoonMiner.png)
 
-Select **Sandbox** and press **Build & Run**. When the build finishes, the game starts: move the square with the arrow keys or WASD, press F1 to toggle the debug panel, Escape to quit.
+| Key | Does |
+| --- | --- |
+| W or Up | thrust |
+| A / D or Left / Right | turn |
+| S or Down | brake |
+| Space | mine the rock in range |
+| Enter | start, or play again |
+| F1 | the developer overlay |
+| Escape | quit |
 
-You can also build and run it from the terminal:
+Mine rocks, then fly home to bank the ore before the oxygen runs out.
+
+The same from the terminal:
 
 ```sh
-Engine/Build.sh --project Projects/Sandbox --run
+Engine/Build.sh --project Projects/MoonMiner --run
 ```
 
-For a real game, open **MoonMiner** the same way. It is a small mining game with sprites, text and a camera; its [README](../../../Projects/MoonMiner/README.md) has the controls.
+## 4. Open the editor
 
-## Step 5: Work in an IDE
+Select **MoonMiner** again and press **Open in Editor**. The Launcher builds the project's editor and opens its scene. [Guide 5](05-UsingTheEditor.md) shows how to use it.
 
-Open the **project folder** (for example `Projects/Sandbox`) in CLion or VS Code. Both read `CMakePresets.json` and offer the Debug, Development and Shipping [presets](../Reference/BuildSystem.md#presets-and-ides). The game's code and the engine's code both show up, because [a project build includes the engine](../Reference/Architecture.md#how-a-game-is-built).
+## 5. Work in an IDE
 
-For VS Code with clangd: build the Debug configuration once (`Engine/Build.sh Debug --project Projects/Sandbox`) so the code database exists, then reload the window.
+Open a project folder, such as `Projects/MoonMiner`, in VS Code or CLion. Both read its `CMakePresets.json` and offer Debug, Development and Shipping. The game's code and the engine's code both show up.
 
-To work on the engine itself, open the `Engine` folder the same way.
-
-### VS Code, whole repository
-
-Opening the repository root also works. Its `.vscode/settings.json`:
-
-- hides build output (`Intermediate/`, `Binaries/`, `Saved/`), caches and `graphify-out/` from the Explorer, searches and file watching;
-- points the CMake Tools extension at `Projects/Sandbox`, which builds the engine too;
-- turns off the Microsoft C++ extension's IntelliSense so it does not compete with clangd.
-
-Add more folders to hide under `files.exclude` in that file.
-
-## Where things end up
-
-| Path | What |
-| --- | --- |
-| `<folder>/Intermediate/<Configuration>` | build files (safe to delete) |
-| `<folder>/Binaries/<Configuration>` | programs: the Launcher, test programs, your game |
-
-`<folder>` is `Engine` for engine builds and the project folder for game builds. Neither folder is tracked by git. The [output folders reference](../Reference/BuildSystem.md#output-folders) has the details.
+With VS Code and clangd, build once (`Engine/Build.sh Debug --project Projects/MoonMiner`) so clangd finds the code, then reload the window.
 
 ## Next
 
-[2. Creating a Project](02-CreatingAProject.md): make your own game project, from the Launcher or the terminal.
+[2. Creating a Project](02-CreatingAProject.md) makes your own game. [Build System](../Reference/BuildSystem.md) explains the build in detail.

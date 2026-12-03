@@ -1,3 +1,3 @@
-Game content goes in this folder: images (.png), fonts (.ttf) and data files (.toml).
+Game content goes in this folder: pictures (.png), sounds (.wav, .ogg), fonts (.ttf), data (.toml), input (.input), scenes and prefabs.
 
-The Launcher gives each new file a .meta file with its asset id when it opens the project. Keep each .meta file next to its asset, and move or rename both together. The engine's guide "4. Adding Content" (Engine/Docs/Guides/04-AddingContent.md) shows how to load and draw them.
+Each asset has a .meta file next to it with its asset id. Keep them together; the editor's Content Browser moves and renames both. Guide 3, Adding Content (Engine/Docs/Guides/03-AddingContent.md), shows how.

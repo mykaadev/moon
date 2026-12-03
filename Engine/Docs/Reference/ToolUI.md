@@ -1,0 +1,81 @@
+# Tool UI
+
+The engine has one UI layer for everything that is not the game's own screens: the editor, the Launcher, Insights and the debug panels a game adds. It is a set of widgets called through `SUI`, one style, and **panels** that dock, float and remember where they were. Because every tool uses it, every tool looks and behaves the same. A game's menus and HUD use [Game UI](GameUI.md) instead.
+
+![Moon Miner with its developer panels: the game's own Moon Miner panel, the Output Log and Console Variables](../Images/Reference-ToolUI.png)
+
+In a Debug or Development game, **F1** shows the panels over the game; in the editor they are docked around the viewport.
+
+## A panel
+
+```cpp
+// In OnStart
+Application.GetUI().GetPanels().Register({
+    .Id = "MoonMiner.Run",             // unique and stable: layouts refer to it
+    .Title = "Moon Miner",
+    .Group = "Moon Miner",             // its group in the Window menu
+    .Icon = EUIIcon::Moon,
+    .DefaultDock = EUIDock::Right,
+    .bOpenByDefault = true,
+    .Draw = [this]() { DrawDebugPanel(); },
+});
+
+// In OnShutdown
+Application.GetUI().GetPanels().Unregister("MoonMiner.Run");
+```
+
+`Draw` runs every frame while the panel is open. Widgets are **immediate**: call them each frame, and one that changes a value returns true in that frame.
+
+```cpp
+void MMoonMinerGame::DrawDebugPanel()
+{
+    if (SUI::BeginProperties("Run"))
+    {
+        SUI::Property("Oxygen");
+        SUI::Text(FString::Format("{:.1f}", Oxygen), Oxygen < 25.0f ? EUITone::Warning : EUITone::Normal);
+        SUI::Property("God mode");
+        SUI::Checkbox("##GodMode", bGodMode);
+        SUI::EndProperties();
+    }
+    if (SUI::Button("Restart Run", EUIButton::Primary, EUIIcon::Play))
+    {
+        RestartRun();
+    }
+}
+```
+
+Wrap game panels in `#if !ENGINE_BUILD_SHIPPING`: Shipping builds have no developer panels.
+
+## The widgets
+
+| Group | Widgets |
+| --- | --- |
+| Text | `Text`, `TextMono`, `TextWrapped`, `Heading`, `SectionLabel`, `Tag`, `Badge`, `Message` |
+| Buttons | `Button`, `IconButton`, `ToolButton`, `Checkbox`, `Switch`, `Segmented` |
+| Fields | `TextField`, `SearchBox`, `DragFloat`, `DragInt`, `SliderFloat`, `ColorField`, `CurveField` |
+| Lists | `BeginTable`/`TableRow`/`EndTable`, `SelectableRow`, `BeginProperties`/`Property`, `BeginLog`/`LogLine` |
+| Layout | `SameLine`, `Space`, `Separator`, `BeginRegion`, `BeginTabs`/`BeginTab`, `Splitter` |
+| Feedback | `Tooltip`, `Notify` (a message in the corner) |
+
+A label is also the widget's identity inside its panel; two widgets with the same label need `"Label##Unique"`.
+
+**Canvas.** For a graph, a timeline or a gizmo, `SUICanvas` takes a region and draws rectangles, lines and text in it, and reports the mouse. It clips what comes after it in its scope, so give it a block of its own:
+
+```cpp
+{
+    SUICanvas Canvas("FrameGraph", {SUI::GetAvailableSize().X, SUI::Scaled(80.0f)});
+    Canvas.FillRect({0.0f, 40.0f}, {6.0f, 80.0f}, SUI::GetStyle().Colors.Ok);
+}
+```
+
+## The style
+
+The look is data, `FUIStyle`: **color tokens** (`Panel`, `RowAlt`, `Text`, `TextMuted`, `Accent`, `Ok`, `Warning`, `Error`, the axis colors…) and **sizes** in design pixels (row height 22, text 12). Widgets take a tone, such as `EUITone::Warning`, rather than a color, so every panel stays in the same palette. The user's `ui.Density` (Compact or Comfortable) and `ui.Scale` resize everything, on top of the display's own scale.
+
+## Docking and layouts
+
+A **layout** says where every panel goes: a tree of splits and tab stacks, plus floating panels. A panel the layout does not name goes to its `DefaultDock`. The engine ships presets (Default, Level design, Debug, Insights, Minimal), listed under **Window → Layouts**, with **Save Layout as…** for your own. Right-click a tab to close it, move it to a side or float it. The layout and which panels are open are kept between runs, in the user's settings folder.
+
+## Next
+
+[Guide 10](../Guides/10-TestingAndProfiling.md) uses the Stats and Insights panels; [Editor](Editor.md) lists the editor's panels.

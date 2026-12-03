@@ -572,7 +572,7 @@ void FProjectBrowser::RefreshProjects(FProjectBrowserData& Data)
                 Project.Description = Descriptor->Description;
                 Project.Id = Descriptor->Id.ToString();
                 Project.Version = Descriptor->Version;
-                Project.bHasStartupData = Descriptor->StartupData.IsValid();
+                Project.bHasStartupScene = Descriptor->StartupScene.IsValid();
             }
         }
         Data.Projects.Add(MoveTemp(Project));

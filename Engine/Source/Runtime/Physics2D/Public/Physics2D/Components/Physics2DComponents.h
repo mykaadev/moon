@@ -26,8 +26,8 @@ struct MSTRUCT(DisplayName("Physics 2D")) FPhysics2DSettings final
 // Makes an entity a body of the 2D physics: it moves at its velocity, and with a Collider 2D,
 // it touches other bodies. The physics reads where the body is from the entity's transform,
 // and writes it back after each step, with the velocity. Gameplay steers a body by setting
-// its velocity, and moves it at once by setting its transform. A body belongs on an entity
-// without a parent, because the physics writes the local transform as a place in the world
+// its velocity, and moves it at once by setting its transform. A body under a parent moves
+// in the world, and its local transform follows
 struct MSTRUCT(DisplayName("Body 2D")) FBody2DComponent final
 {
     /** How the body moves */

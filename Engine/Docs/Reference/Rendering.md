@@ -1,0 +1,86 @@
+# Rendering
+
+The engine draws the world for you: every entity with a **Sprite** is drawn flat on the scene's 2D plane, seen through the active **Camera**. A **Flipbook** animates a sprite by stepping through the frames of a sprite sheet. Game code sets these components up and moves entities; it never issues draw calls for the world.
+
+![Moon Miner: the ship over the base, rocks and debris as sprites, the HUD on top](../Images/Reference-Rendering.png)
+
+## A sprite
+
+```cpp
+FSpriteComponent& Sprite = Rock.Add<FSpriteComponent>();
+Sprite.Texture = RockTexture;          // a texture's asset id
+Sprite.Size = {120.0f, 120.0f};        // centimeters
+Sprite.DrawOrder = 10;                 // higher draws on top
+```
+
+| Value | Does |
+| --- | --- |
+| `Texture` | the picture |
+| `Size` | how big, in centimeters: X along the entity's facing, Y across it |
+| `Tint` | multiplies the picture's colors; its alpha fades it |
+| `DrawOrder` | higher numbers draw on top |
+| `bVisible` | hides it without removing it |
+| `RegionPosition`, `RegionSize` | draw only part of the texture, in pixels; a flipbook sets them |
+
+Sprites with the same draw order draw in a fixed order. In **World Settings → Rendering**, *Sprite Sort* can also put sprites lower on the screen on top, as in a top-down role-playing game.
+
+Movement looks smooth at any frame rate: the game steps 60 times a second, and each frame draws entities part of the way between their last two places. To jump somewhere without sliding there, set `bTeleport` on the entity's Transform.
+
+## Flipbooks
+
+A `.flipbook` file names a sprite sheet and how to cut it into frames:
+
+```toml
+[Flipbook]
+Texture = "4fed83b2-901b-4cd0-9088-8c6d2f76e4c6"   # FlameSheet.png
+FrameSize = [64.0, 64.0]
+Columns = 4
+FrameCount = 4
+FramesPerSecond = 18.0
+bLoop = true
+```
+
+Give an entity a Sprite and a **Flipbook** component that names the file. Each frame the flipbook sets the sprite's texture and region. `Speed` scales its rate, and `bPlaying = false` holds the current frame. Flipbooks run on game time, so they pause with the game, and they also play in the editor while you edit.
+
+## Cameras
+
+```
+         ViewSize = 1500 cm
+     ┌─────────────────────────┐
+     │                         │   the shorter side of the window
+     │          Camera         │   shows ViewSize centimeters
+     │                         │
+     └─────────────────────────┘
+```
+
+The engine draws from the active camera with the highest `Priority`. `ViewSize` is how much of the world fits across the shorter side of the window, so zooming is changing one number. Move the camera by moving its entity, usually in a `Late` behavior, after everything else has moved.
+
+The **scene's plane** decides which way is up. In World Settings, *Plane* is **TopDown** (the world's XY plane, seen from above) or **Side** (the YZ plane, seen from the front, for platformers). `FScenePlane::Of(World)` turns world places into 2D positions and back, so the same code works on both.
+
+To turn a point of the picture, in pixels, into a place in the world, ask the renderer's camera view:
+
+```cpp
+MRenderer& Renderer = Application.GetRenderer();
+const FVector2 Place = Renderer.GetCamera().ScreenToPlane(PixelPoint, Renderer.GetOutputSize());
+```
+
+To draw more than sprites, such as a starfield behind the world or rings around things, override your game's `OnRenderBackground` or `OnRender`; both get the renderer with the world's camera set.
+
+## Debug drawing
+
+Debug shapes draw over the sprites in Debug and Development builds. Code adds them to a category, and they show only while that category is on:
+
+```cpp
+if (MDebugDraw* const Debug = GetWorld().GetSubsystem<MDebugDraw>())
+{
+    Debug->Circle("ai.sight", Location, SightRadius);
+}
+```
+
+Shapes last until the next fixed step. Switch categories with the console's `show` (`show colliders`, `show all`, `show none`), or in the viewport's **Show** menu in the editor. The physics adds `colliders`, `bodies`, `triggers`, `contacts` and `velocities`.
+
+The editor's viewport draws the scene **Unlit** (as the game does) or as **Wireframe** (each sprite's outline).
+
+## Next
+
+[Guide 3](../Guides/03-AddingContent.md) adds a picture and puts it in a scene as a sprite.

@@ -1,0 +1,61 @@
+# 3. Adding Content
+
+**Guide 3 of 10** · Previous: [2. Creating a Project](02-CreatingAProject.md) · Next: [4. Building and Running](04-BuildingAndRunning.md)
+
+You will bring a picture and a sound into your project, find them in the Content Browser, and put the picture in the scene.
+
+You need: a project open in its editor (press **Open in Editor** in the Launcher).
+
+## 1. Know what the engine reads
+
+| File | Asset |
+| --- | --- |
+| `.png` | a picture (texture) |
+| `.wav`, `.ogg` | a sound |
+| `.ttf` | a font |
+| `.toml` | a data file |
+| `.input` | input actions |
+
+Scenes, prefabs, flipbooks, widgets and styles are made in the editor and saved in `Content/` too.
+
+## 2. Bring the files in
+
+Either way works:
+
+- In the **Content Browser**, press **Import…** and pick a picture or a sound. It is copied into the folder you have open.
+- Copy the files into the project's `Content/` folder, in any subfolder. The open editor notices new files and adds them at once.
+
+Each new file gets a `.meta` file next to it, holding the asset's **id**: the name the engine knows it by, which stays the same when you rename or move the file. Keep each `.meta` file with its file.
+
+Without the editor, the Launcher imports new files before each build, or on demand:
+
+```sh
+Engine/Binaries/Development/Launcher -ImportContent=Projects/MyGame/MyGame.project
+```
+
+## 3. Find them in the Content Browser
+
+![Dragging a prefab from the Content Browser into the view](../Images/Guide-DragAsset.png)
+
+- The folder tree is on the left, the assets on the right, with their type under the name.
+- **Search assets** filters by name.
+- Select an asset to see its path, its id and what uses it.
+- **Rename**, **Duplicate**, **Move…** and **Delete** keep the `.meta` file with the asset. Use them instead of the file manager, so references stay right.
+
+## 4. Put the picture in the scene
+
+Drag the picture from the Content Browser into the view. While you drag, the picture follows the mouse in the world, faded, at the spot where it will land. Let go: the editor makes a sprite entity named after the file, selects it, and you can undo it with **Ctrl Z**.
+
+Flipbooks, prefabs and scenes drag in the same way.
+
+## 5. Use the sound
+
+Sounds are not placed. A behavior holds them in a sound property, which you set in **Details** by picking the asset, and plays them from code. [Audio](../Reference/Audio.md) shows how.
+
+## 6. Save
+
+Press **Ctrl S**. The new sprite is saved with the scene.
+
+## Next
+
+[Assets](../Reference/Assets.md) explains ids, `.meta` files and every asset type. [4. Building and Running](04-BuildingAndRunning.md) covers the build.

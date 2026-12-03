@@ -1,54 +1,28 @@
 # Game UI
 
-A game's screens, such as a HUD, a title screen or a pause menu, are data: a `.widget` file lays a screen out as a tree of anchored widgets, and a `.style` file names the fonts and colors they draw with. The game fills **bindings** each frame (texts, numbers, flags and colors by name) and draws the screen. Buttons make a menu that the keys or a gamepad move through. Outside Shipping builds, a screen reads its files again when they change, so a layout is tuned while the game runs.
+A game's screens, such as its HUD, title and menus, are **widget** files: a tree of boxes, texts, bars, images and buttons, each anchored to a side of the screen. A **style** file holds their fonts and colors. The game fills in the changing parts, such as the score, and draws the screen each frame. Screens scale with the window, and their buttons work with keys, a gamepad and the mouse.
 
-```cpp
-TResult<TUniquePtr<MWidgetScreen>> Hud = MWidgetScreen::Load(Application.GetAssets(), HudId);
+![Moon Miner's title screen, from Title.widget: texts, key hints and a two-button menu](../Images/Reference-GameUI.png)
 
-FWidgetBindings Bindings;
-Bindings.Texts.Add("Score", FString::Format("{}", Score));   // {Score} in a widget's text
-Bindings.Numbers.Add("Oxygen", Oxygen / MaxOxygen);           // fills a bar from 0 to 1
-Bindings.Flags.Add("Hit", bHit);                              // Visible = "Hit"
-Bindings.Colors.Add("TimeColor", bLate ? Warning : Muted);     // Color = "TimeColor"
-Hud.GetValue()->Draw(Renderer, Viewport, Bindings);
-```
-
-## How it works
-
-```
-.widget + .style ──load──▶ MWidgetScreen: the tree of widgets and their styles
-each frame:  the game fills FWidgetBindings ──▶ Draw: lay every widget out on the screen,
-             from parent to child, using the bindings ──▶ draw them in file order
-```
-
-A screen keeps no state of its own apart from the menu's focus: what it shows each frame comes from the files and that frame's bindings. The game owns the values; the screen only shows them.
-
-| Gives | Costs |
-| --- | --- |
-| a layout changes without a rebuild, and while the game runs | a name the game never binds is not an error: its text shows as `{Name}`, its flag counts as off, its bar stays empty. Check the screen while it runs |
-| the game's code has no positions or colors in it | the whole screen is laid out each frame; fine for HUDs and menus, not for screens with thousands of widgets |
-| the same screen fits any window size, by its anchors | sizes are in pixels, so a screen does not grow with the window yet |
-
-## Widget files
-
-A `.widget` file names its styles, then lists its widgets in drawing order; a widget names its parent, which comes before it.
+## A widget file
 
 ```toml
 [Widget]
-Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"   # the .style asset
+Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"    # MoonMiner.style
 
 [[Node]]
-Name = "OxygenBack"
-Anchor = "TopLeft"
-Offset = [20, 44]
-Size = [260, 14]
-Style = "BarBack"
+Name = "Score"
+Kind = "Text"
+Anchor = "TopRight"
+Offset = [20, 20]
+Style = "Hud"
+Text = "SCORE {Score}"
 
 [[Node]]
 Name = "OxygenFill"
 Kind = "Bar"
-Parent = "OxygenBack"
-Offset = [2, 2]
+Anchor = "TopLeft"
+Offset = [20, 44]
 Size = [256, 10]
 Value = "Oxygen"
 Color = "OxygenFill"
@@ -56,51 +30,78 @@ Color = "OxygenFill"
 
 | Key | Means |
 | --- | --- |
-| `Name` | the widget's name, which children and the game use |
-| `Kind` | `Panel` (a box of its style's background), `Text`, `Bar` (filled from the left by `Value`), `Image`, or `Button` (a text that takes focus in a menu) |
-| `Parent` | the widget it sits in; the screen when left out |
-| `Anchor`, `Offset` | the corner, edge or middle of the parent it keeps to (`TopLeft`, `Top`, `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`, `Bottom`, `BottomRight`), and how far inward from there in pixels; `Fill` stretches it over the parent, less `Offset` on every side |
-| `Size` | its size in pixels; a text or button without a width or height takes its text's |
-| `Style` | the style it draws with |
-| `Text`, `Align` | its text, where `{Name}` becomes the text bound to Name; `Left`, `Center` or `Right` across its box |
-| `Value` | the number, by name, that fills a bar |
-| `Visible` | the flag, by name, that shows it, or `!Name` to show it while the flag is off |
-| `Color` | the color, by name, that replaces its style's text or fill color |
+| `Kind` | `Panel` (a box that holds others, the default), `Text`, `Bar`, `Image`, `Button` |
+| `Anchor` | where it keeps to in its parent: `TopLeft`, `Top`, … `BottomRight`, `Center`, or `Fill` |
+| `Offset`, `Size` | how far inward from the anchor, and how big |
+| `Parent` | the widget it sits in, by name |
+| `Style`, `Align` | its look from the style file; where its text sits: `Left`, `Center`, `Right` |
+| `Text` | its text; `{Name}` becomes the text the game binds to Name |
+| `Value` | a bar's fill, from 0 to 1, by the name of a bound number |
+| `Visible` | shows it only while a bound flag is on, or `!Name` while it is off |
+| `Color` | replaces its style's color with a bound color |
 | `Image` | the texture an image shows |
 
-A mistake fails with the file, the widget and what is allowed, such as `Hud.widget: the widget 'Score': 'Middle' is not a Anchor. Use TopLeft, Top, ...`.
+Sizes and offsets are in units of a screen 720 tall (change it with `Height` under `[Widget]`), so a screen looks the same in any window: it is scaled to fill the picture's height.
 
-## Style files
+## A style file
 
 ```toml
 [[Style]]
-Name = "Button"
-Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+Name = "Hud"
+Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"   # a .ttf asset
 FontSize = 22
-Color = "#A0A7B4FF"
-FocusColor = "#F0AC46FF"
-FocusBackground = "#181B21DC"
+Color = "#E4E7ECFF"
 ```
 
-A style has a `Font` and `FontSize` in pixels, the text's `Color`, the box's `Background`, a bar's `Fill`, and a focused button's `FocusColor` and `FocusBackground`. Colors are `"#RRGGBB"` or `"#RRGGBBAA"`.
+A style can also set `Background` (a box's color), `Fill` (a bar's color), and `FocusColor` and `FocusBackground` for a button that has the focus. Code can read a style's color with `GetStyleColor("Color.Danger")`, so the game's colors live in the file too.
 
-## Menus
+## Drawing a screen
 
-`MoveFocus(Step)` moves the focus among the shown buttons, wrapping around; `GetFocusedButton()` names the focused one, for the game to act on when its confirm action fires; `Focus(Name)` sets it; `FindButton(Point)` names the button at a screen point. Moon Miner's Menu context has `MenuUp` and `MenuDown` (the arrows, W and S, the D-pad) and `Start` (Enter, A, Start), which chooses the focused button.
+Load the screen once, then draw it from your game's `OnDrawUI`:
 
-## In code
+```cpp
+TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetAssets(), Application.GetUI(), View.HudScreen);
 
-| Type | Module | Header |
-| --- | --- | --- |
-| `MWidgetScreen` | Engine | `GameUI/MWidgetScreen.h` |
-| `FWidgetTree`, `FWidgetNode` | Engine | `GameUI/Data/FWidgetTree.h` |
-| `FWidgetStyleSet`, `FWidgetStyle` | Engine | `GameUI/Data/FWidgetStyleSet.h` |
-| `FWidgetFile` | Engine | `GameUI/Library/FWidgetFile.h`: reads the files |
-| `FWidgetLayout` | Engine | `GameUI/Library/FWidgetLayout.h`: lays a tree out on a screen, reads bindings |
-| `FWidgetBindings`, `FWidgetRect`, the enums | Engine | `GameUI/GameUITypes.h` |
+void MMyGame::OnDrawUI(SUIPainter& Painter)
+{
+    FWidgetBindings Bindings;
+    Bindings.Texts.Add("Score", FString::Format("{}", Score));
+    Bindings.Numbers.Add("Oxygen", Oxygen / MaxOxygen);
+    Bindings.Flags.Add("LowOxygen", Oxygen < 25.0f);
+    Hud->Draw(Painter, Bindings);
+}
+```
 
-Moon Miner's `Content/UI` holds its HUD, title and game-over screens and its style; its startup data names them under `[UI]`.
+`FWidgetKeys::Add(Bindings, Input)` adds a `Keys.<Action>` text for every input action, so a widget can say `"{Keys.Mine} to mine"` and follow the player's bindings ([Input](Input.md#key-hints)).
 
-## What comes next
+## Buttons and menus
 
-The HUD designer board's editor for these files; rows and columns that place their children one after another; screens that scale with the window; mouse hover and clicks in menus; drawing through the [UI layer](UI.md) as the one UI library.
+The buttons of a screen make a menu. The mouse focuses a button by hovering it and chooses it by clicking; keys and a gamepad move the focus with `MoveFocus(-1)` or `MoveFocus(1)`, from your own menu actions.
+
+```cpp
+const FString& Clicked = Menu.GetClickedButton();          // set during the last Draw
+if (Input.WasActionPressed(StartAction) || !Clicked.IsEmpty())
+{
+    const FString Chosen = Clicked.IsEmpty() ? Menu.GetFocusedButton() : Clicked;
+    if (Chosen == "Quit") { Application.RequestExit(); }
+}
+```
+
+## Drawing your own
+
+The painter that `OnDrawUI` gets also draws directly, for what a widget file cannot say, such as an arrow that turns toward home. Positions are in points from the game picture's top-left corner:
+
+| Call | Draws or gives |
+| --- | --- |
+| `FillRect(Position, Size, Color)` | a filled box |
+| `Image(TextureId, Center, Size, Angle, Tint)` | a texture, turned by `Angle` radians |
+| `Text(Font, FontSize, Position, Text, Color)` | text in any font at any size; `MeasureText` gives its size |
+| `GetSize()`, `GetMousePosition()`, `IsHovered()`, `WasClicked()` | the picture's size and the mouse over it |
+
+`Screen.GetScale(Painter.GetSize().Y)` gives the points per widget unit, so your own drawing scales with the screen. The editor's play view calls `OnDrawUI` too.
+
+Edit `.widget` and `.style` files in a text editor; outside Shipping builds a screen reads them again when they change.
+
+## Next
+
+[Guide 9](../Guides/09-ReadingInput.md) reads input; its actions drive menus and fill key hints.

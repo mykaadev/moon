@@ -263,8 +263,8 @@ void SProjectBrowser::DrawProjectDetails(FProjectBrowserData& Data, MApplication
         SUI::TextInFont(Project->Id.IsEmpty() ? Dash : FStringView(Project->Id), EUIFont::MonoSmall);
         SUI::Property("Version");
         SUI::Text(Project->Version.IsEmpty() ? Dash : FStringView(Project->Version));
-        SUI::Property("Startup data");
-        SUI::Text(Project->bHasStartupData ? "Yes" : "None", Project->bHasStartupData ? EUITone::Normal : EUITone::Faint);
+        SUI::Property("Startup scene");
+        SUI::Text(Project->bHasStartupScene ? "Yes" : "None", Project->bHasStartupScene ? EUITone::Normal : EUITone::Faint);
         SUI::Property("Folder");
         SUI::TextMono(FProjectBrowser::ShortenPath(Data, Project->Directory));
         SUI::Tooltip(Project->Directory);

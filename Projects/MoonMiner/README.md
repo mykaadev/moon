@@ -4,7 +4,7 @@ Mine moon rocks, dodge debris, and bring the ore home before the oxygen runs out
 
 ![Moon Miner: the ship carries 11 ore next to a moon rock](Docs/Images/Play.png)
 
-It is the first game made with the engine (roadmap step 1). It shows sprites, text, a camera that follows the player, game states, circle collision, and content that is referenced by asset id.
+It is the example game of the engine: it grows to use every engine feature, from behaviors and prefabs to physics, sounds, game UI and save games.
 
 ## Play
 
@@ -43,16 +43,15 @@ Projects/MoonMiner/Binaries/Debug/MoonMiner -Play -Autopilot -ExitAfterFrames=60
 
 ## Code
 
-| File | Holds |
+| Folder | Holds |
 | --- | --- |
-| `Public/MiningRun.h` | the rules on the world: the ship, rock, debris and run components, and `MMiningRun`, which starts runs and reads them. Seven systems in `Private/MiningRun.cpp` take each step. No keys, no drawing |
-| `Public/MiningAutopilot.h` | `FMiningAutopilot`: flies the ship for automated runs and tests |
-| `Private/MoonMinerGame.cpp` | `MMoonMinerGame`: the screens, the keys, the camera, the drawing and the HUD |
-| `Private/MoonMinerContent.h` | `FMoonMinerContent`: loads the sprites and fonts that `Content/GameData.toml` names |
-| `Tests/MiningRunTests.cpp` | the rules against the numbers of the design |
-
-The rules run in fixed steps of 1/60 s. Drawing blends the last two steps, so motion stays smooth at every frame rate.
+| `Run/` | `MMiningRun`, the run as a world subsystem, and `FMiningRules`: start, score, oxygen, the end |
+| `Ship/`, `Rocks/`, `Debris/`, `Base/` | the behaviors on each kind of entity: `MShipController`, `MMiningLaser`, `MRock`, `MDebris`, `MBase` |
+| `Look/` | the HUD and the screens |
+| `Records/` | the best score, kept in a save game |
+| `Autopilot/` | `FMiningAutopilot`: flies the ship for automated runs and tests |
+| `Tests/` | the rules against the numbers of the design |
 
 ## Content
 
-`Content/GameData.toml` is the startup data of the project: it names each sprite and the font by asset id. The sprites are original. The font is JetBrains Mono Bold, under the SIL Open Font License (`Content/Fonts/JetBrainsMono-OFL.txt`). Guide [4. Adding Content](../../Engine/Docs/Guides/04-AddingContent.md) shows how assets work.
+`Content/Scenes/Moon/Moon.scene` is the startup scene. Its **Mining Run** settings in World Settings name the prefabs that a run places and hold the rules' numbers. The sprites and sounds are original. The font is JetBrains Mono Bold, under the SIL Open Font License (`Content/Fonts/JetBrainsMono-OFL.txt`). Guide [3. Adding Content](../../Engine/Docs/Guides/03-AddingContent.md) shows how assets work.

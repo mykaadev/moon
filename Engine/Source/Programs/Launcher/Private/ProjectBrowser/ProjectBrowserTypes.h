@@ -35,8 +35,8 @@ struct FProjectEntry final
     /** When it was last opened, in seconds since 1970; 0 when never */
     int64 OpenedAt = 0;
 
-    /** True when the project names a startup data asset */
-    bool bHasStartupData = false;
+    /** True when the project names a startup scene */
+    bool bHasStartupScene = false;
 
     /** True when the .project file is still where the list says */
     bool bExists = false;

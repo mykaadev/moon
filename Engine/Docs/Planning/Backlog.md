@@ -1,92 +1,60 @@
 # Backlog
 
-Work that is designed or wanted, but waits so that the foundations and the editor come first. Each item says where it came from and what it needs. When an item is picked up, it moves to the [roadmap](EngineGuide.md#14-roadmap) or a design page.
+## Waiting work
 
-Larger features, with what comparable engines offer and the libraries that could help, are in the [Feature Catalogue](Research/FeatureCatalogue.md).
-
-## Tools
-
-| Item | From | Needs |
+| Item | Why it waits | Needs |
 | --- | --- | --- |
-| **Test runner panel**: suites, smoke runs, screenshot compare, over `Build.sh --test` | step 2; [TestRunner board](UI/README.md) | the suites and `-Play -Seed -Autopilot` exist; the panel, a result format and screenshot compare are new |
-| **Read-only World panel** in the developer overlay | step 2 | declined for now; the editor's Outliner covers it |
-| **Project screenshots** as Launcher thumbnails | [UI review](UI/Review.md#launcher) | a game saves a screenshot on quit; the Launcher's picture area shows it |
-| **More templates**: 2D Side View, 3D Third Person | [UI review](UI/Review.md#launcher) | the side-view and 3D features they show; the Launcher's cards are ready for them |
-| **Splash screen** while a project loads: the crescent with the name in lowercase ("moon") to its right, the current loading step, a percent and a thin progress line. Variations say what is happening: opening a project in the editor (blue), creating a project (green; the crescent fills as the project is made), starting a Development game (amber), a failed build (red; closes into the Launcher's Output). The Launcher's Open in Editor and Create Project show it | the user; Splash and Launcher boards in the [design canvas](UI/README.md), version 1796158220-1d73 | a borderless window shown before the main window; loading steps reported as they run; each step's time from the last open, to weight the bar. Shipping games show their own splash image instead |
-
-## Gameplay and input
-
-| Item | From | Needs |
-| --- | --- | --- |
-| **Players rebinding controls**, with their bindings saved | step 2; [Input](../Reference/Input.md#what-comes-next) | a user layer for `.input` files, and a menu |
-| **More than one gamepad**, for local multiplayer | step 2 | players and a gamepad per player |
-| **Mouse movement and wheel as axes** | step 2 | no game needs them yet |
-
-## Engine
-
-| Item | From | Needs |
-| --- | --- | --- |
-| **Textures load twice at start**: Moon Miner checks each sprite texture by loading it and lets it go, and the world renderer loads it again on the first draw | [A Trip to the Moon](../Reference/ATripToTheMoon.md) | the asset manager keeps only weak references; keep the checked textures, or check without loading |
-
-## Kept from earlier steps
-
-| Item | From | Needs |
-| --- | --- | --- |
-| A **project-less editor**, to edit engine content without a game | the editor discussion | a decision before step 6; the plan builds one editor per project |
+| Test runner panel: suites, smoke runs, screenshot compare | `Build.sh --test` covers it for now | a result format, the panel, screenshot compare |
+| Splash screen while a project loads (approved board) | the Launcher works without it | a borderless window before the main one; loading steps reported as they run |
+| Project screenshots as Launcher thumbnails | no project saves one yet | a game saves a screenshot on quit |
+| More templates: 2D side view, 3D third person | their features come first | side view (done), 3D |
+| Project-less editor, for engine content | each project has its own editor | a decision on where engine content lives |
+| Players rebinding controls | no menu for it yet | a user layer for `.input` files, and a menu |
+| More than one gamepad | no local multiplayer game | players, one gamepad each |
+| Mouse movement and wheel as action axes | no game needs them | — |
+| Textures load twice at start | small cost | the asset manager keeps the checked textures |
+| Play in a new window | the application draws one window | several windows |
+| Source control status in the editor | the branch shows in the status bar | a git status reader |
+| Keyboard focus order per panel | scale and contrast are done | a focus order in the UI layer |
+| Node graph widget | no material or behavior graph yet | 3D materials |
+| Cheat commands that change game state | cheats are settings for now | console commands per game |
+| Agent activity in the viewport | no MCP adapter yet | the MCP adapter |
+| Ray and shape queries, joints, collision layers | Moon Miner needs none | — |
+| Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
 
 ## Shortcuts to evaluate
 
-Places where the code takes a shortcut or works around a missing piece, found by an audit of the engine, the editor and Moon Miner. Each says where it is, why it is a shortcut, what can go wrong, and the proper fix. They are kept here to be weighed, not fixed in passing.
-
-### Engine runtime
-
-| Shortcut | Where | Risk | Proper fix |
-| --- | --- | --- | --- |
-| **A reference between entities of one instance always reads as an override**: the instance holds its own ids, the prefab its ids, and values are compared as they are | saving an instance, `prefab.apply`, `prefab.revert`, the Details override marks | an untouched reference is saved as a change and no longer follows the prefab; apply writes an instance's id into the prefab, revert writes the prefab's id into the instance | compare and copy references through the map from the prefab's ids to the instance's |
-| **An instance whose prefab cannot load loses its overrides when saved**: it is read as a plain entity, and saving writes all its values and none of its overrides | `FScene::ReadObjects`, `FScene::WriteObject` | a prefab renamed or broken for a while deletes the instance's changes from disk | keep the unread overrides and write them back unchanged, or refuse to save that object until its prefab reads |
-| **Lookups by name scan the whole world** | `MWorld::Find` | loading, pasting and placing grow with the square of the entity count | a name index that the world updates; names are set through one function |
-| **Component lists come from compiler type names**, filtered by substrings | `MWorld::GetComponentNames`, the Details panel's other components | names differ between compilers; a game component whose name contains "MEntity" disappears | mark internal components in the registry and list storages by type |
-| **The ECS library is in a public header** | `World/MWorld.h` | every file that includes it compiles the library, and its types can reach game code | keep the storage behind a private implementation |
-| **Entity numbers ride in the physics' user-data pointers** | `FBox2D::ToUserData` | a change to the handle's layout breaks contact lookup with no compile error | keep a map from body to entity |
-| **A second behavior of one type is known by its place**: `Spinner-2` is the second spinner on its entity | `MComponentRegistry::GetParts`, scene files, prefab overrides | removing the first spinner makes the second one `Spinner`, so a prefab instance's override for `Spinner-2` no longer finds it | give each behavior on an entity a lasting id of its own, saved with it |
-| **The screenshot and scripted-click options are in Shipping builds** | `MApplication::ApplyCommandLine`, `ApplyScriptedClicks` | a shipped game accepts scripted input and writes screenshots | compile them out of Shipping |
-
-### Authoring and editor
-
-| Shortcut | Where | Risk | Proper fix |
-| --- | --- | --- | --- |
-| **Assets drop only on the view and on asset fields**: the Outliner takes no drops yet | `SContentBrowserPanel::DrawTile` (the source), `SViewportPanel::DrawPane` and `SPropertyGrid::DrawPicker` (the targets) | dragging a prefab onto an Outliner row does nothing, where a person expects it to go under that row | the Outliner as a target: on a row, place under it (`prefab.place --parent`); on its empty space, at the view's middle |
-| **Asset pickers have no search**: the menu lists every asset of the kind, which is fine for Moon Miner's few dozen | `SPropertyGrid::DrawAssetMenu` | a project with hundreds of textures gets a long menu | a search field at the top of the menu, its text kept by the grid's library |
-| **Only the engine's own asset fields name their kind**: `AssetType` is on the sprite's, the flipbook's and the flipbook component's ids; a field without it offers every asset | every `FAssetId` property without `AssetType` | a field that takes a sound offers textures too | name the kind on each reflected asset id; game fields too |
-| **Details compares several entities with their defaults only**: with several selected, the changed marks and the arrow back ignore prefab values | `SDetailsPanel::DrawMany` | resetting a value of several prefab instances sets the type's default, not each prefab's value | give each entity its own base, and reset each to its own |
-| **Components are copied by removing, adding and reading text** | `CopyComponents` in the prefab commands | values that are not written as text reset; a failed read leaves defaults without an error | copy property by property, remapping references, and report failures |
-| **The root of a new prefab loses its parent by deleting text lines** | `RemoveHeaderLines` in `prefab.create` | a change to how objects are written keeps the parent in the prefab | clear the parent and folder on the copy before writing |
-| **Apply changes other instances outside undo**, and the editor polls for such changes | `prefab.apply`; the editor counts frames to look for problems again | undoing an earlier step brings old prefab values back as overrides; the unsaved count goes stale | record apply's changes in a transaction, and count every world change |
-| **References between assets are found by searching text** | `FAssetCommands::FindInText`, `FindDependencies`, `entity.references` | lines inside multi-line values get wrong keys; an id inside a note counts as a reference; every edit reads every scene file while an asset is selected | an index of references built from reflected properties |
-| **A name is cleared so the uniqueness check skips the entity itself** | `edit.paste`, `prefab.place`, `MakeUniqueName` | it relies on exact name matching, and each try scans the world | pass the entity to leave out, and keep a name index |
-| **property.set writes first and rolls back from text**; the limit check reads vectors as float arrays | `SetOrReset`, `IsWithinLimits` in the world commands | a bad value for a whole struct can stay half written; the array read is undefined behavior | read into a temporary of the property's type, check it, then assign; check limits per member |
-| **The unsaved count writes the whole scene as text after each change** | `MSceneDocument::GetUnsavedCount`, `GetUnsavedNames` | each edit costs more as the scene grows; a scene opened without settings gets new settings each time, never written | dirty marks from transactions; write new settings on the next save |
-| **Play in the editor repeats the application's draw sequence**, and the play world never gets the scene's background | `SViewportPanel` (Play), `MEditor::Play` | the editor's Play looks different from the game; two places to change | one shared world-frame draw, and scene settings applied after any copy |
-| **A prefab tab with unsaved changes keeps its old values when its files change**, and only warns | `MEditor::FollowContentChanges` | saving it writes over the outside change | a merge of the outside change into the document, or a choice to reopen |
-| **Outside Linux, the file watcher lists every content file once a second on the main thread** | `MFileWatcher::CompareStamps` | a large project hitches each second | Windows' change events (ReadDirectoryChangesW), or the comparison on a worker |
-| **Rebuild and Restart links over the running editor**: on Linux the new file replaces the old; on Windows a running program cannot be overwritten | `MEditor::Restart` | the Windows build fails to link while the editor runs | build to a new folder or rename the running program before linking, as the Windows build comes |
-| **Piloting writes two commands per move**, location and View Size, one undo step each | `FViewport::UpdatePilot` | a zoom and a pan in one drag take two undos | one transaction for a pilot move |
-| **Insights' live link goes through files**: a listening program writes `Traces/Live/Listening` each second and others rewrite their newest 300 frames to a live file | `FInsightsLink` | only programs on the same machine and user connect; each beat copies and writes whole frames | a socket stream of new frames only, with a session handshake |
-| **Insights has no GPU, Assets or Memory channels**, which the board shows | `FInsights::GetChannels` | the frames show CPU zones, counters and log lines only | GPU timing queries, asset-load zones on the loader threads, and a memory tracker |
-| **Worker threads have no names in the timeline**: they show as "Thread N" | `FInsights::GetThreadName`, `FTrace::GetThreadNumber` | it is hard to tell the loader from job workers | name threads when they start, and record the names in the trace |
-| **The same parsing and text written in several places** | `--location` in two commands, the clipboard header, the build progress | the copies accept different input and drift apart | one parser and one constant each |
-
-### Build
-
-| Shortcut | Where | Risk | Proper fix |
-| --- | --- | --- | --- |
-| **`Build.bat` has no `--target`** | `Engine/Build.bat`; `MProjectBuildTask` passes it on Windows too | on Windows, Build & Run in the editor builds the editor as well, under the running editor | parse `--target` in `Build.bat` as `Build.sh` does |
-| **SDL3 and Box2D are not system headers** | `FetchContent_Declare` in `Engine/ThirdParty/ThirdParty.cmake` | a newer compiler's warning inside their headers would show in engine builds | declare both with `SYSTEM` |
-| **A moved project or engine keeps its old paths** until `--clean` | `Build.sh` configures only when `build.ninja` is missing | the cached `ENGINE_DIR` and source paths point at the old place, and the build fails with a CMake cache message | reconfigure when the cached source or engine folder differs from the current one |
-
-### Moon Miner
-
-| Shortcut | Where | Risk | Proper fix |
-| --- | --- | --- | --- |
-| **The look's tuning is constants**: the stars, the arrow, the HUD font's three sizes | `MMoonMinerGame.h`, `FMoonMinerContents::Load` | tuning needs a rebuild | reflected fields on the game's View component |
-| **The HUD's messages are worded in code** ("MINING", "HOLD … TO MINE") and the game picks which one shows | the HUD drawing in MMoonMinerGame.cpp | changing a message needs a rebuild | message nodes in Hud.widget, each shown by a flag the game binds |
+| Shortcut | Where | What doing it right takes |
+| --- | --- | --- |
+| A reference inside an instance always reads as an override | `FScene` instance writing, `prefab.apply`, `prefab.revert` | compare and copy references through the map from prefab ids to instance ids |
+| An instance whose prefab cannot load loses its overrides when saved | `FScene::ReadObjects`, `WriteObject` | keep unread overrides and write them back, or refuse to save that object |
+| Lookups by name scan the whole world | `MWorld::Find` | a name index the world keeps |
+| Component lists come from compiler type names, filtered by substrings | `MWorld::GetComponentNames` | mark internal components in the registry |
+| EnTT is in a public header | `World/MWorld.h` | keep the storage behind a private implementation |
+| Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData` | a map from body to entity |
+| A second behavior of one type is known by its place (`Spinner-2`) | `MComponentRegistry::GetParts`, scene files | a lasting id per behavior, saved with it |
+| Screenshot and scripted-click options are in Shipping builds | `MApplication::ApplyCommandLine`, `ApplyScriptedClicks` | compile them out of Shipping |
+| Assets drop only on the view and asset fields, not the Outliner | `SContentBrowserPanel::DrawTile`, `SViewportPanel::DrawPane` | the Outliner as a drop target |
+| Asset pickers have no search | `SPropertyGrid::DrawAssetMenu` | a search field in the menu |
+| Only the engine's asset fields name their kind | `FAssetId` properties without `AssetType` | name the kind on every reflected asset id |
+| Details resets several entities to type defaults, not prefab values | `SDetailsPanel::DrawMany` | a base per entity |
+| Prefab apply copies components through text | `CopyComponents` in the prefab commands | copy through reflection, as paste does |
+| Apply changes other instances outside undo | `prefab.apply` | record its changes in the transaction |
+| References between assets are found by searching text | `FAssetCommands::FindInText`, `entity.references` | an index of references built from reflection |
+| A name is cleared so the uniqueness check skips the entity | `MakeUniqueName`, `edit.paste`, `prefab.place` | pass the entity to leave out; a name index |
+| `property.set` writes first and rolls back from text; limits read vectors as float arrays | `SetOrReset`, `IsWithinLimits` | read into a temporary, check, then assign |
+| The unsaved count writes the whole scene as text after each change | `MSceneDocument::GetUnsavedCount` | dirty marks from transactions |
+| Play in the editor repeats the game's draw sequence; no scene background | `SViewportPanel` Play, `MEditor::Play` | one shared world-frame draw |
+| A prefab tab with unsaved changes keeps old values when its files change | `MEditor::FollowContentChanges` | merge the outside change, or offer to reopen |
+| Outside Linux, the file watcher lists every content file each second | `MFileWatcher::CompareStamps` | `ReadDirectoryChangesW`, or the scan on a worker |
+| Rebuild and Restart links over the running editor | `MEditor::Restart` | on Windows, rename the running program before linking |
+| Piloting writes two commands per move | `FViewport::UpdatePilot` | one transaction per pilot move |
+| Insights' live link goes through files | `FInsightsLink` | a socket stream of new frames |
+| Insights has no GPU, Assets or Memory channels | `FInsights::GetChannels` | GPU queries, asset-load zones, a memory tracker |
+| Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
+| The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
+| `Build.bat` has no `--target` | `Engine/Build.bat` | parse it as `Build.sh` does (roadmap 4.11) |
+| SDL3 and Box2D are not `SYSTEM` headers | `Engine/ThirdParty/ThirdParty.cmake` | declare both `SYSTEM` (roadmap 4.11) |
+| A moved project or engine keeps its old paths until `--clean` | `Build.sh` | reconfigure when the cached folders differ (roadmap 4.11) |
+| Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |
+| Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |

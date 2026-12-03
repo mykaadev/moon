@@ -11,7 +11,7 @@
 // Before the step, the physics takes what gameplay changed since the last one: a transform
 // moves the body there at once, and a velocity steers it. After the step, it writes where each
 // moving body ended up, and how fast it goes, back into the entity. Bodies lie on the scene's
-// 2D plane, which is top-down for now
+// 2D plane, top-down or side
 //
 //     World.AddSubsystem<MPhysics2D>(ETickGroup::Physics);    // the application does this
 //
