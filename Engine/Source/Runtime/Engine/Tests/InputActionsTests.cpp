@@ -2,6 +2,10 @@
 #include "Input/Library/FInputActionFile.h"
 #include "Input/FInputSource.h"
 #include "Input/Data/FInputDeviceState.h"
+#include "Input/MInput.h"
+#include "World/MBehavior.h"
+#include "World/MSession.h"
+#include "World/MWorld.h"
 
 #include <doctest/doctest.h>
 
@@ -173,4 +177,40 @@ TEST_CASE("A context of higher priority consumes the inputs of its consuming act
     TArray<FInputContextInfo> Contexts = Actions.GetContexts();
     REQUIRE(Contexts.Num() == 2);
     CHECK(Contexts[0].Name == "Menu");
+}
+
+// A behavior that finds its controls once and reads them each step
+class MInputTestPilot final : public MBehavior
+{
+public: // Functions
+    void OnSetup() override { Move = GetWorld().GetSubsystem<MInput>()->FindAction("Move"); }
+    void OnFixedUpdate(float) override { Steer = GetWorld().GetSubsystem<MInput>()->GetAxis2D(Move); ++Steps; }
+
+public: // Variables
+    /** The move action */
+    FInputActionId Move{};
+
+    /** What it read last */
+    FVector2 Steer{1.0f, 1.0f};
+
+    /** How many steps it ran */
+    int32 Steps = 0;
+};
+
+TEST_CASE("A behavior reads the input of its world's session")
+{
+    MSession Session;
+    MInput& Input = Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(*Set).IsOk());
+
+    TUniquePtr<MWorld> World = MWorld::Create();
+    World->SetSession(&Session);
+    MInputTestPilot& Pilot = World->CreateEntity("Ship").AddBehavior<MInputTestPilot>();
+    World->FixedUpdate(1.0f / 60.0f);
+
+    CHECK(Pilot.Steps == 1);
+    CHECK(Pilot.Move == Input.FindAction("Move"));
+    CHECK(Pilot.Steer == FVector2{});
 }

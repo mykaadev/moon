@@ -185,6 +185,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 MApplication::MApplication(const FApplicationDesc& InDesc)
     : Desc(InDesc)
 {
+    Input = &Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
 }
 
 TResult<void> MApplication::InitializeSettings()
@@ -394,7 +395,7 @@ MApplication::~MApplication()
     }
     if (bPlatformInitialized)
     {
-        Input.CloseGamepad();
+        Input->CloseGamepad();
         SDL_Quit();
     }
 }
@@ -426,7 +427,7 @@ int32 MApplication::Run(MApplicationClient& Client)
     while (!bExitRequested)
     {
         ENGINE_TRACE_FRAME();
-        Input.BeginFrame();
+        Input->BeginFrame();
         {
             ENGINE_TRACE_SCOPE("PollEvents");
             PollEvents();
@@ -468,7 +469,7 @@ int32 MApplication::Run(MApplicationClient& Client)
         }
 
         // Actions follow real time, so holding a key for half a second takes half a second at any p.TimeScale
-        Input.UpdateActions(DeltaTime);
+        Input->UpdateActions(DeltaTime);
 
         // Game time follows p.TimeScale; the frame rate above and the tools use real time
         const float GameDeltaTime = DeltaTime * FMath::Clamp(TimeScaleSetting.Get(), 0.0f, 10.0f);
@@ -652,7 +653,7 @@ void MApplication::PollEvents()
             // system is ignored, because gameplay wants the physical state
             if (!Event.key.repeat && (!ImGuiInput.WantCaptureKeyboard || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode))))
             {
-                Input.OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
+                Input->OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
             }
             break;
 
@@ -661,21 +662,21 @@ void MApplication::PollEvents()
             // Clicks on the tools' panels do not reach gameplay; releases always do
             if (!ImGuiInput.WantCaptureMouse || !Event.button.down)
             {
-                Input.OnMouseButtonEvent(Event.button.button, Event.button.down);
+                Input->OnMouseButtonEvent(Event.button.button, Event.button.down);
             }
             break;
 
         case SDL_EVENT_GAMEPAD_ADDED:
-            Input.OnGamepadAdded(static_cast<uint32>(Event.gdevice.which));
+            Input->OnGamepadAdded(static_cast<uint32>(Event.gdevice.which));
             break;
 
         case SDL_EVENT_GAMEPAD_REMOVED:
-            Input.OnGamepadRemoved(static_cast<uint32>(Event.gdevice.which));
+            Input->OnGamepadRemoved(static_cast<uint32>(Event.gdevice.which));
             break;
 
         case SDL_EVENT_WINDOW_FOCUS_LOST:
             // Keys and buttons released while another window has focus never send an event
-            Input.ReleaseAll();
+            Input->ReleaseAll();
             break;
 
         default:
@@ -691,7 +692,7 @@ TResult<void> MApplication::AddInputActions(FAssetId Id)
     {
         return Set.GetError();
     }
-    return Input.AddActions(Set.GetValue());
+    return Input->AddActions(Set.GetValue());
 }
 
 bool MApplication::IsToolKey(uint32 Scancode) const

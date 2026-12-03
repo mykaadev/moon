@@ -34,10 +34,10 @@ public: // Functions
     void RequestExit(int32 InExitCode = 0);
 
     /** Keyboard state for this frame */
-    [[nodiscard]] MInput& GetInput() { return Input; }
+    [[nodiscard]] MInput& GetInput() { return *Input; }
 
     /** Keyboard state for this frame */
-    [[nodiscard]] const MInput& GetInput() const { return Input; }
+    [[nodiscard]] const MInput& GetInput() const { return *Input; }
 
     /** The renderer that draws the frames */
     [[nodiscard]] class MRenderer& GetRenderer() { return *Renderer; }
@@ -228,8 +228,8 @@ private: // Variables
     /** The window. The application owns and destroys it */
     struct SDL_Window* Window = nullptr;
 
-    /** Keyboard state */
-    MInput Input;
+    /** The input devices and actions, a subsystem of the session */
+    MInput* Input = nullptr;
 
     /** Draws the frames */
     TUniquePtr<class MRenderer> Renderer;

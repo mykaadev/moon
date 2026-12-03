@@ -4,15 +4,16 @@
 #include "CoreMinimal.h"
 #include "Input/MInputActions.h"
 #include "Input/InputTypes.h"
+#include "World/MSubsystem.h"
 
 // The input devices of the current frame and the actions made of them: the keys, the mouse
 // buttons, the first gamepad, and the actions of the .input files the game adds. Gameplay
 // reads actions; tools and quick tests can read keys
 //
-//     Thrust = Input.FindAction("Thrust");          // once, such as in OnStart
-//     Input.ActivateContext("Flight");
+//     MInput& Input = *GetWorld().GetSubsystem<MInput>();
+//     Thrust = Input.FindAction("Thrust");          // once, such as in OnSetup
 //     if (Input.IsActionActive(Thrust)) { ... }
-class MInput final
+class MInput final : public MSubsystem
 {
 public: // Functions
     /** No devices down and no actions */
