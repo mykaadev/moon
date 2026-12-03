@@ -17,6 +17,15 @@ struct FOutlinerRow final
 
     /** True when it passes the search and the filters */
     bool bMatches = true;
+
+    /** True when it or an entity under it passes the search and the filters */
+    bool bNeeded = false;
+
+    /** True when it differs from the saved scene */
+    bool bUnsaved = false;
+
+    /** Its first problem as a line, or empty */
+    FString Problem{};
 };
 
 // The Outliner's list, gathered again each frame from the shown world
@@ -24,6 +33,9 @@ struct FOutlinerList final
 {
     /** Every entity but the scene's settings, sorted by label */
     TArray<FOutlinerRow> Rows{};
+
+    /** The places in Rows of each entity's children, by the parent's number, in the order of Rows */
+    TMap<uint32, TArray<int32>> Children{};
 
     /** The folders of the roots, sorted; empty while folders are not shown or the list is filtered */
     TArray<FString> Folders{};

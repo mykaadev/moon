@@ -54,6 +54,9 @@ public: // Functions
     /** The latest runs, the oldest first, at most MaxRecentRuns */
     [[nodiscard]] const TArray<FCommandRecord>& GetRecentRuns() const { return RecentRuns; }
 
+    /** A number that grows with each command run, whether it worked or not */
+    [[nodiscard]] uint64 GetRunCount() const { return RunCount; }
+
     /** The most runs GetRecentRuns keeps */
     static constexpr int32 MaxRecentRuns = 200;
 
@@ -69,6 +72,9 @@ private: // Variables
 
     /** The latest runs */
     TArray<FCommandRecord> RecentRuns;
+
+    /** How many commands ran */
+    uint64 RunCount = 0;
 
 private:
     /** Keeps a run in RecentRuns, and hands Result back */

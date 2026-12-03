@@ -36,40 +36,81 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
 {
     // Every entity, by label, with whether it passes the search and the filters
     FOutlinerList List;
+    TArray<FString> SortNames;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&List](MEntity Entity, FNameComponent&)
+        [&List, &SortNames](MEntity Entity, FNameComponent& Name)
         {
             // The scene's settings show in World Settings, not here
             if (!Entity.Has<FSceneSettingsComponent>())
             {
                 List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Kind = GetKind(Entity), .bMatches = true});
+                SortNames.Add(Name.Name.ToLower());
             }
         });
-    List.Rows.Sort(
-        [&Data](const FOutlinerRow& Left, const FOutlinerRow& Right)
-        {
-            const FString LeftName = FString(Left.Entity.GetName()).ToLower();
-            const FString RightName = FString(Right.Entity.GetName()).ToLower();
-            if (LeftName != RightName)
-            {
-                return Data.bDescending ? LeftName > RightName : LeftName < RightName;
-            }
-            return Left.Entity.GetNumber() < Right.Entity.GetNumber();
-        });
-    const TArray<FSceneProblem>& Problems = Editor.GetProblems();
-    for (FOutlinerRow& Row : List.Rows)
+
+    // Sorted through their places, so each name is lowered once
+    TArray<int32> Order;
+    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
     {
-        const bool bUnsaved = !Editor.IsPlaying() && Editor.GetScene().IsUnsaved(Row.Entity);
-        bool bProblem = false;
-        for (const FSceneProblem& Problem : Problems)
+        Order.Add(Index);
+    }
+    Order.Sort(
+        [&Data, &List, &SortNames](int32 Left, int32 Right)
         {
-            bProblem = bProblem || Problem.Entity == Row.Entity;
+            if (SortNames[Left] != SortNames[Right])
+            {
+                return Data.bDescending ? SortNames[Left] > SortNames[Right] : SortNames[Left] < SortNames[Right];
+            }
+            return List.Rows[Left].Entity.GetNumber() < List.Rows[Right].Entity.GetNumber();
+        });
+    TArray<FOutlinerRow> Sorted;
+    for (const int32 Index : Order)
+    {
+        Sorted.Add(MoveTemp(List.Rows[Index]));
+    }
+    List.Rows = MoveTemp(Sorted);
+
+    // Each row's problem, unsaved state and match, and the place of each row by number
+    TMap<uint32, FString> Problems;
+    for (const FSceneProblem& Problem : Editor.GetProblems())
+    {
+        if (Problem.Entity.IsValid() && Problems.Find(Problem.Entity.GetNumber()) == nullptr)
+        {
+            Problems.Add(Problem.Entity.GetNumber(), FString::Format("{} {}", Problem.Path, Problem.Message));
+        }
+    }
+    TMap<uint32, int32> Places;
+    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
+    {
+        FOutlinerRow& Row = List.Rows[Index];
+        Places.Add(Row.Entity.GetNumber(), Index);
+        Row.bUnsaved = !Editor.IsPlaying() && Editor.GetScene().IsUnsaved(Row.Entity);
+        if (const FString* const Problem = Problems.Find(Row.Entity.GetNumber()))
+        {
+            Row.Problem = *Problem;
         }
         const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Kind, Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
-        Row.bMatches = (Data.Search.IsEmpty() || Text.Contains(Data.Search, ECaseSensitivity::Insensitive)) && (!Data.bOnlyUnsaved || bUnsaved) && (!Data.bOnlyProblems || bProblem)
+        Row.bMatches = (Data.Search.IsEmpty() || Text.Contains(Data.Search, ECaseSensitivity::Insensitive)) && (!Data.bOnlyUnsaved || Row.bUnsaved) && (!Data.bOnlyProblems || !Row.Problem.IsEmpty())
                        && (!Data.bOnlyPrefabs || Row.Entity.Has<FPrefabLinkComponent>()) && !Data.HiddenKinds.Contains(FString(Row.Kind));
         List.Shown += Row.bMatches ? 1 : 0;
-        List.Unsaved += bUnsaved ? 1 : 0;
+        List.Unsaved += Row.bUnsaved ? 1 : 0;
+    }
+
+    // The children of each row, and the rows needed to reach a match, marked up from each match
+    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
+    {
+        FOutlinerRow& Row = List.Rows[Index];
+        if (Row.Parent.IsValid())
+        {
+            List.Children.FindOrAdd(Row.Parent.GetNumber()).Add(Index);
+        }
+        for (int32 Up = Index; Up != IndexNone && Row.bMatches && !List.Rows[Up].bNeeded;)
+        {
+            List.Rows[Up].bNeeded = true;
+            const MEntity Parent = List.Rows[Up].Parent;
+            const int32* const Place = Parent.IsValid() ? Places.Find(Parent.GetNumber()) : nullptr;
+            Up = Place != nullptr ? *Place : IndexNone;
+        }
     }
 
     // The folders of the roots, when they group the list
@@ -94,32 +135,16 @@ class FOutlinerLines final
 public: // Functions
     FOutlinerLines() = delete;
 
-    /** True when Row or one of its children passes the search and the filters */
-    [[nodiscard]] static bool IsNeeded(const FOutlinerRow& Row, const TArray<FOutlinerRow>& Rows)
-    {
-        if (Row.bMatches)
-        {
-            return true;
-        }
-        for (const FOutlinerRow& Child : Rows)
-        {
-            if (Child.Parent == Row.Entity && IsNeeded(Child, Rows))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** Adds the line of Row, Depth steps in, then its children's unless folded; bTree false for a flat list */
-    static void Add(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, const TArray<FOutlinerRow>& Rows, int32 Depth, bool bTree)
+    static void Add(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, const FOutlinerList& List, int32 Depth, bool bTree)
     {
-        if (bTree ? !IsNeeded(Row, Rows) : !Row.bMatches)
+        if (bTree ? !Row.bNeeded : !Row.bMatches)
         {
             return;
         }
+        const TArray<int32>* const Children = bTree ? List.Children.Find(Row.Entity.GetNumber()) : nullptr;
         FOutlinerLine Line{.bFolder = false, .Depth = Depth};
-        Line.Entity = Describe(Data, Editor, Row, bTree ? Rows : TArray<FOutlinerRow>());
+        Line.Entity = Describe(Data, Editor, Row, Children != nullptr);
         Data.RowOrder.Add(Row.Entity);
         const bool bFolded = Line.Entity.bFolded;
         Lines.Add(MoveTemp(Line));
@@ -127,17 +152,14 @@ public: // Functions
         {
             return;
         }
-        for (const FOutlinerRow& Child : Rows)
+        for (const int32 Child : Children != nullptr ? *Children : TArray<int32>())
         {
-            if (Child.Parent == Row.Entity)
-            {
-                Add(Lines, Data, Editor, Child, Rows, Depth + 1, true);
-            }
+            Add(Lines, Data, Editor, List.Rows[Child], List, Depth + 1, true);
         }
     }
 
     /** How the panel draws Row */
-    [[nodiscard]] static FOutlinerEntityView Describe(const FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, const TArray<FOutlinerRow>& Rows)
+    [[nodiscard]] static FOutlinerEntityView Describe(const FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, bool bHasChildren)
     {
         const MEntity Entity = Row.Entity;
         FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Kind = Row.Kind};
@@ -146,21 +168,11 @@ public: // Functions
         View.IconTone = View.bSelected ? EUITone::Accent : (Entity.Has<FPrefabLinkComponent>() ? EUITone::Prefab : EUITone::Faint);
         View.bHidden = Editor.IsHiddenInEditor(Entity);
         View.NameTone = View.bHidden ? EUITone::Faint : EUITone::Normal;
-        View.bUnsaved = !Editor.IsPlaying() && Editor.GetScene().IsUnsaved(Entity);
-        for (const FOutlinerRow& Child : Rows)
-        {
-            View.bHasChildren = View.bHasChildren || Child.Parent == Entity;
-        }
+        View.bUnsaved = Row.bUnsaved;
+        View.bHasChildren = bHasChildren;
         View.bFolded = Data.FoldedEntities.Contains(Entity.GetNumber());
         View.bRenaming = Data.Renaming == Entity;
-        for (const FSceneProblem& Problem : Editor.GetProblems())
-        {
-            if (Problem.Entity == Entity)
-            {
-                View.Problem = FString::Format("{} {}", Problem.Path, Problem.Message);
-                break;
-            }
-        }
+        View.Problem = Row.Problem;
         View.IdText = Data.bShowIds ? (Entity.GetId().IsValid() ? Entity.GetId().ToString().Left(8) : FString("\xE2\x80\x94")) : FString();
         return View;
     }
@@ -175,39 +187,41 @@ TArray<FOutlinerLine> FOutliner::BuildLines(FOutlinerData& Data, MEditor& Editor
         // A search or a filter shows the matching entities in one flat list
         for (const FOutlinerRow& Row : List.Rows)
         {
-            FOutlinerLines::Add(Lines, Data, Editor, Row, List.Rows, 0, false);
+            FOutlinerLines::Add(Lines, Data, Editor, Row, List, 0, false);
         }
         return Lines;
     }
 
     // Folders first, with their roots; then the roots outside any folder, each with its children below
+    TMap<FString, TArray<int32>> FolderRoots;
+    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
+    {
+        if (!List.Rows[Index].Parent.IsValid() && !List.Rows[Index].Entity.GetFolder().IsEmpty())
+        {
+            FolderRoots.FindOrAdd(FString(List.Rows[Index].Entity.GetFolder())).Add(Index);
+        }
+    }
     for (const FString& Folder : List.Folders)
     {
+        const TArray<int32>* const Roots = FolderRoots.Find(Folder);
         FOutlinerLine Line{.bFolder = true, .Depth = 0};
-        Line.Folder = {.Folder = Folder, .Count = 0, .bSelected = Editor.GetSelectedFolder() == Folder, .bFolded = Data.FoldedFolders.Contains(Folder)};
-        for (const FOutlinerRow& Row : List.Rows)
-        {
-            Line.Folder.Count += !Row.Parent.IsValid() && Row.Entity.GetFolder() == Folder ? 1 : 0;
-        }
+        Line.Folder = {.Folder = Folder, .Count = Roots != nullptr ? Roots->Num() : 0, .bSelected = Editor.GetSelectedFolder() == Folder, .bFolded = Data.FoldedFolders.Contains(Folder)};
         const bool bFolded = Line.Folder.bFolded;
         Lines.Add(MoveTemp(Line));
-        if (bFolded)
+        if (bFolded || Roots == nullptr)
         {
             continue;
         }
-        for (const FOutlinerRow& Row : List.Rows)
+        for (const int32 Root : *Roots)
         {
-            if (!Row.Parent.IsValid() && Row.Entity.GetFolder() == Folder)
-            {
-                FOutlinerLines::Add(Lines, Data, Editor, Row, List.Rows, 1, true);
-            }
+            FOutlinerLines::Add(Lines, Data, Editor, List.Rows[Root], List, 1, true);
         }
     }
     for (const FOutlinerRow& Row : List.Rows)
     {
         if (!Row.Parent.IsValid() && (!Data.bShowFolders || Row.Entity.GetFolder().IsEmpty()))
         {
-            FOutlinerLines::Add(Lines, Data, Editor, Row, List.Rows, 0, true);
+            FOutlinerLines::Add(Lines, Data, Editor, Row, List, 0, true);
         }
     }
     return Lines;

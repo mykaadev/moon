@@ -139,7 +139,7 @@ private: // Variables
     class MPrefabLibrary* Prefabs = nullptr;
 
     /** The ids of the entities that differ from their files then */
-    TArray<FString> UnsavedIds;
+    TSet<FString> UnsavedIds;
 
     /** Grows with each New and Open */
     uint64 OpenCount = 0;

@@ -183,6 +183,7 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
 
 TResult<FCommandResult> MCommands::Remember(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result)
 {
+    ++RunCount;
     RecentRuns.Add({
         .Time = static_cast<double>(FTrace::Now()) * 1.0e-9,
         .Source = Source,

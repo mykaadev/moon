@@ -65,6 +65,9 @@ public: // Functions
     /** Forgets every prefab read so far, so the next use reads their files again, as after a prefab's files changed */
     void Forget();
 
+    /** A number that grows each time the library forgets its prefabs */
+    [[nodiscard]] uint64 GetForgetCount() const { return ForgetCount; }
+
     /** The root of the instance that Entity belongs to; invalid when Entity is not part of one */
     [[nodiscard]] static MEntity FindInstanceRoot(MEntity Entity);
 
@@ -117,6 +120,9 @@ private:
     TResult<void> Read(FAssetId Prefab, FLoadedPrefab& Into);
 
 private: // Variables
+    /** How many times the library forgot its prefabs */
+    uint64 ForgetCount = 0;
+
     /** The project's assets */
     const class MAssetRegistry& Assets;
 

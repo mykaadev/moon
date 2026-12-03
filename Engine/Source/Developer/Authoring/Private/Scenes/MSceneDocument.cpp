@@ -156,7 +156,7 @@ int32 MSceneDocument::GetUnsavedCount()
     }
     const TMap<FString, FString> Now = WriteObjects();
     int32 Count = 0;
-    UnsavedIds.SetNum(0);
+    UnsavedIds.Clear();
     for (const auto& [Id, Text] : Now)
     {
         const FString* const Before = Saved.Find(Id);

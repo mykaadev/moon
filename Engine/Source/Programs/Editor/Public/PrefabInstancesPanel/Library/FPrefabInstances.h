@@ -15,6 +15,9 @@ public: // Functions
     /** What the panel shows */
     [[nodiscard]] static FPrefabInstancesView GetView(FPrefabInstancesData& Data, class MEditor& Editor);
 
+    /** Makes what the panel shows for Key */
+    [[nodiscard]] static FPrefabInstancesView MakeView(FPrefabInstancesData& Data, class MEditor& Editor, const struct FPrefabInstancesKey& Key);
+
     /** Shows or hides the overrides of the instance at Index of the view */
     static void ToggleExpanded(FPrefabInstancesData& Data, class MEditor& Editor, int32 Index);
 

@@ -174,6 +174,7 @@ TOptional<FString> MPrefabLibrary::GetProblem(FAssetId Prefab)
 void MPrefabLibrary::Forget()
 {
     Loaded.Clear();
+    ++ForgetCount;
 }
 
 MEntity MPrefabLibrary::FindPath(FAssetId Prefab, FStringView Path)

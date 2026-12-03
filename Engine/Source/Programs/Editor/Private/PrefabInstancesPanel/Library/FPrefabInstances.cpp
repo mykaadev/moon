@@ -54,16 +54,16 @@ public: // Functions
         return Roots;
     }
 
-    /** The other scenes that hold instances of Prefab, looked up again every few seconds or when the prefab changes */
-    static void RefreshOtherScenes(FPrefabInstancesData& Data, MEditor& Editor, FAssetId Prefab)
+    /** The other scenes that hold instances of the key's prefab, looked up again after a command or a reload */
+    static void RefreshOtherScenes(FPrefabInstancesData& Data, MEditor& Editor, const FPrefabInstancesKey& Key)
     {
-        const uint64 Frame = Editor.GetApplication().GetFrameCount();
-        if (Data.ScenesOf == Prefab && Frame < Data.ScenesFrame + 180)
+        const FPrefabInstancesKey ScenesKey{.Prefab = Key.Prefab, .Runs = Key.Runs, .Reloads = Key.Reloads};
+        if (Data.ScenesKey == ScenesKey)
         {
             return;
         }
-        Data.ScenesOf = Prefab;
-        Data.ScenesFrame = Frame;
+        Data.ScenesKey = ScenesKey;
+        const FAssetId Prefab = Key.Prefab;
         Data.OtherScenes.SetNum(0);
         const FString Open = Editor.GetSceneDocument().GetReference();
         for (const FAssetReference& Reference : FAssetCommands::FindReferences(Prefab, Editor.GetAssetContext()))
@@ -109,8 +109,28 @@ public: // Functions
 
 FPrefabInstancesView FPrefabInstances::GetView(FPrefabInstancesData& Data, MEditor& Editor)
 {
-    FPrefabInstancesView View;
+    // Made again only when what it shows may have changed
     const FAssetId Prefab = FPrefabInstancesSteps::FindPrefab(Editor);
+    const FPrefabInstancesKey Key{
+        .Prefab = Prefab,
+        .Scene = Editor.GetSceneDocument().GetReference(),
+        .Expanded = Data.Expanded,
+        .Runs = Editor.GetCommands().GetRunCount(),
+        .Changes = Editor.GetTransactions().GetChangeCount(),
+        .Reloads = Editor.GetApplication().GetPrefabs().GetForgetCount(),
+    };
+    if (Data.ViewKey != Key)
+    {
+        Data.View = MakeView(Data, Editor, Key);
+        Data.ViewKey = Key;
+    }
+    return Data.View;
+}
+
+FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEditor& Editor, const FPrefabInstancesKey& Key)
+{
+    FPrefabInstancesView View;
+    const FAssetId Prefab = Key.Prefab;
     const FAssetEntry* const Entry = Prefab.IsValid() ? Editor.GetApplication().GetAssets().GetRegistry().Find(Prefab) : nullptr;
     if (Entry == nullptr)
     {
@@ -151,7 +171,7 @@ FPrefabInstancesView FPrefabInstances::GetView(FPrefabInstancesData& Data, MEdit
     }
 
     // Then the other scenes, which show how many they hold
-    FPrefabInstancesSteps::RefreshOtherScenes(Data, Editor, Prefab);
+    FPrefabInstancesSteps::RefreshOtherScenes(Data, Editor, Key);
     for (const FPrefabSceneCount& Scene : Data.OtherScenes)
     {
         View.Instances.Add({
