@@ -98,4 +98,7 @@ public: // Variables
 
     /** The base name of the user's files, the panel layout and the settings; the title when empty. Automated runs do not read or write them */
     FString UserFileName;
+
+    /** The folder of the game's save slots; empty, or in automated runs, keeps them in memory */
+    FString SaveDirectory;
 };

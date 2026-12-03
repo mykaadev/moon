@@ -19,6 +19,7 @@
 #include "Physics2D/MPhysics2D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Rendering/MRenderer.h"
+#include "SaveGame/MSaveGames.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIPainter.h"
 #include "UI/MUIContext.h"
@@ -147,6 +148,9 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
+
+    // Automated runs keep their saves in memory, so they never change a player's progress
+    Application->SaveGames = MakeUnique<MSaveGames>(Desc.ExitAfterFrames.IsSet() ? FString() : Desc.SaveDirectory);
     Application->Audio = MAudio::Create();
     Application->Audio->SetMasterVolume(Application->VolumeSetting.Get());
     for (int32 Index = 0; Index < Application->BusVolumeSettings.Num(); ++Index)

@@ -65,7 +65,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
     if (Records == nullptr)
     {
-        Records = &Application.GetSession().AddSubsystem<MMoonMinerRecords>(ETickGroup::PostPhysics);
+        Records = &Application.GetSession().AddSubsystem<MMoonMinerRecords>(ETickGroup::PostPhysics, Application.GetSaveGames());
     }
 
     // Without a camera of its own in the scene, the game makes one

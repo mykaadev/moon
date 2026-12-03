@@ -66,6 +66,9 @@ public: // Functions
     /** The console: its commands, the engine's and the game's, and its output */
     [[nodiscard]] MConsole& GetConsole() { return Console; }
 
+    /** The game's save slots */
+    [[nodiscard]] class MSaveGames& GetSaveGames() { return *SaveGames; }
+
     /** The session: the subsystems that live across every world the application makes, such as when an editor's Play stops and starts */
     [[nodiscard]] MSession& GetSession() { return Session; }
 
@@ -242,6 +245,9 @@ private: // Variables
 
     /** Plays sounds */
     TUniquePtr<class MAudio> Audio;
+
+    /** The game's save slots */
+    TUniquePtr<class MSaveGames> SaveGames;
 
     /** The project's prefabs */
     /** The session subsystems, which every world of the application runs */

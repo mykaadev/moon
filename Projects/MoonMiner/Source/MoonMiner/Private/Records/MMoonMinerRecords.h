@@ -1,38 +1,31 @@
 #pragma once
 
-#include "Application/MApplication.h"
-#include "Application/MGame.h"
-#include "Audio/MAudio.h"
-#include "Audio/MSound.h"
-#include "Autopilot/Library/FMiningAutopilot.h"
-#include "Components/Data/Components.h"
-#include "Console/MConsole.h"
-#include "Content/Library/FMoonMinerContents.h"
 #include "CoreMinimal.h"
-#include "Debug/MDebugDraw.h"
-#include "Input/MInput.h"
-#include "Physics2D/MPhysics2D.h"
-#include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/MRenderer.h"
-#include "Rendering/MTexture.h"
-#include "Run/MMiningRun.h"
-#include "Scenes/Library/FScene.h"
-#include "UI/MUIContext.h"
-#include "UI/Widgets/SUI.h"
-#include "World/FScenePlane.h"
+#include "Records/Data/FMoonMinerSave.h"
+#include "World/MSubsystem.h"
 
-// The best score of the session. It lives in the session, not in a world, so it lasts through
-// every run and, in the editor, from one Play to the next
+// The best score, read from the save slot when the session starts and saved each time a run
+// beats it. It lives in the session, not in a world, so it lasts through every run and, in the
+// editor, from one Play to the next
 class MMoonMinerRecords final : public MSubsystem
 {
 public: // Functions
-    /** Keeps Score when it beats the best so far */
-    void AddScore(int32 Score) { BestScore = FMath::Max(BestScore, Score); }
+    /** Records kept in the slot of InSaves */
+    explicit MMoonMinerRecords(class MSaveGames& InSaves);
+
+    /** Keeps Score, and saves it, when it beats the best so far */
+    void AddScore(int32 Score);
 
     /** The best score so far */
-    [[nodiscard]] int32 GetBestScore() const { return BestScore; }
+    [[nodiscard]] int32 GetBestScore() const { return Save.BestScore; }
 
 private: // Variables
-    /** The best score so far */
-    int32 BestScore = 0;
+    /** Where the records are saved */
+    class MSaveGames& Saves;
+
+    /** The records */
+    FMoonMinerSave Save;
+
+    /** The save slot */
+    static constexpr FStringView SlotName = "Records";
 };
