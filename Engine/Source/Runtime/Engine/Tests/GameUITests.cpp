@@ -8,6 +8,7 @@ TEST_CASE("A widget file reads into a tree whose children name parents before th
     const TResult<FWidgetTree> Tree = FWidgetFile::ParseTree(R"(
 [Widget]
 Styles = "8cf913e2-72b4-4c3a-9218-093f128ead01"
+Height = 1080
 
 [[Node]]
 Name = "Panel"
@@ -26,6 +27,8 @@ Visible = "!Paused"
     REQUIRE(Tree.IsOk());
     REQUIRE(Tree->Nodes.Num() == 2);
     CHECK(Tree->Styles.IsValid());
+    CHECK(Tree->Height == 1080.0f);
+    CHECK(FWidgetFile::ParseTree("[[Node]]\nName = \"A\"", "Plain.widget")->Height == 720.0f);
     CHECK(Tree->Nodes[1].Parent == 0);
     CHECK(Tree->Nodes[1].Kind == EWidgetKind::Text);
     CHECK(Tree->Nodes[0].Anchor == EWidgetAnchor::BottomRight);

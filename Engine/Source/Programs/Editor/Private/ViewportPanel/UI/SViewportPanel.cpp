@@ -9,6 +9,7 @@
 #include "Rendering/MTexture.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
+#include "UI/Widgets/SUIPainter.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "Debug/MDebugDraw.h"
@@ -140,6 +141,11 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     if (!bViewingGame)
     {
         DrawOverlays(Canvas, Size);
+    }
+    else
+    {
+        SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+        Editor.GetGame()->OnDrawUI(Painter);
     }
     if (Editor.IsPlaying())
     {

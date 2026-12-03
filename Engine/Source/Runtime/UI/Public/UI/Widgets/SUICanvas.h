@@ -25,6 +25,9 @@ public: // Functions
     /** The size of the canvas, in pixels */
     [[nodiscard]] FVector2 GetSize() const { return Size; }
 
+    /** The top-left corner on the screen */
+    [[nodiscard]] FVector2 GetOrigin() const { return Origin; }
+
     /** True while the mouse is over the canvas */
     [[nodiscard]] bool IsHovered() const { return bHovered; }
 

@@ -5,12 +5,11 @@
 #include "Rendering/RenderingTypes.h"
 
 // Draws each frame. Two coordinate spaces:
-//   screen  pixels, origin at the top-left corner, Y pointing down: the HUD and menus
+//   screen  pixels, origin at the top-left corner, Y pointing down
 //   world   centimeters, Y pointing up, seen through the camera: the game world
 //
 //     Renderer.SetCamera(Camera);
 //     Renderer.DrawSprite(*ShipTexture, ShipPosition, {120.0f, 120.0f}, ShipAngle);
-//     Renderer.DrawText(*HudFont, "Ore 12", {16.0f, 16.0f}, FColor::White());
 //
 // Rotations are in radians, counterclockwise as seen on the screen
 class MRenderer final
@@ -37,9 +36,6 @@ public: // Functions
     /** Fills the whole of what is drawn into now, the window or a render target, with Color */
     void Clear(FColor Color);
 
-    /** Renders a TrueType font at PixelHeight. Game code loads fonts through the asset manager */
-    [[nodiscard]] TResult<TUniquePtr<class MFont>> LoadFont(FStringView FilePath, float PixelHeight);
-
     /** Sets the color that each frame starts with */
     void SetClearColor(FColor Color);
 
@@ -60,12 +56,6 @@ public: // Functions
 
     /** Draws a texture in screen space. Position is its top-left corner; it turns around its center; Tint multiplies its colors */
     void DrawTexture(const class MTexture& Texture, FVector2 Position, FVector2 Size, float RotationRadians = 0.0f, FColor Tint = FColor::White());
-
-    /** Draws text in screen space. Position is the top-left corner of the first line */
-    void DrawText(const class MFont& Font, FStringView Text, FVector2 Position, FColor Color);
-
-    /** The width and height that DrawText would cover, in pixels */
-    [[nodiscard]] FVector2 MeasureText(const class MFont& Font, FStringView Text) const;
 
     /** Draws a texture in world space, centered on Center, WorldSize centimeters large; Tint multiplies its colors. A region size above zero draws only the part of the texture at RegionPosition, in pixels */
     void DrawSprite(const class MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians = 0.0f, FColor Tint = FColor::White(), FVector2 RegionPosition = {}, FVector2 RegionSize = {});

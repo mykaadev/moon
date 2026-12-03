@@ -97,6 +97,10 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
         {
             Tree.Styles = Styles.GetValue();
         }
+        if (const double Height = (*Header)["Height"].value_or(0.0); Height > 0.0)
+        {
+            Tree.Height = static_cast<float>(Height);
+        }
     }
     const toml::array* const Nodes = (*Root)["Node"].as_array();
     if (Nodes == nullptr)

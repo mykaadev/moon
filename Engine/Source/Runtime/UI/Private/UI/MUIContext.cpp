@@ -1,6 +1,8 @@
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
 
+#include "FileSystem/Library/FFileSystem.h"
+
 #include "UI/Widgets/SUI.h"
 #include "UI/Library/FUIImGui.h"
 
@@ -228,6 +230,24 @@ void MUIContext::Notify(EUINotify Kind, FStringView Text)
     Notification.Text = FString(Text);
     Notification.TimeLeft = Kind == EUINotify::Error ? ErrorNotificationSeconds : NotificationSeconds;
     Notifications.Add(MoveTemp(Notification));
+}
+
+FUIFont MUIContext::FindOrAddFont(FStringView Path)
+{
+    if (const FUIFont* const Found = FileFonts.Find(FString(Path)))
+    {
+        return *Found;
+    }
+    TResult<TArray<uint8>> Data = FFileSystem::ReadBinaryFile(Path);
+    if (Data.IsError())
+    {
+        return {};
+    }
+    FileFontData.Add(MakeUnique<TArray<uint8>>(Data.StealValue()));
+    const TArray<uint8>& Bytes = *FileFontData.Last();
+    const FUIFont Font{.Font = FUIFontLoader::AddFont(Bytes.GetData(), Bytes.Num(), "Game", FUIFontLoader::ReferenceSize, false)};
+    FileFonts.Add(FString(Path), Font);
+    return Font;
 }
 
 void MUIContext::DrawOverlays()

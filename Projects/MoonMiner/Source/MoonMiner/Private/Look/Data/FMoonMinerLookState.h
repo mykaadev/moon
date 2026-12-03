@@ -13,7 +13,6 @@
 #include "Input/MInput.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/MFont.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Run/MMiningRun.h"

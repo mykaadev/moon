@@ -5,26 +5,30 @@
 #include "GameUI/Data/FWidgetStyleSet.h"
 #include "GameUI/Data/FWidgetTree.h"
 #include "GameUI/GameUITypes.h"
+#include "UI/UITypes.h"
 
 // A screen of game UI from a .widget asset and its .style asset, such as a HUD or a menu: the
-// game fills its bindings and draws it each frame. Its buttons make a menu that a gamepad or
-// the keys move through; the focused one is chosen with Confirm. Outside Shipping builds it
+// game fills its bindings and draws it each frame, scaled to the picture's height. Its buttons
+// make a menu that the keys, a gamepad or the mouse move through. Outside Shipping builds it
 // reads its files again when they change
 //
-//     TResult<TUniquePtr<MWidgetScreen>> Hud = MWidgetScreen::Load(Application.GetAssets(), HudId);
+//     TResult<TUniquePtr<MWidgetScreen>> Hud = MWidgetScreen::Load(Application.GetAssets(), Application.GetUI(), HudId);
 //     Bindings.Texts.Add("Score", "480");
-//     Hud.GetValue()->Draw(Renderer, Viewport, Bindings);
+//     Hud.GetValue()->Draw(Painter, Bindings);
 class MWidgetScreen final
 {
 public: // Functions
-    /** The screen of the .widget asset WidgetId, with its fonts loaded */
-    [[nodiscard]] static TResult<TUniquePtr<MWidgetScreen>> Load(class MAssetManager& Assets, FAssetId WidgetId);
+    /** The screen of the .widget asset WidgetId, with its fonts added to UI */
+    [[nodiscard]] static TResult<TUniquePtr<MWidgetScreen>> Load(class MAssetManager& Assets, class MUIContext& UI, FAssetId WidgetId);
 
     MWidgetScreen(const MWidgetScreen&) = delete;
     MWidgetScreen& operator=(const MWidgetScreen&) = delete;
 
-    /** Lays the screen out on Screen pixels and draws it with Bindings */
-    void Draw(class MRenderer& Renderer, FVector2 Screen, const FWidgetBindings& Bindings);
+    /** Lays the screen out on the painter's area and draws it with Bindings; the mouse focuses and clicks buttons */
+    void Draw(class SUIPainter& Painter, const FWidgetBindings& Bindings);
+
+    /** The button clicked during the last Draw; empty for none */
+    [[nodiscard]] const FString& GetClickedButton() const { return ClickedButton; }
 
     /** Moves the focus Step buttons on among the shown ones, such as -1 for the one above, and wraps around */
     void MoveFocus(int32 Step);
@@ -35,7 +39,7 @@ public: // Functions
     /** The focused button's name; empty when the screen has none shown */
     [[nodiscard]] FString GetFocusedButton() const;
 
-    /** The shown button at Point, as last drawn, such as for a mouse click; empty for none */
+    /** The shown button at Point, in points from the painter's corner, as last drawn; empty for none */
     [[nodiscard]] FString FindButton(FVector2 Point) const;
 
     /** The widgets */
@@ -44,9 +48,18 @@ public: // Functions
     /** The text color of the style named Name, so code can pick colors that the style file sets */
     [[nodiscard]] FColor GetStyleColor(FStringView Name) const { return FindStyle(Name).Color; }
 
+    /** The font of the style Name; empty when it has none */
+    [[nodiscard]] FUIFont GetStyleFont(FStringView Name) const;
+
+    /** The font size of the style Name on a picture of PictureHeight points */
+    [[nodiscard]] float GetStyleFontSize(FStringView Name, float PictureHeight) const { return FindStyle(Name).FontSize * GetScale(PictureHeight); }
+
+    /** Points per unit of the screen on a picture of PictureHeight points */
+    [[nodiscard]] float GetScale(float PictureHeight) const { return PictureHeight / Tree.Height; }
+
 private:
     /** A screen of WidgetId in Assets, not loaded yet */
-    MWidgetScreen(class MAssetManager& InAssets, FAssetId InWidgetId);
+    MWidgetScreen(class MAssetManager& InAssets, class MUIContext& InUI, FAssetId InWidgetId);
 
     /** Reads the files and loads the fonts */
     TResult<void> Reload();
@@ -54,15 +67,15 @@ private:
     /** The style Name, or a plain one */
     [[nodiscard]] const FWidgetStyle& FindStyle(FStringView Name) const;
 
-    /** The font of the style Name; null when it has none */
-    [[nodiscard]] const class MFont* FindFont(FStringView Name) const;
-
     /** True when a file of the screen changed this frame */
     [[nodiscard]] bool HasChangedFiles() const;
 
 private: // Variables
     /** The assets it reads from */
     class MAssetManager& Assets;
+
+    /** The UI layer that holds its fonts */
+    class MUIContext& UI;
 
     /** The .widget asset */
     FAssetId WidgetId;
@@ -72,9 +85,12 @@ private: // Variables
     FWidgetStyleSet Styles;
 
     /** The font of each style, by the style's name */
-    TMap<FString, TSharedPtr<class MFont>> Fonts;
+    TMap<FString, FUIFont> Fonts;
 
-    /** Where each widget was last drawn */
+    /** The button clicked during the last Draw */
+    FString ClickedButton;
+
+    /** Where each widget was last drawn, in points */
     TArray<FWidgetRect> Rects;
 
     /** The focused button, by its place in the tree; -1 for none */

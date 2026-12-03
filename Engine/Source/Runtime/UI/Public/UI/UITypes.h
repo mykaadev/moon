@@ -93,6 +93,23 @@ enum class EUIConfirm : uint8
 };
 
 // One column of a table
+// Where a painter draws: under every panel, or into the panel being drawn
+enum class EUIPainterLayer : uint8
+{
+    BehindPanels,
+    CurrentPanel,
+};
+
+// A font of the UI layer's font atlas, drawn at any size; empty when there is none
+struct FUIFont final
+{
+    /** True when it names a font */
+    [[nodiscard]] bool IsValid() const { return Font != nullptr; }
+
+    /** The atlas's font */
+    struct ImFont* Font = nullptr;
+};
+
 struct FUIColumn final
 {
     /** The header text */

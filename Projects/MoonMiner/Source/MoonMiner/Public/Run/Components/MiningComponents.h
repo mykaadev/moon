@@ -3,7 +3,6 @@
 #include "Assets/FAssetId.h"
 #include "Audio/FSoundCue.h"
 #include "CoreMinimal.h"
-#include "Rendering/MFont.h"
 #include "Rendering/MTexture.h"
 #include "Math/FCurve.h"
 #include "World/FEntityRef.h"
@@ -45,10 +44,6 @@ struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
     /** The game-over screen */
     MPROPERTY(EditAnywhere, AssetType("Widget"), Category("Assets"))
     FAssetId GameOverScreen{};
-
-    /** The font of the HUD's text */
-    MPROPERTY(EditAnywhere, Category("Assets"))
-    TAssetRef<MFont> Font{};
 
     /** The arrow that points home, pointing right */
     MPROPERTY(EditAnywhere, Category("Assets"))

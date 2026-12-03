@@ -1,5 +1,7 @@
 #include "Game/MMoonMinerGame.h"
 
+#include "UI/Widgets/SUIPainter.h"
+
 #include "Audio/MSoundPlayer.h"
 #include "FMoonMinerTypes.h"
 #include "GameUI/Library/FWidgetKeys.h"
@@ -164,9 +166,10 @@ void MMoonMinerGame::OnUpdate(MApplication& Application, float DeltaTime)
         {
             Menu.MoveFocus(1);
         }
-        if (Input.WasActionPressed(StartAction))
+        const FString& Clicked = Menu.GetClickedButton();
+        if (Input.WasActionPressed(StartAction) || !Clicked.IsEmpty())
         {
-            if (Menu.GetFocusedButton() == "Quit")
+            if ((Clicked.IsEmpty() ? Menu.GetFocusedButton() : Clicked) == "Quit")
             {
                 Application.RequestExit();
             }
@@ -197,19 +200,25 @@ void MMoonMinerGame::OnRender(MRenderer& Renderer)
         return;
     }
 
-    // The engine drew the world's sprites with the camera; the rings and the HUD go on top
-    const FVector2 Viewport = Renderer.GetOutputSize();
+    // The engine drew the world's sprites with the camera; the rings go on top
+    ENGINE_TRACE_SCOPE("MoonMiner.DrawWorld");
+    DrawRings(Renderer);
+    ShownCamera = Renderer.GetCamera();
+    ShownPicture = Renderer.GetOutputSize();
+}
+
+void MMoonMinerGame::OnDrawUI(SUIPainter& Painter)
+{
+    if (!Content.IsSet())
     {
-        ENGINE_TRACE_SCOPE("MoonMiner.DrawWorld");
-        DrawRings(Renderer);
+        return;
     }
     ENGINE_TRACE_SCOPE("MoonMiner.DrawScreen");
-
     switch (State)
     {
-    case EMoonMinerState::Title:    DrawTitle(Renderer, Viewport); break;
-    case EMoonMinerState::Playing:  DrawHud(Renderer, Viewport); break;
-    case EMoonMinerState::GameOver: DrawGameOver(Renderer, Viewport); break;
+    case EMoonMinerState::Title:    DrawTitle(Painter); break;
+    case EMoonMinerState::Playing:  DrawHud(Painter); break;
+    case EMoonMinerState::GameOver: DrawGameOver(Painter); break;
     }
 }
 
@@ -228,7 +237,7 @@ TResult<void> MMoonMinerGame::LoadScreens(MApplication& Application)
     const FAssetId Ids[] = {View.HudScreen, View.TitleScreen, View.GameOverScreen};
     for (int32 Index = 0; Index < 3; ++Index)
     {
-        TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetAssets(), Ids[Index]);
+        TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetAssets(), Application.GetUI(), Ids[Index]);
         if (Loaded.IsError())
         {
             return Loaded.GetError();
@@ -360,7 +369,7 @@ void MMoonMinerGame::DrawRings(MRenderer& Renderer) const
     }
 }
 
-void MMoonMinerGame::DrawHud(MRenderer& Renderer, FVector2 Viewport) const
+void MMoonMinerGame::DrawHud(SUIPainter& Painter) const
 {
     // The HUD's look is in UI/Hud.widget; the game tells it the numbers and which colors show
     FWidgetBindings Bindings;
@@ -407,44 +416,50 @@ void MMoonMinerGame::DrawHud(MRenderer& Renderer, FVector2 Viewport) const
     Bindings.Texts.Add("Message", Message);
     Bindings.Colors.Add("MessageColor", MessageColor);
     Bindings.Flags.Add("HasMessage", !Message.IsEmpty());
-    Screens.Hud->Draw(Renderer, Viewport, Bindings);
+    Screens.Hud->Draw(Painter, Bindings);
 
-    DrawBaseArrow(Renderer, Viewport);
+    DrawBaseArrow(Painter);
 }
 
-void MMoonMinerGame::DrawBaseArrow(MRenderer& Renderer, FVector2 Viewport) const
+void MMoonMinerGame::DrawBaseArrow(SUIPainter& Painter) const
 {
-    const FMoonMinerContent& Art = Content.GetValue();
-    const FVector2 BaseOnScreen = Renderer.GetCamera().PlaneToScreen(FVector2::Zero(), Viewport);
-    const float Reach = Run->GetSettings().BaseRadius * Renderer.GetCamera().PixelsPerCentimeter;
-    if (BaseOnScreen.X > -Reach && BaseOnScreen.Y > -Reach && BaseOnScreen.X < Viewport.X + Reach && BaseOnScreen.Y < Viewport.Y + Reach)
+    // The base's place on the last frame's picture, in the painter's points
+    const FVector2 Picture = Painter.GetSize();
+    const float PointsPerPixel = Picture.X / FMath::Max(ShownPicture.X, 1.0f);
+    const FVector2 BaseOnScreen = ShownCamera.PlaneToScreen(FVector2::Zero(), ShownPicture) * PointsPerPixel;
+    const float Reach = Run->GetSettings().BaseRadius * ShownCamera.PixelsPerCentimeter * PointsPerPixel;
+    if (BaseOnScreen.X > -Reach && BaseOnScreen.Y > -Reach && BaseOnScreen.X < Picture.X + Reach && BaseOnScreen.Y < Picture.Y + Reach)
     {
         return;
     }
 
     // Screen Y points down, so the screen angle uses -Y
-    const FVector2 Half = Viewport * 0.5f;
+    const float Scale = Screens.Hud->GetScale(Picture.Y);
+    const FVector2 Half = Picture * 0.5f;
     const FVector2 Direction = (BaseOnScreen - Half).GetSafeNormal();
-    const float EdgeX = (Half.X - ArrowInset) / FMath::Max(FMath::Abs(Direction.X), FMath::SmallNumber);
-    const float EdgeY = (Half.Y - ArrowInset) / FMath::Max(FMath::Abs(Direction.Y), FMath::SmallNumber);
+    const float EdgeX = (Half.X - ArrowInset * Scale) / FMath::Max(FMath::Abs(Direction.X), FMath::SmallNumber);
+    const float EdgeY = (Half.Y - ArrowInset * Scale) / FMath::Max(FMath::Abs(Direction.Y), FMath::SmallNumber);
     const FVector2 ArrowCenter = Half + Direction * FMath::Min(EdgeX, EdgeY);
     const float ScreenAngle = FMath::Atan2(-Direction.Y, Direction.X);
-    Renderer.DrawTexture(*Art.Arrow, ArrowCenter - FVector2{ArrowSize, ArrowSize} * 0.5f, {ArrowSize, ArrowSize}, ScreenAngle, GetColor("Oxygen"));
+    Painter.Image(Content->Arrow->GetUITextureId(), ArrowCenter, FVector2{ArrowSize, ArrowSize} * Scale, ScreenAngle, GetColor("Oxygen"));
 
     const int32 Meters = static_cast<int32>(Run->GetShip().Position.Length() / 100.0f);
     const FString Label = FString::Format("BASE {} m", Meters);
-    const FVector2 LabelPosition = ArrowCenter - Direction * 46.0f;
-    DrawCenteredText(Renderer, *Art.SmallFont, Label, LabelPosition.X, LabelPosition.Y - 8.0f, GetColor("Oxygen"));
+    const FUIFont Font = Screens.Hud->GetStyleFont("Small");
+    const float FontSize = Screens.Hud->GetStyleFontSize("Small", Picture.Y);
+    const FVector2 LabelSize = SUIPainter::MeasureText(Font, FontSize, Label);
+    const FVector2 LabelCenter = ArrowCenter - Direction * (ArrowLabelGap * Scale);
+    Painter.Text(Font, FontSize, {FMath::Floor(LabelCenter.X - LabelSize.X * 0.5f), FMath::Floor(LabelCenter.Y - LabelSize.Y * 0.5f)}, Label, GetColor("Oxygen"));
 }
 
-void MMoonMinerGame::DrawTitle(MRenderer& Renderer, FVector2 Viewport) const
+void MMoonMinerGame::DrawTitle(SUIPainter& Painter) const
 {
     FWidgetBindings Bindings;
     FWidgetKeys::Add(Bindings, *PlayerInput);
-    Screens.Title->Draw(Renderer, Viewport, Bindings);
+    Screens.Title->Draw(Painter, Bindings);
 }
 
-void MMoonMinerGame::DrawGameOver(MRenderer& Renderer, FVector2 Viewport) const
+void MMoonMinerGame::DrawGameOver(SUIPainter& Painter) const
 {
     FWidgetBindings Bindings;
     const bool bOutOfOxygen = Run->GetEnd() == ERunEnd::OutOfOxygen;
@@ -453,18 +468,12 @@ void MMoonMinerGame::DrawGameOver(MRenderer& Renderer, FVector2 Viewport) const
     Bindings.Texts.Add("Banked", FString::Format("{}", Run->GetBankedOre()));
     Bindings.Texts.Add("Score", FString::Format("{}", Run->GetScore()));
     Bindings.Texts.Add("Best", FString::Format("{}", Records->GetBestScore()));
-    Screens.GameOver->Draw(Renderer, Viewport, Bindings);
+    Screens.GameOver->Draw(Painter, Bindings);
 }
 
 FColor MMoonMinerGame::GetColor(FStringView Name) const
 {
     return Screens.Hud->GetStyleColor(FString::Format("Color.{}", Name));
-}
-
-void MMoonMinerGame::DrawCenteredText(MRenderer& Renderer, const MFont& Font, FStringView Text, float CenterX, float Top, FColor Color)
-{
-    const FVector2 Size = Renderer.MeasureText(Font, Text);
-    Renderer.DrawText(Font, Text, {FMath::Floor(CenterX - Size.X * 0.5f), Top}, Color);
 }
 
 #if !ENGINE_BUILD_SHIPPING

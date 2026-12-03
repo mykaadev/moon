@@ -33,11 +33,8 @@ public: // Functions
     /** Turns the images that workers decoded into textures. The application calls it once per frame, on the main thread */
     void Update();
 
-    /** The content files that changed outside the program, as Update found them in this frame: textures reload in place, and sounds and fonts load fresh at their next load */
+    /** The content files that changed outside the program, as Update found them in this frame: textures reload in place, and sounds load fresh at their next load */
     [[nodiscard]] const TArray<struct FFileChange>& GetChangedFiles() const { return ChangedFiles; }
-
-    /** The font asset Id, rendered at PixelHeight */
-    [[nodiscard]] TResult<TSharedPtr<class MFont>> LoadFont(FAssetId Id, float PixelHeight);
 
     /** The sound asset Id, a .wav file */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(FAssetId Id);
@@ -66,22 +63,6 @@ public: // Functions
 private:
     // The application creates the asset manager after the renderer and destroys it before
     friend class MApplication;
-
-    /** A font asset at one pixel height */
-    struct FFontKey final
-    {
-        /** The font asset */
-        FAssetId Id;
-
-        /** The height the font is rendered at, in pixels */
-        float PixelHeight = 0.0f;
-
-        /** A hash of the key, for hashed containers */
-        [[nodiscard]] uint64 GetTypeHash() const { return HashCombine(Id.GetTypeHash(), static_cast<uint64>(PixelHeight * 64.0f)); }
-
-        /** True when both keys are the same */
-        [[nodiscard]] bool operator==(const FFontKey& Other) const = default;
-    };
 
     /** A texture that a worker is decoding: the job, and what it hands back */
     struct FPendingTexture final
@@ -133,9 +114,6 @@ private: // Variables
 
     /** Loaded textures, by asset */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;
-
-    /** Loaded fonts, by asset and pixel height */
-    TMap<FFontKey, TWeakPtr<class MFont>> Fonts;
 
     /** Loaded sounds, by asset */
     TMap<FAssetId, TWeakPtr<class MSound>> Sounds;

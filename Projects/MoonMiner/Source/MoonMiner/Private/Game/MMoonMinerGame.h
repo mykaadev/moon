@@ -13,7 +13,6 @@
 #include "Input/MInput.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/MFont.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Run/MMiningRun.h"
@@ -51,6 +50,8 @@ public: // Functions
 
     void OnRender(MRenderer& Renderer) override;
 
+    void OnDrawUI(SUIPainter& Painter) override;
+
     void OnShutdown(MApplication& Application) override;
     //~ End MApplicationClient
 
@@ -84,22 +85,19 @@ private:
     void DrawRings(MRenderer& Renderer) const;
 
     /** Draws the oxygen, the ore, the score, the time and the arrow to the base */
-    void DrawHud(MRenderer& Renderer, FVector2 Viewport) const;
+    void DrawHud(SUIPainter& Painter) const;
 
     /** Draws an arrow at the screen edge that points to the base, while the base is off screen */
-    void DrawBaseArrow(MRenderer& Renderer, FVector2 Viewport) const;
+    void DrawBaseArrow(SUIPainter& Painter) const;
 
     /** Draws the title screen: the name of the game, the controls and the menu */
-    void DrawTitle(MRenderer& Renderer, FVector2 Viewport) const;
+    void DrawTitle(SUIPainter& Painter) const;
 
     /** Draws the result of the run and the menu */
-    void DrawGameOver(MRenderer& Renderer, FVector2 Viewport) const;
+    void DrawGameOver(SUIPainter& Painter) const;
 
-    /** Draws Text with its top edge at Top, centered on CenterX */
     /** The color that the HUD's style names Color.<Name> */
     [[nodiscard]] FColor GetColor(FStringView Name) const;
-
-    static void DrawCenteredText(MRenderer& Renderer, const MFont& Font, FStringView Text, float CenterX, float Top, FColor Color);
 
 #if !ENGINE_BUILD_SHIPPING
     /** Shows the state of the run, for development */
@@ -130,13 +128,20 @@ private: // Variables
 
 
 
-    /** Size of the arrow to the base, in pixels */
+    /** Size of the arrow to the base, in units of the HUD */
     static constexpr float ArrowSize = 44.0f;
 
-    /** Distance from the arrow to the screen edge, in pixels */
+    /** Distance from the arrow to the screen edge, in units of the HUD */
     static constexpr float ArrowInset = 40.0f;
 
-    /** The textures and fonts. Empty when they did not load */
+    /** Distance from the arrow to its label, in units of the HUD */
+    static constexpr float ArrowLabelGap = 46.0f;
+
+    /** The camera and the picture size, in pixels, of the last drawn frame */
+    FCameraView ShownCamera;
+    FVector2 ShownPicture{1.0f, 1.0f};
+
+    /** The arrow texture and the sounds. Empty when they did not load */
     TOptional<FMoonMinerContent> Content;
 
     /** The project's prefabs, which make the crystals and the flame */

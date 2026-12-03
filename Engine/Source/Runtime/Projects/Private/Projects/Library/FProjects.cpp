@@ -146,7 +146,7 @@ TResult<void> FProjects::ValidateName(FStringView Name)
         "Authoring", "ProjectBuild",
         "GameProgram", "EditorProgram", "CliProgram", "Launcher", "Insights",
         "EngineSettings",
-        "SDL3", "ImGui", "EnTT", "Box2D", "stb_truetype", "stb_vorbis", "doctest", "doctest_main",
+        "SDL3", "ImGui", "EnTT", "Box2D", "stb_vorbis", "doctest", "doctest_main",
     };
     for (const FStringView Reserved : ReservedNames)
     {

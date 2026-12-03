@@ -16,11 +16,11 @@ struct FWidgetNode final
     /** The widget it sits in, by its place in the tree; -1 for the screen */
     int32 Parent = -1;
 
-    /** Where it keeps to in its parent, and how far inward from there, in pixels */
+    /** Where it keeps to in its parent, and how far inward from there, in units of the screen */
     EWidgetAnchor Anchor = EWidgetAnchor::TopLeft;
     FVector2 Offset{};
 
-    /** Its size in pixels; a text with no width takes its text's width */
+    /** Its size in units of the screen; a text with no width takes its text's width */
     FVector2 Size{};
 
     /** The style it draws with, by name */
@@ -53,4 +53,7 @@ struct FWidgetTree final
 
     /** The .style asset that names the widgets' styles */
     FAssetId Styles{};
+
+    /** The screen's height in its own units; the screen is scaled to fill the picture's height */
+    float Height = 720.0f;
 };

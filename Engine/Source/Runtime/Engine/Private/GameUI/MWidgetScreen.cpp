@@ -5,15 +5,15 @@
 #include "FileSystem/Library/FPath.h"
 #include "GameUI/Library/FWidgetFile.h"
 #include "GameUI/Library/FWidgetLayout.h"
-#include "Rendering/MFont.h"
-#include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
+#include "UI/MUIContext.h"
+#include "UI/Widgets/SUIPainter.h"
 
 static constexpr FLogCategory LogGameUI{"GameUI"};
 
-TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MAssetManager& Assets, FAssetId WidgetId)
+TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MAssetManager& Assets, MUIContext& UI, FAssetId WidgetId)
 {
-    TUniquePtr<MWidgetScreen> Screen(new MWidgetScreen(Assets, WidgetId));
+    TUniquePtr<MWidgetScreen> Screen(new MWidgetScreen(Assets, UI, WidgetId));
     if (const TResult<void> Loaded = Screen->Reload(); Loaded.IsError())
     {
         return Loaded.GetError();
@@ -21,8 +21,8 @@ TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MAssetManager& Assets, FA
     return Screen;
 }
 
-MWidgetScreen::MWidgetScreen(MAssetManager& InAssets, FAssetId InWidgetId)
-    : Assets(InAssets), WidgetId(InWidgetId)
+MWidgetScreen::MWidgetScreen(MAssetManager& InAssets, MUIContext& InUI, FAssetId InWidgetId)
+    : Assets(InAssets), UI(InUI), WidgetId(InWidgetId)
 {
 }
 
@@ -58,19 +58,20 @@ TResult<void> MWidgetScreen::Reload()
         }
         NewStyles = ParsedStyles.StealValue();
     }
-    TMap<FString, TSharedPtr<MFont>> NewFonts;
+    TMap<FString, FUIFont> NewFonts;
     for (const FWidgetStyle& Style : NewStyles.Styles)
     {
         if (!Style.Font.IsValid())
         {
             continue;
         }
-        TResult<TSharedPtr<MFont>> Font = Assets.LoadFont(Style.Font, Style.FontSize);
-        if (Font.IsError())
+        const TResult<FString> FontPath = Assets.FindSourcePath(Style.Font, EAssetType::Font);
+        const FUIFont Font = FontPath.IsOk() ? UI.FindOrAddFont(FontPath.GetValue()) : FUIFont{};
+        if (!Font.IsValid())
         {
-            return MakeError("The style '{}': {}", Style.Name, Font.GetError().Message);
+            return MakeError("The style '{}' names a font that cannot be read.", Style.Name);
         }
-        NewFonts.Add(Style.Name, Font.StealValue());
+        NewFonts.Add(Style.Name, Font);
     }
 
     // The focus stays on the button of the same name
@@ -85,7 +86,7 @@ TResult<void> MWidgetScreen::Reload()
     return {};
 }
 
-void MWidgetScreen::Draw(MRenderer& Renderer, FVector2 Screen, const FWidgetBindings& Bindings)
+void MWidgetScreen::Draw(SUIPainter& Painter, const FWidgetBindings& Bindings)
 {
     if (HasChangedFiles())
     {
@@ -95,16 +96,30 @@ void MWidgetScreen::Draw(MRenderer& Renderer, FVector2 Screen, const FWidgetBind
         }
     }
 
-    // Laid out with the texts' sizes in their fonts
-    Rects = FWidgetLayout::Arrange(Tree, Screen, Bindings, [this, &Renderer](const FWidgetNode& Node, FStringView Text)
+    // Laid out in the screen's own units, then scaled to the painter's points
+    const float Scale = GetScale(Painter.GetSize().Y);
+    Rects = FWidgetLayout::Arrange(Tree, Painter.GetSize() / Scale, Bindings, [this](const FWidgetNode& Node, FStringView Text)
     {
-        const MFont* const Font = FindFont(Node.Style);
-        return Font != nullptr ? Renderer.MeasureText(*Font, Text) : FVector2{};
+        return SUIPainter::MeasureText(GetStyleFont(Node.Style), FindStyle(Node.Style).FontSize, Text);
     });
+    for (FWidgetRect& Rect : Rects)
+    {
+        Rect.Position *= Scale;
+        Rect.Size *= Scale;
+    }
+
+    // The mouse focuses the button it moves onto, and a click chooses it
+    const FString Hovered = Painter.IsHovered() ? FindButton(Painter.GetMousePosition()) : FString();
+    if (!Hovered.IsEmpty() && Painter.HasMouseMoved())
+    {
+        Focus(Hovered);
+    }
+    ClickedButton = Painter.WasClicked() ? Hovered : FString();
     if (Focused < 0)
     {
         MoveFocus(0);
     }
+
     for (int32 Index = 0; Index < Tree.Nodes.Num(); ++Index)
     {
         const FWidgetNode& Node = Tree.Nodes[Index];
@@ -119,7 +134,7 @@ void MWidgetScreen::Draw(MRenderer& Renderer, FVector2 Screen, const FWidgetBind
         const FColor Background = bFocused ? Style.FocusBackground : Style.Background;
         if (Background.A > 0)
         {
-            Renderer.FillRect(Rect.Position, Rect.Size, Background);
+            Painter.FillRect(Rect.Position, Rect.Size, Background);
         }
         switch (Node.Kind)
         {
@@ -129,13 +144,13 @@ void MWidgetScreen::Draw(MRenderer& Renderer, FVector2 Screen, const FWidgetBind
         {
             const float* const Value = Bindings.Numbers.Find(Node.Value);
             const float Fraction = FMath::Clamp(Value != nullptr ? *Value : 0.0f, 0.0f, 1.0f);
-            Renderer.FillRect(Rect.Position, {Rect.Size.X * Fraction, Rect.Size.Y}, Bound != nullptr ? *Bound : Style.Fill);
+            Painter.FillRect(Rect.Position, {Rect.Size.X * Fraction, Rect.Size.Y}, Bound != nullptr ? *Bound : Style.Fill);
             break;
         }
         case EWidgetKind::Image:
             if (const TSharedPtr<MTexture> Texture = Node.Image.IsValid() ? Assets.FindTexture(Node.Image) : TSharedPtr<MTexture>())
             {
-                Renderer.DrawTexture(*Texture, Rect.Position, Rect.Size, 0.0f, Bound != nullptr ? *Bound : Style.Color);
+                Painter.Image(Texture->GetUITextureId(), Rect.Position + Rect.Size * 0.5f, Rect.Size, 0.0f, Bound != nullptr ? *Bound : Style.Color);
             }
             else if (Node.Image.IsValid())
             {
@@ -145,17 +160,18 @@ void MWidgetScreen::Draw(MRenderer& Renderer, FVector2 Screen, const FWidgetBind
         case EWidgetKind::Text:
         case EWidgetKind::Button:
         {
-            const MFont* const Font = FindFont(Node.Style);
-            if (Font == nullptr)
+            const FUIFont Font = GetStyleFont(Node.Style);
+            if (!Font.IsValid())
             {
                 break;
             }
             const FString Text = FWidgetLayout::ResolveText(Node.Text, Bindings);
-            const FVector2 TextSize = Renderer.MeasureText(*Font, Text);
+            const float FontSize = Style.FontSize * Scale;
+            const FVector2 TextSize = SUIPainter::MeasureText(Font, FontSize, Text);
             const float Left = Node.Align == EWidgetAlign::Left ? Rect.Position.X : (Node.Align == EWidgetAlign::Center ? Rect.Position.X + (Rect.Size.X - TextSize.X) * 0.5f : Rect.Position.X + Rect.Size.X - TextSize.X);
             const float Top = Rect.Position.Y + (Rect.Size.Y - TextSize.Y) * 0.5f;
             const FColor Color = bFocused ? Style.FocusColor : (Bound != nullptr ? *Bound : Style.Color);
-            Renderer.DrawText(*Font, Text, {FMath::Floor(Left), FMath::Floor(Top)}, Color);
+            Painter.Text(Font, FontSize, {FMath::Floor(Left), FMath::Floor(Top)}, Text, Color);
             break;
         }
         }
@@ -224,10 +240,10 @@ const FWidgetStyle& MWidgetScreen::FindStyle(FStringView Name) const
     return Plain;
 }
 
-const MFont* MWidgetScreen::FindFont(FStringView Name) const
+FUIFont MWidgetScreen::GetStyleFont(FStringView Name) const
 {
-    const TSharedPtr<MFont>* const Font = Fonts.Find(FString(Name));
-    return Font != nullptr ? Font->Get() : nullptr;
+    const FUIFont* const Font = Fonts.Find(FString(Name));
+    return Font != nullptr ? *Font : FUIFont{};
 }
 
 bool MWidgetScreen::HasChangedFiles() const

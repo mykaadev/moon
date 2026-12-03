@@ -20,6 +20,7 @@
 #include "Platform/Library/FPlatformPaths.h"
 #include "Rendering/MRenderer.h"
 #include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUIPainter.h"
 #include "UI/MUIContext.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
@@ -522,11 +523,15 @@ int32 MApplication::Run(MApplicationClient& Client)
                 WorldRenderer->DrawDebug(Frame, *Renderer);
                 Client.OnRender(*Renderer);
                 Renderer->ResetViewport();
+                SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
+                Client.OnDrawUI(Painter);
             }
             else
             {
                 Client.OnRenderBackground(*Renderer);
                 Client.OnRender(*Renderer);
+                SUIPainter Painter(FVector2::Zero(), {ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y}, EUIPainterLayer::BehindPanels);
+                Client.OnDrawUI(Painter);
             }
         }
         {

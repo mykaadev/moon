@@ -23,7 +23,6 @@ struct FTextureDecode final
 
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MSound.h"
-#include "Rendering/MFont.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 
@@ -224,35 +223,6 @@ TResult<TSharedPtr<MSound>> MAssetManager::LoadSound(FAssetId Id)
     return Sound;
 }
 
-TResult<TSharedPtr<MFont>> MAssetManager::LoadFont(FAssetId Id, float PixelHeight)
-{
-    ENGINE_CHECKF(PixelHeight > 0.0f, "A font needs a positive pixel height.");
-
-    const FFontKey Key{Id, PixelHeight};
-    if (const TWeakPtr<MFont>* const Cached = Fonts.Find(Key))
-    {
-        if (TSharedPtr<MFont> Alive = Cached->Pin())
-        {
-            return Alive;
-        }
-    }
-
-    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Font);
-    if (SourcePath.IsError())
-    {
-        return SourcePath.GetError();
-    }
-
-    TResult<TUniquePtr<MFont>> Loaded = Renderer.LoadFont(SourcePath.GetValue(), PixelHeight);
-    if (Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
-    TSharedPtr<MFont> Font(Loaded.StealValue());
-    Fonts.Add(Key, TWeakPtr<MFont>(Font));
-    return Font;
-}
-
 TResult<MDataAsset> MAssetManager::LoadData(FAssetId Id) const
 {
     const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Data);
@@ -323,22 +293,6 @@ void MAssetManager::ApplyChanges()
             case EAssetType::Flipbook:
                 Flipbooks.Remove(Entry.Id);
                 break;
-            case EAssetType::Font:
-            {
-                TArray<FFontKey> Sizes;
-                for (const auto& [Key, Font] : Fonts)
-                {
-                    if (Key.Id == Entry.Id)
-                    {
-                        Sizes.Add(Key);
-                    }
-                }
-                for (const FFontKey& Key : Sizes)
-                {
-                    Fonts.Remove(Key);
-                }
-                break;
-            }
             default:
                 break;
             }

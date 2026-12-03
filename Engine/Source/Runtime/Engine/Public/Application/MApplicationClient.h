@@ -31,8 +31,11 @@ public: // Functions
     /** Called once per frame before the world is drawn, with the world's camera set, for backdrops such as a starfield. Does not change state */
     virtual void OnRenderBackground(class MRenderer& /*Renderer*/) {}
 
-    /** Called once per frame after the world is drawn, for what goes on top, such as the HUD. Does not change state */
+    /** Called once per frame after the world is drawn, for what goes on top in the world, such as rings around things. Does not change state */
     virtual void OnRender(class MRenderer& /*Renderer*/) {}
+
+    /** Draws the game's screens, such as its HUD and menus, over the game's picture */
+    virtual void OnDrawUI(class SUIPainter& /*Painter*/) {}
 
     /** Called when the user closes the window. Returns true to quit; false keeps running, such as to ask about unsaved work first. RequestExit does not call it */
     virtual bool OnCloseRequested(class MApplication& /*Application*/) { return true; }

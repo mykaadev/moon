@@ -109,6 +109,9 @@ public: // Functions
     /** Draws the panels, the dialogs and the notifications above everything else, and saves the layout when it changed. The application calls it once per frame, after its client */
     void DrawOverlays();
 
+    /** The font of the TrueType file Path, added to the font atlas the first time; an empty font when the file cannot be read */
+    [[nodiscard]] FUIFont FindOrAddFont(FStringView Path);
+
 private:
     // The widgets read the fonts, the style and the panels
     friend class SUI;
@@ -217,6 +220,10 @@ private:
     [[nodiscard]] static FStringView GetPanelId(FStringView WindowName);
 
 private: // Variables
+    /** The fonts added from files, by path, and the files' bytes, which the atlas reads from */
+    TMap<FString, FUIFont> FileFonts;
+    TArray<TUniquePtr<TArray<uint8>>> FileFontData;
+
     /** The application's settings, where the UI keeps its own; they outlive the context */
     class MSettings* Settings = nullptr;
 
