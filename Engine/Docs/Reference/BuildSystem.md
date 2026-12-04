@@ -111,7 +111,9 @@ The engine is built on these:
 | `toml++` | toml++ | settings, scenes and data files | MIT |
 | `EnTT` | EnTT | the world's packed component storage | MIT |
 | `Box2D` | Box2D | 2D physics | MIT |
+| `Box3D` | Box3D, in double precision | 3D physics | MIT (with verstable and a qsort, MIT) |
 | `stb_vorbis` | stb_vorbis | `.ogg` sounds | MIT or public domain |
+| `stb_image` | stb_image, PNG only | 16-bit height maps | MIT or public domain |
 | `doctest` | doctest | tests | MIT |
 
 Shaders are written in Slang, in `Engine/Shaders/`. The build downloads the Slang compiler (Apache 2.0 with the LLVM exception), turns each shader into SPIR-V and puts it inside the program, so nothing of Slang ships. A module compiles its shaders with `engine_shaders(<Module> <files>)`.

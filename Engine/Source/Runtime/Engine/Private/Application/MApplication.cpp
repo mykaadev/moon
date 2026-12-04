@@ -12,6 +12,7 @@
 #include "Application/MApplicationClient.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
+#include "Assets/MPhysics3DAssets.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSoundPlayer.h"
 #include "Benchmark/MBenchmark.h"
@@ -19,6 +20,8 @@
 #include "FileSystem/Library/FPath.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
+#include "Physics3D/Debug/FPhysics3DDebug.h"
+#include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
 #include "Rendering/MRenderer.h"
@@ -130,6 +133,7 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
 void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
 {
     MPhysics2D::RegisterComponents(Types);
+    MPhysics3D::RegisterComponents(Types);
     MFlipbooks::RegisterComponents(Types);
 }
 
@@ -175,6 +179,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
+    Application->PhysicsAssets = MakeUnique<MPhysics3DAssets>(*Application->Assets);
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     Application->SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
@@ -187,6 +192,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 #if !ENGINE_BUILD_SHIPPING
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     FPhysics2DDebug::AddCategories(Debug);
+    FPhysics3DDebug::AddCategories(Debug);
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
     RegisterEngineComponents(Application->ComponentTypes);
@@ -426,6 +432,7 @@ MApplication::~MApplication()
     WorldRenderer.Reset();
     Audio.Reset();
     ShutdownImGui();
+    PhysicsAssets.Reset();
     Assets.Reset();
     Renderer.Reset();
     if (Window != nullptr)
@@ -649,6 +656,7 @@ void MApplication::ResetWorld()
     GameWorld = MWorld::Create();
     GameWorld->SetSession(&Session);
     GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs.Get());
+    GameWorld->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs.Get(), PhysicsAssets.Get());
     GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
     GameWorld->AddSubsystem<MFlipbooks>(ETickGroup::Late, *Assets);
     GameWorld->AddSubsystem<MSoundPlayer>(ETickGroup::Late, *Audio, *Assets).SetPaused(!bWorldRunning);

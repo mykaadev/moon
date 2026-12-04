@@ -249,6 +249,9 @@ private: // Variables
     /** Loads the assets of the project */
     TUniquePtr<class MAssetManager> Assets;
 
+    /** Reads the meshes and height maps of 3D colliders, for the worlds' 3D physics */
+    TUniquePtr<class MPhysics3DAssets> PhysicsAssets;
+
     /** Plays sounds */
     TUniquePtr<class MAudio> Audio;
 

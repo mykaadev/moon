@@ -1,0 +1,84 @@
+# Physics 3D
+
+The 3D physics works like the [2D physics](Physics2D.md), in three dimensions: a **Body 3D** says how an entity moves, a **Collider 3D** gives it a shape, and behaviors hear touches through the same kind of events. Every game world has it; it runs each fixed step, in the `Physics` tick group, with [Box3D](https://github.com/erincatto/box3d), in its own module, `Physics3D`.
+
+## A body
+
+```cpp
+Rock.Add<FBody3DComponent>();                                  // Dynamic by default
+Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 60.0f, 40.0f}});
+```
+
+The body types are the same as in 2D: `Static`, `Kinematic`, `Dynamic`. A Collider 3D without a Body 3D is a static body of its own.
+
+| Shape | Set with |
+| --- | --- |
+| `Sphere` | `Radius` |
+| `Box` | `Size` along forward, right and up |
+| `Capsule` | `Radius`, and `Height` from end to end along up |
+| `ConvexHull` | `Mesh`: the hull around the mesh's points, up to 64 corners, scaled with the entity |
+| `HeightField` | `HeightMap`, a 16-bit grayscale PNG; `Size` X and Y across it; `HeightRange` the heights of black and white |
+
+`Offset` moves a shape off the entity's center. `Density` (kg/m³, water is 1000), `Friction` and `Restitution` work as in 2D. A height field is always static: its image's top row lies along the back edge (-X), its left column along the right edge (+Y), the way the terrain meshes of the samples are made.
+
+## Steering
+
+Set `Velocity` (cm/s) and `AngularVelocity` (degrees per second about the world's X, Y and Z) to steer a body; set the entity's transform to move it there at once. The physics writes both back after its step. `bFixedRotation` stops bumps from turning a body, `bBullet` also stops it at fast moving bodies; every body already stops at static ones, however fast it goes (up to 400 m/s).
+
+## Wheels
+
+A **Wheel 3D** on a dynamic body makes it a wheel of its parent's body: it spins about the parent's right axis, springs along its up axis, and steers about it.
+
+```cpp
+void MRoverController::OnFixedUpdate(float FixedDeltaTime)
+{
+    for (const MEntity Wheel : Wheels)
+    {
+        FWheel3DComponent& Settings = Wheel.Get<FWheel3DComponent>();
+        Settings.MotorSpeed = Throttle * 360.0f;    // degrees per second, positive rolls forward
+        Settings.SteeringAngle = Turn * 30.0f;      // degrees, positive turns right; only with bSteering
+    }
+}
+```
+
+`MaxMotorTorque` (N·m) is how hard the motor pushes; 0 lets the wheel roll freely. `SuspensionFrequency`, `SuspensionDamping` and `SuspensionTravel` shape the springs; a frequency of 0 holds the wheel rigidly.
+
+## Touches and queries
+
+Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin` gives an `FTouch3D` (`Other`, `Point`, `Normal`), `OnTouchEnd` the other entity. Sensors (`bSensor`) notice bodies without touching them.
+
+The subsystem answers questions from any behavior:
+
+```cpp
+const MPhysics3D* Physics = GetWorld().GetSubsystem<MPhysics3D>();
+if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f, GetEntity()))
+{
+    Aim(Hit->Entity, Hit->Point, Hit->Normal, Hit->Distance);
+}
+```
+
+| Ask | Returns |
+| --- | --- |
+| `CastRay(From, To, Ignored)` | the first collider on the line |
+| `CastSphere(From, To, Radius, Ignored)` | the first collider a moving ball meets |
+| `OverlapSphere(Center, Radius)`, `OverlapBox(Center, Size, Rotation)` | the entities inside |
+| `IsTouching(A, B)`, `GetTouching(Entity)`, `GetContacts()` | as in 2D |
+| `GetWheelSpinSpeed(Wheel)` | degrees per second |
+
+Queries leave out sensors.
+
+## Units and large worlds
+
+Everything is in centimeters, seconds and degrees, with +X forward, +Y right and +Z up. Gravity is set per scene in **World Settings → Physics 3D**: `(0, 0, -980)` on Earth, `(0, 0, -162)` on the Moon. Inside, the physics measures in meters, and keeps world positions in double precision, so bodies thousands of kilometers from its origin move as exactly as near it.
+
+The engine's own positions are floats, which grow coarse far from the origin. A game that travels far moves its origin: it moves every entity by `-Offset` and calls `ShiftOrigin(Offset)`. Bodies keep their places, speeds and touches; nothing teleports.
+
+The same history always gives the same result, with or without worker threads.
+
+## Seeing it
+
+The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene.
+
+## Next
+
+[Rendering in 3D](Rendering3D.md) draws the meshes that the bodies move.

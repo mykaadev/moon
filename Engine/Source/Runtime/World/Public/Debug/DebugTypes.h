@@ -26,6 +26,7 @@ enum class EDebugShape : uint8
     Circle, // Around a point, on the 2D plane
     Box,    // A rectangle around a point, turned with a rotation, on the 2D plane
     Text,   // Words at a point, the same size on screen at any zoom
+    Line3D, // From one point to another in the 3D world, seen in perspective through the scene's camera
 };
 
 // A shape to draw over the world, in world space

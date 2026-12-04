@@ -46,6 +46,9 @@ public: // Functions
     /** A line from From to To, when Category is on, for Seconds of game time or until the next step */
     void Line(FStringView Category, FVector From, FVector To, float Seconds = 0.0f);
 
+    /** A line from From to To in the 3D world, seen through the scene's camera, when Category is on, for Seconds of game time or until the next step */
+    void Line3D(FStringView Category, FVector From, FVector To, float Seconds = 0.0f);
+
     /** A circle of Radius around Center, when Category is on, for Seconds of game time or until the next step */
     void Circle(FStringView Category, FVector Center, float Radius, float Seconds = 0.0f);
 

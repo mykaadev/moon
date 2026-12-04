@@ -73,7 +73,7 @@ The engine draws and simulates in 3D, for thousands of things at once and at the
 | 5.4 | Static meshes from glTF, physically based materials, a sun and ambient light, depth | 5.3 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | 5.5 | Bindless resources, indirect and instanced drawing, GPU culling, for thousands of meshes | 5.4 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | 5.6 | Large worlds: positions in double precision, drawing relative to the camera, reversed depth | 5.4 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 5.7 | 3D physics on Box3D, in its own module: bodies, colliders, touch events, in large worlds | 5.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 5.7 | 3D physics on Box3D, in its own module: bodies, colliders, touch events, in large worlds | 5.6 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | 5.8 | The 3D editor view: perspective navigation, 3D gizmos, picking meshes | 5.4 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | 5.9 | Shadows from the sun over long distances, bloom | 5.5 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | 5.10 | Tools to test light: false-color exposure, a brightness probe in nits and EV, a reference scene, golden-image tests | 5.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |

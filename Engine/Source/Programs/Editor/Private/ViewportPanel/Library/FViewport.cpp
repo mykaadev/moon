@@ -16,6 +16,7 @@
 #include "Flipbooks/Library/FFlipbooks.h"
 #include "MEditor.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MTexture.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
@@ -214,6 +215,7 @@ public: // Functions
         switch (Shape.Kind)
         {
         case EDebugShape::Line:
+        case EDebugShape::Line3D:
             Points = {Shape.From, Shape.To};
             break;
         case EDebugShape::Circle:
@@ -1513,6 +1515,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     {
         TArray<FDebugShape> Shapes;
         FPhysics2DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);
+        FPhysics3DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);
         for (const FDebugShape& Shape : Debug->GetShapes())
         {
             Shapes.Add(Shape);

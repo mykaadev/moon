@@ -18,7 +18,9 @@
 | Keyboard focus order per panel | scale and contrast are done | a focus order in the UI layer |
 | Node graph widget | no material or behavior graph yet | 3D materials |
 | Agent activity in the viewport | no MCP adapter yet | the MCP adapter |
-| Ray and shape queries, joints, collision layers | Moon Miner needs none | — |
+| Ray and shape queries and joints in 2D; collision layers in 2D and 3D | Moon Miner needs none; 3D has queries and wheel joints | — |
+| 3D joints other than wheels: hinges, sliders, ropes, welds | the rover needs only wheels | — |
+| A 3D sample that drives a rover over the Outpost terrain | 5.7 has no sample | a rover behavior, the Outpost height field |
 | A limit on playing sounds, the quietest dropped, and a benchmark with thousands of sounds | Moon Miner plays a few sounds at once | a game with many sound sources |
 | The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
@@ -32,7 +34,19 @@
 | Lookups by name scan the whole world | `MWorld::Find` | a name index the world keeps |
 | Component lists come from compiler type names, filtered by substrings | `MWorld::GetComponentNames` | mark internal components in the registry |
 | EnTT is in a public header | `World/MWorld.h` | keep the storage behind a private implementation |
-| Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData` | a map from body to entity |
+| Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData`, `FBox3D::ToUserData` | a map from body to entity |
+| Meshes and height maps of 3D colliders load on the game thread, in the step that first needs them | `MPhysics3D::FindHull`, `FindHeightMap`, `MPhysics3DAssets` | load them with the scene, on a loading worker |
+| Hull and height-field data is kept per physics world, by asset, and never freed while the world lives | `MPhysics3D::Hulls`, `HeightMaps` | shared, reference-counted collision assets |
+| The engine has no origin shift; the 3D physics has `ShiftOrigin`, but nothing calls it | `MPhysics3D::ShiftOrigin` | a world origin shift that moves entities, cameras and every subsystem (5.6) |
+| The editor's view draws convex hulls and height fields only where the physics runs; in the edit world a height field is a box and a hull draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
+| Scale changes only convex hulls; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
+| Details shows every Collider 3D field for every shape | `FCollider3DComponent` | edit conditions in reflection |
+| A height field on a moving body stays static, with a warning | `FBox3D::GetType` | none planned: terrain is static |
+| A body is made again when any of its settings change, losing its sleep state | `MPhysics3D::TakeEntity` | change damping, gravity scale and shape materials in place |
+| 3D debug lines need a 3D scene; a frame without meshes starts one for them | `MWorldRenderer::DrawMeshes` | debug lines as a pass of their own |
+| The editor's overlay draws 3D debug lines with its 2D lines, without depth | `FViewportSteps::AddShape` | the editor's view drawn by the 3D renderer |
+| Contact points are the first point of the first manifold | `MPhysics3D::ReadEvents` | all points, or their average |
+| Box3D is fetched as a whole release, not as the files the engine uses | `ThirdParty.cmake` | none planned: it is built from many files |
 | A second behavior of one type is known by its place (`Spinner-2`) | `MComponentRegistry::GetParts`, scene files | a lasting id per behavior, saved with it |
 | Screenshot and scripted-click options are in Shipping builds | `MApplication::ApplyCommandLine`, `ApplyScriptedClicks` | compile them out of Shipping |
 | Assets drop only on the view and asset fields, not the Outliner | `SContentBrowserPanel::DrawTile`, `SViewportPanel::DrawPane` | the Outliner as a drop target |

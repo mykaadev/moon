@@ -199,13 +199,26 @@ engine_register_dependency(EnTT ThirdPartyEnTT)
 # STB_VORBIS_HEADER_ONLY for the declarations
 engine_fetch_files(stb
     BASE_URL https://raw.githubusercontent.com/nothings/stb/6b5799bae8a1fe3792691ef4b72ae26434c3e799
-    FILES stb_vorbis.c   97a8febc738e6a29fafc8d8bc557c7f17ad3db7ba6544485f59395cc6008b764
+    FILES
+        stb_vorbis.c   97a8febc738e6a29fafc8d8bc557c7f17ad3db7ba6544485f59395cc6008b764
+        stb_image.h    dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020
 )
 set(ENGINE_STB_VORBIS_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/Generated/StbVorbis.c")
 file(WRITE "${ENGINE_STB_VORBIS_SOURCE}" "#include \"stb_vorbis.c\"\n")
 add_library(ThirdPartyStbVorbis STATIC "${ENGINE_STB_VORBIS_SOURCE}")
 target_include_directories(ThirdPartyStbVorbis SYSTEM PUBLIC "${stb_FILES_DIR}")
 engine_register_dependency(stb_vorbis ThirdPartyStbVorbis)
+
+# --- stb_image: decodes 16-bit grayscale PNG height maps ---------------------------------
+# Its single header, under the stb license, built with PNG only. SDL3 has a copy of its own
+# inside, with static functions, so the two never meet. The engine includes the header for
+# the declarations
+set(ENGINE_STB_IMAGE_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/Generated/StbImage.c")
+file(WRITE "${ENGINE_STB_IMAGE_SOURCE}" "#define STB_IMAGE_IMPLEMENTATION\n#include \"stb_image.h\"\n")
+add_library(ThirdPartyStbImage STATIC "${ENGINE_STB_IMAGE_SOURCE}")
+target_include_directories(ThirdPartyStbImage SYSTEM PUBLIC "${stb_FILES_DIR}")
+target_compile_definitions(ThirdPartyStbImage PUBLIC STBI_ONLY_PNG STBI_NO_STDIO STBI_NO_LINEAR STBI_NO_HDR)
+engine_register_dependency(stb_image ThirdPartyStbImage)
 
 # --- doctest: unit tests ----------------------------------------------------------------
 # Its single header. doctest_main adds the test runner's main(), compiled once, here
@@ -239,3 +252,21 @@ FetchContent_Declare(box2d
 )
 FetchContent_MakeAvailable(box2d)
 engine_register_dependency(Box2D box2d::box2d)
+
+# --- Box3D: 3D physics ------------------------------------------------------------------
+# Built as a static library; its samples, tests and documentation are only built when it is
+# the top-level project. Double precision keeps world positions exact far from the origin,
+# for large worlds. Only the Physics3D module uses it, privately
+set(BOX3D_DOUBLE_PRECISION ON CACHE BOOL "" FORCE)
+set(BOX3D_DISABLE_SIMD OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(box3d
+    URL https://github.com/erincatto/box3d/archive/refs/tags/v0.1.0.tar.gz
+    URL_HASH SHA256=df232c7618c0d0d3927b798044559ee56eabadeb9d8ff9dc526d4b384d7b415d
+    SYSTEM
+)
+FetchContent_MakeAvailable(box3d)
+# GCC wrongly reports values in its snapshot and recording readers as maybe uninitialized
+if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(box3d PRIVATE -Wno-maybe-uninitialized)
+endif()
+engine_register_dependency(Box3D box3d::box3d)
