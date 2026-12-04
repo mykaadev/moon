@@ -45,6 +45,9 @@ public: // Functions
     /** The mesh Id when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class MStaticMesh> FindMesh(FAssetId Id) const;
 
+    /** True while a worker is still reading a texture or a mesh */
+    [[nodiscard]] bool IsLoading() const { return !PendingTextures.IsEmpty() || !PendingMeshes.IsEmpty(); }
+
     /** The sound asset Id, a .wav file */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(FAssetId Id);
 

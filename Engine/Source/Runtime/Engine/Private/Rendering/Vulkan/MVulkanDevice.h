@@ -109,6 +109,9 @@ public: // Functions
     /** A buffer of Bytes for Usage, named Label. With bMapped the CPU writes it directly; else it lives in GPU memory and Upload fills it */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBuffer(VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
 
+    /** A buffer of Bytes that the GPU writes and the CPU reads once the frame has finished, named Label */
+    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateReadBackBuffer(VkDeviceSize Bytes, FStringView Label);
+
     /** Copies Data into the start of Buffer. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data);
 
@@ -130,7 +133,7 @@ public: // Functions
     /** Counts a new frame; objects released from now wait for it */
     void BeginFrame(uint64 Frame) { CurrentFrame = Frame; }
 
-    /** Puts Image among the textures that shaders read, at a free place */
+    /** Puts Image among the textures that shaders read, at a free place; a depth map is read compared, at binding 2 */
     void AddTexture(FVulkanImage& Image);
 
     /** The layout of the texture array */
@@ -246,6 +249,9 @@ private: // Variables
     /** The samplers that textures are read with: linear, clamped at the edges, or repeated */
     VkSampler Sampler = VK_NULL_HANDLE;
     VkSampler RepeatSampler = VK_NULL_HANDLE;
+
+    /** The sampler that depth maps are read with: compared with a depth, filtered */
+    VkSampler ShadowSampler = VK_NULL_HANDLE;
 
     /** The texture array's layout, pool and set */
     VkDescriptorSetLayout TextureLayout = VK_NULL_HANDLE;

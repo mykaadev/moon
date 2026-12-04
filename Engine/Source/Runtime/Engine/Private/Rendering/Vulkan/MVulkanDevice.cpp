@@ -60,6 +60,7 @@ MVulkanDevice::~MVulkanDevice()
         vkDestroyDescriptorSetLayout(Device, TextureLayout, nullptr);
         vkDestroySampler(Device, Sampler, nullptr);
         vkDestroySampler(Device, RepeatSampler, nullptr);
+        vkDestroySampler(Device, ShadowSampler, nullptr);
         if (Allocator != nullptr)
         {
             vmaDestroyAllocator(Allocator);
@@ -216,6 +217,24 @@ TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateBuffer(VkDeviceSize Byte
     return Buffer;
 }
 
+TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateReadBackBuffer(VkDeviceSize Bytes, FStringView Label)
+{
+    TUniquePtr<FVulkanBuffer> Buffer = MakeUnique<FVulkanBuffer>();
+    Buffer->Size = FMath::Max<VkDeviceSize>(Bytes, 16);
+    const VkBufferCreateInfo BufferInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = Buffer->Size, .usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT};
+    const VmaAllocationCreateInfo MemoryInfo{.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT, .usage = VMA_MEMORY_USAGE_AUTO};
+    VmaAllocationInfo Info{};
+    if (vmaCreateBuffer(Allocator, &BufferInfo, &MemoryInfo, &Buffer->Buffer, &Buffer->Allocation, &Info) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create a {} byte read-back buffer for '{}'.", Buffer->Size, Label);
+    }
+    Buffer->Mapped = Info.pMappedData;
+    const VkBufferDeviceAddressInfo AddressInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO, .buffer = Buffer->Buffer};
+    Buffer->Address = vkGetBufferDeviceAddress(Device, &AddressInfo);
+    SetName(VK_OBJECT_TYPE_BUFFER, reinterpret_cast<uint64>(Buffer->Buffer), Label);
+    return Buffer;
+}
+
 TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data)
 {
     if (Data.IsEmpty())
@@ -296,15 +315,17 @@ void MVulkanDevice::AddTexture(FVulkanImage& Image)
         Image.TextureIndex = 0;
         return;
     }
+    // A depth map goes only where it is read compared
+    const bool bDepth = IsDepthFormat(Image.Format);
     const VkDescriptorImageInfo ImageInfos[] = {
-        {.sampler = Sampler, .imageView = Image.View, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+        {.sampler = bDepth ? ShadowSampler : Sampler, .imageView = Image.View, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
         {.sampler = RepeatSampler, .imageView = Image.View, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
     };
     const VkWriteDescriptorSet Writes[] = {
-        {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = TextureSet, .dstBinding = 0, .dstArrayElement = Image.TextureIndex, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ImageInfos[0]},
+        {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = TextureSet, .dstBinding = bDepth ? 2u : 0u, .dstArrayElement = Image.TextureIndex, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ImageInfos[0]},
         {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = TextureSet, .dstBinding = 1, .dstArrayElement = Image.TextureIndex, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ImageInfos[1]},
     };
-    vkUpdateDescriptorSets(Device, 2, Writes, 0, nullptr);
+    vkUpdateDescriptorSets(Device, bDepth ? 1u : 2u, Writes, 0, nullptr);
 }
 
 void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, FVulkanImage& Image, VkImageLayout Layout)
@@ -644,34 +665,37 @@ TResult<void> MVulkanDevice::CreateSharedObjects()
     RepeatInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     RepeatInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     RepeatInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-    if (vkCreateSampler(Device, &SamplerInfo, nullptr, &Sampler) != VK_SUCCESS || vkCreateSampler(Device, &RepeatInfo, nullptr, &RepeatSampler) != VK_SUCCESS)
+    // Depth maps are read compared with a depth, filtered between the four nearest texels; depth is reversed, so a texel nearer than the depth gives 0
+    VkSamplerCreateInfo ShadowInfo = SamplerInfo;
+    ShadowInfo.compareEnable = VK_TRUE;
+    ShadowInfo.compareOp = VK_COMPARE_OP_GREATER_OR_EQUAL;
+    if (vkCreateSampler(Device, &SamplerInfo, nullptr, &Sampler) != VK_SUCCESS || vkCreateSampler(Device, &RepeatInfo, nullptr, &RepeatSampler) != VK_SUCCESS || vkCreateSampler(Device, &ShadowInfo, nullptr, &ShadowSampler) != VK_SUCCESS)
     {
         return MakeError("Cannot create the texture samplers.");
     }
 
     // One array of every texture, filled as textures load, also while the GPU draws with it; places not filled yet are never read.
-    // Binding 0 reads them clamped at the edges, binding 1 repeated
-    const VkDescriptorBindingFlags BindingFlags[] = {
-        VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT,
-        VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT,
-    };
-    const VkDescriptorSetLayoutBindingFlagsCreateInfo FlagsInfo{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO, .bindingCount = 2, .pBindingFlags = BindingFlags};
+    // Binding 0 reads them clamped at the edges, binding 1 repeated, binding 2 holds only depth maps, read compared
+    static constexpr VkDescriptorBindingFlags Flags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;
+    const VkDescriptorBindingFlags BindingFlags[] = {Flags, Flags, Flags};
+    const VkDescriptorSetLayoutBindingFlagsCreateInfo FlagsInfo{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO, .bindingCount = 3, .pBindingFlags = BindingFlags};
     const VkDescriptorSetLayoutBinding Bindings[] = {
         {.binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = MaxTextures, .stageFlags = VK_SHADER_STAGE_ALL},
         {.binding = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = MaxTextures, .stageFlags = VK_SHADER_STAGE_ALL},
+        {.binding = 2, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = MaxTextures, .stageFlags = VK_SHADER_STAGE_ALL},
     };
     const VkDescriptorSetLayoutCreateInfo LayoutInfo{
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
         .pNext = &FlagsInfo,
         .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
-        .bindingCount = 2,
+        .bindingCount = 3,
         .pBindings = Bindings,
     };
     if (vkCreateDescriptorSetLayout(Device, &LayoutInfo, nullptr, &TextureLayout) != VK_SUCCESS)
     {
         return MakeError("Cannot create the texture array's layout.");
     }
-    const VkDescriptorPoolSize PoolSize{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, MaxTextures * 2};
+    const VkDescriptorPoolSize PoolSize{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, MaxTextures * 3};
     const VkDescriptorPoolCreateInfo PoolInfo{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, .flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT, .maxSets = 1, .poolSizeCount = 1, .pPoolSizes = &PoolSize};
     if (vkCreateDescriptorPool(Device, &PoolInfo, nullptr, &TexturePool) != VK_SUCCESS)
     {

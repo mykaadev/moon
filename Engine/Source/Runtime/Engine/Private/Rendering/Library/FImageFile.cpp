@@ -20,6 +20,27 @@ TResult<FImage> FImageFile::DecodePng(TArrayView<const uint8> Bytes, FStringView
     return ToImage(SDL_LoadPNG_IO(Stream, true), Name);
 }
 
+TResult<void> FImageFile::SavePng(FStringView FilePath, const FImage& Image)
+{
+    if (Image.Width <= 0 || Image.Height <= 0 || Image.Pixels.Num() != Image.Width * Image.Height * 4)
+    {
+        return MakeError("Cannot save '{}': the image has no pixels.", FilePath);
+    }
+    SDL_Surface* const Surface = SDL_CreateSurfaceFrom(Image.Width, Image.Height, SDL_PIXELFORMAT_RGBA32, const_cast<uint8*>(Image.Pixels.GetData()), Image.Width * 4);
+    if (Surface == nullptr)
+    {
+        return MakeError("Cannot save '{}': {}.", FilePath, SDL_GetError());
+    }
+    const FString Path(FilePath);
+    const bool bSaved = SDL_SavePNG(Surface, Path.GetCStr());
+    SDL_DestroySurface(Surface);
+    if (!bSaved)
+    {
+        return MakeError("Cannot save '{}': {}.", FilePath, SDL_GetError());
+    }
+    return {};
+}
+
 TResult<FImage> FImageFile::ToImage(SDL_Surface* Loaded, FStringView Name)
 {
     if (Loaded == nullptr)

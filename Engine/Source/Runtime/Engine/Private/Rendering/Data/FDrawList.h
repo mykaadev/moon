@@ -61,6 +61,9 @@ struct FDrawMesh final
 
     /** Its base color texture's place among all textures; 0 is plain white */
     uint32 Texture = 0;
+
+    /** True when it casts shadows from the sun */
+    bool bCastShadows = true;
 };
 
 // A 3D scene drawn under the 2D drawing of a pass
@@ -81,6 +84,9 @@ struct FDrawScene final
 
     /** The meshes */
     TArray<FDrawMesh> Meshes;
+
+    /** The pixel, from the top-left corner of the viewport, whose light is read back after drawing; unset for none */
+    TOptional<FVector2> ProbePixel;
 };
 
 // Drawing into one target, in order

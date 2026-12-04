@@ -3,6 +3,7 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "Rendering/Library/FLightDebug.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
@@ -36,8 +37,15 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
             View.MaximumExposureValue = Camera.MaximumExposureValue;
             View.AdaptationSpeed = Camera.AdaptationSpeed;
             View.Tonemapper = Camera.Tonemapper;
+            View.BloomIntensity = Camera.BloomIntensity;
         }
     });
+
+    // The false-color view, while its debug category is on
+    if (Debug != nullptr && Debug->IsShown(FLightDebug::ExposureCategory))
+    {
+        Frame.Scene.ViewMode = ESceneViewMode::ExposureFalseColor;
+    }
 
     // The brightest sun, and the sky lights added together
     float BrightestSun = -1.0f;
@@ -48,6 +56,13 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
             BrightestSun = Light.Illuminance;
             Frame.Scene.SunDirection = Transform.World.Rotation.RotateVector(FVector::Forward());
             Frame.Scene.SunLight = FLinearColor::FromColor(Light.Color) * Light.Illuminance;
+            Frame.Scene.bSunShadows = Light.bCastShadows && Light.Illuminance > 0.0f;
+            Frame.Scene.ShadowDistance = Light.ShadowDistance;
+            Frame.Scene.ShadowCascades = Light.CascadeCount;
+            Frame.Scene.ShadowCascadeDistribution = Light.CascadeDistribution;
+            Frame.Scene.ShadowResolution = Light.ShadowResolution;
+            Frame.Scene.ShadowDepthBias = Light.DepthBias;
+            Frame.Scene.ShadowNormalBias = Light.NormalBias;
         }
     });
     World.Each<FSkyLightComponent>([&Frame](MEntity Entity, const FSkyLightComponent& Light)
@@ -64,7 +79,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     {
         if (Mesh.bVisible && Mesh.Mesh.IsValid() && Entity.IsActive())
         {
-            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint});
+            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows});
         }
     });
 

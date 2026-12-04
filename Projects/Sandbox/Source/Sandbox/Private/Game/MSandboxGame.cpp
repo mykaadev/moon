@@ -1,9 +1,38 @@
 #include "Game/MSandboxGame.h"
 
+#include "Components/Data/Components.h"
+#include "Console/MConsole.h"
+#include "Math/FRotator.h"
+#include "World/MWorld.h"
+
 static constexpr FLogCategory LogSandbox{"Sandbox"};
 
 void MSandboxGame::OnStart(MApplication& Application)
 {
+    // exposure auto, or exposure 15: the camera's exposure, to compare automatic exposure with a fixed one
+    Console = &Application.GetConsole();
+    Console->RegisterCommand({
+        .Name = FString(ExposureCommand),
+        .Arguments = "auto | <exposure value>",
+        .Description = "Make the camera's exposure automatic, or fix it at an exposure value such as 15 for a sunny day",
+        .Run = [this](MConsole& InConsole, TArrayView<const FString> Arguments)
+        {
+            SetExposure(InConsole, Arguments);
+        },
+    });
+
+    // A scene with a camera is flown through; otherwise the square shows
+    const MEntity SceneCamera = Application.GetWorld().Find("Camera");
+    if (SceneCamera.IsValid() && SceneCamera.Has<FCameraComponent>() && SceneCamera.Has<FTransformComponent>())
+    {
+        Camera = SceneCamera;
+        const FRotator Rotation = Camera.Get<FTransformComponent>().Local.Rotation.ToRotator();
+        CameraPitch = Rotation.Pitch;
+        CameraYaw = Rotation.Yaw;
+        FLog::Info(LogSandbox, "WASD flies, Q and E go down and up, the arrow keys look around, Shift goes faster, and Escape quits.");
+        return;
+    }
+
     MRenderer& Renderer = Application.GetRenderer();
     Renderer.SetClearColor(BackgroundColor);
     Position = (Renderer.GetOutputSize() - SquareSize) * 0.5f;
@@ -31,6 +60,10 @@ void MSandboxGame::OnStart(MApplication& Application)
 
 void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime)
 {
+    if (Camera.IsValid())
+    {
+        return;
+    }
     const MInput& Input = Application.GetInput();
 
     // Screen Y points down, so "up" is negative Y
@@ -62,13 +95,18 @@ void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime
     Position.Y = FMath::Clamp(Position.Y, 0.0f, FMath::Max(MaxPosition.Y, 0.0f));
 }
 
-void MSandboxGame::OnUpdate(MApplication& Application, float /*DeltaTime*/)
+void MSandboxGame::OnUpdate(MApplication& Application, float DeltaTime)
 {
     const MInput& Input = Application.GetInput();
 
     if (Input.WasKeyPressed(EKey::Escape))
     {
         Application.RequestExit();
+        return;
+    }
+    if (Camera.IsValid())
+    {
+        FlyCamera(Input, DeltaTime);
         return;
     }
     if (Input.WasKeyPressed(EKey::Space))
@@ -79,16 +117,70 @@ void MSandboxGame::OnUpdate(MApplication& Application, float /*DeltaTime*/)
     FixedStepAlpha = Application.GetFixedStepAlpha();
 }
 
+void MSandboxGame::FlyCamera(const MInput& Input, float DeltaTime)
+{
+    const auto Axis = [&Input](EKey Negative, EKey Positive)
+    {
+        return (Input.IsKeyDown(Positive) ? 1.0f : 0.0f) - (Input.IsKeyDown(Negative) ? 1.0f : 0.0f);
+    };
+    CameraYaw += Axis(EKey::Left, EKey::Right) * TurnSpeed * DeltaTime;
+    CameraPitch = FMath::Clamp(CameraPitch + Axis(EKey::Down, EKey::Up) * TurnSpeed * DeltaTime, -89.0f, 89.0f);
+
+    FTransform& Local = Camera.Get<FTransformComponent>().Local;
+    Local.Rotation = FRotator{CameraPitch, CameraYaw, 0.0f}.ToQuat();
+    const FVector Forward = Local.Rotation.RotateVector(FVector::Forward());
+    const FVector Right = Local.Rotation.RotateVector(FVector{0.0f, 1.0f, 0.0f});
+    const FVector Move = Forward * Axis(EKey::S, EKey::W) + Right * Axis(EKey::A, EKey::D) + FVector{0.0f, 0.0f, Axis(EKey::Q, EKey::E)};
+    const bool bFast = Input.IsKeyDown(EKey::LeftShift) || Input.IsKeyDown(EKey::RightShift);
+    Local.Location += Move.GetSafeNormal() * (CameraSpeed * (bFast ? FastCameraFactor : 1.0f) * DeltaTime);
+}
+
+void MSandboxGame::SetExposure(MConsole& InConsole, TArrayView<const FString> Arguments)
+{
+    if (!Camera.IsValid())
+    {
+        InConsole.Print("exposure needs a scene with a camera.", EConsoleTone::Error);
+        return;
+    }
+    FCameraComponent& Lens = Camera.Get<FCameraComponent>();
+    if (Arguments.Num() == 1 && Arguments[0] == "auto")
+    {
+        Lens.bAutoExposure = true;
+        InConsole.Print("The camera's exposure is automatic.");
+        return;
+    }
+    const TOptional<double> Value = Arguments.Num() == 1 ? Arguments[0].View().ToDouble() : TOptional<double>();
+    if (!Value.IsSet())
+    {
+        InConsole.Print("exposure takes auto, or an exposure value such as 15.", EConsoleTone::Error);
+        return;
+    }
+    Lens.bAutoExposure = false;
+    Lens.ExposureValue = static_cast<float>(Value.GetValue());
+    InConsole.Print(FString::Format("The camera's exposure is fixed at EV {}.", Lens.ExposureValue));
+}
+
 void MSandboxGame::OnRender(MRenderer& Renderer)
 {
+    if (Camera.IsValid())
+    {
+        return;
+    }
     const FVector2 DrawPosition = PreviousPosition + (Position - PreviousPosition) * FixedStepAlpha;
     Renderer.FillRect(DrawPosition, SquareSize, bUseAlternateColor ? AlternateColor : SquareColor);
 }
 
 void MSandboxGame::OnShutdown(MApplication& Application)
 {
+    if (Console != nullptr)
+    {
+        Console->UnregisterCommand(ExposureCommand);
+    }
 #if !ENGINE_BUILD_SHIPPING
-    Application.GetUI().GetPanels().Unregister("Sandbox.Square");
+    if (!Camera.IsValid())
+    {
+        Application.GetUI().GetPanels().Unregister("Sandbox.Square");
+    }
 #else
     (void)Application;
 #endif

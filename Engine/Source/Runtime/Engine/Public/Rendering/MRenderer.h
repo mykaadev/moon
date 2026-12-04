@@ -36,8 +36,14 @@ public: // Functions
     /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
     void StartScene(const struct FSceneView& View);
 
-    /** Draws Mesh into the scene, moved by Transform, its base color times Tint */
-    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White());
+    /** Draws Mesh into the scene, moved by Transform, its base color times Tint; with bCastShadows it also casts the sun's shadows */
+    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true);
+
+    /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later */
+    void RequestLightProbe(FVector2 Pixel);
+
+    /** The light last read back from the scene drawn into Target, or into the window when Target is null; unset before the first */
+    [[nodiscard]] TOptional<FLightProbe> GetLightProbe(const class MTexture* Target = nullptr) const;
 
     /** Where Point, in the world, shows in the current scene, in pixels from the top-left corner of what is drawn into; unset behind the eye or without a scene */
     [[nodiscard]] TOptional<FVector2> ProjectToScreen(const FVector& Point) const;
@@ -121,8 +127,8 @@ private:
     /** Sends the frame to the GPU and shows it */
     void EndFrame();
 
-    /** Saves the frame, with its UI, as a PNG image. Waits for the GPU */
-    TResult<void> SaveScreenshot(FStringView FilePath);
+    /** The frame, with its UI, as an image. Waits for the GPU */
+    [[nodiscard]] TResult<struct FImage> CaptureFrame();
 
     /** Starts drawing the UI on the GPU */
     TResult<void> StartUI();

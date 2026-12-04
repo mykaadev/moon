@@ -260,6 +260,15 @@ function(engine_project Name)
     add_test(NAME ${Name}Game.Benchmark COMMAND ${Name}Game -Benchmark=1 "-BenchmarkReport=${CMAKE_CURRENT_BINARY_DIR}/Benchmark.toml")
     set_tests_properties(${Name}Game.Benchmark PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
+    # Golden-image tests: each Tests/Golden/<Test>.toml draws a scene offscreen and compares the
+    # frame with <Test>.png beside it; the frame and the difference go into the build folder
+    file(GLOB GoldenTests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Golden/*.toml")
+    foreach(GoldenTest IN LISTS GoldenTests)
+        get_filename_component(GoldenName "${GoldenTest}" NAME_WE)
+        add_test(NAME ${Name}Game.Golden.${GoldenName} COMMAND ${Name}Game "-Golden=${GoldenTest}" "-GoldenOutput=${CMAKE_CURRENT_BINARY_DIR}/Golden")
+        set_tests_properties(${Name}Game.Golden.${GoldenName} PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen")
+    endforeach()
+
     # The editor: the same gameplay modules with the editor program, as <Name>Editor. A
     # Shipping build is for players, so it has no editor
     get_property(MultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)

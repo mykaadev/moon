@@ -1,0 +1,12 @@
+[Object]
+Id = "78479bb6-249f-582f-b068-2f5dda989836"
+Name = "Chart"
+Format = 1
+Folder = "Reference"
+
+[Components.Transform]
+Local.Location = [0.0, -170, 0.0]
+Local.Rotation = [0.0, 0.0, 0.9659258, -0.258819]
+
+[Components.StaticMesh]
+Mesh = "a3076cca-9779-4c05-ac66-cf525faa8b80"

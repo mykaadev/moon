@@ -17,6 +17,9 @@ struct FViewportData final
     /** True once the game's camera has shown in this play, so ejecting can start from it */
     bool bPlayCameraShown = false;
 
+    /** The pixel of the game's picture under the mouse, for the brightness probe; unset when the mouse is elsewhere */
+    TOptional<FVector2> ProbePixel;
+
     /** True while the view was ejected from the game's camera last frame, to notice the change */
     bool bWasEjected = false;
 

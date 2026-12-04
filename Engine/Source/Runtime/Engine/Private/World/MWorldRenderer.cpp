@@ -46,7 +46,7 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
             Assets.RequestMesh(Entry.Mesh);
             continue;
         }
-        Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint);
+        Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint, Entry.bCastShadows);
     }
 }
 

@@ -41,6 +41,9 @@ struct FRenderMesh final
 
     /** Multiplies its base color */
     FColor Tint = FColor::White();
+
+    /** True when it casts shadows from the sun */
+    bool bCastShadows = true;
 };
 
 // The camera a frame is seen through

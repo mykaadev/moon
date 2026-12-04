@@ -31,11 +31,52 @@ A glTF emission strength of 1 gives off 683 nits.
 
 ## Exposure and tonemapping
 
-The camera's **Exposure** settings turn scene light into a picture, as a real camera does. **Auto Exposure** follows the scene's brightness at the **Adaptation Speed**, between the **Minimum** and **Maximum Exposure Value**; without it the camera keeps the **Exposure Value** (EV at ISO 100: 15 for a sunny day, 7 for a lit room, -2 for moonlight). **Exposure Compensation** makes either brighter or darker by whole stops.
+The camera's **Exposure** settings turn scene light into a picture, as a real camera does. **Auto Exposure** follows the scene's brightness at the **Adaptation Speed**, putting its average at middle gray (18%), between the **Minimum** and **Maximum Exposure Value**; without it the camera keeps the **Exposure Value** (EV at ISO 100: 15 for a sunny day, 7 for a lit room, -2 for moonlight). **Exposure Compensation** makes either brighter or darker by whole stops.
 
 The **Tonemapper** turns light into display colors: **AgX** fades bright colors to white as film does; **PBR Neutral** keeps colors true up to the highlights, for products and materials. Output is SDR.
 
 A camera with **Projection** `Perspective` sees meshes in perspective from its location along its forward axis, with its **Field Of View** and **Near Clip**; `Orthographic` keeps its **View Size**.
+
+## Shadows
+
+The sun casts shadows when its **Directional Light** has **Cast Shadows** on. They are cascaded shadow maps: the view from the camera out to the **Shadow Distance** is cut into up to four **Cascades**, each with its own map, so near shadows stay sharp and far ones still show. **Cascade Distribution** picks where the cuts fall: 0 cuts even lengths, 1 keeps each cascade a fixed factor longer than the last, which puts more detail near the camera.
+
+| Setting | Use it for |
+| --- | --- |
+| **Shadow Distance** | about 20000 (200 m) for a street, 150000 (1.5 km) for a valley |
+| **Shadow Resolution** | texels across each cascade's map; 2048 by default |
+| **Depth Bias** | in texels, and up to five times more on faces turned away from the sun; more removes stripes on lit faces ("acne"), too much lifts shadows off their casters |
+| **Normal Bias** | in texels; more removes acne on slanted faces |
+
+A mesh with **Cast Shadows** off on its **Static Mesh** still receives shadows but casts none. Shadows fade out over the last tenth of the distance, and each cascade blends into the next near its edge, so no seam shows. The cascades stay still as the camera moves and turns, so shadow edges do not shimmer.
+
+## Bloom
+
+Bright light spreads into its surroundings, as it does in a real lens. The camera's **Bloom Intensity** is the share of light that spreads (0.04 by default, 0 for none). Light is only moved, never added, so an ordinary lit scene shows no glow: only light many stops brighter than its surroundings does, such as a lamp's bulb or the sun on polished metal. Bloom follows the exposure, so it looks the same at noon and at night.
+
+## Testing light
+
+Two debug views check light against numbers. Both are in the viewport's **Show** menu under **Light**, and the console's `show` switches them:
+
+- `show exposure` draws each surface in false color by its stops from middle gray, with a legend. Green is middle gray; blues are darker, yellows, oranges and reds brighter, white is clipped.
+- `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame later, `Renderer.GetLightProbe()`.
+
+The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day; the Sandbox's `exposure auto` and `exposure 15` switch it.
+
+A **golden-image test** draws a scene offscreen and compares the frame with a stored picture. Put `<Test>.toml` and `<Test>.png` in a project's `Tests/Golden/` folder:
+
+```toml
+[Golden]
+Scene = "c3a98a85-05ef-441d-b6d8-78f356d4b452"
+Frames = 20                # the frame captured, once every asset has loaded
+Width = 640
+Height = 360
+Exec = "show exposure"     # console commands at the start
+Tolerance = 6              # how far a channel may be off, out of 255
+MaxDifferentPercent = 0.5  # the share of pixels that may be off
+```
+
+`Build.sh --test` runs each one. A failure writes `<Test>.actual.png` and `<Test>.difference.png`, with the differing pixels in red, into the build's `Golden` folder; to accept a new look, copy the actual picture over the stored one. Use a fixed exposure in these scenes, so the result does not depend on how fast the exposure adapts.
 
 ## Next
 
