@@ -116,7 +116,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.32 | Moving parts from glTF: a mesh's named nodes drawn and moved on their own, for wheels that steer, a dish that turns, a hatch that opens (moved out of R.7) | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.33 | The mouse captured while flying or dragging in a view: hidden and held in place (moved out of R.14) | 2 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.29 | Outpost rebuilt on all of it: art with full materials, LODs, collision and moving parts; every workaround removed; new reports | 3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| R.30 | Documentation of every system: how it works inside, with guides that lead to it | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
+| R.30 | Documentation of every system: how it works inside, with guides that lead to it; every technique on the Performance page explained where it lives (how it works, a picture, what it buys, its catch, how to see it in Insights), the Performance page linking to each | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.
 

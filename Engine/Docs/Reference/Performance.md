@@ -1,6 +1,6 @@
 # Performance
 
-Every technique the engine uses to run fast, what it buys, and its catch. A technique that is not on this page is not in the engine. Measure with [Profiling](Profiling.md) before and after any change.
+Every technique the engine uses to run fast, what it buys, and its catch. A technique that is not on this page is not in the engine. Each system's own page explains how its techniques work. Measure with [Profiling](Profiling.md) before and after any change.
 
 Measured on an RTX 4060 at 1280x720, Development build:
 
