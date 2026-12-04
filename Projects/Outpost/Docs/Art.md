@@ -17,7 +17,7 @@ The scene `Content/Scenes/Outpost` is a lunar outpost at dawn. This page is what
 
 A camera the game spawns with a priority above 10 takes over the view.
 
-The scatter is two lines in `MOutpostGame` (registration in `RegisterComponents`, the subsystem in `OnStart`). Keep them when the game class grows.
+The scatter is two lines: its types register with the game's other types in `FOutpostTypes::Register` (so the tests can load the scene too), and `MOutpostGame::OnStart` adds its subsystem. Keep them when the game class grows.
 
 ## Layout
 

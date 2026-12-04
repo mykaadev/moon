@@ -20,3 +20,5 @@ Size = [101.0, 108.0, 101.0]
 Offset = [0.0, 0.0, 50.5]
 Density = 180.0
 Friction = 0.7
+
+[Components.Cargo]

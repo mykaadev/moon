@@ -5,4 +5,4 @@ Format = 1
 Parent = "afb3ea32-96f1-427d-89ed-f94ece32933b"
 
 [Components.Transform]
-Local.Location = [1400.0, -2400.0, 0.0]
+Local.Location = [900.0, 1650.0, 0.0]

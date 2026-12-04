@@ -29,6 +29,9 @@ public: // Functions
     /** The route's waypoints, in centimeters */
     [[nodiscard]] TArrayView<const FVector> GetWaypoints() const { return Waypoints; }
 
+    /** Times something held the rover and it backed out, since the route was given */
+    [[nodiscard]] int32 GetBackOutCount() const { return BackOutCount; }
+
 private: // Variables
     /** How near a waypoint counts as reached, in centimeters, on the ground */
     MPROPERTY(EditAnywhere, ClampMin(50.0f))
@@ -50,9 +53,13 @@ private: // Variables
     MPROPERTY(EditAnywhere, ClampMin(10.0f))
     float TurnSpeed = 150.0f;
 
-    /** The angle to the waypoint that counts as a sharp turn, in degrees */
+    /** The angle to the waypoint, or of the corner at it, that counts as a sharp turn, in degrees */
     MPROPERTY(EditAnywhere, ClampMin(1.0f))
     float SharpTurnAngle = 60.0f;
+
+    /** How near the waypoint the rover begins to slow for the corner at it, in centimeters */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    float CornerDistance = 1200.0f;
 
     /** How hard the rover brakes for a turn, from 0 to 1 */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
@@ -87,6 +94,9 @@ private: // Variables
 
     /** Seconds of backing out left */
     float BackOutSeconds = 0.0f;
+
+    /** Times the rover backed out */
+    int32 BackOutCount = 0;
 
     /** True to start the route again after its last waypoint */
     bool bLoop = false;

@@ -128,6 +128,9 @@ private: // Variables
     /** Where the wheels are steered now, in degrees; positive turns the front right */
     float SteeringAngle = 0.0f;
 
+    /** How far the steering axles are from the middle of the rover, in centimeters: the farthest steering wheel's */
+    float SteeringReach = 0.0f;
+
     /** True while the player's actions drive the rover */
     bool bReadsInput = true;
 

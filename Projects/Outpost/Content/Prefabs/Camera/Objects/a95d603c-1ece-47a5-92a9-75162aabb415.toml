@@ -9,6 +9,7 @@ Format = 1
 Priority = 10
 Projection = "Perspective"
 FieldOfView = 55.0
+ExposureCompensation = -1.0
 MinimumExposureValue = 9.5
 MaximumExposureValue = 16.0
 

@@ -2,11 +2,7 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
-#include "Delivery/Components/FCargoComponent.h"
-#include "Physics3D/Components/Physics3DComponents.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Scenes/Library/FScene.h"
 
 TResult<FOutpostGameComponent> FOutpostSetup::FindSettings(const MAssetRegistry& Registry, MPrefabLibrary& Prefabs)
 {
@@ -35,63 +31,6 @@ TResult<FOutpostGameComponent> FOutpostSetup::FindSettings(const MAssetRegistry&
         return MakeError("No prefab has Outpost Game settings on its root. Add the component to the root of the game's setup prefab.");
     }
     return Found.GetValue();
-}
-
-TResult<int32> FOutpostSetup::AddPropPhysics(MWorld& World, MPrefabLibrary& Prefabs, const MComponentRegistry& Types, FAssetId PropPhysics)
-{
-    const MEntity Root = Prefabs.FindPath(PropPhysics, "");
-    if (!Root.IsValid())
-    {
-        return MakeError("The prop physics prefab '{}' cannot be read. Make sure that the Outpost Game settings name it.", PropPhysics.ToString());
-    }
-
-    // Collected first, since dressing an entity adds components and entities
-    TArray<MEntity> Shown;
-    World.Each<FStaticMeshComponent>([&Shown](MEntity Entity, const FStaticMeshComponent&)
-        { Shown.Add(Entity); });
-    const TArray<MEntity> Templates = Root.GetChildren();
-    int32 Dressed = 0;
-    for (const MEntity Entity : Shown)
-    {
-        const FAssetId Mesh = Entity.Get<FStaticMeshComponent>().Mesh;
-        const MEntity* const Template = Templates.FindByPredicate([Mesh](MEntity Candidate)
-            {
-            const FStaticMeshComponent* const Shows = Candidate.Find<FStaticMeshComponent>();
-            return Shows != nullptr && Shows->Mesh == Mesh; });
-        if (Template == nullptr || HasPhysics(Entity))
-        {
-            continue;
-        }
-        CopyComponent<FBody3DComponent>(*Template, Entity);
-        CopyComponent<FCollider3DComponent>(*Template, Entity);
-        CopyComponent<FCargoComponent>(*Template, Entity);
-
-        // Parts under the template, such as the walls of a building, go under the entity at the same places
-        for (const MEntity Part : Template->GetChildren())
-        {
-            const MEntity Copy = World.CreateEntity(Part.GetName());
-            Types.CopyParts(Part, Copy, {});
-            (void)Copy.SetParent(Entity);
-        }
-        ++Dressed;
-    }
-    return Dressed;
-}
-
-bool FOutpostSetup::AddGravity(MWorld& World, const FVector& Gravity)
-{
-    MEntity Settings = FScene::FindSettings(World);
-    if (!Settings.IsValid())
-    {
-        Settings = World.CreateEntity("World Settings");
-        Settings.Add<FSceneSettingsComponent>();
-    }
-    if (Settings.Has<FPhysics3DSettings>())
-    {
-        return false;
-    }
-    Settings.Add<FPhysics3DSettings>({.Gravity = Gravity});
-    return true;
 }
 
 FTransform FOutpostSetup::FindStart(MWorld& World, const FOutpostGameComponent& Settings)
@@ -193,20 +132,4 @@ TArray<FVector> FOutpostSetup::ReadRoute(MPrefabLibrary& Prefabs, FAssetId Route
         Locations.Add(Waypoint.ComputeWorldTransform().Location);
     }
     return Locations;
-}
-
-bool FOutpostSetup::HasPhysics(MEntity Entity)
-{
-    if (Entity.Has<FBody3DComponent>() || Entity.Has<FCollider3DComponent>())
-    {
-        return true;
-    }
-    for (const MEntity Child : Entity.GetChildren())
-    {
-        if (HasPhysics(Child))
-        {
-            return true;
-        }
-    }
-    return false;
 }

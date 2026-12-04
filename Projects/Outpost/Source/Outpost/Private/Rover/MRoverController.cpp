@@ -8,6 +8,7 @@ void MRoverController::OnSetup()
 {
     // The wheels are the children with a Wheel 3D; a wheel in front of the middle steers one way, one behind it the other
     Wheels.Clear();
+    SteeringReach = 0.0f;
     for (const MEntity Child : GetEntity().GetChildren())
     {
         const FWheel3DComponent* const Wheel = Child.Find<FWheel3DComponent>();
@@ -19,6 +20,7 @@ void MRoverController::OnSetup()
         const FTransform& Rest = Child.Get<FTransformComponent>().Local;
         const float SteeringSign = !Wheel->bSteering ? 0.0f : (Rest.Location.X >= 0.0f ? 1.0f : -1.0f);
         Wheels.Add({.Entity = Child, .Rest = Rest, .DegreesPerCentimeter = 360.0f / (2.0f * FMath::Pi * FMath::Max(Collider->Radius, 1.0f)), .SteeringSign = SteeringSign});
+        SteeringReach = Wheel->bSteering ? FMath::Max(SteeringReach, FMath::Abs(Rest.Location.X)) : SteeringReach;
     }
 
     Input = GetWorld().GetSubsystem<MInput>();
@@ -98,6 +100,11 @@ void MRoverController::Drive(float FixedDeltaTime)
         Torque = DriveTorque;
     }
 
+    // In a turn each motor runs at the speed of its own wheel's arc, as the rover's middle runs at WheelSpeed:
+    // with one speed for all, the wheels would fight the turn and the rover would plough wide on the Moon's grip
+    const float Steered = FMath::DegreesToRadians(FMath::Abs(SteeringAngle));
+    const float TurnRadius = Steered > 1.0e-3f && SteeringReach > 0.0f ? SteeringReach * FMath::Cos(Steered) / FMath::Sin(Steered) : 0.0f;
+    const float TurnSide = SteeringAngle >= 0.0f ? 1.0f : -1.0f;
     for (const FWheel& Wheel : Wheels)
     {
         FWheel3DComponent* const Settings = Wheel.Entity.Find<FWheel3DComponent>();
@@ -105,7 +112,10 @@ void MRoverController::Drive(float FixedDeltaTime)
         {
             continue;
         }
-        Settings->MotorSpeed = WheelSpeed * Wheel.DegreesPerCentimeter;
+        const float Along = Wheel.Rest.Location.X;
+        const float Across = TurnRadius - TurnSide * Wheel.Rest.Location.Y;
+        const float ArcShare = TurnRadius > 0.0f ? FMath::Sqrt(Along * Along + Across * Across) / TurnRadius : 1.0f;
+        Settings->MotorSpeed = WheelSpeed * Wheel.DegreesPerCentimeter * ArcShare;
         Settings->MaxMotorTorque = FMath::Max(Torque, RollingTorque);
         Settings->SteeringAngle = SteeringAngle * Wheel.SteeringSign;
     }

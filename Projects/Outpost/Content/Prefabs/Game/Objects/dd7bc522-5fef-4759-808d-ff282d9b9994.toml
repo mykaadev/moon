@@ -6,10 +6,8 @@ Format = 1
 [Components.OutpostGame]
 Rover = "73e5724b-5d18-4e20-877f-1f3a3f102a64"
 ChaseCamera = "fef13eb9-07d0-48f5-b558-de79aeb193e0"
-PropPhysics = "0badeefe-9562-4de0-b579-b1b6792775aa"
 Crate = "57fd0259-8760-4e63-be3c-123184a873af"
 AutopilotRoute = "daa019fb-54d8-466c-a438-c81c8d1ad372"
 InputActions = "daed913d-258d-4c28-8f41-516f19a9d74c"
 Hud = "b4808332-b450-4ff8-8b40-51ba4c75cec0"
-FallbackStart = [0.0, -2000.0, 0.0]
-FallbackYaw = 65.0
+FallbackYaw = 42.0

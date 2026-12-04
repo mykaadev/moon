@@ -1,6 +1,7 @@
 #include "Delivery/MCargoDelivery.h"
 
 #include "Delivery/Components/FCargoComponent.h"
+#include "Game/GameTypes.h"
 
 void MCargoDelivery::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
@@ -13,6 +14,11 @@ void MCargoDelivery::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
         Delivered += Piece.bDelivered ? 1 : 0; });
     CargoCount = Cargo;
     DeliveredCount = Delivered;
+    if (!bStarted)
+    {
+        bStarted = true;
+        ReportStart();
+    }
     if (!IsComplete())
     {
         ElapsedTime += FixedDeltaTime;
@@ -25,6 +31,14 @@ bool MCargoDelivery::Deliver(MEntity Cargo)
     FCargoComponent* const Piece = Cargo.IsValid() ? Cargo.Find<FCargoComponent>() : nullptr;
     if (Piece == nullptr || Piece->bDelivered)
     {
+        return false;
+    }
+
+    // A bay's touches of the first step are what it held from the start: stock on its shelves, not a delivery
+    if (!bStarted)
+    {
+        Cargo.Remove<FCargoComponent>();
+        ++StockCount;
         return false;
     }
     Piece->bDelivered = true;
@@ -52,4 +66,17 @@ TArray<MEntity> MCargoDelivery::GetBays() const
         }
     }
     return Living;
+}
+
+void MCargoDelivery::ReportStart() const
+{
+    if (Bays.IsEmpty())
+    {
+        FLog::Warning(LogOutpost, "The world has no delivery bay, so no cargo can be delivered. Place the Hangar Bay prefab in the scene.");
+    }
+    if (CargoCount == 0)
+    {
+        FLog::Warning(LogOutpost, "The world has no cargo to deliver. Give the crates the Cargo component.");
+    }
+    FLog::Info(LogOutpost, "{} pieces of cargo to bring to {} delivery bays; {} already in a bay are stock.", CargoCount, Bays.Num(), StockCount);
 }

@@ -16,10 +16,6 @@ struct MSTRUCT(DisplayName("Outpost Game")) FOutpostGameComponent final
     MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Prefabs"))
     FAssetId ChaseCamera{};
 
-    /** The props' physics: each child shows a mesh, and every entity of the scene that shows it gets the child's body, collider, cargo and the parts under it */
-    MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Prefabs"), Tooltip("Each child names a mesh by showing it; scene entities that show that mesh get the child's Body 3D, Collider 3D, Cargo and children"))
-    FAssetId PropPhysics{};
-
     /** The crate that -Crates drops */
     MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Prefabs"))
     FAssetId Crate{};
@@ -52,13 +48,9 @@ struct MSTRUCT(DisplayName("Outpost Game")) FOutpostGameComponent final
     MPROPERTY(EditAnywhere, Category("Scene"), ClampMin(0.0f))
     float StartLift = 40.0f;
 
-    /** The gravity a scene gets when its World Settings have no Physics 3D, in cm/s²: the Moon's */
-    MPROPERTY(EditAnywhere, Category("Scene"), Tooltip("Used only when the scene's World Settings have no Physics 3D; in cm/s\xC2\xB2"))
-    FVector Gravity{0.0f, 0.0f, -162.0f};
-
     /** The ground point that -Crates drops its crates above, in centimeters */
     MPROPERTY(EditAnywhere, Category("Stress Test"))
-    FVector CrateDropCenter{0.0f, -3600.0f, 0.0f};
+    FVector CrateDropCenter{900.0f, 4000.0f, 0.0f};
 
     /** The gap between the centers of dropped crates, in centimeters */
     MPROPERTY(EditAnywhere, Category("Stress Test"), ClampMin(100.0f))

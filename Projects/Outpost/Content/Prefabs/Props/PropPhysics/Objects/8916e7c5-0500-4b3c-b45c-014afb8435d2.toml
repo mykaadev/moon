@@ -1,9 +1,0 @@
-[Object]
-Id = "8916e7c5-0500-4b3c-b45c-014afb8435d2"
-Name = "Crate"
-Format = 1
-Parent = "fb23e066-b9ed-4430-b8f0-9b702ced90ed"
-Prefab = "57fd0259-8760-4e63-be3c-123184a873af"
-
-[Components.Transform]
-Local.Location = [0.0, -3000.0, 0.0]

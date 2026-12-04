@@ -1,9 +1,0 @@
-[Object]
-Id = "3591468d-733e-40ad-9fb0-050420be4411"
-Name = "Fuel Tank"
-Format = 1
-Parent = "fb23e066-b9ed-4430-b8f0-9b702ced90ed"
-Prefab = "6674b654-7ce9-47b1-80ed-9b17033bce50"
-
-[Components.Transform]
-Local.Location = [0.0, -2600.0, 0.0]

@@ -1,8 +1,8 @@
 [Object]
-Id = "92dda57a-3a22-44da-8823-bdaf24dac70f"
+Id = "382ecf6d-e8bd-48a2-8635-088ddfdd6718"
 Name = "Floor"
 Format = 1
-Parent = "2252d537-c0c0-492e-9d4c-79c9738e70c6"
+Parent = "9c190169-ca11-4cdb-9ce3-495b56a2437c"
 
 [Components.Transform]
 Local.Location = [0.0, 0.0, 6.0]

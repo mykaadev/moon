@@ -124,9 +124,10 @@
 | The sky light lights the night side of the Earth as much as the regolith's bounce lights the base | `Mesh.slang` | a sky light that is limited to a region, or a per-mesh "no sky light" flag |
 | Outpost's scene was written by a script outside the repository, which turns a layout in meters into one object file each, because the editor has no 3D view to place things in | `Content/Scenes/Outpost` | the 3D editor view (5.8): placing, snapping to the ground, and saving from there |
 | Outpost finds its setup prefab by looking through every prefab for the Outpost Game component | `FOutpostSetup::FindSettings` | the project's `StartupData` naming it, once the game may edit `Outpost.project` |
-| Scene props get their bodies and colliders at start, from a prefab whose children are matched to scene entities by mesh | `FOutpostSetup::AddPropPhysics`, `Prefabs/Props/PropPhysics` | collision kept with the mesh asset, or one prefab per prop that the level designer places |
-| A prop collides as one convex hull of its whole mesh, so the rover bumps into the air between a mast's legs; the hangar's arch is four boxes on child entities | `PropPhysics` | several shapes on one collider, or a mesh collider for static props |
-| Outpost's small rocks have no collision | `PropPhysics` | hulls for them, once many static hulls are measured |
+| A structure that needs several shapes gets one child entity for each: the hangar's two walls and back wall in the scene, its floor, apron and ramp in the Hangar Bay prefab | `Content/Scenes/Outpost`, `Prefabs/Hangar` | several shapes on one collider, or a mesh collider for static props |
+| Outpost's small rocks have no collision | `MRockScatter` | hulls for them, once many static hulls are measured |
+| Cargo that a bay holds at the start is told apart as stock by the bay's touches in the first physics step, so the hangar's own crate stack does not count | `MCargoDelivery::Deliver` | a per-instance override that takes Cargo off a placed prefab, or a sensor query of what overlaps it now |
+| Outpost's tests read collider shapes with a copy of the engine's asset reader, which is private to the Engine module | `Source/Outpost/Tests/OutpostTests.cpp` | a public `IPhysics3DAssets` that reads from an `MAssetRegistry` |
 | The HUD makes the 3D view again from the view camera, as the renderer keeps only its 2D view | `MOutpostGame::MakeView` | the renderer keeps the last frame's 3D `FCameraView` |
 | The compass strip and the bay marker are drawn in code | `SOutpostHud` | widget nodes placed at a world point, and lines in `SUIPainter` |
 | Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |

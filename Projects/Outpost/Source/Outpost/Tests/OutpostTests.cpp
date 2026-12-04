@@ -6,11 +6,15 @@
 #include "FOutpostTypes.h"
 #include "FileSystem/Library/FPath.h"
 #include "Physics3D/Components/Physics3DComponents.h"
+#include "Physics3D/IPhysics3DAssets.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/Library/FGltfFile.h"
+#include "Rendering/Library/FImageFile.h"
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
+#include "Scenes/Library/FScene.h"
 #include "Setup/Library/FOutpostSetup.h"
 #include "World/MWorld.h"
 
@@ -18,34 +22,125 @@
 
 // The expected numbers come from the tuning table in Docs/GameDesign.md
 
-// A flat, empty world of the Moon's gravity, with the project's prefabs and the delivery job,
-// which the test steps as the application steps the game's
+// Reads the shapes of colliders from the project's content, as the game does: the corners of a
+// glTF mesh for a convex hull, and the gray of a PNG for a height field
+class MOutpostTestAssets final : public IPhysics3DAssets
+{
+public: // Functions
+    /** Constructor */
+    explicit MOutpostTestAssets(const MAssetRegistry& InRegistry)
+        : Registry(InRegistry)
+    {
+    }
+
+    TResult<TArray<FVector>> LoadMeshPoints(FAssetId Id) override
+    {
+        const FAssetEntry* const Entry = Registry.Find(Id);
+        if (Entry == nullptr)
+        {
+            return MakeError("There is no mesh '{}'.", Id.ToString());
+        }
+        const TResult<FMeshData> Mesh = FGltfFile::Load(Entry->SourcePath);
+        if (Mesh.IsError())
+        {
+            return Mesh.GetError();
+        }
+        TArray<FVector> Points;
+        for (const FMeshVertex& Vertex : Mesh.GetValue().Vertices)
+        {
+            Points.Add(Vertex.Position);
+        }
+        return Points;
+    }
+
+    TResult<FHeightMap3D> LoadHeightMap(FAssetId Id) override
+    {
+        const FAssetEntry* const Entry = Registry.Find(Id);
+        if (Entry == nullptr)
+        {
+            return MakeError("There is no image '{}'.", Id.ToString());
+        }
+        TResult<FGrayImage> Image = FImageFile::LoadGrayPng(Entry->SourcePath);
+        if (Image.IsError())
+        {
+            return Image.GetError();
+        }
+        FGrayImage Gray = Image.StealValue();
+        return FHeightMap3D{.Columns = Gray.Width, .Rows = Gray.Height, .Samples = MoveTemp(Gray.Pixels)};
+    }
+
+private: // Variables
+    /** The project's content */
+    const MAssetRegistry& Registry;
+};
+
+// A world with the project's prefabs and 3D physics, which the test steps as
+// the application steps the game's. It gets either flat ground or the Outpost scene
 class FOutpostTest final
 {
 public: // Functions
-    /** The world, its ground and the game's settings */
+    /** The world and the game's settings, with nothing in the world yet */
     FOutpostTest()
     {
         MPhysics3D::RegisterComponents(Types);
         FOutpostTypes::Register(Types);
-        const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory());
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
+        PhysicsAssets = MakeUnique<MOutpostTestAssets>(*Assets);
         Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
         TResult<FOutpostGameComponent> Found = FOutpostSetup::FindSettings(*Assets, *Prefabs);
         REQUIRE(Found.IsOk());
         Settings = Found.StealValue();
 
         World = MWorld::Create();
-        World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
-        Delivery = &World->AddSubsystem<MCargoDelivery>(ETickGroup::PostPhysics);
-        REQUIRE(FOutpostSetup::AddGravity(*World, Settings.Gravity));
+        World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, PhysicsAssets.Get());
+    }
 
-        // A slab of ground 400 m across, its top at zero
+    /** Adds the delivery job, which counts the cargo from the first step */
+    void AddDelivery()
+    {
+        Delivery = &World->AddSubsystem<MCargoDelivery>(ETickGroup::PostPhysics);
+    }
+
+    /** Gives the world the Moon's gravity and a slab of ground 400 m across, its top at zero */
+    void AddFlatGround()
+    {
+        MEntity WorldSettings = World->CreateEntity("World Settings");
+        WorldSettings.Add<FSceneSettingsComponent>();
+        WorldSettings.Add<FPhysics3DSettings>({.Gravity = {0.0f, 0.0f, -162.0f}});
         MEntity Ground = World->CreateEntity("Ground");
         Ground.Add<FTransformComponent>().Local.Location = {0.0f, 0.0f, -50.0f};
         Ground.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 100.0f}, .Friction = 0.9f});
+    }
+
+    /** Loads the Outpost scene, as the level designer made it, into the world */
+    void LoadOutpostScene()
+    {
+        const TResult<int32> Loaded = FScene::Load(*World, Types, FPath::Combine(ContentDirectory(), "Scenes/Outpost/Outpost.scene"), Prefabs.Get());
+        REQUIRE(Loaded.IsOk());
+    }
+
+    /** The prefab whose source file ends with Path, such as Prefabs/Hangar/HangarBay.prefab */
+    [[nodiscard]] FAssetId FindPrefab(FStringView Path) const
+    {
+        for (const FAssetEntry& Entry : Assets->GetEntries())
+        {
+            if (Entry.Type == EAssetType::Prefab && Entry.SourcePath.EndsWith(Path))
+            {
+                return Entry.Id;
+            }
+        }
+        return {};
+    }
+
+    /** The rover, placed at Start, and given time to settle on its wheels */
+    MEntity PlaceRover(const FTransform& Start)
+    {
+        TResult<MEntity> Placed = FOutpostSetup::PlaceRover(*World, *Prefabs, Settings.Rover, Start, Settings.StartLift);
+        REQUIRE(Placed.IsOk());
+        Step(1.0f);
+        return Placed.GetValue();
     }
 
     /** The rover, placed at Location facing +X, and given time to settle on its wheels */
@@ -53,10 +148,7 @@ public: // Functions
     {
         FTransform Start;
         Start.Location = Location;
-        TResult<MEntity> Placed = FOutpostSetup::PlaceRover(*World, *Prefabs, Settings.Rover, Start, Settings.StartLift);
-        REQUIRE(Placed.IsOk());
-        Step(1.0f);
-        return Placed.GetValue();
+        return PlaceRover(Start);
     }
 
     /** A crate of the game's crate prefab, at Location */
@@ -78,12 +170,21 @@ public: // Functions
         }
     }
 
+    /** The project's content folder, beside the test's binaries */
+    [[nodiscard]] static FString ContentDirectory()
+    {
+        return FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
+    }
+
 public: // Variables
     /** The game's types */
     MComponentRegistry Types;
 
     /** The project's content */
     TUniquePtr<MAssetRegistry> Assets;
+
+    /** The shapes of colliders, read from the content */
+    TUniquePtr<MOutpostTestAssets> PhysicsAssets;
 
     /** The project's prefabs */
     TUniquePtr<MPrefabLibrary> Prefabs;
@@ -94,16 +195,40 @@ public: // Variables
     /** The world */
     TUniquePtr<MWorld> World;
 
-    /** The delivery job on it */
+    /** The delivery job on it, once added */
     MCargoDelivery* Delivery = nullptr;
 
     /** The length of a fixed step, in seconds */
     static constexpr float StepTime = 1.0f / 60.0f;
 };
 
+// True when Entity or an entity under it has a collider
+static bool HasColliderUnder(MEntity Entity)
+{
+    for (const MEntity Child : Entity.GetChildren())
+    {
+        if (Child.Has<FCollider3DComponent>() || HasColliderUnder(Child))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Moves Entity to the world point Location, whatever its parent, at once
+static void Teleport(MEntity Entity, const FVector& Location)
+{
+    const MEntity Parent = Entity.GetParent();
+    const FTransform Frame = Parent.IsValid() ? Parent.ComputeWorldTransform() : FTransform{};
+    FTransformComponent& Transform = Entity.Get<FTransformComponent>();
+    Transform.Local.Location = Frame.Rotation.Inverse().RotateVector(Location - Frame.Location);
+    Transform.bTeleport = true;
+}
+
 TEST_CASE("The rover drives forward on flat ground")
 {
     FOutpostTest Test;
+    Test.AddFlatGround();
     const MEntity Rover = Test.PlaceRover(FVector{});
     MRoverController* const Controller = Rover.FindBehavior<MRoverController>();
     REQUIRE(Controller != nullptr);
@@ -133,61 +258,105 @@ TEST_CASE("The rover drives forward on flat ground")
     CHECK(Rover.ComputeWorldTransform().Rotation.RotateVector(FVector::Forward()).Y > 0.3f);
 }
 
-TEST_CASE("Crates pushed into the hangar bay count as delivered, once")
+TEST_CASE("Crates pushed into the hangar bay count as delivered, once; crates already in it are stock")
 {
     FOutpostTest Test;
+    Test.AddFlatGround();
+    Test.AddDelivery();
+    const FAssetId BayPrefab = Test.FindPrefab("Prefabs/Hangar/HangarBay.prefab");
+    REQUIRE(BayPrefab.IsValid());
+    REQUIRE(Test.Prefabs->Instantiate(*Test.World, BayPrefab).IsOk());
 
-    // A hangar as the scene shows one, dressed by the prop physics prefab
-    const TArray<MEntity> Templates = Test.Prefabs->FindPath(Test.Settings.PropPhysics, "").GetChildren();
-    const MEntity* const Template = Templates.FindByPredicate([](MEntity Candidate)
-        { return Candidate.GetName() == "Hangar"; });
-    REQUIRE(Template != nullptr);
-    MEntity Hangar = Test.World->CreateEntity("Hangar");
-    Hangar.Add<FTransformComponent>();
-    Hangar.Add<FStaticMeshComponent>(Template->Get<FStaticMeshComponent>());
-    const TResult<int32> Dressed = FOutpostSetup::AddPropPhysics(*Test.World, *Test.Prefabs, Test.Types, Test.Settings.PropPhysics);
-    REQUIRE(Dressed.IsOk());
-    CHECK(Dressed.GetValue() == 1);
-
-    // One crate dropped in the bay, one out on the plain
-    const MEntity Inside = Test.PlaceCrate({0.0f, 0.0f, 100.0f});
+    // One crate in the bay from the start, one out on the plain
+    const MEntity Stock = Test.PlaceCrate({-300.0f, -200.0f, 20.0f});
     const MEntity Outside = Test.PlaceCrate({3000.0f, 0.0f, 20.0f});
-    Test.Step(2.0f);
+    Test.Step(1.0f);
     CHECK(Test.Delivery->GetBays().Num() == 1);
+    CHECK_FALSE(Stock.Has<FCargoComponent>());
+    CHECK(Test.Delivery->GetStockCount() == 1);
+    CHECK(Test.Delivery->GetCargoCount() == 1);
+    CHECK(Test.Delivery->GetDeliveredCount() == 0);
+
+    // A crate dropped into the bay is delivered, once, however long it stays
+    const MEntity Inside = Test.PlaceCrate({200.0f, 200.0f, 100.0f});
+    Test.Step(2.0f);
     CHECK(Test.Delivery->GetCargoCount() == 2);
     CHECK(Test.Delivery->GetDeliveredCount() == 1);
     CHECK(Inside.Get<FCargoComponent>().bDelivered);
     CHECK_FALSE(Outside.Get<FCargoComponent>().bDelivered);
     CHECK_FALSE(Test.Delivery->IsComplete());
-
-    // A delivered crate counts once, however long it stays
     CHECK_FALSE(Test.Delivery->Deliver(Inside));
     Test.Step(2.0f);
     CHECK(Test.Delivery->GetDeliveredCount() == 1);
 
     // The last crate in finishes the job and stops its clock
-    (void)Test.PlaceCrate({-300.0f, 200.0f, 100.0f});
-    Test.Step(1.0f);
+    Teleport(Outside, {300.0f, -200.0f, 100.0f});
+    Test.Step(2.0f);
     CHECK(Test.Delivery->GetDeliveredCount() == 2);
-    CHECK(Test.Delivery->GetCargoCount() == 3);
-    Test.World->DestroyEntity(Outside);
-    Test.Step(0.5f);
     CHECK(Test.Delivery->IsComplete());
     const float Finished = Test.Delivery->GetElapsedTime();
     Test.Step(1.0f);
     CHECK(Test.Delivery->GetElapsedTime() == doctest::Approx(Finished));
 }
 
-TEST_CASE("The autopilot drives its whole route")
+TEST_CASE("Every structure of the Outpost scene collides, with one set of colliders")
 {
     FOutpostTest Test;
+    Test.LoadOutpostScene();
+
+    // A mesh collides by a collider of its own, or by colliders on entities under it, never both
+    int32 Structures = 0;
+    Test.World->Each<FStaticMeshComponent>([&Structures](MEntity Entity, const FStaticMeshComponent&)
+        {
+        if (Entity.GetName() == "Earth")
+        {
+            return;
+        }
+        const bool bOwn = Entity.Has<FCollider3DComponent>();
+        const bool bUnder = HasColliderUnder(Entity);
+        INFO(Entity.GetName());
+        CHECK((bOwn || bUnder));
+        CHECK_FALSE((bOwn && bUnder));
+        ++Structures; });
+    CHECK(Structures >= 30);
+}
+
+TEST_CASE("The Outpost scene's crates are cargo, and its hangar bay takes them")
+{
+    FOutpostTest Test;
+    Test.LoadOutpostScene();
+    Test.AddDelivery();
+    Test.Step(1.0f);
+
+    // Two stacks of four out on the ground; the four in the hangar are stock
+    CHECK(Test.Delivery->GetBays().Num() == 1);
+    CHECK(Test.Delivery->GetCargoCount() == 8);
+    CHECK(Test.Delivery->GetStockCount() == 4);
+    CHECK(Test.Delivery->GetDeliveredCount() == 0);
+
+    // A crate put down in the bay is delivered
+    TArray<MEntity> Cargo;
+    Test.World->Each<FCargoComponent>([&Cargo](MEntity Entity, const FCargoComponent&)
+        { Cargo.Add(Entity); });
+    REQUIRE(!Cargo.IsEmpty());
+    const FVector Bay = Test.Delivery->GetBays()[0].ComputeWorldTransform().Location;
+    Teleport(Cargo[0], {Bay.X, Bay.Y, 120.0f});
+    Test.Step(2.0f);
+    CHECK(Test.Delivery->GetDeliveredCount() == 1);
+    CHECK(Cargo[0].Get<FCargoComponent>().bDelivered);
+}
+
+TEST_CASE("The autopilot drives its whole route round the Outpost scene")
+{
+    FOutpostTest Test;
+    Test.LoadOutpostScene();
     const TArray<FVector> Route = FOutpostSetup::ReadRoute(*Test.Prefabs, Test.Settings.AutopilotRoute);
     REQUIRE(Route.Num() >= 3);
-    MEntity Rover = Test.PlaceRover(FVector{0.0f, -2000.0f, 0.0f});
+    MEntity Rover = Test.PlaceRover(FOutpostSetup::FindStart(*Test.World, Test.Settings));
     MRoverAutopilot& Autopilot = Rover.AddBehavior<MRoverAutopilot>();
     Autopilot.FollowRoute(Route, false);
 
-    // Once round in under two minutes, then it stops on its handbrake
+    // Once round in under two minutes, past the buildings without anything holding it, then it stops on its handbrake
     float Seconds = 0.0f;
     while (Autopilot.GetLapCount() == 0 && Seconds < 120.0f)
     {
@@ -195,7 +364,8 @@ TEST_CASE("The autopilot drives its whole route")
         Seconds += 1.0f;
     }
     CHECK(Autopilot.GetLapCount() == 1);
-    MESSAGE("The route took ", Seconds, " s");
+    MESSAGE("The route took ", Seconds, " s, with ", Autopilot.GetBackOutCount(), " back-outs");
+    CHECK(Autopilot.GetBackOutCount() == 0);
     Test.Step(4.0f);
     CHECK(Rover.FindBehavior<MRoverController>()->GetControls().bHandbrake);
     CHECK(FMath::Abs(Rover.FindBehavior<MRoverController>()->GetForwardSpeed()) < 10.0f);
@@ -205,6 +375,7 @@ TEST_CASE("The autopilot drives its whole route")
 TEST_CASE("Reset puts an overturned rover back on its wheels")
 {
     FOutpostTest Test;
+    Test.AddFlatGround();
     MEntity Rover = Test.PlaceRover(FVector{});
     MRoverController* const Controller = Rover.FindBehavior<MRoverController>();
     REQUIRE(Controller != nullptr);

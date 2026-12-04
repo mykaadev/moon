@@ -26,7 +26,6 @@
 void MOutpostGame::RegisterComponents(MComponentRegistry& Types)
 {
     FOutpostTypes::Register(Types);
-    MRockScatter::RegisterComponents(Types);
 }
 
 MOutpostGame::MOutpostGame() = default;
@@ -88,18 +87,8 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     }
     Hud = Loaded.StealValue();
 
-    // The scene as the level designer made it becomes a place to drive: gravity, colliders, the delivery job
+    // The scene brings its colliders, gravity, cargo and delivery bay; the game adds the job that counts them
     MWorld& World = *GameWorld;
-    if (FOutpostSetup::AddGravity(World, Settings.Gravity))
-    {
-        FLog::Warning(LogOutpost, "The scene's World Settings have no Physics 3D, so Outpost uses the Moon's gravity. Set it in World Settings to choose.");
-    }
-    const TResult<int32> Dressed = FOutpostSetup::AddPropPhysics(World, Prefabs, Application.GetComponentTypes(), Settings.PropPhysics);
-    if (Dressed.IsError())
-    {
-        return Dressed.GetError();
-    }
-    FLog::Info(LogOutpost, "Gave {} props and buildings of the scene their physics.", Dressed.GetValue());
     Delivery = &World.AddSubsystem<MCargoDelivery>(ETickGroup::PostPhysics);
 
     // An editor's Play from Here starts the rover there; otherwise at the scene's player start
@@ -373,7 +362,7 @@ void MOutpostGame::DrawDebugPanel() const
     SUI::Property("Throttle, steer");
     SUI::Text(FString::Format("{:.2f}, {:.2f}{}", Controls.Throttle, Controls.Steer, Controls.bHandbrake ? ", handbrake" : ""));
     SUI::Property("Autopilot");
-    SUI::Text(Autopilot != nullptr ? FString::Format("waypoint {} of {}, lap {}", Autopilot->GetNextWaypoint() + 1, Autopilot->GetWaypoints().Num(), Autopilot->GetLapCount() + 1) : FString("off"));
+    SUI::Text(Autopilot != nullptr ? FString::Format("waypoint {} of {}, lap {}, {} back-outs", Autopilot->GetNextWaypoint() + 1, Autopilot->GetWaypoints().Num(), Autopilot->GetLapCount() + 1, Autopilot->GetBackOutCount()) : FString("off"));
     SUI::Property("Cargo delivered");
     SUI::Text(FString::Format("{} / {}", Delivery->GetDeliveredCount(), Delivery->GetCargoCount()));
     if (const MPhysics3D* const Physics = GameWorld->GetSubsystem<MPhysics3D>())

@@ -1,5 +1,6 @@
 #include "Rover/MRoverAutopilot.h"
 
+#include "Game/GameTypes.h"
 #include "Rover/MRoverController.h"
 
 void MRoverAutopilot::OnSetup()
@@ -19,6 +20,7 @@ void MRoverAutopilot::FollowRoute(TArrayView<const FVector> InWaypoints, bool bI
     LapCount = 0;
     StuckSeconds = 0.0f;
     BackOutSeconds = 0.0f;
+    BackOutCount = 0;
 }
 
 void MRoverAutopilot::OnFixedUpdate(float FixedDeltaTime)
@@ -41,7 +43,11 @@ void MRoverAutopilot::OnFixedUpdate(float FixedDeltaTime)
     if (ToTarget.Length() < ArriveRadius)
     {
         NextWaypoint = (NextWaypoint + 1) % Waypoints.Num();
-        LapCount += NextWaypoint == 0 ? 1 : 0;
+        if (NextWaypoint == 0)
+        {
+            ++LapCount;
+            FLog::Info(LogOutpost, "The autopilot finished lap {}, having backed out {} times.", LapCount, BackOutCount);
+        }
         return;
     }
     const FVector Local = Rover.Rotation.Inverse().RotateVector(ToTarget);
@@ -55,16 +61,26 @@ void MRoverAutopilot::OnFixedUpdate(float FixedDeltaTime)
         Controller->SetControls({.Throttle = -1.0f, .Steer = -Steer});
         return;
     }
-    // Slower into sharper turns: on the Moon's grip a fast rover slides wide and circles a waypoint it cannot reach
-    const float Sharpness = FMath::Clamp(FMath::Abs(Angle) / SharpTurnAngle, 0.0f, 1.0f);
+    // Slower into sharper turns, the one at the waypoint ahead too once it is near, as the Moon's grip
+    // brakes slowly: a fast rover slides wide and circles a waypoint it cannot reach
+    float Turn = FMath::Abs(Angle);
+    const bool bHasCorner = bLoop || NextWaypoint + 1 < Waypoints.Num();
+    if (bHasCorner && ToTarget.Length() < CornerDistance)
+    {
+        const FVector Leg = Waypoints[(NextWaypoint + 1) % Waypoints.Num()] - Waypoints[NextWaypoint];
+        const float Corner = FMath::Atan2(ToTarget.X * Leg.Y - ToTarget.Y * Leg.X, ToTarget.X * Leg.X + ToTarget.Y * Leg.Y);
+        Turn = FMath::Max(Turn, FMath::Abs(FMath::RadiansToDegrees(Corner)));
+    }
+    const float Sharpness = FMath::Clamp(Turn / SharpTurnAngle, 0.0f, 1.0f);
     const float Speed = Controller->GetForwardSpeed();
     const float WantedSpeed = FMath::Lerp(Controller->GetTopSpeed() * CruiseThrottle, TurnSpeed, Sharpness);
-    const float Throttle = Speed > WantedSpeed + TurnSpeed * 0.5f ? -TurnBrake : FMath::Lerp(CruiseThrottle, TurnThrottle, Sharpness);
+    const float Throttle = Speed > WantedSpeed ? -TurnBrake : FMath::Lerp(CruiseThrottle, TurnThrottle, Sharpness);
     StuckSeconds = Speed < StuckSpeed ? StuckSeconds + FixedDeltaTime : 0.0f;
     if (StuckSeconds > StuckTime)
     {
         StuckSeconds = 0.0f;
         BackOutSeconds = BackOutTime;
+        ++BackOutCount;
     }
     Controller->SetControls({.Throttle = Throttle, .Steer = Steer});
 }
