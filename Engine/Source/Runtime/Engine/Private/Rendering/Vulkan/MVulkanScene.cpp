@@ -5,6 +5,7 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 
+#include "Shaders/Cull.spv.h"
 #include "Shaders/Exposure.spv.h"
 #include "Shaders/Mesh.spv.h"
 #include "Shaders/Tonemap.spv.h"
@@ -28,25 +29,53 @@ struct FSceneConstants final
     float AmbientLight[4];
 };
 
-// What the mesh shader gets with each draw
-struct FMeshConstants final
+// One placed mesh run as the shaders read it
+struct FInstanceData final
 {
-    /** Mesh to world space, by column */
+    /** Mesh to world space, by column, relative to the eye */
     float World[16];
-
-    /** Where the scene's constants and the exposure are */
-    VkDeviceAddress Scene;
-    VkDeviceAddress Exposure;
 
     /** The material */
     float BaseColor[4];
     float Emissive[4];
+
+    /** The sphere around it: center and radius */
+    float Sphere[4];
     float Metallic;
     float Roughness;
     uint32 Texture;
-    uint32 Unused;
+
+    /** Its draw */
+    uint32 Batch;
 };
-static_assert(sizeof(FMeshConstants) == 128, "The mesh shader reads 128 bytes of constants");
+static_assert(sizeof(FInstanceData) == 128, "The shaders read 128 bytes per instance");
+
+// What the mesh shader gets
+struct FMeshConstants final
+{
+    /** Where the scene's constants, the exposure, the instances and the visible lists are */
+    VkDeviceAddress Scene;
+    VkDeviceAddress Exposure;
+    VkDeviceAddress Instances;
+    VkDeviceAddress Visible;
+};
+
+// What the culling shader gets
+struct FCullConstants final
+{
+    /** Where the instances, the draws and the visible lists are */
+    VkDeviceAddress Instances;
+    VkDeviceAddress Commands;
+    VkDeviceAddress Visible;
+
+    /** How many instances there are */
+    uint32 Count;
+    uint32 Unused;
+
+    /** The view's planes, pointing in */
+    float Planes[6][4];
+};
+static_assert(sizeof(FCullConstants) == 128, "The culling shader reads 128 bytes of constants");
 
 // What the tonemap shader gets
 struct FTonemapConstants final
@@ -119,9 +148,16 @@ MVulkanScene::~MVulkanScene()
         Device.ReleaseLater(MoveTemp(Targets.Light));
         Device.ReleaseLater(MoveTemp(Targets.Depth));
         Device.ReleaseLater(MoveTemp(Targets.Exposure));
-        Device.ReleaseLater(MoveTemp(Targets.Constants[0]));
-        Device.ReleaseLater(MoveTemp(Targets.Constants[1]));
+        for (int32 Slot = 0; Slot < 2; ++Slot)
+        {
+            Device.ReleaseLater(MoveTemp(Targets.Constants[Slot]));
+            Device.ReleaseLater(MoveTemp(Targets.Instances[Slot]));
+            Device.ReleaseLater(MoveTemp(Targets.DrawCommands[Slot]));
+            Device.ReleaseLater(MoveTemp(Targets.Visible[Slot]));
+        }
     }
+    vkDestroyPipeline(Handle, CullPipeline, nullptr);
+    vkDestroyPipelineLayout(Handle, CullLayout, nullptr);
     vkDestroyPipeline(Handle, MeshPipeline, nullptr);
     vkDestroyPipeline(Handle, TonemapPipeline, nullptr);
     vkDestroyPipeline(Handle, ExposurePipeline, nullptr);
@@ -152,9 +188,25 @@ void MVulkanScene::Record(VkCommandBuffer Commands, const FDrawScene& Scene, con
     std::memcpy(ConstantBuffer.Mapped, &Constants, sizeof(Constants));
     vmaFlushAllocation(Device.GetAllocator(), ConstantBuffer.Allocation, 0, VK_WHOLE_SIZE);
 
-    // The meshes, into scene light and depth
+    // The meshes, grouped into draws, then culled on the GPU: each draw shows only the instances in view
+    const int32 Slot = static_cast<int32>(Frame % 2);
+    const TArray<FBatch> Batches = WriteInstances(Scene, Targets, Slot);
     Device.BeginLabel(Commands, "Scene");
     MVulkanDevice::WaitForWrites(Commands);
+    if (!Batches.IsEmpty())
+    {
+        FCullConstants Cull{};
+        Cull.Instances = Targets.Instances[Slot]->Address;
+        Cull.Commands = Targets.DrawCommands[Slot]->Address;
+        Cull.Visible = Targets.Visible[Slot]->Address;
+        Cull.Count = static_cast<uint32>(Scene.Meshes.Num());
+
+        Scene.ViewProjection.GetViewPlanes(Cull.Planes);
+        vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_COMPUTE, CullPipeline);
+        vkCmdPushConstants(Commands, CullLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Cull), &Cull);
+        vkCmdDispatch(Commands, (Cull.Count + 63) / 64, 1, 1);
+        MVulkanDevice::WaitForWrites(Commands);
+    }
     MVulkanDevice::TransitionImage(Commands, *Targets.Light, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     MVulkanDevice::TransitionImage(Commands, *Targets.Depth, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL);
     const VkRenderingAttachmentInfo ColorAttachment{
@@ -189,29 +241,19 @@ void MVulkanScene::Record(VkCommandBuffer Commands, const FDrawScene& Scene, con
     const VkDescriptorSet TextureSet = Device.GetTextureSet();
     vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, MeshPipeline);
     vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, GraphicsLayout, 0, 1, &TextureSet, 0, nullptr);
-    const FVulkanBuffer* BoundVertices = nullptr;
-    for (const FDrawMesh& Mesh : Scene.Meshes)
+    const FMeshConstants Draw{
+        .Scene = ConstantBuffer.Address,
+        .Exposure = Targets.Exposure->Address,
+        .Instances = Targets.Instances[Slot]->Address,
+        .Visible = Targets.Visible[Slot]->Address,
+    };
+    vkCmdPushConstants(Commands, GraphicsLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Draw), &Draw);
+    for (int32 Index = 0; Index < Batches.Num(); ++Index)
     {
-        if (Mesh.Vertices != BoundVertices)
-        {
-            const VkDeviceSize Offset = 0;
-            vkCmdBindVertexBuffers(Commands, 0, 1, &Mesh.Vertices->Buffer, &Offset);
-            vkCmdBindIndexBuffer(Commands, Mesh.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
-            BoundVertices = Mesh.Vertices;
-        }
-        FMeshConstants Draw{};
-        std::memcpy(Draw.World, Mesh.World.M, sizeof(Draw.World));
-        Draw.Scene = ConstantBuffer.Address;
-        Draw.Exposure = Targets.Exposure->Address;
-        const float BaseColor[4] = {Mesh.BaseColor.R, Mesh.BaseColor.G, Mesh.BaseColor.B, Mesh.BaseColor.A};
-        const float Emissive[4] = {Mesh.Emissive.R, Mesh.Emissive.G, Mesh.Emissive.B, 0.0f};
-        std::memcpy(Draw.BaseColor, BaseColor, sizeof(BaseColor));
-        std::memcpy(Draw.Emissive, Emissive, sizeof(Emissive));
-        Draw.Metallic = Mesh.Metallic;
-        Draw.Roughness = Mesh.Roughness;
-        Draw.Texture = Mesh.Texture;
-        vkCmdPushConstants(Commands, GraphicsLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Draw), &Draw);
-        vkCmdDrawIndexed(Commands, Mesh.IndexCount, 1, Mesh.FirstIndex, 0, 0);
+        const VkDeviceSize Offset = 0;
+        vkCmdBindVertexBuffers(Commands, 0, 1, &Batches[Index].Vertices->Buffer, &Offset);
+        vkCmdBindIndexBuffer(Commands, Batches[Index].Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
+        vkCmdDrawIndexedIndirect(Commands, Targets.DrawCommands[Slot]->Buffer, static_cast<VkDeviceSize>(Index) * sizeof(VkDrawIndexedIndirectCommand), 1, sizeof(VkDrawIndexedIndirectCommand));
     }
     vkCmdEndRendering(Commands);
     MVulkanDevice::TransitionImage(Commands, *Targets.Light, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
@@ -259,6 +301,88 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, const FDrawScene& Scene, 
     vkCmdDraw(Commands, 3, 1, 0, 0);
 }
 
+TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scene, FViewTargets& Targets, int32 Slot)
+{
+    const int32 Count = Scene.Meshes.Num();
+    TArray<FBatch> Batches;
+    if (Count == 0)
+    {
+        return Batches;
+    }
+
+    // Instances of the same run of the same mesh side by side, so each run is one draw
+    TArray<int32> Order;
+    Order.Reserve(Count);
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        Order.Add(Index);
+    }
+    Order.Sort([&Scene](int32 Left, int32 Right)
+    {
+        const FDrawMesh& A = Scene.Meshes[Left];
+        const FDrawMesh& B = Scene.Meshes[Right];
+        if (A.Vertices != B.Vertices)
+        {
+            return reinterpret_cast<uintptr_t>(A.Vertices) < reinterpret_cast<uintptr_t>(B.Vertices);
+        }
+        return A.FirstIndex < B.FirstIndex;
+    });
+
+    Reserve(Targets.Instances[Slot], static_cast<uint64>(Count) * sizeof(FInstanceData), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Instances");
+    Reserve(Targets.Visible[Slot], static_cast<uint64>(Count) * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Visible instances");
+    Reserve(Targets.DrawCommands[Slot], static_cast<uint64>(Count) * sizeof(VkDrawIndexedIndirectCommand), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, true, "Draws");
+    FInstanceData* const Instances = static_cast<FInstanceData*>(Targets.Instances[Slot]->Mapped);
+    VkDrawIndexedIndirectCommand* const Draws = static_cast<VkDrawIndexedIndirectCommand*>(Targets.DrawCommands[Slot]->Mapped);
+    for (int32 Position = 0; Position < Count; ++Position)
+    {
+        const FDrawMesh& Mesh = Scene.Meshes[Order[Position]];
+        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Vertices != Mesh.Vertices || Draws[Batches.Num() - 1].firstIndex != Mesh.FirstIndex;
+        if (bNewBatch)
+        {
+            Draws[Batches.Num()] = {.indexCount = Mesh.IndexCount, .instanceCount = 0, .firstIndex = Mesh.FirstIndex, .vertexOffset = 0, .firstInstance = static_cast<uint32>(Position)};
+            Batches.Add({.Vertices = Mesh.Vertices, .Indices = Mesh.Indices});
+        }
+
+        // The sphere moves with the mesh and grows with its largest scale
+        const FVector Center = Mesh.World.TransformPoint(Mesh.BoundsCenter);
+        float LargestScale = 0.0f;
+        for (int32 Axis = 0; Axis < 3; ++Axis)
+        {
+            const float Length = FMath::Sqrt(Mesh.World.M[Axis][0] * Mesh.World.M[Axis][0] + Mesh.World.M[Axis][1] * Mesh.World.M[Axis][1] + Mesh.World.M[Axis][2] * Mesh.World.M[Axis][2]);
+            LargestScale = FMath::Max(LargestScale, Length);
+        }
+        FInstanceData& Instance = Instances[Position];
+        std::memcpy(Instance.World, Mesh.World.M, sizeof(Instance.World));
+        const float BaseColor[4] = {Mesh.BaseColor.R, Mesh.BaseColor.G, Mesh.BaseColor.B, Mesh.BaseColor.A};
+        const float Emissive[4] = {Mesh.Emissive.R, Mesh.Emissive.G, Mesh.Emissive.B, 0.0f};
+        const float Sphere[4] = {Center.X, Center.Y, Center.Z, Mesh.BoundsRadius * LargestScale};
+        std::memcpy(Instance.BaseColor, BaseColor, sizeof(BaseColor));
+        std::memcpy(Instance.Emissive, Emissive, sizeof(Emissive));
+        std::memcpy(Instance.Sphere, Sphere, sizeof(Sphere));
+        Instance.Metallic = Mesh.Metallic;
+        Instance.Roughness = Mesh.Roughness;
+        Instance.Texture = Mesh.Texture;
+        Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
+    }
+    vmaFlushAllocation(Device.GetAllocator(), Targets.Instances[Slot]->Allocation, 0, VK_WHOLE_SIZE);
+    vmaFlushAllocation(Device.GetAllocator(), Targets.DrawCommands[Slot]->Allocation, 0, VK_WHOLE_SIZE);
+    return Batches;
+}
+
+void MVulkanScene::Reserve(TUniquePtr<FVulkanBuffer>& Buffer, uint64 Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label)
+{
+    if (Buffer.IsValid() && Buffer->Size >= Bytes)
+    {
+        return;
+    }
+    Device.ReleaseLater(MoveTemp(Buffer));
+
+    // Room to grow, so a busier frame rarely makes a new buffer
+    TResult<TUniquePtr<FVulkanBuffer>> Created = Device.CreateBuffer(FMath::Max<uint64>(Bytes + Bytes / 2, 4096), Usage, bMapped, Label);
+    ENGINE_CHECKF(Created.IsOk(), "{}", Created.GetError().Message);
+    Buffer = Created.StealValue();
+}
+
 void MVulkanScene::ReleaseUnused(uint64 Frame)
 {
     for (const uint64 Key : Views.GetKeys())
@@ -269,8 +393,13 @@ void MVulkanScene::ReleaseUnused(uint64 Frame)
             Device.ReleaseLater(MoveTemp(Targets.Light));
             Device.ReleaseLater(MoveTemp(Targets.Depth));
             Device.ReleaseLater(MoveTemp(Targets.Exposure));
-            Device.ReleaseLater(MoveTemp(Targets.Constants[0]));
-            Device.ReleaseLater(MoveTemp(Targets.Constants[1]));
+            for (int32 Slot = 0; Slot < 2; ++Slot)
+            {
+                Device.ReleaseLater(MoveTemp(Targets.Constants[Slot]));
+                Device.ReleaseLater(MoveTemp(Targets.Instances[Slot]));
+                Device.ReleaseLater(MoveTemp(Targets.DrawCommands[Slot]));
+                Device.ReleaseLater(MoveTemp(Targets.Visible[Slot]));
+            }
             Views.Remove(Key);
         }
     }
@@ -289,6 +418,11 @@ bool MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv
     {
         Target = &TonemapPipeline;
         Created = CreateTonemapPipeline(Spirv);
+    }
+    else if (Name == "Cull")
+    {
+        Target = &CullPipeline;
+        Created = CreateCullPipeline(Spirv);
     }
     else if (Name == "Exposure")
     {
@@ -319,17 +453,21 @@ TResult<void> MVulkanScene::CreatePipelines()
     const VkPipelineLayoutCreateInfo GraphicsInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, .setLayoutCount = 1, .pSetLayouts = &TextureLayout, .pushConstantRangeCount = 1, .pPushConstantRanges = &GraphicsConstants};
     const VkPushConstantRange ComputeConstants{.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT, .offset = 0, .size = sizeof(FExposureConstants)};
     const VkPipelineLayoutCreateInfo ComputeInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, .setLayoutCount = 1, .pSetLayouts = &TextureLayout, .pushConstantRangeCount = 1, .pPushConstantRanges = &ComputeConstants};
-    if (vkCreatePipelineLayout(Handle, &GraphicsInfo, nullptr, &GraphicsLayout) != VK_SUCCESS || vkCreatePipelineLayout(Handle, &ComputeInfo, nullptr, &ComputeLayout) != VK_SUCCESS)
+    const VkPushConstantRange CullConstants{.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT, .offset = 0, .size = sizeof(FCullConstants)};
+    const VkPipelineLayoutCreateInfo CullInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, .pushConstantRangeCount = 1, .pPushConstantRanges = &CullConstants};
+    if (vkCreatePipelineLayout(Handle, &GraphicsInfo, nullptr, &GraphicsLayout) != VK_SUCCESS || vkCreatePipelineLayout(Handle, &ComputeInfo, nullptr, &ComputeLayout) != VK_SUCCESS || vkCreatePipelineLayout(Handle, &CullInfo, nullptr, &CullLayout) != VK_SUCCESS)
     {
         return MakeError("Cannot create the 3D pipelines' layouts.");
     }
     TResult<VkPipeline> Mesh = CreateMeshPipeline(MeshSpirv);
     TResult<VkPipeline> Tonemap = CreateTonemapPipeline(TonemapSpirv);
     TResult<VkPipeline> Exposure = CreateExposurePipeline(ExposureSpirv);
+    TResult<VkPipeline> Cull = CreateCullPipeline(CullSpirv);
+    CullPipeline = Cull.IsOk() ? Cull.GetValue() : VK_NULL_HANDLE;
     MeshPipeline = Mesh.IsOk() ? Mesh.GetValue() : VK_NULL_HANDLE;
     TonemapPipeline = Tonemap.IsOk() ? Tonemap.GetValue() : VK_NULL_HANDLE;
     ExposurePipeline = Exposure.IsOk() ? Exposure.GetValue() : VK_NULL_HANDLE;
-    for (const TResult<VkPipeline>* Result : {&Mesh, &Tonemap, &Exposure})
+    for (const TResult<VkPipeline>* Result : {&Mesh, &Tonemap, &Exposure, &Cull})
     {
         if (Result->IsError())
         {
@@ -493,6 +631,29 @@ TResult<VkPipeline> MVulkanScene::CreateExposurePipeline(TArrayView<const uint32
         return MakeError("Cannot create the exposure pipeline: Vulkan error {}.", static_cast<int32>(Result));
     }
     Device.SetName(VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64>(Pipeline), "Exposure");
+    return Pipeline;
+}
+
+TResult<VkPipeline> MVulkanScene::CreateCullPipeline(TArrayView<const uint32> Spirv)
+{
+    const VkShaderModule Module = CreateModule(Spirv);
+    if (Module == VK_NULL_HANDLE)
+    {
+        return MakeError("Cannot load the culling shader.");
+    }
+    const VkComputePipelineCreateInfo PipelineInfo{
+        .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
+        .stage = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_COMPUTE_BIT, .module = Module, .pName = "CullMain"},
+        .layout = CullLayout,
+    };
+    VkPipeline Pipeline = VK_NULL_HANDLE;
+    const VkResult Result = vkCreateComputePipelines(Device.GetDevice(), VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Pipeline);
+    vkDestroyShaderModule(Device.GetDevice(), Module, nullptr);
+    if (Result != VK_SUCCESS)
+    {
+        return MakeError("Cannot create the culling pipeline: Vulkan error {}.", static_cast<int32>(Result));
+    }
+    Device.SetName(VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64>(Pipeline), "Culling");
     return Pipeline;
 }
 

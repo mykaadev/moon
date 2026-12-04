@@ -16,6 +16,10 @@ The mesh loads on a worker the first time it is seen and draws once it is ready.
 
 Materials keep their base color (a color and one PNG image), metalness, roughness and emission. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`.
 
+## Many meshes
+
+Every placed mesh is drawn instanced: all the entities that show the same mesh share one draw, whatever their transforms and tints. The GPU then drops each one whose bounds are outside the camera's view before drawing it, so ten thousand rocks cost a draw for each kind of rock, and only those in view are drawn. Nothing needs setting up for this.
+
 ## Light in physical units
 
 | Component | Its light | Typical values |

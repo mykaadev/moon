@@ -61,3 +61,29 @@ TEST_CASE("Matrices chain: the right one applies first")
     CHECK(Point.X == doctest::Approx(0.0f).epsilon(0.0001));
     CHECK(Point.Y == doctest::Approx(10.0f));
 }
+
+TEST_CASE("The view planes keep what the camera sees and drop what is behind it or to its side")
+{
+    // An eye at the origin looking along +X, with a 90 degree view
+    const FMatrix44 ViewProjection = FMatrix44::Perspective(90.0f, 1.0f, 10.0f) * FMatrix44::View(FVector::Zero(), FQuat::Identity());
+    float Planes[6][4];
+    ViewProjection.GetViewPlanes(Planes);
+    const auto IsInside = [&Planes](const FVector& Point, float Radius)
+    {
+        for (const float (&Plane)[4] : Planes)
+        {
+            if (Plane[0] * Point.X + Plane[1] * Point.Y + Plane[2] * Point.Z + Plane[3] < -Radius)
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    CHECK(IsInside({1000.0f, 0.0f, 0.0f}, 1.0f));
+    CHECK(IsInside({1.0e7f, 0.0f, 0.0f}, 1.0f));
+    CHECK_FALSE(IsInside({-1000.0f, 0.0f, 0.0f}, 1.0f));
+    CHECK_FALSE(IsInside({1000.0f, 3000.0f, 0.0f}, 1.0f));
+    CHECK_FALSE(IsInside({1000.0f, 0.0f, -3000.0f}, 1.0f));
+    CHECK(IsInside({1000.0f, 1100.0f, 0.0f}, 200.0f));
+    CHECK_FALSE(IsInside({5.0f, 0.0f, 0.0f}, 1.0f));
+}

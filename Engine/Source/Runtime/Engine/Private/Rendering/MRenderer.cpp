@@ -261,6 +261,8 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .FirstIndex = Section.FirstIndex,
             .IndexCount = Section.IndexCount,
             .World = World,
+            .BoundsCenter = (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
+            .BoundsRadius = (Mesh.BoundsMax - Mesh.BoundsMin).Length() * 0.5f,
             .BaseColor = {Section.BaseColor.R * Multiply.R, Section.BaseColor.G * Multiply.G, Section.BaseColor.B * Multiply.B, Section.BaseColor.A * Multiply.A},
             .Emissive = Section.Emissive,
             .Metallic = Section.Metallic,

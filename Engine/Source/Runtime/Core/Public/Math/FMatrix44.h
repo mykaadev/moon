@@ -42,6 +42,9 @@ public: // Functions
     /** Point moved by the matrix, before the divide: X, Y, Z and W */
     void TransformPoint(const FVector& Point, float (&OutClip)[4]) const;
 
+    /** The six planes of what this view projection sees, facing in, as normal and distance: a point is inside when Normal · Point + Distance >= 0 for all */
+    void GetViewPlanes(float (&OutPlanes)[6][4]) const;
+
 public: // Variables
     /** The entries: M[Column][Row] */
     float M[4][4] = {};

@@ -51,13 +51,35 @@ private: // Types
         /** The scene's constants, one per frame in flight */
         TUniquePtr<struct FVulkanBuffer> Constants[2];
 
+        /** The placed meshes, their draws, and the instances each draw shows, one set per frame in flight */
+        TUniquePtr<struct FVulkanBuffer> Instances[2];
+        TUniquePtr<struct FVulkanBuffer> DrawCommands[2];
+        TUniquePtr<struct FVulkanBuffer> Visible[2];
+
         /** The last frame it was drawn in */
         uint64 LastFrame = 0;
+    };
+
+    /** One draw: every placed instance of one run of one mesh */
+    struct FBatch final
+    {
+        /** The mesh's buffers */
+        const struct FVulkanBuffer* Vertices = nullptr;
+        const struct FVulkanBuffer* Indices = nullptr;
     };
 
 private:
     /** Constructor */
     explicit MVulkanScene(class MVulkanDevice& InDevice);
+
+    /** Makes Buffer hold at least Bytes, as a new buffer when it is too small */
+    void Reserve(TUniquePtr<struct FVulkanBuffer>& Buffer, uint64 Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
+
+    /** Writes Scene's meshes into the instance and draw buffers of the frame Slot, grouped into draws; gives the draws */
+    TArray<FBatch> WriteInstances(const struct FDrawScene& Scene, FViewTargets& Targets, int32 Slot);
+
+    /** The culling pipeline from Spirv */
+    [[nodiscard]] TResult<VkPipeline> CreateCullPipeline(TArrayView<const uint32> Spirv);
 
     /** Creates the layouts and pipelines */
     TResult<void> CreatePipelines();
@@ -89,6 +111,10 @@ private: // Variables
     VkPipeline MeshPipeline = VK_NULL_HANDLE;
     VkPipeline TonemapPipeline = VK_NULL_HANDLE;
     VkPipeline ExposurePipeline = VK_NULL_HANDLE;
+    VkPipeline CullPipeline = VK_NULL_HANDLE;
+
+    /** The layout of the culling pipeline */
+    VkPipelineLayout CullLayout = VK_NULL_HANDLE;
 
     /** Each target's images, by its key */
     TMap<uint64, FViewTargets> Views;

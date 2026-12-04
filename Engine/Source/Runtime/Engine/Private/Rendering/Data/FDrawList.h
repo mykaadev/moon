@@ -46,8 +46,12 @@ struct FDrawMesh final
     uint32 FirstIndex = 0;
     uint32 IndexCount = 0;
 
-    /** Mesh to world space */
+    /** Mesh to world space, relative to the eye */
     FMatrix44 World;
+
+    /** The sphere around the mesh, in its own space */
+    FVector BoundsCenter;
+    float BoundsRadius = 0.0f;
 
     /** How its surface looks */
     FLinearColor BaseColor;

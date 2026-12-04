@@ -39,12 +39,11 @@ struct FExposure
     float Measured;
 };
 
-struct FMeshConstants
+// One placed mesh run: where it is and how its surface looks
+struct FInstance
 {
-    // Mesh to world space, by column
+    // Mesh to world space, by column, relative to the eye
     float4 World[4];
-    FSceneConstants* Scene;
-    FExposure* Exposure;
 
     // Linear base color and opacity
     float4 BaseColor;
@@ -52,12 +51,27 @@ struct FMeshConstants
     // Light the surface gives off itself, in nits
     float4 Emissive;
 
+    // The sphere around it in the world: center and radius
+    float4 Sphere;
+
     float Metallic;
     float Roughness;
 
     // The base color texture's index; 0 is plain white
     uint Texture;
-    uint Unused;
+
+    // Its draw among the scene's
+    uint Batch;
+};
+
+struct FMeshConstants
+{
+    FSceneConstants* Scene;
+    FExposure* Exposure;
+    FInstance* Instances;
+
+    // The instances each draw shows, after culling
+    uint* Visible;
 };
 
 [[vk::push_constant]]
@@ -82,6 +96,7 @@ struct FVertexOutput
     float3 WorldPosition : POSITION;
     float3 Normal : NORMAL;
     float2 TextureCoordinate : TEXCOORD0;
+    nointerpolation uint Instance : INSTANCE;
 };
 
 // Point moved by the matrix given by its columns
@@ -97,26 +112,30 @@ float3 ToLinear(float3 Color)
 }
 
 [shader("vertex")]
-FVertexOutput VertexMain(FVertexInput Input)
+FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
 {
     FVertexOutput Output;
-    const float4 World = Transform(Draw.World, float4(Input.Position, 1.0));
+    const uint Index = Draw.Visible[Slot];
+    const FInstance Instance = Draw.Instances[Index];
+    const float4 World = Transform(Instance.World, float4(Input.Position, 1.0));
     Output.Position = Transform(Draw.Scene.ViewProjection, World);
     Output.WorldPosition = World.xyz;
 
     // Normals ignore the location; uneven scale bends them slightly, which is fine for now
-    Output.Normal = Transform(Draw.World, float4(Input.Normal, 0.0)).xyz;
+    Output.Normal = Transform(Instance.World, float4(Input.Normal, 0.0)).xyz;
     Output.TextureCoordinate = Input.TextureCoordinate;
+    Output.Instance = Index;
     return Output;
 }
 
 [shader("fragment")]
 float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
 {
-    const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Draw.Texture)].Sample(Input.TextureCoordinate);
-    const float3 BaseColor = ToLinear(Sampled.rgb) * Draw.BaseColor.rgb;
-    const float Metallic = saturate(Draw.Metallic);
-    const float Roughness = clamp(Draw.Roughness, 0.045, 1.0);
+    const FInstance Instance = Draw.Instances[Input.Instance];
+    const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Instance.Texture)].Sample(Input.TextureCoordinate);
+    const float3 BaseColor = ToLinear(Sampled.rgb) * Instance.BaseColor.rgb;
+    const float Metallic = saturate(Instance.Metallic);
+    const float Roughness = clamp(Instance.Roughness, 0.045, 1.0);
     const float Alpha = Roughness * Roughness;
     const float Alpha2 = Alpha * Alpha;
 
@@ -143,6 +162,6 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
 
     float3 Luminance = (Diffuse + Specular) * Draw.Scene.SunLight * NdotL;
     Luminance += (BaseColor * (1.0 - Metallic) + F0) * Draw.Scene.AmbientLight;
-    Luminance += Draw.Emissive.rgb;
+    Luminance += Instance.Emissive.rgb;
     return float4(Luminance * Draw.Exposure.Exposure, 1.0);
 }

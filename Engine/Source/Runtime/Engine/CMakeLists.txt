@@ -7,6 +7,7 @@ engine_shaders(Engine
     "${ENGINE_DIR}/Shaders/Mesh.slang"
     "${ENGINE_DIR}/Shaders/Tonemap.slang"
     "${ENGINE_DIR}/Shaders/Exposure.slang"
+    "${ENGINE_DIR}/Shaders/Cull.slang"
 )
 
 # Vulkan's structs are made with only the fields that matter named
