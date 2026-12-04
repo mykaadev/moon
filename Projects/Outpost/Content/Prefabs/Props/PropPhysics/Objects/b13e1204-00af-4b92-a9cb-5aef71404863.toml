@@ -1,0 +1,15 @@
+[Object]
+Id = "b13e1204-00af-4b92-a9cb-5aef71404863"
+Name = "Comms Dish"
+Format = 1
+Parent = "fb23e066-b9ed-4430-b8f0-9b702ced90ed"
+
+[Components.Transform]
+Local.Location = [0.0, 2400.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "50ce9cc9-2fbf-4816-ad7e-cfffe636ca79"
+
+[Components.Collider3D]
+Shape = "ConvexHull"
+Mesh = "50ce9cc9-2fbf-4816-ad7e-cfffe636ca79"

@@ -198,7 +198,7 @@ private:
     /** True when A and B make the same body: everything but the velocities is the same */
     [[nodiscard]] static bool HasSameSettings(const FBody3DComponent& A, const FBody3DComponent& B);
 
-    /** True when A and B make the same joint: everything but the motor speed and the steering angle is the same */
+    /** True when A and B make the same joint: everything but the motor's speed and torque and the steering angle is the same */
     [[nodiscard]] static bool HasSameJoint(const FWheel3DComponent& A, const FWheel3DComponent& B);
 
     /** How many parents Entity has */

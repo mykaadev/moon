@@ -1,0 +1,12 @@
+[Object]
+Id = "92dda57a-3a22-44da-8823-bdaf24dac70f"
+Name = "Floor"
+Format = 1
+Parent = "2252d537-c0c0-492e-9d4c-79c9738e70c6"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 6.0]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [1400.0, 1040.0, 12.0]

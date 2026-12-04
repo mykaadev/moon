@@ -1,0 +1,141 @@
+#include "Rover/MRoverController.h"
+
+#include "Components/Data/Components.h"
+#include "Input/MInput.h"
+#include "Physics3D/Components/Physics3DComponents.h"
+
+void MRoverController::OnSetup()
+{
+    // The wheels are the children with a Wheel 3D; a wheel in front of the middle steers one way, one behind it the other
+    Wheels.Clear();
+    for (const MEntity Child : GetEntity().GetChildren())
+    {
+        const FWheel3DComponent* const Wheel = Child.Find<FWheel3DComponent>();
+        const FCollider3DComponent* const Collider = Child.Find<FCollider3DComponent>();
+        if (Wheel == nullptr || Collider == nullptr || !Child.Has<FTransformComponent>())
+        {
+            continue;
+        }
+        const FTransform& Rest = Child.Get<FTransformComponent>().Local;
+        const float SteeringSign = !Wheel->bSteering ? 0.0f : (Rest.Location.X >= 0.0f ? 1.0f : -1.0f);
+        Wheels.Add({.Entity = Child, .Rest = Rest, .DegreesPerCentimeter = 360.0f / (2.0f * FMath::Pi * FMath::Max(Collider->Radius, 1.0f)), .SteeringSign = SteeringSign});
+    }
+
+    Input = GetWorld().GetSubsystem<MInput>();
+    if (Input != nullptr)
+    {
+        ThrottleAction = Input->FindAction("Throttle");
+        SteerAction = Input->FindAction("Steer");
+        HandbrakeAction = Input->FindAction("Handbrake");
+    }
+}
+
+void MRoverController::OnFixedUpdate(float FixedDeltaTime)
+{
+    if (bResetRequested)
+    {
+        bResetRequested = false;
+        ResetUpright();
+    }
+    if (bReadsInput && Input != nullptr && ThrottleAction.IsValid() && SteerAction.IsValid() && HandbrakeAction.IsValid())
+    {
+        Controls = {.Throttle = Input->GetAxis(ThrottleAction), .Steer = Input->GetAxis(SteerAction), .bHandbrake = Input->IsActionActive(HandbrakeAction)};
+    }
+    Drive(FixedDeltaTime);
+}
+
+void MRoverController::SetControls(const FRoverControls& InControls)
+{
+    Controls = InControls;
+    bReadsInput = false;
+}
+
+float MRoverController::GetForwardSpeed() const
+{
+    const FBody3DComponent* const Body = GetEntity().Find<FBody3DComponent>();
+    if (Body == nullptr)
+    {
+        return 0.0f;
+    }
+    const FVector Forward = GetEntity().ComputeWorldTransform().Rotation.RotateVector(FVector::Forward());
+    return FVector::DotProduct(Body->Velocity, Forward);
+}
+
+void MRoverController::Drive(float FixedDeltaTime)
+{
+    // Steering narrows as the rover speeds up, so a full turn at speed does not roll it over
+    const float Speed = GetForwardSpeed();
+    const float SpeedShare = FMath::Clamp(FMath::Abs(Speed) / TopSpeed, 0.0f, 1.0f);
+    const float AngleLimit = MaxSteeringAngle * FMath::Lerp(1.0f, SteeringAtTopSpeed, SpeedShare);
+    const float WantedAngle = FMath::Clamp(Controls.Steer, -1.0f, 1.0f) * AngleLimit;
+    const float MaxTurn = SteeringRate * FixedDeltaTime;
+    SteeringAngle += FMath::Clamp(WantedAngle - SteeringAngle, -MaxTurn, MaxTurn);
+
+    // Forward pushes; backward brakes while the rover still rolls forward, then reverses
+    const float Throttle = FMath::Clamp(Controls.Throttle, -1.0f, 1.0f);
+    float WheelSpeed = 0.0f;
+    float Torque = RollingTorque;
+    if (Controls.bHandbrake)
+    {
+        Torque = HandbrakeTorque;
+    }
+    else if (Throttle > 0.0f && Speed < -ReverseBelowSpeed)
+    {
+        Torque = BrakeTorque * Throttle;
+    }
+    else if (Throttle > 0.0f)
+    {
+        WheelSpeed = TopSpeed * Throttle;
+        Torque = DriveTorque;
+    }
+    else if (Throttle < 0.0f && Speed > ReverseBelowSpeed)
+    {
+        Torque = BrakeTorque * -Throttle;
+    }
+    else if (Throttle < 0.0f)
+    {
+        WheelSpeed = ReverseSpeed * Throttle;
+        Torque = DriveTorque;
+    }
+
+    for (const FWheel& Wheel : Wheels)
+    {
+        FWheel3DComponent* const Settings = Wheel.Entity.Find<FWheel3DComponent>();
+        if (Settings == nullptr)
+        {
+            continue;
+        }
+        Settings->MotorSpeed = WheelSpeed * Wheel.DegreesPerCentimeter;
+        Settings->MaxMotorTorque = FMath::Max(Torque, RollingTorque);
+        Settings->SteeringAngle = SteeringAngle * Wheel.SteeringSign;
+    }
+}
+
+void MRoverController::ResetUpright()
+{
+    // Only the heading is kept: the rover stands level, a little above where it was, and stops
+    FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+    FRotator Heading = Transform.Local.Rotation.ToRotator();
+    Heading.Pitch = 0.0f;
+    Heading.Roll = 0.0f;
+    Transform.Local.Rotation = Heading.ToQuat();
+    Transform.Local.Location += FVector::Up() * ResetLift;
+    Transform.bTeleport = true;
+    if (FBody3DComponent* const Body = GetEntity().Find<FBody3DComponent>())
+    {
+        Body->Velocity = FVector::Zero();
+        Body->AngularVelocity = FVector::Zero();
+    }
+    for (const FWheel& Wheel : Wheels)
+    {
+        FTransformComponent& WheelTransform = Wheel.Entity.Get<FTransformComponent>();
+        WheelTransform.Local = Wheel.Rest;
+        WheelTransform.bTeleport = true;
+        if (FBody3DComponent* const Body = Wheel.Entity.Find<FBody3DComponent>())
+        {
+            Body->Velocity = FVector::Zero();
+            Body->AngularVelocity = FVector::Zero();
+        }
+    }
+    SteeringAngle = 0.0f;
+}

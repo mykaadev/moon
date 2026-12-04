@@ -1,0 +1,11 @@
+[Object]
+Id = "2252d537-c0c0-492e-9d4c-79c9738e70c6"
+Name = "Hangar"
+Format = 1
+Parent = "fb23e066-b9ed-4430-b8f0-9b702ced90ed"
+
+[Components.Transform]
+Local.Location = [0.0, -6000.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "5abf2e42-7ea4-44d5-8d3d-ec7cb63b7b36"

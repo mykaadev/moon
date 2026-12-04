@@ -1,0 +1,15 @@
+[Object]
+Id = "a21ec836-f47a-4075-9843-c75d54fe3da7"
+Name = "Delivery Bay"
+Format = 1
+Parent = "2252d537-c0c0-492e-9d4c-79c9738e70c6"
+
+[Components.Transform]
+Local.Location = [-60.0, 0.0, 160.0]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [1100.0, 950.0, 300.0]
+bSensor = true
+
+[Components.DeliveryBay]

@@ -1,0 +1,8 @@
+[Object]
+Id = "ad3d30cd-239b-47f7-abe8-ae0812544930"
+Name = "Waypoint 03"
+Format = 1
+Parent = "afb3ea32-96f1-427d-89ed-f94ece32933b"
+
+[Components.Transform]
+Local.Location = [-4000.0, -4000.0, 0.0]

@@ -1,0 +1,15 @@
+[Object]
+Id = "83621429-fbbb-46a7-baa7-67d7864a8582"
+Name = "Lander"
+Format = 1
+Parent = "fb23e066-b9ed-4430-b8f0-9b702ced90ed"
+
+[Components.Transform]
+Local.Location = [0.0, 4200.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "7c91b5fc-dee7-4831-94cc-3a8e0165fb7d"
+
+[Components.Collider3D]
+Shape = "ConvexHull"
+Mesh = "7c91b5fc-dee7-4831-94cc-3a8e0165fb7d"
