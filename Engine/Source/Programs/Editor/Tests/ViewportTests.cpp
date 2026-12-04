@@ -308,3 +308,14 @@ TEST_CASE("Snapping rounds to the nearest step, and a step of 0 keeps the value"
     CHECK(FViewportGizmo::GetAxisIndex(EGizmoPart::RingZ) == 2);
     CHECK(FViewportGizmo::GetAxisIndex(EGizmoPart::Center) == -1);
 }
+
+TEST_CASE("Looking from a camera's place puts the eye there and looks the way it faces")
+{
+    MEditorViewCamera View;
+    const FVector Eye{-2600.0f, -1800.0f, 420.0f};
+    const FVector Forward = FVector{0.8f, 0.5f, -0.2f}.GetSafeNormal();
+    View.LookFrom(Eye, Forward);
+    CHECK_FALSE(View.IsOrthographic());
+    CHECK(View.GetEye().Equals(Eye, 0.5f));
+    CHECK(View.GetForward().Equals(Forward, 0.0001f));
+}

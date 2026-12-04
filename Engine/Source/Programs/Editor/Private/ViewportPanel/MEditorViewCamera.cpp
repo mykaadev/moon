@@ -204,6 +204,19 @@ void MEditorViewCamera::ChangeFlySpeed(float Steps)
     FlySpeed = FMath::Clamp(FlySpeed * std::pow(1.25f, Steps), MinimumFlySpeed, MaximumFlySpeed);
 }
 
+void MEditorViewCamera::LookFrom(const FVector& Eye, const FVector& Forward)
+{
+    const FVector Direction = Forward.GetSafeNormal();
+    if (Direction.LengthSquared() <= 0.0f)
+    {
+        return;
+    }
+    View = EEditorView::Perspective;
+    Yaw = FMath::RadiansToDegrees(FMath::Atan2(Direction.Y, Direction.X));
+    Pitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Direction.Z, -1.0f, 1.0f)));
+    Target = Eye + GetForward() * Distance;
+}
+
 void MEditorViewCamera::Frame(const FVector& Min, const FVector& Max, FVector2 PictureSize)
 {
     // The sphere around the box fits inside the narrower angle of the view, with a little room

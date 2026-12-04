@@ -95,6 +95,14 @@ A module of its own for skies, light and weather, and a small showcase world: a 
 | 6.9 | The editor: scrub the time of day, pick the weather, edit presets in Details; quality levels; views of the sky tables and the cloud and fog density | 6.7 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | 6.10 | The showcase world, with its benchmark mode | 6.9 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 
+Proposed, not yet placed: the owner asked to keep these in mind after seeing Outpost, where shadowed sides and crevices read flat.
+
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 6.11 | Ambient occlusion: corners, crevices and the ground under objects darken | 5.9 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| 6.12 | Bounce light: sunlit ground and walls light what faces them, so shadowed sides take the color around them | 6.3 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 6.13 | Reflections: glossy and metal surfaces show what is around them | 6.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+
 ### Phase 7: The space sample
 
 A small star system at real scale: a sun and a few planets and moons, thousands of kilometers across. A ship takes off from one world, climbs through its clouds into orbit, crosses to another and lands. Like Moon Miner, it is the example, the sandbox and the benchmark, at every scale from the ground to between worlds.

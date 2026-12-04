@@ -70,13 +70,11 @@ The Earth is `Earth.glb` (radius 1 m) scaled to 6,371 km, placed 384,400 km away
 | Hangar Camera | 2 to 15 | 0 | the wide range lets it open up for the dark bay and close again for the bright doorway |
 | Earth Camera, Plan Camera | 8 to 15 | 0 | |
 
-## Waiting for shadows and bloom
+## Shadows and bloom
 
-The scene is built for them:
-
-- The sun is low and from the side, so every rock, mast and structure will throw a long shadow across the camera's view.
-- The hangar's inside is lit by the sun now, because nothing blocks it. With shadows, the bay goes dark and the hangar camera will show exposure opening up.
-- The lamps are 10 to 20 times brighter than the paint around them, so bloom will give them a glow without any change.
+- The sun is low and from the side, so every rock, mast and structure throws a long shadow across the camera's view.
+- The hangar's bay is in shadow, so the hangar camera shows exposure opening up.
+- The lamps are 10 to 20 times brighter than the paint around them, so bloom gives them a glow.
 
 ## Screenshots
 

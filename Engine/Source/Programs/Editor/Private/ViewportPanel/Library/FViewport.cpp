@@ -553,7 +553,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
         Data.SeenOpenCount = Editor.GetDocumentSerial();
         SetPlaneView(Data, Editor);
 
-        // A scene with meshes shows them in perspective, from above and aside
+        // A scene with meshes shows them in perspective: through its game camera, as the game starts, or else from above and aside
         MWorld& Shown = Editor.GetShownWorld();
         FVector MeshMin;
         FVector MeshMax;
@@ -563,7 +563,13 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
             SetView(Data, EEditorView::Perspective);
             Data.View.Yaw = -35.0f;
             Data.View.Pitch = 30.0f;
-            if (FViewportScene::GetMeshBounds(Editor, Shown, MeshMin, MeshMax))
+            const MEntity GameCamera = Shown.FindViewCamera();
+            if (GameCamera.IsValid() && GameCamera.Get<FCameraComponent>().Projection == ECameraProjection::Perspective)
+            {
+                const FTransform& Placed = GameCamera.Get<FTransformComponent>().World;
+                Data.View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
+            }
+            else if (FViewportScene::GetMeshBounds(Editor, Shown, MeshMin, MeshMax))
             {
                 Data.View.Frame(MeshMin, MeshMax, Data.PictureSize);
             }

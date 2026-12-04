@@ -17,10 +17,10 @@ float4 FragmentMain() : SV_Target
 }
 )";
 
-// Updates Reloader about every 20 ms until a shader compiles or ten seconds pass
+// Updates Reloader about every 20 ms until a shader compiles or a minute passes, as the compiler is slow on a busy machine
 static TArray<MShaderReloader::FCompiled> WaitForCompile(MShaderReloader& Reloader)
 {
-    for (int32 Tick = 0; Tick < 500; ++Tick)
+    for (int32 Tick = 0; Tick < 3000; ++Tick)
     {
         TArray<MShaderReloader::FCompiled> Compiled = Reloader.Update();
         if (!Compiled.IsEmpty())

@@ -84,6 +84,12 @@ public: // Functions
         return std::cos(Radians);
     }
 
+    /** The angle in radians whose sine is Value, from -Pi / 2 to Pi / 2; Value is from -1 to 1 */
+    [[nodiscard]] static float Asin(float Value)
+    {
+        return std::asin(Value);
+    }
+
     /** The angle of the point (X, Y) in radians, from -Pi to Pi */
     [[nodiscard]] static float Atan2(float Y, float X)
     {

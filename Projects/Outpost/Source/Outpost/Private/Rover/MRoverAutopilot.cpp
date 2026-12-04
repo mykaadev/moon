@@ -2,6 +2,7 @@
 
 #include "Game/GameTypes.h"
 #include "Rover/MRoverController.h"
+#include "World/MWorld.h"
 
 void MRoverAutopilot::OnSetup()
 {

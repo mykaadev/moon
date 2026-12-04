@@ -265,6 +265,12 @@ function(engine_project Name)
     file(GLOB GoldenTests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Golden/*.toml")
     foreach(GoldenTest IN LISTS GoldenTests)
         get_filename_component(GoldenName "${GoldenTest}" NAME_WE)
+
+        # A test that runs console commands needs the console, which Shipping builds leave out
+        file(READ "${GoldenTest}" GoldenText)
+        if(CMAKE_BUILD_TYPE STREQUAL "Shipping" AND GoldenText MATCHES "(^|\n)Exec[ \t]*=")
+            continue()
+        endif()
         add_test(NAME ${Name}Game.Golden.${GoldenName} COMMAND ${Name}Game "-Golden=${GoldenTest}" "-GoldenOutput=${CMAKE_CURRENT_BINARY_DIR}/Golden")
         set_tests_properties(${Name}Game.Golden.${GoldenName} PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen")
     endforeach()

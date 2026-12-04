@@ -102,6 +102,7 @@
 | The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
 | Each kind of mesh is its own indirect draw, binding its own buffers | `MVulkanScene::Record` | meshes in shared buffers, one draw call for all |
 | Timed debug shapes stay where they were drawn when the origin moves | `MDebugDraw` | shapes that move with the origin |
+| The entity handle's templates are defined in the world's header: a file that uses them without it links in Debug and fails only in Shipping | `MEntity.h`, `MWorld.h` | the definitions reachable from the handle's own header |
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | Mesh picking and the wireframe read the glTF file again, images too, on the main thread, once per mesh | `FViewportScene::FindPickMesh` | the asset manager keeps the positions and indices it loaded |

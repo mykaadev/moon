@@ -35,7 +35,7 @@ Prefabs open in tabs of their own above the viewport, each with its own world an
 
 ## The viewport in 3D
 
-A 2D scene is a 3D scene seen from above, or from the front for a side view. The view button in the bar, or the label beside the axes at the bottom left, switches between **Perspective**, the flat views along each axis, and **2D Plane**; a click on an axis ball looks along it. A scene with meshes opens in perspective; any other opens on its 2D plane.
+A 2D scene is a 3D scene seen from above, or from the front for a side view. The view button in the bar, or the label beside the axes at the bottom left, switches between **Perspective**, the flat views along each axis, and **2D Plane**; a click on an axis ball looks along it. A scene with meshes opens in perspective, through its game camera when it has one; any other opens on its 2D plane.
 
 ![A scene of meshes in perspective: the sun's badge and the camera's frustum, the move gizmo on a crate](../Images/Reference-Editor3D.png)
 

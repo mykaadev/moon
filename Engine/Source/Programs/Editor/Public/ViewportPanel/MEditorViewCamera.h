@@ -51,6 +51,9 @@ public: // Functions
     /** Looks at the box from Min to Max from the same direction, near enough that all of it fills most of a picture PictureSize pixels large */
     void Frame(const FVector& Min, const FVector& Max, FVector2 PictureSize);
 
+    /** Looks in perspective from Eye along Forward, as a camera placed there sees */
+    void LookFrom(const FVector& Eye, const FVector& Forward);
+
     /** Looks from NewView. Between perspective and orthographic, things at the target keep their size in a picture PictureSize pixels large */
     void SwitchView(EEditorView NewView, FVector2 PictureSize);
 
