@@ -1567,6 +1567,11 @@ bool SUI::IsShiftDown()
     return ImGui::GetIO().KeyShift;
 }
 
+bool SUI::IsAltDown()
+{
+    return ImGui::GetIO().KeyAlt;
+}
+
 bool SUI::IsAnyItemActive()
 {
     return ImGui::IsAnyItemActive();

@@ -29,7 +29,8 @@ enum class EViewportTool : uint8
 // How the viewport draws the scene
 enum class EViewMode : uint8
 {
-    Unlit,     // the sprites' colors
+    Lit,       // meshes lit by the scene's lights, as the game shows them
+    Unlit,     // the base colors, under an even light
     Wireframe, // edges only
 };
 
@@ -37,11 +38,23 @@ enum class EViewMode : uint8
 enum class EGizmoPart : uint8
 {
     None,
-    AxisX,
-    AxisY,
-    AxisZ,
-    Ring,
-    Center,
+    AxisX,   // the arrow or box along X
+    AxisY,   // the arrow or box along Y
+    AxisZ,   // the arrow or box along Z
+    PlaneYZ, // the square across X, between Y and Z
+    PlaneXZ, // the square across Y, between X and Z
+    PlaneXY, // the square across Z, between X and Y
+    RingX,   // the ring that turns around X
+    RingY,   // the ring that turns around Y
+    RingZ,   // the ring that turns around Z
+    Center,  // the middle: moves along the view's plane, or scales evenly
+};
+
+// Which axes the gizmo moves and turns along
+enum class EGizmoSpace : uint8
+{
+    World, // the world's X, Y and Z
+    Local, // the selected entity's own axes
 };
 
 // What the mouse does over the picture in a frame, in UI pixels of the picture
@@ -56,6 +69,39 @@ struct FViewportInput final
     bool bDraggingRight = false;
     bool bDraggingMiddle = false;
     bool bCtrl = false;
+
+    /** True while Alt is held: a left drag orbits */
+    bool bAlt = false;
+};
+
+// Where the gizmo is and which way its handles point, in the world
+struct FGizmoFrame final
+{
+    /** Its middle: the selected entity's place */
+    FVector Origin{};
+
+    /** The directions of its X, Y and Z handles, each of length 1 */
+    FVector Axes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
+
+    /** How long a handle is in the world, in centimeters, so it keeps one size on the screen */
+    float Length = 100.0f;
+};
+
+// A line of sight into the world: where it starts, and its direction, of length 1
+struct FViewRay final
+{
+    FVector Start{};
+    FVector Direction{1.0f, 0.0f, 0.0f};
+};
+
+// A mesh entity that a line of sight hit
+struct FMeshHit final
+{
+    /** The entity */
+    MEntity Entity{};
+
+    /** How far along the line, in centimeters */
+    float Distance = 0.0f;
 };
 
 // A sprite to draw: its corners on the picture, and how far it is
@@ -104,21 +150,52 @@ struct FOverlayText final
     FColor Color{};
 };
 
-// An entity's marker: a camera's shape, or a circle, larger when selected
+// How an entity's marker looks
+enum class EMarkerIcon : uint8
+{
+    Dot,    // a circle
+    Camera, // a camera's outline, in the orthographic views
+    Badge,  // a round badge with a picture inside, for cameras in perspective and for lights
+};
+
+// What a badge shows
+enum class EBadgePicture : uint8
+{
+    Camera, // a camera
+    Sun,    // a directional light
+    Sky,    // a sky light
+};
+
+// An entity's marker, larger when selected
 struct FOverlayMarker final
 {
     FVector2 Position{};
-    bool bCamera = false;
+    EMarkerIcon Icon = EMarkerIcon::Dot;
+    EBadgePicture Picture = EBadgePicture::Camera;
     bool bSelected = false;
     FColor Color{};
 };
 
-// One handle of the gizmo
-struct FGizmoHandle final
+// A shape of the gizmo on the picture, in UI pixels
+struct FGizmoShape final
 {
-    FVector2 End{};
-    FVector2 Direction{};
+    /** The part it belongs to, which the mouse takes */
+    EGizmoPart Part = EGizmoPart::None;
+
+    /** The corners: a line through them, or the edge of a filled shape */
+    TArray<FVector2> Points{};
+
+    /** Its color */
     FColor Color{};
+
+    /** The line's width in UI pixels */
+    float Width = 2.5f;
+
+    /** True to fill the shape that the corners make; it must be convex */
+    bool bFilled = false;
+
+    /** True when the line goes back to the first corner */
+    bool bClosed = false;
 };
 
 // The gizmo of the tool on the selection
@@ -126,13 +203,9 @@ struct FGizmoView final
 {
     bool bVisible = false;
     EViewportTool Tool = EViewportTool::Move;
-    FVector2 Center{};
-    float RingRadius = 0.0f;
-    FColor RingColor{};
-    float RingWidth = 2.5f;
-    TArray<FGizmoHandle> Handles{};
-    bool bCenterBox = false;
-    bool bCenterActive = false;
+
+    /** Its shapes, drawn in order */
+    TArray<FGizmoShape> Shapes{};
 };
 
 // Everything drawn over the picture while editing
@@ -242,6 +315,7 @@ enum class EViewportAction : uint8
     ToggleShow,   // Value: Grid, Sprites, Icons, CameraFrames or Bounds
     ToggleDebug,  // Value: the debug category
     SetView,      // Value: the view's number
+    SetPlaneView, // Looks at the scene's 2D plane
     TypeGroupFolder,
     GroupIntoFolder,
 };

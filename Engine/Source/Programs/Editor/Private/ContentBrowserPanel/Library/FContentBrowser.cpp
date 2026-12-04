@@ -459,6 +459,7 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
                                  : Entry.Type == EAssetType::Flipbook ? FStringView("Double-click to place it as a sprite that plays it, or drag it into the view")
                                  : Entry.Type == EAssetType::Scene ? FStringView("Double-click to open it")
                                  : Entry.Type == EAssetType::Prefab ? FStringView("Double-click to edit it in a tab of its own, or drag it into the view")
+                                 : Entry.Type == EAssetType::Mesh ? FStringView("Double-click to place it on the ground, or drag it into the view")
                                  : Entry.Type == EAssetType::Sound ? FStringView("Double-click to hear it")
                                                                    : FStringView();
         Tile.Tooltip = Hint.IsEmpty() ? Entry.SourcePath : FString::Format("{}\n{}", Entry.SourcePath, Hint);
@@ -499,7 +500,7 @@ FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Edi
         return {};
     }
     const FAssetEntry Entry = *Found;
-    if (Entry.Type == EAssetType::Texture || Entry.Type == EAssetType::Flipbook)
+    if (Entry.Type == EAssetType::Texture || Entry.Type == EAssetType::Flipbook || Entry.Type == EAssetType::Mesh)
     {
         FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
     }

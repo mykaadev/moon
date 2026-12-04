@@ -12,6 +12,7 @@
 #include "Flipbooks/Data/FFlipbook.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/MStaticMesh.h"
 #include "World/MWorld.h"
 #include "Rendering/MTexture.h"
 #include "Scenes/MSceneDocument.h"
@@ -22,6 +23,7 @@ bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
     switch (Entry.Type)
     {
     case EAssetType::Texture:
+    case EAssetType::Mesh:
         return true;
     case EAssetType::Flipbook:
         return Editor.GetApplication().GetAssets().FindFlipbook(Entry.Id) != nullptr;
@@ -49,6 +51,11 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
     if (GetSprite(Editor, Entry, Texture, Size, Flipbook))
     {
         PlaceSprite(Editor, *Texture, Local, Size, Flipbook, Parent);
+        return true;
+    }
+    if (Entry.Type == EAssetType::Mesh)
+    {
+        PlaceMesh(Editor, Entry, Local, Parent);
         return true;
     }
 
@@ -96,6 +103,14 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
             Sprite.Add<FFlipbookComponent>({.Flipbook = Flipbook->Id});
         }
         return Sprite;
+    }
+    if (Entry.Type == EAssetType::Mesh)
+    {
+        Editor.GetApplication().GetAssets().RequestMesh(Entry.Id);
+        const MEntity Mesh = World.CreateEntity(FPath::GetBaseFileName(Entry.SourcePath));
+        Mesh.Add<FTransformComponent>({});
+        Mesh.Add<FStaticMeshComponent>({.Mesh = Entry.Id});
+        return Mesh;
     }
     if (Entry.Type != EAssetType::Prefab && Entry.Type != EAssetType::Scene)
     {
@@ -172,4 +187,42 @@ void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, con
         (void)Editor.RunCommand("component.add", MCommandArguments().Set("entity", Reference).Set("component", "Flipbook"));
         (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Flipbook.Flipbook").Set("value", FString::Format("\"{}\"", Flipbook->Id.ToString())));
     }
+}
+
+void FAssetPlacement::PlaceMesh(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location, MEntity Parent)
+{
+    // Resting on the point: a loaded mesh is lifted by how far it reaches below its origin
+    MAssetManager& Assets = Editor.GetApplication().GetAssets();
+    FVector Place = Location;
+    if (const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Entry.Id); Loaded.IsValid())
+    {
+        Place.Z -= FMath::Min(Loaded->GetBoundsMin().Z, 0.0f);
+    }
+    else
+    {
+        Assets.RequestMesh(Entry.Id);
+    }
+    const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
+    if (Editor.IsPlaying())
+    {
+        // The play world keeps no history: the component goes straight on
+        const MEntity Mesh = Editor.AddEntity(Place);
+        Mesh.Get<FNameComponent>().Name = Name;
+        Mesh.Add<FStaticMeshComponent>({.Mesh = Entry.Id});
+        return;
+    }
+    const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", Name), EChangeSource::Editor);
+    MCommandArguments Arguments = MCommandArguments().Set("name", Name).Set("location", FString::Format("[{}, {}, {}]", Place.X, Place.Y, Place.Z));
+    if (Parent.IsValid())
+    {
+        Arguments.Set("parent", FWorldCommands::GetReference(Parent));
+    }
+    const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", Arguments);
+    if (!Created.IsSet())
+    {
+        return;
+    }
+    const FString Reference = FWorldCommands::GetReference(Created->Entity);
+    (void)Editor.RunCommand("component.add", MCommandArguments().Set("entity", Reference).Set("component", "StaticMesh"));
+    (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "StaticMesh.Mesh").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
 }

@@ -30,14 +30,20 @@ public: // Functions
     /** The world point at the middle of the view, on the ground */
     [[nodiscard]] static FVector GetViewCenter(const FViewportData& Data);
 
-    /** Looks from View, or chooses the tool */
-    static void SetView(FViewportData& Data, EEditorView View) { Data.View.View = View; }
+    /** Looks from View, keeping how large the world shows; or chooses the tool */
+    static void SetView(FViewportData& Data, EEditorView View) { Data.View.SwitchView(View, Data.PictureSize); }
     static void SetTool(FViewportData& Data, EViewportTool Tool) { Data.Tool = Tool; }
 
-    /** Each frame the panel draws: keeps the picture's size, and a scene that opens shows its 2D plane, top-down from above or a side view from the front */
+    /** Looks at the scene's 2D plane: from the top for a top-down scene, from the front for a side view */
+    static void SetPlaneView(FViewportData& Data, class MEditor& Editor);
+
+    /** Moves the view so the selected entities fill it */
+    static void FocusSelection(FViewportData& Data, class MEditor& Editor);
+
+    /** Each frame the panel draws: keeps the picture's size; a scene that opens with meshes shows them in perspective, any other its 2D plane, top-down from above or a side view from the front */
     static void BeginFrame(FViewportData& Data, class MEditor& Editor, FVector2 Size, float Density);
 
-    /** What the mouse did over the picture: the camera pans, orbits and zooms; a click picks, with Ctrl adding to the selection; a right click picks and keeps the spot. True when the context menu opens */
+    /** What the mouse did over the picture: in perspective the right button looks and flies with W, A, S, D, Q and E, Alt and the left button orbit, the middle button pans; orthographic views pan with the right or middle button; the wheel zooms. A click picks, with Ctrl adding to the selection; a right click picks and keeps the spot. True when the context menu opens */
     [[nodiscard]] static bool HandleInput(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bGizmo, bool bOverNavigation);
 
     /** Starts, follows and ends a drag of the gizmo; true while the mouse works the gizmo */
@@ -125,7 +131,7 @@ public: // Functions
     [[nodiscard]] static bool IsSnapping(const FViewportData& Data, int32 Snap);
     static void ToggleSnap(FViewportData& Data, int32 Snap);
 
-    /** The view mode's index, and choosing one */
+    /** The view mode's index, and choosing one: Lit, Unlit or Wireframe */
     [[nodiscard]] static int32 GetMode(const FViewportData& Data) { return static_cast<int32>(Data.Mode); }
     static void SetMode(FViewportData& Data, int32 Mode) { Data.Mode = static_cast<EViewMode>(Mode); }
 
@@ -169,7 +175,11 @@ public: // Functions
 
     /** The view's name with its menu's arrow, and how to move in it */
     [[nodiscard]] static FString GetViewLabel(const FViewportData& Data);
-    [[nodiscard]] static FStringView GetMoveHint(const FViewportData& Data);
+    [[nodiscard]] static FString GetMoveHint(const FViewportData& Data);
+
+    /** Whether the gizmo's handles follow the world's axes or the selection's own, and switching them */
+    [[nodiscard]] static bool IsLocalSpace(const FViewportData& Data) { return Data.Space == EGizmoSpace::Local; }
+    static void ToggleSpace(FViewportData& Data) { Data.Space = Data.Space == EGizmoSpace::Local ? EGizmoSpace::World : EGizmoSpace::Local; }
 
 private:
     /** True while Debug shows the still colliders or the moving bodies */

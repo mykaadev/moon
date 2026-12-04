@@ -1457,8 +1457,8 @@ void MEditor::RegisterShortcutSettings()
 
 void MEditor::RunShortcuts()
 {
-    // While Project Settings records new keys, they run nothing
-    if (ProjectSettings->IsRecordingKeys())
+    // While Project Settings records new keys, or a tool uses the keys itself, they run nothing
+    if (ProjectSettings->IsRecordingKeys() || !ShortcutBlocks.IsEmpty())
     {
         return;
     }

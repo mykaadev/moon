@@ -13,6 +13,7 @@
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "Debug/MDebugDraw.h"
+#include "ViewportPanel/Library/FViewportScene.h"
 #include "World/Data/FRenderFrame.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/MWorldRenderer.h"
@@ -224,6 +225,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         .bDraggingRight = Canvas.IsDragging(EUIMouseButton::Right),
         .bDraggingMiddle = Canvas.IsDragging(EUIMouseButton::Middle),
         .bCtrl = SUI::IsCtrlDown(),
+        .bAlt = SUI::IsAltDown(),
     };
     const bool bGizmo = FViewport::UpdateGizmo(Data, Editor, Input);
     const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bGizmo, bOverNavigation);
@@ -405,9 +407,28 @@ void SViewportPanel::DrawToolBar()
         SUI::Tooltip(Snaps[Index].Tooltip);
     }
 
+    // The gizmo's space, and the active pane's view: perspective, or one of the orthographic views
+    SUI::SameLine(10.0f);
+    if (SUI::ToolButton(FViewport::IsLocalSpace(Data) ? "Local" : "World", EUIIcon::Move, FViewport::IsLocalSpace(Data) ? EUITone::Accent : EUITone::Muted))
+    {
+        FViewport::ToggleSpace(Data);
+    }
+    SUI::Tooltip(FViewport::IsLocalSpace(Data) ? "The gizmo follows the selection's own axes; click for the world's" : "The gizmo follows the world's axes; click for the selection's own");
+    SUI::SameLine(2.0f);
+    if (SUI::Button(FViewport::GetViewLabel(Data), EUIButton::Ghost))
+    {
+        SUI::OpenPopupMenu("Viewport.ViewSwitch");
+    }
+    SUI::Tooltip("Perspective, or a view without perspective along an axis, or the scene's 2D plane");
+    if (SUI::BeginPopupMenu("Viewport.ViewSwitch"))
+    {
+        DrawMenu(FViewport::BuildViewMenu(Data));
+        SUI::EndPopupMenu();
+    }
+
     // At the end: the view modes and the Show menu
-    static constexpr FStringView ModeNames[] = {"Unlit", "Wireframe"};
-    static constexpr FStringView ModeTips[] = {"The sprites' colors", "Edges only"};
+    static constexpr FStringView ModeNames[] = {"Lit", "Unlit", "Wireframe"};
+    static constexpr FStringView ModeTips[] = {"Meshes lit by the scene's lights, or a sun and a sky when it has none", "Meshes in their base colors, without light", "Edges only"};
     const float ModesWidth = SUI::GetSegmentedWidth(ModeNames);
     const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
     SUI::SameLine();
@@ -494,10 +515,14 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas)
         }
     }
 
-    // A marker on every entity: a camera shows as a camera, the selected ones larger
+    // A marker on every entity, the selected ones larger: a light, or a camera in perspective, shows as a badge, and a camera in the orthographic views as a camera
     for (const FOverlayMarker& Marker : Overlay.Markers)
     {
-        if (Marker.bCamera)
+        if (Marker.Icon == EMarkerIcon::Badge)
+        {
+            DrawBadge(Canvas, Marker);
+        }
+        else if (Marker.Icon == EMarkerIcon::Camera)
         {
             const FVector2 Half{SUI::Scaled(8.0f), SUI::Scaled(5.5f)};
             const FVector2 Offset{SUI::Scaled(2.0f), 0.0f};
@@ -513,37 +538,65 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas)
         }
     }
 
-    // The gizmo of the tool on the selection: arrows, a ring, or boxes
-    const FGizmoView& Gizmo = Overlay.Gizmo;
-    if (Gizmo.bVisible && Gizmo.Tool == EViewportTool::Rotate)
+    // The gizmo of the tool on the selection: arrows, rings or boxes, with squares between the axes
+    if (Overlay.Gizmo.bVisible)
     {
-        Canvas.StrokeCircle(Gizmo.Center, Gizmo.RingRadius, Gizmo.RingColor, Gizmo.RingWidth);
-    }
-    else if (Gizmo.bVisible)
-    {
-        for (const FGizmoHandle& Handle : Gizmo.Handles)
+        for (const FGizmoShape& Shape : Overlay.Gizmo.Shapes)
         {
-            Canvas.Line(Gizmo.Center, Handle.End, Handle.Color, 2.5f);
-            const FVector2 Side{-Handle.Direction.Y, Handle.Direction.X};
-            if (Gizmo.Tool == EViewportTool::Move)
+            if (Shape.bFilled)
             {
-                for (float Step = 0.0f; Step <= 1.0f; Step += 0.1f)
-                {
-                    Canvas.Line(Handle.End + Side * (SUI::Scaled(5.0f) * (1.0f - Step)) + Handle.Direction * (SUI::Scaled(12.0f) * Step), Handle.End - Side * (SUI::Scaled(5.0f) * (1.0f - Step)) + Handle.Direction * (SUI::Scaled(12.0f) * Step), Handle.Color, 1.5f);
-                }
-                Canvas.Line(Handle.End, Handle.End + Handle.Direction * SUI::Scaled(12.0f), Handle.Color, 1.0f);
+                Canvas.FillConvex(Shape.Points, Shape.Color);
             }
             else
             {
-                const FVector2 Half{SUI::Scaled(5.0f), SUI::Scaled(5.0f)};
-                Canvas.FillRect(Handle.End - Half, Handle.End + Half, Handle.Color);
+                Canvas.Polyline(Shape.Points, Shape.Color, Shape.Width, Shape.bClosed);
             }
         }
-        if (Gizmo.bCenterBox)
+    }
+}
+
+void SViewportPanel::DrawBadge(const SUICanvas& Canvas, const FOverlayMarker& Marker)
+{
+    // A dark disc in a ring, the accent when selected
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FVector2 Center = Marker.Position;
+    const float Radius = SUI::Scaled(12.0f);
+    const FColor Picture = FColor::FromHex(0xC5CAD3);
+    Canvas.FillCircle(Center, Radius, FColor{12, 14, 17, 191});
+    Canvas.StrokeCircle(Center, Radius, Marker.bSelected ? Colors.Accent : FColor::FromHex(0x3A404C), Marker.bSelected ? 2.0f : 1.0f);
+    switch (Marker.Picture)
+    {
+    case EBadgePicture::Sun:
+    {
+        // A disc with eight rays
+        const FColor Sun = FColor::FromHex(0xF2CC8F);
+        Canvas.FillCircle(Center, SUI::Scaled(3.5f), Sun);
+        for (int32 Ray = 0; Ray < 8; ++Ray)
         {
-            const FVector2 Half{SUI::Scaled(6.0f), SUI::Scaled(6.0f)};
-            Canvas.FillRect(Gizmo.Center - Half, Gizmo.Center + Half, Gizmo.bCenterActive ? FColor::FromHex(0xF2CC8F) : Colors.Text);
+            const FVector2 Direction = FVector2::FromAngle(FMath::Pi * 0.25f * static_cast<float>(Ray));
+            Canvas.Line(Center + Direction * SUI::Scaled(5.5f), Center + Direction * SUI::Scaled(7.5f), Sun, 1.5f);
         }
+        break;
+    }
+    case EBadgePicture::Sky:
+    {
+        // A cloud: three round tops on a flat base
+        Canvas.FillCircle(Center + FVector2{-SUI::Scaled(3.5f), SUI::Scaled(1.0f)}, SUI::Scaled(3.0f), Picture);
+        Canvas.FillCircle(Center + FVector2{SUI::Scaled(0.5f), -SUI::Scaled(1.0f)}, SUI::Scaled(4.0f), Picture);
+        Canvas.FillCircle(Center + FVector2{SUI::Scaled(4.0f), SUI::Scaled(1.5f)}, SUI::Scaled(2.5f), Picture);
+        Canvas.FillRect(Center + FVector2{-SUI::Scaled(3.5f), SUI::Scaled(1.0f)}, Center + FVector2{SUI::Scaled(4.0f), SUI::Scaled(4.0f)}, Picture);
+        break;
+    }
+    case EBadgePicture::Camera:
+    {
+        // A body with a lens in front
+        const FVector2 BodyMin = Center + FVector2{-SUI::Scaled(6.0f), -SUI::Scaled(3.5f)};
+        const FVector2 BodyMax = Center + FVector2{SUI::Scaled(2.0f), SUI::Scaled(3.5f)};
+        Canvas.StrokeRect(BodyMin, BodyMax, Picture, 1.5f, SUI::Scaled(1.5f));
+        const FVector2 Lens[] = {Center + FVector2{SUI::Scaled(2.0f), 0.0f}, Center + FVector2{SUI::Scaled(6.5f), -SUI::Scaled(3.0f)}, Center + FVector2{SUI::Scaled(6.5f), SUI::Scaled(3.0f)}};
+        Canvas.FillConvex(Lens, Picture);
+        break;
+    }
     }
 }
 
@@ -700,6 +753,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
             }
         }
     }
+    RenderMeshes(Renderer, *Picture);
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }) : TArray<FSpriteQuad>();
 
     // What a dragged asset would place, faded, over the world
@@ -729,4 +783,37 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         Renderer.DrawTriangles(Quad.Texture, Vertices, Indices);
     }
     Renderer.SetRenderTarget(nullptr);
+}
+
+void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture)
+{
+    // The shown world's meshes, and the drop preview's on the pane it is over
+    MWorld& World = Editor.GetShownWorld();
+    TArray<FRenderMesh> Meshes = FViewportScene::GatherMeshes(Editor, World, true);
+    if (Data.DropPreview.IsValid() && Data.DropPreviewPane == Data.CurrentPane)
+    {
+        Data.DropPreview->RefreshTransforms();
+        Meshes.Append(FViewportScene::GatherMeshes(Editor, *Data.DropPreview, false));
+    }
+    if (Meshes.IsEmpty())
+    {
+        return;
+    }
+
+    // Wireframe: the triangles' edges as lines over the grid
+    if (Data.Mode == EViewMode::Wireframe)
+    {
+        for (const FGridLine& Line : FViewportScene::GetWireframe(Data, Editor, Meshes, FColor::FromHex(0x9AA3B2)))
+        {
+            Renderer.DrawLine(Line.From, Line.To, Line.Color, 1.0f);
+        }
+        return;
+    }
+
+    // A new pass, so the scene draws over the grid; the sprites then draw over the scene
+    Renderer.SetRenderTarget(&Picture);
+    FRenderFrame Frame;
+    Frame.Scene = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, Data.Mode);
+    Frame.Meshes = MoveTemp(Meshes);
+    WorldRenderer->DrawMeshes(Frame, Renderer);
 }

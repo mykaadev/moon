@@ -318,6 +318,9 @@ public: // Functions
     /** True while Shift is held, such as for a click that selects a range */
     [[nodiscard]] static bool IsShiftDown();
 
+    /** True while Alt is held, such as for a drag that orbits a view */
+    [[nodiscard]] static bool IsAltDown();
+
     /** True while the UI keeps the keyboard; false while keys go to the program, such as a game in a panel that passes keys */
     [[nodiscard]] static bool WantsKeyboard();
 

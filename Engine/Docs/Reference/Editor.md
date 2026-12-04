@@ -18,7 +18,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 
 | Panel | Shows |
 | --- | --- |
-| **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **Unlit** or **Wireframe**, **Show** for the grid and debug drawings, up to four panes |
+| **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, **Lit**, **Unlit** or **Wireframe**, **Show** for the grid and debug drawings, up to four panes |
 | **Outliner** | the entities as a tree, with folders, search and filters |
 | **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
@@ -32,6 +32,27 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 A blue dot at a row's left edge marks an unsaved entity or a changed value. **Window** reopens closed panels and switches layouts. Files changed by other programs reload by themselves.
 
 Prefabs open in tabs of their own above the viewport, each with its own world and undo history; **Simulate** in the tab's strip runs the prefab alone. See [Scenes and Prefabs](ScenesAndPrefabs.md).
+
+## The viewport in 3D
+
+A 2D scene is a 3D scene seen from above, or from the front for a side view. The view button in the bar, or the label beside the axes at the bottom left, switches between **Perspective**, the flat views along each axis, and **2D Plane**; a click on an axis ball looks along it. A scene with meshes opens in perspective; any other opens on its 2D plane.
+
+![A scene of meshes in perspective: the sun's badge and the camera's frustum, the move gizmo on a crate](../Images/Reference-Editor3D.png)
+
+| In perspective | Does |
+| --- | --- |
+| right button held, W A S D, Q E | look around and fly; Shift flies faster, the wheel sets the speed |
+| Alt and left drag | orbit around the point looked at |
+| middle drag, wheel | pan, move toward the point looked at |
+| F | frame the selection |
+
+The flat views keep the 2D controls: right or middle drag pans, the wheel zooms.
+
+Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the edges. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
+
+The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. Snaps and undo work as in 2D: one drag is one step in the history.
+
+Double-click a mesh in the Content Browser to place it on the ground at the middle of the view, or drag it to where it should stand. **Place Here** in the right-click menu adds a Directional Light or a Sky Light.
 
 ## Commands and undo
 
