@@ -14,14 +14,13 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     Frame.Plane = Plane;
 
     // The active camera with the highest priority
-    int32 BestPriority = 0;
-    World.Each<FCameraComponent, FTransformComponent>([&Frame, &BestPriority, Alpha, Plane](MEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
+    if (const MEntity ViewCamera = World.FindViewCamera(); ViewCamera.IsValid())
     {
-        if (Camera.bActive && (!Frame.Camera.bValid || Camera.Priority > BestPriority))
+        const FCameraComponent& Camera = ViewCamera.Get<FCameraComponent>();
+        const FTransformComponent& Transform = ViewCamera.Get<FTransformComponent>();
         {
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
             Frame.Camera = {.bValid = true, .Center = Plane.ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
-            BestPriority = Camera.Priority;
             FSceneView& View = Frame.Scene;
             View.Eye = Blended.Location;
             View.Rotation = Blended.Rotation;
@@ -37,7 +36,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
             View.AdaptationSpeed = Camera.AdaptationSpeed;
             View.Tonemapper = Camera.Tonemapper;
         }
-    });
+    }
 
     // The brightest sun, and the sky lights added together
     float BrightestSun = -1.0f;

@@ -52,6 +52,9 @@ public: // Functions
     /** Runs after its values are set from outside its code, also while it is only edited: keep them in range and work out what follows from them */
     virtual void OnValidate() {}
 
+    /** Runs when the world's origin moved by Offset: every location in it is now Offset less, so a location the behavior keeps moves too */
+    virtual void OnOriginShifted([[maybe_unused]] const FVector& Offset) {}
+
     /** The entity it is on */
     [[nodiscard]] MEntity GetEntity() const { return Entity; }
 

@@ -88,6 +88,21 @@ public: // Functions
     /** Takes one frame of real time, in the same order, without moving the previous transforms. The application calls it */
     void Update(float DeltaTime);
 
+    /** The active camera with the highest priority, or an invalid handle */
+    [[nodiscard]] MEntity FindViewCamera();
+
+    /** Where the world's (0, 0, 0) is, in the universe. Locations stay small, and precise, near the origin */
+    [[nodiscard]] const FDoubleVector& GetOrigin() const { return Origin; }
+
+    /** Location, in the world, as a location in the universe */
+    [[nodiscard]] FDoubleVector ToUniverse(const FVector& Location) const { return Origin + FDoubleVector::From(Location); }
+
+    /** Location, in the universe, as a location in the world */
+    [[nodiscard]] FVector FromUniverse(const FDoubleVector& Location) const { return (Location - Origin).ToVector(); }
+
+    /** Moves the world's origin by Offset: every entity without a parent moves by -Offset, so nothing moves in the universe; subsystems and behaviors hear of it. Not inside Each */
+    void ShiftOrigin(const FVector& Offset);
+
 private:
     // Handles reach the storage
     friend class MEntity;
@@ -118,6 +133,9 @@ private:
 
     /** Destroys the entities queued for destruction */
     void ApplyPendingDestroys();
+
+    /** Moves the origin to the view camera when the scene's settings ask for it and the camera went farther than their distance */
+    void KeepOriginNearCamera();
 
     /** Destroys Entity and its children now */
     void DestroyNow(MEntity Entity);
@@ -161,6 +179,9 @@ private: // Variables
 
     /** Entities to destroy at the end of the step */
     TArray<MEntity> PendingDestroys;
+
+    /** Where the world's (0, 0, 0) is, in the universe */
+    FDoubleVector Origin;
 
     /** True during FixedUpdate and Update, when destruction waits */
     bool bStepping = false;

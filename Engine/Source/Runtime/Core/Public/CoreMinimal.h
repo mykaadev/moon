@@ -38,4 +38,5 @@
 #include "Math/FRotator.h"
 #include "Math/FTransform.h"
 #include "Math/FVector.h"
+#include "Math/FDoubleVector.h"
 #include "Math/FVector2.h"

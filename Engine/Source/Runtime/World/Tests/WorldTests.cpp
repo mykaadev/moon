@@ -536,3 +536,55 @@ TEST_CASE("An event reaches behaviors that are on, and forgets the ones that are
     Event.Remove(Second);
     CHECK(Event.IsEmpty());
 }
+
+// Keeps the last origin shift it heard of
+class MOriginListener final : public MSubsystem
+{
+public:
+    /** The last shift */
+    FVector Heard;
+
+    /** Keeps Offset */
+    void OnOriginShifted(MWorld&, const FVector& Offset) override { Heard = Offset; }
+};
+
+TEST_CASE("Moving the origin moves every top entity the other way, keeps children with their parents, and tells subsystems")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MOriginListener& Listener = World->AddSubsystem<MOriginListener>(ETickGroup::PrePhysics);
+    MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FTransformComponent>().Local.Location = {100000.0f, 0.0f, 0.0f};
+    MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    Child.SetParent(Parent);
+    World->FixedUpdate(1.0f / 60.0f);
+
+    World->ShiftOrigin({100000.0f, 0.0f, 0.0f});
+    CHECK(World->GetOrigin() == FDoubleVector{100000.0, 0.0, 0.0});
+    CHECK(Parent.Get<FTransformComponent>().Local.Location.Equals(FVector::Zero()));
+    CHECK(Child.Get<FTransformComponent>().Local.Location.Equals({10.0f, 0.0f, 0.0f}));
+    CHECK(Child.Get<FTransformComponent>().World.Location.Equals({10.0f, 0.0f, 0.0f}));
+    CHECK(Child.Get<FTransformComponent>().PreviousWorld.Location.Equals({10.0f, 0.0f, 0.0f}));
+    CHECK(Listener.Heard.Equals({100000.0f, 0.0f, 0.0f}));
+    CHECK(World->ToUniverse(FVector::Zero()) == FDoubleVector{100000.0, 0.0, 0.0});
+    CHECK(World->FromUniverse({100010.0, 0.0, 0.0}).Equals({10.0f, 0.0f, 0.0f}));
+}
+
+TEST_CASE("With a shift distance set, the origin follows the view camera in whole meters")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MEntity Settings = World->CreateEntity("Settings");
+    Settings.Add<FSceneSettingsComponent>().OriginShiftDistance = 1000.0f;
+    MEntity Camera = World->CreateEntity("Camera");
+    Camera.Add<FTransformComponent>().Local.Location = {500.0f, 0.0f, 0.0f};
+    Camera.Add<FCameraComponent>();
+    World->FixedUpdate(1.0f / 60.0f);
+    World->Update(1.0f / 60.0f);
+    CHECK(World->GetOrigin() == FDoubleVector{});
+
+    Camera.Get<FTransformComponent>().Local.Location = {2040.0f, -1260.0f, 0.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+    World->Update(1.0f / 60.0f);
+    CHECK(World->GetOrigin() == FDoubleVector{2000.0, -1300.0, 0.0});
+    CHECK(Camera.Get<FTransformComponent>().World.Location.Equals({40.0f, 40.0f, 0.0f}));
+}

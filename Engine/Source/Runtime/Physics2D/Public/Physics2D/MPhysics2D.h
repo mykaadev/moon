@@ -36,6 +36,9 @@ public: // Functions
     /** Takes what gameplay changed, steps the bodies, and writes where they ended up */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
 
+    /** Moves every body with the world's origin, keeping its velocity and contacts */
+    void OnOriginShifted(MWorld& World, const FVector& Offset) override;
+
     /** The pairs that began to touch in the last step: two bodies, or a sensor and a body that went into it */
     [[nodiscard]] TArrayView<const FContact2D> GetContacts() const { return Contacts; }
 

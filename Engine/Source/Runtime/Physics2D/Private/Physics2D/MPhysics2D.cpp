@@ -97,6 +97,16 @@ MPhysics2D::~MPhysics2D()
     b2DestroyWorld(b2LoadWorldId(WorldId));
 }
 
+void MPhysics2D::OnOriginShifted(MWorld& World, const FVector& Offset)
+{
+    const FScenePlane ScenePlane = FScenePlane::Of(World);
+    for (FBody& Body : Bodies)
+    {
+        Body.Transform.Location -= Offset;
+        b2Body_SetTransform(b2LoadBodyId(Body.BodyId), FBox2D::GetPosition(ScenePlane, Body.Transform), FBox2D::GetRotation(ScenePlane, Body.Transform));
+    }
+}
+
 void MPhysics2D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World);

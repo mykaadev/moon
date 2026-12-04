@@ -26,6 +26,9 @@ public: // Functions
 
     /** Runs once for each frame of World, with real time */
     virtual void OnUpdate([[maybe_unused]] class MWorld& World, [[maybe_unused]] float DeltaTime) {}
+
+    /** Runs when World's origin moved by Offset: every location in it is now Offset less */
+    virtual void OnOriginShifted([[maybe_unused]] class MWorld& World, [[maybe_unused]] const FVector& Offset) {}
 };
 
 // A key unique to each subsystem type: the address of a constant that each type has its own of

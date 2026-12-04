@@ -1,6 +1,7 @@
 #include "World/MWorld.h"
 
 #include "Components/Data/Components.h"
+#include "Scenes/Library/FScene.h"
 
 // MEntity keeps its handle as a number, so its header needs no storage types; the number of no entity must match the storage's
 static_assert(static_cast<uint32>(entt::entity(entt::null)) == 0xFFFFFFFFu);
@@ -359,6 +360,7 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
 
 void MWorld::Update(float DeltaTime)
 {
+    KeepOriginNearCamera();
     bStepping = true;
     StartNew();
     RunGroup(ETickGroup::PrePhysics, false, DeltaTime);
@@ -368,6 +370,79 @@ void MWorld::Update(float DeltaTime)
     RunGroup(ETickGroup::Late, false, DeltaTime);
     bStepping = false;
     ApplyPendingDestroys();
+}
+
+MEntity MWorld::FindViewCamera()
+{
+    MEntity Best;
+    int32 BestPriority = 0;
+    Each<FCameraComponent, FTransformComponent>([&Best, &BestPriority](MEntity Entity, const FCameraComponent& Camera, const FTransformComponent&)
+    {
+        if (Camera.bActive && Entity.IsActive() && (!Best.IsValid() || Camera.Priority > BestPriority))
+        {
+            Best = Entity;
+            BestPriority = Camera.Priority;
+        }
+    });
+    return Best;
+}
+
+void MWorld::ShiftOrigin(const FVector& Offset)
+{
+    ENGINE_CHECKF(IterationDepth == 0, "The origin cannot move inside Each.");
+    if (Offset == FVector::Zero())
+    {
+        return;
+    }
+    Origin += FDoubleVector::From(Offset);
+
+    // Children move with their parents, so only the entities at the top move
+    for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
+    {
+        if (!MEntity(this, static_cast<uint32>(Handle)).GetParent().IsValid())
+        {
+            Transform.Local.Location -= Offset;
+        }
+        Transform.World.Location -= Offset;
+        Transform.PreviousWorld.Location -= Offset;
+    }
+    TArray<FSubsystemEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Subsystems};
+    for (TArray<FSubsystemEntry>* const List : Lists)
+    {
+        for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
+        {
+            (*List)[Index].Subsystem->OnOriginShifted(*this, Offset);
+        }
+    }
+    for (MBehavior* const Behavior : Scheduled)
+    {
+        if (!Behavior->bRemoved)
+        {
+            Behavior->OnOriginShifted(Offset);
+        }
+    }
+}
+
+void MWorld::KeepOriginNearCamera()
+{
+    const MEntity Settings = FScene::FindSettings(*this);
+    const FSceneSettingsComponent* const Scene = Settings.IsValid() ? Settings.Find<FSceneSettingsComponent>() : nullptr;
+    if (Scene == nullptr || Scene->OriginShiftDistance <= 0.0f)
+    {
+        return;
+    }
+    const MEntity Camera = FindViewCamera();
+    if (!Camera.IsValid())
+    {
+        return;
+    }
+
+    // To the camera, in whole meters, so locations keep round numbers
+    const FVector Location = Camera.Get<FTransformComponent>().World.Location;
+    if (Location.Length() > Scene->OriginShiftDistance)
+    {
+        ShiftOrigin({FMath::Round(Location.X / 100.0f) * 100.0f, FMath::Round(Location.Y / 100.0f) * 100.0f, FMath::Round(Location.Z / 100.0f) * 100.0f});
+    }
 }
 
 void MWorld::StartNew()

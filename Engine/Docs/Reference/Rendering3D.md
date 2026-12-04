@@ -37,6 +37,15 @@ The **Tonemapper** turns light into display colors: **AgX** fades bright colors 
 
 A camera with **Projection** `Perspective` sees meshes in perspective from its location along its forward axis, with its **Field Of View** and **Near Clip**; `Orthographic` keeps its **View Size**.
 
+## Large worlds
+
+Floats keep a location to the millimeter only within about 100 km of the origin. Two things keep far places sharp:
+
+- Drawing is relative to the camera: the GPU only sees small distances, so what is near the camera never shakes, wherever it is.
+- The world's origin can move. Set **Origin Shift Distance** in the **World Settings** (in centimeters): when the view camera goes farther than that, the origin moves to it, every entity moves the other way, and nothing changes on screen.
+
+`World.GetOrigin()` gives where the origin is, in double precision (`FDoubleVector`); `ToUniverse` and `FromUniverse` turn locations into lasting ones and back. A subsystem or behavior that keeps locations of its own moves them in `OnOriginShifted`; 2D physics does this already.
+
 ## Next
 
 [Rendering](Rendering.md) covers sprites, cameras and debug drawing.
