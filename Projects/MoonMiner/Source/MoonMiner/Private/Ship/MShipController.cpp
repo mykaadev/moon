@@ -26,6 +26,7 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
     if (Run == nullptr || !Run->IsActive())
     {
         bThrusting = false;
+        Turning = 0.0f;
         if (Sounds != nullptr)
         {
             Sounds->SetLooping(ThrustLoop, ThrustSound, false);
@@ -39,7 +40,8 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
 
     // The physics moves the ship, and bounces it off the walls and the rocks
     FBody2DComponent& Body = GetEntity().Get<FBody2DComponent>();
-    Body.AngularVelocity = FMath::Clamp(Controls.Turn, -1.0f, 1.0f) * TurnRate;
+    Turning = FMath::Clamp(Controls.Turn, -1.0f, 1.0f);
+    Body.AngularVelocity = Turning * TurnRate;
     bThrusting = Controls.bThrust;
     if (Sounds != nullptr)
     {

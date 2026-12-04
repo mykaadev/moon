@@ -25,6 +25,9 @@ public: // Functions
     /** True while the engine fires */
     [[nodiscard]] bool IsThrusting() const { return bThrusting; }
 
+    /** How the ship turns now: 1 left, -1 right, 0 straight */
+    [[nodiscard]] float GetTurning() const { return Turning; }
+
 public: // Variables
     /** What the ship is asked to do in the next step */
     MPROPERTY(VisibleAnywhere)
@@ -80,6 +83,9 @@ private: // Variables
 
     /** True while the engine fires */
     bool bThrusting = false;
+
+    /** How the ship turns now, from -1 to 1 */
+    float Turning = 0.0f;
 
     /** The world's sounds, or null in a world without them */
     class MSoundPlayer* Sounds = nullptr;

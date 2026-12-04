@@ -17,7 +17,6 @@
 | Source control status in the editor | the branch shows in the status bar | a git status reader |
 | Keyboard focus order per panel | scale and contrast are done | a focus order in the UI layer |
 | Node graph widget | no material or behavior graph yet | 3D materials |
-| Cheat commands that change game state | cheats are settings for now | console commands per game |
 | Agent activity in the viewport | no MCP adapter yet | the MCP adapter |
 | Ray and shape queries, joints, collision layers | Moon Miner needs none | — |
 | A limit on playing sounds, the quietest dropped, and a benchmark with thousands of sounds | Moon Miner plays a few sounds at once | a game with many sound sources |

@@ -10,11 +10,11 @@ Game first: the engine grows out of Moon Miner, and Moon Miner grows until it us
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1.1 | Toolchain, window, input, logging, math, engine-owned core types | ➖ | ✅ | ➖ | ✅ | ✅ | ✅ |
 | 1.2 | Standalone engine, game projects, templates, the Launcher | 1.1 | ✅ | ➖ | ✅ | ✅ | ✅ |
-| 1.3 | UI layer on ImGui: style, widgets, docking, saved layouts | 1.1 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| 1.3 | UI layer on ImGui: style, widgets, docking, saved layouts | 1.1 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 1.4 | World: entities, components, behaviors, subsystems, tick groups | 1.1 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 1.5 | Input actions, settings in layers, the console | 1.1 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 1.6 | Reflection (`MPROPERTY`), TOML, scenes with one file per object | 1.4 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 1.7 | Commands, undo, the palette, `<Project>CLI` | 1.6 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| 1.7 | Commands, undo, the palette, `<Project>CLI` | 1.6 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 1.8 | Prefabs: instances, overrides, nesting, scenes in scenes | 1.6 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 1.9 | The editor: viewport, Outliner, Details, Content Browser, Play | 1.7 | ➖ | ✅ | ✅ | ✅ | ✅ |
 | 1.10 | 2D physics on Box2D, audio, flipbooks, game UI from data, tweens | 1.4 | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -27,11 +27,11 @@ Game first: the engine grows out of Moon Miner, and Moon Miner grows until it us
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2.1 | Behaviors on entities, with their life | 1.6 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 2.2 | Behavior blocks in Details: Enabled in the header, components first, Behaviors in **Add** | 2.1 | ➖ | ✅ | ➖ | ✅ | ✅ |
-| 2.3 | `OnValidate` | 2.1 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| 2.3 | `OnValidate` | 2.1 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 2.4 | Subsystem settings in World and Project Settings | 1.6 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 2.5 | Behaviors read input | 1.5 | ✅ | ➖ | ✅ | ✅ | ✅ |
 | 2.6 | Touch events on bodies, unbound automatically | 1.10 | ✅ | ➖ | ✅ | ✅ | ✅ |
-| 2.7 | References to behaviors; two of one type on an entity | 2.1 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| 2.7 | References to behaviors; two of one type on an entity | 2.1 | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ### Phase 3: Moon Miner on behaviors
 
@@ -54,12 +54,12 @@ Game first: the engine grows out of Moon Miner, and Moon Miner grows until it us
 | 4.6 | Game UI on the UI layer: scaling, mouse | 1.3 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 4.7 | Flipbooks play while editing; prefab Simulate; fake view modes removed | 1.8 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | 4.8 | Save games in slots; Moon Miner's best score | 1.6 | ✅ | ➖ | ✅ | ✅ | ✅ |
-| 4.9 | Insights viewer: sessions, channels, live link, counters, log | 1.12 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| 4.9 | Insights viewer: sessions, channels, live link, counters, log | 1.12 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 4.10 | Drag preview: the dragged asset shows in the view under the mouse | 1.9 | ➖ | ✅ | ➖ | ✅ | ✅ |
 | 4.11 | Build gaps: `Build.bat --target`, third-party headers as `SYSTEM`, reconfigure after a move | 1.2 | ✅ | ➖ | ➖ | ➖ | ✅ |
 | 4.12 | Debug text in the world, timed shapes | 1.12 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 4.13 | Benchmark mode: thousands of rocks and debris in Moon Miner, scripted, measured, from the command line | 4.12 | ✅ | ➖ | ✅ | ✅ | ✅ |
-| 4.14 | Exit check: every engine feature has a use in Moon Miner | 4.13 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 4.14 | Exit check: every engine feature has a use in Moon Miner | 4.13 | ➖ | ➖ | ✅ | ✅ | ✅ |
 
 ### Phase 5: 3D renderer and 3D physics
 

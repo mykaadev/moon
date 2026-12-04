@@ -202,6 +202,9 @@ private: // Variables
     /** Seconds since the game started, for blinking and pulsing */
     float ElapsedTime = 0.0f;
 
+    /** The console cheat that puts ore in the hold */
+    static constexpr FStringView GiveOreCommand = "give ore";
+
     /** The most rocks or debris -Rocks and -Debris make */
     static constexpr int64 MaxFieldCount = 100000;
 

@@ -19,3 +19,19 @@ OreSound.Sound = "7cf30aca-1fd7-402f-952a-d00d072d3449"
 [Components.ShipController]
 ThrustSound.Sound = "7db21833-9414-49ef-ae64-1a04fc4d1287"
 BumpSound.Sound = "4d8acaa1-e299-4ee4-916c-b6b88006d3e9"
+
+[Components.ThrusterFlame]
+Controller = "d8438bea-5061-4a09-9e3c-1c400abfc190"
+Flame = "Look/Flame"
+
+[Components.ThrusterFlame-2]
+Controller = "d8438bea-5061-4a09-9e3c-1c400abfc190"
+Flame = "Look/LeftPuff"
+FiresWhen = "TurnRight"
+Linger = 0.12
+
+[Components.ThrusterFlame-3]
+Controller = "d8438bea-5061-4a09-9e3c-1c400abfc190"
+Flame = "Look/RightPuff"
+FiresWhen = "TurnLeft"
+Linger = 0.12

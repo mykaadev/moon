@@ -2,7 +2,7 @@
 
 Each project has its own editor, `<Project>Editor`, built from the same gameplay code as the game. It opens the project's scenes, edits entities, components and behaviors, lists the assets, and plays the game inside its viewport. Every change is a command, so every change can be undone.
 
-![The editor playing Moon Miner, with the ship selected](../Images/Reference-Editor.png)
+![The editor playing Moon Miner: the Outliner lists the play world, and the game's own Moon Miner panel shows the run](../Images/Reference-Editor.png)
 
 ## Two worlds
 

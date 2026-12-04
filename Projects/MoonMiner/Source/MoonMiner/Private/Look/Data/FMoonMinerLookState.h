@@ -32,10 +32,7 @@ struct FMoonMinerLookState final
     /** The camera's entity */
     MEntity Camera{};
 
-    /** The ship's flame, a child of the ship */
-    MEntity Flame{};
-
-    /** The ship's look, a child of the ship that holds its sprite and the flame */
+    /** The ship's look, a child of the ship that holds its sprite and its flames */
     MEntity ShipLook{};
 
     /** True while the camera follows the ship; false keeps it on the base */
@@ -43,9 +40,6 @@ struct FMoonMinerLookState final
 
     /** True while the ship shows */
     bool bShowShip = false;
-
-    /** True while the flame may burn */
-    bool bShowFlame = false;
 
     /** How much of the world fits on the short side of the screen, in centimeters */
     float ViewSize = 3200.0f;

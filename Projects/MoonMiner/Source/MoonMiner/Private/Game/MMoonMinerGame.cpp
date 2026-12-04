@@ -120,6 +120,24 @@ void MMoonMinerGame::OnStart(MApplication& Application)
         Debug->AddCategory({.Name = FString(MMiningRun::DebrisHitsCategory), .Label = "Debris Hits", .Group = "Moon Miner", .Color = FColor::FromHex(0xE06C75)});
     }
 #endif
+    // A cheat for trying the base and the score: ore in the hold at once
+    Application.GetConsole().RegisterCommand({
+        .Name = FString(GiveOreCommand),
+        .Arguments = "<count>",
+        .Description = "Put ore in the ship's hold",
+        .bCheat = true,
+        .Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
+        {
+            const TOptional<int64> Count = Arguments.IsEmpty() ? TOptional<int64>() : Arguments[0].View().ToInt64();
+            if (!Count.IsSet() || Count.GetValue() <= 0 || !Run->IsActive())
+            {
+                Console.Print("give ore takes a count above 0, during a run.", EConsoleTone::Error);
+                return;
+            }
+            Run->AddCarriedOre(static_cast<int32>(FMath::Min(Count.GetValue(), int64{1000})));
+            Console.Print(FString::Format("The hold has {} ore.", Run->GetCarriedOre()));
+        },
+    });
     FLog::Info(LogMoonMiner, "Started. Press Enter to play, Escape to quit.");
 }
 
@@ -233,10 +251,9 @@ void MMoonMinerGame::OnDrawUI(SUIPainter& Painter)
 
 void MMoonMinerGame::OnShutdown(MApplication& Application)
 {
+    Application.GetConsole().UnregisterCommand(GiveOreCommand);
 #if !ENGINE_BUILD_SHIPPING
     Application.GetUI().GetPanels().Unregister("MoonMiner.Run");
-#else
-    (void)Application;
 #endif
 }
 
@@ -295,7 +312,6 @@ void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
     State = NewState;
     Look.bFollowShip = State != EMoonMinerState::Title;
     Look.bShowShip = State != EMoonMinerState::Title;
-    Look.bShowFlame = State == EMoonMinerState::Playing;
     Look.ViewSize = State == EMoonMinerState::Title ? View.TitleViewSize : View.FlyingViewSize;
     if (State == EMoonMinerState::Playing)
     {
@@ -323,7 +339,6 @@ void MMoonMinerGame::ResetRun(uint64 Seed)
         Ship.Local.Location = Plane.FromPlane(ShipStart.GetValue(), Plane.GetDepth(Ship.Local.Location));
     }
     Look.ShipLook = Run->GetState().Ship.FindChild("Look");
-    Look.Flame = Look.ShipLook.FindChild("Flame");
     Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;
     Look.bCameraJump = true;
 }

@@ -22,7 +22,7 @@ Or open **MoonMiner** in the Launcher.
 | Space, left mouse button, or F held a moment | West (X) | mine the rock in range |
 | Enter | Start or South (A) | start, or play again |
 | F1 | | developer overlay: menu bar, the Moon Miner panel, Stats, Output Log, Insights and Input (not in Shipping builds) |
-| ` | | the console (not in Shipping builds); `show colliders` draws the collision circles |
+| ` | | the console (not in Shipping builds); `show colliders` draws the collision circles, `give ore 20` fills the hold |
 | Escape | Back | quit |
 
 Tips: the arrow at the screen edge points home. Rocks far from the base hold more ore. Ore in the ship is lost when the run ends; only banked ore counts.
@@ -54,7 +54,7 @@ Projects/MoonMiner/Binaries/Development/MoonMiner -Benchmark=30 -Rocks=5000 -Deb
 | Folder | Holds |
 | --- | --- |
 | `Run/` | `MMiningRun`, the run as a world subsystem, and `FMiningRules`: start, score, oxygen, the end |
-| `Ship/`, `Rocks/`, `Debris/`, `Base/` | the behaviors on each kind of entity: `MShipController`, `MMiningLaser`, `MRock`, `MDebris`, `MBase` |
+| `Ship/`, `Rocks/`, `Debris/`, `Base/` | the behaviors on each kind of entity: `MShipController`, `MMiningLaser`, three `MThrusterFlame`s on the ship, `MRock`, `MDebris`, `MBase` |
 | `Look/` | the HUD and the screens |
 | `Records/` | the best score, kept in a save game |
 | `Autopilot/` | `FMiningAutopilot`: flies the ship for automated runs and tests |

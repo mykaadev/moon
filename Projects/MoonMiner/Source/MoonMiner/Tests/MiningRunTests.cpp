@@ -1,5 +1,6 @@
 #include "Assets/MAssetRegistry.h"
 #include "Autopilot/Library/FMiningAutopilot.h"
+#include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FMoonMinerTypes.h"
 #include "FileSystem/Library/FPath.h"
@@ -153,6 +154,46 @@ TEST_CASE("The infinite oxygen cheat is a setting that the rules read in play")
     Settings.Get<FMiningRunSettings>().bInfiniteOxygen = false;
     StepFor(Test, FShipControls(), 2.0f);
     CHECK(Run.GetOxygen() < Before);
+}
+
+TEST_CASE("The ship's three thruster flames show while it thrusts and turns, and a side puff lingers")
+{
+    FTestRun Test;
+    MMiningRun& Run = *Test.Run;
+    REQUIRE(Run.Reset(1).IsOk());
+    const MEntity Look = Run.GetState().Ship.FindChild("Look");
+    const MEntity Flame = Look.FindChild("Flame");
+    const MEntity LeftPuff = Look.FindChild("LeftPuff");
+    const MEntity RightPuff = Look.FindChild("RightPuff");
+    REQUIRE(Flame.IsValid());
+    REQUIRE(LeftPuff.IsValid());
+    REQUIRE(RightPuff.IsValid());
+    const auto IsShown = [](MEntity Entity)
+    {
+        return Entity.Get<FSpriteComponent>().bVisible;
+    };
+
+    Test.Step({.bThrust = true});
+    Test.World->Update(StepTime);
+    CHECK(IsShown(Flame));
+    CHECK_FALSE(IsShown(LeftPuff));
+    CHECK_FALSE(IsShown(RightPuff));
+
+    // Turning left fires the right side; the puff stays a moment after
+    Test.Step({.Turn = 1.0f});
+    Test.World->Update(StepTime);
+    CHECK_FALSE(IsShown(Flame));
+    CHECK(IsShown(RightPuff));
+    CHECK_FALSE(IsShown(LeftPuff));
+    Test.Step(FShipControls());
+    Test.World->Update(0.05f);
+    CHECK(IsShown(RightPuff));
+    Test.World->Update(0.1f);
+    CHECK_FALSE(IsShown(RightPuff));
+
+    Test.Step({.Turn = -1.0f});
+    Test.World->Update(StepTime);
+    CHECK(IsShown(LeftPuff));
 }
 
 TEST_CASE("Oxygen running out ends the run")

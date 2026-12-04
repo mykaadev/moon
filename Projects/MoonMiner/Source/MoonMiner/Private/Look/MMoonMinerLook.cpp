@@ -26,7 +26,6 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     Look.Camera.Get<FCameraComponent>().ViewSize = Look.ViewSize * (Look.bFollowShip && !Look.SpeedZoom.Keys.IsEmpty() ? Look.SpeedZoom.Evaluate(Ship.Velocity.Length()) : 1.0f);
 
     Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;
-    Look.Flame.Get<FSpriteComponent>().bVisible = Look.bShowFlame && Ship.bThrusting;
 
     // The crystal shrinks as the rock runs out of ore, and stays upright while the rock spins
     const FQuat Upright = Plane.FromPlaneAngle(0.0f);
