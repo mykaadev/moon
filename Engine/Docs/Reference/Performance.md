@@ -68,6 +68,10 @@ Measured on an RTX 4060 at 1280x720, Development build:
 | --- | --- | --- |
 | **Shipping builds leave the developer tools out**: the console, debug drawing and Insights' capture | smaller, faster games | anything that needs a console command cannot be tested in Shipping |
 
+## Seeing them
+
+Each technique gets a view that shows it at work, in the viewport's view menu beside **Lit**, **Unlit** and **Wireframe**, and as a `show` command in a game. Today there are **Wireframe**, the physics' debug shapes and the light views (`show exposure`, `show probe`); views of draws, culling, levels of detail, mip levels, cascades and cached shadows come with the work that is under way.
+
 ## Next
 
 [Profiling](Profiling.md) shows where a frame's time goes. [Rendering in 3D](Rendering3D.md) explains the settings above.
