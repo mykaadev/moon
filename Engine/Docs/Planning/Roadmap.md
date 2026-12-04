@@ -78,6 +78,45 @@ The engine draws and simulates in 3D, for thousands of things at once and at the
 | 5.9 | Shadows from the sun over long distances, bloom | 5.5 | ✅ | ➖ | ➖ | ✅ | ✅ |
 | 5.10 | Tools to test light: false-color exposure, a brightness probe in nits and EV, a reference scene, golden-image tests | 5.3 | ✅ | ✅ | ➖ | ✅ | ✅ |
 
+### Before Phase 6: the reviews
+
+Everything the teams who built Phase 5 and Outpost asked for in their [reviews](Reviews/README.md), done before Atmosphere. Each field has its own engineer; contrarian reviewers argue over every design and every change, for simplicity first. Wave 1 lays foundations, wave 2 builds on them, wave 3 rebuilds Outpost on the result, wave 4 documents everything.
+
+| # | Feature | Wave | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R.1 | Change tracking in the world: changed components are known, so physics and rendering stop comparing copies every step | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.2 | Reflection: lists of structs, edit conditions, units; a warning when a scene file names a field that does not exist | 1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.3 | Typed game settings in an asset that the project names | 1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.4 | Modules register their own components, debug categories and subsystems; a scene runs only the subsystems it uses | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.5 | Procedural components run in the edit world, so a scatter shows in the editor | 1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.6 | Assets below the renderer: glTF and images read without the Engine module; mesh data kept once on the CPU with a bounding volume tree; loaded on workers, shared and counted | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.7 | glTF import, fuller: node tree with names and sockets, tangents, correct normals under scale, sections merged by material, collision and LOD nodes, an import report in the asset browser | 1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.8 | Textures: mipmaps, sRGB formats, anisotropic filtering, block compression, 16-bit images, large images | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.9 | A small render graph: barriers, layouts and short-lived images derived from what each pass reads and writes; views of one scene share its shadow map; pipelines know their shader files | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.10 | Depth-tested 3D lines, points and screen-facing quads in the renderer, with an on-top option | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.11 | Cheaper shadows: far cascades cached, casters culled against the box swept toward the sun, casters smaller than a texel skipped | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.12 | Shared mesh buffers and one multi-draw per view | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.13 | Render settings shared by components and views instead of copied; a scene draws without meshes; a warning for a second sun; trace scopes inside Present | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.14 | The editor viewport split into libraries; the view camera keeps its state private; a pane captures input while flying or dragging | 1 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.15 | Editor feel: orbit around the point under the mouse, smooth framing, rotate drags that sum angles, a saved fly speed, placing on the ground, the view saved as a scene camera | 1 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.16 | Game code gets the 3D view: the last camera view, HUD widgets anchored to world points, lines in the UI painter; a free camera, exposure switch and probe readout in the engine | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.17 | Faster iteration: only what changed relinks, test folders found at build time | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.18 | The full glTF material: normal, occlusion-roughness-metal and emissive images, alpha mask; a per-instance tint and number | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.19 | Point and spot lights, also placed from glTF nodes | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.20 | A hemisphere sky light: different light from the sky and from the ground | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.21 | Instances kept on the GPU and updated from change tracking | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.22 | Levels of detail by screen size, for meshes and shadow casters; occlusion culling from last frame's depth | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.23 | Collision from the art: a collider holds several shapes; meshes carry their collision; cooked at import, loaded with the scene on workers | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.24 | Physics on change tracking: bodies updated in place; shapes edited without unused fields; collision layers; more joints; full contacts; scale on every shape | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.25 | Physics tested against every sample mesh and height field | 2 | ⬜ | ➖ | ⬜ | ⬜ | ➖ |
+| R.26 | Editor: gizmos, grid, badges and debug shapes on the depth-tested lines; an asset viewer with the game's light and an import report; hulls and height fields shown without physics; Lighting and Complexity views | 2 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.27 | Terrain: a height map in chunks with levels of detail, material layers blended by a splat map, a large color image, holes; collision from the same data | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.28 | A scatter tool with rules: density, slope, distance | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.29 | Outpost rebuilt on all of it: art with full materials, LODs, collision and moving parts; every workaround removed; new reports | 3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.30 | Documentation of every system: how it works inside, with guides that lead to it | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
+
+Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.
+
 ### Phase 6: Atmosphere
 
 A module of its own for skies, light and weather, and a small showcase world: a valley with rocks, trees and water, seen through a whole day and every kind of weather, from the ground, from inside the clouds and from orbit. It also runs as a benchmark, at each quality level.
