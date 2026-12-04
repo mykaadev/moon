@@ -4,6 +4,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/MRenderer.h"
+#include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "World/Data/FRenderFrame.h"
 #include "UI/UITypes.h"
@@ -27,6 +28,26 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
     }
     const FVector2 Viewport = Renderer.GetOutputSize();
     Renderer.SetCamera(FCameraView::FacingPlane(Frame.Plane, Frame.Camera.Center, FMath::Min(Viewport.X, Viewport.Y) / Frame.Camera.ViewSize));
+}
+
+void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
+{
+    if (Frame.Meshes.IsEmpty())
+    {
+        return;
+    }
+    Renderer.StartScene(Frame.Scene);
+    for (const FRenderMesh& Entry : Frame.Meshes)
+    {
+        // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
+        const TSharedPtr<MStaticMesh> Mesh = Assets.FindMesh(Entry.Mesh);
+        if (!Mesh.IsValid())
+        {
+            Assets.RequestMesh(Entry.Mesh);
+            continue;
+        }
+        Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint);
+    }
 }
 
 void MWorldRenderer::DrawSprites(const FRenderFrame& Frame, MRenderer& Renderer)

@@ -568,6 +568,7 @@ int32 MApplication::Run(MApplicationClient& Client)
                 const FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Session.GetSubsystem<MDebugDraw>());
                 ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
                 WorldRenderer->ApplyCamera(Frame, *Renderer);
+                WorldRenderer->DrawMeshes(Frame, *Renderer);
                 Client.OnRenderBackground(*Renderer);
                 WorldRenderer->DrawSprites(Frame, *Renderer);
                 WorldRenderer->DrawDebug(Frame, *Renderer);

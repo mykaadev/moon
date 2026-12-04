@@ -27,6 +27,18 @@ public: // Functions
     /** A texture of Image, which may have been decoded on another thread. Name names it in error messages. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateTexture(const struct FImage& Image, FStringView Name);
 
+    /** Loads a glTF model into a mesh. Game code loads meshes through the asset manager */
+    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> LoadMesh(FStringView FilePath);
+
+    /** A mesh of Data, which may have been read on another thread. Name names it in error messages. Main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, FStringView Name);
+
+    /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
+    void StartScene(const struct FSceneView& View);
+
+    /** Draws Mesh into the scene, moved by Transform, its base color times Tint */
+    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White());
+
     /** Creates a texture that drawing can go into, Size pixels large, such as the picture of an editor's viewport */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateRenderTarget(FVector2 Size);
 
@@ -171,6 +183,16 @@ private: // Variables
     /** The camera that world-space drawing uses */
     FCameraView Camera;
 
+    /** Compiles changed shaders while the program runs; null in Shipping */
+    TUniquePtr<class MShaderReloader> ShaderReloader;
+
     /** The GPU draws of the last frame */
     int32 DrawCalls = 0;
+
+    /** The meshes drawn in the last frame */
+    int32 MeshDraws = 0;
+
+    /** When the last frame started, on the trace clock, and the seconds since the one before */
+    uint64 FrameStart = 0;
+    float FrameSeconds = 0.0f;
 };

@@ -59,6 +59,7 @@ MVulkanDevice::~MVulkanDevice()
         vkDestroyDescriptorPool(Device, TexturePool, nullptr);
         vkDestroyDescriptorSetLayout(Device, TextureLayout, nullptr);
         vkDestroySampler(Device, Sampler, nullptr);
+        vkDestroySampler(Device, RepeatSampler, nullptr);
         if (Allocator != nullptr)
         {
             vmaDestroyAllocator(Allocator);
@@ -142,7 +143,7 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint3
         .image = Image->Image,
         .viewType = VK_IMAGE_VIEW_TYPE_2D,
         .format = Format,
-        .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
+        .subresourceRange = {static_cast<VkImageAspectFlags>(IsDepthFormat(Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT), 0, 1, 0, 1},
     };
     if (vkCreateImageView(Device, &ViewInfo, nullptr, &Image->View) != VK_SUCCESS)
     {
@@ -187,6 +188,66 @@ void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanImage> Image)
     if (Image.IsValid())
     {
         Released.Add(FReleased{.Frame = CurrentFrame, .Image = MoveTemp(Image)});
+    }
+}
+
+TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateBuffer(VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label)
+{
+    TUniquePtr<FVulkanBuffer> Buffer = MakeUnique<FVulkanBuffer>();
+    Buffer->Size = FMath::Max<VkDeviceSize>(Bytes, 16);
+    const VkBufferCreateInfo BufferInfo{
+        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+        .size = Buffer->Size,
+        .usage = Usage | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | (bMapped ? 0u : static_cast<VkBufferUsageFlags>(VK_BUFFER_USAGE_TRANSFER_DST_BIT)),
+    };
+    const VmaAllocationCreateInfo MemoryInfo{
+        .flags = bMapped ? static_cast<VmaAllocationCreateFlags>(VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT) : 0u,
+        .usage = bMapped ? VMA_MEMORY_USAGE_AUTO : VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
+    };
+    VmaAllocationInfo Info{};
+    if (vmaCreateBuffer(Allocator, &BufferInfo, &MemoryInfo, &Buffer->Buffer, &Buffer->Allocation, &Info) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create a {} byte GPU buffer for '{}'.", Buffer->Size, Label);
+    }
+    Buffer->Mapped = Info.pMappedData;
+    const VkBufferDeviceAddressInfo AddressInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO, .buffer = Buffer->Buffer};
+    Buffer->Address = vkGetBufferDeviceAddress(Device, &AddressInfo);
+    SetName(VK_OBJECT_TYPE_BUFFER, reinterpret_cast<uint64>(Buffer->Buffer), Label);
+    return Buffer;
+}
+
+TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data)
+{
+    if (Data.IsEmpty())
+    {
+        return {};
+    }
+    const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Data.Num());
+    const VkBufferCreateInfo BufferInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = Bytes, .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT};
+    const VmaAllocationCreateInfo MemoryInfo{.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT, .usage = VMA_MEMORY_USAGE_AUTO};
+    VkBuffer Staging = VK_NULL_HANDLE;
+    VmaAllocation StagingMemory = nullptr;
+    VmaAllocationInfo StagingInfo{};
+    if (vmaCreateBuffer(Allocator, &BufferInfo, &MemoryInfo, &Staging, &StagingMemory, &StagingInfo) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create a {} byte upload buffer.", Bytes);
+    }
+    std::memcpy(StagingInfo.pMappedData, Data.GetData(), Data.Num());
+    vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
+    const TResult<void> Result = SubmitNow([&Buffer, Staging, Bytes](VkCommandBuffer Commands)
+    {
+        const VkBufferCopy Region{.size = FMath::Min(Bytes, Buffer.Size)};
+        vkCmdCopyBuffer(Commands, Staging, Buffer.Buffer, 1, &Region);
+    });
+    vmaDestroyBuffer(Allocator, Staging, StagingMemory);
+    return Result;
+}
+
+void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanBuffer> Buffer)
+{
+    if (Buffer.IsValid())
+    {
+        ReleaseLater(Buffer->Buffer, Buffer->Allocation);
     }
 }
 
@@ -235,29 +296,27 @@ void MVulkanDevice::AddTexture(FVulkanImage& Image)
         Image.TextureIndex = 0;
         return;
     }
-    const VkDescriptorImageInfo ImageInfo{.sampler = Sampler, .imageView = Image.View, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    const VkWriteDescriptorSet Write{
-        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-        .dstSet = TextureSet,
-        .dstBinding = 0,
-        .dstArrayElement = Image.TextureIndex,
-        .descriptorCount = 1,
-        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .pImageInfo = &ImageInfo,
+    const VkDescriptorImageInfo ImageInfos[] = {
+        {.sampler = Sampler, .imageView = Image.View, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+        {.sampler = RepeatSampler, .imageView = Image.View, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
     };
-    vkUpdateDescriptorSets(Device, 1, &Write, 0, nullptr);
+    const VkWriteDescriptorSet Writes[] = {
+        {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = TextureSet, .dstBinding = 0, .dstArrayElement = Image.TextureIndex, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ImageInfos[0]},
+        {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = TextureSet, .dstBinding = 1, .dstArrayElement = Image.TextureIndex, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ImageInfos[1]},
+    };
+    vkUpdateDescriptorSets(Device, 2, Writes, 0, nullptr);
 }
 
 void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, FVulkanImage& Image, VkImageLayout Layout)
 {
     if (Image.Layout != Layout)
     {
-        TransitionImage(Commands, Image.Image, Image.Layout, Layout);
+        TransitionImage(Commands, Image.Image, Image.Layout, Layout, IsDepthFormat(Image.Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT);
         Image.Layout = Layout;
     }
 }
 
-void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New)
+void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New, VkImageAspectFlags Aspect)
 {
     // Everything before finishes before anything after starts: simple, and enough for a few passes a frame
     const VkImageMemoryBarrier2 Barrier{
@@ -271,10 +330,28 @@ void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, VkImage Image, VkI
         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .image = Image,
-        .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
+        .subresourceRange = {Aspect, 0, 1, 0, 1},
     };
     const VkDependencyInfo Dependency{.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &Barrier};
     vkCmdPipelineBarrier2(Commands, &Dependency);
+}
+
+void MVulkanDevice::WaitForWrites(VkCommandBuffer Commands)
+{
+    const VkMemoryBarrier2 Barrier{
+        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+        .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+        .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+        .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+    };
+    const VkDependencyInfo Dependency{.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .memoryBarrierCount = 1, .pMemoryBarriers = &Barrier};
+    vkCmdPipelineBarrier2(Commands, &Dependency);
+}
+
+bool MVulkanDevice::IsDepthFormat(VkFormat Format)
+{
+    return Format == VK_FORMAT_D32_SFLOAT || Format == VK_FORMAT_D16_UNORM || Format == VK_FORMAT_D24_UNORM_S8_UINT || Format == VK_FORMAT_D32_SFLOAT_S8_UINT;
 }
 
 void MVulkanDevice::SetName(VkObjectType Type, uint64 Handle, FStringView Label) const
@@ -435,7 +512,7 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
         VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12};
         VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13};
         vkGetPhysicalDeviceFeatures2(Candidate, &Features);
-        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending)
+        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending || !Features12.bufferDeviceAddress || !Features.features.shaderInt64)
         {
             continue;
         }
@@ -514,13 +591,15 @@ TResult<void> MVulkanDevice::CreateDevice()
         .descriptorBindingUpdateUnusedWhilePending = VK_TRUE,
         .descriptorBindingPartiallyBound = VK_TRUE,
         .runtimeDescriptorArray = VK_TRUE,
+        .bufferDeviceAddress = VK_TRUE,
     };
     VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12, .synchronization2 = VK_TRUE, .dynamicRendering = VK_TRUE};
     const float Priority = 1.0f;
     const VkDeviceQueueCreateInfo QueueInfo{.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = QueueFamily, .queueCount = 1, .pQueuePriorities = &Priority};
+    const VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13, .features = {.shaderInt64 = VK_TRUE}};
     const VkDeviceCreateInfo DeviceInfo{
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-        .pNext = &Features13,
+        .pNext = &Features,
         .queueCreateInfoCount = 1,
         .pQueueCreateInfos = &QueueInfo,
         .enabledExtensionCount = static_cast<uint32>(Extensions.Num()),
@@ -535,6 +614,7 @@ TResult<void> MVulkanDevice::CreateDevice()
 
     const VmaVulkanFunctions Functions{.vkGetInstanceProcAddr = vkGetInstanceProcAddr, .vkGetDeviceProcAddr = vkGetDeviceProcAddr};
     const VmaAllocatorCreateInfo AllocatorInfo{
+        .flags = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT,
         .physicalDevice = PhysicalDevice,
         .device = Device,
         .pVulkanFunctions = &Functions,
@@ -560,27 +640,38 @@ TResult<void> MVulkanDevice::CreateSharedObjects()
         .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
         .maxLod = VK_LOD_CLAMP_NONE,
     };
-    if (vkCreateSampler(Device, &SamplerInfo, nullptr, &Sampler) != VK_SUCCESS)
+    VkSamplerCreateInfo RepeatInfo = SamplerInfo;
+    RepeatInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    RepeatInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    RepeatInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    if (vkCreateSampler(Device, &SamplerInfo, nullptr, &Sampler) != VK_SUCCESS || vkCreateSampler(Device, &RepeatInfo, nullptr, &RepeatSampler) != VK_SUCCESS)
     {
-        return MakeError("Cannot create the texture sampler.");
+        return MakeError("Cannot create the texture samplers.");
     }
 
-    // One array of every texture, filled as textures load, also while the GPU draws with it; places not filled yet are never read
-    const VkDescriptorBindingFlags BindingFlags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;
-    const VkDescriptorSetLayoutBindingFlagsCreateInfo FlagsInfo{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO, .bindingCount = 1, .pBindingFlags = &BindingFlags};
-    const VkDescriptorSetLayoutBinding Binding{.binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = MaxTextures, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT};
+    // One array of every texture, filled as textures load, also while the GPU draws with it; places not filled yet are never read.
+    // Binding 0 reads them clamped at the edges, binding 1 repeated
+    const VkDescriptorBindingFlags BindingFlags[] = {
+        VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT,
+        VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT,
+    };
+    const VkDescriptorSetLayoutBindingFlagsCreateInfo FlagsInfo{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO, .bindingCount = 2, .pBindingFlags = BindingFlags};
+    const VkDescriptorSetLayoutBinding Bindings[] = {
+        {.binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = MaxTextures, .stageFlags = VK_SHADER_STAGE_ALL},
+        {.binding = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = MaxTextures, .stageFlags = VK_SHADER_STAGE_ALL},
+    };
     const VkDescriptorSetLayoutCreateInfo LayoutInfo{
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
         .pNext = &FlagsInfo,
         .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
-        .bindingCount = 1,
-        .pBindings = &Binding,
+        .bindingCount = 2,
+        .pBindings = Bindings,
     };
     if (vkCreateDescriptorSetLayout(Device, &LayoutInfo, nullptr, &TextureLayout) != VK_SUCCESS)
     {
         return MakeError("Cannot create the texture array's layout.");
     }
-    const VkDescriptorPoolSize PoolSize{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, MaxTextures};
+    const VkDescriptorPoolSize PoolSize{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, MaxTextures * 2};
     const VkDescriptorPoolCreateInfo PoolInfo{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, .flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT, .maxSets = 1, .poolSizeCount = 1, .pPoolSizes = &PoolSize};
     if (vkCreateDescriptorPool(Device, &PoolInfo, nullptr, &TexturePool) != VK_SUCCESS)
     {

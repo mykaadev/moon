@@ -1,0 +1,55 @@
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Misc/FGuid.h"
+#include "Rendering/MShaderReloader.h"
+
+#include <doctest/doctest.h>
+
+#include <chrono>
+#include <thread>
+
+// A shader that compiles
+static constexpr FStringView GoodShader = R"(
+[shader("fragment")]
+float4 FragmentMain() : SV_Target
+{
+    return float4(1.0, 0.5, 0.25, 1.0);
+}
+)";
+
+// Updates Reloader about every 20 ms until a shader compiles or ten seconds pass
+static TArray<MShaderReloader::FCompiled> WaitForCompile(MShaderReloader& Reloader)
+{
+    for (int32 Tick = 0; Tick < 500; ++Tick)
+    {
+        TArray<MShaderReloader::FCompiled> Compiled = Reloader.Update();
+        if (!Compiled.IsEmpty())
+        {
+            return Compiled;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    return {};
+}
+
+TEST_CASE("A changed shader file is compiled again to SPIR-V")
+{
+    if (MShaderReloader::GetEngineCompiler().IsEmpty())
+    {
+        return;
+    }
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Shaders-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    TResult<TUniquePtr<MShaderReloader>> Reloader = MShaderReloader::Create(Directory, MShaderReloader::GetEngineCompiler());
+    REQUIRE(Reloader.IsOk());
+
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, "Glow.slang"), GoodShader).IsOk());
+    const TArray<MShaderReloader::FCompiled> Compiled = WaitForCompile(*Reloader.GetValue());
+    REQUIRE(Compiled.Num() == 1);
+    CHECK(Compiled[0].Name == "Glow");
+    REQUIRE(!Compiled[0].Spirv.IsEmpty());
+    CHECK(Compiled[0].Spirv[0] == 0x07230203u);
+
+    Reloader.GetValue().Reset();
+    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+}

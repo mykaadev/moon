@@ -1,0 +1,114 @@
+#include "Rendering/MShaderReloader.h"
+
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "FileSystem/MFileWatcher.h"
+#include "Platform/MProcess.h"
+
+#include <cstring>
+
+static constexpr FLogCategory LogShaders{"Shaders"};
+
+TResult<TUniquePtr<MShaderReloader>> MShaderReloader::Create(FStringView Directory, FStringView Compiler)
+{
+    TResult<TUniquePtr<MFileWatcher>> Watcher = MFileWatcher::Create(Directory);
+    if (Watcher.IsError())
+    {
+        return Watcher.GetError();
+    }
+    return TUniquePtr<MShaderReloader>(new MShaderReloader(Watcher.StealValue(), Compiler));
+}
+
+FStringView MShaderReloader::GetEngineShaderDirectory()
+{
+#if defined(ENGINE_SHADER_DIRECTORY)
+    return ENGINE_SHADER_DIRECTORY;
+#else
+    return {};
+#endif
+}
+
+FStringView MShaderReloader::GetEngineCompiler()
+{
+#if defined(ENGINE_SHADER_COMPILER)
+    return ENGINE_SHADER_COMPILER;
+#else
+    return {};
+#endif
+}
+
+MShaderReloader::MShaderReloader(TUniquePtr<MFileWatcher> InWatcher, FStringView InCompiler)
+    : Watcher(MoveTemp(InWatcher)), Compiler(InCompiler)
+{
+}
+
+MShaderReloader::~MShaderReloader()
+{
+    for (FCompile& Compile : Running)
+    {
+        Compile.Process->Kill();
+    }
+}
+
+TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
+{
+    for (const FFileChange& Change : Watcher->Poll())
+    {
+        if (Change.Change != EFileChange::Removed && Change.Path.EndsWith(".slang"))
+        {
+            StartCompile(Change.Path);
+        }
+    }
+
+    TArray<FCompiled> Compiled;
+    for (int32 Index = Running.Num() - 1; Index >= 0; --Index)
+    {
+        FCompile& Compile = Running[Index];
+        Compile.Log += Compile.Process->ReadOutput();
+        const TOptional<int32> ExitCode = Compile.Process->GetExitCode();
+        if (!ExitCode.IsSet())
+        {
+            continue;
+        }
+        Compile.Log += Compile.Process->ReadOutput();
+        const TResult<TArray<uint8>> Bytes = ExitCode.GetValue() == 0 ? FFileSystem::ReadBinaryFile(Compile.Output) : TResult<TArray<uint8>>(MakeError("{}", Compile.Log.TrimStartAndEnd()));
+        if (Bytes.IsError() || Bytes.GetValue().Num() % 4 != 0 || Bytes.GetValue().IsEmpty())
+        {
+            FLog::Error(LogShaders, "The shader {} did not compile: {}", Compile.Name, Bytes.IsError() ? Bytes.GetError().Message : FString("the compiler wrote no SPIR-V."));
+        }
+        else
+        {
+            FCompiled Shader{.Name = Compile.Name, .Spirv = {}};
+            Shader.Spirv.SetNum(Bytes.GetValue().Num() / 4);
+            std::memcpy(Shader.Spirv.GetData(), Bytes.GetValue().GetData(), static_cast<size_t>(Bytes.GetValue().Num()));
+            Compiled.Add(MoveTemp(Shader));
+        }
+        (void)FFileSystem::DeleteFile(Compile.Output);
+        Running.RemoveAt(Index);
+    }
+    return Compiled;
+}
+
+void MShaderReloader::StartCompile(FStringView Path)
+{
+    const FString Name = FPath::GetBaseFileName(Path);
+    for (int32 Index = Running.Num() - 1; Index >= 0; --Index)
+    {
+        if (Running[Index].Name == Name)
+        {
+            Running[Index].Process->Kill();
+            Running.RemoveAt(Index);
+        }
+    }
+
+    // The same options as the build's, into a file of its own
+    const FString Output = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("moon-{}-{}.spv", Name, reinterpret_cast<uintptr_t>(this)));
+    TResult<TUniquePtr<MProcess>> Process = MProcess::Create({.Arguments = {Compiler, FString(Path), "-target", "spirv", "-fvk-use-entrypoint-name", "-O2", "-o", Output}, .WorkingDirectory = {}});
+    if (Process.IsError())
+    {
+        FLog::Error(LogShaders, "Cannot start the shader compiler: {}", Process.GetError().Message);
+        return;
+    }
+    FLog::Info(LogShaders, "Compiling the shader {}.", Name);
+    Running.Add(FCompile{.Name = Name, .Output = Output, .Process = Process.StealValue(), .Log = {}});
+}

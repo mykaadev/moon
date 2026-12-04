@@ -11,4 +11,11 @@ public: // Functions
 
     /** Decodes the PNG file at FilePath */
     [[nodiscard]] static TResult<FImage> LoadPng(FStringView FilePath);
+
+    /** Decodes a PNG file held in memory; Name names it in errors */
+    [[nodiscard]] static TResult<FImage> DecodePng(TArrayView<const uint8> Bytes, FStringView Name);
+
+private:
+    /** The pixels of Loaded, which this releases; null when decoding failed */
+    [[nodiscard]] static TResult<FImage> ToImage(struct SDL_Surface* Loaded, FStringView Name);
 };

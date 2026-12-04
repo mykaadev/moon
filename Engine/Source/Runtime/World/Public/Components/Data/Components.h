@@ -152,4 +152,83 @@ struct FCameraComponent final
     /** False to stop using this camera */
     MPROPERTY(EditAnywhere)
     bool bActive = true;
+
+    /** Flat, as for 2D, or with perspective, as for 3D. Meshes are seen from the camera's location along its forward axis */
+    MPROPERTY(EditAnywhere, Category("Lens"))
+    ECameraProjection Projection = ECameraProjection::Orthographic;
+
+    /** The vertical field of view in degrees, with perspective */
+    MPROPERTY(EditAnywhere, Category("Lens"), ClampMin(1.0f), ClampMax(170.0f))
+    float FieldOfView = 60.0f;
+
+    /** The nearest distance it sees, in centimeters */
+    MPROPERTY(EditAnywhere, Category("Lens"), ClampMin(0.01f))
+    float NearClip = 10.0f;
+
+    /** True to follow the brightness of what it sees, as an eye does */
+    MPROPERTY(EditAnywhere, Category("Exposure"))
+    bool bAutoExposure = true;
+
+    /** The exposure value at ISO 100 when not automatic: 15 for a sunny day, 12 for overcast, 7 for a lit room, -2 for moonlight */
+    MPROPERTY(EditAnywhere, Category("Exposure"))
+    float ExposureValue = 15.0f;
+
+    /** Stops brighter (above 0) or darker (below 0), automatic or not */
+    MPROPERTY(EditAnywhere, Category("Exposure"))
+    float ExposureCompensation = 0.0f;
+
+    /** The darkest and brightest exposure values that automatic exposure goes to */
+    MPROPERTY(EditAnywhere, Category("Exposure"))
+    float MinimumExposureValue = -4.0f;
+    MPROPERTY(EditAnywhere, Category("Exposure"))
+    float MaximumExposureValue = 18.0f;
+
+    /** How fast automatic exposure follows a change, per second */
+    MPROPERTY(EditAnywhere, Category("Exposure"), ClampMin(0.01f))
+    float AdaptationSpeed = 1.5f;
+
+    /** How scene light becomes display colors */
+    MPROPERTY(EditAnywhere, Category("Exposure"))
+    ETonemapper Tonemapper = ETonemapper::AgX;
+};
+
+// A 3D model drawn at the entity's world transform
+struct FStaticMeshComponent final
+{
+    /** The mesh, an asset id */
+    MPROPERTY(EditAnywhere, AssetType("Mesh"))
+    FAssetId Mesh{};
+
+    /** Multiplies the base color of its materials */
+    MPROPERTY(EditAnywhere)
+    FColor Tint = FColor::White();
+
+    /** False to hide the mesh without removing it */
+    MPROPERTY(EditAnywhere)
+    bool bVisible = true;
+};
+
+// Light from far away that reaches everything from one direction, as sunlight does. It shines
+// along the entity's forward axis
+struct FDirectionalLightComponent final
+{
+    /** How much light falls on a surface facing it, in lux: 100000 for the sun at noon, 0.3 for the full moon */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    float Illuminance = 100000.0f;
+
+    /** Its color */
+    MPROPERTY(EditAnywhere)
+    FColor Color = FColor::White();
+};
+
+// Light from the whole sky, the same from every direction
+struct FSkyLightComponent final
+{
+    /** How bright the sky is, in nits: about 5000 for a clear day, 0.001 for a night with no moon */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    float Luminance = 5000.0f;
+
+    /** Its color */
+    MPROPERTY(EditAnywhere)
+    FColor Color = FColor::FromHex(0xBBD4FF);
 };

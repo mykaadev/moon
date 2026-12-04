@@ -33,6 +33,25 @@ struct FVulkanImage final
     VkDescriptorSet UIDescriptor = VK_NULL_HANDLE;
 };
 
+// A buffer in GPU memory, with the address shaders read it at
+struct FVulkanBuffer final
+{
+    /** The buffer */
+    VkBuffer Buffer = VK_NULL_HANDLE;
+
+    /** Its memory */
+    VmaAllocation Allocation = nullptr;
+
+    /** Where shaders find it */
+    VkDeviceAddress Address = 0;
+
+    /** Its size in bytes */
+    VkDeviceSize Size = 0;
+
+    /** Its memory as the CPU sees it, when the CPU writes it; else null */
+    void* Mapped = nullptr;
+};
+
 // The GPU through Vulkan 1.3: the instance, the device and its graphics queue, GPU memory, and
 // every loaded texture in one array that shaders index. Released objects wait until the GPU
 // has finished the frames that may still use them
@@ -87,6 +106,12 @@ public: // Functions
     /** An image of Width by Height pixels, named Label in tools that show GPU objects */
     [[nodiscard]] TResult<TUniquePtr<FVulkanImage>> CreateImage(uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label);
 
+    /** A buffer of Bytes for Usage, named Label. With bMapped the CPU writes it directly; else it lives in GPU memory and Upload fills it */
+    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBuffer(VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
+
+    /** Copies Data into the start of Buffer. Waits for the GPU */
+    TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data);
+
     /** Copies Pixels, four bytes each, into Image and leaves it ready for shaders. Waits for the GPU */
     TResult<void> UploadPixels(FVulkanImage& Image, TArrayView<const uint8> Pixels);
 
@@ -95,6 +120,9 @@ public: // Functions
 
     /** Releases Buffer once the frames that may use it have finished */
     void ReleaseLater(VkBuffer Buffer, VmaAllocation Allocation);
+
+    /** Releases Buffer once the frames that may use it have finished */
+    void ReleaseLater(TUniquePtr<FVulkanBuffer> Buffer);
 
     /** Releases what waited for frames up to Frame, which the GPU has finished */
     void CollectGarbage(uint64 FinishedFrame);
@@ -114,8 +142,14 @@ public: // Functions
     /** Records a barrier that moves Image to Layout, with what came before finished */
     static void TransitionImage(VkCommandBuffer Commands, FVulkanImage& Image, VkImageLayout Layout);
 
-    /** Records a barrier that moves the image Image from Old to New layout */
-    static void TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New);
+    /** Records a barrier that moves the image Image from Old to New layout; Aspect says whether it holds colors or depth */
+    static void TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New, VkImageAspectFlags Aspect = VK_IMAGE_ASPECT_COLOR_BIT);
+
+    /** Records a barrier after which every write before is seen by everything after */
+    static void WaitForWrites(VkCommandBuffer Commands);
+
+    /** True when Format holds depth */
+    [[nodiscard]] static bool IsDepthFormat(VkFormat Format);
 
     /** Names Handle for tools such as the validation layer and GPU debuggers */
     void SetName(VkObjectType Type, uint64 Handle, FStringView Label) const;
@@ -209,8 +243,9 @@ private: // Variables
     /** True when timestamps can be matched to the CPU clock */
     bool bCalibratedTimestamps = false;
 
-    /** The sampler that textures are read with: linear, clamped at the edges */
+    /** The samplers that textures are read with: linear, clamped at the edges, or repeated */
     VkSampler Sampler = VK_NULL_HANDLE;
+    VkSampler RepeatSampler = VK_NULL_HANDLE;
 
     /** The texture array's layout, pool and set */
     VkDescriptorSetLayout TextureLayout = VK_NULL_HANDLE;

@@ -139,6 +139,18 @@ target_compile_definitions(ThirdPartyVulkan PUBLIC VK_NO_PROTOTYPES VMA_STATIC_V
 target_link_libraries(ThirdPartyVulkan PRIVATE ${CMAKE_DL_LIBS})
 engine_register_dependency(Vulkan ThirdPartyVulkan)
 
+# --- cgltf: reading glTF models -------------------------------------------------------------
+# Its single file, MIT, with the JSON parser jsmn inside it (MIT); its code goes in one file of its own
+engine_fetch_files(cgltf
+    BASE_URL https://raw.githubusercontent.com/jkuhlmann/cgltf/v1.15
+    FILES cgltf.h e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec
+)
+set(ENGINE_CGLTF_SOURCE "${CMAKE_BINARY_DIR}/Generated/CgltfImplementation.c")
+file(WRITE "${ENGINE_CGLTF_SOURCE}" "#define CGLTF_IMPLEMENTATION\n#include <cgltf.h>\n")
+add_library(ThirdPartyCgltf STATIC "${ENGINE_CGLTF_SOURCE}")
+target_include_directories(ThirdPartyCgltf SYSTEM PUBLIC "${cgltf_FILES_DIR}")
+engine_register_dependency(cgltf ThirdPartyCgltf)
+
 # --- Slang: the shader language and its compiler, slangc -----------------------------------
 # Apache-2.0 with the LLVM exception. Only the compiler is used, while building, to turn the
 # engine's .slang shaders into SPIR-V; nothing of it is linked into the programs

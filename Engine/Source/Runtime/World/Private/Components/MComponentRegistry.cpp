@@ -11,6 +11,9 @@ MComponentRegistry::MComponentRegistry()
     Register<FTransformComponent>();
     Register<FSpriteComponent>();
     Register<FCameraComponent>();
+    Register<FStaticMeshComponent>();
+    Register<FDirectionalLightComponent>();
+    Register<FSkyLightComponent>();
     RegisterSceneSettings<FSceneSettingsComponent>();
 }
 

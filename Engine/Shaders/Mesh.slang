@@ -1,0 +1,148 @@
+// Meshes lit in physical units: the sun's light in lux, the sky's in nits, surfaces described
+// by their base color, metalness and roughness. The result is scene luminance in nits, scaled
+// by the exposure the last frame measured so that it fits in half floats
+
+struct FSceneConstants
+{
+    // World to clip space, by column
+    float4 ViewProjection[4];
+
+    // Where the eye is, in the world
+    float3 Eye;
+    float Unused0;
+
+    // The direction the sun's light travels
+    float3 SunDirection;
+    float Unused1;
+
+    // The sun's illuminance in lux, times its color
+    float3 SunLight;
+    float Unused2;
+
+    // The sky's luminance in nits, times its color, the same from every direction
+    float3 AmbientLight;
+    float Unused3;
+};
+
+struct FExposure
+{
+    // The exposure value it was set from
+    float Ev100;
+
+    // Scene luminance in nits times this is what the tonemapper reads
+    float Exposure;
+
+    // The new exposure over the one the scene was drawn with
+    float Scale;
+
+    // 1 once measured
+    float Measured;
+};
+
+struct FMeshConstants
+{
+    // Mesh to world space, by column
+    float4 World[4];
+    FSceneConstants* Scene;
+    FExposure* Exposure;
+
+    // Linear base color and opacity
+    float4 BaseColor;
+
+    // Light the surface gives off itself, in nits
+    float4 Emissive;
+
+    float Metallic;
+    float Roughness;
+
+    // The base color texture's index; 0 is plain white
+    uint Texture;
+    uint Unused;
+};
+
+[[vk::push_constant]]
+ConstantBuffer<FMeshConstants> Draw;
+
+// Every loaded texture, by its index, repeated past its edges
+[[vk::binding(1, 0)]]
+Sampler2D WrappedTextures[];
+
+static const float Pi = 3.14159265;
+
+struct FVertexInput
+{
+    float3 Position : POSITION;
+    float3 Normal : NORMAL;
+    float2 TextureCoordinate : TEXCOORD0;
+};
+
+struct FVertexOutput
+{
+    float4 Position : SV_Position;
+    float3 WorldPosition : POSITION;
+    float3 Normal : NORMAL;
+    float2 TextureCoordinate : TEXCOORD0;
+};
+
+// Point moved by the matrix given by its columns
+float4 Transform(float4 Columns[4], float4 Point)
+{
+    return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
+}
+
+// An sRGB-encoded color in linear light
+float3 ToLinear(float3 Color)
+{
+    return lerp(pow((Color + 0.055) / 1.055, 2.4), Color / 12.92, step(Color, 0.04045));
+}
+
+[shader("vertex")]
+FVertexOutput VertexMain(FVertexInput Input)
+{
+    FVertexOutput Output;
+    const float4 World = Transform(Draw.World, float4(Input.Position, 1.0));
+    Output.Position = Transform(Draw.Scene.ViewProjection, World);
+    Output.WorldPosition = World.xyz;
+
+    // Normals ignore the location; uneven scale bends them slightly, which is fine for now
+    Output.Normal = Transform(Draw.World, float4(Input.Normal, 0.0)).xyz;
+    Output.TextureCoordinate = Input.TextureCoordinate;
+    return Output;
+}
+
+[shader("fragment")]
+float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+{
+    const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Draw.Texture)].Sample(Input.TextureCoordinate);
+    const float3 BaseColor = ToLinear(Sampled.rgb) * Draw.BaseColor.rgb;
+    const float Metallic = saturate(Draw.Metallic);
+    const float Roughness = clamp(Draw.Roughness, 0.045, 1.0);
+    const float Alpha = Roughness * Roughness;
+    const float Alpha2 = Alpha * Alpha;
+
+    float3 Normal = normalize(Input.Normal);
+    Normal = bFrontFace ? Normal : -Normal;
+    const float3 ToEye = normalize(Draw.Scene.Eye - Input.WorldPosition);
+    const float3 ToSun = -normalize(Draw.Scene.SunDirection);
+    const float3 Half = normalize(ToEye + ToSun);
+    const float NdotL = saturate(dot(Normal, ToSun));
+    const float NdotV = max(dot(Normal, ToEye), 1e-4);
+    const float NdotH = saturate(dot(Normal, Half));
+    const float VdotH = saturate(dot(ToEye, Half));
+
+    // Reflectance: dielectrics reflect 4% head on, metals their base color
+    const float3 F0 = lerp(float3(0.04), BaseColor, Metallic);
+    const float3 Fresnel = F0 + (1.0 - F0) * pow(1.0 - VdotH, 5.0);
+
+    // GGX microfacets with height-correlated Smith visibility
+    const float Denominator = NdotH * NdotH * (Alpha2 - 1.0) + 1.0;
+    const float Distribution = Alpha2 / (Pi * Denominator * Denominator);
+    const float Visibility = 0.5 / (NdotL * sqrt(NdotV * NdotV * (1.0 - Alpha2) + Alpha2) + NdotV * sqrt(NdotL * NdotL * (1.0 - Alpha2) + Alpha2) + 1e-5);
+    const float3 Specular = Distribution * Visibility * Fresnel;
+    const float3 Diffuse = (1.0 - Fresnel) * (1.0 - Metallic) * BaseColor / Pi;
+
+    float3 Luminance = (Diffuse + Specular) * Draw.Scene.SunLight * NdotL;
+    Luminance += (BaseColor * (1.0 - Metallic) + F0) * Draw.Scene.AmbientLight;
+    Luminance += Draw.Emissive.rgb;
+    return float4(Luminance * Draw.Exposure.Exposure, 1.0);
+}

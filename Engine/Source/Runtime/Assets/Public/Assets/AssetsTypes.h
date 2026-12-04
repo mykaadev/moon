@@ -16,6 +16,7 @@ enum class EAssetType : uint8
     Widget,       // A screen of game UI, a tree of anchored widgets: .widget
     Style,        // Named looks that widgets use: fonts and colors: .style
     Flipbook,     // Frames of a sprite sheet shown one after another: .flipbook
+    Mesh,         // A 3D model with its materials: .gltf or .glb
 };
 
 // One asset that the registry knows

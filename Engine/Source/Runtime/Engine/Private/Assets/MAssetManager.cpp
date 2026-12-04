@@ -5,7 +5,20 @@
 #include "FileSystem/MFileWatcher.h"
 #include "Jobs/MJobSystem.h"
 #include "Rendering/Data/FImage.h"
+#include "Rendering/Data/FMeshData.h"
+#include "Rendering/Library/FGltfFile.h"
 #include "Rendering/Library/FImageFile.h"
+#include "Rendering/MStaticMesh.h"
+
+// What a mesh's reading job hands back: the mesh's data, or why it failed
+struct FMeshDecode final
+{
+    /** The data, once the job succeeded */
+    TOptional<FMeshData> Data;
+
+    /** Why it failed, when it did */
+    FString Error;
+};
 
 // What a texture's decoding job hands back: the image, or why it failed
 struct FTextureDecode final
@@ -63,6 +76,10 @@ MAssetManager::~MAssetManager()
 {
     // A decode still running writes into its own shared result, so it may finish after the manager
     for (const FPendingTexture& Pending : PendingTextures)
+    {
+        Jobs.Wait(Pending.Job);
+    }
+    for (const FPendingMesh& Pending : PendingMeshes)
     {
         Jobs.Wait(Pending.Job);
     }
@@ -197,6 +214,109 @@ void MAssetManager::Update()
         }
         PendingTextures.RemoveAt(Index);
     }
+    FinishMeshes();
+}
+
+TResult<TSharedPtr<MStaticMesh>> MAssetManager::LoadMesh(FAssetId Id)
+{
+    if (const TSharedPtr<MStaticMesh> Loaded = FindMesh(Id); Loaded.IsValid())
+    {
+        return Loaded;
+    }
+    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Mesh);
+    if (SourcePath.IsError())
+    {
+        return SourcePath.GetError();
+    }
+    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.LoadMesh(SourcePath.GetValue());
+    if (Loaded.IsError())
+    {
+        return Loaded.GetError();
+    }
+    TSharedPtr<MStaticMesh> Mesh(Loaded.StealValue());
+    Meshes.Add(Id, Mesh);
+    return Mesh;
+}
+
+void MAssetManager::RequestMesh(FAssetId Id)
+{
+    if (FindMesh(Id).IsValid() || FailedMeshes.Contains(Id))
+    {
+        return;
+    }
+    for (const FPendingMesh& Pending : PendingMeshes)
+    {
+        if (Pending.Id == Id)
+        {
+            return;
+        }
+    }
+    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Mesh);
+    if (SourcePath.IsError())
+    {
+        FLog::Error(LogAssetManager, "A mesh cannot be loaded: {}", SourcePath.GetError().Message);
+        FailedMeshes.Add(Id);
+        return;
+    }
+    StartMeshDecode(Id, SourcePath.GetValue());
+}
+
+TSharedPtr<MStaticMesh> MAssetManager::FindMesh(FAssetId Id) const
+{
+    if (const TSharedPtr<MStaticMesh>* const Loaded = Meshes.Find(Id))
+    {
+        return *Loaded;
+    }
+    return {};
+}
+
+void MAssetManager::StartMeshDecode(FAssetId Id, FStringView Path)
+{
+    // The worker reads the file and its images; the GPU buffers are made on the main thread
+    TSharedPtr<FMeshDecode> Result = MakeShared<FMeshDecode>();
+    const FString File(Path);
+    const FJobHandle Job = Jobs.Start(1, 1, [Result, File](int32, int32, int32)
+    {
+        TResult<FMeshData> Data = FGltfFile::Load(File);
+        if (Data.IsError())
+        {
+            Result->Error = Data.GetError().Message;
+            return;
+        }
+        Result->Data = Data.StealValue();
+    });
+    PendingMeshes.Add({.Id = Id, .Job = Job, .Result = Result});
+}
+
+void MAssetManager::FinishMeshes()
+{
+    for (int32 Index = PendingMeshes.Num() - 1; Index >= 0; --Index)
+    {
+        const FPendingMesh& Pending = PendingMeshes[Index];
+        if (!MJobSystem::IsDone(Pending.Job))
+        {
+            continue;
+        }
+        if (Pending.Result->Data.IsSet())
+        {
+            TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(Pending.Result->Data.GetValue(), FString::Format("{}", Pending.Id));
+            if (Created.IsOk())
+            {
+                Meshes.Add(Pending.Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
+            }
+            else
+            {
+                FLog::Error(LogAssetManager, "A mesh cannot be loaded: {}", Created.GetError().Message);
+                FailedMeshes.Add(Pending.Id);
+            }
+        }
+        else
+        {
+            FLog::Error(LogAssetManager, "A mesh cannot be loaded: {}", Pending.Result->Error);
+            FailedMeshes.Add(Pending.Id);
+        }
+        PendingMeshes.RemoveAt(Index);
+    }
 }
 
 TResult<TSharedPtr<MSound>> MAssetManager::LoadSound(FAssetId Id)
@@ -289,6 +409,14 @@ void MAssetManager::ApplyChanges()
                 break;
             case EAssetType::Sound:
                 Sounds.Remove(Entry.Id);
+                break;
+            case EAssetType::Mesh:
+                // Read again; the old mesh draws until the new one is ready
+                FailedMeshes.Remove(Entry.Id);
+                if (FindMesh(Entry.Id).IsValid())
+                {
+                    StartMeshDecode(Entry.Id, Change.Path);
+                }
                 break;
             case EAssetType::Flipbook:
                 Flipbooks.Remove(Entry.Id);

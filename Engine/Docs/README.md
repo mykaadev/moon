@@ -31,6 +31,7 @@ How each part works. Look things up; no order.
 | scenes (levels), prefabs, instances, nesting | [Scenes and Prefabs](Reference/ScenesAndPrefabs.md) |
 | asset ids, importing, the Content Browser, asset references | [Assets](Reference/Assets.md) |
 | sprites, flipbooks (animation), cameras, draw order, debug drawing | [Rendering](Reference/Rendering.md) |
+| meshes, glTF, lights in lux and nits, exposure, tonemapping | [Rendering in 3D](Reference/Rendering3D.md) |
 | bodies, colliders, collision, triggers (sensors), gravity | [2D Physics](Reference/Physics2D.md) |
 | actions, keys, mouse, gamepad, rebinding in data | [Input](Reference/Input.md) |
 | sounds, music, volume | [Audio](Reference/Audio.md) |

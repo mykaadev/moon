@@ -106,6 +106,7 @@ The engine is built on these:
 | --- | --- | --- | --- |
 | `SDL3` | SDL 3 | windows, input, sound, files | zlib |
 | `Vulkan` | Vulkan headers, volk, Vulkan Memory Allocator | drawing on the GPU | MIT |
+| `cgltf` | cgltf, one file | reading glTF models | MIT (with jsmn, MIT) |
 | `ImGui` | Dear ImGui | the UI layer's widgets | MIT |
 | `toml++` | toml++ | settings, scenes and data files | MIT |
 | `EnTT` | EnTT | the world's packed component storage | MIT |

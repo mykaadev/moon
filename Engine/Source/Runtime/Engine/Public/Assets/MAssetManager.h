@@ -36,6 +36,15 @@ public: // Functions
     /** The content files that changed outside the program, as Update found them in this frame: textures reload in place, and sounds load fresh at their next load */
     [[nodiscard]] const TArray<struct FFileChange>& GetChangedFiles() const { return ChangedFiles; }
 
+    /** The mesh of the asset Id, read now if it is not loaded yet */
+    [[nodiscard]] TResult<TSharedPtr<class MStaticMesh>> LoadMesh(FAssetId Id);
+
+    /** Starts reading the mesh Id on a worker, unless it is loaded, loading or failed. FindMesh has it a few frames later */
+    void RequestMesh(FAssetId Id);
+
+    /** The mesh Id when it is loaded, else null */
+    [[nodiscard]] TSharedPtr<class MStaticMesh> FindMesh(FAssetId Id) const;
+
     /** The sound asset Id, a .wav file */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(FAssetId Id);
 
@@ -80,6 +89,25 @@ private:
         bool bReload = false;
     };
 
+    /** A mesh that a worker is reading */
+    struct FPendingMesh
+    {
+        /** The asset */
+        FAssetId Id;
+
+        /** The reading job */
+        FJobHandle Job;
+
+        /** The mesh's data or the error, written by the job, read once it is done */
+        TSharedPtr<struct FMeshDecode> Result;
+    };
+
+    /** Reads the mesh Id from its file on a worker */
+    void StartMeshDecode(FAssetId Id, FStringView Path);
+
+    /** Turns the meshes that workers read into meshes */
+    void FinishMeshes();
+
     /** Decodes the texture Id from its file on a worker; with bReload, the texture that is loaded takes the new image */
     void StartDecode(FAssetId Id, FStringView Path, bool bReload);
 
@@ -114,6 +142,15 @@ private: // Variables
 
     /** Loaded textures, by asset */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;
+
+    /** Loaded meshes, by asset, kept while the manager lives */
+    TMap<FAssetId, TSharedPtr<class MStaticMesh>> Meshes;
+
+    /** Meshes being read */
+    TArray<FPendingMesh> PendingMeshes;
+
+    /** Meshes that failed to load, so they are not requested again */
+    TSet<FAssetId> FailedMeshes;
 
     /** Loaded sounds, by asset */
     TMap<FAssetId, TWeakPtr<class MSound>> Sounds;

@@ -51,6 +51,13 @@ function(engine_shaders Target)
     endforeach()
     target_sources(${Target} PRIVATE ${Headers})
     target_include_directories(${Target} PRIVATE "${CMAKE_BINARY_DIR}/Generated")
+
+    # Outside Shipping, the program compiles changed shaders again while it runs
+    list(GET ARGN 0 FirstSource)
+    get_filename_component(ShaderDirectory "${FirstSource}" DIRECTORY)
+    target_compile_definitions(${Target} PRIVATE
+        "$<$<NOT:$<CONFIG:Shipping>>:ENGINE_SHADER_DIRECTORY=\"${ShaderDirectory}\">"
+        "$<$<NOT:$<CONFIG:Shipping>>:ENGINE_SHADER_COMPILER=\"${ENGINE_SLANGC}\">")
 endfunction()
 
 function(engine_register_dependency ShortName Target)

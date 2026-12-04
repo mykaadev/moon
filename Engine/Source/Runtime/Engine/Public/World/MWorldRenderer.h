@@ -21,6 +21,9 @@ public: // Functions
     /** Points the renderer's camera at Frame's camera; leaves it alone when Frame has none */
     void ApplyCamera(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
+    /** Draws Frame's meshes, lit by its lights, as a 3D scene under the sprites; nothing when it has none */
+    void DrawMeshes(const struct FRenderFrame& Frame, class MRenderer& Renderer);
+
     /** Draws Frame's sprites, in order */
     void DrawSprites(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 

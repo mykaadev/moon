@@ -68,9 +68,9 @@ The engine draws and simulates in 3D, for thousands of things at once and at the
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 5.1 | Our own Vulkan renderer (volk, VMA): frames in flight, GPU timings of every pass in Insights, debug labels; sprites, text and the UI move onto it | 4.5 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 5.2 | Shaders in Slang, compiled to SPIR-V when building, reloaded while running | 5.1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| 5.3 | Light in physical units: lux and nits, a camera with exposure (EV100), auto exposure, AgX and PBR Neutral tonemapping, SDR output | 5.2 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 5.4 | Static meshes from glTF, physically based materials, a sun and ambient light, depth | 5.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 5.2 | Shaders in Slang, compiled to SPIR-V when building, reloaded while running | 5.1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| 5.3 | Light in physical units: lux and nits, a camera with exposure (EV100), auto exposure, AgX and PBR Neutral tonemapping, SDR output | 5.2 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| 5.4 | Static meshes from glTF, physically based materials, a sun and ambient light, depth | 5.3 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | 5.5 | Bindless resources, indirect and instanced drawing, GPU culling, for thousands of meshes | 5.4 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | 5.6 | Large worlds: positions in double precision, drawing relative to the camera, reversed depth | 5.4 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 5.7 | 3D physics on Box3D, in its own module: bodies, colliders, touch events, in large worlds | 5.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |

@@ -34,7 +34,7 @@ static constexpr FStringView FiltersSetting = "editor.ContentBrowser.Filters";
 static constexpr FStringView FilterChipsSetting = "editor.ContentBrowser.FilterChips";
 
 // Every kind of asset, in the order of the filter chips
-static constexpr EAssetType ContentTypes[] = {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Flipbook, EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Widget, EAssetType::Style};
+static constexpr EAssetType ContentTypes[] = {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Flipbook, EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Widget, EAssetType::Style, EAssetType::Mesh};
 
 // The steps the public functions share
 class FContentBrowserSteps final
@@ -81,6 +81,8 @@ public: // Functions
             return EUITone::Agent;
         case EAssetType::Flipbook:
             return EUITone::Ok;
+        case EAssetType::Mesh:
+            return EUITone::Normal;
         }
         return EUITone::Muted;
     }
@@ -107,6 +109,8 @@ public: // Functions
             return FString("fonts and colors for game UI");
         case EAssetType::Flipbook:
             return FString("frames of a sprite sheet");
+        case EAssetType::Mesh:
+            return FString("a 3D model");
         case EAssetType::Sound:
         {
             const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor.GetThumbnails(), Editor, Entry.Id);

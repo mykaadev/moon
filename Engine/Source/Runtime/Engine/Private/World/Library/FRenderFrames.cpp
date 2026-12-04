@@ -22,6 +22,49 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
             Frame.Camera = {.bValid = true, .Center = Plane.ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
             BestPriority = Camera.Priority;
+            FSceneView& View = Frame.Scene;
+            View.Eye = Blended.Location;
+            View.Rotation = Blended.Rotation;
+            View.Projection = Camera.Projection;
+            View.FieldOfView = Camera.FieldOfView;
+            View.ViewSize = FMath::Max(Camera.ViewSize, 1.0f);
+            View.NearClip = Camera.NearClip;
+            View.bAutoExposure = Camera.bAutoExposure;
+            View.ExposureValue = Camera.ExposureValue;
+            View.ExposureCompensation = Camera.ExposureCompensation;
+            View.MinimumExposureValue = Camera.MinimumExposureValue;
+            View.MaximumExposureValue = Camera.MaximumExposureValue;
+            View.AdaptationSpeed = Camera.AdaptationSpeed;
+            View.Tonemapper = Camera.Tonemapper;
+        }
+    });
+
+    // The brightest sun, and the sky lights added together
+    float BrightestSun = -1.0f;
+    World.Each<FDirectionalLightComponent, FTransformComponent>([&Frame, &BrightestSun](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive() && Light.Illuminance > BrightestSun)
+        {
+            BrightestSun = Light.Illuminance;
+            Frame.Scene.SunDirection = Transform.World.Rotation.RotateVector(FVector::Forward());
+            Frame.Scene.SunLight = FLinearColor::FromColor(Light.Color) * Light.Illuminance;
+        }
+    });
+    World.Each<FSkyLightComponent>([&Frame](MEntity Entity, const FSkyLightComponent& Light)
+    {
+        if (Entity.IsActive())
+        {
+            const FLinearColor Added = FLinearColor::FromColor(Light.Color) * Light.Luminance;
+            Frame.Scene.SkyLight = {Frame.Scene.SkyLight.R + Added.R, Frame.Scene.SkyLight.G + Added.G, Frame.Scene.SkyLight.B + Added.B, 1.0f};
+        }
+    });
+
+    // The meshes
+    World.Each<FStaticMeshComponent, FTransformComponent>([&Frame, Alpha](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
+    {
+        if (Mesh.bVisible && Mesh.Mesh.IsValid() && Entity.IsActive())
+        {
+            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint});
         }
     });
 

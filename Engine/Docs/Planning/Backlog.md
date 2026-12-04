@@ -58,6 +58,17 @@
 | The Vulkan renderer was never run under the validation layer | this machine has no layer installed | install `vulkan-validation-layers`, run Moon Miner and the editor with `-Validation` |
 | The Vulkan renderer is not built or run on Windows yet | `MVulkanDevice::GetTraceOffset`, the Slang download | build and run it with MinGW on Windows |
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
+| A reloaded shader is matched to its pipeline by name in code | `MRenderer::BeginFrame` | pipelines that know their shader, in one list |
+| The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
+| Mesh images have no mipmaps, so far textures shimmer; sRGB is decoded after filtering | `MRenderer::CreateMesh`, `Mesh.slang` | mipmaps made on upload, sRGB image formats |
+| Meshes read no normal maps, occlusion or other image slots | `FGltfFile` | the full glTF material |
+| glTF images must be PNG | `FGltfFile::AddMaterials` | JPEG and KTX2 |
+| Normals turn with the node's matrix, not its inverse transpose, so uneven scale bends them | `FGltfFile::AddPrimitive`, `Mesh.slang` | the inverse transpose |
+| Both sides of every triangle are drawn | `MVulkanScene::CreateMeshPipeline` | back faces culled, double-sided as a material flag |
+| A mesh's GPU upload waits for the GPU on the main thread | `MRenderer::CreateMesh` | uploads on a transfer queue |
+| Only the brightest sun lights the scene; the sky light is the same from every direction | `FRenderFrames::Build`, `Mesh.slang` | several lights; image-based sky light (Atmosphere) |
+| Exposure is measured from 1024 points of the image | `Exposure.slang` | a histogram of the whole image |
+| AgX is built from its description with our own constants, not matched to other tools | `Tonemap.slang` | a check against reference images |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |

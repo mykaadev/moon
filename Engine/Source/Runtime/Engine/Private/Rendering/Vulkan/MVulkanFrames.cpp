@@ -3,6 +3,7 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Data/FImage.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
+#include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
 
 #include "Profiling/Library/FTrace.h"
@@ -38,6 +39,7 @@ MVulkanFrames::~MVulkanFrames()
     const VkDevice Handle = Device.GetDevice();
     vkDeviceWaitIdle(Handle);
     StopUI();
+    Scene.Reset();
     vkDestroyPipeline(Handle, Pipeline, nullptr);
     vkDestroyPipelineLayout(Handle, PipelineLayout, nullptr);
     for (FFrameSlot& Slot : Slots)
@@ -68,6 +70,7 @@ void MVulkanFrames::BeginFrame(VkExtent2D Size)
     // The frame this slot held is done, and every frame before it
     Device.CollectGarbage(Slot.FrameNumber);
     Device.BeginFrame(FrameNumber);
+    Scene->ReleaseUnused(FrameNumber);
     Slot.FrameNumber = FrameNumber;
     AcquiredImage.Reset();
 
@@ -289,26 +292,67 @@ TResult<void> MVulkanFrames::CreateObjects()
             return MakeError("Cannot allocate a frame's command buffer.");
         }
     }
-    return CreatePipeline();
+    if (const TResult<void> Layout = CreatePipelineLayout(); Layout.IsError())
+    {
+        return Layout;
+    }
+    TResult<VkPipeline> Created = CreatePipeline(SpriteSpirv);
+    if (Created.IsError())
+    {
+        return Created.GetError();
+    }
+    Pipeline = Created.GetValue();
+    TResult<TUniquePtr<MVulkanScene>> CreatedScene = MVulkanScene::Create(Device);
+    if (CreatedScene.IsError())
+    {
+        return CreatedScene.GetError();
+    }
+    Scene = CreatedScene.StealValue();
+    return {};
 }
 
-TResult<void> MVulkanFrames::CreatePipeline()
+TResult<void> MVulkanFrames::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
+{
+    if (TResult<void> SceneResult; Scene->ReloadShader(Name, Spirv, SceneResult))
+    {
+        return SceneResult;
+    }
+    if (Name != "Sprite")
+    {
+        return MakeError("No pipeline uses the shader {}.", Name);
+    }
+    TResult<VkPipeline> Created = CreatePipeline(Spirv);
+    if (Created.IsError())
+    {
+        return Created.GetError();
+    }
+    vkDeviceWaitIdle(Device.GetDevice());
+    vkDestroyPipeline(Device.GetDevice(), Pipeline, nullptr);
+    Pipeline = Created.GetValue();
+    return {};
+}
+
+TResult<void> MVulkanFrames::CreatePipelineLayout()
 {
     const VkDevice Handle = Device.GetDevice();
-    const VkShaderModuleCreateInfo ModuleInfo{.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, .codeSize = sizeof(SpriteSpirv), .pCode = SpriteSpirv};
-    VkShaderModule Module = VK_NULL_HANDLE;
-    if (vkCreateShaderModule(Handle, &ModuleInfo, nullptr, &Module) != VK_SUCCESS)
-    {
-        return MakeError("Cannot load the sprite shader.");
-    }
-
     const VkPushConstantRange Constants{.stageFlags = VK_SHADER_STAGE_VERTEX_BIT, .offset = 0, .size = sizeof(FSpriteConstants)};
     const VkDescriptorSetLayout TextureLayout = Device.GetTextureLayout();
     const VkPipelineLayoutCreateInfo LayoutInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, .setLayoutCount = 1, .pSetLayouts = &TextureLayout, .pushConstantRangeCount = 1, .pPushConstantRanges = &Constants};
     if (vkCreatePipelineLayout(Handle, &LayoutInfo, nullptr, &PipelineLayout) != VK_SUCCESS)
     {
-        vkDestroyShaderModule(Handle, Module, nullptr);
         return MakeError("Cannot create the sprite pipeline's layout.");
+    }
+    return {};
+}
+
+TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv)
+{
+    const VkDevice Handle = Device.GetDevice();
+    const VkShaderModuleCreateInfo ModuleInfo{.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, .codeSize = static_cast<size_t>(Spirv.Num()) * sizeof(uint32), .pCode = Spirv.GetData()};
+    VkShaderModule Module = VK_NULL_HANDLE;
+    if (vkCreateShaderModule(Handle, &ModuleInfo, nullptr, &Module) != VK_SUCCESS)
+    {
+        return MakeError("Cannot load the sprite shader.");
     }
 
     const VkPipelineShaderStageCreateInfo Stages[] = {
@@ -363,14 +407,15 @@ TResult<void> MVulkanFrames::CreatePipeline()
         .pDynamicState = &Dynamic,
         .layout = PipelineLayout,
     };
-    const VkResult Result = vkCreateGraphicsPipelines(Handle, VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Pipeline);
+    VkPipeline Created = VK_NULL_HANDLE;
+    const VkResult Result = vkCreateGraphicsPipelines(Handle, VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Created);
     vkDestroyShaderModule(Handle, Module, nullptr);
     if (Result != VK_SUCCESS)
     {
         return MakeError("Cannot create the sprite pipeline: Vulkan error {}.", static_cast<int32>(Result));
     }
-    Device.SetName(VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64>(Pipeline), "Sprites");
-    return {};
+    Device.SetName(VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64>(Created), "Sprites");
+    return Created;
 }
 
 void MVulkanFrames::Reserve(VkBuffer& Buffer, VmaAllocation& Memory, void*& Data, VkDeviceSize& Capacity, VkDeviceSize Bytes, VkBufferUsageFlags Usage, VmaAllocationCreateFlags Access)
@@ -400,18 +445,17 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
 {
     const VkDescriptorSet TextureSet = Device.GetTextureSet();
     const VkDeviceSize Offset = 0;
-    vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Pipeline);
-    vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &TextureSet, 0, nullptr);
-    vkCmdBindVertexBuffers(Commands, 0, 1, &Slot.Vertices, &Offset);
-    vkCmdBindIndexBuffer(Commands, Slot.Indices, 0, VK_INDEX_TYPE_UINT32);
-
     for (const FDrawPass& Pass : List.Passes)
     {
-        if (Pass.Batches.IsEmpty() && !Pass.Clear.IsSet())
+        if (Pass.Batches.IsEmpty() && !Pass.Clear.IsSet() && !Pass.Scene.IsSet())
         {
             continue;
         }
         FVulkanImage& Target = Pass.Target != nullptr ? *Pass.Target : *FrameImage;
+        if (Pass.Scene.IsSet())
+        {
+            Scene->Record(Commands, Pass.Scene.GetValue(), Pass.Target, FrameNumber);
+        }
         MVulkanDevice::TransitionImage(Commands, Target, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
         const FColor Clear = Pass.Clear.IsSet() ? Pass.Clear.GetValue() : FColor::Black();
         const VkRenderingAttachmentInfo Attachment{
@@ -425,6 +469,14 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
         const VkRenderingInfo Rendering{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, Target.Extent}, .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &Attachment};
         Device.BeginLabel(Commands, Pass.Target != nullptr ? "Render target" : "Frame");
         vkCmdBeginRendering(Commands, &Rendering);
+        if (Pass.Scene.IsSet())
+        {
+            Scene->Composite(Commands, Pass.Scene.GetValue(), Pass.Target);
+        }
+        vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Pipeline);
+        vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &TextureSet, 0, nullptr);
+        vkCmdBindVertexBuffers(Commands, 0, 1, &Slot.Vertices, &Offset);
+        vkCmdBindIndexBuffer(Commands, Slot.Indices, 0, VK_INDEX_TYPE_UINT32);
         for (const FDrawBatch& Batch : Pass.Batches)
         {
             const FVector2 Size{FMath::Max(Batch.ViewportSize.X, 1.0f), FMath::Max(Batch.ViewportSize.Y, 1.0f)};

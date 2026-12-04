@@ -1,8 +1,13 @@
 engine_module(Engine
     PUBLIC_DEPS   Core Assets World Physics2D UI ImGui
-    PRIVATE_DEPS  SDL3 stb_vorbis toml++ Vulkan
+    PRIVATE_DEPS  SDL3 stb_vorbis toml++ Vulkan cgltf
 )
-engine_shaders(Engine "${ENGINE_DIR}/Shaders/Sprite.slang")
+engine_shaders(Engine
+    "${ENGINE_DIR}/Shaders/Sprite.slang"
+    "${ENGINE_DIR}/Shaders/Mesh.slang"
+    "${ENGINE_DIR}/Shaders/Tonemap.slang"
+    "${ENGINE_DIR}/Shaders/Exposure.slang"
+)
 
 # Vulkan's structs are made with only the fields that matter named
 file(GLOB VulkanSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Private/Rendering/Vulkan/*.cpp")

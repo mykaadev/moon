@@ -7,16 +7,30 @@
 TResult<FImage> FImageFile::LoadPng(FStringView FilePath)
 {
     const FString Path(FilePath);
-    SDL_Surface* const Loaded = SDL_LoadPNG(Path.GetCStr());
+    return ToImage(SDL_LoadPNG(Path.GetCStr()), FilePath);
+}
+
+TResult<FImage> FImageFile::DecodePng(TArrayView<const uint8> Bytes, FStringView Name)
+{
+    SDL_IOStream* const Stream = SDL_IOFromConstMem(Bytes.GetData(), static_cast<size_t>(Bytes.Num()));
+    if (Stream == nullptr)
+    {
+        return MakeError("Cannot read the image '{}': {}.", Name, SDL_GetError());
+    }
+    return ToImage(SDL_LoadPNG_IO(Stream, true), Name);
+}
+
+TResult<FImage> FImageFile::ToImage(SDL_Surface* Loaded, FStringView Name)
+{
     if (Loaded == nullptr)
     {
-        return MakeError("Cannot load the image '{}': {}.", FilePath, SDL_GetError());
+        return MakeError("Cannot load the image '{}': {}.", Name, SDL_GetError());
     }
     SDL_Surface* const Rgba = SDL_ConvertSurface(Loaded, SDL_PIXELFORMAT_RGBA32);
     SDL_DestroySurface(Loaded);
     if (Rgba == nullptr)
     {
-        return MakeError("Cannot read the pixels of '{}': {}.", FilePath, SDL_GetError());
+        return MakeError("Cannot read the pixels of '{}': {}.", Name, SDL_GetError());
     }
 
     // Rows may be padded; the image keeps them packed

@@ -3,6 +3,8 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
+#include "Math/FTransform.h"
+#include "Rendering/RenderingTypes.h"
 #include "World/FScenePlane.h"
 
 // One sprite to draw, on the scene's plane, as it is this frame
@@ -28,6 +30,19 @@ struct FRenderSprite final
     FVector2 RegionSize{};
 };
 
+// One mesh to draw, as it is this frame
+struct FRenderMesh final
+{
+    /** The mesh */
+    FAssetId Mesh{};
+
+    /** Where it is, in the world */
+    FTransform Transform;
+
+    /** Multiplies its base color */
+    FColor Tint = FColor::White();
+};
+
 // The camera a frame is seen through
 struct FRenderCamera final
 {
@@ -51,6 +66,12 @@ struct FRenderFrame final
 
     /** The camera */
     FRenderCamera Camera;
+
+    /** How the 3D part is seen and lit: the camera's eye, lens and exposure, the sun and the sky */
+    FSceneView Scene;
+
+    /** The visible meshes */
+    TArray<FRenderMesh> Meshes;
 
     /** The visible sprites, lowest draw order first */
     TArray<FRenderSprite> Sprites;

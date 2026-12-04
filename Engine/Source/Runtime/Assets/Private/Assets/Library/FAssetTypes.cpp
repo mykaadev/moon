@@ -14,13 +14,14 @@ FStringView FAssetTypes::GetName(EAssetType Type)
     case EAssetType::Widget:       return "Widget";
     case EAssetType::Style:        return "Style";
     case EAssetType::Flipbook:     return "Flipbook";
+    case EAssetType::Mesh:         return "Mesh";
     }
     return "";
 }
 
 TOptional<EAssetType> FAssetTypes::FromName(FStringView Name)
 {
-    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Scene, EAssetType::Prefab, EAssetType::Sound, EAssetType::Widget, EAssetType::Style, EAssetType::Flipbook})
+    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Scene, EAssetType::Prefab, EAssetType::Sound, EAssetType::Widget, EAssetType::Style, EAssetType::Flipbook, EAssetType::Mesh})
     {
         if (Name.Equals(GetName(Type), ECaseSensitivity::Insensitive))
         {
@@ -71,6 +72,10 @@ TOptional<EAssetType> FAssetTypes::FromFileExtension(FStringView Extension)
     if (Extension.Equals("flipbook", ECaseSensitivity::Insensitive))
     {
         return EAssetType::Flipbook;
+    }
+    if (Extension.Equals("gltf", ECaseSensitivity::Insensitive) || Extension.Equals("glb", ECaseSensitivity::Insensitive))
+    {
+        return EAssetType::Mesh;
     }
     return {};
 }

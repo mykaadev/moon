@@ -107,6 +107,7 @@ FColor FAssetThumbnails::GetTypeColor(EAssetType Type)
     case EAssetType::InputActions: return FColor::FromHex(0xF2A27E);
     case EAssetType::Widget:       return FColor::FromHex(0xE58AB5);
     case EAssetType::Style:        return FColor::FromHex(0xD9C27E);
+    case EAssetType::Mesh:         return FColor::FromHex(0x9FB8D8);
     }
     return FColor::FromHex(0xC5CAD3);
 }
@@ -131,6 +132,7 @@ EUIIcon FAssetThumbnails::GetTypeIcon(EAssetType Type)
     case EAssetType::InputActions: return EUIIcon::Gamepad;
     case EAssetType::Widget:       return EUIIcon::LayoutPanel;
     case EAssetType::Style:        return EUIIcon::Palette;
+    case EAssetType::Mesh:         return EUIIcon::Package;
     }
     return EUIIcon::File;
 }

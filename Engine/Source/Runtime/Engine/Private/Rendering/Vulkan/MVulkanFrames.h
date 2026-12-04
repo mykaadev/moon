@@ -38,6 +38,9 @@ public: // Functions
     /** Shows the submitted frame in the window, if there is one */
     void Present();
 
+    /** Uses the shader Name from now on; on an error the old one stays */
+    TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
+
     /** Starts drawing the UI with Vulkan */
     TResult<void> StartUI();
 
@@ -111,8 +114,11 @@ private:
     /** Creates the slots and the sprite pipeline */
     TResult<void> CreateObjects();
 
-    /** Creates the pipeline that draws every pass */
-    TResult<void> CreatePipeline();
+    /** Creates the layout of the pipeline that draws every pass */
+    TResult<void> CreatePipelineLayout();
+
+    /** Creates the pipeline that draws every pass, with the shader Spirv */
+    [[nodiscard]] TResult<VkPipeline> CreatePipeline(TArrayView<const uint32> Spirv);
 
     /** Makes Buffer hold at least Bytes, mapped at Data, with Access from the CPU */
     void Reserve(VkBuffer& Buffer, VmaAllocation& Memory, void*& Data, VkDeviceSize& Capacity, VkDeviceSize Bytes, VkBufferUsageFlags Usage, VmaAllocationCreateFlags Access);
@@ -150,6 +156,9 @@ private: // Variables
     VmaAllocation ReadBackMemory = nullptr;
     void* ReadBackData = nullptr;
     VkDeviceSize ReadBackCapacity = 0;
+
+    /** Draws 3D scenes */
+    TUniquePtr<class MVulkanScene> Scene;
 
     /** The sprite pipeline */
     VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;

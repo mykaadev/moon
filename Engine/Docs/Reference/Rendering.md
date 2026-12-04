@@ -86,6 +86,8 @@ The editor's viewport draws the scene **Unlit** (as the game does) or as **Wiref
 
 Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver with Vulkan 1.3. Each frame, the renderer gathers every sprite, shape and line into a few batches, draws them into the frame and into any render targets, draws the UI over the frame, and copies it to the window. The CPU prepares the next frame while the GPU draws the last one.
 
+Shaders are written in Slang and live in `Engine/Shaders/`. The build compiles them into the programs. In Debug and Development builds, a running program also watches that folder: save a changed shader and it is compiled again and used from the next frame, with the compiler's message in the log if it fails.
+
 Start a program with `-Validation` to have the Vulkan validation layer check every GPU call and write what it finds to the log; Debug builds always do. The layer comes with the Vulkan SDK, or the `vulkan-validation-layers` package on Linux.
 
 ## Next

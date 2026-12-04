@@ -1,0 +1,28 @@
+#pragma once
+
+#include "Math/FColor.h"
+
+// A color in linear light, as lighting adds and scales it: each channel in proportion to the
+// light's energy, with no upper limit
+struct FLinearColor final
+{
+public: // Functions
+    /** Color, whose channels are display-encoded (sRGB), in linear light */
+    [[nodiscard]] static FLinearColor FromColor(FColor Color);
+
+    /** This color with every channel times Scale */
+    [[nodiscard]] constexpr FLinearColor operator*(float Scale) const { return {R * Scale, G * Scale, B * Scale, A}; }
+
+public: // Variables
+    /** Red */
+    float R = 0.0f;
+
+    /** Green */
+    float G = 0.0f;
+
+    /** Blue */
+    float B = 0.0f;
+
+    /** Opacity, 0 to 1 */
+    float A = 1.0f;
+};

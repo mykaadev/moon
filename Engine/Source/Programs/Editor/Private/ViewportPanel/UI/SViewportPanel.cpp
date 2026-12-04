@@ -665,6 +665,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         const FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Application.GetSession().GetSubsystem<MDebugDraw>());
         Data.DrawnSprites = Frame.Sprites.Num();
         WorldRenderer->ApplyCamera(Frame, Renderer);
+        WorldRenderer->DrawMeshes(Frame, Renderer);
         Game->OnRenderBackground(Renderer);
         WorldRenderer->DrawSprites(Frame, Renderer);
         WorldRenderer->DrawDebug(Frame, Renderer);

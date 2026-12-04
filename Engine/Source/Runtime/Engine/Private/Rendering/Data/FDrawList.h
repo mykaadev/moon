@@ -1,6 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Math/FLinearColor.h"
+#include "Math/FMatrix44.h"
+#include "Rendering/RenderingTypes.h"
 
 // A corner of a triangle as the GPU reads it
 struct FDrawVertex final
@@ -32,6 +35,50 @@ struct FDrawBatch final
     uint32 IndexCount = 0;
 };
 
+// One run of a mesh's triangles, placed in the world
+struct FDrawMesh final
+{
+    /** The mesh's corners and indices */
+    const struct FVulkanBuffer* Vertices = nullptr;
+    const struct FVulkanBuffer* Indices = nullptr;
+
+    /** The run's indices */
+    uint32 FirstIndex = 0;
+    uint32 IndexCount = 0;
+
+    /** Mesh to world space */
+    FMatrix44 World;
+
+    /** How its surface looks */
+    FLinearColor BaseColor;
+    FLinearColor Emissive;
+    float Metallic = 0.0f;
+    float Roughness = 0.5f;
+
+    /** Its base color texture's place among all textures; 0 is plain white */
+    uint32 Texture = 0;
+};
+
+// A 3D scene drawn under the 2D drawing of a pass
+struct FDrawScene final
+{
+    /** How it is seen and lit */
+    FSceneView View;
+
+    /** World to clip space */
+    FMatrix44 ViewProjection;
+
+    /** The part of the target it covers, in pixels */
+    FVector2 ViewportPosition;
+    FVector2 ViewportSize;
+
+    /** Seconds since the last frame, for automatic exposure */
+    float DeltaTime = 0.0f;
+
+    /** The meshes */
+    TArray<FDrawMesh> Meshes;
+};
+
 // Drawing into one target, in order
 struct FDrawPass final
 {
@@ -40,6 +87,9 @@ struct FDrawPass final
 
     /** The color the target is first filled with; unset keeps what it holds */
     TOptional<FColor> Clear;
+
+    /** The 3D scene drawn first, if any */
+    TOptional<FDrawScene> Scene;
 
     /** The triangles, in order */
     TArray<FDrawBatch> Batches;
