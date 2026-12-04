@@ -115,6 +115,8 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.31 | A cook step for shipped content, with block-compressed textures (moved out of R.8: compression needs a place to store its results) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.32 | Moving parts from glTF: a mesh's named nodes drawn and moved on their own, for wheels that steer, a dish that turns, a hatch that opens (moved out of R.7) | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.33 | The mouse captured while flying or dragging in a view: hidden and held in place (moved out of R.14) | 2 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.34 | Still and moving shadows apart: the cached sun map keeps casters that stand still; casters that moved lately draw every frame over a copy of it | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.35 | A deferred render graph: passes declared up front and reordered, short-lived images sharing memory, compute alongside drawing; needed by fog cells and clouds (moved out of R.9; due before 6.5) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.29 | Outpost rebuilt on all of it: art with full materials, LODs, collision and moving parts; every workaround removed; new reports | 3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.30 | Documentation of every system: how it works inside, with guides that lead to it; every technique on the Performance page explained where it lives (how it works, a picture, what it buys, its catch, how to see it in Insights), the Performance page linking to each | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 
