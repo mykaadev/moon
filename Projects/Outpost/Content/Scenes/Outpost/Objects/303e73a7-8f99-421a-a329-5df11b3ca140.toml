@@ -5,7 +5,13 @@ Format = 1
 Folder = "Ground"
 
 [Components.Transform]
-Local.Location = [0.0, 0.0, 0.0]
 
 [Components.StaticMesh]
 Mesh = "f506b1c9-a2ba-4f83-8a65-ec7290647dce"
+
+[Components.Collider3D]
+Shape = "HeightField"
+Size = [50000.0, 50000.0, 100.0]
+HeightMap = "2237b166-9165-4766-b7f4-06ce1eef47b5"
+HeightRange = [-2000.0, 1200.0]
+Friction = 0.8

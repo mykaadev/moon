@@ -1,0 +1,17 @@
+[Object]
+Id = "dde0180b-b103-5ed1-9ed5-bdc44895d8dd"
+Name = "Solar Array F"
+Format = 1
+Folder = "Base"
+
+[Components.Transform]
+Local.Location = [-536.2, -2281.6, 0.0]
+Local.Rotation = [0.0000000, -0.0000000, 0.9659258, 0.2588190]
+
+[Components.StaticMesh]
+Mesh = "f785ae19-39e4-420e-bcc6-36fd9dabe6eb"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [360.0, 1230.0, 290.0]
+Offset = [50.0, 10.0, 145.0]

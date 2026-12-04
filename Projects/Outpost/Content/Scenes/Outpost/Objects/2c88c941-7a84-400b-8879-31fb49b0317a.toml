@@ -5,7 +5,14 @@ Format = 1
 Folder = "Base"
 
 [Components.Transform]
-Local.Location = [4200.0, -2400.0, 0.0]
+Local.Location = [3360.0, 1250.0, 0.0]
+Local.Rotation = [-0.0000000, 0.0000000, -0.3420201, 0.9396926]
 
 [Components.StaticMesh]
 Mesh = "c05871f5-83fb-4d46-96b7-69fd20f27029"
+EmissiveScale = 5.0
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [2000.0, 2000.0, 25.0]
+Offset = [0.0, 0.0, 12.5]

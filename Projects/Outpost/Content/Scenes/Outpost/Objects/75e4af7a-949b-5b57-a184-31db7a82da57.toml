@@ -1,0 +1,12 @@
+[Object]
+Id = "75e4af7a-949b-5b57-a184-31db7a82da57"
+Name = "Regolith Bounce"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 3000.0]
+
+[Components.SkyLight]
+Luminance = 370.0
+Color = "#FFFAF4FF"

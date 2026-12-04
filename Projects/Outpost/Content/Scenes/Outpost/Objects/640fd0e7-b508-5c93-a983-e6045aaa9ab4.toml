@@ -1,0 +1,51 @@
+[Object]
+Id = "640fd0e7-b508-5c93-a983-e6045aaa9ab4"
+Name = "Rock Scatter"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+
+[Components.RockScatter]
+Ground = "303e73a7-8f99-421a-a329-5df11b3ca140"
+Area = [49000.0, 49000.0]
+Count = 12000
+Seed = 7
+MaxSlope = 38.0
+SteepDensity = 3.0
+Clumping = 0.6
+ClumpSize = 3000.0
+SizeBias = 1.6
+GroundAlignment = 0.8
+MaxTilt = 12.0
+ShapeVariation = 0.2
+Mesh1.Mesh = "e8e303ff-9508-4098-acde-cece667a157c"
+Mesh1.Weight = 3.0
+Mesh1.MinScale = 1.0
+Mesh1.MaxScale = 3.0
+Mesh1.Sink = 2.0
+Mesh2.Mesh = "b02a52fc-469c-45cd-b267-a820fb093ad1"
+Mesh2.Weight = 3.0
+Mesh2.MinScale = 1.0
+Mesh2.MaxScale = 3.0
+Mesh2.Sink = 4.0
+Mesh3.Mesh = "4a7013e7-5cf2-4c1f-8f54-bef790139212"
+Mesh3.Weight = 2.0
+Mesh3.MinScale = 0.8
+Mesh3.MaxScale = 2.5
+Mesh3.Sink = 4.0
+Mesh4.Mesh = "6cc6b7ca-1d3f-4eab-a7f9-98b00d93d698"
+Mesh4.Weight = 1.5
+Mesh4.MinScale = 0.8
+Mesh4.MaxScale = 2.2
+Mesh4.Sink = 6.0
+Mesh5.Mesh = "e3f604aa-338a-429c-bc4d-8985e393d85a"
+Mesh5.Weight = 1.0
+Mesh5.MinScale = 0.7
+Mesh5.MaxScale = 2.0
+Mesh5.Sink = 10.0
+Mesh6.Mesh = "8247d326-5d6b-4b18-b91c-76f7335ca758"
+Mesh6.Weight = 0.8
+Mesh6.MinScale = 0.7
+Mesh6.MaxScale = 2.0
+Mesh6.Sink = 8.0

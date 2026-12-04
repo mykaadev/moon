@@ -207,6 +207,10 @@ struct FStaticMeshComponent final
     MPROPERTY(EditAnywhere)
     FColor Tint = FColor::White();
 
+    /** Multiplies the light its glowing materials give off, such as a lamp that must outshine sunlit paint */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Multiplies the nits its glowing materials give off: above 1 for a lamp that must outshine sunlit paint"))
+    float EmissiveScale = 1.0f;
+
     /** False to hide the mesh without removing it */
     MPROPERTY(EditAnywhere)
     bool bVisible = true;

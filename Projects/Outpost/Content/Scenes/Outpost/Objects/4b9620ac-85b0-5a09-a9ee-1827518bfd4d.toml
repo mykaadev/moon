@@ -1,0 +1,10 @@
+[Object]
+Id = "4b9620ac-85b0-5a09-a9ee-1827518bfd4d"
+Name = "Cargo By The Airlock"
+Format = 1
+Folder = "Props"
+Prefab = "7635a3fa-1476-59f1-8ad7-653fbc9bb5eb"
+
+[Components.Transform]
+Local.Location = [-2093.3, -1729.2, 0.0]
+Local.Rotation = [-0.0000000, 0.0000000, -0.6427876, 0.7660444]

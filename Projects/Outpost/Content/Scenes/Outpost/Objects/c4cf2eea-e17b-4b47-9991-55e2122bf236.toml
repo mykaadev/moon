@@ -5,8 +5,8 @@ Format = 1
 Folder = "Setup"
 
 [Components.Transform]
-Local.Location = [0.0, 0.0, 2000.0]
+Local.Location = [0.0, 0.0, 3000.0]
 
 [Components.SkyLight]
-Luminance = 150.0
-Color = "#AFC3E8FF"
+Luminance = 2.0
+Color = "#AFC6FFFF"

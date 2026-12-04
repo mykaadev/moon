@@ -1,0 +1,11 @@
+[Object]
+Id = "3c1f386b-de3d-53c4-91b0-681aeddd1932"
+Name = "Keep Out Hangar"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [-1110.0, 2930.0, 0.0]
+
+[Components.ScatterKeepOut]
+Radius = 1300.0

@@ -1,0 +1,88 @@
+# Outpost: art and layout
+
+The scene `Content/Scenes/Outpost` is a lunar outpost at dawn. This page is what the gameplay side needs to know about it, and why it looks the way it does.
+
+![The start camera](Images/Outpost_Start.png)
+
+## For gameplay
+
+| What | Where |
+| --- | --- |
+| `Player Start` | transform only, by the base's center at (-4 m, 4 m), facing 28° |
+| `Terrain` | already has its `Collider3D` height field, so **do not add a second one** at runtime |
+| Gravity | the scene's `Physics3DSettings` sets the Moon's: (0, 0, -162) cm/s² |
+| Parked rover | `Parked Rover` in the hangar is a static mesh with a box collider; the drivable rover is yours to spawn |
+| Crates | the `Crate Stack` prefab's crates are dynamic bodies, so the rover can push them |
+| Cameras | `Start Camera` (priority 10) is the view. `Hangar Camera`, `Earth Camera` and `Plan Camera` have lower priorities; `camera <name>` in the console, or `-Exec="camera Hangar Camera"`, switches to one |
+
+A camera the game spawns with a priority above 10 takes over the view.
+
+The scatter is two lines in `MOutpostGame` (registration in `RegisterComponents`, the subsystem in `OnStart`). Keep them when the game class grows.
+
+## Layout
+
+All on the flat ground within 45 m of the origin, seen from the start camera at (-40 m, -30 m), looking along 40°:
+
+| Structure | Where (m) | Faces | Why there |
+| --- | --- | --- | --- |
+| Habitat | (-14.8, -10.3) | -95° | the hero: center of the frame, airlock and stairs toward the camera |
+| Hangar | (-11.1, 29.3) | -105° | rover bay opens toward the base and the camera |
+| Solar field, 6 arrays | around (4, -20.6) | 150°, toward the sun | panel faces toward the camera, behind the habitat on the left |
+| Comms dish | (23, -4.5) | 28°, toward the Earth | silhouetted against the sky between the habitat and the solar field |
+| Landing pad and lander | (33.6, 12.5) | -40° | far enough out for a landing, under the Earth from the start area |
+| Light masts A to D | around the habitat, hangar and pad | | they mark the base's edge |
+| Crate stacks and tank racks | by the airlock, at the pad and in the hangar | | where cargo would wait |
+
+Two tracks, the survey track along 42° and the pad track, are kept free of rocks by `Scatter Keep Out` strips, so the rover has roads.
+
+## Rocks
+
+Three `Rock Scatter` entities place about 21,000 rocks when the world starts:
+
+| Scatter | Count | What |
+| --- | --- | --- |
+| `Rock Scatter` | 12,000 | Rock01 to Rock06 over the whole 490 m map, three times as dense on crater walls, loosely clumped |
+| `Pebble Scatter` | 9,000 | small rocks in clumps within 80 m of the base, thinning to none at its edge |
+| `Boulder Scatter` | 140 | boulders with convex hull colliders, gathered on slopes |
+
+Each is a component with reflected settings (area, count, seed, slope, density on slopes, clumping, sizes, lean) and is the same every run for the same seed. `Scatter Keep Out` entities (circles, or strips along their forward axis) keep the base, the pad, the solar field, the hangar and the tracks clear. `-Rocks=N` on the command line sets the total of all three, each keeping its share; `-Rocks=0` turns them off.
+
+The rocks exist only while the game runs: the editor shows the scatter entities, not the rocks.
+
+## Light
+
+Every value is a physical unit.
+
+| Light | Value | Why |
+| --- | --- | --- |
+| Sun | 128,000 lux, white, 10° above the horizon from 150° | the solar constant at the Moon, with no atmosphere to tint or dim it. 10° gives low, long light; at 7° the ground was so much darker than the sun-facing walls that one exposure could not hold both |
+| Regolith Bounce (sky light) | 370 nits, warm white | the sunlit ground: 0.15 albedo / π × 128,000 lux × sin 10° ≈ 1,060 nits. A wall sees half ground and half black sky, so ~0.5 of it, less the ground the wall itself darkens: about 370 nits |
+| Earthshine (sky light) | 2 nits, blue | a nearly full Earth gives about 6 lux at night on the Moon; 2 nits gives the shaded side a trace of blue |
+| Lamps | glTF emission × `Emissive Scale` | a light mast's lens with emission 20 is 13,660 nits, dimmer than sunlit white paint (~28,000). An LED floodlight is hundreds of thousands of nits, so masts get scale 20, the pad, lander and dish beacons 4 to 5 |
+
+The Earth is `Earth.glb` (radius 1 m) scaled to 6,371 km, placed 384,400 km away, 14° up along 28°: its real angular size, about 1.9°. It is lit by the same sun, so its phase is right for the time of day. The far depth buffer and drawing relative to the eye keep it sharp at that distance; at 384,400 km a float's step is about 40 m, which nothing can see.
+
+## Exposure
+
+| Camera | Range (EV) | Compensation | Why |
+| --- | --- | --- | --- |
+| Start Camera | 8 to 15 | -1 | the black sky is left out of the measurement, so the image is metered on ground and walls; -1 keeps the sunlit habitat from clipping while its shaded end still reads |
+| Hangar Camera | 2 to 15 | 0 | the wide range lets it open up for the dark bay and close again for the bright doorway |
+| Earth Camera, Plan Camera | 8 to 15 | 0 | |
+
+## Waiting for shadows and bloom
+
+The scene is built for them:
+
+- The sun is low and from the side, so every rock, mast and structure will throw a long shadow across the camera's view.
+- The hangar's inside is lit by the sun now, because nothing blocks it. With shadows, the bay goes dark and the hangar camera will show exposure opening up.
+- The lamps are 10 to 20 times brighter than the paint around them, so bloom will give them a glow without any change.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Start](Images/Outpost_Start.png) | ![Hangar](Images/Outpost_Hangar.png) |
+| ![Earth](Images/Outpost_Earth.png) | ![Plan](Images/Outpost_Plan.png) |
+
+`Images/Outpost_Rocks100k.png` is the start camera with `-Rocks=100000`.

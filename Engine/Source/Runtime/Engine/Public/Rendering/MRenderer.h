@@ -36,8 +36,8 @@ public: // Functions
     /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
     void StartScene(const struct FSceneView& View);
 
-    /** Draws Mesh into the scene, moved by Transform, its base color times Tint */
-    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White());
+    /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale */
+    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), float EmissiveScale = 1.0f);
 
     /** Where Point, in the world, shows in the current scene, in pixels from the top-left corner of what is drawn into; unset behind the eye or without a scene */
     [[nodiscard]] TOptional<FVector2> ProjectToScreen(const FVector& Point) const;

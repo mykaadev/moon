@@ -5,9 +5,9 @@ Format = 1
 Folder = "Setup"
 
 [Components.Transform]
-Local.Location = [0.0, 0.0, 2000.0]
-Local.Rotation = [-0.0450023, 0.0642699, 0.5718083, 0.8166269]
+Local.Location = [0.0, 0.0, 3000.0]
+Local.Rotation = [0.0225576, 0.0841860, -0.2578342, 0.9622502]
 
 [Components.DirectionalLight]
 Illuminance = 128000.0
-Color = "#FFF4E6FF"
+Color = "#FFFFFFFF"

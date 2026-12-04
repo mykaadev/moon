@@ -1,0 +1,19 @@
+[Object]
+Id = "12fa9199-989b-57c9-9675-2b5b165acea8"
+Name = "Light Mast C"
+Format = 1
+Folder = "Base"
+
+[Components.Transform]
+Local.Location = [-2219.2, 1881.4, 0.0]
+Local.Rotation = [0.0000000, -0.0000000, 0.4617486, 0.8870108]
+
+[Components.StaticMesh]
+Mesh = "97b7c0e4-7733-4f8f-8117-ce79ef36ae53"
+EmissiveScale = 20.0
+
+[Components.Collider3D]
+Shape = "Capsule"
+Radius = 60.0
+Height = 810.0
+Offset = [0.0, 0.0, 405.0]

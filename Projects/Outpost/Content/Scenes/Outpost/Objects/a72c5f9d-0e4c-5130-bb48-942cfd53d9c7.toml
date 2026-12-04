@@ -1,0 +1,10 @@
+[Object]
+Id = "a72c5f9d-0e4c-5130-bb48-942cfd53d9c7"
+Name = "Tanks By The Hangar"
+Format = 1
+Folder = "Props"
+Prefab = "0255044d-9738-5a43-8214-eec1c7d529b1"
+
+[Components.Transform]
+Local.Location = [-557.3, 1901.9, 0.0]
+Local.Rotation = [-0.0000000, 0.0000000, -0.7372773, 0.6755902]

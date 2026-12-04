@@ -1,0 +1,11 @@
+[Object]
+Id = "5b981d19-5fe0-5751-92ae-642c41d16455"
+Name = "Keep Out Pad"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [3360.0, 1250.0, 0.0]
+
+[Components.ScatterKeepOut]
+Radius = 1500.0

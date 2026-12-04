@@ -41,6 +41,9 @@ struct FRenderMesh final
 
     /** Multiplies its base color */
     FColor Tint = FColor::White();
+
+    /** Multiplies the light it gives off */
+    float EmissiveScale = 1.0f;
 };
 
 // The camera a frame is seen through

@@ -66,6 +66,9 @@ private: // Types
         /** The mesh's buffers */
         const struct FVulkanBuffer* Vertices = nullptr;
         const struct FVulkanBuffer* Indices = nullptr;
+
+        /** Where the run starts in the index buffer */
+        uint32 FirstIndex = 0;
     };
 
 private:

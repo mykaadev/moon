@@ -1,0 +1,15 @@
+[Object]
+Id = "fe89fec4-2c43-593a-aefb-352e5ff9b7d0"
+Name = "Fuel Tank 1"
+Format = 1
+Parent = "7885e004-81c4-5ddb-bd62-fbeb79447758"
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "e5de234e-2434-4432-8916-c0f83fb7f929"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 212.0, 146.0]
+Offset = [0.0, 0.0, 73.0]

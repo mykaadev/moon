@@ -1,0 +1,22 @@
+[Object]
+Id = "38d16d43-0aca-5b01-ad40-7ece221accb7"
+Name = "Crate 1"
+Format = 1
+Parent = "866390b5-4129-5b7e-b1df-79ee017661dc"
+
+[Components.Transform]
+Local.Rotation = [0.0000000, -0.0000000, 0.0174524, 0.9998477]
+
+[Components.StaticMesh]
+Mesh = "cc3d92c3-9f7c-4111-bc4f-bbfde4029cc9"
+
+[Components.Body3D]
+LinearDamping = 0.05
+AngularDamping = 0.1
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [101.0, 108.0, 101.0]
+Offset = [0.0, 0.0, 50.5]
+Density = 180.0
+Friction = 0.7

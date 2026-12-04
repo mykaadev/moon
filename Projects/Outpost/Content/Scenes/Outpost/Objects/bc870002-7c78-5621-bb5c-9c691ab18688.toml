@@ -1,0 +1,10 @@
+[Object]
+Id = "bc870002-7c78-5621-bb5c-9c691ab18688"
+Name = "Keep Out Base"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+
+[Components.ScatterKeepOut]
+Radius = 3600.0
