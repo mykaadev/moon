@@ -1,0 +1,118 @@
+#include "Physics3D/Library/FBox3D.h"
+
+#include "Physics3D/MPhysics3D.h"
+
+/** Meters in a centimeter, in double precision for world positions */
+static constexpr double MetersPerCentimeter = 1.0 / static_cast<double>(MPhysics3D::CentimetersPerMeter);
+
+b3Vec3 FBox3D::ToMeters(const FVector& Value)
+{
+    return {Value.X / MPhysics3D::CentimetersPerMeter, Value.Y / MPhysics3D::CentimetersPerMeter, Value.Z / MPhysics3D::CentimetersPerMeter};
+}
+
+FVector FBox3D::FromMeters(b3Vec3 Value)
+{
+    return {Value.x * MPhysics3D::CentimetersPerMeter, Value.y * MPhysics3D::CentimetersPerMeter, Value.z * MPhysics3D::CentimetersPerMeter};
+}
+
+b3Pos FBox3D::ToPosition(const double (&Origin)[3], const FVector& Location)
+{
+    return {Origin[0] + static_cast<double>(Location.X) * MetersPerCentimeter, Origin[1] + static_cast<double>(Location.Y) * MetersPerCentimeter, Origin[2] + static_cast<double>(Location.Z) * MetersPerCentimeter};
+}
+
+FVector FBox3D::FromPosition(const double (&Origin)[3], b3Pos Position)
+{
+    // The difference stays in double precision until it is small
+    const double CentimetersPerMeter = MPhysics3D::CentimetersPerMeter;
+    return {static_cast<float>((Position.x - Origin[0]) * CentimetersPerMeter), static_cast<float>((Position.y - Origin[1]) * CentimetersPerMeter), static_cast<float>((Position.z - Origin[2]) * CentimetersPerMeter)};
+}
+
+b3Quat FBox3D::ToQuat(const FQuat& Rotation)
+{
+    return b3NormalizeQuat({{Rotation.X, Rotation.Y, Rotation.Z}, Rotation.W});
+}
+
+FQuat FBox3D::FromQuat(b3Quat Rotation)
+{
+    return {Rotation.v.x, Rotation.v.y, Rotation.v.z, Rotation.s};
+}
+
+b3Vec3 FBox3D::ToRadians(const FVector& DegreesPerSecond)
+{
+    return {FMath::DegreesToRadians(DegreesPerSecond.X), FMath::DegreesToRadians(DegreesPerSecond.Y), FMath::DegreesToRadians(DegreesPerSecond.Z)};
+}
+
+FVector FBox3D::FromRadians(b3Vec3 RadiansPerSecond)
+{
+    return {FMath::RadiansToDegrees(RadiansPerSecond.x), FMath::RadiansToDegrees(RadiansPerSecond.y), FMath::RadiansToDegrees(RadiansPerSecond.z)};
+}
+
+b3WorldTransform FBox3D::GetBodyPlacement(const double (&Origin)[3], const FTransform& Placed, const TOptional<FCollider3DComponent>& Collider)
+{
+    if (!Collider.IsSet() || Collider->Shape != ECollider3DShape::HeightField)
+    {
+        return {ToPosition(Origin, Placed.Location), ToQuat(Placed.Rotation)};
+    }
+
+    // A quarter turn about X lays the field's up axis, y, along Z, and its rows, z, along -Y
+    const FVector Corner = Collider->Offset + FVector{-Collider->Size.X * 0.5f, Collider->Size.Y * 0.5f, 0.0f};
+    const FQuat Lay = FQuat::FromAxisAngle(FVector::Forward(), FMath::Pi * 0.5f);
+    return {ToPosition(Origin, Placed.Location + Placed.Rotation.RotateVector(Corner)), ToQuat(Placed.Rotation * Lay)};
+}
+
+b3BodyType FBox3D::GetType(const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider)
+{
+    if (!Settings.IsSet() || (Collider.IsSet() && Collider->Shape == ECollider3DShape::HeightField))
+    {
+        return b3_staticBody;
+    }
+    switch (Settings->Type)
+    {
+        case EBody3DType::Static:
+            return b3_staticBody;
+        case EBody3DType::Kinematic:
+            return b3_kinematicBody;
+        case EBody3DType::Dynamic:
+            return b3_dynamicBody;
+    }
+    return b3_staticBody;
+}
+
+void* FBox3D::ToUserData(uint32 Number)
+{
+    return reinterpret_cast<void*>(static_cast<uintptr_t>(Number));
+}
+
+uint32 FBox3D::FromUserData(void* UserData)
+{
+    return static_cast<uint32>(reinterpret_cast<uintptr_t>(UserData));
+}
+
+float FBox3D::OnCastHit(b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fraction, uint64_t, int, int, void* Context)
+{
+    FCast& Cast = *static_cast<FCast*>(Context);
+    if (b3Shape_IsSensor(Shape) || b3StoreBodyId(b3Shape_GetBody(Shape)) == Cast.IgnoredBody)
+    {
+        return -1.0f;
+    }
+
+    // Shapes come in any order: the cast keeps the closest, and clips the ray there
+    if (!Cast.bHit || Fraction < Cast.Fraction)
+    {
+        Cast.bHit = true;
+        Cast.Shape = Shape;
+        Cast.Point = Point;
+        Cast.Normal = Normal;
+        Cast.Fraction = Fraction;
+    }
+    return Cast.Fraction;
+}
+
+bool FBox3D::OnOverlap(b3ShapeId Shape, void* Context)
+{
+    if (!b3Shape_IsSensor(Shape))
+    {
+        static_cast<TArray<uint64>*>(Context)->Add(b3StoreShapeId(Shape));
+    }
+    return true;
+}

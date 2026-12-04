@@ -1,0 +1,44 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Debug/DebugTypes.h"
+
+// The 3D physics' debug drawing: the same categories as the 2D physics' (static colliders,
+// moving bodies, triggers, contacts and velocities), and the shapes of the 3D colliders as
+// lines in the world, read from their components
+class FPhysics3DDebug final
+{
+public: // Functions
+    FPhysics3DDebug() = delete;
+
+    /** Adds the physics' categories to Debug, in the colors of the debug drawing board; categories already there stay */
+    static void AddCategories(class MDebugDraw& Debug);
+
+    /**
+     * Adds to Out the lines of each 3D collider of World whose category is on in Debug: static
+     * colliders, moving bodies and triggers, where their transforms are blended Alpha of the way
+     * from the last step to this one. Spheres, boxes and capsules come from their components,
+     * so they show in a world that never steps, such as an editor's; convex hulls and height
+     * fields come from the world's physics. Without it, a height field shows as its bounds, and
+     * a convex hull does not show
+     */
+    static void AddColliderShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
+
+private:
+    /** Adds a circle of Radius around Center, across the axes A and B, as lines */
+    static void AddCircle(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B, float Radius);
+
+    /** Adds the line from From to To */
+    static void AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To);
+
+    /** Adds the twelve edges of a box of Size around Center, turned by Rotation */
+    static void AddBox(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation);
+
+public: // Variables
+    /** The categories' names, as the console's show and the setting debug.Show write them */
+    static constexpr FStringView Colliders = "colliders";
+    static constexpr FStringView Bodies = "bodies";
+    static constexpr FStringView Triggers = "triggers";
+    static constexpr FStringView Contacts = "contacts";
+    static constexpr FStringView Velocities = "velocities";
+};

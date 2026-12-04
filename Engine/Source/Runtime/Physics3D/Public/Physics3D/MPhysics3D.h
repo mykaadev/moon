@@ -1,0 +1,255 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Physics3D/Components/Physics3DComponents.h"
+#include "Physics3D/Physics3DTypes.h"
+#include "World/MWorld.h"
+
+// The 3D physics of a world. Each entity with a Body 3D or a Collider 3D, and a transform, has
+// a body, which moves and collides once each fixed step, in the Physics tick group. Before the
+// step, the physics takes what gameplay changed since the last one: a transform moves the body
+// there at once, and a velocity steers it. After the step, it writes where each moving body
+// ended up, and how fast it goes, back into the entity. The physics measures in meters, with
+// world positions in double precision, so bodies stay exact far from the origin; ShiftOrigin
+// moves the engine's origin under them
+//
+//     World.AddSubsystem<MPhysics3D>(ETickGroup::Physics, &Jobs, &Assets); // the application does this
+//
+//     // In a behavior
+//     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();
+//     if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f, GetEntity()))
+//     {
+//         ... Hit->Entity, Hit->Point ...
+//     }
+class MPhysics3D final : public MSubsystem
+{
+public: // Functions
+    /** Registers the physics' components and scene settings with Types */
+    static void RegisterComponents(class MComponentRegistry& Types);
+
+    /**
+     * A physics world with no bodies yet. With Jobs, Box3D splits its work over the job
+     * system's threads; the results do not depend on how many there are. Assets reads the
+     * meshes of convex hulls and the images of height fields; without it, those colliders
+     * have no shape
+     */
+    explicit MPhysics3D(class MJobSystem* InJobs = nullptr, class IPhysics3DAssets* InAssets = nullptr);
+
+    /** Destroys the bodies, the physics world, and the shapes made from assets */
+    ~MPhysics3D() override;
+
+    MPhysics3D(const MPhysics3D&) = delete;
+    MPhysics3D& operator=(const MPhysics3D&) = delete;
+
+    /** Takes what gameplay changed, steps the bodies, writes where they ended up, then fires the touch events */
+    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
+
+    /** The pairs that began to touch in the last step: two bodies, or a sensor and a body that went into it */
+    [[nodiscard]] TArrayView<const FContact3D> GetContacts() const { return Contacts; }
+
+    /** True while A and B touch, or while one of them is a sensor that the other is inside */
+    [[nodiscard]] bool IsTouching(MEntity A, MEntity B) const;
+
+    /** The entities that touch Entity now, or that are inside it when it is a sensor, in the order they began to */
+    [[nodiscard]] TArray<MEntity> GetTouching(MEntity Entity) const;
+
+    /** The first collider that the line from From to To meets, in centimeters, leaving out sensors and the colliders of Ignored */
+    [[nodiscard]] TOptional<FHit3D> CastRay(const FVector& From, const FVector& To, MEntity Ignored = {}) const;
+
+    /** The first collider that a ball of Radius meets on its way from From to To, in centimeters, leaving out sensors and the colliders of Ignored */
+    [[nodiscard]] TOptional<FHit3D> CastSphere(const FVector& From, const FVector& To, float Radius, MEntity Ignored = {}) const;
+
+    /** The entities whose colliders overlap a ball of Radius around Center, in centimeters, leaving out sensors */
+    [[nodiscard]] TArray<MEntity> OverlapSphere(const FVector& Center, float Radius) const;
+
+    /** The entities whose colliders overlap a box of Size around Center, turned by Rotation, in centimeters, leaving out sensors */
+    [[nodiscard]] TArray<MEntity> OverlapBox(const FVector& Center, const FVector& Size, const FQuat& Rotation) const;
+
+    /** How fast the wheel Wheel turns on its parent, in degrees per second; 0 when it is not a wheel there */
+    [[nodiscard]] float GetWheelSpinSpeed(MEntity Wheel) const;
+
+    /**
+     * Moves the engine's origin by Offset, in centimeters, for a world whose entities move by
+     * -Offset together, so the places near the camera stay small numbers. The bodies keep their
+     * places, velocities and touches; nothing teleports
+     */
+    void ShiftOrigin(const FVector& Offset);
+
+    /** Follows the world's origin when it moves */
+    void OnOriginShifted([[maybe_unused]] MWorld& World, const FVector& Offset) override { ShiftOrigin(Offset); }
+
+    /** The lines that outline Entity's convex hull or height field, in pairs, in centimeters in the entity's space; empty for other shapes */
+    [[nodiscard]] TArrayView<const FVector> GetOutline(MEntity Entity) const;
+
+    /** How many bodies there are now */
+    [[nodiscard]] int32 GetBodyCount() const { return Bodies.Num(); }
+
+    /** How many substeps each step takes: more is steadier for stacks and fast bodies, and costs more */
+    static constexpr int32 SubStepCount = 4;
+
+    /** Centimeters in a meter: the engine measures in centimeters, the physics in meters */
+    static constexpr float CentimetersPerMeter = 100.0f;
+
+private: // Types
+    /** A body, and what the physics last took from its entity or wrote into it */
+    struct FBody
+    {
+        /** The entity */
+        MEntity Entity;
+
+        /** The physics body and its shape, as stored ids; the shape is 0 when there is none */
+        uint64 BodyId = 0;
+        uint64 ShapeId = 0;
+
+        /** The wheel joint to the parent's body, and that body, as stored ids; 0 without one */
+        uint64 JointId = 0;
+        uint64 JointParentId = 0;
+
+        /** The settings the body was made with, to notice when they change */
+        TOptional<FBody3DComponent> Settings;
+        TOptional<FCollider3DComponent> Collider;
+
+        /** The wheel settings the joint was made with */
+        TOptional<FWheel3DComponent> Wheel;
+
+        /** The entity's scale when the body was made, which a convex hull follows */
+        FVector Scale = FVector::One();
+
+        /** The world transform, velocity and turning that the physics last took or wrote */
+        FTransform Transform;
+        FVector Velocity;
+        FVector AngularVelocity;
+
+        /** A height field's heights, which its shape uses until the body is destroyed; owned */
+        struct b3HeightFieldData* HeightField = nullptr;
+
+        /** The lines that outline a convex hull or a height field, in pairs, in the entity's space */
+        TArray<FVector> Outline;
+
+        /** True when the body was made as a wheel, which may turn fast */
+        bool bWheel = false;
+
+        /** True when the entity still wants the body this step */
+        bool bWanted = false;
+    };
+
+    /** A contact that began a short time ago, still drawn */
+    struct FRecentContact
+    {
+        /** Where and which way */
+        FContact3D Contact;
+
+        /** Seconds before it stops being drawn */
+        float TimeLeft = 0.0f;
+    };
+
+private:
+    /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed */
+    void TakeFromEntities(MWorld& World);
+
+    /** Takes the body of Entity this step: makes or remakes it when needed, and passes on what gameplay changed */
+    void TakeEntity(MEntity Entity);
+
+    /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */
+    void MakeBody(FBody& Body, const FTransform& WorldTransform);
+
+    /** Adds the shape of Collider to the body Body, from the stored body id */
+    void MakeShape(FBody& Body, const FCollider3DComponent& Collider);
+
+    /** Destroys Body's physics body, its joint and height field, and forgets what it touched */
+    void DestroyBody(FBody& Body);
+
+    /** Makes, changes and removes the wheel joints so they follow the wheels and their parents */
+    void TakeWheels();
+
+    /** Writes where each body that moved ended up, and its velocities, into its entity */
+    void WriteToEntities();
+
+    /** Reads the contacts and sensor events of the step */
+    void ReadEvents();
+
+    /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
+    void DrawDebug(MWorld& World, float FixedDeltaTime);
+
+    /** The body of Entity, or null */
+    [[nodiscard]] const FBody* FindBody(MEntity Entity) const;
+
+    /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
+    [[nodiscard]] MEntity FindShapeEntity(uint64 ShapeId) const;
+
+    /** The entity of the body with the stored body id BodyId, or an invalid handle */
+    [[nodiscard]] MEntity FindBodyEntity(uint64 BodyId) const;
+
+    /** Adds or removes the pair A, B from what touches; a pair that stops touching is kept in Ended */
+    void SetTouching(MEntity A, MEntity B, bool bTouching);
+
+    /** Fires the touch events of the entities whose touches began or ended in the step */
+    void FireEvents(MWorld& World);
+
+    /** The heights of the image Id, loaded once for Entity's collider; null when it cannot be read */
+    [[nodiscard]] const FHeightMap3D* FindHeightMap(FAssetId Id, MEntity Entity);
+
+    /** The convex hull around the points of the mesh Id, in meters, made once for Entity's collider; null when it cannot be made */
+    [[nodiscard]] const struct b3HullData* FindHull(FAssetId Id, MEntity Entity);
+
+    /** Logs that the asset Id cannot be used for Entity's collider, and Why, a full sentence; once for each asset */
+    void ReportAsset(FAssetId Id, MEntity Entity, FStringView Why);
+
+    /** True when A and B make the same body: everything but the velocities is the same */
+    [[nodiscard]] static bool HasSameSettings(const FBody3DComponent& A, const FBody3DComponent& B);
+
+    /** True when A and B make the same joint: everything but the motor speed and the steering angle is the same */
+    [[nodiscard]] static bool HasSameJoint(const FWheel3DComponent& A, const FWheel3DComponent& B);
+
+    /** How many parents Entity has */
+    [[nodiscard]] static int32 GetDepth(MEntity Entity);
+
+private: // Variables
+    /** The job system that runs Box3D's tasks, or null to run them on the calling thread */
+    class MJobSystem* Jobs = nullptr;
+
+    /** Box3D's tasks of the current step, until Box3D finishes them */
+    TArray<TUniquePtr<struct FJobHandle>> Tasks;
+
+    /** Reads the meshes and images of colliders, or null; the application owns it */
+    class IPhysics3DAssets* Assets = nullptr;
+
+    /** The physics world, as a stored id */
+    uint32 WorldId = 0;
+
+    /** The bodies, in the order they were made, which keeps every step the same for the same history */
+    TArray<FBody> Bodies;
+
+    /** Where each entity's body is in Bodies, by the entity's number */
+    TMap<uint32, int32> BodyIndices;
+
+    /** The contacts that began in the last step */
+    TArray<FContact3D> Contacts;
+
+    /** The pairs that touch now, in the order they began to */
+    TArray<FContact3D> Touching;
+
+    /** The pairs that stopped touching in the last step */
+    TArray<FContact3D> Ended;
+
+    /** The contacts that began a short time ago, for debug drawing */
+    TArray<FRecentContact> RecentContacts;
+
+    /** How long a contact stays drawn, in seconds */
+    static constexpr float ContactDrawTime = 0.5f;
+
+    /** The gravity the physics world has, in centimeters per second squared */
+    FVector Gravity;
+
+    /** Where the engine's origin is in the physics world, in meters along X, Y and Z */
+    double Origin[3] = {0.0, 0.0, 0.0};
+
+    /** The heights of the images that height fields use, by asset */
+    TMap<FAssetId, FHeightMap3D> HeightMaps;
+
+    /** The convex hulls of the meshes that colliders use, by asset; owned */
+    TMap<FAssetId, struct b3HullData*> Hulls;
+
+    /** The assets that could not be used, each reported once */
+    TArray<FAssetId> FailedAssets;
+};

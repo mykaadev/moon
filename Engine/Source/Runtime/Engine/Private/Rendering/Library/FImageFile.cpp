@@ -1,6 +1,9 @@
 #include "Rendering/Library/FImageFile.h"
 
+#include "FileSystem/Library/FFileSystem.h"
+
 #include <SDL3/SDL.h>
+#include <stb_image.h>
 
 #include <cstring>
 
@@ -43,5 +46,34 @@ TResult<FImage> FImageFile::ToImage(SDL_Surface* Loaded, FStringView Name)
         std::memcpy(Image.Pixels.GetData() + Row * Image.Width * 4, static_cast<const uint8*>(Rgba->pixels) + Row * Rgba->pitch, static_cast<size_t>(Image.Width) * 4);
     }
     SDL_DestroySurface(Rgba);
+    return Image;
+}
+
+TResult<FGrayImage> FImageFile::LoadGrayPng(FStringView FilePath)
+{
+    const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FilePath);
+    if (Bytes.IsError())
+    {
+        return Bytes.GetError();
+    }
+    return DecodeGrayPng(Bytes.GetValue(), FilePath);
+}
+
+TResult<FGrayImage> FImageFile::DecodeGrayPng(TArrayView<const uint8> Bytes, FStringView Name)
+{
+    int Width = 0;
+    int Height = 0;
+    int Channels = 0;
+    stbi_us* const Decoded = stbi_load_16_from_memory(Bytes.GetData(), Bytes.Num(), &Width, &Height, &Channels, 1);
+    if (Decoded == nullptr)
+    {
+        return MakeError("Cannot load the image '{}': {}. Save it as a PNG.", Name, stbi_failure_reason());
+    }
+    FGrayImage Image;
+    Image.Width = Width;
+    Image.Height = Height;
+    Image.Pixels.SetNum(Width * Height);
+    std::memcpy(Image.Pixels.GetData(), Decoded, static_cast<size_t>(Width) * static_cast<size_t>(Height) * sizeof(uint16));
+    stbi_image_free(Decoded);
     return Image;
 }

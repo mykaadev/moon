@@ -112,6 +112,16 @@ void MDebugDraw::Line(FStringView Category, FVector From, FVector To, float Seco
     Add(Category, Shape);
 }
 
+void MDebugDraw::Line3D(FStringView Category, FVector From, FVector To, float Seconds)
+{
+    FDebugShape Shape;
+    Shape.SecondsLeft = Seconds;
+    Shape.Kind = EDebugShape::Line3D;
+    Shape.From = From;
+    Shape.To = To;
+    Add(Category, Shape);
+}
+
 void MDebugDraw::Circle(FStringView Category, FVector Center, float Radius, float Seconds)
 {
     FDebugShape Shape;

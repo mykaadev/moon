@@ -3,6 +3,7 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
@@ -124,6 +125,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     if (Debug != nullptr)
     {
         FPhysics2DDebug::AddColliderShapes(*Debug, World, Alpha, Frame.DebugShapes);
+        FPhysics3DDebug::AddColliderShapes(*Debug, World, Alpha, Frame.DebugShapes);
         for (const FDebugShape& Shape : Debug->GetShapes())
         {
             Frame.DebugShapes.Add(Shape);
