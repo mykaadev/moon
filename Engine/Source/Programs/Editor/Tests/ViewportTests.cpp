@@ -1,0 +1,310 @@
+#include "Math/FMatrix44.h"
+#include "ViewportPanel/Data/FPickMesh.h"
+#include "ViewportPanel/Library/FViewportGizmo.h"
+#include "ViewportPanel/Library/FViewportScene.h"
+#include "ViewportPanel/MEditorViewCamera.h"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+
+// A picture 1600 by 900 pixels large, as the tests see the view
+static constexpr FVector2 TestPicture{1600.0f, 900.0f};
+
+// The checks the viewport's tests share
+class FViewportTestMath final
+{
+public: // Functions
+    FViewportTestMath() = delete;
+
+    /** True when A and B are within Tolerance in every axis */
+    [[nodiscard]] static bool IsNear(const FVector& A, const FVector& B, float Tolerance = 0.01f)
+    {
+        return std::fabs(A.X - B.X) <= Tolerance && std::fabs(A.Y - B.Y) <= Tolerance && std::fabs(A.Z - B.Z) <= Tolerance;
+    }
+};
+
+TEST_CASE("The view camera's rotation turns X, Y and Z into its forward, right and up, in every view")
+{
+    for (const EEditorView View : {EEditorView::Perspective, EEditorView::Top, EEditorView::Bottom, EEditorView::Front, EEditorView::Back, EEditorView::Right, EEditorView::Left})
+    {
+        MEditorViewCamera Camera;
+        Camera.View = View;
+        Camera.Yaw = 25.0f;
+        Camera.Pitch = 40.0f;
+        const FQuat Rotation = Camera.GetRotation();
+        CHECK(FViewportTestMath::IsNear(Rotation.RotateVector(FVector::Forward()), Camera.GetForward()));
+        CHECK(FViewportTestMath::IsNear(Rotation.RotateVector(FVector::Right()), Camera.GetRight()));
+        CHECK(FViewportTestMath::IsNear(Rotation.RotateVector(FVector::Up()), Camera.GetUp()));
+    }
+}
+
+TEST_CASE("A point projects to the same pixel through the overlay's camera as through the renderer's matrices")
+{
+    MEditorViewCamera Camera;
+    Camera.View = EEditorView::Perspective;
+    Camera.Target = {300.0f, -200.0f, 50.0f};
+    Camera.Yaw = -35.0f;
+    Camera.Pitch = 30.0f;
+    Camera.Distance = 2500.0f;
+    const FVector Eye = Camera.GetEye();
+    const FMatrix44 ViewProjection = FMatrix44::Perspective(FMath::DegreesToRadians(MEditorViewCamera::GetFieldOfView()), TestPicture.X / TestPicture.Y, 5.0f) * FMatrix44::View(FVector::Zero(), Camera.GetRotation());
+    for (const FVector& Point : {FVector{0.0f, 0.0f, 0.0f}, FVector{400.0f, 120.0f, 80.0f}, FVector{-150.0f, -600.0f, 10.0f}})
+    {
+        float Clip[4];
+        ViewProjection.TransformPoint(Point - Eye, Clip);
+        REQUIRE(Clip[3] > 0.0f);
+        const FVector2 Expected{(Clip[0] / Clip[3] * 0.5f + 0.5f) * TestPicture.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * TestPicture.Y};
+        const FVector2 Projected = Camera.Project(Point, TestPicture).Screen;
+        CHECK(Projected.X == doctest::Approx(Expected.X).epsilon(0.001));
+        CHECK(Projected.Y == doctest::Approx(Expected.Y).epsilon(0.001));
+    }
+}
+
+TEST_CASE("Looking around keeps the eye where it is, and orbiting keeps the point looked at")
+{
+    MEditorViewCamera Camera;
+    Camera.View = EEditorView::Perspective;
+    Camera.Target = {100.0f, 200.0f, 0.0f};
+    const FVector Eye = Camera.GetEye();
+    Camera.Look({40.0f, -25.0f});
+    CHECK(FViewportTestMath::IsNear(Camera.GetEye(), Eye, 0.1f));
+    CHECK(Camera.Yaw != -35.0f);
+
+    const FVector Target = Camera.Target;
+    Camera.Orbit({60.0f, 30.0f});
+    CHECK(FViewportTestMath::IsNear(Camera.Target, Target));
+    CHECK((Camera.GetEye() - Camera.Target).Length() == doctest::Approx(Camera.Distance).epsilon(0.001));
+}
+
+TEST_CASE("Flying moves the eye and the point looked at together, at the flight's speed")
+{
+    MEditorViewCamera Camera;
+    Camera.View = EEditorView::Perspective;
+    Camera.FlySpeed = 500.0f;
+    const FVector Eye = Camera.GetEye();
+    const FVector Forward = Camera.GetForward();
+
+    // Half a second forward at 5 m/s is 250 cm along the view
+    Camera.Fly({1.0f, 0.0f, 0.0f}, 0.5f);
+    CHECK(FViewportTestMath::IsNear(Camera.GetEye(), Eye + Forward * 250.0f, 0.1f));
+
+    // Up is the world's up, whichever way the view looks
+    const FVector Before = Camera.GetEye();
+    Camera.Fly({0.0f, 0.0f, 1.0f}, 1.0f);
+    CHECK(FViewportTestMath::IsNear(Camera.GetEye(), Before + FVector{0.0f, 0.0f, 500.0f}, 0.1f));
+
+    // The wheel makes it faster by a quarter a step
+    Camera.ChangeFlySpeed(1.0f);
+    CHECK(Camera.FlySpeed == doctest::Approx(625.0f));
+}
+
+TEST_CASE("Framing a box puts all its corners inside the picture, in perspective and without")
+{
+    const FVector Min{-300.0f, 100.0f, 0.0f};
+    const FVector Max{500.0f, 400.0f, 250.0f};
+    for (const EEditorView View : {EEditorView::Perspective, EEditorView::Top, EEditorView::Front})
+    {
+        MEditorViewCamera Camera;
+        Camera.View = View;
+        Camera.Frame(Min, Max, TestPicture);
+        CHECK(FViewportTestMath::IsNear(Camera.Target, (Min + Max) * 0.5f));
+        for (int32 Corner = 0; Corner < 8; ++Corner)
+        {
+            const FVector Point{(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z};
+            const FCameraPoint Projected = Camera.Project(Point, TestPicture);
+            CHECK(Projected.Depth > 0.0f);
+            CHECK(Projected.Screen.X >= 0.0f);
+            CHECK(Projected.Screen.X <= TestPicture.X);
+            CHECK(Projected.Screen.Y >= 0.0f);
+            CHECK(Projected.Screen.Y <= TestPicture.Y);
+        }
+    }
+}
+
+TEST_CASE("Switching between perspective and a flat view keeps how large the point looked at shows")
+{
+    MEditorViewCamera Camera;
+    Camera.View = EEditorView::Top;
+    Camera.PixelsPerCentimeter = 0.5f;
+    Camera.SwitchView(EEditorView::Perspective, TestPicture);
+
+    // A centimeter at the target covers half a pixel: the distance is the focal length in pixels over 0.5
+    CHECK(Camera.Distance == doctest::Approx(MEditorViewCamera::FocalPerHeight * TestPicture.Y / 0.5f));
+    Camera.SwitchView(EEditorView::Front, TestPicture);
+    CHECK(Camera.PixelsPerCentimeter == doctest::Approx(0.5f));
+}
+
+TEST_CASE("A line of sight meets a box where it enters it, and misses one beside it")
+{
+    const FViewRay Ray{.Start = {-1000.0f, 0.0f, 0.0f}, .Direction = {1.0f, 0.0f, 0.0f}};
+    float Distance = 0.0f;
+    REQUIRE(FViewportScene::IntersectBox(Ray, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, Distance));
+    CHECK(Distance == doctest::Approx(950.0f).epsilon(0.0001));
+    CHECK_FALSE(FViewportScene::IntersectBox(Ray, {-50.0f, 60.0f, -50.0f}, {50.0f, 160.0f, 50.0f}, Distance));
+
+    // A box behind the start is missed
+    CHECK_FALSE(FViewportScene::IntersectBox(Ray, {-1500.0f, -50.0f, -50.0f}, {-1100.0f, 50.0f, 50.0f}, Distance));
+}
+
+TEST_CASE("A line of sight meets a triangle from either side, inside its edges only")
+{
+    const FVector A{0.0f, -100.0f, -100.0f};
+    const FVector B{0.0f, 100.0f, -100.0f};
+    const FVector C{0.0f, 0.0f, 100.0f};
+    float Distance = 0.0f;
+    REQUIRE(FViewportScene::IntersectTriangle({.Start = {-300.0f, 0.0f, 0.0f}, .Direction = {1.0f, 0.0f, 0.0f}}, A, B, C, Distance));
+    CHECK(Distance == doctest::Approx(300.0f));
+    REQUIRE(FViewportScene::IntersectTriangle({.Start = {200.0f, 0.0f, 0.0f}, .Direction = {-1.0f, 0.0f, 0.0f}}, A, B, C, Distance));
+    CHECK(Distance == doctest::Approx(200.0f));
+
+    // Past the slanted edge: at a height of 50 the triangle is 50 wide each side
+    CHECK_FALSE(FViewportScene::IntersectTriangle({.Start = {-300.0f, 60.0f, 50.0f}, .Direction = {1.0f, 0.0f, 0.0f}}, A, B, C, Distance));
+}
+
+TEST_CASE("A mesh is hit through its place, turn and scale, at the world's distance, by its triangles inside its box")
+{
+    // A square of two triangles in the mesh's YZ plane, at X = 10, half as wide as the box from -10 to 10
+    FPickMesh Square;
+    Square.Positions = {{10.0f, -5.0f, -5.0f}, {10.0f, 5.0f, -5.0f}, {10.0f, 5.0f, 5.0f}, {10.0f, -5.0f, 5.0f}};
+    Square.Indices = {0, 1, 2, 0, 2, 3};
+    const FVector BoundsMin{-10.0f, -10.0f, -10.0f};
+    const FVector BoundsMax{10.0f, 10.0f, 10.0f};
+
+    // Turned a quarter about Z, the square faces +Y; scaled twice, it lies 20 cm out, at Y = 520
+    const FTransform Transform{{0.0f, 500.0f, 0.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {2.0f, 2.0f, 2.0f}};
+    const FViewRay FromAbove{.Start = {0.0f, 1000.0f, 0.0f}, .Direction = {0.0f, -1.0f, 0.0f}};
+    const TOptional<float> Box = FViewportScene::IntersectMesh(FromAbove, Transform, BoundsMin, BoundsMax, nullptr);
+    REQUIRE(Box.IsSet());
+    CHECK(Box.GetValue() == doctest::Approx(480.0f).epsilon(0.001));
+    const TOptional<float> Triangles = FViewportScene::IntersectMesh(FromAbove, Transform, BoundsMin, BoundsMax, &Square);
+    REQUIRE(Triangles.IsSet());
+    CHECK(Triangles.GetValue() == doctest::Approx(480.0f).epsilon(0.001));
+
+    // From the other side the line passes the box's far face, and meets the square at the far end
+    const FViewRay FromBelow{.Start = {0.0f, 0.0f, 0.0f}, .Direction = {0.0f, 1.0f, 0.0f}};
+    const TOptional<float> Through = FViewportScene::IntersectMesh(FromBelow, Transform, BoundsMin, BoundsMax, &Square);
+    REQUIRE(Through.IsSet());
+    CHECK(Through.GetValue() == doctest::Approx(520.0f).epsilon(0.001));
+
+    // Inside the box but beside the square, the triangles are missed though the box is hit
+    const FViewRay Beside{.Start = {15.0f, 1000.0f, 0.0f}, .Direction = {0.0f, -1.0f, 0.0f}};
+    CHECK(FViewportScene::IntersectMesh(Beside, Transform, BoundsMin, BoundsMax, nullptr).IsSet());
+    CHECK_FALSE(FViewportScene::IntersectMesh(Beside, Transform, BoundsMin, BoundsMax, &Square).IsSet());
+}
+
+TEST_CASE("A box placed in the world is wrapped by the box of its turned corners")
+{
+    FVector Min;
+    FVector Max;
+    FViewportScene::TransformBox({{100.0f, 0.0f, 0.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {1.0f, 1.0f, 1.0f}}, {-10.0f, -20.0f, 0.0f}, {10.0f, 20.0f, 5.0f}, Min, Max);
+    CHECK(FViewportTestMath::IsNear(Min, {80.0f, -10.0f, 0.0f}));
+    CHECK(FViewportTestMath::IsNear(Max, {120.0f, 10.0f, 5.0f}));
+}
+
+TEST_CASE("A line that runs behind the eye is cut where it crosses in front")
+{
+    const FCameraView Camera = FCameraView::Perspective({0.0f, 0.0f, 0.0f}, FVector::Forward(), FVector::Right(), FVector::Up(), 0.9f);
+    FVector2 From;
+    FVector2 To;
+    REQUIRE(FViewportScene::ProjectLine(Camera, TestPicture, {-100.0f, 0.0f, 0.0f}, {100.0f, 0.0f, 0.0f}, From, To));
+    CHECK(From.X == doctest::Approx(TestPicture.X * 0.5f));
+    CHECK(To.X == doctest::Approx(TestPicture.X * 0.5f));
+    CHECK_FALSE(FViewportScene::ProjectLine(Camera, TestPicture, {-100.0f, 0.0f, 0.0f}, {-50.0f, 10.0f, 0.0f}, From, To));
+}
+
+TEST_CASE("Dragging along a gizmo axis measures the distance along that axis under the mouse")
+{
+    // From above, a centimeter is a pixel
+    MEditorViewCamera View;
+    View.View = EEditorView::Top;
+    View.PixelsPerCentimeter = 1.0f;
+    const FCameraView Camera = View.GetCameraView();
+    const FVector2 Middle = TestPicture * 0.5f;
+    const FVector2 AlongX = Camera.Project({1.0f, 0.0f, 0.0f}, TestPicture).Screen - Middle;
+    const FVector2 AlongY = Camera.Project({0.0f, 1.0f, 0.0f}, TestPicture).Screen - Middle;
+    const float Start = FViewportGizmo::GetAxisDistance(Camera, TestPicture, FVector::Zero(), FVector::Forward(), Middle);
+    CHECK(Start == doctest::Approx(0.0f).epsilon(0.001));
+    CHECK(FViewportGizmo::GetAxisDistance(Camera, TestPicture, FVector::Zero(), FVector::Forward(), Middle + AlongX * 40.0f) == doctest::Approx(40.0f).epsilon(0.001));
+
+    // Moving across the axis moves nothing along it
+    CHECK(FViewportGizmo::GetAxisDistance(Camera, TestPicture, FVector::Zero(), FVector::Forward(), Middle + AlongY * 70.0f) == doctest::Approx(0.0f).epsilon(0.001));
+
+    // In perspective, the point under the mouse at the end of the drag lies on the axis
+    MEditorViewCamera Perspective;
+    Perspective.View = EEditorView::Perspective;
+    const FCameraView Angled = Perspective.GetCameraView();
+    const FVector Origin{0.0f, 0.0f, 0.0f};
+    const FVector2 Pixel = Angled.Project({250.0f, 0.0f, 0.0f}, TestPicture).Screen;
+    CHECK(FViewportGizmo::GetAxisDistance(Angled, TestPicture, Origin, FVector::Forward(), Pixel) == doctest::Approx(250.0f).epsilon(0.001));
+}
+
+TEST_CASE("Dragging a gizmo square follows the mouse across its plane, and a ring turns the right way")
+{
+    MEditorViewCamera Perspective;
+    Perspective.View = EEditorView::Perspective;
+    const FCameraView Camera = Perspective.GetCameraView();
+    const FVector Point{120.0f, -80.0f, 0.0f};
+    const TOptional<FVector> OnPlane = FViewportGizmo::GetPlanePoint(Camera, TestPicture, FVector::Zero(), FVector::Up(), Camera.Project(Point, TestPicture).Screen);
+    REQUIRE(OnPlane.IsSet());
+    CHECK(FViewportTestMath::IsNear(OnPlane.GetValue(), Point, 0.1f));
+
+    // A drag from +X to +Y around +Z is a quarter turn the positive way
+    const FVector2 From = Camera.Project({100.0f, 0.0f, 0.0f}, TestPicture).Screen;
+    const FVector2 To = Camera.Project({0.0f, 100.0f, 0.0f}, TestPicture).Screen;
+    CHECK(FViewportGizmo::GetRingAngle(Camera, TestPicture, FVector::Zero(), FVector::Up(), From, To) == doctest::Approx(FMath::Pi * 0.5f).epsilon(0.001));
+    CHECK(FViewportGizmo::GetRingAngle(Camera, TestPicture, FVector::Zero(), FVector::Up(), To, From) == doctest::Approx(-FMath::Pi * 0.5f).epsilon(0.001));
+
+    // From above, the same drag turns the same way
+    MEditorViewCamera Top;
+    Top.View = EEditorView::Top;
+    Top.PixelsPerCentimeter = 1.0f;
+    const FCameraView Flat = Top.GetCameraView();
+    CHECK(FViewportGizmo::GetRingAngle(Flat, TestPicture, FVector::Zero(), FVector::Up(), Flat.Project({100.0f, 0.0f, 0.0f}, TestPicture).Screen, Flat.Project({0.0f, 100.0f, 0.0f}, TestPicture).Screen) == doctest::Approx(FMath::Pi * 0.5f).epsilon(0.001));
+}
+
+TEST_CASE("The gizmo's shapes are found under the mouse, and from above only the handles that show are")
+{
+    MEditorViewCamera Top;
+    Top.View = EEditorView::Top;
+    Top.PixelsPerCentimeter = 1.0f;
+    const FCameraView Camera = Top.GetCameraView();
+    const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, TestPicture, FTransform(), EGizmoSpace::World, EViewportTool::Move, 72.0f);
+    CHECK(Frame.Length == doctest::Approx(72.0f));
+    const TArray<FGizmoShape> Shapes = FViewportGizmo::BuildShapes(Frame, EViewportTool::Move, Camera, TestPicture, 1.0f, EGizmoPart::None);
+    const FVector2 Middle = TestPicture * 0.5f;
+    const FVector2 AlongX = Camera.Project({1.0f, 0.0f, 0.0f}, TestPicture).Screen - Middle;
+    const FVector2 AlongY = Camera.Project({0.0f, 1.0f, 0.0f}, TestPicture).Screen - Middle;
+    CHECK(FViewportGizmo::HitTest(Shapes, Middle, 7.0f) == EGizmoPart::Center);
+    CHECK(FViewportGizmo::HitTest(Shapes, Middle + AlongX * 60.0f, 7.0f) == EGizmoPart::AxisX);
+    CHECK(FViewportGizmo::HitTest(Shapes, Middle + AlongY * 60.0f, 7.0f) == EGizmoPart::AxisY);
+    CHECK(FViewportGizmo::HitTest(Shapes, Middle + (AlongX + AlongY) * 24.0f, 7.0f) == EGizmoPart::PlaneXY);
+    CHECK(FViewportGizmo::HitTest(Shapes, Middle + (AlongX + AlongY) * 200.0f, 7.0f) == EGizmoPart::None);
+
+    // Z points at the eye, so its arrow and the squares seen edge-on are not there to take
+    for (const FGizmoShape& Shape : Shapes)
+    {
+        CHECK(Shape.Part != EGizmoPart::AxisZ);
+        CHECK(Shape.Part != EGizmoPart::PlaneYZ);
+        CHECK(Shape.Part != EGizmoPart::PlaneXZ);
+    }
+
+    // From above, only the ring around Z shows
+    const TArray<FGizmoShape> Rings = FViewportGizmo::BuildShapes(Frame, EViewportTool::Rotate, Camera, TestPicture, 1.0f, EGizmoPart::None);
+    REQUIRE_FALSE(Rings.IsEmpty());
+    for (const FGizmoShape& Shape : Rings)
+    {
+        CHECK(Shape.Part == EGizmoPart::RingZ);
+    }
+}
+
+TEST_CASE("Snapping rounds to the nearest step, and a step of 0 keeps the value")
+{
+    CHECK(FViewportGizmo::Snap(23.0f, 16.0f) == doctest::Approx(16.0f));
+    CHECK(FViewportGizmo::Snap(25.0f, 16.0f) == doctest::Approx(32.0f));
+    CHECK(FViewportGizmo::Snap(-8.5f, 16.0f) == doctest::Approx(-16.0f));
+    CHECK(FViewportGizmo::Snap(7.3f, 0.0f) == doctest::Approx(7.3f));
+    CHECK(FViewportGizmo::GetAxisIndex(EGizmoPart::PlaneXZ) == 1);
+    CHECK(FViewportGizmo::GetAxisIndex(EGizmoPart::RingZ) == 2);
+    CHECK(FViewportGizmo::GetAxisIndex(EGizmoPart::Center) == -1);
+}

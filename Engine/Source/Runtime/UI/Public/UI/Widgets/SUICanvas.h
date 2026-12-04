@@ -76,6 +76,12 @@ public: // Functions
     /** Draws a dashed line: Dash pixels drawn, then Gap pixels left out, from From to To */
     void DashedLine(FVector2 From, FVector2 To, FColor Color, float Dash, float Gap) const;
 
+    /** Draws a line through Points, back to the first one when bClosed */
+    void Polyline(TArrayView<const FVector2> Points, FColor Color, float Thickness = 1.0f, bool bClosed = false) const;
+
+    /** Fills the convex shape whose corners are Points, in order */
+    void FillConvex(TArrayView<const FVector2> Points, FColor Color) const;
+
     /** Fills a circle */
     void FillCircle(FVector2 Center, float Radius, FColor Color) const;
 

@@ -70,6 +70,12 @@ private:
     /** Draws what lies over the picture while editing */
     void DrawOverlays(const class SUICanvas& Canvas);
 
+    /** Draws the round badge of a light or a camera: a sun, a cloud or a camera inside a ring */
+    void DrawBadge(const class SUICanvas& Canvas, const struct FOverlayMarker& Marker);
+
+    /** Draws the meshes of the current pane into the picture: lit, unlit or as edges, with the drop preview's */
+    void RenderMeshes(class MRenderer& Renderer, class MTexture& Picture);
+
     /** Draws the banner, the frame and the stats while the game plays */
     void DrawPlayOverlay(const class SUICanvas& Canvas, FVector2 Size);
 

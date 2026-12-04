@@ -29,35 +29,10 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
             View.FieldOfView = Camera.FieldOfView;
             View.ViewSize = FMath::Max(Camera.ViewSize, 1.0f);
             View.NearClip = Camera.NearClip;
-            View.bAutoExposure = Camera.bAutoExposure;
-            View.ExposureValue = Camera.ExposureValue;
-            View.ExposureCompensation = Camera.ExposureCompensation;
-            View.MinimumExposureValue = Camera.MinimumExposureValue;
-            View.MaximumExposureValue = Camera.MaximumExposureValue;
-            View.AdaptationSpeed = Camera.AdaptationSpeed;
-            View.Tonemapper = Camera.Tonemapper;
+            CopyExposure(Camera, View);
         }
     }
-
-    // The brightest sun, and the sky lights added together
-    float BrightestSun = -1.0f;
-    World.Each<FDirectionalLightComponent, FTransformComponent>([&Frame, &BrightestSun](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
-    {
-        if (Entity.IsActive() && Light.Illuminance > BrightestSun)
-        {
-            BrightestSun = Light.Illuminance;
-            Frame.Scene.SunDirection = Transform.World.Rotation.RotateVector(FVector::Forward());
-            Frame.Scene.SunLight = FLinearColor::FromColor(Light.Color) * Light.Illuminance;
-        }
-    });
-    World.Each<FSkyLightComponent>([&Frame](MEntity Entity, const FSkyLightComponent& Light)
-    {
-        if (Entity.IsActive())
-        {
-            const FLinearColor Added = FLinearColor::FromColor(Light.Color) * Light.Luminance;
-            Frame.Scene.SkyLight = {Frame.Scene.SkyLight.R + Added.R, Frame.Scene.SkyLight.G + Added.G, Frame.Scene.SkyLight.B + Added.B, 1.0f};
-        }
-    });
+    (void)AddLights(World, Frame.Scene);
 
     // The meshes
     World.Each<FStaticMeshComponent, FTransformComponent>([&Frame, Alpha](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
@@ -132,4 +107,42 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
         }
     }
     return Frame;
+}
+
+bool FRenderFrames::AddLights(MWorld& World, FSceneView& View)
+{
+    // The brightest sun, and the sky lights added together
+    bool bFound = false;
+    float BrightestSun = -1.0f;
+    World.Each<FDirectionalLightComponent, FTransformComponent>([&View, &BrightestSun, &bFound](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive() && Light.Illuminance > BrightestSun)
+        {
+            BrightestSun = Light.Illuminance;
+            bFound = true;
+            View.SunDirection = Transform.World.Rotation.RotateVector(FVector::Forward());
+            View.SunLight = FLinearColor::FromColor(Light.Color) * Light.Illuminance;
+        }
+    });
+    World.Each<FSkyLightComponent>([&View, &bFound](MEntity Entity, const FSkyLightComponent& Light)
+    {
+        if (Entity.IsActive())
+        {
+            const FLinearColor Added = FLinearColor::FromColor(Light.Color) * Light.Luminance;
+            View.SkyLight = {View.SkyLight.R + Added.R, View.SkyLight.G + Added.G, View.SkyLight.B + Added.B, 1.0f};
+            bFound = true;
+        }
+    });
+    return bFound;
+}
+
+void FRenderFrames::CopyExposure(const FCameraComponent& Camera, FSceneView& View)
+{
+    View.bAutoExposure = Camera.bAutoExposure;
+    View.ExposureValue = Camera.ExposureValue;
+    View.ExposureCompensation = Camera.ExposureCompensation;
+    View.MinimumExposureValue = Camera.MinimumExposureValue;
+    View.MaximumExposureValue = Camera.MaximumExposureValue;
+    View.AdaptationSpeed = Camera.AdaptationSpeed;
+    View.Tonemapper = Camera.Tonemapper;
 }

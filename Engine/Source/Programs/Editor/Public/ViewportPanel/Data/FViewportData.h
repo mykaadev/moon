@@ -1,11 +1,13 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Math/FTransform.h"
 #include "Rendering/FCameraView.h"
 #include "Settings/MSettings.h"
 #include "UI/UITypes.h"
 #include "UI/Data/FUIStyle.h"
+#include "ViewportPanel/Data/FPickMesh.h"
 #include "ViewportPanel/Data/FViewportPane.h"
 #include "ViewportPanel/MEditorViewCamera.h"
 #include "World/MWorld.h"
@@ -56,9 +58,10 @@ struct FViewportData final
     FVector2 PictureSize{};
     float Density = 1.0f;
 
-    /** The tool, the view mode, and the snaps */
+    /** The tool, the view mode, the gizmo's axes, and the snaps */
     EViewportTool Tool = EViewportTool::Move;
-    EViewMode Mode = EViewMode::Unlit;
+    EViewMode Mode = EViewMode::Lit;
+    EGizmoSpace Space = EGizmoSpace::World;
     bool bSnapLocation = true;
     bool bSnapRotation = true;
     bool bSnapScale = false;
@@ -87,6 +90,25 @@ struct FViewportData final
     FVector2 DragStart{};
     FTransform DragStartWorld{};
     FTransform DragStartLocal{};
+
+    /** Where the gizmo was and which way it pointed when the drag began */
+    FGizmoFrame DragFrame{};
+
+    /** The gizmo part under the mouse, lit to show that a press takes it */
+    EGizmoPart Hovered = EGizmoPart::None;
+
+    /** True while the right button flies the perspective view, and true once that hold moved it, so letting go opens no menu */
+    bool bFlying = false;
+    bool bFlew = false;
+
+    /** True while Alt and the left button orbit the perspective view */
+    bool bOrbiting = false;
+
+    /** The time of the last frame that flew, in seconds since the start */
+    double FlySeconds = 0.0;
+
+    /** The triangles of each mesh asset that picking or the wireframe needed, by asset */
+    TMap<FAssetId, FPickMesh> PickMeshes{};
 
     /** The other selected entities that a move carries along, with their world transforms when the drag began */
     TArray<MEntity> DragOthers{};
