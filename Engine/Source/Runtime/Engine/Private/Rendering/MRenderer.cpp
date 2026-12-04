@@ -270,6 +270,63 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
     }
 }
 
+TOptional<FVector2> MRenderer::ProjectToScreen(const FVector& Point) const
+{
+    if (DrawList->Passes.IsEmpty() || !DrawList->Passes.Last().Scene.IsSet())
+    {
+        return {};
+    }
+    const FDrawScene& Scene = DrawList->Passes.Last().Scene.GetValue();
+    float Clip[4];
+    Scene.ViewProjection.TransformPoint(Point - Scene.View.Eye, Clip);
+    if (Clip[3] <= 0.0f)
+    {
+        return {};
+    }
+    return FVector2{(Clip[0] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.Y};
+}
+
+void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness)
+{
+    if (DrawList->Passes.IsEmpty() || !DrawList->Passes.Last().Scene.IsSet())
+    {
+        return;
+    }
+    const FDrawScene& Scene = DrawList->Passes.Last().Scene.GetValue();
+    float Start[4];
+    float End[4];
+    Scene.ViewProjection.TransformPoint(From - Scene.View.Eye, Start);
+    Scene.ViewProjection.TransformPoint(To - Scene.View.Eye, End);
+
+    // W is the distance in front of the eye: the line is cut where it passes the near plane
+    const float Near = Scene.View.Projection == ECameraProjection::Perspective ? FMath::Max(Scene.View.NearClip, 0.01f) : -1.0f;
+    if (Start[3] < Near && End[3] < Near)
+    {
+        return;
+    }
+    const auto CutAt = [Near](float (&Behind)[4], const float (&Ahead)[4])
+    {
+        const float Alpha = (Near - Behind[3]) / (Ahead[3] - Behind[3]);
+        for (int32 Index = 0; Index < 4; ++Index)
+        {
+            Behind[Index] += (Ahead[Index] - Behind[Index]) * Alpha;
+        }
+    };
+    if (Start[3] < Near)
+    {
+        CutAt(Start, End);
+    }
+    else if (End[3] < Near)
+    {
+        CutAt(End, Start);
+    }
+    const auto ToScreen = [&Scene](const float (&Clip)[4])
+    {
+        return FVector2{(Clip[0] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.Y};
+    };
+    DrawLine(ToScreen(Start), ToScreen(End), Color, Thickness);
+}
+
 TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
 {
     const uint32 Width = static_cast<uint32>(FMath::Max(static_cast<int32>(Size.X), 1));

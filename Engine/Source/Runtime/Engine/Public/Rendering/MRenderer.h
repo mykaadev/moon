@@ -39,6 +39,12 @@ public: // Functions
     /** Draws Mesh into the scene, moved by Transform, its base color times Tint */
     void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White());
 
+    /** Where Point, in the world, shows in the current scene, in pixels from the top-left corner of what is drawn into; unset behind the eye or without a scene */
+    [[nodiscard]] TOptional<FVector2> ProjectToScreen(const FVector& Point) const;
+
+    /** Draws a line between two points of the world over the scene, Thickness pixels wide; the part behind the eye is cut off */
+    void DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness = 1.0f);
+
     /** Creates a texture that drawing can go into, Size pixels large, such as the picture of an editor's viewport */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateRenderTarget(FVector2 Size);
 

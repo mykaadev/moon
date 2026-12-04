@@ -39,6 +39,9 @@ public: // Functions
     /** Point moved by the matrix, divided by its W */
     [[nodiscard]] FVector TransformPoint(const FVector& Point) const;
 
+    /** Point moved by the matrix, before the divide: X, Y, Z and W */
+    void TransformPoint(const FVector& Point, float (&OutClip)[4]) const;
+
 public: // Variables
     /** The entries: M[Column][Row] */
     float M[4][4] = {};
