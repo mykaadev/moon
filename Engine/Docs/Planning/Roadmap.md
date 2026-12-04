@@ -80,7 +80,7 @@ The engine draws and simulates in 3D, for thousands of things at once and at the
 
 ### Before Phase 6: the reviews
 
-Everything the teams who built Phase 5 and Outpost asked for in their [reviews](Reviews/README.md), done before Atmosphere. Each field has its own engineer; contrarian reviewers argue over every design and every change, for simplicity first. Wave 1 lays foundations, wave 2 builds on them, wave 3 rebuilds Outpost on the result, wave 4 documents everything.
+Everything the teams who built Phase 5 and Outpost asked for in their [reviews](Reviews/README.md), done before Atmosphere. Each field has its own engineer; contrarian reviewers argue over every design and every change, for simplicity first. When the debate moves or reshapes a request, it gets a row of its own here. Wave 1 lays foundations, wave 2 builds on them, wave 3 rebuilds Outpost on the result, wave 4 documents everything.
 
 | # | Feature | Wave | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -112,6 +112,9 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.26 | Editor: gizmos, grid, badges and debug shapes on the depth-tested lines; an asset viewer with the game's light and an import report; hulls and height fields shown without physics; Lighting and Complexity views | 2 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.27 | Terrain: a height map in chunks with levels of detail, material layers blended by a splat map, a large color image, holes; collision from the same data | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.28 | A scatter tool with rules: density, slope, distance | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.31 | A cook step for shipped content, with block-compressed textures (moved out of R.8: compression needs a place to store its results) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.32 | Moving parts from glTF: a mesh's named nodes drawn and moved on their own, for wheels that steer, a dish that turns, a hatch that opens (moved out of R.7) | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.33 | The mouse captured while flying or dragging in a view: hidden and held in place (moved out of R.14) | 2 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.29 | Outpost rebuilt on all of it: art with full materials, LODs, collision and moving parts; every workaround removed; new reports | 3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.30 | Documentation of every system: how it works inside, with guides that lead to it | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 
