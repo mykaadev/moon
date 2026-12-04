@@ -1,0 +1,12 @@
+[Object]
+Id = "1bd3c577-5f53-4748-bac1-403151eff044"
+Name = "Comms Dish"
+Format = 1
+Folder = "Base"
+
+[Components.Transform]
+Local.Location = [-1400.0, -900.0, 0.0]
+Local.Rotation = [0.0000000, -0.0000000, 0.2588190, 0.9659258]
+
+[Components.StaticMesh]
+Mesh = "50ce9cc9-2fbf-4816-ad7e-cfffe636ca79"

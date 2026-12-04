@@ -1,0 +1,11 @@
+[Object]
+Id = "56c4e6d7-d80b-4790-8496-08fb6f4b61e0"
+Name = "Solar Array B"
+Format = 1
+Folder = "Base"
+
+[Components.Transform]
+Local.Location = [-600.0, 3600.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "f785ae19-39e4-420e-bcc6-36fd9dabe6eb"

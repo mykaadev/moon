@@ -1,0 +1,11 @@
+[Object]
+Id = "2c88c941-7a84-400b-8879-31fb49b0317a"
+Name = "Landing Pad"
+Format = 1
+Folder = "Base"
+
+[Components.Transform]
+Local.Location = [4200.0, -2400.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "c05871f5-83fb-4d46-96b7-69fd20f27029"

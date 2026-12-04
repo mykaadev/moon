@@ -1,0 +1,17 @@
+[Object]
+Id = "e2ac6edd-5fbc-4f2c-8f17-895e07da3a53"
+Name = "Camera"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [-2600.0, -1800.0, 420.0]
+Local.Rotation = [-0.0144257, 0.0503086, 0.2752596, 0.9599443]
+
+[Components.Camera]
+Projection = "Perspective"
+FieldOfView = 55.0
+NearClip = 10.0
+bAutoExposure = true
+MinimumExposureValue = 8.0
+MaximumExposureValue = 16.0

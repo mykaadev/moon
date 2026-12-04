@@ -1,0 +1,12 @@
+[Object]
+Id = "8d9fd12b-ffc1-4a77-bad6-db2ed9a6303f"
+Name = "Boulder 2"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [2800.0, 4200.0, 0.0]
+Local.Rotation = [0.0000000, -0.0000000, 0.5000000, 0.8660254]
+
+[Components.StaticMesh]
+Mesh = "e03b5b72-e275-4d07-b0ac-43fb8f24e813"

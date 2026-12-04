@@ -1,0 +1,12 @@
+[Object]
+Id = "573e9db2-be23-40bd-8345-b298c296721f"
+Name = "Hangar"
+Format = 1
+Folder = "Base"
+
+[Components.Transform]
+Local.Location = [2200.0, 1400.0, 0.0]
+Local.Rotation = [-0.0000000, 0.0000000, -0.7071068, 0.7071068]
+
+[Components.StaticMesh]
+Mesh = "5abf2e42-7ea4-44d5-8d3d-ec7cb63b7b36"

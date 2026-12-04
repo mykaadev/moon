@@ -1,0 +1,9 @@
+[Object]
+Id = "5a45a26b-fb79-4d7c-b1e1-b7fff2ec978a"
+Name = "World Settings"
+Format = 1
+
+[Components.SceneSettings]
+Background = "#000000FF"
+OriginShiftDistance = 200000.0
+Notes = "A lunar outpost at dawn: the 3D showcase of the engine."

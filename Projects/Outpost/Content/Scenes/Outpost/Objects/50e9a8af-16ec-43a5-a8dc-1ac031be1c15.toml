@@ -1,0 +1,11 @@
+[Object]
+Id = "50e9a8af-16ec-43a5-a8dc-1ac031be1c15"
+Name = "Light Mast A"
+Format = 1
+Folder = "Base"
+
+[Components.Transform]
+Local.Location = [900.0, -1100.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "97b7c0e4-7733-4f8f-8117-ce79ef36ae53"

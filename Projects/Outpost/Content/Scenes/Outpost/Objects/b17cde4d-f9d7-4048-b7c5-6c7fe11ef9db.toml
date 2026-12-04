@@ -1,0 +1,12 @@
+[Object]
+Id = "b17cde4d-f9d7-4048-b7c5-6c7fe11ef9db"
+Name = "Rover"
+Format = 1
+Folder = "Vehicles"
+
+[Components.Transform]
+Local.Location = [-900.0, 300.0, 0.0]
+Local.Rotation = [0.0000000, -0.0000000, 0.3420201, 0.9396926]
+
+[Components.StaticMesh]
+Mesh = "206162ce-062b-4005-8a98-9da2f86e068a"

@@ -1,0 +1,12 @@
+[Object]
+Id = "a0cddbe9-2414-4eb6-9031-4d9d6e5495df"
+Name = "Crate 2"
+Format = 1
+Folder = "Props"
+
+[Components.Transform]
+Local.Location = [790.0, 520.0, 0.0]
+Local.Rotation = [0.0000000, -0.0000000, 0.1478094, 0.9890159]
+
+[Components.StaticMesh]
+Mesh = "cc3d92c3-9f7c-4111-bc4f-bbfde4029cc9"

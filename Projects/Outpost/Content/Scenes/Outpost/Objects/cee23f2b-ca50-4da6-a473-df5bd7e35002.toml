@@ -1,0 +1,11 @@
+[Object]
+Id = "cee23f2b-ca50-4da6-a473-df5bd7e35002"
+Name = "Habitat"
+Format = 1
+Folder = "Base"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "5eb5ed0d-03c8-4153-9279-f1db925548ab"
