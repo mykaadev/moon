@@ -1,5 +1,7 @@
 #include "Game/MMoonMinerGame.h"
 
+#include "Benchmark/MBenchmark.h"
+
 #include "UI/Widgets/SUIPainter.h"
 
 #include "Audio/MSoundPlayer.h"
@@ -87,14 +89,17 @@ void MMoonMinerGame::OnStart(MApplication& Application)
 
     const MCommandLine& CommandLine = Application.GetCommandLine();
     NextSeed = static_cast<uint64>(CommandLine.GetInt("Seed").Get(1));
+    Benchmark = Application.GetBenchmark();
+    SetUpField(Application);
     ResetRun(NextSeed);
     SetState(Application.GetInput(), EMoonMinerState::Title);
-    if (CommandLine.HasFlag("Play"))
+    if (CommandLine.HasFlag("Play") || Benchmark != nullptr)
     {
         StartRun(Application.GetInput());
     }
+    bAutopilot = Benchmark != nullptr;
 #if !ENGINE_BUILD_SHIPPING
-    bAutopilot = CommandLine.HasFlag("Autopilot");
+    bAutopilot = bAutopilot || CommandLine.HasFlag("Autopilot");
     Application.GetUI().GetPanels().Register({
         .Id = "MoonMiner.Run",
         .Title = "Moon Miner",
@@ -126,7 +131,12 @@ void MMoonMinerGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTi
     }
 
     // The world steps the run after this; here the game reacts to the last step and sets the controls
-    if (Run->GetEnd() != ERunEnd::None && State == EMoonMinerState::Playing)
+    if (Run->GetEnd() != ERunEnd::None && State == EMoonMinerState::Playing && Benchmark != nullptr)
+    {
+        // A benchmark plays run after run until it has measured enough
+        StartRun(Application.GetInput());
+    }
+    else if (Run->GetEnd() != ERunEnd::None && State == EMoonMinerState::Playing)
     {
         Records->AddScore(Run->GetScore());
         SetState(Application.GetInput(), EMoonMinerState::GameOver);
@@ -139,12 +149,10 @@ void MMoonMinerGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTi
 
     // The title screen shows the field drifting by; the ship stays still. While playing, the ship reads the player's actions
     Run->SetPlayerControlled(State == EMoonMinerState::Playing);
-#if !ENGINE_BUILD_SHIPPING
     if (State == EMoonMinerState::Playing && bAutopilot)
     {
         Run->SetControls(FMiningAutopilot::Decide(*Run));
     }
-#endif
     (void)FixedDeltaTime;
 }
 
@@ -318,6 +326,47 @@ void MMoonMinerGame::ResetRun(uint64 Seed)
     Look.Flame = Look.ShipLook.FindChild("Flame");
     Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;
     Look.bCameraJump = true;
+}
+
+void MMoonMinerGame::SetUpField(MApplication& Application)
+{
+    const MCommandLine& CommandLine = Application.GetCommandLine();
+    const TOptional<int64> Rocks = CommandLine.GetInt("Rocks");
+    const TOptional<int64> Debris = CommandLine.GetInt("Debris");
+    if (!Rocks.IsSet() && !Debris.IsSet() && Benchmark == nullptr)
+    {
+        return;
+    }
+    const MEntity SceneSettings = FScene::FindSettings(*GameWorld);
+    FMiningRunSettings* const Field = SceneSettings.IsValid() ? SceneSettings.Find<FMiningRunSettings>() : nullptr;
+    if (Field == nullptr)
+    {
+        FLog::Warning(LogMoonMiner, "The scene has no Mining Run settings, so -Rocks, -Debris and -Benchmark leave the field as it is.");
+        return;
+    }
+
+    // More rocks get a larger field, at the same number of rocks per square meter
+    if (Rocks.IsSet())
+    {
+        const int32 Count = static_cast<int32>(FMath::Clamp(Rocks.GetValue(), int64{0}, MaxFieldCount));
+        if (Count > Field->RockCount && Field->RockCount > 0)
+        {
+            Field->WorldHalfSize *= FMath::Sqrt(static_cast<float>(Count) / static_cast<float>(Field->RockCount));
+        }
+        Field->RockCount = Count;
+    }
+    if (Debris.IsSet())
+    {
+        Field->DebrisCount = static_cast<int32>(FMath::Clamp(Debris.GetValue(), int64{0}, MaxFieldCount));
+    }
+    if (Benchmark != nullptr)
+    {
+        Field->bInfiniteOxygen = true;
+        Benchmark->AddNote("Rocks", FString::Format("{}", Field->RockCount));
+        Benchmark->AddNote("Debris", FString::Format("{}", Field->DebrisCount));
+        Benchmark->AddNote("FieldWidthMeters", FString::Format("{:.0f}", Field->WorldHalfSize * 2.0f / 100.0f));
+        Benchmark->AddNote("Seed", FString::Format("{}", NextSeed));
+    }
 }
 
 void MMoonMinerGame::StartRun(MInput& Input)

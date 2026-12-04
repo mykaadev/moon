@@ -58,7 +58,7 @@ Game first: the engine grows out of Moon Miner, and Moon Miner grows until it us
 | 4.10 | Drag preview: the dragged asset shows in the view under the mouse | 1.9 | ➖ | ✅ | ➖ | ✅ | ✅ |
 | 4.11 | Build gaps: `Build.bat --target`, third-party headers as `SYSTEM`, reconfigure after a move | 1.2 | ✅ | ➖ | ➖ | ➖ | ✅ |
 | 4.12 | Debug text in the world, timed shapes | 1.12 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 4.13 | Benchmark mode: thousands of rocks, debris and sounds in Moon Miner, scripted, measured, from the command line | 4.12 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| 4.13 | Benchmark mode: thousands of rocks and debris in Moon Miner, scripted, measured, from the command line | 4.12 | ✅ | ➖ | ✅ | ✅ | ✅ |
 | 4.14 | Exit check: every engine feature has a use in Moon Miner | 4.13 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 ### Phase 5: 3D renderer and 3D physics

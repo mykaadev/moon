@@ -86,7 +86,7 @@ BestScore = 4200
 - Loading checks the header's `Type`: a slot that holds another struct fails with a message instead of filling the wrong fields.
 - A field added to the struct later keeps the value it had when an old save loads; a value whose field is gone is ignored. `Redirect("OldName")` on a renamed field still reads the old name.
 
-**Automated runs** (`-ExitAfterFrames`, the tests) keep the slots in memory instead, so every run starts from the same state and never touches the player's saves.
+**Automated runs** (`-ExitAfterFrames`, `-Benchmark`, the tests) keep the slots in memory instead, so every run starts from the same state and never touches the player's saves.
 
 ## What to put in a save
 

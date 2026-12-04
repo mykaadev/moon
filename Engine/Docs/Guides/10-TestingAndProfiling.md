@@ -62,6 +62,8 @@ ENGINE_TRACE_SCOPE("MyGame.SpawnWave");
 
 ## 4. Save and compare
 
+To compare two versions of your code, run `MyGame -Benchmark` with each and compare the reports; [Profiling](../Reference/Profiling.md#benchmarks) explains them.
+
 The save button writes the frames to an `.mtrace` file in the traces folder. The standalone viewer, `Engine/Binaries/Debug/Insights`, lists those files under **Sessions**. While it is open, every running game or editor also shows there as a live session, so you can watch a game from outside it.
 
 ## Next

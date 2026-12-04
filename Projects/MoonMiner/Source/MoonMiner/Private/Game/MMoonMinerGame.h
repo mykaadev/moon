@@ -33,6 +33,9 @@
 //   -Play        start a run at once, without the title screen
 //   -Seed=N      the seed of the first run; later runs count up from it
 //   -Autopilot   the ship flies itself, for automated runs (not in Shipping builds)
+//   -Rocks=N     N rocks; the field grows with them, so they stay as far apart
+//   -Debris=N    N pieces of debris
+//   -Benchmark   the engine's benchmark: the ship flies itself without running out of oxygen, run after run
 class MMoonMinerGame final : public MGame
 {
 public: // Functions
@@ -67,6 +70,9 @@ private:
 
     /** Starts a new run on the world with Seed, and gives its entities their sprites */
     void ResetRun(uint64 Seed);
+
+    /** Applies -Rocks and -Debris to the scene's field, and for a benchmark, oxygen that never runs out */
+    void SetUpField(MApplication& Application);
 
     /** Starts a new run with the next seed */
     void StartRun(MInput& Input);
@@ -196,9 +202,12 @@ private: // Variables
     /** Seconds since the game started, for blinking and pulsing */
     float ElapsedTime = 0.0f;
 
-#if !ENGINE_BUILD_SHIPPING
+    /** The most rocks or debris -Rocks and -Debris make */
+    static constexpr int64 MaxFieldCount = 100000;
+
     /** True when the ship flies itself */
     bool bAutopilot = false;
 
-#endif
+    /** The engine's benchmark when the run is one, or null */
+    class MBenchmark* Benchmark = nullptr;
 };

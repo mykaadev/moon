@@ -20,6 +20,8 @@
 | Cheat commands that change game state | cheats are settings for now | console commands per game |
 | Agent activity in the viewport | no MCP adapter yet | the MCP adapter |
 | Ray and shape queries, joints, collision layers | Moon Miner needs none | — |
+| A limit on playing sounds, the quietest dropped, and a benchmark with thousands of sounds | Moon Miner plays a few sounds at once | a game with many sound sources |
+| The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
 
 ## Shortcuts to evaluate

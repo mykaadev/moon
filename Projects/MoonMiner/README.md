@@ -34,11 +34,19 @@ Tips: the arrow at the screen edge points home. Rocks far from the base hold mor
 | `-Play` | start a run at once, without the title screen |
 | `-Seed=N` | the seed of the first run; the same seed gives the same field |
 | `-Autopilot` | the ship flies and mines by itself (not in Shipping builds) |
+| `-Rocks=N` | N rocks; the field grows with them, so they stay as far apart |
+| `-Debris=N` | N pieces of debris |
 
 With the options every game has, they make automated runs, for example a screenshot after ten seconds of play:
 
 ```sh
 Projects/MoonMiner/Binaries/Debug/MoonMiner -Play -Autopilot -ExitAfterFrames=600 -Screenshot=Play.png
+```
+
+As a benchmark, the ship flies itself without running out of oxygen, run after run. On an RTX 4060, a Development build plays 5,000 rocks and 2,000 pieces of debris (12,000 entities) at about 105 frames per second:
+
+```sh
+Projects/MoonMiner/Binaries/Development/MoonMiner -Benchmark=30 -Rocks=5000 -Debris=2000
 ```
 
 ## Code

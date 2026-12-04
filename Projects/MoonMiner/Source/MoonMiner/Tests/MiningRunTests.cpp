@@ -185,7 +185,6 @@ TEST_CASE("Inside the base the oxygen holds, and the run ends after 180 seconds"
     CHECK(Run.GetEnd() == ERunEnd::OutOfTime);
 }
 
-#if !ENGINE_BUILD_SHIPPING
 TEST_CASE("A whole run with the autopilot mines ore, banks it, and scores 10 for each banked ore")
 {
     FTestRun Test;
@@ -202,9 +201,7 @@ TEST_CASE("A whole run with the autopilot mines ore, banks it, and scores 10 for
     CHECK(Run.GetScore() == Run.GetBankedOre() * 10);
     CHECK(Run.GetCarriedOre() == 0);
 }
-#endif
 
-#if !ENGINE_BUILD_SHIPPING
 // What one autopilot run ends with, to prove that a change to the code leaves the game the same
 struct FRecordedRun final
 {
@@ -270,4 +267,3 @@ TEST_CASE("The autopilot ends five seeded runs exactly as recorded")
         CHECK(Actual.ShipPosition.Y == Expected.ShipPosition.Y);
     }
 }
-#endif

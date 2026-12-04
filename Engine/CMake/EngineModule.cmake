@@ -226,6 +226,10 @@ function(engine_project Name)
     add_test(NAME ${Name}Game.Smoke COMMAND ${Name}Game -ExitAfterFrames=10)
     set_tests_properties(${Name}Game.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
+    # Benchmark smoke test: a short benchmark that writes its report into the build folder
+    add_test(NAME ${Name}Game.Benchmark COMMAND ${Name}Game -Benchmark=1 "-BenchmarkReport=${CMAKE_CURRENT_BINARY_DIR}/Benchmark.toml")
+    set_tests_properties(${Name}Game.Benchmark PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+
     # The editor: the same gameplay modules with the editor program, as <Name>Editor. A
     # Shipping build is for players, so it has no editor
     get_property(MultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)

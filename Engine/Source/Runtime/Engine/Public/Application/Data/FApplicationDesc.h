@@ -15,6 +15,9 @@ public: // Functions
      * options that every application understands:
      *   -ExitAfterFrames=N   quit after N frames
      *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image
+     *   -Benchmark[=Seconds] play the game's scripted run for that much game time, 30 seconds by default, measure it, and quit
+     *   -BenchmarkReport=File with -Benchmark, write the report there
+     *   -Offscreen           draw without showing a window, for machines without a display
      */
     TResult<void> ApplyCommandLine(const MCommandLine& InCommandLine);
 
@@ -45,6 +48,18 @@ public: // Variables
 
     /** With ExitAfterFrames, the last frame is also saved to this PNG file */
     FString ScreenshotPath;
+
+    /** Seconds of game time that a benchmark measures, after its warm-up; unset when the run is not a benchmark */
+    TOptional<float> BenchmarkSeconds;
+
+    /** Where a benchmark writes its report; empty writes it among the user's benchmarks */
+    FString BenchmarkReportPath;
+
+    /** True to draw without showing a window */
+    bool bOffscreen = false;
+
+    /** True for a run that a machine starts, a smoke test or a benchmark: it reads none of the user's settings and saves nothing */
+    [[nodiscard]] bool IsAutomated() const { return ExitAfterFrames.IsSet() || BenchmarkSeconds.IsSet(); }
 
     /** A mouse click that an automated run makes, at a frame and a window point */
     struct FScriptedClick final

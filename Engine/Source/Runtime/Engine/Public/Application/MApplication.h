@@ -66,6 +66,9 @@ public: // Functions
     /** The console: its commands, the engine's and the game's, and its output */
     [[nodiscard]] MConsole& GetConsole() { return Console; }
 
+    /** The benchmark that measures this run, or null when the run is not a benchmark */
+    [[nodiscard]] class MBenchmark* GetBenchmark() { return Benchmark.Get(); }
+
     /** The game's save slots */
     [[nodiscard]] class MSaveGames& GetSaveGames() { return *SaveGames; }
 
@@ -170,6 +173,9 @@ private:
     /** Runs the fixed steps that DeltaTime seconds add up to */
     void RunFixedSteps(class MApplicationClient& Client, float DeltaTime);
 
+    /** Writes the benchmark's report and trace, and logs its summary */
+    void FinishBenchmark();
+
     /** Creates the ImGui context, the UI layer, and the ImGui platform and renderer backends */
     TResult<void> InitializeImGui();
 
@@ -245,6 +251,9 @@ private: // Variables
 
     /** Plays sounds */
     TUniquePtr<class MAudio> Audio;
+
+    /** Measures the run for -Benchmark; null otherwise */
+    TUniquePtr<class MBenchmark> Benchmark;
 
     /** The game's save slots */
     TUniquePtr<class MSaveGames> SaveGames;

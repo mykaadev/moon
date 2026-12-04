@@ -57,6 +57,20 @@ The traces folder is `<user data>/Engine/Traces` (`~/.local/share/Engine/Traces`
 
 While an Insights panel is on screen, it asks the other Debug and Development programs on the machine to share their frames. They then write their newest 300 frames, with the channels you chose, into `Traces/Live` about once a second, and appear under **Sessions** as live. When no one listens for a few seconds, they stop and remove their files. So the standalone viewer, or the editor's Insights tab, can watch a game running in its own window.
 
+## Benchmarks
+
+`-Benchmark=Seconds` measures a game for that much game time, 30 seconds by default, and quits:
+
+```sh
+MyGame -Benchmark=60 -Offscreen
+```
+
+Every frame moves the game on by exactly one fixed step, so each machine plays the same frames, and VSync is off. The first two seconds warm up and are not counted. The game sees the benchmark through `Application.GetBenchmark()`: it plays its scripted run, such as an autopilot, and adds notes with `AddNote`.
+
+The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights.
+
+Every game's tests include a one-second benchmark.
+
 ## Reading a frame
 
 Start from a red bar. In Details, the budget bar shows which zones filled the frame. Then:

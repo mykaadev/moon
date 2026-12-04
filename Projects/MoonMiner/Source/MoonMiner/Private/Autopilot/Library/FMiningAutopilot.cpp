@@ -1,7 +1,5 @@
 #include "Autopilot/Library/FMiningAutopilot.h"
 
-#if !ENGINE_BUILD_SHIPPING
-
 FShipControls FMiningAutopilot::Decide(const MMiningRun& Run)
 {
     const FShip Ship = Run.GetShip();
@@ -56,5 +54,3 @@ FShipControls FMiningAutopilot::FlyTo(const FShip& Ship, FVector2 Target, float 
     Controls.bBrake = Speed > SafeSpeed + 50.0f || (FMath::Abs(AngleError) > 1.5f && Speed > 150.0f);
     return Controls;
 }
-
-#endif

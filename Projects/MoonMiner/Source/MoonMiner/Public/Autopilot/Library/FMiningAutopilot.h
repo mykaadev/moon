@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 #include "Run/MMiningRun.h"
 
-#if !ENGINE_BUILD_SHIPPING
-
-// Flies the ship without a player, for automated runs and screenshots: it mines the
+// Flies the ship without a player, for automated runs, screenshots and benchmarks: it mines the
 // closest rock and flies home when the hold is full or the oxygen runs low. It plays
 // well enough to touch every rule, not to win
 //
@@ -32,5 +30,3 @@ private: // Variables
     /** Oxygen that the way home needs for each meter of distance */
     static constexpr float OxygenPerMeter = 0.6f;
 };
-
-#endif

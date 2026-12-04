@@ -17,7 +17,7 @@ A setting's value comes from the highest layer that holds a valid value for it:
 1  Default        the code that registers it
 ```
 
-Shipping builds and automated runs (`-ExitAfterFrames`) do not read the user's file. A file that does not parse, or a value that does not fit, is reported once in the log and skipped, so the layers below decide.
+Shipping builds and automated runs (`-ExitAfterFrames`, `-Benchmark`) do not read the user's file. A file that does not parse, or a value that does not fit, is reported once in the log and skipped, so the layers below decide.
 
 Files are TOML; the part of the name before the last dot is the table:
 

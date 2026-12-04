@@ -14,10 +14,13 @@
 #include "Assets/MAssetManager.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSoundPlayer.h"
+#include "Benchmark/MBenchmark.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Platform/Library/FPlatformPaths.h"
+#include "Profiling/MTraceRecording.h"
 #include "Rendering/MRenderer.h"
 #include "SaveGame/MSaveGames.h"
 #include "UI/Widgets/SUI.h"
@@ -77,6 +80,26 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
         ScreenshotPath = Screenshot.GetValue();
     }
 
+    if (InCommandLine.HasFlag("Benchmark"))
+    {
+        const TOptional<FString> Value = InCommandLine.GetValue("Benchmark");
+        const TOptional<double> Seconds = Value.IsSet() && !Value->IsEmpty() ? Value->View().ToDouble() : TOptional<double>(30.0);
+        if (!Seconds.IsSet() || Seconds.GetValue() <= 0.0)
+        {
+            return MakeError("-Benchmark takes the seconds of game time to measure, for example -Benchmark=60.");
+        }
+        BenchmarkSeconds = static_cast<float>(Seconds.GetValue());
+    }
+    if (const TOptional<FString> Report = InCommandLine.GetValue("BenchmarkReport"))
+    {
+        if (!BenchmarkSeconds.IsSet())
+        {
+            return MakeError("-BenchmarkReport needs -Benchmark.");
+        }
+        BenchmarkReportPath = Report.GetValue();
+    }
+    bOffscreen = InCommandLine.HasFlag("Offscreen");
+
     // -Click=40:1200,300,right;50:600,400;60:700,500,move clicks at those frames, or only moves the
     // mouse there, or presses (down) and lets go (up) apart, so automated runs can open menus, show
     // tooltips and drag
@@ -121,6 +144,10 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
 
     // From here on, an early return is safe: the destructor releases what exists
+    if (Desc.bOffscreen)
+    {
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+    }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         return MakeError("Cannot start SDL: {}.", SDL_GetError());
@@ -150,7 +177,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Application->Assets = NewAssets.StealValue();
 
     // Automated runs keep their saves in memory, so they never change a player's progress
-    Application->SaveGames = MakeUnique<MSaveGames>(Desc.ExitAfterFrames.IsSet() ? FString() : Desc.SaveDirectory);
+    Application->SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
     Application->Audio = MAudio::Create();
     Application->Audio->SetMasterVolume(Application->VolumeSetting.Get());
     for (int32 Index = 0; Index < Application->BusVolumeSettings.Num(); ++Index)
@@ -213,7 +240,7 @@ TResult<void> MApplication::InitializeSettings()
     }
 #if !ENGINE_BUILD_SHIPPING
     // Shipping builds never read the user's development settings, and automated runs start from the same values every time
-    if (!Desc.ExitAfterFrames.IsSet())
+    if (!Desc.IsAutomated())
     {
         if (const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine"); UserData.IsOk())
         {
@@ -235,6 +262,11 @@ TResult<void> MApplication::InitializeSettings()
                                                },
                                            },
         Desc.bVSync);
+    // A benchmark measures how fast frames can be made, not the display's rate
+    if (Desc.BenchmarkSeconds.IsSet())
+    {
+        (void)Settings.SetValue("r.VSync", "false", ESettingLayer::CommandLine);
+    }
     FixedStepRateSetting = Settings.Register<float>({
                                                         .Name = "p.FixedStepRate",
                                                         .Description = "Fixed simulation steps per second",
@@ -409,6 +441,14 @@ MApplication::~MApplication()
 
 int32 MApplication::Run(MApplicationClient& Client)
 {
+    // A benchmark measures after two seconds of warm-up, while the assets load; the game reads it in OnStart
+    if (Desc.BenchmarkSeconds.IsSet())
+    {
+        const float Rate = FixedStepRateSetting.Get();
+        Benchmark = MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Desc.BenchmarkSeconds.GetValue() * Rate)), static_cast<int32>(2.0f * Rate));
+        FLog::Info(LogApplication, "Benchmark: measuring {} seconds of game time.", Desc.BenchmarkSeconds.GetValue());
+    }
+
     // The startup scene's entities are there when the game starts
     if (Desc.StartupScene.IsValid())
     {
@@ -434,6 +474,7 @@ int32 MApplication::Run(MApplicationClient& Client)
     while (!bExitRequested)
     {
         ENGINE_TRACE_FRAME();
+        const uint64 FrameStart = SDL_GetTicksNS();
         Input->BeginFrame();
         {
             ENGINE_TRACE_SCOPE("PollEvents");
@@ -464,7 +505,8 @@ int32 MApplication::Run(MApplicationClient& Client)
         }
 
         const uint64 CurrentTime = SDL_GetTicksNS();
-        const float DeltaTime = FMath::Min(static_cast<float>(static_cast<double>(CurrentTime - PreviousTime) / 1.0e9), MaxDeltaTime);
+        // A benchmark moves the game on by one fixed step every frame, so every machine plays the same run
+        const float DeltaTime = Benchmark.IsValid() ? 1.0f / FixedStepRateSetting.Get() : FMath::Min(static_cast<float>(static_cast<double>(CurrentTime - PreviousTime) / 1.0e9), MaxDeltaTime);
         PreviousTime = CurrentTime;
         ++FrameRateFrames;
         FrameRateTime += DeltaTime;
@@ -481,7 +523,9 @@ int32 MApplication::Run(MApplicationClient& Client)
         // Game time follows p.TimeScale; the frame rate above and the tools use real time
         const float GameDeltaTime = DeltaTime * FMath::Clamp(TimeScaleSetting.Get(), 0.0f, 10.0f);
         BeginImGuiFrame();
+        const uint64 StepsStart = SDL_GetTicksNS();
         RunFixedSteps(Client, GameDeltaTime);
+        const uint64 UpdateStart = SDL_GetTicksNS();
         {
             ENGINE_TRACE_SCOPE("Update");
             Client.OnUpdate(*this, GameDeltaTime);
@@ -498,6 +542,7 @@ int32 MApplication::Run(MApplicationClient& Client)
             }
 #endif
         }
+        const uint64 RenderStart = SDL_GetTicksNS();
         {
             ENGINE_TRACE_SCOPE("Render");
             Assets->Update();
@@ -560,6 +605,7 @@ int32 MApplication::Run(MApplicationClient& Client)
             }
         }
 
+        const uint64 PresentStart = SDL_GetTicksNS();
         {
             ENGINE_TRACE_SCOPE("Present");
             Renderer->EndFrame();
@@ -567,6 +613,21 @@ int32 MApplication::Run(MApplicationClient& Client)
         if (bLastFrame)
         {
             RequestExit();
+        }
+        if (Benchmark.IsValid())
+        {
+            const uint64 FrameEnd = SDL_GetTicksNS();
+            Benchmark->AddPhase(EBenchmarkPhase::Frame, FrameEnd - FrameStart);
+            Benchmark->AddPhase(EBenchmarkPhase::FixedSteps, UpdateStart - StepsStart);
+            Benchmark->AddPhase(EBenchmarkPhase::Update, RenderStart - UpdateStart);
+            Benchmark->AddPhase(EBenchmarkPhase::Render, PresentStart - RenderStart);
+            Benchmark->AddPhase(EBenchmarkPhase::Present, FrameEnd - PresentStart);
+            Benchmark->EndFrame(GameWorld->GetEntityCount(), Audio->GetPlayingCount());
+            if (Benchmark->IsDone())
+            {
+                FinishBenchmark();
+                RequestExit();
+            }
         }
     }
 
@@ -777,7 +838,7 @@ TResult<void> MApplication::InitializeImGui()
     UIContext = NewUIContext.StealValue();
 
     // Which panels are open is kept per user; automated runs start from the defaults and keep nothing
-    if (!Desc.ExitAfterFrames.IsSet())
+    if (!Desc.IsAutomated())
     {
         const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
         const FString UserFileName = Desc.UserFileName.IsEmpty() ? Desc.Title : Desc.UserFileName;
@@ -906,4 +967,59 @@ void MApplication::RenderImGui()
     const ImGuiIO& Io = ImGui::GetIO();
     SDL_SetRenderScale(Renderer->SdlRenderer, Io.DisplayFramebufferScale.x, Io.DisplayFramebufferScale.y);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), Renderer->SdlRenderer);
+}
+
+void MApplication::FinishBenchmark()
+{
+#if ENGINE_BUILD_DEBUG
+    static constexpr FStringView Build = "Debug";
+#elif ENGINE_BUILD_DEVELOPMENT
+    static constexpr FStringView Build = "Development";
+#else
+    static constexpr FStringView Build = "Shipping";
+#endif
+    FLog::Info(LogApplication, "Benchmark: {}", Benchmark->GetSummary());
+
+    // Without a file named, the report goes among the user's benchmarks, named after the program and the time
+    FString Path = Desc.BenchmarkReportPath;
+    if (Path.IsEmpty())
+    {
+        const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+        if (UserData.IsError())
+        {
+            FLog::Error(LogApplication, "The benchmark report cannot be written: {}", UserData.GetError().Message);
+            return;
+        }
+        SDL_Time Now = 0;
+        SDL_DateTime Date{};
+        if (!SDL_GetCurrentTime(&Now) || !SDL_TimeToDateTime(Now, &Date, true))
+        {
+            Date = SDL_DateTime{};
+        }
+        Path = FPath::Combine(UserData.GetValue(), FString::Format("Benchmarks/{} {:04}-{:02}-{:02} {:02}-{:02}-{:02}.toml", Desc.Title, Date.year, Date.month, Date.day, Date.hour, Date.minute, Date.second));
+    }
+    if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(Path)); Created.IsError())
+    {
+        FLog::Error(LogApplication, "The benchmark report cannot be written: {}", Created.GetError().Message);
+        return;
+    }
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(Path, Benchmark->WriteReport(Desc.Title, Build)); Written.IsError())
+    {
+        FLog::Error(LogApplication, "The benchmark report cannot be written: {}", Written.GetError().Message);
+        return;
+    }
+    FLog::Info(LogApplication, "Benchmark: the report is in '{}'.", Path);
+
+#if !ENGINE_BUILD_SHIPPING
+    // The last frames as a trace beside it, for Insights
+    const FString TracePath = FPath::Combine(FPath::GetDirectory(Path), FString::Format("{}.{}", FPath::GetBaseFileName(Path), MTraceRecording::FileExtension));
+    if (const TResult<void> Saved = MTraceRecording::Capture().Save(TracePath); Saved.IsError())
+    {
+        FLog::Warning(LogApplication, "The benchmark trace cannot be saved: {}", Saved.GetError().Message);
+    }
+    else
+    {
+        FLog::Info(LogApplication, "Benchmark: the trace of its last frames is in '{}'.", TracePath);
+    }
+#endif
 }
