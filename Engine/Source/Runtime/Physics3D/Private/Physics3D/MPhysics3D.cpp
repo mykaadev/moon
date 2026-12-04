@@ -15,8 +15,9 @@
 
 static constexpr FLogCategory LogPhysics3D{"Physics3D"};
 
-/** The most corners a convex hull keeps */
-static constexpr int32 MaxHullCorners = 64;
+/** The most corners a convex hull keeps: a hull of N corners has up to 6N - 12 half edges, and
+    Box3D refuses a hull of 255 or more, so a round mesh, such as a boulder, still gets one */
+static constexpr int32 MaxHullCorners = 42;
 
 /** The shortest capsule, from the center of one end to the other, in centimeters; a shorter one is a sphere */
 static constexpr float MinCapsuleLength = 1.0f;

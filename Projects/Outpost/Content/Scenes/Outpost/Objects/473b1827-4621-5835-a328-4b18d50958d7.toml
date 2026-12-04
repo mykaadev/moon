@@ -1,0 +1,13 @@
+[Object]
+Id = "473b1827-4621-5835-a328-4b18d50958d7"
+Name = "Keep Out Survey Track"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [500.0, 1000.0, 0.0]
+Local.Rotation = [0.0000000, -0.0000000, 0.3583679, 0.9335804]
+
+[Components.ScatterKeepOut]
+Radius = 300.0
+Length = 17000.0

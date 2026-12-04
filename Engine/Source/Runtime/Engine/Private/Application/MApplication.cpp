@@ -418,6 +418,52 @@ TResult<void> MApplication::InitializeSettings()
             Target.Print(FString::Format("debug.Show = {}", Debug->GetShownList().IsEmpty() ? FString("(none)") : Debug->GetShownList()), EConsoleTone::Success);
         },
     });
+    Console.RegisterCommand({
+        .Name = "camera",
+        .Arguments = "[name]",
+        .Description = "View the world through the camera with this name; alone, list the cameras",
+        .bCheat = true,
+        .Run = [this](MConsole& Target, TArrayView<const FString> Arguments)
+        {
+            MWorld& World = *GameWorld;
+            const MEntity Viewed = World.FindViewCamera();
+            int32 Highest = 0;
+            const bool bList = Arguments.IsEmpty();
+            World.Each<FCameraComponent>([&Target, &Highest, Viewed, bList](MEntity Entity, const FCameraComponent& Camera)
+            {
+                Highest = FMath::Max(Highest, Camera.Priority);
+                if (bList)
+                {
+                    Target.Print(FString::Format("{} {} (priority {}{})", Entity == Viewed ? "view" : "    ", Entity.GetName(), Camera.Priority, Camera.bActive ? "" : ", off"));
+                }
+            });
+            if (Arguments.IsEmpty())
+            {
+                return;
+            }
+            TArray<FString> Words;
+            for (const FString& Word : Arguments)
+            {
+                Words.Add(Word);
+            }
+            const FString Name = FString::Join(Words, " ");
+            const MEntity Chosen = World.Find(Name);
+            if (!Chosen.IsValid() || !Chosen.Has<FCameraComponent>())
+            {
+                Target.Print(FString::Format("No camera is named '{}'. 'camera' lists them.", Name), EConsoleTone::Error);
+                return;
+            }
+
+            // The active camera with the highest priority is the view, so the chosen one goes above the others
+            FCameraComponent& Camera = Chosen.Get<FCameraComponent>();
+            Camera.bActive = true;
+            if (Chosen != Viewed)
+            {
+                Camera.Priority = Highest + 1;
+            }
+            Target.Print(FString::Format("Viewing the world through '{}'.", Name), EConsoleTone::Success);
+        },
+    });
 #endif
     Console.RegisterCommand({
         .Name = "slomo",

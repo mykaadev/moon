@@ -1,0 +1,10 @@
+[Object]
+Id = "f04ce44b-b6f5-533b-8132-61e462d339e8"
+Name = "Tanks By The Pad"
+Format = 1
+Folder = "Props"
+Prefab = "0255044d-9738-5a43-8214-eec1c7d529b1"
+
+[Components.Transform]
+Local.Location = [2365.5, 2476.1, 0.0]
+Local.Rotation = [0.0000000, -0.0000000, 0.4226183, 0.9063078]

@@ -1,0 +1,13 @@
+[Object]
+Id = "1b0bc3ac-0f0b-576a-8719-3ae8b4a41ce8"
+Name = "Keep Out Pad Track"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [3360.0, 1250.0, 0.0]
+Local.Rotation = [-0.0000000, 0.0000000, -0.1305262, 0.9914449]
+
+[Components.ScatterKeepOut]
+Radius = 300.0
+Length = 16000.0

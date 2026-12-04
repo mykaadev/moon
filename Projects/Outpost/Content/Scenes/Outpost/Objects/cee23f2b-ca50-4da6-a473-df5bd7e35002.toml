@@ -5,7 +5,8 @@ Format = 1
 Folder = "Base"
 
 [Components.Transform]
-Local.Location = [0.0, 0.0, 0.0]
+Local.Location = [-1480.0, -1030.0, 0.0]
+Local.Rotation = [-0.0000000, 0.0000000, -0.7372773, 0.6755902]
 
 [Components.StaticMesh]
 Mesh = "5eb5ed0d-03c8-4153-9279-f1db925548ab"

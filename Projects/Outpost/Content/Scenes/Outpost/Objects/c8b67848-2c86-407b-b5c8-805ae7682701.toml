@@ -1,11 +1,18 @@
 [Object]
 Id = "c8b67848-2c86-407b-b5c8-805ae7682701"
-Name = "Boulder"
+Name = "Boulder 1"
 Format = 1
 Folder = "Ground"
 
 [Components.Transform]
-Local.Location = [-3200.0, 2600.0, 0.0]
+Local.Location = [-2650.0, -2640.0, -35.0]
+Local.Rotation = [0.0314465, 0.0007209, 0.5736668, 0.8184846]
+Local.Scale = [0.75, 0.75, 0.7]
 
 [Components.StaticMesh]
 Mesh = "f256abee-6782-4fcc-9404-10eaddb24792"
+
+[Components.Collider3D]
+Shape = "ConvexHull"
+Mesh = "f256abee-6782-4fcc-9404-10eaddb24792"
+Friction = 0.9

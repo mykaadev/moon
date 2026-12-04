@@ -216,6 +216,37 @@ TEST_CASE("A convex hull from a mesh's points follows the entity's scale, and re
     CHECK(Test.Physics.GetBodyCount() == 3);
 }
 
+TEST_CASE("A convex hull of a round mesh with many points keeps fewer corners, and rests on the ground")
+{
+    // A ball of 50 cm from rings of points: its full hull has more edges than one hull may hold
+    MPhysics3DTestAssets Assets;
+    const FAssetId Ball = FAssetId::New();
+    TArray<FVector> Points;
+    for (int32 Ring = 1; Ring < 20; ++Ring)
+    {
+        const float Polar = FMath::Pi * static_cast<float>(Ring) / 20.0f;
+        for (int32 Step = 0; Step < 30; ++Step)
+        {
+            const float Around = 2.0f * FMath::Pi * static_cast<float>(Step) / 30.0f;
+            Points.Add(FVector{FMath::Sin(Polar) * FMath::Cos(Around), FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar)} * 50.0f);
+        }
+    }
+    Points.Add({0.0f, 0.0f, 50.0f});
+    Points.Add({0.0f, 0.0f, -50.0f});
+    Assets.Meshes.Add(Ball, Points);
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f}, nullptr, &Assets);
+    Test.MakeGround();
+    const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 200.0f});
+    Rock.Add<FBody3DComponent>();
+    Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Ball});
+    Test.Step(180);
+
+    // Its corners are points of the ball, so it rests a little lower than the ball would
+    CHECK_FALSE(Test.Physics.GetOutline(Rock).IsEmpty());
+    CHECK(FPhysics3DTest::GetLocation(Rock).Z > 40.0f);
+    CHECK(FPhysics3DTest::GetLocation(Rock).Z < 51.0f);
+}
+
 // A behavior that counts what goes into its entity's sensor, and what leaves
 class MPhysics3DTestGate final : public MBehavior
 {

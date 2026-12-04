@@ -243,7 +243,7 @@ void MRenderer::StartScene(const FSceneView& View)
     };
 }
 
-void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows)
+void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale)
 {
     FDrawPass& Pass = DrawList->Passes.Last();
     if (!Pass.Scene.IsSet())
@@ -265,7 +265,7 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .BoundsCenter = (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
             .BoundsRadius = (Mesh.BoundsMax - Mesh.BoundsMin).Length() * 0.5f,
             .BaseColor = {Section.BaseColor.R * Multiply.R, Section.BaseColor.G * Multiply.G, Section.BaseColor.B * Multiply.B, Section.BaseColor.A * Multiply.A},
-            .Emissive = Section.Emissive,
+            .Emissive = Section.Emissive * EmissiveScale,
             .Metallic = Section.Metallic,
             .Roughness = Section.Roughness,
             .Texture = Section.Texture >= 0 ? Mesh.Textures[Section.Texture]->Image->TextureIndex : 0u,

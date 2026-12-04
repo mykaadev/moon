@@ -1,17 +1,19 @@
 [Object]
 Id = "e2ac6edd-5fbc-4f2c-8f17-895e07da3a53"
-Name = "Camera"
+Name = "Start Camera"
 Format = 1
 Folder = "Setup"
 
 [Components.Transform]
-Local.Location = [-2600.0, -1800.0, 420.0]
-Local.Rotation = [-0.0144257, 0.0503086, 0.2752596, 0.9599443]
+Local.Location = [-4000.0, -3000.0, 220.0]
+Local.Rotation = [0.0029847, -0.0082003, 0.3420071, 0.9396568]
 
 [Components.Camera]
+Priority = 10
 Projection = "Perspective"
-FieldOfView = 55.0
+FieldOfView = 45.0
 NearClip = 10.0
 bAutoExposure = true
+ExposureCompensation = -1.0
 MinimumExposureValue = 8.0
-MaximumExposureValue = 16.0
+MaximumExposureValue = 15.0

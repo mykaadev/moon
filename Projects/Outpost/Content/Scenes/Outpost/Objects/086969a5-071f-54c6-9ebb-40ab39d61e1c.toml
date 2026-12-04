@@ -1,0 +1,17 @@
+[Object]
+Id = "086969a5-071f-54c6-9ebb-40ab39d61e1c"
+Name = "Plan Camera"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 30000.0]
+Local.Rotation = [-0.0000000, 0.7071068, 0.0000000, 0.7071068]
+
+[Components.Camera]
+Priority = -2
+ViewSize = 13000.0
+Projection = "Orthographic"
+bAutoExposure = true
+MinimumExposureValue = 8.0
+MaximumExposureValue = 15.0

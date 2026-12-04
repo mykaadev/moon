@@ -648,11 +648,12 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     for (int32 Position = 0; Position < Count; ++Position)
     {
         const FDrawMesh& Mesh = Scene.Meshes[Order[Position]];
-        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Vertices != Mesh.Vertices || Draws[Batches.Num() - 1].firstIndex != Mesh.FirstIndex;
+        // Compared with its own copy: the draws' memory is for the GPU, and reading it back is slow
+        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Vertices != Mesh.Vertices || Batches.Last().FirstIndex != Mesh.FirstIndex;
         if (bNewBatch)
         {
             Draws[Batches.Num()] = {.indexCount = Mesh.IndexCount, .instanceCount = 0, .firstIndex = Mesh.FirstIndex, .vertexOffset = 0, .firstInstance = static_cast<uint32>(Position)};
-            Batches.Add({.Vertices = Mesh.Vertices, .Indices = Mesh.Indices});
+            Batches.Add({.Vertices = Mesh.Vertices, .Indices = Mesh.Indices, .FirstIndex = Mesh.FirstIndex});
         }
 
         // The sphere moves with the mesh and grows with its largest scale

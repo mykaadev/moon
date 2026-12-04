@@ -44,6 +44,9 @@ struct FRenderMesh final
 
     /** True when it casts shadows from the sun */
     bool bCastShadows = true;
+
+    /** Multiplies the light it gives off */
+    float EmissiveScale = 1.0f;
 };
 
 // The camera a frame is seen through
