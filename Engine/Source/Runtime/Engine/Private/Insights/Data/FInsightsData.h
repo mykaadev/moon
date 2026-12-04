@@ -59,6 +59,16 @@ struct FInsightsChannel final
     bool bOn = true;
 };
 
+// A track of the timeline: one thread's zones
+struct FInsightsLane final
+{
+    /** The thread whose zones it shows */
+    int32 Thread = 0;
+
+    /** Its rows: one per zone depth */
+    int32 Rows = 1;
+};
+
 // A line of facts in the Details column
 struct FInsightsFact final
 {

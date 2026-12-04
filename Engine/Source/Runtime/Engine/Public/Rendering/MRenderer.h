@@ -15,7 +15,7 @@
 class MRenderer final
 {
 public: // Functions
-    /** Destroys the platform renderer */
+    /** Waits for the GPU, then releases it */
     ~MRenderer();
 
     MRenderer(const MRenderer&) = delete;
@@ -76,6 +76,15 @@ private:
     // The application creates the renderer, drives its frames and draws ImGui with it
     friend class MApplication;
 
+    /** The window flags the renderer needs */
+    [[nodiscard]] static uint64 GetWindowFlags();
+
+    /** Starts the GPU for Window. Validation checks every GPU call when the checking layer is installed */
+    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(struct SDL_Window& Window, bool bVSync, bool bValidation);
+
+    /** Constructor */
+    explicit MRenderer(struct SDL_Window& InWindow);
+
     /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
     void SetVSync(bool bEnabled);
 
@@ -85,27 +94,76 @@ private:
     /** Draws into the whole window again */
     void ResetViewport();
 
-    /** Creates the platform renderer for Window */
-    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(struct SDL_Window& Window, bool bVSync);
-
-    /** Constructor */
-    explicit MRenderer(struct SDL_Renderer& InSdlRenderer);
-
-    /** Clears the frame to the clear color */
+    /** Starts a frame: clears it to the clear color */
     void BeginFrame();
 
-    /** Shows the frame */
+    /** Draws UI over the frame; it must stay valid until the frame ends */
+    void RenderUI(struct ImDrawData* UI);
+
+    /** Sends the frame to the GPU and shows it */
     void EndFrame();
 
-    /** Saves what was drawn so far in this frame as a PNG image */
+    /** Saves the frame, with its UI, as a PNG image. Waits for the GPU */
     TResult<void> SaveScreenshot(FStringView FilePath);
+
+    /** Starts drawing the UI on the GPU */
+    TResult<void> StartUI();
+
+    /** Stops drawing the UI on the GPU */
+    void StopUI();
+
+    /** Starts a UI frame */
+    void NewUIFrame();
 
     /** Draws the part of Texture at SourcePosition and SourceSize into the screen rectangle at TargetPosition and TargetSize */
     void DrawTexturePart(const class MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize, FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians);
 
+    /** Draws a quad with the corners Corners, the texture points Coordinates and the texture Texture */
+    void AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture);
+
+    /** The batch that the next indices join */
+    struct FDrawBatch& GetBatch();
+
+    /** Starts drawing into the current target; Clear fills it first */
+    void OpenPass(TOptional<FColor> Clear);
+
+    /** The part of the current target drawn into, in pixels */
+    void GetViewport(FVector2& OutPosition, FVector2& OutSize) const;
+
+    /** Sends the frame to the GPU; with bReadBack it can be read back after */
+    void Submit(bool bReadBack);
+
 private: // Variables
-    /** The platform renderer. The renderer owns and destroys it */
-    struct SDL_Renderer* SdlRenderer = nullptr;
+    /** The window */
+    struct SDL_Window* Window = nullptr;
+
+    /** The GPU */
+    TUniquePtr<class MVulkanDevice> Device;
+
+    /** The window's images, or null when nothing is shown, as in tests */
+    TUniquePtr<class MVulkanSwapchain> Swapchain;
+
+    /** The frames in flight */
+    TUniquePtr<class MVulkanFrames> Frames;
+
+    /** What the frame draws */
+    TUniquePtr<struct FDrawList> DrawList;
+
+    /** Plain white, for shapes */
+    TUniquePtr<class MTexture> White;
+
+    /** The render target drawn into, or null for the frame */
+    class MTexture* Target = nullptr;
+
+    /** The game's part of the window, while set */
+    TOptional<FVector2> ViewportPosition;
+    FVector2 ViewportSize;
+
+    /** The UI drawn over the frame, or null */
+    struct ImDrawData* UI = nullptr;
+
+    /** True once the frame was sent to the GPU */
+    bool bSubmitted = false;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();
@@ -113,6 +171,6 @@ private: // Variables
     /** The camera that world-space drawing uses */
     FCameraView Camera;
 
-    /** The draws sent to the platform renderer since BeginFrame */
+    /** The GPU draws of the last frame */
     int32 DrawCalls = 0;
 };

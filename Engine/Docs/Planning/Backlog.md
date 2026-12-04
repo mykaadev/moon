@@ -51,7 +51,13 @@
 | Rebuild and Restart links over the running editor | `MEditor::Restart` | on Windows, rename the running program before linking |
 | Piloting writes two commands per move | `FViewport::UpdatePilot` | one transaction per pilot move |
 | Insights' live link goes through files | `FInsightsLink` | a socket stream of new frames |
-| Insights has no GPU, Assets or Memory channels | `FInsights::GetChannels` | GPU queries, asset-load zones, a memory tracker |
+| Insights has no Assets or Memory channels | `FInsights::GetChannels` | asset-load zones, a memory tracker |
+| GPU times are whole-frame phases, not each pass | `MVulkanFrames::TraceTimes` | a timestamp pair per pass and per render target |
+| Each texture upload waits for the GPU | `MVulkanDevice::UploadPixels` | gather uploads and send them with the frame |
+| Every pass waits for everything before it | `MVulkanDevice::TransitionImage` | barriers with the exact stages and accesses |
+| The Vulkan renderer was never run under the validation layer | this machine has no layer installed | install `vulkan-validation-layers`, run Moon Miner and the editor with `-Validation` |
+| The Vulkan renderer is not built or run on Windows yet | `MVulkanDevice::GetTraceOffset`, the Slang download | build and run it with MinGW on Windows |
+| Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |

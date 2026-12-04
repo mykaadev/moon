@@ -153,6 +153,7 @@ TArray<FInsightsChannel> FInsights::GetChannels()
         {.Name = "CPU", .Cost = "low", .Channel = ETraceChannel::Cpu, .bOn = FTrace::IsChannelOn(ETraceChannel::Cpu)},
         {.Name = "Counters", .Cost = "low", .Channel = ETraceChannel::Counters, .bOn = FTrace::IsChannelOn(ETraceChannel::Counters)},
         {.Name = "Log", .Cost = "low", .Channel = ETraceChannel::Log, .bOn = FTrace::IsChannelOn(ETraceChannel::Log)},
+        {.Name = "GPU", .Cost = "low", .Channel = ETraceChannel::Gpu, .bOn = FTrace::IsChannelOn(ETraceChannel::Gpu)},
     };
 }
 
@@ -291,7 +292,7 @@ void FInsights::Zoom(FInsightsData& Data, double Factor, TOptional<double> Aroun
     const double Point = Around.IsSet() ? Around.GetValue() : GetFocus(Data, *Frame);
     const double NewZoom = FMath::Clamp(Data.Zoom * Factor, 1.0, MaxZoom);
     const double Width = Window.End - Window.Start;
-    const double NewWidth = Frame->GetMilliseconds() / NewZoom;
+    const double NewWidth = GetSpanMilliseconds(*Frame) / NewZoom;
     const double Fraction = Around.IsSet() && Width > 0.0 ? (Point - Window.Start) / Width : 0.5;
     Data.Zoom = NewZoom;
     Data.WindowCenter = Point - Fraction * NewWidth + NewWidth * 0.5;
@@ -315,9 +316,19 @@ void FInsights::Pan(FInsightsData& Data, int32 Direction)
     }
 }
 
+double FInsights::GetSpanMilliseconds(const FTraceFrame& Frame)
+{
+    uint64 End = Frame.EndNanoseconds;
+    for (const FTraceZone& Zone : Frame.Zones)
+    {
+        End = FMath::Max(End, Zone.EndNanoseconds);
+    }
+    return static_cast<double>(End - Frame.StartNanoseconds) / 1.0e6;
+}
+
 FInsightsWindow FInsights::GetWindow(const FInsightsData& Data, const FTraceFrame& Frame)
 {
-    const double Length = FMath::Max(Frame.GetMilliseconds(), 0.001);
+    const double Length = FMath::Max(GetSpanMilliseconds(Frame), 0.001);
     if (Data.Zoom <= 1.0)
     {
         return {.Start = 0.0, .End = Length};
@@ -425,24 +436,40 @@ FInsightsDetails FInsights::GetDetails(const FInsightsData& Data)
     return Details;
 }
 
-TArray<int32> FInsights::GetThreadRows(const FTraceFrame& Frame)
+TArray<FInsightsLane> FInsights::GetLanes(const FTraceFrame& Frame)
 {
-    TArray<int32> Rows;
-    Rows.SetNum(1);
+    TArray<FInsightsLane> Lanes;
+    Lanes.Add(FInsightsLane{.Thread = 0, .Rows = 1});
     for (const FTraceZone& Zone : Frame.Zones)
     {
-        if (Zone.Thread >= Rows.Num())
+        FInsightsLane* Lane = Lanes.FindByPredicate([&Zone](const FInsightsLane& Candidate) { return Candidate.Thread == Zone.Thread; });
+        if (Lane == nullptr)
         {
-            Rows.SetNum(Zone.Thread + 1);
+            Lanes.Add(FInsightsLane{.Thread = Zone.Thread, .Rows = 1});
+            Lane = &Lanes.Last();
         }
-        Rows[Zone.Thread] = FMath::Max(Rows[Zone.Thread], Zone.Depth + 1);
+        Lane->Rows = FMath::Max(Lane->Rows, Zone.Depth + 1);
     }
-    return Rows;
+    Lanes.Sort([](const FInsightsLane& First, const FInsightsLane& Second) { return First.Thread < Second.Thread; });
+    return Lanes;
 }
 
 FString FInsights::GetThreadName(int32 Thread)
 {
+    if (Thread == FTrace::GpuThread)
+    {
+        return "GPU";
+    }
     return Thread == 0 ? FString("Main thread") : FString::Format("Thread {}", Thread);
+}
+
+FStringView FInsights::GetThreadRole(int32 Thread)
+{
+    if (Thread == FTrace::GpuThread)
+    {
+        return "graphics queue";
+    }
+    return Thread == 0 ? "game + render" : "worker";
 }
 
 EFrameSpeed FInsights::GetFrameSpeed(double Milliseconds)

@@ -58,6 +58,9 @@ public: // Variables
     /** True to draw without showing a window */
     bool bOffscreen = false;
 
+    /** True to check every GPU call with the Vulkan validation layer, when it is installed. -Validation; always on in Debug builds */
+    bool bValidation = ENGINE_BUILD_DEBUG != 0;
+
     /** True for a run that a machine starts, a smoke test or a benchmark: it reads none of the user's settings and saves nothing */
     [[nodiscard]] bool IsAutomated() const { return ExitAfterFrames.IsSet() || BenchmarkSeconds.IsSet(); }
 

@@ -92,6 +92,9 @@ public: // Functions
     /** Moves the timeline's window by a third of its width, earlier for a negative Direction */
     static void Pan(FInsightsData& Data, int32 Direction);
 
+    /** The milliseconds the timeline spans for Frame: the frame, and the GPU's work for it, which ends after it */
+    [[nodiscard]] static double GetSpanMilliseconds(const FTraceFrame& Frame);
+
     /** The part of Frame the timeline shows */
     [[nodiscard]] static FInsightsWindow GetWindow(const FInsightsData& Data, const FTraceFrame& Frame);
 
@@ -107,11 +110,14 @@ public: // Functions
     /** What the Details column shows */
     [[nodiscard]] static FInsightsDetails GetDetails(const FInsightsData& Data);
 
-    /** The number of rows each thread of Frame needs, by thread number */
-    [[nodiscard]] static TArray<int32> GetThreadRows(const FTraceFrame& Frame);
+    /** The timeline's tracks for Frame: the main thread, the workers in order, then the GPU */
+    [[nodiscard]] static TArray<FInsightsLane> GetLanes(const FTraceFrame& Frame);
 
     /** A thread's name, such as "Main thread" */
     [[nodiscard]] static FString GetThreadName(int32 Thread);
+
+    /** What a thread runs, such as "worker" */
+    [[nodiscard]] static FStringView GetThreadRole(int32 Thread);
 
     /** How fast a frame of Milliseconds is */
     [[nodiscard]] static EFrameSpeed GetFrameSpeed(double Milliseconds);

@@ -35,7 +35,6 @@
 #include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
-#include <imgui_impl_sdlrenderer3.h>
 
 static constexpr FLogCategory LogApplication{"Application"};
 
@@ -99,6 +98,7 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
         BenchmarkReportPath = Report.GetValue();
     }
     bOffscreen = InCommandLine.HasFlag("Offscreen");
+    bValidation = bValidation || InCommandLine.HasFlag("Validation");
 
     // -Click=40:1200,300,right;50:600,400;60:700,500,move clicks at those frames, or only moves the
     // mouse there, or presses (down) and lets go (up) apart, so automated runs can open menus, show
@@ -154,14 +154,14 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->bPlatformInitialized = true;
 
-    const SDL_WindowFlags WindowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    const SDL_WindowFlags WindowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | MRenderer::GetWindowFlags();
     Application->Window = SDL_CreateWindow(Desc.Title.GetCStr(), Desc.WindowWidth, Desc.WindowHeight, WindowFlags);
     if (Application->Window == nullptr)
     {
         return MakeError("Cannot create the window: {}.", SDL_GetError());
     }
 
-    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Application->Window, Application->VSyncSetting.Get());
+    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Application->Window, Application->VSyncSetting.Get(), Desc.bValidation);
     if (NewRenderer.IsError())
     {
         return NewRenderer.GetError();
@@ -881,15 +881,11 @@ TResult<void> MApplication::InitializeImGui()
         UIContext->SetPanelsVisible(true);
     }
 
-    if (!ImGui_ImplSDL3_InitForSDLRenderer(Window, Renderer->SdlRenderer))
+    if (!ImGui_ImplSDL3_InitForVulkan(Window))
     {
         return MakeError("Cannot start the ImGui platform backend.");
     }
-    if (!ImGui_ImplSDLRenderer3_Init(Renderer->SdlRenderer))
-    {
-        return MakeError("Cannot start the ImGui renderer backend.");
-    }
-    return {};
+    return Renderer->StartUI();
 }
 
 void MApplication::ShutdownImGui()
@@ -906,9 +902,9 @@ void MApplication::ShutdownImGui()
     }
 #endif
     UIContext.Reset();
-    if (ImGui::GetIO().BackendRendererUserData != nullptr)
+    if (Renderer.IsValid())
     {
-        ImGui_ImplSDLRenderer3_Shutdown();
+        Renderer->StopUI();
     }
     if (ImGui::GetIO().BackendPlatformUserData != nullptr)
     {
@@ -955,7 +951,7 @@ void MApplication::ApplyScriptedClicks()
 
 void MApplication::BeginImGuiFrame()
 {
-    ImGui_ImplSDLRenderer3_NewFrame();
+    Renderer->NewUIFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
 }
@@ -964,9 +960,7 @@ void MApplication::RenderImGui()
 {
     UIContext->DrawOverlays();
     ImGui::Render();
-    const ImGuiIO& Io = ImGui::GetIO();
-    SDL_SetRenderScale(Renderer->SdlRenderer, Io.DisplayFramebufferScale.x, Io.DisplayFramebufferScale.y);
-    ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), Renderer->SdlRenderer);
+    Renderer->RenderUI(ImGui::GetDrawData());
 }
 
 void MApplication::FinishBenchmark()

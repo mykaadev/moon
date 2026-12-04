@@ -20,25 +20,24 @@ public: // Functions
     [[nodiscard]] FVector2 GetSize() const { return Size; }
 
     /** Takes Other's GPU image and size, and gives Other this one's, so everything that holds this texture shows the new image, as after its file changed */
-    void SwapImage(MTexture& Other)
-    {
-        Swap(SdlTexture, Other.SdlTexture);
-        Swap(Size, Other.Size);
-    }
+    void SwapImage(MTexture& Other);
 
     /** The handle that the UI draws this texture with, as in SUI::Image */
-    [[nodiscard]] uint64 GetUITextureId() const { return reinterpret_cast<uint64>(SdlTexture); }
+    [[nodiscard]] uint64 GetUITextureId() const;
 
 private:
     // The renderer creates textures and draws them
     friend class MRenderer;
 
     /** Constructor */
-    MTexture(struct SDL_Texture& InSdlTexture, FVector2 InSize);
+    MTexture(class MVulkanDevice& InDevice, TUniquePtr<struct FVulkanImage> InImage, FVector2 InSize);
 
 private: // Variables
-    /** The GPU image. The texture owns and destroys it */
-    struct SDL_Texture* SdlTexture = nullptr;
+    /** The device that releases the image */
+    class MVulkanDevice* Device = nullptr;
+
+    /** The GPU image */
+    TUniquePtr<struct FVulkanImage> Image;
 
     /** Width and height, in pixels */
     FVector2 Size;

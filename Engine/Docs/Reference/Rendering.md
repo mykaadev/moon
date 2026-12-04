@@ -82,6 +82,12 @@ Lines, circles, boxes and texts last until the next fixed step, or for the secon
 
 The editor's viewport draws the scene **Unlit** (as the game does) or as **Wireframe** (each sprite's outline).
 
+## On the GPU
+
+Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver with Vulkan 1.3. Each frame, the renderer gathers every sprite, shape and line into a few batches, draws them into the frame and into any render targets, draws the UI over the frame, and copies it to the window. The CPU prepares the next frame while the GPU draws the last one.
+
+Start a program with `-Validation` to have the Vulkan validation layer check every GPU call and write what it finds to the log; Debug builds always do. The layer comes with the Vulkan SDK, or the `vulkan-validation-layers` package on Linux.
+
 ## Next
 
 [Guide 3](../Guides/03-AddingContent.md) adds a picture and puts it in a scene as a sprite.

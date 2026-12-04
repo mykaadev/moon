@@ -30,6 +30,29 @@ include_guard(GLOBAL)
 get_filename_component(ENGINE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(ENGINE_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
+# Compiles Slang shaders to SPIR-V while building, and embeds each in a header that Target's
+# code includes as "Shaders/<Name>.spv.h", with its words in the array <Name>Spirv
+#   engine_shaders(Engine "${ENGINE_DIR}/Shaders/Sprite.slang")
+function(engine_shaders Target)
+    set(OutputDirectory "${CMAKE_BINARY_DIR}/Generated/Shaders")
+    set(Headers "")
+    foreach(Source IN LISTS ARGN)
+        get_filename_component(Name "${Source}" NAME_WE)
+        set(Spirv "${OutputDirectory}/${Name}.spv")
+        set(Header "${OutputDirectory}/${Name}.spv.h")
+        add_custom_command(
+            OUTPUT "${Header}"
+            COMMAND "${ENGINE_SLANGC}" "${Source}" -target spirv -fvk-use-entrypoint-name -O2 -o "${Spirv}"
+            COMMAND "${CMAKE_COMMAND}" -DInput=${Spirv} -DOutput=${Header} -DName=${Name}Spirv -P "${ENGINE_CMAKE_DIR}/EmbedSpirv.cmake"
+            DEPENDS "${Source}" "${ENGINE_CMAKE_DIR}/EmbedSpirv.cmake"
+            COMMENT "Compiling the shader ${Name}"
+            VERBATIM)
+        list(APPEND Headers "${Header}")
+    endforeach()
+    target_sources(${Target} PRIVATE ${Headers})
+    target_include_directories(${Target} PRIVATE "${CMAKE_BINARY_DIR}/Generated")
+endfunction()
+
 function(engine_register_dependency ShortName Target)
     set_property(GLOBAL PROPERTY ENGINE_DEPENDENCY_${ShortName} "${Target}")
 endfunction()

@@ -299,11 +299,10 @@ void SInsights::DrawCenter(float Width, float Height)
     DrawFrameGraph(FMath::Clamp(Height * 0.2f, SUI::Scaled(40.0f), SUI::Scaled(96.0f)));
 
     // The timeline takes what it needs, leaving room for the tabs
-    const TArray<int32> Rows = FInsights::GetThreadRows(*Frame);
     float Needed = SUI::Scaled(22.0f);
-    for (const int32 Count : Rows)
+    for (const FInsightsLane& Lane : FInsights::GetLanes(*Frame))
     {
-        Needed += FMath::Max(static_cast<float>(FMath::Max(Count, 1)) * SUI::Scaled(19.0f) + SUI::Scaled(8.0f), SUI::Scaled(40.0f));
+        Needed += FMath::Max(static_cast<float>(Lane.Rows) * SUI::Scaled(19.0f) + SUI::Scaled(8.0f), SUI::Scaled(40.0f));
     }
     const float Room = SUI::GetAvailableSize().Y;
     SUI::BeginRegion("Timeline", {0.0f, FMath::Max(FMath::Min(Needed, Room - SUI::Scaled(190.0f)), SUI::Scaled(48.0f))});
@@ -432,13 +431,13 @@ void SInsights::DrawTimeline(const FTraceFrame& Frame)
     const double Span = FMath::Max(Window.End - Window.Start, 0.000001);
 
     // One track per thread, one row per depth
-    const TArray<int32> Rows = FInsights::GetThreadRows(Frame);
-    TArray<float> ThreadTop;
+    const TArray<FInsightsLane> Lanes = FInsights::GetLanes(Frame);
+    TArray<float> LaneTop;
     float ContentHeight = RulerHeight;
-    for (const int32 Count : Rows)
+    for (const FInsightsLane& Lane : Lanes)
     {
-        ThreadTop.Add(ContentHeight);
-        ContentHeight += FMath::Max(static_cast<float>(FMath::Max(Count, 1)) * RowHeight + SUI::Scaled(8.0f), SUI::Scaled(40.0f));
+        LaneTop.Add(ContentHeight);
+        ContentHeight += FMath::Max(static_cast<float>(Lane.Rows) * RowHeight + SUI::Scaled(8.0f), SUI::Scaled(40.0f));
     }
 
     const SUICanvas Canvas("TimelineCanvas", {SUI::GetAvailableSize().X, ContentHeight});
@@ -451,18 +450,19 @@ void SInsights::DrawTimeline(const FTraceFrame& Frame)
     };
 
     // The tracks: a label column with the thread's name, then its zones
-    for (int32 Thread = 0; Thread < Rows.Num(); ++Thread)
+    for (int32 LaneIndex = 0; LaneIndex < Lanes.Num(); ++LaneIndex)
     {
-        const float Top = ThreadTop[Thread];
-        const float Bottom = Thread + 1 < Rows.Num() ? ThreadTop[Thread + 1] : Size.Y;
-        Canvas.FillRect({0.0f, Top}, {Size.X, Bottom}, Thread % 2 == 0 ? Colors.Panel : Colors.RowAlt);
+        const int32 Thread = Lanes[LaneIndex].Thread;
+        const float Top = LaneTop[LaneIndex];
+        const float Bottom = LaneIndex + 1 < Lanes.Num() ? LaneTop[LaneIndex + 1] : Size.Y;
+        Canvas.FillRect({0.0f, Top}, {Size.X, Bottom}, LaneIndex % 2 == 0 ? Colors.Panel : Colors.RowAlt);
         Canvas.Line({LabelWidth - 0.5f, Top}, {LabelWidth - 0.5f, Bottom}, Colors.LineSoft);
         {
             const SUIFontScope Strong(EUIFont::Strong);
             Canvas.Text({SUI::Scaled(10.0f), Top + SUI::Scaled(5.0f)}, FInsights::GetThreadName(Thread), Colors.Text);
         }
         const SUIFontScope Small(EUIFont::Small);
-        Canvas.Text({SUI::Scaled(10.0f), Top + SUI::Scaled(5.0f) + SUI::GetLineHeight(EUIFont::Strong)}, Thread == 0 ? "game + render" : "worker", Colors.TextFaint);
+        Canvas.Text({SUI::Scaled(10.0f), Top + SUI::Scaled(5.0f) + SUI::GetLineHeight(EUIFont::Strong)}, FInsights::GetThreadRole(Thread), Colors.TextFaint);
     }
 
     int32 Hovered = IndexNone;
@@ -478,7 +478,8 @@ void SInsights::DrawTimeline(const FTraceFrame& Frame)
             {
                 continue;
             }
-            const float Y0 = ThreadTop[Zone.Thread] + SUI::Scaled(4.0f) + static_cast<float>(Zone.Depth) * RowHeight;
+            const int32 LaneIndex = Lanes.IndexOfByPredicate([&Zone](const FInsightsLane& Lane) { return Lane.Thread == Zone.Thread; });
+            const float Y0 = LaneTop[LaneIndex] + SUI::Scaled(4.0f) + static_cast<float>(Zone.Depth) * RowHeight;
             const FVector2 Min{X0, Y0};
             const FVector2 Max{FMath::Max(X1, X0 + 1.0f), Y0 + ZoneHeight};
 

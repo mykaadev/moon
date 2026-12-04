@@ -37,6 +37,12 @@ public: // Functions
     /** Ends the zone that this thread started last */
     static void EndZone();
 
+    /** Adds a zone that the GPU ran to the frame FrameIndex, which may have ended. Name must be a string literal */
+    static void AddGpuZone(uint64 FrameIndex, const char* Name, uint64 StartNanoseconds, uint64 EndNanoseconds, int32 Depth);
+
+    /** The index of the current frame */
+    [[nodiscard]] static uint64 GetFrameIndex();
+
     /** Records a value in the current frame. Name must be a string literal */
     static void Counter(const char* Name, double Value);
 
@@ -63,6 +69,9 @@ public: // Functions
 
     /** The trace clock, in nanoseconds */
     [[nodiscard]] static uint64 Now();
+
+    /** The thread number of the GPU's zones */
+    static constexpr int32 GpuThread = 100;
 
 private:
     /** The number of this thread for zones: 0 for the frame thread, then 1, 2, ... */

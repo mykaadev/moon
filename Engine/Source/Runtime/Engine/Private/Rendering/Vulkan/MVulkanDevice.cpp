@@ -1,0 +1,629 @@
+#include "Rendering/Vulkan/MVulkanDevice.h"
+
+#include "Profiling/Library/FTrace.h"
+
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_vulkan.h>
+#include <imgui.h>
+#include <imgui_impl_vulkan.h>
+
+#include <chrono>
+#include <cstring>
+#if defined(_WIN32)
+#include <windows.h>
+#endif
+
+static constexpr FLogCategory LogVulkan{"Vulkan"};
+
+// The layer that checks every Vulkan call, when it is installed
+static constexpr const char* ValidationLayer = "VK_LAYER_KHRONOS_validation";
+
+TResult<TUniquePtr<MVulkanDevice>> MVulkanDevice::Create(SDL_Window* Window, bool bValidation)
+{
+    if (volkInitialize() != VK_SUCCESS)
+    {
+        return MakeError("Cannot find Vulkan: install a graphics driver with Vulkan 1.3.");
+    }
+    TUniquePtr<MVulkanDevice> Device(new MVulkanDevice());
+    if (const TResult<void> Result = Device->CreateInstance(Window, bValidation); Result.IsError())
+    {
+        return Result.GetError();
+    }
+    if (Window != nullptr && !SDL_Vulkan_CreateSurface(Window, Device->Instance, nullptr, &Device->Surface))
+    {
+        return MakeError("Cannot create the window's Vulkan surface: {}.", SDL_GetError());
+    }
+    if (const TResult<void> Result = Device->PickPhysicalDevice(); Result.IsError())
+    {
+        return Result.GetError();
+    }
+    if (const TResult<void> Result = Device->CreateDevice(); Result.IsError())
+    {
+        return Result.GetError();
+    }
+    if (const TResult<void> Result = Device->CreateSharedObjects(); Result.IsError())
+    {
+        return Result.GetError();
+    }
+    FLog::Info(LogVulkan, "Using {} through Vulkan 1.3{}.", Device->Name, Device->Surface == VK_NULL_HANDLE ? ", with no window to show" : "");
+    return Device;
+}
+
+MVulkanDevice::~MVulkanDevice()
+{
+    if (Device != VK_NULL_HANDLE)
+    {
+        vkDeviceWaitIdle(Device);
+        CollectGarbage(UINT64_MAX);
+        vkDestroyCommandPool(Device, ImmediatePool, nullptr);
+        vkDestroyDescriptorPool(Device, TexturePool, nullptr);
+        vkDestroyDescriptorSetLayout(Device, TextureLayout, nullptr);
+        vkDestroySampler(Device, Sampler, nullptr);
+        if (Allocator != nullptr)
+        {
+            vmaDestroyAllocator(Allocator);
+        }
+        vkDestroyDevice(Device, nullptr);
+    }
+    if (Instance != VK_NULL_HANDLE)
+    {
+        if (Surface != VK_NULL_HANDLE)
+        {
+            vkDestroySurfaceKHR(Instance, Surface, nullptr);
+        }
+        if (Messenger != VK_NULL_HANDLE)
+        {
+            vkDestroyDebugUtilsMessengerEXT(Instance, Messenger, nullptr);
+        }
+        vkDestroyInstance(Instance, nullptr);
+    }
+}
+
+TOptional<int64> MVulkanDevice::GetTraceOffset(uint64& OutGpuTicks) const
+{
+    if (!bCalibratedTimestamps)
+    {
+        return {};
+    }
+#if defined(_WIN32)
+    static constexpr VkTimeDomainKHR CpuDomain = VK_TIME_DOMAIN_QUERY_PERFORMANCE_COUNTER_KHR;
+#else
+    static constexpr VkTimeDomainKHR CpuDomain = VK_TIME_DOMAIN_CLOCK_MONOTONIC_KHR;
+#endif
+    const VkCalibratedTimestampInfoKHR Infos[] = {
+        {.sType = VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_KHR, .timeDomain = VK_TIME_DOMAIN_DEVICE_KHR},
+        {.sType = VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_KHR, .timeDomain = CpuDomain},
+    };
+    uint64 Timestamps[2] = {};
+    uint64 Deviation = 0;
+    const uint64 TraceNow = FTrace::Now();
+    const int64 SteadyNow = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    if (vkGetCalibratedTimestampsKHR(Device, 2, Infos, Timestamps, &Deviation) != VK_SUCCESS)
+    {
+        return {};
+    }
+    // The CPU clock's reading as trace time: the trace clock counts from its own start on the same clock
+#if defined(_WIN32)
+    LARGE_INTEGER Frequency;
+    QueryPerformanceFrequency(&Frequency);
+    const int64 CpuNanoseconds = static_cast<int64>(static_cast<double>(Timestamps[1]) * 1.0e9 / static_cast<double>(Frequency.QuadPart));
+#else
+    const int64 CpuNanoseconds = static_cast<int64>(Timestamps[1]);
+#endif
+    OutGpuTicks = Timestamps[0];
+    return CpuNanoseconds - (SteadyNow - static_cast<int64>(TraceNow));
+}
+
+TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label)
+{
+    TUniquePtr<FVulkanImage> Image = MakeUnique<FVulkanImage>();
+    Image->Format = Format;
+    Image->Extent = {FMath::Max(Width, 1u), FMath::Max(Height, 1u)};
+    const VkImageCreateInfo ImageInfo{
+        .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+        .imageType = VK_IMAGE_TYPE_2D,
+        .format = Format,
+        .extent = {Image->Extent.width, Image->Extent.height, 1},
+        .mipLevels = 1,
+        .arrayLayers = 1,
+        .samples = VK_SAMPLE_COUNT_1_BIT,
+        .tiling = VK_IMAGE_TILING_OPTIMAL,
+        .usage = Usage,
+        .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+        .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+    };
+    const VmaAllocationCreateInfo MemoryInfo{.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
+    if (vmaCreateImage(Allocator, &ImageInfo, &MemoryInfo, &Image->Image, &Image->Allocation, nullptr) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create a {}x{} GPU image for '{}'.", Width, Height, Label);
+    }
+    const VkImageViewCreateInfo ViewInfo{
+        .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+        .image = Image->Image,
+        .viewType = VK_IMAGE_VIEW_TYPE_2D,
+        .format = Format,
+        .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
+    };
+    if (vkCreateImageView(Device, &ViewInfo, nullptr, &Image->View) != VK_SUCCESS)
+    {
+        DestroyImage(*Image);
+        return MakeError("Cannot create the view of the GPU image for '{}'.", Label);
+    }
+    SetName(VK_OBJECT_TYPE_IMAGE, reinterpret_cast<uint64>(Image->Image), Label);
+    return Image;
+}
+
+TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const uint8> Pixels)
+{
+    const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Pixels.Num());
+    const VkBufferCreateInfo BufferInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = Bytes, .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT};
+    const VmaAllocationCreateInfo MemoryInfo{.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT, .usage = VMA_MEMORY_USAGE_AUTO};
+    VkBuffer Staging = VK_NULL_HANDLE;
+    VmaAllocation StagingMemory = nullptr;
+    VmaAllocationInfo StagingInfo{};
+    if (vmaCreateBuffer(Allocator, &BufferInfo, &MemoryInfo, &Staging, &StagingMemory, &StagingInfo) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create a {} byte upload buffer.", Bytes);
+    }
+    std::memcpy(StagingInfo.pMappedData, Pixels.GetData(), Pixels.Num());
+    vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
+
+    const TResult<void> Result = SubmitNow([&Image, Staging](VkCommandBuffer Commands)
+    {
+        TransitionImage(Commands, Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+        const VkBufferImageCopy Region{
+            .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
+            .imageExtent = {Image.Extent.width, Image.Extent.height, 1},
+        };
+        vkCmdCopyBufferToImage(Commands, Staging, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region);
+        TransitionImage(Commands, Image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    });
+    vmaDestroyBuffer(Allocator, Staging, StagingMemory);
+    return Result;
+}
+
+void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanImage> Image)
+{
+    if (Image.IsValid())
+    {
+        Released.Add(FReleased{.Frame = CurrentFrame, .Image = MoveTemp(Image)});
+    }
+}
+
+void MVulkanDevice::ReleaseLater(VkBuffer Buffer, VmaAllocation Allocation)
+{
+    if (Buffer != VK_NULL_HANDLE)
+    {
+        Released.Add(FReleased{.Frame = CurrentFrame, .Buffer = Buffer, .BufferAllocation = Allocation});
+    }
+}
+
+void MVulkanDevice::CollectGarbage(uint64 FinishedFrame)
+{
+    for (int32 Index = Released.Num() - 1; Index >= 0; --Index)
+    {
+        FReleased& Entry = Released[Index];
+        if (Entry.Frame > FinishedFrame)
+        {
+            continue;
+        }
+        if (Entry.Image.IsValid())
+        {
+            DestroyImage(*Entry.Image);
+        }
+        if (Entry.Buffer != VK_NULL_HANDLE)
+        {
+            vmaDestroyBuffer(Allocator, Entry.Buffer, Entry.BufferAllocation);
+        }
+        Released.RemoveAt(Index);
+    }
+}
+
+void MVulkanDevice::AddTexture(FVulkanImage& Image)
+{
+    if (!FreeTextureIndices.IsEmpty())
+    {
+        Image.TextureIndex = FreeTextureIndices.Pop();
+    }
+    else if (NextTextureIndex < MaxTextures)
+    {
+        Image.TextureIndex = NextTextureIndex++;
+    }
+    else
+    {
+        FLog::Error(LogVulkan, "More than {} textures are loaded; the newest draws as white.", MaxTextures);
+        Image.TextureIndex = 0;
+        return;
+    }
+    const VkDescriptorImageInfo ImageInfo{.sampler = Sampler, .imageView = Image.View, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    const VkWriteDescriptorSet Write{
+        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+        .dstSet = TextureSet,
+        .dstBinding = 0,
+        .dstArrayElement = Image.TextureIndex,
+        .descriptorCount = 1,
+        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        .pImageInfo = &ImageInfo,
+    };
+    vkUpdateDescriptorSets(Device, 1, &Write, 0, nullptr);
+}
+
+void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, FVulkanImage& Image, VkImageLayout Layout)
+{
+    if (Image.Layout != Layout)
+    {
+        TransitionImage(Commands, Image.Image, Image.Layout, Layout);
+        Image.Layout = Layout;
+    }
+}
+
+void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New)
+{
+    // Everything before finishes before anything after starts: simple, and enough for a few passes a frame
+    const VkImageMemoryBarrier2 Barrier{
+        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+        .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+        .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+        .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+        .oldLayout = Old,
+        .newLayout = New,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image = Image,
+        .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
+    };
+    const VkDependencyInfo Dependency{.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &Barrier};
+    vkCmdPipelineBarrier2(Commands, &Dependency);
+}
+
+void MVulkanDevice::SetName(VkObjectType Type, uint64 Handle, FStringView Label) const
+{
+    if (!bDebugUtils)
+    {
+        return;
+    }
+    const FString Text(Label);
+    const VkDebugUtilsObjectNameInfoEXT Info{.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT, .objectType = Type, .objectHandle = Handle, .pObjectName = Text.GetCStr()};
+    vkSetDebugUtilsObjectNameEXT(Device, &Info);
+}
+
+void MVulkanDevice::BeginLabel(VkCommandBuffer Commands, const char* Label) const
+{
+    if (bDebugUtils)
+    {
+        const VkDebugUtilsLabelEXT Info{.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT, .pLabelName = Label};
+        vkCmdBeginDebugUtilsLabelEXT(Commands, &Info);
+    }
+}
+
+void MVulkanDevice::EndLabel(VkCommandBuffer Commands) const
+{
+    if (bDebugUtils)
+    {
+        vkCmdEndDebugUtilsLabelEXT(Commands);
+    }
+}
+
+TResult<void> MVulkanDevice::SubmitNow(const TFunction<void(VkCommandBuffer)>& Record)
+{
+    const VkCommandBufferAllocateInfo AllocateInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, .commandPool = ImmediatePool, .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY, .commandBufferCount = 1};
+    VkCommandBuffer Commands = VK_NULL_HANDLE;
+    if (vkAllocateCommandBuffers(Device, &AllocateInfo, &Commands) != VK_SUCCESS)
+    {
+        return MakeError("Cannot allocate a Vulkan command buffer.");
+    }
+    const VkCommandBufferBeginInfo BeginInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+    vkBeginCommandBuffer(Commands, &BeginInfo);
+    Record(Commands);
+    vkEndCommandBuffer(Commands);
+
+    const VkFenceCreateInfo FenceInfo{.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+    VkFence Fence = VK_NULL_HANDLE;
+    vkCreateFence(Device, &FenceInfo, nullptr, &Fence);
+    const VkCommandBufferSubmitInfo CommandInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO, .commandBuffer = Commands};
+    const VkSubmitInfo2 SubmitInfo{.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2, .commandBufferInfoCount = 1, .pCommandBufferInfos = &CommandInfo};
+    const VkResult Submitted = vkQueueSubmit2(Queue, 1, &SubmitInfo, Fence);
+    if (Submitted == VK_SUCCESS)
+    {
+        vkWaitForFences(Device, 1, &Fence, VK_TRUE, UINT64_MAX);
+    }
+    vkDestroyFence(Device, Fence, nullptr);
+    vkFreeCommandBuffers(Device, ImmediatePool, 1, &Commands);
+    if (Submitted != VK_SUCCESS)
+    {
+        return MakeError("Cannot submit GPU work: Vulkan error {}.", static_cast<int32>(Submitted));
+    }
+    return {};
+}
+
+TResult<void> MVulkanDevice::CreateInstance(SDL_Window* Window, bool bValidation)
+{
+    TArray<const char*> Extensions;
+    if (Window != nullptr)
+    {
+        Uint32 Count = 0;
+        const char* const* Needed = SDL_Vulkan_GetInstanceExtensions(&Count);
+        if (Needed == nullptr)
+        {
+            return MakeError("Cannot show Vulkan in the window: {}.", SDL_GetError());
+        }
+        for (Uint32 Index = 0; Index < Count; ++Index)
+        {
+            Extensions.Add(Needed[Index]);
+        }
+    }
+
+    uint32 AvailableCount = 0;
+    vkEnumerateInstanceExtensionProperties(nullptr, &AvailableCount, nullptr);
+    TArray<VkExtensionProperties> Available;
+    Available.SetNum(static_cast<int32>(AvailableCount));
+    vkEnumerateInstanceExtensionProperties(nullptr, &AvailableCount, Available.GetData());
+    for (const VkExtensionProperties& Extension : Available)
+    {
+        if (FStringView(Extension.extensionName) == VK_EXT_DEBUG_UTILS_EXTENSION_NAME)
+        {
+            bDebugUtils = true;
+            Extensions.Add(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+        }
+    }
+
+    TArray<const char*> Layers;
+    if (bValidation)
+    {
+        uint32 LayerCount = 0;
+        vkEnumerateInstanceLayerProperties(&LayerCount, nullptr);
+        TArray<VkLayerProperties> LayerList;
+        LayerList.SetNum(static_cast<int32>(LayerCount));
+        vkEnumerateInstanceLayerProperties(&LayerCount, LayerList.GetData());
+        if (LayerList.ContainsByPredicate([](const VkLayerProperties& Layer) { return FStringView(Layer.layerName) == ValidationLayer; }))
+        {
+            Layers.Add(ValidationLayer);
+        }
+        else
+        {
+            FLog::Info(LogVulkan, "The Vulkan validation layer is not installed, so Vulkan calls are not checked.");
+        }
+    }
+
+    const VkApplicationInfo ApplicationInfo{.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO, .pEngineName = "moon", .apiVersion = VK_API_VERSION_1_3};
+    const VkInstanceCreateInfo InstanceInfo{
+        .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
+        .pApplicationInfo = &ApplicationInfo,
+        .enabledLayerCount = static_cast<uint32>(Layers.Num()),
+        .ppEnabledLayerNames = Layers.GetData(),
+        .enabledExtensionCount = static_cast<uint32>(Extensions.Num()),
+        .ppEnabledExtensionNames = Extensions.GetData(),
+    };
+    if (const VkResult Result = vkCreateInstance(&InstanceInfo, nullptr, &Instance); Result != VK_SUCCESS)
+    {
+        return MakeError("Cannot start Vulkan 1.3: Vulkan error {}.", static_cast<int32>(Result));
+    }
+    volkLoadInstanceOnly(Instance);
+
+    if (bDebugUtils && !Layers.IsEmpty())
+    {
+        const VkDebugUtilsMessengerCreateInfoEXT MessengerInfo{
+            .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
+            .messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
+            .messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
+            .pfnUserCallback = &MVulkanDevice::OnValidationMessage,
+        };
+        vkCreateDebugUtilsMessengerEXT(Instance, &MessengerInfo, nullptr, &Messenger);
+    }
+    return {};
+}
+
+TResult<void> MVulkanDevice::PickPhysicalDevice()
+{
+    uint32 Count = 0;
+    vkEnumeratePhysicalDevices(Instance, &Count, nullptr);
+    TArray<VkPhysicalDevice> Candidates;
+    Candidates.SetNum(static_cast<int32>(Count));
+    vkEnumeratePhysicalDevices(Instance, &Count, Candidates.GetData());
+
+    int32 BestScore = -1;
+    for (const VkPhysicalDevice Candidate : Candidates)
+    {
+        VkPhysicalDeviceProperties Properties{};
+        vkGetPhysicalDeviceProperties(Candidate, &Properties);
+        if (Properties.apiVersion < VK_API_VERSION_1_3)
+        {
+            continue;
+        }
+        VkPhysicalDeviceVulkan12Features Features12{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
+        VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12};
+        VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13};
+        vkGetPhysicalDeviceFeatures2(Candidate, &Features);
+        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending)
+        {
+            continue;
+        }
+
+        // A queue that draws, and shows in the window when there is one
+        uint32 FamilyCount = 0;
+        vkGetPhysicalDeviceQueueFamilyProperties(Candidate, &FamilyCount, nullptr);
+        TArray<VkQueueFamilyProperties> Families;
+        Families.SetNum(static_cast<int32>(FamilyCount));
+        vkGetPhysicalDeviceQueueFamilyProperties(Candidate, &FamilyCount, Families.GetData());
+        int32 Family = IndexNone;
+        for (int32 Index = 0; Index < Families.Num() && Family == IndexNone; ++Index)
+        {
+            VkBool32 bPresents = VK_TRUE;
+            if (Surface != VK_NULL_HANDLE)
+            {
+                vkGetPhysicalDeviceSurfaceSupportKHR(Candidate, static_cast<uint32>(Index), Surface, &bPresents);
+            }
+            if ((Families[Index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0 && bPresents)
+            {
+                Family = Index;
+            }
+        }
+        if (Family == IndexNone)
+        {
+            continue;
+        }
+
+        const int32 Score = Properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 2 : (Properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? 1 : 0);
+        if (Score > BestScore)
+        {
+            BestScore = Score;
+            PhysicalDevice = Candidate;
+            QueueFamily = static_cast<uint32>(Family);
+            Name = Properties.deviceName;
+            TimestampPeriod = Properties.limits.timestampPeriod;
+            bTimestamps = Families[Family].timestampValidBits > 0;
+        }
+    }
+    if (PhysicalDevice == VK_NULL_HANDLE)
+    {
+        return MakeError("No GPU here can run Vulkan 1.3 with dynamic rendering and bindless textures{}.", Surface != VK_NULL_HANDLE ? " and show in the window" : "");
+    }
+    return {};
+}
+
+TResult<void> MVulkanDevice::CreateDevice()
+{
+    uint32 Count = 0;
+    vkEnumerateDeviceExtensionProperties(PhysicalDevice, nullptr, &Count, nullptr);
+    TArray<VkExtensionProperties> Available;
+    Available.SetNum(static_cast<int32>(Count));
+    vkEnumerateDeviceExtensionProperties(PhysicalDevice, nullptr, &Count, Available.GetData());
+    const auto Has = [&Available](const char* Extension)
+    {
+        return Available.ContainsByPredicate([Extension](const VkExtensionProperties& Candidate) { return FStringView(Candidate.extensionName) == Extension; });
+    };
+
+    TArray<const char*> Extensions;
+    if (Surface != VK_NULL_HANDLE)
+    {
+        Extensions.Add(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+    }
+    // Matching GPU times to the CPU's needs the GPU clock and the CPU clock read together
+    bCalibratedTimestamps = bTimestamps && Has(VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME);
+    if (bCalibratedTimestamps)
+    {
+        Extensions.Add(VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME);
+    }
+
+    VkPhysicalDeviceVulkan12Features Features12{
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
+        .descriptorIndexing = VK_TRUE,
+        .shaderSampledImageArrayNonUniformIndexing = VK_TRUE,
+        .descriptorBindingSampledImageUpdateAfterBind = VK_TRUE,
+        .descriptorBindingUpdateUnusedWhilePending = VK_TRUE,
+        .descriptorBindingPartiallyBound = VK_TRUE,
+        .runtimeDescriptorArray = VK_TRUE,
+    };
+    VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12, .synchronization2 = VK_TRUE, .dynamicRendering = VK_TRUE};
+    const float Priority = 1.0f;
+    const VkDeviceQueueCreateInfo QueueInfo{.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = QueueFamily, .queueCount = 1, .pQueuePriorities = &Priority};
+    const VkDeviceCreateInfo DeviceInfo{
+        .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+        .pNext = &Features13,
+        .queueCreateInfoCount = 1,
+        .pQueueCreateInfos = &QueueInfo,
+        .enabledExtensionCount = static_cast<uint32>(Extensions.Num()),
+        .ppEnabledExtensionNames = Extensions.GetData(),
+    };
+    if (const VkResult Result = vkCreateDevice(PhysicalDevice, &DeviceInfo, nullptr, &Device); Result != VK_SUCCESS)
+    {
+        return MakeError("Cannot open the GPU {}: Vulkan error {}.", Name, static_cast<int32>(Result));
+    }
+    volkLoadDevice(Device);
+    vkGetDeviceQueue(Device, QueueFamily, 0, &Queue);
+
+    const VmaVulkanFunctions Functions{.vkGetInstanceProcAddr = vkGetInstanceProcAddr, .vkGetDeviceProcAddr = vkGetDeviceProcAddr};
+    const VmaAllocatorCreateInfo AllocatorInfo{
+        .physicalDevice = PhysicalDevice,
+        .device = Device,
+        .pVulkanFunctions = &Functions,
+        .instance = Instance,
+        .vulkanApiVersion = VK_API_VERSION_1_3,
+    };
+    if (vmaCreateAllocator(&AllocatorInfo, &Allocator) != VK_SUCCESS)
+    {
+        return MakeError("Cannot start the GPU memory allocator.");
+    }
+    return {};
+}
+
+TResult<void> MVulkanDevice::CreateSharedObjects()
+{
+    const VkSamplerCreateInfo SamplerInfo{
+        .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
+        .magFilter = VK_FILTER_LINEAR,
+        .minFilter = VK_FILTER_LINEAR,
+        .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST,
+        .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .maxLod = VK_LOD_CLAMP_NONE,
+    };
+    if (vkCreateSampler(Device, &SamplerInfo, nullptr, &Sampler) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create the texture sampler.");
+    }
+
+    // One array of every texture, filled as textures load, also while the GPU draws with it; places not filled yet are never read
+    const VkDescriptorBindingFlags BindingFlags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;
+    const VkDescriptorSetLayoutBindingFlagsCreateInfo FlagsInfo{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO, .bindingCount = 1, .pBindingFlags = &BindingFlags};
+    const VkDescriptorSetLayoutBinding Binding{.binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = MaxTextures, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT};
+    const VkDescriptorSetLayoutCreateInfo LayoutInfo{
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+        .pNext = &FlagsInfo,
+        .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
+        .bindingCount = 1,
+        .pBindings = &Binding,
+    };
+    if (vkCreateDescriptorSetLayout(Device, &LayoutInfo, nullptr, &TextureLayout) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create the texture array's layout.");
+    }
+    const VkDescriptorPoolSize PoolSize{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, MaxTextures};
+    const VkDescriptorPoolCreateInfo PoolInfo{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, .flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT, .maxSets = 1, .poolSizeCount = 1, .pPoolSizes = &PoolSize};
+    if (vkCreateDescriptorPool(Device, &PoolInfo, nullptr, &TexturePool) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create the texture array's pool.");
+    }
+    const VkDescriptorSetAllocateInfo SetInfo{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, .descriptorPool = TexturePool, .descriptorSetCount = 1, .pSetLayouts = &TextureLayout};
+    if (vkAllocateDescriptorSets(Device, &SetInfo, &TextureSet) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create the texture array.");
+    }
+
+    const VkCommandPoolCreateInfo CommandPoolInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, .flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT, .queueFamilyIndex = QueueFamily};
+    if (vkCreateCommandPool(Device, &CommandPoolInfo, nullptr, &ImmediatePool) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create a Vulkan command pool.");
+    }
+    return {};
+}
+
+void MVulkanDevice::DestroyImage(FVulkanImage& Image)
+{
+    if (Image.UIDescriptor != VK_NULL_HANDLE && ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().BackendRendererUserData != nullptr)
+    {
+        ImGui_ImplVulkan_RemoveTexture(Image.UIDescriptor);
+    }
+    if (Image.TextureIndex != 0)
+    {
+        FreeTextureIndices.Add(Image.TextureIndex);
+    }
+    vkDestroyImageView(Device, Image.View, nullptr);
+    vmaDestroyImage(Allocator, Image.Image, Image.Allocation);
+    Image = FVulkanImage();
+}
+
+VKAPI_ATTR VkBool32 VKAPI_CALL MVulkanDevice::OnValidationMessage(VkDebugUtilsMessageSeverityFlagBitsEXT Severity, VkDebugUtilsMessageTypeFlagsEXT, const VkDebugUtilsMessengerCallbackDataEXT* Data, void*)
+{
+    if (Severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
+    {
+        FLog::Error(LogVulkan, "{}", Data->pMessage);
+    }
+    else
+    {
+        FLog::Warning(LogVulkan, "{}", Data->pMessage);
+    }
+    return VK_FALSE;
+}

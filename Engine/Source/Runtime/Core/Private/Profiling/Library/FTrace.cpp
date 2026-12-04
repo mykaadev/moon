@@ -112,6 +112,36 @@ void FTrace::EndZone()
     Current.Zones.Add(Zone);
 }
 
+void FTrace::AddGpuZone(uint64 FrameIndex, const char* Name, uint64 StartNanoseconds, uint64 EndNanoseconds, int32 Depth)
+{
+    if (!bIsRecording || !IsChannelOn(ETraceChannel::Gpu))
+    {
+        return;
+    }
+    const FTraceZone Zone{.Name = Name, .StartNanoseconds = StartNanoseconds, .EndNanoseconds = EndNanoseconds, .Depth = Depth, .Thread = GpuThread};
+    const MScopeLock Lock(Mutex);
+    if (Current.Index == FrameIndex)
+    {
+        Current.Zones.Add(Zone);
+        return;
+    }
+    // The GPU finishes a frame after the CPU has moved on, so its frame is usually among the kept ones
+    for (int32 Index = Frames.Num() - 1; Index >= 0; --Index)
+    {
+        if (Frames[Index].Index == FrameIndex)
+        {
+            Frames[Index].Zones.Add(Zone);
+            return;
+        }
+    }
+}
+
+uint64 FTrace::GetFrameIndex()
+{
+    const MScopeLock Lock(Mutex);
+    return Current.Index;
+}
+
 void FTrace::Counter(const char* Name, double Value)
 {
     if (!bIsRecording || !IsChannelOn(ETraceChannel::Counters))

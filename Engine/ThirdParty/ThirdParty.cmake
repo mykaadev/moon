@@ -57,7 +57,7 @@ endfunction()
 
 # --- Dear ImGui: tool and debug user interfaces -------------------------------------------
 # The docking branch of the release: the same widgets, plus docking for editor panels.
-# Only the core files and the two SDL3 backends are downloaded; the library is defined here
+# Only the core files, the SDL3 platform backend and the Vulkan backend are downloaded; the library is defined here
 engine_fetch_files(imgui
     BASE_URL https://raw.githubusercontent.com/ocornut/imgui/v1.93.1-docking
     FILES
@@ -74,8 +74,8 @@ engine_fetch_files(imgui
         imstb_truetype.h                      e5d9abe6e4b99ac827d4830330014d766d0cdd85c5b206284a9920ebe7132f8f
         backends/imgui_impl_sdl3.cpp          72b35ebcc44e985fe86aa4331510bf8daa3b54a59fb23437126e93c592ce66b7
         backends/imgui_impl_sdl3.h            a7716305e9312d32d7ffb7806555d3ba518c6df6dbf26077d5f6a6e022c6efe5
-        backends/imgui_impl_sdlrenderer3.cpp  7051dfce23456b9d4765d101c1b893824e3f2648eef1009f0df52e9fe71886dc
-        backends/imgui_impl_sdlrenderer3.h    a991ad19c30c1a47ef3cd43622d3415a9acbfab71d35465a3a7046c71c01eab9
+        backends/imgui_impl_vulkan.cpp        feefb894b569438c1a542307fc7f8701d8be5c382ca04594d6c074cc3246a29a
+        backends/imgui_impl_vulkan.h          59c6bf3293db5d10fd26f0abe9c6f8653149f3718cef0fbd76a9034a43adb573
 )
 
 add_library(ThirdPartyImGui STATIC
@@ -85,14 +85,78 @@ add_library(ThirdPartyImGui STATIC
     "${imgui_FILES_DIR}/imgui_tables.cpp"
     "${imgui_FILES_DIR}/imgui_widgets.cpp"
     "${imgui_FILES_DIR}/backends/imgui_impl_sdl3.cpp"
-    "${imgui_FILES_DIR}/backends/imgui_impl_sdlrenderer3.cpp"
+    "${imgui_FILES_DIR}/backends/imgui_impl_vulkan.cpp"
 )
 target_include_directories(ThirdPartyImGui SYSTEM PUBLIC
     "${imgui_FILES_DIR}"
     "${imgui_FILES_DIR}/backends"
 )
-target_link_libraries(ThirdPartyImGui PRIVATE SDL3::SDL3)
+target_compile_definitions(ThirdPartyImGui PUBLIC IMGUI_IMPL_VULKAN_USE_VOLK)
+target_link_libraries(ThirdPartyImGui PRIVATE SDL3::SDL3 ThirdPartyVulkan)
 engine_register_dependency(ImGui ThirdPartyImGui)
+
+# --- Vulkan: the GPU API the renderer draws with ----------------------------------------------
+# The Khronos headers (Apache-2.0 OR MIT, used under MIT), the core and the video headers they
+# include; SDL makes the window's surface, so no platform header is needed. volk loads the
+# Vulkan functions at run time, so the engine links no Vulkan library; VMA places images and
+# buffers in GPU memory. Both are MIT, compiled into ThirdPartyVulkan
+engine_fetch_files(vulkanheaders
+    BASE_URL https://raw.githubusercontent.com/KhronosGroup/Vulkan-Headers/vulkan-sdk-1.4.363.0/include
+    FILES
+        vulkan/vulkan.h                                  096f50152d0b298d8df84a561a37d8190c8a60af34dff0e2cc8328b24491a640
+        vulkan/vulkan_core.h                             2f64fd6c7c3f342b0e44f039f1c359b7f0e6cfcb71a7dca1cc5156282faa3b51
+        vulkan/vk_platform.h                             a2cd9085c66776845d2524c3b0e73ccf4827ba046aa6f676c4b8ddbed47d6552
+        vk_video/vulkan_video_codec_av1std_decode.h      7e3a1ce177c12546d410f3179ce1b81f2da7a8eba4f525b29cd563ab4099c0e5
+        vk_video/vulkan_video_codec_av1std_encode.h      8d166b4543260a38347860443b1a59c7a5e86cdb0d0facaf4c704f667de030e3
+        vk_video/vulkan_video_codec_av1std.h             c75c1d324b97d247aef0008024bc7f3adb98c741ab7f66c882ec38fdacc7ee33
+        vk_video/vulkan_video_codec_h264std_decode.h     37b970c3d80536ad1ac074cfe19b58ee03c3075378e02179e1dc5e4351266821
+        vk_video/vulkan_video_codec_h264std_encode.h     227e092b53c4e7ca1a948ed021704511c1ed16040cd6188ff6703e5ae66db64d
+        vk_video/vulkan_video_codec_h264std.h            fded484cef9f90fbbd089e0647268f36e5f4292179fbc5428a2c9e8d7709bbe9
+        vk_video/vulkan_video_codec_h265std_decode.h     879a0dd370a1b1ad184638906c52bdfe7d80d639fbc5a5baa8b02d7c5b60b147
+        vk_video/vulkan_video_codec_h265std_encode.h     abb3e72af22e4e0a3dbe5dff7be1b275949388809fb3987830341e8f495ea1c7
+        vk_video/vulkan_video_codec_h265std.h            0b81f8986ada015ef2e127449eff9d9634899bb59a0a9277a4054e9ec4416c12
+        vk_video/vulkan_video_codecs_common.h            d2e7caa396c521d03d491a269572b1d31b925b5127d22fda14199951ebae89f8
+        vk_video/vulkan_video_codec_vp9std_decode.h      1ceb1a8d0e3370e508cf688a6e57dc314cd82186b60f3cef420ea4b1b483865d
+        vk_video/vulkan_video_codec_vp9std.h             0a47125865376a3fe7014b69ff6db9d04e30ebf8c4d15664f1d894649ad5c09d
+)
+engine_fetch_files(volk
+    BASE_URL https://raw.githubusercontent.com/zeux/volk/vulkan-sdk-1.4.363.0
+    FILES
+        volk.c   64159146b843e1b3d9f5dc14035b2716e16868b9e5ec4d7aef8f57f6b674a875
+        volk.h   458079eb76ba20ec5cb97bb696e82e94c6662b67dbbc5150cb13e691aeab7e06
+)
+engine_fetch_files(vma
+    BASE_URL https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.5.0/include
+    FILES vk_mem_alloc.h 41a5897caee36a46d636873a1f6a2518371d4d419cd299d40457e63bde64ecea
+)
+
+# VMA's code goes in one file of its own; it finds the Vulkan functions through volk
+set(ENGINE_VMA_SOURCE "${CMAKE_BINARY_DIR}/Generated/VmaImplementation.cpp")
+file(WRITE "${ENGINE_VMA_SOURCE}" "#include <volk.h>\n#define VMA_IMPLEMENTATION\n#include <vk_mem_alloc.h>\n")
+add_library(ThirdPartyVulkan STATIC "${volk_FILES_DIR}/volk.c" "${ENGINE_VMA_SOURCE}")
+target_include_directories(ThirdPartyVulkan SYSTEM PUBLIC "${vulkanheaders_FILES_DIR}" "${volk_FILES_DIR}" "${vma_FILES_DIR}")
+target_compile_definitions(ThirdPartyVulkan PUBLIC VK_NO_PROTOTYPES VMA_STATIC_VULKAN_FUNCTIONS=0 VMA_DYNAMIC_VULKAN_FUNCTIONS=1)
+target_link_libraries(ThirdPartyVulkan PRIVATE ${CMAKE_DL_LIBS})
+engine_register_dependency(Vulkan ThirdPartyVulkan)
+
+# --- Slang: the shader language and its compiler, slangc -----------------------------------
+# Apache-2.0 with the LLVM exception. Only the compiler is used, while building, to turn the
+# engine's .slang shaders into SPIR-V; nothing of it is linked into the programs
+# The release for the machine that builds
+if(CMAKE_HOST_WIN32)
+    set(ENGINE_SLANG_ARCHIVE windows-x86_64.tar.gz)
+    set(ENGINE_SLANG_HASH 76382805ade1a6569d86f75c37b1460d938967fa741ea5820e54152058ab06e5)
+else()
+    set(ENGINE_SLANG_ARCHIVE linux-x86_64-glibc-2.28.tar.gz)
+    set(ENGINE_SLANG_HASH 1027518f8cb6930142f5dd6323bb22151c6cf0faa24dd0cd83c80f3ee8522f42)
+endif()
+FetchContent_Declare(slang
+    URL https://github.com/shader-slang/slang/releases/download/v2026.23.1/slang-2026.23.1-${ENGINE_SLANG_ARCHIVE}
+    URL_HASH SHA256=${ENGINE_SLANG_HASH}
+    SOURCE_SUBDIR NoProject
+)
+FetchContent_MakeAvailable(slang)
+set(ENGINE_SLANGC "${slang_SOURCE_DIR}/bin/slangc${CMAKE_HOST_EXECUTABLE_SUFFIX}" CACHE INTERNAL "The Slang shader compiler")
 
 # --- toml++: reading and writing TOML files ---------------------------------------------
 # Its single header, without exceptions

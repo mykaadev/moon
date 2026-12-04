@@ -1,54 +1,87 @@
 #include "Rendering/MRenderer.h"
 
+#include "Rendering/Data/FDrawList.h"
 #include "Rendering/Data/FImage.h"
 #include "Rendering/Library/FImageFile.h"
-
-#include "FileSystem/Library/FFileSystem.h"
 #include "Rendering/MTexture.h"
+#include "Rendering/Vulkan/MVulkanDevice.h"
+#include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanSwapchain.h"
 
 #include <SDL3/SDL.h>
+#include <imgui_impl_vulkan.h>
 
-static constexpr FLogCategory LogRendering{"Rendering"};
+// Video drivers with no screen to show on, as in tests
+static constexpr FStringView HeadlessDrivers[] = {"offscreen", "dummy"};
 
-TResult<TUniquePtr<MRenderer>> MRenderer::Create(SDL_Window& Window, bool bVSync)
+uint64 MRenderer::GetWindowFlags()
 {
-    SDL_Renderer* const CreatedRenderer = SDL_CreateRenderer(&Window, nullptr);
-    if (CreatedRenderer == nullptr)
+    const char* const Driver = SDL_GetCurrentVideoDriver();
+    for (const FStringView Headless : HeadlessDrivers)
     {
-        return MakeError("Cannot create the renderer: {}.", SDL_GetError());
+        if (Driver != nullptr && FStringView(Driver) == Headless)
+        {
+            return 0;
+        }
     }
+    return SDL_WINDOW_VULKAN;
+}
 
-    // From here on the renderer owns the platform renderer and destroys it
-    TUniquePtr<MRenderer> Renderer(new MRenderer(*CreatedRenderer));
-
-    if (bVSync && !SDL_SetRenderVSync(CreatedRenderer, 1))
+TResult<TUniquePtr<MRenderer>> MRenderer::Create(SDL_Window& Window, bool bVSync, bool bValidation)
+{
+    TUniquePtr<MRenderer> Renderer(new MRenderer(Window));
+    const bool bShows = (SDL_GetWindowFlags(&Window) & SDL_WINDOW_VULKAN) != 0;
+    TResult<TUniquePtr<MVulkanDevice>> Device = MVulkanDevice::Create(bShows ? &Window : nullptr, bValidation);
+    if (Device.IsError())
     {
-        FLog::Warning(LogRendering, "Cannot turn on vsync: {}.", SDL_GetError());
+        return Device.GetError();
     }
-    SDL_SetRenderDrawBlendMode(CreatedRenderer, SDL_BLENDMODE_BLEND);
+    Renderer->Device = Device.StealValue();
+    if (bShows)
+    {
+        Renderer->Swapchain = MakeUnique<MVulkanSwapchain>(*Renderer->Device);
+        Renderer->Swapchain->SetVSync(bVSync);
+    }
+    TResult<TUniquePtr<MVulkanFrames>> Frames = MVulkanFrames::Create(*Renderer->Device, Renderer->Swapchain.Get());
+    if (Frames.IsError())
+    {
+        return Frames.GetError();
+    }
+    Renderer->Frames = Frames.StealValue();
 
-    const char* const RendererName = SDL_GetRendererName(CreatedRenderer);
-    FLog::Info(LogRendering, "Using the SDL '{}' renderer.", RendererName != nullptr ? RendererName : "unknown");
-
+    // The first texture is plain white: the texture of shapes
+    FImage WhitePixel;
+    WhitePixel.Width = 1;
+    WhitePixel.Height = 1;
+    WhitePixel.Pixels = {255, 255, 255, 255};
+    TResult<TUniquePtr<MTexture>> White = Renderer->CreateTexture(WhitePixel, "White");
+    if (White.IsError())
+    {
+        return White.GetError();
+    }
+    Renderer->White = White.StealValue();
     return Renderer;
 }
 
-void MRenderer::SetVSync(bool bEnabled)
-{
-    if (!SDL_SetRenderVSync(SdlRenderer, bEnabled ? 1 : 0))
-    {
-        FLog::Warning(LogRendering, "Cannot turn vsync {}: {}.", bEnabled ? "on" : "off", SDL_GetError());
-    }
-}
-
-MRenderer::MRenderer(SDL_Renderer& InSdlRenderer)
-    : SdlRenderer(&InSdlRenderer)
+MRenderer::MRenderer(SDL_Window& InWindow)
+    : Window(&InWindow), DrawList(MakeUnique<FDrawList>())
 {
 }
 
 MRenderer::~MRenderer()
 {
-    SDL_DestroyRenderer(SdlRenderer);
+    Frames.Reset();
+    Swapchain.Reset();
+    White.Reset();
+    Device.Reset();
+}
+
+void MRenderer::SetVSync(bool bEnabled)
+{
+    if (Swapchain.IsValid())
+    {
+        Swapchain->SetVSync(bEnabled);
+    }
 }
 
 TResult<TUniquePtr<MTexture>> MRenderer::LoadTexture(FStringView FilePath)
@@ -63,20 +96,56 @@ TResult<TUniquePtr<MTexture>> MRenderer::LoadTexture(FStringView FilePath)
 
 TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
 {
-    SDL_Surface* const Surface = SDL_CreateSurfaceFrom(Image.Width, Image.Height, SDL_PIXELFORMAT_RGBA32, const_cast<uint8*>(Image.Pixels.GetData()), Image.Width * 4);
-    if (Surface == nullptr)
+    if (Image.Width <= 0 || Image.Height <= 0 || Image.Pixels.Num() != Image.Width * Image.Height * 4)
     {
-        return MakeError("Cannot use the pixels of '{}': {}.", Name, SDL_GetError());
+        return MakeError("The pixels of '{}' do not make a {}x{} image.", Name, Image.Width, Image.Height);
     }
-    SDL_Texture* const Created = SDL_CreateTextureFromSurface(SdlRenderer, Surface);
-    SDL_DestroySurface(Surface);
-    if (Created == nullptr)
+    TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height), MVulkanFrames::ColorFormat, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name);
+    if (Created.IsError())
     {
-        return MakeError("Cannot create a texture from '{}': {}.", Name, SDL_GetError());
+        return Created.GetError();
     }
-    SDL_SetTextureBlendMode(Created, SDL_BLENDMODE_BLEND);
-    SDL_SetTextureScaleMode(Created, SDL_SCALEMODE_LINEAR);
-    return TUniquePtr<MTexture>(new MTexture(*Created, {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
+    TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
+    if (const TResult<void> Uploaded = Device->UploadPixels(*GpuImage, Image.Pixels); Uploaded.IsError())
+    {
+        Device->ReleaseLater(MoveTemp(GpuImage));
+        return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
+    }
+    Device->AddTexture(*GpuImage);
+    return TUniquePtr<MTexture>(new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
+}
+
+TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
+{
+    const uint32 Width = static_cast<uint32>(FMath::Max(static_cast<int32>(Size.X), 1));
+    const uint32 Height = static_cast<uint32>(FMath::Max(static_cast<int32>(Size.Y), 1));
+    TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(Width, Height, MVulkanFrames::ColorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Render target");
+    if (Created.IsError())
+    {
+        return Created.GetError();
+    }
+    TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
+
+    // Readable from the start, so the UI can show it before anything is drawn into it
+    FVulkanImage& Image = *GpuImage;
+    if (const TResult<void> Prepared = Device->SubmitNow([&Image](VkCommandBuffer Commands) { MVulkanDevice::TransitionImage(Commands, Image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL); }); Prepared.IsError())
+    {
+        Device->ReleaseLater(MoveTemp(GpuImage));
+        return Prepared.GetError();
+    }
+    Device->AddTexture(Image);
+    return TUniquePtr<MTexture>(new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
+}
+
+void MRenderer::SetRenderTarget(MTexture* InTarget)
+{
+    Target = InTarget;
+    OpenPass({});
+}
+
+void MRenderer::Clear(FColor Color)
+{
+    OpenPass(Color);
 }
 
 void MRenderer::SetClearColor(FColor Color)
@@ -91,24 +160,17 @@ void MRenderer::SetCamera(const FCameraView& InCamera)
 
 FVector2 MRenderer::GetOutputSize() const
 {
-    if (SDL_RenderViewportSet(SdlRenderer))
-    {
-        SDL_Rect Viewport{};
-        SDL_GetRenderViewport(SdlRenderer, &Viewport);
-        return {static_cast<float>(Viewport.w), static_cast<float>(Viewport.h)};
-    }
-    int Width = 0;
-    int Height = 0;
-    SDL_GetCurrentRenderOutputSize(SdlRenderer, &Width, &Height);
-    return {static_cast<float>(Width), static_cast<float>(Height)};
+    FVector2 Position;
+    FVector2 Size;
+    GetViewport(Position, Size);
+    return Size;
 }
 
 void MRenderer::FillRect(FVector2 Position, FVector2 Size, FColor Color)
 {
-    SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
-    const SDL_FRect Rect{Position.X, Position.Y, Size.X, Size.Y};
-    ++DrawCalls;
-    SDL_RenderFillRect(SdlRenderer, &Rect);
+    const FVector2 Corners[4] = {Position, {Position.X + Size.X, Position.Y}, Position + Size, {Position.X, Position.Y + Size.Y}};
+    static constexpr FVector2 Coordinates[4] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+    AddQuad(Corners, Coordinates, Color, 0);
 }
 
 void MRenderer::DrawTexture(const MTexture& Texture, FVector2 Position, FVector2 Size, float RotationRadians, FColor Tint)
@@ -126,134 +188,107 @@ void MRenderer::DrawSprite(const MTexture& Texture, FVector2 Center, FVector2 Wo
 
 void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
 {
-    constexpr int32 SegmentCount = 64;
-    const FVector2 ViewportSize = GetOutputSize();
-
-    TStaticArray<SDL_FPoint, SegmentCount + 1> Points;
-    for (int32 Index = 0; Index <= SegmentCount; ++Index)
+    static constexpr int32 SegmentCount = 64;
+    const FVector2 OutputSize = GetOutputSize();
+    FVector2 Previous = Camera.PlaneToScreen(Center + FVector2::FromAngle(0.0f) * Radius, OutputSize);
+    for (int32 Index = 1; Index <= SegmentCount; ++Index)
     {
         const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(SegmentCount);
-        const FVector2 Screen = Camera.PlaneToScreen(Center + FVector2::FromAngle(Angle) * Radius, ViewportSize);
-        Points[Index] = SDL_FPoint{Screen.X, Screen.Y};
+        const FVector2 Next = Camera.PlaneToScreen(Center + FVector2::FromAngle(Angle) * Radius, OutputSize);
+        DrawLine(Previous, Next, Color);
+        Previous = Next;
     }
-    SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
-    ++DrawCalls;
-    SDL_RenderLines(SdlRenderer, Points.GetData(), Points.Num());
 }
 
 void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color)
 {
-    const FVector2 ViewportSize = GetOutputSize();
-    const FVector2 Start = Camera.PlaneToScreen(From, ViewportSize);
-    const FVector2 End = Camera.PlaneToScreen(To, ViewportSize);
-    SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
-    ++DrawCalls;
-    SDL_RenderLine(SdlRenderer, Start.X, Start.Y, End.X, End.Y);
+    const FVector2 OutputSize = GetOutputSize();
+    DrawLine(Camera.PlaneToScreen(From, OutputSize), Camera.PlaneToScreen(To, OutputSize), Color);
 }
 
 void MRenderer::DrawTriangles(const MTexture* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices)
 {
-    TArray<SDL_Vertex> Points;
-    Points.Reserve(Vertices.Num());
+    const uint32 TextureIndex = Texture != nullptr ? Texture->Image->TextureIndex : 0;
+    FDrawBatch& Batch = GetBatch();
+    const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     for (const FRenderVertex& Vertex : Vertices)
     {
-        Points.Add(SDL_Vertex{
-            .position = SDL_FPoint{Vertex.Position.X, Vertex.Position.Y},
-            .color = SDL_FColor{Vertex.Color.R / 255.0f, Vertex.Color.G / 255.0f, Vertex.Color.B / 255.0f, Vertex.Color.A / 255.0f},
-            .tex_coord = SDL_FPoint{Vertex.TextureCoordinate.X, Vertex.TextureCoordinate.Y},
-        });
+        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position, .TextureCoordinate = Vertex.TextureCoordinate, .Color = Vertex.Color, .Texture = TextureIndex});
     }
-    if (Texture != nullptr)
+    for (const int32 Index : Indices)
     {
-        SDL_SetTextureColorMod(Texture->SdlTexture, 255, 255, 255);
-        SDL_SetTextureAlphaMod(Texture->SdlTexture, 255);
+        DrawList->Indices.Add(First + static_cast<uint32>(Index));
     }
-    ++DrawCalls;
-    SDL_RenderGeometry(SdlRenderer, Texture != nullptr ? Texture->SdlTexture : nullptr, Points.GetData(), Points.Num(), Indices.GetData(), Indices.Num());
+    Batch.IndexCount += static_cast<uint32>(Indices.Num());
 }
 
 void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness)
 {
-    if (Thickness <= 1.0f)
-    {
-        SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
-        SDL_RenderLine(SdlRenderer, From.X, From.Y, To.X, To.Y);
-        return;
-    }
-
-    // A thick line is a thin rectangle along it
+    // A line is a thin rectangle along it, at least a pixel wide
     const FVector2 Along = To - From;
     const float Length = Along.Length();
     if (Length <= 0.0f)
     {
         return;
     }
-    const FVector2 Side = FVector2{-Along.Y, Along.X} * (Thickness * 0.5f / Length);
-    const FRenderVertex Corners[] = {{From + Side, Color}, {To + Side, Color}, {To - Side, Color}, {From - Side, Color}};
-    static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
-    DrawTriangles(nullptr, Corners, Indices);
+    const FVector2 Side = FVector2{-Along.Y, Along.X} * (FMath::Max(Thickness, 1.0f) * 0.5f / Length);
+    const FVector2 Corners[4] = {From + Side, To + Side, To - Side, From - Side};
+    static constexpr FVector2 Coordinates[4] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+    AddQuad(Corners, Coordinates, Color, 0);
 }
 
 void MRenderer::BeginFrame()
 {
-    DrawCalls = 0;
-    SDL_SetRenderScale(SdlRenderer, 1.0f, 1.0f);
-    SDL_SetRenderDrawColor(SdlRenderer, ClearColor.R, ClearColor.G, ClearColor.B, ClearColor.A);
-    SDL_RenderClear(SdlRenderer);
+    int Width = 0;
+    int Height = 0;
+    SDL_GetWindowSizeInPixels(Window, &Width, &Height);
+    Frames->BeginFrame({static_cast<uint32>(FMath::Max(Width, 1)), static_cast<uint32>(FMath::Max(Height, 1))});
+    DrawList->Vertices.Clear();
+    DrawList->Indices.Clear();
+    DrawList->Passes.Clear();
+    Target = nullptr;
+    ViewportPosition.Reset();
+    UI = nullptr;
+    bSubmitted = false;
+    OpenPass(ClearColor);
 }
 
-TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
+void MRenderer::RenderUI(ImDrawData* InUI)
 {
-    const int Width = FMath::Max(static_cast<int>(Size.X), 1);
-    const int Height = FMath::Max(static_cast<int>(Size.Y), 1);
-    SDL_Texture* const Created = SDL_CreateTexture(SdlRenderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, Width, Height);
-    if (Created == nullptr)
-    {
-        return MakeError("Cannot create a {}x{} render target: {}.", Width, Height, SDL_GetError());
-    }
-    SDL_SetTextureScaleMode(Created, SDL_SCALEMODE_LINEAR);
-    return TUniquePtr<MTexture>(new MTexture(*Created, {static_cast<float>(Width), static_cast<float>(Height)}));
-}
-
-void MRenderer::SetRenderTarget(MTexture* Target)
-{
-    SDL_SetRenderTarget(SdlRenderer, Target != nullptr ? Target->SdlTexture : nullptr);
-}
-
-void MRenderer::Clear(FColor Color)
-{
-    SDL_SetRenderDrawColor(SdlRenderer, Color.R, Color.G, Color.B, Color.A);
-    SDL_RenderClear(SdlRenderer);
-}
-
-void MRenderer::SetViewport(FVector2 Position, FVector2 Size)
-{
-    const SDL_Rect Viewport{static_cast<int>(Position.X), static_cast<int>(Position.Y), FMath::Max(static_cast<int>(Size.X), 1), FMath::Max(static_cast<int>(Size.Y), 1)};
-    SDL_SetRenderViewport(SdlRenderer, &Viewport);
-}
-
-void MRenderer::ResetViewport()
-{
-    SDL_SetRenderViewport(SdlRenderer, nullptr);
+    UI = InUI;
 }
 
 void MRenderer::EndFrame()
 {
+    if (!bSubmitted)
+    {
+        Submit(false);
+    }
+    Frames->Present();
     ENGINE_TRACE_COUNTER("Render.DrawCalls", DrawCalls);
-    SDL_RenderPresent(SdlRenderer);
 }
 
 TResult<void> MRenderer::SaveScreenshot(FStringView FilePath)
 {
-    SDL_Surface* const Pixels = SDL_RenderReadPixels(SdlRenderer, nullptr);
-    if (Pixels == nullptr)
+    if (bSubmitted)
+    {
+        return MakeError("The frame was already sent to the GPU.");
+    }
+    Submit(true);
+    const TResult<FImage> Image = Frames->ReadBack();
+    if (Image.IsError())
+    {
+        return Image.GetError();
+    }
+    const FImage& Pixels = Image.GetValue();
+    SDL_Surface* const Surface = SDL_CreateSurfaceFrom(Pixels.Width, Pixels.Height, SDL_PIXELFORMAT_RGBA32, const_cast<uint8*>(Pixels.Pixels.GetData()), Pixels.Width * 4);
+    if (Surface == nullptr)
     {
         return MakeError("Cannot read the frame: {}.", SDL_GetError());
     }
-
     const FString Path(FilePath);
-    const bool bSaved = SDL_SavePNG(Pixels, Path.GetCStr());
-    SDL_DestroySurface(Pixels);
+    const bool bSaved = SDL_SavePNG(Surface, Path.GetCStr());
+    SDL_DestroySurface(Surface);
     if (!bSaved)
     {
         return MakeError("Cannot save '{}': {}.", FilePath, SDL_GetError());
@@ -261,20 +296,139 @@ TResult<void> MRenderer::SaveScreenshot(FStringView FilePath)
     return {};
 }
 
+TResult<void> MRenderer::StartUI()
+{
+    return Frames->StartUI();
+}
+
+void MRenderer::StopUI()
+{
+    Frames->StopUI();
+}
+
+void MRenderer::NewUIFrame()
+{
+    ImGui_ImplVulkan_NewFrame();
+}
+
+void MRenderer::SetViewport(FVector2 Position, FVector2 Size)
+{
+    ViewportPosition = Position;
+    ViewportSize = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)};
+}
+
+void MRenderer::ResetViewport()
+{
+    ViewportPosition.Reset();
+}
+
 void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize, FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians)
 {
-    SDL_SetTextureColorMod(Texture.SdlTexture, Tint.R, Tint.G, Tint.B);
-    SDL_SetTextureAlphaMod(Texture.SdlTexture, Tint.A);
-
-    const SDL_FRect Source{SourcePosition.X, SourcePosition.Y, SourceSize.X, SourceSize.Y};
-    const SDL_FRect Target{TargetPosition.X, TargetPosition.Y, TargetSize.X, TargetSize.Y};
-    if (RotationRadians == 0.0f)
+    // The corners around the rectangle's center; on the screen Y points down, so turning counterclockwise is a negative angle
+    const FVector2 Half = TargetSize * 0.5f;
+    const FVector2 Center = TargetPosition + Half;
+    const float Cosine = FMath::Cos(-RotationRadians);
+    const float Sine = FMath::Sin(-RotationRadians);
+    const FVector2 Offsets[4] = {{-Half.X, -Half.Y}, {Half.X, -Half.Y}, {Half.X, Half.Y}, {-Half.X, Half.Y}};
+    FVector2 Corners[4];
+    for (int32 Corner = 0; Corner < 4; ++Corner)
     {
-        SDL_RenderTexture(SdlRenderer, Texture.SdlTexture, &Source, &Target);
+        const FVector2 Offset = Offsets[Corner];
+        Corners[Corner] = Center + FVector2{Offset.X * Cosine - Offset.Y * Sine, Offset.X * Sine + Offset.Y * Cosine};
+    }
+    const FVector2 TextureSize = Texture.GetSize();
+    const FVector2 Min{SourcePosition.X / TextureSize.X, SourcePosition.Y / TextureSize.Y};
+    const FVector2 Max{(SourcePosition.X + SourceSize.X) / TextureSize.X, (SourcePosition.Y + SourceSize.Y) / TextureSize.Y};
+    const FVector2 Coordinates[4] = {Min, {Max.X, Min.Y}, Max, {Min.X, Max.Y}};
+    AddQuad(Corners, Coordinates, Tint, Texture.Image->TextureIndex);
+}
+
+void MRenderer::AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture)
+{
+    FDrawBatch& Batch = GetBatch();
+    const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
+    for (int32 Corner = 0; Corner < 4; ++Corner)
+    {
+        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner], .TextureCoordinate = Coordinates[Corner], .Color = Color, .Texture = Texture});
+    }
+    for (const uint32 Index : {0u, 1u, 2u, 0u, 2u, 3u})
+    {
+        DrawList->Indices.Add(First + Index);
+    }
+    Batch.IndexCount += 6;
+}
+
+FDrawBatch& MRenderer::GetBatch()
+{
+    FVector2 Position;
+    FVector2 Size;
+    GetViewport(Position, Size);
+    TArray<FDrawBatch>& Batches = DrawList->Passes.Last().Batches;
+    const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
+    if (!Batches.IsEmpty())
+    {
+        FDrawBatch& Last = Batches.Last();
+        if (Last.ViewportPosition == Position && Last.ViewportSize == Size && Last.FirstIndex + Last.IndexCount == NextIndex)
+        {
+            return Last;
+        }
+    }
+    Batches.Add(FDrawBatch{.ViewportPosition = Position, .ViewportSize = Size, .FirstIndex = NextIndex, .IndexCount = 0});
+    return Batches.Last();
+}
+
+void MRenderer::OpenPass(TOptional<FColor> Clear)
+{
+    FVulkanImage* const Image = Target != nullptr ? Target->Image.Get() : nullptr;
+    if (!DrawList->Passes.IsEmpty())
+    {
+        // Nothing drawn yet into the same target: the pass only takes the clear
+        FDrawPass& Last = DrawList->Passes.Last();
+        if (Last.Target == Image && Last.Batches.IsEmpty())
+        {
+            if (Clear.IsSet())
+            {
+                Last.Clear = Clear;
+            }
+            return;
+        }
+    }
+    DrawList->Passes.Add(FDrawPass{.Target = Image, .Clear = Clear, .Batches = {}});
+}
+
+void MRenderer::GetViewport(FVector2& OutPosition, FVector2& OutSize) const
+{
+    if (Target != nullptr)
+    {
+        OutPosition = FVector2::Zero();
+        OutSize = Target->GetSize();
         return;
     }
+    if (ViewportPosition.IsSet())
+    {
+        OutPosition = ViewportPosition.GetValue();
+        OutSize = ViewportSize;
+        return;
+    }
+    OutPosition = FVector2::Zero();
+    if (const TOptional<VkExtent2D> Extent = Frames->GetFrameSize(); Extent.IsSet())
+    {
+        OutSize = {static_cast<float>(Extent.GetValue().width), static_cast<float>(Extent.GetValue().height)};
+        return;
+    }
+    int Width = 0;
+    int Height = 0;
+    SDL_GetWindowSizeInPixels(Window, &Width, &Height);
+    OutSize = {static_cast<float>(Width), static_cast<float>(Height)};
+}
 
-    // The platform turns clockwise in degrees; the engine turns counterclockwise in radians
-    const double ClockwiseDegrees = -static_cast<double>(FMath::RadiansToDegrees(RotationRadians));
-    SDL_RenderTextureRotated(SdlRenderer, Texture.SdlTexture, &Source, &Target, ClockwiseDegrees, nullptr, SDL_FLIP_NONE);
+void MRenderer::Submit(bool bReadBack)
+{
+    DrawCalls = 0;
+    for (const FDrawPass& Pass : DrawList->Passes)
+    {
+        DrawCalls += Pass.Batches.Num();
+    }
+    Frames->Submit(*DrawList, UI, bReadBack);
+    bSubmitted = true;
 }

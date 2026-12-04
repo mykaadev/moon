@@ -16,6 +16,7 @@ enum class ETraceChannel : uint8
     Cpu,      // timed zones
     Counters, // counter values
     Log,      // log lines
+    Gpu,      // GPU zones
 };
 
 // A log line written during a frame

@@ -17,9 +17,9 @@
 | Part | Does |
 | --- | --- |
 | **Sessions** | this program, other running programs (live), and the saved traces; a click shows one |
-| **Trace channels** | what is recorded: **CPU** zones, **Counters** and **Log**. Frames are always recorded |
+| **Trace channels** | what is recorded: **CPU** zones, **Counters**, **Log** and **GPU** zones. Frames are always recorded |
 | **Frames** | one bar per frame, green under 8.3 ms, amber over budget, red for a hitch over 16.7 ms; a click selects a frame |
-| Timeline | the selected frame's zones, one track per thread. **−** and **+** or Ctrl and the wheel zoom, **◀ ▶** pan, **Fit Frame** shows it whole; a click selects a zone |
+| Timeline | the selected frame's zones, one track per thread, and a **GPU** track: `GPU.Draw`, `GPU.UI` and `GPU.Copy` show how long the graphics card took for the frame, which it does just after the frame ends. **−** and **+** or Ctrl and the wheel zoom, **◀ ▶** pan, **Fit Frame** shows it whole; a click selects a zone |
 | **Timers** | time per zone name for **This frame**, or merged over **40 frames**: count, inclusive, exclusive, average, max |
 | **Counters** | each counter over the shown frames, as a small graph |
 | **Log** | the log lines, with the frame each one came in |

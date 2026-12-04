@@ -104,13 +104,16 @@ The engine is built on these:
 
 | Name | Library | For | License |
 | --- | --- | --- | --- |
-| `SDL3` | SDL 3 | windows, input, drawing, sound, files | zlib |
+| `SDL3` | SDL 3 | windows, input, sound, files | zlib |
+| `Vulkan` | Vulkan headers, volk, Vulkan Memory Allocator | drawing on the GPU | MIT |
 | `ImGui` | Dear ImGui | the UI layer's widgets | MIT |
 | `toml++` | toml++ | settings, scenes and data files | MIT |
 | `EnTT` | EnTT | the world's packed component storage | MIT |
 | `Box2D` | Box2D | 2D physics | MIT |
 | `stb_vorbis` | stb_vorbis | `.ogg` sounds | MIT or public domain |
 | `doctest` | doctest | tests | MIT |
+
+Shaders are written in Slang, in `Engine/Shaders/`. The build downloads the Slang compiler (Apache 2.0 with the LLVM exception), turns each shader into SPIR-V and puts it inside the program, so nothing of Slang ships. A module compiles its shaders with `engine_shaders(<Module> <files>)`.
 
 Modules then list `toml++` in their dependencies. Only permissive licenses are allowed; the license text goes into `Engine/ThirdParty/Licenses/` so it ships with every program. See [Licenses](Licenses.md).
 
