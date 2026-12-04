@@ -6,18 +6,20 @@
 
 // Debug drawing: shapes that gameplay and the engine ask for, in categories that people switch
 // on and off. A shape in a category that is off is never kept, so code can draw freely. Shapes
-// last until the next fixed step begins, so a frame without a step still shows them. The engine
+// last until the next fixed step begins, so a frame without a step still shows them, or for the
+// Seconds given, counted in game time, so a paused game keeps them. The engine
 // has the physics' categories; a game adds its own. The application adds one to its session
 // outside Shipping builds, so every world finds it:
 //
 //     if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
 //     {
 //         Debug->Line("ai.paths", From, To);
+//         Debug->Text("ai.paths", Guard, "chasing", 2.0f);
 //     }
 class MDebugDraw final : public MSubsystem
 {
 public: // Functions
-    /** Forgets the last step's shapes; it runs at the start of each fixed step */
+    /** Forgets the shapes whose time ran out and counts down the others; it runs at the start of each fixed step */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
 
     /** Adds a category; one with the same name already there stays as it is */
@@ -41,14 +43,17 @@ public: // Functions
     /** Switches on exactly the categories that List names, separated by commas */
     void SetShownList(FStringView List);
 
-    /** A line from From to To, when Category is on */
-    void Line(FStringView Category, FVector From, FVector To);
+    /** A line from From to To, when Category is on, for Seconds of game time or until the next step */
+    void Line(FStringView Category, FVector From, FVector To, float Seconds = 0.0f);
 
-    /** A circle of Radius around Center, when Category is on */
-    void Circle(FStringView Category, FVector Center, float Radius);
+    /** A circle of Radius around Center, when Category is on, for Seconds of game time or until the next step */
+    void Circle(FStringView Category, FVector Center, float Radius, float Seconds = 0.0f);
 
-    /** A box of Size around Center, facing Rotation, when Category is on */
-    void Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation);
+    /** A box of Size around Center, facing Rotation, when Category is on, for Seconds of game time or until the next step */
+    void Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation, float Seconds = 0.0f);
+
+    /** Words centered on At, when Category is on, for Seconds of game time or until the next step */
+    void Text(FStringView Category, FVector At, FStringView Words, float Seconds = 0.0f);
 
     /** The shapes of this step */
     [[nodiscard]] TArrayView<const FDebugShape> GetShapes() const { return Shapes; }

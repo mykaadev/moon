@@ -112,6 +112,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
     {
         Debug->AddCategory({.Name = FString(MMoonMinerLook::MiningRangeCategory), .Label = "Mining Range", .Group = "Moon Miner", .Color = FColor::FromHex(0xF2A27E)});
+        Debug->AddCategory({.Name = FString(MMiningRun::DebrisHitsCategory), .Label = "Debris Hits", .Group = "Moon Miner", .Color = FColor::FromHex(0xE06C75)});
     }
 #endif
     FLog::Info(LogMoonMiner, "Started. Press Enter to play, Escape to quit.");

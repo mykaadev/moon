@@ -25,6 +25,7 @@ enum class EDebugShape : uint8
     Line,   // From one point to another
     Circle, // Around a point, on the 2D plane
     Box,    // A rectangle around a point, turned with a rotation, on the 2D plane
+    Text,   // Words at a point, the same size on screen at any zoom
 };
 
 // A shape to draw over the world, in world space
@@ -47,6 +48,12 @@ struct FDebugShape final
 
     /** A box's facing */
     FQuat Rotation = FQuat::Identity();
+
+    /** A text's words */
+    FString Text{};
+
+    /** Seconds it stays for after this step; 0 keeps it until the next step */
+    float SecondsLeft = 0.0f;
 
     /** Its category's color */
     FColor Color = FColor::White();

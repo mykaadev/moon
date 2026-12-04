@@ -3,6 +3,7 @@
 #include "Base/MBase.h"
 #include "Components/Data/Components.h"
 #include "Debris/MDebris.h"
+#include "Debug/MDebugDraw.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
@@ -304,6 +305,15 @@ bool MMiningRun::HitShip(MEntity Piece)
     State.Oxygen = FMath::Max(0.0f, State.Oxygen - Settings.DebrisHitOxygen);
     State.HitCooldownLeft = Settings.HitCooldown;
     State.HitFlashTime = Settings.HitFlashLength;
+
+    // For development: where the hit was, for a moment
+    if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
+    {
+        const FScenePlane Plane = FScenePlane::Of(World);
+        const FVector2 At = FMiningRules::GetPosition(State.Ship);
+        Debug->Circle(DebrisHitsCategory, Plane.FromPlane(At), 60.0f, 1.5f);
+        Debug->Text(DebrisHitsCategory, Plane.FromPlane(At + FVector2{0.0f, 90.0f}), FString::Format("-{:.0f} oxygen", Settings.DebrisHitOxygen), 1.5f);
+    }
     return true;
 }
 

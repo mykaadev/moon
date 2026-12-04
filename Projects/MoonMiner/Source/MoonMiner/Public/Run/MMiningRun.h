@@ -19,6 +19,9 @@ public: // Functions
     /** A run on World, which makes its entities with Prefabs, and has none until Reset */
     MMiningRun(MWorld& InWorld, class MPrefabLibrary& InPrefabs);
 
+    /** The debug drawing category of debris hits: where each hit the ship, and what it cost */
+    static constexpr FStringView DebrisHitsCategory = "mining.hits";
+
     /** Adds the run to World, and the 2D physics when World has none; returns the run */
     static MMiningRun& AddSubsystems(MWorld& World, class MPrefabLibrary& Prefabs);
 

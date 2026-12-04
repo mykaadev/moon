@@ -478,6 +478,27 @@ TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the 
     CHECK(Debug.GetShapes().IsEmpty());
 }
 
+TEST_CASE("Debug shapes and texts with seconds stay for that long in game time")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    Debug.SetShown("ai.goals", true);
+    Debug.Text("ai.goals", {10.0f, 20.0f, 0.0f}, "chasing", 0.5f);
+    Debug.Circle("ai.goals", FVector::Zero(), 50.0f);
+    REQUIRE(Debug.GetShapes().Num() == 2);
+    CHECK(Debug.GetShapes()[0].Kind == EDebugShape::Text);
+    CHECK(Debug.GetShapes()[0].Text == "chasing");
+
+    // The circle goes with the next step; the text stays half a second
+    World->FixedUpdate(0.25f);
+    REQUIRE(Debug.GetShapes().Num() == 1);
+    CHECK(Debug.GetShapes()[0].Text == "chasing");
+    World->FixedUpdate(0.25f);
+    CHECK(Debug.GetShapes().Num() == 1);
+    World->FixedUpdate(0.25f);
+    CHECK(Debug.GetShapes().IsEmpty());
+}
+
 // A behavior that counts what it hears
 class MWorldTestListener final : public MBehavior
 {

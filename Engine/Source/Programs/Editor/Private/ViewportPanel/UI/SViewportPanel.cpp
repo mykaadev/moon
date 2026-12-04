@@ -145,6 +145,10 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     else
     {
         SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+        if (const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Debug != nullptr && Data.bPlayCameraShown)
+        {
+            MWorldRenderer::DrawDebugTexts(Debug->GetShapes(), FScenePlane::Of(Editor.GetShownWorld()), Data.PlayCamera, Data.PictureSize, Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
+        }
         Editor.GetGame()->OnDrawUI(Painter);
     }
     if (Editor.IsPlaying())
@@ -452,7 +456,7 @@ void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
     Canvas.FillCircle(Min + FVector2{SUI::Scaled(12.0f), Height * 0.5f}, SUI::Scaled(3.0f), Colors.Warning);
     Canvas.Text(Min + FVector2{SUI::Scaled(20.0f), SUI::Scaled(3.0f)}, Play.Banner, FColor::FromHex(0xF2CC8F));
     const SUIFontScope Mono(EUIFont::MonoSmall);
-    const float StatsWidth = SUI::MeasureText("draws     000 \xC2\xB7 000 tris", EUIFont::MonoSmall) + SUI::Scaled(16.0f);
+    const float StatsWidth = SUI::MeasureText("entities  00000", EUIFont::MonoSmall) + SUI::Scaled(16.0f);
     const float StatsHeight = SUI::GetLineHeight(EUIFont::MonoSmall) * static_cast<float>(Play.Stats.Num()) + SUI::Scaled(12.0f);
     const FVector2 StatsMin{Size.X - StatsWidth - SUI::Scaled(8.0f), SUI::Scaled(8.0f)};
     Canvas.FillRect(StatsMin, StatsMin + FVector2{StatsWidth, StatsHeight}, FColor{12, 14, 17, 230}, SUI::Scaled(3.0f));
@@ -659,6 +663,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         Renderer.Clear(Renderer.GetClearColor());
         Renderer.SetCamera(FCameraView());
         const FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Application.GetSession().GetSubsystem<MDebugDraw>());
+        Data.DrawnSprites = Frame.Sprites.Num();
         WorldRenderer->ApplyCamera(Frame, Renderer);
         Game->OnRenderBackground(Renderer);
         WorldRenderer->DrawSprites(Frame, Renderer);

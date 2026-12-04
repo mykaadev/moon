@@ -232,6 +232,8 @@ public: // Functions
             }
             break;
         }
+        case EDebugShape::Text:
+            break;
         }
         for (int32 Index = 1; Index < Points.Num(); ++Index)
         {
@@ -1511,8 +1513,22 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     {
         TArray<FDebugShape> Shapes;
         FPhysics2DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);
+        for (const FDebugShape& Shape : Debug->GetShapes())
+        {
+            Shapes.Add(Shape);
+        }
         for (const FDebugShape& Shape : Shapes)
         {
+            if (Shape.Kind == EDebugShape::Text)
+            {
+                // Words just right of their point, as the overlay writes from the top-left
+                const FCameraPoint At = FViewportSteps::ToCanvas(Data, Shape.From);
+                if (At.Depth > 0.0f)
+                {
+                    Overlay.Texts.Add({.Position = At.Screen, .Text = Shape.Text, .Color = Shape.Color});
+                }
+                continue;
+            }
             FViewportSteps::AddShape(Overlay.Lines, Data, Plane, Shape);
         }
     }
@@ -1637,7 +1653,7 @@ FPlayOverlayView FViewport::GetPlayOverlay(const FViewportData& Data, MEditor& E
         FString::Format("speed     {}\xC3\x97", Application.GetTimeScale()),
         FString::Format("frame     {}", Application.GetFrameCount()),
         FString::Format("entities  {}", Editor.GetShownWorld().GetEntityCount()),
-        FString::Format("draws     {} \xC2\xB7 {} tris", Data.DrawnSprites, Data.DrawnSprites * 2),
+        FString::Format("sprites   {}", Data.DrawnSprites),
     };
     return View;
 }

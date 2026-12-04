@@ -74,10 +74,11 @@ Debug shapes draw over the sprites in Debug and Development builds. Code adds th
 if (MDebugDraw* const Debug = GetWorld().GetSubsystem<MDebugDraw>())
 {
     Debug->Circle("ai.sight", Location, SightRadius);
+    Debug->Text("ai.sight", Location, "searching", 2.0f);
 }
 ```
 
-Shapes last until the next fixed step. Switch categories with the console's `show` (`show colliders`, `show all`, `show none`), or in the viewport's **Show** menu in the editor. The physics adds `colliders`, `bodies`, `triggers`, `contacts` and `velocities`.
+Lines, circles, boxes and texts last until the next fixed step, or for the seconds given, counted in game time, so a paused game keeps them. Texts stay the same size at any zoom. Switch categories with the console's `show` (`show colliders`, `show all`, `show none`), or in the viewport's **Show** menu in the editor. The physics adds `colliders`, `bodies`, `triggers`, `contacts` and `velocities`.
 
 The editor's viewport draws the scene **Unlit** (as the game does) or as **Wireframe** (each sprite's outline).
 

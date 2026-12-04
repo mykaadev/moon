@@ -6,6 +6,8 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "World/Data/FRenderFrame.h"
+#include "UI/UITypes.h"
+#include "UI/Widgets/SUIPainter.h"
 #include "World/Library/FSpriteBatches.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
@@ -96,5 +98,26 @@ void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, co
             }
             break;
         }
+        case EDebugShape::Text:
+            break;
+    }
+}
+
+void MWorldRenderer::DrawDebugTexts(TArrayView<const FDebugShape> Shapes, const FScenePlane& Plane, const FCameraView& Camera, FVector2 PictureSize, const SUIPainter& Painter, FUIFont Font)
+{
+    // The same size at any zoom, with a dark copy behind for any background
+    static constexpr float FontSize = 13.0f;
+    const FVector2 Scale{Painter.GetSize().X / FMath::Max(PictureSize.X, 1.0f), Painter.GetSize().Y / FMath::Max(PictureSize.Y, 1.0f)};
+    for (const FDebugShape& Shape : Shapes)
+    {
+        if (Shape.Kind != EDebugShape::Text)
+        {
+            continue;
+        }
+        const FVector2 Pixel = Camera.PlaneToScreen(Plane.ToPlane(Shape.From), PictureSize);
+        const FVector2 Size = SUIPainter::MeasureText(Font, FontSize, Shape.Text);
+        const FVector2 Position = FVector2{Pixel.X * Scale.X, Pixel.Y * Scale.Y} - Size * 0.5f;
+        Painter.Text(Font, FontSize, Position + FVector2{1.0f, 1.0f}, Shape.Text, FColor::Black().WithAlpha(180));
+        Painter.Text(Font, FontSize, Position, Shape.Text, Shape.Color);
     }
 }

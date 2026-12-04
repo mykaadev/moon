@@ -2,9 +2,22 @@
 
 #include "Components/Data/Components.h"
 
-void MDebugDraw::OnFixedUpdate(MWorld&, float)
+void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 {
-    Shapes.SetNum(0);
+    int32 Kept = 0;
+    for (int32 Index = 0; Index < Shapes.Num(); ++Index)
+    {
+        if (Shapes[Index].SecondsLeft > 0.0f)
+        {
+            Shapes[Index].SecondsLeft -= FixedDeltaTime;
+            if (Kept != Index)
+            {
+                Shapes[Kept] = MoveTemp(Shapes[Index]);
+            }
+            ++Kept;
+        }
+    }
+    Shapes.SetNum(Kept);
 }
 
 void MDebugDraw::AddCategory(const FDebugCategory& Category)
@@ -86,33 +99,46 @@ void MDebugDraw::Add(FStringView Category, FDebugShape Shape)
     }
     const FDebugCategory* const Found = FindCategory(Category);
     Shape.Color = Found != nullptr ? Found->Color : FColor::White();
-    Shapes.Add(Shape);
+    Shapes.Add(MoveTemp(Shape));
 }
 
-void MDebugDraw::Line(FStringView Category, FVector From, FVector To)
+void MDebugDraw::Line(FStringView Category, FVector From, FVector To, float Seconds)
 {
     FDebugShape Shape;
+    Shape.SecondsLeft = Seconds;
     Shape.Kind = EDebugShape::Line;
     Shape.From = From;
     Shape.To = To;
     Add(Category, Shape);
 }
 
-void MDebugDraw::Circle(FStringView Category, FVector Center, float Radius)
+void MDebugDraw::Circle(FStringView Category, FVector Center, float Radius, float Seconds)
 {
     FDebugShape Shape;
+    Shape.SecondsLeft = Seconds;
     Shape.Kind = EDebugShape::Circle;
     Shape.From = Center;
     Shape.Radius = Radius;
     Add(Category, Shape);
 }
 
-void MDebugDraw::Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation)
+void MDebugDraw::Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation, float Seconds)
 {
     FDebugShape Shape;
+    Shape.SecondsLeft = Seconds;
     Shape.Kind = EDebugShape::Box;
     Shape.From = Center;
     Shape.Size = Size;
     Shape.Rotation = Rotation;
     Add(Category, Shape);
+}
+
+void MDebugDraw::Text(FStringView Category, FVector At, FStringView Words, float Seconds)
+{
+    FDebugShape Shape;
+    Shape.SecondsLeft = Seconds;
+    Shape.Kind = EDebugShape::Text;
+    Shape.From = At;
+    Shape.Text = FString(Words);
+    Add(Category, MoveTemp(Shape));
 }

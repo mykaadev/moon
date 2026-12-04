@@ -55,6 +55,7 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
         if (const TOptional<FOreRock> Rock = Look.Run->GetRockInRange(); Rock.IsSet())
         {
             Debug->Line(MiningRangeCategory, ShipLocation, Plane.FromPlane(Rock->Position));
+            Debug->Text(MiningRangeCategory, Plane.FromPlane(Rock->Position + FVector2{0.0f, Rock->Radius + 30.0f}), FString::Format("{} ore", Rock->Ore));
         }
     }
 }

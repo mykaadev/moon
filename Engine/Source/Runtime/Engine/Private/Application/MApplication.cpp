@@ -527,8 +527,10 @@ int32 MApplication::Run(MApplicationClient& Client)
                 WorldRenderer->DrawSprites(Frame, *Renderer);
                 WorldRenderer->DrawDebug(Frame, *Renderer);
                 Client.OnRender(*Renderer);
+                const FCameraView Camera = Renderer->GetCamera();
                 Renderer->ResetViewport();
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
+                MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, Frame.Plane, Camera, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
                 Client.OnDrawUI(Painter);
             }
             else
