@@ -1,0 +1,8 @@
+# The light reference scene at a fixed exposure of EV 15, as a sunny day looks
+[Golden]
+Scene = "c3a98a85-05ef-441d-b6d8-78f356d4b452"
+Frames = 20
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

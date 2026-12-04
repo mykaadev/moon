@@ -1,0 +1,12 @@
+[Object]
+Id = "9aa7ce39-3533-52a6-a99d-314f9bb9c75a"
+Name = "Metal Panel"
+Format = 1
+Folder = "Reference"
+
+[Components.Transform]
+Local.Location = [40, 340, 50]
+Local.Rotation = [-0.2329874, -0.0887769, -0.9049502, 0.3448198]
+
+[Components.StaticMesh]
+Mesh = "56d10ac6-8ac4-4faf-a792-c3e3eb0e5ace"

@@ -5,8 +5,10 @@
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
+#include "Rendering/Library/FLightDebug.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
+#include "Rendering/UI/SLightOverlay.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIPainter.h"
@@ -148,7 +150,22 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
         if (const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Debug != nullptr && Data.bPlayCameraShown)
         {
-            MWorldRenderer::DrawDebugTexts(Debug->GetShapes(), FScenePlane::Of(Editor.GetShownWorld()), Data.PlayCamera, Data.PictureSize, Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
+            const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
+            MWorldRenderer::DrawDebugTexts(Debug->GetShapes(), FScenePlane::Of(Editor.GetShownWorld()), Data.PlayCamera, Data.PictureSize, Painter, Font);
+
+            // The light tools: the false-color legend, and the brightness under the mouse, which the next picture reads
+            if (Debug->IsShown(FLightDebug::ExposureCategory))
+            {
+                SLightOverlay::DrawLegend(Painter, Font);
+            }
+            const FVector2 Mouse = Canvas.GetMousePosition();
+            const bool bProbing = Debug->IsShown(FLightDebug::ProbeCategory) && Canvas.IsHovered();
+            Data.ProbePixel = bProbing ? TOptional<FVector2>(Mouse * SUI::GetPixelDensity()) : TOptional<FVector2>();
+            const TOptional<FLightProbe> Probe = bProbing && Pictures.IsValidIndex(Index) && Pictures[Index].IsValid() ? Editor.GetApplication().GetRenderer().GetLightProbe(Pictures[Index].Get()) : TOptional<FLightProbe>();
+            if (Probe.IsSet())
+            {
+                SLightOverlay::DrawProbe(Painter, Font, Mouse, Probe.GetValue());
+            }
         }
         Editor.GetGame()->OnDrawUI(Painter);
     }
@@ -719,6 +736,10 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         Data.DrawnSprites = Frame.Sprites.Num();
         WorldRenderer->ApplyCamera(Frame, Renderer);
         WorldRenderer->DrawMeshes(Frame, Renderer);
+        if (Data.ProbePixel.IsSet())
+        {
+            Renderer.RequestLightProbe(Data.ProbePixel.GetValue());
+        }
         Game->OnRenderBackground(Renderer);
         WorldRenderer->DrawSprites(Frame, Renderer);
         WorldRenderer->DrawDebug(Frame, Renderer);

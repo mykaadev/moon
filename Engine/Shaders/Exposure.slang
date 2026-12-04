@@ -42,6 +42,9 @@ ConstantBuffer<FExposureConstants> Constants;
 Sampler2D Textures[];
 
 static const uint Threads = 256;
+
+// Where automatic exposure puts the scene's average brightness
+static const float MiddleGray = 0.18;
 static const uint GridSize = 32;
 
 groupshared float Sums[Threads];
@@ -92,7 +95,9 @@ void MeasureMain(uint Thread : SV_GroupIndex)
         float Target = bMeasured ? Constants.Exposure.Ev100 : Constants.ManualEv100;
         if (Counts[0] > 0.0)
         {
-            Target = log2(exp2(Sums[0] / Counts[0]) * 100.0 / 12.5);
+            // With the exposure below, an average luminance L lands on middle gray at EV = log2(L / (1.2 * 0.18)).
+            // A light meter reads 0.79 stops higher, log2(L * 100 / 12.5): it places the average at 0.104
+            Target = log2(exp2(Sums[0] / Counts[0]) / (1.2 * MiddleGray));
         }
         Target = clamp(Target, Constants.MinimumEv100, Constants.MaximumEv100);
         Ev100 = bMeasured ? lerp(Constants.Exposure.Ev100, Target, 1.0 - exp(-Constants.DeltaTime * Constants.Speed)) : Target;

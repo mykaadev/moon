@@ -5,6 +5,7 @@
 #include "Assets/FAssetId.h"
 #include "Input/InputTypes.h"
 #include "Misc/MCommandLine.h"
+#include "Rendering/Data/FGoldenImage.h"
 
 // The settings an application starts with
 struct FApplicationDesc final
@@ -14,7 +15,10 @@ public: // Functions
      * Keeps the command line, so that the client can read its own options, and applies the
      * options that every application understands:
      *   -ExitAfterFrames=N   quit after N frames
-     *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image
+     *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image, once every asset has loaded
+     *   -Scene=Id            start in the scene Id instead of the project's startup scene
+     *   -Golden=File         run the golden-image test File, a .toml file, and fail unless the frame matches its picture
+     *   -GoldenOutput=Folder with -Golden, where the captured picture and the difference go; the temporary folder by default
      *   -Benchmark[=Seconds] play the game's scripted run for that much game time, 30 seconds by default, measure it, and quit
      *   -BenchmarkReport=File with -Benchmark, write the report there
      *   -Offscreen           draw without showing a window, for machines without a display
@@ -64,6 +68,9 @@ public: // Variables
     /** True for a run that a machine starts, a smoke test or a benchmark: it reads none of the user's settings and saves nothing */
     [[nodiscard]] bool IsAutomated() const { return ExitAfterFrames.IsSet() || BenchmarkSeconds.IsSet(); }
 
+    /** True when the last frame is saved: a screenshot or a golden-image test */
+    [[nodiscard]] bool CapturesLastFrame() const { return !ScreenshotPath.IsEmpty() || Golden.IsSet(); }
+
     /** A mouse click that an automated run makes, at a frame and a window point */
     struct FScriptedClick final
     {
@@ -95,6 +102,12 @@ public: // Variables
 
     /** The scene whose entities are in the world before the client's OnStart. Invalid when there is none */
     FAssetId StartupScene;
+
+    /** The golden-image test this run makes, from -Golden; unset for none */
+    TOptional<FGoldenImage> Golden;
+
+    /** With Golden, where the captured picture and the difference are written */
+    FString GoldenOutputDirectory;
 
     /** The command line that the application started with */
     MCommandLine CommandLine;

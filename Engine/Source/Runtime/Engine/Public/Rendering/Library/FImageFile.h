@@ -4,7 +4,7 @@
 #include "Rendering/Data/FGrayImage.h"
 #include "Rendering/Data/FImage.h"
 
-// Reads image files into FImage. Safe on any thread, so loading can decode on workers
+// Reads image files into FImage, and writes FImage as PNG files. Safe on any thread, so loading can decode on workers
 class FImageFile final
 {
 public: // Functions
@@ -21,6 +21,8 @@ public: // Functions
 
     /** Decodes a PNG file held in memory into gray with 16 bits a pixel; Name names it in errors */
     [[nodiscard]] static TResult<FGrayImage> DecodeGrayPng(TArrayView<const uint8> Bytes, FStringView Name);
+    /** Writes Image to FilePath as a PNG file, replacing what is there */
+    static TResult<void> SavePng(FStringView FilePath, const FImage& Image);
 
 private:
     /** The pixels of Loaded, which this releases; null when decoding failed */

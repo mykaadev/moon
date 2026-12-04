@@ -41,6 +41,15 @@ public: // Functions
     /** Uses the shader Name from now on; on an error the old one stays */
     TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
 
+    /** Starts a named region of Commands that the GPU times for Insights and that GPU debuggers show. Name must be a string literal */
+    void BeginZone(VkCommandBuffer Commands, const char* Name);
+
+    /** Ends the last region that BeginZone started */
+    void EndZone(VkCommandBuffer Commands);
+
+    /** The light last read back from the scene drawn into Target, or into the frame when Target is null */
+    [[nodiscard]] TOptional<struct FLightProbe> GetLightProbe(const struct FVulkanImage* Target) const;
+
     /** Starts drawing the UI with Vulkan */
     TResult<void> StartUI();
 
@@ -48,6 +57,20 @@ public: // Functions
     void StopUI();
 
 private: // Types
+    /** A region of a frame's commands that the GPU timed */
+    struct FZone
+    {
+        /** Its name in Insights, a string literal */
+        const char* Name = nullptr;
+
+        /** Its timestamps */
+        uint32 StartQuery = 0;
+        uint32 EndQuery = 0;
+
+        /** How many regions it lies in */
+        int32 Depth = 0;
+    };
+
     /** What one frame in flight owns */
     struct FFrameSlot
     {
@@ -63,6 +86,15 @@ private: // Types
 
         /** Its timestamps */
         VkQueryPool Queries = VK_NULL_HANDLE;
+
+        /** Its timed regions, in the order they started */
+        TArray<FZone> Zones;
+
+        /** The regions that are open, innermost last, by their place in Zones; -1 for one that is not timed */
+        TArray<int32> OpenZones;
+
+        /** The next timestamp to write */
+        uint32 NextQuery = 0;
 
         /** True when its timestamps were written */
         bool bTimed = false;
@@ -97,15 +129,8 @@ private: // Types
         FVector2 Offset;
     };
 
-    /** The timestamps taken in each frame */
-    enum class ETimestamp : uint32
-    {
-        Start,
-        Drawn,
-        UI,
-        Copied,
-        Count
-    };
+    /** The most timestamps a frame takes: two per timed region */
+    static constexpr uint32 MaxQueries = 128;
 
 private:
     /** Constructor */

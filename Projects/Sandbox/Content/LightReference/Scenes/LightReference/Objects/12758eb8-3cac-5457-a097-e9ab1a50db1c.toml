@@ -1,0 +1,11 @@
+[Object]
+Id = "12758eb8-3cac-5457-a097-e9ab1a50db1c"
+Name = "Pillar 4"
+Format = 1
+Folder = "Far"
+
+[Components.Transform]
+Local.Location = [60000, -16000, -1588.995]
+
+[Components.StaticMesh]
+Mesh = "dc874dd2-5a09-4ede-aee5-7ae51dcbc470"

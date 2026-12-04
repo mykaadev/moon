@@ -24,7 +24,11 @@
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
+#include "Rendering/Library/FGoldenImages.h"
+#include "Rendering/Library/FImageFile.h"
+#include "Rendering/Library/FLightDebug.h"
 #include "Rendering/MRenderer.h"
+#include "Rendering/UI/SLightOverlay.h"
 #include "SaveGame/MSaveGames.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIPainter.h"
@@ -40,6 +44,9 @@
 #include <imgui_impl_sdl3.h>
 
 static constexpr FLogCategory LogApplication{"Application"};
+
+// The most frames a saved frame waits past its frame for the assets to load
+static constexpr uint64 CaptureWaitFrames = 600;
 
 // The values of the setting log.Level, in the order of ELogLevel
 static constexpr FStringView LogLevelNames[] = {"Verbose", "Info", "Warning", "Error"};
@@ -80,6 +87,33 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
             return MakeError("-Screenshot needs -ExitAfterFrames, which picks the frame to save.");
         }
         ScreenshotPath = Screenshot.GetValue();
+    }
+
+    if (const TOptional<FString> Scene = InCommandLine.GetValue("Scene"))
+    {
+        const TOptional<FAssetId> Id = FAssetId::Parse(Scene.GetValue());
+        if (!Id.IsSet())
+        {
+            return MakeError("-Scene takes the asset id of a scene, such as -Scene=6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913.");
+        }
+        StartupScene = Id.GetValue();
+    }
+
+    // A golden-image test picks the scene, the size and the frame; the frame is saved and compared at the end
+    if (const TOptional<FString> GoldenFile = InCommandLine.GetValue("Golden"))
+    {
+        TResult<FGoldenImage> Loaded = FGoldenImages::Load(GoldenFile.GetValue());
+        if (Loaded.IsError())
+        {
+            return Loaded.GetError();
+        }
+        Golden = Loaded.StealValue();
+        StartupScene = Golden->Scene;
+        ExitAfterFrames = Golden->Frames;
+        WindowWidth = Golden->Width;
+        WindowHeight = Golden->Height;
+        const TOptional<FString> Output = InCommandLine.GetValue("GoldenOutput");
+        GoldenOutputDirectory = Output.IsSet() ? Output.GetValue() : FFileSystem::GetTempDirectory();
     }
 
     if (InCommandLine.HasFlag("Benchmark"))
@@ -193,6 +227,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     FPhysics2DDebug::AddCategories(Debug);
     FPhysics3DDebug::AddCategories(Debug);
+    FLightDebug::AddCategories(Debug);
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
     RegisterEngineComponents(Application->ComponentTypes);
@@ -466,14 +501,20 @@ int32 MApplication::Run(MApplicationClient& Client)
     }
     Client.OnStart(*this);
 
-    // -Exec="stat fps;show colliders" runs console commands once the game has registered its own
+    // -Exec="stat fps;show colliders" runs console commands once the game has registered its own, after a golden-image test's
+    TArray<FString> StartCommands;
+    if (Desc.Golden.IsSet())
+    {
+        StartCommands.Append(Desc.Golden->Exec.Split(";", true));
+    }
     if (const TOptional<FString> Commands = Desc.CommandLine.GetValue("Exec"))
     {
-        for (const FString& Command : Commands->Split(";", true))
-        {
-            Console.Execute(Command);
-            FLog::Info(LogApplication, "-Exec: {}", Console.GetLines()[Console.GetLines().Num() - 1].Text);
-        }
+        StartCommands.Append(Commands->Split(";", true));
+    }
+    for (const FString& Command : StartCommands)
+    {
+        Console.Execute(Command);
+        FLog::Info(LogApplication, "-Exec: {}", Console.GetLines()[Console.GetLines().Num() - 1].Text);
     }
 
     uint64 PreviousTime = SDL_GetTicksNS();
@@ -584,6 +625,7 @@ int32 MApplication::Run(MApplicationClient& Client)
                 Renderer->ResetViewport();
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
                 MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, Frame.Plane, Camera, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
+                DrawLightTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
                 Client.OnDrawUI(Painter);
             }
             else
@@ -600,17 +642,16 @@ int32 MApplication::Run(MApplicationClient& Client)
         }
 
         ++FrameCount;
-        const bool bLastFrame = Desc.ExitAfterFrames.IsSet() && FrameCount >= Desc.ExitAfterFrames.GetValue();
-        if (bLastFrame && !Desc.ScreenshotPath.IsEmpty())
+        bool bLastFrame = Desc.ExitAfterFrames.IsSet() && FrameCount >= Desc.ExitAfterFrames.GetValue();
+
+        // A saved frame waits for the assets, up to some frames more, so it is the same on every run
+        if (bLastFrame && Desc.CapturesLastFrame() && Assets->IsLoading() && FrameCount < Desc.ExitAfterFrames.GetValue() + CaptureWaitFrames)
         {
-            if (const TResult<void> Saved = Renderer->SaveScreenshot(Desc.ScreenshotPath); Saved.IsError())
-            {
-                FLog::Error(LogApplication, "{}", Saved.GetError().Message);
-            }
-            else
-            {
-                FLog::Info(LogApplication, "Saved the last frame to '{}'.", Desc.ScreenshotPath);
-            }
+            bLastFrame = false;
+        }
+        if (bLastFrame && Desc.CapturesLastFrame())
+        {
+            CaptureLastFrame();
         }
 
         const uint64 PresentStart = SDL_GetTicksNS();
@@ -647,6 +688,102 @@ int32 MApplication::Run(MApplicationClient& Client)
     ResetWorld();
     FLog::Info(LogApplication, "Exiting after {} frames.", FrameCount);
     return ExitCode;
+}
+
+void MApplication::CaptureLastFrame()
+{
+    const TResult<FImage> Captured = Renderer->CaptureFrame();
+    if (Captured.IsError())
+    {
+        FLog::Error(LogApplication, "{}", Captured.GetError().Message);
+        RequestExit(1);
+        return;
+    }
+    if (!Desc.ScreenshotPath.IsEmpty())
+    {
+        if (const TResult<void> Saved = FImageFile::SavePng(Desc.ScreenshotPath, Captured.GetValue()); Saved.IsError())
+        {
+            FLog::Error(LogApplication, "{}", Saved.GetError().Message);
+            RequestExit(1);
+        }
+        else
+        {
+            FLog::Info(LogApplication, "Saved the last frame to '{}'.", Desc.ScreenshotPath);
+        }
+    }
+    if (!Desc.Golden.IsSet())
+    {
+        return;
+    }
+
+    // The captured frame is kept beside the difference, so a changed look can be accepted by copying it over the stored picture
+    const FGoldenImage& Golden = Desc.Golden.GetValue();
+    const FString ActualPath = FPath::Combine(Desc.GoldenOutputDirectory, FString::Format("{}.actual.png", Golden.Name));
+    const FString DifferencePath = FPath::Combine(Desc.GoldenOutputDirectory, FString::Format("{}.difference.png", Golden.Name));
+    (void)FFileSystem::CreateDirectories(Desc.GoldenOutputDirectory);
+    if (const TResult<void> Saved = FImageFile::SavePng(ActualPath, Captured.GetValue()); Saved.IsError())
+    {
+        FLog::Error(LogApplication, "{}", Saved.GetError().Message);
+    }
+    const TResult<FImage> Reference = FImageFile::LoadPng(Golden.ReferencePath);
+    if (Reference.IsError())
+    {
+        FLog::Error(LogApplication, "Golden image {}: there is no stored picture at '{}'. The frame is at '{}'; copy it there to accept it.", Golden.Name, Golden.ReferencePath, ActualPath);
+        RequestExit(1);
+        return;
+    }
+    const TResult<FImageComparison> Comparison = FGoldenImages::Compare(Captured.GetValue(), Reference.GetValue(), Golden.Tolerance, Golden.MaxDifferentPercent);
+    if (Comparison.IsError())
+    {
+        FLog::Error(LogApplication, "Golden image {}: {}", Golden.Name, Comparison.GetError().Message);
+        RequestExit(1);
+        return;
+    }
+    if (Comparison->bMatches)
+    {
+        FLog::Info(LogApplication, "Golden image {} matches: {:.3f}% of the pixels differ, at most by {}.", Golden.Name, Comparison->DifferentPercent, Comparison->LargestDifference);
+        return;
+    }
+    (void)FImageFile::SavePng(DifferencePath, Comparison->Difference);
+    FLog::Error(LogApplication, "Golden image {} does not match: {:.3f}% of the pixels differ, more than {}%, at most by {}. The frame is at '{}' and the difference at '{}'.", Golden.Name,
+        Comparison->DifferentPercent, Golden.MaxDifferentPercent, Comparison->LargestDifference, ActualPath, DifferencePath);
+    RequestExit(1);
+}
+
+void MApplication::DrawLightTools(const SUIPainter& Painter, FVector2 Position, FVector2 PixelScale)
+{
+#if !ENGINE_BUILD_SHIPPING
+    const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
+    if (Debug == nullptr)
+    {
+        return;
+    }
+    const FUIFont Font = UIContext->GetToolFont(EUIFont::MonoSmall);
+    if (Debug->IsShown(FLightDebug::ExposureCategory))
+    {
+        SLightOverlay::DrawLegend(Painter, Font);
+    }
+
+    // The probe reads the pixel under the mouse; its reading comes back a frame or two later
+    if (Debug->IsShown(FLightDebug::ProbeCategory))
+    {
+        const ImVec2 Mouse = ImGui::GetIO().MousePos;
+        const FVector2 Local{Mouse.x - Position.X, Mouse.y - Position.Y};
+        const FVector2 Size = Painter.GetSize();
+        if (Local.X >= 0.0f && Local.Y >= 0.0f && Local.X < Size.X && Local.Y < Size.Y)
+        {
+            Renderer->RequestLightProbe({Local.X * PixelScale.X, Local.Y * PixelScale.Y});
+            if (const TOptional<FLightProbe> Probe = Renderer->GetLightProbe(); Probe.IsSet())
+            {
+                SLightOverlay::DrawProbe(Painter, Font, Local, Probe.GetValue());
+            }
+        }
+    }
+#else
+    (void)Painter;
+    (void)Position;
+    (void)PixelScale;
+#endif
 }
 
 void MApplication::ResetWorld()

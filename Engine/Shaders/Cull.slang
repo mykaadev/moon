@@ -1,11 +1,15 @@
-// Culling: each placed mesh whose bounding sphere is inside the view is added to its draw's
-// list, and its draw's instance count goes up by one
+// Culling: for each view, each placed mesh whose bounding sphere is inside the view is added to
+// that view's list of its draw, and that draw's instance count goes up by one. The first view
+// is the camera's; the others are the sun's shadow cascades, which see only shadow casters
 
 struct FInstance
 {
     float4 World[4];
     float4 BaseColor;
+
+    // W is 1 when it casts shadows
     float4 Emissive;
+
     float4 Sphere;
     float Metallic;
     float Roughness;
@@ -23,17 +27,29 @@ struct FDrawCommand
     uint FirstInstance;
 };
 
+// What one view sees
+struct FCullView
+{
+    // Its planes, pointing in: a point is inside when dot(Plane.xyz, Point) + Plane.w >= 0
+    float4 Planes[6];
+
+    // 1 when only shadow casters count
+    uint ShadowsOnly;
+    uint Unused0;
+    uint Unused1;
+    uint Unused2;
+};
+
 struct FCullConstants
 {
     FInstance* Instances;
     FDrawCommand* Commands;
     uint* Visible;
+    FCullView* Views;
 
-    // The view's planes, pointing in: a point is inside when dot(Plane.xyz, Point) + Plane.w >= 0
-    float4 Planes[6];
-
-    // How many instances there are
+    // How many instances there are, and how many draws each view has
     uint Count;
+    uint BatchCount;
 };
 
 [[vk::push_constant]]
@@ -41,22 +57,29 @@ ConstantBuffer<FCullConstants> Constants;
 
 [shader("compute")]
 [numthreads(64, 1, 1)]
-void CullMain(uint Index : SV_DispatchThreadID)
+void CullMain(uint3 Thread : SV_DispatchThreadID)
 {
+    const uint Index = Thread.x;
     if (Index >= Constants.Count)
     {
         return;
     }
-    const float4 Sphere = Constants.Instances[Index].Sphere;
+    const FCullView View = Constants.Views[Thread.y];
+    const FInstance Instance = Constants.Instances[Index];
+    if (View.ShadowsOnly != 0 && Instance.Emissive.w < 0.5)
+    {
+        return;
+    }
+    const float4 Sphere = Instance.Sphere;
     for (uint Plane = 0; Plane < 6; ++Plane)
     {
-        if (dot(Constants.Planes[Plane].xyz, Sphere.xyz) + Constants.Planes[Plane].w < -Sphere.w)
+        if (dot(View.Planes[Plane].xyz, Sphere.xyz) + View.Planes[Plane].w < -Sphere.w)
         {
             return;
         }
     }
-    const uint Batch = Constants.Instances[Index].Batch;
+    const uint Command = Thread.y * Constants.BatchCount + Instance.Batch;
     uint Slot;
-    InterlockedAdd(Constants.Commands[Batch].InstanceCount, 1u, Slot);
-    Constants.Visible[Constants.Commands[Batch].FirstInstance + Slot] = Index;
+    InterlockedAdd(Constants.Commands[Command].InstanceCount, 1u, Slot);
+    Constants.Visible[Constants.Commands[Command].FirstInstance + Slot] = Index;
 }

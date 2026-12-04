@@ -65,7 +65,6 @@
 | Piloting writes two commands per move | `FViewport::UpdatePilot` | one transaction per pilot move |
 | Insights' live link goes through files | `FInsightsLink` | a socket stream of new frames |
 | Insights has no Assets or Memory channels | `FInsights::GetChannels` | asset-load zones, a memory tracker |
-| GPU times are whole-frame phases, not each pass | `MVulkanFrames::TraceTimes` | a timestamp pair per pass and per render target |
 | Each texture upload waits for the GPU | `MVulkanDevice::UploadPixels` | gather uploads and send them with the frame |
 | Every pass waits for everything before it | `MVulkanDevice::TransitionImage` | barriers with the exact stages and accesses |
 | The Vulkan renderer was never run under the validation layer | this machine has no layer installed | install `vulkan-validation-layers`, run Moon Miner and the editor with `-Validation` |
@@ -77,13 +76,31 @@
 | Meshes read no normal maps, occlusion or other image slots | `FGltfFile` | the full glTF material |
 | glTF images must be PNG | `FGltfFile::AddMaterials` | JPEG and KTX2 |
 | Normals turn with the node's matrix, not its inverse transpose, so uneven scale bends them | `FGltfFile::AddPrimitive`, `Mesh.slang` | the inverse transpose |
-| Both sides of every triangle are drawn | `MVulkanScene::CreateMeshPipeline` | back faces culled, double-sided as a material flag |
+| Both sides of every triangle are drawn | `MVulkanScene::CreateGraphicsPipeline` | back faces culled, double-sided as a material flag |
+| Auto exposure puts the scene's average at 0.18, so an auto-exposed EV reads 0.79 stops below a light meter's; manual EV values follow the meter | `Exposure.slang` | a choice between the two calibrations, or a compensation default |
+| Front faces are taken as counterclockwise, which holds for imported glTF because its axis change mirrors and the view mirrors back; a mesh made another way with the other winding is lit from behind | `MVulkanScene::CreateGraphicsPipeline` | the winding stored with each mesh at import |
 | A mesh's GPU upload waits for the GPU on the main thread | `MRenderer::CreateMesh` | uploads on a transfer queue |
 | Only the brightest sun lights the scene; the sky light is the same from every direction | `FRenderFrames::Build`, `Mesh.slang` | several lights; image-based sky light (Atmosphere) |
 | Exposure is measured from 1024 points of the image | `Exposure.slang` | a histogram of the whole image |
 | AgX is built from its description with our own constants, not matched to other tools | `Tonemap.slang` | a check against reference images |
 | Placed meshes are sorted and written to the GPU again every frame | `MVulkanScene::WriteInstances` | instances that stay on the GPU, updated when they move |
 | Culling drops what is outside the view only, not what is hidden behind other meshes | `Cull.slang` | occlusion culling from the last frame's depth |
+| Shadow casters are culled per cascade on the GPU by the cascade's box, with the side toward the sun left open; a caster far toward the sun is drawn into every cascade it crosses | `MVulkanScene::Record`, `Cull.slang` | caster culling against the box swept toward the sun, and per-cascade draw lists that skip empty cascades |
+| Every cascade is drawn again every frame, even when nothing in it moved | `MVulkanScene::RecordShadows` | cache far cascades and redraw them every few frames or when the sun or a caster moves |
+| The shadow map is one 2x2 atlas of 32-bit depth, made per view | `MVulkanScene::ReserveShadowMap` | a layered image or 16-bit depth, shared by views of the same scene |
+| Casters in front of a cascade's near plane are flattened onto it in the vertex shader, which can stretch a large triangle that crosses it | `Shadow.slang` | depth clamp (a device feature), or a near plane fitted to the casters |
+| Shadow filtering is a fixed 3x3 of hardware comparisons; soft shadows do not widen with distance from the caster | `Mesh.slang` | a Poisson or PCSS filter, with a blue-noise rotation |
+| Cascade blending samples two cascades in the blend band, with no dithering | `Mesh.slang` | a dithered pick of one cascade |
+| The view-space fade uses the distance along the view, so turning the camera moves where shadows end | `Mesh.slang` | fade by the cascade's sphere |
+| The orthographic camera's cascades are cut by twice the distance along the view, a guess at what a top-down view needs | `FShadowCascades::Build`, `Mesh.slang` | cascades fitted to the visible box of an orthographic view |
+| The false-color ramp is written twice: in C++ for the legend and in the tonemapper | `FLightDebug`, `Tonemap.slang` | one table the shader reads from a buffer |
+| The brightness probe reads one pixel, a frame or two late, and only the last scene drawn into each target | `MVulkanScene::ReadFinished` | an averaged area, and a probe per request |
+| Bloom has fixed weights: no threshold, no lens dirt, the same spread at every resolution | `Bloom.slang`, `MVulkanScene::RecordBloom` | a per-level radius, set from the camera |
+| The first bloom step damps bright pixels by their brightness (a "Karis average"), which also darkens a small bright lamp's glow a little | `Bloom.slang` | measure against a reference and keep it only on the first level |
+| Bloom images are separate images per level, made per view | `MVulkanScene::ReserveBloom` | one image with mips, shared memory between views |
+| Golden images are compared on the GPU and driver of the machine that stored them; another GPU may differ by more than the tolerance | `Tests/Golden`, `FGoldenImages::Compare` | references per GPU vendor, or a perceptual comparison |
+| A captured frame waits only for meshes and textures, up to 600 frames, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
+| The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
 | Each kind of mesh is its own indirect draw, binding its own buffers | `MVulkanScene::Record` | meshes in shared buffers, one draw call for all |
 | Timed debug shapes stay where they were drawn when the origin moves | `MDebugDraw` | shapes that move with the origin |
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |

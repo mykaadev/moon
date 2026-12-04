@@ -239,10 +239,11 @@ void MRenderer::StartScene(const FSceneView& View)
         .ViewportSize = Size,
         .DeltaTime = FrameSeconds,
         .Meshes = {},
+        .ProbePixel = {},
     };
 }
 
-void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint)
+void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows)
 {
     FDrawPass& Pass = DrawList->Passes.Last();
     if (!Pass.Scene.IsSet())
@@ -268,8 +269,22 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .Metallic = Section.Metallic,
             .Roughness = Section.Roughness,
             .Texture = Section.Texture >= 0 ? Mesh.Textures[Section.Texture]->Image->TextureIndex : 0u,
+            .bCastShadows = bCastShadows,
         });
     }
+}
+
+void MRenderer::RequestLightProbe(FVector2 Pixel)
+{
+    if (!DrawList->Passes.IsEmpty() && DrawList->Passes.Last().Scene.IsSet())
+    {
+        DrawList->Passes.Last().Scene.GetValue().ProbePixel = Pixel;
+    }
+}
+
+TOptional<FLightProbe> MRenderer::GetLightProbe(const MTexture* InTarget) const
+{
+    return Frames->GetLightProbe(InTarget != nullptr ? InTarget->Image.Get() : nullptr);
 }
 
 TOptional<FVector2> MRenderer::ProjectToScreen(const FVector& Point) const
@@ -500,32 +515,14 @@ void MRenderer::EndFrame()
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
 }
 
-TResult<void> MRenderer::SaveScreenshot(FStringView FilePath)
+TResult<FImage> MRenderer::CaptureFrame()
 {
     if (bSubmitted)
     {
         return MakeError("The frame was already sent to the GPU.");
     }
     Submit(true);
-    const TResult<FImage> Image = Frames->ReadBack();
-    if (Image.IsError())
-    {
-        return Image.GetError();
-    }
-    const FImage& Pixels = Image.GetValue();
-    SDL_Surface* const Surface = SDL_CreateSurfaceFrom(Pixels.Width, Pixels.Height, SDL_PIXELFORMAT_RGBA32, const_cast<uint8*>(Pixels.Pixels.GetData()), Pixels.Width * 4);
-    if (Surface == nullptr)
-    {
-        return MakeError("Cannot read the frame: {}.", SDL_GetError());
-    }
-    const FString Path(FilePath);
-    const bool bSaved = SDL_SavePNG(Surface, Path.GetCStr());
-    SDL_DestroySurface(Surface);
-    if (!bSaved)
-    {
-        return MakeError("Cannot save '{}': {}.", FilePath, SDL_GetError());
-    }
-    return {};
+    return Frames->ReadBack();
 }
 
 TResult<void> MRenderer::StartUI()

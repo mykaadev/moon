@@ -1,0 +1,12 @@
+[Object]
+Id = "e610fbc7-7f3e-5a32-b20e-cf91169bf909"
+Name = "Lamp"
+Format = 1
+Folder = "Reference"
+
+[Components.Transform]
+Local.Location = [180, -380, 0.0]
+Local.Rotation = [0.0, 0.0, 0.7071068, 0.7071068]
+
+[Components.StaticMesh]
+Mesh = "c259dea0-c7a3-4ea9-8953-a3a54ff0aa3f"

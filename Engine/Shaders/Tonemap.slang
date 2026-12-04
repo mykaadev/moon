@@ -1,5 +1,7 @@
-// The lit scene to display colors: exposure, then a tonemapper that rolls bright light off to
-// white, drawn over what the target holds where the scene has something
+// The lit scene to display colors: a share of the bloom mixed in, exposure, then a tonemapper
+// that rolls bright light off to white. Drawn over what the target holds: where the scene has
+// nothing, only the glow is added. The false-color view draws each pixel's stops from middle
+// gray instead
 
 struct FExposure
 {
@@ -18,6 +20,14 @@ struct FTonemapConstants
 
     // 0 for AgX, 1 for PBR Neutral
     uint Tonemapper;
+
+    // The bloom image, 0 for none; how many images were added into it; the share mixed in
+    uint Bloom;
+    uint BloomLevels;
+    float BloomIntensity;
+
+    // 0 for the lit scene, 1 for false color
+    uint ViewMode;
 };
 
 [[vk::push_constant]]
@@ -102,11 +112,56 @@ float3 PbrNeutral(float3 Color)
     return ToDisplay(lerp(Color, float3(NewPeak), Fade));
 }
 
+// The false-color ramp in display colors, darkest first: one color below -5 stops, one per whole
+// stop from -5 to +5, one above. The engine's legend shows the same colors
+static const float3 FalseColors[13] = {
+    float3(0x1E, 0x0B, 0x2E) / 255.0,
+    float3(0x4B, 0x1D, 0x78) / 255.0,
+    float3(0x2E, 0x3B, 0xB5) / 255.0,
+    float3(0x2F, 0x78, 0xDE) / 255.0,
+    float3(0x2A, 0xB0, 0xC8) / 255.0,
+    float3(0x6F, 0x8F, 0x86) / 255.0,
+    float3(0x4C, 0xB8, 0x48) / 255.0,
+    float3(0xE8, 0x8E, 0xB0) / 255.0,
+    float3(0xE6, 0xD0, 0x4A) / 255.0,
+    float3(0xF2, 0x89, 0x2A) / 255.0,
+    float3(0xDE, 0x3A, 0x2E) / 255.0,
+    float3(0xFF, 0x9E, 0x9E) / 255.0,
+    float3(0xFF, 0xFF, 0xFF) / 255.0,
+};
+
+// Middle gray, as exposed scene light
+static const float MiddleGray = 0.18;
+
+// The output is premultiplied: the target keeps (1 - alpha) of what it holds, and the color is added
 [shader("fragment")]
 float4 FragmentMain(FVertexOutput Input) : SV_Target
 {
     const float4 Scene = Textures[NonUniformResourceIndex(Constants.Texture)].SampleLevel(Input.TextureCoordinate, 0.0);
-    const float3 Exposed = Scene.rgb * Constants.Exposure.Scale;
+    if (Constants.ViewMode == 1)
+    {
+        if (Scene.a < 0.5)
+        {
+            return float4(0.0);
+        }
+        const float Luminance = dot(Scene.rgb * Constants.Exposure.Scale, LuminanceWeights);
+        const float Stops = log2(max(Luminance, 1e-10) / MiddleGray);
+        const int Band = int(clamp(floor(Stops + 0.5), -6.0, 6.0));
+        return float4(FalseColors[Band + 6], 1.0);
+    }
+    float3 Light = Scene.rgb;
+    if (Constants.Bloom != 0)
+    {
+        const float3 Glow = Textures[NonUniformResourceIndex(Constants.Bloom)].SampleLevel(Input.TextureCoordinate, 0.0).rgb / float(max(Constants.BloomLevels, 1u));
+        Light = lerp(Light, Glow, Constants.BloomIntensity);
+    }
+    const float3 Exposed = Light * Constants.Exposure.Scale;
     const float3 Display = Constants.Tonemapper == 0 ? AgX(Exposed) : PbrNeutral(Exposed);
-    return float4(Display, Scene.a);
+    if (Scene.a < 0.5)
+    {
+        // Where the scene has nothing, only the glow is added, less what black maps to
+        const float3 Black = Constants.Tonemapper == 0 ? AgX(float3(0.0)) : PbrNeutral(float3(0.0));
+        return float4(max(Display - Black, 0.0), 0.0);
+    }
+    return float4(Display, 1.0);
 }

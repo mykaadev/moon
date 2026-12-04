@@ -1,0 +1,9 @@
+[Object]
+Id = "20faa6ae-fbf1-54a3-85cb-da6f5953dcc0"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "A reference for light: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, and pillars far out on kilometers of ground, under a 100000 lux sun and a 5000 nit sky."

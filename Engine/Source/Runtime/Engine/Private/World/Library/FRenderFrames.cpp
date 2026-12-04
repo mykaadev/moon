@@ -4,6 +4,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
+#include "Rendering/Library/FLightDebug.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
@@ -34,12 +35,18 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     }
     (void)AddLights(World, Frame.Scene);
 
+    // The false-color view, while its debug category is on
+    if (Debug != nullptr && Debug->IsShown(FLightDebug::ExposureCategory))
+    {
+        Frame.Scene.ViewMode = ESceneViewMode::ExposureFalseColor;
+    }
+
     // The meshes
     World.Each<FStaticMeshComponent, FTransformComponent>([&Frame, Alpha](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
     {
         if (Mesh.bVisible && Mesh.Mesh.IsValid() && Entity.IsActive())
         {
-            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint});
+            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows});
         }
     });
 
@@ -122,6 +129,13 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View)
             bFound = true;
             View.SunDirection = Transform.World.Rotation.RotateVector(FVector::Forward());
             View.SunLight = FLinearColor::FromColor(Light.Color) * Light.Illuminance;
+            View.bSunShadows = Light.bCastShadows && Light.Illuminance > 0.0f;
+            View.ShadowDistance = Light.ShadowDistance;
+            View.ShadowCascades = Light.CascadeCount;
+            View.ShadowCascadeDistribution = Light.CascadeDistribution;
+            View.ShadowResolution = Light.ShadowResolution;
+            View.ShadowDepthBias = Light.DepthBias;
+            View.ShadowNormalBias = Light.NormalBias;
         }
     });
     World.Each<FSkyLightComponent>([&View, &bFound](MEntity Entity, const FSkyLightComponent& Light)
@@ -145,4 +159,5 @@ void FRenderFrames::CopyExposure(const FCameraComponent& Camera, FSceneView& Vie
     View.MaximumExposureValue = Camera.MaximumExposureValue;
     View.AdaptationSpeed = Camera.AdaptationSpeed;
     View.Tonemapper = Camera.Tonemapper;
+    View.BloomIntensity = Camera.BloomIntensity;
 }

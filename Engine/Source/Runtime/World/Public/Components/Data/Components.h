@@ -194,6 +194,10 @@ struct FCameraComponent final
     /** How scene light becomes display colors */
     MPROPERTY(EditAnywhere, Category("Exposure"))
     ETonemapper Tonemapper = ETonemapper::AgX;
+
+    /** The share of light that spreads around bright light, as in a real lens: 0 for none. Only light far brighter than its surroundings shows a glow */
+    MPROPERTY(EditAnywhere, Category("Bloom"), ClampMin(0.0f), ClampMax(1.0f))
+    float BloomIntensity = 0.04f;
 };
 
 // A 3D model drawn at the entity's world transform
@@ -210,6 +214,10 @@ struct FStaticMeshComponent final
     /** False to hide the mesh without removing it */
     MPROPERTY(EditAnywhere)
     bool bVisible = true;
+
+    /** True to cast shadows from the sun */
+    MPROPERTY(EditAnywhere)
+    bool bCastShadows = true;
 };
 
 // Light from far away that reaches everything from one direction, as sunlight does. It shines
@@ -223,6 +231,34 @@ struct FDirectionalLightComponent final
     /** Its color */
     MPROPERTY(EditAnywhere)
     FColor Color = FColor::White();
+
+    /** True to cast shadows */
+    MPROPERTY(EditAnywhere, Category("Shadows"))
+    bool bCastShadows = true;
+
+    /** How far from the camera shadows reach, in centimeters: about 20000 for a street, 200000 for a valley */
+    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(100.0f))
+    float ShadowDistance = 20000.0f;
+
+    /** How many cascades split that distance; more keep near shadows sharp further out */
+    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(1), ClampMax(4))
+    int32 CascadeCount = 4;
+
+    /** How the cascades split it: 0 into even lengths, 1 into lengths that grow by the same factor, keeping more detail near the camera */
+    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(0.0f), ClampMax(1.0f))
+    float CascadeDistribution = 0.8f;
+
+    /** Texels across each cascade's shadow map */
+    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(256), ClampMax(4096))
+    int32 ShadowResolution = 2048;
+
+    /** Moves surfaces toward the sun before they are tested, in shadow texels: more removes stripes on lit surfaces, too much lifts shadows off their casters */
+    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(0.0f))
+    float DepthBias = 1.0f;
+
+    /** Moves surfaces out along their normals before they are tested, in shadow texels: more removes stripes on slanted surfaces */
+    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(0.0f))
+    float NormalBias = 1.5f;
 };
 
 // Light from the whole sky, the same from every direction
