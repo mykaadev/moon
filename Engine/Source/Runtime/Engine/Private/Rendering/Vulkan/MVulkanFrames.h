@@ -47,6 +47,12 @@ public: // Functions
     /** Ends the last region that BeginZone started */
     void EndZone(VkCommandBuffer Commands);
 
+    /** Counts Count draw calls recorded into the frame */
+    void CountDraws(int32 Count) { GpuDraws += Count; }
+
+    /** Counts Count shadow cascades drawn in the frame */
+    void CountCascades(int32 Count) { CascadesDrawn += Count; }
+
     /** The light last read back from the scene drawn into Target, or into the frame when Target is null */
     [[nodiscard]] TOptional<struct FLightProbe> GetLightProbe(const struct FVulkanImage* Target) const;
 
@@ -130,7 +136,7 @@ private: // Types
     };
 
     /** The most timestamps a frame takes: two per timed region */
-    static constexpr uint32 MaxQueries = 128;
+    static constexpr uint32 MaxQueries = 512;
 
 private:
     /** Constructor */
@@ -191,4 +197,11 @@ private: // Variables
 
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;
+
+    /** True once a frame had more timed regions than the query pool holds */
+    bool bQueriesFull = false;
+
+    /** The draw calls and the shadow cascades recorded in the frame */
+    int32 GpuDraws = 0;
+    int32 CascadesDrawn = 0;
 };

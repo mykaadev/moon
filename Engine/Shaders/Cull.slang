@@ -35,9 +35,11 @@ struct FCullView
 
     // 1 when only shadow casters count
     uint ShadowsOnly;
+
+    // Casters with a smaller bounding radius cover less than a texel and are skipped
+    float MinRadius;
     uint Unused0;
     uint Unused1;
-    uint Unused2;
 };
 
 struct FCullConstants
@@ -66,11 +68,11 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     }
     const FCullView View = Constants.Views[Thread.y];
     const FInstance Instance = Constants.Instances[Index];
-    if (View.ShadowsOnly != 0 && Instance.Emissive.w < 0.5)
+    const float4 Sphere = Instance.Sphere;
+    if (View.ShadowsOnly != 0 && (Instance.Emissive.w < 0.5 || Sphere.w < View.MinRadius))
     {
         return;
     }
-    const float4 Sphere = Instance.Sphere;
     for (uint Plane = 0; Plane < 6; ++Plane)
     {
         if (dot(View.Planes[Plane].xyz, Sphere.xyz) + View.Planes[Plane].w < -Sphere.w)

@@ -25,4 +25,7 @@ struct FShadowCascade final
 
     /** Centimeters along the light from depth 1 to depth 0 */
     float DepthRange = 0.0f;
+
+    /** A caster whose bounding sphere has a smaller radius, in centimeters, covers less than a texel and is not drawn */
+    float MinCasterRadius = 0.0f;
 };

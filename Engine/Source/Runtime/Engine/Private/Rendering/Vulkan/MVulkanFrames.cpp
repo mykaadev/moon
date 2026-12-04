@@ -17,6 +17,8 @@
 #include <cstddef>
 #include <cstring>
 
+static constexpr FLogCategory LogVulkanFrames{"Vulkan"};
+
 // The most textures the UI shows at once, such as asset thumbnails
 static constexpr uint32 MaxUITextures = 2048;
 
@@ -61,7 +63,10 @@ void MVulkanFrames::BeginFrame(VkExtent2D Size)
     ++FrameNumber;
     Current = static_cast<int32>(FrameNumber % 2);
     FFrameSlot& Slot = Slots[Current];
-    vkWaitForFences(Device.GetDevice(), 1, &Slot.Done, VK_TRUE, UINT64_MAX);
+    {
+        ENGINE_TRACE_SCOPE("Render.WaitForGpu");
+        vkWaitForFences(Device.GetDevice(), 1, &Slot.Done, VK_TRUE, UINT64_MAX);
+    }
     if (Slot.bTimed)
     {
         TraceTimes(Slot);
@@ -123,39 +128,49 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     Slot.Zones.Clear();
     Slot.OpenZones.Clear();
     Slot.NextQuery = 0;
+    GpuDraws = 0;
+    CascadesDrawn = 0;
     if (Device.CanTimestamp())
     {
         vkCmdResetQueryPool(Commands, Slot.Queries, 0, MaxQueries);
     }
     BeginZone(Commands, "GPU.Frame");
-
-    BeginZone(Commands, "GPU.Draw");
-    RecordPasses(Commands, Slot, List);
-    EndZone(Commands);
-
-    // The UI over the frame
-    BeginZone(Commands, "GPU.UI");
-    if (UI != nullptr && bUIStarted)
     {
-        MVulkanDevice::TransitionImage(Commands, *FrameImage, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
-        const VkRenderingAttachmentInfo Attachment{
-            .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-            .imageView = FrameImage->View,
-            .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-            .loadOp = VK_ATTACHMENT_LOAD_OP_LOAD,
-            .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        };
-        const VkRenderingInfo Rendering{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, FrameImage->Extent}, .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &Attachment};
-        vkCmdBeginRendering(Commands, &Rendering);
-        ImGui_ImplVulkan_RenderDrawData(UI, Commands);
-        vkCmdEndRendering(Commands);
+        ENGINE_TRACE_SCOPE("Render.Record");
+        BeginZone(Commands, "GPU.Draw");
+        RecordPasses(Commands, Slot, List);
+        EndZone(Commands);
+
+        // The UI over the frame
+        BeginZone(Commands, "GPU.UI");
+        if (UI != nullptr && bUIStarted)
+        {
+            MVulkanDevice::TransitionImage(Commands, *FrameImage, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+            const VkRenderingAttachmentInfo Attachment{
+                .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+                .imageView = FrameImage->View,
+                .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                .loadOp = VK_ATTACHMENT_LOAD_OP_LOAD,
+                .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+            };
+            const VkRenderingInfo Rendering{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, FrameImage->Extent}, .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &Attachment};
+            vkCmdBeginRendering(Commands, &Rendering);
+            ImGui_ImplVulkan_RenderDrawData(UI, Commands);
+            vkCmdEndRendering(Commands);
+        }
+        EndZone(Commands);
     }
-    EndZone(Commands);
 
     // The frame into the window's next image
     BeginZone(Commands, "GPU.Copy");
     uint32 WindowImage = 0;
-    if (Swapchain != nullptr && Swapchain->Acquire(FrameImage->Extent, Slot.ImageReady, WindowImage))
+    bool bAcquired = false;
+    if (Swapchain != nullptr)
+    {
+        ENGINE_TRACE_SCOPE("Render.Acquire");
+        bAcquired = Swapchain->Acquire(FrameImage->Extent, Slot.ImageReady, WindowImage);
+    }
+    if (bAcquired)
     {
         AcquiredImage = WindowImage;
         const VkImage Target = Swapchain->GetImage(WindowImage);
@@ -198,11 +213,17 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
         .signalSemaphoreInfoCount = AcquiredImage.IsSet() ? 1u : 0u,
         .pSignalSemaphoreInfos = &SignalInfo,
     };
-    const VkResult Result = vkQueueSubmit2(Device.GetQueue(), 1, &SubmitInfo, Slot.Done);
+    VkResult Result = VK_SUCCESS;
+    {
+        ENGINE_TRACE_SCOPE("Render.Submit");
+        Result = vkQueueSubmit2(Device.GetQueue(), 1, &SubmitInfo, Slot.Done);
+    }
     ENGINE_CHECKF(Result == VK_SUCCESS, "Cannot submit the frame: Vulkan error {}.", static_cast<int32>(Result));
     Slot.bTimed = Device.CanTimestamp();
     Slot.TraceFrame = FTrace::GetFrameIndex();
     Slot.SubmitNanoseconds = FTrace::Now();
+    ENGINE_TRACE_COUNTER("Render.GpuDraws", GpuDraws);
+    ENGINE_TRACE_COUNTER("Render.CascadesDrawn", CascadesDrawn);
 }
 
 void MVulkanFrames::BeginZone(VkCommandBuffer Commands, const char* Name)
@@ -212,6 +233,11 @@ void MVulkanFrames::BeginZone(VkCommandBuffer Commands, const char* Name)
 
     // Past the query pool's size, a region is only labeled
     const bool bTimed = Device.CanTimestamp() && Slot.NextQuery + 2 <= MaxQueries;
+    if (Device.CanTimestamp() && !bTimed && !bQueriesFull)
+    {
+        bQueriesFull = true;
+        FLog::Warning(LogVulkanFrames, "A frame has more than {} timed GPU regions; the GPU track leaves out the rest.", MaxQueries / 2);
+    }
     if (bTimed)
     {
         vkCmdWriteTimestamp2(Commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, Slot.Queries, Slot.NextQuery);
@@ -265,6 +291,7 @@ void MVulkanFrames::Present()
 {
     if (AcquiredImage.IsSet())
     {
+        ENGINE_TRACE_SCOPE("Render.QueuePresent");
         Swapchain->Present(AcquiredImage.GetValue());
         AcquiredImage.Reset();
     }
@@ -502,6 +529,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
         {
             BeginZone(Commands, "GPU.Tonemap");
             Scene->Composite(Commands, Pass.Scene.GetValue(), Pass.Target);
+            CountDraws(1);
             EndZone(Commands);
         }
         vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Pipeline);
@@ -525,6 +553,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
             const FSpriteConstants Constants{.Scale = {2.0f / Size.X, 2.0f / Size.Y}, .Offset = {-1.0f, -1.0f}};
             vkCmdPushConstants(Commands, PipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(Constants), &Constants);
             vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);
+            CountDraws(1);
         }
         vkCmdEndRendering(Commands);
         Device.EndLabel(Commands);

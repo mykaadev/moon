@@ -132,7 +132,7 @@ private:
     TArray<FBatch> WriteInstances(const struct FDrawScene& Scene, FViewTargets& Targets, int32 Slot, int32 ViewCount);
 
     /** Records the shadow map of Cascades: each cascade's casters among Batches into its tile */
-    void RecordShadows(VkCommandBuffer Commands, FViewTargets& Targets, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const struct FShadowCascade> Cascades, int32 Resolution);
+    void RecordShadows(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewTargets& Targets, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const struct FShadowCascade> Cascades, int32 Resolution);
 
     /** Records the bloom chain of Targets' light: down to the smallest image, then back up */
     void RecordBloom(VkCommandBuffer Commands, FViewTargets& Targets);

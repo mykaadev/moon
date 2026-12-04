@@ -34,6 +34,15 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
         }
     }
     (void)AddLights(World, Frame.Scene);
+    int32 SunCount = 0;
+    World.Each<FDirectionalLightComponent>([&SunCount](MEntity Entity, const FDirectionalLightComponent& Light)
+    {
+        if (Entity.IsActive() && Light.Illuminance > 0.0f)
+        {
+            ++SunCount;
+        }
+    });
+    Frame.bSeveralSuns = SunCount > 1;
 
     // The false-color view, while its debug category is on
     if (Debug != nullptr && Debug->IsShown(FLightDebug::ExposureCategory))
@@ -113,6 +122,13 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
             Frame.DebugShapes.Add(Shape);
         }
     }
+
+    // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working
+    const bool bShapes3D = Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
+    {
+        return Shape.Kind == EDebugShape::Line3D;
+    });
+    Frame.bScene = !Frame.Meshes.IsEmpty() || bShapes3D || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
     return Frame;
 }
 

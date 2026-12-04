@@ -131,7 +131,10 @@ struct FCullView final
 
     /** 1 when only shadow casters count */
     uint32 ShadowsOnly;
-    uint32 Unused[3];
+
+    /** Casters with a smaller bounding radius are skipped, in centimeters */
+    float MinRadius;
+    uint32 Unused[2];
 };
 static_assert(sizeof(FCullView) == 112, "The culling shader reads 112 bytes per view");
 
@@ -282,8 +285,12 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     const int32 Slot = static_cast<int32>(Frame % 2);
     const FSceneView& View = Scene.View;
 
-    // The sun's cascades, each a tile of one shared map: two across, then two down
-    const TArray<FShadowCascade> Cascades = Scene.Meshes.IsEmpty() ? TArray<FShadowCascade>() : FShadowCascades::Build(View, static_cast<float>(Size.width) / static_cast<float>(Size.height));
+    // The sun's cascades, each a tile of one shared map: two across, then two down. Only drawn when something casts
+    const bool bCasters = Scene.Meshes.ContainsByPredicate([](const FDrawMesh& Mesh)
+    {
+        return Mesh.bCastShadows;
+    });
+    const TArray<FShadowCascade> Cascades = bCasters ? FShadowCascades::Build(View, static_cast<float>(Size.width) / static_cast<float>(Size.height)) : TArray<FShadowCascade>();
     const int32 CascadeCount = FMath::Min(Cascades.Num(), MaxCascades);
     const int32 Resolution = FMath::Clamp(View.ShadowResolution, 256, 4096);
     const int32 Columns = CascadeCount > 1 ? 2 : 1;
@@ -348,6 +355,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             const float Open[4] = {0.0f, 0.0f, 0.0f, 1.0f};
             std::memcpy(Cascade.Planes[4], Open, sizeof(Open));
             Cascade.ShadowsOnly = 1;
+            Cascade.MinRadius = Cascades[Index].MinCasterRadius;
         }
         vmaFlushAllocation(Device.GetAllocator(), Targets.CullViews[Slot]->Allocation, 0, VK_WHOLE_SIZE);
         const FCullConstants Cull{
@@ -366,7 +374,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         if (CascadeCount > 0)
         {
             Frames.BeginZone(Commands, "GPU.Shadows");
-            RecordShadows(Commands, Targets, Slot, Batches, TArrayView<const FShadowCascade>(Cascades.GetData(), CascadeCount), Resolution);
+            RecordShadows(Commands, Frames, Targets, Slot, Batches, TArrayView<const FShadowCascade>(Cascades.GetData(), CascadeCount), Resolution);
             Frames.EndZone(Commands);
         }
     }
@@ -422,6 +430,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         vkCmdBindIndexBuffer(Commands, Batches[Index].Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
         vkCmdDrawIndexedIndirect(Commands, Targets.DrawCommands[Slot]->Buffer, static_cast<VkDeviceSize>(Index) * sizeof(VkDrawIndexedIndirectCommand), 1, sizeof(VkDrawIndexedIndirectCommand));
     }
+    Frames.CountDraws(Batches.Num());
     vkCmdEndRendering(Commands);
     MVulkanDevice::TransitionImage(Commands, *Targets.Light, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     Frames.EndZone(Commands);
@@ -471,13 +480,16 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         Frames.BeginZone(Commands, "GPU.Bloom");
         ReserveBloom(Targets);
         RecordBloom(Commands, Targets);
+        Frames.CountDraws(FMath::Max(2 * Targets.Bloom.Num() - 1, 0));
         Frames.EndZone(Commands);
     }
     Frames.EndZone(Commands);
 }
 
-void MVulkanScene::RecordShadows(VkCommandBuffer Commands, FViewTargets& Targets, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 Resolution)
+void MVulkanScene::RecordShadows(VkCommandBuffer Commands, MVulkanFrames& Frames, FViewTargets& Targets, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 Resolution)
 {
+    // Each cascade timed on its own
+    static constexpr const char* CascadeZones[MaxCascades] = {"GPU.Shadows.0", "GPU.Shadows.1", "GPU.Shadows.2", "GPU.Shadows.3"};
     FVulkanImage& Map = *Targets.ShadowMap;
     MVulkanDevice::TransitionImage(Commands, Map, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL);
     const VkRenderingAttachmentInfo DepthAttachment{
@@ -499,6 +511,7 @@ void MVulkanScene::RecordShadows(VkCommandBuffer Commands, FViewTargets& Targets
     const int32 Columns = Cascades.Num() > 1 ? 2 : 1;
     for (int32 Cascade = 0; Cascade < Cascades.Num(); ++Cascade)
     {
+        Frames.BeginZone(Commands, CascadeZones[Cascade]);
         const int32 Left = (Cascade % Columns) * Resolution;
         const int32 Top = (Cascade / Columns) * Resolution;
         const VkViewport Viewport{static_cast<float>(Left), static_cast<float>(Top), static_cast<float>(Resolution), static_cast<float>(Resolution), 0.0f, 1.0f};
@@ -518,7 +531,10 @@ void MVulkanScene::RecordShadows(VkCommandBuffer Commands, FViewTargets& Targets
             vkCmdBindIndexBuffer(Commands, Batches[Index].Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
             vkCmdDrawIndexedIndirect(Commands, Targets.DrawCommands[Slot]->Buffer, static_cast<VkDeviceSize>(FirstCommand + Index) * sizeof(VkDrawIndexedIndirectCommand), 1, sizeof(VkDrawIndexedIndirectCommand));
         }
+        Frames.CountDraws(Batches.Num());
+        Frames.EndZone(Commands);
     }
+    Frames.CountCascades(Cascades.Num());
     vkCmdEndRendering(Commands);
     MVulkanDevice::TransitionImage(Commands, Map, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
@@ -614,6 +630,7 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, const FDrawScene& Scene, 
 
 TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scene, FViewTargets& Targets, int32 Slot, int32 ViewCount)
 {
+    ENGINE_TRACE_SCOPE("Render.Instances");
     const int32 Count = Scene.Meshes.Num();
     TArray<FBatch> Batches;
     if (Count == 0)

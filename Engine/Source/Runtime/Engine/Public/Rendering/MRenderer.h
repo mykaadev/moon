@@ -198,9 +198,6 @@ private: // Variables
     /** Compiles changed shaders while the program runs; null in Shipping */
     TUniquePtr<class MShaderReloader> ShaderReloader;
 
-    /** The GPU draws of the last frame */
-    int32 DrawCalls = 0;
-
     /** The meshes drawn in the last frame */
     int32 MeshDraws = 0;
 

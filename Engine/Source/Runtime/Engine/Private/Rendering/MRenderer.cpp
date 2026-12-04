@@ -511,7 +511,6 @@ void MRenderer::EndFrame()
         Submit(false);
     }
     Frames->Present();
-    ENGINE_TRACE_COUNTER("Render.DrawCalls", DrawCalls);
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
 }
 
@@ -653,17 +652,14 @@ void MRenderer::GetViewport(FVector2& OutPosition, FVector2& OutSize) const
 
 void MRenderer::Submit(bool bReadBack)
 {
-    DrawCalls = 0;
     MeshDraws = 0;
     for (const FDrawPass& Pass : DrawList->Passes)
     {
-        DrawCalls += Pass.Batches.Num();
         if (Pass.Scene.IsSet())
         {
             MeshDraws += Pass.Scene.GetValue().Meshes.Num();
         }
     }
-    DrawCalls += MeshDraws;
     Frames->Submit(*DrawList, UI, bReadBack);
     bSubmitted = true;
 }

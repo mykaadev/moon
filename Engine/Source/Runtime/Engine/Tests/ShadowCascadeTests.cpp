@@ -111,3 +111,16 @@ TEST_CASE("A sun that casts no shadows has no cascades")
     View.bSunShadows = false;
     CHECK(FShadowCascades::Build(View, 1.0f).IsEmpty());
 }
+
+TEST_CASE("A cascade skips casters whose bounding sphere is narrower than one of its texels")
+{
+    const FSceneView View = MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f);
+    const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, 16.0f / 9.0f);
+    REQUIRE(Cascades.Num() == 4);
+    for (const FShadowCascade& Cascade : Cascades)
+    {
+        // A texel spans the box's full width over the map's texels; a sphere narrower than it has half that radius
+        const float Texel = 2.0f * Cascade.HalfWidth / static_cast<float>(View.ShadowResolution);
+        CHECK(Cascade.MinCasterRadius == doctest::Approx(Texel * 0.5f));
+    }
+}

@@ -90,6 +90,7 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
         FShadowCascade& Cascade = Cascades.Emplace();
         Cascade.HalfWidth = Radius * static_cast<float>(Resolution) / static_cast<float>(Resolution - 2 * EdgeTexels);
         Cascade.TexelSize = 2.0f * Cascade.HalfWidth / static_cast<float>(Resolution);
+        Cascade.MinCasterRadius = 0.5f * Cascade.TexelSize;
         Cascade.SplitDistance = Far;
         const FVector Center = Forward * Depth;
         const double Texel = static_cast<double>(Cascade.TexelSize);
