@@ -1,0 +1,12 @@
+[Object]
+Id = "7c0c6eba-f583-46c1-8f5b-d06e277611e3"
+Name = "Apron"
+Format = 1
+Parent = "2252d537-c0c0-492e-9d4c-79c9738e70c6"
+
+[Components.Transform]
+Local.Location = [755.0, 0.0, 6.0]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [110.0, 1080.0, 12.0]

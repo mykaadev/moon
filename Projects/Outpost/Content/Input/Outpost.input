@@ -1,0 +1,105 @@
+# Outpost's controls. The game turns the contexts on and off: Game is always on, Drive while
+# the player drives the rover, Photo while photo mode flies the camera. Gamepad inputs are
+# named by position: South is A on an Xbox pad
+
+[Contexts.Game]
+Priority = 0
+Description = "Always"
+
+[Contexts.Game.Actions.Quit]
+Description = "Leave the game"
+Bindings = [
+    { Input = "Keyboard.Escape", Trigger = "Pressed" },
+    { Input = "Gamepad.Back", Trigger = "Pressed" },
+]
+
+[Contexts.Game.Actions.PhotoMode]
+Description = "Switch between driving and photo mode, where the camera flies free"
+Bindings = [
+    { Input = "Keyboard.P", Trigger = "Pressed" },
+    { Input = "Gamepad.Start", Trigger = "Pressed" },
+]
+
+[Contexts.Game.Actions.Reset]
+Description = "Put the rover back on its wheels where it is"
+Bindings = [
+    { Input = "Keyboard.R", Trigger = "Pressed" },
+    { Input = "Gamepad.North", Trigger = "Pressed" },
+]
+
+[Contexts.Drive]
+Priority = 5
+Description = "While the player drives the rover"
+
+[Contexts.Drive.Actions.Throttle]
+Type = "Axis1D"
+Description = "Drive forward, or brake and then reverse"
+Bindings = [
+    { Input = "Keyboard.W" },
+    { Input = "Keyboard.Up" },
+    { Input = "Keyboard.S", Negate = true },
+    { Input = "Keyboard.Down", Negate = true },
+    { Input = "Gamepad.RightTrigger", DeadZone = 0.05 },
+    { Input = "Gamepad.LeftTrigger", Negate = true, DeadZone = 0.05 },
+]
+
+[Contexts.Drive.Actions.Steer]
+Type = "Axis1D"
+Description = "Steer: positive turns right"
+Bindings = [
+    { Input = "Keyboard.D" },
+    { Input = "Keyboard.Right" },
+    { Input = "Keyboard.A", Negate = true },
+    { Input = "Keyboard.Left", Negate = true },
+    { Input = "Gamepad.LeftStickX", DeadZone = 0.15 },
+]
+
+[Contexts.Drive.Actions.Handbrake]
+Description = "Lock the wheels"
+Bindings = [
+    { Input = "Keyboard.Space" },
+    { Input = "Gamepad.East" },
+]
+
+[Contexts.Photo]
+Priority = 5
+Description = "While photo mode flies the camera"
+
+[Contexts.Photo.Actions.Fly]
+Type = "Axis2D"
+Description = "Fly the camera: Y forward, X right"
+Bindings = [
+    { Input = "Keyboard.D" },
+    { Input = "Keyboard.A", Negate = true },
+    { Input = "Keyboard.W", Axis = "Y" },
+    { Input = "Keyboard.S", Axis = "Y", Negate = true },
+    { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
+]
+
+[Contexts.Photo.Actions.Lift]
+Type = "Axis1D"
+Description = "Fly the camera up and down"
+Bindings = [
+    { Input = "Keyboard.E" },
+    { Input = "Keyboard.Q", Negate = true },
+    { Input = "Gamepad.RightShoulder" },
+    { Input = "Gamepad.LeftShoulder", Negate = true },
+]
+
+[Contexts.Photo.Actions.Look]
+Type = "Axis2D"
+Description = "Turn the camera: X right, Y up"
+Bindings = [
+    { Input = "Keyboard.Right" },
+    { Input = "Keyboard.Left", Negate = true },
+    { Input = "Keyboard.Up", Axis = "Y" },
+    { Input = "Keyboard.Down", Axis = "Y", Negate = true },
+    { Input = "Gamepad.RightStick", DeadZone = 0.15 },
+]
+
+[Contexts.Photo.Actions.Fast]
+Description = "Fly faster"
+Bindings = [
+    { Input = "Keyboard.LeftShift" },
+    { Input = "Gamepad.RightTrigger", DeadZone = 0.3 },
+]

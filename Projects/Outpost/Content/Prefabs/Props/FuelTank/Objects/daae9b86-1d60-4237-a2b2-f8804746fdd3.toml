@@ -1,0 +1,19 @@
+[Object]
+Id = "daae9b86-1d60-4237-a2b2-f8804746fdd3"
+Name = "Fuel Tank"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "e5de234e-2434-4432-8916-c0f83fb7f929"
+
+[Components.Body3D]
+AngularDamping = 0.1
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 212.0, 146.0]
+Offset = [0.0, 0.0, 73.0]
+Density = 150.0
+Friction = 0.6

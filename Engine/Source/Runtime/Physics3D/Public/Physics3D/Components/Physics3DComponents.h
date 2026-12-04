@@ -123,15 +123,15 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
 
 // Makes a dynamic Body 3D the wheel of its parent's body, such as a rover's: it turns about
 // the parent's right axis, springs along the parent's up axis, and can steer about it. A motor
-// drives it. Gameplay sets MotorSpeed and SteeringAngle to drive
+// drives it. Gameplay sets MotorSpeed, MaxMotorTorque and SteeringAngle to drive and brake
 struct MSTRUCT(DisplayName("Wheel 3D")) FWheel3DComponent final
 {
     /** How fast the motor turns the wheel, in degrees per second; a positive speed rolls it forward */
     MPROPERTY(EditAnywhere, Tooltip("In degrees per second; positive rolls the wheel forward. Gameplay sets it to drive"))
     float MotorSpeed = 0.0f;
 
-    /** The most the motor can push to reach its speed, in newton meters; 0 lets the wheel turn freely */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    /** The most the motor can push to reach its speed, in newton meters; 0 lets the wheel turn freely. With a speed of 0 it brakes */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("In newton meters; 0 lets the wheel turn freely. With a motor speed of 0, it brakes. Gameplay may change it every step"))
     float MaxMotorTorque = 0.0f;
 
     /** True for a wheel that steers */

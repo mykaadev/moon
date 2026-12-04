@@ -11,7 +11,7 @@
 | Project-less editor, for engine content | each project has its own editor | a decision on where engine content lives |
 | Players rebinding controls | no menu for it yet | a user layer for `.input` files, and a menu |
 | More than one gamepad | no local multiplayer game | players, one gamepad each |
-| Mouse movement and wheel as action axes | no game needs them | — |
+| Mouse movement and wheel as action axes | Outpost's photo mode looks with the arrows and the right stick instead | — |
 | Textures load twice at start | small cost | the asset manager keeps the checked textures |
 | Play in a new window | the application draws one window | several windows |
 | Source control status in the editor | the branch shows in the status bar | a git status reader |
@@ -20,7 +20,6 @@
 | Agent activity in the viewport | no MCP adapter yet | the MCP adapter |
 | Ray and shape queries and joints in 2D; collision layers in 2D and 3D | Moon Miner needs none; 3D has queries and wheel joints | — |
 | 3D joints other than wheels: hinges, sliders, ropes, welds | the rover needs only wheels | — |
-| A 3D sample that drives a rover over the Outpost terrain | 5.7 has no sample | a rover behavior, the Outpost height field |
 | A limit on playing sounds, the quietest dropped, and a benchmark with thousands of sounds | Moon Miner plays a few sounds at once | a game with many sound sources |
 | The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
@@ -90,4 +89,14 @@
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |
+| Outpost finds its setup prefab by looking through every prefab for the Outpost Game component | `FOutpostSetup::FindSettings` | the project's `StartupData` naming it, once the game may edit `Outpost.project` |
+| Scene props get their bodies and colliders at start, from a prefab whose children are matched to scene entities by mesh | `FOutpostSetup::AddPropPhysics`, `Prefabs/Props/PropPhysics` | collision kept with the mesh asset, or one prefab per prop that the level designer places |
+| A prop collides as one convex hull of its whole mesh, so the rover bumps into the air between a mast's legs; the hangar's arch is four boxes on child entities | `PropPhysics` | several shapes on one collider, or a mesh collider for static props |
+| Outpost's small rocks have no collision | `PropPhysics` | hulls for them, once many static hulls are measured |
+| The HUD makes the 3D view again from the view camera, as the renderer keeps only its 2D view | `MOutpostGame::MakeView` | the renderer keeps the last frame's 3D `FCameraView` |
+| The compass strip and the bay marker are drawn in code | `SOutpostHud` | widget nodes placed at a world point, and lines in `SUIPainter` |
+| Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |
+| The chase camera's cast leaves out only the rover's body, not its wheels | `MChaseCamera` | casts that leave out an entity and everything under it, or collision layers |
+| Sensors do not notice height fields: Box3D asserts when it tests a sensor against one | `MPhysics3D::MakeShape` | a Box3D release that tests sensors against height fields and meshes |
+| A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::FindHull` | hulls simplified to the limit, so detail goes where the shape needs it |
 | Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |

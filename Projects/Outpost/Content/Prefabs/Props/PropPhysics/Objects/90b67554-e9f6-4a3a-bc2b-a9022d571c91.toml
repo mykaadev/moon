@@ -1,0 +1,13 @@
+[Object]
+Id = "90b67554-e9f6-4a3a-bc2b-a9022d571c91"
+Name = "Apron Ramp"
+Format = 1
+Parent = "2252d537-c0c0-492e-9d4c-79c9738e70c6"
+
+[Components.Transform]
+Local.Location = [833.652, 0.0, 0.185]
+Local.Rotation = [0.0000000, 0.1360808, 0.0000000, 0.9906977]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [56.0, 1080.0, 10.0]

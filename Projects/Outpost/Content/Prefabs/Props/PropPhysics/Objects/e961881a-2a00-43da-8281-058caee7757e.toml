@@ -1,0 +1,15 @@
+[Object]
+Id = "e961881a-2a00-43da-8281-058caee7757e"
+Name = "Boulder 02"
+Format = 1
+Parent = "fb23e066-b9ed-4430-b8f0-9b702ced90ed"
+
+[Components.Transform]
+Local.Location = [0.0, 6000.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "e03b5b72-e275-4d07-b0ac-43fb8f24e813"
+
+[Components.Collider3D]
+Shape = "ConvexHull"
+Mesh = "e03b5b72-e275-4d07-b0ac-43fb8f24e813"

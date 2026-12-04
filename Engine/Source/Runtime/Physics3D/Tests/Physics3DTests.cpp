@@ -179,6 +179,12 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
     CHECK(HeightAt(0.0f, 20500.0f) == doctest::Approx(250.0f).epsilon(0.01));
     CHECK(HeightAt(0.0f, 19500.0f) == doctest::Approx(750.0f).epsilon(0.01));
     CHECK_FALSE(Test.Physics.GetOutline(FlatField).IsEmpty());
+
+    // A sensor that reaches into a field notices the ball on it, and leaves the field alone
+    const MEntity Zone = Test.Make("Zone", {0.0f, 0.0f, 500.0f});
+    Zone.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {400.0f, 400.0f, 400.0f}, .bSensor = true});
+    Test.Step(2);
+    CHECK(FPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(550.0f).epsilon(0.01));
 }
 
 TEST_CASE("A convex hull from a mesh's points follows the entity's scale, and rests on the ground")
@@ -214,6 +220,39 @@ TEST_CASE("A convex hull from a mesh's points follows the entity's scale, and re
     Missing.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = FAssetId::New()});
     Test.Step();
     CHECK(Test.Physics.GetBodyCount() == 3);
+}
+
+TEST_CASE("A convex hull of a rounded mesh of thousands of points keeps a shape")
+{
+    // A ball of 2,000 points, such as a boulder exported from a modeling tool
+    MPhysics3DTestAssets Assets;
+    const FAssetId Boulder = FAssetId::New();
+    TArray<FVector> Points;
+    for (int32 Ring = 1; Ring < 40; ++Ring)
+    {
+        const float Polar = FMath::Pi * static_cast<float>(Ring) / 40.0f;
+        for (int32 Step = 0; Step < 50; ++Step)
+        {
+            const float Around = 2.0f * FMath::Pi * static_cast<float>(Step) / 50.0f;
+            Points.Add(FVector{FMath::Sin(Polar) * FMath::Cos(Around), FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar)} * 100.0f);
+        }
+    }
+    Points.Add({0.0f, 0.0f, 100.0f});
+    Points.Add({0.0f, 0.0f, -100.0f});
+    Assets.Meshes.Add(Boulder, Points);
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f}, nullptr, &Assets);
+    Test.MakeGround();
+    const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 0.0f});
+    Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Boulder});
+
+    // A ball dropped on top rests on the hull, near its top
+    const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 400.0f});
+    Ball.Add<FBody3DComponent>();
+    Ball.Add<FCollider3DComponent>({.Radius = 20.0f});
+    Test.Step(240);
+    CHECK(FPhysics3DTest::GetLocation(Ball).Z > 100.0f);
+    CHECK(Test.Physics.IsTouching(Ball, Rock));
+    CHECK_FALSE(Test.Physics.GetOutline(Rock).IsEmpty());
 }
 
 // A behavior that counts what goes into its entity's sensor, and what leaves
@@ -372,6 +411,44 @@ TEST_CASE("Wheels on a rover's body spin with their motor and drive it forward, 
     const auto Turning = Drive(true);
     CHECK(Turning.Facing.Y > 0.2f);
     CHECK(Turning.Location.Y > 20.0f);
+}
+
+TEST_CASE("A wheel's motor torque changes every step without moving where the wheel hangs")
+{
+    // A rover whose motors push alternately harder and softer, as a brake or a throttle does
+    const auto Drive = [](bool bChangeTorque)
+    {
+        const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+        Test.MakeGround();
+        const MEntity Rover = Test.Make("Rover", {0.0f, 0.0f, 60.0f});
+        Rover.Add<FBody3DComponent>();
+        Rover.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {200.0f, 120.0f, 30.0f}, .Density = 200.0f});
+        TArray<MEntity> Wheels;
+        for (const FVector Place : {FVector{70.0f, 80.0f, -25.0f}, FVector{70.0f, -80.0f, -25.0f}, FVector{-70.0f, 80.0f, -25.0f}, FVector{-70.0f, -80.0f, -25.0f}})
+        {
+            const MEntity Wheel = Test.Make("Wheel", Place);
+            CHECK(Wheel.SetParent(Rover));
+            Wheel.Add<FBody3DComponent>();
+            Wheel.Add<FCollider3DComponent>({.Radius = 30.0f, .Density = 500.0f, .Friction = 1.0f});
+            Wheel.Add<FWheel3DComponent>({.MotorSpeed = 360.0f, .MaxMotorTorque = 100.0f});
+            Wheels.Add(Wheel);
+        }
+        for (int32 Step = 0; Step < 180; ++Step)
+        {
+            for (const MEntity Wheel : Wheels)
+            {
+                Wheel.Get<FWheel3DComponent>().MaxMotorTorque = bChangeTorque && Step % 2 == 1 ? 120.0f : 100.0f;
+            }
+            Test.Step();
+        }
+        return FVector2{FPhysics3DTest::GetLocation(Rover).Z, Wheels[2].Get<FTransformComponent>().Local.Location.Z};
+    };
+
+    // The suspension holds the rover at the same height either way: the wheels stay where they were put
+    const FVector2 Steady = Drive(false);
+    const FVector2 Changing = Drive(true);
+    CHECK(Changing.X == doctest::Approx(Steady.X).epsilon(0.02));
+    CHECK(FMath::Abs(Changing.Y + 25.0f) <= 21.0f);
 }
 
 TEST_CASE("Continuous collision stops a small, fast body at a thin wall")

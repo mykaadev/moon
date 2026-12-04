@@ -1,0 +1,15 @@
+[Object]
+Id = "543d83ef-61ae-4b82-ae49-12bd496f41be"
+Name = "Solar Array"
+Format = 1
+Parent = "fb23e066-b9ed-4430-b8f0-9b702ced90ed"
+
+[Components.Transform]
+Local.Location = [0.0, 1200.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "f785ae19-39e4-420e-bcc6-36fd9dabe6eb"
+
+[Components.Collider3D]
+Shape = "ConvexHull"
+Mesh = "f785ae19-39e4-420e-bcc6-36fd9dabe6eb"

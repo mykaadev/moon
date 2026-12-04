@@ -1,0 +1,13 @@
+[Object]
+Id = "bb163a8f-8378-4376-be83-28dca9059e2b"
+Name = "Pad Corners"
+Format = 1
+Parent = "bb8118d1-49d4-4eea-90b3-cd67cf943a92"
+
+[Components.Transform]
+Local.Rotation = [0.0000000, 0.0000000, 0.3826834, 0.9238795]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [1850.0, 1850.0, 25.0]
+Offset = [0.0, 0.0, 12.5]

@@ -1,0 +1,17 @@
+[Object]
+Id = "a95d603c-1ece-47a5-92a9-75162aabb415"
+Name = "Chase Camera"
+Format = 1
+
+[Components.Transform]
+
+[Components.Camera]
+Priority = 10
+Projection = "Perspective"
+FieldOfView = 55.0
+MinimumExposureValue = 9.5
+MaximumExposureValue = 16.0
+
+[Components.ChaseCamera]
+
+[Components.PhotoMode]

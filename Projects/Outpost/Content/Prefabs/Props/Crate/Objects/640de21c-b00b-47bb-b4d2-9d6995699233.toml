@@ -1,0 +1,21 @@
+[Object]
+Id = "640de21c-b00b-47bb-b4d2-9d6995699233"
+Name = "Crate"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "cc3d92c3-9f7c-4111-bc4f-bbfde4029cc9"
+
+[Components.Body3D]
+AngularDamping = 0.1
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [101.0, 108.0, 101.0]
+Offset = [0.0, 0.0, 50.5]
+Density = 120.0
+Friction = 0.7
+
+[Components.Cargo]

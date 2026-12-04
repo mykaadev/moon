@@ -1,0 +1,21 @@
+[Object]
+Id = "10830daa-e6a3-4439-9280-d09e69e8efb5"
+Name = "Rover"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "206162ce-062b-4005-8a98-9da2f86e068a"
+
+[Components.Body3D]
+AngularDamping = 0.5
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [440.0, 230.0, 60.0]
+Offset = [0.0, 0.0, 90.0]
+Density = 80.0
+Friction = 0.4
+
+[Components.RoverController]

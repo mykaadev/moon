@@ -1,0 +1,28 @@
+[Object]
+Id = "ec6faef3-229e-4063-91f2-ccb50d926be5"
+Name = "Wheel RR"
+Format = 1
+Parent = "10830daa-e6a3-4439-9280-d09e69e8efb5"
+
+[Components.Transform]
+Local.Location = [-145.0, 131.0, 40.0]
+Local.Rotation = [0.0000000, 0.0000000, 1.0000000, 0.0000000]
+
+[Components.StaticMesh]
+Mesh = "0f258a1a-43e4-4bd8-b1f3-9f22e2415062"
+
+[Components.Body3D]
+
+[Components.Collider3D]
+Radius = 41.0
+Density = 120.0
+Friction = 1.0
+
+[Components.Wheel3D]
+MaxMotorTorque = 3.0
+bSteering = true
+MaxSteeringAngle = 30.0
+SteeringFrequency = 4.0
+SuspensionFrequency = 1.6
+SuspensionDamping = 0.35
+SuspensionTravel = 16.0

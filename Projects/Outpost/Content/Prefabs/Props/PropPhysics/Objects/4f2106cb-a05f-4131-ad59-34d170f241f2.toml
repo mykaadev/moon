@@ -1,0 +1,13 @@
+[Object]
+Id = "4f2106cb-a05f-4131-ad59-34d170f241f2"
+Name = "Arch Left High"
+Format = 1
+Parent = "2252d537-c0c0-492e-9d4c-79c9738e70c6"
+
+[Components.Transform]
+Local.Location = [0.0, -191.501, 502.325]
+Local.Rotation = [0.1950903, 0.0000000, 0.0000000, 0.9807853]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [1420.0, 427.991, 40.0]

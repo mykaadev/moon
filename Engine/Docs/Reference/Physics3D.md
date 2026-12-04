@@ -16,7 +16,7 @@ The body types are the same as in 2D: `Static`, `Kinematic`, `Dynamic`. A Collid
 | `Sphere` | `Radius` |
 | `Box` | `Size` along forward, right and up |
 | `Capsule` | `Radius`, and `Height` from end to end along up |
-| `ConvexHull` | `Mesh`: the hull around the mesh's points, up to 64 corners, scaled with the entity |
+| `ConvexHull` | `Mesh`: the hull around the mesh's points, up to 40 corners (fewer for a rounded mesh of many small faces), scaled with the entity |
 | `HeightField` | `HeightMap`, a 16-bit grayscale PNG; `Size` X and Y across it; `HeightRange` the heights of black and white |
 
 `Offset` moves a shape off the entity's center. `Density` (kg/m³, water is 1000), `Friction` and `Restitution` work as in 2D. A height field is always static: its image's top row lies along the back edge (-X), its left column along the right edge (+Y), the way the terrain meshes of the samples are made.
@@ -41,11 +41,11 @@ void MRoverController::OnFixedUpdate(float FixedDeltaTime)
 }
 ```
 
-`MaxMotorTorque` (N·m) is how hard the motor pushes; 0 lets the wheel roll freely. `SuspensionFrequency`, `SuspensionDamping` and `SuspensionTravel` shape the springs; a frequency of 0 holds the wheel rigidly.
+`MaxMotorTorque` (N·m) is how hard the motor pushes; 0 lets the wheel roll freely, and a motor speed of 0 with a torque brakes. All three can change every step: the joint follows without being made again. `SuspensionFrequency`, `SuspensionDamping` and `SuspensionTravel` shape the springs; a frequency of 0 holds the wheel rigidly.
 
 ## Touches and queries
 
-Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin` gives an `FTouch3D` (`Other`, `Point`, `Normal`), `OnTouchEnd` the other entity. Sensors (`bSensor`) notice bodies without touching them.
+Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin` gives an `FTouch3D` (`Other`, `Point`, `Normal`), `OnTouchEnd` the other entity. Sensors (`bSensor`) notice bodies without touching them; they do not notice height fields.
 
 The subsystem answers questions from any behavior:
 

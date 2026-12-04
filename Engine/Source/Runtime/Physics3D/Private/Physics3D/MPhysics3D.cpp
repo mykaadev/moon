@@ -15,8 +15,11 @@
 
 static constexpr FLogCategory LogPhysics3D{"Physics3D"};
 
-/** The most corners a convex hull keeps */
-static constexpr int32 MaxHullCorners = 64;
+/** The most corners a convex hull keeps; a rounded hull of this many corners stays within Box3D's limit of 255 half edges */
+static constexpr int32 MaxHullCorners = 40;
+
+/** The fewest corners a convex hull is tried with, when a hull of more corners has too many edges */
+static constexpr int32 MinHullCorners = 8;
 
 /** The shortest capsule, from the center of one end to the other, in centimeters; a shorter one is a sphere */
 static constexpr float MinCapsuleLength = 1.0f;
@@ -104,6 +107,7 @@ bool MPhysics3D::HasSameJoint(const FWheel3DComponent& A, const FWheel3DComponen
 {
     FWheel3DComponent Steered = B;
     Steered.MotorSpeed = A.MotorSpeed;
+    Steered.MaxMotorTorque = A.MaxMotorTorque;
     Steered.SteeringAngle = A.SteeringAngle;
     return A == Steered;
 }
@@ -270,13 +274,13 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
 
 void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
 {
-    // Every shape reports what it touches, and is noticed by sensors
+    // Every shape reports what it touches, and every shape but a height field is noticed by sensors: Box3D cannot test a sensor against one
     b3ShapeDef Shape = b3DefaultShapeDef();
     Shape.density = Collider.Density;
     Shape.baseMaterial.friction = Collider.Friction;
     Shape.baseMaterial.restitution = Collider.Restitution;
     Shape.isSensor = Collider.bSensor;
-    Shape.enableSensorEvents = true;
+    Shape.enableSensorEvents = Collider.Shape != ECollider3DShape::HeightField;
     Shape.enableContactEvents = !Collider.bSensor;
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     const b3Vec3 Offset = FBox3D::ToMeters(Collider.Offset);
@@ -465,6 +469,12 @@ void MPhysics3D::TakeWheels()
             if (Wheel->MotorSpeed != Body.Wheel->MotorSpeed)
             {
                 b3WheelJoint_SetSpinMotorSpeed(Joint, FMath::DegreesToRadians(Wheel->MotorSpeed));
+                b3Joint_WakeBodies(Joint);
+            }
+            if (Wheel->MaxMotorTorque != Body.Wheel->MaxMotorTorque)
+            {
+                b3WheelJoint_EnableSpinMotor(Joint, Wheel->MaxMotorTorque > 0.0f);
+                b3WheelJoint_SetMaxSpinTorque(Joint, Wheel->MaxMotorTorque);
                 b3Joint_WakeBodies(Joint);
             }
             if (Wheel->SteeringAngle != Body.Wheel->SteeringAngle)
@@ -891,7 +901,12 @@ const b3HullData* MPhysics3D::FindHull(FAssetId Id, MEntity Entity)
     {
         Points.Add(FBox3D::ToMeters(Point));
     }
-    b3HullData* const Hull = b3CreateHull(Points.GetData(), Points.Num(), MaxHullCorners);
+    // A hull of many small faces can still have too many edges for Box3D; one of fewer corners then fits
+    b3HullData* Hull = nullptr;
+    for (int32 Corners = MaxHullCorners; Hull == nullptr && Corners >= MinHullCorners; Corners /= 2)
+    {
+        Hull = b3CreateHull(Points.GetData(), Points.Num(), Corners);
+    }
     if (Hull == nullptr)
     {
         ReportAsset(Id, Entity, "Its points lie on a plane or a line, or there are fewer than four.");
