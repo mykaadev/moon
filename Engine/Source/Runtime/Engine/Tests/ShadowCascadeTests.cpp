@@ -124,3 +124,95 @@ TEST_CASE("A cascade skips casters whose bounding sphere is narrower than one of
         CHECK(Cascade.MinCasterRadius == doctest::Approx(Texel * 0.5f));
     }
 }
+
+// The light's axis across the cascade's map, read from its projection, which scales it by one over the half width
+static FVector GetLightRight(const FShadowCascade& Cascade)
+{
+    return (FVector{Cascade.ViewProjection.M[0][0], Cascade.ViewProjection.M[1][0], Cascade.ViewProjection.M[2][0]} * Cascade.HalfWidth).GetSafeNormal();
+}
+
+TEST_CASE("Only the farthest cascade of a view with perspective is cached")
+{
+    const TArray<FShadowCascade> Cascades = FShadowCascades::Build(MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f), 16.0f / 9.0f);
+    REQUIRE(Cascades.Num() == 4);
+    for (int32 Index = 0; Index < 3; ++Index)
+    {
+        CHECK_FALSE(Cascades[Index].bCached);
+    }
+    CHECK(Cascades.Last().bCached);
+
+    FSceneView Flat = MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f);
+    Flat.Projection = ECameraProjection::Orthographic;
+    for (const FShadowCascade& Cascade : FShadowCascades::Build(Flat, 16.0f / 9.0f))
+    {
+        CHECK_FALSE(Cascade.bCached);
+    }
+}
+
+TEST_CASE("The cached cascade keeps its key while the eye stays in its cell, and changes past it")
+{
+    const FSceneView View = MakeShadowView({120.0f, -40.0f, 180.0f}, 35.0f);
+    const FShadowCascade Cached = FShadowCascades::Build(View, 16.0f / 9.0f).Last();
+    const FVector CellMiddle = View.Eye + Cached.Center;
+    const FVector Right = GetLightRight(Cached);
+    const float Step = Cached.HalfWidth / 8.0f;
+
+    // Turned, and moved within the cell: the same map serves
+    FSceneView Inside = MakeShadowView(CellMiddle + Right * (0.4f * Step), 170.0f);
+    CHECK(FShadowCascades::HasSameKey(Cached, FShadowCascades::Build(Inside, 16.0f / 9.0f).Last()));
+
+    // Moved past the cell's edge: the map is drawn again
+    FSceneView Outside = MakeShadowView(CellMiddle + Right * (0.6f * Step), 35.0f);
+    CHECK_FALSE(FShadowCascades::HasSameKey(Cached, FShadowCascades::Build(Outside, 16.0f / 9.0f).Last()));
+}
+
+TEST_CASE("The cached cascade's box holds the whole view out to the shadow distance, wherever the eye is in its cell")
+{
+    const float Aspect = 16.0f / 9.0f;
+    const FSceneView First = MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f);
+    const FShadowCascade Cached = FShadowCascades::Build(First, Aspect).Last();
+    const FVector CellMiddle = First.Eye + Cached.Center;
+    const FVector Right = GetLightRight(Cached);
+    const float Step = Cached.HalfWidth / 8.0f;
+    const float TanVertical = std::tan(FMath::DegreesToRadians(First.FieldOfView) * 0.5f);
+    for (const float Yaw : {0.0f, 90.0f, 225.0f})
+    {
+        for (const float Offset : {-0.49f, 0.0f, 0.49f})
+        {
+            const FSceneView View = MakeShadowView(CellMiddle + Right * (Offset * Step), Yaw);
+            const FShadowCascade Cascade = FShadowCascades::Build(View, Aspect).Last();
+            REQUIRE(FShadowCascades::HasSameKey(Cached, Cascade));
+            const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
+            const FVector Across = View.Rotation.RotateVector(FVector::Right());
+            const FVector Up = View.Rotation.RotateVector(FVector::Up());
+            const float Depth = View.ShadowDistance;
+            for (const float Horizontal : {-1.0f, 1.0f})
+            {
+                for (const float Vertical : {-1.0f, 1.0f})
+                {
+                    const FVector Corner = Forward * Depth + Across * (Depth * TanVertical * Aspect * Horizontal) + Up * (Depth * TanVertical * Vertical);
+                    float Clip[4];
+                    Cascade.ViewProjection.TransformPoint(Corner, Clip);
+                    const float Limit = 1.0f - 2.0f * static_cast<float>(FShadowCascades::EdgeTexels - 1) / static_cast<float>(View.ShadowResolution);
+                    CHECK(FMath::Abs(Clip[0]) <= Limit);
+                    CHECK(FMath::Abs(Clip[1]) <= Limit);
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("A sun that turns by less than the snap keeps the cached cascade's key")
+{
+    FSceneView View = MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f);
+    View.SunDirection = FVector{0.4f, 0.3f, -0.8f}.GetSafeNormal();
+    const FShadowCascade Before = FShadowCascades::Build(View, 16.0f / 9.0f).Last();
+
+    // About a hundredth of a degree stays inside the same tenth of a degree; three degrees does not
+    View.SunDirection = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(0.01f)).RotateVector(FVector{0.4f, 0.3f, -0.8f}.GetSafeNormal());
+    const FShadowCascade Nudged = FShadowCascades::Build(View, 16.0f / 9.0f).Last();
+    View.SunDirection = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(3.0f)).RotateVector(FVector{0.4f, 0.3f, -0.8f}.GetSafeNormal());
+    const FShadowCascade Turned = FShadowCascades::Build(View, 16.0f / 9.0f).Last();
+    CHECK(FShadowCascades::HasSameKey(Before, Nudged));
+    CHECK_FALSE(FShadowCascades::HasSameKey(Before, Turned));
+}

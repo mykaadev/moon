@@ -1,19 +1,20 @@
 #include "Rendering/MRenderer.h"
 
+#include "Profiling/Library/FTrace.h"
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Data/FImage.h"
+#include "Rendering/Data/FMeshData.h"
 #include "Rendering/Library/FGltfFile.h"
 #include "Rendering/Library/FImageFile.h"
-#include "Rendering/Data/FMeshData.h"
-#include "Rendering/MStaticMesh.h"
-#include "Profiling/Library/FTrace.h"
 #include "Rendering/MShaderReloader.h"
+#include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
 
 #include <SDL3/SDL.h>
+#include <cstring>
 #include <imgui_impl_vulkan.h>
 
 static constexpr FLogCategory LogRendering{"Rendering"};
@@ -155,22 +156,12 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, FS
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Device));
-    const VkDeviceSize VertexBytes = static_cast<VkDeviceSize>(Data.Vertices.Num()) * sizeof(FMeshVertex);
-    const VkDeviceSize IndexBytes = static_cast<VkDeviceSize>(Data.Indices.Num()) * sizeof(uint32);
-    TResult<TUniquePtr<FVulkanBuffer>> Vertices = Device->CreateBuffer(VertexBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, Name);
-    TResult<TUniquePtr<FVulkanBuffer>> Indices = Device->CreateBuffer(IndexBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, false, Name);
-    if (Vertices.IsError() || Indices.IsError())
+    TResult<FMeshRange> Range = Device->AllocateMesh(Data.Vertices, Data.Indices);
+    if (Range.IsError())
     {
-        return Vertices.IsError() ? Vertices.GetError() : Indices.GetError();
+        return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
     }
-    Mesh->Vertices = Vertices.StealValue();
-    Mesh->Indices = Indices.StealValue();
-    const TResult<void> UploadedVertices = Device->Upload(*Mesh->Vertices, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Data.Vertices.GetData()), static_cast<int32>(VertexBytes)));
-    const TResult<void> UploadedIndices = Device->Upload(*Mesh->Indices, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Data.Indices.GetData()), static_cast<int32>(IndexBytes)));
-    if (UploadedVertices.IsError() || UploadedIndices.IsError())
-    {
-        return MakeError("Cannot upload the mesh '{}'.", Name);
-    }
+    Mesh->Range = MakeUnique<FMeshRange>(Range.GetValue());
 
     // Each image once, as a texture its materials share
     TArray<int32> TextureOfImage;
@@ -239,6 +230,7 @@ void MRenderer::StartScene(const FSceneView& View)
         .ViewportSize = Size,
         .DeltaTime = FrameSeconds,
         .Meshes = {},
+        .Shapes = {},
         .ProbePixel = {},
     };
 }
@@ -257,9 +249,9 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
     for (const MStaticMesh::FSection& Section : Mesh.Sections)
     {
         Pass.Scene.GetValue().Meshes.Add(FDrawMesh{
-            .Vertices = Mesh.Vertices.Get(),
-            .Indices = Mesh.Indices.Get(),
-            .FirstIndex = Section.FirstIndex,
+            .Page = Mesh.Range->Page,
+            .VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex),
+            .FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex,
             .IndexCount = Section.IndexCount,
             .World = World,
             .BoundsCenter = (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
@@ -303,45 +295,40 @@ TOptional<FVector2> MRenderer::ProjectToScreen(const FVector& Point) const
     return FVector2{(Clip[0] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.Y};
 }
 
-void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness)
+void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness, EDepthTest DepthTest)
+{
+    AddShape({.Kind = 0}, From, To, Color, Thickness, DepthTest);
+}
+
+void MRenderer::DrawPoint3D(const FVector& At, FColor Color, float Size, EDepthTest DepthTest)
+{
+    AddShape({.Kind = 1}, At, At, Color, Size, DepthTest);
+}
+
+void MRenderer::DrawBillboard(const MTexture& Texture, const FVector& Center, float Size, FColor Tint, EDepthTest DepthTest)
+{
+    AddShape({.Kind = 2, .Texture = Texture.Image->TextureIndex}, Center, Center, Tint, Size, DepthTest);
+}
+
+void MRenderer::AddShape(FDrawShape Shape, const FVector& From, const FVector& To, FColor Color, float Size, EDepthTest DepthTest)
 {
     if (DrawList->Passes.IsEmpty() || !DrawList->Passes.Last().Scene.IsSet())
     {
         return;
     }
-    const FDrawScene& Scene = DrawList->Passes.Last().Scene.GetValue();
-    float Start[4];
-    float End[4];
-    Scene.ViewProjection.TransformPoint(From - Scene.View.Eye, Start);
-    Scene.ViewProjection.TransformPoint(To - Scene.View.Eye, End);
+    FDrawScene& Scene = DrawList->Passes.Last().Scene.GetValue();
 
-    // W is the distance in front of the eye: the line is cut where it passes the near plane
-    const float Near = Scene.View.Projection == ECameraProjection::Perspective ? FMath::Max(Scene.View.NearClip, 0.01f) : -1.0f;
-    if (Start[3] < Near && End[3] < Near)
-    {
-        return;
-    }
-    const auto CutAt = [Near](float (&Behind)[4], const float (&Ahead)[4])
-    {
-        const float Alpha = (Near - Behind[3]) / (Ahead[3] - Behind[3]);
-        for (int32 Index = 0; Index < 4; ++Index)
-        {
-            Behind[Index] += (Ahead[Index] - Behind[Index]) * Alpha;
-        }
-    };
-    if (Start[3] < Near)
-    {
-        CutAt(Start, End);
-    }
-    else if (End[3] < Near)
-    {
-        CutAt(End, Start);
-    }
-    const auto ToScreen = [&Scene](const float (&Clip)[4])
-    {
-        return FVector2{(Clip[0] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.Y};
-    };
-    DrawLine(ToScreen(Start), ToScreen(End), Color, Thickness);
+    // Relative to the eye, as the scene's meshes are
+    const FVector RelativeFrom = From - Scene.View.Eye;
+    const FVector RelativeTo = To - Scene.View.Eye;
+    const float FromPlace[3] = {RelativeFrom.X, RelativeFrom.Y, RelativeFrom.Z};
+    const float ToPlace[3] = {RelativeTo.X, RelativeTo.Y, RelativeTo.Z};
+    std::memcpy(Shape.From, FromPlace, sizeof(FromPlace));
+    std::memcpy(Shape.To, ToPlace, sizeof(ToPlace));
+    std::memcpy(&Shape.Color, &Color, sizeof(Shape.Color));
+    Shape.Size = Size;
+    Shape.OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u;
+    Scene.Shapes.Add(Shape);
 }
 
 TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
@@ -357,7 +344,9 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
 
     // Readable from the start, so the UI can show it before anything is drawn into it
     FVulkanImage& Image = *GpuImage;
-    if (const TResult<void> Prepared = Device->SubmitNow([&Image](VkCommandBuffer Commands) { MVulkanDevice::TransitionImage(Commands, Image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL); }); Prepared.IsError())
+    if (const TResult<void> Prepared = Device->SubmitNow([&Image](VkCommandBuffer Commands)
+            { const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}}; FVulkanBarriers::Use(Commands, 0, Read); });
+        Prepared.IsError())
     {
         Device->ReleaseLater(MoveTemp(GpuImage));
         return Prepared.GetError();

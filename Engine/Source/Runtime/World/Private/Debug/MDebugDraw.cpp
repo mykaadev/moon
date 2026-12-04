@@ -122,6 +122,16 @@ void MDebugDraw::Line3D(FStringView Category, FVector From, FVector To, float Se
     Add(Category, Shape);
 }
 
+void MDebugDraw::Point3D(FStringView Category, FVector At, float Seconds)
+{
+    FDebugShape Shape;
+    Shape.SecondsLeft = Seconds;
+    Shape.Kind = EDebugShape::Point3D;
+    Shape.From = At;
+    Shape.Thickness = 6.0f;
+    Add(Category, Shape);
+}
+
 void MDebugDraw::Circle(FStringView Category, FVector Center, float Radius, float Seconds)
 {
     FDebugShape Shape;

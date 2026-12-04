@@ -36,12 +36,11 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     (void)AddLights(World, Frame.Scene);
     int32 SunCount = 0;
     World.Each<FDirectionalLightComponent>([&SunCount](MEntity Entity, const FDirectionalLightComponent& Light)
-    {
+        {
         if (Entity.IsActive() && Light.Illuminance > 0.0f)
         {
             ++SunCount;
-        }
-    });
+        } });
     Frame.bSeveralSuns = SunCount > 1;
 
     // The false-color view, while its debug category is on
@@ -52,12 +51,11 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
 
     // The meshes
     World.Each<FStaticMeshComponent, FTransformComponent>([&Frame, Alpha](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
-    {
+        {
         if (Mesh.bVisible && Mesh.Mesh.IsValid() && Entity.IsActive())
         {
             Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = Mesh.EmissiveScale});
-        }
-    });
+        } });
 
     // The sprites, sorted by draw order; of equal ones, as the scene's sort says, then those that
     // share a texture together, so they draw in one batch, then by entity, the same every frame
@@ -74,7 +72,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     };
     TArray<FSortedSprite> Sorted;
     World.Each<FSpriteComponent, FTransformComponent>([&Sorted, Alpha, Plane](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
-    {
+        {
         if (!Sprite.bVisible || !Sprite.Texture.IsValid() || !Entity.IsActive())
         {
             return;
@@ -89,10 +87,9 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
                         .RegionPosition = Sprite.RegionPosition,
                         .RegionSize = Sprite.RegionSize},
             .DrawOrder = Sprite.DrawOrder,
-            .Number = Entity.GetNumber()});
-    });
+            .Number = Entity.GetNumber()}); });
     Sorted.Sort([bByHeight](const FSortedSprite& Left, const FSortedSprite& Right)
-    {
+        {
         if (Left.DrawOrder != Right.DrawOrder)
         {
             return Left.DrawOrder < Right.DrawOrder;
@@ -105,8 +102,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
         {
             return Left.Sprite.Texture.GetTypeHash() < Right.Sprite.Texture.GetTypeHash();
         }
-        return Left.Number < Right.Number;
-    });
+        return Left.Number < Right.Number; });
     Frame.Sprites.Reserve(Sorted.Num());
     for (const FSortedSprite& Entry : Sorted)
     {
@@ -125,9 +121,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
 
     // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working
     const bool bShapes3D = Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
-    {
-        return Shape.Kind == EDebugShape::Line3D;
-    });
+        { return Shape.Kind == EDebugShape::Line3D || Shape.Kind == EDebugShape::Point3D; });
     Frame.bScene = !Frame.Meshes.IsEmpty() || bShapes3D || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
     return Frame;
 }
@@ -138,7 +132,7 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View)
     bool bFound = false;
     float BrightestSun = -1.0f;
     World.Each<FDirectionalLightComponent, FTransformComponent>([&View, &BrightestSun, &bFound](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
-    {
+        {
         if (Entity.IsActive() && Light.Illuminance > BrightestSun)
         {
             BrightestSun = Light.Illuminance;
@@ -152,17 +146,15 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View)
             View.ShadowResolution = Light.ShadowResolution;
             View.ShadowDepthBias = Light.DepthBias;
             View.ShadowNormalBias = Light.NormalBias;
-        }
-    });
+        } });
     World.Each<FSkyLightComponent>([&View, &bFound](MEntity Entity, const FSkyLightComponent& Light)
-    {
+        {
         if (Entity.IsActive())
         {
             const FLinearColor Added = FLinearColor::FromColor(Light.Color) * Light.Luminance;
             View.SkyLight = {View.SkyLight.R + Added.R, View.SkyLight.G + Added.G, View.SkyLight.B + Added.B, 1.0f};
             bFound = true;
-        }
-    });
+        } });
     return bFound;
 }
 

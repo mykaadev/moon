@@ -48,8 +48,14 @@ public: // Functions
     /** Where Point, in the world, shows in the current scene, in pixels from the top-left corner of what is drawn into; unset behind the eye or without a scene */
     [[nodiscard]] TOptional<FVector2> ProjectToScreen(const FVector& Point) const;
 
-    /** Draws a line between two points of the world over the scene, Thickness pixels wide; the part behind the eye is cut off */
-    void DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness = 1.0f);
+    /** A line between two points of the world in the 3D scene started last, Thickness pixels wide; with DepthTest Tested it hides behind the scene's surfaces */
+    void DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness = 1.0f, EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** A square of Size pixels at At in the 3D scene started last; with DepthTest Tested it hides behind the scene's surfaces */
+    void DrawPoint3D(const FVector& At, FColor Color, float Size = 6.0f, EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** Texture on a square Size centimeters across, centered on Center in the 3D scene started last and facing the eye, tinted by Tint */
+    void DrawBillboard(const class MTexture& Texture, const FVector& Center, float Size, FColor Tint = FColor::White(), EDepthTest DepthTest = EDepthTest::Tested);
 
     /** Creates a texture that drawing can go into, Size pixels large, such as the picture of an editor's viewport */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateRenderTarget(FVector2 Size);
@@ -144,6 +150,9 @@ private:
 
     /** Draws a quad with the corners Corners, the texture points Coordinates and the texture Texture */
     void AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture);
+
+    /** Adds Shape to the scene started last, placed at From and To, with Color, Size and DepthTest; nothing without a scene */
+    void AddShape(struct FDrawShape Shape, const FVector& From, const FVector& To, FColor Color, float Size, EDepthTest DepthTest);
 
     /** The batch that the next indices join */
     struct FDrawBatch& GetBatch();

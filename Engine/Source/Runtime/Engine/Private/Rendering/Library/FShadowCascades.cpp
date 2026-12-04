@@ -1,6 +1,7 @@
 #include "Rendering/Library/FShadowCascades.h"
 
 #include <cmath>
+#include <cstring>
 
 TArray<float> FShadowCascades::GetSplits(float Near, float Far, int32 Count, float Distribution)
 {
@@ -71,6 +72,13 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
         const float Near = Starts[Index];
         const float Far = Ends[Index];
 
+        // With perspective, the farthest cascade is cached
+        if (bPerspective && Count >= 2 && Index == Count - 1)
+        {
+            Cascades.Add(BuildCached(View, Far, CornerSlope2, Resolution));
+            continue;
+        }
+
         // The smallest sphere around the part: its center lies on the view's axis
         float Depth = 0.0f;
         float Radius = 0.0f;
@@ -100,21 +108,71 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
             return static_cast<float>(std::floor(Along / Texel) * Texel - Along);
         };
         Cascade.Center = Center + LightRight * SnapOffset(LightRight) + LightDown * SnapOffset(LightDown);
-
-        // The light's eye sits one box width before the sphere, so casters outside it still reach the map
-        Cascade.DepthRange = 4.0f * Cascade.HalfWidth;
-        const FVector LightEye = Cascade.Center - LightForward * (3.0f * Cascade.HalfWidth);
-        FMatrix44 LightView;
-        const FVector Rows[3] = {LightRight, LightDown, LightForward};
-        for (int32 Row = 0; Row < 3; ++Row)
-        {
-            LightView.M[0][Row] = Rows[Row].X;
-            LightView.M[1][Row] = Rows[Row].Y;
-            LightView.M[2][Row] = Rows[Row].Z;
-            LightView.M[3][Row] = -FVector::DotProduct(Rows[Row], LightEye);
-        }
-        LightView.M[3][3] = 1.0f;
-        Cascade.ViewProjection = FMatrix44::Orthographic(2.0f * Cascade.HalfWidth, 2.0f * Cascade.HalfWidth, 0.0f, Cascade.DepthRange) * LightView;
+        SetProjection(Cascade, LightRight, LightDown, LightForward);
     }
     return Cascades;
+}
+
+bool FShadowCascades::HasSameKey(const FShadowCascade& A, const FShadowCascade& B)
+{
+    return A.bCached && B.bCached && A.HalfWidthBits == B.HalfWidthBits && A.Cell[0] == B.Cell[0] && A.Cell[1] == B.Cell[1] && A.Cell[2] == B.Cell[2] && A.LightDirection[0] == B.LightDirection[0] && A.LightDirection[1] == B.LightDirection[1];
+}
+
+FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Distance, float CornerSlope2, int32 Resolution)
+{
+    // The sun's direction in tenths of a degree, so a sun that turns by less keeps the map
+    const FVector Sun = View.SunDirection.GetSafeNormal().IsNearlyZero() ? FVector{0.0f, 0.0f, -1.0f} : View.SunDirection.GetSafeNormal();
+    FShadowCascade Cascade;
+    Cascade.bCached = true;
+    Cascade.LightDirection[0] = static_cast<int32>(std::lround(FMath::RadiansToDegrees(std::atan2(Sun.Y, Sun.X)) * 10.0f));
+    Cascade.LightDirection[1] = static_cast<int32>(std::lround(FMath::RadiansToDegrees(std::asin(FMath::Clamp(Sun.Z, -1.0f, 1.0f))) * 10.0f));
+    const float Yaw = FMath::DegreesToRadians(static_cast<float>(Cascade.LightDirection[0]) * 0.1f);
+    const float Pitch = FMath::DegreesToRadians(static_cast<float>(Cascade.LightDirection[1]) * 0.1f);
+    const FVector LightForward{std::cos(Pitch) * std::cos(Yaw), std::cos(Pitch) * std::sin(Yaw), std::sin(Pitch)};
+    const FVector Reference = FMath::Abs(LightForward.Z) < 0.99f ? FVector::Up() : FVector::Forward();
+    const FVector LightRight = FVector::CrossProduct(Reference, LightForward).GetSafeNormal();
+    const FVector LightDown = FVector::CrossProduct(LightRight, LightForward);
+
+    // A sphere around the eye holds the whole view out to Distance, whichever way the eye turns. The box
+    // holds it with an eighth of its width to spare, so the eye may move half a cell either way from the cell's middle
+    const float Radius = Distance * FMath::Sqrt(1.0f + CornerSlope2);
+    const float Usable = static_cast<float>(Resolution - 2 * EdgeTexels) / static_cast<float>(Resolution);
+    Cascade.HalfWidth = Radius / (Usable - 0.125f);
+    Cascade.TexelSize = 2.0f * Cascade.HalfWidth / static_cast<float>(Resolution);
+    Cascade.MinCasterRadius = 0.5f * Cascade.TexelSize;
+    Cascade.SplitDistance = Distance;
+    std::memcpy(&Cascade.HalfWidthBits, &Cascade.HalfWidth, sizeof(Cascade.HalfWidthBits));
+
+    // A cell is an even number of texels, an eighth of the box's width, so the box's edges stay on the world's texel grid
+    const double Step = static_cast<double>(FMath::Max(2 * (Resolution / 32), 2)) * static_cast<double>(Cascade.TexelSize);
+    const FVector Axes[3] = {LightRight, LightDown, LightForward};
+    FVector Center = FVector::Zero();
+    for (int32 Axis = 0; Axis < 3; ++Axis)
+    {
+        const double Along = static_cast<double>(View.Eye.X) * Axes[Axis].X + static_cast<double>(View.Eye.Y) * Axes[Axis].Y + static_cast<double>(View.Eye.Z) * Axes[Axis].Z;
+        const double Cell = std::floor(Along / Step);
+        Cascade.Cell[Axis] = static_cast<int32>(Cell);
+        Center = Center + Axes[Axis] * static_cast<float>((Cell + 0.5) * Step - Along);
+    }
+    Cascade.Center = Center;
+    SetProjection(Cascade, LightRight, LightDown, LightForward);
+    return Cascade;
+}
+
+void FShadowCascades::SetProjection(FShadowCascade& Cascade, const FVector& Right, const FVector& Down, const FVector& Forward)
+{
+    // The light's eye sits one box width before the sphere, so casters outside it still reach the map
+    Cascade.DepthRange = 4.0f * Cascade.HalfWidth;
+    const FVector LightEye = Cascade.Center - Forward * (3.0f * Cascade.HalfWidth);
+    FMatrix44 LightView;
+    const FVector Rows[3] = {Right, Down, Forward};
+    for (int32 Row = 0; Row < 3; ++Row)
+    {
+        LightView.M[0][Row] = Rows[Row].X;
+        LightView.M[1][Row] = Rows[Row].Y;
+        LightView.M[2][Row] = Rows[Row].Z;
+        LightView.M[3][Row] = -FVector::DotProduct(Rows[Row], LightEye);
+    }
+    LightView.M[3][3] = 1.0f;
+    Cascade.ViewProjection = FMatrix44::Orthographic(2.0f * Cascade.HalfWidth, 2.0f * Cascade.HalfWidth, 0.0f, Cascade.DepthRange) * LightView;
 }

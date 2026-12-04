@@ -51,9 +51,19 @@ struct FLightProbe final
     float ViewEv100 = 0.0f;
 };
 
+// Whether a shape drawn in a 3D scene is hidden behind the scene's surfaces
+enum class EDepthTest : uint8
+{
+    Tested, // Hidden where the scene is nearer
+    OnTop,  // Always seen
+};
+
 // How a 3D scene is seen and lit: the eye, its lens and exposure, the sun and the sky
 struct FSceneView final
 {
+    /** Names the view from frame to frame, so it keeps its exposure; 0 names it by its target and its order among the target's scenes */
+    uint64 ViewKey = 0;
+
     /** Where the eye is, in centimeters */
     FVector Eye;
 

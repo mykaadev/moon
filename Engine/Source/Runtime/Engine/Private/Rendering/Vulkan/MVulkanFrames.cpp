@@ -3,6 +3,7 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Data/FImage.h"
 #include "Rendering/RenderingTypes.h"
+#include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
@@ -21,6 +22,9 @@ static constexpr FLogCategory LogVulkanFrames{"Vulkan"};
 
 // The most textures the UI shows at once, such as asset thumbnails
 static constexpr uint32 MaxUITextures = 2048;
+
+// Set in the key of a view the renderer names from its target, so it never matches a key a caller gave
+static constexpr uint64 DerivedViewBit = 1ull << 63;
 
 TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(MVulkanDevice& InDevice, MVulkanSwapchain* InSwapchain)
 {
@@ -145,7 +149,8 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
         BeginZone(Commands, "GPU.UI");
         if (UI != nullptr && bUIStarted)
         {
-            MVulkanDevice::TransitionImage(Commands, *FrameImage, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+            const FGpuAccess Drawn[] = {{.Image = FrameImage.Get(), .Use = EGpuUse::ColorTarget}};
+            FVulkanBarriers::Use(Commands, FrameNumber, Drawn);
             const VkRenderingAttachmentInfo Attachment{
                 .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
                 .imageView = FrameImage->View,
@@ -175,7 +180,8 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
         AcquiredImage = WindowImage;
         const VkImage Target = Swapchain->GetImage(WindowImage);
         const VkExtent2D TargetSize = Swapchain->GetExtent();
-        MVulkanDevice::TransitionImage(Commands, *FrameImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+        const FGpuAccess Copied[] = {{.Image = FrameImage.Get(), .Use = EGpuUse::TransferRead}};
+        FVulkanBarriers::Use(Commands, FrameNumber, Copied);
         MVulkanDevice::TransitionImage(Commands, Target, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
         const VkImageBlit Region{
             .srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
@@ -190,7 +196,8 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     {
         const VkDeviceSize Bytes = static_cast<VkDeviceSize>(FrameImage->Extent.width) * FrameImage->Extent.height * 4;
         Reserve(ReadBackBuffer, ReadBackMemory, ReadBackData, ReadBackCapacity, Bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT);
-        MVulkanDevice::TransitionImage(Commands, *FrameImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+        const FGpuAccess Copied[] = {{.Image = FrameImage.Get(), .Use = EGpuUse::TransferRead}};
+        FVulkanBarriers::Use(Commands, FrameNumber, Copied);
         const VkBufferImageCopy Region{
             .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
             .imageExtent = {FrameImage->Extent.width, FrameImage->Extent.height, 1},
@@ -262,7 +269,7 @@ void MVulkanFrames::EndZone(VkCommandBuffer Commands)
 
 TOptional<FLightProbe> MVulkanFrames::GetLightProbe(const FVulkanImage* Target) const
 {
-    return Scene->GetLightProbe(Target);
+    return Scene->GetLightProbe(Target != nullptr ? Target->Serial : 0);
 }
 
 TResult<FImage> MVulkanFrames::ReadBack()
@@ -369,13 +376,9 @@ TResult<void> MVulkanFrames::CreateObjects()
 
 TResult<void> MVulkanFrames::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
 {
-    if (TResult<void> SceneResult; Scene->ReloadShader(Name, Spirv, SceneResult))
-    {
-        return SceneResult;
-    }
     if (Name != "Sprite")
     {
-        return MakeError("No pipeline uses the shader {}.", Name);
+        return Scene->ReloadShader(Name, Spirv);
     }
     TResult<VkPipeline> Created = CreatePipeline(Spirv);
     if (Created.IsError())
@@ -501,6 +504,9 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
 {
     const VkDescriptorSet TextureSet = Device.GetTextureSet();
     const VkDeviceSize Offset = 0;
+
+    // How many scenes each target has had this frame, by its serial, to name views that have no key of their own
+    TMap<uint64, int32> ScenesOfTarget;
     for (const FDrawPass& Pass : List.Passes)
     {
         if (Pass.Batches.IsEmpty() && !Pass.Clear.IsSet() && !Pass.Scene.IsSet())
@@ -508,11 +514,17 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
             continue;
         }
         FVulkanImage& Target = Pass.Target != nullptr ? *Pass.Target : *FrameImage;
+        const uint64 TargetSerial = Pass.Target != nullptr ? Pass.Target->Serial : 0;
+        uint64 ViewKey = 0;
         if (Pass.Scene.IsSet())
         {
-            Scene->Record(Commands, *this, Pass.Scene.GetValue(), Pass.Target, FrameNumber);
+            int32& Index = ScenesOfTarget.FindOrAdd(TargetSerial);
+            ViewKey = Pass.Scene.GetValue().View.ViewKey != 0 ? Pass.Scene.GetValue().View.ViewKey : DerivedViewBit | (TargetSerial << 8) | static_cast<uint64>(FMath::Min(Index, 255));
+            ++Index;
+            Scene->Record(Commands, *this, Pass.Scene.GetValue(), ViewKey, TargetSerial, FrameNumber);
         }
-        MVulkanDevice::TransitionImage(Commands, Target, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        const FGpuAccess Drawn[] = {{.Image = &Target, .Use = EGpuUse::ColorTarget}};
+        FVulkanBarriers::Use(Commands, FrameNumber, Drawn);
         const FColor Clear = Pass.Clear.IsSet() ? Pass.Clear.GetValue() : FColor::Black();
         const VkRenderingAttachmentInfo Attachment{
             .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
@@ -528,8 +540,8 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
         if (Pass.Scene.IsSet())
         {
             BeginZone(Commands, "GPU.Tonemap");
-            Scene->Composite(Commands, Pass.Scene.GetValue(), Pass.Target);
-            CountDraws(1);
+            Scene->Composite(Commands, Pass.Scene.GetValue(), ViewKey);
+            CountDraws(Pass.Scene.GetValue().Shapes.IsEmpty() ? 1 : 2);
             EndZone(Commands);
         }
         vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Pipeline);
@@ -561,7 +573,8 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
         // A drawn target is ready to be read, by later passes or the UI
         if (Pass.Target != nullptr)
         {
-            MVulkanDevice::TransitionImage(Commands, Target, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            const FGpuAccess Read[] = {{.Image = &Target, .Use = EGpuUse::ShaderRead}};
+            FVulkanBarriers::Use(Commands, FrameNumber, Read);
         }
     }
 }

@@ -1,5 +1,7 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
+#include "Rendering/Data/FMeshData.h"
+
 #include "Profiling/Library/FTrace.h"
 
 #include <SDL3/SDL.h>
@@ -10,7 +12,7 @@
 #include <chrono>
 #include <cstring>
 #if defined(_WIN32)
-#include <windows.h>
+    #include <windows.h>
 #endif
 
 static constexpr FLogCategory LogVulkan{"Vulkan"};
@@ -25,6 +27,7 @@ TResult<TUniquePtr<MVulkanDevice>> MVulkanDevice::Create(SDL_Window* Window, boo
         return MakeError("Cannot find Vulkan: install a graphics driver with Vulkan 1.3.");
     }
     TUniquePtr<MVulkanDevice> Device(new MVulkanDevice());
+    Device->OwnerThread = std::this_thread::get_id();
     if (const TResult<void> Result = Device->CreateInstance(Window, bValidation); Result.IsError())
     {
         return Result.GetError();
@@ -55,6 +58,17 @@ MVulkanDevice::~MVulkanDevice()
     {
         vkDeviceWaitIdle(Device);
         CollectGarbage(UINT64_MAX);
+        for (TUniquePtr<FMeshPage>& Page : MeshPages)
+        {
+            vmaClearVirtualBlock(Page->VertexSpace);
+            vmaClearVirtualBlock(Page->IndexSpace);
+            vmaDestroyVirtualBlock(Page->VertexSpace);
+            vmaDestroyVirtualBlock(Page->IndexSpace);
+            vmaDestroyBuffer(Allocator, Page->Vertices->Buffer, Page->Vertices->Allocation);
+            vmaDestroyBuffer(Allocator, Page->Positions->Buffer, Page->Positions->Allocation);
+            vmaDestroyBuffer(Allocator, Page->Indices->Buffer, Page->Indices->Allocation);
+        }
+        MeshPages.Clear();
         vkDestroyCommandPool(Device, ImmediatePool, nullptr);
         vkDestroyDescriptorPool(Device, TexturePool, nullptr);
         vkDestroyDescriptorSetLayout(Device, TextureLayout, nullptr);
@@ -121,6 +135,7 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint3
     TUniquePtr<FVulkanImage> Image = MakeUnique<FVulkanImage>();
     Image->Format = Format;
     Image->Extent = {FMath::Max(Width, 1u), FMath::Max(Height, 1u)};
+    Image->Serial = NextImageSerial.FetchAdd(1);
     const VkImageCreateInfo ImageInfo{
         .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
         .imageType = VK_IMAGE_TYPE_2D,
@@ -170,16 +185,17 @@ TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const 
     std::memcpy(StagingInfo.pMappedData, Pixels.GetData(), Pixels.Num());
     vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
 
-    const TResult<void> Result = SubmitNow([&Image, Staging](VkCommandBuffer Commands)
-    {
-        TransitionImage(Commands, Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    const TResult<void> Result = SubmitNow([this, &Image, Staging](VkCommandBuffer Commands)
+        {
+        const FGpuAccess Written[] = {{.Image = &Image, .Use = EGpuUse::TransferWrite}};
+        FVulkanBarriers::Use(Commands, CurrentFrame, Written);
         const VkBufferImageCopy Region{
             .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
             .imageExtent = {Image.Extent.width, Image.Extent.height, 1},
         };
         vkCmdCopyBufferToImage(Commands, Staging, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region);
-        TransitionImage(Commands, Image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    });
+        const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
+        FVulkanBarriers::Use(Commands, CurrentFrame, Read); });
     vmaDestroyBuffer(Allocator, Staging, StagingMemory);
     return Result;
 }
@@ -235,7 +251,7 @@ TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateReadBackBuffer(VkDeviceS
     return Buffer;
 }
 
-TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data)
+TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset)
 {
     if (Data.IsEmpty())
     {
@@ -253,13 +269,114 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
     }
     std::memcpy(StagingInfo.pMappedData, Data.GetData(), Data.Num());
     vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
-    const TResult<void> Result = SubmitNow([&Buffer, Staging, Bytes](VkCommandBuffer Commands)
-    {
-        const VkBufferCopy Region{.size = FMath::Min(Bytes, Buffer.Size)};
-        vkCmdCopyBuffer(Commands, Staging, Buffer.Buffer, 1, &Region);
-    });
+    const TResult<void> Result = SubmitNow([&Buffer, Staging, Bytes, Offset](VkCommandBuffer Commands)
+        {
+        const VkBufferCopy Region{.dstOffset = Offset, .size = FMath::Min(Bytes, Buffer.Size - FMath::Min(Offset, Buffer.Size))};
+        vkCmdCopyBuffer(Commands, Staging, Buffer.Buffer, 1, &Region); });
     vmaDestroyBuffer(Allocator, Staging, StagingMemory);
     return Result;
+}
+
+TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Indices)
+{
+    ENGINE_CHECKF(std::this_thread::get_id() == OwnerThread, "Meshes are placed only on the thread that made the GPU device.");
+
+    // The first page with room for both, else a new one
+    const VmaVirtualAllocationCreateInfo VertexRequest{.size = static_cast<VkDeviceSize>(Vertices.Num())};
+    const VmaVirtualAllocationCreateInfo IndexRequest{.size = static_cast<VkDeviceSize>(Indices.Num())};
+    FMeshRange Range;
+    VkDeviceSize FirstVertex = 0;
+    VkDeviceSize FirstIndex = 0;
+    for (int32 Page = 0; Page <= MeshPages.Num() && Range.Page < 0; ++Page)
+    {
+        if (Page == MeshPages.Num())
+        {
+            TResult<TUniquePtr<FMeshPage>> Created = CreateMeshPage(static_cast<uint64>(Vertices.Num()), static_cast<uint64>(Indices.Num()));
+            if (Created.IsError())
+            {
+                return Created.GetError();
+            }
+            MeshPages.Add(Created.StealValue());
+        }
+        FMeshPage& Candidate = *MeshPages[Page];
+        if (vmaVirtualAllocate(Candidate.VertexSpace, &VertexRequest, &Range.Vertices, &FirstVertex) != VK_SUCCESS)
+        {
+            continue;
+        }
+        if (vmaVirtualAllocate(Candidate.IndexSpace, &IndexRequest, &Range.Indices, &FirstIndex) != VK_SUCCESS)
+        {
+            vmaVirtualFree(Candidate.VertexSpace, Range.Vertices);
+            Range.Vertices = VK_NULL_HANDLE;
+            continue;
+        }
+        Range.Page = Page;
+    }
+    Range.FirstVertex = static_cast<uint32>(FirstVertex);
+    Range.FirstIndex = static_cast<uint32>(FirstIndex);
+
+    // The positions alone, beside the whole vertices, for drawing depth
+    TArray<FVector> Positions;
+    Positions.Reserve(Vertices.Num());
+    for (const FMeshVertex& Vertex : Vertices)
+    {
+        Positions.Add(Vertex.Position);
+    }
+    FMeshPage& Page = *MeshPages[Range.Page];
+    const TResult<void> UploadedVertices = Upload(*Page.Vertices, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Vertices.GetData()), Vertices.Num() * static_cast<int32>(sizeof(FMeshVertex))), FirstVertex * sizeof(FMeshVertex));
+    const TResult<void> UploadedPositions = Upload(*Page.Positions, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Positions.GetData()), Positions.Num() * static_cast<int32>(sizeof(FVector))), FirstVertex * sizeof(FVector));
+    const TResult<void> UploadedIndices = Upload(*Page.Indices, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Indices.GetData()), Indices.Num() * static_cast<int32>(sizeof(uint32))), FirstIndex * sizeof(uint32));
+    if (UploadedVertices.IsError() || UploadedPositions.IsError() || UploadedIndices.IsError())
+    {
+        vmaVirtualFree(Page.VertexSpace, Range.Vertices);
+        vmaVirtualFree(Page.IndexSpace, Range.Indices);
+        return MakeError("Cannot upload a mesh's {} vertices.", Vertices.Num());
+    }
+    return Range;
+}
+
+TResult<TUniquePtr<FMeshPage>> MVulkanDevice::CreateMeshPage(uint64 VertexCount, uint64 IndexCount)
+{
+    // 32 MB of whole vertices, 12 MB of positions and 16 MB of indices, or more for a mesh that needs it
+    static constexpr uint64 PageVertices = 1024 * 1024;
+    static constexpr uint64 PageIndices = 4 * 1024 * 1024;
+    const uint64 Vertices = FMath::Max(PageVertices, VertexCount);
+    const uint64 Indices = FMath::Max(PageIndices, IndexCount);
+    TUniquePtr<FMeshPage> Page = MakeUnique<FMeshPage>();
+    TResult<TUniquePtr<FVulkanBuffer>> WholeVertices = CreateBuffer(Vertices * sizeof(FMeshVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, "Mesh page vertices");
+    TResult<TUniquePtr<FVulkanBuffer>> Positions = CreateBuffer(Vertices * sizeof(FVector), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, "Mesh page positions");
+    TResult<TUniquePtr<FVulkanBuffer>> PageIndexBuffer = CreateBuffer(Indices * sizeof(uint32), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, false, "Mesh page indices");
+    if (WholeVertices.IsError() || Positions.IsError() || PageIndexBuffer.IsError())
+    {
+        ReleaseLater(WholeVertices.IsOk() ? WholeVertices.StealValue() : TUniquePtr<FVulkanBuffer>());
+        ReleaseLater(Positions.IsOk() ? Positions.StealValue() : TUniquePtr<FVulkanBuffer>());
+        ReleaseLater(PageIndexBuffer.IsOk() ? PageIndexBuffer.StealValue() : TUniquePtr<FVulkanBuffer>());
+        return MakeError("Cannot create a mesh page of {} vertices.", Vertices);
+    }
+    Page->Vertices = WholeVertices.StealValue();
+    Page->Positions = Positions.StealValue();
+    Page->Indices = PageIndexBuffer.StealValue();
+    const VmaVirtualBlockCreateInfo VertexSpace{.size = Vertices};
+    const VmaVirtualBlockCreateInfo IndexSpace{.size = Indices};
+    if (vmaCreateVirtualBlock(&VertexSpace, &Page->VertexSpace) != VK_SUCCESS || vmaCreateVirtualBlock(&IndexSpace, &Page->IndexSpace) != VK_SUCCESS)
+    {
+        if (Page->VertexSpace != VK_NULL_HANDLE)
+        {
+            vmaDestroyVirtualBlock(Page->VertexSpace);
+        }
+        ReleaseLater(MoveTemp(Page->Vertices));
+        ReleaseLater(MoveTemp(Page->Positions));
+        ReleaseLater(MoveTemp(Page->Indices));
+        return MakeError("Cannot create a mesh page's records.");
+    }
+    return Page;
+}
+
+void MVulkanDevice::ReleaseLater(const FMeshRange& Range)
+{
+    if (Range.Page >= 0)
+    {
+        Released.Add(FReleased{.Frame = CurrentFrame, .Mesh = Range});
+    }
 }
 
 void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanBuffer> Buffer)
@@ -295,6 +412,11 @@ void MVulkanDevice::CollectGarbage(uint64 FinishedFrame)
         {
             vmaDestroyBuffer(Allocator, Entry.Buffer, Entry.BufferAllocation);
         }
+        if (Entry.Mesh.Page >= 0)
+        {
+            vmaVirtualFree(MeshPages[Entry.Mesh.Page]->VertexSpace, Entry.Mesh.Vertices);
+            vmaVirtualFree(MeshPages[Entry.Mesh.Page]->IndexSpace, Entry.Mesh.Indices);
+        }
         Released.RemoveAt(Index);
     }
 }
@@ -328,15 +450,6 @@ void MVulkanDevice::AddTexture(FVulkanImage& Image)
     vkUpdateDescriptorSets(Device, bDepth ? 1u : 2u, Writes, 0, nullptr);
 }
 
-void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, FVulkanImage& Image, VkImageLayout Layout)
-{
-    if (Image.Layout != Layout)
-    {
-        TransitionImage(Commands, Image.Image, Image.Layout, Layout, IsDepthFormat(Image.Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT);
-        Image.Layout = Layout;
-    }
-}
-
 void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New, VkImageAspectFlags Aspect)
 {
     // Everything before finishes before anything after starts: simple, and enough for a few passes a frame
@@ -354,19 +467,6 @@ void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, VkImage Image, VkI
         .subresourceRange = {Aspect, 0, 1, 0, 1},
     };
     const VkDependencyInfo Dependency{.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &Barrier};
-    vkCmdPipelineBarrier2(Commands, &Dependency);
-}
-
-void MVulkanDevice::WaitForWrites(VkCommandBuffer Commands)
-{
-    const VkMemoryBarrier2 Barrier{
-        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
-        .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-        .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
-        .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-        .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
-    };
-    const VkDependencyInfo Dependency{.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .memoryBarrierCount = 1, .pMemoryBarriers = &Barrier};
     vkCmdPipelineBarrier2(Commands, &Dependency);
 }
 
@@ -474,7 +574,8 @@ TResult<void> MVulkanDevice::CreateInstance(SDL_Window* Window, bool bValidation
         TArray<VkLayerProperties> LayerList;
         LayerList.SetNum(static_cast<int32>(LayerCount));
         vkEnumerateInstanceLayerProperties(&LayerCount, LayerList.GetData());
-        if (LayerList.ContainsByPredicate([](const VkLayerProperties& Layer) { return FStringView(Layer.layerName) == ValidationLayer; }))
+        if (LayerList.ContainsByPredicate([](const VkLayerProperties& Layer)
+                { return FStringView(Layer.layerName) == ValidationLayer; }))
         {
             Layers.Add(ValidationLayer);
         }
@@ -533,7 +634,7 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
         VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12};
         VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13};
         vkGetPhysicalDeviceFeatures2(Candidate, &Features);
-        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending || !Features12.bufferDeviceAddress || !Features.features.shaderInt64)
+        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending || !Features12.bufferDeviceAddress || !Features.features.shaderInt64 || !Features.features.multiDrawIndirect || !Features.features.drawIndirectFirstInstance)
         {
             continue;
         }
@@ -589,7 +690,8 @@ TResult<void> MVulkanDevice::CreateDevice()
     vkEnumerateDeviceExtensionProperties(PhysicalDevice, nullptr, &Count, Available.GetData());
     const auto Has = [&Available](const char* Extension)
     {
-        return Available.ContainsByPredicate([Extension](const VkExtensionProperties& Candidate) { return FStringView(Candidate.extensionName) == Extension; });
+        return Available.ContainsByPredicate([Extension](const VkExtensionProperties& Candidate)
+            { return FStringView(Candidate.extensionName) == Extension; });
     };
 
     TArray<const char*> Extensions;
@@ -617,7 +719,7 @@ TResult<void> MVulkanDevice::CreateDevice()
     VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12, .synchronization2 = VK_TRUE, .dynamicRendering = VK_TRUE};
     const float Priority = 1.0f;
     const VkDeviceQueueCreateInfo QueueInfo{.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = QueueFamily, .queueCount = 1, .pQueuePriorities = &Priority};
-    const VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13, .features = {.shaderInt64 = VK_TRUE}};
+    const VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13, .features = {.multiDrawIndirect = VK_TRUE, .drawIndirectFirstInstance = VK_TRUE, .shaderInt64 = VK_TRUE}};
     const VkDeviceCreateInfo DeviceInfo{
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
         .pNext = &Features,

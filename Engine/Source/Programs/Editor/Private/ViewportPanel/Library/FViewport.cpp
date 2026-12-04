@@ -118,7 +118,8 @@ public: // Functions
                 return Badge;
             }
         }
-        const TArray<FSpriteQuad> Quads = FViewport::GatherSprites(Data, Editor, [](FAssetId) { return static_cast<const MTexture*>(nullptr); });
+        const TArray<FSpriteQuad> Quads = FViewport::GatherSprites(Data, Editor, [](FAssetId)
+            { return static_cast<const MTexture*>(nullptr); });
         for (int32 Index = Quads.Num() - 1; Index >= 0; --Index)
         {
             const FSpriteQuad& Quad = Quads[Index];
@@ -271,6 +272,21 @@ public: // Functions
         case EDebugShape::Line3D:
             Points = {Shape.From, Shape.To};
             break;
+        case EDebugShape::Point3D:
+        {
+            // A small square around the point, on the canvas
+            const FCameraPoint At = ToCanvas(Data, Shape.From);
+            if (At.Depth > 0.0f)
+            {
+                const float Half = Shape.Thickness * 0.5f;
+                const FVector2 Corners[] = {At.Screen + FVector2{-Half, -Half}, At.Screen + FVector2{Half, -Half}, At.Screen + FVector2{Half, Half}, At.Screen + FVector2{-Half, Half}};
+                for (int32 Index = 0; Index < 4; ++Index)
+                {
+                    Lines.Add({.From = Corners[Index], .To = Corners[(Index + 1) % 4], .Color = Shape.Color, .Width = 1.0f});
+                }
+            }
+            break;
+        }
         case EDebugShape::Circle:
             for (int32 Index = 0; Index <= 32; ++Index)
             {
@@ -583,13 +599,12 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
             FVector Min{FLT_MAX, FLT_MAX, FLT_MAX};
             FVector Max{-FLT_MAX, -FLT_MAX, -FLT_MAX};
             World.Each<FTransformComponent>([&Min, &Max](MEntity Entity, const FTransformComponent& Transform)
-            {
+                {
                 const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
                 const float Half = Sprite != nullptr ? FMath::Max(Sprite->Size.X, Sprite->Size.Y) * 0.5f : 50.0f;
                 const FVector Location = Transform.World.Location;
                 Min = {FMath::Min(Min.X, Location.X - Half), FMath::Min(Min.Y, Location.Y - Half), FMath::Min(Min.Z, Location.Z)};
-                Max = {FMath::Max(Max.X, Location.X + Half), FMath::Max(Max.Y, Location.Y + Half), FMath::Max(Max.Z, Location.Z)};
-            });
+                Max = {FMath::Max(Max.X, Location.X + Half), FMath::Max(Max.Y, Location.Y + Half), FMath::Max(Max.Z, Location.Z)}; });
             if (Min.X <= Max.X)
             {
                 Data.View.Target = (Min + Max) * 0.5f;
@@ -1786,7 +1801,7 @@ FPlayOverlayView FViewport::GetPlayOverlay(const FViewportData& Data, MEditor& E
     const float FrameRate = Application.GetFrameRate();
     FPlayOverlayView View;
     View.Banner = FString(Editor.IsEjected() ? (Editor.IsPaused() ? FStringView("Ejected and paused \xC2\xB7 F8 gives the game its view and controls") : FStringView("Ejected \xC2\xB7 the game runs without its controls \xC2\xB7 F8 gives them back"))
-                          : (Editor.IsPaused() ? FStringView("Paused \xC2\xB7 step one frame at a time") : (Editor.IsSimulatingPrefab() ? FStringView("Simulating the prefab \xC2\xB7 changes are discarded on Stop") : FStringView("Playing in editor \xC2\xB7 changes are discarded on Stop"))));
+                                             : (Editor.IsPaused() ? FStringView("Paused \xC2\xB7 step one frame at a time") : (Editor.IsSimulatingPrefab() ? FStringView("Simulating the prefab \xC2\xB7 changes are discarded on Stop") : FStringView("Playing in editor \xC2\xB7 changes are discarded on Stop"))));
     View.Stats = {
         FString::Format("fps       {}", Editor.IsPaused() || FrameRate <= 0.0f ? FString("\xE2\x80\x94") : FString::Format("{:.0f}", FrameRate)),
         FString::Format("fixed     {:.0f} Hz", 1.0f / Application.GetFixedDeltaTime()),
@@ -1826,7 +1841,8 @@ TArray<FNavigationBall> FViewport::GetNavigation(const FViewportData& Data)
     }
 
     // The far balls first, so the near ones cover them
-    Order.Sort([&Forward](const FBall* Left, const FBall* RightBall) { return FVector::DotProduct(Left->Axis, Forward) > FVector::DotProduct(RightBall->Axis, Forward); });
+    Order.Sort([&Forward](const FBall* Left, const FBall* RightBall)
+        { return FVector::DotProduct(Left->Axis, Forward) > FVector::DotProduct(RightBall->Axis, Forward); });
     TArray<FNavigationBall> Result;
     for (const FBall* Ball : Order)
     {
