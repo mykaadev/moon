@@ -241,13 +241,16 @@ void MVulkanScene::Record(VkCommandBuffer Commands, const FDrawScene& Scene, con
     const VkDescriptorSet TextureSet = Device.GetTextureSet();
     vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, MeshPipeline);
     vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, GraphicsLayout, 0, 1, &TextureSet, 0, nullptr);
-    const FMeshConstants Draw{
-        .Scene = ConstantBuffer.Address,
-        .Exposure = Targets.Exposure->Address,
-        .Instances = Targets.Instances[Slot]->Address,
-        .Visible = Targets.Visible[Slot]->Address,
-    };
-    vkCmdPushConstants(Commands, GraphicsLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Draw), &Draw);
+    if (!Batches.IsEmpty())
+    {
+        const FMeshConstants Draw{
+            .Scene = ConstantBuffer.Address,
+            .Exposure = Targets.Exposure->Address,
+            .Instances = Targets.Instances[Slot]->Address,
+            .Visible = Targets.Visible[Slot]->Address,
+        };
+        vkCmdPushConstants(Commands, GraphicsLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Draw), &Draw);
+    }
     for (int32 Index = 0; Index < Batches.Num(); ++Index)
     {
         const VkDeviceSize Offset = 0;
