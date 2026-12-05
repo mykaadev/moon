@@ -53,8 +53,13 @@ static constexpr FViewportToolInfo ViewportTools[] = {
 // The views, in menu order
 static constexpr EEditorView ViewportViews[] = {EEditorView::Perspective, EEditorView::Top, EEditorView::Bottom, EEditorView::Front, EEditorView::Back, EEditorView::Right, EEditorView::Left};
 
-// The shown things, as the setting names them, and their labels
+// The shown things, as the setting names them
 static constexpr FStringView ShowNames[] = {"Grid", "Sprites", "Icons", "CameraFrames", "Bounds"};
+
+// How many things the viewport can show or hide
+static constexpr int32 ShowCount = static_cast<int32>(sizeof(ShowNames) / sizeof(ShowNames[0]));
+
+// The shown things' labels
 static constexpr FStringView ShowLabels[] = {"Grid", "Sprites", "Icons", "Camera frames", "Bounds"};
 
 void FViewport::Start(FViewportData& Data, MEditor& Editor)
@@ -63,7 +68,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
     Data.ShowSetting = Editor.GetApplication().GetSettings().Register<FString>(
         {.Name = "editor.ViewportShow", .Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds"}, FString("Grid,Sprites,Icons,CameraFrames,Bounds"));
     const FString& Shown = Data.ShowSetting.Get();
-    for (int32 Index = 0; Index < 5; ++Index)
+    for (int32 Index = 0; Index < ShowCount; ++Index)
     {
         GetShown(Data, Index) = Shown.Contains(ShowNames[Index]);
     }
@@ -81,9 +86,8 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
     }
 
     // The fly speed lasts between runs too
-    Data.FlySpeedSetting = Editor.GetApplication().GetSettings().Register<float>({.Name = "editor.FlySpeed", .Description = "How fast the editor's perspective view flies, in centimeters per second"}, 1000.0f);
-    Data.FlySpeed = Data.FlySpeedSetting.Get();
-    FViewportNavigation::ChangeFlySpeed(Data, 0.0f);
+    const TSetting<float> FlySpeedSetting = Editor.GetApplication().GetSettings().Register<float>({.Name = "editor.FlySpeed", .Description = "How fast the editor's perspective view flies, in centimeters per second"}, FViewportData{}.FlySpeed);
+    Data.FlySpeed = FViewportNavigation::ClampFlySpeed(FlySpeedSetting.Get());
 
     // A command for each tool and each view, with the keys of the keybindings board
     MCommands& Commands = Editor.GetCommands();
@@ -637,7 +641,7 @@ TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& E
 {
     TArray<FMenuItem> Items;
     FViewportData& Flags = const_cast<FViewportData&>(Data);
-    for (int32 Index = 0; Index < 5; ++Index)
+    for (int32 Index = 0; Index < ShowCount; ++Index)
     {
         Items.Add(FMenus::Action(ShowLabels[Index], static_cast<int32>(EViewportAction::ToggleShow), GetShown(Flags, Index), true, ShowNames[Index]));
     }
@@ -808,7 +812,7 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
         SetLayout(Data, Editor, Item.Value == "4" ? EViewportLayout::Four : (Item.Value == "2" ? EViewportLayout::Two : EViewportLayout::One));
         break;
     case EViewportAction::ToggleShow:
-        for (int32 Index = 0; Index < 5; ++Index)
+        for (int32 Index = 0; Index < ShowCount; ++Index)
         {
             if (Item.Value == ShowNames[Index])
             {
@@ -1217,13 +1221,13 @@ FCameraPoint FViewport::ToCanvas(const FViewportData& Data, const FVector& Locat
 bool& FViewport::GetShown(FViewportData& Data, int32 Index)
 {
     bool* const Flags[] = {&Data.bShowGrid, &Data.bShowSprites, &Data.bShowIcons, &Data.bShowCameraFrames, &Data.bShowBounds};
-    return *Flags[FMath::Clamp(Index, 0, 4)];
+    return *Flags[FMath::Clamp(Index, 0, ShowCount - 1)];
 }
 
 void FViewport::SaveShown(FViewportData& Data, MEditor& Editor)
 {
     TArray<FString> Shown;
-    for (int32 Index = 0; Index < 5; ++Index)
+    for (int32 Index = 0; Index < ShowCount; ++Index)
     {
         if (GetShown(Data, Index))
         {
@@ -1250,21 +1254,7 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen)
         {
             continue;
         }
-        bool bInside = true;
-        float Sign = 0.0f;
-        for (int32 Corner = 0; Corner < 4 && bInside; ++Corner)
-        {
-            const FVector2 Edge = Quad.Corners[(Corner + 1) % 4] - Quad.Corners[Corner];
-            const FVector2 ToPoint = Screen - Quad.Corners[Corner];
-            const float Cross = Edge.X * ToPoint.Y - Edge.Y * ToPoint.X;
-            if (FMath::Abs(Cross) < 1.0e-3f)
-            {
-                continue;
-            }
-            bInside = Sign == 0.0f || (Cross > 0.0f) == (Sign > 0.0f);
-            Sign = Cross;
-        }
-        if (bInside)
+        if (FViewportGizmo::IsInside(Quad.Corners, Screen))
         {
             return Quad.Entity;
         }

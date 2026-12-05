@@ -97,8 +97,8 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.11 | Cheaper shadows: far cascades cached, casters culled against the box swept toward the sun, casters smaller than a texel skipped | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.12 | Shared mesh buffers and one multi-draw per view | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.13 | Render settings shared by components and views instead of copied; a scene draws without meshes; a warning for a second sun; trace scopes inside Present | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.14 | The editor viewport split into libraries; the view camera keeps its state private; a pane captures input while flying or dragging | 1 | ➖ | ✅ | ➖ | ✅ | ✅ |
-| R.15 | Editor feel: orbit around the point under the mouse, smooth framing, rotate drags that sum angles, a saved fly speed, placing on the ground, the view saved as a scene camera | 1 | ➖ | ✅ | ➖ | ✅ | ✅ |
+| R.14 | The editor viewport split into libraries; the view camera keeps its state private; a pane captures input while flying or dragging | 1 | ➖ | ✅ | ➖ | ⬜ | ⬜ |
+| R.15 | Editor feel: orbit around the point under the mouse, smooth framing, rotate drags that sum angles, a saved fly speed, placing on the ground, the view saved as a scene camera | 1 | ➖ | ✅ | ➖ | ⬜ | ⬜ |
 | R.16 | Game code gets the 3D view: the last camera view, HUD widgets anchored to world points, lines in the UI painter; a free camera, exposure switch and probe readout in the engine | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.17 | Faster iteration: only what changed relinks, test folders found at build time | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.18 | The full glTF material: normal, occlusion-roughness-metal and emissive images, alpha mask; a per-instance tint and number | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

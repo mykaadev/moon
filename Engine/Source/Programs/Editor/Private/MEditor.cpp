@@ -1457,10 +1457,7 @@ void MEditor::RegisterShortcutSettings()
 
 void MEditor::HoldShortcuts()
 {
-    if (Application != nullptr)
-    {
-        ShortcutsHeldFrame = Application->GetFrameCount();
-    }
+    ShortcutsHeldFrame = Application->GetFrameCount();
 }
 
 void MEditor::RunShortcuts()

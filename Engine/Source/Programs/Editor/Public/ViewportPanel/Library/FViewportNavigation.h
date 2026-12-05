@@ -25,6 +25,9 @@ public: // Functions
     /** Makes flying faster or slower by Steps of the wheel, within its limits */
     static void ChangeFlySpeed(FViewportData& Data, float Steps);
 
+    /** A fly speed brought within its limits */
+    [[nodiscard]] static float ClampFlySpeed(float Speed);
+
     /** How long one frame of the view's moves lasts, in seconds: the length of the latest frames, never more than a thirtieth of a second */
     [[nodiscard]] static float GetFrameSeconds(class MEditor& Editor);
 

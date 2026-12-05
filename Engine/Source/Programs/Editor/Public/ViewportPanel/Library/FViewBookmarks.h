@@ -14,8 +14,8 @@ class FViewBookmarks final
 public: // Functions
     FViewBookmarks() = delete;
 
-    /** Text with the bookmark Slot of Scene set to View, replacing the one there was */
-    [[nodiscard]] static FString Set(FStringView Text, FStringView Scene, int32 Slot, const FEditorViewPose& View);
+    /** Text with the bookmark Slot of Scene set to Pose, replacing the one there was */
+    [[nodiscard]] static FString Set(FStringView Text, FStringView Scene, int32 Slot, const FEditorViewPose& Pose);
 
     /** The view kept in the bookmark Slot of Scene, or nothing when the slot is empty */
     [[nodiscard]] static TOptional<FEditorViewPose> Find(FStringView Text, FStringView Scene, int32 Slot);
@@ -23,8 +23,8 @@ public: // Functions
     /** The slots of Scene that hold a bookmark, in order */
     [[nodiscard]] static TArray<int32> GetSlots(FStringView Text, FStringView Scene);
 
-    /** One view as text: "View|X|Y|Z|PixelsPerCentimeter|Yaw|Pitch|Distance" */
-    [[nodiscard]] static FString WriteView(const FEditorViewPose& View);
+    /** One pose as text: "View|X|Y|Z|PixelsPerCentimeter|Yaw|Pitch|Distance" */
+    [[nodiscard]] static FString WriteView(const FEditorViewPose& Pose);
 
     /** The view that WriteView wrote, or nothing when the text is not one */
     [[nodiscard]] static TOptional<FEditorViewPose> ReadView(FStringView Text);

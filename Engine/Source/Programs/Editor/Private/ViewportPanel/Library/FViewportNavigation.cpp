@@ -31,7 +31,10 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const F
     // Not while the game's camera shows. Orthographic: the right or middle button pans, the wheel zooms toward the mouse
     if (Editor.IsViewingGame() || Data.View.IsOrthographic())
     {
-        StopNavigating(Data, Editor);
+        if (Data.bFlying || Data.bOrbiting)
+        {
+            StopNavigating(Data, Editor);
+        }
         Data.bFlew = false;
         if (Editor.IsViewingGame())
         {
@@ -111,16 +114,24 @@ void FViewportNavigation::StopNavigating(FViewportData& Data, MEditor& Editor)
     Data.bFlying = false;
     Data.bOrbiting = false;
 
-    // Saving writes the settings file, so the speed is kept once, when it changed
-    if (Data.FlySpeedSetting.IsValid() && Data.FlySpeed != Data.FlySpeedSetting.Get())
+    // Saving writes the settings file, so the speed is kept once, when the wheel changed it
+    if (Data.bFlySpeedChanged)
     {
+        Data.bFlySpeedChanged = false;
         Editor.GetApplication().SetUserSetting("editor.FlySpeed", FString::Format("{}", Data.FlySpeed));
     }
 }
 
 void FViewportNavigation::ChangeFlySpeed(FViewportData& Data, float Steps)
 {
-    Data.FlySpeed = FMath::Clamp(Data.FlySpeed * std::pow(FlySpeedStep, Steps), MinimumFlySpeed, MaximumFlySpeed);
+    const float Speed = ClampFlySpeed(Data.FlySpeed * std::pow(FlySpeedStep, Steps));
+    Data.bFlySpeedChanged = Data.bFlySpeedChanged || Speed != Data.FlySpeed;
+    Data.FlySpeed = Speed;
+}
+
+float FViewportNavigation::ClampFlySpeed(float Speed)
+{
+    return FMath::Clamp(Speed, MinimumFlySpeed, MaximumFlySpeed);
 }
 
 float FViewportNavigation::GetFrameSeconds(MEditor& Editor)
@@ -280,7 +291,7 @@ void FViewportNavigation::Pilot(FViewportData& Data, MEditor& Editor, MEntity Ca
     const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y);
     if (Shorter > 0.0f)
     {
-        Pose.PixelsPerCentimeter = Shorter / Lens->ViewSize;
+        Pose.PixelsPerCentimeter = Shorter / FMath::Max(Lens->ViewSize, 1.0f);
     }
     Data.bPilotFit = Shorter <= 0.0f;
     Data.View.MoveTo(Pose);

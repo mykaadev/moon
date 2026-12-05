@@ -95,17 +95,23 @@ struct FViewportData final
     /** The gizmo part under the mouse, lit to show that a press takes it */
     EGizmoPart Hovered = EGizmoPart::None;
 
-    /** True while the right button flies the perspective view, and true once that hold moved it, so letting go opens no menu */
+    /** True while the right button flies the perspective view */
     bool bFlying = false;
+
+    /** True once the right button's hold moved the view, so letting go opens no menu */
     bool bFlew = false;
 
-    /** True while Alt and the left button orbit the perspective view, around OrbitPivot, the world point under the mouse when it began */
+    /** True while Alt and the left button orbit the perspective view */
     bool bOrbiting = false;
+
+    /** The world point under the mouse when the orbit began, which the view turns around */
     FVector OrbitPivot{};
 
-    /** How fast the perspective view flies, in centimeters per second, and the setting that keeps it between runs */
+    /** How fast the perspective view flies, in centimeters per second */
     float FlySpeed = 1000.0f;
-    TSetting<float> FlySpeedSetting{};
+
+    /** True once the wheel changed the fly speed and the user's settings do not have it yet */
+    bool bFlySpeedChanged = false;
 
     /** The triangles of each mesh asset that picking or the wireframe needed, by asset */
     TMap<FAssetId, FPickMesh> PickMeshes{};

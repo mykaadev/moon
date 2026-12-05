@@ -109,6 +109,18 @@ TEST_CASE("The wheel makes flying faster by a quarter a step, within its limits"
     CHECK(Data.FlySpeed == doctest::Approx(10.0f));
 }
 
+TEST_CASE("Only a speed the wheel changed is marked for saving, and a speed read at start is clamped")
+{
+    FViewportData Data;
+    Data.FlySpeed = FViewportNavigation::ClampFlySpeed(5.0f);
+    CHECK(Data.FlySpeed == doctest::Approx(10.0f));
+    CHECK_FALSE(Data.bFlySpeedChanged);
+    FViewportNavigation::ChangeFlySpeed(Data, -1.0f);
+    CHECK_FALSE(Data.bFlySpeedChanged);
+    FViewportNavigation::ChangeFlySpeed(Data, 1.0f);
+    CHECK(Data.bFlySpeedChanged);
+}
+
 TEST_CASE("Framing a box puts all its corners inside the picture, in perspective and without")
 {
     const FVector Min{-300.0f, 100.0f, 0.0f};

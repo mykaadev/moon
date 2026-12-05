@@ -8,8 +8,7 @@
 
 // The viewport's library: its commands, panes, documents and menus, picking what is under the
 // mouse, dropping assets, the sprites, the grid and everything drawn over the picture as the
-// view sees them. Moving the view and changing the world through the view have libraries of
-// their own. Positions on the picture are in UI pixels unless they say pixels
+// view sees them. Positions on the picture are in UI pixels unless they say pixels
 class FViewport final
 {
 public: // Functions

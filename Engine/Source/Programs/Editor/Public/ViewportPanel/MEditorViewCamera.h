@@ -72,7 +72,7 @@ public: // Functions
     /** Zooms by Steps of the wheel, keeping the world point under ScreenPoint where it is in the orthographic views; in perspective the eye moves toward the target, and on through it */
     void Zoom(float Steps, FVector2 ScreenPoint, FVector2 PictureSize);
 
-    /** Turns the perspective view around the world point Pivot by Delta pixels of a drag: Pivot keeps its place on the picture and its distance from the eye, and becomes the point the view looks at */
+    /** Turns the perspective view around the world point Pivot by Delta pixels of a drag: Pivot keeps its place on the picture and its distance from the eye, and the view's target moves to the pivot's depth along its center line */
     void Orbit(FVector2 Delta, const FVector& Pivot);
 
     /** Turns the perspective view around its own eye by Delta pixels of a drag, as mouse look does */
