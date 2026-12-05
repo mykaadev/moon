@@ -68,6 +68,8 @@ Bodies lie on the scene's plane, top-down or side ([Rendering](Rendering.md#came
 
 The same history always gives the same result, so replays and tests repeat exactly.
 
+Each step takes only the entities whose transform, body or collider changed, so a world at rest costs nothing to take. A changed setting or collider makes that body again, where its entity is now. A switched off entity loses its body, and gets a new one when switched on. Insights counts the entities taken as `Physics2D.Taken` and times the step's parts as `Physics2D.Take`, `Physics2D.Step` and `Physics2D.Write`.
+
 ## Seeing it
 
 Run `show colliders` in the console, or pick from the viewport's **Show** menu in the editor. The categories are `colliders`, `bodies`, `triggers`, `contacts` and `velocities`; `show all` turns them all on.

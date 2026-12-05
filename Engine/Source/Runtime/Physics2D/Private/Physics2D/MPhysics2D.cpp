@@ -126,8 +126,11 @@ void MPhysics2D::OnOriginShifted(MWorld& World, const FVector& Offset)
 void MPhysics2D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World);
-    b2World_Step(b2LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
-    Tasks.Clear();
+    {
+        ENGINE_TRACE_SCOPE("Physics2D.Step");
+        b2World_Step(b2LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
+        Tasks.Clear();
+    }
     WriteToEntities();
     ReadEvents(World);
     DrawDebug(World, FixedDeltaTime);
@@ -141,12 +144,22 @@ bool MPhysics2D::HasSameSettings(const FBody2DComponent& A, const FBody2DCompone
 
 void MPhysics2D::TakeFromEntities(MWorld& World)
 {
+    ENGINE_TRACE_SCOPE("Physics2D.Take");
+
+    // Only the entities that changed since the last take; the first take lists every one
+    if (Changes == IndexNone)
+    {
+        Changes = World.WatchChanges<FTransformComponent, FBody2DComponent, FCollider2DComponent>();
+    }
+    TArray<MEntity> Changed = World.TakeChanges(Changes);
+
     // The scene's plane: when it changes, every body is made again on the new one
     if (const FScenePlane WantedPlane = FScenePlane::Of(World); WantedPlane != Plane)
     {
         for (FBody& Body : Bodies)
         {
             DestroyBody(Body);
+            Changed.Add(Body.Entity);
         }
         Bodies.Clear();
         BodyIndices.Clear();
@@ -161,74 +174,85 @@ void MPhysics2D::TakeFromEntities(MWorld& World)
         b2World_SetGravity(b2LoadWorldId(WorldId), FBox2D::ToMeters(Gravity));
     }
 
-    // Each entity that wants a body, in the world's order: a body that changed its settings or its collider is made again
-    for (FBody& Body : Bodies)
+    TakenCount = 0;
+    for (const MEntity Entity : Changed)
     {
-        Body.bWanted = false;
+        TakeEntity(Entity);
     }
-    World.Each<FTransformComponent>(
-        [this](MEntity Entity, const FTransformComponent&)
-        {
-            const FBody2DComponent* const Settings = Entity.Find<FBody2DComponent>();
-            const FCollider2DComponent* const Collider = Entity.Find<FCollider2DComponent>();
-            if ((Settings == nullptr && Collider == nullptr) || !Entity.IsActive())
-            {
-                return;
-            }
-            const int32* const Index = BodyIndices.Find(Entity.GetNumber());
-            FBody* Body = Index != nullptr && Bodies[*Index].Entity == Entity ? &Bodies[*Index] : nullptr;
-            const bool bSameSettings = Body != nullptr && Body->Settings.IsSet() == (Settings != nullptr) && (Settings == nullptr || HasSameSettings(*Body->Settings, *Settings));
-            const bool bSameCollider = Body != nullptr && Body->Collider.IsSet() == (Collider != nullptr) && (Collider == nullptr || *Body->Collider == *Collider);
-            if (Body != nullptr && (!bSameSettings || !bSameCollider))
-            {
-                DestroyBody(*Body);
-                MakeBody(*Body, Entity.ComputeWorldTransform());
-            }
-            if (Body == nullptr)
-            {
-                BodyIndices.Add(Entity.GetNumber(), Bodies.Num());
-                FBody Made;
-                Made.Entity = Entity;
-                Bodies.Add(MoveTemp(Made));
-                Body = &Bodies.Last();
-                MakeBody(*Body, Entity.ComputeWorldTransform());
-            }
-            Body->bWanted = true;
+    ENGINE_TRACE_COUNTER("Physics2D.Taken", TakenCount);
+}
 
-            // What gameplay changed since the last step: a transform moves the body at once, a velocity steers it
-            const b2BodyId Id = b2LoadBodyId(Body->BodyId);
-            const FTransform Placed = Entity.ComputeWorldTransform();
-            if (Placed.Location != Body->Transform.Location || Placed.Rotation != Body->Transform.Rotation)
-            {
-                b2Body_SetTransform(Id, FBox2D::GetPosition(Plane, Placed), FBox2D::GetRotation(Plane, Placed));
-                Body->Transform = Placed;
-            }
-            if (Settings != nullptr && Settings->Velocity != Body->Velocity)
-            {
-                b2Body_SetLinearVelocity(Id, FBox2D::ToMeters(Settings->Velocity));
-                Body->Velocity = Settings->Velocity;
-            }
-            if (Settings != nullptr && Settings->AngularVelocity != Body->AngularVelocity)
-            {
-                b2Body_SetAngularVelocity(Id, FMath::DegreesToRadians(Settings->AngularVelocity));
-                Body->AngularVelocity = Settings->AngularVelocity;
-            }
-        });
+bool MPhysics2D::WantsBody(MEntity Entity)
+{
+    return Entity.IsValid() && Entity.IsActive() && Entity.Has<FTransformComponent>() && (Entity.Has<FBody2DComponent>() || Entity.Has<FCollider2DComponent>());
+}
 
-    // The bodies whose entity is gone, is switched off, or no longer has a body or a collider
-    TArray<FBody> Kept;
-    BodyIndices.Clear();
-    for (FBody& Body : Bodies)
+void MPhysics2D::TakeEntity(MEntity Entity)
+{
+    // An entity that is gone, switched off, or no longer has a body or a collider, loses its body; so does a gone entity whose number a new one took
+    const int32* Index = BodyIndices.Find(Entity.GetNumber());
+    if (Index != nullptr && (Bodies[*Index].Entity != Entity || !WantsBody(Entity)))
     {
-        if (!Body.bWanted)
-        {
-            DestroyBody(Body);
-            continue;
-        }
-        BodyIndices.Add(Body.Entity.GetNumber(), Kept.Num());
-        Kept.Add(MoveTemp(Body));
+        RemoveBody(*Index);
+        ++TakenCount;
+        Index = nullptr;
     }
-    Bodies = MoveTemp(Kept);
+    if (!WantsBody(Entity))
+    {
+        return;
+    }
+    ++TakenCount;
+    const FBody2DComponent* const Settings = Entity.Find<FBody2DComponent>();
+    const FCollider2DComponent* const Collider = Entity.Find<FCollider2DComponent>();
+    const FTransform& Placed = Entity.Get<FTransformComponent>().World;
+
+    // A new entity gets a body; a known one whose settings or collider changed gets it again, where the entity is now
+    FBody* Body = Index != nullptr ? &Bodies[*Index] : nullptr;
+    const bool bSameSettings = Body != nullptr && Body->Settings.IsSet() == (Settings != nullptr) && (Settings == nullptr || HasSameSettings(*Body->Settings, *Settings));
+    const bool bSameCollider = Body != nullptr && Body->Collider.IsSet() == (Collider != nullptr) && (Collider == nullptr || *Body->Collider == *Collider);
+    if (Body != nullptr && (!bSameSettings || !bSameCollider))
+    {
+        DestroyBody(*Body);
+        MakeBody(*Body, Placed);
+    }
+    if (Body == nullptr)
+    {
+        BodyIndices.Add(Entity.GetNumber(), Bodies.Num());
+        FBody Made;
+        Made.Entity = Entity;
+        Bodies.Add(MoveTemp(Made));
+        Body = &Bodies.Last();
+        MakeBody(*Body, Placed);
+    }
+
+    // What gameplay changed since the last step: a transform moves the body at once, a velocity steers it
+    const b2BodyId Id = b2LoadBodyId(Body->BodyId);
+    if (Placed.Location != Body->Transform.Location || Placed.Rotation != Body->Transform.Rotation)
+    {
+        b2Body_SetTransform(Id, FBox2D::GetPosition(Plane, Placed), FBox2D::GetRotation(Plane, Placed));
+        Body->Transform = Placed;
+    }
+    if (Settings != nullptr && Settings->Velocity != Body->Velocity)
+    {
+        b2Body_SetLinearVelocity(Id, FBox2D::ToMeters(Settings->Velocity));
+        Body->Velocity = Settings->Velocity;
+    }
+    if (Settings != nullptr && Settings->AngularVelocity != Body->AngularVelocity)
+    {
+        b2Body_SetAngularVelocity(Id, FMath::DegreesToRadians(Settings->AngularVelocity));
+        Body->AngularVelocity = Settings->AngularVelocity;
+    }
+}
+
+void MPhysics2D::RemoveBody(int32 Index)
+{
+    DestroyBody(Bodies[Index]);
+    BodyIndices.Remove(Bodies[Index].Entity.GetNumber());
+    Bodies.RemoveAtSwap(Index);
+    if (Index < Bodies.Num())
+    {
+        BodyIndices.Add(Bodies[Index].Entity.GetNumber(), Index);
+    }
 }
 
 void MPhysics2D::MakeBody(FBody& Body, const FTransform& WorldTransform)
@@ -303,6 +327,8 @@ void MPhysics2D::DestroyBody(const FBody& Body)
 
 void MPhysics2D::WriteToEntities()
 {
+    ENGINE_TRACE_SCOPE("Physics2D.Write");
+
     // Static bodies stay where gameplay puts them; the others write where the step took them
     for (FBody& Body : Bodies)
     {

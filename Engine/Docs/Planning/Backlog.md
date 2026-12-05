@@ -36,6 +36,7 @@
 | Component lists come from compiler type names, filtered by substrings | `MWorld::GetComponentNames` | mark internal components in the registry |
 | EnTT is in a public header | `World/MWorld.h` | keep the storage behind a private implementation |
 | Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData`, `FBox3D::ToUserData` | a map from body to entity |
+| A 2D body is destroyed and made again on any change to its Body 2D settings or its Collider 2D, and when its entity is switched off, so it wakes and loses its touches | `MPhysics2D::TakeEntity` | changes in place, as in 3D (R.40) |
 | Height maps are read, and height fields built, on the game thread in the step whose collider first needs them: 19 ms of Outpost's 22–26 ms first step | `MPhysics3D::FindHeightMap`, `MakeShape` | height fields built on the workers beside the meshes, or saved built (R.31) |
 | A collider spawned after the scene loads makes its step wait while its mesh is read and its collision made | `MPhysics3D::PrepareCollisions` | the wait per scene instance, once scenes stream in |
 | The physics holds the CPU copy of each mesh a collider uses, so it notices a new copy after a reload | `MPhysics3D::FAssetCollision::Mesh` | a reload signal from the loader |
@@ -191,7 +192,6 @@
 | lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |
 | Debug shapes that a game adds in its `OnFixedUpdate` without a lifetime never show: the world's step that follows clears them before the frame is drawn, so Outpost's `show outpost.route` draws nothing | `MApplication::Run`, `MDebugDraw::OnFixedUpdate` | clear the shapes of the last step before the game's step, not inside the world's |
 | A change list cannot be stopped: it lives as long as its world, and every component change loops over all lists, so only subsystems start them, once | `MWorld::WatchChanges` | a way to stop a list, once something needs a short-lived one |
-| Physics 2D still compares every body each step: it does not read change lists yet | `MPhysics2D::TakeFromEntities` | R.24 watches bodies and colliders, and R.21 the meshes |
 | A rock scatter places all its rocks again at every frame of any drag that touches it: a slider, a gizmo drag of the scatter, its ground or a keep-out area (a keep-out area or ground places every scatter again) | `MRockScatter::OnEditUpdate` | placing again only when the drag ends, or a cheaper scatter (R.28) |
 | Behaviors do not run in an editor's world; only registered subsystems do | `MWorld::EditUpdate` | a behavior flag for the editor, when a tool needs one |
 | Units are text next to a number, with no conversion between cm, m and km | `FPropertyInfo::Units` | unit-aware fields |
