@@ -86,7 +86,7 @@ public: // Functions
         {
             return;
         }
-        FVector& Location = GetEntity().Get<FTransformComponent>().Local.Location;
+        FVector& Location = GetEntity().Edit<FTransformComponent>().Local.Location;
         const FScenePlane Plane = FScenePlane::Of(GetWorld());
         const FVector2 Step = Input->GetAxis2D(MoveAction) * (Speed * FixedDeltaTime);
         Location = Plane.FromPlane(Plane.ToPlane(Location) + Step, Plane.GetDepth(Location));

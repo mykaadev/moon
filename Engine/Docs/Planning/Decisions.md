@@ -2,6 +2,12 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | Components are read with `Get`, `Find` and `Each`, which give them `const`, and changed with `Edit` or `FindToEdit`; the world keeps change lists that each system asks for, and recomputes only the world transforms that changed, checked against a full pass in Debug. Moving the origin marks nothing | physics and rendering stop comparing copies of every entity each step |
+| 2026-12-05 | Component changes and change lists are main-thread only | gameplay is single-threaded; workers get snapshots |
+| 2026-12-05 | Lists are saved whole: a list of structs as an array of tables, each element with only what differs from its defaults | the files stay readable and diff well, with no per-element ids |
+| 2026-12-05 | Each module registers its components, debug categories and subsystems in one `RegisterModule` call; a world makes the registered subsystems its entities use, in registration order | a 2D scene pays nothing for 3D physics, and the run order does not depend on load order |
+| 2026-12-05 | Entities that a subsystem or tool generates carry `FGeneratedComponent`: tools never save, select, undo or copy them, and the editor's physics ignores them | procedural content shows in the editor without leaking into scene files |
+| 2026-12-05 | The project names one game-settings data file: one table named by the settings struct; layout data such as the autopilot route lives in the scene | typed settings edited in Project Settings, and layout edited where it is seen |
 | 2026-12-03 | The 3D renderer is our own on Vulkan 1.3+ (volk, VMA), replacing SDL_GPU; SDL3 keeps windows, input and sound | exact GPU timings per pass, bindless, async compute, mesh shaders and ray tracing, which SDL_GPU leaves out |
 | 2026-12-03 | Light in physical units: lux, nits, camera exposure in EV100, auto exposure; SDR output for now | day, night and indoors look right together, and values can be checked against the real world |
 | 2026-12-03 | Clouds are volumes you can fly through and above | the space sample climbs from the ground through the clouds into orbit |

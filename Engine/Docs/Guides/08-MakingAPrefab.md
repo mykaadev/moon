@@ -58,7 +58,7 @@ void MMyGame::OnStart(MApplication& Application)
         FLog::Error(LogMyGame, "{}", Rock.GetError().Message);
         return;
     }
-    Rock->Get<FTransformComponent>().Local.Location = {0.0f, 300.0f, 0.0f};
+    Rock->Edit<FTransformComponent>().Local.Location = {0.0f, 300.0f, 0.0f};
 }
 ```
 

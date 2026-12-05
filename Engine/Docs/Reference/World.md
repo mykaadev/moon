@@ -67,7 +67,7 @@ An event binding goes on its own when its behavior is removed, and a switched-of
 
 ## Reading and changing components
 
-`Get` and `Find` read; `Edit` changes. The world hears every `Edit`, `Add`, `FindOrAdd`, `Remove` and `Destroy`, so a system that keeps its own copy of some components, such as the physics or the renderer, asks for only what changed instead of comparing every entity:
+`Get` and `Find` read, and give `const` components; `Edit` and `FindToEdit` change, and so do `Each` loops through `Entity.Edit`. The world hears every `Edit`, `Add`, `FindOrAdd`, `Remove` and `Destroy`, so a system that keeps its own copy of some components, such as the physics or the renderer, asks for only what changed instead of comparing every entity:
 
 ```cpp
 const int32 Meshes = World.WatchChanges<FTransformComponent, FStaticMeshComponent>();   // once
@@ -76,7 +76,7 @@ for (const MEntity Entity : World.TakeChanges(Meshes)) { ... }                  
 
 A list starts with every entity that has one of the types, then holds each entity that changed since the last `TakeChanges`, once, in the order it first changed. A listed entity may be destroyed by now, or have lost the component. Switching an entity off or moving it under another lists it and everything under it. A tool that wrote components as text calls `Entity.MarkChanged()`. Components change on the main thread only.
 
-World transforms follow: after the `PostPhysics` group, the world recomputes only the transforms that changed, with everything under them. A system that needs them earlier calls `World.UpdateWorldTransforms()`.
+World transforms follow: after the `PostPhysics` group, the world recomputes only the transforms that changed, with everything under them, and the next step restarts the blending of only what moved. A system that needs them earlier calls `World.UpdateWorldTransforms()`. Debug builds check each update against a full one and stop on an entity that moved without telling the world. Moving the world's origin lists nothing: each system shifts its own copies when told.
 
 ## A subsystem
 

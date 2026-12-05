@@ -51,7 +51,7 @@ Driving should feel like the Moon: the rover is heavy but light on its feet. It 
 | Hangar bay | 11 × 9.5 m, inside the hangar from its back wall |
 | Autopilot | 85 % throttle on straights; within 12 m of a corner sharper than 60° it brakes to 150 cm/s, as a faster rover slides wide |
 
-The rover's and the camera's numbers are on their behaviors in the prefabs; the setup's numbers are on the Outpost Game settings, and the crates' on the Crate Stack prefab.
+The rover's and the camera's numbers are on their behaviors in the prefabs; the setup's numbers are in the game settings (`Content/Settings/Outpost.toml`), and the crates' on the Crate Stack prefab.
 
 ## Out of scope
 

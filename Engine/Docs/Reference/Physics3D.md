@@ -35,7 +35,7 @@ void MRoverController::OnFixedUpdate(float FixedDeltaTime)
 {
     for (const MEntity Wheel : Wheels)
     {
-        FWheel3DComponent& Settings = Wheel.Get<FWheel3DComponent>();
+        FWheel3DComponent& Settings = Wheel.Edit<FWheel3DComponent>();
         Settings.MotorSpeed = Throttle * 360.0f;    // degrees per second, positive rolls forward
         Settings.SteeringAngle = Turn * 30.0f;      // degrees, positive turns right; only with bSteering
     }
