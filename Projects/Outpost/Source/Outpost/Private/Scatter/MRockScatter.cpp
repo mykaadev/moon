@@ -36,7 +36,8 @@ void MRockScatter::OnFixedUpdate(MWorld& World, float)
         return;
     }
     bScattered = true;
-    ScatterAll(World, GatherSources(World));
+    const TArray<MEntity> Sources = GatherSources(World);
+    ScatterAll(World, Sources);
 }
 
 void MRockScatter::OnEditUpdate(MWorld& World, float)

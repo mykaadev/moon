@@ -84,11 +84,11 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 
 | # | Feature | Wave | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| R.1 | Change tracking in the world: changed components are known, so physics and rendering stop comparing copies every step | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.2 | Reflection: lists of structs, edit conditions, units; a warning when a scene file names a field that does not exist | 1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| R.3 | Typed game settings in an asset that the project names | 1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| R.4 | Modules register their own components, debug categories and subsystems; a scene runs only the subsystems it uses | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| R.5 | Procedural components run in the edit world, so a scatter shows in the editor | 1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.1 | Change tracking in the world: changed components are known, so physics and rendering stop comparing copies every step | 1 | ⬜ | ➖ | ➖ | ✅ | ✅ |
+| R.2 | Reflection: lists of structs, edit conditions, units; a warning when a scene file names a field that does not exist | 1 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| R.3 | Typed game settings in an asset that the project names | 1 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| R.4 | Modules register their own components, debug categories and subsystems; a scene runs only the subsystems it uses | 1 | ✅ | ➖ | ✅ | ✅ | ✅ |
+| R.5 | Procedural components run in the edit world, so a scatter shows in the editor | 1 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | R.6 | Assets below the renderer: glTF and images read without the Engine module; mesh data kept once on the CPU with a bounding volume tree; loaded on workers, shared and counted | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.7 | glTF import, fuller: node tree with names and sockets, tangents, correct normals under scale, sections merged by material, collision and LOD nodes, an import report in the asset browser | 1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.8 | Textures: mipmaps, sRGB formats, anisotropic filtering, block compression, 16-bit images, large images | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |

@@ -685,6 +685,9 @@ void MWorld::EditUpdate(float DeltaTime)
     ENGINE_CHECKF(Kind == EWorldKind::Edit, "MWorld::EditUpdate runs only an Edit world; a game's world takes steps.");
     bStepping = true;
     StartNewSubsystems();
+
+    // Subsystems see the world transforms of what tools changed since the last update
+    UpdateWorldTransforms();
     for (const ETickGroup Group : {ETickGroup::PrePhysics, ETickGroup::Physics, ETickGroup::PostPhysics, ETickGroup::Late})
     {
         for (const int32 Index : GetRunOrder(Group))

@@ -114,7 +114,7 @@ public: // Functions
     /** Takes one frame of real time, in the same order, without moving the previous transforms. The application calls it */
     void Update(float DeltaTime);
 
-    /** Runs a frame of an Edit world between edits: new subsystems start, then each runs its OnEditUpdate in group order, then the world transforms that changed are computed. Behaviors do not run. An editor calls it while it does not play */
+    /** Runs a frame of an Edit world between edits: new subsystems start, the world transforms that tools changed are computed, each subsystem runs its OnEditUpdate in group order, then the world transforms of what they made are computed. Behaviors do not run. An editor calls it while it does not play */
     void EditUpdate(float DeltaTime);
 
     /** The active camera with the highest priority, or an invalid handle */

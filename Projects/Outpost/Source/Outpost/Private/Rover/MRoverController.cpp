@@ -131,7 +131,7 @@ void MRoverController::ResetUpright()
     Transform.Local.Rotation = Heading.ToQuat();
     Transform.Local.Location += FVector::Up() * ResetLift;
     Transform.bTeleport = true;
-    if (FBody3DComponent* const Body = GetEntity().Find<FBody3DComponent>())
+    if (FBody3DComponent* const Body = GetEntity().FindToEdit<FBody3DComponent>())
     {
         Body->Velocity = FVector::Zero();
         Body->AngularVelocity = FVector::Zero();
@@ -141,7 +141,7 @@ void MRoverController::ResetUpright()
         FTransformComponent& WheelTransform = Wheel.Entity.Edit<FTransformComponent>();
         WheelTransform.Local = Wheel.Rest;
         WheelTransform.bTeleport = true;
-        if (FBody3DComponent* const Body = Wheel.Entity.Find<FBody3DComponent>())
+        if (FBody3DComponent* const Body = Wheel.Entity.FindToEdit<FBody3DComponent>())
         {
             Body->Velocity = FVector::Zero();
             Body->AngularVelocity = FVector::Zero();
