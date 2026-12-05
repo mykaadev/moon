@@ -227,7 +227,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     FPhysics2DDebug::AddCategories(Debug);
     FPhysics3DDebug::AddCategories(Debug);
-    FRenderViews::AddCategories(Debug);
+    FRenderViews::AddViews(Debug);
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
     RegisterEngineComponents(Application->ComponentTypes);
@@ -380,8 +380,8 @@ TResult<void> MApplication::InitializeSettings()
 #if !ENGINE_BUILD_SHIPPING
     Console.RegisterCommand({
         .Name = "show",
-        .Arguments = "[category | all | none]",
-        .Description = "Switch a kind of debug drawing on or off, such as colliders or contacts; alone, list them",
+        .Arguments = "[category | mode | all | none]",
+        .Description = "Switch a kind of debug drawing on or off, such as colliders or contacts, or choose a view mode, such as unlit; alone, list them",
         .Run = [this](MConsole& Target, TArrayView<const FString> Arguments)
         {
             MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
@@ -391,23 +391,37 @@ TResult<void> MApplication::InitializeSettings()
             }
             if (Arguments.IsEmpty())
             {
+                const FString Mode = Debug->GetMode();
                 for (const FDebugCategory& Category : Debug->GetCategories())
                 {
-                    Target.Print(FString::Format("{} {} ({}, {})", Debug->IsShown(Category.Name) ? "on " : "off", Category.Name, Category.Label, Category.Group));
+                    const bool bOn = Category.bMode ? Category.Name.Equals(Mode, ECaseSensitivity::Insensitive) : Debug->IsShown(Category.Name);
+                    Target.Print(FString::Format("{} {} ({}, {}){}", bOn ? "on " : "off", Category.Name, Category.Label, Category.Group, Category.bMode ? " [mode]" : ""));
                 }
                 return;
             }
+
+            // A mode is chosen, never switched off: choosing another, or lit, leaves it. All and none leave the mode as it is
             const FString& Name = Arguments[0];
+            const FDebugCategory* const Found = Debug->FindCategory(Name);
             if (Name.Equals("all", ECaseSensitivity::Insensitive) || Name.Equals("none", ECaseSensitivity::Insensitive))
             {
                 for (const FDebugCategory& Category : Debug->GetCategories())
                 {
-                    Debug->SetShown(Category.Name, Name.Equals("all", ECaseSensitivity::Insensitive));
+                    if (!Category.bMode)
+                    {
+                        Debug->SetShown(Category.Name, Name.Equals("all", ECaseSensitivity::Insensitive));
+                    }
                 }
             }
-            else if (Debug->FindCategory(Name) == nullptr)
+            else if (Found == nullptr)
             {
                 Target.Print(FString::Format("No debug drawing is named '{}'. 'show' lists them.", Name), EConsoleTone::Error);
+                return;
+            }
+            else if (Found->bMode)
+            {
+                Debug->SetShown(Name, true);
+                Target.Print(FString::Format("View mode = {}", Debug->GetMode()), EConsoleTone::Success);
                 return;
             }
             else
@@ -659,7 +673,9 @@ int32 MApplication::Run(MApplicationClient& Client)
                 const FVector2 GameSize = SUI::GetCentralSize();
                 Renderer->SetViewport({GamePosition.X * PixelScale.x, GamePosition.Y * PixelScale.y}, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y});
                 // The world's frame as plain data, then drawing reads only that
-                const FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Session.GetSubsystem<MDebugDraw>());
+                const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
+                FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Debug);
+                FRenderViews::ApplyViews(Debug != nullptr ? Debug->GetMode() : FString(MDebugDraw::DefaultMode), Frame.Scene);
                 ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
                 WorldRenderer->ApplyCamera(Frame, *Renderer);
                 WorldRenderer->DrawMeshes(Frame, *Renderer);
@@ -671,7 +687,7 @@ int32 MApplication::Run(MApplicationClient& Client)
                 Renderer->ResetViewport();
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
                 MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, Frame.Plane, Camera, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
-                DrawLightTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
+                DrawViewTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
                 Client.OnDrawUI(Painter);
             }
             else
@@ -796,7 +812,7 @@ void MApplication::CaptureLastFrame()
     RequestExit(1);
 }
 
-void MApplication::DrawLightTools(const SUIPainter& Painter, FVector2 Position, FVector2 PixelScale)
+void MApplication::DrawViewTools(const SUIPainter& Painter, FVector2 Position, FVector2 PixelScale)
 {
 #if !ENGINE_BUILD_SHIPPING
     const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
@@ -805,9 +821,9 @@ void MApplication::DrawLightTools(const SUIPainter& Painter, FVector2 Position, 
         return;
     }
     const FUIFont Font = UIContext->GetToolFont(EUIFont::MonoSmall);
-    if (Debug->IsShown(FRenderViews::ExposureCategory))
+    if (const FDebugCategory* const Mode = Debug->FindCategory(Debug->GetMode()))
     {
-        SViewOverlay::DrawLegend(Painter, Font);
+        SViewOverlay::DrawLegend(Painter, Font, *Mode);
     }
 
     // The probe reads the pixel under the mouse; its reading comes back a frame or two later

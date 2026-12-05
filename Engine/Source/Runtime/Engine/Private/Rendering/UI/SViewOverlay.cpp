@@ -1,5 +1,6 @@
 #include "Rendering/UI/SViewOverlay.h"
 
+#include "Debug/DebugTypes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "UI/Widgets/SUIPainter.h"
 
@@ -10,28 +11,36 @@ static constexpr FVector2 SwatchSize{30.0f, 14.0f};
 // The space around the legend and the probe's reading, in points
 static constexpr float Padding = 6.0f;
 
-void SViewOverlay::DrawLegend(const SUIPainter& Painter, FUIFont Font)
+void SViewOverlay::DrawLegend(const SUIPainter& Painter, FUIFont Font, const FDebugCategory& Mode)
 {
-    const int32 Count = FRenderViews::HighestStop - FRenderViews::LowestStop + 3;
-    const FStringView Title = "Stops from middle gray";
+    const int32 Count = Mode.Legend.Num();
+    if (Count == 0)
+    {
+        return;
+    }
+
+    // Every swatch as wide as the widest label, so the labels never overlap
+    float Width = SwatchSize.X;
+    for (const FDebugLegendEntry& Entry : Mode.Legend)
+    {
+        Width = FMath::Max(Width, SUIPainter::MeasureText(Font, LegendFontSize, Entry.Label).X + Padding);
+    }
+    const FStringView Title = Mode.Label;
     const FVector2 TitleSize = SUIPainter::MeasureText(Font, LegendFontSize, Title);
-    const FVector2 BoxSize{SwatchSize.X * static_cast<float>(Count) + Padding * 2.0f, TitleSize.Y + SwatchSize.Y + TitleSize.Y + Padding * 4.0f};
+    const float SwatchesWidth = Width * static_cast<float>(Count);
+    const FVector2 BoxSize{FMath::Max(SwatchesWidth, TitleSize.X) + Padding * 2.0f, TitleSize.Y + SwatchSize.Y + TitleSize.Y + Padding * 4.0f};
     const FVector2 BoxPosition{(Painter.GetSize().X - BoxSize.X) * 0.5f, Painter.GetSize().Y - BoxSize.Y - Padding};
     Painter.FillRect(BoxPosition, BoxSize, FColor::Black().WithAlpha(190));
     Painter.Text(Font, LegendFontSize, {BoxPosition.X + (BoxSize.X - TitleSize.X) * 0.5f, BoxPosition.Y + Padding}, Title, FColor::White());
     const float SwatchTop = BoxPosition.Y + Padding * 2.0f + TitleSize.Y;
+    const float SwatchLeft = BoxPosition.X + (BoxSize.X - SwatchesWidth) * 0.5f;
     for (int32 Index = 0; Index < Count; ++Index)
     {
-        const int32 Stop = FRenderViews::LowestStop - 1 + Index;
-        const FVector2 Swatch{BoxPosition.X + Padding + SwatchSize.X * static_cast<float>(Index), SwatchTop};
-        Painter.FillRect(Swatch, SwatchSize, FRenderViews::GetFalseColor(Stop));
-
-        // The ends stand for everything past them
-        const FString Label = Stop < FRenderViews::LowestStop ? FString("<") : Stop > FRenderViews::HighestStop ? FString(">")
-            : Stop == 0                                                                                       ? FString("0")
-                                                                                                              : FString::Format("{:+d}", Stop);
-        const FVector2 LabelSize = SUIPainter::MeasureText(Font, LegendFontSize, Label);
-        Painter.Text(Font, LegendFontSize, {Swatch.X + (SwatchSize.X - LabelSize.X) * 0.5f, SwatchTop + SwatchSize.Y + Padding}, Label, FColor::White());
+        const FDebugLegendEntry& Entry = Mode.Legend[Index];
+        const FVector2 Swatch{SwatchLeft + Width * static_cast<float>(Index), SwatchTop};
+        Painter.FillRect(Swatch, {Width, SwatchSize.Y}, Entry.Color);
+        const FVector2 LabelSize = SUIPainter::MeasureText(Font, LegendFontSize, Entry.Label);
+        Painter.Text(Font, LegendFontSize, {Swatch.X + (Width - LabelSize.X) * 0.5f, SwatchTop + SwatchSize.Y + Padding}, Entry.Label, FColor::White());
     }
 }
 

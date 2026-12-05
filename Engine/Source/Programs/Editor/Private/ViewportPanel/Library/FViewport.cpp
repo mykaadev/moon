@@ -1253,7 +1253,7 @@ TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& E
                 Group = Category.Group;
                 Items.Add(FMenus::Header(Group));
             }
-            FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), Debug->IsShown(Category.Name), true, Category.Name);
+            FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), Category.bMode ? Category.Name.Equals(Debug->GetMode(), ECaseSensitivity::Insensitive) : Debug->IsShown(Category.Name), true, Category.Name);
             Item.Tooltip = FString::Format("show {}", Category.Name);
             Items.Add(MoveTemp(Item));
         }
@@ -1419,7 +1419,9 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
     case EViewportAction::ToggleDebug:
         if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
         {
-            Debug->SetShown(Item.Value, !Debug->IsShown(Item.Value));
+            // A mode is chosen, never switched off
+            const FDebugCategory* const Category = Debug->FindCategory(Item.Value);
+            Debug->SetShown(Item.Value, (Category != nullptr && Category->bMode) || !Debug->IsShown(Item.Value));
             Editor.GetApplication().SetUserSetting("debug.Show", Debug->GetShownList());
         }
         break;

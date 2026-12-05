@@ -179,8 +179,8 @@ private:
     /** Saves the frame being drawn as the screenshot, and compares it with the golden-image test's picture; a mismatch makes the run fail */
     void CaptureLastFrame();
 
-    /** Draws the light tools that are shown over the game: the false-color legend, and the brightness under the mouse. Position is the game's top-left corner and PixelScale its pixels per point */
-    void DrawLightTools(const class SUIPainter& Painter, FVector2 Position, FVector2 PixelScale);
+    /** Draws the view tools that are shown over the game: the legend of the view mode, and the brightness under the mouse. Position is the game's top-left corner and PixelScale its pixels per point */
+    void DrawViewTools(const class SUIPainter& Painter, FVector2 Position, FVector2 PixelScale);
 
     /** Creates the ImGui context, the UI layer, and the ImGui platform and renderer backends */
     TResult<void> InitializeImGui();

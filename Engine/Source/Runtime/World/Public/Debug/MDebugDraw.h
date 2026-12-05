@@ -34,13 +34,16 @@ public: // Functions
     /** True when the category Name is on */
     [[nodiscard]] bool IsShown(FStringView Name) const;
 
-    /** Switches the category Name on or off; a name that no category has yet is kept, for a category that comes later */
+    /** Switches the category Name on or off; switching a mode on switches the other modes off. A name that no category has yet is kept, for a category that comes later */
     void SetShown(FStringView Name, bool bShown);
 
-    /** The names of the categories that are on, joined by commas, sorted */
+    /** The name of the mode that is on, or DefaultMode when none is */
+    [[nodiscard]] FString GetMode() const;
+
+    /** The names of the categories that are on, apart from the mode, joined by commas, sorted */
     [[nodiscard]] FString GetShownList() const;
 
-    /** Switches on exactly the categories that List names, separated by commas */
+    /** Switches on exactly the categories that List names, separated by commas; the mode stays as it is, and modes in List are left out */
     void SetShownList(FStringView List);
 
     /** A line from From to To, when Category is on, for Seconds of game time or until the next step */
@@ -65,7 +68,14 @@ private:
     /** Keeps Shape, in Category's color, when Category is on */
     void Add(FStringView Category, FDebugShape Shape);
 
-private: // Variables
+    /** True when Name is a mode's category */
+    [[nodiscard]] bool IsMode(FStringView Name) const;
+
+public: // Variables
+    /** The mode that draws the view as it normally looks, which GetMode gives while no mode is on */
+    static constexpr FStringView DefaultMode = "lit";
+
+private:
     /** Every category */
     TArray<FDebugCategory> Categories;
 

@@ -153,10 +153,10 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
             const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
             MWorldRenderer::DrawDebugTexts(Debug->GetShapes(), FScenePlane::Of(Editor.GetShownWorld()), Data.PlayCamera, Data.PictureSize, Painter, Font);
 
-            // The light tools: the false-color legend, and the brightness under the mouse, which the next picture reads
-            if (Debug->IsShown(FRenderViews::ExposureCategory))
+            // The view tools: the view mode's legend, and the brightness under the mouse, which the next picture reads
+            if (const FDebugCategory* const Mode = Debug->FindCategory(Debug->GetMode()))
             {
-                SViewOverlay::DrawLegend(Painter, Font);
+                SViewOverlay::DrawLegend(Painter, Font, *Mode);
             }
             const FVector2 Mouse = Canvas.GetMousePosition();
             const bool bProbing = Debug->IsShown(FRenderViews::ProbeCategory) && Canvas.IsHovered();
@@ -732,7 +732,9 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         const float Alpha = Editor.IsPaused() ? 1.0f : Application.GetFixedStepAlpha();
         Renderer.Clear(Renderer.GetClearColor());
         Renderer.SetCamera(FCameraView());
-        const FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Application.GetSession().GetSubsystem<MDebugDraw>());
+        const MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>();
+        FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Debug);
+        FRenderViews::ApplyViews(Debug != nullptr ? Debug->GetMode() : FString(MDebugDraw::DefaultMode), Frame.Scene);
         Data.DrawnSprites = Frame.Sprites.Num();
         WorldRenderer->ApplyCamera(Frame, Renderer);
         WorldRenderer->DrawMeshes(Frame, Renderer);

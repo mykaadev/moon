@@ -20,10 +20,45 @@ static constexpr uint32 FalseColors[] = {
     0xFFFFFF, // clipped to white
 };
 
-void FRenderViews::AddCategories(MDebugDraw& Debug)
+// The menu group of the modes
+static constexpr FStringView ModeGroup = "View Mode";
+
+const FRenderViews::FModeView FRenderViews::Modes[] = {
+    {.Name = MDebugDraw::DefaultMode, .Label = "Lit", .ViewMode = ESceneViewMode::Lit},
+    {.Name = "exposure", .Label = "Exposure False Color", .ViewMode = ESceneViewMode::ExposureFalseColor},
+};
+
+void FRenderViews::AddViews(MDebugDraw& Debug)
 {
-    Debug.AddCategory({.Name = FString(ExposureCategory), .Label = "Exposure False Color", .Group = "Light", .Color = FColor::FromHex(0x4CB848)});
+    for (const FModeView& Mode : Modes)
+    {
+        FDebugCategory Category{.Name = FString(Mode.Name), .Label = FString(Mode.Label), .Group = FString(ModeGroup), .bMode = true};
+        if (Mode.ViewMode == ESceneViewMode::ExposureFalseColor)
+        {
+            // A swatch per whole stop; the ends stand for everything past them
+            for (int32 Stop = LowestStop - 1; Stop <= HighestStop + 1; ++Stop)
+            {
+                const FString Label = Stop < LowestStop ? FString("<") : Stop > HighestStop ? FString(">")
+                    : Stop == 0                                                             ? FString("0")
+                                                                                            : FString::Format("{:+d}", Stop);
+                Category.Legend.Add({.Color = GetFalseColor(Stop), .Label = Label});
+            }
+        }
+        Debug.AddCategory(Category);
+    }
     Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
+}
+
+void FRenderViews::ApplyViews(FStringView Mode, FSceneView& View)
+{
+    View.ViewMode = ESceneViewMode::Lit;
+    for (const FModeView& Known : Modes)
+    {
+        if (Known.Name.Equals(Mode, ECaseSensitivity::Insensitive))
+        {
+            View.ViewMode = Known.ViewMode;
+        }
+    }
 }
 
 FColor FRenderViews::GetFalseColor(int32 Stop)
