@@ -2,6 +2,9 @@
 
 #include <doctest/doctest.h>
 
+#include <chrono>
+#include <thread>
+
 TEST_CASE("A job system runs every item once, with workers or without")
 {
     for (const int32 Workers : {0, 3})
@@ -44,4 +47,37 @@ TEST_CASE("A started job runs while the starter works, and its worker indices st
     CHECK(Sum.Load() == 4950);
     CHECK(BadIndex.Load() == 0);
     CHECK(MJobSystem::GetCurrentWorkerIndex() == 0);
+}
+
+TEST_CASE("Waiting on its own job runs no other job on the waiting thread")
+{
+    // The only worker takes the own job, which lasts a while; a foreign job queues behind it
+    MJobSystem Jobs(1);
+    TAtomic<int32> Started;
+    const FJobHandle Own = Jobs.Start(1, 1, [&Started](int32, int32, int32)
+    {
+        Started.Store(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    });
+    while (Started.Load() == 0)
+    {
+        std::this_thread::yield();
+    }
+    TAtomic<int32> ForeignThread;
+    ForeignThread.Store(-1);
+    const FJobHandle Foreign = Jobs.Start(1, 1, [&ForeignThread](int32, int32, int32 WorkerIndex)
+    {
+        ForeignThread.Store(WorkerIndex);
+    });
+
+    Jobs.WaitOwn(Own);
+    CHECK(MJobSystem::IsDone(Own));
+    CHECK(ForeignThread.Load() != 0);
+
+    // The worker runs the foreign job once it is free
+    while (!MJobSystem::IsDone(Foreign))
+    {
+        std::this_thread::yield();
+    }
+    CHECK(ForeignThread.Load() == 1);
 }

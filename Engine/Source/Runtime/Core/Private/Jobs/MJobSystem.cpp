@@ -185,6 +185,40 @@ void MJobSystem::Wait(const FJobHandle& Job)
     }
 }
 
+void MJobSystem::WaitOwn(const FJobHandle& Job)
+{
+    if (!Job.IsValid())
+    {
+        return;
+    }
+
+    // Take the job's own batches; once workers hold the rest, yield until they finish
+    while (Job.State->Remaining.Load() > 0)
+    {
+        FJobBatch Batch;
+        {
+            const std::scoped_lock Lock(Queue->Mutex);
+            for (auto It = Queue->Batches.begin(); It != Queue->Batches.end(); ++It)
+            {
+                if (It->State == Job.State)
+                {
+                    Batch = MoveTemp(*It);
+                    Queue->Batches.erase(It);
+                    break;
+                }
+            }
+        }
+        if (Batch.State.IsValid())
+        {
+            RunBatch(Batch);
+        }
+        else
+        {
+            std::this_thread::yield();
+        }
+    }
+}
+
 bool MJobSystem::IsDone(const FJobHandle& Job)
 {
     return !Job.IsValid() || Job.State->Remaining.Load() == 0;

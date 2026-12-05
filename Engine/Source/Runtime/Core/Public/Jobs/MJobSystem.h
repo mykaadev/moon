@@ -37,6 +37,9 @@ public: // Functions
     /** Returns once the job is done, running its batches and others meanwhile */
     void Wait(const FJobHandle& Job);
 
+    /** Returns once the job is done, running only its own batches meanwhile, so the caller never runs unrelated work */
+    void WaitOwn(const FJobHandle& Job);
+
     /** True when Job's work is all done; true for an empty handle */
     [[nodiscard]] static bool IsDone(const FJobHandle& Job);
 
