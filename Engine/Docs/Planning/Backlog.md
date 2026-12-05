@@ -4,6 +4,7 @@
 
 | Item | Why it waits | Needs |
 | --- | --- | --- |
+| Compile-cache sharing between worktrees lives in the machine's ccache settings (base folder above the repo, no folder in the hash, 30 GB), not in the repo | set by hand on 2026-12-05 when fresh worktrees were rebuilding everything (13% cache hits) | the same settings passed from EngineSettings.cmake to the cache through its launcher, so every machine and CI gets them |
 | Test runner panel: suites, smoke runs, screenshot compare | `Build.sh --test` covers it for now | a result format, the panel, screenshot compare |
 | Splash screen while a project loads (approved board) | the Launcher works without it | a borderless window before the main one; loading steps reported as they run |
 | Project screenshots as Launcher thumbnails | no project saves one yet | a game saves a screenshot on quit |
