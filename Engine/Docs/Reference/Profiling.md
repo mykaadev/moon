@@ -81,4 +81,4 @@ Start from a red bar. In Details, the budget bar shows which zones filled the fr
 
 ## Next
 
-[Guide 10](../Guides/10-TestingAndProfiling.md) times a piece of game code and finds a hitch.
+[Guide 10](../Guides/10-TestingAndProfiling.md) times a piece of game code and finds a hitch. [Performance](Performance.md) lists every technique the engine uses to run fast, and its catch.
