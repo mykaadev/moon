@@ -1,6 +1,5 @@
 #include "Assets/MAssetLoader.h"
 
-#include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "Images/Library/FImageFile.h"
 #include "Jobs/MJobSystem.h"
@@ -9,17 +8,26 @@
 
 static constexpr FLogCategory LogAssetLoader{"Assets"};
 
-// What a mesh's read hands back: the data and its warnings, or why it failed. Only the job writes it, and only before it is done
+// What a mesh's read hands back, or why it failed. Only the job writes it, and only before it is done
 struct FMeshRead final
 {
-    /** The data, once the read succeeded */
+    /** The data, once a read of it succeeded */
     TOptional<FMeshData> Data;
 
-    /** What the read left out or could not do well */
-    TArray<FString> Warnings;
+    /** The images, once a read of them succeeded */
+    TOptional<TArray<FImage>> Images;
+
+    /** The images that cannot be decoded, and why */
+    TArray<FString> ImageWarnings;
 
     /** Why it failed, when it did */
     FString Error;
+
+    /** True when it reads the data */
+    bool bData = false;
+
+    /** True when it decodes the images */
+    bool bImages = false;
 };
 
 MAssetLoader::MAssetLoader(const MAssetRegistry& InRegistry, MJobSystem* InJobs)
@@ -27,25 +35,21 @@ MAssetLoader::MAssetLoader(const MAssetRegistry& InRegistry, MJobSystem* InJobs)
 {
 }
 
-MAssetLoader::~MAssetLoader()
+void MAssetLoader::RequestMeshData(FAssetId Id, bool bWithImages)
 {
-    // A running read writes only into its own result, which it shares, so this only keeps reads from outliving the loader
-    for (const auto& [Id, Entry] : Meshes)
+    FMeshEntry* const Entry = Meshes.Find(Id);
+    if (Entry == nullptr)
     {
-        if (Jobs != nullptr)
-        {
-            Jobs->WaitOwn(Entry.Job);
-        }
+        StartRead(Id, Meshes.Add(Id, FMeshEntry()), true, bWithImages);
+        return;
     }
-}
-
-void MAssetLoader::RequestMeshData(FAssetId Id)
-{
-    if (Meshes.Contains(Id))
+    if (!bWithImages || Entry->Images.IsSet() || !Entry->Error.IsEmpty() || (Entry->Read.IsValid() && Entry->Read->bImages))
     {
         return;
     }
-    StartRead(Id, Meshes.Add(Id, FMeshEntry()));
+
+    // A read of the data alone is replaced by one with the images
+    StartRead(Id, *Entry, !Entry->Data.IsValid(), true);
 }
 
 TSharedPtr<const FMeshData> MAssetLoader::FindMeshData(FAssetId Id) const
@@ -54,11 +58,11 @@ TSharedPtr<const FMeshData> MAssetLoader::FindMeshData(FAssetId Id) const
     return Entry != nullptr ? Entry->Data : TSharedPtr<const FMeshData>();
 }
 
-TResult<TSharedPtr<const FMeshData>> MAssetLoader::LoadMeshData(FAssetId Id)
+TResult<TSharedPtr<const FMeshData>> MAssetLoader::LoadMeshData(FAssetId Id, bool bWithImages)
 {
-    RequestMeshData(Id);
+    RequestMeshData(Id, bWithImages);
     FMeshEntry& Entry = *Meshes.Find(Id);
-    if (Entry.Read.IsValid() && !Entry.Data.IsValid())
+    if (Entry.Read.IsValid() && (!Entry.Data.IsValid() || bWithImages))
     {
         if (Jobs != nullptr)
         {
@@ -78,7 +82,7 @@ void MAssetLoader::AddMeshData(FAssetId Id, FMeshData Data)
     FMeshes::Finish(Data);
     FMeshEntry& Entry = Meshes.FindOrAdd(Id);
     Entry.Data = MakeShared<FMeshData>(MoveTemp(Data));
-    Entry.Warnings.Clear();
+    Entry.Images.Reset();
     Entry.Error = FString();
     Entry.Job = {};
     Entry.Read.Reset();
@@ -94,7 +98,7 @@ TResult<TSharedPtr<const FGrayImage>> MAssetLoader::LoadHeightMap(FAssetId Id)
     }
     if (Entry.Error.IsEmpty())
     {
-        const TResult<FString> Path = FindPath(Id, EAssetType::Texture);
+        const TResult<FString> Path = Registry.FindSourcePath(Id, EAssetType::Texture);
         TResult<FGrayImage> Read = Path.IsOk() ? FImageFile::LoadGray(Path.GetValue()) : TResult<FGrayImage>(Path.GetError());
         Entry.Generation = ++LastGeneration;
         if (Read.IsOk())
@@ -115,10 +119,16 @@ void MAssetLoader::AddHeightMap(FAssetId Id, FGrayImage Image)
     Entry.Generation = ++LastGeneration;
 }
 
-TArrayView<const FString> MAssetLoader::GetWarnings(FAssetId Id) const
+TOptional<TArray<FImage>> MAssetLoader::TakeImages(FAssetId Id)
 {
-    const FMeshEntry* const Entry = Meshes.Find(Id);
-    return Entry != nullptr ? TArrayView<const FString>(Entry->Warnings) : TArrayView<const FString>();
+    FMeshEntry* const Entry = Meshes.Find(Id);
+    if (Entry == nullptr || !Entry->Images.IsSet())
+    {
+        return {};
+    }
+    TOptional<TArray<FImage>> Images = MoveTemp(Entry->Images);
+    Entry->Images.Reset();
+    return Images;
 }
 
 uint32 MAssetLoader::GetGeneration(FAssetId Id) const
@@ -134,19 +144,19 @@ uint32 MAssetLoader::GetGeneration(FAssetId Id) const
     return 0;
 }
 
-void MAssetLoader::Reload(FAssetId Id)
+void MAssetLoader::Reload(FAssetId Id, bool bWithImages)
 {
     // A read that still runs is left to finish into its own result, which nothing takes
-    if (FMeshEntry* const Entry = Meshes.Find(Id))
+    if (FMeshEntry* const Mesh = bWithImages ? &Meshes.FindOrAdd(Id) : Meshes.Find(Id))
     {
-        StartRead(Id, *Entry);
+        StartRead(Id, *Mesh, true, bWithImages);
     }
-    if (FHeightMapEntry* const Entry = HeightMaps.Find(Id))
+    if (FHeightMapEntry* const HeightMap = HeightMaps.Find(Id))
     {
         // Read again the next time it is asked for
-        Entry->Image.Reset();
-        Entry->Error = FString();
-        Entry->Generation = ++LastGeneration;
+        HeightMap->Image.Reset();
+        HeightMap->Error = FString();
+        HeightMap->Generation = ++LastGeneration;
     }
 }
 
@@ -155,7 +165,8 @@ void MAssetLoader::ReleaseUnused()
     TArray<FAssetId> Unused;
     for (const auto& [Id, Entry] : Meshes)
     {
-        if (!Entry.Read.IsValid() && Entry.Data.IsValid() && Entry.Data.GetOwnerCount() == 1)
+        // Images that wait to be taken keep their mesh, so it is not read again
+        if (!Entry.Read.IsValid() && !Entry.Images.IsSet() && (!Entry.Data.IsValid() || Entry.Data.GetOwnerCount() == 1))
         {
             Unused.Add(Id);
         }
@@ -167,7 +178,7 @@ void MAssetLoader::ReleaseUnused()
     Unused.Clear();
     for (const auto& [Id, Entry] : HeightMaps)
     {
-        if (Entry.Image.IsValid() && Entry.Image.GetOwnerCount() == 1)
+        if (!Entry.Image.IsValid() || Entry.Image.GetOwnerCount() == 1)
         {
             Unused.Add(Id);
         }
@@ -207,11 +218,13 @@ bool MAssetLoader::IsLoading(FAssetId Id) const
     return Entry != nullptr && Entry->Read.IsValid();
 }
 
-void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry)
+void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bImages)
 {
     TSharedPtr<FMeshRead> Read = MakeShared<FMeshRead>();
+    Read->bData = bData;
+    Read->bImages = bImages;
     Entry.Read = Read;
-    const TResult<FString> Path = FindPath(Id, EAssetType::Mesh);
+    const TResult<FString> Path = Registry.FindSourcePath(Id, EAssetType::Mesh);
     if (Path.IsError())
     {
         Read->Error = Path.GetError().Message;
@@ -223,13 +236,26 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry)
     const FString File = Path.GetValue();
     const auto Work = [Read, File](int32, int32, int32)
     {
-        TResult<FMeshData> Data = FGltfFile::Load(File, Read->Warnings);
-        if (Data.IsError())
+        if (Read->bData)
         {
-            Read->Error = Data.GetError().Message;
-            return;
+            TResult<FMeshData> Data = FGltfFile::Load(File);
+            if (Data.IsError())
+            {
+                Read->Error = Data.GetError().Message;
+                return;
+            }
+            Read->Data = Data.StealValue();
         }
-        Read->Data = Data.StealValue();
+        if (Read->bImages)
+        {
+            TResult<TArray<FImage>> Images = FGltfFile::LoadImages(File, Read->ImageWarnings);
+            if (Images.IsError())
+            {
+                Read->Error = Images.GetError().Message;
+                return;
+            }
+            Read->Images = Images.StealValue();
+        }
     };
     if (Jobs != nullptr)
     {
@@ -245,35 +271,31 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry)
 void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
 {
     const TSharedPtr<FMeshRead> Read = MoveTemp(Entry.Read);
-    Entry.Read.Reset();
     Entry.Job = {};
-    Entry.Generation = ++LastGeneration;
-    if (!Read->Data.IsSet())
+    if (!Read->Error.IsEmpty())
     {
         // A reload that fails keeps the data read before
         Entry.Error = Read->Error;
+        Entry.Generation = ++LastGeneration;
         FLog::Error(LogAssetLoader, "A mesh cannot be read: {}", Entry.Error);
         return;
     }
-    Entry.Data = MakeShared<FMeshData>(MoveTemp(Read->Data.GetValue()));
     Entry.Error = FString();
-    Entry.Warnings = MoveTemp(Read->Warnings);
-    for (const FString& Warning : Entry.Warnings)
+    if (Read->Data.IsSet())
     {
-        FLog::Warning(LogAssetLoader, "The mesh {}: {}", Id, Warning);
+        Entry.Data = MakeShared<FMeshData>(MoveTemp(Read->Data.GetValue()));
+        Entry.Generation = ++LastGeneration;
+        for (const FString& Warning : Entry.Data->Warnings)
+        {
+            FLog::Warning(LogAssetLoader, "The mesh {}: {}", Id, Warning);
+        }
     }
-}
-
-TResult<FString> MAssetLoader::FindPath(FAssetId Id, EAssetType Expected) const
-{
-    const FAssetEntry* const Entry = Registry.Find(Id);
-    if (Entry == nullptr)
+    if (Read->Images.IsSet())
     {
-        return MakeError("No asset has the id {}. Check the id, and that the asset's .meta file is in '{}'.", Id, Registry.GetContentDirectory());
+        Entry.Images = MoveTemp(Read->Images);
+        for (const FString& Warning : Read->ImageWarnings)
+        {
+            FLog::Warning(LogAssetLoader, "The mesh {}: {}", Id, Warning);
+        }
     }
-    if (Entry->Type != Expected)
-    {
-        return MakeError("The asset {} ('{}') is a {}, not a {}.", Id, Entry->SourcePath, FAssetTypes::GetName(Entry->Type), FAssetTypes::GetName(Expected));
-    }
-    return Entry->SourcePath;
 }

@@ -1,5 +1,7 @@
 #include "Images/Library/FImages.h"
 
+#include "Profiling/MTraceScope.h"
+
 #include <cmath>
 
 int32 FImages::GetMipCount(int32 Width, int32 Height)
@@ -14,6 +16,7 @@ int32 FImages::GetMipCount(int32 Width, int32 Height)
 
 void FImages::MakeMips(FImage& Image)
 {
+    ENGINE_TRACE_SCOPE("Images.MakeMips");
     if (Image.Width <= 0 || Image.Height <= 0)
     {
         return;

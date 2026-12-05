@@ -9,7 +9,7 @@
 
 // Loads the assets of the project by id. Each texture, font or sound is loaded once: loading it
 // again returns the same object while anything still holds it. The CPU data of meshes and
-// height maps comes from its loader, which physics and tools share
+// height maps comes from its loader
 //
 //     TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
@@ -64,16 +64,13 @@ public: // Functions
     /** The text of the asset Id's file, read now, after checking that it is of the type Expected, such as a .widget file */
     [[nodiscard]] TResult<FString> LoadText(FAssetId Id, EAssetType Expected) const;
 
-    /** The source file of the asset Id, after checking that the asset exists and is of the type Expected */
-    [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, EAssetType Expected) const;
-
     /** Reads the .input asset Id: its contexts, actions and bindings. Fails when it is missing, is not an .input file, or does not parse */
     [[nodiscard]] TResult<struct FInputActionSet> LoadInputActions(FAssetId Id) const;
 
     /** The index of every asset of the project */
     [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return *Registry; }
 
-    /** Finds the assets added since the start, such as a level that a tool saved: reads the content folder's .meta files again, and forgets the mesh data nothing holds */
+    /** Finds the assets added since the start, such as a level that a tool saved: reads the content folder's .meta files again */
     TResult<void> RescanContent();
 
 private:
@@ -95,22 +92,6 @@ private:
         /** True when the texture is loaded already and takes the new image in place */
         bool bReload = false;
     };
-
-    /** A mesh whose images a worker is decoding, while the loader reads its data */
-    struct FPendingMesh
-    {
-        /** The asset */
-        FAssetId Id;
-
-        /** The decoding job */
-        FJobHandle Job;
-
-        /** The images or the error, written by the job, read once it is done */
-        TSharedPtr<struct FMeshDecode> Result;
-    };
-
-    /** Decodes the images of the mesh Id from its file on a worker */
-    void StartMeshDecode(FAssetId Id, FStringView Path);
 
     /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
@@ -156,8 +137,8 @@ private: // Variables
     /** Loaded meshes, by asset, kept while the manager lives */
     TMap<FAssetId, TSharedPtr<class MStaticMesh>> Meshes;
 
-    /** Meshes being read */
-    TArray<FPendingMesh> PendingMeshes;
+    /** Meshes whose data and images the loader is reading */
+    TArray<FAssetId> PendingMeshes;
 
     /** Meshes that failed to load, so they are not requested again */
     TSet<FAssetId> FailedMeshes;

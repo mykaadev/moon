@@ -28,8 +28,10 @@ struct FMeshData final
     /** The shapes the art gives for collision */
     TArray<FMeshCollision> Collision{};
 
-    /** The box around the corners of the full mesh */
+    /** The lowest corner of the box around the full mesh */
     FVector BoundsMin{};
+
+    /** The highest corner of the box around the full mesh */
     FVector BoundsMax{};
 
     /** The tree of boxes around the triangles of the full mesh, its root first */
@@ -37,4 +39,7 @@ struct FMeshData final
 
     /** The triangles that the tree's leaves hold, by their place among the triangles */
     TArray<int32> BvhTriangles{};
+
+    /** What reading it left out or could not do well, as sentences, each once */
+    TArray<FString> Warnings{};
 };

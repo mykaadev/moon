@@ -1,6 +1,7 @@
 #include "GameUI/MWidgetScreen.h"
 
 #include "Assets/MAssetManager.h"
+#include "Assets/MAssetRegistry.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FPath.h"
 #include "GameUI/Library/FWidgetFile.h"
@@ -29,7 +30,7 @@ MWidgetScreen::MWidgetScreen(MAssetManager& InAssets, MUIContext& InUI, FAssetId
 TResult<void> MWidgetScreen::Reload()
 {
     // The widgets, then the styles they name, then a font for each style
-    const TResult<FString> Path = Assets.FindSourcePath(WidgetId, EAssetType::Widget);
+    const TResult<FString> Path = Assets.GetRegistry().FindSourcePath(WidgetId, EAssetType::Widget);
     const TResult<FString> Text = Assets.LoadText(WidgetId, EAssetType::Widget);
     if (Text.IsError())
     {
@@ -49,7 +50,7 @@ TResult<void> MWidgetScreen::Reload()
         {
             return StyleText.GetError();
         }
-        const TResult<FString> StylePath = Assets.FindSourcePath(Parsed->Styles, EAssetType::Style);
+        const TResult<FString> StylePath = Assets.GetRegistry().FindSourcePath(Parsed->Styles, EAssetType::Style);
         NewStyleFile = StylePath.IsOk() ? FPath::Normalize(StylePath.GetValue()) : FString();
         TResult<FWidgetStyleSet> ParsedStyles = FWidgetFile::ParseStyles(StyleText.GetValue(), FPath::GetFileName(NewStyleFile));
         if (ParsedStyles.IsError())
@@ -65,7 +66,7 @@ TResult<void> MWidgetScreen::Reload()
         {
             continue;
         }
-        const TResult<FString> FontPath = Assets.FindSourcePath(Style.Font, EAssetType::Font);
+        const TResult<FString> FontPath = Assets.GetRegistry().FindSourcePath(Style.Font, EAssetType::Font);
         const FUIFont Font = FontPath.IsOk() ? UI.FindOrAddFont(FontPath.GetValue()) : FUIFont{};
         if (!Font.IsValid())
         {

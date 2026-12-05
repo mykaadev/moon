@@ -54,8 +54,9 @@ TEST_CASE("The loader reads a mesh once, shares it, reads it again when asked, a
     CHECK(First->BoundsMax.X == doctest::Approx(100.0f));
     const uint32 FirstGeneration = Loader.GetGeneration(Test.Rock);
     CHECK(FirstGeneration != 0);
-    REQUIRE(Loader.GetWarnings(Test.Rock).Num() == 1);
-    CHECK(Loader.GetWarnings(Test.Rock)[0].Contains("points or lines"));
+    REQUIRE(First->Warnings.Num() == 1);
+    CHECK(First->Warnings[0].Contains("points or lines"));
+    CHECK_FALSE(Loader.TakeImages(Test.Rock).IsSet());
     const TResult<TSharedPtr<const FMeshData>> Again = Loader.LoadMeshData(Test.Rock);
     REQUIRE(Again.IsOk());
     CHECK(Again.GetValue() == First);
@@ -143,4 +144,72 @@ TEST_CASE("The loader explains assets it cannot read, and takes data made in cod
     Loader.AddMeshData(MadeMesh, Mesh);
     CHECK(Loader.GetGeneration(MadeMesh) != Once);
     CHECK(Loader.FindMeshData(MadeMesh)->BoundsMax.X == doctest::Approx(10.0f));
+}
+
+TEST_CASE("The loader reads a mesh's images in the same read, hands them over once, and keeps the mesh until they are taken")
+{
+    const FAssetLoaderTest Test;
+    MJobSystem Jobs(2);
+    MAssetLoader Loader(*Test.Registry, &Jobs);
+    Loader.RequestMeshData(Test.Rock, true);
+    while (Loader.IsLoading(Test.Rock))
+    {
+        Loader.Update();
+    }
+
+    // Nothing holds the data, but the images wait, so a scene change keeps both
+    Loader.ReleaseUnused();
+    CHECK(Loader.FindMeshData(Test.Rock).IsValid());
+    const TOptional<TArray<FImage>> Images = Loader.TakeImages(Test.Rock);
+    REQUIRE(Images.IsSet());
+    CHECK(Images->IsEmpty());
+    CHECK_FALSE(Loader.TakeImages(Test.Rock).IsSet());
+
+    // Data read alone gets its images by a read of them only, which keeps the data shared
+    Loader.ReleaseUnused();
+    const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Test.Rock);
+    REQUIRE(Data.IsOk());
+    REQUIRE(Loader.LoadMeshData(Test.Rock, true).IsOk());
+    CHECK(Loader.FindMeshData(Test.Rock) == Data.GetValue());
+    CHECK(Loader.TakeImages(Test.Rock).IsSet());
+}
+
+TEST_CASE("The loader reads a released mesh that still draws again when its file changes, and does not read a failed one again until a scene change")
+{
+    const FAssetLoaderTest Test;
+    MAssetLoader Loader(*Test.Registry, nullptr);
+    REQUIRE(Loader.LoadMeshData(Test.Rock).IsOk());
+    Loader.ReleaseUnused();
+
+    // A reload that asks for images reads the file even with no entry
+    Test.WriteRock(4.0f);
+    Loader.Reload(Test.Rock);
+    CHECK_FALSE(Loader.FindMeshData(Test.Rock).IsValid());
+    Loader.Reload(Test.Rock, true);
+    REQUIRE(Loader.FindMeshData(Test.Rock).IsValid());
+    CHECK(Loader.FindMeshData(Test.Rock)->BoundsMax.X == doctest::Approx(400.0f));
+    CHECK(Loader.TakeImages(Test.Rock).IsSet());
+
+    // A broken file fails once; the failure is kept, and a scene change forgets it
+    Loader.ReleaseUnused();
+    Test.Directory.WriteFile("Rock.gltf", "not a model");
+    REQUIRE(Loader.LoadMeshData(Test.Rock).IsError());
+    Test.WriteRock(5.0f);
+    CHECK(Loader.LoadMeshData(Test.Rock).IsError());
+    Loader.ReleaseUnused();
+    REQUIRE(Loader.LoadMeshData(Test.Rock).IsOk());
+}
+
+TEST_CASE("A reload while a read runs replaces it, and the newer file wins")
+{
+    const FAssetLoaderTest Test;
+    MJobSystem Jobs(2);
+    MAssetLoader Loader(*Test.Registry, &Jobs);
+    Loader.RequestMeshData(Test.Rock);
+    Test.WriteRock(6.0f);
+    Loader.Reload(Test.Rock);
+    const TResult<TSharedPtr<const FMeshData>> Loaded = Loader.LoadMeshData(Test.Rock);
+    REQUIRE(Loaded.IsOk());
+    CHECK(Loaded.GetValue()->BoundsMax.X == doctest::Approx(600.0f));
+    CHECK_FALSE(Loader.IsLoading());
 }

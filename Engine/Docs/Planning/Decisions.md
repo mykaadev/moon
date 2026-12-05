@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | 2026-12-04 | Asset files are read in the Assets module, below the renderer; the asset loader keeps each mesh's CPU data once and shares it with drawing, physics and tools, freeing it when nothing holds it | one reader and one copy; physics and tools need no renderer and no reader of their own |
 | 2026-12-04 | Holders of asset data remember the loader's generation and make again what they made when it changes | a changed file reaches hulls and picking without callbacks |
+| 2026-12-05 | A drawn model's images are decoded by the loader in the same read as its data and handed over once; only data read earlier without them gets a read of the images alone | one job and one error path per model, and no gap in which a scene change frees the data before its images arrive |
 | 2026-12-04 | glTF node names give nodes a role: `COL_Box_`, `COL_Sphere_`, `COL_Capsule_`, `COL_Hull_` for collision, `_LOD1` to `_LOD7` for levels of detail, a node without a mesh for a socket | the conventions modeling tools and other pipelines already use; no import settings to keep |
 | 2026-12-04 | Tangents are the file's own or made with MikkTSpace | baked normal maps are made against MikkTSpace tangents |
 | 2026-12-04 | Smaller texture sizes are made on the CPU, by averaging in linear light; color images use sRGB formats; anisotropic filtering is required | correct brightness at a distance, without a GPU pass to keep |

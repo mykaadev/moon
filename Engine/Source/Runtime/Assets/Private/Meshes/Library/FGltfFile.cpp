@@ -1,18 +1,15 @@
 #include "Meshes/Library/FGltfFile.h"
 
-#include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImageFile.h"
 #include "Images/Library/FImages.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Profiling/MTraceScope.h"
 
 #include <cgltf.h>
 #include <mikktspace.h>
 
 #include <cmath>
-
-// Messages about reading models
-static constexpr FLogCategory LogMesh{"Mesh"};
 
 // Centimeters in one of glTF's meters
 static constexpr float CentimetersPerMeter = 100.0f;
@@ -39,17 +36,11 @@ struct FGltfImport final
         TArray<uint32> Indices{};
     };
 
-    /** The parsed file */
-    const cgltf_data& Data;
-
-    /** Where the file is */
-    FString FilePath;
+    /** The parsed file, until it is freed */
+    const cgltf_data* Data = nullptr;
 
     /** The mesh it becomes */
     FMeshData Mesh{};
-
-    /** What was left out or could not be done well, each once */
-    TArray<FString>& Warnings;
 
     /** The triangles of each primitive, in the order of the nodes */
     TArray<FRun> Runs{};
@@ -64,15 +55,16 @@ struct FGltfImport final
     TArray<int32> Lods{};
 };
 
-TResult<FMeshData> FGltfFile::Load(FStringView FilePath, TArray<FString>& OutWarnings)
+TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
 {
+    ENGINE_TRACE_SCOPE("Gltf.Load");
     TResult<cgltf_data*> Opened = Open(FilePath);
     if (Opened.IsError())
     {
         return Opened.GetError();
     }
     cgltf_data* const Data = Opened.GetValue();
-    FGltfImport Import{.Data = *Data, .FilePath = FString(FilePath), .Warnings = OutWarnings};
+    FGltfImport Import{.Data = Data};
     AddMaterials(Import);
     const cgltf_scene* const Scene = Data->scene != nullptr ? Data->scene : (Data->scenes_count > 0 ? &Data->scenes[0] : nullptr);
     TResult<void> Result;
@@ -84,6 +76,7 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath, TArray<FString>& OutWar
         }
     }
     cgltf_free(Data);
+    Import.Data = nullptr;
     if (Result.IsError())
     {
         return MakeError("The glTF model '{}': {}", FilePath, Result.GetError().Message);
@@ -98,7 +91,7 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath, TArray<FString>& OutWar
         });
         if (bHigher && !Import.Lods.Contains(Lod))
         {
-            Import.Warnings.AddUnique(FString::Format("No node holds the level of detail _LOD{}, though higher ones exist.", Lod));
+            Import.Mesh.Warnings.AddUnique(FString::Format("No node holds the level of detail _LOD{}, though higher ones exist.", Lod));
         }
     }
 
@@ -115,8 +108,9 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath, TArray<FString>& OutWar
     return MoveTemp(Import.Mesh);
 }
 
-TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath)
+TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, TArray<FString>& OutWarnings)
 {
+    ENGINE_TRACE_SCOPE("Gltf.LoadImages");
     TResult<cgltf_data*> Opened = Open(FilePath);
     if (Opened.IsError())
     {
@@ -149,7 +143,8 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath)
         TResult<FImage> Decoded = ReadImage(Data.images[Index], Directory);
         if (Decoded.IsError())
         {
-            FLog::Warning(LogMesh, "The glTF model '{}' draws without its image {}: {}", FilePath, Index, Decoded.GetError().Message);
+            const FString Name = Data.images[Index].name != nullptr ? FString(Data.images[Index].name) : FString::Format("image {}", Index);
+            OutWarnings.Add(FString::Format("The {} cannot be read, so it draws as white: {}", Name, Decoded.GetError().Message));
             continue;
         }
         Images[Index] = Decoded.StealValue();
@@ -179,8 +174,7 @@ TResult<cgltf_data*> FGltfFile::Open(FStringView FilePath)
 
 void FGltfFile::AddMaterials(FGltfImport& Import)
 {
-    const cgltf_data& Data = Import.Data;
-    const FString Directory = FPath::GetDirectory(Import.FilePath);
+    const cgltf_data& Data = *Import.Data;
     for (cgltf_size Index = 0; Index < Data.materials_count; ++Index)
     {
         const cgltf_material& Source = Data.materials[Index];
@@ -193,34 +187,7 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
             Material.Roughness = Pbr.roughness_factor;
             if (Pbr.base_color_texture.texture != nullptr && Pbr.base_color_texture.texture->image != nullptr)
             {
-                const cgltf_image& Image = *Pbr.base_color_texture.texture->image;
-                Material.BaseColorImage = static_cast<int32>(cgltf_image_index(&Data, &Image));
-
-                // An image that is text inside the file, or a file that is not there, draws as white
-                const FString Name = Image.name != nullptr ? FString(Image.name) : FString::Format("image {}", Material.BaseColorImage);
-                if (Image.buffer_view == nullptr && Image.uri != nullptr && FStringView(Image.uri).StartsWith("data:"))
-                {
-                    Import.Warnings.AddUnique(FString::Format("The {} is stored as text inside the file, which is not read; it draws as white. Export images as separate files or into a .glb.", Name));
-                }
-                else if (Image.buffer_view == nullptr && Image.uri != nullptr)
-                {
-                    const FStringView Uri(Image.uri);
-                    TArray<char> Decoding;
-                    for (int32 Character = 0; Character < Uri.Len(); ++Character)
-                    {
-                        Decoding.Add(Uri[Character]);
-                    }
-                    Decoding.Add('\0');
-                    cgltf_decode_uri(Decoding.GetData());
-                    if (!FFileSystem::IsFile(FPath::Combine(Directory, FStringView(Decoding.GetData()))))
-                    {
-                        Import.Warnings.AddUnique(FString::Format("The {} is not found next to the model; it draws as white.", Name));
-                    }
-                }
-                else if (Image.buffer_view == nullptr)
-                {
-                    Import.Warnings.AddUnique(FString::Format("The {} has no data; it draws as white.", Name));
-                }
+                Material.BaseColorImage = static_cast<int32>(cgltf_image_index(&Data, Pbr.base_color_texture.texture->image));
             }
         }
         Material.bNormalImage = Source.normal_texture.texture != nullptr;
@@ -237,7 +204,7 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
 TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, int32 Parent)
 {
     const int32 Index = Import.Mesh.Nodes.Num();
-    const FString Name = Node.name != nullptr ? FString(Node.name) : FString::Format("Node {}", cgltf_node_index(&Import.Data, &Node));
+    const FString Name = Node.name != nullptr ? FString(Node.name) : FString::Format("Node {}", cgltf_node_index(Import.Data, &Node));
     const TOptional<EMeshCollisionShape> Collision = GetCollisionShape(Name);
     float Local[16];
     cgltf_node_transform_local(&Node, Local);
@@ -253,7 +220,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
         const FVector& B = Columns[(First + 1) % 3];
         if (FMath::Abs(FVector::DotProduct(A, B)) > 1.0e-3f * A.Length() * B.Length())
         {
-            Import.Warnings.AddUnique(FString::Format("The node '{}' is turned under a node with uneven scale, so its place as a node is only close.", Name));
+            Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' is turned under a node with uneven scale, so its place as a node is only close.", Name));
             break;
         }
     }
@@ -271,7 +238,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
         }
         if (FVector::DotProduct(Columns[0], FVector::CrossProduct(Columns[1], Columns[2])) < 0.0f)
         {
-            Import.Warnings.AddUnique(FString::Format("The node '{}' is mirrored; its triangles are turned around so they face the way their normals do.", Name));
+            Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' is mirrored; its triangles are turned around so they face the way their normals do.", Name));
         }
         for (cgltf_size Primitive = 0; Primitive < Node.mesh->primitives_count; ++Primitive)
         {
@@ -296,7 +263,7 @@ TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive
     FMeshData& Mesh = Import.Mesh;
     if (Primitive.type != cgltf_primitive_type_triangles)
     {
-        Import.Warnings.AddUnique(FString::Format("The node '{}' has points or lines, which are left out.", Name));
+        Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' has points or lines, which are left out.", Name));
         return {};
     }
     const cgltf_accessor* Positions = nullptr;
@@ -325,13 +292,13 @@ TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive
     }
     if (Positions == nullptr)
     {
-        Import.Warnings.AddUnique(FString::Format("The node '{}' has triangles without positions, which are left out.", Name));
+        Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' has triangles without positions, which are left out.", Name));
         return {};
     }
-    const int32 Material = Primitive.material != nullptr ? static_cast<int32>(cgltf_material_index(&Import.Data, Primitive.material)) : Mesh.Materials.Num() - 1;
+    const int32 Material = Primitive.material != nullptr ? static_cast<int32>(cgltf_material_index(Import.Data, Primitive.material)) : Mesh.Materials.Num() - 1;
     if (Coordinates == nullptr && (Mesh.Materials[Material].BaseColorImage >= 0 || Mesh.Materials[Material].bNormalImage))
     {
-        Import.Warnings.AddUnique(FString::Format("The node '{}' has a material with images but no texture coordinates; it draws without them.", Name));
+        Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' has a material with images but no texture coordinates; it draws without them.", Name));
     }
 
     // Positions and tangents move with the node's matrix; normals with its inverse transpose,
@@ -444,7 +411,7 @@ void FGltfFile::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshC
     }
     if (Collision.Points.IsEmpty())
     {
-        Import.Warnings.AddUnique(FString::Format("The collision node '{}' has no triangles, so it gives no shape.", Name));
+        Import.Mesh.Warnings.AddUnique(FString::Format("The collision node '{}' has no triangles, so it gives no shape.", Name));
         return;
     }
     Import.Mesh.Collision.Add(MoveTemp(Collision));
@@ -556,7 +523,7 @@ void FGltfFile::MakeTangents(FGltfImport& Import)
     SMikkTSpaceContext Mikk{.m_pInterface = &Interface, .m_pUserData = &Context};
     if (genTangSpaceDefault(&Mikk) == 0)
     {
-        Import.Warnings.AddUnique(FString("The tangents for normal maps cannot be made; normal maps will look flat."));
+        Import.Mesh.Warnings.AddUnique(FString("The tangents for normal maps cannot be made; normal maps will look flat."));
     }
 }
 
@@ -573,7 +540,7 @@ TResult<FImage> FGltfFile::ReadImage(const cgltf_image& Image, FStringView Direc
     }
     if (Image.uri == nullptr || FStringView(Image.uri).StartsWith("data:"))
     {
-        return MakeError("it is not stored in a way the engine reads.");
+        return MakeError("it is stored as text inside the model, which is not read. Export images as separate files or into a .glb.");
     }
 
     // The file name may have escaped characters, such as %20 for a space

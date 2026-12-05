@@ -36,9 +36,9 @@ public: // Functions
     }
 
     /** Reads the model at Path, and requires that it can be */
-    [[nodiscard]] static FMeshData Load(FStringView Path, TArray<FString>& OutWarnings)
+    [[nodiscard]] static FMeshData Load(FStringView Path)
     {
-        TResult<FMeshData> Loaded = FGltfFile::Load(Path, OutWarnings);
+        TResult<FMeshData> Loaded = FGltfFile::Load(Path);
         REQUIRE(Loaded.IsOk());
         return Loaded.StealValue();
     }
@@ -72,8 +72,8 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "indices": {}, "material": 0}}]}}],
         "materials": [{{"pbrMetallicRoughness": {{"baseColorFactor": [1, 0.5, 0, 1], "metallicFactor": 0.5, "roughnessFactor": 0.75}}, "emissiveFactor": [0.01, 0, 0]}}])",
         Positions, Indices));
-    TArray<FString> Warnings;
-    const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.IsEmpty());
     REQUIRE(Mesh.Vertices.Num() == 3);
     REQUIRE(Mesh.Indices.Num() == 3);
@@ -106,9 +106,9 @@ TEST_CASE("A model that is not glTF is an error")
     const MTemporaryDirectory Directory;
     Directory.WriteFile("Broken.gltf", "not a model");
     TArray<FString> Warnings;
-    CHECK(FGltfFile::Load(FPath::Combine(Directory.GetPath(), "Broken.gltf"), Warnings).IsError());
-    CHECK(FGltfFile::Load(FPath::Combine(Directory.GetPath(), "Missing.gltf"), Warnings).IsError());
-    CHECK(FGltfFile::LoadImages(FPath::Combine(Directory.GetPath(), "Missing.gltf")).IsError());
+    CHECK(FGltfFile::Load(FPath::Combine(Directory.GetPath(), "Broken.gltf")).IsError());
+    CHECK(FGltfFile::Load(FPath::Combine(Directory.GetPath(), "Missing.gltf")).IsError());
+    CHECK(FGltfFile::LoadImages(FPath::Combine(Directory.GetPath(), "Missing.gltf"), Warnings).IsError());
 }
 
 TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their parents do")
@@ -118,8 +118,8 @@ TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their pa
     const FString Path = FMeshImportTest::SaveTriangle(Directory, R"({"name": "Body", "translation": [0, 1, 0], "rotation": [0, 0.7071068, 0, 0.7071068], "children": [1, 2]},
         {"name": "Wheel_FL", "mesh": 0, "translation": [0, 0, 0.5]},
         {"name": "Hitch", "translation": [-1, 0, 0]})");
-    TArray<FString> Warnings;
-    const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.IsEmpty());
     REQUIRE(Mesh.Nodes.Num() == 3);
     CHECK(Mesh.Nodes[0].Name == "Body");
@@ -149,8 +149,8 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
     {
         const MTemporaryDirectory Directory;
         const FString Path = FMeshImportTest::SaveTriangle(Directory, R"({"name": "Stretched", "mesh": 0, "scale": [2, 1, 1]})");
-        TArray<FString> Warnings;
-        const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
+        const FMeshData Mesh = FMeshImportTest::Load(Path);
+        const TArray<FString>& Warnings = Mesh.Warnings;
         CHECK(Warnings.IsEmpty());
         const FVector Expected = FVector{1.0f, -0.5f, 1.0f}.GetSafeNormal();
         for (const FMeshVertex& Vertex : Mesh.Vertices)
@@ -164,8 +164,8 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
     {
         const MTemporaryDirectory Directory;
         const FString Path = FMeshImportTest::SaveTriangle(Directory, R"({"name": "Mirrored", "mesh": 0, "scale": [-1, 1, 1]})");
-        TArray<FString> Warnings;
-        const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
+        const FMeshData Mesh = FMeshImportTest::Load(Path);
+        const TArray<FString>& Warnings = Mesh.Warnings;
         REQUIRE(Warnings.Num() == 1);
         CHECK(Warnings[0].Contains("mirrored"));
         const FVector Expected = FVector{1.0f, 1.0f, 1.0f}.GetSafeNormal();
@@ -178,8 +178,8 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
         const MTemporaryDirectory Directory;
         const FString Path = FMeshImportTest::SaveTriangle(Directory, R"({"name": "Squashed", "scale": [2, 1, 1], "children": [1]},
             {"name": "Turned", "mesh": 0, "rotation": [0, 0, 0.3826834, 0.9238795]})");
-        TArray<FString> Warnings;
-        const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
+        const FMeshData Mesh = FMeshImportTest::Load(Path);
+        const TArray<FString>& Warnings = Mesh.Warnings;
         REQUIRE(Warnings.Num() == 1);
         CHECK(Warnings[0].Contains("uneven scale"));
         CHECK(FMeshImportTest::FacesItsNormals(Mesh));
@@ -199,8 +199,8 @@ TEST_CASE("Triangles with the same level of detail and material share one sectio
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 0}}]}}, {{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 1}}]}},
             {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
         Positions, Positions, Box));
-    TArray<FString> Warnings;
-    const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.IsEmpty());
 
     // The full mesh first, by material, then the simpler level; the collision box is not drawn
@@ -237,23 +237,26 @@ TEST_CASE("What a model leaves out is warned about, each once")
         "materials": [{{"pbrMetallicRoughness": {{"baseColorTexture": {{"index": 0}}}}}}],
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 0}}]}}, {{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 0}}]}}])",
         Positions, Positions));
-    TArray<FString> Warnings;
-    const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
-    CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("Paint") && Warning.Contains("text inside the file"); }));
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("'Body'") && Warning.Contains("no texture coordinates"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("'Again'") && Warning.Contains("no texture coordinates"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("'Body_LOD2'") && Warning.Contains("no texture coordinates"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("COL_Hull_Empty"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("'Dots'") && Warning.Contains("points or lines"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("_LOD1"); }));
-    CHECK(Warnings.Num() == 7);
+    CHECK(Warnings.Num() == 6);
     CHECK(Mesh.Sections.Num() == 2);
 
-    // The image draws as white: it stays empty
-    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path);
+    // The image draws as white: it stays empty, and decoding says why
+    TArray<FString> ImageWarnings;
+    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, ImageWarnings);
     REQUIRE(Images.IsOk());
     REQUIRE(Images->Num() == 1);
     CHECK(Images.GetValue()[0].Pixels.IsEmpty());
+    REQUIRE(ImageWarnings.Num() == 1);
+    CHECK(ImageWarnings[0].Contains("Paint"));
+    CHECK(ImageWarnings[0].Contains("text inside the model"));
 }
 
 TEST_CASE("Tangents come from the file, or are made along +U when a material has a normal map")
@@ -264,8 +267,8 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
     {
         const MTemporaryDirectory Directory;
         const FString Path = FMeshImportTest::SaveSquare(Directory, R"({"name": "Square", "mesh": 0})", bTangent);
-        TArray<FString> Warnings;
-        const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
+        const FMeshData Mesh = FMeshImportTest::Load(Path);
+        const TArray<FString>& Warnings = Mesh.Warnings;
         CHECK(Warnings.IsEmpty());
         REQUIRE(Mesh.Tangents.Num() == Mesh.Vertices.Num());
         CHECK(Mesh.Materials[0].bNormalImage);
@@ -282,8 +285,7 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
     {
         const MTemporaryDirectory Directory;
         const FString Path = FMeshImportTest::SaveSquare(Directory, R"({"name": "Square", "mesh": 0, "scale": [-1, 1, 1]})", bTangent);
-        TArray<FString> Warnings;
-        const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
+        const FMeshData Mesh = FMeshImportTest::Load(Path);
         REQUIRE(Mesh.Tangents.Num() == Mesh.Vertices.Num());
         for (const FMeshTangent& Tangent : Mesh.Tangents)
         {
@@ -307,10 +309,10 @@ TEST_CASE("Made tangents match the ones a modeling tool exports, within a thousa
     const FString Made = FPath::Combine(Directory.GetPath(), "PebbleNoTangents.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Exported, WithTangents).IsOk());
     REQUIRE(FFileSystem::WriteBinaryFile(Made, WithoutTangents).IsOk());
-    TArray<FString> Warnings;
-    const FMeshData FromFile = FMeshImportTest::Load(Exported, Warnings);
-    const FMeshData FromMikk = FMeshImportTest::Load(Made, Warnings);
-    CHECK(Warnings.IsEmpty());
+    const FMeshData FromFile = FMeshImportTest::Load(Exported);
+    const FMeshData FromMikk = FMeshImportTest::Load(Made);
+    CHECK(FromFile.Warnings.IsEmpty());
+    CHECK(FromMikk.Warnings.IsEmpty());
     REQUIRE(FromFile.Tangents.Num() == FromFile.Vertices.Num());
     REQUIRE(FromMikk.Tangents.Num() == FromFile.Tangents.Num());
     int32 Different = 0;
@@ -338,12 +340,14 @@ TEST_CASE("Images in a model are PNG or JPEG, and only base color images are dec
         "materials": [{{"pbrMetallicRoughness": {{"baseColorTexture": {{"index": 0}}}}, "normalTexture": {{"index": 1}}}}],
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 0}}]}}])",
         Positions, Coordinates));
-    TArray<FString> Warnings;
-    const FMeshData Mesh = FMeshImportTest::Load(Path, Warnings);
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.IsEmpty());
     CHECK(Mesh.Materials[0].BaseColorImage == 0);
-    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path);
+    TArray<FString> ImageWarnings;
+    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, ImageWarnings);
     REQUIRE(Images.IsOk());
+    CHECK(ImageWarnings.IsEmpty());
     REQUIRE(Images->Num() == 2);
     const FImage& Color = Images.GetValue()[0];
     CHECK(Color.Width == 8);

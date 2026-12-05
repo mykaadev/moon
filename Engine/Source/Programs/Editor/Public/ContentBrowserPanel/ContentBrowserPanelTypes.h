@@ -87,8 +87,10 @@ struct FContentDetailsView final
     FString Name{};
     FString Line{};
 
-    /** A second line, empty when there is none, and its tooltip */
+    /** A second line, empty when there is none */
     FString MoreLine{};
+
+    /** The second line's tooltip */
     FString MoreTooltip{};
 
     FString Path{};

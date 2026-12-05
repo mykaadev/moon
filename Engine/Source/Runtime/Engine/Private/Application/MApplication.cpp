@@ -13,6 +13,7 @@
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
 #include "Assets/MAssetLoader.h"
+#include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSoundPlayer.h"
 #include "Benchmark/MBenchmark.h"
@@ -876,7 +877,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
     // The mesh data of the scene before is freed, unless something still holds it
     Assets->GetLoader().ReleaseUnused();
-    const TResult<FString> SceneFile = Assets->FindSourcePath(Scene, EAssetType::Scene);
+    const TResult<FString> SceneFile = Assets->GetRegistry().FindSourcePath(Scene, EAssetType::Scene);
     if (SceneFile.IsError())
     {
         return SceneFile.GetError();

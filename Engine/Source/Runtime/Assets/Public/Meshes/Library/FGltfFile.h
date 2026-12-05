@@ -11,27 +11,27 @@
 //   <Name>_LOD1 to <Name>_LOD7                       a simpler level of detail
 //   a node with no mesh and no children              a socket, a point to attach things to
 // Materials keep their base color, metalness, roughness, emission and base color image; images
-// are PNG or JPEG, read separately by LoadImages
+// are PNG or JPEG, decoded separately by LoadImages
 //
-//     TArray<FString> Warnings;
-//     TResult<FMeshData> Rover = FGltfFile::Load("Content/Rover.glb", Warnings);
-//     TResult<TArray<FImage>> RoverImages = FGltfFile::LoadImages("Content/Rover.glb");
+//     TResult<FMeshData> Rover = FGltfFile::Load("Content/Rover.glb");
+//     TArray<FString> ImageWarnings;
+//     TResult<TArray<FImage>> RoverImages = FGltfFile::LoadImages("Content/Rover.glb", ImageWarnings);
 class FGltfFile final
 {
 public: // Functions
     FGltfFile() = delete;
 
-    /** Reads the model at FilePath without its images, with its box and tree of boxes made; adds to OutWarnings what it left out or could not do well, each once */
-    [[nodiscard]] static TResult<FMeshData> Load(FStringView FilePath, TArray<FString>& OutWarnings);
+    /** Reads the model at FilePath without its images, with its box and tree of boxes made, and what it left out or could not do well in its warnings */
+    [[nodiscard]] static TResult<FMeshData> Load(FStringView FilePath);
 
-    /** Decodes the images of the model at FilePath, in the file's order: each one a material uses as its base color, display-encoded with all its sizes; the others, and those that cannot be read, stay empty */
-    [[nodiscard]] static TResult<TArray<FImage>> LoadImages(FStringView FilePath);
+    /** Decodes the images of the model at FilePath, in the file's order: each one a material uses as its base color, display-encoded with all its sizes; the others stay empty, and so do those that cannot be read, each with a sentence in OutWarnings */
+    [[nodiscard]] static TResult<TArray<FImage>> LoadImages(FStringView FilePath, TArray<FString>& OutWarnings);
 
 private:
     /** The parsed file with its data files, which the caller frees with cgltf_free */
     [[nodiscard]] static TResult<struct cgltf_data*> Open(FStringView FilePath);
 
-    /** Reads the materials, and warns about the images they use that cannot be read */
+    /** Reads the materials */
     static void AddMaterials(struct FGltfImport& Import);
 
     /** Adds Node, under the node Parent among the mesh's, and its children */

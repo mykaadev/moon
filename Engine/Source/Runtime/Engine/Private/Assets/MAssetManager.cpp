@@ -7,19 +7,8 @@
 #include "Jobs/MJobSystem.h"
 #include "Images/Data/FImage.h"
 #include "Meshes/Data/FMeshData.h"
-#include "Meshes/Library/FGltfFile.h"
 #include "Images/Library/FImageFile.h"
 #include "Rendering/MStaticMesh.h"
-
-// What a mesh's decoding job hands back: the images of its file, or why they cannot be read
-struct FMeshDecode final
-{
-    /** The images, once the job succeeded */
-    TOptional<TArray<FImage>> Images;
-
-    /** Why it failed, when it did */
-    FString Error;
-};
 
 // What a texture's decoding job hands back: the image, or why it failed
 struct FTextureDecode final
@@ -80,10 +69,6 @@ MAssetManager::~MAssetManager()
     {
         Jobs.Wait(Pending.Job);
     }
-    for (const FPendingMesh& Pending : PendingMeshes)
-    {
-        Jobs.Wait(Pending.Job);
-    }
 }
 
 TResult<TSharedPtr<MTexture>> MAssetManager::LoadTexture(FAssetId Id)
@@ -96,7 +81,7 @@ TResult<TSharedPtr<MTexture>> MAssetManager::LoadTexture(FAssetId Id)
         }
     }
 
-    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Texture);
+    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
     if (SourcePath.IsError())
     {
         return SourcePath.GetError();
@@ -130,7 +115,7 @@ void MAssetManager::RequestTexture(FAssetId Id)
             return;
         }
     }
-    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Texture);
+    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
     if (SourcePath.IsError())
     {
         FLog::Error(LogAssetManager, "A texture cannot be loaded: {}", SourcePath.GetError().Message);
@@ -235,53 +220,31 @@ TResult<TSharedPtr<MStaticMesh>> MAssetManager::LoadMesh(FAssetId Id)
     {
         return Loaded;
     }
-    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Mesh);
-    if (SourcePath.IsError())
-    {
-        return SourcePath.GetError();
-    }
-    const TResult<TSharedPtr<const FMeshData>> Data = Loader->LoadMeshData(Id);
+    const TResult<TSharedPtr<const FMeshData>> Data = Loader->LoadMeshData(Id, true);
     if (Data.IsError())
     {
         return Data.GetError();
     }
-    TResult<TArray<FImage>> Images = FGltfFile::LoadImages(SourcePath.GetValue());
-    if (Images.IsError())
-    {
-        return Images.GetError();
-    }
-    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.CreateMesh(*Data.GetValue(), Images.GetValue(), FString::Format("{}", Id));
+    const TOptional<TArray<FImage>> Images = Loader->TakeImages(Id);
+    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.CreateMesh(*Data.GetValue(), Images.IsSet() ? TArrayView<const FImage>(Images.GetValue()) : TArrayView<const FImage>(), FString::Format("{}", Id));
     if (Loaded.IsError())
     {
         return Loaded.GetError();
     }
     TSharedPtr<MStaticMesh> Mesh(Loaded.StealValue());
     Meshes.Add(Id, Mesh);
+    PendingMeshes.Remove(Id);
     return Mesh;
 }
 
 void MAssetManager::RequestMesh(FAssetId Id)
 {
-    if (FindMesh(Id).IsValid() || FailedMeshes.Contains(Id))
+    if (FindMesh(Id).IsValid() || FailedMeshes.Contains(Id) || PendingMeshes.Contains(Id))
     {
         return;
     }
-    for (const FPendingMesh& Pending : PendingMeshes)
-    {
-        if (Pending.Id == Id)
-        {
-            return;
-        }
-    }
-    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Mesh);
-    if (SourcePath.IsError())
-    {
-        FLog::Error(LogAssetManager, "A mesh cannot be loaded: {}", SourcePath.GetError().Message);
-        FailedMeshes.Add(Id);
-        return;
-    }
-    Loader->RequestMeshData(Id);
-    StartMeshDecode(Id, SourcePath.GetValue());
+    Loader->RequestMeshData(Id, true);
+    PendingMeshes.Add(Id);
 }
 
 TSharedPtr<MStaticMesh> MAssetManager::FindMesh(FAssetId Id) const
@@ -293,58 +256,38 @@ TSharedPtr<MStaticMesh> MAssetManager::FindMesh(FAssetId Id) const
     return {};
 }
 
-void MAssetManager::StartMeshDecode(FAssetId Id, FStringView Path)
-{
-    // The worker decodes the file's images while the loader reads its data; the GPU objects are made on the main thread
-    TSharedPtr<FMeshDecode> Result = MakeShared<FMeshDecode>();
-    const FString File(Path);
-    const FJobHandle Job = Jobs.Start(1, 1, [Result, File](int32, int32, int32)
-    {
-        TResult<TArray<FImage>> Images = FGltfFile::LoadImages(File);
-        if (Images.IsError())
-        {
-            Result->Error = Images.GetError().Message;
-            return;
-        }
-        Result->Images = Images.StealValue();
-    });
-    PendingMeshes.Add({.Id = Id, .Job = Job, .Result = Result});
-}
-
 void MAssetManager::FinishMeshes()
 {
     for (int32 Index = PendingMeshes.Num() - 1; Index >= 0; --Index)
     {
-        const FPendingMesh& Pending = PendingMeshes[Index];
-        if (!MJobSystem::IsDone(Pending.Job) || Loader->IsLoading(Pending.Id))
+        const FAssetId Id = PendingMeshes[Index];
+        if (Loader->IsLoading(Id))
         {
             continue;
         }
+        PendingMeshes.RemoveAt(Index);
 
-        // The loader logged why the data cannot be read; a mesh without its images draws white
-        const TResult<TSharedPtr<const FMeshData>> Data = Loader->LoadMeshData(Pending.Id);
-        if (Data.IsError())
+        // The loader logged why a read failed; a mesh that is loaded keeps drawing as it was
+        const TOptional<TArray<FImage>> Images = Loader->TakeImages(Id);
+        const TSharedPtr<const FMeshData> Data = Loader->FindMeshData(Id);
+        if (!Images.IsSet() || !Data.IsValid())
         {
-            FailedMeshes.Add(Pending.Id);
-            PendingMeshes.RemoveAt(Index);
+            if (!Meshes.Contains(Id))
+            {
+                FailedMeshes.Add(Id);
+            }
             continue;
         }
-        if (!Pending.Result->Images.IsSet())
-        {
-            FLog::Warning(LogAssetManager, "The mesh {} draws without its images: {}", Pending.Id, Pending.Result->Error);
-        }
-        const TArrayView<const FImage> Images = Pending.Result->Images.IsSet() ? TArrayView<const FImage>(Pending.Result->Images.GetValue()) : TArrayView<const FImage>();
-        TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(*Data.GetValue(), Images, FString::Format("{}", Pending.Id));
+        TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(*Data, Images.GetValue(), FString::Format("{}", Id));
         if (Created.IsOk())
         {
-            Meshes.Add(Pending.Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
+            Meshes.Add(Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
         }
         else
         {
             FLog::Error(LogAssetManager, "A mesh cannot be loaded: {}", Created.GetError().Message);
-            FailedMeshes.Add(Pending.Id);
+            FailedMeshes.Add(Id);
         }
-        PendingMeshes.RemoveAt(Index);
     }
 }
 
@@ -357,7 +300,7 @@ TResult<TSharedPtr<MSound>> MAssetManager::LoadSound(FAssetId Id)
             return Alive;
         }
     }
-    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Sound);
+    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Sound);
     if (SourcePath.IsError())
     {
         return SourcePath.GetError();
@@ -374,7 +317,7 @@ TResult<TSharedPtr<MSound>> MAssetManager::LoadSound(FAssetId Id)
 
 TResult<MDataAsset> MAssetManager::LoadData(FAssetId Id) const
 {
-    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Data);
+    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Data);
     if (SourcePath.IsError())
     {
         return SourcePath.GetError();
@@ -384,7 +327,7 @@ TResult<MDataAsset> MAssetManager::LoadData(FAssetId Id) const
 
 TResult<FInputActionSet> MAssetManager::LoadInputActions(FAssetId Id) const
 {
-    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::InputActions);
+    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::InputActions);
     if (SourcePath.IsError())
     {
         return SourcePath.GetError();
@@ -441,12 +384,16 @@ void MAssetManager::ApplyChanges()
                 Sounds.Remove(Entry.Id);
                 break;
             case EAssetType::Mesh:
-                // Read again; the old mesh draws until the new one is ready
+                // Read again, with its images when it draws; the old mesh draws until the new one is ready
                 FailedMeshes.Remove(Entry.Id);
-                Loader->Reload(Entry.Id);
-                if (FindMesh(Entry.Id).IsValid())
+                if (FindMesh(Entry.Id).IsValid() || PendingMeshes.Contains(Entry.Id))
                 {
-                    StartMeshDecode(Entry.Id, Change.Path);
+                    Loader->Reload(Entry.Id, true);
+                    PendingMeshes.AddUnique(Entry.Id);
+                }
+                else
+                {
+                    Loader->Reload(Entry.Id);
                 }
                 break;
             case EAssetType::Flipbook:
@@ -461,7 +408,6 @@ void MAssetManager::ApplyChanges()
 
 TResult<void> MAssetManager::RescanContent()
 {
-    Loader->ReleaseUnused();
     return Registry->Rescan();
 }
 
@@ -485,24 +431,10 @@ const FFlipbook* MAssetManager::FindFlipbook(FAssetId Id)
 
 TResult<FString> MAssetManager::LoadText(FAssetId Id, EAssetType Expected) const
 {
-    const TResult<FString> Path = FindSourcePath(Id, Expected);
+    const TResult<FString> Path = Registry->FindSourcePath(Id, Expected);
     if (Path.IsError())
     {
         return Path.GetError();
     }
     return FFileSystem::ReadTextFile(Path.GetValue());
-}
-
-TResult<FString> MAssetManager::FindSourcePath(FAssetId Id, EAssetType Expected) const
-{
-    const FAssetEntry* const Entry = Registry->Find(Id);
-    if (Entry == nullptr)
-    {
-        return MakeError("No asset has the id {}. Check the id, and that the asset's .meta file is in '{}'.", Id, Registry->GetContentDirectory());
-    }
-    if (Entry->Type != Expected)
-    {
-        return MakeError("The asset {} ('{}') is a {}, not a {}.", Id, Entry->SourcePath, FAssetTypes::GetName(Entry->Type), FAssetTypes::GetName(Expected));
-    }
-    return Entry->SourcePath;
 }

@@ -3,6 +3,7 @@
 #include "Assets/AssetsTypes.h"
 #include "CoreMinimal.h"
 #include "Images/Data/FGrayImage.h"
+#include "Images/Data/FImage.h"
 #include "Jobs/JobsTypes.h"
 #include "Meshes/Data/FMeshData.h"
 
@@ -19,20 +20,17 @@ public: // Functions
     /** A loader of the assets InRegistry knows. With InJobs, reads run on its workers; without, on the calling thread */
     MAssetLoader(const class MAssetRegistry& InRegistry, class MJobSystem* InJobs);
 
-    /** Waits for the reads that are still running */
-    ~MAssetLoader();
-
     MAssetLoader(const MAssetLoader&) = delete;
     MAssetLoader& operator=(const MAssetLoader&) = delete;
 
-    /** Starts reading the mesh Id on a worker, unless it is read, being read or failed. FindMeshData has it once it is done */
-    void RequestMeshData(FAssetId Id);
+    /** Starts reading the mesh Id on a worker, unless it is read, being read or failed; with bWithImages, the same read also decodes the images it draws with, unless they wait to be taken. FindMeshData has the data once it is done, and TakeImages the images */
+    void RequestMeshData(FAssetId Id, bool bWithImages = false);
 
     /** The mesh Id when it is read, else null */
     [[nodiscard]] TSharedPtr<const FMeshData> FindMeshData(FAssetId Id) const;
 
-    /** The mesh Id: at once when it is read, after waiting for its read when one is running, or read now. Fails, each time, when it cannot be read */
-    [[nodiscard]] TResult<TSharedPtr<const FMeshData>> LoadMeshData(FAssetId Id);
+    /** The mesh Id: at once when it is read, after waiting for its read when one is running, or read now; with bWithImages, TakeImages has its images on return unless it failed. Fails, each time, when it cannot be read */
+    [[nodiscard]] TResult<TSharedPtr<const FMeshData>> LoadMeshData(FAssetId Id, bool bWithImages = false);
 
     /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made */
     void AddMeshData(FAssetId Id, FMeshData Data);
@@ -43,16 +41,16 @@ public: // Functions
     /** Makes Image, made in code, the height map Id */
     void AddHeightMap(FAssetId Id, FGrayImage Image);
 
-    /** What reading the mesh Id left out or could not do well, as sentences; empty while it is not read */
-    [[nodiscard]] TArrayView<const FString> GetWarnings(FAssetId Id) const;
+    /** The images of the mesh Id, once a read asked for them is done, handed over once; images that cannot be decoded are empty. Unset while they are being read, and when the read failed */
+    [[nodiscard]] TOptional<TArray<FImage>> TakeImages(FAssetId Id);
 
     /** A number that changes each time new data for the asset Id arrives, and is never used twice, so a holder knows to make again what it made from it; 0 while it holds none */
     [[nodiscard]] uint32 GetGeneration(FAssetId Id) const;
 
-    /** Reads the mesh or height map Id again, also after it failed, as when its file changed; holders keep the old data, and the new data comes with a new generation */
-    void Reload(FAssetId Id);
+    /** Reads the mesh or height map Id again, also after it failed, as when its file changed; holders keep the old data, and the new data comes with a new generation. With bWithImages, the mesh is read with its images even when it is not held */
+    void Reload(FAssetId Id, bool bWithImages = false);
 
-    /** Forgets the data that nothing else holds, so its memory is freed; failed assets stay failed */
+    /** Forgets the data that nothing else holds, so its memory is freed, and the assets that failed, so they are tried again */
     void ReleaseUnused();
 
     /** Takes the reads that workers finished and logs their warnings and failures, once each. Call it once per frame */
@@ -71,8 +69,8 @@ private:
         /** The data, once read */
         TSharedPtr<const FMeshData> Data;
 
-        /** What the read left out or could not do well */
-        TArray<FString> Warnings;
+        /** The decoded images, until they are taken */
+        TOptional<TArray<FImage>> Images;
 
         /** Why it cannot be read, a full sentence; empty when it can */
         FString Error;
@@ -100,14 +98,11 @@ private:
         uint32 Generation = 0;
     };
 
-    /** Starts the read of the mesh Id into Entry on a worker; reads it now when there are no workers or its file is unknown */
-    void StartRead(FAssetId Id, FMeshEntry& Entry);
+    /** Starts the read of the mesh Id into Entry on a worker, of its data with bData and of its images with bImages; reads it now when there are no workers or its file is unknown */
+    void StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bImages);
 
     /** Takes the finished read of Entry, the mesh Id, and logs what it found */
     void FinishRead(FAssetId Id, FMeshEntry& Entry);
-
-    /** The file of the asset Id, after checking that it is of the type Expected */
-    [[nodiscard]] TResult<FString> FindPath(FAssetId Id, EAssetType Expected) const;
 
 private: // Variables
     /** Finds the files of assets; the loader's creator owns it */

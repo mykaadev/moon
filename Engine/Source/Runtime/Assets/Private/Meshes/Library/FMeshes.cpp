@@ -1,5 +1,7 @@
 #include "Meshes/Library/FMeshes.h"
 
+#include "Profiling/MTraceScope.h"
+
 #include <algorithm>
 #include <cfloat>
 
@@ -8,6 +10,7 @@ static constexpr int32 MostLeafTriangles = 4;
 
 void FMeshes::Finish(FMeshData& Data)
 {
+    ENGINE_TRACE_SCOPE("Meshes.Finish");
     const TArray<int32> Triangles = GetFullTriangles(Data);
     Data.BvhNodes.Clear();
     Data.BvhTriangles = Triangles;
@@ -33,9 +36,13 @@ void FMeshes::Finish(FMeshData& Data)
     // Each box splits its triangles in half at the middle one along its longest side, until a few are left
     struct FPending final
     {
-        /** The box, and its triangles among BvhTriangles */
+        /** The box among the tree's nodes */
         int32 Node = 0;
+
+        /** Its first triangle among BvhTriangles */
         int32 Begin = 0;
+
+        /** One past its last triangle among BvhTriangles */
         int32 End = 0;
     };
     TArray<FPending> Pending;

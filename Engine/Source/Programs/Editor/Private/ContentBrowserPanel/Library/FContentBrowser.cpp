@@ -193,7 +193,7 @@ public: // Functions
             Sockets, Sockets == 1 ? "socket" : "sockets");
 
         // Then only what it has of collision, simpler levels and warnings
-        const TArrayView<const FString> Warnings = Loader.GetWarnings(Id);
+        const TArray<FString>& Warnings = Mesh->Warnings;
         TArray<FString> More;
         if (!Mesh->Collision.IsEmpty())
         {

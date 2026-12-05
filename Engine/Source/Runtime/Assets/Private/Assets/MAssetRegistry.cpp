@@ -1,6 +1,7 @@
 #include "Assets/MAssetRegistry.h"
 
 #include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 
 TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(FStringView ContentDirectory)
@@ -83,4 +84,18 @@ TResult<void> MAssetRegistry::Rescan()
         return MakeError("The content in '{}' has {} problem(s):\n{}", ContentDirectory, Problems.Num(), FString::Join(Problems, "\n"));
     }
     return {};
+}
+
+TResult<FString> MAssetRegistry::FindSourcePath(FAssetId Id, EAssetType Expected) const
+{
+    const FAssetEntry* const Entry = Find(Id);
+    if (Entry == nullptr)
+    {
+        return MakeError("No asset has the id {}. Check the id, and that the asset's .meta file is in '{}'.", Id, ContentDirectory);
+    }
+    if (Entry->Type != Expected)
+    {
+        return MakeError("The asset {} ('{}') is a {}, not a {}.", Id, Entry->SourcePath, FAssetTypes::GetName(Entry->Type), FAssetTypes::GetName(Expected));
+    }
+    return Entry->SourcePath;
 }

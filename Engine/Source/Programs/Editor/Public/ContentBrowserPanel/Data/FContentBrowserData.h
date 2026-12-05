@@ -35,8 +35,10 @@ struct FContentBrowserData final
     FAssetId ReferencesOf{};
     uint64 ReferencesAt = UINT64_MAX;
 
-    /** A second line about the selected asset, empty when it has nothing to add, and the warnings its tooltip lists */
+    /** A second line about the selected asset, empty when it has nothing to add */
     FString InfoMore{};
+
+    /** The warnings the second line's tooltip lists, one per line */
     FString InfoWarnings{};
 
     /** True while the selected asset is still being read, so the lines about it are made again each frame */
