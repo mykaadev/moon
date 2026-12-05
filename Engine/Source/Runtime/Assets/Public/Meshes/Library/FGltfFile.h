@@ -11,8 +11,10 @@
 //   COL_Box_, COL_Sphere_, COL_Capsule_, COL_Hull_   a shape for collision, never drawn
 //   <Name>_LOD1 to <Name>_LOD7                       a simpler level of detail
 //   a node with no mesh and no children              a socket, a point to attach things to
-// Materials keep their base color, metalness, roughness, emission and base color image; images
-// are PNG or JPEG, decoded separately by LoadImages
+// Materials keep the full metal-roughness set of glTF: base color, metal-roughness, normal,
+// occlusion and emissive images with their scales, the coverage cutoff (see-through surfaces cut
+// out at half), whether both sides draw, and a split into cells from the extras "Cells": [4, 2].
+// Images are PNG or JPEG, decoded separately by LoadImages, once for each color space they are used in
 //
 //     TResult<FMeshData> Rover = FGltfFile::Load("Content/Rover.glb");
 //     TArray<FString> ImageWarnings;
@@ -25,7 +27,7 @@ public: // Functions
     /** Reads the model at FilePath without its images, with its box and tree of boxes made, and what it left out or could not do well in its warnings */
     [[nodiscard]] static TResult<FMeshData> Load(FStringView FilePath);
 
-    /** Decodes the images of the model at FilePath, in the file's order: each one a material uses as its base color, display-encoded with all its sizes; the others stay empty, and so do those that cannot be read, each with a sentence in OutWarnings */
+    /** Decodes the images the materials of the model at FilePath use, as their image numbers name them, with all their sizes: base color and emissive images display-encoded, the others linear; an image used both ways is decoded twice. Those that cannot be read stay empty, each with a sentence in OutWarnings */
     [[nodiscard]] static TResult<TArray<FImage>> LoadImages(FStringView FilePath, TArray<FString>& OutWarnings);
 
 private:
@@ -43,6 +45,12 @@ private:
 
     /** Adds the corners of Node's triangles, in its own space, as the collision shape Shape of the mesh's node NodeIndex */
     static void AddCollision(struct FGltfImport& Import, const struct cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex, FStringView Name);
+
+    /** The image a material's View shows among the mesh's, added the first time it is used with the color space bSrgb, or -1 for none; Name names the material in warnings */
+    [[nodiscard]] static int32 AddImage(struct FGltfImport& Import, const struct cgltf_texture_view& View, bool bSrgb, FStringView Name);
+
+    /** Reads "Cells": [Columns, Rows] from a material's JSON extras into Material; false when they are there but not two whole numbers from 1 to 256 */
+    [[nodiscard]] static bool ReadCells(const char* Extras, FMeshMaterial& Material);
 
     /** Puts the triangles and their corners in order of level of detail, then material, then node, with one section for each level and material */
     static void AddSections(struct FGltfImport& Import);

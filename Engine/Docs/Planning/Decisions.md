@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | glTF's see-through materials (`BLEND`) import as cut-outs at half coverage, with a warning | no sorting or blending yet; a cut-out keeps the shape, and the warning says the look changed |
+| 2026-12-05 | A model's images are decoded once for each color space a material uses them in; a material's cells come from its glTF extras `"Cells": [columns, rows]` | one key, (image, color space), avoids both double decodes and wrong decodes; extras are what modeling tools export for custom values |
 | 2026-12-05 | The light from all around is a mean plus a change along each axis per color (first-order spherical harmonics), filled from one sky light: its sky above, and below a ground of one color lit by the sun and the sky, with +Z up | exact for two even halves, a few instructions per pixel; the atmosphere fills the same constants in Phase 6, a planet passes its own up in Phase 7, and terrain may supply the ground's color (R.27) |
 | 2026-12-05 | One sky light per scene: the brightest lights it, a second one warns | the ground color belongs to one sky; adding skies together made two half-skies that no real place has |
 | 2026-12-05 | Golden-image tests can check pixels' luminance in nits with probes | a picture only checks that nothing changed; a probe checks light against a number worked out by hand |

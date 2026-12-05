@@ -178,9 +178,12 @@ public: // Functions
         TArray<int32> Images;
         for (const FMeshMaterial& Material : Mesh->Materials)
         {
-            if (Material.BaseColorImage >= 0)
+            for (const int32 Image : {Material.BaseColorImage, Material.MetalRoughImage, Material.NormalImage, Material.OcclusionImage, Material.EmissiveImage})
             {
-                Images.AddUnique(Material.BaseColorImage);
+                if (Image >= 0)
+                {
+                    Images.AddUnique(Image);
+                }
             }
         }
         int32 Sockets = 0;

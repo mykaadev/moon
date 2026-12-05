@@ -10,6 +10,8 @@
 #include <mikktspace.h>
 
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 
 // Centimeters in one of glTF's meters
 static constexpr float CentimetersPerMeter = 100.0f;
@@ -56,6 +58,9 @@ struct FGltfImport final
 
     /** True when a material has a normal map, so every corner needs a tangent */
     bool bTangents = false;
+
+    /** The images the materials use, each once for each way it is decoded: the file's image times 2, plus 1 when it holds display-encoded color */
+    TArray<int32> ImageKeys{};
 
     /** The levels of detail beside the full mesh that nodes hold, one bit for each: bit 1 for _LOD1 up to bit 7 */
     uint8 LodMask = 0;
@@ -120,37 +125,24 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, TArray<FStri
     }
     const cgltf_data& Data = *Opened.GetValue();
 
-    // Only base color images are drawn, so only they are decoded
-    TArray<uint8> BaseColors;
-    BaseColors.SetNum(static_cast<int32>(Data.images_count));
-    for (cgltf_size Index = 0; Index < Data.materials_count; ++Index)
-    {
-        const cgltf_material& Material = Data.materials[Index];
-        const cgltf_texture* const Texture = Material.has_pbr_metallic_roughness ? Material.pbr_metallic_roughness.base_color_texture.texture : nullptr;
-        if (Texture != nullptr && Texture->image != nullptr)
-        {
-            BaseColors[static_cast<int32>(cgltf_image_index(&Data, Texture->image))] = 1;
-        }
-    }
-
+    // The materials name the images in the same order as when the model is read
+    FGltfImport Import{.Data = &Data};
+    AddMaterials(Import);
     const FString Directory = FPath::GetDirectory(FilePath);
     TArray<FImage> Images;
-    Images.SetNum(BaseColors.Num());
+    Images.SetNum(Import.ImageKeys.Num());
     for (int32 Index = 0; Index < Images.Num(); ++Index)
     {
-        if (BaseColors[Index] == 0)
-        {
-            continue;
-        }
-        TResult<FImage> Decoded = ReadImage(Data.images[Index], Directory);
+        const int32 FileImage = Import.ImageKeys[Index] / 2;
+        TResult<FImage> Decoded = ReadImage(Data.images[FileImage], Directory);
         if (Decoded.IsError())
         {
-            const FString Name = Data.images[Index].name != nullptr ? FString(Data.images[Index].name) : FString::Format("image {}", Index);
-            OutWarnings.Add(FString::Format("The {} cannot be read, so it draws as white: {}", Name, Decoded.GetError().Message));
+            const FString Name = Data.images[FileImage].name != nullptr ? FString(Data.images[FileImage].name) : FString::Format("image {}", FileImage);
+            OutWarnings.AddUnique(FString::Format("The {} cannot be read, so it is left out: {}", Name, Decoded.GetError().Message));
             continue;
         }
         Images[Index] = Decoded.StealValue();
-        Images[Index].bSrgb = true;
+        Images[Index].bSrgb = (Import.ImageKeys[Index] & 1) != 0;
         FImages::MakeMips(Images[Index]);
     }
     cgltf_free(Opened.GetValue());
@@ -180,6 +172,7 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
     for (cgltf_size Index = 0; Index < Data.materials_count; ++Index)
     {
         const cgltf_material& Source = Data.materials[Index];
+        const FString Name = Source.name != nullptr ? FString(Source.name) : FString::Format("{}", Index);
         FMeshMaterial Material;
         if (Source.has_pbr_metallic_roughness)
         {
@@ -187,15 +180,62 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
             Material.BaseColor = {Pbr.base_color_factor[0], Pbr.base_color_factor[1], Pbr.base_color_factor[2], Pbr.base_color_factor[3]};
             Material.Metallic = Pbr.metallic_factor;
             Material.Roughness = Pbr.roughness_factor;
-            if (Pbr.base_color_texture.texture != nullptr && Pbr.base_color_texture.texture->image != nullptr)
-            {
-                Material.BaseColorImage = static_cast<int32>(cgltf_image_index(&Data, Pbr.base_color_texture.texture->image));
-            }
+            Material.BaseColorImage = AddImage(Import, Pbr.base_color_texture, true, Name);
+            Material.MetalRoughImage = AddImage(Import, Pbr.metallic_roughness_texture, false, Name);
         }
-        Material.bNormalImage = Source.normal_texture.texture != nullptr;
-        Import.bTangents = Import.bTangents || Material.bNormalImage;
+        Material.NormalImage = AddImage(Import, Source.normal_texture, false, Name);
+        Material.NormalScale = Source.normal_texture.scale;
+        Material.OcclusionImage = AddImage(Import, Source.occlusion_texture, false, Name);
+        Material.OcclusionStrength = Source.occlusion_texture.scale;
+        Material.EmissiveImage = AddImage(Import, Source.emissive_texture, true, Name);
+        Import.bTangents = Import.bTangents || Material.NormalImage >= 0;
         const float Strength = (Source.has_emissive_strength ? Source.emissive_strength.emissive_strength : 1.0f) * LumensPerWatt;
         Material.Emissive = {Source.emissive_factor[0] * Strength, Source.emissive_factor[1] * Strength, Source.emissive_factor[2] * Strength, 0.0f};
+        Material.bDoubleSided = Source.double_sided != 0;
+        if (Source.alpha_mode == cgltf_alpha_mode_mask)
+        {
+            Material.AlphaCutoff = Source.alpha_cutoff;
+        }
+        else if (Source.alpha_mode == cgltf_alpha_mode_blend)
+        {
+            // See-through surfaces are not drawn yet; cutting out at half coverage keeps their shape
+            Material.AlphaCutoff = 0.5f;
+            Import.Mesh.Warnings.AddUnique(FString::Format("The material '{}' is see-through, which draws as cut out where its coverage is below half.", Name));
+        }
+        if (Source.extras.data != nullptr && !ReadCells(Source.extras.data, Material))
+        {
+            Import.Mesh.Warnings.AddUnique(FString::Format("The material '{}' has Cells that are not two whole numbers from 1 to 256, so they are ignored.", Name));
+        }
+
+        // Features the engine does not draw, each named once
+        struct FFeature final
+        {
+            /** True when the material uses it */
+            bool bUsed = false;
+
+            /** Its name in warnings */
+            const char* Name = nullptr;
+        };
+        const FFeature Ignored[] = {
+            {Source.has_pbr_specular_glossiness != 0, "specular-glossiness"},
+            {Source.has_clearcoat != 0, "clearcoat"},
+            {Source.has_transmission != 0, "transmission"},
+            {Source.has_volume != 0, "volume"},
+            {Source.has_specular != 0, "specular"},
+            {Source.has_sheen != 0, "sheen"},
+            {Source.has_iridescence != 0, "iridescence"},
+            {Source.has_diffuse_transmission != 0, "diffuse transmission"},
+            {Source.has_anisotropy != 0, "anisotropy"},
+            {Source.has_dispersion != 0, "dispersion"},
+            {Source.unlit != 0, "unlit"},
+        };
+        for (const FFeature& Feature : Ignored)
+        {
+            if (Feature.bUsed)
+            {
+                Import.Mesh.Warnings.AddUnique(FString::Format("Material feature ignored: {}.", Feature.Name));
+            }
+        }
         Import.Mesh.Materials.Add(Material);
     }
 
@@ -303,7 +343,9 @@ TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive
         return {};
     }
     const int32 Material = Primitive.material != nullptr ? static_cast<int32>(cgltf_material_index(Import.Data, Primitive.material)) : Mesh.Materials.Num() - 1;
-    if (Coordinates == nullptr && (Mesh.Materials[Material].BaseColorImage >= 0 || Mesh.Materials[Material].bNormalImage))
+    const FMeshMaterial& Painted = Mesh.Materials[Material];
+    const bool bImages = Painted.BaseColorImage >= 0 || Painted.MetalRoughImage >= 0 || Painted.NormalImage >= 0 || Painted.OcclusionImage >= 0 || Painted.EmissiveImage >= 0;
+    if (Coordinates == nullptr && bImages)
     {
         Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' has a material with images but no texture coordinates; it draws without them.", Name));
     }
@@ -570,6 +612,70 @@ void FGltfFile::MakeTangents(FGltfImport& Import)
     {
         Import.Mesh.Warnings.AddUnique(FString("The tangents for normal maps cannot be made; normal maps will look flat."));
     }
+}
+
+int32 FGltfFile::AddImage(FGltfImport& Import, const cgltf_texture_view& View, bool bSrgb, FStringView Name)
+{
+    if (View.texture == nullptr)
+    {
+        return -1;
+    }
+    if (View.texture->image == nullptr)
+    {
+        Import.Mesh.Warnings.AddUnique(FString::Format("The material '{}' has an image that is neither PNG nor JPEG, which is left out.", Name));
+        return -1;
+    }
+    if (View.texcoord != 0)
+    {
+        Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: second texture coordinates."));
+    }
+    if (View.has_transform != 0)
+    {
+        Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: texture transforms."));
+    }
+    const int32 Key = static_cast<int32>(cgltf_image_index(Import.Data, View.texture->image)) * 2 + (bSrgb ? 1 : 0);
+    return Import.ImageKeys.AddUnique(Key);
+}
+
+bool FGltfFile::ReadCells(const char* Extras, FMeshMaterial& Material)
+{
+    // The extras are JSON, read only as far as "Cells": [Columns, Rows]
+    const char* At = std::strstr(Extras, "\"Cells\"");
+    if (At == nullptr)
+    {
+        return true;
+    }
+    At += 7;
+    const auto Expect = [&At](char Mark)
+    {
+        while (*At == ' ' || *At == '\t' || *At == '\n' || *At == '\r')
+        {
+            ++At;
+        }
+        return *At++ == Mark;
+    };
+    long Counts[2] = {0, 0};
+    for (int32 Index = 0; Index < 2; ++Index)
+    {
+        if ((Index == 0 && (!Expect(':') || !Expect('['))) || (Index == 1 && !Expect(',')))
+        {
+            return false;
+        }
+        char* End = nullptr;
+        Counts[Index] = std::strtol(At, &End, 10);
+        if (End == At || Counts[Index] < 1 || Counts[Index] > 256)
+        {
+            return false;
+        }
+        At = End;
+    }
+    if (!Expect(']'))
+    {
+        return false;
+    }
+    Material.CellColumns = static_cast<int32>(Counts[0]);
+    Material.CellRows = static_cast<int32>(Counts[1]);
+    return true;
 }
 
 TResult<FImage> FGltfFile::ReadImage(const cgltf_image& Image, FStringView Directory)

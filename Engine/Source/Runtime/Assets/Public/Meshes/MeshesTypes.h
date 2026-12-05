@@ -41,11 +41,38 @@ struct FMeshMaterial final
     /** The light the surface gives off itself, in nits */
     FLinearColor Emissive{0.0f, 0.0f, 0.0f, 0.0f};
 
-    /** The image among the mesh's that the base color multiplies, or -1 */
+    /** The image among the mesh's that the base color multiplies, its alpha the coverage, or -1 */
     int32 BaseColorImage = -1;
 
-    /** True when the material has a normal map, so the mesh needs tangents */
-    bool bNormalImage = false;
+    /** The image whose green multiplies the roughness and whose blue multiplies the metalness, or -1 */
+    int32 MetalRoughImage = -1;
+
+    /** The normal map among the mesh's images, or -1; when there is one, the mesh has tangents */
+    int32 NormalImage = -1;
+
+    /** How strongly the normal map tilts the surface: 1 as painted, 0 flat */
+    float NormalScale = 1.0f;
+
+    /** The image whose red is how much ambient light reaches each point, or -1 */
+    int32 OcclusionImage = -1;
+
+    /** How much of the occlusion image applies: 0 none, 1 all */
+    float OcclusionStrength = 1.0f;
+
+    /** The image that the emissive light multiplies, or -1 */
+    int32 EmissiveImage = -1;
+
+    /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
+    float AlphaCutoff = 0.0f;
+
+    /** True when both sides are drawn; false when the back is hidden, as for the faces of a closed shape */
+    bool bDoubleSided = true;
+
+    /** How many cells across the images are split into, so one instance draws one of them, such as a crate's number */
+    int32 CellColumns = 1;
+
+    /** How many cells down the images are split into */
+    int32 CellRows = 1;
 };
 
 // A run of triangles with one material, at one level of detail

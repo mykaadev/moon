@@ -99,6 +99,69 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
     CHECK(Material.Roughness == doctest::Approx(0.75f));
     CHECK(Material.Emissive.R == doctest::Approx(6.83f));
     CHECK(Material.BaseColorImage == -1);
+    CHECK(Material.NormalImage == -1);
+
+    // glTF's defaults: drawn whole, the back hidden, one cell
+    CHECK(Material.AlphaCutoff == 0.0f);
+    CHECK_FALSE(Material.bDoubleSided);
+    CHECK(Material.CellColumns == 1);
+    CHECK(Material.CellRows == 1);
+}
+
+TEST_CASE("A material keeps each image with its scale and strength, its cutoff, both sides and its cells")
+{
+    const MTemporaryDirectory Directory;
+    MGltfTestModel Model;
+    const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
+    const int32 Coordinates = Model.AddFloats({0, 0, 1, 0, 0, 1}, 2);
+    const FString Path = Model.Save(Directory.GetPath(), "Crate", FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0, 1, 2]}}],
+        "nodes": [{{"mesh": 0}}, {{"mesh": 1}}, {{"mesh": 2}}],
+        "images": [{{"uri": "A.png"}}, {{"uri": "B.png"}}, {{"uri": "C.png"}}, {{"uri": "D.png"}}, {{"uri": "E.png"}}],
+        "textures": [{{"source": 0}}, {{"source": 1}}, {{"source": 2}}, {{"source": 3}}, {{"source": 4}}],
+        "materials": [
+            {{"name": "Crate", "pbrMetallicRoughness": {{"baseColorTexture": {{"index": 0}}, "metallicRoughnessTexture": {{"index": 1}}}},
+              "normalTexture": {{"index": 2, "scale": 0.5}}, "occlusionTexture": {{"index": 1, "strength": 0.25}}, "emissiveTexture": {{"index": 3}},
+              "alphaMode": "MASK", "alphaCutoff": 0.3, "doubleSided": true, "extras": {{"Cells": [4, 2]}}}},
+            {{"name": "Glass", "alphaMode": "BLEND", "extras": {{"Cells": [0, 2]}}}},
+            {{"name": "Lacquer", "pbrMetallicRoughness": {{"baseColorTexture": {{"index": 4, "texCoord": 1,
+              "extensions": {{"KHR_texture_transform": {{"scale": [2, 2]}}}}}}}}, "extensions": {{"KHR_materials_clearcoat": {{"clearcoatFactor": 1}}}}}}],
+        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 0}}]}},
+                   {{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 1}}]}},
+                   {{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 2}}]}}])",
+        Positions, Coordinates, Positions, Coordinates, Positions, Coordinates));
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+
+    // Images are numbered as first used, once for each color space; occlusion shares the metal-roughness image
+    const FMeshMaterial& Crate = Mesh.Materials[0];
+    CHECK(Crate.BaseColorImage == 0);
+    CHECK(Crate.MetalRoughImage == 1);
+    CHECK(Crate.NormalImage == 2);
+    CHECK(Crate.NormalScale == doctest::Approx(0.5f));
+    CHECK(Crate.OcclusionImage == 1);
+    CHECK(Crate.OcclusionStrength == doctest::Approx(0.25f));
+    CHECK(Crate.EmissiveImage == 3);
+    CHECK(Crate.AlphaCutoff == doctest::Approx(0.3f));
+    CHECK(Crate.bDoubleSided);
+    CHECK(Crate.CellColumns == 4);
+    CHECK(Crate.CellRows == 2);
+
+    // A normal map means every corner gets a tangent
+    CHECK(Mesh.Tangents.Num() == Mesh.Vertices.Num());
+
+    // See-through draws cut out at half, and cells that make no sense are left out
+    const FMeshMaterial& Glass = Mesh.Materials[1];
+    CHECK(Glass.AlphaCutoff == doctest::Approx(0.5f));
+    CHECK(Glass.CellColumns == 1);
+    CHECK(Glass.CellRows == 1);
+    CHECK(Mesh.Materials[2].BaseColorImage == 4);
+
+    const TArray<FString>& Warnings = Mesh.Warnings;
+    CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("'Glass' is see-through"); }));
+    CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("'Glass' has Cells"); }));
+    CHECK(Warnings.Contains(FString("Material feature ignored: second texture coordinates.")));
+    CHECK(Warnings.Contains(FString("Material feature ignored: texture transforms.")));
+    CHECK(Warnings.Contains(FString("Material feature ignored: clearcoat.")));
+    CHECK(Warnings.Num() == 5);
 }
 
 TEST_CASE("A model that is not glTF is an error")
@@ -287,7 +350,7 @@ TEST_CASE("What a model leaves out is warned about, each once")
     CHECK(Warnings.Num() == 6);
     CHECK(Mesh.Sections.Num() == 2);
 
-    // The image draws as white: it stays empty, and decoding says why
+    // The image is left out: it stays empty, and decoding says why
     TArray<FString> ImageWarnings;
     const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, ImageWarnings);
     REQUIRE(Images.IsOk());
@@ -310,7 +373,7 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
         const TArray<FString>& Warnings = Mesh.Warnings;
         CHECK(Warnings.IsEmpty());
         REQUIRE(Mesh.Tangents.Num() == Mesh.Vertices.Num());
-        CHECK(Mesh.Materials[0].bNormalImage);
+        CHECK(Mesh.Materials[0].NormalImage == 0);
         for (const FMeshTangent& Tangent : Mesh.Tangents)
         {
             CHECK(Tangent.Direction.Equals({0.0f, -1.0f, 0.0f}, 0.001f));
@@ -363,9 +426,9 @@ TEST_CASE("Made tangents match the ones a modeling tool exports, within a thousa
     CHECK(Different == 0);
 }
 
-TEST_CASE("Images in a model are PNG or JPEG, and only base color images are decoded, with all their sizes")
+TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once for each color space they are used in")
 {
-    // A model whose base color is a JPEG beside it, and whose normal map is not decoded
+    // A model whose base color is a JPEG beside it, which is also its occlusion, and whose normal map is missing
     static constexpr uint8 Orange[] = {
 #embed "Data/Orange.jpg"
     };
@@ -376,18 +439,21 @@ TEST_CASE("Images in a model are PNG or JPEG, and only base color images are dec
     const int32 Coordinates = Model.AddFloats({0, 0, 1, 0, 0, 1}, 2);
     const FString Path = Model.Save(Directory.GetPath(), "Painted", FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{{"mesh": 0}}],
         "images": [{{"uri": "Orange.jpg"}}, {{"uri": "Bumps.png"}}], "textures": [{{"source": 0}}, {{"source": 1}}],
-        "materials": [{{"pbrMetallicRoughness": {{"baseColorTexture": {{"index": 0}}}}, "normalTexture": {{"index": 1}}}}],
+        "materials": [{{"pbrMetallicRoughness": {{"baseColorTexture": {{"index": 0}}}}, "occlusionTexture": {{"index": 0}}, "normalTexture": {{"index": 1}}}}],
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 0}}]}}])",
         Positions, Coordinates));
     const FMeshData Mesh = FMeshImportTest::Load(Path);
     const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.IsEmpty());
     CHECK(Mesh.Materials[0].BaseColorImage == 0);
+    CHECK(Mesh.Materials[0].NormalImage == 1);
+    CHECK(Mesh.Materials[0].OcclusionImage == 2);
     TArray<FString> ImageWarnings;
     const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, ImageWarnings);
     REQUIRE(Images.IsOk());
-    CHECK(ImageWarnings.IsEmpty());
-    REQUIRE(Images->Num() == 2);
+    REQUIRE(ImageWarnings.Num() == 1);
+    CHECK(ImageWarnings[0].Contains("Bumps.png"));
+    REQUIRE(Images->Num() == 3);
     const FImage& Color = Images.GetValue()[0];
     CHECK(Color.Width == 8);
     CHECK(Color.Height == 8);
@@ -397,6 +463,12 @@ TEST_CASE("Images in a model are PNG or JPEG, and only base color images are dec
     CHECK(FMath::Abs(static_cast<int32>(Color.Pixels[1]) - 120) <= 3);
     CHECK(FMath::Abs(static_cast<int32>(Color.Pixels[2]) - 16) <= 3);
     CHECK(Images.GetValue()[1].Pixels.IsEmpty());
+
+    // The occlusion is the same picture, kept linear: its sizes average the stored values
+    const FImage& Occlusion = Images.GetValue()[2];
+    CHECK_FALSE(Occlusion.bSrgb);
+    CHECK(Occlusion.MipCount == 4);
+    CHECK(Occlusion.Pixels[0] == Color.Pixels[0]);
 
     // The same bytes decode on their own
     const TResult<FImage> Decoded = FImageFile::Decode(Orange, "Orange.jpg");
