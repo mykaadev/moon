@@ -949,8 +949,9 @@ void MWorld::ComputeSubtree(uint32 Handle)
         }
     }
 
-    // A new entity does not blend in from the origin, nor a teleported one from its old place
-    if (!Transform.bHasWorld || Transform.bTeleport)
+    // A new entity does not blend in from the origin, nor a teleported one, or one whose parent teleported with it, from its old place
+    Transform.bTeleported = Transform.bTeleport || (ParentTransform != nullptr && ParentTransform->Pass == TransformPass && ParentTransform->bTeleported);
+    if (!Transform.bHasWorld || Transform.bTeleported)
     {
         Transform.PreviousWorld = Transform.World;
         Transform.bHasWorld = true;

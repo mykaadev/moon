@@ -9,9 +9,11 @@
 
 // The 3D physics of a world. Each entity with a Body 3D or a Collider 3D, and a transform, has
 // a body, which moves and collides once each fixed step, in the Physics tick group. Before the
-// step, the physics takes what gameplay changed since the last one: a transform moves the body
-// there at once, and a velocity steers it. After the step, it writes where each moving body
-// ended up, and how fast it goes, back into the entity. The physics measures in meters, with
+// step, the physics takes what gameplay changed since the last one, in place, so bodies keep
+// sleeping and touching: a transform sets the body there, or sweeps a kinematic body there over
+// the step unless the move is a teleport; a velocity steers it; a switched off entity's body
+// leaves the physics world until it is switched on. After the step, it writes where each moving
+// body ended up, and how fast it goes, back into the entity. The physics measures in meters, with
 // world positions in double precision, so bodies stay exact far from the origin; ShiftOrigin
 // moves the engine's origin under them
 //
@@ -109,22 +111,21 @@ private: // Types
         /** The entity */
         MEntity Entity;
 
-        /** The physics body and its shape, as stored ids; the shape is 0 when there is none */
+        /** The physics body, as a stored id */
         uint64 BodyId = 0;
-        uint64 ShapeId = 0;
 
         /** The wheel joint to the parent's body, and that body, as stored ids; 0 without one */
         uint64 JointId = 0;
         uint64 JointParentId = 0;
 
-        /** The settings the body was made with, to notice when they change */
+        /** The settings the body has now, to notice when they change */
         TOptional<FBody3DComponent> Settings;
         TOptional<FCollider3DComponent> Collider;
 
         /** The wheel settings the joint was made with */
         TOptional<FWheel3DComponent> Wheel;
 
-        /** The entity's scale when the body was made, which a convex hull follows */
+        /** The entity's scale when the shapes were made, which a convex hull follows */
         FVector Scale = FVector::One();
 
         /** The world transform, velocity and turning that the physics last took or wrote */
@@ -138,8 +139,20 @@ private: // Types
         /** The lines that outline a convex hull or a height field, in pairs, in the entity's space */
         TArray<FVector> Outline;
 
+        /** How many times a static body was moved, to warn once about one that moves again and again */
+        int32 StaticMoves = 0;
+
         /** True when the body was made as a wheel, which may turn fast */
         bool bWheel = false;
+
+        /** False while the entity is switched off: the body is out of the physics world */
+        bool bEnabled = true;
+
+        /** True while a kinematic body sweeps to the place it was sent to in this step */
+        bool bTargeted = false;
+
+        /** True while the body's place is written back after the step that moved it */
+        bool bMoved = false;
     };
 
     /** A contact that began a short time ago, still drawn */
@@ -163,11 +176,20 @@ private: // Types
     };
 
 private:
-    /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed */
-    void TakeFromEntities(MWorld& World);
+    /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed; StepTime is the coming step's length, or 0 when no step comes */
+    void TakeFromEntities(MWorld& World, float StepTime);
 
-    /** Takes Entity, whose transform, body, collider or wheel changed: makes, remakes or destroys its body when needed, and passes on what gameplay changed */
-    void TakeEntity(MEntity Entity);
+    /** Takes Entity, whose transform, body, collider or wheel changed: makes, changes, switches or destroys its body, and passes on what gameplay changed; StepTime is the coming step's length, or 0 when no step comes and every move is set at once */
+    void TakeEntity(MEntity Entity, float StepTime);
+
+    /** Changes Body in place to follow Settings, Collider and the entity's Scale, each only when it changed: new shapes only when their geometry changed */
+    void ChangeBody(FBody& Body, const FBody3DComponent* Settings, const FCollider3DComponent* Collider, const FVector& Scale);
+
+    /** Destroys Body's shapes and makes them again from its collider, on the same body */
+    void RemakeShapes(FBody& Body);
+
+    /** Forgets what Entity touches, without touch events */
+    void ForgetTouches(MEntity Entity);
 
     /** Destroys the body at Index in Bodies, and moves the last body into its place */
     void RemoveBody(int32 Index);
@@ -181,11 +203,14 @@ private:
     /** Destroys Body's physics body, its joint and height field, and forgets what it touched */
     void DestroyBody(FBody& Body);
 
-    /** Makes, changes and removes the wheel joints so they follow the wheels and their parents */
+    /** Makes, changes and removes the joints of the wheels taken or touched by the take, so they follow the wheels and their parents */
     void TakeWheels();
 
-    /** Writes where each body that moved ended up, and its velocities, into its entity */
+    /** Writes where each body that moved ended up, and its velocities, into its entity; kinematic bodies sent to a place go on at their own velocities */
     void WriteToEntities();
+
+    /** Where Entity is after the step, as the world will compute it, and in OutLocal its place on its parent: a body that the step moved is where it was left, anything else keeps its place on its parent */
+    [[nodiscard]] FTransform ComputeNewWorld(MEntity Entity, FTransform& OutLocal) const;
 
     /** Reads the contacts and sensor events of the step */
     void ReadEvents();
@@ -217,16 +242,13 @@ private:
     /** Logs that the asset Id cannot be used for Entity's collider, and Why, a full sentence; once for each asset */
     void ReportAsset(FAssetId Id, MEntity Entity, FStringView Why);
 
-    /** True when A and B make the same body: everything but the velocities is the same */
-    [[nodiscard]] static bool HasSameSettings(const FBody3DComponent& A, const FBody3DComponent& B);
+    /** True when A and B make the same shapes: only the material may differ */
+    [[nodiscard]] static bool HasSameGeometry(const TOptional<FCollider3DComponent>& A, const TOptional<FCollider3DComponent>& B);
 
     /** True when A and B make the same joint: everything but the motor's speed and torque and the steering angle is the same */
     [[nodiscard]] static bool HasSameJoint(const FWheel3DComponent& A, const FWheel3DComponent& B);
 
-    /** How many parents Entity has */
-    [[nodiscard]] static int32 GetDepth(MEntity Entity);
-
-    /** True when Entity should have a body: it is there, switched on, placed, and has a body or a collider; an editor's world leaves out generated entities, so its rays meet only what the scene saves */
+    /** True when Entity should have a body, switched on or off: it is there, placed, and has a body or a collider; an editor's world leaves out generated entities, so its rays meet only what the scene saves */
     [[nodiscard]] static bool WantsBody(MEntity Entity);
 
 private: // Variables
@@ -250,6 +272,12 @@ private: // Variables
 
     /** How many entities with a body, or that had one, the last take took */
     int32 TakenCount = 0;
+
+    /** The wheels whose joints the take looks at: those taken, and those on a body made or destroyed */
+    TArray<MEntity> WheelsToTake;
+
+    /** The kinematic bodies sent to a place in this step */
+    TArray<MEntity> Targeted;
 
     /** Where each entity's body is in Bodies, by the entity's number */
     TMap<uint32, int32> BodyIndices;

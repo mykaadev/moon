@@ -23,7 +23,14 @@ The body types are the same as in 2D: `Static`, `Kinematic`, `Dynamic`. A Collid
 
 ## Steering
 
-Set `Velocity` (cm/s) and `AngularVelocity` (degrees per second about the world's X, Y and Z) to steer a body; set the entity's transform to move it there at once. The physics writes both back after its step. `bFixedRotation` stops bumps from turning a body, `bBullet` also stops it at fast moving bodies; every body already stops at static ones, however fast it goes (up to 400 m/s).
+Set `Velocity` (cm/s) and `AngularVelocity` (degrees per second about the world's X, Y and Z) to steer a body; set the entity's transform to move it there. A kinematic body sweeps to its new place over the step, so it carries and pushes what it meets; with `bTeleport` set on the transform, it is set there at once, as every other body is. The physics writes where moving bodies end up, and their velocities, back after its step.
+
+```cpp
+Platform.Edit<FTransformComponent>().Local.Location.X += 2.0f;   // a kinematic lift: riders come along
+Door.Edit<FTransformComponent>().bTeleport = true;               // set there, carrying nothing
+```
+
+Changes are made in place, so a body keeps sleeping, touching and its joints: a new damping, type or friction is set on the body as it is; only a new shape, sensor flag or (for a convex hull) scale makes its shapes again. A switched off entity's body leaves the physics world, and comes back as it was when the entity is switched on. `bFixedRotation` stops bumps from turning a body, `bBullet` also stops it at fast moving bodies; every body already stops at static ones, however fast it goes (up to 400 m/s).
 
 ## Wheels
 

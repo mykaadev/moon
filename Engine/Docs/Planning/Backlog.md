@@ -42,7 +42,7 @@
 | The editor's view draws convex hulls and height fields only where the physics runs; in the edit world a height field is a box and a hull draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
 | Scale changes only convex hulls; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
 | A height field on a moving body stays static, with a warning | `FBox3D::GetType` | none planned: terrain is static |
-| A body is made again when any of its settings change, losing its sleep state | `MPhysics3D::TakeEntity` | change damping, gravity scale and shape materials in place |
+| A kinematic body under a moving parent sweeps to where its parent was as the step began, so it trails it by one step | `MPhysics3D::TakeEntity` | colliders joining their parent's body (R.41) |
 | 3D debug shapes need a 3D scene; a frame without meshes starts one for them | `FRenderFrames::Build`, `MWorldRenderer::DrawMeshes` | debug shapes as a pass of their own |
 | The editor's overlay draws 3D debug lines and points with its 2D lines, without depth, beside the renderer's depth-tested ones that games use | `FViewport::AddShape` | the editor's debug shapes drawn by the renderer (R.26) |
 | Contact points are the first point of the first manifold | `MPhysics3D::ReadEvents` | all points, or their average |
@@ -182,8 +182,7 @@
 | lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |
 | Debug shapes that a game adds in its `OnFixedUpdate` without a lifetime never show: the world's step that follows clears them before the frame is drawn, so Outpost's `show outpost.route` draws nothing | `MApplication::Run`, `MDebugDraw::OnFixedUpdate` | clear the shapes of the last step before the game's step, not inside the world's |
 | A change list cannot be stopped: it lives as long as its world, and every component change loops over all lists, so only subsystems start them, once | `MWorld::WatchChanges` | a way to stop a list, once something needs a short-lived one |
-| Physics 2D and 3D still compare every body each step: they do not read change lists yet | `MPhysics2D::TakeFromEntities`, `MPhysics3D::TakeFromEntities` | R.24 watches bodies, colliders and wheels, and R.21 the meshes |
-| The editor's 3D physics walks every authored collider each frame between edits | `MPhysics3D::OnEditUpdate` | physics on change lists (R.24) |
+| Physics 2D still compares every body each step: it does not read change lists yet | `MPhysics2D::TakeFromEntities` | R.24 watches bodies and colliders, and R.21 the meshes |
 | A rock scatter places all its rocks again at every frame of any drag that touches it: a slider, a gizmo drag of the scatter, its ground or a keep-out area (a keep-out area or ground places every scatter again) | `MRockScatter::OnEditUpdate` | placing again only when the drag ends, or a cheaper scatter (R.28) |
 | Behaviors do not run in an editor's world; only registered subsystems do | `MWorld::EditUpdate` | a behavior flag for the editor, when a tool needs one |
 | Units are text next to a number, with no conversion between cm, m and km | `FPropertyInfo::Units` | unit-aware fields |

@@ -385,10 +385,20 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({-50.0f, 0.0f, 0.0f}));
 
-    // A teleport does not blend from the old place
+    // A teleport does not blend from the old place, nor do the entities under it
+    REQUIRE(Flame.SetParent(Ship));
+    World->FixedUpdate(1.0f / 60.0f);
     Ship.Edit<FTransformComponent>().Local.Location = {5000.0f, 0.0f, 0.0f};
     Ship.Edit<FTransformComponent>().bTeleport = true;
     World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
+    CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals(Flame.Get<FTransformComponent>().World.Location));
+    CHECK(Flame.Get<FTransformComponent>().bTeleported);
+
+    // The next move blends again
+    Ship.Edit<FTransformComponent>().Local.Location = {5100.0f, 0.0f, 0.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK_FALSE(Flame.Get<FTransformComponent>().bTeleported);
     CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
 }
 

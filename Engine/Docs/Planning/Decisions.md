@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | The 3D physics changes bodies in place: each setting with its own setter, new shapes on the same body, switched off bodies disabled; a kinematic body moved by its transform sweeps to it over the step unless the move is a teleport, and is written back only when it moves by its own velocities | bodies keep sleeping, touching, joints and ids; moving platforms carry riders; a kinematic child stays on its parent |
+| 2026-12-05 | The transform remembers that its last world computation was a teleport (`bTeleported`), for the entity and the entities under it | the world clears `bTeleport` before the physics reads it; children of a teleported entity no longer blend across the jump |
 | 2026-12-05 | The world brings world transforms up to date before the `Physics` group as well as after `PostPhysics`; the 3D physics reads world transforms and takes one change list, with nothing drained after its own write-back | the physics sees where gameplay put things in the same step, with no walk up the parents; what it wrote comes back on its list and the compare with its copy skips it |
 | 2026-12-05 | The editor view's smooth moves and flight step by the measured frame time, and by the fixed step in runs with -ExitAfterFrames | moves feel the same at any frame rate, and automated screenshots do not depend on the machine's speed |
 | 2026-12-04 | The editor's view camera keeps a pose, a field of view and an optional goal of a smooth move, inside its limits; code reads the pose and asks for named moves | its limits cannot be bypassed, and a smooth move ends exactly where an instant one does |
