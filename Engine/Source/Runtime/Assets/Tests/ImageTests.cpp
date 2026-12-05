@@ -8,6 +8,11 @@ TEST_CASE("An image has one size for each halving down to 1x1")
     CHECK(FImages::GetMipCount(3, 1) == 2);
     CHECK(FImages::GetMipCount(1024, 512) == 11);
     CHECK(FImages::GetMipCount(5, 7) == 3);
+
+    // 4x2, then 2x1, then 1x1, four bytes a pixel
+    CHECK(FImages::GetByteCount(4, 2, 1) == 32);
+    CHECK(FImages::GetByteCount(4, 2, 3) == 32 + 8 + 4);
+    CHECK(FImages::GetByteCount(65536, 65536, 1) == 17179869184LL);
 }
 
 TEST_CASE("Smaller sizes average in linear light for sRGB images, and as stored otherwise")
@@ -27,11 +32,30 @@ TEST_CASE("Smaller sizes average in linear light for sRGB images, and as stored 
     CHECK(Linear.Pixels[16] == 128);
     CHECK(Linear.Pixels[19] == 128);
 
-    // An odd edge counts its last column twice: 3x1 gives one pixel of the first two
+    // An odd side weighs its three pixels by how much of each lies under the smaller pixel, so the
+    // last column counts: 3x1 gives the average of all three
     FImage Odd{.Width = 3, .Height = 1, .Pixels = {200, 0, 0, 255, 100, 0, 0, 255, 0, 0, 0, 255}};
     FImages::MakeMips(Odd);
     REQUIRE(Odd.MipCount == 2);
-    CHECK(Odd.Pixels[12] == 150);
+    CHECK(Odd.Pixels[12] == 100);
+
+    // 5x1 becomes 2x1: two fifths, two fifths and one fifth from each end
+    FImage Five{.Width = 5, .Height = 1, .Pixels = {250, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0}};
+    FImages::MakeMips(Five);
+    REQUIRE(Five.Pixels.Num() == (5 + 2 + 1) * 4);
+    CHECK(Five.Pixels[20] == 100);
+    CHECK(Five.Pixels[24] == 40);
+}
+
+TEST_CASE("Averaging an sRGB value with itself gives the same value back")
+{
+    for (int32 Value = 0; Value < 256; ++Value)
+    {
+        const uint8 Stored = static_cast<uint8>(Value);
+        FImage Image{.Width = 2, .Height = 1, .bSrgb = true, .Pixels = {Stored, Stored, Stored, 255, Stored, Stored, Stored, 255}};
+        FImages::MakeMips(Image);
+        CHECK(Image.Pixels[8] == Stored);
+    }
 }
 
 TEST_CASE("A 16-bit gray PNG keeps its 16 bits, and a PNG saves and loads again")
@@ -62,3 +86,4 @@ TEST_CASE("A 16-bit gray PNG keeps its 16 bits, and a PNG saves and loads again"
     const uint8 Junk[] = {1, 2, 3, 4};
     CHECK(FImageFile::Decode(Junk, "Junk").IsError());
 }
+

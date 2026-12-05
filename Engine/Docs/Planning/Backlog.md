@@ -23,6 +23,8 @@
 | A limit on playing sounds, the quietest dropped, and a benchmark with thousands of sounds | Moon Miner plays a few sounds at once | a game with many sound sources |
 | The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
+| Counts are grouped ("12,480") and given singular or plural words by hand, in about 35 places | one helper for all of them is an engine-wide pass | a Core helper that formats a count with its noun |
+| Three test folders keep their own copy of the temporary folder and the string printer for failed checks | test targets have no shared include folder | one test-support header that every test target can include |
 
 ## Shortcuts to evaluate
 
@@ -80,7 +82,7 @@
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
 | Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
 | Every base color image gets its smaller sizes on the CPU at each load | `FImages::MakeMips` | sizes made once on import, kept in a cache |
-| Smaller sizes average each 2x2 block, which blurs a little more than a wider filter | `FImages::MakeMips` | a wider filter, once sizes are made on import |
+| Smaller sizes average each 2x2 block (3 pixels on an odd side), which blurs a little more than a wider filter | `FImages::MakeMips` | a wider filter, once sizes are made on import |
 | Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
 | Every size of a texture loads with it; none streams in by distance | `MAssetManager::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
 | Images stored as text inside a .gltf file (`data:` addresses) are not read; they draw white, with a warning | `FGltfFile::ReadImage` | a base64 decoder |

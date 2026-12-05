@@ -122,7 +122,7 @@ Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
 
 ## Textures
 
-A model's base color images become sRGB textures with every smaller size, down to 1×1, made by averaging in linear light. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit. Height-field images keep their 16 bits.
+A model's base color images become sRGB textures with every smaller size, down to 1×1, made by averaging in linear light; an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
 
 ## When something is wrong
 

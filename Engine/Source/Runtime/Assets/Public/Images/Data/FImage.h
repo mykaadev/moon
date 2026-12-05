@@ -7,8 +7,10 @@
 // thread can make one, such as a loading worker
 struct FImage final
 {
-    /** The size of the full image, in pixels */
+    /** The width of the full image, in pixels */
     int32 Width = 0;
+
+    /** The height of the full image, in pixels */
     int32 Height = 0;
 
     /** How many sizes Pixels holds: 1 for the full size only */

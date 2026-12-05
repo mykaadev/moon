@@ -81,3 +81,35 @@ TEST_CASE("Waiting on its own job runs no other job on the waiting thread")
     }
     CHECK(ForeignThread.Load() == 1);
 }
+
+TEST_CASE("Waiting on its own job runs its queued batches on the waiting thread when no worker is free")
+{
+    // The only worker is held by a blocking job, so the own job stays queued until the waiter runs it
+    MJobSystem Jobs(1);
+    TAtomic<int32> Started;
+    TAtomic<int32> Release;
+    const FJobHandle Blocker = Jobs.Start(1, 1, [&Started, &Release](int32, int32, int32)
+    {
+        Started.Store(1);
+        while (Release.Load() == 0)
+        {
+            std::this_thread::yield();
+        }
+    });
+    while (Started.Load() == 0)
+    {
+        std::this_thread::yield();
+    }
+    TAtomic<int32> OwnThread;
+    OwnThread.Store(-1);
+    const FJobHandle Own = Jobs.Start(1, 1, [&OwnThread](int32, int32, int32 WorkerIndex)
+    {
+        OwnThread.Store(WorkerIndex);
+    });
+
+    Jobs.WaitOwn(Own);
+    CHECK(OwnThread.Load() == 0);
+    CHECK_FALSE(MJobSystem::IsDone(Blocker));
+    Release.Store(1);
+    Jobs.Wait(Blocker);
+}

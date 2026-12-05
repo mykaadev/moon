@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Images/Data/FImage.h"
+#include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/MStaticMesh.h"
 #include "Profiling/Library/FTrace.h"
@@ -107,9 +108,10 @@ void MRenderer::SetVSync(bool bEnabled)
 
 TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
 {
-    if (Image.Width <= 0 || Image.Height <= 0 || Image.MipCount < 1)
+    if (Image.Width <= 0 || Image.Height <= 0 || Image.MipCount < 1 || Image.MipCount > FImages::GetMipCount(Image.Width, Image.Height)
+        || Image.Pixels.Num() != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount))
     {
-        return MakeError("The pixels of '{}' do not make a {}x{} image.", Name, Image.Width, Image.Height);
+        return MakeError("The {} bytes of '{}' do not make a {}x{} image with {} sizes.", Image.Pixels.Num(), Name, Image.Width, Image.Height, Image.MipCount);
     }
     const uint32 Largest = Device->GetMaxImageSize();
     if (static_cast<uint32>(Image.Width) > Largest || static_cast<uint32>(Image.Height) > Largest)

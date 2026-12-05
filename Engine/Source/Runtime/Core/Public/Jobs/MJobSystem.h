@@ -49,6 +49,10 @@ public: // Functions
     /** The index of the calling thread: 0 for any thread that is not a worker, 1 to GetWorkerCount for the workers */
     [[nodiscard]] static int32 GetCurrentWorkerIndex();
 
+private: // Functions
+    /** Returns once the job is done, running its own batches meanwhile, and other jobs' batches too when bAnyJob */
+    void WaitFor(const FJobHandle& Job, bool bAnyJob);
+
 private: // Variables
     /** The workers and the queue of batches they take from */
     TUniquePtr<struct FJobQueue> Queue;

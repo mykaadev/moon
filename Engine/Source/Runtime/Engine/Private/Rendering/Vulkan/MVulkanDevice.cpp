@@ -161,7 +161,22 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint3
 
 TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const uint8> Pixels)
 {
+    // One region per size, each right after the one before in the buffer
     const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Pixels.Num());
+    TArray<VkBufferImageCopy> Regions;
+    VkDeviceSize Offset = 0;
+    for (uint32 Level = 0; Level < Image.MipLevels && Level < 32; ++Level)
+    {
+        const uint32 Width = FMath::Max(Image.Extent.width >> Level, 1u);
+        const uint32 Height = FMath::Max(Image.Extent.height >> Level, 1u);
+        Regions.Add({.bufferOffset = Offset, .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1}, .imageExtent = {Width, Height, 1}});
+        Offset += static_cast<VkDeviceSize>(Width) * Height * 4;
+    }
+    if (Offset != Bytes || Regions.Num() != static_cast<int32>(Image.MipLevels))
+    {
+        return MakeError("{} bytes of pixels do not fill the {} sizes of a {}x{} image.", Bytes, Image.MipLevels, Image.Extent.width, Image.Extent.height);
+    }
+
     const VkBufferCreateInfo BufferInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = Bytes, .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT};
     const VmaAllocationCreateInfo MemoryInfo{.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT, .usage = VMA_MEMORY_USAGE_AUTO};
     VkBuffer Staging = VK_NULL_HANDLE;
@@ -173,22 +188,6 @@ TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const 
     }
     std::memcpy(StagingInfo.pMappedData, Pixels.GetData(), Pixels.Num());
     vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
-
-    // One region per size, each right after the one before in the buffer
-    TArray<VkBufferImageCopy> Regions;
-    VkDeviceSize Offset = 0;
-    for (uint32 Level = 0; Level < Image.MipLevels; ++Level)
-    {
-        const uint32 Width = FMath::Max(Image.Extent.width >> Level, 1u);
-        const uint32 Height = FMath::Max(Image.Extent.height >> Level, 1u);
-        Regions.Add({.bufferOffset = Offset, .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1}, .imageExtent = {Width, Height, 1}});
-        Offset += static_cast<VkDeviceSize>(Width) * Height * 4;
-    }
-    if (Offset != Bytes)
-    {
-        vmaDestroyBuffer(Allocator, Staging, StagingMemory);
-        return MakeError("{} bytes of pixels do not fill the {} sizes of a {}x{} image.", Bytes, Image.MipLevels, Image.Extent.width, Image.Extent.height);
-    }
     const TResult<void> Result = SubmitNow([&Image, &Regions, Staging](VkCommandBuffer Commands)
     {
         TransitionImage(Commands, Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);

@@ -1,6 +1,7 @@
 #include "Images/Library/FImageFile.h"
 
 #include "FileSystem/Library/FFileSystem.h"
+#include "Images/Library/FImages.h"
 
 #include <stb_image.h>
 #include <stb_image_write.h>
@@ -27,6 +28,11 @@ TResult<FImage> FImageFile::Decode(TArrayView<const uint8> Bytes, FStringView Na
     {
         return MakeError("Cannot load the image '{}': {}. Save it as a PNG or a JPEG.", Name, stbi_failure_reason());
     }
+    if (FImages::GetByteCount(Width, Height, FImages::GetMipCount(Width, Height)) > INT32_MAX)
+    {
+        stbi_image_free(Decoded);
+        return MakeError("The image '{}' is {}x{} pixels, too large to hold with its smaller sizes. Make it smaller.", Name, Width, Height);
+    }
     FImage Image;
     Image.Width = Width;
     Image.Height = Height;
@@ -50,6 +56,11 @@ TResult<FGrayImage> FImageFile::LoadGray(FStringView FilePath)
     if (Decoded == nullptr)
     {
         return MakeError("Cannot load the image '{}': {}. Save it as a PNG.", FilePath, stbi_failure_reason());
+    }
+    if (static_cast<int64>(Width) * Height > INT32_MAX)
+    {
+        stbi_image_free(Decoded);
+        return MakeError("The image '{}' is {}x{} pixels, too large to hold. Make it smaller.", FilePath, Width, Height);
     }
     FGrayImage Image;
     Image.Width = Width;

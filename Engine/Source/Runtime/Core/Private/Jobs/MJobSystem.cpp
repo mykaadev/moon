@@ -144,68 +144,44 @@ FJobHandle MJobSystem::Start(int32 Count, int32 MinBatch, FJobWork Work)
 
 void MJobSystem::Wait(const FJobHandle& Job)
 {
-    if (!Job.IsValid())
-    {
-        return;
-    }
-
-    // Take batches while the job is not done: its own first, else any other
-    while (Job.State->Remaining.Load() > 0)
-    {
-        FJobBatch Batch;
-        {
-            const std::scoped_lock Lock(Queue->Mutex);
-            if (Queue->Batches.empty())
-            {
-                Batch.State = nullptr;
-            }
-            else
-            {
-                auto Found = Queue->Batches.begin();
-                for (auto It = Queue->Batches.begin(); It != Queue->Batches.end(); ++It)
-                {
-                    if (It->State == Job.State)
-                    {
-                        Found = It;
-                        break;
-                    }
-                }
-                Batch = MoveTemp(*Found);
-                Queue->Batches.erase(Found);
-            }
-        }
-        if (Batch.State.IsValid())
-        {
-            RunBatch(Batch);
-        }
-        else
-        {
-            std::this_thread::yield();
-        }
-    }
+    WaitFor(Job, true);
 }
 
 void MJobSystem::WaitOwn(const FJobHandle& Job)
+{
+    WaitFor(Job, false);
+}
+
+void MJobSystem::WaitFor(const FJobHandle& Job, bool bAnyJob)
 {
     if (!Job.IsValid())
     {
         return;
     }
 
-    // Take the job's own batches; once workers hold the rest, yield until they finish
+    // Take the job's own batches first, else any other when allowed; yield while workers hold the rest
     while (Job.State->Remaining.Load() > 0)
     {
         FJobBatch Batch;
         {
             const std::scoped_lock Lock(Queue->Mutex);
+            auto Found = Queue->Batches.end();
             for (auto It = Queue->Batches.begin(); It != Queue->Batches.end(); ++It)
             {
                 if (It->State == Job.State)
                 {
-                    Batch = MoveTemp(*It);
-                    Queue->Batches.erase(It);
+                    Found = It;
                     break;
                 }
+            }
+            if (Found == Queue->Batches.end() && bAnyJob)
+            {
+                Found = Queue->Batches.begin();
+            }
+            if (Found != Queue->Batches.end())
+            {
+                Batch = MoveTemp(*Found);
+                Queue->Batches.erase(Found);
             }
         }
         if (Batch.State.IsValid())
