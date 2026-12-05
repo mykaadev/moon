@@ -48,7 +48,7 @@ TResult<FEditorSession> FEditorSessions::Load(FStringView ProjectName)
 
 FString FEditorSessions::Write(const FEditorSession& Session)
 {
-    return FString::Format("[Session]\n{}", FPropertyText::Write(FReflection::GetStruct<FEditorSession>(), &Session));
+    return FString::Format("[Session]\n{}", FPropertyText::Write(FReflection::GetStruct<FEditorSession>(), &Session, false, "Session"));
 }
 
 TResult<FEditorSession> FEditorSessions::Read(FStringView Text)

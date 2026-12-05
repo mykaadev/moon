@@ -5,7 +5,6 @@
 #include "CoreMinimal.h"
 #include "Flipbooks/Data/FFlipbook.h"
 #include "Jobs/JobsTypes.h"
-#include "Assets/MDataAsset.h"
 
 // Loads the assets of the project by id. Each texture, font or sound is loaded once: loading it
 // again returns the same object while anything still holds it
@@ -50,9 +49,6 @@ public: // Functions
 
     /** The sound asset Id, a .wav file */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(FAssetId Id);
-
-    /** The values of the data asset Id, read from its file on each call */
-    [[nodiscard]] TResult<MDataAsset> LoadData(FAssetId Id) const;
 
     /** The flipbook Id, read once and kept until its file changes; null, after logging why, when it cannot be read */
     [[nodiscard]] const struct FFlipbook* FindFlipbook(FAssetId Id);

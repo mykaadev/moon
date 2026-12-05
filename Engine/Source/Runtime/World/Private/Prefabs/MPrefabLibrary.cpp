@@ -278,7 +278,7 @@ TArray<MEntity> MPrefabLibrary::GetInstanceEntities(MEntity Root)
     TMap<FString, MEntity> ByPath;
     const FEntityId RootId = Root.GetId();
     Root.GetWorld()->Each<FPrefabLinkComponent>(
-        [&Paths, &ByPath, RootId](MEntity Entity, FPrefabLinkComponent& EntityLink)
+        [&Paths, &ByPath, RootId](MEntity Entity, const FPrefabLinkComponent& EntityLink)
         {
             if (EntityLink.Root == RootId)
             {

@@ -132,12 +132,12 @@ TEST_CASE("The view of a frame is where its camera is, blended between the last 
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MEntity Camera = World->CreateEntity("Camera");
-    FTransformComponent& Transform = Camera.Add<FTransformComponent>();
+    Camera.Add<FTransformComponent>();
     FCameraComponent& Lens = Camera.Add<FCameraComponent>();
     Lens.Projection = ECameraProjection::Perspective;
     Lens.FieldOfView = 70.0f;
     World->FixedUpdate(1.0f / 60.0f);
-    Transform.Local.Location = {500.0f, 0.0f, 100.0f};
+    Camera.Edit<FTransformComponent>().Local.Location = {500.0f, 0.0f, 100.0f};
     World->FixedUpdate(1.0f / 60.0f);
 
     const FVector2 Picture{640.0f, 360.0f};

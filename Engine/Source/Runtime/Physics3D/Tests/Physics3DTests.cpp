@@ -56,7 +56,7 @@ public: // Functions
     {
         const MEntity Entity = World->CreateEntity(Name);
         Entity.Add<FTransformComponent>();
-        Entity.Get<FTransformComponent>().Local.Location = Location;
+        Entity.Edit<FTransformComponent>().Local.Location = Location;
         return Entity;
     }
 
@@ -133,7 +133,7 @@ TEST_CASE("Boxes and capsules rest on their faces and ends, and a kinematic body
     CHECK(Facing.X == doctest::Approx(-1.0f).epsilon(0.001));
 
     // A transform that gameplay sets moves the body there at once
-    Platform.Get<FTransformComponent>().Local.Location = {0.0f, 3000.0f, 0.0f};
+    Platform.Edit<FTransformComponent>().Local.Location = {0.0f, 3000.0f, 0.0f};
     Test.Step();
     CHECK(FPhysics3DTest::GetLocation(Platform).Y == doctest::Approx(3000.0f));
 }
@@ -201,7 +201,7 @@ TEST_CASE("A convex hull from a mesh's points follows the entity's scale, and re
     const FPhysics3DTest Test({0.0f, 0.0f, -980.0f}, nullptr, &Assets);
     Test.MakeGround();
     const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 300.0f});
-    Rock.Get<FTransformComponent>().Local.Scale = {2.0f, 2.0f, 2.0f};
+    Rock.Edit<FTransformComponent>().Local.Scale = {2.0f, 2.0f, 2.0f};
     Rock.Add<FBody3DComponent>();
     Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Cube});
     Test.Step(120);
@@ -353,7 +353,7 @@ TEST_CASE("Behaviors hear touches begin and end: two bodies, and a body that goe
     CHECK(Test.Physics.GetTouching(Wall) == TArray<MEntity>{Rover});
 
     // Pushed back off the wall, the touch ends: the rover has now left the sensor and the wall
-    Rover.Get<FBody3DComponent>().Velocity = {-600.0f, 0.0f, 0.0f};
+    Rover.Edit<FBody3DComponent>().Velocity = {-600.0f, 0.0f, 0.0f};
     Test.Step(10);
     CHECK_FALSE(Test.Physics.IsTouching(Rover, Wall));
     CHECK(Bumper.Left == 2);
@@ -468,7 +468,7 @@ TEST_CASE("A wheel's motor torque changes every step without moving where the wh
         {
             for (const MEntity Wheel : Wheels)
             {
-                Wheel.Get<FWheel3DComponent>().MaxMotorTorque = bChangeTorque && Step % 2 == 1 ? 120.0f : 100.0f;
+                Wheel.Edit<FWheel3DComponent>().MaxMotorTorque = bChangeTorque && Step % 2 == 1 ? 120.0f : 100.0f;
             }
             Test.Step();
         }
@@ -541,7 +541,7 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
     // The game moves its origin there: every entity by -Out, and the physics' origin by Out
     for (const MEntity Entity : {Ground, Ball, Puck})
     {
-        Entity.Get<FTransformComponent>().Local.Location -= Out;
+        Entity.Edit<FTransformComponent>().Local.Location -= Out;
     }
     Test.Physics.ShiftOrigin(Out);
     Test.Step(60);
@@ -596,7 +596,7 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     // A moving body draws where it goes
     const MEntity Probe = World->CreateEntity("Probe");
     Probe.Add<FTransformComponent>();
-    Probe.Get<FTransformComponent>().Local.Location = {0.0f, 1000.0f, 0.0f};
+    Probe.Edit<FTransformComponent>().Local.Location = {0.0f, 1000.0f, 0.0f};
     Probe.Add<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}});
     Debug.SetShown(FPhysics3DDebug::Velocities, true);
     World->FixedUpdate(1.0f / 60.0f);

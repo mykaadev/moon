@@ -35,6 +35,9 @@ struct FTransformComponent final
 
     /** Set after moving the entity a long way at once, such as through a portal: the next update does not blend from the old place */
     bool bTeleport = false;
+
+    /** True while World moved and its blending has not restarted yet */
+    bool bMoved = false;
 };
 
 // The lasting id of an authored entity. Set it through MEntity::SetId
@@ -47,6 +50,13 @@ struct FEntityIdComponent final
 // Marks an entity that is switched off: it is not drawn, nor are its children, and
 // behaviors that check MEntity::IsActive leave it alone. Set it through MEntity::SetActive
 struct FEntityInactiveComponent final
+{
+};
+
+// Marks an entity that a subsystem or tool made and that belongs to what made it, usually
+// as its child, such as a scattered rock: tools never save, select, capture or copy it, and
+// what made it replaces it whenever it likes
+struct FGeneratedComponent final
 {
 };
 

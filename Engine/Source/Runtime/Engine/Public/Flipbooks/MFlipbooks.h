@@ -4,13 +4,16 @@
 #include "World/MSubsystem.h"
 
 // Plays the flipbooks of a world: each frame, every entity with a Flipbook and a Sprite shows the
-// frame due on its sprite. Every game world has one; it runs in game time, so flipbooks pause
-// with the world and follow its time scale
+// frame due on its sprite. A world that has a Flipbook has one; it runs in game time, so
+// flipbooks pause with the world and follow its time scale
 class MFlipbooks final : public MSubsystem
 {
 public: // Functions
-    /** Registers the Flipbook component in Types */
+    /** Registers the Flipbook component with Types */
     static void RegisterComponents(class MComponentRegistry& Types);
+
+    /** Registers the subsystem with Types, which worlds make with their first Flipbook, playing the flipbooks of Assets */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MAssetManager& InAssets);
 
     /** Flipbooks of InAssets */
     explicit MFlipbooks(class MAssetManager& InAssets);

@@ -1,6 +1,7 @@
 #include "Components/MComponentRegistry.h"
 
 #include "Components/Data/Components.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Strings/Library/FChar.h"
 #include "World/FEntityRef.h"
 #include "World/MBehavior.h"
@@ -39,6 +40,7 @@ void MComponentRegistry::CopyParts(MEntity From, MEntity To, const TMap<FEntityI
         }
         RemapReferences(*Part.Type->Struct, Copy->Object, Ids);
     }
+    To.MarkChanged();
 }
 
 bool MComponentRegistry::HasReferencesTo(MEntity Entity, const TMap<FEntityId, FEntityId>& Ids) const
@@ -55,9 +57,14 @@ bool MComponentRegistry::HasReferencesTo(MEntity Entity, const TMap<FEntityId, F
 
 void MComponentRegistry::RemapReferences(MEntity Entity, const TMap<FEntityId, FEntityId>& Ids) const
 {
+    bool bChanged = false;
     for (const FComponentPart& Part : GetParts(Entity))
     {
-        (void)RemapReferences(*Part.Type->Struct, Part.Object, Ids);
+        bChanged = RemapReferences(*Part.Type->Struct, Part.Object, Ids) || bChanged;
+    }
+    if (bChanged)
+    {
+        Entity.MarkChanged();
     }
 }
 
@@ -66,24 +73,37 @@ bool MComponentRegistry::RemapReferences(const FStructInfo& Struct, void* Object
     bool bFound = false;
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        if (Property.Kind == EPropertyKind::Struct)
-        {
-            bFound = RemapReferences(*Property.Struct, Property.GetAddress(Object), Ids, bOnlyFind) || bFound;
-        }
-        else if (Property.Kind == EPropertyKind::EntityRef)
-        {
-            FEntityRef& Reference = *static_cast<FEntityRef*>(Property.GetAddress(Object));
-            if (const FEntityId* const Mapped = Reference.IsSet() ? Ids.Find(Reference.Id) : nullptr)
-            {
-                bFound = true;
-                if (!bOnlyFind)
-                {
-                    Reference.Id = *Mapped;
-                }
-            }
-        }
+        bFound = RemapValue(Property, Property.GetAddress(Object), Ids, bOnlyFind) || bFound;
     }
     return bFound;
+}
+
+bool MComponentRegistry::RemapValue(const FPropertyInfo& Property, void* Value, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind)
+{
+    if (Property.Kind == EPropertyKind::Struct)
+    {
+        return RemapReferences(*Property.Struct, Value, Ids, bOnlyFind);
+    }
+    if (Property.Kind == EPropertyKind::List)
+    {
+        bool bFound = false;
+        for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
+        {
+            bFound = RemapValue(Property.List->Element, Property.List->GetElement(Value, Index), Ids, bOnlyFind) || bFound;
+        }
+        return bFound;
+    }
+    if (Property.Kind != EPropertyKind::EntityRef)
+    {
+        return false;
+    }
+    FEntityRef& Reference = *static_cast<FEntityRef*>(Value);
+    const FEntityId* const Mapped = Reference.IsSet() ? Ids.Find(Reference.Id) : nullptr;
+    if (Mapped != nullptr && !bOnlyFind)
+    {
+        Reference.Id = *Mapped;
+    }
+    return Mapped != nullptr;
 }
 
 void MComponentRegistry::Validate(MEntity Entity)
@@ -316,6 +336,42 @@ const FComponentType* MComponentRegistry::ParseName(FStringView Name, int32& Out
         }
     }
     return FindByAnyName(Name);
+}
+
+const FSubsystemType* MComponentRegistry::FindSubsystemType(const void* Key) const
+{
+    for (const FSubsystemType& Subsystem : SubsystemTypes)
+    {
+        if (Subsystem.Key == Key)
+        {
+            return &Subsystem;
+        }
+    }
+    return nullptr;
+}
+
+const FStructInfo* MComponentRegistry::FindStruct(FStringView Key) const
+{
+    for (const FStructInfo* const Struct : Structs)
+    {
+        if (GetKey(*Struct) == Key)
+        {
+            return Struct;
+        }
+    }
+    return nullptr;
+}
+
+const FComponentType* MComponentRegistry::FindByStruct(const FStructInfo& Struct) const
+{
+    for (const FComponentType& Type : Types)
+    {
+        if (Type.Struct == &Struct)
+        {
+            return &Type;
+        }
+    }
+    return nullptr;
 }
 
 const FComponentType* MComponentRegistry::Find(FStringView Name) const

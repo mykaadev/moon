@@ -4,16 +4,19 @@
 #include "Delivery/Components/FCargoComponent.h"
 #include "Delivery/MCargoDelivery.h"
 #include "FOutpostTypes.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/IPhysics3DAssets.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Rendering/Library/FGltfFile.h"
 #include "Rendering/Library/FImageFile.h"
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
+#include "Scatter/Components/ScatterComponents.h"
 #include "Scenes/Library/FScene.h"
 #include "Setup/Library/FOutpostSetup.h"
 #include "World/MWorld.h"
@@ -89,9 +92,11 @@ public: // Functions
         Assets = Created.StealValue();
         PhysicsAssets = MakeUnique<MOutpostTestAssets>(*Assets);
         Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
-        TResult<FOutpostGameComponent> Found = FOutpostSetup::FindSettings(*Assets, *Prefabs);
-        REQUIRE(Found.IsOk());
-        Settings = Found.StealValue();
+        const TResult<FString> SettingsText = FFileSystem::ReadTextFile(FPath::Combine(ContentDirectory(), "Settings/Outpost.toml"));
+        REQUIRE(SettingsText.IsOk());
+        TArray<FString> Unknown;
+        REQUIRE(FPropertyText::Read(FReflection::GetStruct<FOutpostGameSettings>(), &Settings, SettingsText.GetValue(), "OutpostGameSettings", &Unknown).IsOk());
+        CHECK(Unknown.IsEmpty());
 
         World = MWorld::Create();
         World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, PhysicsAssets.Get());
@@ -189,8 +194,8 @@ public: // Variables
     /** The project's prefabs */
     TUniquePtr<MPrefabLibrary> Prefabs;
 
-    /** The game's settings, from its setup prefab */
-    FOutpostGameComponent Settings;
+    /** The game's settings, from the project's game settings file */
+    FOutpostGameSettings Settings;
 
     /** The world */
     TUniquePtr<MWorld> World;
@@ -220,7 +225,7 @@ static void Teleport(MEntity Entity, const FVector& Location)
 {
     const MEntity Parent = Entity.GetParent();
     const FTransform Frame = Parent.IsValid() ? Parent.ComputeWorldTransform() : FTransform{};
-    FTransformComponent& Transform = Entity.Get<FTransformComponent>();
+    FTransformComponent& Transform = Entity.Edit<FTransformComponent>();
     Transform.Local.Location = Frame.Rotation.Inverse().RotateVector(Location - Frame.Location);
     Transform.bTeleport = true;
 }
@@ -350,7 +355,7 @@ TEST_CASE("The autopilot drives its whole route round the Outpost scene")
 {
     FOutpostTest Test;
     Test.LoadOutpostScene();
-    const TArray<FVector> Route = FOutpostSetup::ReadRoute(*Test.Prefabs, Test.Settings.AutopilotRoute);
+    const TArray<FVector> Route = FOutpostSetup::ReadRoute(*Test.World);
     REQUIRE(Route.Num() >= 3);
     MEntity Rover = Test.PlaceRover(FOutpostSetup::FindStart(*Test.World, Test.Settings));
     MRoverAutopilot& Autopilot = Rover.AddBehavior<MRoverAutopilot>();
@@ -381,7 +386,7 @@ TEST_CASE("Reset puts an overturned rover back on its wheels")
     REQUIRE(Controller != nullptr);
 
     // Rolled onto its roof, as after a crash
-    FTransformComponent& Transform = Rover.Get<FTransformComponent>();
+    FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
     Transform.Local.Rotation = FRotator{.Pitch = 0.0f, .Yaw = 30.0f, .Roll = 180.0f}.ToQuat();
     Transform.Local.Location.Z += 300.0f;
     Transform.bTeleport = true;
@@ -399,4 +404,76 @@ TEST_CASE("Reset puts an overturned rover back on its wheels")
     {
         CHECK(FMath::Abs(Wheel.ComputeWorldTransform().Location.Z - 41.0f) < 10.0f);
     }
+}
+
+// A slab of ground with a rock scatter on it, in a world of the registry Types
+class FScatterTestWorld final
+{
+public: // Functions
+    /** Fills World with the ground and a scatter of Count rocks */
+    static MEntity Fill(MWorld& World, int32 Count)
+    {
+        const MEntity Ground = World.CreateEntity("Ground");
+        Ground.SetId(FEntityId::New());
+        Ground.Add<FTransformComponent>().Local.Location = {0.0f, 0.0f, -50.0f};
+        Ground.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 100.0f}});
+        const MEntity Scatter = World.CreateEntity("Scatter");
+        Scatter.Add<FTransformComponent>();
+        FRockScatterComponent& Settings = Scatter.Add<FRockScatterComponent>();
+        Settings.Ground.Id = Ground.GetId();
+        Settings.Area = {4000.0f, 4000.0f};
+        Settings.Count = Count;
+        Settings.Meshes.SetNum(2);
+        Settings.Meshes[0].Mesh = FAssetId::New();
+        Settings.Meshes[1].Mesh = FAssetId::New();
+        Settings.Meshes[1].Weight = 3.0f;
+        return Scatter;
+    }
+
+    /** The local transforms of Scatter's generated children, in order */
+    [[nodiscard]] static TArray<FTransform> GetRocks(MEntity Scatter)
+    {
+        TArray<FTransform> Rocks;
+        for (const MEntity Child : Scatter.GetChildren())
+        {
+            if (Child.Has<FGeneratedComponent>())
+            {
+                Rocks.Add(Child.Get<FTransformComponent>().Local);
+            }
+        }
+        return Rocks;
+    }
+};
+
+TEST_CASE("A rock scatter places the same rocks in an editor's world as in a game's, and again when it changes")
+{
+    TUniquePtr<MAssetRegistry> Assets = MAssetRegistry::Create(FOutpostTest::ContentDirectory()).StealValue();
+    MOutpostTestAssets PhysicsAssets(*Assets);
+    MComponentRegistry Types;
+    MPhysics3D::RegisterComponents(Types);
+    MPhysics3D::RegisterSubsystem(Types, nullptr, PhysicsAssets, nullptr);
+    FOutpostTypes::Register(Types);
+
+    TUniquePtr<MWorld> Game = MWorld::Create(&Types);
+    const MEntity Played = FScatterTestWorld::Fill(*Game, 60);
+    for (int32 Step = 0; Step < 2; ++Step)
+    {
+        Game->FixedUpdate(1.0f / 60.0f);
+    }
+    TUniquePtr<MWorld> Edited = MWorld::Create(&Types, EWorldKind::Edit);
+    const MEntity Shown = FScatterTestWorld::Fill(*Edited, 60);
+    Edited->EditUpdate(1.0f / 60.0f);
+
+    const TArray<FTransform> PlayedRocks = FScatterTestWorld::GetRocks(Played);
+    CHECK(PlayedRocks.Num() > 30);
+    CHECK(FScatterTestWorld::GetRocks(Shown) == PlayedRocks);
+
+    // An edit places them again; nothing changed, nothing moves
+    const TArray<MEntity> Before = Shown.GetChildren();
+    Edited->EditUpdate(1.0f / 60.0f);
+    CHECK(Shown.GetChildren() == Before);
+    Shown.Edit<FRockScatterComponent>().Count = 10;
+    Edited->EditUpdate(1.0f / 60.0f);
+    CHECK(FScatterTestWorld::GetRocks(Shown).Num() <= 10);
+    CHECK_FALSE(Before[0].IsValid());
 }

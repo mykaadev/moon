@@ -38,7 +38,6 @@
 | Hull and height-field data is kept per physics world, by asset, and never freed while the world lives | `MPhysics3D::Hulls`, `HeightMaps` | shared, reference-counted collision assets |
 | The editor's view draws convex hulls and height fields only where the physics runs; in the edit world a height field is a box and a hull draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
 | Scale changes only convex hulls; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
-| Details shows every Collider 3D field for every shape | `FCollider3DComponent` | edit conditions in reflection |
 | A height field on a moving body stays static, with a warning | `FBox3D::GetType` | none planned: terrain is static |
 | A body is made again when any of its settings change, losing its sleep state | `MPhysics3D::TakeEntity` | change damping, gravity scale and shape materials in place |
 | 3D debug shapes need a 3D scene; a frame without meshes starts one for them | `FRenderFrames::Build`, `MWorldRenderer::DrawMeshes` | debug shapes as a pass of their own |
@@ -133,13 +132,9 @@
 | Flying stops only when the active pane sees the right button come up | `FViewportSteps::Navigate` | the panel ends a flight whenever the mouse leaves it |
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |
-| Outpost's rock scatter lists its meshes in six fixed slots, because a property cannot be a list | `FRockScatterComponent` | `TArray` properties of structs, in the Details panel and in scene files |
-| Outpost's scattered rocks exist only while the game runs: the editor shows none, and moving a slider means a restart | `MRockScatter` | a scatter that runs in the edit world and again when a setting changes |
-| Outpost's scatter has no tests: a project's tests see only its `Public` headers | `MRockScatter`, `Source/Outpost/Tests` | project tests that can include `Private` headers, or the scatter's math in a library of its own |
 | Outpost's scattered rocks are one entity each, so 21,000 rocks cost 21,000 entities, and their transforms are gathered and written to the GPU every frame: 100,000 rocks run at about 20 frames a second | `MRockScatter` | a static instance list: one entity, many transforms, written to the GPU once |
 | The sky light lights the night side of the Earth as much as the regolith's bounce lights the base | `Mesh.slang` | a sky light that is limited to a region, or a per-mesh "no sky light" flag |
 | Outpost's scene was written by a script outside the repository, which turns a layout in meters into one object file each, because the editor has no 3D view to place things in | `Content/Scenes/Outpost` | the 3D editor view (5.8): placing, snapping to the ground, and saving from there |
-| Outpost finds its setup prefab by looking through every prefab for the Outpost Game component | `FOutpostSetup::FindSettings` | the project's `StartupData` naming it, once the game may edit `Outpost.project` |
 | A structure that needs several shapes gets one child entity for each: the hangar's two walls and back wall in the scene, its floor, apron and ramp in the Hangar Bay prefab | `Content/Scenes/Outpost`, `Prefabs/Hangar` | several shapes on one collider, or a mesh collider for static props |
 | Outpost's small rocks have no collision | `MRockScatter` | hulls for them, once many static hulls are measured |
 | Cargo that a bay holds at the start is told apart as stock by the bay's touches in the first physics step, so the hangar's own crate stack does not count | `MCargoDelivery::Deliver` | a per-instance override that takes Cargo off a placed prefab, or a sensor query of what overlaps it now |
@@ -164,3 +159,18 @@
 | Build files sit beside the sources: on an NTFS drive under Linux, touching one Outpost file and building the game takes about 1.2 s against 0.6 s on btrfs, with stalls of several seconds while other builds write | `Engine/Build.sh` | a build-root option that puts `Intermediate/` and `Binaries/` on another drive |
 | lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |
 | Debug shapes that a game adds in its `OnFixedUpdate` without a lifetime never show: the world's step that follows clears them before the frame is drawn, so Outpost's `show outpost.route` draws nothing | `MApplication::Run`, `MDebugDraw::OnFixedUpdate` | clear the shapes of the last step before the game's step, not inside the world's |
+| A change list cannot be stopped: it lives as long as its world, and every component change loops over all lists, so only subsystems start them, once | `MWorld::WatchChanges` | a way to stop a list, once something needs a short-lived one |
+| Physics 2D and 3D still compare every body each step: they do not read change lists yet | `MPhysics2D::TakeFromEntities`, `MPhysics3D::TakeFromEntities` | R.24 watches bodies, colliders and wheels, and R.21 the meshes |
+| The editor's 3D physics walks every authored collider each frame between edits | `MPhysics3D::OnEditUpdate` | physics on change lists (R.24) |
+| A rock scatter places all its rocks again at every frame of any drag that touches it: a slider, a gizmo drag of the scatter, its ground or a keep-out area (a keep-out area or ground places every scatter again) | `MRockScatter::OnEditUpdate` | placing again only when the drag ends, or a cheaper scatter (R.28) |
+| Behaviors do not run in an editor's world; only registered subsystems do | `MWorld::EditUpdate` | a behavior flag for the editor, when a tool needs one |
+| Units are text next to a number, with no conversion between cm, m and km | `FPropertyInfo::Units` | unit-aware fields |
+| An edit condition reads one sibling property | `FReflection::IsConditionMet` | conditions with and, or and numbers |
+| A prefab instance that changes one element of a list saves the whole list | `FPropertyText::WriteDifferences` | per-element overrides |
+| Data files other than the game settings are edited as text, and asset pickers cannot tell data files apart by their struct | Project Settings, `FProperties` | a typed data-file asset (R.6, Phase 6.8 presets) |
+| Outpost keeps a Fallback Start in its game settings, because its scene has no Player Start | `FOutpostGameSettings` | a Player Start in the scene (R.29) |
+| Camera and light fields have no edit conditions, and most engine numbers no units | `FCameraComponent`, the light components | one pass over the merged tree with R.13 and R.16 |
+| Generated entities suit moderate counts: one entity per scattered rock | `FGeneratedComponent`, `MRockScatter` | one entity with an instance list for large scatters (R.21, R.28) |
+| Project tests see only a project's `Public` headers, so the scatter's components moved there and its math is tested through the world | `Source/Outpost/Tests` | project tests that can include `Private` headers |
+| When nearly every transform moves in a step, updating only what changed costs more than the full pass did: 1.41 ms against 0.97 ms for 20,000 transforms | `MWorld::UpdateWorldTransforms` | a full pass when most transforms are listed, once real scenes are measured |
+| Physics and flipbooks compare values before `Edit`, so that bodies at rest and unchanged sprites are not listed; other writers mark whatever they touch | `MPhysics2D::WriteToEntities`, `MPhysics3D::WriteToEntities`, `MFlipbooks::ShowFrames` | a habit, or a helper, of writing only what differs |

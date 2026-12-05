@@ -25,6 +25,7 @@ FHealthComponent  shown as "Health"
   Health        Float   EditAnywhere · Category "Health" · ClampMin 0
   TimeSinceHit  Float   VisibleAnywhere · Transient
   Defaults      one FHealthComponent made by its default constructor
+  WithNew       makes a fresh FHealthComponent with its defaults, for a tool to fill
 ```
 
 Every tool works from that table alone, so a new component or behavior works in all of them as soon as its members are marked.
@@ -43,6 +44,8 @@ Every tool works from that table alone, so a new component or behavior works in 
 | `ClampMin(V)`, `ClampMax(V)` | the editor keeps numbers between them; both make a slider |
 | `AssetType("Kind")` | for an `FAssetId`: the kind of asset it may hold |
 | `Redirect("OldName")` | the previous name, so old files still load |
+| `EditCondition("bX")`, `"!bX"`, `"Shape == Box \| Sphere"` | Details shows it only when the bool sibling is on, off, or the enum sibling holds one of the values |
+| `Units("cm")` | the unit shown next to a number or vector |
 
 Names for people come from the code: `FSpriteComponent` shows as "Sprite", `bIsDead` as "Is Dead".
 
@@ -59,8 +62,22 @@ Names for people come from the code: `FSpriteComponent` shows as "Sprite", `bIsD
 | any `enum class` | a menu of its values |
 | `FCurve` | a small graph that opens the curve editor |
 | a struct with properties of its own | its properties, indented |
+| `TArray` of any of these | "N items", a **+** that adds one, then each element as `[0]`, `[1]`; right-click an element to remove or move it |
 
-A marker on any other type, such as a pointer or a `TArray`, stops the build with a message.
+A marker on any other type, such as a pointer or a list of lists, stops the build with a message.
+
+```cpp
+MPROPERTY(EditAnywhere)
+ECollider3DShape Shape = ECollider3DShape::Sphere;
+
+MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == Sphere | Capsule"))
+float Radius = 50.0f;
+
+MPROPERTY(EditAnywhere)
+TArray<FScatterMesh> Meshes;
+```
+
+A condition only hides the row: files and commands still read and write the value. When several selected entities disagree on the sibling, the row shows. A condition that names a sibling the struct does not have stops the program at its first start, with a message.
 
 ## Saving as text
 
@@ -73,6 +90,22 @@ Tint = "#FF8000FF"
 ```
 
 So a file shows exactly what was changed, and saving twice gives the same bytes. Floats keep every bit; asset and entity references are their ids.
+
+A list of values is an array. A list of structs is an array of tables after the table's own keys, each element with only what differs from its type's defaults:
+
+```toml
+[Components.AutopilotRoute]
+Points = [[900.0, 1650.0, 0.0], [1400.0, 300.0, 0.0]]
+
+[Components.RockScatter]
+Count = 12000
+
+[[Components.RockScatter.Meshes]]
+Mesh = "e8e303ff-9508-4098-acde-cece667a157c"
+Weight = 4.0
+```
+
+A list in a file replaces the whole list; a missing one keeps the default. A prefab instance that changes one element saves the whole list. A key the type does not have, such as a misspelled `Wieght`, is skipped with a warning that names the object and the key. In commands an element has its index: `property.set --path=RockScatter.Meshes[1].Weight --value=2`.
 
 ## Components and behaviors in tools
 

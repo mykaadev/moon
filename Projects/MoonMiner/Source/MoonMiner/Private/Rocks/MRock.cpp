@@ -22,7 +22,7 @@ void MRock::OnFixedUpdate(float)
         return;
     }
     const float Radius = GetRadius();
-    FBody2DComponent& Body = GetEntity().Get<FBody2DComponent>();
+    FBody2DComponent& Body = GetEntity().Edit<FBody2DComponent>();
     FVector2 Position = FMiningRules::GetPosition(GetEntity());
 
     // Rocks turn back before they reach the base, so the way home stays open

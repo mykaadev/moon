@@ -1,20 +1,23 @@
 #pragma once
 
-#include "CoreMinimal.h"
-#include "Reflection/Library/FReflection.h"
 #include "Components/Data/FComponentPart.h"
 #include "Components/Data/FComponentType.h"
+#include "CoreMinimal.h"
+#include "Reflection/Library/FReflection.h"
+#include "World/Data/FSubsystemType.h"
 #include "World/MWorld.h"
 
 #include <type_traits>
 #include <typeinfo>
 
-// The component and behavior types that tools can show, edit and save, in the order they were
-// registered. The application owns one; the world's own components are in it from the start, and
-// a game registers its own components and behaviors in its RegisterComponents:
+// The types a game registers, in the order they were registered: more than components. It holds
+// the component and behavior types that tools can show, edit and save, the subsystems a scene
+// makes, and the structs of settings that data files hold. The application owns one; the world's
+// own components are in it from the start, and a game registers its own in its RegisterComponents:
 //
 //     Types.Register<FShipComponent>();
 //     Types.Register<MShipController>();
+//     Types.RegisterStruct<FShipGameSettings>();
 class MComponentRegistry final
 {
 public: // Functions
@@ -41,9 +44,47 @@ public: // Functions
         }
         else
         {
-            Types.Add({.Struct = &Struct, .Find = &FindOn<ComponentType>, .Add = &AddTo<ComponentType>, .Remove = &RemoveFrom<ComponentType>});
+            Types.Add({.Struct = &Struct, .Find = &FindOn<ComponentType>, .Add = &AddTo<ComponentType>, .Remove = &RemoveFrom<ComponentType>, .ConnectAdded = &MWorld::ConnectAdded<ComponentType>});
         }
     }
+
+    /** Adds the scene subsystem SubsystemType, which worlds made with this registry make as Type says: at once, or when a component it is used with is first added. Register it before the first world is made: a world made earlier never makes it. Registering it again changes nothing */
+    template <typename SubsystemType>
+    void RegisterSubsystem(FSubsystemType Type)
+    {
+        static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "RegisterSubsystem takes a class that derives from MSubsystem.");
+        ENGINE_CHECKF(Type.Create, "A registered subsystem needs a Create function.");
+        Type.Key = &SubsystemTypeKey<SubsystemType>;
+        Type.Index = SubsystemTypes.Num();
+        if (FindSubsystemType(Type.Key) == nullptr)
+        {
+            SubsystemTypes.Add(MoveTemp(Type));
+        }
+    }
+
+    /** The registered subsystems, in the order they were registered: the order they run in within their group */
+    [[nodiscard]] const TArray<FSubsystemType>& GetSubsystemTypes() const { return SubsystemTypes; }
+
+    /** The registered subsystem whose type key is Key, or null */
+    [[nodiscard]] const FSubsystemType* FindSubsystemType(const void* Key) const;
+
+    /** The registered component type of Struct, or null */
+    [[nodiscard]] const FComponentType* FindByStruct(const FStructInfo& Struct) const;
+
+    /** Adds SettingsType, a reflected struct of settings that a data file holds, such as a game's settings; it is not a component. Registering it again changes nothing */
+    template <typename SettingsType>
+    void RegisterStruct()
+    {
+        static_assert(FReflection::IsReflected<SettingsType>(), "Only a struct with at least one MPROPERTY can be registered.");
+        const FStructInfo& Struct = FReflection::GetStruct<SettingsType>();
+        Structs.AddUnique(&Struct);
+    }
+
+    /** The registered struct of settings whose key is Key, such as "OutpostGameSettings" for FOutpostGameSettings, or null */
+    [[nodiscard]] const FStructInfo* FindStruct(FStringView Key) const;
+
+    /** The registered structs of settings, in the order they were registered */
+    [[nodiscard]] const TArray<const FStructInfo*>& GetStructs() const { return Structs; }
 
     /** Adds a struct of settings that each scene holds once */
     template <typename SettingsType>
@@ -109,7 +150,7 @@ private:
     template <typename ComponentType>
     [[nodiscard]] static void* FindOn(MEntity Entity)
     {
-        return Entity.Find<ComponentType>();
+        return Entity.FindUnmarked<ComponentType>();
     }
 
     /** Gives Entity the component with its default values */
@@ -135,6 +176,9 @@ private:
 
     /** Points each entity reference in Object, a Struct, whose id is in Ids at the id it maps to; with bOnlyFind, changes nothing. True when one was found */
     static bool RemapReferences(const FStructInfo& Struct, void* Object, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind = false);
+
+    /** Points the entity references in Value, one value of Property, whose ids are in Ids at the ids they map to: inside structs and lists too; with bOnlyFind, changes nothing. True when one was found */
+    static bool RemapValue(const FPropertyInfo& Property, void* Value, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind);
 
     /** The type that Name names, without a place, and the place that its "-2" and on give; null for none */
     [[nodiscard]] const FComponentType* ParseName(FStringView Name, int32& OutIndex) const;
@@ -173,4 +217,10 @@ private:
 private: // Variables
     /** The types, in the order they were registered */
     TArray<FComponentType> Types;
+
+    /** The scene subsystems, in the order they were registered */
+    TArray<FSubsystemType> SubsystemTypes;
+
+    /** The structs of settings that data files hold, in the order they were registered */
+    TArray<const FStructInfo*> Structs;
 };

@@ -1,10 +1,12 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetManager.h"
+#include "Common/UI/SPropertyGrid.h"
 #include "MEditor.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
-#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -249,13 +251,45 @@ void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
         SUI::Property("Startup Scene");
         DrawProjectAsset("StartupScene", EProjectField::StartupScene, File.StartupSceneLabel, File.Scenes, EUIIcon::Scene);
         SUI::Tooltip("The scene the game starts in, and the editor opens; File \xE2\x86\x92 Set as Startup Scene picks the open one");
-        SUI::Property("Startup Data");
-        DrawProjectAsset("StartupData", EProjectField::StartupData, File.StartupDataLabel, File.DataFiles, EUIIcon::File);
-        SUI::Tooltip("The data file the game reads when it starts");
+        SUI::Property("Game Settings");
+        DrawProjectAsset("GameSettings", EProjectField::GameSettings, File.GameSettingsLabel, File.DataFiles, EUIIcon::File);
+        SUI::Tooltip("The data file of the game's settings, which the game reads when it starts; edited below");
         SUI::Property("Default 2D Plane");
         SUI::Text("each scene's own, in World Settings", EUITone::Faint);
     }
     SUI::EndProperties();
+    if (!bGeneral)
+    {
+        DrawGameSettings(File);
+    }
+}
+
+void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
+{
+    // Without a file, one button for each struct of game settings the game registered
+    SUI::Heading("Game Settings");
+    if (!File.CreatableSettings.IsEmpty())
+    {
+        SUI::Text("The project names no game settings file.", EUITone::Faint);
+        for (int32 Index = 0; Index < File.CreatableSettings.Num(); ++Index)
+        {
+            if (SUI::Button(FString::Format("Create {}##CreateSettings{}", File.CreatableSettings[Index], Index), EUIButton::Secondary, EUIIcon::Plus))
+            {
+                Notify(FProjectSettings::CreateGameSettings(Data, Editor, Index));
+            }
+        }
+        return;
+    }
+    const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetAssets().GetRegistry()};
+    const FProjectSettings::FResult Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
+        [&Context](const FStructInfo& Struct, void* Object)
+        {
+            return SPropertyGrid::Draw("GameSettings", Struct, Object, Context);
+        });
+    if (Result.bFailed)
+    {
+        SUI::TextWrapped(Result.Message, EUITone::Faint);
+    }
 }
 
 void SProjectSettingsPanel::DrawProjectText(FStringView Label, EProjectField Field, FStringView Value)
@@ -280,7 +314,7 @@ void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field
         {
             if (SUI::MenuItem(Choice.Label, "", Choice.bChosen))
             {
-                Notify(FProjectSettings::SetProjectAsset(Editor, Field, Choice.Id));
+                Notify(FProjectSettings::SetProjectAsset(Data, Editor, Field, Choice.Id));
             }
         }
         SUI::EndPopupMenu();

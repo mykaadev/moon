@@ -1,14 +1,16 @@
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetRegistry.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetManager.h"
+#include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
-#include "MEditor.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "MEditor.h"
 #include "Projects/Library/FProjects.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 
@@ -507,7 +509,11 @@ FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, ME
     View.Version = FProjectSettingsSteps::GetDraft(Data, "Project.Version", Loaded->Version, bEditing);
     View.Description = FProjectSettingsSteps::GetDraft(Data, "Project.Description", Loaded->Description, bEditing);
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, EAssetType::Scene, View.StartupSceneLabel, View.Scenes);
-    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupData, EAssetType::Data, View.StartupDataLabel, View.DataFiles);
+    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, EAssetType::Data, View.GameSettingsLabel, View.DataFiles);
+    for (const FStructInfo* const Struct : Loaded->GameSettings.IsValid() ? TArray<const FStructInfo*>() : Editor.GetApplication().GetComponentTypes().GetStructs())
+    {
+        View.CreatableSettings.Add(Struct->DisplayName);
+    }
     return View;
 }
 
@@ -532,13 +538,124 @@ FProjectSettings::FResult FProjectSettings::TypeProjectField(FProjectSettingsDat
     return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
 }
 
-FProjectSettings::FResult FProjectSettings::SetProjectAsset(MEditor& Editor, EProjectField Field, FAssetId Id)
+FProjectSettings::FResult FProjectSettings::SetProjectAsset(FProjectSettingsData& Data, MEditor& Editor, EProjectField Field, FAssetId Id)
 {
     TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
     if (Loaded.IsError())
     {
         return {.Message = Loaded.GetError().Message, .bFailed = true};
     }
-    (Field == EProjectField::StartupScene ? Loaded->StartupScene : Loaded->StartupData) = Id;
+    if (Field == EProjectField::StartupScene)
+    {
+        Loaded->StartupScene = Id;
+        return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
+    }
+
+    // The game settings take effect at once: the next Play reads the new file
+    Loaded->GameSettings = Id;
+    Editor.GetApplication().SetGameSettings(Id);
+    Data.GameSettingsFile.Clear();
     return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
+}
+
+FProjectSettings::FResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEditor& Editor, bool bEditing, const TFunction<bool(const FStructInfo& Struct, void* Object)>& DrawGrid)
+{
+    // The file the project names, read again when that changes
+    const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
+    if (Project.IsError() || !Project->GameSettings.IsValid())
+    {
+        return {.Message = FString("The project names no game settings file."), .bFailed = true};
+    }
+    const TResult<FString> File = Editor.GetApplication().GetAssets().FindSourcePath(Project->GameSettings, EAssetType::Data);
+    if (File.IsError())
+    {
+        return {.Message = File.GetError().Message, .bFailed = true};
+    }
+    if (Data.GameSettingsFile != File.GetValue())
+    {
+        const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
+        if (Text.IsError())
+        {
+            return {.Message = Text.GetError().Message, .bFailed = true};
+        }
+        Data.GameSettingsFile = File.GetValue();
+        Data.GameSettingsText = Text.GetValue();
+        Data.bGameSettingsChanged = false;
+    }
+
+    // Its one table names the struct
+    const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
+    const TResult<TArray<FString>> Tables = FPropertyText::GetTableNames(Data.GameSettingsText);
+    const FStructInfo* const Struct = Tables.IsOk() && Tables->Num() == 1 ? Types.FindStruct((*Tables)[0]) : nullptr;
+    if (Struct == nullptr)
+    {
+        return {.Message = FString::Format("{} is not a file of game settings that the game registered: it needs one table, named as such a struct, such as [{}].", FPath::GetFileName(File.GetValue()), Types.GetStructs().IsEmpty() ? FString("ShipGameSettings") : MComponentRegistry::GetKey(*Types.GetStructs()[0])), .bFailed = true};
+    }
+    FResult Result;
+    Struct->WithNew([&Data, &Result, &DrawGrid, Struct](void* Object)
+        {
+            if (const TResult<void> Read = FPropertyText::ReadDocument(*Struct, Object, Data.GameSettingsText, MComponentRegistry::GetKey(*Struct)); Read.IsError())
+            {
+                Result = {.Message = Read.GetError().Message, .bFailed = true};
+                return;
+            }
+            if (DrawGrid(*Struct, Object))
+            {
+                Data.GameSettingsText = FPropertyText::WriteDocument(*Struct, Object, MComponentRegistry::GetKey(*Struct));
+                Data.bGameSettingsChanged = true;
+            } });
+
+    // Saved once the field lets go, so a drag writes the file once
+    if (Data.bGameSettingsChanged && !bEditing)
+    {
+        Data.bGameSettingsChanged = false;
+        if (const TResult<void> Saved = FFileSystem::WriteTextFile(Data.GameSettingsFile, Data.GameSettingsText); Saved.IsError())
+        {
+            return {.Message = Saved.GetError().Message, .bFailed = true};
+        }
+    }
+    return Result;
+}
+
+FProjectSettings::FResult FProjectSettings::CreateGameSettings(FProjectSettingsData& Data, MEditor& Editor, int32 Index)
+{
+    const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
+    if (!Types.GetStructs().IsValidIndex(Index))
+    {
+        return {};
+    }
+    const FStructInfo& Struct = *Types.GetStructs()[Index];
+    const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
+    if (Project.IsError())
+    {
+        return {.Message = Project.GetError().Message, .bFailed = true};
+    }
+
+    // The file, with only its table: every value is its default
+    const FString Folder = FPath::Combine(FPath::Combine(FPath::GetDirectory(Editor.GetProjectFile()), "Content"), "Settings");
+    const FString File = FPath::Combine(Folder, FString::Format("{}.toml", Project->Name));
+    if (FFileSystem::IsFile(File))
+    {
+        return {.Message = FString::Format("{} is there already. Pick it as the Game Settings, or move it away first.", File), .bFailed = true};
+    }
+    FAssetMeta Meta;
+    Meta.Id = FAssetId::New();
+    Meta.Type = EAssetType::Data;
+    if (const TResult<void> Made = FFileSystem::CreateDirectories(Folder); Made.IsError())
+    {
+        return {.Message = Made.GetError().Message, .bFailed = true};
+    }
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FPropertyText::WriteDocument(Struct, Struct.Defaults, MComponentRegistry::GetKey(Struct))); Written.IsError())
+    {
+        return {.Message = Written.GetError().Message, .bFailed = true};
+    }
+    if (const TResult<void> Saved = FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)); Saved.IsError())
+    {
+        return {.Message = Saved.GetError().Message, .bFailed = true};
+    }
+    if (const TResult<void> Rescanned = Editor.GetApplication().GetAssets().RescanContent(); Rescanned.IsError())
+    {
+        return {.Message = Rescanned.GetError().Message, .bFailed = true};
+    }
+    return SetProjectAsset(Data, Editor, EProjectField::GameSettings, Meta.Id);
 }

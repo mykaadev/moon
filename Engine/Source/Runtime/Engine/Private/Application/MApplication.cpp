@@ -19,12 +19,11 @@
 #include "Benchmark/MBenchmark.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Rendering/Library/FGoldenImages.h"
 #include "Rendering/Library/FImageFile.h"
 #include "Rendering/Library/FLightDebug.h"
@@ -173,6 +172,20 @@ void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
     Types.Register<MFreeCamera>();
 }
 
+void MApplication::RegisterEngineSubsystems()
+{
+    MDebugDraw* Debug = nullptr;
+#if !ENGINE_BUILD_SHIPPING
+    Debug = Session.GetSubsystem<MDebugDraw>();
+    FLightDebug::AddCategories(*Debug);
+#endif
+    MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
+    MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), *PhysicsAssets, Debug);
+    MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
+    MTweens::RegisterSubsystem(ComponentTypes);
+    MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);
+}
+
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
 {
     ENGINE_CHECKF(Desc.FixedUpdateRate > 0.0f, "FixedUpdateRate must be positive.");
@@ -228,24 +241,29 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
 #if !ENGINE_BUILD_SHIPPING
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FPhysics2DDebug::AddCategories(Debug);
-    FPhysics3DDebug::AddCategories(Debug);
-    FLightDebug::AddCategories(Debug);
-    Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
     RegisterEngineComponents(Application->ComponentTypes);
+    Application->RegisterEngineSubsystems();
+#if !ENGINE_BUILD_SHIPPING
+    Debug.SetShownList(Application->DebugShowSetting.Get());
+#endif
+
+    // The game's types are known before the first world and before any scene loads
+    if (Desc.RegisterComponents != nullptr)
+    {
+        Desc.RegisterComponents(Application->ComponentTypes);
+    }
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->ResetWorld();
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
-    if (Desc.StartupData.IsValid())
+    if (Desc.GameSettings.IsValid())
     {
-        TResult<MDataAsset> Startup = Application->Assets->LoadData(Desc.StartupData);
-        if (Startup.IsError())
+        if (const TResult<FString> Found = Application->Assets->FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())
         {
-            return MakeError("Cannot read the startup data of the project: {}", Startup.GetError().Message);
+            return MakeError("Cannot find the game settings of the project: {}", Found.GetError().Message);
         }
-        Application->StartupData = Startup.StealValue();
+        Application->GameSettings = Desc.GameSettings;
     }
 
     if (const TResult<void> ImGuiResult = Application->InitializeImGui(); ImGuiResult.IsError())
@@ -470,7 +488,7 @@ TResult<void> MApplication::InitializeSettings()
             }
 
             // The active camera with the highest priority is the view, so the chosen one goes above the others
-            FCameraComponent& Camera = Chosen.Get<FCameraComponent>();
+            FCameraComponent& Camera = Chosen.Edit<FCameraComponent>();
             Camera.bActive = true;
             if (Chosen != Viewed)
             {
@@ -851,13 +869,12 @@ void MApplication::ResetWorld()
 {
     // The sounds of the old world end with it
     Audio->StopAll();
-    GameWorld = MWorld::Create();
+    GameWorld = MWorld::Create(&ComponentTypes);
     GameWorld->SetSession(&Session);
-    GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs.Get());
-    GameWorld->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs.Get(), PhysicsAssets.Get());
-    GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
-    GameWorld->AddSubsystem<MFlipbooks>(ETickGroup::Late, *Assets);
-    GameWorld->AddSubsystem<MSoundPlayer>(ETickGroup::Late, *Audio, *Assets).SetPaused(!bWorldRunning);
+    if (MSoundPlayer* const Sounds = GameWorld->GetSubsystem<MSoundPlayer>())
+    {
+        Sounds->SetPaused(!bWorldRunning);
+    }
     bWorldStepPending = false;
 }
 
@@ -907,6 +924,35 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
         FLog::Info(LogApplication, "Loaded the scene {} ({} entities).", FPath::GetBaseFileName(*SceneFile), *Loaded);
     }
     return Loaded;
+}
+
+TResult<void> MApplication::ReadGameSettings(const FStructInfo& Struct, void* OutValues) const
+{
+    if (!GameSettings.IsValid())
+    {
+        return MakeError("The project names no game settings file.");
+    }
+    const TResult<FString> File = Assets->FindSourcePath(GameSettings, EAssetType::Data);
+    if (File.IsError())
+    {
+        return File.GetError();
+    }
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
+    if (Text.IsError())
+    {
+        return Text.GetError();
+    }
+
+    TArray<FString> Unknown;
+    if (const TResult<void> Read = FPropertyText::ReadDocument(Struct, OutValues, Text.GetValue(), MComponentRegistry::GetKey(Struct), &Unknown); Read.IsError())
+    {
+        return MakeError("Cannot read the game settings '{}': {}", File.GetValue(), Read.GetError().Message);
+    }
+    for (const FString& UnknownKey : Unknown)
+    {
+        FLog::Warning(LogApplication, "The game settings '{}' have '{}', which {} does not have. The value is ignored; check its spelling.", File.GetValue(), UnknownKey, Struct.DisplayName);
+    }
+    return {};
 }
 
 double MApplication::GetRunSeconds() const

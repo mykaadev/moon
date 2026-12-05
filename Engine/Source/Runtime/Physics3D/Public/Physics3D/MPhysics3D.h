@@ -13,10 +13,11 @@
 // world positions in double precision, so bodies stay exact far from the origin; ShiftOrigin
 // moves the engine's origin under them
 //
-//     World.AddSubsystem<MPhysics3D>(ETickGroup::Physics, &Jobs, &Assets); // the application does this
+//     MPhysics3D::RegisterComponents(Types);                  // the application does these
+//     MPhysics3D::RegisterSubsystem(Types, &Jobs, Assets, &Debug);
 //
 //     // In a behavior
-//     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();
+//     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();    // null until the first body or collider
 //     if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f, GetEntity()))
 //     {
 //         ... Hit->Entity, Hit->Point ...
@@ -26,6 +27,9 @@ class MPhysics3D final : public MSubsystem
 public: // Functions
     /** Registers the physics' components and scene settings with Types */
     static void RegisterComponents(class MComponentRegistry& Types);
+
+    /** Registers the subsystem with Types, which worlds and the editor's worlds make with their first Body 3D or Collider 3D, from the colliders of Assets; with Debug, also its debug drawing. Jobs, when set, splits each world's physics over threads */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class IPhysics3DAssets& InAssets, class MDebugDraw* InDebug);
 
     /**
      * A physics world with no bodies yet. With Jobs, Box3D splits its work over the job
@@ -43,6 +47,9 @@ public: // Functions
 
     /** Takes what gameplay changed, steps the bodies, writes where they ended up, then fires the touch events */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
+
+    /** In an editor's world: makes, changes and removes bodies so they follow the scene's entities, without a step, so rays meet what the scene holds */
+    void OnEditUpdate(MWorld& World, float DeltaTime) override;
 
     /** The pairs that began to touch in the last step: two bodies, or a sensor and a body that went into it */
     [[nodiscard]] TArrayView<const FContact3D> GetContacts() const { return Contacts; }
@@ -147,7 +154,7 @@ private:
     /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed */
     void TakeFromEntities(MWorld& World);
 
-    /** Takes the body of Entity this step: makes or remakes it when needed, and passes on what gameplay changed */
+    /** Takes the body of Entity this step: makes or remakes it when needed, and passes on what gameplay changed. Skips an inactive entity, and a generated one in an editor's world */
     void TakeEntity(MEntity Entity);
 
     /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */

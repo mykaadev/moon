@@ -30,6 +30,9 @@ public: // Functions
     /** True when location, rotation and scale each match Other's within Tolerance */
     [[nodiscard]] bool Equals(const FTransform& Other, float Tolerance = FMath::Tolerance) const;
 
+    /** True when location, rotation and scale each match Other's exactly */
+    [[nodiscard]] constexpr bool operator==(const FTransform& Other) const = default;
+
 public: // Variables
     /** The location, in centimeters */
     MPROPERTY(EditAnywhere)

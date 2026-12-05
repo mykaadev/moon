@@ -38,7 +38,7 @@ SubsystemType& MSession::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argum
     ENGINE_CHECKF(GetSubsystem<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Type = &SubsystemTypeKey<SubsystemType>});
+    Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
     return Result;
 }
 
@@ -47,7 +47,7 @@ SubsystemType* MSession::GetSubsystem() const
 {
     for (const FSubsystemEntry& Entry : Subsystems)
     {
-        if (Entry.Type == &SubsystemTypeKey<SubsystemType>)
+        if (Entry.Key == &SubsystemTypeKey<SubsystemType>)
         {
             return static_cast<SubsystemType*>(Entry.Subsystem.Get());
         }

@@ -343,16 +343,6 @@ TResult<TSharedPtr<MSound>> MAssetManager::LoadSound(FAssetId Id)
     return Sound;
 }
 
-TResult<MDataAsset> MAssetManager::LoadData(FAssetId Id) const
-{
-    const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::Data);
-    if (SourcePath.IsError())
-    {
-        return SourcePath.GetError();
-    }
-    return MDataAsset::Load(SourcePath.GetValue());
-}
-
 TResult<FInputActionSet> MAssetManager::LoadInputActions(FAssetId Id) const
 {
     const TResult<FString> SourcePath = FindSourcePath(Id, EAssetType::InputActions);

@@ -8,7 +8,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 
 | | Stopped | Playing |
 | --- | --- | --- |
-| The world shown | the **edit world**: the open scene, as you change it | the **play world**: a copy of the edit world, running the game's code |
+| The world shown | the **edit world**: the open scene, as you change it; editor subsystems, such as a rock scatter, show what they make | the **play world**: a copy of the edit world, running the game's code |
 | The camera | the editor's own: Top, Front, Right… or perspective | the game's camera, in an amber frame |
 | Changes | saved with **Save All** (Ctrl S); undo with Ctrl Z | gone at **Stop** |
 
@@ -20,12 +20,13 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | --- | --- |
 | **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, **Lit**, **Unlit** or **Wireframe**, **Show** for the grid and debug drawings, up to four panes |
 | **Outliner** | the entities as a tree, with folders, search and filters |
-| **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both |
+| **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
 | **Commands**, **History** | the latest commands with who ran them; the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix |
+| **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
 | **Instances** | where a prefab is used and what each instance overrides |
 | **Output Log**, **Insights**, **Stats**, **Console Variables**, **Input** | the engine's [tool panels](ToolUI.md) |
 

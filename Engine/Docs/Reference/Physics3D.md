@@ -35,7 +35,7 @@ void MRoverController::OnFixedUpdate(float FixedDeltaTime)
 {
     for (const MEntity Wheel : Wheels)
     {
-        FWheel3DComponent& Settings = Wheel.Get<FWheel3DComponent>();
+        FWheel3DComponent& Settings = Wheel.Edit<FWheel3DComponent>();
         Settings.MotorSpeed = Throttle * 360.0f;    // degrees per second, positive rolls forward
         Settings.SteeringAngle = Turn * 30.0f;      // degrees, positive turns right; only with bSteering
     }
@@ -51,7 +51,12 @@ Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin`
 The subsystem answers questions from any behavior:
 
 ```cpp
+// Null until the world has its first body or collider, so look it up where it is used, never once in OnSetup
 const MPhysics3D* Physics = GetWorld().GetSubsystem<MPhysics3D>();
+if (Physics == nullptr)
+{
+    return;
+}
 if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f, GetEntity()))
 {
     Aim(Hit->Entity, Hit->Point, Hit->Normal, Hit->Distance);

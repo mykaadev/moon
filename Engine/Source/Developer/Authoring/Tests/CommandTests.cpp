@@ -1,9 +1,10 @@
+#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
+#include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "Scenes/Library/FScene.h"
 #include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
-#include "Components/MComponentRegistry.h"
-#include "Components/Data/Components.h"
-#include "Commands/Library/FWorldCommands.h"
 
 #include <doctest/doctest.h>
 
@@ -192,7 +193,7 @@ TEST_CASE("Property commands check the value and its limits, and leave it alone 
     FCommandTestWorld Test;
     const MEntity Ship = Test.Run("entity.create --name=Ship").Entity;
     Test.Run("component.add --component=FSpriteComponent");
-    FSpriteComponent& Sprite = Ship.Get<FSpriteComponent>();
+    FSpriteComponent& Sprite = Ship.Edit<FSpriteComponent>();
 
     CHECK(Test.Run("property.set --path=Sprite.Size --value=[64, 32]").Message.Contains("[100.0, 100.0] \xE2\x86\x92 [64.0, 32.0]"));
     CHECK(Sprite.Size == FVector2{64.0f, 32.0f});
@@ -205,6 +206,7 @@ TEST_CASE("Property commands check the value and its limits, and leave it alone 
 
     Test.Run("property.set --path=Transform.Local.Location --value=[5, 6, 7]");
     CHECK(Ship.Get<FTransformComponent>().Local.Location == FVector{5.0f, 6.0f, 7.0f});
+    CHECK(Ship.Get<FTransformComponent>().World.Location == FVector{5.0f, 6.0f, 7.0f});
     Test.Run("property.reset --path=Sprite.Size");
     CHECK(Sprite.Size == FVector2{100.0f, 100.0f});
 
@@ -466,4 +468,77 @@ TEST_CASE("Without --entities, commands act on every selected entity, and each u
     REQUIRE(Test.Transactions.Undo());
     CHECK(FWorldCommands::FindEntity(*Test.World, "Rock").IsOk());
     CHECK(FWorldCommands::FindEntity(*Test.World, "Ship").IsOk());
+}
+
+// One kind of mesh of FCommandTestScatterComponent's list
+struct FCommandTestMesh final
+{
+    /** How often it is picked */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    float Weight = 1.0f;
+};
+
+// A component with a list of structs and a list of numbers
+struct FCommandTestScatterComponent final
+{
+    /** The kinds of mesh */
+    MPROPERTY(EditAnywhere)
+    TArray<FCommandTestMesh> Meshes;
+
+    /** Some sizes, in centimeters */
+    MPROPERTY(EditAnywhere)
+    TArray<float> Sizes = {1.0f, 2.0f};
+};
+
+TEST_CASE("property.set reaches an element of a list by its index, sets a whole list, and each undoes")
+{
+    FCommandTestWorld Test;
+    Test.Types.Register<FCommandTestScatterComponent>();
+    const MEntity Scatter = Test.Run("entity.create --name=Scatter").Entity;
+    Test.Run("component.add --component=CommandTestScatter");
+    Test.Run("property.set --path=CommandTestScatter.Meshes --value=[{}, { Weight = 3.0 }]");
+    REQUIRE(Scatter.Get<FCommandTestScatterComponent>().Meshes.Num() == 2);
+    CHECK(Scatter.Get<FCommandTestScatterComponent>().Meshes[1].Weight == 3.0f);
+
+    Test.Run("property.set --path=CommandTestScatter.Meshes[1].Weight --value=5");
+    CHECK(Scatter.Get<FCommandTestScatterComponent>().Meshes[1].Weight == 5.0f);
+    Test.Run("property.set --path=CommandTestScatter.Sizes[0] --value=7");
+    CHECK(Scatter.Get<FCommandTestScatterComponent>().Sizes[0] == 7.0f);
+    CHECK(Test.Fail("property.set --path=CommandTestScatter.Meshes[1].Weight --value=-1").Contains("at least 0"));
+    CHECK(Test.Fail("property.set --path=CommandTestScatter.Meshes[4].Weight --value=1").Contains("no element 4"));
+    CHECK(Test.Fail("property.set --path=CommandTestScatter.Meshes[x].Weight --value=1").Contains("in brackets"));
+    CHECK(Test.Fail("property.reset --path=CommandTestScatter.Sizes[0]").Contains("reset the whole list"));
+
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Scatter.Get<FCommandTestScatterComponent>().Sizes[0] == 1.0f);
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Scatter.Get<FCommandTestScatterComponent>().Meshes[1].Weight == 3.0f);
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Scatter.Get<FCommandTestScatterComponent>().Meshes.IsEmpty());
+    Test.Run("property.set --path=CommandTestScatter.Sizes --value=[4.0]");
+    Test.Run("property.reset --path=CommandTestScatter.Sizes");
+    CHECK(Scatter.Get<FCommandTestScatterComponent>().Sizes == TArray<float>{1.0f, 2.0f});
+}
+
+TEST_CASE("A generated child stays out of undo, duplication and the saved objects, and its source's edits undo")
+{
+    FCommandTestWorld Test;
+    const MEntity Source = Test.Run("entity.create --name=Source").Entity;
+    const MEntity Generated = Test.World->CreateEntity("Generated");
+    Generated.Add<FGeneratedComponent>();
+    Generated.Add<FTransformComponent>();
+    Generated.SetParent(Source);
+
+    // An edit of the source keeps only the source: the generated child is neither captured nor given an id
+    Test.Run("property.set --entity=Source --path=Transform.Local.Location --value=[1, 2, 3]");
+    CHECK_FALSE(Generated.GetId().IsValid());
+    CHECK_FALSE(FScene::GetObjectEntities(*Test.World).Contains(Generated));
+    REQUIRE(Test.Transactions.Undo());
+    CHECK(Source.Get<FTransformComponent>().Local.Location == FVector{});
+    CHECK(Generated.IsValid());
+    CHECK(!Test.World->FindStaleTransform().IsValid());
+
+    CHECK(Test.Fail(FString::Format("entity.duplicate --entity={}", FWorldCommands::GetReference(Generated))).Contains("made by a subsystem"));
+    Test.Run("edit.copy --entities=Source");
+    CHECK(Test.Run("edit.paste").Message == "Pasted 1 entity.");
 }

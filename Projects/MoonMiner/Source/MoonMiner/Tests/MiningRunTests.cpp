@@ -1,15 +1,16 @@
+#include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Autopilot/Library/FMiningAutopilot.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FMoonMinerTypes.h"
 #include "FileSystem/Library/FPath.h"
-#include "Flipbooks/MFlipbooks.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Scenes/Library/FScene.h"
 #include "Run/MMiningRun.h"
+#include "Scenes/Library/FScene.h"
+#include "Tweens/MTweens.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -25,15 +26,16 @@ public: // Functions
     /** A world with the Moon scene and a run on it, made from the project's prefabs */
     FTestRun()
     {
-        MPhysics2D::RegisterComponents(Types);
-        MFlipbooks::RegisterComponents(Types);
+        MApplication::RegisterEngineComponents(Types);
+        MPhysics2D::RegisterSubsystem(Types, nullptr, nullptr);
+        MTweens::RegisterSubsystem(Types);
         FMoonMinerTypes::Register(Types);
         const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
-        World = MWorld::Create();
+        World = MWorld::Create(&Types);
         REQUIRE(FScene::Load(*World, Types, FPath::Combine(Content, "Scenes/Moon/Moon.scene"), Prefabs.Get()).IsOk());
         Run = &MMiningRun::AddSubsystems(*World, *Prefabs);
     }
@@ -145,13 +147,13 @@ TEST_CASE("The infinite oxygen cheat is a setting that the rules read in play")
 
     MEntity Settings = FScene::FindSettings(*Test.World);
     REQUIRE(Settings.IsValid());
-    Settings.Get<FMiningRunSettings>().bInfiniteOxygen = true;
+    Settings.Edit<FMiningRunSettings>().bInfiniteOxygen = true;
     Test.Step(FShipControls());
     const float Before = Run.GetOxygen();
     StepFor(Test, FShipControls(), 2.0f);
     CHECK(Run.GetOxygen() == Before);
 
-    Settings.Get<FMiningRunSettings>().bInfiniteOxygen = false;
+    Settings.Edit<FMiningRunSettings>().bInfiniteOxygen = false;
     StepFor(Test, FShipControls(), 2.0f);
     CHECK(Run.GetOxygen() < Before);
 }

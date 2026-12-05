@@ -52,7 +52,7 @@ void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Applica
                 Target.Print("exposure needs a world with a camera.", EConsoleTone::Error);
                 return;
             }
-            FCameraComponent& Lens = Camera.Get<FCameraComponent>();
+            FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
             if (Arguments.Num() == 1 && Arguments[0] == "auto")
             {
                 Lens.Exposure.bAutomatic = true;

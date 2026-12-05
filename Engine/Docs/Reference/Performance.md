@@ -41,7 +41,7 @@ Measured on an RTX 4060 at 1280x720, Development build:
 | --- | --- | --- |
 | **Reversed infinite depth.** Depth 1 is near and 0 is infinitely far | precise depth from centimeters to planets, with no far plane | depth tests and clears are the other way round from the usual |
 | **Drawing relative to the camera.** The GPU only sees offsets from the eye | nothing near the camera shakes | the subtraction is still done in single precision, so it relies on the moving origin |
-| **A moving origin.** When the view camera goes farther than **Origin Shift Distance**, everything moves back to the origin | single-precision locations stay precise anywhere | one pass over every top-level entity on each shift; caches holding locations must move too |
+| **A moving origin.** When the view camera goes farther than **Origin Shift Distance**, everything moves back to the origin | single-precision locations stay precise anywhere | one pass over every entity on each shift, which recomputes every world transform; caches holding locations must move too |
 | **Double-precision physics.** The 3D physics keeps world positions in doubles | contacts stay exact far out | the engine side converts at the border |
 
 ## World and game code
@@ -50,6 +50,8 @@ Measured on an RTX 4060 at 1280x720, Development build:
 | --- | --- | --- |
 | **Components in packed arrays.** Each component type is one tightly packed array, so a pass over every entity with a component reads memory in order | iterating thousands of entities is fast | reaching one component of one entity is a lookup; prefer passes over loops of lookups |
 | **Tick groups.** Work runs in fixed groups (gameplay, physics, late) in a known order | no ordering bugs, simple to reason about | gameplay runs on one thread |
+| **Change lists.** A write goes through `Edit`, so the world knows what changed; each system takes a list of only the entities whose watched components changed | a system that keeps copies of components can update only what changed, instead of comparing all of them | every `Edit` costs a little bookkeeping, even when nobody watches; a write that skips `Edit` is missed |
+| **World transforms updated only where something changed.** Each update computes the listed entities and everything under them, and the next step restarts the blending of only what moved | 20,000 transforms (2,000 parents with 9 children each) cost 0.4 µs a step when nothing moves and 13 µs when 1% of the parents move, against 1.01 ms for the full pass before | when nearly everything moves, the bookkeeping makes it slower than a full pass: 1.41 ms against 0.97 ms with every parent moving. Debug builds compare each update with a full one |
 | **A fixed physics step.** Physics steps at a fixed rate, interpolated for drawing | the same history gives the same result | a slow frame runs several steps |
 | **Physics sync by comparison.** Each step compares every body's settings and transform with a copy from the last step | correct, and simple | its cost grows with every body, moving or not; a changed setting rebuilds the body |
 | **The job system.** Up to eight worker threads (one fewer than the cores); loading, decoding and the physics' inner work run on them | the game thread does not wait for disks or decoders; physics uses every core and stays deterministic | gameplay itself is single-threaded |

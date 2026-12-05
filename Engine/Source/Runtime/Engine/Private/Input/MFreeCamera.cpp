@@ -45,7 +45,7 @@ void MFreeCamera::OnUpdate(float DeltaTime)
 
     // Looking turns about up and tilts from where the camera faces now, never past straight up
     // or down
-    FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+    FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
     const FRotator Facing = Transform.Local.Rotation.ToRotator();
     const float Yaw = FRotator::NormalizeAxis(Facing.Yaw + Look.X * TurnRate * DeltaTime);
     const float Pitch = FMath::Clamp(Facing.Pitch + Look.Y * TurnRate * DeltaTime, -89.0f, 89.0f);

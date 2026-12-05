@@ -4,7 +4,7 @@
 #include "Components/Data/Components.h"
 #include "Debris/MDebris.h"
 #include "Debug/MDebugDraw.h"
-#include "Physics2D/MPhysics2D.h"
+#include "Physics2D/Components/Physics2DComponents.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
 #include "Rocks/MRock.h"
@@ -21,11 +21,6 @@ MMiningRun::MMiningRun(MWorld& InWorld, MPrefabLibrary& InPrefabs)
 
 MMiningRun& MMiningRun::AddSubsystems(MWorld& World, MPrefabLibrary& Prefabs)
 {
-    // The physics moves the bodies; a world from the application has it already
-    if (World.GetSubsystem<MPhysics2D>() == nullptr)
-    {
-        World.AddSubsystem<MPhysics2D>(ETickGroup::Physics);
-    }
     return World.AddSubsystem<MMiningRun>(ETickGroup::Late, World, Prefabs);
 }
 
@@ -113,7 +108,7 @@ TResult<void> MMiningRun::Reset(uint64 Seed)
     }
     State.Ship = *Ship;
     const FScenePlane Plane = FScenePlane::Of(World);
-    State.Ship.Get<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, FVector2::Zero(), FMath::Pi / 2.0f);
+    State.Ship.Edit<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, FVector2::Zero(), FMath::Pi / 2.0f);
 
     // The rocks drift as kinematic bodies: the ship bounces off them, and cannot push them
     for (const FOreRock& Rock : FMiningRules::MakeRocks(State.Random, Settings, Radii, BaseOre))
@@ -123,8 +118,8 @@ TResult<void> MMiningRun::Reset(uint64 Seed)
         {
             return MakeError("{}", Entity.GetError().Message);
         }
-        Entity->Get<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Rock.Position, Rock.Angle);
-        FBody2DComponent& Body = Entity->Get<FBody2DComponent>();
+        Entity->Edit<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Rock.Position, Rock.Angle);
+        FBody2DComponent& Body = Entity->Edit<FBody2DComponent>();
         Body.Velocity = Rock.Velocity;
         Body.AngularVelocity = FMath::RadiansToDegrees(Rock.SpinRate);
         MRock& Behavior = *Entity->FindBehavior<MRock>();
@@ -141,8 +136,8 @@ TResult<void> MMiningRun::Reset(uint64 Seed)
         {
             return MakeError("The Mining Run settings need a debris prefab: {}", Entity.GetError().Message);
         }
-        Entity->Get<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Piece.Position, Piece.Angle);
-        FBody2DComponent& Body = Entity->Get<FBody2DComponent>();
+        Entity->Edit<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Piece.Position, Piece.Angle);
+        FBody2DComponent& Body = Entity->Edit<FBody2DComponent>();
         Body.Velocity = Piece.Velocity;
         Body.AngularVelocity = FMath::RadiansToDegrees(Piece.SpinRate);
         State.Debris.Add(*Entity);
@@ -298,8 +293,8 @@ bool MMiningRun::HitShip(MEntity Piece)
     }
     const FVector2 Offset = FMiningRules::GetPosition(State.Ship) - FMiningRules::GetPosition(Piece);
     const FVector2 Normal = Offset.IsNearlyZero() ? FVector2{0.0f, 1.0f} : Offset.GetSafeNormal();
-    FBody2DComponent& ShipBody = State.Ship.Get<FBody2DComponent>();
-    FBody2DComponent& PieceBody = Piece.Get<FBody2DComponent>();
+    FBody2DComponent& ShipBody = State.Ship.Edit<FBody2DComponent>();
+    FBody2DComponent& PieceBody = Piece.Edit<FBody2DComponent>();
     ShipBody.Velocity += Normal * Settings.DebrisPush;
     PieceBody.Velocity -= Normal * (2.0f * FVector2::DotProduct(PieceBody.Velocity, Normal));
     State.Oxygen = FMath::Max(0.0f, State.Oxygen - Settings.DebrisHitOxygen);

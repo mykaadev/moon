@@ -73,15 +73,15 @@ struct MSTRUCT(DisplayName("Collider 2D")) FCollider2DComponent final
     ECollider2DShape Shape = ECollider2DShape::Circle;
 
     /** The radius of a circle, in centimeters */
-    MPROPERTY(EditAnywhere, ClampMin(0.1f))
+    MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Circle"))
     float Radius = 50.0f;
 
     /** The size of a box, in centimeters, as a sprite's: X along the entity's facing, Y across it. An entity that is not turned faces up on a top-down scene */
-    MPROPERTY(EditAnywhere, ClampMin(0.1f))
+    MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Box"))
     FVector2 Size = {100.0f, 100.0f};
 
     /** Where the shape's center is, from the entity, in centimeters: X along the entity's facing, Y to its left; it turns with the entity */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Units("cm"))
     FVector2 Offset{};
 
     /** How heavy the shape is for its size; a dynamic body's mass comes from it */
@@ -99,6 +99,7 @@ struct MSTRUCT(DisplayName("Collider 2D")) FCollider2DComponent final
     /** True for a sensor, which touches nothing and only notices the bodies inside it */
     MPROPERTY(EditAnywhere, Tooltip("Touches nothing; it only notices the bodies inside it"))
     bool bSensor = false;
+
     /** True when every value is the same */
     [[nodiscard]] bool operator==(const FCollider2DComponent& Other) const = default;
 };

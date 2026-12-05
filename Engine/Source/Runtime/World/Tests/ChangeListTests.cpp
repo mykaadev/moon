@@ -1,0 +1,315 @@
+#include "Components/Data/Components.h"
+#include "World/MWorld.h"
+
+#include <doctest/doctest.h>
+
+// A component that change lists watch in the tests
+struct FChangeTestA final
+{
+    /** A number to change */
+    int32 Value = 0;
+};
+
+// A component that the tests' lists do not watch
+struct FChangeTestB final
+{
+    /** A number to change */
+    int32 Value = 0;
+};
+
+// What the change list tests share
+class FChangeListTest final
+{
+public: // Functions
+    FChangeListTest() = delete;
+
+    /** The names of Entities, in order, so a failing check shows them */
+    [[nodiscard]] static TArray<FString> NamesOf(const TArray<MEntity>& Entities)
+    {
+        TArray<FString> Names;
+        for (const MEntity Entity : Entities)
+        {
+            Names.Add(Entity.IsValid() ? FString(Entity.GetName()) : FString("(gone)"));
+        }
+        return Names;
+    }
+};
+
+TEST_CASE("A change list starts with what has the components, then holds only what changed since it was taken")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity First = World->CreateEntity("First");
+    First.Add<FChangeTestA>();
+    const MEntity Second = World->CreateEntity("Second");
+    Second.Add<FChangeTestA>();
+    World->CreateEntity("Other").Add<FChangeTestB>();
+
+    const int32 List = World->WatchChanges<FChangeTestA>();
+    CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"First", "Second"});
+    CHECK(World->TakeChanges(List).IsEmpty());
+
+    // Reading is no change; editing is, once however often
+    CHECK(Second.Get<FChangeTestA>().Value == 0);
+    CHECK(Second.Find<FChangeTestA>() != nullptr);
+    World->Each<FChangeTestA>([](MEntity, const FChangeTestA&) {});
+    CHECK(World->TakeChanges(List).IsEmpty());
+    Second.Edit<FChangeTestA>().Value = 1;
+    Second.Edit<FChangeTestA>().Value = 2;
+    First.FindOrAdd<FChangeTestA>().Value = 3;
+    CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Second", "First"});
+}
+
+TEST_CASE("A change list hears adds, removes and destruction, and never of the types it does not watch")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const int32 List = World->WatchChanges<FChangeTestA>();
+    const MEntity Added = World->CreateEntity("Added");
+    Added.Add<FChangeTestA>();
+    const MEntity Removed = World->CreateEntity("Removed");
+    Removed.Add<FChangeTestA>();
+    const MEntity Destroyed = World->CreateEntity("Destroyed");
+    Destroyed.Add<FChangeTestA>();
+    const MEntity Other = World->CreateEntity("Other");
+    Other.Add<FChangeTestB>();
+    (void)World->TakeChanges(List);
+
+    Other.Edit<FChangeTestB>().Value = 5;
+    Other.MarkChanged();
+    CHECK(World->TakeChanges(List).IsEmpty());
+
+    Removed.Remove<FChangeTestA>();
+    Destroyed.Destroy();
+    Added.Edit<FChangeTestA>().Value = 1;
+    const TArray<MEntity> Changes = World->TakeChanges(List);
+    REQUIRE(Changes.Num() == 3);
+    CHECK(Changes[0] == Removed);
+    CHECK_FALSE(Changes[0].Has<FChangeTestA>());
+    CHECK_FALSE(Changes[1].IsValid());
+    CHECK(Changes[2] == Added);
+}
+
+TEST_CASE("A destroyed entity and the new one that takes its number are both listed")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const int32 List = World->WatchChanges<FChangeTestA>();
+    const MEntity Old = World->CreateEntity("Old");
+    Old.Add<FChangeTestA>();
+    Old.Destroy();
+    const MEntity New = World->CreateEntity("New");
+    New.Add<FChangeTestA>();
+    REQUIRE(New.GetNumber() != Old.GetNumber());
+
+    const TArray<MEntity> Changes = World->TakeChanges(List);
+    REQUIRE(Changes.Num() == 2);
+    CHECK(Changes[0] == Old);
+    CHECK_FALSE(Changes[0].IsValid());
+    CHECK(Changes[1] == New);
+}
+
+TEST_CASE("Switching an entity off, moving it under another and marking it list it and everything under it")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FChangeTestA>();
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FChangeTestA>();
+    Child.SetParent(Parent);
+    const MEntity Grandchild = World->CreateEntity("Grandchild");
+    Grandchild.Add<FChangeTestA>();
+    Grandchild.SetParent(Child);
+    const MEntity Elsewhere = World->CreateEntity("Elsewhere");
+    Elsewhere.Add<FChangeTestA>();
+    const int32 List = World->WatchChanges<FChangeTestA>();
+    (void)World->TakeChanges(List);
+
+    Parent.SetActive(false);
+    CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Parent", "Child", "Grandchild"});
+    Parent.SetActive(false);
+    CHECK(World->TakeChanges(List).IsEmpty());
+
+    Child.SetParent(Elsewhere);
+    CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Child", "Grandchild"});
+
+    Elsewhere.MarkChanged();
+    CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Elsewhere"});
+}
+
+TEST_CASE("Two change lists of the same type each hear every change")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Entity = World->CreateEntity("Entity");
+    const int32 First = World->WatchChanges<FChangeTestA>();
+    Entity.Add<FChangeTestA>();
+    const int32 Second = World->WatchChanges<FChangeTestA, FChangeTestB>();
+    CHECK(World->TakeChanges(First).Num() == 1);
+    CHECK(World->TakeChanges(Second).Num() == 1);
+    Entity.Add<FChangeTestB>();
+    CHECK(World->TakeChanges(First).IsEmpty());
+    CHECK(World->TakeChanges(Second).Num() == 1);
+}
+
+TEST_CASE("A world transform that the transform pass moves lists its transform")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FTransformComponent>();
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    Child.SetParent(Parent);
+    World->RefreshTransforms();
+    const int32 List = World->WatchChanges<FTransformComponent>();
+    (void)World->TakeChanges(List);
+
+    Parent.Edit<FTransformComponent>().Local.Location = {0.0f, 5.0f, 0.0f};
+    World->RefreshTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{10.0f, 5.0f, 0.0f});
+    CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Parent", "Child"});
+    World->RefreshTransforms();
+    CHECK(World->TakeChanges(List).IsEmpty());
+}
+
+TEST_CASE("Moving one entity in a thousand recomputes and lists only it and what is under it")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    TArray<MEntity> Roots;
+    for (int32 Index = 0; Index < 1000; ++Index)
+    {
+        const MEntity Root = World->CreateEntity(FString::Format("Root {}", Index));
+        Root.Add<FTransformComponent>().Local.Location = {static_cast<float>(Index), 0.0f, 0.0f};
+        Roots.Add(Root);
+    }
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>().Local.Location = {0.0f, 10.0f, 0.0f};
+    Child.SetParent(Roots[500]);
+    World->RefreshTransforms();
+    const int32 List = World->WatchChanges<FTransformComponent>();
+    (void)World->TakeChanges(List);
+
+    Roots[500].Edit<FTransformComponent>().Local.Location.Z = 7.0f;
+    World->RefreshTransforms();
+    CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Root 500", "Child"});
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{500.0f, 10.0f, 7.0f});
+    CHECK(Roots[499].Get<FTransformComponent>().World.Location == FVector{499.0f, 0.0f, 0.0f});
+    CHECK(!World->FindStaleTransform().IsValid());
+}
+
+TEST_CASE("A child listed before its parent still ends at its parent's new place")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FTransformComponent>();
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>();
+    Child.SetParent(Parent);
+    World->RefreshTransforms();
+
+    Child.Edit<FTransformComponent>().Local.Location = {1.0f, 0.0f, 0.0f};
+    Parent.Edit<FTransformComponent>().Local.Location = {0.0f, 2.0f, 0.0f};
+    World->RefreshTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 2.0f, 0.0f});
+
+    // Detached, it hangs from nothing again
+    Child.SetParent(MEntity());
+    World->RefreshTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 0.0f, 0.0f});
+    CHECK(!World->FindStaleTransform().IsValid());
+}
+
+TEST_CASE("Only what moved starts its blending again at the next step, and a still entity keeps blending from where it is")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Mover = World->CreateEntity("Mover");
+    Mover.Add<FTransformComponent>();
+    const MEntity Still = World->CreateEntity("Still");
+    Still.Add<FTransformComponent>().Local.Location = {5.0f, 0.0f, 0.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Still.Get<FTransformComponent>().PreviousWorld.Location == FVector{5.0f, 0.0f, 0.0f});
+
+    Mover.Edit<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{0.0f, 0.0f, 0.0f});
+    CHECK(Mover.Get<FTransformComponent>().World.Location == FVector{10.0f, 0.0f, 0.0f});
+
+    // A step in which it stays put settles it, and so do later ones
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{10.0f, 0.0f, 0.0f});
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{10.0f, 0.0f, 0.0f});
+    CHECK(Still.Get<FTransformComponent>().PreviousWorld.Location == FVector{5.0f, 0.0f, 0.0f});
+}
+
+TEST_CASE("Moving the origin lists nothing and keeps every world transform equal to its local one")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FTransformComponent>().Local.Location = {1000.0f, 0.0f, 0.0f};
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    Child.SetParent(Parent);
+    World->RefreshTransforms();
+    const int32 List = World->WatchChanges<FTransformComponent>();
+    (void)World->TakeChanges(List);
+
+    World->ShiftOrigin({1000.0f, 0.0f, 0.0f});
+    CHECK(World->TakeChanges(List).IsEmpty());
+    CHECK(Parent.Get<FTransformComponent>().World.Location == FVector{0.0f, 0.0f, 0.0f});
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{10.0f, 0.0f, 0.0f});
+    CHECK(Child.Get<FTransformComponent>().PreviousWorld.Location == FVector{10.0f, 0.0f, 0.0f});
+    CHECK(!World->FindStaleTransform().IsValid());
+    World->RefreshTransforms();
+    CHECK(World->TakeChanges(List).IsEmpty());
+}
+
+TEST_CASE("A transform written without Edit is found stale, and marking it brings it up to date")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Entity = World->CreateEntity("Entity");
+    Entity.Add<FTransformComponent>();
+    World->RefreshTransforms();
+
+    const_cast<FTransformComponent&>(Entity.Get<FTransformComponent>()).Local.Location = {3.0f, 0.0f, 0.0f};
+    CHECK(World->FindStaleTransform() == Entity);
+    Entity.MarkChanged();
+    World->RefreshTransforms();
+    CHECK(!World->FindStaleTransform().IsValid());
+}
+
+TEST_CASE("Removing a parent's transform, then giving it one again, moves the children each time")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FTransformComponent>().Local.Location = {0.0f, 4.0f, 0.0f};
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>().Local.Location = {1.0f, 0.0f, 0.0f};
+    Child.SetParent(Parent);
+    World->RefreshTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 4.0f, 0.0f});
+
+    Parent.Remove<FTransformComponent>();
+    World->RefreshTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 0.0f, 0.0f});
+
+    Parent.Add<FTransformComponent>().Local.Location = {0.0f, 6.0f, 0.0f};
+    World->RefreshTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 6.0f, 0.0f});
+    CHECK(!World->FindStaleTransform().IsValid());
+}
+
+TEST_CASE("An entity that moves over several frames between steps restarts its blending once, at the next step")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Mover = World->CreateEntity("Mover");
+    Mover.Add<FTransformComponent>();
+    World->FixedUpdate(1.0f / 60.0f);
+
+    for (int32 Frame = 1; Frame <= 3; ++Frame)
+    {
+        Mover.Edit<FTransformComponent>().Local.Location = {static_cast<float>(Frame), 0.0f, 0.0f};
+        World->Update(1.0f / 180.0f);
+        CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{0.0f, 0.0f, 0.0f});
+    }
+    CHECK(Mover.Get<FTransformComponent>().bMoved);
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{3.0f, 0.0f, 0.0f});
+    CHECK(!Mover.Get<FTransformComponent>().bMoved);
+}

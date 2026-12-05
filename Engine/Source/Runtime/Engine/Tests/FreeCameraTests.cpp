@@ -109,7 +109,7 @@ TEST_CASE("Only the viewed camera's free camera owns the context, which comes ba
     TUniquePtr<MWorld> World = MWorld::Create();
     World->SetSession(&Session);
     const MEntity Viewed = FFreeCameraTestWorld::AddCamera(*World);
-    Viewed.Get<FCameraComponent>().Priority = 1;
+    Viewed.Edit<FCameraComponent>().Priority = 1;
     const MEntity Other = FFreeCameraTestWorld::AddCamera(*World);
     FFreeCameraTestWorld::Run(*World, 2);
     REQUIRE(World->FindViewCamera() == Viewed);

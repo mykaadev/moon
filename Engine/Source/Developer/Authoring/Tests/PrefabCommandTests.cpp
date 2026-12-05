@@ -181,6 +181,31 @@ TEST_CASE("Applying an instance reaches every other instance where it did not ch
     CHECK(Test.Fail(FString::Format("prefab.apply --entity=#{}", Own.GetNumber())).Contains("not part of a prefab"));
 }
 
+TEST_CASE("Reverting and applying a child's place moves its world transform with it")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    const MEntity Placed = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
+    const MEntity Child = Placed.FindChild("Crystal");
+    REQUIRE(Child.IsValid());
+    const FString Reference = FString::Format("#{}", Child.GetNumber());
+
+    Test.Run(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[0, 50, 0]", Reference));
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{300.0f, 50.0f, 0.0f});
+    Test.Run(FString::Format("prefab.revert --entity={} --path=Transform.Local.Location", Reference));
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{300.0f, 0.0f, 0.0f});
+
+    Test.Run(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[0, 70, 0]", Reference));
+    Test.Run(FString::Format("prefab.revert --entity={}", Reference));
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{300.0f, 0.0f, 0.0f});
+
+    // Applied, the other instance's child follows it
+    Test.Run(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[0, 20, 0]", Reference));
+    Test.Run(FString::Format("prefab.apply --entity={}", Reference));
+    CHECK(Test.Find("Rock").FindChild("Crystal").Get<FTransformComponent>().World.Location == FVector{40.0f, 20.0f, 0.0f});
+    CHECK(!Test.World->FindStaleTransform().IsValid());
+}
+
 TEST_CASE("A scene saves an instance as differences from its prefab, and opens it again")
 {
     FPrefabCommandTest Test;
@@ -307,8 +332,8 @@ TEST_CASE("Saving a prefab in a document of its own makes the scene's instances 
     Test.MakeRock();
     Test.Run("prefab.place --prefab=Prefabs/Rock");
     const MEntity Own = Test.Find("Rock 2");
-    Own.Get<FTransformComponent>().Local.Location = {500.0f, 0.0f, 0.0f};
-    Own.Get<FSpriteComponent>().DrawOrder = 7;
+    Own.Edit<FTransformComponent>().Local.Location = {500.0f, 0.0f, 0.0f};
+    Own.Edit<FSpriteComponent>().DrawOrder = 7;
 
     // A second document, as an editor's prefab tab has, with a world and history of its own
     TUniquePtr<MWorld> PrefabWorld = MWorld::Create();
@@ -318,7 +343,7 @@ TEST_CASE("Saving a prefab in a document of its own makes the scene's instances 
     REQUIRE(Prefab.IsPrefab());
     const TResult<MEntity> Root = FWorldCommands::FindEntity(*PrefabWorld, "Rock");
     REQUIRE(Root.IsOk());
-    Root->Get<FSpriteComponent>().Tint = FColor::FromHex(0x3060C0);
+    Root->Edit<FSpriteComponent>().Tint = FColor::FromHex(0x3060C0);
 
     const TResult<int32> Saved = FPrefabCommands::FollowPrefabs(*Test.World, Test.Types, *Test.Prefabs, [&Prefab]()
     {
@@ -340,10 +365,10 @@ TEST_CASE("An instance lists what it holds differently from its prefab, and each
     const MEntity Other = Test.Run("prefab.place --prefab=Prefabs/Rock").Entity;
     CHECK(FPrefabCommands::ListOverrides(Own, Test.Types, *Test.Prefabs).IsEmpty());
 
-    Own.Get<FSpriteComponent>().DrawOrder = 9;
-    Own.Get<FSpriteComponent>().Tint = FColor::FromHex(0x102030);
+    Own.Edit<FSpriteComponent>().DrawOrder = 9;
+    Own.Edit<FSpriteComponent>().Tint = FColor::FromHex(0x102030);
     const MEntity Crystal = Own.FindChild("Crystal");
-    Crystal.Get<FNameComponent>().Name = "Shard";
+    Crystal.Edit<FNameComponent>().Name = "Shard";
     const TArray<FPrefabOverride> Overrides = FPrefabCommands::ListOverrides(Own, Test.Types, *Test.Prefabs);
     REQUIRE(Overrides.Num() == 3);
     CHECK(Overrides[0].Path == "Sprite.Tint");

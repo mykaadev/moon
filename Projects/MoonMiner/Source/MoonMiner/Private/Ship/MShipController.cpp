@@ -39,7 +39,7 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
     }
 
     // The physics moves the ship, and bounces it off the walls and the rocks
-    FBody2DComponent& Body = GetEntity().Get<FBody2DComponent>();
+    FBody2DComponent& Body = GetEntity().Edit<FBody2DComponent>();
     Turning = FMath::Clamp(Controls.Turn, -1.0f, 1.0f);
     Body.AngularVelocity = Turning * TurnRate;
     bThrusting = Controls.bThrust;
