@@ -37,6 +37,19 @@ FQuat FBox3D::FromQuat(b3Quat Rotation)
     return {Rotation.v.x, Rotation.v.y, Rotation.v.z, Rotation.s};
 }
 
+b3Quat FBox3D::GetFrameAlong(const FVector& Axis)
+{
+    // Half way between up and the axis; straight down turns half a turn about forward
+    const FVector Direction = Axis.IsNearlyZero() ? FVector::Up() : Axis.GetSafeNormal();
+    const float Dot = FVector::DotProduct(FVector::Up(), Direction);
+    if (Dot < -0.9999f)
+    {
+        return ToQuat(FQuat::FromAxisAngle(FVector::Forward(), FMath::Pi));
+    }
+    const FVector Cross = FVector::CrossProduct(FVector::Up(), Direction);
+    return ToQuat({Cross.X, Cross.Y, Cross.Z, 1.0f + Dot});
+}
+
 b3Vec3 FBox3D::ToRadians(const FVector& DegreesPerSecond)
 {
     return {FMath::DegreesToRadians(DegreesPerSecond.X), FMath::DegreesToRadians(DegreesPerSecond.Y), FMath::DegreesToRadians(DegreesPerSecond.Z)};

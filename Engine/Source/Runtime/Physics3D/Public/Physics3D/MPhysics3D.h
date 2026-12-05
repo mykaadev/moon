@@ -12,10 +12,11 @@
 // step, the physics takes what gameplay changed since the last one, in place, so bodies keep
 // sleeping and touching: a transform sets the body there, or sweeps a kinematic body there over
 // the step unless the move is a teleport; a velocity steers it; a switched off entity's body
-// leaves the physics world until it is switched on. After the step, it writes where each moving
-// body ended up, and how fast it goes, back into the entity. The physics measures in meters, with
-// world positions in double precision, so bodies stay exact far from the origin; ShiftOrigin
-// moves the engine's origin under them
+// leaves the physics world until it is switched on. A Wheel 3D or a Joint 3D joins a body to
+// another. After the step, it writes where each moving body ended up, and how fast it goes,
+// back into the entity. The physics measures in meters, with world positions in double
+// precision, so bodies stay exact far from the origin; ShiftOrigin moves the engine's origin
+// under them
 //
 //     MPhysics3D::RegisterComponents(Types);                  // the application does these
 //     MPhysics3D::RegisterSubsystem(Types, &Jobs, &Loader, &Debug);
@@ -106,7 +107,7 @@ public: // Functions
     /** How many bodies there are now */
     [[nodiscard]] int32 GetBodyCount() const { return Bodies.Num(); }
 
-    /** How many entities with a body, or that had one, the last step took because their transform, body, collider or wheel changed; 0 for a world at rest */
+    /** How many entities with a body, or that had one, the last step took because their transform, body, collider, wheel or joint changed; 0 for a world at rest */
     [[nodiscard]] int32 GetTakenCount() const { return TakenCount; }
 
     /** Every collider layer, for casts and overlaps */
@@ -132,8 +133,15 @@ private: // Types
         uint64 BodyId = 0;
 
         /** The wheel joint to the parent's body, and that body, as stored ids; 0 without one */
+        uint64 WheelJointId = 0;
+        uint64 WheelParentId = 0;
+
+        /** The Joint 3D's joint, and the body it holds on to, as stored ids; 0 without one, and the body 0 for the world */
         uint64 JointId = 0;
-        uint64 JointParentId = 0;
+        uint64 JointOtherId = 0;
+
+        /** The static body a joint to the world holds on to, as a stored id; 0 without one */
+        uint64 AnchorId = 0;
 
         /** The settings the body has now, to notice when they change */
         TOptional<FBody3DComponent> Settings;
@@ -141,6 +149,9 @@ private: // Types
 
         /** The wheel settings the joint was made with */
         TOptional<FWheel3DComponent> Wheel;
+
+        /** The Joint 3D settings the joint was made with */
+        TOptional<FJoint3DComponent> Joint;
 
         /** The entity's scale when the shapes were made, which a mesh's collision follows */
         FVector Scale = FVector::One();
@@ -248,7 +259,7 @@ private:
     /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed; StepTime is the coming step's length, or 0 when no step comes */
     void TakeFromEntities(MWorld& World, float StepTime);
 
-    /** Takes Entity, whose transform, body, collider or wheel changed: makes, changes, switches or destroys its body, and passes on what gameplay changed; StepTime is the coming step's length, or 0 when no step comes and every move is set at once */
+    /** Takes Entity, whose transform, body, collider, wheel or joint changed: makes, changes, switches or destroys its body, and passes on what gameplay changed; StepTime is the coming step's length, or 0 when no step comes and every move is set at once */
     void TakeEntity(MEntity Entity, float StepTime);
 
     /** Changes Body in place to follow Settings, Collider and the entity's Scale, each only when it changed: new shapes only when their geometry changed */
@@ -269,11 +280,20 @@ private:
     /** Adds the shape of Collider to the body Body, from the stored body id */
     void MakeShape(FBody& Body, const FCollider3DComponent& Collider);
 
-    /** Destroys Body's physics body, its joint and height field, and forgets what it touched */
+    /** Destroys Body's physics body, its joints and height field, and forgets what it touched; the entities joined to it take their joints again */
     void DestroyBody(FBody& Body);
 
-    /** Makes, changes and removes the joints of the wheels taken or touched by the take, so they follow the wheels and their parents */
-    void TakeWheels();
+    /** Makes, changes and removes the wheel joints and Joint 3D joints of the entities the take took or touched, so they follow the entities and the bodies they hold on to */
+    void TakeJoints();
+
+    /** Makes, changes or removes Body's wheel joint to its parent's body */
+    void TakeWheel(FBody& Body);
+
+    /** Makes, changes or removes Body's Joint 3D joint to the other body, or to an anchor in the world */
+    void TakeJoint(FBody& Body);
+
+    /** Destroys Body's Joint 3D joint and its anchor */
+    void DestroyJoint(FBody& Body);
 
     /** Writes where each body that moved ended up, and its velocities, into its entity; kinematic bodies sent to a place go on at their own velocities */
     void WriteToEntities();
@@ -347,6 +367,9 @@ private:
     /** True when A and B make the same joint: everything but the motor's speed and torque and the steering angle is the same */
     [[nodiscard]] static bool HasSameJoint(const FWheel3DComponent& A, const FWheel3DComponent& B);
 
+    /** True when A and B make the same joint: everything but the motor's speed and torque is the same */
+    [[nodiscard]] static bool HasSameJoint(const FJoint3DComponent& A, const FJoint3DComponent& B);
+
     /** True when Entity should have a body, switched on or off: it is there, placed, and has a body or a collider; an editor's world leaves out generated entities, so its rays meet only what the scene saves */
     [[nodiscard]] static bool WantsBody(MEntity Entity);
 
@@ -366,14 +389,14 @@ private: // Variables
     /** The bodies; the last one takes the place of a removed one */
     TArray<FBody> Bodies;
 
-    /** The world's change list of the entities whose transform, body, collider or wheel changed, started at the first update; none before */
+    /** The world's change list of the entities whose transform, body, collider, wheel or joint changed, started at the first update; none before */
     int32 Changes = IndexNone;
 
     /** How many entities with a body, or that had one, the last take took */
     int32 TakenCount = 0;
 
-    /** The wheels whose joints the take looks at: those taken, and those on a body made or destroyed */
-    TArray<MEntity> WheelsToTake;
+    /** The entities whose joints the take looks at: those taken with a joint, those joined to a body destroyed, and the wheels and joints on a body made */
+    TArray<MEntity> JointsToTake;
 
     /** The kinematic bodies sent to a place in this step */
     TArray<MEntity> Targeted;

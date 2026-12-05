@@ -51,6 +51,9 @@ public: // Functions
     /** The same rotation */
     [[nodiscard]] static FQuat FromQuat(b3Quat Rotation);
 
+    /** The rotation that turns the up axis to Axis, for a joint frame whose z axis is Axis; Up when Axis is zero */
+    [[nodiscard]] static b3Quat GetFrameAlong(const FVector& Axis);
+
     /** A turning speed about the world's axes in degrees per second, in radians per second */
     [[nodiscard]] static b3Vec3 ToRadians(const FVector& DegreesPerSecond);
 

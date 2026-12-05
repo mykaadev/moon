@@ -50,6 +50,24 @@ void MRoverController::OnFixedUpdate(float FixedDeltaTime)
 
 `MaxMotorTorque` (N·m) is how hard the motor pushes; 0 lets the wheel roll freely, and a motor speed of 0 with a torque brakes. All three can change every step: the joint follows without being made again. `SuspensionFrequency`, `SuspensionDamping` and `SuspensionTravel` shape the springs; a frequency of 0 holds the wheel rigidly.
 
+## Joints
+
+A **Joint 3D** joins the entity's body to another where the entity is. Without `Other`, it holds on to the parent's body, or to the world when the parent has none.
+
+```cpp
+const MEntity Lid = World.CreateEntity("Lid");                // a child of the chest, at the hinge
+Lid.Add<FBody3DComponent>();
+Lid.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {80, 50, 5}, .Offset = {0, 25, 0}});
+Lid.Add<FJoint3DComponent>({.Type = EJoint3DType::Hinge, .Axis = FVector::Forward(), .bLimited = true, .LowerAngle = -100, .UpperAngle = 0});
+```
+
+| Type | Holds |
+|---|---|
+| `Fixed` | the two bodies as they are |
+| `Hinge` | the two at the entity, turning about `Axis` (in the entity's own axes); `bLimited` keeps it between `LowerAngle` and `UpperAngle` (degrees, from where it was placed) |
+
+A hinge's motor turns it at `MotorSpeed` (degrees per second; about an `Axis` of up, positive turns forward toward right) with up to `MaxMotorTorque` (N·m); a speed of 0 with a torque holds it. Both can change every step; any other change makes the joint again. `bCollideConnected` lets the two bodies still touch. When the other body goes, the joint goes with it.
+
 ## Touches and queries
 
 Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin` gives an `FTouch3D` (`Other`, `Point`, `Normal`), `OnTouchEnd` the other entity. `Point` is the middle of where they touch, so a crate landing flat touches at the middle of its face. A body of several shapes, such as a mesh of three pieces, begins touching once, and ends once its last shape lets go. Sensors (`bSensor`) notice bodies without touching them; they do not notice height fields.
@@ -103,9 +121,9 @@ The same history always gives the same result, with or without worker threads.
 
 ## Seeing it
 
-The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene, in the editor too; a collider on a layer other than `Default` draws in that layer's hue. A `Mesh` collider draws what it collides on: the art's pieces, or, dimmer, the triangles or the hull made from the full mesh; a height field draws a grid over its heights.
+The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene, in the editor too; a collider on a layer other than `Default` draws in that layer's hue. A `Mesh` collider draws what it collides on: the art's pieces, or, dimmer, the triangles or the hull made from the full mesh; a height field draws a grid over its heights. With `bodies` on, a joint draws a line to the body it holds on to, and a hinge its axis with a ring around it.
 
-Each step takes only the entities whose transform, body, collider or wheel changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and every shape as `Physics3D.Shapes`; it times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`, and the mesh reads and collision making inside the take as `Physics3D.Cook`.
+Each step takes only the entities whose transform, body, collider, wheel or joint changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and every shape as `Physics3D.Shapes`; it times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`, and the mesh reads and collision making inside the take as `Physics3D.Cook`.
 
 ## Next
 

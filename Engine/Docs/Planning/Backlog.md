@@ -18,8 +18,8 @@
 | Keyboard focus order per panel | scale and contrast are done | a focus order in the UI layer |
 | Node graph widget | no material or behavior graph yet | 3D materials |
 | Agent activity in the viewport | no MCP adapter yet | the MCP adapter |
-| Ray and shape queries and joints in 2D; collision layers in 2D and 3D | Moon Miner needs none; 3D has queries and wheel joints | — |
-| 3D joints other than wheels: hinges, sliders, ropes, welds | the rover needs only wheels | — |
+| Ray and shape queries and joints in 2D; collision layers in 2D | Moon Miner needs none; 3D has queries, layers, wheels, fixed joints and hinges | R.40 |
+| 3D joints beyond fixed joints and hinges: sliders, ball joints, ropes, springs, a readout of a joint's angle, Wheel 3D as a joint type | Outpost needs only wheels, and hinges cover doors and lids | R.43 |
 | A limit on playing sounds, the quietest dropped, and a benchmark with thousands of sounds | Moon Miner plays a few sounds at once | a game with many sound sources |
 | The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
@@ -52,6 +52,8 @@
 | The editor's overlay draws 3D debug lines and points with its 2D lines, without depth, beside the renderer's depth-tested ones that games use | `FViewport::AddShape` | the editor's debug shapes drawn by the renderer (R.26) |
 | 3D collider layers are free names: a typo makes a new layer, the 65th name shares Default with an error in the log, and Details has no list to pick from | `FCollider3DComponent::Layer`, `MPhysics3D::GetLayerMask` | layers named in the project settings and picked from a list (R.42) |
 | Every 3D layer collides with every other; layers only filter casts and overlaps | `MPhysics3D::MakeShape` | layers that ignore each other (R.42) |
+| A 3D joint is made again on any change but its motor's speed and torque, has no break force and no mass override, and a joint whose `Other` gets its body in a later step than the joint waits until the joint's entity changes | `MPhysics3D::TakeJoint` | settings changed in place, joint events and breaking, a list of joints waiting for their other body (R.43) |
+| A Joint 3D to the world holds on to a static body of its own, made with the joint | `MPhysics3D::TakeJoint` | none planned: Box3D joins two bodies, and an anchor where the joint is keeps the frame exact far from the origin |
 | A body that gains or loses `FBody3DEvents` has its shapes made again, so contacts restart and it hears what it already rests on | `MPhysics3D::TakeEntity` | none planned: Box3D sets the contact-event flag when a contact begins |
 | Box3D is fetched as a whole release, not as the files the engine uses | `ThirdParty.cmake` | none planned: it is built from many files |
 | A second behavior of one type is known by its place (`Spinner-2`) | `MComponentRegistry::GetParts`, scene files | a lasting id per behavior, saved with it |

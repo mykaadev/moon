@@ -21,7 +21,8 @@ public: // Functions
      * from the last step to this one. Spheres, boxes and capsules come from their components,
      * so they show in a world that never steps, such as an editor's; mesh collision and height
      * fields come from the world's physics. Without it, a height field shows as its bounds, and
-     * a mesh's collision does not show
+     * a mesh's collision does not show. With moving bodies on, each Joint 3D shows as a line to
+     * the body it holds on to, and a hinge also as its axis with a ring around it
      */
     static void AddColliderShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
 

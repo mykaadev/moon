@@ -21,6 +21,9 @@ static constexpr float MadeDimming = 0.45f;
 /** How far apart the hues of consecutive layers are, in degrees, so neighbors differ most */
 static constexpr int32 LayerHueStep = 137;
 
+/** How far a hinge's axis is drawn each way from its joint, in centimeters */
+static constexpr float JointAxisLength = 40.0f;
+
 void FPhysics3DDebug::AddCategories(MDebugDraw& Debug)
 {
     Debug.AddCategory({.Name = FString(Colliders), .Label = "Static Colliders", .Group = "Physics", .Color = FColor::FromHex(0x7DCB9A)});
@@ -137,6 +140,35 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
                 case ECollider3DShape::HeightField:
                     AddHeightField(Physics, Collider, Blended, Color, Out);
                     return;
+            }
+        });
+
+    // Each joint as a line to the body it holds on to, and a hinge's axis through it
+    const FDebugCategory* const Moving = Debug.FindCategory(Bodies);
+    if (!Debug.IsShown(Bodies) || Moving == nullptr)
+    {
+        return;
+    }
+    World.Each<FJoint3DComponent, FTransformComponent>(
+        [&World, Alpha, &Out, Moving](MEntity Entity, const FJoint3DComponent& Joint, const FTransformComponent& Transform)
+        {
+            if (!Entity.IsActive())
+            {
+                return;
+            }
+            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+            const MEntity Other = Joint.Other.IsSet() ? Joint.Other.Resolve(World) : Entity.GetParent();
+            if (const FTransformComponent* const OtherTransform = Other.IsValid() ? Other.Find<FTransformComponent>() : nullptr)
+            {
+                AddLine(Out, Moving->Color, Blended.Location, FTransform::Blend(OtherTransform->PreviousWorld, OtherTransform->World, Alpha).Location);
+            }
+            if (Joint.Type == EJoint3DType::Hinge)
+            {
+                // A small ring around the axis shows the way it turns about
+                const FVector Direction = Blended.Rotation.RotateVector(Joint.Axis.IsNearlyZero() ? FVector::Up() : Joint.Axis.GetSafeNormal());
+                const FVector Side = FVector::CrossProduct(Direction, FMath::Abs(Direction.Z) > 0.9f ? FVector::Forward() : FVector::Up()).GetSafeNormal();
+                AddLine(Out, Moving->Color, Blended.Location - Direction * JointAxisLength, Blended.Location + Direction * JointAxisLength);
+                AddCircle(Out, Moving->Color, Blended.Location, Side, FVector::CrossProduct(Direction, Side), JointAxisLength * 0.25f);
             }
         });
 }
