@@ -35,6 +35,12 @@ private: // Types
 
         /** Its material's slot in the GPU's material buffer */
         uint32 Material = 0;
+
+        /** True when its material cuts out pixels below an alpha cutoff */
+        bool bMasked = false;
+
+        /** True when its material shows both sides of each triangle */
+        bool bTwoSided = true;
     };
 
 private:

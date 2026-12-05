@@ -40,7 +40,7 @@ struct FInstance
     // Which cell of the material's numbered images it shows
     uint Cell;
 
-    // 1 when it casts shadows
+    // 1 when it casts shadows, plus 2 when its transform mirrors it
     uint Flags;
 
     // Its draw among the scene's
@@ -159,8 +159,9 @@ float4 SampleImage(uint Texture, float2 Coordinate, float2 AcrossX, float2 Acros
 }
 
 // The normal tilted by the material's normal image, which stores the tilt in red and green only:
-// the third part is rebuilt, so two-channel compressed images read the same
-float3 MappedNormal(FVertexOutput Input, FMaterial Material, float2 Coordinate, float2 AcrossX, float2 AcrossY, float3 Normal)
+// the third part is rebuilt, so two-channel compressed images read the same. A mirrored instance
+// turns the bitangent around, since mirroring turns the cross product of normal and tangent around
+float3 MappedNormal(FVertexOutput Input, FMaterial Material, bool bMirrored, float2 Coordinate, float2 AcrossX, float2 AcrossY, float3 Normal)
 {
     const float3 Along = Input.Tangent.xyz - Normal * dot(Normal, Input.Tangent.xyz);
     if (Material.NormalTexture == 0 || dot(Along, Along) < 1e-12)
@@ -168,14 +169,15 @@ float3 MappedNormal(FVertexOutput Input, FMaterial Material, float2 Coordinate, 
         return Normal;
     }
     const float3 Tangent = normalize(Along);
-    const float3 Bitangent = (Input.Tangent.w < 0.0 ? -1.0 : 1.0) * cross(Normal, Tangent);
+    const float3 Bitangent = ((Input.Tangent.w < 0.0) != bMirrored ? -1.0 : 1.0) * cross(Normal, Tangent);
     const float2 Tilt = SampleImage(Material.NormalTexture, Coordinate, AcrossX, AcrossY).rg * 2.0 - 1.0;
     const float Up = sqrt(saturate(1.0 - dot(Tilt, Tilt)));
     return normalize(Tangent * (Tilt.x * Material.NormalScale) + Bitangent * (Tilt.y * Material.NormalScale) + Normal * Up);
 }
 
-[shader("fragment")]
-float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+// The lit color of a mesh's pixel. With bMasked, pixels whose alpha falls below the material's
+// cutoff are cut out; only the masked entry asks for that, so opaque meshes keep early depth tests
+float4 ShadeMesh(FVertexOutput Input, bool bFrontFace, bool bMasked)
 {
     const FInstance Instance = Draw.Instances[Input.Instance];
     const FMaterial Material = Draw.Materials[Instance.Material];
@@ -185,6 +187,10 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
 
     // Color images are sRGB textures, so their samples are already linear. Texture 0 is white
     const float4 Sampled = SampleImage(Material.BaseColorTexture, Coordinate, AcrossX, AcrossY);
+    if (bMasked && Sampled.a * Material.BaseColor.a < Material.AlphaCutoff)
+    {
+        discard;
+    }
     FSurface Surface;
     Surface.Position = Input.WorldPosition;
     Surface.BaseColor = Sampled.rgb * Material.BaseColor.rgb * Instance.Tint;
@@ -212,8 +218,20 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
 
     // A back face, seen only on a two-sided material, turns its normal around
     const float3 FaceNormal = normalize(Input.Normal);
-    const float3 Normal = MappedNormal(Input, Material, Coordinate, AcrossX, AcrossY, FaceNormal);
+    const float3 Normal = MappedNormal(Input, Material, (Instance.Flags & 2) != 0, Coordinate, AcrossX, AcrossY, FaceNormal);
     Surface.Normal = bFrontFace ? Normal : -Normal;
     Surface.FaceNormal = bFrontFace ? FaceNormal : -FaceNormal;
     return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
+}
+
+[shader("fragment")]
+float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+{
+    return ShadeMesh(Input, bFrontFace, false);
+}
+
+[shader("fragment")]
+float4 MaskedMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+{
+    return ShadeMesh(Input, bFrontFace, true);
 }

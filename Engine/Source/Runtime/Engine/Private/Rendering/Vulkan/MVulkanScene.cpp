@@ -120,7 +120,7 @@ struct FInstanceData final
     /** Which cell of the material's numbered images it shows */
     uint32 Cell;
 
-    /** What it does besides drawing: InstanceCastsShadows */
+    /** What it does besides drawing: InstanceCastsShadows, InstanceMirrored */
     uint32 Flags;
 
     /** Its draw */
@@ -130,6 +130,9 @@ static_assert(sizeof(FInstanceData) == 112, "The shaders read 112 bytes per inst
 
 // The instance flag of a mesh run that casts the sun's shadows
 static constexpr uint32 InstanceCastsShadows = 1;
+
+// The instance flag of a mesh run whose transform mirrors it, which turns its bitangents around
+static constexpr uint32 InstanceMirrored = 2;
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -781,18 +784,33 @@ void MVulkanScene::BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const
 
 void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, bool bPositions) const
 {
-    // The batches are sorted by page, so each page's draws lie side by side
+    // The batches are sorted by pipeline and faces, then by page, so each such run's draws lie side by side
     static constexpr int32 MostDrawsPerCall = 65535;
     const VkDeviceSize Offsets[] = {0, 0};
+    int32 Bound = bPositions ? ShadowPipeline : MeshPipeline;
     int32 Start = 0;
     while (Start < Batches.Num())
     {
+        const FBatch& First = Batches[Start];
         int32 End = Start + 1;
-        while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == Batches[Start].Page)
+        while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page && (bPositions || (Batches[End].bMasked == First.bMasked && Batches[End].bTwoSided == First.bTwoSided && Batches[End].bMirrored == First.bMirrored)))
         {
             ++End;
         }
-        const FMeshPage& Page = Device.GetMeshPage(Batches[Start].Page);
+        if (!bPositions)
+        {
+            // Push constants stay across pipelines of the same layout. A mirrored mesh's triangles
+            // wind the other way, so its front faces do too
+            const int32 Pipeline = First.bMasked ? MaskedMeshPipeline : MeshPipeline;
+            if (Pipeline != Bound)
+            {
+                BindPipeline(Commands, Pipeline);
+                Bound = Pipeline;
+            }
+            vkCmdSetCullMode(Commands, First.bTwoSided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
+            vkCmdSetFrontFace(Commands, First.bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
+        }
+        const FMeshPage& Page = Device.GetMeshPage(First.Page);
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
         vkCmdBindIndexBuffer(Commands, Page.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
@@ -898,7 +916,8 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         return Batches;
     }
 
-    // Instances of the same run of the same mesh side by side, so each run is one draw, and the runs of each page side by side
+    // Instances of the same run of the same mesh side by side, so each run is one draw; runs drawn
+    // with the same pipeline and faces side by side, and within those the runs of each page
     TArray<int32> Order;
     Order.Reserve(Count);
     for (int32 Index = 0; Index < Count; ++Index)
@@ -909,6 +928,18 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     {
         const FDrawMesh& A = Scene.Meshes[Left];
         const FDrawMesh& B = Scene.Meshes[Right];
+        if (A.bMasked != B.bMasked)
+        {
+            return B.bMasked;
+        }
+        if (A.bTwoSided != B.bTwoSided)
+        {
+            return B.bTwoSided;
+        }
+        if (A.bMirrored != B.bMirrored)
+        {
+            return B.bMirrored;
+        }
         if (A.Page != B.Page)
         {
             return A.Page < B.Page;
@@ -926,11 +957,11 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     {
         const FDrawMesh& Mesh = Scene.Meshes[Order[Position]];
         // Compared with its own copy: the draws' memory is for the GPU, and reading it back is slow
-        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Page != Mesh.Page || Batches.Last().FirstIndex != Mesh.FirstIndex;
+        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Page != Mesh.Page || Batches.Last().FirstIndex != Mesh.FirstIndex || Batches.Last().bMasked != Mesh.bMasked || Batches.Last().bTwoSided != Mesh.bTwoSided || Batches.Last().bMirrored != Mesh.bMirrored;
         if (bNewBatch)
         {
             Draws[Batches.Num()] = {.indexCount = Mesh.IndexCount, .instanceCount = 0, .firstIndex = Mesh.FirstIndex, .vertexOffset = Mesh.VertexOffset, .firstInstance = static_cast<uint32>(Position)};
-            Batches.Add({.Page = Mesh.Page, .FirstIndex = Mesh.FirstIndex});
+            Batches.Add({.Page = Mesh.Page, .FirstIndex = Mesh.FirstIndex, .bMasked = Mesh.bMasked, .bTwoSided = Mesh.bTwoSided, .bMirrored = Mesh.bMirrored});
         }
 
         // The sphere moves with the mesh and grows with its largest scale
@@ -950,7 +981,7 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         Instance.EmissiveScale = Mesh.EmissiveScale;
         Instance.Material = Mesh.Material;
         Instance.Cell = Mesh.Cell;
-        Instance.Flags = Mesh.bCastShadows ? InstanceCastsShadows : 0u;
+        Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | (Mesh.bMirrored ? InstanceMirrored : 0u);
         Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
 
         // Each caster the cached map draws marks the regions it covers, so a caster that moves, comes or goes changes their sums
@@ -1149,6 +1180,7 @@ TResult<void> MVulkanScene::CreatePipelines()
     static_assert(sizeof(FShadowConstants) <= PushConstantBytes && sizeof(FCullConstants) <= PushConstantBytes && sizeof(FExposureConstants) <= PushConstantBytes, "Push constants fit the layout");
 
     Pipelines[MeshPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Meshes"};
+    Pipelines[MaskedMeshPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "MaskedMain", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Masked meshes"};
     Pipelines[ShadowPipeline] = {.Shader = "Shadow", .Vertex = "VertexMain", .Input = EVertexInput::Position, .Depth = DepthFormat, .Label = "Shadows"};
     Pipelines[TonemapPipeline] = {.Shader = "Tonemap", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Color = MVulkanFrames::ColorFormat, .Blend = EBlend::Over, .Label = "Tonemap"};
     Pipelines[DownsamplePipeline] = {.Shader = "Bloom", .Vertex = "VertexMain", .Fragment = "DownsampleMain", .Color = LightFormat, .Label = "Bloom down"};
@@ -1269,8 +1301,9 @@ TResult<VkPipeline> MVulkanScene::CreatePipeline(const FPipeline& Pipeline, TArr
         }
         const bool bColor = Pipeline.Color != VK_FORMAT_UNDEFINED;
         const VkPipelineColorBlendStateCreateInfo BlendState{.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO, .attachmentCount = bColor ? 1u : 0u, .pAttachments = &Blending};
-        const VkDynamicState DynamicStates[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
-        const VkPipelineDynamicStateCreateInfo Dynamic{.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO, .dynamicStateCount = 2, .pDynamicStates = DynamicStates};
+        // Lit meshes set which faces they cull, and which way front faces wind, per run of draws
+        const VkDynamicState DynamicStates[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_CULL_MODE, VK_DYNAMIC_STATE_FRONT_FACE};
+        const VkPipelineDynamicStateCreateInfo Dynamic{.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO, .dynamicStateCount = Pipeline.Input == EVertexInput::Mesh ? 4u : 2u, .pDynamicStates = DynamicStates};
         const VkPipelineRenderingCreateInfo RenderingInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO, .colorAttachmentCount = bColor ? 1u : 0u, .pColorAttachmentFormats = &Pipeline.Color, .depthAttachmentFormat = Pipeline.Depth};
         const VkGraphicsPipelineCreateInfo PipelineInfo{
             .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,

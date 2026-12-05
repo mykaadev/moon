@@ -70,6 +70,15 @@ struct FDrawMesh final
 
     /** True when it casts shadows from the sun */
     bool bCastShadows = true;
+
+    /** True when its material cuts out pixels below an alpha cutoff */
+    bool bMasked = false;
+
+    /** True when its material shows both sides of each triangle */
+    bool bTwoSided = true;
+
+    /** True when its transform mirrors it, which turns its triangles' winding around */
+    bool bMirrored = false;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it

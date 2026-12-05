@@ -210,6 +210,9 @@ private: // Variables
     /** The meshes drawn in the last frame */
     int32 MeshDraws = 0;
 
+    /** The meshes drawn in the last frame with cut-out materials */
+    int32 MaskedDraws = 0;
+
     /** When the last frame started, on the trace clock, and the seconds since the one before */
     uint64 FrameStart = 0;
     float FrameSeconds = 0.0f;

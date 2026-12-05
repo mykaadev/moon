@@ -211,7 +211,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
             .CellRows = static_cast<uint32>(FMath::Max(Material.CellRows, 1)),
             .Flags = Material.bDoubleSided ? 1u : 0u,
         });
-        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = 0});
+        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = 0, .bMasked = Material.AlphaCutoff > 0.0f, .bTwoSided = Material.bDoubleSided});
         Mesh->TriangleCount += static_cast<int32>(Section.IndexCount / 3);
     }
 
@@ -280,6 +280,8 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
     Relative.Location = Transform.Location - Pass.Scene.GetValue().View.Eye;
     const FMatrix44 World = FMatrix44::FromTransform(Relative);
     const FLinearColor Multiply = FLinearColor::FromColor(Tint);
+    // A rotation never mirrors, so only an odd number of negative scales does
+    const bool bMirrored = Transform.Scale.X * Transform.Scale.Y * Transform.Scale.Z < 0.0f;
 
     // The mesh and its exact place in the world, before the eye is taken away, so a still mesh keeps its hash as the eye moves; only a kept shadow map reads it
     uint64 Placed = Mesh.Range->Serial;
@@ -308,6 +310,9 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .EmissiveScale = EmissiveScale,
             .ShadowHash = bHashed ? HashCombine(HashCombine(Placed, Section.FirstIndex), Section.IndexCount) : 0,
             .bCastShadows = bCastShadows,
+            .bMasked = Section.bMasked,
+            .bTwoSided = Section.bTwoSided,
+            .bMirrored = bMirrored,
         });
     }
 }
@@ -547,6 +552,7 @@ void MRenderer::EndFrame()
     }
     Frames->Present();
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
+    ENGINE_TRACE_COUNTER("Render.MaskedDraws", MaskedDraws);
     ENGINE_TRACE_COUNTER("Render.Materials", Device->GetMaterialBytes());
 }
 
@@ -689,11 +695,16 @@ void MRenderer::GetViewport(FVector2& OutPosition, FVector2& OutSize) const
 void MRenderer::Submit(bool bReadBack)
 {
     MeshDraws = 0;
+    MaskedDraws = 0;
     for (const FDrawPass& Pass : DrawList->Passes)
     {
         if (Pass.Scene.IsSet())
         {
             MeshDraws += Pass.Scene.GetValue().Meshes.Num();
+            for (const FDrawMesh& Mesh : Pass.Scene.GetValue().Meshes)
+            {
+                MaskedDraws += Mesh.bMasked ? 1 : 0;
+            }
         }
     }
     Frames->Submit(*DrawList, UI, bReadBack);

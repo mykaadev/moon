@@ -156,14 +156,16 @@ def make_wedge():
 
 
 # An image of size width x height filled by pixel(x, y), with y counted up from the bottom row as
-# Blender stores it. Data images are linear; color images hold sRGB values
-def image(name, width, height, pixel, color=False):
-    picture = bpy.data.images.new(name, width, height, alpha=False)
+# Blender stores it. Data images are linear; color images hold sRGB values. A pixel of four values
+# gives its own alpha
+def image(name, width, height, pixel, color=False, alpha=False):
+    picture = bpy.data.images.new(name, width, height, alpha=alpha)
     picture.colorspace_settings.name = "sRGB" if color else "Non-Color"
     values = []
     for y in range(height):
         for x in range(width):
-            values.extend((*pixel(x, y), 1.0))
+            value = pixel(x, y)
+            values.extend(value if len(value) == 4 else (*value, 1.0))
     picture.pixels = values
     picture.pack()
     return picture
@@ -254,6 +256,44 @@ def make_normal_cards():
     export("NormalCards")
 
 
+# A card standing up, size meters square, facing +Y (toward the camera) or -Y (away)
+def standing_card(size, location, mat, toward=True):
+    obj = card(size, location, mat)
+    obj.rotation_euler = (-math.pi / 2.0 if toward else math.pi / 2.0, 0.0, 0.0)
+    return obj
+
+
+# A rough 90% white material that shows only its front faces unless two_sided
+def plain_material(name, two_sided):
+    mat = material(name, (0.9, 0.9, 0.9), roughness=1.0)
+    mat.use_backface_culling = not two_sided
+    return mat
+
+
+# A two-sided rough 90% white material cut out by its image's alpha: slats 16 pixels wide with
+# gaps as wide, rounded at 0.5, which the exporter writes as a mask with a 0.5 cutoff
+def fence_material():
+    mat = plain_material("Fence", True)
+    tree = mat.node_tree
+    picture = image_node(mat, image("Fence", 64, 64, lambda x, y: (1.0, 1.0, 1.0, 1.0 if (x // 16) % 2 == 0 else 0.0), color=True, alpha=True))
+    cut = tree.nodes.new("ShaderNodeMath")
+    cut.operation = "ROUND"
+    tree.links.new(picture.outputs["Alpha"], cut.inputs[0])
+    tree.links.new(cut.outputs["Value"], tree.nodes["Principled BSDF"].inputs["Alpha"])
+    return mat
+
+
+# Four 40 cm cards standing in a row, left to right as seen from +Y: a one-sided card facing the
+# camera; a fence of slats; a one-sided card facing away, culled; a two-sided card facing away,
+# whose back shows
+def make_fence():
+    standing_card(0.4, (-0.75, 0.0, 0.0), plain_material("OneSided", False))
+    standing_card(0.4, (-0.25, 0.0, 0.0), fence_material())
+    standing_card(0.4, (0.25, 0.0, 0.0), plain_material("OneSidedAway", False), toward=False)
+    standing_card(0.4, (0.75, 0.0, 0.0), plain_material("TwoSidedAway", True), toward=False)
+    export("Fence")
+
+
 MAKERS = {
     "ChartCards": make_chart,
     "MaterialSpheres": make_spheres,
@@ -266,6 +306,7 @@ MAKERS = {
     "OrmCards": make_orm_cards,
     "CellCard": make_cell_card,
     "NormalCards": make_normal_cards,
+    "Fence": make_fence,
 }
 
 clear()

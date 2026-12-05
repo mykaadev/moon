@@ -124,6 +124,15 @@ private: // Types
 
         /** Where the run starts in the page's indices */
         uint32 FirstIndex = 0;
+
+        /** True when its material cuts out pixels, so it draws with the masked pipeline */
+        bool bMasked = false;
+
+        /** True when its material shows both sides, so no faces are culled */
+        bool bTwoSided = true;
+
+        /** True when its instances are mirrored, so their front faces wind the other way */
+        bool bMirrored = false;
     };
 
     /** The vertices a graphics pipeline reads */
@@ -204,7 +213,7 @@ private:
     /** Binds Pipeline with the texture array, for drawing or for compute */
     void BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const;
 
-    /** Records the draws of Batches for one view, whose draws start at FirstCommand: one call per run of batches in the same page. bPositions reads the positions alone */
+    /** Records the draws of Batches for one view, whose draws start at FirstCommand: one call per run of batches in the same page and state. bPositions reads the positions alone and draws every face with the bound pipeline; otherwise each run binds the opaque or masked pipeline and culls the faces its material hides */
     void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, bool bPositions) const;
 
     /** Gives the bound pipeline the Bytes of Constants */
@@ -251,7 +260,8 @@ private: // Variables
     static constexpr int32 ExposurePipeline = 6;
     static constexpr int32 ProbePipeline = 7;
     static constexpr int32 ShapesPipeline = 8;
-    static constexpr int32 PipelineCount = 9;
+    static constexpr int32 MaskedMeshPipeline = 9;
+    static constexpr int32 PipelineCount = 10;
 
     /** The device */
     class MVulkanDevice& Device;
