@@ -7,6 +7,7 @@
 #include "Math/FVector2.h"
 #include "Reflection/PropertyMarkers.h"
 #include "Strings/FString.h"
+#include "Templates/TFunction.h"
 #include "Templates/TOptional.h"
 #include "Templates/Utility.h"
 #include <type_traits>
@@ -49,6 +50,15 @@ public: // Variables
     /** For an asset id, the kind of asset it may hold, by the name .meta files write, such as "Texture"; empty for any kind */
     FString AssetType;
 
+    /** The unit a number is in, such as "cm", shown next to it; empty for none */
+    FString Units;
+
+    /** The index, among its struct's properties, of the bool or enum that its edit condition reads; IndexNone for always */
+    int32 ConditionProperty = IndexNone;
+
+    /** The values of that property, as numbers, that show it: 1 or 0 for a bool */
+    TArray<int64> ConditionValues;
+
     /** The source file and line where the member is declared, or empty and 0 without reflection */
     FString SourceFile;
     int32 SourceLine = 0;
@@ -64,6 +74,9 @@ public: // Variables
 
     /** The enum it holds when Kind is Enum; null otherwise */
     const struct FEnumInfo* Enum = nullptr;
+
+    /** Its elements and how to change their number when Kind is List; null otherwise */
+    const struct FListInfo* List = nullptr;
 
     /** True when the editor may change it: EditAnywhere */
     bool bEditable = false;
@@ -86,7 +99,7 @@ public: // Variables
     /** The address of the property in an instance of its type */
     void* (*GetAddress)(void* Object) = nullptr;
 
-    /** True when two values of the property's type are equal; null for Struct, which compares property by property */
+    /** True when two values of the property's type are equal; null for Struct, which compares property by property. A list compares its count, then each element */
     bool (*AreValuesEqual)(const void* A, const void* B) = nullptr;
 
     /** Copies a value of the property's type from From to To; null for Struct, which copies property by property */
@@ -97,6 +110,30 @@ public: // Variables
 
     /** Reads the value from text, for a type whose kind says how; false when the text is not one. Null otherwise */
     bool (*FromText)(void* Value, FStringView Text) = nullptr;
+};
+
+// The elements of a list property (a TArray), and how to reach and change them without naming
+// the element type:
+//
+//     const FListInfo& Meshes = *Property.List;
+//     void* const List = Property.GetAddress(&Component);
+//     for (int32 Index = 0; Index < Meshes.GetNum(List); ++Index) { ... Meshes.GetElement(List, Index) ... }
+struct FListInfo final
+{
+    /** One element, described as a property whose address is the element itself, with the list's asset type, limits and units */
+    FPropertyInfo Element;
+
+    /** The number of elements of List */
+    int32 (*GetNum)(const void* List) = nullptr;
+
+    /** The element of List at Index */
+    void* (*GetElement)(void* List, int32 Index) = nullptr;
+
+    /** Grows or shrinks List to Count elements; new ones have their defaults */
+    void (*SetNum)(void* List, int32 Count) = nullptr;
+
+    /** Moves the element of List at From to To, keeping the others in order */
+    void (*MoveElement)(void* List, int32 From, int32 To) = nullptr;
 };
 
 // A reflected enum: its name, and its values with their names, in the order they are declared
@@ -161,4 +198,7 @@ struct FStructInfo final
 
     /** An instance made by the type's default constructor, whose values are the defaults */
     const void* Defaults = nullptr;
+
+    /** Makes a new instance with its defaults, runs Function on it and destroys it */
+    void (*WithNew)(const TFunction<void(void*)>& Function) = nullptr;
 };

@@ -2,7 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "Rendering/Data/FImage.h"
+#include "Images/Data/FImage.h"
 
 // A golden-image test: a scene drawn offscreen at a fixed size and frame, then compared with a
 // stored picture of how it must look. Read from a .toml file; the stored picture is the .png

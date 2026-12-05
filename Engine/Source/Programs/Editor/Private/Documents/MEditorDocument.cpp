@@ -5,9 +5,7 @@
 #include "World/MWorld.h"
 
 MEditorDocument::MEditorDocument(const MComponentRegistry& Types, FStringView ContentDirectory, MPrefabLibrary* Prefabs)
-    : World(MWorld::Create())
-    , Transactions(MakeUnique<MTransactions>(*World, Types))
-    , File(MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs))
+    : World(MWorld::Create(&Types, EWorldKind::Edit)), Transactions(MakeUnique<MTransactions>(*World, Types)), File(MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs))
 {
 }
 

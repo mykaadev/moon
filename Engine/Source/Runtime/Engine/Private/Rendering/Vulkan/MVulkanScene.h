@@ -1,14 +1,16 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/RenderingTypes.h"
 
 #include <volk.h>
 
 // The GPU side of 3D scenes: the sun's cascaded shadow maps, meshes lit in physical units into
 // an image of scene light with depth, the exposure measured from it, the bloom spread from it,
-// and the tonemapped result drawn into a target. Each target that shows a scene keeps its own
-// images and exposure
+// and the tonemapped result drawn into a target. Each view keeps its own exposure and buffers
+// from frame to frame; views of one size share their short-lived images, and every view shares
+// one shadow map
 class MVulkanScene final
 {
 public: // Functions
@@ -21,23 +23,23 @@ public: // Functions
     MVulkanScene(const MVulkanScene&) = delete;
     MVulkanScene& operator=(const MVulkanScene&) = delete;
 
-    /** Draws Scene's shadows and meshes, measures its exposure and spreads its bloom, for the target Key, in frame Frame; Frames times each pass. Recorded outside any rendering */
-    void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, const void* Key, uint64 Frame);
+    /** Draws Scene's shadows and meshes, measures its exposure and spreads its bloom, for the view ViewKey drawn into the target TargetSerial, in frame Frame; Frames times each pass. Recorded outside any rendering */
+    void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey, uint64 TargetSerial, uint64 Frame);
 
-    /** Draws the tonemapped scene over the target. Recorded inside the target's rendering, after Record */
-    void Composite(VkCommandBuffer Commands, const struct FDrawScene& Scene, const void* Key);
+    /** Draws the tonemapped scene of the view ViewKey over the target, then its shapes; Frames counts the draws. Recorded inside the target's rendering, after Record */
+    void Composite(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
 
-    /** Releases the images of targets that showed no scene for a while */
+    /** Releases the state of views that were not drawn for a while, and the images no view used in the last frame */
     void ReleaseUnused(uint64 Frame);
 
     /** Reads what the GPU wrote in the frame slot Slot, which has finished: the light that probes asked for */
     void ReadFinished(int32 Slot);
 
-    /** The light last read back from the scene of the target Key; unset before the first */
-    [[nodiscard]] TOptional<FLightProbe> GetLightProbe(const void* Key) const;
+    /** The light last read back from a scene drawn into the target TargetSerial; unset before the first */
+    [[nodiscard]] TOptional<FLightProbe> GetLightProbe(uint64 TargetSerial) const;
 
-    /** Uses the shader Name, if it is one of the scene's, from now on; on an error the old one stays. False when Name is not the scene's */
-    bool ReloadShader(FStringView Name, TArrayView<const uint32> Spirv, TResult<void>& OutResult);
+    /** Uses the shader Name for every pipeline made from it, from now on; on an error the old ones stay. An error too when no pipeline uses Name */
+    TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
 
     /** The format of the image of scene light */
     static constexpr VkFormat LightFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
@@ -46,20 +48,10 @@ public: // Functions
     static constexpr VkFormat DepthFormat = VK_FORMAT_D32_SFLOAT;
 
 private: // Types
-    /** What one target that shows a scene keeps */
-    struct FViewTargets final
+    /** What one view keeps from frame to frame */
+    struct FViewState final
     {
-        /** Scene light and depth */
-        TUniquePtr<struct FVulkanImage> Light;
-        TUniquePtr<struct FVulkanImage> Depth;
-
-        /** The sun's shadow map: every cascade's tile in one image */
-        TUniquePtr<struct FVulkanImage> ShadowMap;
-
-        /** The bloom chain, each image half the size of the one before */
-        TArray<TUniquePtr<struct FVulkanImage>> Bloom;
-
-        /** The exposure, kept from frame to frame */
+        /** The exposure */
         TUniquePtr<struct FVulkanBuffer> Exposure;
 
         /** The scene's constants, one per frame in flight */
@@ -73,6 +65,9 @@ private: // Types
         /** The views culling sees, one set per frame in flight */
         TUniquePtr<struct FVulkanBuffer> CullViews[2];
 
+        /** The lines, points and billboards over the scene, one per frame in flight */
+        TUniquePtr<struct FVulkanBuffer> Shapes[2];
+
         /** Where the probe writes, one per frame in flight, and the pixel each frame asked for */
         TUniquePtr<struct FVulkanBuffer> ProbeResults[2];
         TOptional<FVector2> ProbePixels[2];
@@ -80,18 +75,54 @@ private: // Types
         /** The light last read back */
         TOptional<FLightProbe> Probe;
 
+        /** The map of the farthest cascade, one tile, kept over frames, and the cascade it was last drawn for */
+        TUniquePtr<struct FVulkanImage> CachedMap;
+        FShadowCascade CachedCascade;
+
+        /** The last frame its farthest cascade was cached */
+        uint64 CachedFrame = 0;
+
+        /** True once its kept map could not be made: it then draws the farthest cascade every frame */
+        bool bCachedMapFailed = false;
+
+        /** For each region of the cached map, the sum of the hashes of the casters in it when it was last drawn */
+        uint64 RegionSums[FShadowCascades::RegionCount] = {};
+
+        /** The farthest cascade's cache key last frame */
+        FShadowCascade LastKey;
+
+        /** Seconds since the key last changed, and between its last two changes; large before any change */
+        float SinceKeyChange = 1.0e9f;
+        float BetweenKeyChanges = 1.0e9f;
+
+        /** The target it is drawn into: its serial, 0 for the frame */
+        uint64 TargetSerial = 0;
+
         /** The last frame it was drawn in */
+        uint64 LastFrame = 0;
+    };
+
+    /** The images a view uses only while it is drawn, shared by every view of their size */
+    struct FSceneImages final
+    {
+        /** Scene light and depth */
+        TUniquePtr<struct FVulkanImage> Light;
+        TUniquePtr<struct FVulkanImage> Depth;
+
+        /** The bloom chain, each image half the size of the one before; made the first time a view blooms */
+        TArray<TUniquePtr<struct FVulkanImage>> Bloom;
+
+        /** The last frame a view used them */
         uint64 LastFrame = 0;
     };
 
     /** One draw: every placed instance of one run of one mesh */
     struct FBatch final
     {
-        /** The mesh's buffers */
-        const struct FVulkanBuffer* Vertices = nullptr;
-        const struct FVulkanBuffer* Indices = nullptr;
+        /** The mesh page that holds the mesh */
+        int32 Page = 0;
 
-        /** Where the run starts in the index buffer */
+        /** Where the run starts in the page's indices */
         uint32 FirstIndex = 0;
     };
 
@@ -121,6 +152,36 @@ private: // Types
         Add,
     };
 
+    /** How one of the scene's pipelines is made, and the pipeline itself */
+    struct FPipeline final
+    {
+        /** The pipeline, made again when its shader is reloaded */
+        VkPipeline Handle = VK_NULL_HANDLE;
+
+        /** Its shader file's name, without extension */
+        const char* Shader = "";
+
+        /** The entry points of a graphics pipeline; no fragment entry for depth only */
+        const char* Vertex = nullptr;
+        const char* Fragment = nullptr;
+
+        /** The entry point of a compute pipeline */
+        const char* Compute = nullptr;
+
+        /** The vertices a graphics pipeline reads */
+        EVertexInput Input = EVertexInput::None;
+
+        /** What a graphics pipeline draws into; undefined for none */
+        VkFormat Color = VK_FORMAT_UNDEFINED;
+        VkFormat Depth = VK_FORMAT_UNDEFINED;
+
+        /** How a graphics pipeline writes its color */
+        EBlend Blend = EBlend::None;
+
+        /** Its name in GPU debuggers */
+        const char* Label = "";
+    };
+
 private:
     /** Constructor */
     explicit MVulkanScene(class MVulkanDevice& InDevice);
@@ -128,63 +189,82 @@ private:
     /** Makes Buffer hold at least Bytes, as a new buffer when it is too small */
     void Reserve(TUniquePtr<struct FVulkanBuffer>& Buffer, uint64 Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
 
-    /** Writes Scene's meshes into the instance and draw buffers of the frame Slot, grouped into draws, with a set of draws for each of ViewCount views; gives the draws */
-    TArray<FBatch> WriteInstances(const struct FDrawScene& Scene, FViewTargets& Targets, int32 Slot, int32 ViewCount);
+    /** Writes Scene's meshes into the instance and draw buffers of the frame Slot, grouped into draws, with a set of draws for each of ViewCount views; gives the draws. With Cached, adds each caster's hash into OutSums, the regions of Cached's map */
+    TArray<FBatch> WriteInstances(const struct FDrawScene& Scene, FViewState& State, int32 Slot, int32 ViewCount, const FShadowCascade* Cached, TArrayView<uint64> OutSums);
 
-    /** Records the shadow map of Cascades: each cascade's casters among Batches into its tile */
-    void RecordShadows(VkCommandBuffer Commands, FViewTargets& Targets, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const struct FShadowCascade> Cascades, int32 Resolution);
+    /** Records Cascades into Map, TilesAcross tiles across and Resolution texels each, within Area of the map: each cascade's casters among Batches, culled as view FirstView onward. FirstCascade names the first one's timing */
+    void RecordShadows(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, struct FVulkanImage& Map, int32 TilesAcross, int32 Resolution, VkRect2D Area, uint64 Frame);
 
-    /** Records the bloom chain of Targets' light: down to the smallest image, then back up */
-    void RecordBloom(VkCommandBuffer Commands, FViewTargets& Targets);
+    /** Records the bloom chain of Images' light: down to the smallest image, then back up; Frames counts the draws */
+    void RecordBloom(VkCommandBuffer Commands, class MVulkanFrames& Frames, FSceneImages& Images, uint64 Frame);
 
-    /** Records one draw of Pipeline over the whole of Target, reading what Constants name; with bLoad it keeps what Target holds */
-    void DrawOver(VkCommandBuffer Commands, struct FVulkanImage& Target, VkPipeline Pipeline, const void* Constants, uint32 ConstantBytes, bool bLoad);
+    /** Records one draw of Pipeline over the whole of Target, reading what Constants name, counted by Frames; with bLoad it keeps what Target holds */
+    void DrawOver(VkCommandBuffer Commands, class MVulkanFrames& Frames, struct FVulkanImage& Target, int32 Pipeline, const void* Constants, uint32 ConstantBytes, bool bLoad);
+
+    /** Binds Pipeline with the texture array, for drawing or for compute */
+    void BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const;
+
+    /** Records the draws of Batches for one view, whose draws start at FirstCommand: one call per run of batches in the same page. bPositions reads the positions alone */
+    void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, bool bPositions) const;
+
+    /** Gives the bound pipeline the Bytes of Constants */
+    void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
 
     /** True when Scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);
 
-    /** Creates the layouts and pipelines */
+    /** Creates the layout, describes every pipeline and makes them from the shaders built in */
     TResult<void> CreatePipelines();
 
-    /** A graphics pipeline running VertexMain and Fragment, when not null, of Spirv: it reads Input, writes Color and Depth when they are not undefined, and blends as Blend says. Label names it in GPU debuggers */
-    [[nodiscard]] TResult<VkPipeline> CreateGraphicsPipeline(TArrayView<const uint32> Spirv, const char* Fragment, EVertexInput Input, VkFormat Color, VkFormat Depth, EBlend Blend, FStringView Label);
+    /** The pipeline that Pipeline describes, from the shader Spirv */
+    [[nodiscard]] TResult<VkPipeline> CreatePipeline(const FPipeline& Pipeline, TArrayView<const uint32> Spirv);
 
-    /** A compute pipeline running Entry of Spirv, named Label */
-    [[nodiscard]] TResult<VkPipeline> CreateComputePipeline(TArrayView<const uint32> Spirv, const char* Entry, FStringView Label);
+    /** The state of the view Key drawn into the target TargetSerial, made the first time */
+    FViewState& FindView(uint64 Key, uint64 TargetSerial);
 
-    /** The shader module of Spirv; null on an error */
-    [[nodiscard]] VkShaderModule CreateModule(TArrayView<const uint32> Spirv) const;
+    /** The images for views Size large, made the first time; Frame marks them used */
+    FSceneImages& FindImages(VkExtent2D Size, uint64 Frame);
 
-    /** The targets of Key, made or resized for Size */
-    FViewTargets& FindTargets(const void* Key, VkExtent2D Size);
+    /** Makes the shared shadow map hold four tiles of at least Resolution texels across */
+    void ReserveShadowMap(int32 Resolution);
 
-    /** Makes Targets' shadow map Width by Height texels */
-    void ReserveShadowMap(FViewTargets& Targets, uint32 Width, uint32 Height);
+    /** Makes Images' bloom chain, once */
+    void ReserveBloom(FSceneImages& Images);
 
-    /** Makes Targets' bloom chain fit its light image */
-    void ReserveBloom(FViewTargets& Targets);
+    /** Releases everything State holds, once the GPU is done with it */
+    void ReleaseView(FViewState& State);
 
-    /** Releases everything Targets holds, once the GPU is done with it */
-    void ReleaseTargets(FViewTargets& Targets);
+    /** Releases everything Images holds, once the GPU is done with it */
+    void ReleaseImages(FSceneImages& Images);
 
 private: // Variables
+    /** The pipelines, by their index below */
+    static constexpr int32 MeshPipeline = 0;
+    static constexpr int32 ShadowPipeline = 1;
+    static constexpr int32 TonemapPipeline = 2;
+    static constexpr int32 DownsamplePipeline = 3;
+    static constexpr int32 UpsamplePipeline = 4;
+    static constexpr int32 CullPipeline = 5;
+    static constexpr int32 ExposurePipeline = 6;
+    static constexpr int32 ProbePipeline = 7;
+    static constexpr int32 ShapesPipeline = 8;
+    static constexpr int32 PipelineCount = 9;
+
     /** The device */
     class MVulkanDevice& Device;
 
-    /** The layout of the graphics pipelines, and of the compute pipelines */
-    VkPipelineLayout GraphicsLayout = VK_NULL_HANDLE;
-    VkPipelineLayout ComputeLayout = VK_NULL_HANDLE;
+    /** The layout every pipeline shares: the texture array, and push constants for every stage */
+    VkPipelineLayout Layout = VK_NULL_HANDLE;
 
-    /** The pipelines */
-    VkPipeline MeshPipeline = VK_NULL_HANDLE;
-    VkPipeline ShadowPipeline = VK_NULL_HANDLE;
-    VkPipeline TonemapPipeline = VK_NULL_HANDLE;
-    VkPipeline ExposurePipeline = VK_NULL_HANDLE;
-    VkPipeline CullPipeline = VK_NULL_HANDLE;
-    VkPipeline ProbePipeline = VK_NULL_HANDLE;
-    VkPipeline DownsamplePipeline = VK_NULL_HANDLE;
-    VkPipeline UpsamplePipeline = VK_NULL_HANDLE;
+    /** Every pipeline and how it is made */
+    FPipeline Pipelines[PipelineCount];
 
-    /** Each target's images, by its key */
-    TMap<uint64, FViewTargets> Views;
+    /** Each view's state, by its key */
+    TMap<uint64, FViewState> Views;
+
+    /** The short-lived images, by their size: the width in the high half, the height in the low */
+    TMap<uint64, FSceneImages> Images;
+
+    /** The sun's shadow map that every view draws its cascades into: four tiles, two across and two down */
+    TUniquePtr<struct FVulkanImage> ShadowMap;
 };

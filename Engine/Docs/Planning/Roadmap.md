@@ -80,27 +80,27 @@ The engine draws and simulates in 3D, for thousands of things at once and at the
 
 ### Before Phase 6: the reviews
 
-Everything the teams who built Phase 5 and Outpost asked for in their [reviews](Reviews/README.md), done before Atmosphere. Each field has its own engineer; contrarian reviewers argue over every design and every change, for simplicity first. Wave 1 lays foundations, wave 2 builds on them, wave 3 rebuilds Outpost on the result, wave 4 documents everything.
+Everything the teams who built Phase 5 and Outpost asked for in their [reviews](Reviews/README.md), done before Atmosphere. Each field has its own engineer; contrarian reviewers argue over every design and every change, for simplicity first. When the debate moves or reshapes a request, it gets a row of its own here. Wave 1 lays foundations, wave 2 builds on them, wave 3 rebuilds Outpost on the result, wave 4 documents everything.
 
 | # | Feature | Wave | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| R.1 | Change tracking in the world: changed components are known, so physics and rendering stop comparing copies every step | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.2 | Reflection: lists of structs, edit conditions, units; a warning when a scene file names a field that does not exist | 1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| R.3 | Typed game settings in an asset that the project names | 1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| R.4 | Modules register their own components, debug categories and subsystems; a scene runs only the subsystems it uses | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| R.5 | Procedural components run in the edit world, so a scatter shows in the editor | 1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| R.6 | Assets below the renderer: glTF and images read without the Engine module; mesh data kept once on the CPU with a bounding volume tree; loaded on workers, shared and counted | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.7 | glTF import, fuller: node tree with names and sockets, tangents, correct normals under scale, sections merged by material, collision and LOD nodes, an import report in the asset browser | 1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| R.8 | Textures: mipmaps, sRGB formats, anisotropic filtering, block compression, 16-bit images, large images | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.9 | A small render graph: barriers, layouts and short-lived images derived from what each pass reads and writes; views of one scene share its shadow map; pipelines know their shader files | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.10 | Depth-tested 3D lines, points and screen-facing quads in the renderer, with an on-top option | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.11 | Cheaper shadows: far cascades cached, casters culled against the box swept toward the sun, casters smaller than a texel skipped | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.12 | Shared mesh buffers and one multi-draw per view | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.13 | Render settings shared by components and views instead of copied; a scene draws without meshes; a warning for a second sun; trace scopes inside Present | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.14 | The editor viewport split into libraries; the view camera keeps its state private; a pane captures input while flying or dragging | 1 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
-| R.15 | Editor feel: orbit around the point under the mouse, smooth framing, rotate drags that sum angles, a saved fly speed, placing on the ground, the view saved as a scene camera | 1 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
-| R.16 | Game code gets the 3D view: the last camera view, HUD widgets anchored to world points, lines in the UI painter; a free camera, exposure switch and probe readout in the engine | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| R.17 | Faster iteration: only what changed relinks, test folders found at build time | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.1 | Change tracking in the world: change lists of the components that changed, and world transforms updated only where something moved; physics and rendering read them in R.24 and R.21 | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| R.2 | Reflection: lists of structs, edit conditions, units; a warning when a scene file names a field that does not exist | 1 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| R.3 | Typed game settings in an asset that the project names | 1 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| R.4 | Modules register their own components, debug categories and subsystems; a scene runs only the subsystems it uses | 1 | ✅ | ➖ | ✅ | ✅ | ✅ |
+| R.5 | Procedural components run in the edit world, so a scatter shows in the editor | 1 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| R.6 | Assets below the renderer: glTF and images read without the Engine module; mesh data kept once on the CPU with a bounding volume tree; loaded on workers, shared and counted | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| R.7 | glTF import, fuller: node tree with names and sockets, tangents, correct normals under scale, sections merged by material, collision and LOD nodes, an import report in the asset browser | 1 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| R.8 | Textures: mipmaps, sRGB formats, anisotropic filtering, 16-bit images read for the CPU, large images (block compression moved to R.31; 16-bit images on the GPU wait for the terrain in R.27) | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| R.9 | A small render graph: barriers, layouts and short-lived images derived from what each pass reads and writes; views of one scene share its shadow map; pipelines know their shader files. Built as barriers from each resource's tracked last use and scratch images shared by size; the graph that reorders passes moved to R.35 | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| R.10 | Depth-tested 3D lines, points and screen-facing quads in the renderer, with an on-top option | 1 | ✅ | ➖ | ➖ | ⬜ | ✅ |
+| R.11 | Cheaper shadows: far cascades cached, casters smaller than a texel skipped. The far cascade is kept and redrawn by region (`r.ShadowCache`); culling against the box swept toward the sun moved to R.37 | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| R.12 | Shared mesh buffers and one multi-draw per view | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| R.13 | Render settings shared by components and views instead of copied; a scene draws without meshes; a warning for a second sun; trace scopes inside Present | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| R.14 | The editor viewport split into libraries; the view camera keeps its state private; a pane captures input while flying or dragging | 1 | ➖ | ✅ | ➖ | ⬜ | ⬜ |
+| R.15 | Editor feel: orbit around the point under the mouse, smooth framing, rotate drags that sum angles, a saved fly speed, placing on the ground, the view saved as a scene camera | 1 | ➖ | ✅ | ➖ | ⬜ | ⬜ |
+| R.16 | Game code gets the 3D view: the last camera view, HUD widgets anchored to world points, lines in the UI painter; a free camera, exposure switch and probe readout in the engine | 1 | ✅ | ➖ | ✅ | ✅ | ✅ |
+| R.17 | Faster iteration: only what changed relinks, test folders found at build time | 1 | ✅ | ➖ | ✅ | ⬜ | ✅ |
 | R.18 | The full glTF material: normal, occlusion-roughness-metal and emissive images, alpha mask; a per-instance tint and number | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.19 | Point and spot lights, also placed from glTF nodes | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.20 | A hemisphere sky light: different light from the sky and from the ground | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -112,8 +112,15 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.26 | Editor: gizmos, grid, badges and debug shapes on the depth-tested lines; an asset viewer with the game's light and an import report; hulls and height fields shown without physics; Lighting and Complexity views | 2 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.27 | Terrain: a height map in chunks with levels of detail, material layers blended by a splat map, a large color image, holes; collision from the same data | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.28 | A scatter tool with rules: density, slope, distance | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.31 | A cook step for shipped content, with block-compressed textures (moved out of R.8: compression needs a place to store its results) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.32 | Moving parts from glTF: a mesh's named nodes drawn and moved on their own, for wheels that steer, a dish that turns, a hatch that opens (moved out of R.7) | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.33 | The mouse captured while flying or dragging in a view: hidden and held in place (moved out of R.14) | 2 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.34 | Still and moving shadows apart: the cached sun map keeps casters that stand still; casters that moved lately draw every frame over a copy of it | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.36 | One way, across the engine, to add a view: any module registers a view mode (the picture replaced, such as levels of detail by color) or an overlay (shapes drawn over it, as debug categories do today), with a name, a group and a legend; the viewport's menus, the `show` command and the settings list them all without code of their own. Then the views that show the optimizations at work, in the view menu beside Lit, Unlit and Wireframe and as `show` commands in a game: draws and instances by color, culled and occluded bounds, the culling frozen to look around it, levels of detail by color, mip levels, shadow cascades, shadow regions redrawn this frame, instances uploaded this frame, entities changed this step, sleeping bodies, triangle density and overdraw. Every later optimization ships with its view | 2 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.37 | Shadow casters culled against each cascade's slice of the view swept toward the sun, with a draw list per cascade so empty cascades draw nothing (moved out of R.11) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.29 | Outpost rebuilt on all of it: art with full materials, LODs, collision and moving parts; every workaround removed; new reports | 3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| R.30 | Documentation of every system: how it works inside, with guides that lead to it | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
+| R.39 | Only what changed relinks, should links grow slow again: the game as a shared library in Development builds on Linux (moved out of R.17: lld and thin libraries brought a relink under a second, and a shared library would make Linux build differently from Windows) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.30 | Documentation of every system: how it works inside, with guides that lead to it; every technique on the Performance page explained where it lives (how it works, a picture, what it buys, its catch, how to see it in Insights), the Performance page linking to each | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.
 
@@ -127,7 +134,8 @@ A module of its own for skies, light and weather, and a small showcase world: a 
 | 6.2 | A physical sky, from the ground to orbit: light scattered by air, haze and ozone, sunrise and sunset colors, from tables computed on the GPU | 6.1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | 6.3 | The sky lights the world: sun and moon lights take their color from the air, the sky gives ambient light | 6.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | 6.4 | Night: stars, the Milky Way, the moon's disc | 6.1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| 6.5 | Distance haze, height fog, and light shafts in a grid of fog cells | 6.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.35 | A deferred render graph: passes declared up front and reordered, short-lived images sharing memory, async compute, for fog cells and clouds (moved out of R.9) | 6.2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| 6.5 | Distance haze, height fog, and light shafts in a grid of fog cells | 6.2, R.35 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | 6.6 | Volumetric clouds you can fly through and above, with their shadows on the ground; a cheap cloud layer for low quality | 6.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | 6.7 | Weather: clear, cloudy, overcast, fog, rain, storm, snow, with smooth changes; wind; rain and snow falling; wet and snowy ground; lightning | 6.6 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6.8 | Planets and presets as assets: Earth-like, thin and red, no air at all | 6.2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -142,17 +150,20 @@ Proposed, not yet placed: the owner asked to keep these in mind after seeing Out
 | 6.12 | Bounce light: sunlit ground and walls light what faces them, so shadowed sides take the color around them | 6.3 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6.13 | Reflections: glossy and metal surfaces show what is around them | 6.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 
-### Phase 7: The space sample
+### Phase 7: Outpost goes to space
 
-A small star system at real scale: a sun and a few planets and moons, thousands of kilometers across. A ship takes off from one world, climbs through its clouds into orbit, crosses to another and lands. Like Moon Miner, it is the example, the sandbox and the benchmark, at every scale from the ground to between worlds.
+Outpost grows from a base on the Moon into our own solar system at real scale. The ship leaves the hangar, climbs to orbit, crosses to another world and lands on it. Nothing about the solar system lives in code: a tool run once reads public data on the Sun, planets and moons and writes each body as its own prefab, and the solar system as a scene of their instances on their orbits. A world is edited once in its prefab; its instances can be placed anywhere, with overrides. Outpost stays the example, the sandbox and the benchmark, at every scale from the ground to between worlds.
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.1 | Planets: terrain on a sphere whose detail rises as you come closer, heights and materials made from noise | 5.6 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 7.2 | The system: a sun, planets and moons on their orbits, asteroid belts, each world with its Atmosphere preset | 7.1, 6.8 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 7.3 | The ship: flight near the ground, climbing to orbit, cruising between worlds, landing; chase and cockpit cameras | 7.2, 5.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| 7.4 | A reason to fly: carry crystals between worlds; the HUD, sounds | 7.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| 7.5 | Benchmark mode: scripted flights through every scale, thousands of asteroids with bodies | 7.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 7.1 | Bodies and orbits as components: a body's radius, mass and spin, and an orbit's elements around its parent, moved for the world's date by one shared routine | 5.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 7.2 | The import tool: run once, reads public orbital and physical data (license checked first) and writes one prefab per body (the Sun, the planets, their major moons: size, mass, spin, look) and a scene that places their instances, each with its orbit around its parent; the date and which bodies to include are its options | 7.1 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 7.3 | Planets: terrain on a sphere whose detail rises as you come closer, heights and materials made from noise; the base's ground blends into the Moon's sphere | 7.1, R.27 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 7.4 | Each world with its Atmosphere preset, chosen in its body component | 7.3, 6.8 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.38 | Sun shadows to the horizon: more kept far levels around the camera, each twice the size of the last; the near cascades stay fitted to the view | R.11 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| 7.5 | The ship: flight near the ground, climbing to orbit, cruising between worlds at speeds that grow with distance, landing; chase and cockpit cameras | 7.3, 5.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 7.6 | Outpost in space: the base sits on the Moon at its real place; the ship leaves the hangar, flies to the Earth or Mars and lands; the HUD names the target, its distance and the time to get there | 7.5 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 7.7 | Benchmark mode: a scripted flight from the hangar to another world's ground through every scale, with thousands of asteroids with bodies | 7.6 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 
 ### Phase 8: Editor
 
@@ -176,6 +187,17 @@ A small star system at real scale: a sun and a few planets and moons, thousands 
 | 9.3 | Windows build checked with MinGW-w64 GCC | 4.11 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 9.4 | MCP adapter over the CLI session; one writer at a time | 1.7 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 9.5 | Lua scripts beside C++ behaviors | 2.1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+
+### Phase 10: Other stars
+
+Flying past the solar system, kept small. The import tool's second use.
+
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10.1 | Positions in layers, a sector, a star system and a place in it, so detail holds across light years | 7.1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 10.2 | Streaming: star systems and their worlds load and unload as the ship travels, on the loading workers | 10.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 10.3 | Nearby stars from a public catalog through the import tool (its license decides which catalog), the galaxy and far galaxies as the backdrop | 10.1, 6.4 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 10.4 | Outpost reaches a nearby star: a jump between systems, then landing on one of its worlds | 10.2, 10.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 
 ### Later
 

@@ -1,39 +1,10 @@
 #include "Setup/Library/FOutpostSetup.h"
 
-#include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rover/Components/FAutopilotRouteComponent.h"
 
-TResult<FOutpostGameComponent> FOutpostSetup::FindSettings(const MAssetRegistry& Registry, MPrefabLibrary& Prefabs)
-{
-    // The settings live on a prefab's root, so the game finds them by their type, not by a name
-    TOptional<FOutpostGameComponent> Found;
-    for (const FAssetEntry& Entry : Registry.GetEntries())
-    {
-        if (Entry.Type != EAssetType::Prefab)
-        {
-            continue;
-        }
-        const MEntity Root = Prefabs.FindPath(Entry.Id, "");
-        const FOutpostGameComponent* const Settings = Root.IsValid() ? Root.Find<FOutpostGameComponent>() : nullptr;
-        if (Settings == nullptr)
-        {
-            continue;
-        }
-        if (Found.IsSet())
-        {
-            return MakeError("More than one prefab has Outpost Game settings on its root; '{}' is one of them. Keep one.", Entry.SourcePath);
-        }
-        Found = *Settings;
-    }
-    if (!Found.IsSet())
-    {
-        return MakeError("No prefab has Outpost Game settings on its root. Add the component to the root of the game's setup prefab.");
-    }
-    return Found.GetValue();
-}
-
-FTransform FOutpostSetup::FindStart(MWorld& World, const FOutpostGameComponent& Settings)
+FTransform FOutpostSetup::FindStart(MWorld& World, const FOutpostGameSettings& Settings)
 {
     const MEntity Start = World.Find(Settings.PlayerStartName);
     if (!Start.IsValid())
@@ -86,13 +57,13 @@ TResult<MEntity> FOutpostSetup::PlaceCamera(MWorld& World, MPrefabLibrary& Prefa
         Lens.Projection = ECameraProjection::Perspective;
         Lens.FieldOfView = Scene.FieldOfView;
         Lens.NearClip = Scene.NearClip;
-        Lens.Tonemapper = Scene.Tonemapper;
-        Placed.GetValue().Get<FTransformComponent>().Local = SceneCamera.ComputeWorldTransform();
+        Lens.Exposure.Tonemapper = Scene.Exposure.Tonemapper;
+        Placed.GetValue().Edit<FTransformComponent>().Local = SceneCamera.ComputeWorldTransform();
     }
     return Placed;
 }
 
-TResult<int32> FOutpostSetup::DropCrates(MWorld& World, MPrefabLibrary& Prefabs, const FOutpostGameComponent& Settings, int32 Count)
+TResult<int32> FOutpostSetup::DropCrates(MWorld& World, MPrefabLibrary& Prefabs, const FOutpostGameSettings& Settings, int32 Count)
 {
     // Layers of rows and columns, each crate turned a little differently, so the pile falls apart as it lands
     const int32 PerRow = FMath::Max(Settings.CratesPerRow, 1);
@@ -116,20 +87,21 @@ TResult<int32> FOutpostSetup::DropCrates(MWorld& World, MPrefabLibrary& Prefabs,
     return Total;
 }
 
-TArray<FVector> FOutpostSetup::ReadRoute(MPrefabLibrary& Prefabs, FAssetId Route)
+TArray<FVector> FOutpostSetup::ReadRoute(MWorld& World)
 {
-    const MEntity Root = Prefabs.FindPath(Route, "");
-    if (!Root.IsValid())
-    {
-        return {};
-    }
-    TArray<MEntity> Waypoints = Root.GetChildren();
-    Waypoints.StableSort([](MEntity A, MEntity B)
-        { return A.GetName() < B.GetName(); });
-    TArray<FVector> Locations;
-    for (const MEntity Waypoint : Waypoints)
-    {
-        Locations.Add(Waypoint.ComputeWorldTransform().Location);
-    }
-    return Locations;
+    TArray<FVector> Points;
+    World.Each<FAutopilotRouteComponent>(
+        [&Points](MEntity Entity, const FAutopilotRouteComponent& Route)
+        {
+            if (!Points.IsEmpty() || Route.Points.IsEmpty())
+            {
+                return;
+            }
+            const FTransform Placed = Entity.Has<FTransformComponent>() ? Entity.ComputeWorldTransform() : FTransform{};
+            for (const FVector& Point : Route.Points)
+            {
+                Points.Add(Placed.TransformPosition(Point));
+            }
+        });
+    return Points;
 }

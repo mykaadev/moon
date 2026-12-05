@@ -27,6 +27,9 @@ public: // Functions
     /** Runs once for each frame of World, with real time */
     virtual void OnUpdate([[maybe_unused]] class MWorld& World, [[maybe_unused]] float DeltaTime) {}
 
+    /** Runs once for each frame of an Edit world that does not play, for a subsystem registered for the editor, such as one that makes what a component describes so the editor shows it */
+    virtual void OnEditUpdate([[maybe_unused]] class MWorld& World, [[maybe_unused]] float DeltaTime) {}
+
     /** Runs when World's origin moved by Offset: every location in it is now Offset less */
     virtual void OnOriginShifted([[maybe_unused]] class MWorld& World, [[maybe_unused]] const FVector& Offset) {}
 };

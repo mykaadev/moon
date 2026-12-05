@@ -23,6 +23,9 @@ struct FComponentType final
     /** For a behavior: true when Behavior is of exactly this type. Null for a component */
     bool (*IsType)(const class MBehavior& Behavior) = nullptr;
 
+    /** For a component: makes World hear when one is added, so it can make the subsystems used with it. Null for a behavior */
+    void (*ConnectAdded)(class MWorld& World) = nullptr;
+
     /** True for settings that each scene holds once, on its settings entity */
     bool bSceneSettings = false;
 

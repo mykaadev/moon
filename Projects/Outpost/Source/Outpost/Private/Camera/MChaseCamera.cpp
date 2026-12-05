@@ -9,11 +9,6 @@ MChaseCamera::MChaseCamera()
     SetTickGroup(ETickGroup::Late);
 }
 
-void MChaseCamera::OnSetup()
-{
-    Physics = GetWorld().GetSubsystem<MPhysics3D>();
-}
-
 void MChaseCamera::OnEnable()
 {
     bJump = true;
@@ -48,6 +43,8 @@ void MChaseCamera::OnFixedUpdate(float FixedDeltaTime)
     FVector Eye = FreeEye;
     const FVector CastStart = TargetTransform.Location + FVector::Up() * CastStartHeight;
     const FVector ToEye = FreeEye - CastStart;
+    // Looked up each frame: the world makes the physics with its first body, which may come after this camera
+    const MPhysics3D* const Physics = GetWorld().GetSubsystem<MPhysics3D>();
     if (Physics != nullptr && ToEye.Length() > 1.0f)
     {
         if (const TOptional<FHit3D> Hit = Physics->CastSphere(CastStart, FreeEye, CollisionRadius, Target); Hit.IsSet())
@@ -58,7 +55,7 @@ void MChaseCamera::OnFixedUpdate(float FixedDeltaTime)
     Place(Eye, GetLookPoint(TargetTransform));
 
     // A jump shows the new place at once, without blending from the old one
-    GetEntity().Get<FTransformComponent>().bTeleport = bJumped;
+    GetEntity().Edit<FTransformComponent>().bTeleport = bJumped;
 }
 
 FVector MChaseCamera::GetLookPoint(const FTransform& TargetTransform) const
@@ -71,7 +68,7 @@ void MChaseCamera::Place(const FVector& Eye, const FVector& LookPoint)
     const FVector Direction = (LookPoint - Eye).GetSafeNormal();
     const float Flat = FMath::Sqrt(Direction.X * Direction.X + Direction.Y * Direction.Y);
     const FRotator Look{.Pitch = FMath::RadiansToDegrees(FMath::Atan2(Direction.Z, Flat)), .Yaw = FMath::RadiansToDegrees(FMath::Atan2(Direction.Y, Direction.X)), .Roll = 0.0f};
-    FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+    FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
     Transform.Local.Location = Eye;
     Transform.Local.Rotation = Look.ToQuat();
 }

@@ -7,9 +7,6 @@
 /** A function that creates the game of a project */
 using FCreateGameFunction = TUniquePtr<MGame> (*)();
 
-/** A function that registers the game's components, so tools and scenes know them */
-using FRegisterComponentsFunction = void (*)(MComponentRegistry& Types);
-
 /**
  * The application settings of a program that belongs to the project ProjectName, such as
  * its game or its editor: finds and reads the project file, points the content, settings

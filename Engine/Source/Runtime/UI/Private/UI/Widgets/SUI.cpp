@@ -1572,6 +1572,12 @@ bool SUI::IsAltDown()
     return ImGui::GetIO().KeyAlt;
 }
 
+bool SUI::IsKeyDown(FStringView Key)
+{
+    const ImGuiKey Found = SUIDraw::FindKey(Key);
+    return Found != ImGuiKey_None && ImGui::IsKeyDown(Found);
+}
+
 bool SUI::IsAnyItemActive()
 {
     return ImGui::IsAnyItemActive();

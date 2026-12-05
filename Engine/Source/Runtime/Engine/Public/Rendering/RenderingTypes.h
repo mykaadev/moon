@@ -51,6 +51,33 @@ struct FLightProbe final
     float ViewEv100 = 0.0f;
 };
 
+// Whether a shape drawn in a 3D scene is hidden behind the scene's surfaces
+enum class EDepthTest : uint8
+{
+    Tested, // Hidden where the scene is nearer
+    OnTop,  // Always seen
+};
+
+// What a shape drawn in a 3D scene is
+enum class EShapeKind : uint32
+{
+    Line,      // A line between two points, some pixels wide
+    Point,     // A square some pixels across
+    Billboard, // A textured square facing the eye, some centimeters across
+};
+
+// A rectangle of texels in a shadow map, from its top-left corner
+struct FShadowMapArea final
+{
+    /** The first column and row, in texels */
+    int32 Left = 0;
+    int32 Top = 0;
+
+    /** The texels across and down; 0 for an empty area */
+    int32 Width = 0;
+    int32 Height = 0;
+};
+
 // How a 3D scene is seen and lit: the eye, its lens and exposure, the sun and the sky
 struct FSceneView final
 {
@@ -81,24 +108,8 @@ struct FSceneView final
     /** The sky's light in nits, times its color */
     FLinearColor SkyLight;
 
-    /** True to follow the scene's brightness */
-    bool bAutoExposure = true;
-
-    /** The exposure value at ISO 100 when not automatic */
-    float ExposureValue = 15.0f;
-
-    /** Stops brighter or darker */
-    float ExposureCompensation = 0.0f;
-
-    /** The range automatic exposure stays in */
-    float MinimumExposureValue = -4.0f;
-    float MaximumExposureValue = 18.0f;
-
-    /** How fast automatic exposure follows, per second */
-    float AdaptationSpeed = 1.5f;
-
-    /** How scene light becomes display colors */
-    ETonemapper Tonemapper = ETonemapper::AgX;
+    /** How the eye exposes the scene's light and turns it into display colors */
+    FExposureSettings Exposure{};
 
     /** The share of the scene's light that bloom spreads around, from 0 to 1 */
     float BloomIntensity = 0.04f;
@@ -106,23 +117,8 @@ struct FSceneView final
     /** True when the sun casts shadows */
     bool bSunShadows = false;
 
-    /** How far from the eye the sun's shadows reach, in centimeters */
-    float ShadowDistance = 20000.0f;
-
-    /** How many cascades split the shadow distance, from 1 to 4 */
-    int32 ShadowCascades = 4;
-
-    /** How the cascades split it: 0 into even lengths, 1 into lengths that grow by the same factor */
-    float ShadowCascadeDistribution = 0.8f;
-
-    /** The texels across each cascade's shadow map */
-    int32 ShadowResolution = 2048;
-
-    /** How far a surface is moved toward the sun before it is compared with the shadow map, in texels */
-    float ShadowDepthBias = 1.0f;
-
-    /** How far a surface is moved out along its normal before it is compared with the shadow map, in texels */
-    float ShadowNormalBias = 1.5f;
+    /** How the sun's shadows are cut into cascades and drawn */
+    FShadowSettings Shadows{};
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;

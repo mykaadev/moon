@@ -41,6 +41,7 @@ How each part works. Look things up; no order.
 | settings, console variables, console commands | [Settings and Console](Reference/SettingsAndConsole.md) |
 | the editor, panels, commands, undo, the command-line tool | [Editor](Reference/Editor.md) |
 | profiling, Insights, slow frames, counters | [Profiling](Reference/Profiling.md) |
+| performance, optimization, tricks, quirks, instancing, culling, shadows cost, frames in flight | [Performance](Reference/Performance.md) |
 | `MPROPERTY`, `MSTRUCT`, editable and saved values | [Reflection](Reference/Reflection.md) |
 | debug panels and tool windows | [Tool UI](Reference/ToolUI.md) |
 | modules, projects, the Launcher, `Build.sh`, libraries | [Build System](Reference/BuildSystem.md) |

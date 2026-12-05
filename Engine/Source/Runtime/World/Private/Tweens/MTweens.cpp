@@ -1,5 +1,18 @@
 #include "Tweens/MTweens.h"
 
+#include "Components/MComponentRegistry.h"
+
+void MTweens::RegisterSubsystem(MComponentRegistry& Types)
+{
+    Types.RegisterSubsystem<MTweens>({
+        .Group = ETickGroup::Late,
+        .Create = []()
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MTweens>());
+        },
+    });
+}
+
 FTweenHandle MTweens::Start(FTween Tween)
 {
     // The binding shows the start value at once, so nothing jumps before the first update

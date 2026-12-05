@@ -1,9 +1,10 @@
 #include "GameUI/Library/FWidgetLayout.h"
 
-TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Screen, const FWidgetBindings& Bindings, const TFunction<FVector2(const FWidgetNode&, FStringView)>& MeasureText)
+TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Screen, float Scale, const FWidgetBindings& Bindings, const TFunction<FVector2(const FWidgetNode&, FStringView)>& MeasureText)
 {
+    // Laid out in the tree's own units, then scaled to the screen's pixels
     TArray<FWidgetRect> Rects;
-    const FWidgetRect Whole{.Position = FVector2::Zero(), .Size = Screen};
+    const FWidgetRect Whole{.Position = FVector2::Zero(), .Size = Screen / Scale};
     for (const FWidgetNode& Node : Tree.Nodes)
     {
         const FWidgetRect& Parent = Node.Parent >= 0 && Node.Parent < Rects.Num() ? Rects[Node.Parent] : Whole;
@@ -15,9 +16,18 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
             const FVector2 Measured = MeasureText ? MeasureText(Node, ResolveText(Node.Text, Bindings)) : FVector2{};
             Size = {Size.X > 0.0f ? Size.X : Measured.X, Size.Y > 0.0f ? Size.Y : Measured.Y};
         }
-        FWidgetRect Rect = Place(Parent, Node.Anchor, Node.Offset, Size);
-        Rect.bShown = Parent.bShown && IsShown(Node, Bindings);
+
+        // A widget that follows a point keeps to its anchor around it, as in a box of no size there, and hides while it is unbound
+        const FVector2* const Point = Node.Follow.IsEmpty() ? nullptr : Bindings.Points.Find(Node.Follow);
+        const FWidgetRect Box = Point != nullptr ? FWidgetRect{.Position = *Point / Scale} : Parent;
+        FWidgetRect Rect = Place(Box, Node.Anchor, Node.Offset, Size);
+        Rect.bShown = Parent.bShown && IsShown(Node, Bindings) && (Node.Follow.IsEmpty() || Point != nullptr);
         Rects.Add(Rect);
+    }
+    for (FWidgetRect& Rect : Rects)
+    {
+        Rect.Position *= Scale;
+        Rect.Size *= Scale;
     }
     return Rects;
 }

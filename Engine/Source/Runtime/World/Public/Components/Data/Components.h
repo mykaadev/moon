@@ -35,6 +35,9 @@ struct FTransformComponent final
 
     /** Set after moving the entity a long way at once, such as through a portal: the next update does not blend from the old place */
     bool bTeleport = false;
+
+    /** True while World moved and its blending has not restarted yet */
+    bool bMoved = false;
 };
 
 // The lasting id of an authored entity. Set it through MEntity::SetId
@@ -47,6 +50,13 @@ struct FEntityIdComponent final
 // Marks an entity that is switched off: it is not drawn, nor are its children, and
 // behaviors that check MEntity::IsActive leave it alone. Set it through MEntity::SetActive
 struct FEntityInactiveComponent final
+{
+};
+
+// Marks an entity that a subsystem or tool made and that belongs to what made it, usually
+// as its child, such as a scattered rock: tools never save, select, capture or copy it, and
+// what made it replaces it whenever it likes
+struct FGeneratedComponent final
 {
 };
 
@@ -169,31 +179,9 @@ struct FCameraComponent final
     MPROPERTY(EditAnywhere, Category("Lens"), ClampMin(0.01f))
     float NearClip = 10.0f;
 
-    /** True to follow the brightness of what it sees, as an eye does */
+    /** How it exposes scene light and turns it into display colors */
     MPROPERTY(EditAnywhere, Category("Exposure"))
-    bool bAutoExposure = true;
-
-    /** The exposure value at ISO 100 when not automatic: 15 for a sunny day, 12 for overcast, 7 for a lit room, -2 for moonlight */
-    MPROPERTY(EditAnywhere, Category("Exposure"))
-    float ExposureValue = 15.0f;
-
-    /** Stops brighter (above 0) or darker (below 0), automatic or not */
-    MPROPERTY(EditAnywhere, Category("Exposure"))
-    float ExposureCompensation = 0.0f;
-
-    /** The darkest and brightest exposure values that automatic exposure goes to */
-    MPROPERTY(EditAnywhere, Category("Exposure"))
-    float MinimumExposureValue = -4.0f;
-    MPROPERTY(EditAnywhere, Category("Exposure"))
-    float MaximumExposureValue = 18.0f;
-
-    /** How fast automatic exposure follows a change, per second */
-    MPROPERTY(EditAnywhere, Category("Exposure"), ClampMin(0.01f))
-    float AdaptationSpeed = 1.5f;
-
-    /** How scene light becomes display colors */
-    MPROPERTY(EditAnywhere, Category("Exposure"))
-    ETonemapper Tonemapper = ETonemapper::AgX;
+    FExposureSettings Exposure{};
 
     /** The share of light that spreads around bright light, as in a real lens: 0 for none. Only light far brighter than its surroundings shows a glow */
     MPROPERTY(EditAnywhere, Category("Bloom"), ClampMin(0.0f), ClampMax(1.0f))
@@ -240,29 +228,9 @@ struct FDirectionalLightComponent final
     MPROPERTY(EditAnywhere, Category("Shadows"))
     bool bCastShadows = true;
 
-    /** How far from the camera shadows reach, in centimeters: about 20000 for a street, 200000 for a valley */
-    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(100.0f))
-    float ShadowDistance = 20000.0f;
-
-    /** How many cascades split that distance; more keep near shadows sharp further out */
-    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(1), ClampMax(4))
-    int32 CascadeCount = 4;
-
-    /** How the cascades split it: 0 into even lengths, 1 into lengths that grow by the same factor, keeping more detail near the camera */
-    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(0.0f), ClampMax(1.0f))
-    float CascadeDistribution = 0.8f;
-
-    /** Texels across each cascade's shadow map */
-    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(256), ClampMax(4096))
-    int32 ShadowResolution = 2048;
-
-    /** Moves surfaces toward the sun before they are tested, in shadow texels: more removes stripes on lit surfaces, too much lifts shadows off their casters */
-    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(0.0f))
-    float DepthBias = 1.0f;
-
-    /** Moves surfaces out along their normals before they are tested, in shadow texels: more removes stripes on slanted surfaces */
-    MPROPERTY(EditAnywhere, Category("Shadows"), ClampMin(0.0f))
-    float NormalBias = 1.5f;
+    /** How its shadows are cut into cascades and drawn */
+    MPROPERTY(EditAnywhere, Category("Shadows"))
+    FShadowSettings Shadows{};
 };
 
 // Light from the whole sky, the same from every direction

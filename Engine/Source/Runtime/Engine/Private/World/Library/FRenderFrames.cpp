@@ -14,26 +14,10 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     FRenderFrame Frame;
     const FScenePlane Plane = FScenePlane::Of(World);
     Frame.Plane = Plane;
-
-    // The active camera with the highest priority
-    if (const MEntity ViewCamera = World.FindViewCamera(); ViewCamera.IsValid())
-    {
-        const FCameraComponent& Camera = ViewCamera.Get<FCameraComponent>();
-        const FTransformComponent& Transform = ViewCamera.Get<FTransformComponent>();
-        {
-            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            Frame.Camera = {.bValid = true, .Center = Plane.ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
-            FSceneView& View = Frame.Scene;
-            View.Eye = Blended.Location;
-            View.Rotation = Blended.Rotation;
-            View.Projection = Camera.Projection;
-            View.FieldOfView = Camera.FieldOfView;
-            View.ViewSize = FMath::Max(Camera.ViewSize, 1.0f);
-            View.NearClip = Camera.NearClip;
-            CopyExposure(Camera, View);
-        }
-    }
-    (void)AddLights(World, Frame.Scene);
+    AddCamera(World, Alpha, Frame);
+    int32 SunCount = 0;
+    (void)AddLights(World, Frame.Scene, SunCount);
+    Frame.bSeveralSuns = SunCount > 1;
 
     // The false-color view, while its debug category is on
     if (Debug != nullptr && Debug->IsShown(FLightDebug::ExposureCategory))
@@ -113,16 +97,74 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
             Frame.DebugShapes.Add(Shape);
         }
     }
+
+    // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working
+    const bool bShapes3D = Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
+    {
+        return Shape.Kind == EDebugShape::Line3D || Shape.Kind == EDebugShape::Point3D;
+    });
+    Frame.bScene = !Frame.Meshes.IsEmpty() || bShapes3D || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
     return Frame;
 }
 
-bool FRenderFrames::AddLights(MWorld& World, FSceneView& View)
+void FRenderFrames::AddCamera(MWorld& World, float Alpha, FRenderFrame& Frame)
+{
+    // The active camera with the highest priority
+    const MEntity ViewCamera = World.FindViewCamera();
+    if (!ViewCamera.IsValid())
+    {
+        return;
+    }
+    const FCameraComponent& Camera = ViewCamera.Get<FCameraComponent>();
+    const FTransformComponent& Transform = ViewCamera.Get<FTransformComponent>();
+    const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+    Frame.Camera = {.bValid = true, .Center = Frame.Plane.ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
+    FSceneView& View = Frame.Scene;
+    View.Eye = Blended.Location;
+    View.Rotation = Blended.Rotation;
+    View.Projection = Camera.Projection;
+    View.FieldOfView = Camera.FieldOfView;
+    View.ViewSize = FMath::Max(Camera.ViewSize, 1.0f);
+    View.NearClip = Camera.NearClip;
+    View.Exposure = Camera.Exposure;
+    View.BloomIntensity = Camera.BloomIntensity;
+}
+
+TOptional<FCameraView> FRenderFrames::GetCameraView(const FRenderFrame& Frame, FVector2 PictureSize)
+{
+    if (!Frame.Camera.bValid)
+    {
+        return {};
+    }
+    if (Frame.Scene.Projection != ECameraProjection::Perspective)
+    {
+        return GetPlaneView(Frame, PictureSize);
+    }
+
+    // The renderer's lens: the picture's height spans the vertical field of view
+    const FSceneView& Scene = Frame.Scene;
+    const float HalfAngle = FMath::DegreesToRadians(Scene.FieldOfView) * 0.5f;
+    const float FocalPerHeight = 0.5f * FMath::Cos(HalfAngle) / FMath::Sin(HalfAngle);
+    return FCameraView::Perspective(Scene.Eye, Scene.Rotation.RotateVector(FVector::Forward()), Scene.Rotation.RotateVector(FVector::Right()), Scene.Rotation.RotateVector(FVector::Up()), FocalPerHeight);
+}
+
+FCameraView FRenderFrames::GetPlaneView(const FRenderFrame& Frame, FVector2 PictureSize)
+{
+    return FCameraView::FacingPlane(Frame.Plane, Frame.Camera.Center, FMath::Min(PictureSize.X, PictureSize.Y) / Frame.Camera.ViewSize);
+}
+
+bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCount)
 {
     // The brightest sun, and the sky lights added together
     bool bFound = false;
     float BrightestSun = -1.0f;
-    World.Each<FDirectionalLightComponent, FTransformComponent>([&View, &BrightestSun, &bFound](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
+    OutSunCount = 0;
+    World.Each<FDirectionalLightComponent, FTransformComponent>([&View, &BrightestSun, &bFound, &OutSunCount](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
     {
+        if (Entity.IsActive() && Light.Illuminance > 0.0f)
+        {
+            ++OutSunCount;
+        }
         if (Entity.IsActive() && Light.Illuminance > BrightestSun)
         {
             BrightestSun = Light.Illuminance;
@@ -130,12 +172,7 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View)
             View.SunDirection = Transform.World.Rotation.RotateVector(FVector::Forward());
             View.SunLight = FLinearColor::FromColor(Light.Color) * Light.Illuminance;
             View.bSunShadows = Light.bCastShadows && Light.Illuminance > 0.0f;
-            View.ShadowDistance = Light.ShadowDistance;
-            View.ShadowCascades = Light.CascadeCount;
-            View.ShadowCascadeDistribution = Light.CascadeDistribution;
-            View.ShadowResolution = Light.ShadowResolution;
-            View.ShadowDepthBias = Light.DepthBias;
-            View.ShadowNormalBias = Light.NormalBias;
+            View.Shadows = Light.Shadows;
         }
     });
     World.Each<FSkyLightComponent>([&View, &bFound](MEntity Entity, const FSkyLightComponent& Light)
@@ -148,16 +185,4 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View)
         }
     });
     return bFound;
-}
-
-void FRenderFrames::CopyExposure(const FCameraComponent& Camera, FSceneView& View)
-{
-    View.bAutoExposure = Camera.bAutoExposure;
-    View.ExposureValue = Camera.ExposureValue;
-    View.ExposureCompensation = Camera.ExposureCompensation;
-    View.MinimumExposureValue = Camera.MinimumExposureValue;
-    View.MaximumExposureValue = Camera.MaximumExposureValue;
-    View.AdaptationSpeed = Camera.AdaptationSpeed;
-    View.Tonemapper = Camera.Tonemapper;
-    View.BloomIntensity = Camera.BloomIntensity;
 }

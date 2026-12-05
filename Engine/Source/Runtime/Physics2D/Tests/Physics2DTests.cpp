@@ -26,7 +26,7 @@ public: // Functions
     {
         const MEntity Entity = World->CreateEntity(Name);
         Entity.Add<FTransformComponent>();
-        Entity.Get<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane(Position);
+        Entity.Edit<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane(Position);
         return Entity;
     }
 
@@ -55,7 +55,7 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
     const FPhysicsTest Test({0.0f, -980.0f});
     // A floor turned to face right, so its length lies along the 2D x axis
     const MEntity Floor = Test.Make("Floor", {0.0f, 0.0f});
-    Floor.Get<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
+    Floor.Edit<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
     Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {2000.0f, 100.0f}});
     const MEntity Ball = Test.Make("Ball", {0.0f, 500.0f});
     Ball.Add<FBody2DComponent>();
@@ -84,8 +84,8 @@ TEST_CASE("A kinematic body moves at its velocity, and a transform that gameplay
     // It started facing up, a quarter turn from the 2D x axis, and turned another quarter
     CHECK(FScenePlane{}.ToPlaneAngle(Platform.Get<FTransformComponent>().Local.Rotation) == doctest::Approx(FMath::Pi).epsilon(0.001));
 
-    Platform.Get<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane({1000.0f, 0.0f});
-    Platform.Get<FBody2DComponent>().Velocity = {0.0f, 60.0f};
+    Platform.Edit<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane({1000.0f, 0.0f});
+    Platform.Edit<FBody2DComponent>().Velocity = {0.0f, 60.0f};
     Test.Step();
     CHECK(FPhysicsTest::GetPosition(Platform).X == doctest::Approx(1000.0f));
     CHECK(FPhysicsTest::GetPosition(Platform).Y == doctest::Approx(1.0f).epsilon(0.001));
@@ -287,7 +287,7 @@ TEST_CASE("A body under a parent is simulated where it is in the world, and writ
 {
     const FPhysicsTest Test({0.0f, -980.0f});
     const MEntity Floor = Test.Make("Floor", {0.0f, 0.0f});
-    Floor.Get<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
+    Floor.Edit<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
     Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {2000.0f, 100.0f}});
     const MEntity Holder = Test.Make("Holder", {300.0f, 500.0f});
     const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f});

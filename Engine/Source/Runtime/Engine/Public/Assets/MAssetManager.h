@@ -5,10 +5,10 @@
 #include "CoreMinimal.h"
 #include "Flipbooks/Data/FFlipbook.h"
 #include "Jobs/JobsTypes.h"
-#include "Assets/MDataAsset.h"
 
 // Loads the assets of the project by id. Each texture, font or sound is loaded once: loading it
-// again returns the same object while anything still holds it
+// again returns the same object while anything still holds it. The CPU data of meshes and
+// height maps comes from its loader
 //
 //     TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
@@ -46,22 +46,19 @@ public: // Functions
     [[nodiscard]] TSharedPtr<class MStaticMesh> FindMesh(FAssetId Id) const;
 
     /** True while a worker is still reading a texture or a mesh */
-    [[nodiscard]] bool IsLoading() const { return !PendingTextures.IsEmpty() || !PendingMeshes.IsEmpty(); }
+    [[nodiscard]] bool IsLoading() const;
+
+    /** The CPU data of meshes and height maps, shared by drawing, physics and tools */
+    [[nodiscard]] class MAssetLoader& GetLoader() { return *Loader; }
 
     /** The sound asset Id, a .wav file */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(FAssetId Id);
-
-    /** The values of the data asset Id, read from its file on each call */
-    [[nodiscard]] TResult<MDataAsset> LoadData(FAssetId Id) const;
 
     /** The flipbook Id, read once and kept until its file changes; null, after logging why, when it cannot be read */
     [[nodiscard]] const struct FFlipbook* FindFlipbook(FAssetId Id);
 
     /** The text of the asset Id's file, read now, after checking that it is of the type Expected, such as a .widget file */
     [[nodiscard]] TResult<FString> LoadText(FAssetId Id, EAssetType Expected) const;
-
-    /** The source file of the asset Id, after checking that the asset exists and is of the type Expected */
-    [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, EAssetType Expected) const;
 
     /** Reads the .input asset Id: its contexts, actions and bindings. Fails when it is missing, is not an .input file, or does not parse */
     [[nodiscard]] TResult<struct FInputActionSet> LoadInputActions(FAssetId Id) const;
@@ -92,23 +89,7 @@ private:
         bool bReload = false;
     };
 
-    /** A mesh that a worker is reading */
-    struct FPendingMesh
-    {
-        /** The asset */
-        FAssetId Id;
-
-        /** The reading job */
-        FJobHandle Job;
-
-        /** The mesh's data or the error, written by the job, read once it is done */
-        TSharedPtr<struct FMeshDecode> Result;
-    };
-
-    /** Reads the mesh Id from its file on a worker */
-    void StartMeshDecode(FAssetId Id, FStringView Path);
-
-    /** Turns the meshes that workers read into meshes */
+    /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
 
     /** Decodes the texture Id from its file on a worker; with bReload, the texture that is loaded takes the new image */
@@ -143,14 +124,17 @@ private: // Variables
     /** The index of every asset of the project */
     TUniquePtr<class MAssetRegistry> Registry;
 
+    /** Reads and shares the CPU data of meshes and height maps */
+    TUniquePtr<class MAssetLoader> Loader;
+
     /** Loaded textures, by asset */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;
 
     /** Loaded meshes, by asset, kept while the manager lives */
     TMap<FAssetId, TSharedPtr<class MStaticMesh>> Meshes;
 
-    /** Meshes being read */
-    TArray<FPendingMesh> PendingMeshes;
+    /** Meshes whose data and images the loader is reading */
+    TArray<FAssetId> PendingMeshes;
 
     /** Meshes that failed to load, so they are not requested again */
     TSet<FAssetId> FailedMeshes;

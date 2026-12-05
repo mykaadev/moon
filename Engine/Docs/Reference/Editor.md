@@ -8,7 +8,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 
 | | Stopped | Playing |
 | --- | --- | --- |
-| The world shown | the **edit world**: the open scene, as you change it | the **play world**: a copy of the edit world, running the game's code |
+| The world shown | the **edit world**: the open scene, as you change it; editor subsystems, such as a rock scatter, show what they make | the **play world**: a copy of the edit world, running the game's code |
 | The camera | the editor's own: Top, Front, Right… or perspective | the game's camera, in an amber frame |
 | Changes | saved with **Save All** (Ctrl S); undo with Ctrl Z | gone at **Stop** |
 
@@ -20,12 +20,13 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | --- | --- |
 | **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, **Lit**, **Unlit** or **Wireframe**, **Show** for the grid and debug drawings, up to four panes |
 | **Outliner** | the entities as a tree, with folders, search and filters |
-| **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both |
+| **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
 | **Commands**, **History** | the latest commands with who ran them; the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix |
+| **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
 | **Instances** | where a prefab is used and what each instance overrides |
 | **Output Log**, **Insights**, **Stats**, **Console Variables**, **Input** | the engine's [tool panels](ToolUI.md) |
 
@@ -41,18 +42,21 @@ A 2D scene is a 3D scene seen from above, or from the front for a side view. The
 
 | In perspective | Does |
 | --- | --- |
-| right button held, W A S D, Q E | look around and fly; Shift flies faster, the wheel sets the speed |
-| Alt and left drag | orbit around the point looked at |
+| right button held, W A S D, Q E | look around and fly; Shift flies faster, the wheel sets the speed, which is kept for the next run |
+| Alt and left drag | orbit around the point under the mouse |
 | middle drag, wheel | pan, move toward the point looked at |
-| F | frame the selection |
+| F | move smoothly until the selection fills the view |
+| End | **Snap to Floor**: rest the selection on the mesh under it, or on the ground; it waits for the selection's meshes to load |
 
-The flat views keep the 2D controls: right or middle drag pans, the wheel zooms.
+The flat views keep the 2D controls: right or middle drag pans, the wheel zooms. While a mouse button is held over the view, the command keys wait, so W, E and R fly or do nothing instead of switching tools.
 
 Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the edges. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
 
-The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. Snaps and undo work as in 2D: one drag is one step in the history.
+The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. A rotate drag keeps counting past half a turn, so a ring can go round several times. Snaps and undo work as in 2D: one drag is one step in the history.
 
-Double-click a mesh in the Content Browser to place it on the ground at the middle of the view, or drag it to where it should stand. **Place Here** in the right-click menu adds a Directional Light or a Sky Light.
+Double-click a mesh in the Content Browser to place it on the ground at the middle of the view, or drag it to where it should stand: it lands on the mesh under the mouse, or on the ground. **Place Here** in the right-click menu puts things on the surface that was right-clicked, and adds a Directional Light or a Sky Light.
+
+**Camera from View**, in the right-click menu, adds a camera entity that sees what the view sees, with the same lens. **Pilot** looks through a camera and moves it with the view, one undo step per move: a perspective camera from its eye with its field of view, a flat one down the 2D plane. A view command given before the first frame, such as `-Exec="view.top"` or `-Exec="select Habitat;view.focus"`, stays.
 
 ## Commands and undo
 

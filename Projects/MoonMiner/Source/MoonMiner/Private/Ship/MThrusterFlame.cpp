@@ -60,6 +60,6 @@ void MThrusterFlame::SetShown(bool bShown)
 {
     if (FlameEntity.IsValid())
     {
-        FlameEntity.Get<FSpriteComponent>().bVisible = bShown;
+        FlameEntity.Edit<FSpriteComponent>().bVisible = bShown;
     }
 }

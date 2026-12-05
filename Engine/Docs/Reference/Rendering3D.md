@@ -14,11 +14,11 @@ Rock.Tint = FColor::White(); // multiplies its base color
 
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
-Materials keep their base color (a color and one PNG image), metalness, roughness and emission. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`.
+Materials keep their base color (a color and one PNG or JPEG image), metalness, roughness and emission. Base color images draw as sRGB textures with all their smaller sizes and 16× anisotropic filtering. Only the full mesh draws; its simpler levels of detail wait for level-of-detail drawing. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
 
 ## Many meshes
 
-Every placed mesh is drawn instanced: all the entities that show the same mesh share one draw, whatever their transforms and tints. The GPU then drops each one whose bounds are outside the camera's view before drawing it, so ten thousand rocks cost a draw for each kind of rock, and only those in view are drawn. Nothing needs setting up for this.
+Every placed mesh is drawn instanced: all the entities that show the same mesh are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
 
 ## Light in physical units
 
@@ -31,7 +31,7 @@ A glTF emission strength of 1 gives off 683 nits. A Static Mesh's **Emissive Sca
 
 ## Exposure and tonemapping
 
-The camera's **Exposure** settings turn scene light into a picture, as a real camera does. **Auto Exposure** follows the scene's brightness at the **Adaptation Speed**, putting its average at middle gray (18%), between the **Minimum** and **Maximum Exposure Value**; without it the camera keeps the **Exposure Value** (EV at ISO 100: 15 for a sunny day, 7 for a lit room, -2 for moonlight). **Exposure Compensation** makes either brighter or darker by whole stops.
+The camera's **Exposure** settings (`Camera.Exposure`, an `FExposureSettings`) turn scene light into a picture, as a real camera does. **Automatic** follows the scene's brightness at the **Adaptation Speed**, putting its average at middle gray (18%), between the **Minimum** and **Maximum Exposure Value**; without it the camera keeps the **Exposure Value** (EV at ISO 100: 15 for a sunny day, 7 for a lit room, -2 for moonlight). **Compensation** makes either brighter or darker by whole stops.
 
 The **Tonemapper** turns light into display colors: **AgX** fades bright colors to white as film does; **PBR Neutral** keeps colors true up to the highlights, for products and materials. Output is SDR.
 
@@ -48,20 +48,42 @@ Floats keep a location to the millimeter only within about 100 km of the origin.
 
 ## Shadows
 
-The sun casts shadows when its **Directional Light** has **Cast Shadows** on. They are cascaded shadow maps: the view from the camera out to the **Shadow Distance** is cut into up to four **Cascades**, each with its own map, so near shadows stay sharp and far ones still show. **Cascade Distribution** picks where the cuts fall: 0 cuts even lengths, 1 keeps each cascade a fixed factor longer than the last, which puts more detail near the camera.
+The sun casts shadows when its **Directional Light** has **Cast Shadows** on. Its **Shadows** settings (`Light.Shadows`, an `FShadowSettings`) say how. They are cascaded shadow maps: the view from the camera out to the **Distance** is cut into up to four cascades (**Cascade Count**), each with its own map, so near shadows stay sharp and far ones still show. **Cascade Distribution** picks where the cuts fall: 0 cuts even lengths, 1 keeps each cascade a fixed factor longer than the last, which puts more detail near the camera.
 
 | Setting | Use it for |
 | --- | --- |
-| **Shadow Distance** | about 20000 (200 m) for a street, 150000 (1.5 km) for a valley |
-| **Shadow Resolution** | texels across each cascade's map; 2048 by default |
+| **Distance** | about 20000 (200 m) for a street, 150000 (1.5 km) for a valley |
+| **Resolution** | texels across each cascade's map; 2048 by default |
 | **Depth Bias** | in texels, and up to five times more on faces turned away from the sun; more removes stripes on lit faces ("acne"), too much lifts shadows off their casters |
 | **Normal Bias** | in texels; more removes acne on slanted faces |
 
-A mesh with **Cast Shadows** off on its **Static Mesh** still receives shadows but casts none. Shadows fade out over the last tenth of the distance, and each cascade blends into the next near its edge, so no seam shows. The cascades stay still as the camera moves and turns, so shadow edges do not shimmer.
+A mesh with **Cast Shadows** off on its **Static Mesh** still receives shadows but casts none. Shadows fade out over the last tenth of the distance, and each cascade blends into the next near its edge, so no seam shows. The cascades stay still as the camera moves and turns, so shadow edges do not shimmer. Only the brightest sun casts shadows and lights the scene; a scene with a second active Directional Light logs a warning once.
+
+A mesh narrower than about one texel of a cascade casts nothing into it, so a pebble shadows the ground near the camera but not a kilometer away.
+
+### The far cascade is kept
+
+With perspective and two or more cascades, the farthest cascade is not drawn every frame. Its map is kept from frame to frame, placed around the camera in steps of 1/16 of its width, and the camera's turning does not move it. The map is split into 8 by 8 regions; a region is drawn again only when a mesh that casts into it comes, goes or moves, and then only the rectangle around the changed regions is drawn. The whole map is drawn again when the camera steps into the next cell, when the world's origin moves, or when the sun turns.
+
+While the map is kept, every cascade uses the sun's direction rounded to a tenth of a degree (and to straight up or down when it is within half a degree of either), so the near and far shadows always agree. A sun that turns in steps more often than once a second (a fast day-night cycle) is not rounded: the far cascade is then drawn every frame, as the others are.
+
+The console's `r.ShadowCache false` draws every cascade every frame, to compare. The `Render.ShadowRegionsDrawn` counter shows how much of the kept maps each frame draws again. A kept map unused for about two seconds gives its memory back.
 
 ## Bloom
 
 Bright light spreads into its surroundings, as it does in a real lens. The camera's **Bloom Intensity** is the share of light that spreads (0.04 by default, 0 for none). Light is only moved, never added, so an ordinary lit scene shows no glow: only light many stops brighter than its surroundings does, such as a lamp's bulb or the sun on polished metal. Bloom follows the exposure, so it looks the same at noon and at night.
+
+## Lines, points and icons in 3D
+
+Tools draw marks into a 3D scene through the renderer, after the scene is started:
+
+```cpp
+Renderer.DrawLine3D(From, To, FColor::Red(), 2.0f);                       // 2 pixels wide, hidden behind surfaces
+Renderer.DrawPoint3D(Target, FColor::Green(), 8.0f, EDepthTest::OnTop);   // an 8-pixel square, always seen
+Renderer.DrawBillboard(LampIcon, LampLocation, 50.0f);                    // 50 cm across, facing the camera
+```
+
+`EDepthTest::Tested`, the default, hides a mark behind the scene's surfaces; `EDepthTest::OnTop` shows it through them, for handles that must stay reachable. Lines and points keep their size in pixels at any distance; billboards are sized in centimeters, so they shrink with distance. Marks are drawn in display colors over the lit scene, under the sprites and the UI. A camera with perspective shows a 3D scene even before it has meshes, so marks and exposure work in an empty scene.
 
 ## Testing light
 
@@ -69,8 +91,11 @@ Two debug views check light against numbers. Both are in the viewport's **Show**
 
 - `show exposure` draws each surface in false color by its stops from middle gray, with a legend. Green is middle gray; blues are darker, yellows, oranges and reds brighter, white is clipped.
 - `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame later, `Renderer.GetLightProbe()`.
+- `exposure auto` makes the view camera's exposure automatic, and `exposure 15` fixes it at an exposure value, to compare the two. It is a cheat, not in Shipping builds.
 
-The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day; the Sandbox's `exposure auto` and `exposure 15` switch it.
+To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
+
+The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`.
 
 A **golden-image test** draws a scene offscreen and compares the frame with a stored picture. Put `<Test>.toml` and `<Test>.png` in a project's `Tests/Golden/` folder:
 

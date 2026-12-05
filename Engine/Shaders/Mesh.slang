@@ -77,12 +77,6 @@ struct FVertexOutput
     nointerpolation uint Instance : INSTANCE;
 };
 
-// An sRGB-encoded color in linear light
-float3 ToLinear(float3 Color)
-{
-    return lerp(pow((Color + 0.055) / 1.055, 2.4), Color / 12.92, step(Color, 0.04045));
-}
-
 [shader("vertex")]
 FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
 {
@@ -105,7 +99,8 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
 {
     const FInstance Instance = Draw.Instances[Input.Instance];
     const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Instance.Texture)].Sample(Input.TextureCoordinate);
-    const float3 BaseColor = ToLinear(Sampled.rgb) * Instance.BaseColor.rgb;
+    // Color images are sRGB textures, so the sample is already linear
+    const float3 BaseColor = Sampled.rgb * Instance.BaseColor.rgb;
 
     // Both sides are drawn: on a back face the normal turns around
     const float3 Normal = normalize(Input.Normal);

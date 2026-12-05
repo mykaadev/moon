@@ -7,9 +7,17 @@
 // Fits the cascades of the sun's shadow maps to a view. Each cascade covers one part of the
 // view's depth with a box along the sun's light. The box holds a sphere around that part, so it
 // keeps its size as the eye turns, and it moves in whole texels of the world, so shadow edges
-// stay still as the eye moves:
+// stay still as the eye moves. With perspective and two or more cascades, the farthest box can
+// hold a sphere around the eye instead and move only in whole cells, so its map can be kept
+// over frames. Its map is cut into regions; a sum of the casters' hashes in each region tells
+// which regions to draw again:
 //
-//     const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, Width / Height);
+//     const FShadowCascade Key = FShadowCascades::BuildCached(View, Width / Height);
+//     const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, Width / Height, Key.bCached);
+//     FShadowCascades::AddToRegions(Sums, FShadowCascades::GetRegions(Cascades.Last(), Center, Radius), Hash);
+//     int32 RegionCount = 0;
+//     const FShadowMapArea Area = FShadowCascades::GetRegionArea(FShadowCascades::GetChangedRegions(LastSums, Sums), Resolution, RegionCount);
+//     const FMatrix44 Culling = FShadowCascades::GetAreaViewProjection(Cascades.Last(), Area, Resolution);
 class FShadowCascades final
 {
 public: // Functions
@@ -18,9 +26,52 @@ public: // Functions
     /** Where each of Count cascades ends, from Near to Far, in centimeters: Distribution 0 gives even lengths, 1 lengths that grow by the same factor */
     [[nodiscard]] static TArray<float> GetSplits(float Near, float Far, int32 Count, float Distribution);
 
-    /** The cascades of View's sun for View seen with Aspect, its width over its height; empty when the sun casts no shadows */
-    [[nodiscard]] static TArray<FShadowCascade> Build(const FSceneView& View, float Aspect);
+    /** The cascades of View's sun for View seen with Aspect, its width over its height; empty when the sun casts no shadows. With bCacheFar, the farthest is the cached cascade, when View can have one, and every cascade uses the snapped sun */
+    [[nodiscard]] static TArray<FShadowCascade> Build(const FSceneView& View, float Aspect, bool bCacheFar);
+
+    /** The cached farthest cascade of View seen with Aspect: a box around the eye that holds the whole view out to the shadow distance. One that is not cached when View has no perspective, fewer than two cascades or no shadows */
+    [[nodiscard]] static FShadowCascade BuildCached(const FSceneView& View, float Aspect);
+
+    /** The direction of View's sun; with bSnapped, turned to the nearest tenth of a degree in yaw and pitch, or to straight up or down when it is within half a degree of either */
+    [[nodiscard]] static FVector GetSunDirection(const FSceneView& View, bool bSnapped);
+
+    /** True when the cached cascades A and B sit in the same cell with the same size and the same sun, so a map drawn for one serves the other */
+    [[nodiscard]] static bool HasSameKey(const FShadowCascade& A, const FShadowCascade& B);
+
+    /** The regions of Cascade's map that a sphere of Radius centimeters around EyeRelativeCenter covers, grown by a texel: bit Row * RegionsAcross + Column, from the map's top-left. 0 when it misses the map */
+    [[nodiscard]] static uint64 GetRegions(const FShadowCascade& Cascade, const FVector& EyeRelativeCenter, float Radius);
+
+    /** Adds Hash into the sum of each of Regions, wrapping around, so the sums do not depend on the order casters come in */
+    static void AddToRegions(TArrayView<uint64> Sums, uint64 Regions, uint64 Hash);
+
+    /** The regions whose sums differ between Old and New, one bit each */
+    [[nodiscard]] static uint64 GetChangedRegions(TArrayView<const uint64> Old, TArrayView<const uint64> New);
+
+    /** The smallest rectangle of a Resolution-texel map, along region edges, that holds every region in Regions; OutRegionCount counts the regions in it. Empty for no regions */
+    [[nodiscard]] static FShadowMapArea GetRegionArea(uint64 Regions, int32 Resolution, int32& OutRegionCount);
+
+    /** Cascade's view projection with Area of its Resolution-texel map stretched over the whole of clip space, so culling with it keeps only the casters Area sees */
+    [[nodiscard]] static FMatrix44 GetAreaViewProjection(const FShadowCascade& Cascade, const FShadowMapArea& Area, int32 Resolution);
+
+    /** The radius, in centimeters, below which a caster's bounding sphere covers less than a texel of Cascade's map, so it is not drawn */
+    [[nodiscard]] static float GetMinCasterRadius(const FShadowCascade& Cascade) { return 0.5f * Cascade.TexelSize; }
 
     /** Texels kept free at each edge of a cascade's map, for filtering and for surfaces moved along their normals */
     static constexpr int32 EdgeTexels = 4;
+
+    /** Regions across and down a cached cascade's map */
+    static constexpr int32 RegionsAcross = 8;
+
+    /** Regions in a cached cascade's map */
+    static constexpr int32 RegionCount = RegionsAcross * RegionsAcross;
+
+private:
+    /** The sun's yaw and pitch for View, in tenths of a degree */
+    static void GetSunSteps(const FSceneView& View, int32 (&OutSteps)[2]);
+
+    /** The light's axes across and down its maps, which depend on Forward, the sun's direction, alone */
+    static void GetLightAxes(const FVector& Forward, FVector& OutRight, FVector& OutDown);
+
+    /** Sets Cascade's depth range and its view and projection, along the light's axes Right, Down and Forward, from its center and half width */
+    static void SetProjection(FShadowCascade& Cascade, const FVector& Right, const FVector& Down, const FVector& Forward);
 };

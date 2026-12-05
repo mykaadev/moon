@@ -26,7 +26,8 @@ enum class EDebugShape : uint8
     Circle, // Around a point, on the 2D plane
     Box,    // A rectangle around a point, turned with a rotation, on the 2D plane
     Text,   // Words at a point, the same size on screen at any zoom
-    Line3D, // From one point to another in the 3D world, seen in perspective through the scene's camera
+    Line3D,  // From one point to another in the 3D world, seen through the scene's camera
+    Point3D, // A square of pixels at a point in the 3D world, seen through the scene's camera
 };
 
 // A shape to draw over the world, in world space
@@ -43,6 +44,12 @@ struct FDebugShape final
 
     /** A circle's radius, in centimeters */
     float Radius = 0.0f;
+
+    /** A 3D line's width, or a 3D point's side, in pixels */
+    float Thickness = 1.0f;
+
+    /** True when a 3D shape shows through the scene's surfaces */
+    bool bOnTop = false;
 
     /** A box's size, in centimeters: X along its facing, Y across */
     FVector2 Size{};

@@ -25,11 +25,23 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
             continue;
         }
 
-        // The label, with the changed mark; a right click opens the caller's menu
+        // The label, with the changed mark; a right click opens the caller's menu, or an element's own
         SUI::Property(Row.Label, Row.bChanged);
-        if (Context.OnContextMenu && SUI::WasRightClicked())
+        const FString ElementMenuId = FString::Format("{}.Element", Row.Id);
+        if (SUI::WasRightClicked())
         {
-            Context.OnContextMenu(Row.Path);
+            if (Row.ElementIndex != IndexNone)
+            {
+                SUI::OpenPopupMenu(ElementMenuId);
+            }
+            else if (Context.OnContextMenu)
+            {
+                Context.OnContextMenu(Row.Path);
+            }
+        }
+        if (Row.ElementIndex != IndexNone)
+        {
+            bChanged = DrawElementMenu(ElementMenuId, Row, OnBeforeEdit) || bChanged;
         }
         if (!Row.Tooltip.IsEmpty())
         {
@@ -79,6 +91,28 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
             }
             break;
         }
+        case EPropertyRow::List:
+        {
+            // How many elements, a button that adds one, and an arrow back to the default list when it differs
+            const SUIIdScope ListScope(Row.Id);
+            const float ButtonsWidth = (SUI::GetFieldHeight() + SUI::GetItemSpacing().X) * (Row.bChanged ? 2.0f : 1.0f);
+            SUI::Text(Row.Text, EUITone::Faint);
+            SUI::SameLine();
+            SUI::AlignRight(ButtonsWidth - SUI::GetItemSpacing().X);
+            if (SUI::IconButton(EUIIcon::Plus, "Add an element at the end"))
+            {
+                bChanged = FProperties::AppendElement(Row, OnBeforeEdit) || bChanged;
+            }
+            if (Row.bChanged)
+            {
+                SUI::SameLine();
+                if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
+                {
+                    bChanged = FProperties::Reset(Row, OnBeforeEdit) || bChanged;
+                }
+            }
+            break;
+        }
         case EPropertyRow::Category:
             break;
         }
@@ -119,10 +153,10 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
             bool bEdited = SUI::SliderFloat(FString::Format("{}.Slider", Id), Edited, Min, Max, 2);
             SUI::SameLine();
             SUI::SetNextWidth(NumberWidth);
-            bEdited = SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.01f, .Decimals = 2}) || bEdited;
+            bEdited = SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.01f, .Unit = Property.Units, .Decimals = 2}) || bEdited;
             return bEdited && FProperties::Write(Row.Value, Edited, BeforeWrite);
         }
-        return SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.1f, .Decimals = 2}) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+        return SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.1f, .Unit = Property.Units, .Decimals = 2}) && FProperties::Write(Row.Value, Edited, BeforeWrite);
     }
     case EPropertyKind::String:
     {
@@ -132,12 +166,12 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     case EPropertyKind::Vector2:
     {
         FVector2 Edited = *static_cast<FVector2*>(Row.Value);
-        return DrawNumbers(Id, &Edited.X, 2, 1.0f, "", Property, Width) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+        return DrawNumbers(Id, &Edited.X, 2, 1.0f, Property.Units, Property, Width) && FProperties::Write(Row.Value, Edited, BeforeWrite);
     }
     case EPropertyKind::Vector:
     {
         FVector Edited = *static_cast<FVector*>(Row.Value);
-        return DrawNumbers(Id, &Edited.X, 3, 1.0f, "", Property, Width) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+        return DrawNumbers(Id, &Edited.X, 3, 1.0f, Property.Units, Property, Width) && FProperties::Write(Row.Value, Edited, BeforeWrite);
     }
     case EPropertyKind::Rotation:
     {
@@ -201,9 +235,34 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         return bPicked;
     }
     case EPropertyKind::Struct:
+    case EPropertyKind::List:
         return false;
     }
     return false;
+}
+
+bool SPropertyGrid::DrawElementMenu(FStringView MenuId, const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
+{
+    if (!SUI::BeginPopupMenu(MenuId))
+    {
+        return false;
+    }
+    const int32 Count = Row.List->GetNum(Row.ListValue);
+    bool bEdited = false;
+    if (SUI::MenuItem("Remove"))
+    {
+        bEdited = FProperties::RemoveElement(Row, OnBeforeEdit);
+    }
+    if (SUI::MenuItem("Move Up", "", false, Row.ElementIndex > 0))
+    {
+        bEdited = FProperties::MoveElement(Row, Row.ElementIndex - 1, OnBeforeEdit);
+    }
+    if (SUI::MenuItem("Move Down", "", false, Row.ElementIndex + 1 < Count))
+    {
+        bEdited = FProperties::MoveElement(Row, Row.ElementIndex + 1, OnBeforeEdit);
+    }
+    SUI::EndPopupMenu();
+    return bEdited;
 }
 
 bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit, const FPropertyInfo& Property, float Width)

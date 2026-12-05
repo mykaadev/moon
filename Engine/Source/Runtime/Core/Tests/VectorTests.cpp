@@ -23,6 +23,19 @@ TEST_CASE("FVector arithmetic")
     CHECK(FVector::DotProduct(A, B) == doctest::Approx(32.0f));
 }
 
+TEST_CASE("FVector components: smaller and larger of each, and by axis number")
+{
+    const FVector A{1.0f, 8.0f, -3.0f};
+    const FVector B{4.0f, 5.0f, 6.0f};
+    CHECK(FVector::Min(A, B) == FVector{1.0f, 5.0f, -3.0f});
+    CHECK(FVector::Max(A, B) == FVector{4.0f, 8.0f, 6.0f});
+    CHECK(A[0] == 1.0f);
+    CHECK(A[2] == -3.0f);
+    FVector C = A;
+    C[1] = 2.0f;
+    CHECK(C == FVector{1.0f, 2.0f, -3.0f});
+}
+
 TEST_CASE("FVector length and normalization")
 {
     const FVector V{3.0f, 4.0f, 0.0f};

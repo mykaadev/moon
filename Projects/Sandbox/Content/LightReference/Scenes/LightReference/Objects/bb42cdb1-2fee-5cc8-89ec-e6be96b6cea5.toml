@@ -10,5 +10,5 @@ Local.Rotation = [-0.1710101, 0.2961981, 0.4698463, 0.8137977]
 
 [Components.DirectionalLight]
 Illuminance = 100000.0
-ShadowDistance = 150000.0
-CascadeDistribution = 0.95
+Shadows.Distance = 150000.0
+Shadows.CascadeDistribution = 0.95

@@ -1,7 +1,7 @@
-# Outpost's HUD. The game binds Speed, Base, Delivered, CargoCount, Time and Message as texts,
-# Driving, PhotoMode, ShowHints, Autopilot and HasMessage as flags, BaseColor, CargoColor and
-# MessageColor as colors, and Keys.<Action> as each action's inputs. The compass is drawn by
-# the game
+# Outpost's HUD. The game binds Speed, Base, Delivered, CargoCount, Time, Message and
+# BayDistance as texts, Driving, PhotoMode, ShowHints, Autopilot, HasMessage and HasCargo as flags,
+# BaseColor, CargoColor and MessageColor as colors, Keys.<Action> as each action's inputs, and
+# Bay as the point on the screen over the hangar bay. The compass is drawn by the game
 
 [Widget]
 Styles = "8287753b-11b2-4161-8a34-1b1354fbc0d8"
@@ -43,6 +43,38 @@ Offset = [14, 12]
 Style = "Small"
 Text = "BASE  {Base} m"
 Color = "BaseColor"
+
+# The marker over the hangar bay, while driving and there is cargo to bring
+[[Node]]
+Name = "Delivery"
+Anchor = "Fill"
+Visible = "Driving"
+
+[[Node]]
+Name = "BayMarker"
+Parent = "Delivery"
+Anchor = "Center"
+Size = [14, 14]
+Style = "BayMarker"
+Follow = "Bay"
+Visible = "HasCargo"
+
+[[Node]]
+Name = "BayDot"
+Parent = "BayMarker"
+Anchor = "Center"
+Size = [7, 7]
+Style = "BayDot"
+
+[[Node]]
+Name = "BayLabel"
+Kind = "Text"
+Parent = "BayMarker"
+Anchor = "Top"
+Offset = [0, -20]
+Style = "Small"
+Text = "BAY {BayDistance} m"
+Color = "CargoColor"
 
 # The job, top right
 [[Node]]

@@ -12,6 +12,18 @@ void MFlipbooks::RegisterComponents(MComponentRegistry& Types)
     Types.Register<FFlipbookComponent>();
 }
 
+void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types, MAssetManager& InAssets)
+{
+    Types.RegisterSubsystem<MFlipbooks>({
+        .Group = ETickGroup::Late,
+        .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()},
+        .Create = [Assets = &InAssets]()
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MFlipbooks>(*Assets));
+        },
+    });
+}
+
 MFlipbooks::MFlipbooks(MAssetManager& InAssets)
     : Assets(InAssets)
 {
@@ -19,27 +31,32 @@ MFlipbooks::MFlipbooks(MAssetManager& InAssets)
 
 void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)
 {
-    World.Each<FFlipbookComponent>([DeltaTime](MEntity, FFlipbookComponent& Player)
-    {
+    World.Each<FFlipbookComponent>([DeltaTime](MEntity Entity, const FFlipbookComponent& Player)
+        {
         if (Player.bPlaying)
         {
-            Player.Time += DeltaTime * Player.Speed;
-        }
-    });
+            Entity.Edit<FFlipbookComponent>().Time += DeltaTime * Player.Speed;
+        } });
     ShowFrames(World, Assets);
 }
 
 void MFlipbooks::ShowFrames(MWorld& World, MAssetManager& Assets)
 {
-    World.Each<FFlipbookComponent, FSpriteComponent>([&Assets](MEntity, const FFlipbookComponent& Player, FSpriteComponent& Sprite)
-    {
+    World.Each<FFlipbookComponent, FSpriteComponent>([&Assets](MEntity Entity, const FFlipbookComponent& Player, const FSpriteComponent& Sprite)
+        {
         const FFlipbook* const Flipbook = Player.Flipbook.IsValid() ? Assets.FindFlipbook(Player.Flipbook) : nullptr;
         if (Flipbook == nullptr)
         {
             return;
         }
-        Sprite.Texture = Flipbook->Texture;
-        Sprite.RegionPosition = FFlipbooks::GetFramePosition(*Flipbook, FFlipbooks::GetFrameAt(*Flipbook, Player.Time));
-        Sprite.RegionSize = Flipbook->FrameSize;
-    });
+
+        // Only a new frame changes the sprite
+        const FVector2 Position = FFlipbooks::GetFramePosition(*Flipbook, FFlipbooks::GetFrameAt(*Flipbook, Player.Time));
+        if (Sprite.Texture != Flipbook->Texture || Sprite.RegionPosition != Position || Sprite.RegionSize != Flipbook->FrameSize)
+        {
+            FSpriteComponent& Shown = Entity.Edit<FSpriteComponent>();
+            Shown.Texture = Flipbook->Texture;
+            Shown.RegionPosition = Position;
+            Shown.RegionSize = Flipbook->FrameSize;
+        } });
 }

@@ -76,6 +76,52 @@ public: // Functions
         return FPropertyText::WriteValue(Property, Value);
     }
 
+    /** True when Property's edit condition shows it: its sibling holds one of its values, or the entities edited together differ in the sibling */
+    [[nodiscard]] static bool IsConditionShown(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, FStringView PathPrefix, const FPropertyGridContext& Context)
+    {
+        if (FReflection::IsConditionMet(Struct, Property, Object))
+        {
+            return true;
+        }
+        const FPropertyInfo& Sibling = Struct.Properties[Property.ConditionProperty];
+        return Context.IsMixed && Context.IsMixed(FString::Format("{}{}", PathPrefix, Sibling.Name));
+    }
+
+    /** Adds the rows of the element of List at Index in ListValue, Depth levels in: its field, or a struct's name then its properties */
+    static void AddElementRows(TArray<FPropertyRowView>& Rows, FStringView ListId, FStringView ListPath, const FListInfo& List, void* ListValue, int32 Index, const FPropertyGridContext& Context, int32 Depth)
+    {
+        void* const Element = List.GetElement(ListValue, Index);
+        FPropertyRowView Row{.Label = FString::Format("{:{}}[{}]", "", Depth * 3, Index)};
+        Row.Path = FString::Format("{}[{}]", ListPath, Index);
+        Row.Id = FString::Format("{}.{}", ListId, Index);
+        Row.Property = &List.Element;
+        Row.Object = Element;
+        Row.Value = Element;
+        Row.ElementIndex = Index;
+        Row.List = &List;
+        Row.ListValue = ListValue;
+        Row.ListPath = FString(ListPath);
+        if (List.Element.Kind != EPropertyKind::Struct)
+        {
+            Rows.Add(MoveTemp(Row));
+            return;
+        }
+
+        // A struct element compares its values with its type's defaults
+        Row.Kind = EPropertyRow::Struct;
+        Row.Text = List.Element.Struct->DisplayName;
+        Row.bChanged = FProperties::CountChanged(*List.Element.Struct, Element) > 0;
+        const FString InnerPrefix = FString::Format("{}.", Row.Path);
+        const FString InnerId = Row.Id;
+        Rows.Add(MoveTemp(Row));
+        FPropertyGridContext Inner = Context;
+        Inner.HiddenProperty = {};
+        Inner.Search = {};
+        Inner.bChangedOnly = false;
+        Inner.Base = nullptr;
+        AddRows(Rows, InnerId, InnerPrefix, *List.Element.Struct, Element, Inner, Depth + 1);
+    }
+
     /** Adds the rows of Struct's properties in Object, Depth levels in, under PathPrefix */
     static void AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth)
     {
@@ -90,7 +136,7 @@ public: // Functions
             bool bHeaderAdded = Category.IsEmpty();
             for (const FPropertyInfo& Property : Struct.Properties)
             {
-                if (Property.Category != Category || !IsShown(Struct, Property, Object, Context))
+                if (Property.Category != Category || !IsShown(Struct, Property, Object, Context) || !IsConditionShown(Struct, Property, Object, PathPrefix, Context))
                 {
                     continue;
                 }
@@ -124,6 +170,26 @@ public: // Functions
                     Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
                     Inner.Base = InnerBase;
                     AddRows(Rows, InnerId, InnerPrefix, *Property.Struct, InnerObject, Inner, Depth + 1);
+                    continue;
+                }
+
+                // A list: its count, then its elements, indented, unless the entities edited together differ in it
+                if (Property.Kind == EPropertyKind::List && Property.bEditable && !(Context.IsMixed && Context.IsMixed(Row.Path)))
+                {
+                    const FListInfo& List = *Property.List;
+                    const int32 Count = List.GetNum(Row.Value);
+                    Row.Kind = EPropertyRow::List;
+                    Row.bChanged = !IsUnchanged(Struct, Property, Object, Context.Base);
+                    Row.Text = FString::Format("{} {}", Count, Count == 1 ? "item" : "items");
+                    Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's list") : FStringView("Back to the default list"));
+                    const FString ListPath = Row.Path;
+                    const FString ListId = Row.Id;
+                    void* const ListValue = Row.Value;
+                    Rows.Add(MoveTemp(Row));
+                    for (int32 Index = 0; Index < Count; ++Index)
+                    {
+                        AddElementRows(Rows, ListId, ListPath, List, ListValue, Index, Context, Depth + 1);
+                    }
                     continue;
                 }
 
@@ -359,6 +425,43 @@ bool FProperties::Reset(const FPropertyRowView& Row, const FPropertyEditFunction
     {
         FReflection::ResetToDefault(*Row.Struct, *Row.Property, Row.Object);
     }
+    return true;
+}
+
+bool FProperties::AppendElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
+{
+    if (OnBeforeEdit)
+    {
+        OnBeforeEdit({.Path = Row.Path});
+    }
+    const FListInfo& List = *Row.Property->List;
+    List.SetNum(Row.Value, List.GetNum(Row.Value) + 1);
+    return true;
+}
+
+bool FProperties::RemoveElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
+{
+    if (OnBeforeEdit)
+    {
+        OnBeforeEdit({.Path = Row.ListPath});
+    }
+    const int32 Count = Row.List->GetNum(Row.ListValue);
+    Row.List->MoveElement(Row.ListValue, Row.ElementIndex, Count - 1);
+    Row.List->SetNum(Row.ListValue, Count - 1);
+    return true;
+}
+
+bool FProperties::MoveElement(const FPropertyRowView& Row, int32 To, const FPropertyEditFunction& OnBeforeEdit)
+{
+    if (To < 0 || To >= Row.List->GetNum(Row.ListValue) || To == Row.ElementIndex)
+    {
+        return false;
+    }
+    if (OnBeforeEdit)
+    {
+        OnBeforeEdit({.Path = Row.ListPath});
+    }
+    Row.List->MoveElement(Row.ListValue, Row.ElementIndex, To);
     return true;
 }
 

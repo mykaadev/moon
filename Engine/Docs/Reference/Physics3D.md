@@ -16,8 +16,7 @@ The body types are the same as in 2D: `Static`, `Kinematic`, `Dynamic`. A Collid
 | `Sphere` | `Radius` |
 | `Box` | `Size` along forward, right and up |
 | `Capsule` | `Radius`, and `Height` from end to end along up |
-| `ConvexHull` | `Mesh`: the hull around the mesh's points, up to 42 corners, so a round mesh such as a boulder fits Box3D's limit of edges, scaled with the entity |
-| `ConvexHull` | `Mesh`: the hull around the mesh's points, up to 40 corners (fewer for a rounded mesh of many small faces), scaled with the entity |
+| `ConvexHull` | `Mesh`: the hull around the full mesh's points, up to 40 corners (fewer for a rounded mesh of many small faces), scaled with the entity; made again when the mesh file changes |
 | `HeightField` | `HeightMap`, a 16-bit grayscale PNG; `Size` X and Y across it; `HeightRange` the heights of black and white |
 
 `Offset` moves a shape off the entity's center. `Density` (kg/m³, water is 1000), `Friction` and `Restitution` work as in 2D. A height field is always static: its image's top row lies along the back edge (-X), its left column along the right edge (+Y), the way the terrain meshes of the samples are made.
@@ -35,7 +34,7 @@ void MRoverController::OnFixedUpdate(float FixedDeltaTime)
 {
     for (const MEntity Wheel : Wheels)
     {
-        FWheel3DComponent& Settings = Wheel.Get<FWheel3DComponent>();
+        FWheel3DComponent& Settings = Wheel.Edit<FWheel3DComponent>();
         Settings.MotorSpeed = Throttle * 360.0f;    // degrees per second, positive rolls forward
         Settings.SteeringAngle = Turn * 30.0f;      // degrees, positive turns right; only with bSteering
     }
@@ -51,7 +50,12 @@ Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin`
 The subsystem answers questions from any behavior:
 
 ```cpp
+// Null until the world has its first body or collider, so look it up where it is used, never once in OnSetup
 const MPhysics3D* Physics = GetWorld().GetSubsystem<MPhysics3D>();
+if (Physics == nullptr)
+{
+    return;
+}
 if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f, GetEntity()))
 {
     Aim(Hit->Entity, Hit->Point, Hit->Normal, Hit->Distance);

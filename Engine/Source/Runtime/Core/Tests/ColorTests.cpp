@@ -1,4 +1,5 @@
 #include "Math/FColor.h"
+#include "Math/FLinearColor.h"
 
 #include <doctest/doctest.h>
 
@@ -26,4 +27,12 @@ TEST_CASE("Colors come from a hue, a saturation and a value")
     CHECK(FColor::FromHsv(60.0f, 1.0f, 1.0f) == FColor{255, 255, 0, 255});
     CHECK(FColor::FromHsv(360.0f, 1.0f, 1.0f) == FColor{255, 0, 0, 255});
     CHECK(FColor::FromHsv(0.0f, 0.0f, 0.5f, 10) == FColor{128, 128, 128, 10});
+}
+
+TEST_CASE("Display colors become linear light")
+{
+    CHECK(FLinearColor::FromColor(FColor::White()).R == doctest::Approx(1.0f));
+    CHECK(FLinearColor::FromColor(FColor::Black()).G == doctest::Approx(0.0f));
+    CHECK(FLinearColor::FromColor(FColor{128, 128, 128, 255}).B == doctest::Approx(0.2158f).epsilon(0.001));
+    CHECK((FLinearColor::FromColor(FColor::White()) * 1000.0f).R == doctest::Approx(1000.0f));
 }

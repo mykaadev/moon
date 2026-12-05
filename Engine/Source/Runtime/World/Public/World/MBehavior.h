@@ -16,7 +16,7 @@
 //     class MSpinner final : public MBehavior
 //     {
 //     public:
-//         void OnUpdate(float DeltaTime) override { GetEntity().Get<FTransformComponent>().Local.Rotation.Yaw += Speed * DeltaTime; }
+//         void OnUpdate(float DeltaTime) override { GetEntity().Edit<FTransformComponent>().Local.Rotation.Yaw += Speed * DeltaTime; }
 //         MPROPERTY(EditAnywhere)
 //         float Speed = 90.0f;
 //     };
