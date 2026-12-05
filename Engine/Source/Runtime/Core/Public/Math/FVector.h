@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CoreTypes.h"
 #include "Math/Library/FMath.h"
 
 #include <format>
@@ -82,6 +83,24 @@ struct FVector final
     {
         return A.X * B.X + A.Y * B.Y + A.Z * B.Z;
     }
+
+    /** The smaller of A and B in each component */
+    [[nodiscard]] static constexpr FVector Min(const FVector& A, const FVector& B)
+    {
+        return {FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y), FMath::Min(A.Z, B.Z)};
+    }
+
+    /** The larger of A and B in each component */
+    [[nodiscard]] static constexpr FVector Max(const FVector& A, const FVector& B)
+    {
+        return {FMath::Max(A.X, B.X), FMath::Max(A.Y, B.Y), FMath::Max(A.Z, B.Z)};
+    }
+
+    /** The component along Axis: 0 for X, 1 for Y, 2 for Z */
+    [[nodiscard]] constexpr float operator[](int32 Axis) const { return Axis == 0 ? X : (Axis == 1 ? Y : Z); }
+
+    /** The component along Axis, to change: 0 for X, 1 for Y, 2 for Z */
+    [[nodiscard]] constexpr float& operator[](int32 Axis) { return Axis == 0 ? X : (Axis == 1 ? Y : Z); }
 
     /** The cross product of A and B. CrossProduct(Forward(), Right()) is Up() */
     [[nodiscard]] static constexpr FVector CrossProduct(const FVector& A, const FVector& B)

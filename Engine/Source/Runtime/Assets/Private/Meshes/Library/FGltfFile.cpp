@@ -101,7 +101,7 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
         MakeTangents(Import);
     }
     FMeshes::Finish(Import.Mesh);
-    if (Import.Mesh.BvhTriangles.IsEmpty())
+    if (FMeshes::GetFullTriangles(Import.Mesh).IsEmpty())
     {
         return MakeError("The glTF model '{}' has no triangles.", FilePath);
     }

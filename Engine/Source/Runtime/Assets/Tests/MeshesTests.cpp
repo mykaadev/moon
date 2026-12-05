@@ -89,6 +89,37 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     // Not past the farthest distance asked for
     const TOptional<float> Near = FMeshes::Raycast(Mesh, {0.0f, 0.0f, 300.0f}, {0.0f, 0.0f, -1.0f}, 1.0f);
     CHECK_FALSE(Near.IsSet());
+
+    // Straight down, as the flat views look, where two parts of the direction are 0
+    int32 DownHits = 0;
+    for (int32 Line = 0; Line < 200; ++Line)
+    {
+        const FVector Start{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f), 300.0f};
+        const TOptional<float> Fast = FMeshes::Raycast(Mesh, Start, {0.0f, 0.0f, -1.0f}, FLT_MAX);
+        const TOptional<float> Slow = FMeshesTest::RaycastEvery(Mesh, Start, {0.0f, 0.0f, -1.0f});
+        REQUIRE(Fast.IsSet() == Slow.IsSet());
+        if (Fast.IsSet())
+        {
+            CHECK(Fast.GetValue() == doctest::Approx(Slow.GetValue()).epsilon(1.0e-4));
+            ++DownHits;
+        }
+    }
+    CHECK(DownHits > 20);
+}
+
+TEST_CASE("A line meets a box where it enters it, at 0 from inside, and misses one beside or behind it")
+{
+    const FVector Start{-1000.0f, 0.0f, 0.0f};
+    const FVector Inverse = FMeshes::GetInverse({1.0f, 0.0f, 0.0f});
+    const TOptional<float> Enter = FMeshes::IntersectBox(Start, Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FLT_MAX);
+    REQUIRE(Enter.IsSet());
+    CHECK(Enter.GetValue() == doctest::Approx(950.0f).epsilon(0.0001));
+    CHECK_FALSE(FMeshes::IntersectBox(Start, Inverse, {-50.0f, 60.0f, -50.0f}, {50.0f, 160.0f, 50.0f}, FLT_MAX).IsSet());
+    CHECK_FALSE(FMeshes::IntersectBox(Start, Inverse, {-1500.0f, -50.0f, -50.0f}, {-1100.0f, 50.0f, 50.0f}, FLT_MAX).IsSet());
+    CHECK_FALSE(FMeshes::IntersectBox(Start, Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, 900.0f).IsSet());
+    const TOptional<float> Inside = FMeshes::IntersectBox(FVector::Zero(), Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FLT_MAX);
+    REQUIRE(Inside.IsSet());
+    CHECK(Inside.GetValue() == doctest::Approx(0.0f));
 }
 
 TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left out")
@@ -104,6 +135,7 @@ TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left
     REQUIRE(Hit.IsSet());
     CHECK(Hit.GetValue() == doctest::Approx(10.0f));
     CHECK(FMeshes::GetFullMeshPoints(Mesh).Num() == 3);
+    CHECK(FMeshes::GetFullTriangles(Mesh).Num() == 1);
     CHECK(Mesh.BoundsMin.X == doctest::Approx(10.0f));
 
     // A mesh without its tree of boxes is not hit

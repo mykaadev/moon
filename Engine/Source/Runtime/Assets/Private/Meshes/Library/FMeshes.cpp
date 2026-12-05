@@ -8,6 +8,9 @@
 // The most triangles a leaf of the tree of boxes holds
 static constexpr int32 MostLeafTriangles = 4;
 
+// Room for the boxes a raycast still has to visit: halving at each level keeps the tree below 32 levels, and the walk holds at most one box more than the depth
+static constexpr int32 MostTreeDepth = 64;
+
 void FMeshes::Finish(FMeshData& Data)
 {
     ENGINE_TRACE_SCOPE("Meshes.Finish");
@@ -61,12 +64,12 @@ void FMeshes::Finish(FMeshData& Data)
             for (int32 Point = 0; Point < 3; ++Point)
             {
                 const FVector Position = Corner(Triangle, Point);
-                Min = {FMath::Min(Min.X, Position.X), FMath::Min(Min.Y, Position.Y), FMath::Min(Min.Z, Position.Z)};
-                Max = {FMath::Max(Max.X, Position.X), FMath::Max(Max.Y, Position.Y), FMath::Max(Max.Z, Position.Z)};
+                Min = FVector::Min(Min, Position);
+                Max = FVector::Max(Max, Position);
             }
             const FVector& Center = Centers[Triangle];
-            CenterMin = {FMath::Min(CenterMin.X, Center.X), FMath::Min(CenterMin.Y, Center.Y), FMath::Min(CenterMin.Z, Center.Z)};
-            CenterMax = {FMath::Max(CenterMax.X, Center.X), FMath::Max(CenterMax.Y, Center.Y), FMath::Max(CenterMax.Z, Center.Z)};
+            CenterMin = FVector::Min(CenterMin, Center);
+            CenterMax = FVector::Max(CenterMax, Center);
         }
         Data.BvhNodes[Next.Node].Min = Min;
         Data.BvhNodes[Next.Node].Max = Max;
@@ -83,7 +86,7 @@ void FMeshes::Finish(FMeshData& Data)
         int32* const First = Data.BvhTriangles.GetData();
         std::nth_element(First + Next.Begin, First + Middle, First + Next.End, [&Centers, Axis](int32 Left, int32 Right)
         {
-            return GetAxis(Centers[Left], Axis) < GetAxis(Centers[Right], Axis);
+            return Centers[Left][Axis] < Centers[Right][Axis];
         });
         const int32 Child = Data.BvhNodes.Num();
         Data.BvhNodes.Add(FMeshBvhNode());
@@ -103,26 +106,23 @@ TOptional<float> FMeshes::Raycast(const FMeshData& Data, const FVector& Start, c
     {
         return {};
     }
-    const auto Inverse = [](float Value)
-    {
-        return Value != 0.0f ? 1.0f / Value : (Value >= 0.0f ? FLT_MAX : -FLT_MAX);
-    };
-    const FVector InverseDirection{Inverse(Direction.X), Inverse(Direction.Y), Inverse(Direction.Z)};
+    const FVector InverseDirection = GetInverse(Direction);
     float Best = MaxDistance;
     bool bHit = false;
-    TArray<int32> Pending;
-    Pending.Add(0);
-    while (!Pending.IsEmpty())
+    int32 Pending[MostTreeDepth];
+    int32 PendingCount = 0;
+    Pending[PendingCount++] = 0;
+    while (PendingCount > 0)
     {
-        const FMeshBvhNode& Node = Data.BvhNodes[Pending.Pop()];
+        const FMeshBvhNode& Node = Data.BvhNodes[Pending[--PendingCount]];
         if (!IntersectBox(Start, InverseDirection, Node.Min, Node.Max, Best).IsSet())
         {
             continue;
         }
         if (Node.Count == 0)
         {
-            Pending.Add(Node.FirstOrChild);
-            Pending.Add(Node.FirstOrChild + 1);
+            Pending[PendingCount++] = Node.FirstOrChild;
+            Pending[PendingCount++] = Node.FirstOrChild + 1;
             continue;
         }
         for (int32 Index = Node.FirstOrChild; Index < Node.FirstOrChild + Node.Count; ++Index)
@@ -256,10 +256,8 @@ TOptional<float> FMeshes::IntersectBox(const FVector& Start, const FVector& Inve
     float Leave = MaxDistance;
     for (int32 Axis = 0; Axis < 3; ++Axis)
     {
-        const float Origin = GetAxis(Start, Axis);
-        const float Inverse = GetAxis(InverseDirection, Axis);
-        float Near = (GetAxis(Min, Axis) - Origin) * Inverse;
-        float Far = (GetAxis(Max, Axis) - Origin) * Inverse;
+        float Near = (Min[Axis] - Start[Axis]) * InverseDirection[Axis];
+        float Far = (Max[Axis] - Start[Axis]) * InverseDirection[Axis];
         if (Near > Far)
         {
             std::swap(Near, Far);
@@ -274,7 +272,11 @@ TOptional<float> FMeshes::IntersectBox(const FVector& Start, const FVector& Inve
     return Enter;
 }
 
-float FMeshes::GetAxis(const FVector& Vector, int32 Axis)
+FVector FMeshes::GetInverse(const FVector& Direction)
 {
-    return Axis == 0 ? Vector.X : (Axis == 1 ? Vector.Y : Vector.Z);
+    const auto Inverse = [](float Value)
+    {
+        return Value != 0.0f ? 1.0f / Value : (Value >= 0.0f ? FLT_MAX : -FLT_MAX);
+    };
+    return {Inverse(Direction.X), Inverse(Direction.Y), Inverse(Direction.Z)};
 }

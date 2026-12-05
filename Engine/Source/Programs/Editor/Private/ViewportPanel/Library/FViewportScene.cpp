@@ -105,7 +105,7 @@ TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World,
     return Meshes;
 }
 
-TArray<FGridLine> FViewportScene::GetWireframe(FViewportData& Data, MEditor& Editor, TArrayView<const FRenderMesh> Meshes, FColor Color)
+TArray<FGridLine> FViewportScene::GetWireframe(const FViewportData& Data, MEditor& Editor, TArrayView<const FRenderMesh> Meshes, FColor Color)
 {
     TArray<FGridLine> Lines;
     const FCameraView Camera = Data.View.GetCameraView();
@@ -127,11 +127,19 @@ TArray<FGridLine> FViewportScene::GetWireframe(FViewportData& Data, MEditor& Edi
             Assets.RequestMesh(Entry.Mesh);
             continue;
         }
-        // The full mesh's triangles, which the tree of boxes holds
-        const FMeshData* const Triangles = FindMeshData(Data, Editor, Entry.Mesh);
-        if (Triangles != nullptr && !Triangles->BvhTriangles.IsEmpty() && Triangles->BvhTriangles.Num() <= MostWireframeTriangles)
+        // The full mesh's triangles, once the loader has them and there are few enough
+        const TSharedPtr<const FMeshData> Triangles = GetPickData(Editor, Entry.Mesh, false);
+        int32 TriangleCount = 0;
+        if (Triangles.IsValid())
         {
-            for (const int32 Triangle : Triangles->BvhTriangles)
+            for (const FMeshSection& Section : Triangles->Sections)
+            {
+                TriangleCount += Section.Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
+            }
+        }
+        if (TriangleCount > 0 && TriangleCount <= MostWireframeTriangles)
+        {
+            for (const int32 Triangle : FMeshes::GetFullTriangles(*Triangles))
             {
                 const FVector Corners[] = {Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3])].Position),
                     Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3 + 1])].Position),
@@ -162,30 +170,28 @@ TArray<FGridLine> FViewportScene::GetWireframe(FViewportData& Data, MEditor& Edi
     return Lines;
 }
 
-const FMeshData* FViewportScene::FindMeshData(FViewportData& Data, MEditor& Editor, FAssetId Id)
+TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetId Id, bool bWait)
 {
     MAssetManager& Assets = Editor.GetApplication().GetAssets();
     if (!Assets.FindMesh(Id).IsValid())
     {
         return nullptr;
     }
-
-    // The loader shares new data after the file changed; until then the kept data is the same
     MAssetLoader& Loader = Assets.GetLoader();
-    const TSharedPtr<const FMeshData> Shared = Loader.FindMeshData(Id);
-    if (const TSharedPtr<const FMeshData>* const Found = Data.PickMeshes.Find(Id); Found != nullptr && (*Found == Shared || !Shared.IsValid()))
+    if (TSharedPtr<const FMeshData> Shared = Loader.FindMeshData(Id); Shared.IsValid())
     {
-        return Found->Get();
+        return Shared;
     }
-    TResult<TSharedPtr<const FMeshData>> Loaded = Shared.IsValid() ? TResult<TSharedPtr<const FMeshData>>(Shared) : Loader.LoadMeshData(Id);
-    if (Loaded.IsError())
+    if (!bWait)
     {
+        Loader.RequestMeshData(Id);
         return nullptr;
     }
-    return Data.PickMeshes.Add(Id, Loaded.StealValue()).Get();
+    TResult<TSharedPtr<const FMeshData>> Loaded = Loader.LoadMeshData(Id);
+    return Loaded.IsError() ? nullptr : Loaded.StealValue();
 }
 
-FMeshHit FViewportScene::PickMesh(FViewportData& Data, MEditor& Editor, FVector2 Pixel)
+FMeshHit FViewportScene::PickMesh(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
     const FViewRay Ray = FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel);
     MAssetManager& Assets = Editor.GetApplication().GetAssets();
@@ -229,7 +235,7 @@ FMeshHit FViewportScene::PickMesh(FViewportData& Data, MEditor& Editor, FVector2
         {
             break;
         }
-        if (const TOptional<float> Distance = IntersectMesh(Ray, Candidate.Transform, Candidate.BoundsMin, Candidate.BoundsMax, FindMeshData(Data, Editor, Candidate.Mesh));
+        if (const TOptional<float> Distance = IntersectMesh(Ray, Candidate.Transform, Candidate.BoundsMin, Candidate.BoundsMax, GetPickData(Editor, Candidate.Mesh, true).Get());
             Distance.IsSet() && Distance.GetValue() < BestDistance)
         {
             BestDistance = Distance.GetValue();
@@ -434,49 +440,6 @@ bool FViewportScene::ProjectLine(const FCameraView& Camera, FVector2 PictureSize
     return true;
 }
 
-bool FViewportScene::IntersectBox(const FViewRay& Ray, const FVector& Min, const FVector& Max, float& OutDistance)
-{
-    // Where the line enters and leaves each pair of faces; it is in the box where all three overlap
-    static constexpr float Margin = 0.01f;
-    float Enter = -FLT_MAX;
-    float Leave = FLT_MAX;
-    for (int32 Axis = 0; Axis < 3; ++Axis)
-    {
-        const float Start = (&Ray.Start.X)[Axis];
-        const float Direction = (&Ray.Direction.X)[Axis];
-        const float Low = (&Min.X)[Axis] - Margin;
-        const float High = (&Max.X)[Axis] + Margin;
-        if (FMath::Abs(Direction) < 1.0e-12f)
-        {
-            if (Start < Low || Start > High)
-            {
-                return false;
-            }
-            continue;
-        }
-        float First = (Low - Start) / Direction;
-        float Second = (High - Start) / Direction;
-        if (First > Second)
-        {
-            const float Swap = First;
-            First = Second;
-            Second = Swap;
-        }
-        Enter = FMath::Max(Enter, First);
-        Leave = FMath::Min(Leave, Second);
-        if (Enter > Leave)
-        {
-            return false;
-        }
-    }
-    if (Enter < 0.0f)
-    {
-        return false;
-    }
-    OutDistance = Enter;
-    return true;
-}
-
 TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles)
 {
     // The line in the mesh's own space; its length changes with the scale, so distances stay the world's
@@ -490,9 +453,12 @@ TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTrans
     const FVector Direction = Inverse.RotateVector(Ray.Direction);
     const FViewRay Local{.Start = {Start.X / Scale.X, Start.Y / Scale.Y, Start.Z / Scale.Z}, .Direction = {Direction.X / Scale.X, Direction.Y / Scale.Y, Direction.Z / Scale.Z}};
 
-    float BoxDistance = 0.0f;
+    // A small margin keeps flat boxes, such as a plane's, hittable
+    static constexpr float Margin = 0.01f;
     const bool bInside = Local.Start.X >= BoundsMin.X && Local.Start.X <= BoundsMax.X && Local.Start.Y >= BoundsMin.Y && Local.Start.Y <= BoundsMax.Y && Local.Start.Z >= BoundsMin.Z && Local.Start.Z <= BoundsMax.Z;
-    const bool bBoxHit = IntersectBox(Local, BoundsMin, BoundsMax, BoxDistance);
+    const TOptional<float> BoxHit = FMeshes::IntersectBox(Local.Start, FMeshes::GetInverse(Local.Direction), BoundsMin - FVector::One() * Margin, BoundsMax + FVector::One() * Margin, FLT_MAX);
+    const bool bBoxHit = !bInside && BoxHit.IsSet();
+    const float BoxDistance = bBoxHit ? BoxHit.GetValue() : 0.0f;
     if (!bBoxHit && !bInside)
     {
         return {};

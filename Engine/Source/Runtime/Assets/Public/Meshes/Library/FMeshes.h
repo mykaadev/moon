@@ -4,7 +4,7 @@
 #include "Meshes/Data/FMeshData.h"
 
 // Questions about a mesh held on the CPU: where its nodes are, which triangle a line meets
-// first, which points make its hull. Finish prepares a mesh made in code for them
+// first, which corners and triangles make the full mesh. Finish prepares a mesh made in code for them
 //
 //     const int32 Wheel = FMeshes::FindNode(Rover, "Wheel_FL");
 //     const FTransform WheelPlace = FMeshes::GetNodeTransform(Rover, Wheel);
@@ -29,16 +29,16 @@ public: // Functions
     /** The corners that the full mesh's triangles use, once each, in the order they are stored */
     [[nodiscard]] static TArray<FVector> GetFullMeshPoints(const FMeshData& Data);
 
-private:
-    /** The number of each triangle of the full mesh, counting from the first index in threes */
+    /** The number of each triangle of the full mesh, counting from the first index in threes; triangles with a corner out of range are left out */
     [[nodiscard]] static TArray<int32> GetFullTriangles(const FMeshData& Data);
 
-    /** Where the line from Start along Direction meets the triangle A, B, C from either side, in lengths of Direction; unset when it misses or meets it behind Start */
-    [[nodiscard]] static TOptional<float> IntersectTriangle(const FVector& Start, const FVector& Direction, const FVector& A, const FVector& B, const FVector& C);
-
-    /** Where the line enters the box from Min to Max, in lengths of its direction, given one over each part of the direction; unset when it misses it within MaxDistance */
+    /** Where the line enters the box from Min to Max, in lengths of its direction, given one over each part of the direction; 0 when it starts inside, unset when it misses it within MaxDistance or the box is behind Start */
     [[nodiscard]] static TOptional<float> IntersectBox(const FVector& Start, const FVector& InverseDirection, const FVector& Min, const FVector& Max, float MaxDistance);
 
-    /** The part of Vector along Axis: 0 for X, 1 for Y, 2 for Z */
-    [[nodiscard]] static float GetAxis(const FVector& Vector, int32 Axis);
+    /** One over each part of Direction, as IntersectBox takes it; a part of 0 gives the largest float */
+    [[nodiscard]] static FVector GetInverse(const FVector& Direction);
+
+private:
+    /** Where the line from Start along Direction meets the triangle A, B, C from either side, in lengths of Direction; unset when it misses or meets it behind Start */
+    [[nodiscard]] static TOptional<float> IntersectTriangle(const FVector& Start, const FVector& Direction, const FVector& A, const FVector& B, const FVector& C);
 };
