@@ -1,0 +1,17 @@
+# Material probes at a fixed exposure of EV 11, under a 1000 nit sky over ground of color #BCBCBC
+# (50.3%) and no sun, so the ground sends back 503 nits. A rough 90% white surface reads
+# (0.9 + 0.0157 specular) times the light from where it faces: 751.5 + 248.5 x the share of its
+# normal along up. Squashing a 45 degree slope to half its height makes it a 26.57 degree slope,
+# whose normal is 0.894 up: both wedges read 891.7 nits
+[Golden]
+Scene = "d99a599d-502d-43c7-ba79-42e7b9693d56"
+Frames = 20
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5
+Probes = [
+    {Pixel = [385, 250], Nits = 891.7},  # the squashed wedge's slope
+    {Pixel = [250, 275], Nits = 891.7},  # the turned wedge's slope
+]
+ProbeTolerance = 2.0

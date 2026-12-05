@@ -17,14 +17,16 @@ public: // Functions
         return Created.StealValue();
     }
 
-    /** Places a mesh of VertexCount vertices and IndexCount indices in Device's pages */
-    static FMeshRange Place(MVulkanDevice& Device, int32 VertexCount, int32 IndexCount)
+    /** Places a mesh of VertexCount vertices and IndexCount indices in Device's pages; with bTangents its vertices have tangents */
+    static FMeshRange Place(MVulkanDevice& Device, int32 VertexCount, int32 IndexCount, bool bTangents = false)
     {
         TArray<FMeshVertex> Vertices;
         Vertices.SetNum(VertexCount);
+        TArray<FMeshTangent> Tangents;
+        Tangents.SetNum(bTangents ? VertexCount : 0);
         TArray<uint32> Indices;
         Indices.SetNum(IndexCount);
-        TResult<FMeshRange> Range = Device.AllocateMesh(Vertices, Indices);
+        TResult<FMeshRange> Range = Device.AllocateMesh(Vertices, Tangents, Indices);
         REQUIRE(Range.IsOk());
         return Range.GetValue();
     }
@@ -37,11 +39,11 @@ public: // Variables
     static constexpr int32 PageIndices = 4 * 1024 * 1024;
 };
 
-TEST_CASE("Meshes placed one after another share a page without overlapping")
+TEST_CASE("Meshes placed one after another, with tangents or without, share a page without overlapping")
 {
     TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
     const FMeshRange First = FMeshPageTestLibrary::Place(*Device, 3, 3);
-    const FMeshRange Second = FMeshPageTestLibrary::Place(*Device, 4, 6);
+    const FMeshRange Second = FMeshPageTestLibrary::Place(*Device, 4, 6, true);
     CHECK(First.Page == 0);
     CHECK(Second.Page == 0);
     CHECK(First.Serial != Second.Serial);

@@ -1,7 +1,6 @@
 #include "Rendering/Vulkan/MVulkanScene.h"
 
 #include "Rendering/Data/FDrawList.h"
-#include "Meshes/Data/FMeshData.h"
 #include "Rendering/Library/FShaderLayout.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
@@ -768,7 +767,7 @@ void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, 
 {
     // The batches are sorted by page, so each page's draws lie side by side
     static constexpr int32 MostDrawsPerCall = 65535;
-    const VkDeviceSize Offset = 0;
+    const VkDeviceSize Offsets[] = {0, 0};
     int32 Start = 0;
     while (Start < Batches.Num())
     {
@@ -778,7 +777,8 @@ void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, 
             ++End;
         }
         const FMeshPage& Page = Device.GetMeshPage(Batches[Start].Page);
-        vkCmdBindVertexBuffers(Commands, 0, 1, bPositions ? &Page.Positions->Buffer : &Page.Vertices->Buffer, &Offset);
+        const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
+        vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
         vkCmdBindIndexBuffer(Commands, Page.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
         vkCmdDrawIndexedIndirect(Commands, State.DrawCommands[Slot]->Buffer, static_cast<VkDeviceSize>(FirstCommand + Start) * sizeof(VkDrawIndexedIndirectCommand), static_cast<uint32>(End - Start), sizeof(VkDrawIndexedIndirectCommand));
         Frames.CountDraws(1);
@@ -1199,27 +1199,35 @@ TResult<VkPipeline> MVulkanScene::CreatePipeline(const FPipeline& Pipeline, TArr
             {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_FRAGMENT_BIT, .module = Module, .pName = Pipeline.Fragment},
         };
 
-        // A mesh's vertex: position, normal and texture point; for depth, the position alone, from a stream of positions
-        const bool bPositions = Pipeline.Input == EVertexInput::Position;
-        const VkVertexInputBindingDescription Binding{.binding = 0, .stride = bPositions ? static_cast<uint32>(sizeof(FVector)) : static_cast<uint32>(sizeof(FMeshVertex)), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX};
-        const VkVertexInputAttributeDescription Attributes[] = {
-            {.location = 0, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(FMeshVertex, Position)},
-            {.location = 1, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(FMeshVertex, Normal)},
-            {.location = 2, .binding = 0, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(FMeshVertex, TextureCoordinate)},
+        // A mesh's vertex: the position from the stream of positions, then normal, texture point and
+        // tangent from the stream beside it; depth reads the positions alone
+        const VkVertexInputBindingDescription Bindings[] = {
+            {.binding = 0, .stride = static_cast<uint32>(sizeof(FVector)), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX},
+            {.binding = 1, .stride = static_cast<uint32>(sizeof(FMeshAttributes)), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX},
         };
+        const VkVertexInputAttributeDescription Attributes[] = {
+            {.location = 0, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = 0},
+            {.location = 1, .binding = 1, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(FMeshAttributes, Normal)},
+            {.location = 2, .binding = 1, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(FMeshAttributes, TextureCoordinate)},
+            {.location = 3, .binding = 1, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = offsetof(FMeshAttributes, Tangent)},
+        };
+        static_assert(offsetof(FMeshAttributes, TangentSign) == offsetof(FMeshAttributes, Tangent) + sizeof(FVector), "The tangent and its sign are read as one float4");
+        uint32 BindingCount = 0;
         uint32 AttributeCount = 0;
         if (Pipeline.Input == EVertexInput::Mesh)
         {
-            AttributeCount = 3;
+            BindingCount = 2;
+            AttributeCount = 4;
         }
-        else if (bPositions)
+        else if (Pipeline.Input == EVertexInput::Position)
         {
+            BindingCount = 1;
             AttributeCount = 1;
         }
         const VkPipelineVertexInputStateCreateInfo VertexInput{
             .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-            .vertexBindingDescriptionCount = Pipeline.Input == EVertexInput::None ? 0u : 1u,
-            .pVertexBindingDescriptions = &Binding,
+            .vertexBindingDescriptionCount = BindingCount,
+            .pVertexBindingDescriptions = Bindings,
             .vertexAttributeDescriptionCount = AttributeCount,
             .pVertexAttributeDescriptions = Attributes,
         };

@@ -2,6 +2,7 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | Mesh pages hold positions in one stream and the rest of each vertex in a second, unpacked: normal, tangent with its sign, texture point; normals are scaled by each axis's inverse squared length before the instance transform | depth passes read positions alone, and lit drawing gains tangents for 4 bytes a vertex; packing is measured on its own (R.43); the divide gives the inverse transpose's direction without a second matrix per instance |
 | 2026-12-05 | glTF's see-through materials (`BLEND`) import as cut-outs at half coverage, with a warning | no sorting or blending yet; a cut-out keeps the shape, and the warning says the look changed |
 | 2026-12-05 | A model's images are decoded once for each color space a material uses them in; a material's cells come from its glTF extras `"Cells": [columns, rows]` | one key, (image, color space), avoids both double decodes and wrong decodes; extras are what modeling tools export for custom values |
 | 2026-12-05 | The light from all around is a mean plus a change along each axis per color (first-order spherical harmonics), filled from one sky light: its sky above, and below a ground of one color lit by the sun and the sky, with +Z up | exact for two even halves, a few instructions per pixel; the atmosphere fills the same constants in Phase 6, a planet passes its own up in Phase 7, and terrain may supply the ground's color (R.27) |

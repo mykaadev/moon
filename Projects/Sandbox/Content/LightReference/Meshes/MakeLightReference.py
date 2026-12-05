@@ -1,10 +1,12 @@
 # Makes the meshes of the light reference scene, each a .glb file beside this script.
 # Run headless: blender -b --factory-startup --python MakeLightReference.py
+# Names after "--" make only those meshes: blender -b --factory-startup --python MakeLightReference.py -- Wedge
 #
 # Colors are linear, as glTF stores them. Sizes are in meters, as glTF stores them.
 
 import math
 import os
+import sys
 
 import bpy
 
@@ -137,11 +139,32 @@ def make_terrain():
     export("Terrain")
 
 
+
+# A 90% white wedge with a rough 45 degree slope, 1 m square and 1 m tall, the slope facing +Y and up
+def make_wedge():
+    corners = [(-0.5, -0.5, 0.0), (0.5, -0.5, 0.0), (0.5, 0.5, 0.0), (-0.5, 0.5, 0.0), (-0.5, -0.5, 1.0), (0.5, -0.5, 1.0)]
+    faces = [(0, 3, 2, 1), (0, 1, 5, 4), (3, 4, 5, 2), (0, 4, 3), (1, 2, 5)]
+    mesh = bpy.data.meshes.new("Wedge")
+    mesh.from_pydata(corners, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new("Wedge", mesh)
+    bpy.context.collection.objects.link(obj)
+    assign(obj, material("White", (0.9, 0.9, 0.9), roughness=1.0))
+    export("Wedge")
+
+
+MAKERS = {
+    "ChartCards": make_chart,
+    "MaterialSpheres": make_spheres,
+    "Crate": make_crate,
+    "Lamp": make_lamp,
+    "MetalPanel": make_mirror,
+    "Pillar": make_pillar,
+    "Terrain": make_terrain,
+    "Wedge": make_wedge,
+}
+
 clear()
-make_chart()
-make_spheres()
-make_crate()
-make_lamp()
-make_mirror()
-make_pillar()
-make_terrain()
+names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(MAKERS)
+for name in names:
+    MAKERS[name]()

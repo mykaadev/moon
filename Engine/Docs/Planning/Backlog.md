@@ -74,7 +74,6 @@
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
 | Meshes draw no normal maps, occlusion or other image slots; tangents are imported but not uploaded | `MRenderer::CreateMesh`, `Mesh.slang` | the full glTF material |
 | Textures upload as 8-bit RGBA, without block compression; model images are PNG or JPEG, not KTX2 | `MRenderer::CreateTexture`, `FGltfFile::LoadImages` | BC7 and BC5 compressed on import, KTX2 read; a row of its own |
-| An entity's uneven scale bends its mesh's normals: the shader turns them with the instance's matrix | `Mesh.slang` | the inverse transpose per instance |
 | Simpler levels of detail are imported but not drawn | `MRenderer::CreateMesh` | a level picked by size on screen |
 | A model's collision nodes are imported but no collider uses them | `FMeshData::Collision` | a collider shape that takes a model's collision nodes |
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |

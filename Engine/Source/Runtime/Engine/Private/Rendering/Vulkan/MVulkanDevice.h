@@ -82,14 +82,30 @@ struct FMeshRange final
     VmaVirtualAllocation Indices = VK_NULL_HANDLE;
 };
 
-// One page of mesh memory: every mesh in it draws from the same three buffers, so one call draws many
+// What lit drawing reads of a vertex besides its position, in the mesh pages' second stream
+struct FMeshAttributes final
+{
+    /** The direction the surface faces */
+    FVector Normal{};
+
+    /** The direction in which the texture's U grows; zero for a mesh without tangents */
+    FVector Tangent{};
+
+    /** 1 or -1: which way the texture's V runs from the normal and the tangent; zero without tangents */
+    float TangentSign = 0.0f;
+
+    /** The point of the texture */
+    FVector2 TextureCoordinate{};
+};
+
+// One page of mesh memory: every mesh in it draws from the same buffers, so one call draws many
 struct FMeshPage final
 {
-    /** Whole vertices, for lit drawing */
-    TUniquePtr<FVulkanBuffer> Vertices;
-
-    /** The vertices' positions alone, for drawing depth */
+    /** The vertices' positions, which every pass reads */
     TUniquePtr<FVulkanBuffer> Positions;
+
+    /** The rest of each vertex, which only lit drawing reads */
+    TUniquePtr<FVulkanBuffer> Attributes;
 
     /** Indices, each counted from its mesh's first vertex */
     TUniquePtr<FVulkanBuffer> Indices;
@@ -165,8 +181,8 @@ public: // Functions
     /** Copies Data into Buffer, Offset bytes from its start. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset = 0);
 
-    /** Places a mesh's Vertices and Indices in a mesh page with room, made when none has, with the positions alone beside them. Waits for the GPU. Only on the thread that made the device */
-    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices, TArrayView<const uint32> Indices);
+    /** Places a mesh's Vertices, with their Tangents when it has them (empty otherwise), and its Indices in a mesh page with room, made when none has. Waits for the GPU. Only on the thread that made the device */
+    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices, TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices);
 
     /** Gives Range's space back once the frames that may use it have finished */
     void ReleaseLater(const FMeshRange& Range);

@@ -166,7 +166,8 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Device));
     const TArrayView<const FMeshVertex> FullVertices(Data.Vertices.GetData(), static_cast<int32>(VertexCount));
     const TArrayView<const uint32> FullIndices(Data.Indices.GetData(), IndexCount);
-    TResult<FMeshRange> Range = Device->AllocateMesh(FullVertices, FullIndices);
+    const TArrayView<const FMeshTangent> FullTangents = Data.Tangents.Num() == Data.Vertices.Num() ? TArrayView<const FMeshTangent>(Data.Tangents.GetData(), static_cast<int32>(VertexCount)) : TArrayView<const FMeshTangent>();
+    TResult<FMeshRange> Range = Device->AllocateMesh(FullVertices, FullTangents, FullIndices);
     if (Range.IsError())
     {
         return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);

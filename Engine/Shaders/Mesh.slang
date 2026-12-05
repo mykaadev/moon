@@ -66,6 +66,9 @@ struct FVertexInput
     float3 Position : POSITION;
     float3 Normal : NORMAL;
     float2 TextureCoordinate : TEXCOORD0;
+
+    // The direction the texture's U grows along, and which way V runs; zero without tangents
+    float4 Tangent : TANGENT;
 };
 
 struct FVertexOutput
@@ -74,6 +77,7 @@ struct FVertexOutput
     float3 WorldPosition : POSITION;
     float3 Normal : NORMAL;
     float2 TextureCoordinate : TEXCOORD0;
+    float4 Tangent : TANGENT;
     nointerpolation uint Instance : INSTANCE;
 };
 
@@ -87,8 +91,12 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
     Output.Position = Transform(Draw.Scene.ViewProjection, World);
     Output.WorldPosition = World.xyz;
 
-    // Normals ignore the location; uneven scale bends them slightly, which is fine for now
-    Output.Normal = Transform(Instance.World, float4(Input.Normal, 0.0)).xyz;
+    // Under an uneven scale a normal must shrink along the axes the mesh grows along: dividing it by
+    // each axis's squared length before the transform does that, guarded for a flattened axis.
+    // Tangents lie along the surface and follow the transform as they are
+    const float3 Lengths = float3(dot(Instance.World[0].xyz, Instance.World[0].xyz), dot(Instance.World[1].xyz, Instance.World[1].xyz), dot(Instance.World[2].xyz, Instance.World[2].xyz));
+    Output.Normal = Transform(Instance.World, float4(Input.Normal / max(Lengths, 1e-8), 0.0)).xyz;
+    Output.Tangent = float4(Transform(Instance.World, float4(Input.Tangent.xyz, 0.0)).xyz, Input.Tangent.w);
     Output.TextureCoordinate = Input.TextureCoordinate;
     Output.Instance = Index;
     return Output;
