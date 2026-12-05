@@ -42,7 +42,7 @@
 | A height field on a moving body stays static, with a warning | `FBox3D::GetType` | none planned: terrain is static |
 | A body is made again when any of its settings change, losing its sleep state | `MPhysics3D::TakeEntity` | change damping, gravity scale and shape materials in place |
 | 3D debug lines need a 3D scene; a frame without meshes starts one for them | `MWorldRenderer::DrawMeshes` | debug lines as a pass of their own |
-| The editor's overlay draws 3D debug lines with its 2D lines, without depth | `FViewportSteps::AddShape` | the editor's view drawn by the 3D renderer |
+| The editor's overlay draws 3D debug lines with its 2D lines, without depth | `FViewport::AddShape` | the editor's view drawn by the 3D renderer |
 | Contact points are the first point of the first manifold | `MPhysics3D::ReadEvents` | all points, or their average |
 | Box3D is fetched as a whole release, not as the files the engine uses | `ThirdParty.cmake` | none planned: it is built from many files |
 | A second behavior of one type is known by its place (`Spinner-2`) | `MComponentRegistry::GetParts`, scene files | a lasting id per behavior, saved with it |
@@ -61,7 +61,6 @@
 | A prefab tab with unsaved changes keeps old values when its files change | `MEditor::FollowContentChanges` | merge the outside change, or offer to reopen |
 | Outside Linux, the file watcher lists every content file each second | `MFileWatcher::CompareStamps` | `ReadDirectoryChangesW`, or the scan on a worker |
 | Rebuild and Restart links over the running editor | `MEditor::Restart` | on Windows, rename the running program before linking |
-| Piloting writes two commands per move | `FViewport::UpdatePilot` | one transaction per pilot move |
 | Insights' live link goes through files | `FInsightsLink` | a socket stream of new frames |
 | Insights has no Assets or Memory channels | `FInsights::GetChannels` | asset-load zones, a memory tracker |
 | Each texture upload waits for the GPU | `MVulkanDevice::UploadPixels` | gather uploads and send them with the frame |
@@ -106,16 +105,22 @@
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | Mesh picking and the wireframe read the glTF file again, images too, on the main thread, once per mesh | `FViewportScene::FindPickMesh` | the asset manager keeps the positions and indices it loaded |
-| Picking tests every mesh's box, one by one | `FViewportScene::PickMesh` | a bounding volume tree, shared with the GPU culling of 5.5 |
+| Picking tests every mesh's box, one by one | `FViewportScene::TraceMeshes` | a bounding volume tree, shared with the GPU culling of 5.5 |
 | The Lighting and Complexity view modes of the board are not built | `SViewportPanel::DrawToolBar` | debug outputs in the mesh shader |
 | Unlit is an even 1.2-nit sky shown at a fixed exposure, not a shader of its own | `FViewportScene::MakeSceneView` | an unlit debug output in the mesh shader |
 | Sprites always draw over meshes in the editor's view | `SViewportPanel::RenderPane` | sprites drawn in the 3D scene with depth |
 | Wireframe lines are 2D lines drawn without depth | `FViewportScene::GetWireframe` | a line pipeline in the 3D scene |
 | A selected camera's frustum assumes a 16:9 picture | `FViewportScene::AddSelectionLines` | the game's aspect ratio in the project settings |
 | The badges are drawn with circles and lines; the icon font has no sun, cloud or camera | `SViewportPanel::DrawBadge` | the glyphs added to the icon font |
-| A rotate drag past half a turn flips the other way | `FViewport::UpdateGizmo` | the angle summed frame by frame |
-| Piloting a camera works in the flat views only | `FViewport::Pilot`, `FViewport::UpdatePilot` | piloting from the camera's eye in perspective |
-| Flying stops only when the active pane sees the right button come up | `FViewportSteps::Navigate` | the panel ends a flight whenever the mouse leaves it |
+| Snap to Floor sends five lines straight down from the top of the selection's box, rather than sweeping its shape | `FViewportEdits::FindFloor` | a sweep of the selection's shape against the meshes under it |
+| Tracing in the editor's view sees only static meshes with a glTF file: procedural, terrain and scattered surfaces are missed, and the first trace of a mesh reads its file on the main thread | `FViewportScene::TraceMeshes` | the mesh data kept once on the CPU with its tree, for clicks and snapping; the depth under the mouse read back for the orbit's point and the place point |
+| Piloting matches the camera's vertical field of view only, not its near clip or the game's frame and aspect | `FViewportNavigation::Pilot` | the near clip in the editor's scene view, and the game's aspect from its settings for a letterbox |
+| A piloted camera loses its roll | `FViewportEdits::WriteCamera` | a view camera that can roll |
+| The cursor is not hidden or held in place while flying or orbiting, and the mouse's motion stops at the window's edge | `FViewportNavigation::Navigate` | relative mouse motion and a cursor lock in the engine's input, shared with the game's free camera |
+| A double-click in the Content Browser places the asset at the view's target on the ground plane, not on the surface there | `FContentBrowser`, `MEditor::GetViewCenter` | the place point under the middle of the view |
+| The viewport panel swaps the current pane's camera in and out of its data | `FViewport::SelectPane` | viewport functions that take the pane they work on |
+| The gizmo's drag writes transforms directly each frame, and brings every transform of the world up to date | `FViewportEdits::UpdateDrag` | change tracking in the world |
+| The viewport's overlay (badges, frames, the gizmo) is drawn as 2D lines by the UI | `FViewport::GetOverlay` | depth-tested lines and shapes in the renderer |
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |
 | Outpost's rock scatter lists its meshes in six fixed slots, because a property cannot be a list | `FRockScatterComponent` | `TArray` properties of structs, in the Details panel and in scene files |

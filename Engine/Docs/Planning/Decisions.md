@@ -2,6 +2,11 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-04 | The editor's view camera keeps a pose, a field of view and an optional goal of a smooth move, inside its limits; code reads the pose and asks for named moves | its limits cannot be bypassed, and a smooth move ends exactly where an instant one does |
+| 2026-12-04 | Command shortcuts are held by a call each frame that lapses by itself, not by reasons that must be removed | a pane or a window that stops drawing stops holding, so a hold can never stay stuck |
+| 2026-12-04 | Clicking, orbiting, placing and snapping in the editor find surfaces through one tracing function | one place to change when mesh data and its tree move below the renderer |
+| 2026-12-04 | Every change the editor's view makes to the world goes through one writer: one undo step of property.set lines and one transform update | the gizmo, Snap to Floor, piloting and Camera from View write History the same way |
+| 2026-12-04 | A camera written from the editor's view gets the yaw-and-pitch rotation that the view reads back when it looks through it, with no roll | piloting a camera and making one from the view give back the same view |
 | 2026-12-03 | The 3D renderer is our own on Vulkan 1.3+ (volk, VMA), replacing SDL_GPU; SDL3 keeps windows, input and sound | exact GPU timings per pass, bindless, async compute, mesh shaders and ray tracing, which SDL_GPU leaves out |
 | 2026-12-03 | Light in physical units: lux, nits, camera exposure in EV100, auto exposure; SDR output for now | day, night and indoors look right together, and values can be checked against the real world |
 | 2026-12-03 | Clouds are volumes you can fly through and above | the space sample climbs from the ground through the clouds into orbit |
