@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | Phase 7 grows Outpost into our real solar system instead of a separate space sample; the Sun, planets and moons come from public data through a tool run once that writes them into a prefab, never from code | one showcase from the base to another world's ground; the data stays editable in the editor and the same tool later brings in nearby stars |
+| 2026-12-05 | Other stars, streaming and positions in layers wait for their own phase after shipping | a galaxy needs more than double precision can hold, and the solar system alone tests every scale up to it |
 | 2026-12-05 | The editor view's smooth moves and flight step by the measured frame time, and by the fixed step in runs with -ExitAfterFrames | moves feel the same at any frame rate, and automated screenshots do not depend on the machine's speed |
 | 2026-12-04 | The editor's view camera keeps a pose, a field of view and an optional goal of a smooth move, inside its limits; code reads the pose and asks for named moves | its limits cannot be bypassed, and a smooth move ends exactly where an instant one does |
 | 2026-12-04 | Command shortcuts are held by a call each frame that lapses by itself, not by reasons that must be removed | a pane or a window that stops drawing stops holding, so a hold can never stay stuck |

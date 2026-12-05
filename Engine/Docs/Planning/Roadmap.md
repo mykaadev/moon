@@ -150,18 +150,20 @@ Proposed, not yet placed: the owner asked to keep these in mind after seeing Out
 | 6.12 | Bounce light: sunlit ground and walls light what faces them, so shadowed sides take the color around them | 6.3 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6.13 | Reflections: glossy and metal surfaces show what is around them | 6.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 
-### Phase 7: The space sample
+### Phase 7: Outpost goes to space
 
-A small star system at real scale: a sun and a few planets and moons, thousands of kilometers across. A ship takes off from one world, climbs through its clouds into orbit, crosses to another and lands. Like Moon Miner, it is the example, the sandbox and the benchmark, at every scale from the ground to between worlds.
+Outpost grows from a base on the Moon into our own solar system at real scale. The ship leaves the hangar, climbs to orbit, crosses to another world and lands on it. Nothing about the solar system lives in code: a tool run once reads public data on the Sun, planets and moons and writes them into a prefab as ordinary entities, which the editor shows and edits like any other. Outpost stays the example, the sandbox and the benchmark, at every scale from the ground to between worlds.
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.1 | Planets: terrain on a sphere whose detail rises as you come closer, heights and materials made from noise | 5.6 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 7.2 | The system: a sun, planets and moons on their orbits, asteroid belts, each world with its Atmosphere preset | 7.1, 6.8 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 7.1 | Bodies and orbits as components: a body's radius, mass and spin, and an orbit's elements around its parent, moved for the world's date by one shared routine | 5.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 7.2 | The import tool: run once, reads public orbital and physical data (license checked first) and writes the Sun, the planets and their major moons into a prefab; the date and which bodies to include are its options | 7.1 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 7.3 | Planets: terrain on a sphere whose detail rises as you come closer, heights and materials made from noise; the base's ground blends into the Moon's sphere | 7.1, R.27 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 7.4 | Each world with its Atmosphere preset, chosen in its body component | 7.3, 6.8 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.38 | Sun shadows to the horizon: more kept far levels around the camera, each twice the size of the last; the near cascades stay fitted to the view | R.11 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| 7.3 | The ship: flight near the ground, climbing to orbit, cruising between worlds, landing; chase and cockpit cameras | 7.2, 5.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| 7.4 | A reason to fly: carry crystals between worlds; the HUD, sounds | 7.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| 7.5 | Benchmark mode: scripted flights through every scale, thousands of asteroids with bodies | 7.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 7.5 | The ship: flight near the ground, climbing to orbit, cruising between worlds at speeds that grow with distance, landing; chase and cockpit cameras | 7.3, 5.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 7.6 | Outpost in space: the base sits on the Moon at its real place; the ship leaves the hangar, flies to the Earth or Mars and lands; the HUD names the target, its distance and the time to get there | 7.5 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 7.7 | Benchmark mode: a scripted flight from the hangar to another world's ground through every scale, with thousands of asteroids with bodies | 7.6 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 
 ### Phase 8: Editor
 
@@ -185,6 +187,17 @@ A small star system at real scale: a sun and a few planets and moons, thousands 
 | 9.3 | Windows build checked with MinGW-w64 GCC | 4.11 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 9.4 | MCP adapter over the CLI session; one writer at a time | 1.7 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 9.5 | Lua scripts beside C++ behaviors | 2.1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+
+### Phase 10: Other stars
+
+Flying past the solar system, kept small. The import tool's second use.
+
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10.1 | Positions in layers, a sector, a star system and a place in it, so detail holds across light years | 7.1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 10.2 | Streaming: star systems and their worlds load and unload as the ship travels, on the loading workers | 10.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 10.3 | Nearby stars from a public catalog through the import tool (its license decides which catalog), the galaxy and far galaxies as the backdrop | 10.1, 6.4 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 10.4 | Outpost reaches a nearby star: a jump between systems, then landing on one of its worlds | 10.2, 10.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 
 ### Later
 
