@@ -66,6 +66,15 @@ const FVector2 Place = Renderer.GetCamera().ScreenToPlane(PixelPoint, Renderer.G
 
 To draw more than sprites, such as a starfield behind the world or rings around things, override your game's `OnRenderBackground` or `OnRender`; both get the renderer with the world's camera set.
 
+The renderer's camera is the flat 2D view. A HUD needs the view the picture was really seen through, perspective included: `OnDrawUI` gets it, in the painter's points, blended between steps like the picture ([Game UI](GameUI.md#following-the-world)). It is unset when the world has no camera:
+
+```cpp
+if (View.IsSet())
+{
+    const FCameraPoint Bay = View->Project(BayLocation, Painter.GetSize());   // Depth > 0 in front
+}
+```
+
 ## Debug drawing
 
 Debug shapes draw over the sprites in Debug and Development builds. Code adds them to a category, and they show only while that category is on:
@@ -78,13 +87,13 @@ if (MDebugDraw* const Debug = GetWorld().GetSubsystem<MDebugDraw>())
 }
 ```
 
-Lines, circles, boxes and texts last until the next fixed step, or for the seconds given, counted in game time, so a paused game keeps them. Texts stay the same size at any zoom. Switch categories with the console's `show` (`show colliders`, `show all`, `show none`), or in the viewport's **Show** menu in the editor. The physics adds `colliders`, `bodies`, `triggers`, `contacts` and `velocities`.
+`Line3D` and `Point3D` draw in a 3D scene, seen through its camera, some pixels wide; they hide behind its surfaces unless `bOnTop` is true. Lines, circles, boxes, points and texts last until the next fixed step, or for the seconds given, counted in game time, so a paused game keeps them. Texts stay the same size at any zoom. Switch categories with the console's `show` (`show colliders`, `show all`, `show none`), or in the viewport's **Show** menu in the editor. The physics adds `colliders`, `bodies`, `triggers`, `contacts` and `velocities`.
 
 The editor's viewport draws the scene **Unlit** (as the game does) or as **Wireframe** (each sprite's outline).
 
 ## On the GPU
 
-Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver with Vulkan 1.3. Each frame, the renderer gathers every sprite, shape and line into a few batches, draws them into the frame and into any render targets, draws the UI over the frame, and copies it to the window. The CPU prepares the next frame while the GPU draws the last one.
+Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver with Vulkan 1.3. Each frame, the renderer gathers every sprite, shape and line into a few batches, draws them into the frame and into any render targets, draws the UI over the frame, and copies it to the window. The CPU prepares the next frame while the GPU draws the last one. Each image and buffer remembers how it was last used, and the next pass that uses it waits for that use alone, so passes that do not depend on each other overlap on the GPU.
 
 Shaders are written in Slang and live in `Engine/Shaders/`. The build compiles them into the programs. In Debug and Development builds, a running program also watches that folder: save a changed shader and it is compiled again and used from the next frame, with the compiler's message in the log if it fails.
 

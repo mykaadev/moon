@@ -104,6 +104,121 @@ TEST_CASE("Reflected properties read and write the members of an instance, and k
     CHECK(Miner.MaxHealth == 250.0f);
 }
 
+// The shape of a test collider, read by the edit conditions of FReflectedShaped
+enum class EReflectedShape : uint8
+{
+    Box,
+    Sphere,
+    Capsule,
+    Mesh,
+};
+
+// A type whose properties show only for some values of their siblings, and lists
+struct FReflectedShaped final
+{
+    MPROPERTY(EditAnywhere)
+    EReflectedShape Shape = EReflectedShape::Box;
+
+    MPROPERTY(EditAnywhere)
+    bool bHollow = false;
+
+    MPROPERTY(EditAnywhere, EditCondition("Shape == Box"), Units("cm"))
+    FVector Size{100.0f, 100.0f, 100.0f};
+
+    MPROPERTY(EditAnywhere, EditCondition("Shape == Sphere | Capsule"), Units("cm"), ClampMin(0.0f))
+    float Radius = 50.0f;
+
+    MPROPERTY(EditAnywhere, EditCondition("bHollow"))
+    float WallThickness = 5.0f;
+
+    MPROPERTY(EditAnywhere, EditCondition("!bHollow"))
+    float Density = 1.0f;
+
+    MPROPERTY(EditAnywhere, Units("cm"), ClampMin(1.0f))
+    TArray<float> Steps;
+
+    MPROPERTY(EditAnywhere)
+    TArray<FReflectedSpot> Spots;
+};
+
+TEST_CASE("Edit conditions show a property for a sibling bool, its opposite, or enum values")
+{
+    const FStructInfo& Shaped = FReflection::GetStruct<FReflectedShaped>();
+    const FPropertyInfo& Size = Shaped.Properties[2];
+    const FPropertyInfo& Radius = Shaped.Properties[3];
+    const FPropertyInfo& Wall = Shaped.Properties[4];
+    const FPropertyInfo& Density = Shaped.Properties[5];
+    CHECK(Size.Units == "cm");
+    CHECK(Size.ConditionProperty == 0);
+    CHECK(Wall.ConditionProperty == 1);
+
+    FReflectedShaped Value;
+    CHECK(FReflection::IsConditionMet(Shaped, Shaped.Properties[0], &Value));
+    CHECK(FReflection::IsConditionMet(Shaped, Size, &Value));
+    CHECK_FALSE(FReflection::IsConditionMet(Shaped, Radius, &Value));
+    CHECK_FALSE(FReflection::IsConditionMet(Shaped, Wall, &Value));
+    CHECK(FReflection::IsConditionMet(Shaped, Density, &Value));
+
+    Value.Shape = EReflectedShape::Capsule;
+    Value.bHollow = true;
+    CHECK_FALSE(FReflection::IsConditionMet(Shaped, Size, &Value));
+    CHECK(FReflection::IsConditionMet(Shaped, Radius, &Value));
+    CHECK(FReflection::IsConditionMet(Shaped, Wall, &Value));
+    CHECK_FALSE(FReflection::IsConditionMet(Shaped, Density, &Value));
+
+    Value.Shape = EReflectedShape::Mesh;
+    CHECK_FALSE(FReflection::IsConditionMet(Shaped, Size, &Value));
+    CHECK_FALSE(FReflection::IsConditionMet(Shaped, Radius, &Value));
+}
+
+TEST_CASE("A TArray property is a list whose element carries the member's units, limits and struct")
+{
+    const FStructInfo& Shaped = FReflection::GetStruct<FReflectedShaped>();
+    const FPropertyInfo& Steps = Shaped.Properties[6];
+    const FPropertyInfo& Spots = Shaped.Properties[7];
+    REQUIRE(Steps.Kind == EPropertyKind::List);
+    REQUIRE(Steps.List != nullptr);
+    CHECK(Steps.List->Element.Kind == EPropertyKind::Float);
+    CHECK(Steps.List->Element.Units == "cm");
+    CHECK(Steps.List->Element.ClampMin.Get(0.0f) == 1.0f);
+    REQUIRE(Spots.Kind == EPropertyKind::List);
+    CHECK(Spots.List->Element.Kind == EPropertyKind::Struct);
+    CHECK(Spots.List->Element.Struct == &FReflection::GetStruct<FReflectedSpot>());
+
+    // The functions reach the elements without naming their type
+    FReflectedShaped Value;
+    void* const List = Spots.GetAddress(&Value);
+    Spots.List->SetNum(List, 3);
+    CHECK(Value.Spots.Num() == 3);
+    static_cast<FReflectedSpot*>(Spots.List->GetElement(List, 2))->Floor = 7;
+    Spots.List->MoveElement(List, 2, 0);
+    CHECK(Spots.List->GetNum(List) == 3);
+    CHECK(Value.Spots[0].Floor == 7);
+    CHECK(Value.Spots[2].Floor == 3);
+}
+
+TEST_CASE("Lists compare by count, then element by element, and copy whole")
+{
+    const FStructInfo& Shaped = FReflection::GetStruct<FReflectedShaped>();
+    const FPropertyInfo& Spots = Shaped.Properties[7];
+    FReflectedShaped A;
+    FReflectedShaped B;
+    CHECK(FReflection::IsEqual(Spots, &A, &B));
+    A.Spots.SetNum(2);
+    CHECK_FALSE(FReflection::IsEqual(Spots, &A, &B));
+    CHECK_FALSE(FReflection::IsDefault(Shaped, Spots, &A));
+    B.Spots.SetNum(2);
+    CHECK(FReflection::IsEqual(Spots, &A, &B));
+    A.Spots[1].Position = {5.0f, 6.0f};
+    CHECK_FALSE(FReflection::IsEqual(Spots, &A, &B));
+
+    FReflection::Copy(Spots, &B, &A);
+    CHECK(FReflection::IsEqual(Spots, &A, &B));
+    CHECK(B.Spots[1].Position == FVector2{5.0f, 6.0f});
+    FReflection::ResetToDefault(Shaped, Spots, &B);
+    CHECK(B.Spots.IsEmpty());
+}
+
 TEST_CASE("Display names put spaces between words and drop naming prefixes")
 {
     CHECK(FReflection::MakePropertyDisplayName("MaxHealth", false) == "Max Health");

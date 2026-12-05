@@ -24,7 +24,7 @@ public: // Functions
     /** Moves the entity one step */
     void OnFixedUpdate(float FixedDeltaTime) override
     {
-        GetEntity().Get<FTransformComponent>().Local.Location += Velocity * FixedDeltaTime;
+        GetEntity().Edit<FTransformComponent>().Local.Location += Velocity * FixedDeltaTime;
     }
 
 public: // Variables

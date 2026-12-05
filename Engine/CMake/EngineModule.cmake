@@ -105,13 +105,21 @@ function(_engine_platform_dependencies OutVariable Requester LinuxDependencies W
     set(${OutVariable} ${Resolved} PARENT_SCOPE)
 endfunction()
 
+# Registers a test that runs Command, with the given environment variables (NAME=value) added
+# to the one every test gets: Debug builds check for leaks, except the known ones inside
+# system libraries
+function(_engine_add_test Name)
+    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "COMMAND;ENVIRONMENT")
+    add_test(NAME ${Name} COMMAND ${Arg_COMMAND})
+    set(Environment "LSAN_OPTIONS=suppressions=${ENGINE_CMAKE_DIR}/LeakSanitizer.supp" ${Arg_ENVIRONMENT})
+    set_tests_properties(${Name} PROPERTIES ENVIRONMENT "${Environment}")
+endfunction()
+
 # Builds <Name>Tests from the module's Tests/ folder. Engine module tests are built only
-# when ENGINE_BUILD_TESTS is on; project module tests are always built
+# when ENGINE_BUILD_TESTS is on; project module tests are always built. The folder is looked
+# for at every build, so a Tests/ folder made later is found without configuring again
 function(_engine_add_module_tests Name)
     set(TestsDirectory "${CMAKE_CURRENT_SOURCE_DIR}/Tests")
-    if(NOT IS_DIRECTORY "${TestsDirectory}")
-        return()
-    endif()
     cmake_path(IS_PREFIX ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE IsEngineModule)
     if(IsEngineModule AND NOT ENGINE_BUILD_TESTS)
         return()
@@ -126,7 +134,7 @@ function(_engine_add_module_tests Name)
     target_include_directories(${Name}Tests PRIVATE "${TestsDirectory}")
     _engine_resolve_dependencies(TestTargets ${Name}Tests doctest_main)
     target_link_libraries(${Name}Tests PRIVATE EngineSettings ${Name} ${TestTargets})
-    add_test(NAME ${Name}Tests COMMAND ${Name}Tests)
+    _engine_add_test(${Name}Tests COMMAND ${Name}Tests)
 endfunction()
 
 function(engine_module Name)
@@ -164,37 +172,43 @@ function(engine_module Name)
     _engine_add_module_tests(${Name})
 endfunction()
 
-# Writes ThirdPartyNotices.txt once per build folder, from the license texts in
-# ThirdParty/Licenses and the UI module's font and icon licenses
+# Writes ThirdPartyNotices.txt into the build folder at configure time, from the license
+# texts in ThirdParty/Licenses and the UI module's font and icon licenses. A changed license
+# text configures again
 function(_engine_third_party_notices OutVariable)
     set(Notices "${CMAKE_BINARY_DIR}/ThirdPartyNotices.txt")
-    get_property(Written GLOBAL PROPERTY ENGINE_NOTICES_WRITTEN)
-    if(NOT Written)
-        file(GLOB LicenseFiles CONFIGURE_DEPENDS
-            "${ENGINE_DIR}/ThirdParty/Licenses/*.txt"
-            "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-OFL.txt"
-            "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-LICENSE.txt")
-        list(SORT LicenseFiles)
-        set(Text "Third-party notices\n\nThis program contains code, fonts and icons from the projects below. Their licenses ask that these notices go with every copy.\n")
-        foreach(File IN LISTS LicenseFiles)
-            get_filename_component(Name "${File}" NAME_WE)
-            file(READ "${File}" Content)
-            string(APPEND Text "\n\n==================== ${Name} ====================\n\n${Content}")
-        endforeach()
-        file(WRITE "${Notices}.new" "${Text}")
-        file(COPY_FILE "${Notices}.new" "${Notices}" ONLY_IF_DIFFERENT)
-        file(REMOVE "${Notices}.new")
-        set_property(GLOBAL PROPERTY ENGINE_NOTICES_WRITTEN TRUE)
-    endif()
+    file(GLOB LicenseFiles CONFIGURE_DEPENDS
+        "${ENGINE_DIR}/ThirdParty/Licenses/*.txt"
+        "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-OFL.txt"
+        "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-LICENSE.txt")
+    list(SORT LicenseFiles)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${LicenseFiles})
+    set(Text "Third-party notices\n\nThis program contains code, fonts and icons from the projects below. Their licenses ask that these notices go with every copy.\n")
+    foreach(File IN LISTS LicenseFiles)
+        get_filename_component(Name "${File}" NAME_WE)
+        file(READ "${File}" Content)
+        string(APPEND Text "\n\n==================== ${Name} ====================\n\n${Content}")
+    endforeach()
+    file(WRITE "${Notices}.new" "${Text}")
+    file(COPY_FILE "${Notices}.new" "${Notices}" ONLY_IF_DIFFERENT)
+    file(REMOVE "${Notices}.new")
     set(${OutVariable} "${Notices}" PARENT_SCOPE)
 endfunction()
 
-# Copies ThirdPartyNotices.txt next to Target's executable after each build
+# Puts ThirdPartyNotices.txt next to Target's executable. Every program shares one output
+# folder, so one ThirdPartyNotices target copies the file there once, and each program
+# waits for it; programs linked side by side never copy over each other
 function(_engine_ship_notices Target)
-    _engine_third_party_notices(Notices)
-    add_custom_command(TARGET ${Target} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${Notices}" "$<TARGET_FILE_DIR:${Target}>/ThirdPartyNotices.txt"
-        VERBATIM)
+    if(NOT TARGET ThirdPartyNotices)
+        _engine_third_party_notices(Notices)
+        set(Shipped "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ThirdPartyNotices.txt")
+        add_custom_command(OUTPUT "${Shipped}"
+            COMMAND ${CMAKE_COMMAND} -E copy "${Notices}" "${Shipped}"
+            DEPENDS "${Notices}"
+            VERBATIM)
+        add_custom_target(ThirdPartyNotices DEPENDS "${Shipped}")
+    endif()
+    add_dependencies(${Target} ThirdPartyNotices)
 endfunction()
 
 function(engine_program Name)
@@ -221,8 +235,7 @@ function(engine_program Name)
     _engine_ship_notices(${Name})
 
     if(Arg_SMOKE_TEST_ARGUMENTS)
-        add_test(NAME ${Name}.Smoke COMMAND ${Name} ${Arg_SMOKE_TEST_ARGUMENTS})
-        set_tests_properties(${Name}.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+        _engine_add_test(${Name}.Smoke COMMAND ${Name} ${Arg_SMOKE_TEST_ARGUMENTS} ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
     endif()
 endfunction()
 
@@ -253,12 +266,10 @@ function(engine_project Name)
     _engine_ship_notices(${Name}Game)
 
     # Smoke test: start the game with an invisible window and quit after a few frames
-    add_test(NAME ${Name}Game.Smoke COMMAND ${Name}Game -ExitAfterFrames=10)
-    set_tests_properties(${Name}Game.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+    _engine_add_test(${Name}Game.Smoke COMMAND ${Name}Game -ExitAfterFrames=10 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
     # Benchmark smoke test: a short benchmark that writes its report into the build folder
-    add_test(NAME ${Name}Game.Benchmark COMMAND ${Name}Game -Benchmark=1 "-BenchmarkReport=${CMAKE_CURRENT_BINARY_DIR}/Benchmark.toml")
-    set_tests_properties(${Name}Game.Benchmark PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+    _engine_add_test(${Name}Game.Benchmark COMMAND ${Name}Game -Benchmark=1 "-BenchmarkReport=${CMAKE_CURRENT_BINARY_DIR}/Benchmark.toml" ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
     # Golden-image tests: each Tests/Golden/<Test>.toml draws a scene offscreen and compares the
     # frame with <Test>.png beside it; the frame and the difference go into the build folder
@@ -271,8 +282,7 @@ function(engine_project Name)
         if(CMAKE_BUILD_TYPE STREQUAL "Shipping" AND GoldenText MATCHES "(^|\n)Exec[ \t]*=")
             continue()
         endif()
-        add_test(NAME ${Name}Game.Golden.${GoldenName} COMMAND ${Name}Game "-Golden=${GoldenTest}" "-GoldenOutput=${CMAKE_CURRENT_BINARY_DIR}/Golden")
-        set_tests_properties(${Name}Game.Golden.${GoldenName} PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen")
+        _engine_add_test(${Name}Game.Golden.${GoldenName} COMMAND ${Name}Game "-Golden=${GoldenTest}" "-GoldenOutput=${CMAKE_CURRENT_BINARY_DIR}/Golden" ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen")
     endforeach()
 
     # The editor: the same gameplay modules with the editor program, as <Name>Editor. A
@@ -285,8 +295,7 @@ function(engine_project Name)
         _engine_resolve_dependencies(EditorTargets ${Name}Editor EditorProgram ${Arg_MODULES} ${Arg_ENGINE})
         target_link_libraries(${Name}Editor PRIVATE EngineSettings ${EditorTargets})
         _engine_ship_notices(${Name}Editor)
-        add_test(NAME ${Name}Editor.Smoke COMMAND ${Name}Editor -ExitAfterFrames=10)
-        set_tests_properties(${Name}Editor.Smoke PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+        _engine_add_test(${Name}Editor.Smoke COMMAND ${Name}Editor -ExitAfterFrames=10 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
         # The command-line tool: the editor's commands without a window, as <Name>CLI
         set(CliMainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}CliMain.cpp")
@@ -295,6 +304,6 @@ function(engine_project Name)
         _engine_resolve_dependencies(CliTargets ${Name}CLI CliProgram ${Arg_MODULES} ${Arg_ENGINE})
         target_link_libraries(${Name}CLI PRIVATE EngineSettings ${CliTargets})
         _engine_ship_notices(${Name}CLI)
-        add_test(NAME ${Name}CLI.Smoke COMMAND ${Name}CLI help entity.list)
+        _engine_add_test(${Name}CLI.Smoke COMMAND ${Name}CLI help entity.list)
     endif()
 endfunction()

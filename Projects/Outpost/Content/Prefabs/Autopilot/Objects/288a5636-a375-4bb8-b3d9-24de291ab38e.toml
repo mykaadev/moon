@@ -1,8 +1,0 @@
-[Object]
-Id = "288a5636-a375-4bb8-b3d9-24de291ab38e"
-Name = "Waypoint 08"
-Format = 1
-Parent = "afb3ea32-96f1-427d-89ed-f94ece32933b"
-
-[Components.Transform]
-Local.Location = [0.0, 1050.0, 0.0]

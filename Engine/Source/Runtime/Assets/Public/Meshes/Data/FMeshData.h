@@ -1,0 +1,45 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Meshes/MeshesTypes.h"
+
+// A 3D model as the CPU holds it: its triangles in the mesh's space, its materials, its tree of
+// named nodes, the shapes it gives for collision, and a tree of boxes for finding triangles
+struct FMeshData final
+{
+    /** The corners of every drawn triangle, at every level of detail, in centimeters; the full mesh's corners first */
+    TArray<FMeshVertex> Vertices{};
+
+    /** Three per triangle, each naming a corner */
+    TArray<uint32> Indices{};
+
+    /** One per corner, or none when no material has a normal map */
+    TArray<FMeshTangent> Tangents{};
+
+    /** The runs of triangles: one per level of detail and material, in order of level, so the full mesh's come first */
+    TArray<FMeshSection> Sections{};
+
+    /** The materials */
+    TArray<FMeshMaterial> Materials{};
+
+    /** The nodes, each after its parent */
+    TArray<FMeshNode> Nodes{};
+
+    /** The shapes the art gives for collision */
+    TArray<FMeshCollision> Collision{};
+
+    /** The lowest corner of the box around the full mesh */
+    FVector BoundsMin{};
+
+    /** The highest corner of the box around the full mesh */
+    FVector BoundsMax{};
+
+    /** The tree of boxes around the triangles of the full mesh, its root first */
+    TArray<FMeshBvhNode> BvhNodes{};
+
+    /** The triangles that the tree's leaves hold, by their place among the triangles */
+    TArray<int32> BvhTriangles{};
+
+    /** What reading it left out or could not do well, as sentences, each once */
+    TArray<FString> Warnings{};
+};

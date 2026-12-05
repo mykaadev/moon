@@ -71,6 +71,7 @@ show colliders
 | `stat fps`, `stat unit`, `stat none` | the frame-time overlay |
 | `show <category>` | turns a debug drawing on or off, such as `colliders` |
 | `slomo <scale>` | sets `p.TimeScale` |
+| `exposure auto`, `exposure <EV>` | makes the view camera's exposure automatic, or fixes it at an exposure value from -10 to 25 (cheat) |
 | `camera [name]` | views the world through the camera with that name; alone, lists the cameras (cheat) |
 | `trace.save`, `trace.open`, `trace.export`, `trace.live` | [Insights](Profiling.md) |
 
@@ -93,6 +94,7 @@ Application.GetConsole().RegisterCommand({
 | Setting | Default | Does |
 | --- | --- | --- |
 | `r.VSync` | true | waits for the display between frames |
+| `r.ShadowCache` | true | keeps the farthest shadow cascade over frames, drawing again only where its casters changed |
 | `p.FixedStepRate` | 60 | fixed steps per second (read-only) |
 | `p.MaxStepsPerFrame` | 5 | the most fixed steps one frame runs to catch up |
 | `p.TimeScale` | 1 | game speed; 0 pauses (cheat) |

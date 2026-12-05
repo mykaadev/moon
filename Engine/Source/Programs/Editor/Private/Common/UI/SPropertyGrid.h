@@ -27,6 +27,9 @@ private:
     /** Draws a value's field, Width pixels wide; true when it changed */
     [[nodiscard]] static bool DrawValue(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const FPropertyEditFunction& OnBeforeEdit);
 
+    /** Draws the right-click menu of an element row, MenuId, while it is open: remove the element, or move it up or down; true when the list changed */
+    static bool DrawElementMenu(FStringView MenuId, const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
+
     /** Draws Count numbers side by side, each with its axis's color; true when one changed */
     [[nodiscard]] static bool DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit, const FPropertyInfo& Property, float Width);
 

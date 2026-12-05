@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Images/Data/FGrayImage.h"
+#include "Meshes/Data/FMeshData.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/Physics3DTypes.h"
 #include "World/MWorld.h"
@@ -13,10 +15,11 @@
 // world positions in double precision, so bodies stay exact far from the origin; ShiftOrigin
 // moves the engine's origin under them
 //
-//     World.AddSubsystem<MPhysics3D>(ETickGroup::Physics, &Jobs, &Assets); // the application does this
+//     MPhysics3D::RegisterComponents(Types);                  // the application does these
+//     MPhysics3D::RegisterSubsystem(Types, &Jobs, &Loader, &Debug);
 //
 //     // In a behavior
-//     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();
+//     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();    // null until the first body or collider
 //     if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f, GetEntity()))
 //     {
 //         ... Hit->Entity, Hit->Point ...
@@ -27,13 +30,16 @@ public: // Functions
     /** Registers the physics' components and scene settings with Types */
     static void RegisterComponents(class MComponentRegistry& Types);
 
+    /** Registers the subsystem with Types, which worlds and the editor's worlds make with their first Body 3D or Collider 3D, shaping the colliders from the meshes and images of Loader; with Debug, also its debug drawing. Jobs, when set, splits each world's physics over threads */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class MAssetLoader* InLoader, class MDebugDraw* InDebug);
+
     /**
      * A physics world with no bodies yet. With Jobs, Box3D splits its work over the job
-     * system's threads; the results do not depend on how many there are. Assets reads the
+     * system's threads; the results do not depend on how many there are. Loader reads the
      * meshes of convex hulls and the images of height fields; without it, those colliders
      * have no shape
      */
-    explicit MPhysics3D(class MJobSystem* InJobs = nullptr, class IPhysics3DAssets* InAssets = nullptr);
+    explicit MPhysics3D(class MJobSystem* InJobs = nullptr, class MAssetLoader* InLoader = nullptr);
 
     /** Destroys the bodies, the physics world, and the shapes made from assets */
     ~MPhysics3D() override;
@@ -43,6 +49,9 @@ public: // Functions
 
     /** Takes what gameplay changed, steps the bodies, writes where they ended up, then fires the touch events */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
+
+    /** In an editor's world: makes, changes and removes bodies so they follow the scene's entities, without a step, so rays meet what the scene holds */
+    void OnEditUpdate(MWorld& World, float DeltaTime) override;
 
     /** The pairs that began to touch in the last step: two bodies, or a sensor and a body that went into it */
     [[nodiscard]] TArrayView<const FContact3D> GetContacts() const { return Contacts; }
@@ -143,11 +152,21 @@ private: // Types
         float TimeLeft = 0.0f;
     };
 
+    /** The convex hull made from a mesh asset */
+    struct FAssetHull
+    {
+        /** The copy of the mesh it was made from, held so it stays loaded */
+        TSharedPtr<const FMeshData> Mesh;
+
+        /** The hull, in meters; null when the mesh makes none. Owned */
+        struct b3HullData* Shape = nullptr;
+    };
+
 private:
     /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed */
     void TakeFromEntities(MWorld& World);
 
-    /** Takes the body of Entity this step: makes or remakes it when needed, and passes on what gameplay changed */
+    /** Takes the body of Entity this step: makes or remakes it when needed, and passes on what gameplay changed. Skips an inactive entity, and a generated one in an editor's world */
     void TakeEntity(MEntity Entity);
 
     /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */
@@ -186,10 +205,10 @@ private:
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);
 
-    /** The heights of the image Id, loaded once for Entity's collider; null when it cannot be read */
-    [[nodiscard]] const FHeightMap3D* FindHeightMap(FAssetId Id, MEntity Entity);
+    /** The heights of the image Id for Entity's collider, held so they stay loaded; null when it cannot be read */
+    [[nodiscard]] const FGrayImage* FindHeightMap(FAssetId Id, MEntity Entity);
 
-    /** The convex hull around the points of the mesh Id, in meters, made once for Entity's collider; null when it cannot be made */
+    /** The convex hull around the points of the mesh Id, in meters, for Entity's collider, made again when the loader has a new copy of the mesh; null when it cannot be made */
     [[nodiscard]] const struct b3HullData* FindHull(FAssetId Id, MEntity Entity);
 
     /** Logs that the asset Id cannot be used for Entity's collider, and Why, a full sentence; once for each asset */
@@ -212,7 +231,7 @@ private: // Variables
     TArray<TUniquePtr<struct FJobHandle>> Tasks;
 
     /** Reads the meshes and images of colliders, or null; the application owns it */
-    class IPhysics3DAssets* Assets = nullptr;
+    class MAssetLoader* Loader = nullptr;
 
     /** The physics world, as a stored id */
     uint32 WorldId = 0;
@@ -244,12 +263,12 @@ private: // Variables
     /** Where the engine's origin is in the physics world, in meters along X, Y and Z */
     double Origin[3] = {0.0, 0.0, 0.0};
 
-    /** The heights of the images that height fields use, by asset */
-    TMap<FAssetId, FHeightMap3D> HeightMaps;
+    /** The heights of the images that height fields use, by asset, held so they stay loaded */
+    TMap<FAssetId, TSharedPtr<const FGrayImage>> HeightMaps;
 
-    /** The convex hulls of the meshes that colliders use, by asset; owned */
-    TMap<FAssetId, struct b3HullData*> Hulls;
+    /** The convex hulls of the meshes that colliders use, by asset */
+    TMap<FAssetId, FAssetHull> Hulls;
 
-    /** The assets that could not be used, each reported once */
+    /** The assets that could not be used, each reported once until a new copy of it arrives */
     TArray<FAssetId> FailedAssets;
 };

@@ -1,0 +1,541 @@
+#include "ViewportPanel/Library/FViewportEdits.h"
+
+#include "Commands/Library/FWorldCommands.h"
+#include "Commands/MCommandArguments.h"
+#include "Common/Library/FAssetPlacement.h"
+#include "Components/Data/Components.h"
+#include "MEditor.h"
+#include "Transactions/MTransactions.h"
+#include "ViewportPanel/Library/FViewportGizmo.h"
+#include "ViewportPanel/Library/FViewportNavigation.h"
+#include "ViewportPanel/Library/FViewportScene.h"
+
+// How far inside the box's edges the corner lines of Snap to Floor start, as a share of its size
+static constexpr float FloorInset = 0.1f;
+
+// How many frames the view stands still after the mouse moved it before the piloted camera is written, so the notches of one turn of the wheel make one undo step
+static constexpr int32 PilotQuietFrames = 15;
+
+bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FViewportInput& Input)
+{
+    // The gizmo works on the selection in the edit world, or the play world while paused or ejected; not while the view flies or orbits
+    const MEntity Entity = Editor.GetSelection();
+    FTransformComponent* const Transform = Entity.IsValid() ? Entity.FindToEdit<FTransformComponent>() : nullptr;
+    const bool bUsable = Transform != nullptr && Data.Tool != EViewportTool::Select && (!Editor.IsPlaying() || Editor.IsPaused() || Editor.IsEjected()) && !Data.bFlying && !Data.bOrbiting;
+    FGizmoDrag& Drag = Data.Drag;
+    if (!bUsable)
+    {
+        // A drag cut short, by Play or a lost selection, still closes its undo step
+        if (Drag.bTransaction)
+        {
+            const TArray<MEntity> Dragged = GetDraggedEntities(Drag);
+            EndEdit(Editor, Dragged);
+        }
+        Drag = {};
+        Data.Hovered = EGizmoPart::None;
+        return false;
+    }
+    const FCameraView Camera = Data.View.GetCameraView();
+    const FVector2 Mouse = Input.Mouse * Data.Density;
+
+    // The handle under the mouse lights up, and a press on it starts a drag; Alt and a press orbit in perspective
+    if (Drag.Part == EGizmoPart::None)
+    {
+        const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, Data.PictureSize, Transform->World, Data.Space, Data.Tool, FViewportGizmo::HandleLength * Data.Density);
+        const TArray<FGizmoShape> Shapes = FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.PictureSize, Data.Density, EGizmoPart::None);
+        const bool bOrbitClick = Input.bAlt && !Data.View.GetPose().IsOrthographic();
+        const bool bOverPicture = Mouse.X >= 0.0f && Mouse.Y >= 0.0f && Mouse.X <= Data.PictureSize.X && Mouse.Y <= Data.PictureSize.Y;
+        Data.Hovered = bOrbitClick || !bOverPicture || Input.bDraggingRight || Input.bDraggingMiddle ? EGizmoPart::None : FViewportGizmo::HitTest(Shapes, Input.Mouse, FViewportGizmo::HandleReach);
+        if (Input.bClicked && Data.Hovered != EGizmoPart::None)
+        {
+            Drag = {.Part = Data.Hovered, .Entities = {{Entity, Transform->World}}, .Start = Mouse, .StartLocal = Transform->Local, .Frame = Frame};
+
+            // A move carries the other selected entities along; one whose parent is selected too moves with its parent
+            if (Data.Tool == EViewportTool::Move)
+            {
+                for (const MEntity Other : GetSelectionRoots(Editor))
+                {
+                    if (Other != Entity)
+                    {
+                        Drag.Entities.Add({Other, Other.Get<FTransformComponent>().World});
+                    }
+                }
+            }
+        }
+    }
+    if (Drag.Part == EGizmoPart::None)
+    {
+        return false;
+    }
+
+    // The drag ends when the button comes up
+    if (!Input.bDraggingLeft || Drag.Entities[0].Entity != Entity)
+    {
+        if (Drag.bTransaction)
+        {
+            const TArray<MEntity> Dragged = GetDraggedEntities(Drag);
+            EndEdit(Editor, Dragged);
+        }
+        Drag = {};
+        Data.Hovered = EGizmoPart::None;
+        return true;
+    }
+
+    // The first move opens the undo step, while the transform is still as it was
+    const FVector2 Moved = Mouse - Drag.Start;
+    if (!Drag.bTransaction && Moved.Length() < Data.Density)
+    {
+        return true;
+    }
+    if (!Drag.bTransaction && !Editor.IsPlaying())
+    {
+        static constexpr FStringView Titles[] = {"Select", "Move", "Rotate", "Scale"};
+        const FString What = Drag.Entities.Num() == 1 ? FString(Entity.GetName()) : FString::Format("{} entities", Drag.Entities.Num());
+        const TArray<MEntity> Dragged = GetDraggedEntities(Drag);
+        BeginEdit(Editor, FString::Format("{} {}", Titles[static_cast<int32>(Data.Tool)], What), Dragged);
+        Drag.bTransaction = true;
+    }
+
+    // The new world transform, from the drag along the handle as it was when the drag started, snapped
+    const FGizmoFrame& Frame = Drag.Frame;
+    const FTransform& StartWorld = Drag.Entities[0].StartWorld;
+    const FVector Start = StartWorld.Location;
+    const int32 AxisIndex = FViewportGizmo::GetAxisIndex(Drag.Part);
+    FTransform World = StartWorld;
+    if (Data.Tool == EViewportTool::Move)
+    {
+        FVector Offset = FVector::Zero();
+        FVector Across = FVector::Zero();
+        if (FViewportGizmo::IsAxis(Drag.Part))
+        {
+            const FVector& Axis = Frame.Axes[AxisIndex];
+            Offset = Axis * (FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Mouse) - FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Drag.Start));
+        }
+        else
+        {
+            // A square moves across its plane; the middle across the plane that faces the eye
+            Across = FViewportGizmo::IsPlane(Drag.Part) ? Frame.Axes[AxisIndex] : Camera.Forward;
+            const TOptional<FVector> From = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Drag.Start);
+            const TOptional<FVector> To = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Mouse);
+            if (From.IsSet() && To.IsSet())
+            {
+                Offset = To.GetValue() - From.GetValue();
+            }
+        }
+        World.Location = Start + Offset;
+
+        // Snapping: along the world's axes the place lands on the snap's grid; along the selection's own, the distance moved is a whole number of steps
+        if (Data.bSnapLocation)
+        {
+            if (Data.Space == EGizmoSpace::World)
+            {
+                for (int32 Index = 0; Index < 3; ++Index)
+                {
+                    const bool bMoves = FViewportGizmo::IsAxis(Drag.Part) ? Index == AxisIndex : FMath::Abs((&Across.X)[Index]) < 0.99f;
+                    if (bMoves)
+                    {
+                        (&World.Location.X)[Index] = FViewportGizmo::Snap((&World.Location.X)[Index], FViewportGizmo::SnapLocation);
+                    }
+                }
+            }
+            else
+            {
+                FVector Snapped = Start;
+                for (int32 Index = 0; Index < 3; ++Index)
+                {
+                    Snapped += Frame.Axes[Index] * FViewportGizmo::Snap(FVector::DotProduct(Offset, Frame.Axes[Index]), FViewportGizmo::SnapLocation);
+                }
+                World.Location = Snapped;
+            }
+        }
+    }
+    else if (Data.Tool == EViewportTool::Rotate && FViewportGizmo::IsRing(Drag.Part))
+    {
+        // The angle from the start, followed across the half turn, so several turns add up
+        const FVector& Axis = Frame.Axes[AxisIndex];
+        Drag.Degrees = FViewportGizmo::Unwrap(Drag.Degrees, FMath::RadiansToDegrees(FViewportGizmo::GetRingAngle(Camera, Data.PictureSize, Start, Axis, Drag.Start, Mouse)));
+        const float Degrees = Data.bSnapRotation ? FViewportGizmo::Snap(Drag.Degrees, FViewportGizmo::SnapRotationDegrees) : Drag.Degrees;
+        World.Rotation = (FQuat::FromAxisAngle(Axis, FMath::DegreesToRadians(Degrees)) * StartWorld.Rotation).GetNormalized();
+    }
+    else if (Data.Tool == EViewportTool::Scale)
+    {
+        // Scale follows the selection's own axes: a handle stretches one, a square the two along it, the middle all three
+        FVector Scale = Drag.StartLocal.Scale;
+        const float Length = FMath::Max(Frame.Length, 1.0e-3f);
+        if (Drag.Part == EGizmoPart::Center)
+        {
+            const float Factor = FMath::Max(1.0f - Moved.Y / (100.0f * Data.Density), 0.01f);
+            Scale = Drag.StartLocal.Scale * Factor;
+        }
+        else if (FViewportGizmo::IsAxis(Drag.Part))
+        {
+            const FVector& Axis = Frame.Axes[AxisIndex];
+            const float Stretch = FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Mouse) - FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Drag.Start);
+            (&Scale.X)[AxisIndex] = (&Drag.StartLocal.Scale.X)[AxisIndex] * FMath::Max(1.0f + Stretch / Length, 0.01f);
+        }
+        else if (FViewportGizmo::IsPlane(Drag.Part))
+        {
+            const FVector& Across = Frame.Axes[AxisIndex];
+            const FVector Diagonal = (Frame.Axes[(AxisIndex + 1) % 3] + Frame.Axes[(AxisIndex + 2) % 3]).GetSafeNormal();
+            const TOptional<FVector> From = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Drag.Start);
+            const TOptional<FVector> To = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Mouse);
+            if (From.IsSet() && To.IsSet())
+            {
+                const float Factor = FMath::Max(1.0f + FVector::DotProduct(To.GetValue() - From.GetValue(), Diagonal) / Length, 0.01f);
+                for (const int32 Index : {(AxisIndex + 1) % 3, (AxisIndex + 2) % 3})
+                {
+                    (&Scale.X)[Index] = (&Drag.StartLocal.Scale.X)[Index] * Factor;
+                }
+            }
+        }
+        if (Data.bSnapScale)
+        {
+            for (int32 Index = 0; Index < 3; ++Index)
+            {
+                (&Scale.X)[Index] = FMath::Max(FViewportGizmo::Snap((&Scale.X)[Index], FViewportGizmo::SnapScale), FViewportGizmo::SnapScale);
+            }
+        }
+        Transform->Local.Scale = Scale;
+        Transform->bTeleport = true;
+        Editor.GetShownWorld().RefreshTransforms();
+        return true;
+    }
+
+    // The live preview writes the transforms at once; the undo step closes when the button comes up.
+    // The others move by the same distance in the world, each under its own parent
+    SetWorldPlace(Entity, World.Location, World.Rotation);
+    const FVector Distance = World.Location - Start;
+    for (int32 Index = 1; Index < Drag.Entities.Num(); ++Index)
+    {
+        if (const FDraggedEntity& Other = Drag.Entities[Index]; Other.Entity.IsValid())
+        {
+            SetWorldPlace(Other.Entity, Other.StartWorld.Location + Distance);
+        }
+    }
+    Editor.GetShownWorld().RefreshTransforms();
+    return true;
+}
+
+TResult<FCommandResult> FViewportEdits::SnapToFloor(MEditor& Editor)
+{
+    // The selected entities whose parents are not selected too, each resting on what is under it, not on each other
+    const TArray<MEntity> Roots = GetSelectionRoots(Editor);
+    if (Roots.IsEmpty())
+    {
+        return MakeError("Select an entity with a transform first.");
+    }
+
+    // A mesh still loading would leave its bottom out of the box, so the snap waits for the selection's meshes
+    FVector Min;
+    FVector Max;
+    bool bLoading = false;
+    (void)FViewportScene::GetBounds(Editor, Roots, Min, Max, bLoading);
+    if (bLoading)
+    {
+        return MakeError("The selection's meshes are still loading; try again in a moment.");
+    }
+    BeginEdit(Editor, "Snap to Floor", Roots);
+    TArray<MEntity> Resting;
+    for (const MEntity Root : Roots)
+    {
+        // The box of its meshes, or its place alone while it has none
+        const FVector Location = Root.Get<FTransformComponent>().World.Location;
+        if (!FViewportScene::GetEntityBounds(Editor, Root, Min, Max, bLoading))
+        {
+            Min = Location;
+            Max = Location;
+        }
+        if (const TOptional<float> Floor = FindFloor(Editor, Min, Max, Roots))
+        {
+            SetWorldPlace(Root, {Location.X, Location.Y, Location.Z + Floor.GetValue() - Min.Z});
+            Resting.Add(Root);
+        }
+    }
+
+    // With nothing moved the undo step is empty, and so it is not kept
+    EndEdit(Editor, Resting);
+    if (Resting.IsEmpty())
+    {
+        return FCommandResult{.Message = "Nothing below the selection to rest on."};
+    }
+    const FString What = Resting.Num() == 1 ? FString::Format("'{}'", Resting[0].GetName()) : FString::Format("{} entities", Resting.Num());
+    return FCommandResult{.Message = FString::Format("Snapped {} to the floor.", What), .Entity = Resting[0]};
+}
+
+void FViewportEdits::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
+{
+    const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
+    const FTransformComponent* const Transform = Camera.IsValid() ? Camera.Find<FTransformComponent>() : nullptr;
+    if (Lens == nullptr || Transform == nullptr || Editor.IsPlaying())
+    {
+        return;
+    }
+    Data.Piloted = Camera.GetId();
+    Data.PilotPane = Data.CurrentPane;
+
+    // A perspective camera: the view looks from its eye, through the same lens
+    const FTransform& Placed = Transform->World;
+    if (Lens->Projection == ECameraProjection::Perspective)
+    {
+        Data.View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
+        Data.View.SetFieldOfView(Lens->FieldOfView);
+        Data.PilotPose = Data.View.GetPose();
+        return;
+    }
+
+    // A camera of the 2D plane looks down it: the view looks at the plane, with the camera's size on the picture's shorter side once the picture has a size
+    if (!Data.View.GetPose().IsOrthographic())
+    {
+        FViewportNavigation::SetPlaneView(Data, Editor);
+    }
+    FEditorViewPose Pose = Data.View.GetPose();
+    Pose.Target = Placed.Location;
+    const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y);
+    if (Shorter >= 1.0f)
+    {
+        Pose.PixelsPerCentimeter = Shorter / FMath::Max(Lens->ViewSize, 1.0f);
+    }
+    else
+    {
+        const FEntityId Id = Camera.GetId();
+        Data.WaitingLook = [&Data, &Editor, Id]()
+        {
+            if (Data.Piloted == Id)
+            {
+                Pilot(Data, Editor, Editor.GetShownWorld().FindById(Id));
+            }
+        };
+    }
+    Data.View.MoveTo(Pose);
+    Data.PilotPose = Data.View.GetPose();
+}
+
+void FViewportEdits::StopPiloting(FViewportData& Data)
+{
+    Data.Piloted = FEntityId();
+    MEditorViewCamera& PilotView = Data.PilotPane != Data.CurrentPane && Data.Panes.IsValidIndex(Data.PilotPane) ? Data.Panes[Data.PilotPane].View : Data.View;
+    PilotView.SetFieldOfView(MEditorViewCamera::DefaultFieldOfView);
+}
+
+void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bMouseMoving)
+{
+    if (!Data.Piloted.IsValid())
+    {
+        return;
+    }
+
+    // Only the pane that piloted moves the camera; a perspective camera is piloted in perspective, any other in a flat view; a view switched to the other kind lets the camera go
+    const MEntity Camera = Editor.IsPlaying() ? MEntity() : Editor.GetShownWorld().FindById(Data.Piloted);
+    const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
+    if (Lens == nullptr || !Camera.Has<FTransformComponent>() || Data.CurrentPane != Data.PilotPane || (Lens->Projection == ECameraProjection::Perspective) == Data.View.GetPose().IsOrthographic())
+    {
+        StopPiloting(Data);
+        return;
+    }
+    if (bMouseMoving || Data.WaitingLook.IsSet() || Data.View.IsMoving())
+    {
+        Data.PilotStillFrames = 0;
+        return;
+    }
+    if (Data.PilotStillFrames < PilotQuietFrames)
+    {
+        ++Data.PilotStillFrames;
+        return;
+    }
+
+    // A pose that shows what the camera already sees, such as after an orbit that only moved the target along the line of sight, writes nothing
+    if (IsSameShot(Data.View.GetPose(), Data.PilotPose))
+    {
+        Data.PilotPose = Data.View.GetPose();
+        return;
+    }
+    const MEntity Piloted[] = {Camera};
+    BeginEdit(Editor, FString::Format("Pilot {}", Camera.GetName()), Piloted);
+    WriteCamera(Data, Editor, Camera);
+    EndEdit(Editor, Piloted);
+    Data.PilotPose = Data.View.GetPose();
+}
+
+TResult<FCommandResult> FViewportEdits::CreateCameraFromView(FViewportData& Data, MEditor& Editor)
+{
+    if (Editor.IsPlaying())
+    {
+        return MakeError("Cameras are made from the view while editing: press Stop first.");
+    }
+
+    // One undo step: the entity, its camera, and its place and lens
+    BeginEdit(Editor, "Camera from View", {});
+    MCommandArguments Create = MCommandArguments().Set("name", "Camera");
+    if (const MEntity Root = FAssetPlacement::FindPrefabRoot(Editor); Root.IsValid())
+    {
+        Create.Set("parent", FWorldCommands::GetReference(Root));
+    }
+    const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", Create);
+    const MEntity Camera = Created.IsSet() ? Created->Entity : MEntity();
+    if (!Camera.IsValid() || !Editor.RunCommand("component.add", MCommandArguments().Set("entity", FWorldCommands::GetReference(Camera)).Set("component", "Camera")).IsSet())
+    {
+        // A bare entity made on the way is taken away again, which leaves the undo step empty
+        if (Camera.IsValid())
+        {
+            Editor.RunCommand("entity.delete", MCommandArguments().Set("entities", FWorldCommands::GetReference(Camera)));
+        }
+        Editor.GetTransactions().End();
+        return MakeError("The camera could not be made.");
+    }
+    WriteCamera(Data, Editor, Camera);
+    const MEntity Made[] = {Camera};
+    EndEdit(Editor, Made);
+    Editor.Select(Camera);
+    return FCommandResult{.Message = FString::Format("'{}' sees what the view sees.", Camera.GetName()), .Entity = Camera};
+}
+
+void FViewportEdits::BeginEdit(MEditor& Editor, FStringView Title, TArrayView<const MEntity> Entities)
+{
+    MTransactions& Transactions = Editor.GetTransactions();
+    Transactions.Begin(Title, EChangeSource::Editor);
+    for (const MEntity Entity : Entities)
+    {
+        Transactions.Modify(Entity);
+    }
+}
+
+void FViewportEdits::EndEdit(MEditor& Editor, TArrayView<const MEntity> Entities)
+{
+    MTransactions& Transactions = Editor.GetTransactions();
+    for (const MEntity Entity : Entities)
+    {
+        const FTransformComponent* const Transform = Entity.IsValid() ? Entity.Find<FTransformComponent>() : nullptr;
+        if (Transform == nullptr)
+        {
+            continue;
+        }
+        const FTransform& Local = Transform->Local;
+        const FString Reference = FWorldCommands::GetReference(Entity);
+        Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[{}, {}, {}]", Reference, Local.Location.X, Local.Location.Y, Local.Location.Z));
+        Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Rotation --value=[{}, {}, {}, {}]", Reference, Local.Rotation.X, Local.Rotation.Y, Local.Rotation.Z, Local.Rotation.W));
+        Transactions.AddCommand(FString::Format("property.set --entity={} --path=Transform.Local.Scale --value=[{}, {}, {}]", Reference, Local.Scale.X, Local.Scale.Y, Local.Scale.Z));
+    }
+    Editor.GetShownWorld().RefreshTransforms();
+
+    // An undo in the middle of an edit already closed it
+    if (Transactions.IsOpen())
+    {
+        Transactions.End();
+    }
+}
+
+void FViewportEdits::WriteCamera(const FViewportData& Data, MEditor& Editor, MEntity Camera)
+{
+    // Where the view ends up, with its lens
+    const FEditorViewPose& Final = Data.View.GetFinalPose();
+    FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
+    const FString Reference = FWorldCommands::GetReference(Camera);
+    MTransactions& Transactions = Editor.GetTransactions();
+    const ECameraProjection Projection = Final.IsOrthographic() ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
+    if (Lens.Projection != Projection)
+    {
+        Lens.Projection = Projection;
+        Transactions.AddCommand(FString::Format("property.set --entity={} --path=Camera.Projection --value={}", Reference, Final.IsOrthographic() ? "Orthographic" : "Perspective"));
+    }
+
+    // In perspective: at the eye, turned as the view is, without roll
+    if (!Final.IsOrthographic())
+    {
+        SetWorldPlace(Camera, Final.GetEye(), Final.GetRotation());
+        if (Lens.FieldOfView != Data.View.GetFieldOfView())
+        {
+            Lens.FieldOfView = Data.View.GetFieldOfView();
+            Transactions.AddCommand(FString::Format("property.set --entity={} --path=Camera.FieldOfView --value={}", Reference, Lens.FieldOfView));
+        }
+        return;
+    }
+
+    // Flat: at the point the view centers on, showing as much on the picture's shorter side
+    SetWorldPlace(Camera, Final.Target);
+    if (const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y); Shorter > 0.0f && Lens.ViewSize != Shorter / Final.PixelsPerCentimeter)
+    {
+        Lens.ViewSize = Shorter / Final.PixelsPerCentimeter;
+        Transactions.AddCommand(FString::Format("property.set --entity={} --path=Camera.ViewSize --value={}", Reference, Lens.ViewSize));
+    }
+}
+
+void FViewportEdits::SetWorldPlace(MEntity Entity, const FVector& Location, const TOptional<FQuat>& Rotation)
+{
+    FTransformComponent& Transform = Entity.Edit<FTransformComponent>();
+    const MEntity Parent = Entity.GetParent();
+    const FTransformComponent* const ParentTransform = Parent.IsValid() ? Parent.Find<FTransformComponent>() : nullptr;
+    const FTransform World{Location, Rotation.IsSet() ? Rotation.GetValue() : Transform.World.Rotation, Transform.World.Scale};
+    const FTransform Local = ParentTransform != nullptr ? World.GetRelativeTo(ParentTransform->World) : World;
+    Transform.Local.Location = Local.Location;
+    if (Rotation.IsSet())
+    {
+        Transform.Local.Rotation = Local.Rotation;
+    }
+    Transform.bTeleport = true;
+}
+
+TOptional<float> FViewportEdits::FindFloor(MEditor& Editor, const FVector& Min, const FVector& Max, TArrayView<const MEntity> Ignored)
+{
+    // The middle and four corners a little inside the edges, each straight down from a centimeter above the box
+    const FVector Inset = (Max - Min) * FloorInset;
+    const FVector Middle = (Min + Max) * 0.5f;
+    const FVector2 Points[] = {{Middle.X, Middle.Y}, {Min.X + Inset.X, Min.Y + Inset.Y}, {Max.X - Inset.X, Min.Y + Inset.Y}, {Max.X - Inset.X, Max.Y - Inset.Y}, {Min.X + Inset.X, Max.Y - Inset.Y}};
+    TOptional<float> Highest;
+    for (const FVector2 Point : Points)
+    {
+        const FViewRay Down{.Start = {Point.X, Point.Y, Max.Z + 1.0f}, .Direction = {0.0f, 0.0f, -1.0f}};
+        if (const TOptional<FMeshHit> Hit = FViewportScene::TraceMeshes(Editor, Down, Ignored); Hit.IsSet() && (!Highest.IsSet() || Hit->Location.Z > Highest.GetValue()))
+        {
+            Highest = Hit->Location.Z;
+        }
+    }
+    // The ground, when the box is not already below it by more than a centimeter
+    if (!Highest.IsSet() && Min.Z > -1.0f)
+    {
+        Highest = 0.0f;
+    }
+    return Highest;
+}
+
+bool FViewportEdits::IsSameShot(const FEditorViewPose& A, const FEditorViewPose& B)
+{
+    // A hundredth of a centimeter, and a ten-thousandth of the zoom or of a direction
+    static constexpr float Near = 0.01f;
+    if (A.View != B.View)
+    {
+        return false;
+    }
+    if (A.IsOrthographic())
+    {
+        return A.Target.Equals(B.Target, Near) && FMath::Abs(A.PixelsPerCentimeter - B.PixelsPerCentimeter) <= A.PixelsPerCentimeter * 1.0e-4f;
+    }
+    return A.GetEye().Equals(B.GetEye(), Near) && A.GetForward().Equals(B.GetForward(), 1.0e-4f);
+}
+
+TArray<MEntity> FViewportEdits::GetSelectionRoots(const MEditor& Editor)
+{
+    TArray<MEntity> Roots;
+    for (const MEntity Entity : Editor.GetSelectedEntities())
+    {
+        bool bParentSelected = false;
+        for (MEntity Parent = Entity.GetParent(); Parent.IsValid() && !bParentSelected; Parent = Parent.GetParent())
+        {
+            bParentSelected = Editor.IsSelected(Parent);
+        }
+        if (!bParentSelected && Entity.Has<FTransformComponent>())
+        {
+            Roots.Add(Entity);
+        }
+    }
+    return Roots;
+}
+
+TArray<MEntity> FViewportEdits::GetDraggedEntities(const FGizmoDrag& Drag)
+{
+    TArray<MEntity> Entities;
+    for (const FDraggedEntity& Dragged : Drag.Entities)
+    {
+        Entities.Add(Dragged.Entity);
+    }
+    return Entities;
+}

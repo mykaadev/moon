@@ -10,6 +10,8 @@ MStaticMesh::MStaticMesh(MVulkanDevice& InDevice)
 
 MStaticMesh::~MStaticMesh()
 {
-    Device->ReleaseLater(MoveTemp(Vertices));
-    Device->ReleaseLater(MoveTemp(Indices));
+    if (Range.IsValid())
+    {
+        Device->ReleaseLater(*Range);
+    }
 }

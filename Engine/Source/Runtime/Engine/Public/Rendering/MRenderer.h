@@ -21,17 +21,11 @@ public: // Functions
     MRenderer(const MRenderer&) = delete;
     MRenderer& operator=(const MRenderer&) = delete;
 
-    /** Loads a PNG image into a texture. Game code loads textures through the asset manager */
-    [[nodiscard]] TResult<TUniquePtr<class MTexture>> LoadTexture(FStringView FilePath);
-
-    /** A texture of Image, which may have been decoded on another thread. Name names it in error messages. Main thread only */
+    /** A texture of Image with all its sizes, which may have been decoded on another thread; an sRGB image is read in linear light. Name names it in error messages. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateTexture(const struct FImage& Image, FStringView Name);
 
-    /** Loads a glTF model into a mesh. Game code loads meshes through the asset manager */
-    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> LoadMesh(FStringView FilePath);
-
-    /** A mesh of Data, which may have been read on another thread. Name names it in error messages. Main thread only */
-    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, FStringView Name);
+    /** A mesh of Data, its materials reading Images by index; both may have been read on another thread. Name names it in error messages. Main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, FStringView Name);
 
     /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
     void StartScene(const struct FSceneView& View);
@@ -48,8 +42,14 @@ public: // Functions
     /** Where Point, in the world, shows in the current scene, in pixels from the top-left corner of what is drawn into; unset behind the eye or without a scene */
     [[nodiscard]] TOptional<FVector2> ProjectToScreen(const FVector& Point) const;
 
-    /** Draws a line between two points of the world over the scene, Thickness pixels wide; the part behind the eye is cut off */
-    void DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness = 1.0f);
+    /** A line between two points of the world in the 3D scene started last, Thickness pixels wide; with DepthTest Tested it hides behind the scene's surfaces */
+    void DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness = 1.0f, EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** A square of Size pixels at At in the 3D scene started last; with DepthTest Tested it hides behind the scene's surfaces */
+    void DrawPoint3D(const FVector& At, FColor Color, float Size = 6.0f, EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** Texture on a square Size centimeters across, centered on Center in the 3D scene started last and facing the eye, tinted by Tint; with DepthTest Tested it hides behind the scene's surfaces */
+    void DrawBillboard(const class MTexture& Texture, const FVector& Center, float Size, FColor Tint = FColor::White(), EDepthTest DepthTest = EDepthTest::Tested);
 
     /** Creates a texture that drawing can go into, Size pixels large, such as the picture of an editor's viewport */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateRenderTarget(FVector2 Size);
@@ -112,6 +112,9 @@ private:
     /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
     void SetVSync(bool bEnabled);
 
+    /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
+    void SetShadowCache(bool bEnabled);
+
     /** Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are then relative to its top-left corner */
     void SetViewport(FVector2 Position, FVector2 Size);
 
@@ -144,6 +147,9 @@ private:
 
     /** Draws a quad with the corners Corners, the texture points Coordinates and the texture Texture */
     void AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture);
+
+    /** Adds a shape of Kind to the scene started last, placed at From and To, with Texture, Color, Size and DepthTest; nothing without a scene */
+    void AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size, EDepthTest DepthTest);
 
     /** The batch that the next indices join */
     struct FDrawBatch& GetBatch();
@@ -189,6 +195,9 @@ private: // Variables
     /** True once the frame was sent to the GPU */
     bool bSubmitted = false;
 
+    /** True when the farthest shadow cascade may be kept over frames */
+    bool bShadowCache = true;
+
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();
 
@@ -197,9 +206,6 @@ private: // Variables
 
     /** Compiles changed shaders while the program runs; null in Shipping */
     TUniquePtr<class MShaderReloader> ShaderReloader;
-
-    /** The GPU draws of the last frame */
-    int32 DrawCalls = 0;
 
     /** The meshes drawn in the last frame */
     int32 MeshDraws = 0;

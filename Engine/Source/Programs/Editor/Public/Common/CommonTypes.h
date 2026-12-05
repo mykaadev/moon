@@ -135,6 +135,7 @@ enum class EPropertyRow : uint8
     Value,    // A property with its field
     ReadOnly, // A property that cannot change, behind a lock
     Mixed,    // A property whose value differs between the entities edited together
+    List,     // A list's name, its count and a button that adds an element; its elements follow, one level in
 };
 
 // One row of the property grid, as the library lays them out
@@ -166,6 +167,18 @@ struct FPropertyRowView final
 
     /** The reset arrow's tooltip */
     FString ResetTooltip{};
+
+    /** For an element of a list, its index in the list; IndexNone otherwise */
+    int32 ElementIndex = IndexNone;
+
+    /** For an element of a list, the list's description; null otherwise */
+    const FListInfo* List = nullptr;
+
+    /** For an element of a list, the list itself; null otherwise */
+    void* ListValue = nullptr;
+
+    /** For an element of a list, the list's path, such as "Meshes" */
+    FString ListPath{};
 };
 
 // The label of a picker field (an enum, an asset or an entity), and the menu it opens

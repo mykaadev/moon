@@ -11,7 +11,7 @@
 | Project-less editor, for engine content | each project has its own editor | a decision on where engine content lives |
 | Players rebinding controls | no menu for it yet | a user layer for `.input` files, and a menu |
 | More than one gamepad | no local multiplayer game | players, one gamepad each |
-| Mouse movement and wheel as action axes | Outpost's photo mode looks with the arrows and the right stick instead | — |
+| Mouse movement and wheel as action axes | the free camera looks with the arrows and the right stick instead | — |
 | Textures load twice at start | small cost | the asset manager keeps the checked textures |
 | Play in a new window | the application draws one window | several windows |
 | Source control status in the editor | the branch shows in the status bar | a git status reader |
@@ -23,6 +23,8 @@
 | A limit on playing sounds, the quietest dropped, and a benchmark with thousands of sounds | Moon Miner plays a few sounds at once | a game with many sound sources |
 | The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
+| Counts are grouped ("12,480") and given singular or plural words by hand, in about 35 places | one helper for all of them is an engine-wide pass | a Core helper that formats a count with its noun |
+| Three test folders keep their own copy of the temporary folder and the string printer for failed checks | test targets have no shared include folder | one test-support header that every test target can include |
 
 ## Shortcuts to evaluate
 
@@ -34,15 +36,15 @@
 | Component lists come from compiler type names, filtered by substrings | `MWorld::GetComponentNames` | mark internal components in the registry |
 | EnTT is in a public header | `World/MWorld.h` | keep the storage behind a private implementation |
 | Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData`, `FBox3D::ToUserData` | a map from body to entity |
-| Meshes and height maps of 3D colliders load on the game thread, in the step that first needs them | `MPhysics3D::FindHull`, `FindHeightMap`, `MPhysics3DAssets` | load them with the scene, on a loading worker |
-| Hull and height-field data is kept per physics world, by asset, and never freed while the world lives | `MPhysics3D::Hulls`, `HeightMaps` | shared, reference-counted collision assets |
+| Height maps, and meshes that nothing asked for before, are read on the game thread in the step whose collider first needs them | `MPhysics3D::FindHull`, `FindHeightMap` | the scene asks the asset loader for its assets as it loads |
+| Hulls and height fields made from assets are kept per physics world, by asset, and freed only with the world; the asset data under them is shared | `MPhysics3D::Hulls`, `HeightMaps` | hulls shared between worlds, freed with the scene |
+| A body keeps its hull or height field when the mesh or image under it changes; only colliders made after get the new shape | `MPhysics3D::FindHull`, `FindHeightMap` | bodies made again when the loader's copy of their asset is a new one |
 | The editor's view draws convex hulls and height fields only where the physics runs; in the edit world a height field is a box and a hull draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
 | Scale changes only convex hulls; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
-| Details shows every Collider 3D field for every shape | `FCollider3DComponent` | edit conditions in reflection |
 | A height field on a moving body stays static, with a warning | `FBox3D::GetType` | none planned: terrain is static |
 | A body is made again when any of its settings change, losing its sleep state | `MPhysics3D::TakeEntity` | change damping, gravity scale and shape materials in place |
-| 3D debug lines need a 3D scene; a frame without meshes starts one for them | `MWorldRenderer::DrawMeshes` | debug lines as a pass of their own |
-| The editor's overlay draws 3D debug lines with its 2D lines, without depth | `FViewportSteps::AddShape` | the editor's view drawn by the 3D renderer |
+| 3D debug shapes need a 3D scene; a frame without meshes starts one for them | `FRenderFrames::Build`, `MWorldRenderer::DrawMeshes` | debug shapes as a pass of their own |
+| The editor's overlay draws 3D debug lines and points with its 2D lines, without depth, beside the renderer's depth-tested ones that games use | `FViewport::AddShape` | the editor's debug shapes drawn by the renderer (R.26) |
 | Contact points are the first point of the first manifold | `MPhysics3D::ReadEvents` | all points, or their average |
 | Box3D is fetched as a whole release, not as the files the engine uses | `ThirdParty.cmake` | none planned: it is built from many files |
 | A second behavior of one type is known by its place (`Spinner-2`) | `MComponentRegistry::GetParts`, scene files | a lasting id per behavior, saved with it |
@@ -61,32 +63,42 @@
 | A prefab tab with unsaved changes keeps old values when its files change | `MEditor::FollowContentChanges` | merge the outside change, or offer to reopen |
 | Outside Linux, the file watcher lists every content file each second | `MFileWatcher::CompareStamps` | `ReadDirectoryChangesW`, or the scan on a worker |
 | Rebuild and Restart links over the running editor | `MEditor::Restart` | on Windows, rename the running program before linking |
-| Piloting writes two commands per move | `FViewport::UpdatePilot` | one transaction per pilot move |
 | Insights' live link goes through files | `FInsightsLink` | a socket stream of new frames |
 | Insights has no Assets or Memory channels | `FInsights::GetChannels` | asset-load zones, a memory tracker |
 | Each texture upload waits for the GPU | `MVulkanDevice::UploadPixels` | gather uploads and send them with the frame |
-| Every pass waits for everything before it | `MVulkanDevice::TransitionImage` | barriers with the exact stages and accesses |
+| The copy of the frame into the window's image waits for everything before it | `MVulkanDevice::TransitionImage` | the window's images tracked like the others |
+| An image's first use in a frame waits for all of its last use in an earlier frame, as the last use is kept per image, not per frame slot | `FVulkanBarriers::Use` | none planned: the cost is one barrier per kept image per frame |
 | The Vulkan renderer was never run under the validation layer | this machine has no layer installed | install `vulkan-validation-layers`, run Moon Miner and the editor with `-Validation` |
 | The Vulkan renderer is not built or run on Windows yet | `MVulkanDevice::GetTraceOffset`, the Slang download | build and run it with MinGW on Windows |
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
-| A reloaded shader is matched to its pipeline by name in code | `MRenderer::BeginFrame` | pipelines that know their shader, in one list |
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
-| Mesh images have no mipmaps, so far textures shimmer; sRGB is decoded after filtering | `MRenderer::CreateMesh`, `Mesh.slang` | mipmaps made on upload, sRGB image formats |
-| Meshes read no normal maps, occlusion or other image slots | `FGltfFile` | the full glTF material |
-| glTF images must be PNG | `FGltfFile::AddMaterials` | JPEG and KTX2 |
-| Normals turn with the node's matrix, not its inverse transpose, so uneven scale bends them | `FGltfFile::AddPrimitive`, `Mesh.slang` | the inverse transpose |
+| Meshes draw no normal maps, occlusion or other image slots; tangents are imported but not uploaded | `MRenderer::CreateMesh`, `Mesh.slang` | the full glTF material |
+| Textures upload as 8-bit RGBA, without block compression; model images are PNG or JPEG, not KTX2 | `MRenderer::CreateTexture`, `FGltfFile::LoadImages` | BC7 and BC5 compressed on import, KTX2 read; a row of its own |
+| An entity's uneven scale bends its mesh's normals: the shader turns them with the instance's matrix | `Mesh.slang` | the inverse transpose per instance |
+| Simpler levels of detail are imported but not drawn | `MRenderer::CreateMesh` | a level picked by size on screen |
+| A model's collision nodes are imported but no collider uses them | `FMeshData::Collision` | a collider shape that takes a model's collision nodes |
+| A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
+| Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
+| Every base color image gets its smaller sizes on the CPU at each load | `FImages::MakeMips` | sizes made once on import, kept in a cache |
+| Smaller sizes average each 2x2 block (3 pixels on an odd side), which blurs a little more than a wider filter | `FImages::MakeMips` | a wider filter, once sizes are made on import |
+| Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
+| Every size of a texture loads with it; none streams in by distance | `MAssetManager::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
+| Images stored as text inside a .gltf file (`data:` addresses) are not read; they draw white, with a warning | `FGltfFile::ReadImage` | a base64 decoder |
+| A 16-bit color image is read at 8 bits; 16 bits are kept only for gray height maps on the CPU | `FImageFile::Load` | 16-bit textures on the GPU, with the terrain |
+| A model draws whole: its nodes are places to read, not parts that draw or move on their own | `FMeshData::Nodes`, `MRenderer::CreateMesh` | moving parts from glTF |
+| A node's place in the mesh is exact only while the nodes above it have even scale; import warns otherwise | `FMeshes::GetNodeTransform` | full matrices per node |
+| The CPU data of meshes is freed only when a scene loads | `MAssetLoader::ReleaseUnused` | a scene that holds the assets it uses |
 | Both sides of every triangle are drawn | `MVulkanScene::CreateGraphicsPipeline` | back faces culled, double-sided as a material flag |
 | Auto exposure puts the scene's average at 0.18, so an auto-exposed EV reads 0.79 stops below a light meter's; manual EV values follow the meter | `Exposure.slang` | a choice between the two calibrations, or a compensation default |
 | Front faces are taken as counterclockwise, which holds for imported glTF because its axis change mirrors and the view mirrors back; a mesh made another way with the other winding is lit from behind | `MVulkanScene::CreateGraphicsPipeline` | the winding stored with each mesh at import |
-| A mesh's GPU upload waits for the GPU on the main thread | `MRenderer::CreateMesh` | uploads on a transfer queue |
+| A mesh's GPU upload waits for the GPU on the main thread | `MVulkanDevice::AllocateMesh` | uploads on a transfer queue |
 | Only the brightest sun lights the scene; the sky light is the same from every direction | `FRenderFrames::Build`, `Mesh.slang` | several lights; image-based sky light (Atmosphere) |
 | Exposure is measured from 1024 points of the image | `Exposure.slang` | a histogram of the whole image |
 | AgX is built from its description with our own constants, not matched to other tools | `Tonemap.slang` | a check against reference images |
 | Placed meshes are sorted and written to the GPU again every frame | `MVulkanScene::WriteInstances` | instances that stay on the GPU, updated when they move |
 | Culling drops what is outside the view only, not what is hidden behind other meshes | `Cull.slang` | occlusion culling from the last frame's depth |
-| Shadow casters are culled per cascade on the GPU by the cascade's box, with the side toward the sun left open; a caster far toward the sun is drawn into every cascade it crosses | `MVulkanScene::Record`, `Cull.slang` | caster culling against the box swept toward the sun, and per-cascade draw lists that skip empty cascades |
-| Every cascade is drawn again every frame, even when nothing in it moved | `MVulkanScene::RecordShadows` | cache far cascades and redraw them every few frames or when the sun or a caster moves |
-| The shadow map is one 2x2 atlas of 32-bit depth, made per view | `MVulkanScene::ReserveShadowMap` | a layered image or 16-bit depth, shared by views of the same scene |
+| Shadow casters are culled per cascade on the GPU by the cascade's box, with the side toward the sun left open; a caster far toward the sun is drawn into every cascade it crosses | `MVulkanScene::Record`, `Cull.slang` | culling against each cascade's slice of the view swept toward the sun, and draw lists that skip empty cascades (R.37) |
+| The shadow map is one 2x2 atlas of 32-bit depth that every view draws into in turn; each perspective view keeps one more map of its own for its far cascade | `MVulkanScene::ReserveShadowMap`, `FViewState::CachedMap` | 16-bit depth; one kept map per scene instead of per view, once views share a scene |
 | Casters in front of a cascade's near plane are flattened onto it in the vertex shader, which can stretch a large triangle that crosses it | `Shadow.slang` | depth clamp (a device feature), or a near plane fitted to the casters |
 | Shadow filtering is a fixed 3x3 of hardware comparisons; soft shadows do not widen with distance from the caster | `Mesh.slang` | a Poisson or PCSS filter, with a blue-noise rotation |
 | Cascade blending samples two cascades in the blend band, with no dithering | `Mesh.slang` | a dithered pick of one cascade |
@@ -98,41 +110,89 @@
 | The first bloom step damps bright pixels by their brightness (a "Karis average"), which also darkens a small bright lamp's glow a little | `Bloom.slang` | measure against a reference and keep it only on the first level |
 | Bloom images are separate images per level, made per view | `MVulkanScene::ReserveBloom` | one image with mips, shared memory between views |
 | Golden images are compared on the GPU and driver of the machine that stored them; another GPU may differ by more than the tolerance | `Tests/Golden`, `FGoldenImages::Compare` | references per GPU vendor, or a perceptual comparison |
-| A captured frame waits only for meshes and textures, up to 600 frames, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
+| A captured frame waits only for meshes and textures, up to 60 seconds, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
 | The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
-| Each kind of mesh is its own indirect draw, binding its own buffers | `MVulkanScene::Record` | meshes in shared buffers, one draw call for all |
+| The kept far cascade draws one rectangle around every changed region, so two small changes far apart redraw the space between them | `FShadowCascades::GetRegionArea` | a scissored draw per group of changed regions |
+| A caster that moves under the kept far cascade redraws its regions every frame; the camera stepping into the next cell or the origin moving redraws the whole map | `MVulkanScene::Record` | still casters kept apart from moving ones (R.34), and a kept map scrolled by a copy |
+| Every shadow caster's hash is made and summed into its regions on the CPU every frame, about 0.4 ms for 21,000 meshes | `MRenderer::DrawMesh`, `MVulkanScene::WriteInstances` | instances that stay on the GPU and are marked when they move (R.21) |
+| A sun that turns in steps more often than once a second is not rounded, and its far cascade is drawn every frame | `MVulkanScene::Record` | none planned: a day-night cycle that fast needs no kept map |
+| Scratch images (light, depth, bloom) are shared only by views of the same size | `MVulkanScene::FindImages` | short-lived images sharing memory in a render graph (R.35) |
+| An editor pane that is resized starts its exposure again from a sunny day's | `MVulkanScene::FindView` | view keys that do not change with the pane's target |
+| Mesh pages never shrink or merge; freed ranges are reused only by meshes that fit them | `MVulkanDevice::AllocateMesh` | moving meshes between pages when a page empties |
+| Each mesh's positions are kept twice on the GPU: in its whole vertices and alone, for shadows | `MVulkanDevice::AllocateMesh` | vertices split into a position stream and the rest |
+| The instance layout is written by hand in each shader that reads it | `Cull.slang`, `Mesh.slang`, `Shadow.slang` | one shared Slang module |
+| 3D lines, points and billboards draw in display colors under the sprites, over the tonemapped picture, with a fixed pull toward the eye against the depth | `Shapes.slang`, `MVulkanScene` | lit shapes drawn in the scene pass |
+| Billboards are sized only in centimeters | `MRenderer::DrawBillboard` | an option for a size in pixels, for editor icons |
+| A tested shape is hidden behind surfaces, not shown dimmed through them | `EDepthTest` | a Dimmed mode drawn twice, faint where hidden |
+| The editor's panes count a second sun but do not warn about it | `FViewportScene::MakeSceneView` | a warning once, as games give |
+| The shared shadow atlas only grows: one view that once asks for 4096 texels keeps an 8192 by 8192 atlas (256 MB) until the program ends | `MVulkanScene::ReserveShadowMap` | shrink it when no view has needed its size for a while |
+| A view whose kept far map cannot be made, for want of GPU memory, draws its far cascade every frame until the view is closed | `MVulkanScene::Record` | try again when memory is freed |
+| While the far cascade is kept, the sun is rounded to a tenth of a degree, and to straight up or down within half a degree of either | `FShadowCascades::GetSunDirection` | none planned: the error stays under half a degree |
+| No golden image tests 3D shapes: the Sandbox's reference scene has no 3D colliders to show | `Tests/Golden` | a golden scene with depth-tested and on-top lines over meshes |
 | Timed debug shapes stay where they were drawn when the origin moves | `MDebugDraw` | shapes that move with the origin |
 | The entity handle's templates are defined in the world's header: a file that uses them without it links in Debug and fails only in Shipping | `MEntity.h`, `MWorld.h` | the definitions reachable from the handle's own header |
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
-| Mesh picking and the wireframe read the glTF file again, images too, on the main thread, once per mesh | `FViewportScene::FindPickMesh` | the asset manager keeps the positions and indices it loaded |
-| Picking tests every mesh's box, one by one | `FViewportScene::PickMesh` | a bounding volume tree, shared with the GPU culling of 5.5 |
+| Picking tests every mesh's box, one by one | `FViewportScene::TraceMeshes` | a bounding volume tree, shared with the GPU culling of 5.5 |
 | The Lighting and Complexity view modes of the board are not built | `SViewportPanel::DrawToolBar` | debug outputs in the mesh shader |
 | Unlit is an even 1.2-nit sky shown at a fixed exposure, not a shader of its own | `FViewportScene::MakeSceneView` | an unlit debug output in the mesh shader |
 | Sprites always draw over meshes in the editor's view | `SViewportPanel::RenderPane` | sprites drawn in the 3D scene with depth |
 | Wireframe lines are 2D lines drawn without depth | `FViewportScene::GetWireframe` | a line pipeline in the 3D scene |
+| The viewport's world writers (Snap to Floor, the piloted camera, Camera from View, the shortcut hold lapsing) have no tests: the editor's tests are pure math and cannot make an editor or step its frames | `FViewportEdits`, `MEditor::HoldShortcuts` | an editor test harness that opens a world and steps frames headless |
 | A selected camera's frustum assumes a 16:9 picture | `FViewportScene::AddSelectionLines` | the game's aspect ratio in the project settings |
 | The badges are drawn with circles and lines; the icon font has no sun, cloud or camera | `SViewportPanel::DrawBadge` | the glyphs added to the icon font |
-| A rotate drag past half a turn flips the other way | `FViewport::UpdateGizmo` | the angle summed frame by frame |
-| Piloting a camera works in the flat views only | `FViewport::Pilot`, `FViewport::UpdatePilot` | piloting from the camera's eye in perspective |
-| Flying stops only when the active pane sees the right button come up | `FViewportSteps::Navigate` | the panel ends a flight whenever the mouse leaves it |
+| Snap to Floor sends five lines straight down from the top of the selection's box, rather than sweeping its shape | `FViewportEdits::FindFloor` | a sweep of the selection's shape against the meshes under it |
+| Snap to Floor starts its lines a centimeter above the selection's box, so a surface beside the box that reaches above its bottom (a table it sits half inside) wins over the floor below; a box more than a centimeter under the ground finds no ground | `FViewportEdits::FindFloor` | a sweep of the selection's shape, starting from where it stands |
+| The editor's mesh traces are timed in Insights but have no count and no view of their own | `FViewportScene::TraceMeshes` | a "mesh traces per frame" counter and view in the engine-wide view registry |
+| F and Snap to Floor wait while the selection has a mesh not loaded and any asset is still loading, since the asset manager cannot say whether one mesh is on its way or failed | `FViewportScene::GetEntityBounds` | a per-mesh loading state from the asset manager |
+| Tracing in the editor's view sees only static meshes with a glTF file: procedural and terrain surfaces are missed, and the first trace of a mesh waits on the main thread for the loader to read its data | `FViewportScene::TraceMeshes`, `FViewportScene::GetPickData` | the depth under the mouse read back for the orbit's point and the place point |
+| Piloting matches the camera's vertical field of view only, not its near clip or the game's frame and aspect | `FViewportEdits::Pilot` | the near clip in the editor's scene view, and the game's aspect from its settings for a letterbox |
+| A piloted camera loses its roll | `FViewportEdits::WriteCamera` | a view camera that can roll |
+| The cursor is not hidden or held in place while flying or orbiting, and the mouse's motion stops at the window's edge | `FViewportNavigation::Navigate` | relative mouse motion and a cursor lock in the engine's input, shared with the game's free camera |
+| A double-click in the Content Browser places the asset at the view's target on the ground plane, not on the surface there | `FContentBrowser`, `MEditor::GetViewCenter` | the place point under the middle of the view |
+| The viewport panel swaps the current pane's camera in and out of its data | `FViewport::SelectPane` | viewport functions that take the pane they work on |
+| The gizmo's drag writes transforms directly each frame, and brings every transform of the world up to date | `FViewportEdits::UpdateDrag` | change tracking in the world |
+| The viewport's overlay (badges, frames, the gizmo) is drawn as 2D lines by the UI | `FViewport::GetOverlay` | depth-tested lines and shapes in the renderer |
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |
-| Outpost's rock scatter lists its meshes in six fixed slots, because a property cannot be a list | `FRockScatterComponent` | `TArray` properties of structs, in the Details panel and in scene files |
-| Outpost's scattered rocks exist only while the game runs: the editor shows none, and moving a slider means a restart | `MRockScatter` | a scatter that runs in the edit world and again when a setting changes |
-| Outpost's scatter has no tests: a project's tests see only its `Public` headers | `MRockScatter`, `Source/Outpost/Tests` | project tests that can include `Private` headers, or the scatter's math in a library of its own |
 | Outpost's scattered rocks are one entity each, so 21,000 rocks cost 21,000 entities, and their transforms are gathered and written to the GPU every frame: 100,000 rocks run at about 20 frames a second | `MRockScatter` | a static instance list: one entity, many transforms, written to the GPU once |
 | The sky light lights the night side of the Earth as much as the regolith's bounce lights the base | `Mesh.slang` | a sky light that is limited to a region, or a per-mesh "no sky light" flag |
 | Outpost's scene was written by a script outside the repository, which turns a layout in meters into one object file each, because the editor has no 3D view to place things in | `Content/Scenes/Outpost` | the 3D editor view (5.8): placing, snapping to the ground, and saving from there |
-| Outpost finds its setup prefab by looking through every prefab for the Outpost Game component | `FOutpostSetup::FindSettings` | the project's `StartupData` naming it, once the game may edit `Outpost.project` |
 | A structure that needs several shapes gets one child entity for each: the hangar's two walls and back wall in the scene, its floor, apron and ramp in the Hangar Bay prefab | `Content/Scenes/Outpost`, `Prefabs/Hangar` | several shapes on one collider, or a mesh collider for static props |
 | Outpost's small rocks have no collision | `MRockScatter` | hulls for them, once many static hulls are measured |
 | Cargo that a bay holds at the start is told apart as stock by the bay's touches in the first physics step, so the hangar's own crate stack does not count | `MCargoDelivery::Deliver` | a per-instance override that takes Cargo off a placed prefab, or a sensor query of what overlaps it now |
-| Outpost's tests read collider shapes with a copy of the engine's asset reader, which is private to the Engine module | `Source/Outpost/Tests/OutpostTests.cpp` | a public `IPhysics3DAssets` that reads from an `MAssetRegistry` |
-| The HUD makes the 3D view again from the view camera, as the renderer keeps only its 2D view | `MOutpostGame::MakeView` | the renderer keeps the last frame's 3D `FCameraView` |
-| The compass strip and the bay marker are drawn in code | `SOutpostHud` | widget nodes placed at a world point, and lines in `SUIPainter` |
+| The compass strip is drawn in code | `SOutpostHud::DrawCompass` | a widget that scrolls a strip of ticks and labels with the heading |
 | Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |
 | The chase camera's cast leaves out only the rover's body, not its wheels | `MChaseCamera` | casts that leave out an entity and everything under it, or collision layers |
 | Sensors do not notice height fields: Box3D asserts when it tests a sensor against one | `MPhysics3D::MakeShape` | a Box3D release that tests sensors against height fields and meshes |
 | A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::FindHull` | hulls simplified to the limit, so detail goes where the shape needs it |
 | Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |
+| A game that places no free camera cannot fly one from the console | `MFreeCamera` | a tool camera that runs in real time, leaves the game's own camera alone, goes away when switched off, and is refused in benchmark and golden-image runs |
+| The free camera moves in game time: `slomo` slows it and a paused world stops it | `MFreeCamera::OnUpdate` | real time for cameras that tools fly |
+| The free camera moves once a frame, not in fixed steps, so where it ends up, and the origin shifts that follow it, depend on frame timing and a run does not repeat exactly | `MFreeCamera::OnUpdate` | fixed-step flight blended between steps, if replays or benchmarks ever fly it |
+| The free camera moves its own place: under a turned parent, lifting is not straight up, and children of the camera blend from their last place behind it | `MFreeCamera::OnUpdate` | flight in world space that teleports the camera's children too |
+| The free camera's flight, and its taking up a turn that other code gave the camera, have no automated test, as a test cannot hold a key down on `MInput` | `FreeCameraTests.cpp` | scripted key input for tests and automated runs |
+| A widget that follows a point is not kept inside the screen, so Moon Miner's arrow to the base stays code | `FWidgetLayout::Arrange`, `MMoonMinerGame::DrawBaseArrow` | an option that keeps a followed widget at the screen's edge and turns it toward its point |
+| A style file cannot name a color of the same file, so Outpost's bay marker repeats the cargo color as a literal | `FWidgetFile::ParseStyles`, `Outpost.style` | styles that take a named color, with an alpha of their own |
+| A widget follows one point, so many markers, such as one over each crate, need a node each | `FWidgetNode::Follow` | widgets repeated for each bound point of a list, with a count limit and a fade by distance |
+| The view commands `show`, `camera` and `slomo` are registered by the application, the `stat` and `exposure` commands by the developer console | `MApplication::InitializeSettings`, `FDeveloperConsole::Start` | the view commands gathered in the developer console |
+| Sprites and the HUD see an orthographic camera through the scene's plane, meshes through the camera's own turn | `FRenderFrames::GetPlaneView`, `MRenderer::StartScene` | one orthographic convention for sprites and meshes |
+| The editor's play pane rings the selection only when the game's camera is flat; through a perspective camera the selection shows no marker | `FViewport::GetPlaySelection` | a ring drawn around the selection's projected place |
+| Build files sit beside the sources: on an NTFS drive under Linux, touching one Outpost file and building the game takes about 1.2 s against 0.6 s on btrfs, with stalls of several seconds while other builds write | `Engine/Build.sh` | a build-root option that puts `Intermediate/` and `Binaries/` on another drive |
+| lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |
+| Debug shapes that a game adds in its `OnFixedUpdate` without a lifetime never show: the world's step that follows clears them before the frame is drawn, so Outpost's `show outpost.route` draws nothing | `MApplication::Run`, `MDebugDraw::OnFixedUpdate` | clear the shapes of the last step before the game's step, not inside the world's |
+| A change list cannot be stopped: it lives as long as its world, and every component change loops over all lists, so only subsystems start them, once | `MWorld::WatchChanges` | a way to stop a list, once something needs a short-lived one |
+| Physics 2D and 3D still compare every body each step: they do not read change lists yet | `MPhysics2D::TakeFromEntities`, `MPhysics3D::TakeFromEntities` | R.24 watches bodies, colliders and wheels, and R.21 the meshes |
+| The editor's 3D physics walks every authored collider each frame between edits | `MPhysics3D::OnEditUpdate` | physics on change lists (R.24) |
+| A rock scatter places all its rocks again at every frame of any drag that touches it: a slider, a gizmo drag of the scatter, its ground or a keep-out area (a keep-out area or ground places every scatter again) | `MRockScatter::OnEditUpdate` | placing again only when the drag ends, or a cheaper scatter (R.28) |
+| Behaviors do not run in an editor's world; only registered subsystems do | `MWorld::EditUpdate` | a behavior flag for the editor, when a tool needs one |
+| Units are text next to a number, with no conversion between cm, m and km | `FPropertyInfo::Units` | unit-aware fields |
+| An edit condition reads one sibling property | `FReflection::IsConditionMet` | conditions with and, or and numbers |
+| A prefab instance that changes one element of a list saves the whole list | `FPropertyText::WriteDifferences` | per-element overrides |
+| Data files other than the game settings are edited as text, and asset pickers cannot tell data files apart by their struct | Project Settings, `FProperties` | a typed data-file asset (R.6, Phase 6.8 presets) |
+| Outpost keeps a Fallback Start in its game settings, because its scene has no Player Start | `FOutpostGameSettings` | a Player Start in the scene (R.29) |
+| Camera and light fields have no edit conditions, and most engine numbers no units | `FCameraComponent`, the light components | one pass over the merged tree with R.13 and R.16 |
+| Generated entities suit moderate counts: one entity per scattered rock | `FGeneratedComponent`, `MRockScatter` | one entity with an instance list for large scatters (R.21, R.28) |
+| Project tests see only a project's `Public` headers, so the scatter's components moved there and its math is tested through the world | `Source/Outpost/Tests` | project tests that can include `Private` headers |
+| When nearly every transform moves in a step, updating only what changed costs more than the full pass did: 1.41 ms against 0.97 ms for 20,000 transforms | `MWorld::UpdateWorldTransforms` | a full pass when most transforms are listed, once real scenes are measured |
+| Physics and flipbooks compare values before `Edit`, so that bodies at rest and unchanged sprites are not listed; other writers mark whatever they touch | `MPhysics2D::WriteToEntities`, `MPhysics3D::WriteToEntities`, `MFlipbooks::ShowFrames` | a habit, or a helper, of writing only what differs |

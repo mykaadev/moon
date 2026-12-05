@@ -140,6 +140,16 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
     {
         Game->OnUpdate(InApplication, DeltaTime);
     }
+
+    // Between edits, the subsystems that work in the editor keep what they make up to date in
+    // every open scene, so a command or an undo on a scene in the background shows there too
+    if (!IsPlaying())
+    {
+        for (const TUniquePtr<MEditorDocument>& Document : Documents)
+        {
+            Document->GetWorld().EditUpdate(DeltaTime);
+        }
+    }
 }
 
 void MEditor::OnRender(MRenderer& Renderer)
@@ -489,9 +499,19 @@ TArray<MEntity> MEditor::GetSelectedEntities() const
     return Entities;
 }
 
+MEntity MEditor::GetSelectable(MEntity Entity)
+{
+    while (Entity.IsValid() && Entity.Has<FGeneratedComponent>())
+    {
+        Entity = Entity.GetParent();
+    }
+    return Entity;
+}
+
 void MEditor::Select(MEntity Entity)
 {
     Selected.SetNum(0);
+    Entity = GetSelectable(Entity);
     if (Entity.IsValid())
     {
         Selected.Add(Entity);
@@ -501,6 +521,7 @@ void MEditor::Select(MEntity Entity)
 
 void MEditor::ToggleSelected(MEntity Entity)
 {
+    Entity = GetSelectable(Entity);
     if (!Entity.IsValid())
     {
         return;
@@ -517,9 +538,9 @@ void MEditor::SelectMany(TArrayView<const MEntity> Entities)
     Selected.SetNum(0);
     for (const MEntity Entity : Entities)
     {
-        if (Entity.IsValid())
+        if (const MEntity Selectable = GetSelectable(Entity); Selectable.IsValid())
         {
-            Selected.AddUnique(Entity);
+            Selected.AddUnique(Selectable);
         }
     }
     SelectedFolder.Clear();
@@ -1455,10 +1476,15 @@ void MEditor::RegisterShortcutSettings()
     }
 }
 
+void MEditor::HoldShortcuts()
+{
+    ShortcutsHeldFrame = Application->GetFrameCount();
+}
+
 void MEditor::RunShortcuts()
 {
-    // While Project Settings records new keys, or a tool uses the keys itself, they run nothing
-    if (ProjectSettings->IsRecordingKeys() || !ShortcutBlocks.IsEmpty())
+    // While something held the keys this frame or the last, they run nothing
+    if (ShortcutsHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutsHeldFrame.GetValue() + 1)
     {
         return;
     }

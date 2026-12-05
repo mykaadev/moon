@@ -1,0 +1,148 @@
+#include "Images/Library/FImages.h"
+
+#include "Math/FLinearColor.h"
+#include "Profiling/MTraceScope.h"
+
+// How many equal steps of linear light the table that turns light back into stored values has
+static constexpr int32 EncodeSteps = 4096;
+
+int32 FImages::GetMipCount(int32 Width, int32 Height)
+{
+    int32 Count = 1;
+    for (int32 Largest = FMath::Max(Width, Height); Largest > 1; Largest /= 2)
+    {
+        ++Count;
+    }
+    return Count;
+}
+
+int64 FImages::GetByteCount(int32 Width, int32 Height, int32 MipCount)
+{
+    int64 Bytes = 0;
+    for (int32 Level = 0; Level < MipCount && Level < 32; ++Level)
+    {
+        Bytes += static_cast<int64>(FMath::Max(Width >> Level, 1)) * FMath::Max(Height >> Level, 1) * 4;
+    }
+    return Bytes;
+}
+
+void FImages::MakeMips(FImage& Image)
+{
+    ENGINE_TRACE_SCOPE("Images.MakeMips");
+    if (Image.Width <= 0 || Image.Height <= 0)
+    {
+        return;
+    }
+
+    // Each stored value in linear light and as itself, and the light halfway between it and the next value
+    float ToLinear[256];
+    float AsStored[256];
+    float Halfway[255];
+    for (int32 Value = 0; Value < 256; ++Value)
+    {
+        ToLinear[Value] = FLinearColor::FromColor(FColor{static_cast<uint8>(Value), 0, 0, 255}).R;
+        AsStored[Value] = static_cast<float>(Value);
+    }
+    for (int32 Value = 0; Value < 255; ++Value)
+    {
+        Halfway[Value] = (ToLinear[Value] + ToLinear[Value + 1]) * 0.5f;
+    }
+
+    // The stored value nearest to the start of each step of light; a light inside a step is at most
+    // a few values further on, found by walking past the halfway points
+    uint8 ToStored[EncodeSteps];
+    uint8 Nearest = 0;
+    for (int32 Step = 0; Step < EncodeSteps; ++Step)
+    {
+        const float Linear = static_cast<float>(Step) / EncodeSteps;
+        while (Nearest < 255 && Linear > Halfway[Nearest])
+        {
+            ++Nearest;
+        }
+        ToStored[Step] = Nearest;
+    }
+    const auto Encode = [&ToStored, &Halfway](float Linear)
+    {
+        uint8 Value = ToStored[FMath::Clamp(static_cast<int32>(Linear * EncodeSteps), 0, EncodeSteps - 1)];
+        while (Value < 255 && Linear > Halfway[Value])
+        {
+            ++Value;
+        }
+        return Value;
+    };
+
+    // The source pixels and weights that make each pixel of a smaller side: an even side averages
+    // 2, an odd side of 2n+1 spreads 3 over n by how much of each lies under the pixel, a side of 1 keeps it
+    const auto MakeTaps = [](int32 Size, int32 NextSize, TArray<int32>& OutFrom, TArray<float>& OutWeight)
+    {
+        OutFrom.SetNum(NextSize * 3);
+        OutWeight.SetNum(NextSize * 3);
+        const float Total = static_cast<float>(Size);
+        for (int32 Index = 0; Index < NextSize; ++Index)
+        {
+            const int32 First = FMath::Min(Index * 2, Size - 1);
+            OutFrom[Index * 3] = First;
+            OutFrom[Index * 3 + 1] = FMath::Min(First + 1, Size - 1);
+            OutFrom[Index * 3 + 2] = FMath::Min(First + 2, Size - 1);
+            OutWeight[Index * 3] = Size == 1 ? 1.0f : Size % 2 == 0 ? 0.5f : static_cast<float>(NextSize - Index) / Total;
+            OutWeight[Index * 3 + 1] = Size == 1 ? 0.0f : Size % 2 == 0 ? 0.5f : static_cast<float>(NextSize) / Total;
+            OutWeight[Index * 3 + 2] = Size % 2 == 0 || Size == 1 ? 0.0f : static_cast<float>(Index + 1) / Total;
+        }
+        return Size == 1 ? 1 : Size % 2 == 0 ? 2 : 3;
+    };
+
+    const int32 Count = GetMipCount(Image.Width, Image.Height);
+    Image.Pixels.SetNum(Image.Width * Image.Height * 4);
+    TArray<int32> ColumnFrom;
+    TArray<float> ColumnWeight;
+    TArray<int32> RowFrom;
+    TArray<float> RowWeight;
+    int32 SourceStart = 0;
+    int32 Width = Image.Width;
+    int32 Height = Image.Height;
+    for (int32 Level = 1; Level < Count; ++Level)
+    {
+        const int32 NextWidth = FMath::Max(Width / 2, 1);
+        const int32 NextHeight = FMath::Max(Height / 2, 1);
+        const int32 ColumnTaps = MakeTaps(Width, NextWidth, ColumnFrom, ColumnWeight);
+        const int32 RowTaps = MakeTaps(Height, NextHeight, RowFrom, RowWeight);
+        const int32 Start = Image.Pixels.Num();
+        Image.Pixels.SetNum(Start + NextWidth * NextHeight * 4);
+        const uint8* const Source = Image.Pixels.GetData() + SourceStart;
+        uint8* const Target = Image.Pixels.GetData() + Start;
+        const float* const Decode = Image.bSrgb ? ToLinear : AsStored;
+        const int32* const Columns = ColumnFrom.GetData();
+        const float* const ColumnWeights = ColumnWeight.GetData();
+        for (int32 Row = 0; Row < NextHeight; ++Row)
+        {
+            for (int32 Column = 0; Column < NextWidth; ++Column)
+            {
+                float Sum[4] = {};
+                for (int32 Down = 0; Down < RowTaps; ++Down)
+                {
+                    const uint8* const SourceRow = Source + RowFrom[Row * 3 + Down] * Width * 4;
+                    const float RowShare = RowWeight[Row * 3 + Down];
+                    for (int32 Across = 0; Across < ColumnTaps; ++Across)
+                    {
+                        const float Weight = RowShare * ColumnWeights[Column * 3 + Across];
+                        const uint8* const Pixel = SourceRow + Columns[Column * 3 + Across] * 4;
+                        Sum[0] += Weight * Decode[Pixel[0]];
+                        Sum[1] += Weight * Decode[Pixel[1]];
+                        Sum[2] += Weight * Decode[Pixel[2]];
+                        Sum[3] += Weight * static_cast<float>(Pixel[3]);
+                    }
+                }
+                uint8* const Pixel = Target + (Row * NextWidth + Column) * 4;
+                for (int32 Channel = 0; Channel < 3; ++Channel)
+                {
+                    Pixel[Channel] = Image.bSrgb ? Encode(Sum[Channel]) : static_cast<uint8>(FMath::Min(Sum[Channel] + 0.5f, 255.0f));
+                }
+                Pixel[3] = static_cast<uint8>(FMath::Min(Sum[3] + 0.5f, 255.0f));
+            }
+        }
+        SourceStart = Start;
+        Width = NextWidth;
+        Height = NextHeight;
+    }
+    Image.MipCount = Count;
+}

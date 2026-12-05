@@ -1,0 +1,6 @@
+# Leaks that LeakSanitizer reports inside system libraries, which the engine cannot free.
+# Each line names the library a leaked block was allocated in.
+
+# The PipeWire audio backend registers on the session bus when an audio device opens, and
+# libdbus keeps a message of that exchange after the backend is unloaded
+leak:libdbus-1.so

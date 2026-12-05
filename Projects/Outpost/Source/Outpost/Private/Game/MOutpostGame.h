@@ -4,13 +4,13 @@
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
 #include "Rendering/FCameraView.h"
-#include "Setup/Components/FOutpostGameComponent.h"
+#include "Setup/Data/FOutpostGameSettings.h"
 #include "World/MEntity.h"
 
 // Outpost: drive a six-wheeled rover around a lunar base at dawn and push the cargo crates into
-// the hangar bay. The one prefab whose root has the Outpost Game settings names everything else;
-// this class sets the scene up for driving, switches between the chase camera
-// and photo mode, and draws the HUD
+// the hangar bay. The project's game settings name everything else; this class sets the scene
+// up for driving, switches between the chase camera and photo mode, where the camera's Free
+// Camera flies it, and draws the HUD
 //
 // Command-line options:
 //   -Autopilot   the rover drives its route by itself, for automated runs (not in Shipping builds)
@@ -38,29 +38,29 @@ public: // Functions
 
     void OnUpdate(class MApplication& Application, float DeltaTime) override;
 
-    void OnDrawUI(class SUIPainter& Painter) override;
+    void OnDrawUI(class SUIPainter& Painter, const TOptional<FCameraView>& View) override;
 
     void OnShutdown(class MApplication& Application) override;
     //~ End MApplicationClient
 
 private:
+    /** Gives the rock scatter the total count from -Rocks=N on the command line, when it is given */
+    void ReadRockCount(class MApplication& Application);
+
     /** Reads the settings, the actions and the HUD, and turns the scene into a place to drive */
     TResult<void> SetUp(class MApplication& Application);
 
     /** Adds the player's actions, checks that the game's are there, and turns on driving */
     TResult<void> SetUpInput(class MApplication& Application);
 
-    /** Starts the autopilot on the rover's route, for -Autopilot and -Benchmark */
-    void StartAutopilot(class MPrefabLibrary& Prefabs);
+    /** Starts the autopilot on the scene's route, for -Autopilot and -Benchmark */
+    void StartAutopilot();
 
     /** Switches between the chase camera with the player driving, and photo mode with the camera flying */
     void TogglePhotoMode(class MInput& Input);
 
-    /** What the HUD shows this frame, as seen through the view camera on a picture of PictureSize points */
-    [[nodiscard]] struct FOutpostHudState MakeHudState(FVector2 PictureSize) const;
-
-    /** The view through the world's view camera */
-    [[nodiscard]] FCameraView MakeView() const;
+    /** What the HUD shows this frame, as seen through View on a picture of PictureSize points */
+    [[nodiscard]] struct FOutpostHudState MakeHudState(const TOptional<FCameraView>& View, FVector2 PictureSize) const;
 
 #if !ENGINE_BUILD_SHIPPING
     /** Shows the rover and the delivery job, for development */
@@ -68,8 +68,8 @@ private:
 #endif
 
 private: // Variables
-    /** The settings of the game's setup prefab */
-    FOutpostGameComponent Settings;
+    /** The project's game settings */
+    FOutpostGameSettings Settings;
 
     /** The HUD, once it loaded */
     TUniquePtr<class SOutpostHud> Hud;
@@ -90,9 +90,9 @@ private: // Variables
     /** The rover's autopilot, or null while the player drives */
     class MRoverAutopilot* Autopilot = nullptr;
 
-    /** The camera's two ways of moving */
+    /** The camera's two ways of moving: chasing the rover, and flying free in photo mode */
     class MChaseCamera* Chase = nullptr;
-    class MPhotoMode* Photo = nullptr;
+    class MFreeCamera* FreeCamera = nullptr;
 
     /** Where the rover started, where a fall out of the world puts it back */
     FTransform Start{};
@@ -102,9 +102,6 @@ private: // Variables
 
     /** The input context while the player drives */
     static constexpr FStringView DriveContext = "Drive";
-
-    /** The input context while photo mode flies the camera */
-    static constexpr FStringView PhotoContext = "Photo";
 
     /** The always-on actions */
     FInputActionId QuitAction;

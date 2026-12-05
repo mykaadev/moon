@@ -16,7 +16,9 @@ struct FCascade
     float TexelSize;
     float DepthPerCentimeter;
     float TileTexel;
-    float Unused;
+
+    // Its map
+    uint TextureIndex;
 };
 
 struct FSceneConstants
@@ -47,16 +49,13 @@ struct FSceneConstants
     float3 ViewForward;
     uint CascadeCount;
 
-    // The shadow map, how far shadows reach in centimeters, and the biases in texels
-    uint ShadowTexture;
+    // How far shadows reach in centimeters, and the biases in texels
     float ShadowDistance;
     float DepthBias;
     float NormalBias;
 
-    // One texel of the shared map, as a share of it; 1 for a view without perspective
-    float2 ShadowTexel;
+    // 1 for a view without perspective
     uint Orthographic;
-    uint Unused4;
 };
 
 struct FExposure
@@ -153,12 +152,6 @@ float4 Transform(float4 Columns[4], float4 Point)
     return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
 }
 
-// An sRGB-encoded color in linear light
-float3 ToLinear(float3 Color)
-{
-    return lerp(pow((Color + 0.055) / 1.055, 2.4), Color / 12.92, step(Color, 0.04045));
-}
-
 // How much of the sun reaches Position through cascade Index, filtered over about four texels;
 // false when Position is outside the cascade. Edge is how far inside its tile it is. Slope is
 // how steeply the surface leans away from the sun, as the tangent of the angle
@@ -183,12 +176,13 @@ bool SampleCascade(uint Index, float3 Position, float3 Normal, float Slope, out 
     // The filter reads texels a texel away, which a leaning surface passes nearer the sun, so the bias grows with the slope
     const float Reference = Clip.z + Draw.Scene.DepthBias * (1.0 + Slope) * Cascade.TexelSize * Cascade.DepthPerCentimeter;
     const float2 Point = Cascade.Tile.xy + Local * Cascade.Tile.zw;
+    const float2 MapTexel = Cascade.TileTexel * Cascade.Tile.zw;
     float Sum = 0.0;
     for (int Y = -1; Y <= 1; ++Y)
     {
         for (int X = -1; X <= 1; ++X)
         {
-            Sum += ShadowMaps[NonUniformResourceIndex(Draw.Scene.ShadowTexture)].SampleCmpLevelZero(Point + float2(X, Y) * Draw.Scene.ShadowTexel, Reference);
+            Sum += ShadowMaps[NonUniformResourceIndex(Cascade.TextureIndex)].SampleCmpLevelZero(Point + float2(X, Y) * MapTexel, Reference);
         }
     }
     Lit = Sum / 9.0;
@@ -256,7 +250,8 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
 {
     const FInstance Instance = Draw.Instances[Input.Instance];
     const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Instance.Texture)].Sample(Input.TextureCoordinate);
-    const float3 BaseColor = ToLinear(Sampled.rgb) * Instance.BaseColor.rgb;
+    // Color images are sRGB textures, so the sample is already linear
+    const float3 BaseColor = Sampled.rgb * Instance.BaseColor.rgb;
     const float Metallic = saturate(Instance.Metallic);
     const float Roughness = clamp(Instance.Roughness, 0.045, 1.0);
     const float Alpha = Roughness * Roughness;

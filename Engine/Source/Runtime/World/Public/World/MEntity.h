@@ -9,7 +9,7 @@
 //
 //     MEntity Ship = World.CreateEntity("Ship");
 //     Ship.Add<FTransformComponent>();
-//     Ship.Get<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
+//     Ship.Edit<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
 class MEntity final
 {
 public: // Functions
@@ -27,15 +27,26 @@ public: // Functions
     template <typename ComponentType>
     ComponentType& Add(ComponentType Value) const;
 
-    /** The component of the entity. Checks that it has one */
+    /** The component of the entity, to read. Checks that it has one */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType& Get() const;
+    [[nodiscard]] const ComponentType& Get() const;
 
-    /** The component of the entity, or null when it has none */
+    /** The component of the entity, to read, or null when it has none */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType* Find() const;
+    [[nodiscard]] const ComponentType* Find() const;
 
-    /** The component of the entity, added with its defaults when it has none */
+    /** The component of the entity, to change: the world's change lists hear that it changed. Checks that it has one */
+    template <typename ComponentType>
+    [[nodiscard]] ComponentType& Edit() const;
+
+    /** The component of the entity, to change, or null when it has none: the world's change lists hear that it changed */
+    template <typename ComponentType>
+    [[nodiscard]] ComponentType* FindToEdit() const;
+
+    /** Tells the world's change lists that every component of the entity changed, as a tool does after it wrote them as text */
+    void MarkChanged() const;
+
+    /** The component of the entity, to change, added with its defaults when it has none; the world's change lists hear that it changed */
     template <typename ComponentType>
     ComponentType& FindOrAdd() const;
 
@@ -115,6 +126,13 @@ public: // Functions
 private:
     // The world makes handles
     friend class MWorld;
+
+    // The registry reaches components by type for tools, which tell the change lists themselves
+    friend class MComponentRegistry;
+
+    /** The component of the entity, to change without telling the change lists, or null when it has none */
+    template <typename ComponentType>
+    [[nodiscard]] ComponentType* FindUnmarked() const;
 
     /** A handle to Handle in InWorld */
     MEntity(class MWorld* InWorld, uint32 InHandle)

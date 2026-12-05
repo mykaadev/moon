@@ -38,10 +38,10 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
     FOutlinerList List;
     TArray<FString> SortNames;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&List, &SortNames](MEntity Entity, FNameComponent& Name)
+        [&List, &SortNames](MEntity Entity, const FNameComponent& Name)
         {
-            // The scene's settings show in World Settings, not here
-            if (!Entity.Has<FSceneSettingsComponent>())
+            // The scene's settings show in World Settings, not here, and generated entities nowhere
+            if (!Entity.Has<FSceneSettingsComponent>() && !Entity.Has<FGeneratedComponent>())
             {
                 List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Kind = GetKind(Entity), .bMatches = true});
                 SortNames.Add(Name.Name.ToLower());
@@ -459,7 +459,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     Items.Add(FMenus::SubmenuBegin("Move to Folder", !Editor.IsPlaying()));
     TArray<FString> Folders;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&Folders](MEntity Other, FNameComponent&)
+        [&Folders](MEntity Other, const FNameComponent&)
         {
             if (!Other.GetFolder().IsEmpty())
             {
@@ -524,7 +524,7 @@ TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor&
 {
     TArray<FString> Members;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&Members, Folder](MEntity Entity, FNameComponent&)
+        [&Members, Folder](MEntity Entity, const FNameComponent&)
         {
             if (Entity.GetFolder() == Folder)
             {

@@ -43,7 +43,7 @@ void MDebris::OnFixedUpdate(float)
     if (bWrapped)
     {
         FMiningRules::SetPosition(GetEntity(), Position);
-        GetEntity().Get<FTransformComponent>().bTeleport = true;
+        GetEntity().Edit<FTransformComponent>().bTeleport = true;
     }
 }
 

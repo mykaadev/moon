@@ -84,4 +84,10 @@ struct FRenderFrame final
 
     /** The debug shapes: the colliders whose categories are on, then the step's shapes */
     TArray<FDebugShape> DebugShapes;
+
+    /** True when the frame draws a 3D scene: it has meshes, 3D debug shapes, or a camera with perspective */
+    bool bScene = false;
+
+    /** True when more than one directional light shines, of which only the brightest lights the scene */
+    bool bSeveralSuns = false;
 };

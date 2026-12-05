@@ -107,7 +107,7 @@ void MRoverController::Drive(float FixedDeltaTime)
     const float TurnSide = SteeringAngle >= 0.0f ? 1.0f : -1.0f;
     for (const FWheel& Wheel : Wheels)
     {
-        FWheel3DComponent* const Settings = Wheel.Entity.Find<FWheel3DComponent>();
+        FWheel3DComponent* const Settings = Wheel.Entity.FindToEdit<FWheel3DComponent>();
         if (Settings == nullptr)
         {
             continue;
@@ -124,24 +124,24 @@ void MRoverController::Drive(float FixedDeltaTime)
 void MRoverController::ResetUpright()
 {
     // Only the heading is kept: the rover stands level, a little above where it was, and stops
-    FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+    FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
     FRotator Heading = Transform.Local.Rotation.ToRotator();
     Heading.Pitch = 0.0f;
     Heading.Roll = 0.0f;
     Transform.Local.Rotation = Heading.ToQuat();
     Transform.Local.Location += FVector::Up() * ResetLift;
     Transform.bTeleport = true;
-    if (FBody3DComponent* const Body = GetEntity().Find<FBody3DComponent>())
+    if (FBody3DComponent* const Body = GetEntity().FindToEdit<FBody3DComponent>())
     {
         Body->Velocity = FVector::Zero();
         Body->AngularVelocity = FVector::Zero();
     }
     for (const FWheel& Wheel : Wheels)
     {
-        FTransformComponent& WheelTransform = Wheel.Entity.Get<FTransformComponent>();
+        FTransformComponent& WheelTransform = Wheel.Entity.Edit<FTransformComponent>();
         WheelTransform.Local = Wheel.Rest;
         WheelTransform.bTeleport = true;
-        if (FBody3DComponent* const Body = Wheel.Entity.Find<FBody3DComponent>())
+        if (FBody3DComponent* const Body = Wheel.Entity.FindToEdit<FBody3DComponent>())
         {
             Body->Velocity = FVector::Zero();
             Body->AngularVelocity = FVector::Zero();

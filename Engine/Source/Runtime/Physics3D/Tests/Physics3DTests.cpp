@@ -2,49 +2,22 @@
 #include "Jobs/MJobSystem.h"
 #include "Debug/MDebugDraw.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "Physics3D/IPhysics3DAssets.h"
+#include "Assets/MAssetLoader.h"
+#include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 
 #include <doctest/doctest.h>
-
-// Shapes for colliders made in the test, by asset: the points of meshes and the heights of images
-class MPhysics3DTestAssets final : public IPhysics3DAssets
-{
-public: // Functions
-    TResult<TArray<FVector>> LoadMeshPoints(FAssetId Id) override
-    {
-        if (const TArray<FVector>* const Found = Meshes.Find(Id))
-        {
-            return *Found;
-        }
-        return MakeError("There is no mesh '{}'.", Id.ToString());
-    }
-
-    TResult<FHeightMap3D> LoadHeightMap(FAssetId Id) override
-    {
-        if (const FHeightMap3D* const Found = HeightMaps.Find(Id))
-        {
-            return *Found;
-        }
-        return MakeError("There is no image '{}'.", Id.ToString());
-    }
-
-public: // Variables
-    /** The points of each mesh */
-    TMap<FAssetId, TArray<FVector>> Meshes;
-
-    /** The heights of each image */
-    TMap<FAssetId, FHeightMap3D> HeightMaps;
-};
 
 // A world with 3D physics, stepped at 60 steps a second, as the application steps a game
 class FPhysics3DTest final
 {
 public: // Functions
     /** A world with physics, and World Settings with Gravity */
-    explicit FPhysics3DTest(FVector Gravity = {}, MJobSystem* Jobs = nullptr, IPhysics3DAssets* Assets = nullptr)
-        : World(MWorld::Create())
-        , Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs, Assets))
+    explicit FPhysics3DTest(FVector Gravity = {}, MJobSystem* Jobs = nullptr)
+        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent").StealValue())
+        , Loader(MakeUnique<MAssetLoader>(*Registry, nullptr))
+        , World(MWorld::Create())
+        , Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs, Loader.Get()))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.Add<FSceneSettingsComponent>();
@@ -56,7 +29,7 @@ public: // Functions
     {
         const MEntity Entity = World->CreateEntity(Name);
         Entity.Add<FTransformComponent>();
-        Entity.Get<FTransformComponent>().Local.Location = Location;
+        Entity.Edit<FTransformComponent>().Local.Location = Location;
         return Entity;
     }
 
@@ -80,7 +53,31 @@ public: // Functions
     /** Where Entity is in the world, in centimeters */
     [[nodiscard]] static FVector GetLocation(MEntity Entity) { return Entity.ComputeWorldTransform().Location; }
 
+    /** A mesh whose triangles use each of Points, so its hull is the hull of Points */
+    [[nodiscard]] static FMeshData MakeMesh(TArrayView<const FVector> Points)
+    {
+        FMeshData Mesh;
+        for (const FVector& Point : Points)
+        {
+            Mesh.Vertices.Add({.Position = Point});
+        }
+        for (int32 Index = 0; Index < Points.Num(); ++Index)
+        {
+            Mesh.Indices.Add(static_cast<uint32>(Index));
+            Mesh.Indices.Add(static_cast<uint32>((Index + 1) % Points.Num()));
+            Mesh.Indices.Add(static_cast<uint32>((Index + 2) % Points.Num()));
+        }
+        Mesh.Sections.Add({.IndexCount = static_cast<uint32>(Mesh.Indices.Num())});
+        return Mesh;
+    }
+
 public: // Variables
+    /** An empty index of assets, for the loader */
+    TUniquePtr<MAssetRegistry> Registry;
+
+    /** The meshes and height maps of colliders, which tests add */
+    TUniquePtr<MAssetLoader> Loader;
+
     /** The world */
     TUniquePtr<MWorld> World;
 
@@ -133,21 +130,20 @@ TEST_CASE("Boxes and capsules rest on their faces and ends, and a kinematic body
     CHECK(Facing.X == doctest::Approx(-1.0f).epsilon(0.001));
 
     // A transform that gameplay sets moves the body there at once
-    Platform.Get<FTransformComponent>().Local.Location = {0.0f, 3000.0f, 0.0f};
+    Platform.Edit<FTransformComponent>().Local.Location = {0.0f, 3000.0f, 0.0f};
     Test.Step();
     CHECK(FPhysics3DTest::GetLocation(Platform).Y == doctest::Approx(3000.0f));
 }
 
 TEST_CASE("A height field from a 16-bit image holds a body, with its rows along X and its columns along -Y")
 {
-    MPhysics3DTestAssets Assets;
     const FAssetId Flat = FAssetId::New();
     const FAssetId AlongRows = FAssetId::New();
     const FAssetId AlongColumns = FAssetId::New();
-    Assets.HeightMaps.Add(Flat, FHeightMap3D{.Columns = 3, .Rows = 3, .Samples = {32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768}});
-    Assets.HeightMaps.Add(AlongRows, FHeightMap3D{.Columns = 3, .Rows = 3, .Samples = {0, 0, 0, 32768, 32768, 32768, 65535, 65535, 65535}});
-    Assets.HeightMaps.Add(AlongColumns, FHeightMap3D{.Columns = 3, .Rows = 3, .Samples = {0, 32768, 65535, 0, 32768, 65535, 0, 32768, 65535}});
-    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f}, nullptr, &Assets);
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.Loader->AddHeightMap(Flat, FGrayImage{.Width = 3, .Height = 3, .Pixels = {32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768}});
+    Test.Loader->AddHeightMap(AlongRows, FGrayImage{.Width = 3, .Height = 3, .Pixels = {0, 0, 0, 32768, 32768, 32768, 65535, 65535, 65535}});
+    Test.Loader->AddHeightMap(AlongColumns, FGrayImage{.Width = 3, .Height = 3, .Pixels = {0, 32768, 65535, 0, 32768, 65535, 0, 32768, 65535}});
 
     // Three fields of 2000 by 2000 cm, black at 0 and white at 1000 cm, far apart along Y
     const auto MakeField = [&Test](FAssetId Image, float Y)
@@ -189,7 +185,6 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
 
 TEST_CASE("A convex hull from a mesh's points follows the entity's scale, and rests on the ground")
 {
-    MPhysics3DTestAssets Assets;
     const FAssetId Cube = FAssetId::New();
     TArray<FVector> Corners;
     for (int32 Corner = 0; Corner < 8; ++Corner)
@@ -197,11 +192,11 @@ TEST_CASE("A convex hull from a mesh's points follows the entity's scale, and re
         Corners.Add({(Corner & 1) != 0 ? 50.0f : -50.0f, (Corner & 2) != 0 ? 50.0f : -50.0f, (Corner & 4) != 0 ? 50.0f : -50.0f});
     }
     Corners.Add({0.0f, 0.0f, 0.0f});
-    Assets.Meshes.Add(Cube, Corners);
-    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f}, nullptr, &Assets);
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.Loader->AddMeshData(Cube, FPhysics3DTest::MakeMesh(Corners));
     Test.MakeGround();
     const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 300.0f});
-    Rock.Get<FTransformComponent>().Local.Scale = {2.0f, 2.0f, 2.0f};
+    Rock.Edit<FTransformComponent>().Local.Scale = {2.0f, 2.0f, 2.0f};
     Rock.Add<FBody3DComponent>();
     Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Cube});
     Test.Step(120);
@@ -222,10 +217,44 @@ TEST_CASE("A convex hull from a mesh's points follows the entity's scale, and re
     CHECK(Test.Physics.GetBodyCount() == 3);
 }
 
+TEST_CASE("A convex hull is made again when its mesh changes, for the colliders made after")
+{
+    const auto MakeCube = [](float Half)
+    {
+        TArray<FVector> Corners;
+        for (int32 Corner = 0; Corner < 8; ++Corner)
+        {
+            Corners.Add({(Corner & 1) != 0 ? Half : -Half, (Corner & 2) != 0 ? Half : -Half, (Corner & 4) != 0 ? Half : -Half});
+        }
+        return FPhysics3DTest::MakeMesh(Corners);
+    };
+    const FPhysics3DTest Test;
+    const FAssetId Rock = FAssetId::New();
+    Test.Loader->AddMeshData(Rock, MakeCube(50.0f));
+    const MEntity Before = Test.Make("Before", {0.0f, 0.0f, 0.0f});
+    Before.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Rock});
+    Test.Step();
+
+    // The mesh grows to twice the size; a collider made now takes the new hull, the one made before keeps its own
+    Test.Loader->AddMeshData(Rock, MakeCube(100.0f));
+    const MEntity After = Test.Make("After", {1000.0f, 0.0f, 0.0f});
+    After.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Rock});
+    Test.Step();
+    REQUIRE_FALSE(Test.Physics.GetOutline(Before).IsEmpty());
+    REQUIRE_FALSE(Test.Physics.GetOutline(After).IsEmpty());
+    for (const FVector& Point : Test.Physics.GetOutline(Before))
+    {
+        CHECK(FMath::Abs(Point.X) == doctest::Approx(50.0f).epsilon(0.001));
+    }
+    for (const FVector& Point : Test.Physics.GetOutline(After))
+    {
+        CHECK(FMath::Abs(Point.X) == doctest::Approx(100.0f).epsilon(0.001));
+    }
+}
+
 TEST_CASE("A convex hull of a round mesh with many points keeps fewer corners, and rests on the ground")
 {
     // A ball of 50 cm from rings of points: its full hull has more edges than one hull may hold
-    MPhysics3DTestAssets Assets;
     const FAssetId Ball = FAssetId::New();
     TArray<FVector> Points;
     for (int32 Ring = 1; Ring < 20; ++Ring)
@@ -239,8 +268,8 @@ TEST_CASE("A convex hull of a round mesh with many points keeps fewer corners, a
     }
     Points.Add({0.0f, 0.0f, 50.0f});
     Points.Add({0.0f, 0.0f, -50.0f});
-    Assets.Meshes.Add(Ball, Points);
-    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f}, nullptr, &Assets);
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.Loader->AddMeshData(Ball, FPhysics3DTest::MakeMesh(Points));
     Test.MakeGround();
     const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 200.0f});
     Rock.Add<FBody3DComponent>();
@@ -256,7 +285,6 @@ TEST_CASE("A convex hull of a round mesh with many points keeps fewer corners, a
 TEST_CASE("A convex hull of a rounded mesh of thousands of points keeps a shape")
 {
     // A ball of 2,000 points, such as a boulder exported from a modeling tool
-    MPhysics3DTestAssets Assets;
     const FAssetId Boulder = FAssetId::New();
     TArray<FVector> Points;
     for (int32 Ring = 1; Ring < 40; ++Ring)
@@ -270,8 +298,8 @@ TEST_CASE("A convex hull of a rounded mesh of thousands of points keeps a shape"
     }
     Points.Add({0.0f, 0.0f, 100.0f});
     Points.Add({0.0f, 0.0f, -100.0f});
-    Assets.Meshes.Add(Boulder, Points);
-    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f}, nullptr, &Assets);
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.Loader->AddMeshData(Boulder, FPhysics3DTest::MakeMesh(Points));
     Test.MakeGround();
     const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 0.0f});
     Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Boulder});
@@ -353,7 +381,7 @@ TEST_CASE("Behaviors hear touches begin and end: two bodies, and a body that goe
     CHECK(Test.Physics.GetTouching(Wall) == TArray<MEntity>{Rover});
 
     // Pushed back off the wall, the touch ends: the rover has now left the sensor and the wall
-    Rover.Get<FBody3DComponent>().Velocity = {-600.0f, 0.0f, 0.0f};
+    Rover.Edit<FBody3DComponent>().Velocity = {-600.0f, 0.0f, 0.0f};
     Test.Step(10);
     CHECK_FALSE(Test.Physics.IsTouching(Rover, Wall));
     CHECK(Bumper.Left == 2);
@@ -468,7 +496,7 @@ TEST_CASE("A wheel's motor torque changes every step without moving where the wh
         {
             for (const MEntity Wheel : Wheels)
             {
-                Wheel.Get<FWheel3DComponent>().MaxMotorTorque = bChangeTorque && Step % 2 == 1 ? 120.0f : 100.0f;
+                Wheel.Edit<FWheel3DComponent>().MaxMotorTorque = bChangeTorque && Step % 2 == 1 ? 120.0f : 100.0f;
             }
             Test.Step();
         }
@@ -541,7 +569,7 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
     // The game moves its origin there: every entity by -Out, and the physics' origin by Out
     for (const MEntity Entity : {Ground, Ball, Puck})
     {
-        Entity.Get<FTransformComponent>().Local.Location -= Out;
+        Entity.Edit<FTransformComponent>().Local.Location -= Out;
     }
     Test.Physics.ShiftOrigin(Out);
     Test.Step(60);
@@ -596,7 +624,7 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     // A moving body draws where it goes
     const MEntity Probe = World->CreateEntity("Probe");
     Probe.Add<FTransformComponent>();
-    Probe.Get<FTransformComponent>().Local.Location = {0.0f, 1000.0f, 0.0f};
+    Probe.Edit<FTransformComponent>().Local.Location = {0.0f, 1000.0f, 0.0f};
     Probe.Add<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}});
     Debug.SetShown(FPhysics3DDebug::Velocities, true);
     World->FixedUpdate(1.0f / 60.0f);

@@ -37,7 +37,7 @@ Two tracks, the survey track along 42° and the pad track, are kept free of rock
 
 ## Rocks
 
-Three `Rock Scatter` entities place about 21,000 rocks when the world starts:
+Three `Rock Scatter` entities place about 21,000 rocks, in the game and in the editor:
 
 | Scatter | Count | What |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Three `Rock Scatter` entities place about 21,000 rocks when the world starts:
 
 Each is a component with reflected settings (area, count, seed, slope, density on slopes, clumping, sizes, lean) and is the same every run for the same seed. `Scatter Keep Out` entities (circles, or strips along their forward axis) keep the base, the pad, the solar field, the hangar and the tracks clear. `-Rocks=N` on the command line sets the total of all three, each keeping its share; `-Rocks=0` turns them off.
 
-The rocks exist only while the game runs: the editor shows the scatter entities, not the rocks.
+The editor places the rocks too, and places them again when a scatter's settings, a keep-out area or the terrain change. They are not saved in the scene, listed in the Outliner or selectable: a click on a rock selects its scatter.
 
 ## Light
 

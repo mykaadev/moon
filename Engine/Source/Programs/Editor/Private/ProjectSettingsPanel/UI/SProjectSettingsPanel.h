@@ -29,9 +29,6 @@ public: // Functions
     /** Opens the window on the section named Section, such as "Rendering" or "Keyboard Shortcuts" */
     void Show(FStringView Section);
 
-    /** True while a click on a command's keys waits for new ones, so the keys do not run commands */
-    [[nodiscard]] bool IsRecordingKeys() const;
-
 private:
     /** Draws the window */
     void Draw();
@@ -44,6 +41,9 @@ private:
 
     /** Draws the project file's General fields, or its Maps & Startup fields */
     void DrawProjectFile(bool bGeneral);
+
+    /** Draws the game settings that the project names, or the buttons that create a file of them */
+    void DrawGameSettings(const FProjectFileView& File);
 
     /** Draws a project file's text field */
     void DrawProjectText(FStringView Label, EProjectField Field, FStringView Value);

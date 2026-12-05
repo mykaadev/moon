@@ -15,8 +15,8 @@ class FPropertyTomlReader final
 public: // Functions
     FPropertyTomlReader() = delete;
 
-    /** Reads the properties of Struct from Table into Object; Path names the keys in errors */
-    [[nodiscard]] static TResult<void> ReadProperties(const FStructInfo& Struct, void* Object, const toml::table& Table, FStringView Path)
+    /** Reads the properties of Struct from Table into Object; Path names the keys in errors. With OutUnknownKeys, adds the path of each key Struct does not have there */
+    [[nodiscard]] static TResult<void> ReadProperties(const FStructInfo& Struct, void* Object, const toml::table& Table, FStringView Path, TArray<FString>* OutUnknownKeys)
     {
         for (const FPropertyInfo& Property : Struct.Properties)
         {
@@ -34,16 +34,33 @@ public: // Functions
                 continue;
             }
             const FString Key = Path.IsEmpty() ? Property.Name : FString::Format("{}.{}", Path, Property.Name);
-            if (const TResult<void> Read = ReadValue(Property, Property.GetAddress(Object), *Node, Key); Read.IsError())
+            if (const TResult<void> Read = ReadValue(Property, Property.GetAddress(Object), *Node, Key, OutUnknownKeys); Read.IsError())
             {
                 return Read;
+            }
+        }
+        if (OutUnknownKeys == nullptr)
+        {
+            return {};
+        }
+        for (const auto& Entry : Table)
+        {
+            const FString Name(std::string(Entry.first.str()));
+            bool bKnown = false;
+            for (const FPropertyInfo& Property : Struct.Properties)
+            {
+                bKnown = bKnown || Property.Name == Name || (!Property.Redirect.IsEmpty() && Property.Redirect == Name);
+            }
+            if (!bKnown)
+            {
+                OutUnknownKeys->Add(Path.IsEmpty() ? Name : FString::Format("{}.{}", Path, Name));
             }
         }
         return {};
     }
 
-    /** Reads one value of Property from Node into Value */
-    [[nodiscard]] static TResult<void> ReadValue(const FPropertyInfo& Property, void* Value, const toml::node& Node, FStringView Key)
+    /** Reads one value of Property from Node into Value; OutUnknownKeys, when set, gets the keys that a struct inside does not have */
+    [[nodiscard]] static TResult<void> ReadValue(const FPropertyInfo& Property, void* Value, const toml::node& Node, FStringView Key, TArray<FString>* OutUnknownKeys)
     {
         switch (Property.Kind)
         {
@@ -123,9 +140,34 @@ public: // Functions
         case EPropertyKind::Struct:
             if (const toml::table* const Table = Node.as_table())
             {
-                return ReadProperties(*Property.Struct, Value, *Table, Key);
+                return ReadProperties(*Property.Struct, Value, *Table, Key, OutUnknownKeys);
             }
             return MakeError("{} must be a table of values.", Key);
+        case EPropertyKind::List:
+            return ReadList(*Property.List, Value, Node, Key, OutUnknownKeys);
+        }
+        return {};
+    }
+
+    /** Replaces the elements of Value, a list of List's elements, with those of the array Node */
+    [[nodiscard]] static TResult<void> ReadList(const FListInfo& List, void* Value, const toml::node& Node, FStringView Key, TArray<FString>* OutUnknownKeys)
+    {
+        const toml::array* const Array = Node.as_array();
+        if (Array == nullptr)
+        {
+            return MakeError("{} must be a list in brackets, such as [1.0, 2.0], or an array of tables.", Key);
+        }
+
+        // Every element starts from its type's defaults, so a file holds only what differs
+        List.SetNum(Value, 0);
+        List.SetNum(Value, static_cast<int32>(Array->size()));
+        for (int32 Index = 0; Index < static_cast<int32>(Array->size()); ++Index)
+        {
+            const FString ElementKey = FString::Format("{}[{}]", Key, Index);
+            if (const TResult<void> Read = ReadValue(List.Element, List.GetElement(Value, Index), *Array->get(static_cast<size_t>(Index)), ElementKey, OutUnknownKeys); Read.IsError())
+            {
+                return Read;
+            }
         }
         return {};
     }
@@ -173,21 +215,25 @@ private:
     }
 };
 
-FString FPropertyText::Write(const FStructInfo& Struct, const void* Object, bool bForSaveGame)
+FString FPropertyText::Write(const FStructInfo& Struct, const void* Object, bool bForSaveGame, FStringView TableName)
 {
     FString Out;
-    WriteProperties(Struct, Object, Struct.Defaults, "", bForSaveGame, Out);
+    FString Sections;
+    WriteProperties(Struct, Object, Struct.Defaults, "", TableName, bForSaveGame, Out, Sections);
+    Out.Append(Sections);
     return Out;
 }
 
-FString FPropertyText::WriteDifferences(const FStructInfo& Struct, const void* Object, const void* Base)
+FString FPropertyText::WriteDifferences(const FStructInfo& Struct, const void* Object, const void* Base, FStringView TableName)
 {
     FString Out;
-    WriteProperties(Struct, Object, Base, "", false, Out);
+    FString Sections;
+    WriteProperties(Struct, Object, Base, "", TableName, false, Out, Sections);
+    Out.Append(Sections);
     return Out;
 }
 
-void FPropertyText::WriteProperties(const FStructInfo& Struct, const void* Object, const void* Defaults, FStringView Prefix, bool bForSaveGame, FString& Out)
+void FPropertyText::WriteProperties(const FStructInfo& Struct, const void* Object, const void* Defaults, FStringView Prefix, FStringView TableName, bool bForSaveGame, FString& Out, FString& OutSections)
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
@@ -199,11 +245,41 @@ void FPropertyText::WriteProperties(const FStructInfo& Struct, const void* Objec
         const FString Key = FString::Format("{}{}", Prefix, Property.Name);
         if (Property.Kind == EPropertyKind::Struct)
         {
-            WriteProperties(*Property.Struct, Value, Property.GetAddress(const_cast<void*>(Defaults)), FString::Format("{}.", Key), bForSaveGame, Out);
+            WriteProperties(*Property.Struct, Value, Property.GetAddress(const_cast<void*>(Defaults)), FString::Format("{}.", Key), TableName, bForSaveGame, Out, OutSections);
+            continue;
+        }
+
+        // A list of structs is an array of tables, each element with what differs from its type's defaults
+        const FListInfo* const List = Property.List;
+        const int32 Count = List != nullptr ? List->GetNum(Value) : 0;
+        if (List != nullptr && List->Element.Kind == EPropertyKind::Struct && Count > 0)
+        {
+            const FString Path = TableName.IsEmpty() ? Key : FString::Format("{}.{}", TableName, Key);
+            const FStructInfo& Element = *List->Element.Struct;
+            for (int32 Index = 0; Index < Count; ++Index)
+            {
+                FString Nested;
+                OutSections.Append(FString::Format("\n[[{}]]\n", Path));
+                WriteProperties(Element, List->GetElement(const_cast<void*>(Value), Index), Element.Defaults, "", Path, bForSaveGame, OutSections, Nested);
+                OutSections.Append(Nested);
+            }
             continue;
         }
         Out.Append(FString::Format("{} = {}\n", Key, WriteValue(Property, Value)));
     }
+}
+
+FString FPropertyText::WriteInlineTable(const FStructInfo& Struct, const void* Object)
+{
+    TArray<FString> Values;
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (!Property.bTransient && !FReflection::IsEqual(Property, Object, Struct.Defaults))
+        {
+            Values.Add(FString::Format("{} = {}", Property.Name, WriteValue(Property, Property.GetAddress(const_cast<void*>(Object)))));
+        }
+    }
+    return Values.IsEmpty() ? FString("{}") : FString::Format("{{ {} }}", FString::Join(Values, ", "));
 }
 
 FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Value)
@@ -250,12 +326,21 @@ FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Val
         return Found != IndexNone ? Quote(Property.Enum->Names[Found]) : FString::Format("{}", Number);
     }
     case EPropertyKind::Struct:
-        return FString();
+        return WriteInlineTable(*Property.Struct, Value);
+    case EPropertyKind::List:
+    {
+        TArray<FString> Elements;
+        for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
+        {
+            Elements.Add(WriteValue(Property.List->Element, Property.List->GetElement(const_cast<void*>(Value), Index)));
+        }
+        return FString::Format("[{}]", FString::Join(Elements, ", "));
+    }
     }
     return FString();
 }
 
-TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName)
+TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys)
 {
     const toml::parse_result Parsed = toml::parse(std::string_view(Document.GetData(), static_cast<size_t>(Document.Len())));
     if (!Parsed)
@@ -271,7 +356,26 @@ TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStri
             return MakeError("There is no table [{}].", TableName);
         }
     }
-    return FPropertyTomlReader::ReadProperties(Struct, Object, *Table, "");
+    return FPropertyTomlReader::ReadProperties(Struct, Object, *Table, "", OutUnknownKeys);
+}
+
+FString FPropertyText::WriteDocument(const FStructInfo& Struct, const void* Object, FStringView TableName)
+{
+    return FString::Format("[{}]\n{}", TableName, Write(Struct, Object, false, TableName));
+}
+
+TResult<void> FPropertyText::ReadDocument(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys)
+{
+    const TResult<TArray<FString>> Tables = GetTableNames(Document);
+    if (Tables.IsError())
+    {
+        return Tables.GetError();
+    }
+    if (Tables->Num() != 1 || (*Tables)[0] != TableName)
+    {
+        return MakeError("It holds [{}], but {} is read from [{}].", FString::Join(Tables.GetValue(), "], ["), Struct.DisplayName, TableName);
+    }
+    return Read(Struct, Object, Document, TableName, OutUnknownKeys);
 }
 
 TResult<void> FPropertyText::ReadValue(const FPropertyInfo& Property, void* Value, FStringView Text)
@@ -284,7 +388,7 @@ TResult<void> FPropertyText::ReadValue(const FPropertyInfo& Property, void* Valu
     {
         return MakeError("'{}' is not a value for {}.", Text, Property.Name);
     }
-    return FPropertyTomlReader::ReadValue(Property, Value, *Node, Property.Name);
+    return FPropertyTomlReader::ReadValue(Property, Value, *Node, Property.Name, nullptr);
 }
 
 TResult<TArray<FString>> FPropertyText::GetTableNames(FStringView Document, FStringView Under)

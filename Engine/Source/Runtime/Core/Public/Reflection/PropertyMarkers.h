@@ -8,6 +8,12 @@
 //         MPROPERTY(EditAnywhere, Category("Health"), ClampMin(0.0f))
 //         float Health = 100.0f;
 //
+//         MPROPERTY(EditAnywhere)
+//         bool bRegenerates = false;
+//
+//         MPROPERTY(EditAnywhere, EditCondition("bRegenerates"), Units("s"))
+//         float RegenerateDelay = 3.0f;
+//
 //         MPROPERTY(VisibleAnywhere, Transient)
 //         float TimeSinceLastHit = 0.0f;
 //
@@ -71,6 +77,8 @@ public:
         Tooltip,     // the text shown when the mouse rests on it
         Redirect,    // the member's previous name, for old files
         AssetType,   // the kind of asset an asset id may hold, by the name .meta files write
+        EditCondition, // the sibling bool or enum value that shows the property in the editor
+        Units,       // the unit a number is in, shown next to it
     };
 
     /** A text specifier */
@@ -124,6 +132,12 @@ public: // Functions
 
     /** The kind of asset an asset id may hold, such as AssetType("Texture"); the editor offers only those */
     static consteval FText AssetType(const char* Name) { return {ETextKind::AssetType, std::define_static_string(std::string_view(Name))}; }
+
+    /** Shows the property in the editor only when a sibling has a value: "bHasShadow", "!bHasShadow", or "Shape == Box | Sphere" */
+    static consteval FText EditCondition(const char* Condition) { return {ETextKind::EditCondition, std::define_static_string(std::string_view(Condition))}; }
+
+    /** The unit a number is in, such as Units("cm"); the editor shows it next to the value */
+    static consteval FText Units(const char* Name) { return {ETextKind::Units, std::define_static_string(std::string_view(Name))}; }
 
     /** The smallest value the editor accepts */
     static consteval FLimit ClampMin(float Value) { return {false, Value}; }

@@ -134,13 +134,13 @@ struct FPropertyTarget final
     /** The component's type */
     const struct FComponentType* Component = nullptr;
 
-    /** The struct that holds the property: the component, or a struct inside it */
+    /** The struct that holds the property: the component, or a struct inside it; null when the property is an element of a list */
     const struct FStructInfo* Owner = nullptr;
 
     /** The property */
     const struct FPropertyInfo* Property = nullptr;
 
-    /** The instance of Owner in the entity's component */
+    /** The instance of Owner in the entity's component, or the element of a list, whose address the element's property gives as it is */
     void* Object = nullptr;
 };
 

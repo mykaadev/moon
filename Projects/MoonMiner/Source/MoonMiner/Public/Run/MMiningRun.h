@@ -22,7 +22,7 @@ public: // Functions
     /** The debug drawing category of debris hits: where each hit the ship, and what it cost */
     static constexpr FStringView DebrisHitsCategory = "mining.hits";
 
-    /** Adds the run to World, and the 2D physics when World has none; returns the run */
+    /** Adds the run to World, whose types make the 2D physics; returns the run */
     static MMiningRun& AddSubsystems(MWorld& World, class MPrefabLibrary& Prefabs);
 
     /** Counts the clocks down, uses oxygen outside the base, counts the time, and ends the run */

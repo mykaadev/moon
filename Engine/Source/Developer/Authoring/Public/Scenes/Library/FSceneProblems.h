@@ -23,4 +23,7 @@ public: // Functions
 private:
     /** Adds the problems of the properties of Struct in Object, their paths after Prefix */
     static void FindInProperties(MEntity Entity, const struct FStructInfo& Struct, const void* Object, FStringView Prefix, const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
+
+    /** Adds the problems of Value, one value of Property at Path: a struct's properties and a list's elements too */
+    static void FindInValue(MEntity Entity, const struct FPropertyInfo& Property, const void* Value, FStringView Path, const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
 };

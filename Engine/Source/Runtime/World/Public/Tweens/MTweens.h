@@ -10,13 +10,13 @@
 
 // The tweens of a world: values that change from A to B over time along an easing, for the
 // small motions that make a game feel alive, such as a counter that pulses or a ship that
-// flashes. Every world has one. A tween is described, then bound to what it changes, which
+// flashes. Every world the application makes has one. A tween is described, then bound to what it changes, which
 // starts it; it runs in game time, so it pauses with the world and follows its time scale.
 // A tween tied to an entity ends when the entity goes
 //
 //     MTweens& Tweens = *World.GetSubsystem<MTweens>();
 //     Tweens.Create(1.0f, 1.3f, 0.15f).WithEase(EEase::OutQuad).WithLoops(2, ETweenLoop::Yoyo).WithEntity(Base)
-//         .Bind([Base](float Scale) { Base.Get<FTransformComponent>().Local.Scale = FVector(Scale); });
+//         .Bind([Base](float Scale) { Base.Edit<FTransformComponent>().Local.Scale = FVector(Scale); });
 class MTweens final : public MSubsystem
 {
 private: // Types
@@ -136,6 +136,9 @@ public: // Types
     };
 
 public: // Functions
+    /** Registers the subsystem with Types, which every world then makes */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
+
     /** Describes a tween from From to To over Duration seconds; Bind on the result starts it */
     template <typename ValueType>
     [[nodiscard]] TBuilder<ValueType> Create(ValueType From, ValueType To, float Duration)

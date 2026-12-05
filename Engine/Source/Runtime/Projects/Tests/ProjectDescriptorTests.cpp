@@ -31,7 +31,7 @@ TEST_CASE("A project descriptor survives a save and load")
     Original.Id = FGuid::NewGuid();
     Original.Version = "1.2.3";
     Original.Description = "A place to \"try\" things.";
-    Original.StartupData = FAssetId::New();
+    Original.GameSettings = FAssetId::New();
     REQUIRE(FProjects::SaveDescriptor(Original, File).IsOk());
 
     const TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(File);
@@ -40,7 +40,7 @@ TEST_CASE("A project descriptor survives a save and load")
     CHECK(Loaded->Id == Original.Id);
     CHECK(Loaded->Version == "1.2.3");
     CHECK(Loaded->Description == Original.Description);
-    CHECK(Loaded->StartupData == Original.StartupData);
+    CHECK(Loaded->GameSettings == Original.GameSettings);
 }
 
 TEST_CASE("Loading reports problems with the file")

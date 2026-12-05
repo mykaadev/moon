@@ -1,6 +1,6 @@
-# Outpost's controls. The game turns the contexts on and off: Game is always on, Drive while
-# the player drives the rover, Photo while photo mode flies the camera. Gamepad inputs are
-# named by position: South is A on an Xbox pad
+# Outpost's controls. Game is always on, the game turns Drive on while the player drives the
+# rover, and the camera's Free Camera turns FreeCamera on while photo mode flies the camera.
+# Gamepad inputs are named by position: South is A on an Xbox pad
 
 [Contexts.Game]
 Priority = 0
@@ -61,11 +61,11 @@ Bindings = [
     { Input = "Gamepad.East" },
 ]
 
-[Contexts.Photo]
+[Contexts.FreeCamera]
 Priority = 5
 Description = "While photo mode flies the camera"
 
-[Contexts.Photo.Actions.Fly]
+[Contexts.FreeCamera.Actions.FreeCameraMove]
 Type = "Axis2D"
 Description = "Fly the camera: Y forward, X right"
 Bindings = [
@@ -76,7 +76,7 @@ Bindings = [
     { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
 ]
 
-[Contexts.Photo.Actions.Lift]
+[Contexts.FreeCamera.Actions.FreeCameraLift]
 Type = "Axis1D"
 Description = "Fly the camera up and down"
 Bindings = [
@@ -86,7 +86,7 @@ Bindings = [
     { Input = "Gamepad.LeftShoulder", Negate = true },
 ]
 
-[Contexts.Photo.Actions.Look]
+[Contexts.FreeCamera.Actions.FreeCameraLook]
 Type = "Axis2D"
 Description = "Turn the camera: X right, Y up"
 Bindings = [
@@ -97,7 +97,7 @@ Bindings = [
     { Input = "Gamepad.RightStick", DeadZone = 0.15 },
 ]
 
-[Contexts.Photo.Actions.Fast]
+[Contexts.FreeCamera.Actions.FreeCameraFast]
 Description = "Fly faster"
 Bindings = [
     { Input = "Keyboard.LeftShift" },

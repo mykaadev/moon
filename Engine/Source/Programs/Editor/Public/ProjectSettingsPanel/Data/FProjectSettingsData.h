@@ -29,4 +29,11 @@ struct FProjectSettingsData final
 
     /** The values being typed, by setting name or project field */
     TMap<FString, FString> Drafts{};
+
+    /** The game settings file being edited, and its text with the edits so far */
+    FString GameSettingsFile{};
+    FString GameSettingsText{};
+
+    /** True when GameSettingsText has edits that its file does not have yet */
+    bool bGameSettingsChanged = false;
 };

@@ -33,7 +33,7 @@ public: // Functions
     void OnFixedUpdate(float) override
     {
         Log.Add(Name);
-        if (FCounterComponent* const Counter = GetEntity().Find<FCounterComponent>())
+        if (FCounterComponent* const Counter = GetEntity().FindToEdit<FCounterComponent>())
         {
             ++Counter->Count;
         }
@@ -349,7 +349,7 @@ TEST_CASE("Destroying inside a step waits for its end, and takes the children al
     Ship.Add<FCounterComponent>();
 
     int32 SeenInLoop = 0;
-    World->Each<FCounterComponent>([&SeenInLoop](MEntity Entity, FCounterComponent&)
+    World->Each<FCounterComponent>([&SeenInLoop](MEntity Entity, const FCounterComponent&)
         {
         Entity.Destroy();
         SeenInLoop += Entity.IsValid() ? 1 : 0; });
@@ -376,7 +376,7 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({100.0f, -50.0f, 0.0f}));
     CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals({100.0f, -50.0f, 0.0f}));
 
-    Ship.Get<FTransformComponent>().Local.Location = {200.0f, 0.0f, 0.0f};
+    Ship.Edit<FTransformComponent>().Local.Location = {200.0f, 0.0f, 0.0f};
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({200.0f, -50.0f, 0.0f}));
     CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals({100.0f, -50.0f, 0.0f}));
@@ -386,8 +386,8 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({-50.0f, 0.0f, 0.0f}));
 
     // A teleport does not blend from the old place
-    Ship.Get<FTransformComponent>().Local.Location = {5000.0f, 0.0f, 0.0f};
-    Ship.Get<FTransformComponent>().bTeleport = true;
+    Ship.Edit<FTransformComponent>().Local.Location = {5000.0f, 0.0f, 0.0f};
+    Ship.Edit<FTransformComponent>().bTeleport = true;
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
 }
@@ -625,7 +625,7 @@ TEST_CASE("With a shift distance set, the origin follows the view camera in whol
     World->Update(1.0f / 60.0f);
     CHECK(World->GetOrigin() == FDoubleVector{});
 
-    Camera.Get<FTransformComponent>().Local.Location = {2040.0f, -1260.0f, 0.0f};
+    Camera.Edit<FTransformComponent>().Local.Location = {2040.0f, -1260.0f, 0.0f};
     World->FixedUpdate(1.0f / 60.0f);
     World->Update(1.0f / 60.0f);
     CHECK(World->GetOrigin() == FDoubleVector{2000.0, -1300.0, 0.0});

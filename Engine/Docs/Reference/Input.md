@@ -87,6 +87,19 @@ An action whose contexts are all off never fires. While the editor shows the gam
 
 Show the player's real bindings instead of writing them into texts. `MInput::GetActionKeys(Action)` gives text such as `W / Up`, or the gamepad inputs while a gamepad is connected. In a game UI screen, `FWidgetKeys::Add(Bindings, Input)` fills `{Keys.<Action>}`, so a widget's text can be `"{Keys.Mine} to mine"` ([Game UI](GameUI.md)).
 
+## A free camera
+
+The engine's **Free Camera** behavior flies a camera from fixed action names that the game's `.input` file declares, in a `FreeCamera` context, with the keys it likes:
+
+| Action | Type | Does |
+| --- | --- | --- |
+| `FreeCameraMove` | Axis2D | flies along the ground: X right, Y forward |
+| `FreeCameraLift` | Axis1D | flies straight up or down |
+| `FreeCameraLook` | Axis2D | turns: X right, Y up |
+| `FreeCameraFast` | Bool | held, flies faster |
+
+The context is on while the viewed camera's Free Camera runs. Without those actions the camera stays still and a warning says what is missing ([3D rendering](Rendering3D.md)).
+
 ## Trying it
 
 Open the **Input** panel from the **Window** menu in Debug and Development builds, or start the game with `-ShowPanels=Debug.Input`. It lists every context and action with its value and bindings, live, while you press things. A context or action you don't see there is not loaded.

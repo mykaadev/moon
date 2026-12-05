@@ -322,7 +322,19 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
     {
         SUI::Heading(Details.Name);
     }
-    SUI::TextInFont(Details.Line, EUIFont::Small, EUITone::Faint);
+    {
+        // A mesh's numbers wrap in a narrow panel
+        const SUIFontScope Small(EUIFont::Small);
+        SUI::TextWrapped(Details.Line, EUITone::Faint);
+        if (!Details.MoreLine.IsEmpty())
+        {
+            SUI::TextWrapped(Details.MoreLine, EUITone::Faint);
+            if (!Details.MoreTooltip.IsEmpty())
+            {
+                SUI::Tooltip(Details.MoreTooltip);
+            }
+        }
+    }
 
     // Where it is, its id, and the file that keeps the id
     SUI::Space(4.0f);

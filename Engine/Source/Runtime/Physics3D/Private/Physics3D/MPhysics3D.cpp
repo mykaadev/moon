@@ -2,9 +2,10 @@
 
 #include "Jobs/MJobSystem.h"
 
+#include "Assets/MAssetLoader.h"
 #include "Components/MComponentRegistry.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "Physics3D/IPhysics3DAssets.h"
 #include "Physics3D/Library/FBox3D.h"
 
 #include "Components/Data/Components.h"
@@ -35,9 +36,26 @@ void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
     Types.RegisterSceneSettings<FPhysics3DSettings>();
 }
 
-MPhysics3D::MPhysics3D(MJobSystem* InJobs, IPhysics3DAssets* InAssets)
+void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs, MAssetLoader* InLoader, MDebugDraw* InDebug)
+{
+    if (InDebug != nullptr)
+    {
+        FPhysics3DDebug::AddCategories(*InDebug);
+    }
+    Types.RegisterSubsystem<MPhysics3D>({
+        .Group = ETickGroup::Physics,
+        .UsedWith = {&FReflection::GetStruct<FBody3DComponent>(), &FReflection::GetStruct<FCollider3DComponent>()},
+        .bInEditor = true,
+        .Create = [InJobs, InLoader]()
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MPhysics3D>(InJobs, InLoader));
+        },
+    });
+}
+
+MPhysics3D::MPhysics3D(MJobSystem* InJobs, MAssetLoader* InLoader)
     : Jobs(InJobs)
-    , Assets(InAssets)
+    , Loader(InLoader)
 {
     b3WorldDef Definition = b3DefaultWorldDef();
     Definition.gravity = {0.0f, 0.0f, 0.0f};
@@ -83,7 +101,10 @@ MPhysics3D::~MPhysics3D()
     }
     for (auto& [Id, Hull] : Hulls)
     {
-        b3DestroyHull(Hull);
+        if (Hull.Shape != nullptr)
+        {
+            b3DestroyHull(Hull.Shape);
+        }
     }
 }
 
@@ -96,6 +117,11 @@ void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
     ReadEvents();
     DrawDebug(World, FixedDeltaTime);
     FireEvents(World);
+}
+
+void MPhysics3D::OnEditUpdate(MWorld& World, float)
+{
+    TakeFromEntities(World);
 }
 
 bool MPhysics3D::HasSameSettings(const FBody3DComponent& A, const FBody3DComponent& B)
@@ -132,7 +158,8 @@ void MPhysics3D::TakeFromEntities(MWorld& World)
         b3World_SetGravity(b3LoadWorldId(WorldId), FBox3D::ToMeters(Gravity));
     }
 
-    // Each entity that wants a body, in the world's order: bodies first, then colliders alone
+    // Each entity that wants a body, in the world's order: bodies first, then colliders alone. An
+    // editor's world leaves out generated entities, so its rays meet only what the scene saves
     for (FBody& Body : Bodies)
     {
         Body.bWanted = false;
@@ -170,7 +197,7 @@ void MPhysics3D::TakeFromEntities(MWorld& World)
 
 void MPhysics3D::TakeEntity(MEntity Entity)
 {
-    if (!Entity.IsActive())
+    if (!Entity.IsActive() || (Entity.GetWorld()->GetKind() == EWorldKind::Edit && Entity.Has<FGeneratedComponent>()))
     {
         return;
     }
@@ -346,14 +373,14 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
         }
         case ECollider3DShape::HeightField:
         {
-            const FHeightMap3D* const Map = FindHeightMap(Collider.HeightMap, Body.Entity);
+            const FGrayImage* const Map = FindHeightMap(Collider.HeightMap, Body.Entity);
             if (Map == nullptr)
             {
                 return;
             }
             const float Lowest = Collider.HeightRange.X;
             const float Highest = Collider.HeightRange.Y;
-            if (Map->Rows < 2 || Map->Columns < 2 || Highest <= Lowest)
+            if (Map->Height < 2 || Map->Width < 2 || Highest <= Lowest)
             {
                 ReportAsset(Collider.HeightMap, Body.Entity, "A height field needs an image of at least 2 by 2 pixels, and a Height Range whose Y is above its X.");
                 return;
@@ -363,46 +390,46 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
             // each row, toward -Y; a row of the field along z is a column of the image
             const auto HeightAt = [Map, Lowest, Highest](int32 Row, int32 Column)
             {
-                return Lowest + (Highest - Lowest) * static_cast<float>(Map->Samples[Row * Map->Columns + Column]) / 65535.0f;
+                return Lowest + (Highest - Lowest) * static_cast<float>(Map->Pixels[Row * Map->Width + Column]) / 65535.0f;
             };
             TArray<float> Heights;
-            Heights.SetNum(Map->Rows * Map->Columns);
-            for (int32 Column = 0; Column < Map->Columns; ++Column)
+            Heights.SetNum(Map->Height * Map->Width);
+            for (int32 Column = 0; Column < Map->Width; ++Column)
             {
-                for (int32 Row = 0; Row < Map->Rows; ++Row)
+                for (int32 Row = 0; Row < Map->Height; ++Row)
                 {
-                    Heights[Column * Map->Rows + Row] = HeightAt(Row, Column) / CentimetersPerMeter;
+                    Heights[Column * Map->Height + Row] = HeightAt(Row, Column) / CentimetersPerMeter;
                 }
             }
-            const FVector2 Cell{Collider.Size.X / static_cast<float>(Map->Rows - 1), Collider.Size.Y / static_cast<float>(Map->Columns - 1)};
+            const FVector2 Cell{Collider.Size.X / static_cast<float>(Map->Height - 1), Collider.Size.Y / static_cast<float>(Map->Width - 1)};
             b3HeightFieldDef Field{};
             Field.heights = Heights.GetData();
             Field.scale = {Cell.X / CentimetersPerMeter, 1.0f, Cell.Y / CentimetersPerMeter};
-            Field.countX = Map->Rows;
-            Field.countZ = Map->Columns;
+            Field.countX = Map->Height;
+            Field.countZ = Map->Width;
             Field.globalMinimumHeight = Lowest / CentimetersPerMeter;
             Field.globalMaximumHeight = Highest / CentimetersPerMeter;
             Body.HeightField = b3CreateHeightField(&Field);
             Body.ShapeId = b3StoreShapeId(b3CreateHeightFieldShape(Id, &Shape, Body.HeightField));
 
             // A coarse grid of lines over the ground, in the entity's space
-            const int32 RowStep = FMath::Max((Map->Rows - 1) / MaxOutlineLines, 1);
-            const int32 ColumnStep = FMath::Max((Map->Columns - 1) / MaxOutlineLines, 1);
+            const int32 RowStep = FMath::Max((Map->Height - 1) / MaxOutlineLines, 1);
+            const int32 ColumnStep = FMath::Max((Map->Width - 1) / MaxOutlineLines, 1);
             const auto PointAt = [&Collider, Cell, &HeightAt](int32 Row, int32 Column)
             {
                 return Collider.Offset + FVector{-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row), Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), HeightAt(Row, Column)};
             };
-            for (int32 Row = 0; Row < Map->Rows; Row += RowStep)
+            for (int32 Row = 0; Row < Map->Height; Row += RowStep)
             {
-                for (int32 Column = 0; Column + ColumnStep < Map->Columns; Column += ColumnStep)
+                for (int32 Column = 0; Column + ColumnStep < Map->Width; Column += ColumnStep)
                 {
                     Body.Outline.Add(PointAt(Row, Column));
                     Body.Outline.Add(PointAt(Row, Column + ColumnStep));
                 }
             }
-            for (int32 Column = 0; Column < Map->Columns; Column += ColumnStep)
+            for (int32 Column = 0; Column < Map->Width; Column += ColumnStep)
             {
-                for (int32 Row = 0; Row + RowStep < Map->Rows; Row += RowStep)
+                for (int32 Row = 0; Row + RowStep < Map->Height; Row += RowStep)
                 {
                     Body.Outline.Add(PointAt(Row, Column));
                     Body.Outline.Add(PointAt(Row + RowStep, Column));
@@ -550,7 +577,7 @@ void MPhysics3D::WriteToEntities()
         const b3BodyId Id = b3LoadBodyId(Body.BodyId);
 
         // The body's place in the world, made local to the parent when there is one
-        FTransformComponent& Transform = Body.Entity.Get<FTransformComponent>();
+        FTransform Local;
         FTransform Placed = Body.Entity.ComputeWorldTransform();
         const b3WorldTransform Where = b3Body_GetTransform(Id);
         Placed.Location = FBox3D::FromPosition(Origin, Where.p);
@@ -558,19 +585,33 @@ void MPhysics3D::WriteToEntities()
         const MEntity Parent = Body.Entity.GetParent();
         if (Parent.IsValid() && Parent.Has<FTransformComponent>())
         {
-            Transform.Local = Placed.GetRelativeTo(Parent.ComputeWorldTransform());
-            Placed = Body.Entity.ComputeWorldTransform();
+            Local = Placed.GetRelativeTo(Parent.ComputeWorldTransform());
         }
         else
         {
-            Transform.Local = Placed;
+            Local = Placed;
         }
-        FBody3DComponent& Settings = Body.Entity.Get<FBody3DComponent>();
-        Settings.Velocity = FBox3D::FromMeters(b3Body_GetLinearVelocity(Id));
-        Settings.AngularVelocity = FBox3D::FromRadians(b3Body_GetAngularVelocity(Id));
+
+        // A body at rest changes nothing, so the change lists hear only of the bodies that moved
+        if (!(Body.Entity.Get<FTransformComponent>().Local == Local))
+        {
+            Body.Entity.Edit<FTransformComponent>().Local = Local;
+        }
+        if (Parent.IsValid() && Parent.Has<FTransformComponent>())
+        {
+            Placed = Body.Entity.ComputeWorldTransform();
+        }
+        const FVector Velocity = FBox3D::FromMeters(b3Body_GetLinearVelocity(Id));
+        const FVector AngularVelocity = FBox3D::FromRadians(b3Body_GetAngularVelocity(Id));
+        if (const FBody3DComponent& Settings = Body.Entity.Get<FBody3DComponent>(); Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
+        {
+            FBody3DComponent& Changed = Body.Entity.Edit<FBody3DComponent>();
+            Changed.Velocity = Velocity;
+            Changed.AngularVelocity = AngularVelocity;
+        }
         Body.Transform = Placed;
-        Body.Velocity = Settings.Velocity;
-        Body.AngularVelocity = Settings.AngularVelocity;
+        Body.Velocity = Velocity;
+        Body.AngularVelocity = AngularVelocity;
     }
 }
 
@@ -691,11 +732,11 @@ void MPhysics3D::FireEvents(MWorld& World)
     const TArray<FContact3D> Began(Contacts);
     for (const FContact3D& Contact : Began)
     {
-        if (FBody3DEvents* const Events = Contact.A.Find<FBody3DEvents>(); Events != nullptr && Contact.B.IsValid())
+        if (FBody3DEvents* const Events = Contact.A.FindToEdit<FBody3DEvents>(); Events != nullptr && Contact.B.IsValid())
         {
             Events->OnTouchBegin.Broadcast(World, FTouch3D{.Other = Contact.B, .Point = Contact.Point, .Normal = Contact.Normal});
         }
-        if (FBody3DEvents* const Events = Contact.B.Find<FBody3DEvents>(); Events != nullptr && Contact.A.IsValid())
+        if (FBody3DEvents* const Events = Contact.B.FindToEdit<FBody3DEvents>(); Events != nullptr && Contact.A.IsValid())
         {
             Events->OnTouchBegin.Broadcast(World, FTouch3D{.Other = Contact.A, .Point = Contact.Point, .Normal = -Contact.Normal});
         }
@@ -703,11 +744,11 @@ void MPhysics3D::FireEvents(MWorld& World)
     const TArray<FContact3D> Stopped(Ended);
     for (const FContact3D& Pair : Stopped)
     {
-        if (FBody3DEvents* const Events = Pair.A.Find<FBody3DEvents>(); Events != nullptr && Pair.B.IsValid())
+        if (FBody3DEvents* const Events = Pair.A.FindToEdit<FBody3DEvents>(); Events != nullptr && Pair.B.IsValid())
         {
             Events->OnTouchEnd.Broadcast(World, Pair.B);
         }
-        if (FBody3DEvents* const Events = Pair.B.Find<FBody3DEvents>(); Events != nullptr && Pair.A.IsValid())
+        if (FBody3DEvents* const Events = Pair.B.FindToEdit<FBody3DEvents>(); Events != nullptr && Pair.A.IsValid())
         {
             Events->OnTouchEnd.Broadcast(World, Pair.A);
         }
@@ -851,68 +892,80 @@ TArrayView<const FVector> MPhysics3D::GetOutline(MEntity Entity) const
     return Body != nullptr ? TArrayView<const FVector>(Body->Outline.GetData(), Body->Outline.Num()) : TArrayView<const FVector>();
 }
 
-const FHeightMap3D* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
+const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
 {
-    if (const FHeightMap3D* const Found = HeightMaps.Find(Id))
+    if (Loader == nullptr)
     {
-        return Found;
-    }
-    if (FailedAssets.Contains(Id))
-    {
+        ReportAsset(Id, Entity, "The physics has no asset loader.");
         return nullptr;
     }
-    if (Assets == nullptr)
-    {
-        ReportAsset(Id, Entity, "The physics has no asset reader.");
-        return nullptr;
-    }
-    TResult<FHeightMap3D> Loaded = Assets->LoadHeightMap(Id);
+    const TResult<TSharedPtr<const FGrayImage>> Loaded = Loader->LoadHeightMap(Id);
     if (Loaded.IsError())
     {
         ReportAsset(Id, Entity, Loaded.GetError().Message);
         return nullptr;
     }
-    return &HeightMaps.Add(Id, Loaded.StealValue());
+
+    // Holding the heights keeps them loaded; a reloaded image is a new copy, whose problems are reported anew
+    TSharedPtr<const FGrayImage>& Held = HeightMaps.FindOrAdd(Id);
+    if (Held != Loaded.GetValue())
+    {
+        Held = Loaded.GetValue();
+        FailedAssets.Remove(Id);
+    }
+    return Held.Get();
 }
 
 const b3HullData* MPhysics3D::FindHull(FAssetId Id, MEntity Entity)
 {
-    if (b3HullData* const* const Found = Hulls.Find(Id))
+    if (Loader == nullptr)
     {
-        return *Found;
-    }
-    if (FailedAssets.Contains(Id))
-    {
+        ReportAsset(Id, Entity, "The physics has no asset loader.");
         return nullptr;
     }
-    if (Assets == nullptr)
+
+    // The mesh as it is now: while a reload runs, the copy read before
+    TSharedPtr<const FMeshData> Mesh = Loader->FindMeshData(Id);
+    if (!Mesh.IsValid())
     {
-        ReportAsset(Id, Entity, "The physics has no asset reader.");
-        return nullptr;
+        const TResult<TSharedPtr<const FMeshData>> Loaded = Loader->LoadMeshData(Id);
+        if (Loaded.IsError())
+        {
+            ReportAsset(Id, Entity, Loaded.GetError().Message);
+            return nullptr;
+        }
+        Mesh = Loaded.GetValue();
     }
-    TResult<TArray<FVector>> Loaded = Assets->LoadMeshPoints(Id);
-    if (Loaded.IsError())
+
+    // A hull, or its failure, holds while the mesh is the same copy. Bodies keep their own copy of the hull
+    FAssetHull& Hull = Hulls.FindOrAdd(Id);
+    if (Hull.Mesh == Mesh)
     {
-        ReportAsset(Id, Entity, Loaded.GetError().Message);
-        return nullptr;
+        return Hull.Shape;
     }
+    if (Hull.Shape != nullptr)
+    {
+        b3DestroyHull(Hull.Shape);
+        Hull.Shape = nullptr;
+    }
+    Hull.Mesh = Mesh;
+    FailedAssets.Remove(Id);
     TArray<b3Vec3> Points;
-    for (const FVector& Point : Loaded.GetValue())
+    for (const FVector& Point : FMeshes::GetFullMeshPoints(*Mesh))
     {
         Points.Add(FBox3D::ToMeters(Point));
     }
+
     // A hull of many small faces can still have too many edges for Box3D; one of fewer corners then fits
-    b3HullData* Hull = nullptr;
-    for (int32 Corners = MaxHullCorners; Hull == nullptr && Corners >= MinHullCorners; Corners /= 2)
+    for (int32 Corners = MaxHullCorners; Hull.Shape == nullptr && Corners >= MinHullCorners; Corners /= 2)
     {
-        Hull = b3CreateHull(Points.GetData(), Points.Num(), Corners);
+        Hull.Shape = b3CreateHull(Points.GetData(), Points.Num(), Corners);
     }
-    if (Hull == nullptr)
+    if (Hull.Shape == nullptr)
     {
         ReportAsset(Id, Entity, "Its points lie on a plane or a line, or there are fewer than four.");
-        return nullptr;
     }
-    return Hulls.Add(Id, Hull);
+    return Hull.Shape;
 }
 
 void MPhysics3D::ReportAsset(FAssetId Id, MEntity Entity, FStringView Why)

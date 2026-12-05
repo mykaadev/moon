@@ -20,7 +20,7 @@ void MDeliveryBay::OnTouchBegin(const FTouch3D& Touch)
     {
         return;
     }
-    if (FStaticMeshComponent* const Mesh = Touch.Other.Find<FStaticMeshComponent>())
+    if (FStaticMeshComponent* const Mesh = Touch.Other.FindToEdit<FStaticMeshComponent>())
     {
         Mesh->Tint = DeliveredTint;
     }

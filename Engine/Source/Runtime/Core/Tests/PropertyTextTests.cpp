@@ -200,3 +200,105 @@ TEST_CASE("Property text reads tables, old names and partial values, and names t
     CHECK((*Tables)[0] == "Other");
     CHECK((*Tables)[1] == "Thing");
 }
+
+// A stop on a route, an element of FSavedRoute's list of structs
+struct FSavedStop final
+{
+    MPROPERTY(EditAnywhere)
+    FString Name = "Stop";
+
+    MPROPERTY(EditAnywhere)
+    float Wait = 1.0f;
+
+    MPROPERTY(EditAnywhere)
+    FSavedPlace Place;
+};
+
+// A type with lists of values and of structs
+struct FSavedRoute final
+{
+    MPROPERTY(EditAnywhere)
+    float Speed = 1.0f;
+
+    MPROPERTY(EditAnywhere)
+    TArray<FVector> Points;
+
+    MPROPERTY(EditAnywhere)
+    TArray<FSavedStop> Stops;
+
+    MPROPERTY(EditAnywhere)
+    TArray<int32> Weights = {1, 2};
+};
+
+TEST_CASE("Lists of values are arrays, and lists of structs arrays of tables after the table's own keys")
+{
+    const FStructInfo& Route = FReflection::GetStruct<FSavedRoute>();
+    FSavedRoute Value;
+    CHECK(FPropertyText::Write(Route, &Value).IsEmpty());
+
+    Value.Points = {FVector{1.0f, 2.0f, 3.0f}, FVector{4.0f, 5.0f, 6.0f}};
+    Value.Stops.SetNum(2);
+    Value.Stops[0].Wait = 4.0f;
+    Value.Stops[1].Name = "Base";
+    Value.Stops[1].Place.Location = FVector{0.0f, 0.0f, 9.0f};
+    Value.Speed = 2.0f;
+    Value.Weights.Clear();
+    CHECK(FPropertyText::Write(Route, &Value, false, "Components.Route")
+        == "Speed = 2.0\n"
+           "Points = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]\n"
+           "Weights = []\n"
+           "\n[[Components.Route.Stops]]\n"
+           "Wait = 4.0\n"
+           "\n[[Components.Route.Stops]]\n"
+           "Name = \"Base\"\n"
+           "Place.Location = [0.0, 0.0, 9.0]\n");
+
+    // Read back under its table, between other tables, then written the same again
+    const FString Document = FString::Format("[Components.Route]\n{}\n[Components.Other]\nSpeed = 5.0\n", FPropertyText::Write(Route, &Value, false, "Components.Route"));
+    FSavedRoute Read;
+    REQUIRE(FPropertyText::Read(Route, &Read, Document, "Components.Route").IsOk());
+    CHECK(FPropertyText::Write(Route, &Read, false, "Components.Route") == FPropertyText::Write(Route, &Value, false, "Components.Route"));
+    CHECK(Read.Stops[1].Wait == 1.0f);
+    CHECK(Read.Weights.IsEmpty());
+}
+
+TEST_CASE("Reading a list replaces the object's list, and a missing list keeps it")
+{
+    const FStructInfo& Route = FReflection::GetStruct<FSavedRoute>();
+    FSavedRoute Value;
+    Value.Stops.SetNum(5);
+    Value.Stops[0].Wait = 8.0f;
+    REQUIRE(FPropertyText::Read(Route, &Value, "Speed = 3.0").IsOk());
+    CHECK(Value.Stops.Num() == 5);
+
+    REQUIRE(FPropertyText::Read(Route, &Value, "[[Stops]]\nName = \"Only\"\n").IsOk());
+    REQUIRE(Value.Stops.Num() == 1);
+    CHECK(Value.Stops[0].Name == "Only");
+    CHECK(Value.Stops[0].Wait == 1.0f);
+
+    // A list is one value too, as a command sets it
+    const FPropertyInfo& Stops = Route.Properties[2];
+    REQUIRE(FPropertyText::ReadValue(Stops, &Value.Stops, "[{ Wait = 2.0 }, {}, { Place = { Location = [1, 2, 3] } }]").IsOk());
+    REQUIRE(Value.Stops.Num() == 3);
+    CHECK(FPropertyText::WriteValue(Stops, &Value.Stops) == "[{ Wait = 2.0 }, {}, { Place = { Location = [1.0, 2.0, 3.0] } }]");
+    CHECK(FPropertyText::ReadValue(Route.Properties[1], &Value.Points, "[[1, 2]]").GetError().Message.Contains("Points[0]"));
+}
+
+TEST_CASE("Property text names the keys a type does not have, inside structs and list elements too")
+{
+    const FStructInfo& Route = FReflection::GetStruct<FSavedRoute>();
+    FSavedRoute Value;
+    TArray<FString> Unknown;
+    REQUIRE(FPropertyText::Read(Route, &Value,
+        "Sped = 2.0\n"
+        "[[Stops]]\n"
+        "Name = \"A\"\n"
+        "[[Stops]]\n"
+        "Wiat = 3.0\n"
+        "Place.Locaton = [1, 2, 3]\n",
+        "", &Unknown)
+            .IsOk());
+    Unknown.Sort();
+    CHECK(Unknown == TArray<FString>{"Sped", "Stops[1].Place.Locaton", "Stops[1].Wiat"});
+    CHECK(Value.Stops.Num() == 2);
+}

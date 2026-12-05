@@ -28,7 +28,7 @@ Set the velocity to steer a body; set the entity's transform to move it there at
 ```cpp
 void MShipController::OnFixedUpdate(float FixedDeltaTime)
 {
-    FBody2DComponent& Body = GetEntity().Get<FBody2DComponent>();
+    FBody2DComponent& Body = GetEntity().Edit<FBody2DComponent>();
     Body.AngularVelocity = Turn * TurnRate;                 // degrees per second
     Body.Velocity += Forward * (Thrust * FixedDeltaTime);   // centimeters per second
 }

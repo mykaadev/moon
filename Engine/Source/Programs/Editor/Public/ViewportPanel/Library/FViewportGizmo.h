@@ -42,6 +42,9 @@ public: // Functions
     /** Value rounded to the nearest multiple of Step; Value itself when Step is not above 0 */
     [[nodiscard]] static float Snap(float Value, float Step);
 
+    /** RawDegrees, an angle from -180 to 180, moved by whole turns to the nearest of PreviousDegrees, so an angle followed frame by frame keeps counting past half a turn */
+    [[nodiscard]] static float Unwrap(float PreviousDegrees, float RawDegrees);
+
     /** The axis, 0 to 2, of an axis, plane or ring part, where a plane's axis is the one across it; -1 for the others */
     [[nodiscard]] static int32 GetAxisIndex(EGizmoPart Part);
 
@@ -53,6 +56,9 @@ public: // Functions
     /** The color of a handle along axis Index: X red, Y green, Z blue */
     [[nodiscard]] static FColor GetAxisColor(int32 Index);
 
+    /** True when Point is inside the convex shape whose corners are Corners */
+    [[nodiscard]] static bool IsInside(TArrayView<const FVector2> Corners, FVector2 Point);
+
 private:
     /** Where Point shows on the picture, in its pixels divided by Density; false when it is behind the eye */
     [[nodiscard]] static bool ToCanvas(const FCameraView& Camera, FVector2 PictureSize, float Density, const FVector& Point, FVector2& OutPoint);
@@ -63,6 +69,19 @@ private:
     /** The distance from Point to the segment from From to To */
     [[nodiscard]] static float GetSegmentDistance(FVector2 Point, FVector2 From, FVector2 To);
 
-    /** True when Point is inside the convex shape whose corners are Corners */
-    [[nodiscard]] static bool IsInside(TArrayView<const FVector2> Corners, FVector2 Point);
+public: // Variables
+    /** The length of a handle, in UI pixels */
+    static constexpr float HandleLength = 72.0f;
+
+    /** How near the mouse must be to a handle to take it, in UI pixels */
+    static constexpr float HandleReach = 7.0f;
+
+    /** A snapped move's step, in centimeters */
+    static constexpr float SnapLocation = 16.0f;
+
+    /** A snapped turn's step, in degrees */
+    static constexpr float SnapRotationDegrees = 15.0f;
+
+    /** A snapped scale's step */
+    static constexpr float SnapScale = 0.25f;
 };

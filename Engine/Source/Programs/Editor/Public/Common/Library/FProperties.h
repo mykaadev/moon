@@ -49,6 +49,15 @@ public: // Functions
     /** Sets the row's value back to its default, or to the prefab's, after OnBeforeEdit hears of it */
     static bool Reset(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
 
+    /** Adds an element with its defaults at the end of the list of a List row, after OnBeforeEdit hears of the change to the list */
+    static bool AppendElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Removes the element of an element row from its list, after OnBeforeEdit hears of the change to the list */
+    static bool RemoveElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Moves the element of an element row to index To of its list, after OnBeforeEdit hears of the change to the list */
+    static bool MoveElement(const FPropertyRowView& Row, int32 To, const FPropertyEditFunction& OnBeforeEdit);
+
     /** The function that tells OnBeforeEdit about a change to the row's value */
     [[nodiscard]] static TFunction<void()> MakeBeforeWrite(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
 

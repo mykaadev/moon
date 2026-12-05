@@ -4,7 +4,6 @@
 #include "Assets/MAssetManager.h"
 #include "Benchmark/MBenchmark.h"
 #include "Camera/MChaseCamera.h"
-#include "Camera/MPhotoMode.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Delivery/MCargoDelivery.h"
@@ -12,6 +11,7 @@
 #include "Game/GameTypes.h"
 #include "Hud/Data/FOutpostHudState.h"
 #include "Hud/UI/SOutpostHud.h"
+#include "Input/MFreeCamera.h"
 #include "Input/MInput.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -34,8 +34,8 @@ MOutpostGame::~MOutpostGame() = default;
 
 void MOutpostGame::OnStart(MApplication& Application)
 {
-    MRockScatter::AddTo(Application);
     GameWorld = &Application.GetWorld();
+    ReadRockCount(Application);
     PlayerInput = &Application.GetInput();
     if (const TResult<void> Ready = SetUp(Application); Ready.IsError())
     {
@@ -66,14 +66,30 @@ void MOutpostGame::OnStart(MApplication& Application)
     FLog::Info(LogOutpost, "Started. Push the crates into the hangar bay; Escape quits.");
 }
 
+void MOutpostGame::ReadRockCount(MApplication& Application)
+{
+    const TOptional<int64> Rocks = Application.GetCommandLine().GetInt("Rocks");
+    MRockScatter* const Scatter = GameWorld->GetSubsystem<MRockScatter>();
+    if (!Rocks.IsSet() || Scatter == nullptr)
+    {
+        return;
+    }
+    if (Rocks.GetValue() < 0 || Rocks.GetValue() > 10000000)
+    {
+        FLog::Error(LogOutpost, "-Rocks needs a whole number from 0 to 10000000, for example -Rocks=50000. The scenes' counts stay.");
+        return;
+    }
+    Scatter->SetTotalCount(static_cast<int32>(Rocks.GetValue()));
+}
+
 TResult<void> MOutpostGame::SetUp(MApplication& Application)
 {
-    // The one prefab whose root has the Outpost Game settings names everything else
+    // The project's game settings name everything else
     MPrefabLibrary& Prefabs = Application.GetPrefabs();
-    TResult<FOutpostGameComponent> Read = FOutpostSetup::FindSettings(Application.GetAssets().GetRegistry(), Prefabs);
+    TResult<FOutpostGameSettings> Read = Application.ReadGameSettings<FOutpostGameSettings>();
     if (Read.IsError())
     {
-        return Read.GetError();
+        return MakeError("{} Name the Outpost game settings file in Project Settings.", Read.GetError().Message);
     }
     Settings = Read.StealValue();
     if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
@@ -99,7 +115,7 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     }
     else if (!World.Find(Settings.PlayerStartName).IsValid())
     {
-        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the Outpost Game's Fallback Start.", Settings.PlayerStartName);
+        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the game settings' Fallback Start.", Settings.PlayerStartName);
     }
     TResult<MEntity> Placed = FOutpostSetup::PlaceRover(World, Prefabs, Settings.Rover, Start, Settings.StartLift);
     if (Placed.IsError())
@@ -132,13 +148,13 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
         return Camera.GetError();
     }
     Chase = Camera.GetValue().FindBehavior<MChaseCamera>();
-    Photo = Camera.GetValue().FindBehavior<MPhotoMode>();
-    if (Chase == nullptr || Photo == nullptr)
+    FreeCamera = Camera.GetValue().FindBehavior<MFreeCamera>();
+    if (Chase == nullptr || FreeCamera == nullptr)
     {
-        return MakeError("The chase camera prefab needs a Chase Camera and a Photo Mode on its root.");
+        return MakeError("The chase camera prefab needs a Chase Camera and a Free Camera on its root.");
     }
     Chase->Follow(Rover);
-    Photo->SetEnabled(false);
+    FreeCamera->SetEnabled(false);
 
     // The autopilot drives for automated runs, and always for a benchmark
     Benchmark = Application.GetBenchmark();
@@ -148,7 +164,7 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
 #endif
     if (bAutopilot)
     {
-        StartAutopilot(Prefabs);
+        StartAutopilot();
     }
     if (Benchmark != nullptr)
     {
@@ -168,11 +184,11 @@ TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
     QuitAction = Input.FindAction("Quit");
     PhotoModeAction = Input.FindAction("PhotoMode");
     ResetAction = Input.FindAction("Reset");
-    for (const FStringView Name : {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake", "Fly", "Lift", "Look", "Fast"})
+    for (const FStringView Name : {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake"})
     {
         if (!Input.FindAction(Name).IsValid())
         {
-            return MakeError("The input actions of Outpost need Quit, PhotoMode, Reset, Throttle, Steer, Handbrake, Fly, Lift, Look and Fast; '{}' is missing.", Name);
+            return MakeError("The input actions of Outpost need Quit, PhotoMode, Reset, Throttle, Steer and Handbrake; '{}' is missing.", Name);
         }
     }
     (void)Input.ActivateContext(GameContext);
@@ -180,12 +196,12 @@ TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
     return {};
 }
 
-void MOutpostGame::StartAutopilot(MPrefabLibrary& Prefabs)
+void MOutpostGame::StartAutopilot()
 {
-    const TArray<FVector> Route = FOutpostSetup::ReadRoute(Prefabs, Settings.AutopilotRoute);
+    const TArray<FVector> Route = FOutpostSetup::ReadRoute(*GameWorld);
     if (Route.IsEmpty())
     {
-        FLog::Warning(LogOutpost, "The autopilot route has no waypoints, so the rover stands still. Give the route prefab's root children.");
+        FLog::Warning(LogOutpost, "The scene has no Autopilot Route with points, so the rover stands still. Add one, and its points, in the editor.");
     }
     Autopilot = &Rover.AddBehavior<MRoverAutopilot>();
     Autopilot->FollowRoute(Route, true);
@@ -201,7 +217,7 @@ void MOutpostGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime
     }
 
     // A rover that fell out of the world goes back to where it started
-    FTransformComponent& Transform = Rover.Get<FTransformComponent>();
+    FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
     if (Transform.Local.Location.Z < FallLimit)
     {
         Transform.Local.Location = Start.Location;
@@ -250,18 +266,16 @@ void MOutpostGame::OnUpdate(MApplication& Application, float DeltaTime)
 
 void MOutpostGame::TogglePhotoMode(MInput& Input)
 {
-    // In photo mode the camera flies and the rover rolls on by itself, or as the autopilot drives it
+    // In photo mode the camera flies, with its own controls, and the rover rolls on by itself, or as the autopilot drives it
     bPhotoMode = !bPhotoMode;
     Chase->SetEnabled(!bPhotoMode);
-    Photo->SetEnabled(bPhotoMode);
+    FreeCamera->SetEnabled(bPhotoMode);
     if (bPhotoMode)
     {
         Input.DeactivateContext(DriveContext);
-        (void)Input.ActivateContext(PhotoContext);
     }
     else
     {
-        Input.DeactivateContext(PhotoContext);
         (void)Input.ActivateContext(DriveContext);
     }
     if (Autopilot == nullptr)
@@ -271,16 +285,16 @@ void MOutpostGame::TogglePhotoMode(MInput& Input)
     }
 }
 
-void MOutpostGame::OnDrawUI(SUIPainter& Painter)
+void MOutpostGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
 {
     if (!bReady)
     {
         return;
     }
-    Hud->Draw(Painter, MakeHudState(Painter.GetSize()), *PlayerInput);
+    Hud->Draw(Painter, MakeHudState(View, Painter.GetSize()), *PlayerInput);
 }
 
-FOutpostHudState MOutpostGame::MakeHudState(FVector2 PictureSize) const
+FOutpostHudState MOutpostGame::MakeHudState(const TOptional<FCameraView>& View, FVector2 PictureSize) const
 {
     FOutpostHudState State;
     const FVector Location = Rover.ComputeWorldTransform().Location;
@@ -293,8 +307,10 @@ FOutpostHudState MOutpostGame::MakeHudState(FVector2 PictureSize) const
     State.SpeedKilometersPerHour = Controller->GetForwardSpeed() * 0.036f;
     State.BaseDistanceMeters = ToBase.Length() / 100.0f;
     State.BaseBearing = BearingTo(Base);
-    const FCameraView View = MakeView();
-    State.Heading = FMath::RadiansToDegrees(FMath::Atan2(View.Forward.Y, View.Forward.X));
+    if (View.IsSet())
+    {
+        State.Heading = FMath::RadiansToDegrees(FMath::Atan2(View->Forward.Y, View->Forward.X));
+    }
 
     // The nearest bay, on the compass and over the picture
     float Nearest = 0.0f;
@@ -309,7 +325,7 @@ FOutpostHudState MOutpostGame::MakeHudState(FVector2 PictureSize) const
         Nearest = Distance;
         State.BayBearing = BearingTo(BayLocation);
         State.BayDistanceMeters = Distance / 100.0f;
-        const FCameraPoint OnPicture = View.Project(BayLocation, PictureSize);
+        const FCameraPoint OnPicture = View.IsSet() ? View->Project(BayLocation, PictureSize) : FCameraPoint{};
         State.BayOnScreen = OnPicture.Depth > 0.0f ? TOptional<FVector2>(OnPicture.Screen) : TOptional<FVector2>();
     }
 
@@ -322,19 +338,6 @@ FOutpostHudState MOutpostGame::MakeHudState(FVector2 PictureSize) const
     State.bPhotoMode = bPhotoMode;
     State.bAutopilot = Autopilot != nullptr;
     return State;
-}
-
-FCameraView MOutpostGame::MakeView() const
-{
-    // The renderer keeps only its 2D view, so the 3D one is made again from the camera it draws through
-    const MEntity Camera = GameWorld->FindViewCamera();
-    if (!Camera.IsValid())
-    {
-        return FCameraView{};
-    }
-    const FQuat Rotation = Camera.Get<FTransformComponent>().World.Rotation;
-    const float HalfAngle = FMath::DegreesToRadians(FMath::Clamp(Camera.Get<FCameraComponent>().FieldOfView, 1.0f, 179.0f)) * 0.5f;
-    return FCameraView::Perspective(Camera.Get<FTransformComponent>().World.Location, Rotation.RotateVector(FVector::Forward()), Rotation.RotateVector(FVector::Right()), Rotation.RotateVector(FVector::Up()), 0.5f * FMath::Cos(HalfAngle) / FMath::Sin(HalfAngle));
 }
 
 void MOutpostGame::OnShutdown(MApplication& Application)

@@ -56,7 +56,7 @@ TEST_CASE("Widgets keep to their anchors as the screen changes size, and read th
     {
         return FVector2{static_cast<float>(Text.Len()) * 10.0f, 20.0f};
     };
-    const TArray<FWidgetRect> Rects = FWidgetLayout::Arrange(Tree, {1280.0f, 720.0f}, Bindings, Measure);
+    const TArray<FWidgetRect> Rects = FWidgetLayout::Arrange(Tree, {1280.0f, 720.0f}, 1.0f, Bindings, Measure);
     CHECK(Rects[0].Position.X == 1060.0f);
     CHECK(Rects[0].Position.Y == 610.0f);
     CHECK(Rects[1].Size.X == 60.0f);
@@ -65,5 +65,50 @@ TEST_CASE("Widgets keep to their anchors as the screen changes size, and read th
     CHECK(Rects[2].Size.X == 1270.0f);
     CHECK(FWidgetLayout::ResolveText("ORE {Ore} {Missing}", Bindings) == "ORE 12 {Missing}");
     Bindings.Flags.Add("Playing", true);
-    CHECK(FWidgetLayout::Arrange(Tree, {640.0f, 360.0f}, Bindings, Measure)[1].bShown);
+    CHECK(FWidgetLayout::Arrange(Tree, {640.0f, 360.0f}, 1.0f, Bindings, Measure)[1].bShown);
+}
+
+// Expected values worked out by hand: at 2 pixels to each unit, the point (200, 100) is (100, 50) in units
+TEST_CASE("A widget that follows a point keeps to its anchor around it, and hides with its children while the point is unbound")
+{
+    const TResult<FWidgetTree> Read = FWidgetFile::ParseTree("[[Node]]\nName = \"Marker\"\nFollow = \"Bay\"\n", "Marker.widget");
+    REQUIRE(Read.IsOk());
+    CHECK(Read->Nodes[0].Follow == "Bay");
+
+    FWidgetTree Tree;
+    Tree.Nodes.Add({.Name = "Marker", .Follow = "Bay", .Anchor = EWidgetAnchor::Bottom, .Offset = {0.0f, 4.0f}, .Size = {20.0f, 10.0f}});
+    Tree.Nodes.Add({.Name = "Dot", .Parent = 0, .Anchor = EWidgetAnchor::TopLeft, .Offset = {2.0f, 3.0f}, .Size = {4.0f, 4.0f}});
+    FWidgetBindings Bindings;
+    Bindings.Points.Add("Bay", FVector2{200.0f, 100.0f});
+
+    // Bottom sits above the point, 4 inward from it, and centered across it; the child sits in it as usual; all doubled to pixels
+    const TArray<FWidgetRect> Rects = FWidgetLayout::Arrange(Tree, {400.0f, 200.0f}, 2.0f, Bindings, {});
+    CHECK(Rects[0].Position.Equals({180.0f, 72.0f}));
+    CHECK(Rects[0].Size.Equals({40.0f, 20.0f}));
+    CHECK(Rects[0].bShown);
+    CHECK(Rects[1].Position.Equals({184.0f, 78.0f}));
+    CHECK(Rects[1].bShown);
+
+    const TArray<FWidgetRect> Unbound = FWidgetLayout::Arrange(Tree, {400.0f, 200.0f}, 2.0f, FWidgetBindings{}, {});
+    CHECK_FALSE(Unbound[0].bShown);
+    CHECK_FALSE(Unbound[1].bShown);
+}
+
+TEST_CASE("A widget that follows a bound point still hides by its own flag and with a hidden parent")
+{
+    FWidgetTree Tree;
+    Tree.Nodes.Add({.Name = "Group", .Anchor = EWidgetAnchor::Fill, .Visible = "Driving"});
+    Tree.Nodes.Add({.Name = "Marker", .Parent = 0, .Follow = "Bay", .Size = {20.0f, 10.0f}, .Visible = "HasCargo"});
+    FWidgetBindings Bindings;
+    Bindings.Points.Add("Bay", FVector2{100.0f, 50.0f});
+    Bindings.Flags.Add("Driving", true);
+    Bindings.Flags.Add("HasCargo", true);
+    CHECK(FWidgetLayout::Arrange(Tree, {200.0f, 100.0f}, 1.0f, Bindings, {})[1].bShown);
+
+    Bindings.Flags.Add("HasCargo", false);
+    CHECK_FALSE(FWidgetLayout::Arrange(Tree, {200.0f, 100.0f}, 1.0f, Bindings, {})[1].bShown);
+
+    Bindings.Flags.Add("HasCargo", true);
+    Bindings.Flags.Add("Driving", false);
+    CHECK_FALSE(FWidgetLayout::Arrange(Tree, {200.0f, 100.0f}, 1.0f, Bindings, {})[1].bShown);
 }

@@ -1,6 +1,7 @@
 #include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
 #include "Flipbooks/MFlipbooks.h"
+#include "Input/MFreeCamera.h"
 #include "Tweens/MTweens.h"
 
 #include "FileSystem/FileSystemTypes.h"
@@ -12,20 +13,20 @@
 #include "Application/MApplicationClient.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
-#include "Assets/MPhysics3DAssets.h"
+#include "Assets/MAssetLoader.h"
+#include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSoundPlayer.h"
 #include "Benchmark/MBenchmark.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Rendering/Library/FGoldenImages.h"
-#include "Rendering/Library/FImageFile.h"
+#include "Images/Library/FImageFile.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/UI/SViewOverlay.h"
@@ -45,8 +46,9 @@
 
 static constexpr FLogCategory LogApplication{"Application"};
 
-// The most frames a saved frame waits past its frame for the assets to load
-static constexpr uint64 CaptureWaitFrames = 600;
+// The longest a saved frame waits past its frame for the assets to load. It is a time, not a
+// frame count: frames without a window can be far quicker than a load in a slow build
+static constexpr uint64 CaptureWaitNanoseconds = 60'000'000'000;
 
 // The values of the setting log.Level, in the order of ELogLevel
 static constexpr FStringView LogLevelNames[] = {"Verbose", "Info", "Warning", "Error"};
@@ -169,6 +171,21 @@ void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
     MPhysics2D::RegisterComponents(Types);
     MPhysics3D::RegisterComponents(Types);
     MFlipbooks::RegisterComponents(Types);
+    Types.Register<MFreeCamera>();
+}
+
+void MApplication::RegisterEngineSubsystems()
+{
+    MDebugDraw* Debug = nullptr;
+#if !ENGINE_BUILD_SHIPPING
+    Debug = Session.GetSubsystem<MDebugDraw>();
+    FRenderViews::AddViews(*Debug);
+#endif
+    MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
+    MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
+    MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
+    MTweens::RegisterSubsystem(ComponentTypes);
+    MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);
 }
 
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
@@ -205,6 +222,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewRenderer.GetError();
     }
     Application->Renderer = NewRenderer.StealValue();
+    Application->Renderer->SetShadowCache(Application->ShadowCacheSetting.Get());
 
     Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer, *Application->Jobs);
@@ -213,7 +231,6 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
-    Application->PhysicsAssets = MakeUnique<MPhysics3DAssets>(*Application->Assets);
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     Application->SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
@@ -225,24 +242,29 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
 #if !ENGINE_BUILD_SHIPPING
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FPhysics2DDebug::AddCategories(Debug);
-    FPhysics3DDebug::AddCategories(Debug);
-    FRenderViews::AddViews(Debug);
-    Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
     RegisterEngineComponents(Application->ComponentTypes);
+    Application->RegisterEngineSubsystems();
+#if !ENGINE_BUILD_SHIPPING
+    Debug.SetShownList(Application->DebugShowSetting.Get());
+#endif
+
+    // The game's types are known before the first world and before any scene loads
+    if (Desc.RegisterComponents != nullptr)
+    {
+        Desc.RegisterComponents(Application->ComponentTypes);
+    }
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->ResetWorld();
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
-    if (Desc.StartupData.IsValid())
+    if (Desc.GameSettings.IsValid())
     {
-        TResult<MDataAsset> Startup = Application->Assets->LoadData(Desc.StartupData);
-        if (Startup.IsError())
+        if (const TResult<FString> Found = Application->Assets->GetRegistry().FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())
         {
-            return MakeError("Cannot read the startup data of the project: {}", Startup.GetError().Message);
+            return MakeError("Cannot find the game settings of the project: {}", Found.GetError().Message);
         }
-        Application->StartupData = Startup.StealValue();
+        Application->GameSettings = Desc.GameSettings;
     }
 
     if (const TResult<void> ImGuiResult = Application->InitializeImGui(); ImGuiResult.IsError())
@@ -303,6 +325,18 @@ TResult<void> MApplication::InitializeSettings()
                                                },
                                            },
         Desc.bVSync);
+    ShadowCacheSetting = Settings.Register<bool>({
+                                                     .Name = "r.ShadowCache",
+                                                     .Description = "Keep the farthest shadow cascade over frames, drawing again only where its casters changed",
+                                                     .OnChanged = [this]()
+                                                     {
+                                                         if (Renderer.IsValid())
+                                                         {
+                                                             Renderer->SetShadowCache(ShadowCacheSetting.Get());
+                                                         }
+                                                     },
+                                                 },
+        true);
     // A benchmark measures how fast frames can be made, not the display's rate
     if (Desc.BenchmarkSeconds.IsSet())
     {
@@ -469,7 +503,7 @@ TResult<void> MApplication::InitializeSettings()
             }
 
             // The active camera with the highest priority is the view, so the chosen one goes above the others
-            FCameraComponent& Camera = Chosen.Get<FCameraComponent>();
+            FCameraComponent& Camera = Chosen.Edit<FCameraComponent>();
             Camera.bActive = true;
             if (Chosen != Viewed)
             {
@@ -527,7 +561,6 @@ MApplication::~MApplication()
     WorldRenderer.Reset();
     Audio.Reset();
     ShutdownImGui();
-    PhysicsAssets.Reset();
     Assets.Reset();
     Renderer.Reset();
     if (Window != nullptr)
@@ -683,19 +716,19 @@ int32 MApplication::Run(MApplicationClient& Client)
                 WorldRenderer->DrawSprites(Frame, *Renderer);
                 WorldRenderer->DrawDebug(Frame, *Renderer);
                 Client.OnRender(*Renderer);
-                const FCameraView Camera = Renderer->GetCamera();
                 Renderer->ResetViewport();
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
-                MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, Frame.Plane, Camera, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
+                const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);
+                MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, View, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
                 DrawViewTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
-                Client.OnDrawUI(Painter);
+                Client.OnDrawUI(Painter, View);
             }
             else
             {
                 Client.OnRenderBackground(*Renderer);
                 Client.OnRender(*Renderer);
                 SUIPainter Painter(FVector2::Zero(), {ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y}, EUIPainterLayer::BehindPanels);
-                Client.OnDrawUI(Painter);
+                Client.OnDrawUI(Painter, {});
             }
         }
         {
@@ -707,9 +740,25 @@ int32 MApplication::Run(MApplicationClient& Client)
         bool bLastFrame = Desc.ExitAfterFrames.IsSet() && FrameCount >= Desc.ExitAfterFrames.GetValue();
 
         // A saved frame waits for the assets, up to some frames more, so it is the same on every run
-        if (bLastFrame && Desc.CapturesLastFrame() && Assets->IsLoading() && FrameCount < Desc.ExitAfterFrames.GetValue() + CaptureWaitFrames)
+        if (bLastFrame && Desc.CapturesLastFrame() && Assets->IsLoading())
         {
-            bLastFrame = false;
+            const uint64 Now = SDL_GetTicksNS();
+            if (CaptureWaitStartNanoseconds == 0)
+            {
+                CaptureWaitStartNanoseconds = Now;
+            }
+            if (Now - CaptureWaitStartNanoseconds < CaptureWaitNanoseconds)
+            {
+                bLastFrame = false;
+            }
+            else
+            {
+                FLog::Warning(LogApplication, "The assets still load after {} seconds; the frame is saved without them.", CaptureWaitNanoseconds / 1'000'000'000);
+            }
+        }
+        if (bLastFrame && CaptureWaitStartNanoseconds != 0)
+        {
+            FLog::Info(LogApplication, "The saved frame waited {:.2f} seconds for the assets to load.", static_cast<double>(SDL_GetTicksNS() - CaptureWaitStartNanoseconds) / 1e9);
         }
         if (bLastFrame && Desc.CapturesLastFrame())
         {
@@ -787,7 +836,7 @@ void MApplication::CaptureLastFrame()
     {
         FLog::Error(LogApplication, "{}", Saved.GetError().Message);
     }
-    const TResult<FImage> Reference = FImageFile::LoadPng(Golden.ReferencePath);
+    const TResult<FImage> Reference = FImageFile::Load(Golden.ReferencePath);
     if (Reference.IsError())
     {
         FLog::Error(LogApplication, "Golden image {}: there is no stored picture at '{}'. The frame is at '{}'; copy it there to accept it.", Golden.Name, Golden.ReferencePath, ActualPath);
@@ -852,13 +901,12 @@ void MApplication::ResetWorld()
 {
     // The sounds of the old world end with it
     Audio->StopAll();
-    GameWorld = MWorld::Create();
+    GameWorld = MWorld::Create(&ComponentTypes);
     GameWorld->SetSession(&Session);
-    GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs.Get());
-    GameWorld->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs.Get(), PhysicsAssets.Get());
-    GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
-    GameWorld->AddSubsystem<MFlipbooks>(ETickGroup::Late, *Assets);
-    GameWorld->AddSubsystem<MSoundPlayer>(ETickGroup::Late, *Audio, *Assets).SetPaused(!bWorldRunning);
+    if (MSoundPlayer* const Sounds = GameWorld->GetSubsystem<MSoundPlayer>())
+    {
+        Sounds->SetPaused(!bWorldRunning);
+    }
     bWorldStepPending = false;
 }
 
@@ -892,7 +940,9 @@ void MApplication::SetUserSetting(FStringView Name, FStringView Value)
 
 TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
-    const TResult<FString> SceneFile = Assets->FindSourcePath(Scene, EAssetType::Scene);
+    // The mesh data of the scene before is freed, unless something still holds it
+    Assets->GetLoader().ReleaseUnused();
+    const TResult<FString> SceneFile = Assets->GetRegistry().FindSourcePath(Scene, EAssetType::Scene);
     if (SceneFile.IsError())
     {
         return SceneFile.GetError();
@@ -908,6 +958,35 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
         FLog::Info(LogApplication, "Loaded the scene {} ({} entities).", FPath::GetBaseFileName(*SceneFile), *Loaded);
     }
     return Loaded;
+}
+
+TResult<void> MApplication::ReadGameSettings(const FStructInfo& Struct, void* OutValues) const
+{
+    if (!GameSettings.IsValid())
+    {
+        return MakeError("The project names no game settings file.");
+    }
+    const TResult<FString> File = Assets->GetRegistry().FindSourcePath(GameSettings, EAssetType::Data);
+    if (File.IsError())
+    {
+        return File.GetError();
+    }
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
+    if (Text.IsError())
+    {
+        return Text.GetError();
+    }
+
+    TArray<FString> Unknown;
+    if (const TResult<void> Read = FPropertyText::ReadDocument(Struct, OutValues, Text.GetValue(), MComponentRegistry::GetKey(Struct), &Unknown); Read.IsError())
+    {
+        return MakeError("Cannot read the game settings '{}': {}", File.GetValue(), Read.GetError().Message);
+    }
+    for (const FString& UnknownKey : Unknown)
+    {
+        FLog::Warning(LogApplication, "The game settings '{}' have '{}', which {} does not have. The value is ignored; check its spelling.", File.GetValue(), UnknownKey, Struct.DisplayName);
+    }
+    return {};
 }
 
 double MApplication::GetRunSeconds() const

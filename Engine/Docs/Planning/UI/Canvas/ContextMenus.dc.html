@@ -153,9 +153,9 @@ class Component extends DCLogic {
       ] },
       viewport: { kind: 'menu', label: 'Viewport · right-click', sub: 'empty spot or selection', ext: 'Viewport.Context', header: 'At 620, 480 · 2 selected', x: 280, y: 220, items: [
         M('Place Here', '', '', { sub: [M('Empty Entity', '', 'entity.create'), M('Sprite', '', 'entity.create'), M('Camera', '', 'entity.create'), M('Light', '', '', { disabled: true, why: 'Lights are not built yet: the 2D renderer has no lighting' })] }),
-        M('Snap to Floor', 'End', '', { sep: true, disabled: true, why: 'Needs collision, which is not built yet' }), M('Align to Grid', '', 'property.set'), M('Reset Rotation', '', 'property.reset'),
+        M('Snap to Floor', 'End', 'view.snapToFloor', { sep: true }), M('Align to Grid', '', 'property.set'), M('Reset Rotation', '', 'property.reset'),
         M('Group into Folder', '', '', { sep: true, sub: [M('Enemies', '', 'entity.move'), M('New Folder…', '', 'entity.move')] }), M('Make Prefab from Selection', '', '', { disabled: true, why: 'Prefabs are not built yet: they come with the asset step of the roadmap' }),
-        M('Focus', 'F', 'view.focus', { sep: true }), M('Pilot Camera Here', '', '', { disabled: true, why: 'Looking through a camera entity is not built yet' }), M('Bookmark This View', '', '', { disabled: true, why: 'View bookmarks are not built yet' })
+        M('Focus', 'F', 'view.focus', { sep: true }), M('Pilot Camera Here', '', '', { disabled: true, why: 'Looking through a camera entity is not built yet' }), M('Camera from View', '', 'view.cameraFromView'), M('Bookmark This View', '', '', { disabled: true, why: 'View bookmarks are not built yet' })
       ] },
       tab: { kind: 'menu', label: 'Panel tab', sub: 'right-click a tab or title bar', ext: 'Panel.Tab', header: 'Details', x: 420, y: 120, items: [
         M('Close', '', 'panel.close'), M('Close Other Tabs', '', 'panel.closeOthers'),

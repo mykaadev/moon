@@ -28,7 +28,7 @@ void MCargoDelivery::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 
 bool MCargoDelivery::Deliver(MEntity Cargo)
 {
-    FCargoComponent* const Piece = Cargo.IsValid() ? Cargo.Find<FCargoComponent>() : nullptr;
+    FCargoComponent* const Piece = Cargo.IsValid() ? Cargo.FindToEdit<FCargoComponent>() : nullptr;
     if (Piece == nullptr || Piece->bDelivered)
     {
         return false;
