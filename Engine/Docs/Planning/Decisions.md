@@ -2,6 +2,16 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | The sun's farthest cascade is kept from frame to frame: snapped around the camera in steps of 1/16 of its width, split into 8 by 8 regions, and only the rectangle around regions whose casters changed is drawn again; the sun is rounded to a tenth of a degree for every cascade while it is kept, and a sun that steps more than once a second is not kept | the far cascade is the costliest to draw and changes least; redrawing by region keeps shadows exact where a fixed redraw interval left them stale for frames. Measured on Outpost: the far cascade costs about 0.6 of the three near ones together, against 1.4 drawn every frame |
+| 2026-12-05 | A caster's shadow hash is its mesh's serial, its exact world placement and its section, independent of the camera | a still mesh keeps its hash as the camera moves, so only real changes redraw a region |
+| 2026-12-05 | Cloud shadows will be a separate low-resolution map read with the sun's shadows, not drawn into the cascades | clouds move every frame and would defeat the kept far cascade |
+| 2026-12-05 | GPU barriers come from each image's and buffer's tracked last use, written by the pass that uses it; a render graph that orders passes and shares memory waits for Phase 6 (R.35) | exact barriers today with little code; a graph pays off once fog cells and clouds add many passes |
+| 2026-12-05 | Every view shares one shadow atlas and the scratch images of its size; each perspective view keeps only its far cascade's map | memory grows with the number of panes only by what each must keep |
+| 2026-12-05 | Meshes live in shared pages placed with a virtual allocator; each page draws with one multi-draw per view and cascade, and shadows read a stream of positions alone | one draw per page instead of per mesh kind, and shadow passes read 12 bytes a vertex instead of the whole vertex |
+| 2026-12-05 | Tool lines, points and billboards draw after tonemapping, tested against the scene's depth in a shader, with an on-top option | marks keep exact display colors and need no second depth buffer |
+| 2026-12-05 | Exposure and shadow settings are structs, `FExposureSettings` and `FShadowSettings`, held by the camera and light components and by the scene view alike | one assignment instead of field-by-field copies that drift apart |
+| 2026-12-05 | The passes stay in the renderer; no pass registry for now | a registry is part of the render graph, which waits for Phase 6 |
+| 2026-12-05 | Shadow casters stay culled against each cascade's box with its side toward the sun left open; that open box is the box swept toward the sun | it already keeps every caster that can throw a shadow in, at no extra cost |
 | 2026-12-03 | The 3D renderer is our own on Vulkan 1.3+ (volk, VMA), replacing SDL_GPU; SDL3 keeps windows, input and sound | exact GPU timings per pass, bindless, async compute, mesh shaders and ray tracing, which SDL_GPU leaves out |
 | 2026-12-03 | Light in physical units: lux, nits, camera exposure in EV100, auto exposure; SDR output for now | day, night and indoors look right together, and values can be checked against the real world |
 | 2026-12-03 | Clouds are volumes you can fly through and above | the space sample climbs from the ground through the clouds into orbit |
