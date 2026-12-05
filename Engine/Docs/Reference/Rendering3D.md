@@ -14,7 +14,29 @@ Rock.Tint = FColor::White(); // multiplies its base color
 
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
-Materials keep their base color (a color and one PNG or JPEG image), metalness, roughness and emission. Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Base color images draw as sRGB textures with all their smaller sizes and 16× anisotropic filtering. Only the full mesh draws; its simpler levels of detail wait for level-of-detail drawing. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Only the full mesh draws; its simpler levels of detail wait for level-of-detail drawing. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+
+## Materials
+
+A material is glTF's metal-and-roughness material, each image multiplying its factor:
+
+| Image | What it gives |
+| --- | --- |
+| Base color | color, read as sRGB |
+| Normal | the surface's tilt, from red and green; **Normal Scale** sets how far it tilts |
+| Metal-roughness | roughness from green, metalness from blue |
+| Occlusion | how much light from all around reaches each point, from red; **Occlusion Strength** blends it in |
+| Emissive | the light given off, read as sRGB, times the emission and the instance's **Emissive Scale** |
+
+Occlusion only darkens the light from the sky and ground; the sun has its own shadows. A normal image keeps only its red and green, so a two-channel compressed image will read the same. A material that leaves an image out simply skips that read.
+
+A material with cells, such as a crate whose labels are numbered, splits its images into columns and rows (`"extras": {"Cells": [4, 2]}`, see [Assets](Assets.md#meshes)). The model's texture coordinates cover the first cell, at the top left; each placed mesh shows the cell its Static Mesh's **Cell** picks, counted across, then down:
+
+```cpp
+Crate.Edit<FStaticMeshComponent>().Cell = 7;  // the last of 4 x 2 labels
+```
+
+A two-sided material lights its back faces with the normal turned around.
 
 ## Many meshes
 
@@ -111,7 +133,7 @@ Two debug views check light against numbers. Both are in the viewport's **Show**
 
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
 
-The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky over ground of the terrain's color. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`. The **SkyLight** scene beside it checks the sky light: 90% white cards facing up, down and to the side, read by probes, and smooth and rough spheres reflecting the horizon. The **MaterialProbes** scene checks materials with probes: a white wedge squashed to half its height reads the same as one turned to the same slope.
+The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky over ground of the terrain's color. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`. The **SkyLight** scene beside it checks the sky light: 90% white cards facing up, down and to the side, read by probes, and smooth and rough spheres reflecting the horizon. The **MaterialProbes** scene checks materials with probes: a white wedge squashed to half its height reads the same as one turned to the same slope; cards take their roughness, metalness and occlusion from an image; two copies of one card show cells 0 and 7. The **NormalMap** scene lights a flat card tilted 45° by its normal image beside a wedge's 45° slope, under a sun 10° up: both read the same.
 
 A **golden-image test** draws a scene offscreen and compares the frame with a stored picture. Put `<Test>.toml` and `<Test>.png` in a project's `Tests/Golden/` folder:
 

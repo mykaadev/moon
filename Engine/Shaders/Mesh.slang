@@ -142,24 +142,78 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
     return Output;
 }
 
+// The texture coordinate moved onto the instance's cell: the model's coordinates cover the first
+// cell, at the image's top left, and cells count across, then down
+float2 CellCoordinate(float2 Coordinate, FMaterial Material, uint Cell)
+{
+    const uint Column = Cell % Material.CellColumns;
+    const uint Row = (Cell / Material.CellColumns) % Material.CellRows;
+    return Coordinate + float2(Column, Row) / float2(Material.CellColumns, Material.CellRows);
+}
+
+// One of the material's images at Coordinate. The coordinate's change across the pixel is taken
+// before any branch, so images read only for some materials still pick the right detail level
+float4 SampleImage(uint Texture, float2 Coordinate, float2 AcrossX, float2 AcrossY)
+{
+    return WrappedTextures[NonUniformResourceIndex(Texture)].SampleGrad(Coordinate, AcrossX, AcrossY);
+}
+
+// The normal tilted by the material's normal image, which stores the tilt in red and green only:
+// the third part is rebuilt, so two-channel compressed images read the same
+float3 MappedNormal(FVertexOutput Input, FMaterial Material, float2 Coordinate, float2 AcrossX, float2 AcrossY, float3 Normal)
+{
+    const float3 Along = Input.Tangent.xyz - Normal * dot(Normal, Input.Tangent.xyz);
+    if (Material.NormalTexture == 0 || dot(Along, Along) < 1e-12)
+    {
+        return Normal;
+    }
+    const float3 Tangent = normalize(Along);
+    const float3 Bitangent = (Input.Tangent.w < 0.0 ? -1.0 : 1.0) * cross(Normal, Tangent);
+    const float2 Tilt = SampleImage(Material.NormalTexture, Coordinate, AcrossX, AcrossY).rg * 2.0 - 1.0;
+    const float Up = sqrt(saturate(1.0 - dot(Tilt, Tilt)));
+    return normalize(Tangent * (Tilt.x * Material.NormalScale) + Bitangent * (Tilt.y * Material.NormalScale) + Normal * Up);
+}
+
 [shader("fragment")]
 float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
 {
     const FInstance Instance = Draw.Instances[Input.Instance];
     const FMaterial Material = Draw.Materials[Instance.Material];
-    const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Material.BaseColorTexture)].Sample(Input.TextureCoordinate);
-    // Color images are sRGB textures, so the sample is already linear
-    const float3 BaseColor = Sampled.rgb * Material.BaseColor.rgb * Instance.Tint;
+    const float2 Coordinate = CellCoordinate(Input.TextureCoordinate, Material, Instance.Cell);
+    const float2 AcrossX = ddx(Coordinate);
+    const float2 AcrossY = ddy(Coordinate);
 
-    // Both sides are drawn: on a back face the normal turns around
-    const float3 Normal = normalize(Input.Normal);
+    // Color images are sRGB textures, so their samples are already linear. Texture 0 is white
+    const float4 Sampled = SampleImage(Material.BaseColorTexture, Coordinate, AcrossX, AcrossY);
     FSurface Surface;
     Surface.Position = Input.WorldPosition;
-    Surface.Normal = bFrontFace ? Normal : -Normal;
-    Surface.BaseColor = BaseColor;
+    Surface.BaseColor = Sampled.rgb * Material.BaseColor.rgb * Instance.Tint;
     Surface.Metallic = Material.Metallic;
     Surface.Roughness = Material.Roughness;
     Surface.Occlusion = 1.0;
     Surface.Emissive = Material.Emissive * Instance.EmissiveScale;
+
+    // Occlusion in red, roughness in green, metalness in blue, as one image or two
+    if (Material.MetalRoughTexture != 0)
+    {
+        const float3 Packed = SampleImage(Material.MetalRoughTexture, Coordinate, AcrossX, AcrossY).rgb;
+        Surface.Roughness *= Packed.g;
+        Surface.Metallic *= Packed.b;
+    }
+    if (Material.OcclusionTexture != 0)
+    {
+        const float Occlusion = SampleImage(Material.OcclusionTexture, Coordinate, AcrossX, AcrossY).r;
+        Surface.Occlusion = 1.0 + Material.OcclusionStrength * (Occlusion - 1.0);
+    }
+    if (Material.EmissiveTexture != 0)
+    {
+        Surface.Emissive *= SampleImage(Material.EmissiveTexture, Coordinate, AcrossX, AcrossY).rgb;
+    }
+
+    // A back face, seen only on a two-sided material, turns its normal around
+    const float3 FaceNormal = normalize(Input.Normal);
+    const float3 Normal = MappedNormal(Input, Material, Coordinate, AcrossX, AcrossY, FaceNormal);
+    Surface.Normal = bFrontFace ? Normal : -Normal;
+    Surface.FaceNormal = bFrontFace ? FaceNormal : -FaceNormal;
     return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
 }

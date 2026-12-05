@@ -19,7 +19,7 @@ NITS_PER_STRENGTH = 683.0
 def clear():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
-    for block in (bpy.data.meshes, bpy.data.materials):
+    for block in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
         for item in list(block):
             block.remove(item)
 
@@ -54,6 +54,8 @@ def export(name):
         export_materials="EXPORT",
         export_cameras=False,
         export_lights=False,
+        export_tangents=True,
+        export_extras=True,
     )
     clear()
 
@@ -153,6 +155,105 @@ def make_wedge():
     export("Wedge")
 
 
+# An image of size width x height filled by pixel(x, y), with y counted up from the bottom row as
+# Blender stores it. Data images are linear; color images hold sRGB values
+def image(name, width, height, pixel, color=False):
+    picture = bpy.data.images.new(name, width, height, alpha=False)
+    picture.colorspace_settings.name = "sRGB" if color else "Non-Color"
+    values = []
+    for y in range(height):
+        for x in range(width):
+            values.extend((*pixel(x, y), 1.0))
+    picture.pixels = values
+    picture.pack()
+    return picture
+
+
+# A node reading picture into the material's node tree
+def image_node(mat, picture):
+    node = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = picture
+    return node
+
+
+# A flat card facing up, size meters square, with texture coordinates scaled into the given box of the image
+def card(size, location, mat, u=(0.0, 1.0), v=(0.0, 1.0)):
+    bpy.ops.mesh.primitive_plane_add(size=size, location=location)
+    obj = bpy.context.active_object
+    for loop in obj.data.uv_layers.active.data:
+        loop.uv = (u[0] + loop.uv[0] * (u[1] - u[0]), v[0] + loop.uv[1] * (v[1] - v[0]))
+    assign(obj, mat)
+    return obj
+
+
+# A material whose occlusion, roughness and metalness come from one image, in red, green and blue
+def orm_material(name, occlusion, roughness, metallic):
+    mat = material(name, (0.9, 0.9, 0.9), metallic=1.0, roughness=1.0)
+    tree = mat.node_tree
+    bsdf = tree.nodes["Principled BSDF"]
+    picture = image_node(mat, image(name, 4, 4, lambda x, y: (occlusion, roughness, metallic)))
+    split = tree.nodes.new("ShaderNodeSeparateColor")
+    tree.links.new(picture.outputs["Color"], split.inputs["Color"])
+    tree.links.new(split.outputs["Green"], bsdf.inputs["Roughness"])
+    tree.links.new(split.outputs["Blue"], bsdf.inputs["Metallic"])
+    group = bpy.data.node_groups.get("glTF Material Output")
+    if group is None:
+        group = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        group.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    output = tree.nodes.new("ShaderNodeGroup")
+    output.node_tree = group
+    tree.links.new(split.outputs["Red"], output.inputs["Occlusion"])
+    return mat
+
+
+# Three 50 cm cards of 90% white metal in a row, set apart by one image each: rough metal; smooth
+# metal; rough plastic (metalness 0) with half of the light from all around occluded
+def make_orm_cards():
+    card(0.5, (-0.6, 0.0, 0.0), orm_material("RoughMetal", 1.0, 1.0, 1.0))
+    card(0.5, (0.0, 0.0, 0.0), orm_material("SmoothMetal", 1.0, 0.0, 1.0))
+    card(0.5, (0.6, 0.0, 0.0), orm_material("Occluded", 128.0 / 255.0, 1.0, 0.0))
+    export("OrmCards")
+
+
+# A 50 cm rough card whose image is split into 4 x 2 cells of grays: cell 0, at the top left, is
+# white, and cell 7, at the bottom right, is sRGB 128. Its texture coordinates cover cell 0
+def make_cell_card():
+    def gray(x, y):
+        cell = (x // 32) + 4 * (1 - y // 32)
+        value = 1.0 if cell == 0 else (128.0 / 255.0 if cell == 7 else 0.3 + 0.05 * cell)
+        return (value, value, value)
+
+    mat = material("Cells", (1.0, 1.0, 1.0), roughness=1.0)
+    mat["Cells"] = [4, 2]
+    picture = image_node(mat, image("Cells", 128, 64, gray, color=True))
+    mat.node_tree.links.new(picture.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    card(0.5, (0.0, 0.0, 0.0), mat, u=(0.0, 0.25), v=(0.5, 1.0))
+    export("CellCard")
+
+
+# A material of 90% white whose normal image holds the tilt (x, y) as a function of (u, v)
+def normal_material(name, size, tilt):
+    def pixel(x, y):
+        tx, ty = tilt((x + 0.5) / size, (y + 0.5) / size)
+        return (tx * 0.5 + 0.5, ty * 0.5 + 0.5, math.sqrt(max(0.0, 1.0 - tx * tx - ty * ty)) * 0.5 + 0.5)
+
+    mat = material(name, (0.9, 0.9, 0.9), roughness=1.0)
+    tree = mat.node_tree
+    picture = image_node(mat, image(name, size, size, pixel))
+    normal = tree.nodes.new("ShaderNodeNormalMap")
+    tree.links.new(picture.outputs["Color"], normal.inputs["Color"])
+    tree.links.new(normal.outputs["Normal"], tree.nodes["Principled BSDF"].inputs["Normal"])
+    return mat
+
+
+# Two 50 cm cards of 90% white with normal images: one tilted 45 degrees everywhere, the way the
+# wedge's slope faces; and one behind it with ridges across X
+def make_normal_cards():
+    card(0.5, (-0.7, 0.0, 0.0), normal_material("Tilted", 4, lambda u, v: (0.0, math.sqrt(0.5))))
+    card(0.5, (0.0, -0.9, 0.0), normal_material("Ridged", 64, lambda u, v: (0.6 * math.sin(8.0 * math.pi * u), 0.0)))
+    export("NormalCards")
+
+
 MAKERS = {
     "ChartCards": make_chart,
     "MaterialSpheres": make_spheres,
@@ -162,6 +263,9 @@ MAKERS = {
     "Pillar": make_pillar,
     "Terrain": make_terrain,
     "Wedge": make_wedge,
+    "OrmCards": make_orm_cards,
+    "CellCard": make_cell_card,
+    "NormalCards": make_normal_cards,
 }
 
 clear()

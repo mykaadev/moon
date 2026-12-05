@@ -1,0 +1,9 @@
+[Object]
+Id = "b9c6c195-9caa-4a12-b4e2-2bf1777d2d19"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "A normal image under a sun 10 degrees up, with no sky: a flat card whose image tilts it 45 degrees toward the sun must read as the wedge's 45 degree slope beside it. Behind them, a card with ridges in its image."

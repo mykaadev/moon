@@ -72,7 +72,6 @@
 | The Vulkan renderer is not built or run on Windows yet | `MVulkanDevice::GetTraceOffset`, the Slang download | build and run it with MinGW on Windows |
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
-| Meshes draw no normal maps, occlusion or other image slots; tangents are imported but not uploaded | `MRenderer::CreateMesh`, `Mesh.slang` | the full glTF material |
 | Textures upload as 8-bit RGBA, without block compression; model images are PNG or JPEG, not KTX2 | `MRenderer::CreateTexture`, `FGltfFile::LoadImages` | BC7 and BC5 compressed on import, KTX2 read; a row of its own |
 | Simpler levels of detail are imported but not drawn | `MRenderer::CreateMesh` | a level picked by size on screen |
 | A model's collision nodes are imported but no collider uses them | `FMeshData::Collision` | a collider shape that takes a model's collision nodes |

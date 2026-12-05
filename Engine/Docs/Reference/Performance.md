@@ -82,6 +82,7 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 | --- | --- | --- |
 | **Shipping builds leave the developer tools out**: the console, debug drawing and Insights' capture | smaller, faster games | anything that needs a console command cannot be tested in Shipping |
 | **A fast linker and thin static libraries.** Development and Debug link with mold, else lld; static libraries list their objects instead of copying them | a game relinks in under a second instead of about five; Outpost's libraries went from 523 MB to 2.7 MB | Shipping keeps the default, slower linker; a thin library is useless without the object files beside it |
+| **Material images read only when set.** Each of the normal, metal-roughness, occlusion and emissive reads is skipped when the material has no such image; the coordinate's change across the pixel is taken once for all of them | a material with only a color pays for one image read, as before (LightReference frame median 0.333–0.336 ms before, 0.332–0.335 ms after: no change) | a branch per image, which pixels of different materials in one draw may take apart |
 | **ccache** when installed | a clean rebuild of unchanged files is a cache read | none |
 
 ## Seeing them
@@ -95,6 +96,7 @@ Until then, Insights shows the rest as counters and zones:
 | Mesh pages, multi-draws, indirect draws | `Render.GpuDraws`, `Render.Meshes`, the `Render.Instances` zone |
 | Cascades and the kept far cascade | `Render.CascadesDrawn`, `Render.ShadowRegionsDrawn` (0 while nothing under the kept maps changes), the `GPU.Shadows.0` to `GPU.Shadows.3` zones; `r.ShadowCache false` in the console draws every cascade every frame, to compare |
 | The sky light | `show probe` on surfaces facing up, down and sideways; the Sandbox's SkyLight golden-image test checks them in nits |
+| Material images | `show probe` on a surface; the Sandbox's MaterialProbes and NormalMap golden-image tests check roughness, metalness and occlusion images, cells and normal images in nits |
 | Change lists and world transforms | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check each update against a full one |
 | Loading and the box trees | the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones on the workers, and `Editor.TraceMeshes` for the editor's rays |
 

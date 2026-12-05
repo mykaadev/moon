@@ -74,6 +74,10 @@ struct FSurface
     // Its unit normal, on the side the eye sees
     float3 Normal;
 
+    // The unit normal of the triangle's surface, before any image tilts it: shadows are looked up
+    // along it, since the shadow map holds the triangles as they are
+    float3 FaceNormal;
+
     // Linear base color
     float3 BaseColor;
 
@@ -242,7 +246,8 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
     const float3 Specular = Distribution * Visibility * Fresnel;
     const float3 Diffuse = (1.0 - Fresnel) * (1.0 - Metallic) * Surface.BaseColor / Pi;
 
-    const float Shadow = NdotL > 0.0 ? SunShadow(Scene, Surface.Position, Normal, NdotL) : 0.0;
+    const float FaceNdotL = dot(Surface.FaceNormal, ToSun);
+    const float Shadow = NdotL > 0.0 && FaceNdotL > 0.0 ? SunShadow(Scene, Surface.Position, Surface.FaceNormal, FaceNdotL) : 0.0;
     float3 Luminance = (Diffuse + Specular) * Scene.SunLight * (NdotL * Shadow);
 
     // The light from all around: diffuse light gathers it along the normal; specular light reads it
