@@ -27,7 +27,7 @@ public: // Functions
     }
 };
 
-FString FViewBookmarks::Set(FStringView Text, FStringView Scene, int32 Slot, const MEditorViewCamera& View)
+FString FViewBookmarks::Set(FStringView Text, FStringView Scene, int32 Slot, const FEditorViewPose& Pose)
 {
     TArray<FString> Kept;
     for (const FString& Entry : FViewBookmarksSteps::GetEntries(Text))
@@ -37,11 +37,11 @@ FString FViewBookmarks::Set(FStringView Text, FStringView Scene, int32 Slot, con
             Kept.Add(Entry);
         }
     }
-    Kept.Add(FString::Format("{}|{}|{}", Scene, Slot, WriteView(View)));
+    Kept.Add(FString::Format("{}|{}|{}", Scene, Slot, WriteView(Pose)));
     return FString::Join(Kept, ";");
 }
 
-TOptional<MEditorViewCamera> FViewBookmarks::Find(FStringView Text, FStringView Scene, int32 Slot)
+TOptional<FEditorViewPose> FViewBookmarks::Find(FStringView Text, FStringView Scene, int32 Slot)
 {
     for (const FString& Entry : FViewBookmarksSteps::GetEntries(Text))
     {
@@ -56,12 +56,12 @@ TOptional<MEditorViewCamera> FViewBookmarks::Find(FStringView Text, FStringView 
     return {};
 }
 
-FString FViewBookmarks::WriteView(const MEditorViewCamera& View)
+FString FViewBookmarks::WriteView(const FEditorViewPose& Pose)
 {
-    return FString::Format("{}|{}|{}|{}|{}|{}|{}|{}", static_cast<int32>(View.View), View.Target.X, View.Target.Y, View.Target.Z, View.PixelsPerCentimeter, View.Yaw, View.Pitch, View.Distance);
+    return FString::Format("{}|{}|{}|{}|{}|{}|{}|{}", static_cast<int32>(Pose.View), Pose.Target.X, Pose.Target.Y, Pose.Target.Z, Pose.PixelsPerCentimeter, Pose.Yaw, Pose.Pitch, Pose.Distance);
 }
 
-TOptional<MEditorViewCamera> FViewBookmarks::ReadView(FStringView Text)
+TOptional<FEditorViewPose> FViewBookmarks::ReadView(FStringView Text)
 {
     // Eight numbers
     const TArray<FString> Fields = FString(Text).Split("|", false);
@@ -84,14 +84,14 @@ TOptional<MEditorViewCamera> FViewBookmarks::ReadView(FStringView Text)
     {
         return {};
     }
-    MEditorViewCamera View;
-    View.View = static_cast<EEditorView>(ViewNumber);
-    View.Target = {static_cast<float>(Numbers[1]), static_cast<float>(Numbers[2]), static_cast<float>(Numbers[3])};
-    View.PixelsPerCentimeter = static_cast<float>(Numbers[4]);
-    View.Yaw = static_cast<float>(Numbers[5]);
-    View.Pitch = static_cast<float>(Numbers[6]);
-    View.Distance = static_cast<float>(Numbers[7]);
-    return View;
+    FEditorViewPose Pose;
+    Pose.View = static_cast<EEditorView>(ViewNumber);
+    Pose.Target = {static_cast<float>(Numbers[1]), static_cast<float>(Numbers[2]), static_cast<float>(Numbers[3])};
+    Pose.PixelsPerCentimeter = static_cast<float>(Numbers[4]);
+    Pose.Yaw = static_cast<float>(Numbers[5]);
+    Pose.Pitch = static_cast<float>(Numbers[6]);
+    Pose.Distance = static_cast<float>(Numbers[7]);
+    return Pose;
 }
 
 TArray<int32> FViewBookmarks::GetSlots(FStringView Text, FStringView Scene)

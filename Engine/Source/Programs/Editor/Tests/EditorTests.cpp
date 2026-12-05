@@ -10,13 +10,13 @@
 
 TEST_CASE("A view bookmark keeps a view of one scene in one slot, and a new one replaces it")
 {
-    MEditorViewCamera View;
+    FEditorViewPose View;
     View.View = EEditorView::Front;
     View.Target = {120.0f, -40.0f, 5.0f};
     View.PixelsPerCentimeter = 0.25f;
 
     FString Text = FViewBookmarks::Set("", "Scenes/Moon", 3, View);
-    const TOptional<MEditorViewCamera> Found = FViewBookmarks::Find(Text, "Scenes/Moon", 3);
+    const TOptional<FEditorViewPose> Found = FViewBookmarks::Find(Text, "Scenes/Moon", 3);
     REQUIRE(Found.IsSet());
     CHECK(Found->View == EEditorView::Front);
     CHECK(Found->Target.X == 120.0f);
@@ -39,7 +39,7 @@ TEST_CASE("A view bookmark keeps a view of one scene in one slot, and a new one 
 
 TEST_CASE("An editor session survives its file: documents, selection and views")
 {
-    MEditorViewCamera View;
+    FEditorViewPose View;
     View.View = EEditorView::Right;
     View.Target = {10.0f, 20.0f, 30.0f};
     const FEditorSession Session{
@@ -56,7 +56,7 @@ TEST_CASE("An editor session survives its file: documents, selection and views")
     CHECK(Read->ActiveDocument == 2);
     CHECK(Read->Selection == Session.Selection);
     CHECK(Read->Views == Session.Views);
-    const TOptional<MEditorViewCamera> Back = FViewBookmarks::ReadView(FViewBookmarks::WriteView(View));
+    const TOptional<FEditorViewPose> Back = FViewBookmarks::ReadView(FViewBookmarks::WriteView(View));
     REQUIRE(Back.IsSet());
     CHECK(Back->View == EEditorView::Right);
     CHECK(Back->Target.Z == 30.0f);

@@ -70,6 +70,22 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
     return Editor.RunCommand("prefab.place", Arguments).IsSet();
 }
 
+FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location)
+{
+    if (Entry.Type != EAssetType::Mesh)
+    {
+        return Location;
+    }
+    MAssetManager& Assets = Editor.GetApplication().GetAssets();
+    const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Entry.Id);
+    if (!Loaded.IsValid())
+    {
+        Assets.RequestMesh(Entry.Id);
+        return Location;
+    }
+    return Location - FVector{0.0f, 0.0f, FMath::Min(Loaded->GetBoundsMin().Z, 0.0f)};
+}
+
 MEntity FAssetPlacement::FindPrefabRoot(MEditor& Editor)
 {
     if (Editor.IsPlaying() || !Editor.GetScene().IsPrefab())
@@ -191,17 +207,7 @@ void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, con
 
 void FAssetPlacement::PlaceMesh(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location, MEntity Parent)
 {
-    // Resting on the point: a loaded mesh is lifted by how far it reaches below its origin
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
-    FVector Place = Location;
-    if (const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Entry.Id); Loaded.IsValid())
-    {
-        Place.Z -= FMath::Min(Loaded->GetBoundsMin().Z, 0.0f);
-    }
-    else
-    {
-        Assets.RequestMesh(Entry.Id);
-    }
+    const FVector Place = GetRestingPoint(Editor, Entry, Location);
     const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
     if (Editor.IsPlaying())
     {

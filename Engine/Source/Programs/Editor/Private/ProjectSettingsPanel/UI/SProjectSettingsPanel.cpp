@@ -41,11 +41,6 @@ void SProjectSettingsPanel::Show(FStringView Section)
     FProjectSettings::Show(Data, Editor, Section);
 }
 
-bool SProjectSettingsPanel::IsRecordingKeys() const
-{
-    return FProjectSettings::IsRecording(Data);
-}
-
 void SProjectSettingsPanel::Notify(const FProjectSettings::FResult& Result)
 {
     if (!Result.Message.IsEmpty())
@@ -323,9 +318,10 @@ void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field
 
 void SProjectSettingsPanel::DrawShortcuts()
 {
-    // Recording: the next keys go to the command, Esc cancels, Backspace clears
+    // Recording: the next keys go to the command, Esc cancels, Backspace clears, and they run no command meanwhile
     if (FProjectSettings::IsRecording(Data))
     {
+        Editor.HoldShortcuts();
         Notify(FProjectSettings::TakeKeys(Data, Editor, SUI::TakePressedShortcut()));
     }
     SUI::TextInFont("Click a command's keys, then press new ones: Esc cancels, Backspace takes them away. Your keys go to your own settings file, as keys.<command> settings.", EUIFont::Small, EUITone::Faint);
@@ -351,6 +347,7 @@ void SProjectSettingsPanel::DrawShortcuts()
         if (SUI::Button(FString::Format("{}##Keys.{}", Row.KeysLabel, Row.Id), Row.bRecording ? EUIButton::Primary : (Row.bConflict ? EUIButton::Danger : EUIButton::Secondary)))
         {
             FProjectSettings::ToggleRecording(Data, Row.Id);
+            Editor.HoldShortcuts();
         }
         if (Row.bConflict)
         {

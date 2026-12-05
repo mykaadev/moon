@@ -1476,10 +1476,15 @@ void MEditor::RegisterShortcutSettings()
     }
 }
 
+void MEditor::HoldShortcuts()
+{
+    ShortcutsHeldFrame = Application->GetFrameCount();
+}
+
 void MEditor::RunShortcuts()
 {
-    // While Project Settings records new keys, or a tool uses the keys itself, they run nothing
-    if (ProjectSettings->IsRecordingKeys() || !ShortcutBlocks.IsEmpty())
+    // While something held the keys this frame or the last, they run nothing
+    if (ShortcutsHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutsHeldFrame.GetValue() + 1)
     {
         return;
     }

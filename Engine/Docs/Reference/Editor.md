@@ -42,18 +42,21 @@ A 2D scene is a 3D scene seen from above, or from the front for a side view. The
 
 | In perspective | Does |
 | --- | --- |
-| right button held, W A S D, Q E | look around and fly; Shift flies faster, the wheel sets the speed |
-| Alt and left drag | orbit around the point looked at |
+| right button held, W A S D, Q E | look around and fly; Shift flies faster, the wheel sets the speed, which is kept for the next run |
+| Alt and left drag | orbit around the point under the mouse |
 | middle drag, wheel | pan, move toward the point looked at |
-| F | frame the selection |
+| F | move smoothly until the selection fills the view |
+| End | **Snap to Floor**: rest the selection on the mesh under it, or on the ground; it waits for the selection's meshes to load |
 
-The flat views keep the 2D controls: right or middle drag pans, the wheel zooms.
+The flat views keep the 2D controls: right or middle drag pans, the wheel zooms. While a mouse button is held over the view, the command keys wait, so W, E and R fly or do nothing instead of switching tools.
 
 Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the edges. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
 
-The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. Snaps and undo work as in 2D: one drag is one step in the history.
+The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. A rotate drag keeps counting past half a turn, so a ring can go round several times. Snaps and undo work as in 2D: one drag is one step in the history.
 
-Double-click a mesh in the Content Browser to place it on the ground at the middle of the view, or drag it to where it should stand. **Place Here** in the right-click menu adds a Directional Light or a Sky Light.
+Double-click a mesh in the Content Browser to place it on the ground at the middle of the view, or drag it to where it should stand: it lands on the mesh under the mouse, or on the ground. **Place Here** in the right-click menu puts things on the surface that was right-clicked, and adds a Directional Light or a Sky Light.
+
+**Camera from View**, in the right-click menu, adds a camera entity that sees what the view sees, with the same lens. **Pilot** looks through a camera and moves it with the view, one undo step per move: a perspective camera from its eye with its field of view, a flat one down the 2D plane. A view command given before the first frame, such as `-Exec="view.top"` or `-Exec="select Habitat;view.focus"`, stays.
 
 ## Commands and undo
 

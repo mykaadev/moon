@@ -1,15 +1,14 @@
 #pragma once
 
+#include "Commands/MCommands.h"
 #include "Common/Data/FMenuItem.h"
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "ViewportPanel/Data/FViewportData.h"
 
-// The viewport's library: the view camera and the commands that move it, the tools and the
-// gizmo that moves, turns and scales the selection (with snapping, the other selected entities
-// carried along, and one transaction per drag), picking what is under the mouse, the sprites,
-// the grid and everything drawn over the picture as the view sees them, the navigation gizmo,
-// and the viewport's menus. Positions on the picture are in UI pixels unless they say pixels
+// The viewport's library: its commands, panes, documents and menus, picking what is under the
+// mouse, dropping assets, the sprites, the grid and everything drawn over the picture as the
+// view sees them. Positions on the picture are in UI pixels unless they say pixels
 class FViewport final
 {
 public: // Functions
@@ -18,10 +17,7 @@ public: // Functions
     /** The id of the panel */
     static constexpr FStringView PanelId = "Scene.Viewport";
 
-    /** The axes' colors: X red, Y green, Z blue */
-    [[nodiscard]] static FColor GetAxisColor(int32 Axis);
-
-    /** Registers the shown-things setting and the tool and view commands */
+    /** Registers the shown-things and fly speed settings and the tool and view commands */
     static void Start(FViewportData& Data, class MEditor& Editor);
 
     /** Removes them */
@@ -30,24 +26,14 @@ public: // Functions
     /** The world point at the middle of the view, on the ground */
     [[nodiscard]] static FVector GetViewCenter(const FViewportData& Data);
 
-    /** Looks from View, keeping how large the world shows; or chooses the tool */
-    static void SetView(FViewportData& Data, EEditorView View) { Data.View.SwitchView(View, Data.PictureSize); }
+    /** Chooses the tool */
     static void SetTool(FViewportData& Data, EViewportTool Tool) { Data.Tool = Tool; }
 
-    /** Looks at the scene's 2D plane: from the top for a top-down scene, from the front for a side view */
-    static void SetPlaneView(FViewportData& Data, class MEditor& Editor);
-
-    /** Moves the view so the selected entities fill it */
-    static void FocusSelection(FViewportData& Data, class MEditor& Editor);
-
-    /** Each frame the panel draws: keeps the picture's size; a scene that opens with meshes shows them in perspective, any other its 2D plane, top-down from above or a side view from the front */
+    /** Each frame the panel draws a pane: keeps the picture's size; a scene that opens with meshes shows them in perspective, any other its 2D plane, top-down from above or a side view from the front; moves a smooth move on; runs a focus or a pilot's fit that waited for the picture's size */
     static void BeginFrame(FViewportData& Data, class MEditor& Editor, FVector2 Size, float Density);
 
-    /** What the mouse did over the picture: in perspective the right button looks and flies with W, A, S, D, Q and E, Alt and the left button orbit, the middle button pans; orthographic views pan with the right or middle button; the wheel zooms. A click picks, with Ctrl adding to the selection; a right click picks and keeps the spot. True when the context menu opens */
-    [[nodiscard]] static bool HandleInput(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bGizmo, bool bOverNavigation);
-
-    /** Starts, follows and ends a drag of the gizmo; true while the mouse works the gizmo */
-    [[nodiscard]] static bool UpdateGizmo(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input);
+    /** What the mouse did over the picture: the gizmo takes it first, then the navigation. A click picks, with Ctrl adding to the selection; a right click picks and keeps the spot under the mouse. True when the context menu opens */
+    [[nodiscard]] static bool HandleInput(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bOverNavigation);
 
     // The strip and the bar
 
@@ -71,7 +57,7 @@ public: // Functions
     [[nodiscard]] static FString DescribeDrop(const FViewportData& Data, class MEditor& Editor, FStringView Payload);
 
     /** Places the dragged asset Payload where it was let go, at Mouse on the shown pane's picture */
-    static void Drop(const FViewportData& Data, class MEditor& Editor, FStringView Payload, FVector2 Mouse);
+    static void Drop(FViewportData& Data, class MEditor& Editor, FStringView Payload, FVector2 Mouse);
 
     /** Shows what the dragged asset Payload would place under Mouse on the current pane */
     static void UpdateDropPreview(FViewportData& Data, class MEditor& Editor, FStringView Payload, FVector2 Mouse);
@@ -90,18 +76,6 @@ public: // Functions
 
     /** Keeps the active pane's view in bookmark Slot of the active document */
     static TResult<FCommandResult> SetBookmark(FViewportData& Data, class MEditor& Editor, int32 Slot);
-
-    /** Moves the active pane's view to bookmark Slot of the active document */
-    static TResult<FCommandResult> GoToBookmark(FViewportData& Data, class MEditor& Editor, int32 Slot);
-
-    /** Looks through the camera entity Camera: the view takes its place and size, and moving or zooming the view moves it */
-    static void Pilot(FViewportData& Data, class MEditor& Editor, MEntity Camera);
-
-    /** Stops piloting; the camera stays where the view left it */
-    static void StopPiloting(FViewportData& Data) { Data.Piloted = FEntityId(); }
-
-    /** Writes the view's place and zoom into the piloted camera, through property.set, once a drag or a turn of the wheel ends. bDragging is true while a mouse button moves the view */
-    static void UpdatePilot(FViewportData& Data, class MEditor& Editor, bool bDragging);
 
     /** Shows the active prefab in the Content Browser, through content.browse */
     static void BrowseToPrefab(class MEditor& Editor);
@@ -170,18 +144,32 @@ public: // Functions
     /** What the picture says while the game plays */
     [[nodiscard]] static FPlayOverlayView GetPlayOverlay(const FViewportData& Data, class MEditor& Editor);
 
-    /** The balls of the navigation gizmo, the far ones first, each at its offset from the middle in units of the gizmo's reach */
-    [[nodiscard]] static TArray<FNavigationBall> GetNavigation(const FViewportData& Data);
-
-    /** The view's name with its menu's arrow, and how to move in it */
-    [[nodiscard]] static FString GetViewLabel(const FViewportData& Data);
-    [[nodiscard]] static FString GetMoveHint(const FViewportData& Data);
-
     /** Whether the gizmo's handles follow the world's axes or the selection's own, and switching them */
     [[nodiscard]] static bool IsLocalSpace(const FViewportData& Data) { return Data.Space == EGizmoSpace::Local; }
     static void ToggleSpace(FViewportData& Data) { Data.Space = Data.Space == EGizmoSpace::Local ? EGizmoSpace::World : EGizmoSpace::Local; }
 
 private:
+    /** Registers Command, which moves or reads the view: before it runs, the open document gets its first look, so what it does before the first frame stays */
+    static void RegisterViewCommand(FViewportData& Data, class MEditor& Editor, FCommandDesc Command);
+
+    /** Where Location shows on the canvas, in UI pixels */
+    [[nodiscard]] static FCameraPoint ToCanvas(const FViewportData& Data, const FVector& Location);
+
+    /** The shown thing at Index, as a flag of Data */
+    [[nodiscard]] static bool& GetShown(FViewportData& Data, int32 Index);
+
+    /** Saves the shown things in the user's settings */
+    static void SaveShown(FViewportData& Data, class MEditor& Editor);
+
+    /** The entity under the picture point Screen, in its pixels: in perspective a light's or a camera's badge, then the sprite on top, the nearest mesh, otherwise the nearest marker; Traced is the mesh already found under Screen, or null to look for it */
+    [[nodiscard]] static MEntity Pick(FViewportData& Data, class MEditor& Editor, FVector2 Screen, const struct FMeshHit* Traced);
+
+    /** The entity nearest the picture point Mouse while the game plays, through the game's camera */
+    [[nodiscard]] static MEntity PickInPlay(const FViewportData& Data, class MEditor& Editor, FVector2 Mouse);
+
+    /** A debug shape on Plane, as lines on the canvas */
+    static void AddShape(TArray<FOverlayLine>& Lines, const FViewportData& Data, const struct FScenePlane& Plane, const struct FDebugShape& Shape);
+
     /** True while Debug shows the still colliders or the moving bodies */
     [[nodiscard]] static bool IsCollisionShown(const class MDebugDraw& Debug);
 

@@ -68,6 +68,8 @@ A label is also the widget's identity inside its panel; two widgets with the sam
 }
 ```
 
+While a mouse button holds the canvas, the UI keeps the keyboard. `SUI::IsKeyDown("W")` reads a held key by its shortcut name, as the viewport's flight does.
+
 ## The style
 
 The look is data, `FUIStyle`: **color tokens** (`Panel`, `RowAlt`, `Text`, `TextMuted`, `Accent`, `Ok`, `Warning`, `Error`, the axis colors…) and **sizes** in design pixels (row height 22, text 12). Widgets take a tone, such as `EUITone::Warning`, rather than a color, so every panel stays in the same palette. The user's `ui.Density` (Compact or Comfortable) and `ui.Scale` resize everything, on top of the display's own scale.

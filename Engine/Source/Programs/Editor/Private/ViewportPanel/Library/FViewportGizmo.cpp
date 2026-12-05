@@ -331,6 +331,11 @@ float FViewportGizmo::Snap(float Value, float Step)
     return Step > 0.0f ? FMath::Round(Value / Step) * Step : Value;
 }
 
+float FViewportGizmo::Unwrap(float PreviousDegrees, float RawDegrees)
+{
+    return RawDegrees + 360.0f * FMath::Round((PreviousDegrees - RawDegrees) / 360.0f);
+}
+
 int32 FViewportGizmo::GetAxisIndex(EGizmoPart Part)
 {
     if (IsAxis(Part))
