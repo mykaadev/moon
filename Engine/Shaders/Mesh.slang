@@ -1,7 +1,9 @@
 // Meshes lit in physical units: the sun's light in lux, the sky's in nits, surfaces described
 // by their base color, metalness and roughness. The sun's light is shadowed by cascaded shadow
 // maps. The result is scene luminance in nits, scaled by the exposure the last frame measured
-// so that it fits in half floats
+// so that it fits in half floats. A second fragment entry draws the debug views instead
+
+import DebugViews;
 
 // One cascade of the sun's shadow map
 struct FCascade
@@ -56,6 +58,10 @@ struct FSceneConstants
 
     // 1 for a view without perspective
     uint Orthographic;
+
+    // What the debug entry point shows
+    uint ViewMode;
+    uint3 Unused4;
 };
 
 struct FExposure
@@ -129,6 +135,9 @@ static const float ShadowFade = 0.1;
 static const float MaxSlope = 4.0;
 
 static const float Pi = 3.14159265;
+
+// Middle gray, as a base color
+static const float MiddleGray = 0.18;
 
 struct FVertexInput
 {
@@ -245,22 +254,49 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
     return Output;
 }
 
-[shader("fragment")]
-float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+// What a pixel of a mesh's surface is, before light
+struct FSurface
+{
+    // Linear base color, texture and tint together
+    float3 BaseColor;
+
+    float Metallic;
+    float Roughness;
+
+    // The normal on the side the eye sees
+    float3 Normal;
+
+    // Light it gives off itself, in nits
+    float3 Emissive;
+};
+
+// The surface of Input's instance at Input's pixel
+FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace)
 {
     const FInstance Instance = Draw.Instances[Input.Instance];
     const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Instance.Texture)].Sample(Input.TextureCoordinate);
+    FSurface Surface;
     // Color images are sRGB textures, so the sample is already linear
-    const float3 BaseColor = Sampled.rgb * Instance.BaseColor.rgb;
-    const float Metallic = saturate(Instance.Metallic);
-    const float Roughness = clamp(Instance.Roughness, 0.045, 1.0);
-    const float Alpha = Roughness * Roughness;
-    const float Alpha2 = Alpha * Alpha;
+    Surface.BaseColor = Sampled.rgb * Instance.BaseColor.rgb;
+    Surface.Metallic = saturate(Instance.Metallic);
+    Surface.Roughness = clamp(Instance.Roughness, 0.045, 1.0);
 
     // Both sides are drawn: on a back face the normal turns around
-    float3 Normal = normalize(Input.Normal);
-    Normal = bFrontFace ? Normal : -Normal;
-    const float3 ToEye = normalize(Draw.Scene.Eye - Input.WorldPosition);
+    const float3 Normal = normalize(Input.Normal);
+    Surface.Normal = bFrontFace ? Normal : -Normal;
+    Surface.Emissive = Instance.Emissive.rgb;
+    return Surface;
+}
+
+// The luminance in nits that Surface at Position sends to the eye, lit by the sun and the sky
+float3 ShadeLit(FSurface Surface, float3 Position)
+{
+    const float3 BaseColor = Surface.BaseColor;
+    const float Metallic = Surface.Metallic;
+    const float Alpha = Surface.Roughness * Surface.Roughness;
+    const float Alpha2 = Alpha * Alpha;
+    const float3 Normal = Surface.Normal;
+    const float3 ToEye = normalize(Draw.Scene.Eye - Position);
     const float3 ToSun = -normalize(Draw.Scene.SunDirection);
     const float3 Half = normalize(ToEye + ToSun);
     const float NdotL = saturate(dot(Normal, ToSun));
@@ -279,9 +315,35 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
     const float3 Specular = Distribution * Visibility * Fresnel;
     const float3 Diffuse = (1.0 - Fresnel) * (1.0 - Metallic) * BaseColor / Pi;
 
-    const float Shadow = NdotL > 0.0 ? SunShadow(Input.WorldPosition, Normal, NdotL) : 0.0;
+    const float Shadow = NdotL > 0.0 ? SunShadow(Position, Normal, NdotL) : 0.0;
     float3 Luminance = (Diffuse + Specular) * Draw.Scene.SunLight * (NdotL * Shadow);
     Luminance += (BaseColor * (1.0 - Metallic) + F0) * Draw.Scene.AmbientLight;
-    Luminance += Instance.Emissive.rgb;
-    return float4(Luminance * Draw.Exposure.Exposure, 1.0);
+    Luminance += Surface.Emissive;
+    return Luminance;
+}
+
+// The lit scene
+[shader("fragment")]
+float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+{
+    const FSurface Surface = EvaluateSurface(Input, bFrontFace);
+    return float4(ShadeLit(Surface, Input.WorldPosition) * Draw.Exposure.Exposure, 1.0);
+}
+
+// The view the scene's constants name, in place of the lit scene
+[shader("fragment")]
+float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+{
+    FSurface Surface = EvaluateSurface(Input, bFrontFace);
+    if (Draw.Scene.ViewMode == DebugLighting)
+    {
+        // Every surface a rough middle gray that gives off nothing, so only the light differs
+        Surface.BaseColor = float3(MiddleGray);
+        Surface.Metallic = 0.0;
+        Surface.Emissive = float3(0.0);
+        return float4(ShadeLit(Surface, Input.WorldPosition) * Draw.Exposure.Exposure, 1.0);
+    }
+    FDebugPixel Pixel;
+    Pixel.BaseColor = Surface.BaseColor;
+    return float4(DebugColor(Draw.Scene.ViewMode, Pixel), 1.0);
 }

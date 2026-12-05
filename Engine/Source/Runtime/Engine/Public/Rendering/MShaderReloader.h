@@ -59,6 +59,9 @@ private:
     /** Constructor */
     MShaderReloader(TUniquePtr<class MFileWatcher> InWatcher, FStringView InCompiler);
 
+    /** Starts compiling the changed file Path, or, when it is a module, every shader in its folder that imports it */
+    void CompileChanged(FStringView Path);
+
     /** Starts compiling the file Path, replacing a compile of it that still runs */
     void StartCompile(FStringView Path);
 

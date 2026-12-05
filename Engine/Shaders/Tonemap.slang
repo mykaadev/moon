@@ -1,7 +1,7 @@
 // The lit scene to display colors: a share of the bloom mixed in, exposure, then a tonemapper
 // that rolls bright light off to white. Drawn over what the target holds: where the scene has
 // nothing, only the glow is added. The false-color view draws each pixel's stops from middle
-// gray instead
+// gray instead, and the raw views show the colors they drew as they are
 
 struct FExposure
 {
@@ -26,7 +26,7 @@ struct FTonemapConstants
     uint BloomLevels;
     float BloomIntensity;
 
-    // 0 for the lit scene, 1 for false color
+    // 0 for the lit scene, 1 for false color, 2 for the colors as they are
     uint ViewMode;
 };
 
@@ -148,6 +148,10 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
         const float Stops = log2(max(Luminance, 1e-10) / MiddleGray);
         const int Band = int(clamp(floor(Stops + 0.5), -6.0, 6.0));
         return float4(FalseColors[Band + 6], 1.0);
+    }
+    if (Constants.ViewMode == 2)
+    {
+        return Scene.a < 0.5 ? float4(0.0) : float4(ToDisplay(Scene.rgb), 1.0);
     }
     float3 Light = Scene.rgb;
     if (Constants.Bloom != 0)

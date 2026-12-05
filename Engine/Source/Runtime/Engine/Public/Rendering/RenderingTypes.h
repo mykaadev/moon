@@ -25,6 +25,12 @@ enum class ESceneViewMode : uint8
     /** The lit scene, exposed and tonemapped */
     Lit,
 
+    /** Each surface in its base color, without light */
+    Unlit,
+
+    /** The light alone, on surfaces of middle gray */
+    Lighting,
+
     /** Each pixel's brightness in stops from middle gray, as a fixed ramp of colors */
     ExposureFalseColor,
 };

@@ -85,8 +85,12 @@ struct FSceneConstants final
 
     /** 1 for a view without perspective */
     uint32 Orthographic;
+
+    /** What the debug entry point shows */
+    uint32 ViewMode;
+    uint32 Unused[3];
 };
-static_assert(sizeof(FSceneConstants) == 544, "The mesh shader reads 544 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 560, "The mesh shader reads 560 bytes of scene constants");
 
 // One placed mesh run as the shaders read it
 struct FInstanceData final
@@ -176,7 +180,7 @@ struct FTonemapConstants final
     uint32 BloomLevels;
     float BloomIntensity;
 
-    /** 0 for the lit scene, 1 for false color */
+    /** 0 for the lit scene, 1 for false color, 2 for the colors as they are */
     uint32 ViewMode;
 };
 
@@ -274,6 +278,22 @@ struct FExposureState final
     float Exposure;
     float Scale;
     float Measured;
+};
+
+// The debug entry point's views, as the shader numbers them
+static constexpr uint32 DebugUnlit = 1;
+static constexpr uint32 DebugLighting = 2;
+
+// The tonemap's ways of showing the image
+static constexpr uint32 TonemapLit = 0;
+static constexpr uint32 TonemapFalseColor = 1;
+static constexpr uint32 TonemapRaw = 2;
+
+const MVulkanScene::FModePass MVulkanScene::ModePasses[] = {
+    {.Pipeline = MeshPipeline},
+    {.ShaderMode = DebugUnlit, .TonemapMode = TonemapRaw, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
+    {.ShaderMode = DebugLighting, .Pipeline = MeshDebugPipeline, .bBloom = false},
+    {.TonemapMode = TonemapFalseColor, .Pipeline = MeshPipeline, .bBloom = false},
 };
 
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice)
@@ -398,6 +418,8 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Constants.DepthBias = View.Shadows.DepthBias;
     Constants.NormalBias = View.Shadows.NormalBias;
     Constants.Orthographic = View.Projection == ECameraProjection::Perspective ? 0u : 1u;
+    const FModePass& Pass = GetModePass(Scene);
+    Constants.ViewMode = Pass.ShaderMode;
     for (int32 Index = 0; Index < CascadeCount; ++Index)
     {
         // The shared map's tiles may be larger than this view's cascades, which then use the top-left part of each; the cached map is one tile
@@ -539,7 +561,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     vkCmdSetScissor(Commands, 0, 1, &Scissor);
     if (!Batches.IsEmpty())
     {
-        BindPipeline(Commands, MeshPipeline);
+        BindPipeline(Commands, Pass.Pipeline);
         const FMeshConstants Draw{
             .Scene = ConstantBuffer.Address,
             .Exposure = State.Exposure->Address,
@@ -552,24 +574,27 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     vkCmdEndRendering(Commands);
     Frames.EndZone(Commands);
 
-    // The exposure, from what was drawn
+    // The exposure, from what was drawn; views that show their colors as they are keep the last one
     Frames.BeginZone(Commands, "GPU.Exposure");
     const FGpuAccess Measured[] = {{.Image = Set.Light.Get(), .Use = EGpuUse::ShaderRead}, {.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderWrite}};
     FVulkanBarriers::Use(Commands, Frame, Measured);
-    const FExposureConstants Exposure{
-        .Exposure = State.Exposure->Address,
-        .Texture = Set.Light->TextureIndex,
-        .DeltaTime = Scene.DeltaTime,
-        .ManualEv100 = View.Exposure.ExposureValue,
-        .Compensation = View.Exposure.Compensation,
-        .Automatic = View.Exposure.bAutomatic ? 1u : 0u,
-        .MinimumEv100 = View.Exposure.MinimumExposureValue,
-        .MaximumEv100 = View.Exposure.MaximumExposureValue,
-        .Speed = View.Exposure.AdaptationSpeed,
-    };
-    BindPipeline(Commands, ExposurePipeline);
-    PushConstants(Commands, &Exposure, sizeof(Exposure));
-    vkCmdDispatch(Commands, 1, 1, 1);
+    if (Pass.bExposure)
+    {
+        const FExposureConstants Exposure{
+            .Exposure = State.Exposure->Address,
+            .Texture = Set.Light->TextureIndex,
+            .DeltaTime = Scene.DeltaTime,
+            .ManualEv100 = View.Exposure.ExposureValue,
+            .Compensation = View.Exposure.Compensation,
+            .Automatic = View.Exposure.bAutomatic ? 1u : 0u,
+            .MinimumEv100 = View.Exposure.MinimumExposureValue,
+            .MaximumEv100 = View.Exposure.MaximumExposureValue,
+            .Speed = View.Exposure.AdaptationSpeed,
+        };
+        BindPipeline(Commands, ExposurePipeline);
+        PushConstants(Commands, &Exposure, sizeof(Exposure));
+        vkCmdDispatch(Commands, 1, 1, 1);
+    }
 
     // The light at the probe's pixel, in nits, for the CPU to read once the frame is done
     State.ProbePixels[Slot].Reset();
@@ -764,7 +789,13 @@ void MVulkanScene::PushConstants(VkCommandBuffer Commands, const void* Constants
 
 bool MVulkanScene::HasBloom(const FDrawScene& Scene)
 {
-    return Scene.View.BloomIntensity > 0.0f && Scene.View.ViewMode == ESceneViewMode::Lit;
+    return Scene.View.BloomIntensity > 0.0f && GetModePass(Scene).bBloom;
+}
+
+const MVulkanScene::FModePass& MVulkanScene::GetModePass(const FDrawScene& Scene)
+{
+    static_assert(sizeof(ModePasses) / sizeof(ModePasses[0]) == static_cast<size_t>(ESceneViewMode::ExposureFalseColor) + 1, "Every view mode has its pass");
+    return ModePasses[static_cast<int32>(Scene.View.ViewMode)];
 }
 
 void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
@@ -788,7 +819,7 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
         .Bloom = bBloom ? Set->Bloom[0]->TextureIndex : 0u,
         .BloomLevels = static_cast<uint32>(Set->Bloom.Num()),
         .BloomIntensity = FMath::Clamp(Scene.View.BloomIntensity, 0.0f, 1.0f),
-        .ViewMode = Scene.View.ViewMode == ESceneViewMode::ExposureFalseColor ? 1u : 0u,
+        .ViewMode = GetModePass(Scene).TonemapMode,
     };
     BindPipeline(Commands, TonemapPipeline);
     PushConstants(Commands, &Constants, sizeof(Constants));
@@ -1088,6 +1119,7 @@ TResult<void> MVulkanScene::CreatePipelines()
     Pipelines[CullPipeline] = {.Shader = "Cull", .Compute = "CullMain", .Label = "Culling"};
     Pipelines[ExposurePipeline] = {.Shader = "Exposure", .Compute = "MeasureMain", .Label = "Exposure"};
     Pipelines[ProbePipeline] = {.Shader = "Probe", .Compute = "ProbeMain", .Label = "Probe"};
+    Pipelines[MeshDebugPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Meshes in a view mode"};
     Pipelines[ShapesPipeline] = {.Shader = "Shapes", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Color = MVulkanFrames::ColorFormat, .Blend = EBlend::Over, .Label = "Shapes"};
 
     // Each shader file built into the program makes its pipelines as a reload would
