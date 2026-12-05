@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Rendering/Data/FShadowCascade.h"
+#include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/RenderingTypes.h"
 
 #include <volk.h>
@@ -75,10 +75,19 @@ private: // Types
         /** The light last read back */
         TOptional<FLightProbe> Probe;
 
-        /** The map of the farthest cascade, one tile, kept over frames; the cascade it was last drawn for, and the frame */
+        /** The map of the farthest cascade, one tile, kept over frames, and the cascade it was last drawn for */
         TUniquePtr<struct FVulkanImage> CachedMap;
         FShadowCascade CachedCascade;
-        uint64 CachedFrame = 0;
+
+        /** For each region of the cached map, the sum of the hashes of the casters in it when it was last drawn */
+        uint64 RegionSums[FShadowCascades::RegionCount] = {};
+
+        /** The farthest cascade's cache key last frame */
+        FShadowCascade LastKey;
+
+        /** Seconds since the key last changed, and between its last two changes; large before any change */
+        float SinceKeyChange = 1.0e9f;
+        float BetweenKeyChanges = 1.0e9f;
 
         /** The target it is drawn into: its serial, 0 for the frame */
         uint64 TargetSerial = 0;
@@ -174,11 +183,11 @@ private:
     /** Makes Buffer hold at least Bytes, as a new buffer when it is too small */
     void Reserve(TUniquePtr<struct FVulkanBuffer>& Buffer, uint64 Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
 
-    /** Writes Scene's meshes into the instance and draw buffers of the frame Slot, grouped into draws, with a set of draws for each of ViewCount views; gives the draws */
-    TArray<FBatch> WriteInstances(const struct FDrawScene& Scene, FViewState& State, int32 Slot, int32 ViewCount);
+    /** Writes Scene's meshes into the instance and draw buffers of the frame Slot, grouped into draws, with a set of draws for each of ViewCount views; gives the draws. With Cached, adds each caster's hash into OutSums, the regions of Cached's map */
+    TArray<FBatch> WriteInstances(const struct FDrawScene& Scene, FViewState& State, int32 Slot, int32 ViewCount, const FShadowCascade* Cached, TArrayView<uint64> OutSums);
 
-    /** Records Cascades into Map, TilesAcross tiles across and Resolution texels each: each cascade's casters among Batches, culled as view FirstView onward. FirstCascade names the first one's timing */
-    void RecordShadows(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, struct FVulkanImage& Map, int32 TilesAcross, int32 Resolution, uint64 Frame);
+    /** Records Cascades into Map, TilesAcross tiles across and Resolution texels each, within Area of the map: each cascade's casters among Batches, culled as view FirstView onward. FirstCascade names the first one's timing */
+    void RecordShadows(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, struct FVulkanImage& Map, int32 TilesAcross, int32 Resolution, VkRect2D Area, uint64 Frame);
 
     /** Records the bloom chain of Images' light: down to the smallest image, then back up */
     void RecordBloom(VkCommandBuffer Commands, FSceneImages& Images, uint64 Frame);
@@ -194,6 +203,9 @@ private:
 
     /** Gives the bound pipeline the Bytes of Constants */
     void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
+
+    /** The rectangle of a Resolution-texel map that holds every region in Regions, along region edges; OutRegionCount counts the regions in it */
+    [[nodiscard]] static VkRect2D GetRegionArea(uint64 Regions, int32 Resolution, int32& OutRegionCount);
 
     /** True when Scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);

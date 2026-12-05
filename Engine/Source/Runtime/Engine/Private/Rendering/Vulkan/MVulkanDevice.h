@@ -69,6 +69,9 @@ struct FMeshRange final
     /** The page, or -1 for none */
     int32 Page = -1;
 
+    /** A number no other placed mesh had, which names the mesh while its space may be reused */
+    uint32 Serial = 0;
+
     /** Its first vertex and its first index in the page */
     uint32 FirstVertex = 0;
     uint32 FirstIndex = 0;
@@ -330,6 +333,9 @@ private: // Variables
 
     /** The mesh pages, made as meshes need them */
     TArray<TUniquePtr<FMeshPage>> MeshPages;
+
+    /** The serial the next placed mesh gets */
+    uint32 NextMeshSerial = 1;
 
     /** The thread that made the device, the only one that places meshes */
     std::thread::id OwnerThread;

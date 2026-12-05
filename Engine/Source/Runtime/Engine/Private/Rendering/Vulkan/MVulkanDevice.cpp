@@ -313,6 +313,7 @@ TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Ve
     }
     Range.FirstVertex = static_cast<uint32>(FirstVertex);
     Range.FirstIndex = static_cast<uint32>(FirstIndex);
+    Range.Serial = NextMeshSerial++;
 
     // The positions alone, beside the whole vertices, for drawing depth
     TArray<FVector> Positions;

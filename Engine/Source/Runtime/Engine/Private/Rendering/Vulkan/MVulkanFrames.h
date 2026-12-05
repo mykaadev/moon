@@ -2,8 +2,8 @@
 
 #include "CoreMinimal.h"
 
-#include <volk.h>
 #include <vk_mem_alloc.h>
+#include <volk.h>
 
 // The GPU side of each frame: the frame's image, the passes drawn into it and into render
 // targets, the UI over it, and the copy to the window. Two frames are in flight: the CPU
@@ -52,6 +52,9 @@ public: // Functions
 
     /** Counts Count shadow cascades drawn in the frame */
     void CountCascades(int32 Count) { CascadesDrawn += Count; }
+
+    /** Counts Count regions of cached shadow maps drawn in the frame */
+    void CountShadowRegions(int32 Count) { ShadowRegionsDrawn += Count; }
 
     /** The light last read back from the scene drawn into Target, or into the frame when Target is null */
     [[nodiscard]] TOptional<struct FLightProbe> GetLightProbe(const struct FVulkanImage* Target) const;
@@ -204,4 +207,7 @@ private: // Variables
     /** The draw calls and the shadow cascades recorded in the frame */
     int32 GpuDraws = 0;
     int32 CascadesDrawn = 0;
+
+    /** Regions of cached shadow maps drawn this frame */
+    int32 ShadowRegionsDrawn = 0;
 };

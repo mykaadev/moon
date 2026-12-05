@@ -12,6 +12,7 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
+#include "Templates/TypeHash.h"
 
 #include <SDL3/SDL.h>
 #include <cstring>
@@ -98,6 +99,11 @@ MRenderer::~MRenderer()
     Swapchain.Reset();
     White.Reset();
     Device.Reset();
+}
+
+void MRenderer::SetShadowCache(bool bEnabled)
+{
+    bShadowCache = bEnabled;
 }
 
 void MRenderer::SetVSync(bool bEnabled)
@@ -229,6 +235,7 @@ void MRenderer::StartScene(const FSceneView& View)
         .ViewportPosition = Position,
         .ViewportSize = Size,
         .DeltaTime = FrameSeconds,
+        .bShadowCache = bShadowCache,
         .Meshes = {},
         .Shapes = {},
         .ProbePixel = {},
@@ -246,6 +253,16 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
     Relative.Location = Transform.Location - Pass.Scene.GetValue().View.Eye;
     const FMatrix44 World = FMatrix44::FromTransform(Relative);
     const FLinearColor Multiply = FLinearColor::FromColor(Tint);
+
+    // The mesh and its exact place in the world, before the eye is taken away, so a still mesh keeps its hash as the eye moves
+    const float Placement[10] = {Transform.Location.X, Transform.Location.Y, Transform.Location.Z, Transform.Rotation.X, Transform.Rotation.Y, Transform.Rotation.Z, Transform.Rotation.W, Transform.Scale.X, Transform.Scale.Y, Transform.Scale.Z};
+    uint64 Placed = Mesh.Range->Serial;
+    for (const float Value : Placement)
+    {
+        uint32 Bits = 0;
+        std::memcpy(&Bits, &Value, sizeof(Bits));
+        Placed = HashCombine(Placed, Bits);
+    }
     for (const MStaticMesh::FSection& Section : Mesh.Sections)
     {
         Pass.Scene.GetValue().Meshes.Add(FDrawMesh{
@@ -261,6 +278,7 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .Metallic = Section.Metallic,
             .Roughness = Section.Roughness,
             .Texture = Section.Texture >= 0 ? Mesh.Textures[Section.Texture]->Image->TextureIndex : 0u,
+            .ShadowHash = HashCombine(HashCombine(Placed, Section.FirstIndex), Section.IndexCount),
             .bCastShadows = bCastShadows,
         });
     }

@@ -118,6 +118,9 @@ private:
     /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
     void SetVSync(bool bEnabled);
 
+    /** Turns keeping the farthest shadow cascade over frames on or off. The application calls it when r.ShadowCache changes */
+    void SetShadowCache(bool bEnabled);
+
     /** Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are then relative to its top-left corner */
     void SetViewport(FVector2 Position, FVector2 Size);
 
@@ -197,6 +200,9 @@ private: // Variables
 
     /** True once the frame was sent to the GPU */
     bool bSubmitted = false;
+
+    /** True when the farthest shadow cascade may be kept over frames */
+    bool bShadowCache = true;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();

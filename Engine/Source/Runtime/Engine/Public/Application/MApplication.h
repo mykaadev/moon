@@ -1,17 +1,17 @@
 #pragma once
 
-#include "Assets/FAssetId.h"
-#include "CoreMinimal.h"
-#include "Assets/MDataAsset.h"
-#include "Input/MInput.h"
-#include "Misc/MCommandLine.h"
-#include "Console/MConsole.h"
-#include "Settings/MSettings.h"
-#include "Components/MComponentRegistry.h"
-#include "World/MWorld.h"
-#include "UI/Data/FUIStyle.h"
 #include "Application/ApplicationTypes.h"
 #include "Application/Data/FApplicationDesc.h"
+#include "Assets/FAssetId.h"
+#include "Assets/MDataAsset.h"
+#include "Components/MComponentRegistry.h"
+#include "Console/MConsole.h"
+#include "CoreMinimal.h"
+#include "Input/MInput.h"
+#include "Misc/MCommandLine.h"
+#include "Settings/MSettings.h"
+#include "UI/Data/FUIStyle.h"
+#include "World/MWorld.h"
 
 // Runs an application: owns the platform layer, the window, input, the renderer, the
 // assets, the ImGui context and the UI layer, and runs the frame loop for an MApplicationClient
@@ -209,6 +209,9 @@ private: // Variables
 
     /** r.VSync: wait for the display between frames */
     TSetting<bool> VSyncSetting;
+
+    /** r.ShadowCache: keep the farthest shadow cascade over frames */
+    TSetting<bool> ShadowCacheSetting;
 
     /** p.FixedStepRate: fixed steps per second, read at start */
     TSetting<float> FixedStepRateSetting;

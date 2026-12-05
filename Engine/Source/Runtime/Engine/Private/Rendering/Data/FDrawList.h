@@ -62,6 +62,9 @@ struct FDrawMesh final
     /** Its base color texture's place among all textures; 0 is plain white */
     uint32 Texture = 0;
 
+    /** Which mesh run this is and where it is in the world, from the exact bits of its world transform, so it does not change when only the eye moves */
+    uint64 ShadowHash = 0;
+
     /** True when it casts shadows from the sun */
     bool bCastShadows = true;
 };
@@ -106,8 +109,11 @@ struct FDrawScene final
     FVector2 ViewportPosition;
     FVector2 ViewportSize;
 
-    /** Seconds since the last frame, for automatic exposure */
+    /** Seconds since the last frame, for automatic exposure and the shadow cache */
     float DeltaTime = 0.0f;
+
+    /** True when the farthest shadow cascade may be kept over frames */
+    bool bShadowCache = true;
 
     /** The meshes */
     TArray<FDrawMesh> Meshes;

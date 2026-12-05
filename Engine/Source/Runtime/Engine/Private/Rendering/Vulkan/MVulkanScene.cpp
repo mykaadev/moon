@@ -23,6 +23,9 @@
 // Frames a view may go undrawn before its state is released
 static constexpr uint64 UnusedFrames = 120;
 
+// A cached shadow map whose key changed twice within this many seconds is drawn fresh each frame instead
+static constexpr float SteadyKeySeconds = 1.0f;
+
 // The most cascades the sun's shadows have, and the views culling sees: the camera's, then each cascade's
 static constexpr int32 MaxCascades = 4;
 static constexpr int32 MaxViews = 1 + MaxCascades;
@@ -318,37 +321,47 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     // The sun's cascades, each a tile of the shared map: two across, then two down. Only drawn when something casts
     const bool bCasters = Scene.Meshes.ContainsByPredicate([](const FDrawMesh& Mesh)
         { return Mesh.bCastShadows; });
-    const TArray<FShadowCascade> Cascades = bCasters ? FShadowCascades::Build(View, static_cast<float>(Size.width) / static_cast<float>(Size.height)) : TArray<FShadowCascade>();
+    const float Aspect = static_cast<float>(Size.width) / static_cast<float>(Size.height);
+
+    // The farthest cascade is kept over frames, unless its key changed twice within a short time, as when the sun keeps turning or the eye travels fast
+    const FShadowCascade Key = bCasters ? FShadowCascades::BuildCached(View, Aspect) : FShadowCascade();
+    State.SinceKeyChange += Scene.DeltaTime;
+    if (Key.bCached && !FShadowCascades::HasSameKey(Key, State.LastKey))
+    {
+        State.BetweenKeyChanges = State.SinceKeyChange;
+        State.SinceKeyChange = 0.0f;
+        State.LastKey = Key;
+    }
+    const bool bCacheFar = Scene.bShadowCache && Key.bCached && (State.BetweenKeyChanges > SteadyKeySeconds || State.SinceKeyChange > SteadyKeySeconds);
+    if (!bCacheFar)
+    {
+        State.CachedCascade = {};
+    }
+    const TArray<FShadowCascade> Cascades = bCasters ? FShadowCascades::Build(View, Aspect, bCacheFar) : TArray<FShadowCascade>();
     const int32 CascadeCount = FMath::Min(Cascades.Num(), MaxCascades);
     const int32 Resolution = FMath::Clamp(View.ShadowResolution, 256, 4096);
 
-    // The farthest cascade has a map of its own, drawn again only when its box moves to another cell, its size or the sun changes, or it has served a few frames
+    // The cached cascade has a map of its own, kept over frames; the others draw into the shared map
     const bool bCached = CascadeCount > 0 && Cascades[CascadeCount - 1].bCached;
     const int32 SharedCount = bCached ? CascadeCount - 1 : CascadeCount;
-    bool bDrawCached = false;
-    if (bCached)
+    if (bCached && (!State.CachedMap.IsValid() || State.CachedMap->Extent.width != static_cast<uint32>(Resolution)))
     {
-        if (!State.CachedMap.IsValid() || State.CachedMap->Extent.width != static_cast<uint32>(Resolution))
-        {
-            Device.ReleaseLater(MoveTemp(State.CachedMap));
-            TResult<TUniquePtr<FVulkanImage>> Map = Device.CreateImage(static_cast<uint32>(Resolution), static_cast<uint32>(Resolution), DepthFormat, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Cached shadow map");
-            ENGINE_CHECKF(Map.IsOk(), "{}", Map.GetError().Message);
-            State.CachedMap = Map.StealValue();
-            Device.AddTexture(*State.CachedMap);
-            State.CachedCascade = {};
-        }
-        bDrawCached = !FShadowCascades::HasSameKey(State.CachedCascade, Cascades[CascadeCount - 1]) || Frame >= State.CachedFrame + FShadowCascades::CachedFrames;
+        Device.ReleaseLater(MoveTemp(State.CachedMap));
+        TResult<TUniquePtr<FVulkanImage>> Map = Device.CreateImage(static_cast<uint32>(Resolution), static_cast<uint32>(Resolution), DepthFormat, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Cached shadow map");
+        ENGINE_CHECKF(Map.IsOk(), "{}", Map.GetError().Message);
+        State.CachedMap = Map.StealValue();
+        Device.AddTexture(*State.CachedMap);
+        State.CachedCascade = {};
     }
     if (SharedCount > 0)
     {
         ReserveShadowMap(Resolution);
     }
-    const int32 DrawnCount = SharedCount + (bDrawCached ? 1 : 0);
 
     // The scene's constants, written where this frame's GPU work reads them
     FSceneConstants Constants{};
     std::memcpy(Constants.ViewProjection, Scene.ViewProjection.M, sizeof(Constants.ViewProjection));
-    const FVector Sun = View.SunDirection.GetSafeNormal();
+    const FVector Sun = FShadowCascades::GetSunDirection(View, bCacheFar);
     const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
     const float SunDirection[4] = {Sun.X, Sun.Y, Sun.Z, 0.0f};
     const float SunLight[4] = {View.SunLight.R, View.SunLight.G, View.SunLight.B, 0.0f};
@@ -384,8 +397,23 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     std::memcpy(ConstantBuffer.Mapped, &Constants, sizeof(Constants));
     vmaFlushAllocation(Device.GetAllocator(), ConstantBuffer.Allocation, 0, VK_WHOLE_SIZE);
 
-    // The meshes, grouped into draws, then culled on the GPU: each view's draws show only the instances it sees
-    const TArray<FBatch> Batches = WriteInstances(Scene, State, Slot, 1 + DrawnCount);
+    // The meshes, grouped into draws, with a set of draws for every cascade; the casters' hashes are summed in each region of the cached map
+    uint64 Sums[FShadowCascades::RegionCount] = {};
+    const TArray<FBatch> Batches = WriteInstances(Scene, State, Slot, 1 + CascadeCount, bCached ? &Cascades[SharedCount] : nullptr, Sums);
+
+    // The cached map is drawn whole when its key changed or it is new; else only where the sums changed, as one rectangle around those regions
+    VkRect2D CachedArea{};
+    int32 CachedRegions = 0;
+    if (bCached)
+    {
+        const uint64 Changed = FShadowCascades::HasSameKey(State.CachedCascade, Cascades[SharedCount]) ? FShadowCascades::GetChangedRegions(State.RegionSums, Sums) : ~0ull;
+        CachedArea = GetRegionArea(Changed, Resolution, CachedRegions);
+    }
+    const bool bDrawCached = CachedRegions > 0;
+    const bool bWholeCached = CachedRegions == FShadowCascades::RegionCount;
+    const int32 DrawnCount = SharedCount + (bDrawCached ? 1 : 0);
+
+    // Then culled on the GPU, for the camera and each cascade drawn: each view's draws show only the instances it sees
     Frames.BeginZone(Commands, "GPU.Scene");
     if (!Batches.IsEmpty())
     {
@@ -398,7 +426,24 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             // Casters between the sun and the box still cast, so the plane on the sun's side is left open
             FCullView& Cascade = CullViews[1 + Index];
             Cascade = {};
-            Cascades[Index].ViewProjection.GetViewPlanes(Cascade.Planes);
+            FMatrix44 ViewProjection = Cascades[Index].ViewProjection;
+            if (Index == SharedCount && !bWholeCached)
+            {
+                // A part of the cached map sees only its rectangle: that part of clip space is stretched over the whole
+                const float Left = 2.0f * static_cast<float>(CachedArea.offset.x) / static_cast<float>(Resolution) - 1.0f;
+                const float Right = 2.0f * static_cast<float>(CachedArea.offset.x + static_cast<int32>(CachedArea.extent.width)) / static_cast<float>(Resolution) - 1.0f;
+                const float Top = 2.0f * static_cast<float>(CachedArea.offset.y) / static_cast<float>(Resolution) - 1.0f;
+                const float Bottom = 2.0f * static_cast<float>(CachedArea.offset.y + static_cast<int32>(CachedArea.extent.height)) / static_cast<float>(Resolution) - 1.0f;
+                FMatrix44 Crop;
+                Crop.M[0][0] = 2.0f / (Right - Left);
+                Crop.M[1][1] = 2.0f / (Bottom - Top);
+                Crop.M[2][2] = 1.0f;
+                Crop.M[3][0] = -(Right + Left) / (Right - Left);
+                Crop.M[3][1] = -(Bottom + Top) / (Bottom - Top);
+                Crop.M[3][3] = 1.0f;
+                ViewProjection = Crop * ViewProjection;
+            }
+            ViewProjection.GetViewPlanes(Cascade.Planes);
             const float Open[4] = {0.0f, 0.0f, 0.0f, 1.0f};
             std::memcpy(Cascade.Planes[4], Open, sizeof(Open));
             Cascade.ShadowsOnly = 1;
@@ -424,13 +469,14 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             Frames.BeginZone(Commands, "GPU.Shadows");
             if (SharedCount > 0)
             {
-                RecordShadows(Commands, Frames, State, Slot, Batches, TArrayView<const FShadowCascade>(Cascades.GetData(), SharedCount), 0, 1, *ShadowMap, 2, Resolution, Frame);
+                RecordShadows(Commands, Frames, State, Slot, Batches, TArrayView<const FShadowCascade>(Cascades.GetData(), SharedCount), 0, 1, *ShadowMap, 2, Resolution, {{0, 0}, ShadowMap->Extent}, Frame);
             }
             if (bDrawCached)
             {
-                RecordShadows(Commands, Frames, State, Slot, Batches, TArrayView<const FShadowCascade>(&Cascades[SharedCount], 1), SharedCount, 1 + SharedCount, *State.CachedMap, 1, Resolution, Frame);
+                RecordShadows(Commands, Frames, State, Slot, Batches, TArrayView<const FShadowCascade>(&Cascades[SharedCount], 1), SharedCount, 1 + SharedCount, *State.CachedMap, 1, Resolution, CachedArea, Frame);
+                Frames.CountShadowRegions(CachedRegions);
                 State.CachedCascade = Cascades[SharedCount];
-                State.CachedFrame = Frame;
+                std::memcpy(State.RegionSums, Sums, sizeof(Sums));
             }
             Frames.EndZone(Commands);
         }
@@ -564,8 +610,12 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Frames.EndZone(Commands);
 }
 
-void MVulkanScene::RecordShadows(VkCommandBuffer Commands, MVulkanFrames& Frames, FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, FVulkanImage& Map, int32 TilesAcross, int32 Resolution, uint64 Frame)
+void MVulkanScene::RecordShadows(VkCommandBuffer Commands, MVulkanFrames& Frames, FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, FVulkanImage& Map, int32 TilesAcross, int32 Resolution, VkRect2D Area, uint64 Frame)
 {
+    // Drawing a part of a map keeps the rest, which must have been drawn before
+    const bool bWhole = Area.offset.x == 0 && Area.offset.y == 0 && Area.extent.width == Map.Extent.width && Area.extent.height == Map.Extent.height;
+    ENGINE_CHECKF(bWhole || Map.LastUse != EGpuUse::None, "A part of a shadow map is drawn before the whole of it.");
+
     // Each cascade timed on its own
     static constexpr const char* CascadeZones[MaxCascades] = {"GPU.Shadows.0", "GPU.Shadows.1", "GPU.Shadows.2", "GPU.Shadows.3"};
     const FGpuAccess Drawn[] = {{.Image = &Map, .Use = EGpuUse::DepthTarget}, {.Buffer = State.DrawCommands[Slot].Get(), .Use = EGpuUse::IndirectRead}, {.Buffer = State.Visible[Slot].Get(), .Use = EGpuUse::ShaderRead}};
@@ -580,7 +630,7 @@ void MVulkanScene::RecordShadows(VkCommandBuffer Commands, MVulkanFrames& Frames
     };
     const VkRenderingInfo Rendering{
         .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-        .renderArea = {{0, 0}, Map.Extent},
+        .renderArea = Area,
         .layerCount = 1,
         .pDepthAttachment = &DepthAttachment,
     };
@@ -593,7 +643,11 @@ void MVulkanScene::RecordShadows(VkCommandBuffer Commands, MVulkanFrames& Frames
         const int32 Left = (Cascade % TilesAcross) * TileSide;
         const int32 Top = (Cascade / TilesAcross) * TileSide;
         const VkViewport Viewport{static_cast<float>(Left), static_cast<float>(Top), static_cast<float>(Resolution), static_cast<float>(Resolution), 0.0f, 1.0f};
-        const VkRect2D Scissor{{Left, Top}, {static_cast<uint32>(Resolution), static_cast<uint32>(Resolution)}};
+        const int32 ScissorLeft = FMath::Max(Left, Area.offset.x);
+        const int32 ScissorTop = FMath::Max(Top, Area.offset.y);
+        const int32 ScissorRight = FMath::Min(Left + Resolution, Area.offset.x + static_cast<int32>(Area.extent.width));
+        const int32 ScissorBottom = FMath::Min(Top + Resolution, Area.offset.y + static_cast<int32>(Area.extent.height));
+        const VkRect2D Scissor{{ScissorLeft, ScissorTop}, {static_cast<uint32>(FMath::Max(ScissorRight - ScissorLeft, 0)), static_cast<uint32>(FMath::Max(ScissorBottom - ScissorTop, 0))}};
         vkCmdSetViewport(Commands, 0, 1, &Viewport);
         vkCmdSetScissor(Commands, 0, 1, &Scissor);
         FShadowConstants Constants{.ViewProjection = {}, .Instances = State.Instances[Slot]->Address, .Visible = State.Visible[Slot]->Address};
@@ -754,7 +808,7 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, const FDrawScene& Scene, 
     vkCmdDraw(Commands, 6, static_cast<uint32>(Scene.Shapes.Num()), 0, 0);
 }
 
-TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scene, FViewState& State, int32 Slot, int32 ViewCount)
+TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scene, FViewState& State, int32 Slot, int32 ViewCount, const FShadowCascade* Cached, TArrayView<uint64> OutSums)
 {
     ENGINE_TRACE_SCOPE("Render.Instances");
     const int32 Count = Scene.Meshes.Num();
@@ -818,6 +872,12 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         Instance.Roughness = Mesh.Roughness;
         Instance.Texture = Mesh.Texture;
         Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
+
+        // Each caster the cached map draws marks the regions it covers, so a caster that moves, comes or goes changes their sums
+        if (Cached != nullptr && Mesh.bCastShadows && Sphere[3] >= Cached->MinCasterRadius)
+        {
+            FShadowCascades::AddToRegions(OutSums, FShadowCascades::GetRegions(*Cached, Center, Sphere[3]), Mesh.ShadowHash);
+        }
     }
 
     // Each other view has the same draws, with a visible list of its own after the camera's
@@ -834,6 +894,36 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     vmaFlushAllocation(Device.GetAllocator(), State.Instances[Slot]->Allocation, 0, VK_WHOLE_SIZE);
     vmaFlushAllocation(Device.GetAllocator(), State.DrawCommands[Slot]->Allocation, 0, VK_WHOLE_SIZE);
     return Batches;
+}
+
+VkRect2D MVulkanScene::GetRegionArea(uint64 Regions, int32 Resolution, int32& OutRegionCount)
+{
+    // The smallest run of rows and columns that holds every region in Regions
+    OutRegionCount = 0;
+    if (Regions == 0)
+    {
+        return {};
+    }
+    int32 FirstColumn = FShadowCascades::RegionsAcross;
+    int32 LastColumn = -1;
+    int32 FirstRow = FShadowCascades::RegionsAcross;
+    int32 LastRow = -1;
+    for (int32 Region = 0; Region < FShadowCascades::RegionCount; ++Region)
+    {
+        if ((Regions >> Region) & 1ull)
+        {
+            FirstColumn = FMath::Min(FirstColumn, Region % FShadowCascades::RegionsAcross);
+            LastColumn = FMath::Max(LastColumn, Region % FShadowCascades::RegionsAcross);
+            FirstRow = FMath::Min(FirstRow, Region / FShadowCascades::RegionsAcross);
+            LastRow = FMath::Max(LastRow, Region / FShadowCascades::RegionsAcross);
+        }
+    }
+    OutRegionCount = (LastColumn - FirstColumn + 1) * (LastRow - FirstRow + 1);
+    const auto ToTexels = [Resolution](int32 Edge)
+    {
+        return Edge * Resolution / FShadowCascades::RegionsAcross;
+    };
+    return {{ToTexels(FirstColumn), ToTexels(FirstRow)}, {static_cast<uint32>(ToTexels(LastColumn + 1) - ToTexels(FirstColumn)), static_cast<uint32>(ToTexels(LastRow + 1) - ToTexels(FirstRow))}};
 }
 
 void MVulkanScene::Reserve(TUniquePtr<FVulkanBuffer>& Buffer, uint64 Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label)
@@ -984,6 +1074,15 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
     {
         vkDestroyPipeline(Handle, Pipelines[Matching[Index]].Handle, nullptr);
         Pipelines[Matching[Index]].Handle = Created[Index];
+    }
+
+    // A new shadow shader may draw differently, so every cached map is drawn again whole
+    if (Name == "Shadow")
+    {
+        for (auto& [Key, State] : Views)
+        {
+            State.CachedCascade = {};
+        }
     }
     return {};
 }
