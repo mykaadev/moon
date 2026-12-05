@@ -578,7 +578,7 @@ void MPhysics3D::WriteToEntities()
         const b3BodyId Id = b3LoadBodyId(Body.BodyId);
 
         // The body's place in the world, made local to the parent when there is one
-        FTransformComponent& Transform = Body.Entity.Get<FTransformComponent>();
+        FTransform Local;
         FTransform Placed = Body.Entity.ComputeWorldTransform();
         const b3WorldTransform Where = b3Body_GetTransform(Id);
         Placed.Location = FBox3D::FromPosition(Origin, Where.p);
@@ -586,19 +586,33 @@ void MPhysics3D::WriteToEntities()
         const MEntity Parent = Body.Entity.GetParent();
         if (Parent.IsValid() && Parent.Has<FTransformComponent>())
         {
-            Transform.Local = Placed.GetRelativeTo(Parent.ComputeWorldTransform());
-            Placed = Body.Entity.ComputeWorldTransform();
+            Local = Placed.GetRelativeTo(Parent.ComputeWorldTransform());
         }
         else
         {
-            Transform.Local = Placed;
+            Local = Placed;
         }
-        FBody3DComponent& Settings = Body.Entity.Get<FBody3DComponent>();
-        Settings.Velocity = FBox3D::FromMeters(b3Body_GetLinearVelocity(Id));
-        Settings.AngularVelocity = FBox3D::FromRadians(b3Body_GetAngularVelocity(Id));
+
+        // A body at rest changes nothing, so the change lists hear only of the bodies that moved
+        if (!(Body.Entity.Get<FTransformComponent>().Local == Local))
+        {
+            Body.Entity.Edit<FTransformComponent>().Local = Local;
+        }
+        if (Parent.IsValid() && Parent.Has<FTransformComponent>())
+        {
+            Placed = Body.Entity.ComputeWorldTransform();
+        }
+        const FVector Velocity = FBox3D::FromMeters(b3Body_GetLinearVelocity(Id));
+        const FVector AngularVelocity = FBox3D::FromRadians(b3Body_GetAngularVelocity(Id));
+        if (const FBody3DComponent& Settings = Body.Entity.Get<FBody3DComponent>(); Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
+        {
+            FBody3DComponent& Changed = Body.Entity.Edit<FBody3DComponent>();
+            Changed.Velocity = Velocity;
+            Changed.AngularVelocity = AngularVelocity;
+        }
         Body.Transform = Placed;
-        Body.Velocity = Settings.Velocity;
-        Body.AngularVelocity = Settings.AngularVelocity;
+        Body.Velocity = Velocity;
+        Body.AngularVelocity = AngularVelocity;
     }
 }
 
@@ -719,11 +733,11 @@ void MPhysics3D::FireEvents(MWorld& World)
     const TArray<FContact3D> Began(Contacts);
     for (const FContact3D& Contact : Began)
     {
-        if (FBody3DEvents* const Events = Contact.A.Find<FBody3DEvents>(); Events != nullptr && Contact.B.IsValid())
+        if (FBody3DEvents* const Events = Contact.A.FindToEdit<FBody3DEvents>(); Events != nullptr && Contact.B.IsValid())
         {
             Events->OnTouchBegin.Broadcast(World, FTouch3D{.Other = Contact.B, .Point = Contact.Point, .Normal = Contact.Normal});
         }
-        if (FBody3DEvents* const Events = Contact.B.Find<FBody3DEvents>(); Events != nullptr && Contact.A.IsValid())
+        if (FBody3DEvents* const Events = Contact.B.FindToEdit<FBody3DEvents>(); Events != nullptr && Contact.A.IsValid())
         {
             Events->OnTouchBegin.Broadcast(World, FTouch3D{.Other = Contact.A, .Point = Contact.Point, .Normal = -Contact.Normal});
         }
@@ -731,11 +745,11 @@ void MPhysics3D::FireEvents(MWorld& World)
     const TArray<FContact3D> Stopped(Ended);
     for (const FContact3D& Pair : Stopped)
     {
-        if (FBody3DEvents* const Events = Pair.A.Find<FBody3DEvents>(); Events != nullptr && Pair.B.IsValid())
+        if (FBody3DEvents* const Events = Pair.A.FindToEdit<FBody3DEvents>(); Events != nullptr && Pair.B.IsValid())
         {
             Events->OnTouchEnd.Broadcast(World, Pair.B);
         }
-        if (FBody3DEvents* const Events = Pair.B.Find<FBody3DEvents>(); Events != nullptr && Pair.A.IsValid())
+        if (FBody3DEvents* const Events = Pair.B.FindToEdit<FBody3DEvents>(); Events != nullptr && Pair.A.IsValid())
         {
             Events->OnTouchEnd.Broadcast(World, Pair.A);
         }

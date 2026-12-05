@@ -78,7 +78,7 @@ public: // Functions
     /** The session whose subsystems this world runs too, before its own; the application sets it */
     void SetSession(class MSession* InSession) { Session = InSession; }
 
-    /** Runs Function(MEntity, ComponentTypes&...) for every entity that has all the components. Destroying entities inside is safe: it waits for the end of the step */
+    /** Runs Function(MEntity, const ComponentTypes&...) for every entity that has all the components; a change inside goes through Entity.Edit. Destroying entities inside is safe: it waits for the end of the step */
     template <typename... ComponentTypes, typename FunctionType>
     void Each(FunctionType&& Function);
 
@@ -250,8 +250,29 @@ private:
         Registry.on_destroy<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this);
     }
 
-    /** Adds Handle to each change list that watches the component type Type. Checks that it runs on the thread that made the world */
-    void RecordChange(uint32 Type, uint32 Handle);
+    /** Adds Handle to each change list that watches the component type Type, except SkipList. Checks that it runs on the thread that made the world */
+    void RecordChange(uint32 Type, uint32 Handle, int32 SkipList = IndexNone);
+
+    /** True when Handle, with this generation, is in the change list List now */
+    [[nodiscard]] bool IsListed(int32 List, uint32 Handle) const;
+
+    /** Brings the world transform of the listed Handle up to date, starting from its highest listed parent so that each is computed once */
+    void UpdateListedTransform(uint32 Handle);
+
+    /** Computes the world transform of Handle, which has a transform, and of every entity under it, recording those that moved */
+    void ComputeSubtree(uint32 Handle);
+
+    /** Computes the world transforms of the entities directly under Handle that have one, and of everything under them */
+    void ComputeChildren(uint32 Handle);
+
+    /** Computes every world transform from the local ones, telling no change list, as after the origin moved */
+    void ComputeAllTransforms();
+
+    /** Sets the blending start of each transform that moved since the last call to where it is now */
+    void SettleMovedTransforms();
+
+    /** In Debug builds, checks that every world transform matches a full computation, which fails when a local transform changed without telling the change lists */
+    void CheckWorldTransforms();
 
     /** Adds Handle to each change list that watches a component it has */
     void MarkComponents(uint32 Handle);
@@ -342,6 +363,12 @@ private: // Variables
 
     /** A number that changes for each transform update, so each transform is computed once */
     uint64 TransformPass = 0;
+
+    /** The change list of the transforms and parents that changed since the last transform update */
+    int32 TransformChanges = IndexNone;
+
+    /** A list of the transforms whose world transform moved since the step began, for their blending start; it watches no type */
+    int32 MovedTransforms = IndexNone;
 };
 
 template <typename ComponentType, typename... ArgumentTypes>
@@ -368,15 +395,21 @@ ComponentType& MEntity::Add(ComponentType Value) const
 }
 
 template <typename ComponentType>
-ComponentType& MEntity::Get() const
+const ComponentType& MEntity::Get() const
 {
-    ComponentType* const Component = Find<ComponentType>();
+    const ComponentType* const Component = Find<ComponentType>();
     ENGINE_CHECKF(Component != nullptr, "The entity {} has no such component.", Handle);
     return *Component;
 }
 
 template <typename ComponentType>
-ComponentType* MEntity::Find() const
+const ComponentType* MEntity::Find() const
+{
+    return FindUnmarked<ComponentType>();
+}
+
+template <typename ComponentType>
+ComponentType* MEntity::FindUnmarked() const
 {
     return IsValid() ? World->Registry.try_get<ComponentType>(static_cast<entt::entity>(Handle)) : nullptr;
 }
@@ -386,6 +419,12 @@ ComponentType& MEntity::Edit() const
 {
     ENGINE_CHECKF(Has<ComponentType>(), "The entity {} has no such component to edit.", Handle);
     return World->Registry.patch<ComponentType>(static_cast<entt::entity>(Handle));
+}
+
+template <typename ComponentType>
+ComponentType* MEntity::FindToEdit() const
+{
+    return Has<ComponentType>() ? &World->Registry.patch<ComponentType>(static_cast<entt::entity>(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
@@ -451,7 +490,7 @@ void MWorld::Each(FunctionType&& Function)
     ++IterationDepth;
     for (const entt::entity Handle : Registry.view<ComponentTypes...>())
     {
-        Function(MEntity(this, static_cast<uint32>(Handle)), Registry.get<ComponentTypes>(Handle)...);
+        Function(MEntity(this, static_cast<uint32>(Handle)), static_cast<const ComponentTypes&>(Registry.get<ComponentTypes>(Handle))...);
     }
     --IterationDepth;
 

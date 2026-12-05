@@ -11,7 +11,7 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
 {
     TArray<FSceneProblem> Problems;
     World.Each<FNameComponent>(
-        [&](MEntity Entity, FNameComponent&)
+        [&](MEntity Entity, const FNameComponent&)
         {
             for (const FComponentPart& Part : Types.GetParts(Entity))
             {

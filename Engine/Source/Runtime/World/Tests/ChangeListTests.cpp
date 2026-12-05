@@ -167,3 +167,92 @@ TEST_CASE("A world transform that the transform pass moves lists its transform")
     World->UpdateWorldTransforms();
     CHECK(World->TakeChanges(List).IsEmpty());
 }
+
+TEST_CASE("Moving one entity in a thousand recomputes and lists only it and what is under it")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    TArray<MEntity> Roots;
+    for (int32 Index = 0; Index < 1000; ++Index)
+    {
+        const MEntity Root = World->CreateEntity(FString::Format("Root {}", Index));
+        Root.Add<FTransformComponent>().Local.Location = {static_cast<float>(Index), 0.0f, 0.0f};
+        Roots.Add(Root);
+    }
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>().Local.Location = {0.0f, 10.0f, 0.0f};
+    Child.SetParent(Roots[500]);
+    World->RefreshTransforms();
+    const int32 List = World->WatchChanges<FTransformComponent>();
+    (void)World->TakeChanges(List);
+
+    Roots[500].Edit<FTransformComponent>().Local.Location.Z = 7.0f;
+    World->UpdateWorldTransforms();
+    CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Root 500", "Child"});
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{500.0f, 10.0f, 7.0f});
+    CHECK(Roots[499].Get<FTransformComponent>().World.Location == FVector{499.0f, 0.0f, 0.0f});
+}
+
+TEST_CASE("A child listed before its parent still ends at its parent's new place")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FTransformComponent>();
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>();
+    Child.SetParent(Parent);
+    World->RefreshTransforms();
+
+    Child.Edit<FTransformComponent>().Local.Location = {1.0f, 0.0f, 0.0f};
+    Parent.Edit<FTransformComponent>().Local.Location = {0.0f, 2.0f, 0.0f};
+    World->UpdateWorldTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 2.0f, 0.0f});
+
+    // Detached, it hangs from nothing again
+    Child.SetParent(MEntity());
+    World->UpdateWorldTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 0.0f, 0.0f});
+}
+
+TEST_CASE("Only what moved starts its blending again at the next step, and a still entity keeps blending from where it is")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Mover = World->CreateEntity("Mover");
+    Mover.Add<FTransformComponent>();
+    const MEntity Still = World->CreateEntity("Still");
+    Still.Add<FTransformComponent>().Local.Location = {5.0f, 0.0f, 0.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Still.Get<FTransformComponent>().PreviousWorld.Location == FVector{5.0f, 0.0f, 0.0f});
+
+    Mover.Edit<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{0.0f, 0.0f, 0.0f});
+    CHECK(Mover.Get<FTransformComponent>().World.Location == FVector{10.0f, 0.0f, 0.0f});
+
+    // A step in which it stays put settles it, and so do later ones
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{10.0f, 0.0f, 0.0f});
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{10.0f, 0.0f, 0.0f});
+    CHECK(Still.Get<FTransformComponent>().PreviousWorld.Location == FVector{5.0f, 0.0f, 0.0f});
+}
+
+TEST_CASE("Moving the origin lists nothing and keeps every world transform equal to its local one")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FTransformComponent>().Local.Location = {1000.0f, 0.0f, 0.0f};
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    Child.SetParent(Parent);
+    World->RefreshTransforms();
+    const int32 List = World->WatchChanges<FTransformComponent>();
+    (void)World->TakeChanges(List);
+
+    World->ShiftOrigin({1000.0f, 0.0f, 0.0f});
+    CHECK(World->TakeChanges(List).IsEmpty());
+    CHECK(Parent.Get<FTransformComponent>().World.Location == FVector{0.0f, 0.0f, 0.0f});
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{10.0f, 0.0f, 0.0f});
+    CHECK(Child.Get<FTransformComponent>().PreviousWorld.Location == FVector{10.0f, 0.0f, 0.0f});
+    World->UpdateWorldTransforms();
+    CHECK(World->TakeChanges(List).IsEmpty());
+}

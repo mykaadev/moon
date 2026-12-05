@@ -334,12 +334,12 @@ void MMoonMinerGame::ResetRun(uint64 Seed)
     }
     if (ShipStart.IsSet())
     {
-        FTransformComponent& Ship = Run->GetState().Ship.Get<FTransformComponent>();
+        FTransformComponent& Ship = Run->GetState().Ship.Edit<FTransformComponent>();
         const FScenePlane Plane = FScenePlane::Of(*GameWorld);
         Ship.Local.Location = Plane.FromPlane(ShipStart.GetValue(), Plane.GetDepth(Ship.Local.Location));
     }
     Look.ShipLook = Run->GetState().Ship.FindChild("Look");
-    Look.ShipLook.Get<FSpriteComponent>().bVisible = Look.bShowShip;
+    Look.ShipLook.Edit<FSpriteComponent>().bVisible = Look.bShowShip;
     Look.bCameraJump = true;
 }
 
@@ -353,7 +353,7 @@ void MMoonMinerGame::SetUpField(MApplication& Application)
         return;
     }
     const MEntity SceneSettings = FScene::FindSettings(*GameWorld);
-    FMiningRunSettings* const Field = SceneSettings.IsValid() ? SceneSettings.Find<FMiningRunSettings>() : nullptr;
+    FMiningRunSettings* const Field = SceneSettings.IsValid() ? SceneSettings.FindToEdit<FMiningRunSettings>() : nullptr;
     if (Field == nullptr)
     {
         FLog::Warning(LogMoonMiner, "The scene has no Mining Run settings, so -Rocks, -Debris and -Benchmark leave the field as it is.");

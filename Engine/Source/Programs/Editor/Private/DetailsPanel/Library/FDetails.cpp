@@ -317,7 +317,7 @@ void FDetails::Rename(FDetailsData& Data, MEditor& Editor, FStringView Name)
     {
         Data.Edit->bRenamed = true;
     }
-    Entity.Get<FNameComponent>().Name = FString(Name);
+    Entity.Edit<FNameComponent>().Name = FString(Name);
 }
 
 void FDetails::SetActive(MEditor& Editor, bool bActive)
@@ -454,7 +454,7 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     for (const MEntity Entity : Selected)
     {
         MComponentRegistry::Validate(Entity);
-        if (FTransformComponent* const Transform = Entity.Find<FTransformComponent>())
+        if (FTransformComponent* const Transform = Entity.FindToEdit<FTransformComponent>())
         {
             Transform->bTeleport = true;
         }
@@ -552,7 +552,7 @@ FDetailsFolderView FDetails::GetFolder(FDetailsData& Data, MEditor& Editor)
     const FString Folder = Editor.GetSelectedFolder();
     int32 Count = 0;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&Count, &Folder](MEntity Entity, FNameComponent&)
+        [&Count, &Folder](MEntity Entity, const FNameComponent&)
         {
             Count += Entity.GetFolder() == Folder ? 1 : 0;
         });

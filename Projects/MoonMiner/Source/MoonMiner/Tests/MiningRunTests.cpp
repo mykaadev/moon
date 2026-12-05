@@ -144,13 +144,13 @@ TEST_CASE("The infinite oxygen cheat is a setting that the rules read in play")
 
     MEntity Settings = FScene::FindSettings(*Test.World);
     REQUIRE(Settings.IsValid());
-    Settings.Get<FMiningRunSettings>().bInfiniteOxygen = true;
+    Settings.Edit<FMiningRunSettings>().bInfiniteOxygen = true;
     Test.Step(FShipControls());
     const float Before = Run.GetOxygen();
     StepFor(Test, FShipControls(), 2.0f);
     CHECK(Run.GetOxygen() == Before);
 
-    Settings.Get<FMiningRunSettings>().bInfiniteOxygen = false;
+    Settings.Edit<FMiningRunSettings>().bInfiniteOxygen = false;
     StepFor(Test, FShipControls(), 2.0f);
     CHECK(Run.GetOxygen() < Before);
 }

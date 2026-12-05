@@ -126,7 +126,7 @@ void MSandboxGame::FlyCamera(const MInput& Input, float DeltaTime)
     CameraYaw += Axis(EKey::Left, EKey::Right) * TurnSpeed * DeltaTime;
     CameraPitch = FMath::Clamp(CameraPitch + Axis(EKey::Down, EKey::Up) * TurnSpeed * DeltaTime, -89.0f, 89.0f);
 
-    FTransform& Local = Camera.Get<FTransformComponent>().Local;
+    FTransform& Local = Camera.Edit<FTransformComponent>().Local;
     Local.Rotation = FRotator{CameraPitch, CameraYaw, 0.0f}.ToQuat();
     const FVector Forward = Local.Rotation.RotateVector(FVector::Forward());
     const FVector Right = Local.Rotation.RotateVector(FVector{0.0f, 1.0f, 0.0f});
@@ -142,7 +142,7 @@ void MSandboxGame::SetExposure(MConsole& InConsole, TArrayView<const FString> Ar
         InConsole.Print("exposure needs a scene with a camera.", EConsoleTone::Error);
         return;
     }
-    FCameraComponent& Lens = Camera.Get<FCameraComponent>();
+    FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
     if (Arguments.Num() == 1 && Arguments[0] == "auto")
     {
         Lens.bAutoExposure = true;

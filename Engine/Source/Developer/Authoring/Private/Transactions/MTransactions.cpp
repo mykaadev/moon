@@ -210,7 +210,7 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
         {
             continue;
         }
-        Entity.Get<FNameComponent>().Name = State.Name;
+        Entity.Edit<FNameComponent>().Name = State.Name;
         TArray<FString> Keys;
         for (const FComponentState& Component : State.Components)
         {
@@ -264,7 +264,7 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
         }
         if (State.Prefab.IsValid())
         {
-            if (FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+            if (FPrefabLinkComponent* const Link = Entity.FindToEdit<FPrefabLinkComponent>())
             {
                 *Link = {.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot};
             }

@@ -58,7 +58,7 @@ void MChaseCamera::OnFixedUpdate(float FixedDeltaTime)
     Place(Eye, GetLookPoint(TargetTransform));
 
     // A jump shows the new place at once, without blending from the old one
-    GetEntity().Get<FTransformComponent>().bTeleport = bJumped;
+    GetEntity().Edit<FTransformComponent>().bTeleport = bJumped;
 }
 
 FVector MChaseCamera::GetLookPoint(const FTransform& TargetTransform) const
@@ -71,7 +71,7 @@ void MChaseCamera::Place(const FVector& Eye, const FVector& LookPoint)
     const FVector Direction = (LookPoint - Eye).GetSafeNormal();
     const float Flat = FMath::Sqrt(Direction.X * Direction.X + Direction.Y * Direction.Y);
     const FRotator Look{.Pitch = FMath::RadiansToDegrees(FMath::Atan2(Direction.Z, Flat)), .Yaw = FMath::RadiansToDegrees(FMath::Atan2(Direction.Y, Direction.X)), .Roll = 0.0f};
-    FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+    FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
     Transform.Local.Location = Eye;
     Transform.Local.Rotation = Look.ToQuat();
 }

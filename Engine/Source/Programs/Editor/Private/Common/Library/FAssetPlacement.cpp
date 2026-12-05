@@ -78,7 +78,7 @@ MEntity FAssetPlacement::FindPrefabRoot(MEditor& Editor)
     }
     MEntity Root;
     Editor.GetShownWorld().Each<FTransformComponent>(
-        [&Root](MEntity Entity, FTransformComponent&)
+        [&Root](MEntity Entity, const FTransformComponent&)
         {
             if (!Root.IsValid() && !Entity.GetParent().IsValid())
             {
@@ -159,7 +159,7 @@ void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, con
     {
         // The play world keeps no history: the components go straight on
         const MEntity Sprite = Editor.AddEntity(Location);
-        Sprite.Get<FNameComponent>().Name = Name;
+        Sprite.Edit<FNameComponent>().Name = Name;
         Sprite.Add<FSpriteComponent>({.Texture = Entry.Id, .Size = Size});
         if (Flipbook != nullptr)
         {
@@ -207,7 +207,7 @@ void FAssetPlacement::PlaceMesh(MEditor& Editor, const FAssetEntry& Entry, const
     {
         // The play world keeps no history: the component goes straight on
         const MEntity Mesh = Editor.AddEntity(Place);
-        Mesh.Get<FNameComponent>().Name = Name;
+        Mesh.Edit<FNameComponent>().Name = Name;
         Mesh.Add<FStaticMeshComponent>({.Mesh = Entry.Id});
         return;
     }

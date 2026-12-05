@@ -131,7 +131,7 @@ public: // Functions
             {
                 return MakeError("'{}' cannot read what it changes on {}: {}", Root.GetName(), Path, Read.GetError().Message);
             }
-            Entity.Get<FNameComponent>().Name = Header.Name;
+            Entity.Edit<FNameComponent>().Name = Header.Name;
             Entity.SetActive(Header.bActive);
             if (const TResult<void> Read = ReadComponents(Entity, Types, Object, FString::Format("{}.Components", Table)); Read.IsError())
             {
@@ -146,7 +146,7 @@ MEntity FScene::FindSettings(MWorld& World)
 {
     MEntity Found;
     World.Each<FSceneSettingsComponent>(
-        [&Found](MEntity Entity, FSceneSettingsComponent&)
+        [&Found](MEntity Entity, const FSceneSettingsComponent&)
         {
             Found = Found.IsValid() ? Found : Entity;
         });
@@ -325,7 +325,7 @@ TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSource
             }
             Types.SetParts(Target, Keys);
             Types.CopyParts(Member, Target, Ids);
-            Target.Get<FNameComponent>().Name = FString(Member.GetName());
+            Target.Edit<FNameComponent>().Name = FString(Member.GetName());
             Target.SetActive(Member.IsActiveSelf());
             MComponentRegistry::Validate(Target);
         }
@@ -437,7 +437,7 @@ TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegi
             if (Made.IsOk())
             {
                 Entity = *Made;
-                Entity.Get<FNameComponent>().Name = Header.Name;
+                Entity.Edit<FNameComponent>().Name = Header.Name;
                 bInstance = true;
             }
             else

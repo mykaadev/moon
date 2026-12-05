@@ -16,7 +16,7 @@
 //
 //     MTweens& Tweens = *World.GetSubsystem<MTweens>();
 //     Tweens.Create(1.0f, 1.3f, 0.15f).WithEase(EEase::OutQuad).WithLoops(2, ETweenLoop::Yoyo).WithEntity(Base)
-//         .Bind([Base](float Scale) { Base.Get<FTransformComponent>().Local.Scale = FVector(Scale); });
+//         .Bind([Base](float Scale) { Base.Edit<FTransformComponent>().Local.Scale = FVector(Scale); });
 class MTweens final : public MSubsystem
 {
 private: // Types

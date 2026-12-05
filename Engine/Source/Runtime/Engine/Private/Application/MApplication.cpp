@@ -477,7 +477,7 @@ TResult<void> MApplication::InitializeSettings()
             }
 
             // The active camera with the highest priority is the view, so the chosen one goes above the others
-            FCameraComponent& Camera = Chosen.Get<FCameraComponent>();
+            FCameraComponent& Camera = Chosen.Edit<FCameraComponent>();
             Camera.bActive = true;
             if (Chosen != Viewed)
             {

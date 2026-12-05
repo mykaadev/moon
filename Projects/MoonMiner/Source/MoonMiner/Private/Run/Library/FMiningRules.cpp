@@ -21,7 +21,7 @@ float FMiningRules::GetAngle(MEntity Entity)
 
 void FMiningRules::SetPosition(MEntity Entity, FVector2 Position)
 {
-    FTransformComponent& Transform = Entity.Get<FTransformComponent>();
+    FTransformComponent& Transform = Entity.Edit<FTransformComponent>();
     const FScenePlane Plane = FScenePlane::Of(*Entity.GetWorld());
     Transform.Local.Location = Plane.FromPlane(Position, Plane.GetDepth(Transform.Local.Location));
 }

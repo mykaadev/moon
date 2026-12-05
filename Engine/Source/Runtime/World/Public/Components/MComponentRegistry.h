@@ -168,7 +168,7 @@ private:
     template <typename ComponentType>
     [[nodiscard]] static void* FindOn(MEntity Entity)
     {
-        return Entity.Find<ComponentType>();
+        return Entity.FindUnmarked<ComponentType>();
     }
 
     /** Gives Entity the component with its default values */

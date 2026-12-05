@@ -193,7 +193,7 @@ TEST_CASE("Property commands check the value and its limits, and leave it alone 
     FCommandTestWorld Test;
     const MEntity Ship = Test.Run("entity.create --name=Ship").Entity;
     Test.Run("component.add --component=FSpriteComponent");
-    FSpriteComponent& Sprite = Ship.Get<FSpriteComponent>();
+    FSpriteComponent& Sprite = Ship.Edit<FSpriteComponent>();
 
     CHECK(Test.Run("property.set --path=Sprite.Size --value=[64, 32]").Message.Contains("[100.0, 100.0] \xE2\x86\x92 [64.0, 32.0]"));
     CHECK(Sprite.Size == FVector2{64.0f, 32.0f});

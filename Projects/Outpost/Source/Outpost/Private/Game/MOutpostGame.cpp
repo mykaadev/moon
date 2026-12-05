@@ -217,7 +217,7 @@ void MOutpostGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime
     }
 
     // A rover that fell out of the world goes back to where it started
-    FTransformComponent& Transform = Rover.Get<FTransformComponent>();
+    FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
     if (Transform.Local.Location.Z < FallLimit)
     {
         Transform.Local.Location = Start.Location;

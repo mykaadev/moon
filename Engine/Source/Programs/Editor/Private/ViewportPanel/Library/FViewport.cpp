@@ -153,7 +153,7 @@ public: // Functions
         MEntity Best;
         float BestDistance = Reach;
         Editor.GetShownWorld().Each<FTransformComponent>(
-            [&](MEntity Entity, FTransformComponent& Transform)
+            [&](MEntity Entity, const FTransformComponent& Transform)
             {
                 if (Editor.IsHiddenInEditor(Entity))
                 {
@@ -243,7 +243,7 @@ public: // Functions
         MEntity Best;
         float BestDistance = 0.0f;
         Editor.GetShownWorld().Each<FTransformComponent>(
-            [&](MEntity Entity, FTransformComponent& Transform)
+            [&](MEntity Entity, const FTransformComponent& Transform)
             {
                 const float Distance = (PlanePoint - Plane.ToPlane(Transform.World.Location)).Length();
                 float Radius = 9.0f * Data.Density / Data.PlayCamera.PixelsPerCentimeter;
@@ -693,7 +693,7 @@ bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewpor
 {
     // The gizmo works on the selection in the edit world, or the play world while paused or ejected; not while the view flies or orbits
     const MEntity Entity = Editor.GetSelection();
-    FTransformComponent* const Transform = Entity.IsValid() ? Entity.Find<FTransformComponent>() : nullptr;
+    FTransformComponent* const Transform = Entity.IsValid() ? Entity.FindToEdit<FTransformComponent>() : nullptr;
     const bool bUsable = Transform != nullptr && Data.Tool != EViewportTool::Select && (!Editor.IsPlaying() || Editor.IsPaused() || Editor.IsEjected()) && !Data.bFlying && !Data.bOrbiting;
     if (!bUsable)
     {
@@ -921,7 +921,7 @@ bool FViewport::UpdateGizmo(FViewportData& Data, MEditor& Editor, const FViewpor
         OtherWorld.Location += Moved3;
         const MEntity OtherParent = Other.GetParent();
         const FTransformComponent* const OtherParentTransform = OtherParent.IsValid() ? OtherParent.Find<FTransformComponent>() : nullptr;
-        FTransformComponent& OtherTransform = Other.Get<FTransformComponent>();
+        FTransformComponent& OtherTransform = Other.Edit<FTransformComponent>();
         OtherTransform.Local.Location = (OtherParentTransform != nullptr ? OtherWorld.GetRelativeTo(OtherParentTransform->World) : OtherWorld).Location;
         OtherTransform.bTeleport = true;
     }
@@ -1486,7 +1486,7 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
         Data.DropPreviewRoot = FAssetPlacement::BuildPreview(Editor, *Entry, *Data.DropPreview);
     }
     Data.DropPreviewPane = Data.CurrentPane;
-    if (FTransformComponent* const Transform = Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.Find<FTransformComponent>() : nullptr)
+    if (FTransformComponent* const Transform = Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.FindToEdit<FTransformComponent>() : nullptr)
     {
         Transform->Local.Location = Data.View.UnprojectToGround(Mouse * Data.Density, Data.PictureSize);
         Data.DropPreview->RefreshTransforms();
@@ -1507,7 +1507,7 @@ TArray<FSpriteQuad> FViewport::GatherWorldSprites(FViewportData& Data, MEditor& 
     // Each sprite lies on its plane: the texture's width along the entity's forward axis, as the world renderer draws it
     TArray<FSpriteQuad> Quads;
     World.Each<FSpriteComponent, FTransformComponent>(
-        [&](MEntity Entity, FSpriteComponent& Sprite, FTransformComponent& Transform)
+        [&](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
         {
             if (!Sprite.bVisible || (bEditWorld && !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
             {
@@ -1688,7 +1688,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     if (Data.bShowCameraFrames)
     {
         World.Each<FCameraComponent, FTransformComponent>(
-            [&](MEntity Entity, FCameraComponent& Camera, FTransformComponent& Transform)
+            [&](MEntity Entity, const FCameraComponent& Camera, const FTransformComponent& Transform)
             {
                 // A camera with perspective shows its frustum when selected instead
                 if (Camera.Projection == ECameraProjection::Perspective)
@@ -1719,7 +1719,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     if (Data.bShowIcons || Data.bShowBounds)
     {
         World.Each<FTransformComponent>(
-            [&](MEntity Entity, FTransformComponent& Transform)
+            [&](MEntity Entity, const FTransformComponent& Transform)
             {
                 const bool bSelected = Editor.IsSelected(Entity);
                 const FCameraPoint Point = FViewportSteps::ToCanvas(Data, Transform.World.Location);

@@ -201,7 +201,7 @@ public: // Functions
     {
         TArray<FFollower> Followers;
         World.Each<FPrefabLinkComponent>(
-            [this, Exclude, &Followers](MEntity Other, FPrefabLinkComponent& Link)
+            [this, Exclude, &Followers](MEntity Other, const FPrefabLinkComponent& Link)
             {
                 const MEntity Base = Link.Root != Exclude ? Context.Prefabs->FindPath(Link.Prefab, Link.Path) : MEntity();
                 if (!Base.IsValid())
@@ -305,9 +305,9 @@ public: // Functions
         {
             return Copies.GetError();
         }
-        (*Copies)[0].Get<FNameComponent>().Name = Name;
+        (*Copies)[0].Edit<FNameComponent>().Name = Name;
         (*Copies)[0].SetFolder("");
-        if (FTransformComponent* const Transform = (*Copies)[0].Find<FTransformComponent>())
+        if (FTransformComponent* const Transform = (*Copies)[0].FindToEdit<FTransformComponent>())
         {
             Transform->Local.Location = FVector::Zero();
         }
@@ -370,7 +370,7 @@ public: // Functions
         {
             GetTransactions().Created(Member);
         }
-        Instance->Get<FNameComponent>().Name = RootName;
+        Instance->Edit<FNameComponent>().Name = RootName;
         Instance->SetFolder(RootFolder);
 
         // References elsewhere in the scene to the old entities point at the instance's
@@ -382,7 +382,7 @@ public: // Functions
                 Context.Types->RemapReferences(Other, InstanceIds);
             }
         }
-        if (FTransformComponent* const Transform = Instance->Find<FTransformComponent>(); Transform != nullptr && Place.IsSet())
+        if (FTransformComponent* const Transform = Instance->FindToEdit<FTransformComponent>(); Transform != nullptr && Place.IsSet())
         {
             Transform->Local = Place.GetValue();
             Transform->bTeleport = true;
@@ -446,9 +446,9 @@ public: // Functions
         }
         // A name of its own, which its own name does not count against
         const FString Base(Root->GetName());
-        Root->Get<FNameComponent>().Name.Clear();
-        Root->Get<FNameComponent>().Name = FWorldCommands::MakeUniqueName(GetWorld(), Base);
-        if (FTransformComponent* const Transform = Root->Find<FTransformComponent>())
+        Root->Edit<FNameComponent>().Name.Clear();
+        Root->Edit<FNameComponent>().Name = FWorldCommands::MakeUniqueName(GetWorld(), Base);
+        if (FTransformComponent* const Transform = Root->FindToEdit<FTransformComponent>())
         {
             Transform->Local.Location = Location;
             Transform->bTeleport = true;
@@ -500,7 +500,7 @@ public: // Functions
             {
                 if (*Path == "Name")
                 {
-                    Target.Get<FNameComponent>().Name = FString(Entity->GetName());
+                    Target.Edit<FNameComponent>().Name = FString(Entity->GetName());
                 }
                 else
                 {
@@ -547,7 +547,7 @@ public: // Functions
             CopyComponents(Member, Target, Member == Root, true, InstanceIds, PrefabIds);
             if (Member != Root)
             {
-                Target.Get<FNameComponent>().Name = FString(Member.GetName());
+                Target.Edit<FNameComponent>().Name = FString(Member.GetName());
                 Target.SetActive(Member.IsActiveSelf());
             }
         }
@@ -593,7 +593,7 @@ public: // Functions
         {
             if (*Path == "Name")
             {
-                Entity->Get<FNameComponent>().Name = FString(Base.GetName());
+                Entity->Edit<FNameComponent>().Name = FString(Base.GetName());
             }
             else
             {
@@ -624,7 +624,7 @@ public: // Functions
         CopyComponents(Base, *Entity, bRoot, false, PrefabIds, InstanceIds);
         if (!bRoot)
         {
-            Entity->Get<FNameComponent>().Name = FString(Base.GetName());
+            Entity->Edit<FNameComponent>().Name = FString(Base.GetName());
             Entity->SetActive(Base.IsActiveSelf());
         }
         GetWorld().RefreshTransforms();
@@ -667,7 +667,7 @@ public: // Functions
             GetTransactions().Modify(Members[Index]);
             if (Links[Index].IsSet())
             {
-                Members[Index].Get<FPrefabLinkComponent>() = Links[Index].GetValue();
+                Members[Index].Edit<FPrefabLinkComponent>() = Links[Index].GetValue();
                 continue;
             }
             Members[Index].Remove<FPrefabLinkComponent>();

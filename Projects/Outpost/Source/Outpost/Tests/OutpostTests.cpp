@@ -225,7 +225,7 @@ static void Teleport(MEntity Entity, const FVector& Location)
 {
     const MEntity Parent = Entity.GetParent();
     const FTransform Frame = Parent.IsValid() ? Parent.ComputeWorldTransform() : FTransform{};
-    FTransformComponent& Transform = Entity.Get<FTransformComponent>();
+    FTransformComponent& Transform = Entity.Edit<FTransformComponent>();
     Transform.Local.Location = Frame.Rotation.Inverse().RotateVector(Location - Frame.Location);
     Transform.bTeleport = true;
 }
@@ -386,7 +386,7 @@ TEST_CASE("Reset puts an overturned rover back on its wheels")
     REQUIRE(Controller != nullptr);
 
     // Rolled onto its roof, as after a crash
-    FTransformComponent& Transform = Rover.Get<FTransformComponent>();
+    FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
     Transform.Local.Rotation = FRotator{.Pitch = 0.0f, .Yaw = 30.0f, .Roll = 180.0f}.ToQuat();
     Transform.Local.Location.Z += 300.0f;
     Transform.bTeleport = true;

@@ -134,8 +134,8 @@ TEST_CASE("A scene saves only an instance's differences, and a prefab change rea
     const TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Changed = *Test.Library->Instantiate(*World, Test.PrefabId);
     const MEntity Untouched = *Test.Library->Instantiate(*World, Test.PrefabId);
-    Changed.Get<FSpriteComponent>().Tint = FColor::FromHex(0xFF0000);
-    Changed.Get<FTransformComponent>().Local.Location = {100.0f, 0.0f, 0.0f};
+    Changed.Edit<FSpriteComponent>().Tint = FColor::FromHex(0xFF0000);
+    Changed.Edit<FTransformComponent>().Local.Location = {100.0f, 0.0f, 0.0f};
 
     // The untouched instance writes no component tables; the changed one writes its tint and place
     const FString UntouchedText = FScene::WriteObject(Untouched, Test.Types, Test.Library.Get());
@@ -147,7 +147,7 @@ TEST_CASE("A scene saves only an instance's differences, and a prefab change rea
 
     // The prefab's tint changes on disk; read back, only the untouched instance follows it
     const MEntity Source = Test.Library->FindPath(Test.PrefabId, "");
-    Source.Get<FSpriteComponent>().Tint = FColor::FromHex(0x00FF00);
+    Source.Edit<FSpriteComponent>().Tint = FColor::FromHex(0x00FF00);
     REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(Test.PrefabFile, Test.RockSource), FScene::WriteObject(Source, Test.Types)).IsOk());
     Test.Library->Forget();
     const TUniquePtr<MWorld> Loaded = MWorld::Create();
@@ -203,9 +203,9 @@ TEST_CASE("What an instance changes on its other entities is saved by path, and 
     const MEntity Rock = *Test.Library->Instantiate(*World, Test.PrefabId);
     const MEntity Crystal = MPrefabLibrary::GetInstanceEntities(Rock)[1];
     const FString Path = Crystal.Get<FPrefabLinkComponent>().Path;
-    Crystal.Get<FNameComponent>().Name = "Big Crystal";
+    Crystal.Edit<FNameComponent>().Name = "Big Crystal";
     Crystal.SetActive(false);
-    Crystal.Get<FSpriteComponent>().Tint = FColor::FromHex(0xFF8040);
+    Crystal.Edit<FSpriteComponent>().Tint = FColor::FromHex(0xFF8040);
 
     const FString Text = FScene::WriteObject(Rock, Test.Types, Test.Library.Get());
     CHECK(Text.Contains(FString::Format("[Overrides.{}]\nName = \"Big Crystal\"\nbActive = false", Path)));
@@ -236,7 +236,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     Cluster.SetId(FEntityId::New());
     Cluster.Add<FTransformComponent>();
     const MEntity Inner = *Test.Library->Instantiate(*Making, Test.PrefabId, Cluster);
-    MPrefabLibrary::GetInstanceEntities(Inner)[1].Get<FSpriteComponent>().Tint = FColor::FromHex(0x0000FF);
+    MPrefabLibrary::GetInstanceEntities(Inner)[1].Edit<FSpriteComponent>().Tint = FColor::FromHex(0x0000FF);
     const FString ClusterFile = FPath::Combine(Test.Content, "Prefabs/Cluster/Cluster.prefab");
     REQUIRE(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(ClusterFile)).IsOk());
     REQUIRE(FFileSystem::WriteTextFile(ClusterFile, MPrefabLibrary::MakePrefabFileText()).IsOk());
@@ -281,7 +281,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
 
     // The Rock prefab turns green on disk: the cluster's rock follows; its crystal keeps the cluster's blue
     const MEntity RockSource = Test.Library->FindPath(Test.PrefabId, "");
-    RockSource.Get<FSpriteComponent>().Tint = FColor::FromHex(0x00FF00);
+    RockSource.Edit<FSpriteComponent>().Tint = FColor::FromHex(0x00FF00);
     REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(Test.PrefabFile, Test.RockSource), FScene::WriteObject(RockSource, Test.Types)).IsOk());
     Test.Library->Forget();
     const TUniquePtr<MWorld> Next = MWorld::Create();

@@ -94,7 +94,7 @@ public: // Functions
         }
         const FString Old(Entity->GetName());
         GetTransactions().Modify(*Entity);
-        Entity->Get<FNameComponent>().Name = *Arguments.Find("name");
+        Entity->Edit<FNameComponent>().Name = *Arguments.Find("name");
         return FCommandResult{.Message = FString::Format("Renamed '{}' to '{}'.", Old, Entity->GetName()), .Entity = *Entity};
     }
 
@@ -195,7 +195,7 @@ public: // Functions
         {
             GetTransactions().Created(Member);
         }
-        Copy.Get<FNameComponent>().Name = Name;
+        Copy.Edit<FNameComponent>().Name = Name;
         Copy.SetParent(Source.GetParent());
         return Copy;
     }
@@ -206,7 +206,7 @@ public: // Functions
         // One line per entity: its name and number, its id, its components, then where it is
         TArray<FString> Lines;
         GetWorld().Each<FNameComponent>(
-            [this, &Lines](MEntity Entity, FNameComponent&)
+            [this, &Lines](MEntity Entity, const FNameComponent&)
             {
                 TArray<FString> Components;
                 for (const FComponentPart& Part : Context.Types->GetParts(Entity))
@@ -364,8 +364,8 @@ public: // Functions
             }
             First = First.IsValid() ? First : Entity;
             const FString Base(Entity.GetName());
-            Entity.Get<FNameComponent>().Name.Clear();
-            Entity.Get<FNameComponent>().Name = FWorldCommands::MakeUniqueName(GetWorld(), Base);
+            Entity.Edit<FNameComponent>().Name.Clear();
+            Entity.Edit<FNameComponent>().Name = FWorldCommands::MakeUniqueName(GetWorld(), Base);
             if (Parent->IsValid())
             {
                 Entity.SetParent(*Parent);
@@ -492,7 +492,7 @@ public: // Functions
         }
         int32 Count = 0;
         GetWorld().Each<FEntityFolderComponent>(
-            [&](MEntity Entity, FEntityFolderComponent& Component)
+            [&](MEntity Entity, const FEntityFolderComponent& Component)
             {
                 if (Component.Folder == Folder)
                 {
@@ -505,11 +505,11 @@ public: // Functions
             return MakeError("No entity is in the folder '{}'.", Folder);
         }
         GetWorld().Each<FEntityFolderComponent>(
-            [&](MEntity, FEntityFolderComponent& Component)
+            [&](MEntity Entity, const FEntityFolderComponent& Component)
             {
                 if (Component.Folder == Folder)
                 {
-                    Component.Folder = Name;
+                    Entity.Edit<FEntityFolderComponent>().Folder = Name;
                 }
             });
         return FCommandResult{.Message = FString::Format("Renamed the folder {} to {}.", Folder, Name)};

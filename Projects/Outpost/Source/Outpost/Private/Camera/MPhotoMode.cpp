@@ -46,7 +46,7 @@ void MPhotoMode::OnFixedUpdate(float FixedDeltaTime)
     const FVector2 Move = Input->GetAxis2D(MoveAction);
     const FVector Direction = Rotation.RotateVector(FVector::Forward()) * Move.Y + Rotation.RotateVector(FVector::Right()) * Move.X + FVector::Up() * Input->GetAxis(LiftAction);
     const float Speed = FlySpeed * (Input->IsActionActive(FastAction) ? FastMultiplier : 1.0f);
-    FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+    FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
     Transform.Local.Location += Direction * (Speed * FixedDeltaTime);
     Transform.Local.Rotation = Rotation;
 }
