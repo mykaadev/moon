@@ -26,9 +26,9 @@
 #include "Profiling/MTraceRecording.h"
 #include "Rendering/Library/FGoldenImages.h"
 #include "Rendering/Library/FImageFile.h"
-#include "Rendering/Library/FLightDebug.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
-#include "Rendering/UI/SLightOverlay.h"
+#include "Rendering/UI/SViewOverlay.h"
 #include "SaveGame/MSaveGames.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIPainter.h"
@@ -227,7 +227,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     FPhysics2DDebug::AddCategories(Debug);
     FPhysics3DDebug::AddCategories(Debug);
-    FLightDebug::AddCategories(Debug);
+    FRenderViews::AddCategories(Debug);
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
     RegisterEngineComponents(Application->ComponentTypes);
@@ -805,13 +805,13 @@ void MApplication::DrawLightTools(const SUIPainter& Painter, FVector2 Position, 
         return;
     }
     const FUIFont Font = UIContext->GetToolFont(EUIFont::MonoSmall);
-    if (Debug->IsShown(FLightDebug::ExposureCategory))
+    if (Debug->IsShown(FRenderViews::ExposureCategory))
     {
-        SLightOverlay::DrawLegend(Painter, Font);
+        SViewOverlay::DrawLegend(Painter, Font);
     }
 
     // The probe reads the pixel under the mouse; its reading comes back a frame or two later
-    if (Debug->IsShown(FLightDebug::ProbeCategory))
+    if (Debug->IsShown(FRenderViews::ProbeCategory))
     {
         const ImVec2 Mouse = ImGui::GetIO().MousePos;
         const FVector2 Local{Mouse.x - Position.X, Mouse.y - Position.Y};
@@ -821,7 +821,7 @@ void MApplication::DrawLightTools(const SUIPainter& Painter, FVector2 Position, 
             Renderer->RequestLightProbe({Local.X * PixelScale.X, Local.Y * PixelScale.Y});
             if (const TOptional<FLightProbe> Probe = Renderer->GetLightProbe(); Probe.IsSet())
             {
-                SLightOverlay::DrawProbe(Painter, Font, Local, Probe.GetValue());
+                SViewOverlay::DrawProbe(Painter, Font, Local, Probe.GetValue());
             }
         }
     }

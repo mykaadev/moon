@@ -9,10 +9,10 @@
 //
 //     show exposure      each pixel colored by its stops from middle gray
 //     show probe         the light under the mouse, in nits and EV
-class FLightDebug final
+class FRenderViews final
 {
 public: // Functions
-    FLightDebug() = delete;
+    FRenderViews() = delete;
 
     /** Adds the light tools' categories to Debug */
     static void AddCategories(class MDebugDraw& Debug);

@@ -5,10 +5,10 @@
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
-#include "Rendering/Library/FLightDebug.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
-#include "Rendering/UI/SLightOverlay.h"
+#include "Rendering/UI/SViewOverlay.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIPainter.h"
@@ -154,17 +154,17 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
             MWorldRenderer::DrawDebugTexts(Debug->GetShapes(), FScenePlane::Of(Editor.GetShownWorld()), Data.PlayCamera, Data.PictureSize, Painter, Font);
 
             // The light tools: the false-color legend, and the brightness under the mouse, which the next picture reads
-            if (Debug->IsShown(FLightDebug::ExposureCategory))
+            if (Debug->IsShown(FRenderViews::ExposureCategory))
             {
-                SLightOverlay::DrawLegend(Painter, Font);
+                SViewOverlay::DrawLegend(Painter, Font);
             }
             const FVector2 Mouse = Canvas.GetMousePosition();
-            const bool bProbing = Debug->IsShown(FLightDebug::ProbeCategory) && Canvas.IsHovered();
+            const bool bProbing = Debug->IsShown(FRenderViews::ProbeCategory) && Canvas.IsHovered();
             Data.ProbePixel = bProbing ? TOptional<FVector2>(Mouse * SUI::GetPixelDensity()) : TOptional<FVector2>();
             const TOptional<FLightProbe> Probe = bProbing && Pictures.IsValidIndex(Index) && Pictures[Index].IsValid() ? Editor.GetApplication().GetRenderer().GetLightProbe(Pictures[Index].Get()) : TOptional<FLightProbe>();
             if (Probe.IsSet())
             {
-                SLightOverlay::DrawProbe(Painter, Font, Mouse, Probe.GetValue());
+                SViewOverlay::DrawProbe(Painter, Font, Mouse, Probe.GetValue());
             }
         }
         Editor.GetGame()->OnDrawUI(Painter);

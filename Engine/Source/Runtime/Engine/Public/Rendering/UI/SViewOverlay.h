@@ -7,12 +7,12 @@
 // Draws the light tools over a view: the false-color legend, and the probe's reading by the
 // mouse. A game's view and the editor's viewport draw them the same way:
 //
-//     SLightOverlay::DrawLegend(Painter, Font);
-//     SLightOverlay::DrawProbe(Painter, Font, Painter.GetMousePosition(), Probe);
-class SLightOverlay final
+//     SViewOverlay::DrawLegend(Painter, Font);
+//     SViewOverlay::DrawProbe(Painter, Font, Painter.GetMousePosition(), Probe);
+class SViewOverlay final
 {
 public: // Functions
-    SLightOverlay() = delete;
+    SViewOverlay() = delete;
 
     /** Draws the false-color legend along the bottom of Painter's area: a swatch and its stops for each color */
     static void DrawLegend(const class SUIPainter& Painter, FUIFont Font);

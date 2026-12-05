@@ -1,4 +1,4 @@
-#include "Rendering/Library/FLightDebug.h"
+#include "Rendering/Library/FRenderViews.h"
 
 #include "Debug/MDebugDraw.h"
 
@@ -20,19 +20,19 @@ static constexpr uint32 FalseColors[] = {
     0xFFFFFF, // clipped to white
 };
 
-void FLightDebug::AddCategories(MDebugDraw& Debug)
+void FRenderViews::AddCategories(MDebugDraw& Debug)
 {
     Debug.AddCategory({.Name = FString(ExposureCategory), .Label = "Exposure False Color", .Group = "Light", .Color = FColor::FromHex(0x4CB848)});
     Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
 }
 
-FColor FLightDebug::GetFalseColor(int32 Stop)
+FColor FRenderViews::GetFalseColor(int32 Stop)
 {
     const int32 Index = FMath::Clamp(Stop, LowestStop - 1, HighestStop + 1) - (LowestStop - 1);
     return FColor::FromHex(FalseColors[Index]);
 }
 
-FString FLightDebug::Describe(const FLightProbe& Probe)
+FString FRenderViews::Describe(const FLightProbe& Probe)
 {
     return FString::Format("{:.4g} nits  EV {:.1f}  {:+.1f} stops", Probe.Luminance, Probe.Ev100, Probe.Stops);
 }

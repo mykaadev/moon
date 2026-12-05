@@ -92,7 +92,7 @@
 | Cascade blending samples two cascades in the blend band, with no dithering | `Mesh.slang` | a dithered pick of one cascade |
 | The view-space fade uses the distance along the view, so turning the camera moves where shadows end | `Mesh.slang` | fade by the cascade's sphere |
 | The orthographic camera's cascades are cut by twice the distance along the view, a guess at what a top-down view needs | `FShadowCascades::Build`, `Mesh.slang` | cascades fitted to the visible box of an orthographic view |
-| The false-color ramp is written twice: in C++ for the legend and in the tonemapper | `FLightDebug`, `Tonemap.slang` | one table the shader reads from a buffer |
+| The false-color ramp is written twice: in C++ for the legend and in the tonemapper | `FRenderViews`, `Tonemap.slang` | one table the shader reads from a buffer |
 | The brightness probe reads one pixel, a frame or two late, and only the last scene drawn into each target | `MVulkanScene::ReadFinished` | an averaged area, and a probe per request |
 | Bloom has fixed weights: no threshold, no lens dirt, the same spread at every resolution | `Bloom.slang`, `MVulkanScene::RecordBloom` | a per-level radius, set from the camera |
 | The first bloom step damps bright pixels by their brightness (a "Karis average"), which also darkens a small bright lamp's glow a little | `Bloom.slang` | measure against a reference and keep it only on the first level |

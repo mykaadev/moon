@@ -4,7 +4,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "Rendering/Library/FLightDebug.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
@@ -36,7 +36,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     (void)AddLights(World, Frame.Scene);
 
     // The false-color view, while its debug category is on
-    if (Debug != nullptr && Debug->IsShown(FLightDebug::ExposureCategory))
+    if (Debug != nullptr && Debug->IsShown(FRenderViews::ExposureCategory))
     {
         Frame.Scene.ViewMode = ESceneViewMode::ExposureFalseColor;
     }
