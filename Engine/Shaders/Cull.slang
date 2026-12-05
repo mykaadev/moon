@@ -54,6 +54,8 @@ struct FCullConstants
     // How many instances there are, and how many draws each view has
     uint Count;
     uint BatchCount;
+    // Where the instances the camera sees are counted
+    uint* CameraVisible;
 };
 
 [[vk::push_constant]]
@@ -86,4 +88,8 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     uint Slot;
     InterlockedAdd(Constants.Commands[Command].InstanceCount, 1u, Slot);
     Constants.Visible[Constants.Commands[Command].FirstInstance + Slot] = Index;
+    if (Thread.y == 0)
+    {
+        InterlockedAdd(*Constants.CameraVisible, 1u);
+    }
 }

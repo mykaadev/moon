@@ -709,10 +709,12 @@ int32 MApplication::Run(MApplicationClient& Client)
                 const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
                 FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Debug);
                 FRenderViews::ApplyViews(Debug != nullptr ? Debug->GetMode() : FString(MDebugDraw::DefaultMode), Frame.Scene);
+                FRenderViews::FreezeCulling(Debug != nullptr && Debug->IsShown(FRenderViews::FreezeCategory), *GameWorld, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Frame.Scene, FrozenCulling);
                 ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
                 Renderer->Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer->GetClearColor()));
                 WorldRenderer->ApplyCamera(Frame, *Renderer);
                 WorldRenderer->DrawMeshes(Frame, *Renderer);
+                FRenderViews::DrawFrozenCulling(FrozenCulling, *GameWorld, *Renderer);
 
                 // The game's own 2D drawing shows in the view mode too; the debug overlays draw over it as usual
                 Renderer->SetViewMode(Frame.Scene.ViewMode);

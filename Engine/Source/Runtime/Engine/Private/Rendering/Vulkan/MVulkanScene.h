@@ -75,6 +75,10 @@ private: // Types
         /** The light last read back */
         TOptional<FLightProbe> Probe;
 
+        /** Where culling counts the instances the camera sees, one per frame in flight, and whether each frame counted */
+        TUniquePtr<struct FVulkanBuffer> VisibleCounts[2];
+        bool bCounted[2] = {};
+
         /** The map of the farthest cascade, one tile, kept over frames, and the cascade it was last drawn for */
         TUniquePtr<struct FVulkanImage> CachedMap;
         FShadowCascade CachedCascade;

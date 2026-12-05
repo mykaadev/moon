@@ -3,6 +3,7 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderer.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/MWorld.h"
 
@@ -227,4 +228,75 @@ TEST_CASE("A frame marks the meshes that moved in the last step, which the Moved
     REQUIRE(Category->Legend.Num() == 2);
     CHECK(Category->Legend[0].Color == Ramp[0]);
     CHECK(Category->Legend[0].Label == "Moved");
+}
+
+TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and the world's origin, and lets go when turned off")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const FVector2 Size{160.0f, 90.0f};
+    FSceneView Frozen;
+    Frozen.FieldOfView = 60.0f;
+    Frozen.Rotation = FQuat::Identity();
+    TOptional<FRenderViews::FFrozenCulling> Kept;
+    FRenderViews::FreezeCulling(true, *World, Size, Frozen, Kept);
+    REQUIRE(Kept.IsSet());
+    CHECK(Frozen.CullViewProjection.IsSet());
+    CHECK(Frozen.CullEyeOffset == FVector::Zero());
+
+    // Inside the planes, for a place in the world seen from the eye of View
+    const auto IsSeen = [](const FSceneView& View, FVector2 ViewportSize, const FVector& Place)
+    {
+        float Planes[6][4];
+        FRenderViews::GetCullPlanes(View, MRenderer::GetViewProjection(View, ViewportSize), Planes);
+        const FVector Relative = Place - View.Eye;
+        for (const float (&Plane)[4] : Planes)
+        {
+            if (Plane[0] * Relative.X + Plane[1] * Relative.Y + Plane[2] * Relative.Z + Plane[3] < 0.0f)
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    CHECK(IsSeen(Frozen, Size, {500.0f, 0.0f, 0.0f}));
+    CHECK_FALSE(IsSeen(Frozen, Size, {-500.0f, 0.0f, 0.0f}));
+
+    // The eye moves past and turns around: culling still sees what the frozen eye saw
+    FSceneView Turned;
+    Turned.Eye = {1000.0f, 0.0f, 0.0f};
+    Turned.Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::Pi);
+    FRenderViews::FreezeCulling(true, *World, Size, Turned, Kept);
+    CHECK(Turned.CullEyeOffset == FVector{1000.0f, 0.0f, 0.0f});
+    CHECK(IsSeen(Turned, Size, {500.0f, 0.0f, 0.0f}));
+    CHECK(IsSeen(Turned, Size, {1500.0f, 0.0f, 0.0f}));
+    CHECK_FALSE(IsSeen(Turned, Size, {-500.0f, 0.0f, 0.0f}));
+
+    // A new origin moves the world's places, the eye's and the frozen eye's alike
+    World->ShiftOrigin({1000.0f, 0.0f, 0.0f});
+    FSceneView Shifted = Turned;
+    Shifted.Eye = {0.0f, 0.0f, 0.0f};
+    Shifted.CullViewProjection.Reset();
+    FRenderViews::FreezeCulling(true, *World, Size, Shifted, Kept);
+    CHECK(Shifted.CullEyeOffset == FVector{1000.0f, 0.0f, 0.0f});
+    CHECK(IsSeen(Shifted, Size, {-500.0f, 0.0f, 0.0f}));
+    CHECK_FALSE(IsSeen(Shifted, Size, {-1500.0f, 0.0f, 0.0f}));
+
+    // Turned off, the view culls by what it sees itself
+    FSceneView Free = Turned;
+    Free.CullViewProjection.Reset();
+    FRenderViews::FreezeCulling(false, *World, Size, Free, Kept);
+    CHECK_FALSE(Kept.IsSet());
+    CHECK_FALSE(Free.CullViewProjection.IsSet());
+    CHECK(IsSeen(Free, Size, {-500.0f, 0.0f, 0.0f}));
+    CHECK_FALSE(IsSeen(Free, Size, {1500.0f, 0.0f, 0.0f}));
+}
+
+TEST_CASE("The frozen culling overlay is registered with the views")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    FRenderViews::AddViews(Debug);
+    const FDebugCategory* const Category = Debug.FindCategory(FRenderViews::FreezeCategory);
+    REQUIRE(Category != nullptr);
+    CHECK_FALSE(Category->bMode);
 }

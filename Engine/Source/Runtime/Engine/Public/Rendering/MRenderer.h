@@ -30,6 +30,9 @@ public: // Functions
     /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
     void StartScene(const struct FSceneView& View);
 
+    /** World to clip space for View over a viewport of ViewportSize pixels, relative to its eye, as a scene started with it draws */
+    [[nodiscard]] static FMatrix44 GetViewProjection(const struct FSceneView& View, FVector2 ViewportSize);
+
     /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows; bMoved shows it red in the Moved view */
     void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, bool bMoved = false);
 

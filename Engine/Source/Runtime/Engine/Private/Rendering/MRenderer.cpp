@@ -222,6 +222,23 @@ void MRenderer::StartScene(const FSceneView& View)
     FVector2 Size;
     GetViewport(Position, Size);
     Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)};
+    FDrawPass& Pass = DrawList->Passes.Last();
+    Pass.Scene = FDrawScene{
+        .View = View,
+        .ViewProjection = GetViewProjection(View, Size),
+        .ViewportPosition = Position,
+        .ViewportSize = Size,
+        .DeltaTime = FrameSeconds,
+        .bShadowCache = bShadowCache,
+        .Meshes = {},
+        .Shapes = {},
+        .ProbePixel = {},
+    };
+}
+
+FMatrix44 MRenderer::GetViewProjection(const FSceneView& View, FVector2 ViewportSize)
+{
+    const FVector2 Size{FMath::Max(ViewportSize.X, 1.0f), FMath::Max(ViewportSize.Y, 1.0f)};
     const float Aspect = Size.X / Size.Y;
 
     // Without perspective, the view's shorter side shows ViewSize, with depth both ways around the eye
@@ -237,19 +254,9 @@ void MRenderer::StartScene(const FSceneView& View)
         const FVector2 Shown = Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
         Projection = FMatrix44::Orthographic(Shown.X, Shown.Y, -OrthographicDepth, OrthographicDepth);
     }
-    FDrawPass& Pass = DrawList->Passes.Last();
-    Pass.Scene = FDrawScene{
-        .View = View,
-        // Drawing is relative to the eye, so places far from the world's origin keep their precision
-        .ViewProjection = Projection * FMatrix44::View(FVector::Zero(), View.Rotation),
-        .ViewportPosition = Position,
-        .ViewportSize = Size,
-        .DeltaTime = FrameSeconds,
-        .bShadowCache = bShadowCache,
-        .Meshes = {},
-        .Shapes = {},
-        .ProbePixel = {},
-    };
+
+    // Drawing is relative to the eye, so places far from the world's origin keep their precision
+    return Projection * FMatrix44::View(FVector::Zero(), View.Rotation);
 }
 
 void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, bool bMoved)

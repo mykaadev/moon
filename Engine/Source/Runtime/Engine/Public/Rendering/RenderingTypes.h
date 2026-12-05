@@ -3,6 +3,7 @@
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
 #include "Math/FLinearColor.h"
+#include "Math/FMatrix44.h"
 #include "Math/FQuat.h"
 #include "Math/FVector.h"
 
@@ -152,4 +153,10 @@ struct FSceneView final
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
+
+    /** World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what it sees */
+    TOptional<FMatrix44> CullViewProjection;
+
+    /** Where the eye is, seen from the eye that CullViewProjection belongs to, in centimeters */
+    FVector CullEyeOffset;
 };

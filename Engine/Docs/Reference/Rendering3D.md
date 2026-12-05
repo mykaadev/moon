@@ -104,6 +104,8 @@ Six more view modes show what the renderer does, each with `show <name>` or the 
 
 Sprites draw as usual in the mesh-only modes: instances, mips, moved and the two shadow views.
 
+`show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late; `Render.Meshes` minus it is what culling dropped.
+
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
 
 The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`.

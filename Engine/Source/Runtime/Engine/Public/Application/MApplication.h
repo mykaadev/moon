@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Input/MInput.h"
 #include "Misc/MCommandLine.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Console/MConsole.h"
 #include "Settings/MSettings.h"
 #include "Components/MComponentRegistry.h"
@@ -251,6 +252,9 @@ private: // Variables
 
     /** Where the game is asked to start its player, or unset */
     TOptional<FVector> PlayStart;
+
+    /** The view the game's camera culls by while culling is frozen, or unset */
+    TOptional<FRenderViews::FFrozenCulling> FrozenCulling;
 
     /** audio.Volume: how loud every sound plays, from 0 to 1 */
     TSetting<float> VolumeSetting;

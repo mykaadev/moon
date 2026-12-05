@@ -733,15 +733,16 @@ void SViewportPanel::Render(MRenderer& Renderer)
         while (Pictures.Num() <= Index)
         {
             Pictures.Add(TUniquePtr<MTexture>());
+            FrozenCulling.Add({});
         }
         FViewport::SelectPane(Data, Index);
-        RenderPane(Renderer, Pictures[Index]);
+        RenderPane(Renderer, Pictures[Index], FrozenCulling[Index]);
     }
     DrawnPanes.SetNum(0);
     FViewport::SelectPane(Data, Data.ActivePane);
 }
 
-void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Picture)
+void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Picture, TOptional<FRenderViews::FFrozenCulling>& Frozen)
 {
     const FVector2 PictureSize{FMath::Floor(Data.PictureSize.X), FMath::Floor(Data.PictureSize.Y)};
     if (PictureSize.X < 1.0f || PictureSize.Y < 1.0f)
@@ -773,11 +774,13 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         const MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>();
         FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Debug);
         FRenderViews::ApplyViews(Debug != nullptr ? Debug->GetMode() : FString(MDebugDraw::DefaultMode), Frame.Scene);
+        FRenderViews::FreezeCulling(Debug != nullptr && Debug->IsShown(FRenderViews::FreezeCategory), World, PictureSize, Frame.Scene, Frozen);
         Renderer.Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
         Renderer.SetCamera(FCameraView());
         Data.DrawnSprites = Frame.Sprites.Num();
         WorldRenderer->ApplyCamera(Frame, Renderer);
         WorldRenderer->DrawMeshes(Frame, Renderer);
+        FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
         if (Data.ProbePixel.IsSet())
         {
             Renderer.RequestLightProbe(Data.ProbePixel.GetValue());
@@ -819,7 +822,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
             }
         }
     }
-    RenderMeshes(Renderer, *Picture);
+    RenderMeshes(Renderer, *Picture, Frozen);
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }) : TArray<FSpriteQuad>();
 
     // What a dragged asset would place, faded, over the world
@@ -854,7 +857,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
     Renderer.SetRenderTarget(nullptr);
 }
 
-void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture)
+void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture, TOptional<FRenderViews::FFrozenCulling>& Frozen)
 {
     // The shown world's meshes, and the drop preview's on the pane it is over
     MWorld& World = Editor.GetShownWorld();
@@ -873,7 +876,10 @@ void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture)
     Renderer.SetRenderTarget(&Picture);
     FRenderFrame Frame;
     Frame.Scene = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, FViewport::GetMode(Editor));
+    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    FRenderViews::FreezeCulling(Debug != nullptr && Debug->IsShown(FRenderViews::FreezeCategory), World, Data.PictureSize, Frame.Scene, Frozen);
     Frame.Meshes = MoveTemp(Meshes);
     Frame.bScene = true;
     WorldRenderer->DrawMeshes(Frame, Renderer);
+    FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
 }

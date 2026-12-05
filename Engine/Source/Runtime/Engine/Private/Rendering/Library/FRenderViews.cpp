@@ -1,6 +1,10 @@
 #include "Rendering/Library/FRenderViews.h"
 
 #include "Debug/MDebugDraw.h"
+#include "Rendering/MRenderer.h"
+#include "World/MWorld.h"
+
+#include <cmath>
 
 // The false-color ramp, darkest first: one color below LowestStop, one per whole stop, one above
 // HighestStop. The tonemap shader draws the same colors
@@ -54,6 +58,12 @@ static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
 
 // The layer counts the Complexity legend shows; the last stands for it and everything past it
 static constexpr int32 ComplexityLegendLayers[] = {1, 2, 4, 8, 16, 32, 64};
+
+// The color of the frozen culling frustum's lines
+static constexpr FColor FrozenColor = FColor::FromHex(0x4FD1E6);
+
+// How far the frozen frustum's lines reach, in centimeters: a view with perspective sees without end, and one without sees both ways around its eye
+static constexpr float FrozenDepth = 10000.0f;
 
 // The menu group of the modes
 static constexpr FStringView ModeGroup = "View Mode";
@@ -123,6 +133,77 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
         Debug.AddCategory(Category);
     }
     Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
+    Debug.AddCategory({.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
+}
+
+void FRenderViews::FreezeCulling(bool bFrozen, const MWorld& World, FVector2 ViewportSize, FSceneView& View, TOptional<FFrozenCulling>& Frozen)
+{
+    if (!bFrozen)
+    {
+        Frozen.Reset();
+        return;
+    }
+    if (!Frozen.IsSet())
+    {
+        // The frustum's corners: with perspective from the near plane out, without from behind the eye to as far in front
+        const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
+        const bool bPerspective = View.Projection == ECameraProjection::Perspective;
+        const float Depths[2] = {bPerspective ? FMath::Max(View.NearClip, 0.01f) : -FrozenDepth, FrozenDepth};
+        const float Shorter = FMath::Max(View.ViewSize, 1.0f) * 0.5f;
+        const FVector2 Flat = Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
+        const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
+        const FVector Right = View.Rotation.RotateVector(FVector::Right());
+        const FVector Up = View.Rotation.RotateVector(FVector::Up());
+        const float Signs[4][2] = {{-1.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, -1.0f}, {-1.0f, -1.0f}};
+        FFrozenCulling& Kept = Frozen.Emplace();
+        Kept.ViewProjection = MRenderer::GetViewProjection(View, ViewportSize);
+        Kept.Eye = World.ToUniverse(View.Eye);
+        for (int32 Side = 0; Side < 2; ++Side)
+        {
+            const float Height = bPerspective ? Depths[Side] * std::tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f) : Flat.Y;
+            const float Width = bPerspective ? Height * Aspect : Flat.X;
+            for (int32 Corner = 0; Corner < 4; ++Corner)
+            {
+                Kept.Corners[Side * 4 + Corner] = Forward * Depths[Side] + Right * (Width * Signs[Corner][0]) + Up * (Height * Signs[Corner][1]);
+            }
+        }
+    }
+    View.CullViewProjection = Frozen.GetValue().ViewProjection;
+    View.CullEyeOffset = View.Eye - World.FromUniverse(Frozen.GetValue().Eye);
+}
+
+void FRenderViews::DrawFrozenCulling(const TOptional<FFrozenCulling>& Frozen, const MWorld& World, MRenderer& Renderer)
+{
+    if (!Frozen.IsSet())
+    {
+        return;
+    }
+    const FVector Eye = World.FromUniverse(Frozen.GetValue().Eye);
+    const FVector(&Corners)[8] = Frozen.GetValue().Corners;
+    for (int32 Corner = 0; Corner < 4; ++Corner)
+    {
+        const int32 Next = (Corner + 1) % 4;
+        Renderer.DrawLine3D(Eye + Corners[Corner], Eye + Corners[Next], FrozenColor, 2.0f, EDepthTest::OnTop);
+        Renderer.DrawLine3D(Eye + Corners[4 + Corner], Eye + Corners[4 + Next], FrozenColor, 2.0f, EDepthTest::OnTop);
+        Renderer.DrawLine3D(Eye + Corners[Corner], Eye + Corners[4 + Corner], FrozenColor, 2.0f, EDepthTest::OnTop);
+    }
+}
+
+void FRenderViews::GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection, float (&OutPlanes)[6][4])
+{
+    if (!View.CullViewProjection.IsSet())
+    {
+        ViewProjection.GetViewPlanes(OutPlanes);
+        return;
+    }
+
+    // The frozen planes are relative to the frozen eye; a point relative to this eye is CullEyeOffset more from it
+    View.CullViewProjection.GetValue().GetViewPlanes(OutPlanes);
+    const FVector& Offset = View.CullEyeOffset;
+    for (float (&Plane)[4] : OutPlanes)
+    {
+        Plane[3] += Plane[0] * Offset.X + Plane[1] * Offset.Y + Plane[2] * Offset.Z;
+    }
 }
 
 void FRenderViews::ApplyViews(FStringView Mode, FSceneView& View)
