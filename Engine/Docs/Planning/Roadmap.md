@@ -120,6 +120,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.37 | Shadow casters culled against each cascade's slice of the view swept toward the sun, with a draw list per cascade so empty cascades draw nothing (moved out of R.11) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.29 | Outpost rebuilt on all of it: art with full materials, LODs, collision and moving parts; every workaround removed; new reports | 3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.39 | Only what changed relinks, should links grow slow again: the game as a shared library in Development builds on Linux (moved out of R.17: lld and thin libraries brought a relink under a second, and a shared library would make Linux build differently from Windows) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.41 | A hand-made list of shapes on one collider, and child colliders joining a moving parent's body (so a kinematic child no longer trails it by a step), if still wanted after R.29 (moved out of R.23) | 3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.30 | Documentation of every system: how it works inside, with guides that lead to it; every technique on the Performance page explained where it lives (how it works, a picture, what it buys, its catch, how to see it in Insights), the Performance page linking to each | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.

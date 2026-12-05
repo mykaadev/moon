@@ -85,12 +85,12 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Box | HeightField"))
     FVector Size{100.0f, 100.0f, 100.0f};
 
-    /** Where the shape's center is, from the entity, in centimeters along its forward, right and up axes */
-    MPROPERTY(EditAnywhere, Units("cm"))
+    /** Where the shape's center is, from the entity, in centimeters along its forward, right and up axes; a mesh's collision sits where its art is */
+    MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == Sphere | Box | Capsule | HeightField"))
     FVector Offset{};
 
-    /** The mesh whose points make a convex hull, an asset id */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"), EditCondition("Shape == ConvexHull"))
+    /** The mesh whose collision the shape is, an asset id; none for the entity's Static Mesh */
+    MPROPERTY(EditAnywhere, AssetType("Mesh"), EditCondition("Shape == Mesh"), Tooltip("Empty for the entity's Static Mesh"))
     FAssetId Mesh{};
 
     /** The 16-bit grayscale image of a height field, an asset id: its top row lies along the back edge (-X), its left column along the right edge (+Y) */

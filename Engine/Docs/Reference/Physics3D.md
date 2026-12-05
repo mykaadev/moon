@@ -16,10 +16,10 @@ The body types are the same as in 2D: `Static`, `Kinematic`, `Dynamic`. A Collid
 | `Sphere` | `Radius` |
 | `Box` | `Size` along forward, right and up |
 | `Capsule` | `Radius`, and `Height` from end to end along up |
-| `ConvexHull` | `Mesh`: the hull around the full mesh's points, up to 40 corners (fewer for a rounded mesh of many small faces), scaled with the entity; made again when the mesh file changes |
+| `Mesh` | `Mesh`, or the entity's Static Mesh when empty: the art's collision pieces (`COL_Box_`, `COL_Sphere_`, `COL_Capsule_`, `COL_Hull_` nodes), one shape each; without pieces, the mesh's triangles on a static body, one hull of up to 40 corners on any other. Follows the entity's scale; made again when the mesh file changes |
 | `HeightField` | `HeightMap`, a 16-bit grayscale PNG; `Size` X and Y across it; `HeightRange` the heights of black and white |
 
-`Offset` moves a shape off the entity's center. `Density` (kg/m³, water is 1000), `Friction` and `Restitution` work as in 2D. A height field is always static: its image's top row lies along the back edge (-X), its left column along the right edge (+Y), the way the terrain meshes of the samples are made.
+`Offset` moves a shape off the entity's center; a `Mesh` sits where its art is. `Density` (kg/m³, water is 1000), `Friction` and `Restitution` work as in 2D. A height field is always static: its image's top row lies along the back edge (-X), its left column along the right edge (+Y), the way the terrain meshes of the samples are made.
 
 ## Steering
 
@@ -30,7 +30,7 @@ Platform.Edit<FTransformComponent>().Local.Location.X += 2.0f;   // a kinematic 
 Door.Edit<FTransformComponent>().bTeleport = true;               // set there, carrying nothing
 ```
 
-Changes are made in place, so a body keeps sleeping, touching and its joints: a new damping, type or friction is set on the body as it is; only a new shape, sensor flag or (for a convex hull) scale makes its shapes again. A switched off entity's body leaves the physics world, and comes back as it was when the entity is switched on. `bFixedRotation` stops bumps from turning a body, `bBullet` also stops it at fast moving bodies; every body already stops at static ones, however fast it goes (up to 400 m/s).
+Changes are made in place, so a body keeps sleeping, touching and its joints: a new damping, type or friction is set on the body as it is; only a new shape, sensor flag, or (for a `Mesh`) scale, mesh or a switch to or from static makes its shapes again. A switched off entity's body leaves the physics world, and comes back as it was when the entity is switched on. `bFixedRotation` stops bumps from turning a body, `bBullet` also stops it at fast moving bodies; every body already stops at static ones, however fast it goes (up to 400 m/s).
 
 ## Wheels
 

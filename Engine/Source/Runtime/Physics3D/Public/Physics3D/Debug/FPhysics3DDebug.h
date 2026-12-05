@@ -18,9 +18,9 @@ public: // Functions
      * Adds to Out the lines of each 3D collider of World whose category is on in Debug: static
      * colliders, moving bodies and triggers, where their transforms are blended Alpha of the way
      * from the last step to this one. Spheres, boxes and capsules come from their components,
-     * so they show in a world that never steps, such as an editor's; convex hulls and height
+     * so they show in a world that never steps, such as an editor's; mesh collision and height
      * fields come from the world's physics. Without it, a height field shows as its bounds, and
-     * a convex hull does not show
+     * a mesh's collision does not show
      */
     static void AddColliderShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
 

@@ -71,6 +71,58 @@ public: // Functions
         return Mesh;
     }
 
+    /** The eight corners of a cube of Half on each side of the origin */
+    [[nodiscard]] static TArray<FVector> MakeCorners(float Half)
+    {
+        TArray<FVector> Corners;
+        for (int32 Corner = 0; Corner < 8; ++Corner)
+        {
+            Corners.Add({(Corner & 1) != 0 ? Half : -Half, (Corner & 2) != 0 ? Half : -Half, (Corner & 4) != 0 ? Half : -Half});
+        }
+        return Corners;
+    }
+
+    /** Points on a ball of Radius in rings about Z, with its poles; with HalfLength, the halves part along X into a capsule */
+    [[nodiscard]] static TArray<FVector> MakeBall(float Radius, float HalfLength, int32 Rings = 16, int32 Steps = 32)
+    {
+        TArray<FVector> Points;
+        for (int32 Ring = 1; Ring < Rings; ++Ring)
+        {
+            const float Polar = FMath::Pi * static_cast<float>(Ring) / static_cast<float>(Rings);
+            for (int32 Step = 0; Step < Steps; ++Step)
+            {
+                const float Around = 2.0f * FMath::Pi * static_cast<float>(Step) / static_cast<float>(Steps);
+                const FVector Point = FVector{FMath::Sin(Polar) * FMath::Cos(Around), FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar)} * Radius;
+                const float Apart = Point.X > 0.001f ? HalfLength : (Point.X < -0.001f ? -HalfLength : 0.0f);
+                Points.Add(Point + FVector{Apart, 0.0f, 0.0f});
+            }
+        }
+        Points.Add({0.0f, 0.0f, Radius});
+        Points.Add({0.0f, 0.0f, -Radius});
+        return Points;
+    }
+
+    /** A mesh of closed cubes of Half on each side of each of Centers, their triangles facing out */
+    [[nodiscard]] static FMeshData MakeBoxes(const TArray<FVector>& Centers, float Half)
+    {
+        static constexpr uint32 Faces[] = {0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5};
+        FMeshData Mesh;
+        for (const FVector& Center : Centers)
+        {
+            const uint32 First = static_cast<uint32>(Mesh.Vertices.Num());
+            for (const FVector& Corner : MakeCorners(Half))
+            {
+                Mesh.Vertices.Add({.Position = Center + Corner});
+            }
+            for (const uint32 Index : Faces)
+            {
+                Mesh.Indices.Add(First + Index);
+            }
+        }
+        Mesh.Sections.Add({.IndexCount = static_cast<uint32>(Mesh.Indices.Num())});
+        return Mesh;
+    }
+
     /** Takes Steps fixed steps, and gives the milliseconds a step spent in the trace zone Zone, on average; 0 when tracing is compiled out */
     [[nodiscard]] double MeasureZone(FStringView Zone, int32 Steps) const
     {
@@ -209,7 +261,7 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
     CHECK(FPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(550.0f).epsilon(0.01));
 }
 
-TEST_CASE("A convex hull from a mesh's points follows the entity's scale, and rests on the ground")
+TEST_CASE("A moving Mesh collider without collision pieces is one hull, which follows the entity's scale")
 {
     const FAssetId Cube = FAssetId::New();
     TArray<FVector> Corners;
@@ -224,111 +276,213 @@ TEST_CASE("A convex hull from a mesh's points follows the entity's scale, and re
     const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 300.0f});
     Rock.Edit<FTransformComponent>().Local.Scale = {2.0f, 2.0f, 2.0f};
     Rock.Add<FBody3DComponent>();
-    Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Cube});
+    Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Cube});
     Test.Step(120);
     CHECK(FPhysics3DTest::GetLocation(Rock).Z == doctest::Approx(100.0f).epsilon(0.02));
-
-    // Its outline: the cube's twelve edges, in pairs of points, scaled
-    const TArrayView<const FVector> Outline = Test.Physics.GetOutline(Rock);
-    CHECK(Outline.Num() >= 24);
-    for (const FVector& Point : Outline)
-    {
-        CHECK(FMath::Abs(Point.X) == doctest::Approx(100.0f).epsilon(0.001));
-    }
+    CHECK(Test.Physics.GetShapeCount(Rock) == 1);
+    CHECK(Test.Physics.GetMass(Rock) == doctest::Approx(8000.0f).epsilon(0.01));
 
     // A mesh that cannot be read gives no shape, and the body stays
     const MEntity Missing = Test.Make("Missing", {1000.0f, 0.0f, 300.0f});
-    Missing.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = FAssetId::New()});
+    Missing.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = FAssetId::New()});
     Test.Step();
     CHECK(Test.Physics.GetBodyCount() == 3);
+    CHECK(Test.Physics.GetShapeCount(Missing) == 0);
 }
 
-TEST_CASE("A convex hull is made again when its mesh changes, for the colliders made after")
+TEST_CASE("A static Mesh collider without collision pieces collides on the mesh's triangles, and on one hull once it moves")
 {
-    const auto MakeCube = [](float Half)
-    {
-        TArray<FVector> Corners;
-        for (int32 Corner = 0; Corner < 8; ++Corner)
-        {
-            Corners.Add({(Corner & 1) != 0 ? Half : -Half, (Corner & 2) != 0 ? Half : -Half, (Corner & 4) != 0 ? Half : -Half});
-        }
-        return FPhysics3DTest::MakeMesh(Corners);
-    };
-    const FPhysics3DTest Test;
-    const FAssetId Rock = FAssetId::New();
-    Test.Loader->AddMeshData(Rock, MakeCube(50.0f));
-    const MEntity Before = Test.Make("Before", {0.0f, 0.0f, 0.0f});
-    Before.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Rock});
-    Test.Step();
+    // Two pillars in one mesh, with a gap between them that a hull would fill
+    const FAssetId Pillars = FAssetId::New();
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.Loader->AddMeshData(Pillars, FPhysics3DTest::MakeBoxes({{-200.0f, 0.0f, 50.0f}, {200.0f, 0.0f, 50.0f}}, 50.0f));
+    Test.MakeGround();
+    const MEntity Gate = Test.Make("Gate", {0.0f, 0.0f, 0.0f});
+    Gate.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Pillars});
+    const MEntity Through = Test.Make("Through", {0.0f, 0.0f, 300.0f});
+    Through.Add<FBody3DComponent>();
+    Through.Add<FCollider3DComponent>({.Radius = 20.0f});
+    const MEntity OnTop = Test.Make("OnTop", {200.0f, 0.0f, 300.0f});
+    OnTop.Add<FBody3DComponent>();
+    OnTop.Add<FCollider3DComponent>({.Radius = 20.0f});
+    Test.Step(120);
+    CHECK(FPhysics3DTest::GetLocation(Through).Z == doctest::Approx(20.0f).epsilon(0.05));
+    CHECK(FPhysics3DTest::GetLocation(OnTop).Z == doctest::Approx(120.0f).epsilon(0.02));
+    CHECK(Test.Physics.IsTouching(OnTop, Gate));
 
-    // The mesh grows to twice the size; a collider made now takes the new hull, the one made before keeps its own
-    Test.Loader->AddMeshData(Rock, MakeCube(100.0f));
-    const MEntity After = Test.Make("After", {1000.0f, 0.0f, 0.0f});
-    After.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Rock});
+    // Made kinematic, the gate is one hull: a ball dropped in the gap rests on it
+    Gate.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    const MEntity Caught = Test.Make("Caught", {0.0f, 0.0f, 300.0f});
+    Caught.Add<FBody3DComponent>();
+    Caught.Add<FCollider3DComponent>({.Radius = 20.0f});
+    Test.Step(120);
+    CHECK(FPhysics3DTest::GetLocation(Caught).Z == doctest::Approx(120.0f).epsilon(0.02));
+    CHECK(Test.Physics.GetShapeCount(Gate) == 1);
+}
+
+TEST_CASE("A Mesh collider takes the art's collision pieces, each placed by its node, and the body weighs their sum")
+{
+    // A box on the mesh itself, a box on a node 200 cm ahead, and a ball on a node 200 cm behind
+    FMeshData Mesh = FPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}}, 50.0f);
+    Mesh.Nodes.Add({.Name = "COL_Box_Ahead", .Transform = {.Location = {200.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity()}});
+    Mesh.Nodes.Add({.Name = "COL_Sphere_Behind", .Transform = {.Location = {-200.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity()}});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Node = -1, .Points = FPhysics3DTest::MakeCorners(50.0f)});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Node = 0, .Points = FPhysics3DTest::MakeCorners(50.0f)});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Sphere, .Node = 1, .Points = FPhysics3DTest::MakeBall(50.0f, 0.0f)});
+    const FAssetId Cart = FAssetId::New();
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.Loader->AddMeshData(Cart, MoveTemp(Mesh));
+    Test.MakeGround();
+    const MEntity Body = Test.Make("Cart", {0.0f, 0.0f, 300.0f});
+    Body.Add<FBody3DComponent>();
+    Body.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Cart});
     Test.Step();
-    REQUIRE_FALSE(Test.Physics.GetOutline(Before).IsEmpty());
-    REQUIRE_FALSE(Test.Physics.GetOutline(After).IsEmpty());
-    for (const FVector& Point : Test.Physics.GetOutline(Before))
+    CHECK(Test.Physics.GetShapeCount(Body) == 3);
+    const float Ball = 4.0f / 3.0f * FMath::Pi * 0.125f * 1000.0f;
+    CHECK(Test.Physics.GetMass(Body) == doctest::Approx(2000.0f + Ball).epsilon(0.01));
+
+    // Each piece is where its node is: rays meet the box ahead and the ball behind, at their tops
+    const TOptional<FHit3D> Ahead = Test.Physics.CastRay({200.0f, 0.0f, 1000.0f}, {200.0f, 0.0f, 100.0f});
+    const TOptional<FHit3D> Behind = Test.Physics.CastRay({-200.0f, 0.0f, 1000.0f}, {-200.0f, 0.0f, 100.0f});
+    REQUIRE(Ahead.IsSet());
+    REQUIRE(Behind.IsSet());
+    CHECK(Ahead->Point.Z == doctest::Approx(FPhysics3DTest::GetLocation(Body).Z + 50.0f).epsilon(0.01));
+    CHECK(Behind->Point.Z == doctest::Approx(FPhysics3DTest::GetLocation(Body).Z + 50.0f).epsilon(0.01));
+    CHECK_FALSE(Test.Physics.CastRay({100.0f, 0.0f, 1000.0f}, {100.0f, 0.0f, 100.0f}).IsSet());
+}
+
+TEST_CASE("Round collision pieces are fitted as balls and capsules; a piece that is not round is its hull")
+{
+    // A capsule of radius 25 along X, 100 cm between its ends' centers; a ball piece made of a cube's corners
+    FMeshData Capsule;
+    Capsule.Collision.Add({.Shape = EMeshCollisionShape::Capsule, .Points = FPhysics3DTest::MakeBall(25.0f, 50.0f)});
+    FMeshData Cube;
+    Cube.Collision.Add({.Shape = EMeshCollisionShape::Sphere, .Points = FPhysics3DTest::MakeCorners(50.0f)});
+    const FAssetId CapsuleId = FAssetId::New();
+    const FAssetId CubeId = FAssetId::New();
+    const FPhysics3DTest Test;
+    Test.Loader->AddMeshData(CapsuleId, MoveTemp(Capsule));
+    Test.Loader->AddMeshData(CubeId, MoveTemp(Cube));
+    const MEntity Pill = Test.Make("Pill", {0.0f, 0.0f, 0.0f});
+    Pill.Add<FBody3DComponent>();
+    Pill.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = CapsuleId});
+    const MEntity Block = Test.Make("Block", {1000.0f, 0.0f, 0.0f});
+    Block.Add<FBody3DComponent>();
+    Block.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = CubeId});
+    Test.Step();
+    const float CapsuleVolume = FMath::Pi * 0.0625f * 1.0f + 4.0f / 3.0f * FMath::Pi * 0.015625f;
+    CHECK(Test.Physics.GetMass(Pill) == doctest::Approx(CapsuleVolume * 1000.0f).epsilon(0.01));
+    CHECK(Test.Physics.GetMass(Block) == doctest::Approx(1000.0f).epsilon(0.01));
+
+    // A ray along the capsule's side meets it at its radius, and one past its end misses
+    const TOptional<FHit3D> Side = Test.Physics.CastRay({40.0f, 0.0f, 500.0f}, {40.0f, 0.0f, -500.0f});
+    REQUIRE(Side.IsSet());
+    CHECK(Side->Point.Z == doctest::Approx(25.0f).epsilon(0.01));
+    CHECK_FALSE(Test.Physics.CastRay({80.0f, 0.0f, 500.0f}, {80.0f, 0.0f, -500.0f}).IsSet());
+}
+
+TEST_CASE("A mesh's collision follows the entity's scale: hulls on every axis, balls at the smallest")
+{
+    FMeshData Mesh;
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Points = FPhysics3DTest::MakeCorners(50.0f)});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Sphere, .Points = FPhysics3DTest::MakeBall(50.0f, 0.0f)});
+    const FAssetId Pieces = FAssetId::New();
+    const FPhysics3DTest Test;
+    Test.Loader->AddMeshData(Pieces, MoveTemp(Mesh));
+    const MEntity Even = Test.Make("Even", {0.0f, 0.0f, 0.0f});
+    Even.Edit<FTransformComponent>().Local.Scale = {2.0f, 2.0f, 2.0f};
+    Even.Add<FBody3DComponent>();
+    Even.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Pieces});
+    const MEntity Long = Test.Make("Long", {1000.0f, 0.0f, 0.0f});
+    Long.Edit<FTransformComponent>().Local.Scale = {2.0f, 1.0f, 1.0f};
+    Long.Add<FBody3DComponent>();
+    Long.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Pieces});
+    Test.Step();
+    const float Ball = 4.0f / 3.0f * FMath::Pi * 0.125f * 1000.0f;
+    CHECK(Test.Physics.GetMass(Even) == doctest::Approx(8.0f * (1000.0f + Ball)).epsilon(0.01));
+    CHECK(Test.Physics.GetMass(Long) == doctest::Approx(2000.0f + Ball).epsilon(0.01));
+
+    // A new scale makes the shapes again
+    Long.Edit<FTransformComponent>().Local.Scale = {1.0f, 1.0f, 1.0f};
+    Test.Step();
+    CHECK(Test.Physics.GetMass(Long) == doctest::Approx(1000.0f + Ball).epsilon(0.01));
+}
+
+TEST_CASE("A Mesh collider without a mesh of its own uses the entity's Static Mesh, and follows it when it changes")
+{
+    const FAssetId Small = FAssetId::New();
+    const FAssetId Large = FAssetId::New();
+    const FPhysics3DTest Test;
+    const TArray<FVector> SmallCorners = FPhysics3DTest::MakeCorners(50.0f);
+    const TArray<FVector> LargeCorners = FPhysics3DTest::MakeCorners(100.0f);
+    Test.Loader->AddMeshData(Small, FPhysics3DTest::MakeMesh(SmallCorners));
+    Test.Loader->AddMeshData(Large, FPhysics3DTest::MakeMesh(LargeCorners));
+    const MEntity Crate = Test.Make("Crate", {0.0f, 0.0f, 0.0f});
+    Crate.Add<FStaticMeshComponent>().Mesh = Small;
+    Crate.Add<FBody3DComponent>();
+    Crate.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh});
+    Test.Step();
+    CHECK(Test.Physics.GetMass(Crate) == doctest::Approx(1000.0f).epsilon(0.01));
+    Crate.Edit<FStaticMeshComponent>().Mesh = Large;
+    Test.Step();
+    CHECK(Test.Physics.GetMass(Crate) == doctest::Approx(8000.0f).epsilon(0.01));
+}
+
+TEST_CASE("A mesh's collision is made again when the loader has a new copy of the mesh, for every body that uses it")
+{
+    const FAssetId Rock = FAssetId::New();
+    const FPhysics3DTest Test;
+    Test.Loader->AddMeshData(Rock, FPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}}, 50.0f));
+    const MEntity Before = Test.Make("Before", {0.0f, 0.0f, 0.0f});
+    Before.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Rock});
+    Test.Step();
+    const TOptional<FHit3D> Small = Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f});
+    REQUIRE(Small.IsSet());
+    CHECK(Small->Point.Z == doctest::Approx(50.0f).epsilon(0.001));
+
+    // The mesh grows to twice the size: the collider made before and one made now both take it
+    Test.Loader->AddMeshData(Rock, FPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}}, 100.0f));
+    const MEntity After = Test.Make("After", {1000.0f, 0.0f, 0.0f});
+    After.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Rock});
+    Test.Step();
+    for (const float X : {0.0f, 1000.0f})
     {
-        CHECK(FMath::Abs(Point.X) == doctest::Approx(50.0f).epsilon(0.001));
-    }
-    for (const FVector& Point : Test.Physics.GetOutline(After))
-    {
-        CHECK(FMath::Abs(Point.X) == doctest::Approx(100.0f).epsilon(0.001));
+        const TOptional<FHit3D> Large = Test.Physics.CastRay({X, 0.0f, 1000.0f}, {X, 0.0f, -1000.0f});
+        REQUIRE(Large.IsSet());
+        CHECK(Large->Point.Z == doctest::Approx(100.0f).epsilon(0.001));
     }
 }
 
-TEST_CASE("A convex hull of a round mesh with many points keeps fewer corners, and rests on the ground")
+TEST_CASE("A hull of a round mesh with many points keeps fewer corners, and rests on the ground")
 {
     // A ball of 50 cm from rings of points: its full hull has more edges than one hull may hold
     const FAssetId Ball = FAssetId::New();
-    TArray<FVector> Points;
-    for (int32 Ring = 1; Ring < 20; ++Ring)
-    {
-        const float Polar = FMath::Pi * static_cast<float>(Ring) / 20.0f;
-        for (int32 Step = 0; Step < 30; ++Step)
-        {
-            const float Around = 2.0f * FMath::Pi * static_cast<float>(Step) / 30.0f;
-            Points.Add(FVector{FMath::Sin(Polar) * FMath::Cos(Around), FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar)} * 50.0f);
-        }
-    }
-    Points.Add({0.0f, 0.0f, 50.0f});
-    Points.Add({0.0f, 0.0f, -50.0f});
     const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    const TArray<FVector> Points = FPhysics3DTest::MakeBall(50.0f, 0.0f, 20, 30);
     Test.Loader->AddMeshData(Ball, FPhysics3DTest::MakeMesh(Points));
     Test.MakeGround();
     const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 200.0f});
     Rock.Add<FBody3DComponent>();
-    Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Ball});
+    Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Ball});
     Test.Step(180);
 
     // Its corners are points of the ball, so it rests a little lower than the ball would
-    CHECK_FALSE(Test.Physics.GetOutline(Rock).IsEmpty());
+    CHECK(Test.Physics.GetShapeCount(Rock) == 1);
     CHECK(FPhysics3DTest::GetLocation(Rock).Z > 40.0f);
     CHECK(FPhysics3DTest::GetLocation(Rock).Z < 51.0f);
 }
 
-TEST_CASE("A convex hull of a rounded mesh of thousands of points keeps a shape")
+TEST_CASE("A hull of a rounded mesh of thousands of points keeps a shape")
 {
-    // A ball of 2,000 points, such as a boulder exported from a modeling tool
+    // A ball of 2,000 points, such as a boulder exported from a modeling tool, on a kinematic body, which takes a hull
     const FAssetId Boulder = FAssetId::New();
-    TArray<FVector> Points;
-    for (int32 Ring = 1; Ring < 40; ++Ring)
-    {
-        const float Polar = FMath::Pi * static_cast<float>(Ring) / 40.0f;
-        for (int32 Step = 0; Step < 50; ++Step)
-        {
-            const float Around = 2.0f * FMath::Pi * static_cast<float>(Step) / 50.0f;
-            Points.Add(FVector{FMath::Sin(Polar) * FMath::Cos(Around), FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar)} * 100.0f);
-        }
-    }
-    Points.Add({0.0f, 0.0f, 100.0f});
-    Points.Add({0.0f, 0.0f, -100.0f});
     const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    const TArray<FVector> Points = FPhysics3DTest::MakeBall(100.0f, 0.0f, 40, 50);
     Test.Loader->AddMeshData(Boulder, FPhysics3DTest::MakeMesh(Points));
     Test.MakeGround();
     const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 0.0f});
-    Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Boulder});
+    Rock.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    Rock.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Boulder});
 
     // A ball dropped on top rests on the hull, near its top
     const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 400.0f});
@@ -337,7 +491,7 @@ TEST_CASE("A convex hull of a rounded mesh of thousands of points keeps a shape"
     Test.Step(240);
     CHECK(FPhysics3DTest::GetLocation(Ball).Z > 100.0f);
     CHECK(Test.Physics.IsTouching(Ball, Rock));
-    CHECK_FALSE(Test.Physics.GetOutline(Rock).IsEmpty());
+    CHECK(Test.Physics.GetShapeCount(Rock) == 1);
 }
 
 // A behavior that counts what goes into its entity's sensor, and what leaves

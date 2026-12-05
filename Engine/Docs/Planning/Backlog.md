@@ -36,11 +36,15 @@
 | Component lists come from compiler type names, filtered by substrings | `MWorld::GetComponentNames` | mark internal components in the registry |
 | EnTT is in a public header | `World/MWorld.h` | keep the storage behind a private implementation |
 | Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData`, `FBox3D::ToUserData` | a map from body to entity |
-| Height maps, and meshes that nothing asked for before, are read on the game thread in the step whose collider first needs them | `MPhysics3D::FindHull`, `FindHeightMap` | the scene asks the asset loader for its assets as it loads |
-| Hulls and height fields made from assets are kept per physics world, by asset, and freed only with the world; the asset data under them is shared | `MPhysics3D::Hulls`, `HeightMaps` | hulls shared between worlds, freed with the scene |
-| A body keeps its hull or height field when the mesh or image under it changes; only colliders made after get the new shape | `MPhysics3D::FindHull`, `FindHeightMap` | bodies made again when the loader's copy of their asset is a new one |
-| The editor's view draws convex hulls and height fields only where the physics runs; in the edit world a height field is a box and a hull draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
-| Scale changes only convex hulls; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
+| Height maps, and meshes that nothing asked for before, are read on the game thread in the step whose collider first needs them | `MPhysics3D::FindCollision`, `FindHeightMap` | the scene asks the asset loader for its assets as it loads |
+| Mesh collision and height fields made from assets are kept per physics world, by asset, and freed only with the world; the asset data under them is shared | `MPhysics3D::Collisions`, `HeightMaps` | collision shared between worlds, freed with the scene |
+| A body keeps its height field when the image under it changes; only height fields made after get the new heights | `MPhysics3D::FindHeightMap` | the field made again when the loader's copy of the image is a new one, as mesh collision is |
+| The editor's view draws mesh collision and height fields only where the physics runs; in the edit world a height field is a box and a mesh's collision draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
+| Scale changes only a mesh's collision; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
+| A ball or capsule collision piece that is not round becomes its hull with a log line, not an entry in the import report | `MPhysics3D::MakePieces` | a physics check of the pieces at import, written to the report |
+| Balls and capsules of a mesh's collision stay round under uneven scale, at the smallest axis, with a warning once per mesh | `MPhysics3D::MakeMeshShapes` | such pieces made as hulls when the scale is uneven |
+| A Mesh collider is a sensor or not as a whole, never piece by piece; triangle shapes raise no sensor events | `MPhysics3D::MakeMeshShapes` | a sensor flag per piece from the node's name |
+| A static body of several pieces puts each piece in the broad phase on its own | `MPhysics3D::MakeMeshShapes` | Box3D's compound shapes for static bodies, once a scene has many of them |
 | A height field on a moving body stays static, with a warning | `FBox3D::GetType` | none planned: terrain is static |
 | A kinematic body under a moving parent sweeps to where its parent was as the step began, so it trails it by one step | `MPhysics3D::TakeEntity` | colliders joining their parent's body (R.41) |
 | 3D debug shapes need a 3D scene; a frame without meshes starts one for them | `FRenderFrames::Build`, `MWorldRenderer::DrawMeshes` | debug shapes as a pass of their own |

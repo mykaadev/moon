@@ -116,7 +116,7 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
                     }
                     return;
                 }
-                case ECollider3DShape::ConvexHull:
+                case ECollider3DShape::Mesh:
                 case ECollider3DShape::HeightField:
                 {
                     // The physics' own outline, made in the entity's space

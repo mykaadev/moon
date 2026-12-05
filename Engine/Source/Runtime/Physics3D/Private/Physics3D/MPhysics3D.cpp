@@ -25,6 +25,12 @@ static constexpr int32 MinHullCorners = 8;
 /** The shortest capsule, from the center of one end to the other, in centimeters; a shorter one is a sphere */
 static constexpr float MinCapsuleLength = 1.0f;
 
+/** How far, as a share of its radius, a point of a ball or capsule piece may lie from the fitted shape before the piece is a hull instead */
+static constexpr float RoundTolerance = 0.1f;
+
+/** How close two corners of a mesh's triangles are joined, in meters, so the triangles share their edges */
+static constexpr float WeldTolerance = 0.001f;
+
 /** The most lines a height field's outline draws across it each way */
 static constexpr int32 MaxOutlineLines = 32;
 
@@ -99,12 +105,9 @@ MPhysics3D::~MPhysics3D()
             b3DestroyHeightField(Body.HeightField);
         }
     }
-    for (auto& [Id, Hull] : Hulls)
+    for (auto& [Id, Collision] : Collisions)
     {
-        if (Hull.Shape != nullptr)
-        {
-            b3DestroyHull(Hull.Shape);
-        }
+        DestroyCollision(Collision);
     }
 }
 
@@ -160,8 +163,9 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
     // Only the entities that changed since the last take; the first take lists every one
     if (Changes == IndexNone)
     {
-        Changes = World.WatchChanges<FTransformComponent, FBody3DComponent, FCollider3DComponent, FWheel3DComponent>();
+        Changes = World.WatchChanges<FTransformComponent, FBody3DComponent, FCollider3DComponent, FWheel3DComponent, FStaticMeshComponent>();
     }
+    ReloadCollisions();
     TakenCount = 0;
     for (const MEntity Entity : World.TakeChanges(Changes))
     {
@@ -289,7 +293,8 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
     const TOptional<FBody3DComponent> NewSettings = Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
     const TOptional<FCollider3DComponent> NewCollider = Collider != nullptr ? TOptional<FCollider3DComponent>(*Collider) : TOptional<FCollider3DComponent>();
     const b3BodyType Type = FBox3D::GetType(NewSettings, NewCollider);
-    if (Type != b3Body_GetType(Id))
+    const b3BodyType OldType = b3Body_GetType(Id);
+    if (Type != OldType)
     {
         b3Body_SetType(Id, Type);
     }
@@ -321,12 +326,16 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
     }
     Body.Settings = NewSettings;
 
-    // A new shape, or a convex hull at a new scale, makes the shapes again; the material is set on the shapes there are
-    const bool bScaled = NewCollider.IsSet() && NewCollider->Shape == ECollider3DShape::ConvexHull && Body.Scale != Scale;
-    if (!HasSameGeometry(Body.Collider, NewCollider) || bScaled)
+    // A new shape makes the shapes again, and so does a mesh's collision at a new scale, from another mesh, or on a
+    // body that stops or starts being static, which trades triangles for a hull; the material is set on the shapes there are
+    const bool bMesh = NewCollider.IsSet() && NewCollider->Shape == ECollider3DShape::Mesh;
+    const FAssetId MeshId = bMesh ? GetMeshId(Body.Entity, *NewCollider) : FAssetId{};
+    const bool bMeshChanged = bMesh && (Body.Scale != Scale || Body.MeshId != MeshId || (OldType == b3_staticBody) != (Type == b3_staticBody));
+    if (!HasSameGeometry(Body.Collider, NewCollider) || bMeshChanged)
     {
         Body.Collider = NewCollider;
         Body.Scale = Scale;
+        Body.MeshId = MeshId;
         RemakeShapes(Body);
         return;
     }
@@ -414,6 +423,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     Body.Collider = Collider != nullptr ? TOptional<FCollider3DComponent>(*Collider) : TOptional<FCollider3DComponent>();
     Body.bWheel = Body.Entity.Has<FWheel3DComponent>();
     Body.Scale = WorldTransform.Scale;
+    Body.MeshId = Collider != nullptr && Collider->Shape == ECollider3DShape::Mesh ? GetMeshId(Body.Entity, *Collider) : FAssetId{};
     Body.Transform = WorldTransform;
     Body.Velocity = Settings != nullptr ? Settings->Velocity : FVector{};
     Body.AngularVelocity = Settings != nullptr ? Settings->AngularVelocity : FVector{};
@@ -465,7 +475,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
 
 void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
 {
-    // Every shape reports what it touches, and every shape but a height field is noticed by sensors: Box3D cannot test a sensor against one
+    // Every shape reports what it touches, and every shape but a height field or triangles is noticed by sensors: Box3D cannot test a sensor against them
     b3ShapeDef Shape = b3DefaultShapeDef();
     Shape.density = Collider.Density;
     Shape.baseMaterial.friction = Collider.Friction;
@@ -504,33 +514,12 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
             b3CreateCapsuleShape(Id, &Shape, &Capsule);
             return;
         }
-        case ECollider3DShape::ConvexHull:
+        case ECollider3DShape::Mesh:
         {
-            const b3HullData* const Hull = FindHull(Collider.Mesh, Body.Entity);
-            if (Hull == nullptr)
+            FAssetCollision* const Collision = FindCollision(Body.MeshId, Body.Entity);
+            if (Collision != nullptr)
             {
-                return;
-            }
-            const b3Transform Moved{.p = Offset, .q = b3Quat_identity};
-            const b3ShapeId Made = b3CreateTransformedHullShape(Id, &Shape, Hull, Moved, {Body.Scale.X, Body.Scale.Y, Body.Scale.Z});
-            if (B3_IS_NULL(Made))
-            {
-                // Only this entity's scale is wrong; other entities may use the mesh
-                FLog::Error(LogPhysics3D, "The convex hull of '{}' is flat at the entity's scale. Give the entity a scale above zero on every axis.", Body.Entity.GetName());
-                return;
-            }
-
-            // Each edge of the hull as it is on the body, once: a half-edge and its twin are the same edge
-            const b3HullData* const Placed = b3Shape_GetHull(Made);
-            const b3Vec3* const Points = b3GetHullPoints(Placed);
-            const b3HullHalfEdge* const Edges = b3GetHullEdges(Placed);
-            for (int32 Edge = 0; Edge < Placed->edgeCount; ++Edge)
-            {
-                if (Edge < Edges[Edge].twin)
-                {
-                    Body.Outline.Add(FBox3D::FromMeters(Points[Edges[Edge].origin]));
-                    Body.Outline.Add(FBox3D::FromMeters(Points[Edges[Edges[Edge].twin].origin]));
-                }
+                MakeMeshShapes(Body, *Collision, Shape);
             }
             return;
         }
@@ -1073,6 +1062,18 @@ float MPhysics3D::GetWheelSpinSpeed(MEntity Wheel) const
     return FMath::RadiansToDegrees(b3WheelJoint_GetSpinSpeed(b3LoadJointId(Body->JointId)));
 }
 
+int32 MPhysics3D::GetShapeCount(MEntity Entity) const
+{
+    const FBody* const Body = FindBody(Entity);
+    return Body != nullptr ? b3Body_GetShapeCount(b3LoadBodyId(Body->BodyId)) : 0;
+}
+
+float MPhysics3D::GetMass(MEntity Entity) const
+{
+    const FBody* const Body = FindBody(Entity);
+    return Body != nullptr ? b3Body_GetMass(b3LoadBodyId(Body->BodyId)) : 0.0f;
+}
+
 void MPhysics3D::ShiftOrigin(const FVector& Offset)
 {
     // The bodies stay where they are; only the measures from the engine's origin change
@@ -1123,8 +1124,12 @@ const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
     return Held.Get();
 }
 
-const b3HullData* MPhysics3D::FindHull(FAssetId Id, MEntity Entity)
+MPhysics3D::FAssetCollision* MPhysics3D::FindCollision(FAssetId Id, MEntity Entity)
 {
+    if (FAssetCollision* const Found = Collisions.Find(Id))
+    {
+        return Found;
+    }
     if (Loader == nullptr)
     {
         ReportAsset(Id, Entity, "The physics has no asset loader.");
@@ -1143,36 +1148,302 @@ const b3HullData* MPhysics3D::FindHull(FAssetId Id, MEntity Entity)
         }
         Mesh = Loaded.GetValue();
     }
+    FAssetCollision& Made = Collisions.FindOrAdd(Id);
+    Made.Mesh = Mesh;
+    MakePieces(Made, Id);
+    return &Made;
+}
 
-    // A hull, or its failure, holds while the mesh is the same copy. Bodies keep their own copy of the hull
-    FAssetHull& Hull = Hulls.FindOrAdd(Id);
-    if (Hull.Mesh == Mesh)
+void MPhysics3D::ReloadCollisions()
+{
+    if (Loader == nullptr)
     {
-        return Hull.Shape;
+        return;
     }
-    if (Hull.Shape != nullptr)
+
+    // The old collision lives until the bodies that use it have new shapes: triangle shapes point into it
+    for (auto& [Id, Collision] : Collisions)
     {
-        b3DestroyHull(Hull.Shape);
-        Hull.Shape = nullptr;
+        const TSharedPtr<const FMeshData> Mesh = Loader->FindMeshData(Id);
+        if (!Mesh.IsValid() || Mesh == Collision.Mesh)
+        {
+            continue;
+        }
+        FAssetCollision Old = MoveTemp(Collision);
+        Collision = FAssetCollision{};
+        Collision.Mesh = Mesh;
+        FailedAssets.Remove(Id);
+        MakePieces(Collision, Id);
+        for (FBody& Body : Bodies)
+        {
+            if (Body.MeshId == Id && Body.Collider.IsSet() && Body.Collider->Shape == ECollider3DShape::Mesh)
+            {
+                RemakeShapes(Body);
+            }
+        }
+        DestroyCollision(Old);
     }
-    Hull.Mesh = Mesh;
-    FailedAssets.Remove(Id);
-    TArray<b3Vec3> Points;
-    for (const FVector& Point : FMeshes::GetFullMeshPoints(*Mesh))
+}
+
+void MPhysics3D::MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const b3ShapeDef& Shape)
+{
+    // Every shape follows the entity's scale: a hull exactly, at any scale, even a mirrored one
+    const b3BodyId Id = b3LoadBodyId(Body.BodyId);
+    const FVector Scale = Body.Scale;
+    const b3Vec3 ShapeScale{Scale.X, Scale.Y, Scale.Z};
+    const auto AddHull = [this, &Body, Id, &Shape, ShapeScale](const b3HullData* Hull)
     {
-        Points.Add(FBox3D::ToMeters(Point));
+        const b3ShapeId Made = b3CreateTransformedHullShape(Id, &Shape, Hull, {.p = b3Vec3_zero, .q = b3Quat_identity}, ShapeScale);
+        if (B3_IS_NULL(Made))
+        {
+            // Only this entity's scale is wrong; other entities may use the mesh
+            FLog::Error(LogPhysics3D, "The collision of '{}' is flat at the entity's scale. Give the entity a scale above zero on every axis.", Body.Entity.GetName());
+            return;
+        }
+
+        // Each edge of the hull as it is on the body, once: a half-edge and its twin are the same edge
+        const b3HullData* const Placed = b3Shape_GetHull(Made);
+        const b3Vec3* const Points = b3GetHullPoints(Placed);
+        const b3HullHalfEdge* const Edges = b3GetHullEdges(Placed);
+        for (int32 Edge = 0; Edge < Placed->edgeCount; ++Edge)
+        {
+            if (Edge < Edges[Edge].twin)
+            {
+                Body.Outline.Add(FBox3D::FromMeters(Points[Edges[Edge].origin]));
+                Body.Outline.Add(FBox3D::FromMeters(Points[Edges[Edges[Edge].twin].origin]));
+            }
+        }
+    };
+
+    // The art's pieces: a ball or a capsule keeps its roundness, so it takes the smallest of the scale's axes
+    if (!Collision.Pieces.IsEmpty())
+    {
+        const FVector Size{FMath::Abs(Scale.X), FMath::Abs(Scale.Y), FMath::Abs(Scale.Z)};
+        const float Smallest = FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z);
+        const float Largest = FMath::Max(FMath::Max(Size.X, Size.Y), Size.Z);
+        for (const FCollisionPiece& Piece : Collision.Pieces)
+        {
+            if (Piece.Hull != nullptr)
+            {
+                AddHull(Piece.Hull);
+                continue;
+            }
+            const b3Vec3 Start = FBox3D::ToMeters({Piece.Start.X * Scale.X, Piece.Start.Y * Scale.Y, Piece.Start.Z * Scale.Z});
+            const b3Vec3 End = FBox3D::ToMeters({Piece.End.X * Scale.X, Piece.End.Y * Scale.Y, Piece.End.Z * Scale.Z});
+            const float Radius = Piece.Radius * Smallest / CentimetersPerMeter;
+            if (Piece.Start == Piece.End)
+            {
+                const b3Sphere Sphere{.center = Start, .radius = Radius};
+                b3CreateSphereShape(Id, &Shape, &Sphere);
+            }
+            else
+            {
+                const b3Capsule Capsule{.center1 = Start, .center2 = End, .radius = Radius};
+                b3CreateCapsuleShape(Id, &Shape, &Capsule);
+            }
+            if (Largest > Smallest * 1.01f && !Collision.bScaleWarned)
+            {
+                Collision.bScaleWarned = true;
+                FLog::Warning(LogPhysics3D, "'{}' scales the round collision pieces of its mesh unevenly; they stay round, at the smallest scale. Scale it evenly, or give the mesh hull pieces.", Body.Entity.GetName());
+            }
+        }
+        return;
+    }
+
+    // Without pieces, a static body collides on the mesh's own triangles; any other body, and a sensor, on one hull around them
+    if (b3Body_GetType(Id) == b3_staticBody && !Shape.isSensor)
+    {
+        if (!Collision.bTrianglesTried)
+        {
+            Collision.bTrianglesTried = true;
+            Collision.Triangles = MakeTriangles(*Collision.Mesh);
+        }
+        if (Collision.Triangles == nullptr)
+        {
+            ReportAsset(Body.MeshId, Body.Entity, "It has no triangles that are not flat.");
+            return;
+        }
+        b3ShapeDef Triangles = Shape;
+        Triangles.enableSensorEvents = false;
+        b3CreateMeshShape(Id, &Triangles, Collision.Triangles, ShapeScale);
+        return;
+    }
+    if (!Collision.bHullTried)
+    {
+        Collision.bHullTried = true;
+        const TArray<FVector> Points = FMeshes::GetFullMeshPoints(*Collision.Mesh);
+        Collision.Hull = MakeHull(Points);
+    }
+    if (Collision.Hull == nullptr)
+    {
+        ReportAsset(Body.MeshId, Body.Entity, "Its points lie on a plane or a line, or there are fewer than four.");
+        return;
+    }
+    AddHull(Collision.Hull);
+}
+
+void MPhysics3D::MakePieces(FAssetCollision& Collision, FAssetId Id)
+{
+    const FMeshData& Mesh = *Collision.Mesh;
+    for (const FMeshCollision& Source : Mesh.Collision)
+    {
+        if (Source.Points.IsEmpty())
+        {
+            continue;
+        }
+        const FTransform Node = FMeshes::GetNodeTransform(Mesh, Source.Node);
+        const FString Name = Source.Node >= 0 && Source.Node < Mesh.Nodes.Num() ? Mesh.Nodes[Source.Node].Name : FString("its own");
+        FCollisionPiece Piece;
+
+        // A ball or a capsule is fitted in its node's space, along the longest side of the box around its points; a capsule
+        // whose points stray from the fitted one, such as a box named a capsule, is its hull instead
+        bool bRound = false;
+        if (Source.Shape == EMeshCollisionShape::Sphere || Source.Shape == EMeshCollisionShape::Capsule)
+        {
+            FVector Min = Source.Points[0];
+            FVector Max = Source.Points[0];
+            for (const FVector& Point : Source.Points)
+            {
+                Min = FVector::Min(Min, Point);
+                Max = FVector::Max(Max, Point);
+            }
+            const FVector Center = (Min + Max) * 0.5f;
+            const FVector Half = (Max - Min) * 0.5f;
+            FVector Axis{};
+            float Radius = (Half.X + Half.Y + Half.Z) / 3.0f;
+            float Reach = 0.0f;
+            if (Source.Shape == EMeshCollisionShape::Capsule)
+            {
+                const float Long = FMath::Max(FMath::Max(Half.X, Half.Y), Half.Z);
+                Axis = Long == Half.X ? FVector::Forward() : (Long == Half.Y ? FVector::Right() : FVector::Up());
+                Radius = (Half.X + Half.Y + Half.Z - Long) * 0.5f;
+                Reach = FMath::Max(Long - Radius, 0.0f);
+            }
+            const FVector Start = Center - Axis * Reach;
+            const FVector End = Center + Axis * Reach;
+            bRound = Radius > 0.0f;
+            for (const FVector& Point : Source.Points)
+            {
+                const float Along = Reach > 0.0f ? FMath::Clamp(FVector::DotProduct(Point - Start, Axis) / (2.0f * Reach), 0.0f, 1.0f) : 0.0f;
+                const float Distance = (Point - (Start + Axis * (2.0f * Reach * Along))).Length();
+                bRound = bRound && FMath::Abs(Distance - Radius) <= Radius * RoundTolerance;
+            }
+            if (bRound)
+            {
+                Piece.Start = Node.TransformPosition(Start);
+                Piece.End = Reach > 0.0f ? Node.TransformPosition(End) : Piece.Start;
+                Piece.Radius = Radius * FMath::Min(FMath::Min(FMath::Abs(Node.Scale.X), FMath::Abs(Node.Scale.Y)), FMath::Abs(Node.Scale.Z));
+            }
+            else
+            {
+                FLog::Warning(LogPhysics3D, "The collision piece of the node '{}' of the mesh '{}' is not round enough to be a {}; it collides as its convex hull.", Name, Id.ToString(), Source.Shape == EMeshCollisionShape::Sphere ? "ball" : "capsule");
+            }
+        }
+
+        // A box or a hull, in the mesh's space: a box's hull is exact at any turn
+        if (!bRound)
+        {
+            TArray<FVector> Placed;
+            for (const FVector& Point : Source.Points)
+            {
+                Placed.Add(Node.TransformPosition(Point));
+            }
+            Piece.Hull = MakeHull(Placed);
+            if (Piece.Hull == nullptr)
+            {
+                FLog::Warning(LogPhysics3D, "The collision piece of the node '{}' of the mesh '{}' is flat; it is left out.", Name, Id.ToString());
+                continue;
+            }
+        }
+        Collision.Pieces.Add(Piece);
+    }
+}
+
+b3HullData* MPhysics3D::MakeHull(TArrayView<const FVector> Points)
+{
+    TArray<b3Vec3> Meters;
+    for (const FVector& Point : Points)
+    {
+        Meters.Add(FBox3D::ToMeters(Point));
     }
 
     // A hull of many small faces can still have too many edges for Box3D; one of fewer corners then fits
-    for (int32 Corners = MaxHullCorners; Hull.Shape == nullptr && Corners >= MinHullCorners; Corners /= 2)
+    b3HullData* Hull = nullptr;
+    for (int32 Corners = MaxHullCorners; Hull == nullptr && Corners >= MinHullCorners; Corners /= 2)
     {
-        Hull.Shape = b3CreateHull(Points.GetData(), Points.Num(), Corners);
+        Hull = b3CreateHull(Meters.GetData(), Meters.Num(), Corners);
     }
-    if (Hull.Shape == nullptr)
+    return Hull;
+}
+
+b3MeshData* MPhysics3D::MakeTriangles(const FMeshData& Mesh)
+{
+    // Only the corners the full mesh's triangles use, each once
+    const TArray<int32> Triangles = FMeshes::GetFullTriangles(Mesh);
+    TArray<int32> Remap;
+    Remap.SetNum(Mesh.Vertices.Num());
+    for (int32& Index : Remap)
     {
-        ReportAsset(Id, Entity, "Its points lie on a plane or a line, or there are fewer than four.");
+        Index = IndexNone;
     }
-    return Hull.Shape;
+    TArray<b3Vec3> Corners;
+    TArray<int32> Indices;
+    for (const int32 Triangle : Triangles)
+    {
+        for (int32 Corner = 0; Corner < 3; ++Corner)
+        {
+            const int32 Vertex = static_cast<int32>(Mesh.Indices[Triangle * 3 + Corner]);
+            if (Remap[Vertex] == IndexNone)
+            {
+                Remap[Vertex] = Corners.Num();
+                Corners.Add(FBox3D::ToMeters(Mesh.Vertices[Vertex].Position));
+            }
+            Indices.Add(Remap[Vertex]);
+        }
+    }
+
+    // Corners split for their normals or texture are joined, so neighboring triangles share edges and a body slides across them smoothly
+    b3MeshDef Definition{};
+    Definition.vertices = Corners.GetData();
+    Definition.indices = Indices.GetData();
+    Definition.vertexCount = Corners.Num();
+    Definition.triangleCount = Triangles.Num();
+    Definition.weldVertices = true;
+    Definition.weldTolerance = WeldTolerance;
+    Definition.identifyEdges = true;
+    return b3CreateMesh(&Definition, nullptr, 0);
+}
+
+void MPhysics3D::DestroyCollision(FAssetCollision& Collision)
+{
+    for (FCollisionPiece& Piece : Collision.Pieces)
+    {
+        if (Piece.Hull != nullptr)
+        {
+            b3DestroyHull(Piece.Hull);
+            Piece.Hull = nullptr;
+        }
+    }
+    if (Collision.Hull != nullptr)
+    {
+        b3DestroyHull(Collision.Hull);
+        Collision.Hull = nullptr;
+    }
+    if (Collision.Triangles != nullptr)
+    {
+        b3DestroyMesh(Collision.Triangles);
+        Collision.Triangles = nullptr;
+    }
+}
+
+FAssetId MPhysics3D::GetMeshId(MEntity Entity, const FCollider3DComponent& Collider)
+{
+    if (Collider.Mesh.IsValid())
+    {
+        return Collider.Mesh;
+    }
+    const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
+    return Mesh != nullptr ? Mesh->Mesh : FAssetId{};
 }
 
 void MPhysics3D::ReportAsset(FAssetId Id, MEntity Entity, FStringView Why)

@@ -38,7 +38,7 @@ public: // Functions
     /**
      * A physics world with no bodies yet. With Jobs, Box3D splits its work over the job
      * system's threads; the results do not depend on how many there are. Loader reads the
-     * meshes of convex hulls and the images of height fields; without it, those colliders
+     * meshes of Mesh colliders and the images of height fields; without it, those colliders
      * have no shape
      */
     explicit MPhysics3D(class MJobSystem* InJobs = nullptr, class MAssetLoader* InLoader = nullptr);
@@ -79,6 +79,12 @@ public: // Functions
     /** How fast the wheel Wheel turns on its parent, in degrees per second; 0 when it is not a wheel there */
     [[nodiscard]] float GetWheelSpinSpeed(MEntity Wheel) const;
 
+    /** How many shapes Entity's body has: one for most colliders, one per piece for a mesh's collision; 0 without a body */
+    [[nodiscard]] int32 GetShapeCount(MEntity Entity) const;
+
+    /** How heavy Entity's body is, in kilograms, from its shapes and their density; 0 for a static body, or without one */
+    [[nodiscard]] float GetMass(MEntity Entity) const;
+
     /**
      * Moves the engine's origin by Offset, in centimeters, for a world whose entities move by
      * -Offset together, so the places near the camera stay small numbers. The bodies keep their
@@ -89,7 +95,7 @@ public: // Functions
     /** Follows the world's origin when it moves */
     void OnOriginShifted([[maybe_unused]] MWorld& World, const FVector& Offset) override { ShiftOrigin(Offset); }
 
-    /** The lines that outline Entity's convex hull or height field, in pairs, in centimeters in the entity's space; empty for other shapes */
+    /** The lines that outline the convex hulls of Entity's Mesh collider, or its height field, in pairs, in centimeters in the entity's space; empty for other shapes */
     [[nodiscard]] TArrayView<const FVector> GetOutline(MEntity Entity) const;
 
     /** How many bodies there are now */
@@ -125,8 +131,11 @@ private: // Types
         /** The wheel settings the joint was made with */
         TOptional<FWheel3DComponent> Wheel;
 
-        /** The entity's scale when the shapes were made, which a convex hull follows */
+        /** The entity's scale when the shapes were made, which a mesh's collision follows */
         FVector Scale = FVector::One();
+
+        /** The mesh whose collision a Mesh collider's shapes come from; none for other shapes */
+        FAssetId MeshId{};
 
         /** The world transform, velocity and turning that the physics last took or wrote */
         FTransform Transform;
@@ -136,7 +145,7 @@ private: // Types
         /** A height field's heights, which its shape uses until the body is destroyed; owned */
         struct b3HeightFieldData* HeightField = nullptr;
 
-        /** The lines that outline a convex hull or a height field, in pairs, in the entity's space */
+        /** The lines that outline the convex hulls of a mesh's collision, or a height field, in pairs, in the entity's space */
         TArray<FVector> Outline;
 
         /** How many times a static body was moved, to warn once about one that moves again and again */
@@ -165,14 +174,43 @@ private: // Types
         float TimeLeft = 0.0f;
     };
 
-    /** The convex hull made from a mesh asset */
-    struct FAssetHull
+    /** A piece of the collision that a mesh's art gives, in the mesh's space */
+    struct FCollisionPiece
     {
-        /** The copy of the mesh it was made from, held so it stays loaded */
+        /** The convex hull, in meters; null for a ball or a capsule. Owned by the collision it belongs to */
+        struct b3HullData* Hull = nullptr;
+
+        /** The centers of a capsule's two ends, in centimeters; the same point for a ball */
+        FVector Start;
+        FVector End;
+
+        /** The radius of a ball or a capsule, in centimeters */
+        float Radius = 0.0f;
+    };
+
+    /** The collision a mesh asset gives, made once for every collider that uses the mesh */
+    struct FAssetCollision
+    {
+        /** The copy of the mesh it was made from, held so it stays loaded; a new copy from the loader makes it again */
         TSharedPtr<const FMeshData> Mesh;
 
-        /** The hull, in meters; null when the mesh makes none. Owned */
-        struct b3HullData* Shape = nullptr;
+        /** The pieces the art gives, from its collision nodes; empty when it gives none */
+        TArray<FCollisionPiece> Pieces;
+
+        /** One hull around the full mesh, in meters, for a body that moves when the art gives no pieces; made on first use. Owned */
+        struct b3HullData* Hull = nullptr;
+
+        /** The full mesh's triangles, in meters, for a static body when the art gives no pieces; made on first use. Owned */
+        struct b3MeshData* Triangles = nullptr;
+
+        /** True once the hull was tried, so a mesh that makes none is not tried again */
+        bool bHullTried = false;
+
+        /** True once the triangles were tried, so a mesh that makes none is not tried again */
+        bool bTrianglesTried = false;
+
+        /** True once an entity's uneven scale was reported, which balls and capsules can only follow in part */
+        bool bScaleWarned = false;
     };
 
 private:
@@ -236,8 +274,29 @@ private:
     /** The heights of the image Id for Entity's collider, held so they stay loaded; null when it cannot be read */
     [[nodiscard]] const FGrayImage* FindHeightMap(FAssetId Id, MEntity Entity);
 
-    /** The convex hull around the points of the mesh Id, in meters, for Entity's collider, made again when the loader has a new copy of the mesh; null when it cannot be made */
-    [[nodiscard]] const struct b3HullData* FindHull(FAssetId Id, MEntity Entity);
+    /** The collision of the mesh Id for Entity's collider, with its pieces made; null when the mesh cannot be read */
+    [[nodiscard]] FAssetCollision* FindCollision(FAssetId Id, MEntity Entity);
+
+    /** Makes the collision again of each mesh the loader has a new copy of, and the shapes of the bodies that use it */
+    void ReloadCollisions();
+
+    /** Adds the shapes of the mesh Collision to Body, as Shape describes them: the art's pieces, else the triangles for a static body and one hull for any other */
+    void MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const struct b3ShapeDef& Shape);
+
+    /** Makes Collision's pieces from its mesh's collision nodes, each placed by its node; logs, naming the mesh Id, the pieces that cannot be what they say */
+    static void MakePieces(FAssetCollision& Collision, FAssetId Id);
+
+    /** The convex hull of Points, in centimeters, as Box3D keeps it in meters, with as many corners as fit; null when the points lie on a plane or a line */
+    [[nodiscard]] static struct b3HullData* MakeHull(TArrayView<const FVector> Points);
+
+    /** The full mesh's triangles of Mesh, in meters, with corners that touch joined; null when it has none */
+    [[nodiscard]] static struct b3MeshData* MakeTriangles(const FMeshData& Mesh);
+
+    /** Destroys what Collision owns */
+    static void DestroyCollision(FAssetCollision& Collision);
+
+    /** The mesh whose collision Entity's Mesh collider uses: its own Mesh, or else the entity's Static Mesh */
+    [[nodiscard]] static FAssetId GetMeshId(MEntity Entity, const FCollider3DComponent& Collider);
 
     /** Logs that the asset Id cannot be used for Entity's collider, and Why, a full sentence; once for each asset */
     void ReportAsset(FAssetId Id, MEntity Entity, FStringView Why);
@@ -306,8 +365,8 @@ private: // Variables
     /** The heights of the images that height fields use, by asset, held so they stay loaded */
     TMap<FAssetId, TSharedPtr<const FGrayImage>> HeightMaps;
 
-    /** The convex hulls of the meshes that colliders use, by asset */
-    TMap<FAssetId, FAssetHull> Hulls;
+    /** The collision of the meshes that colliders use, by asset */
+    TMap<FAssetId, FAssetCollision> Collisions;
 
     /** The assets that could not be used, each reported once until a new copy of it arrives */
     TArray<FAssetId> FailedAssets;
