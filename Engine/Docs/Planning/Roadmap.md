@@ -201,4 +201,6 @@ Flying past the solar system, kept small. The import tool's second use.
 
 ### Later
 
+Ideas waiting for review live in [Ideas](Ideas/). Each one is researched by a specialist and argued over by two contrarians before the owner picks it; only then does it become a row.
+
 Particles, 2D lights, tilemaps, skeletal animation, navigation and AI, localization, schema versions and migrations, plugins, networking: each waits until a game needs it. See the [backlog](Backlog.md).
