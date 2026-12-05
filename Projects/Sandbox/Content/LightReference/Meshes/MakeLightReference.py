@@ -9,11 +9,16 @@ import os
 import sys
 
 import bpy
+import mathutils
 
 OUTPUT = os.path.dirname(os.path.abspath(__file__))
 
 # Watts to nits: the engine reads a glTF emission strength of 1 as 683 nits
 NITS_PER_STRENGTH = 683.0
+
+# The material sample's spot light: 2000 candela, given in watts, which the exporter turns back into
+# candela as watts x 683 / 4 pi
+SPOT_WATTS = 2000.0 * 4.0 * math.pi / 683.0
 
 
 def clear():
@@ -42,7 +47,7 @@ def assign(obj, mat):
     obj.data.materials.append(mat)
 
 
-def export(name):
+def export(name, lights=False):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(OUTPUT, name + ".glb"),
@@ -53,7 +58,7 @@ def export(name):
         export_normals=True,
         export_materials="EXPORT",
         export_cameras=False,
-        export_lights=False,
+        export_lights=lights,
         export_tangents=True,
         export_extras=True,
     )
@@ -294,6 +299,107 @@ def make_fence():
     export("Fence")
 
 
+# A 50 cm crate that reads every material image at once, with a cut-out grille leaning on half of
+# its front and a spot light over it. Its images are split into 2 x 2 cells, one paint color each;
+# the box's texture coordinates cover cell 0, so an instance picks its paint by its cell. Each cell
+# has four planks with grooves between them (normal and occlusion), a metal rim (metalness and
+# roughness) and a glowing strip near its top (emissive)
+def make_material_sample():
+    size = 64
+    paints = ((0.55, 0.12, 0.08), (0.12, 0.35, 0.15), (0.15, 0.25, 0.45), (0.75, 0.55, 0.1))
+
+    def place(x, y):
+        local_x, local_y = x % size, y % size
+        cell = (x // size) + 2 * (1 - y // size)
+        rim = min(local_x, local_y, size - 1 - local_x, size - 1 - local_y) < 4
+        groove = (local_y % 16) in (0, 15)
+        return cell, local_x, local_y, rim, groove
+
+    def base_color(x, y):
+        cell, _, _, rim, groove = place(x, y)
+        if rim:
+            return (0.55, 0.55, 0.55)
+        shade = 0.45 if groove else 0.85 + 0.15 * ((x * 7 + y * 3) % 5) / 4.0
+        return tuple(channel * shade for channel in paints[cell])
+
+    def normal(x, y):
+        _, _, local_y, rim, _ = place(x, y)
+        tilt = 0.0
+        if not rim and local_y % 16 == 1:
+            tilt = 0.5
+        elif not rim and local_y % 16 == 14:
+            tilt = -0.5
+        return (0.5, tilt * 0.5 + 0.5, math.sqrt(1.0 - tilt * tilt) * 0.5 + 0.5)
+
+    def occlusion_roughness_metal(x, y):
+        _, _, _, rim, groove = place(x, y)
+        if rim:
+            return (1.0, 0.35, 1.0)
+        return (0.4 if groove else 1.0, 0.75, 0.0)
+
+    def emissive(x, y):
+        cell, local_x, local_y, rim, _ = place(x, y)
+        lit = not rim and 52 <= local_y < 56 and 12 <= local_x < 52
+        return tuple(min(1.0, channel * 1.5) for channel in paints[cell]) if lit else (0.0, 0.0, 0.0)
+
+    crate = material("Crate", (1.0, 1.0, 1.0), metallic=1.0, roughness=1.0, emission=(1.0, 1.0, 1.0), nits=200.0)
+    crate["Cells"] = [2, 2]
+    crate.use_backface_culling = True
+    tree = crate.node_tree
+    bsdf = tree.nodes["Principled BSDF"]
+    color = image_node(crate, image("CrateColor", 2 * size, 2 * size, base_color, color=True))
+    tree.links.new(color.outputs["Color"], bsdf.inputs["Base Color"])
+    bumps = image_node(crate, image("CrateNormal", 2 * size, 2 * size, normal))
+    normal_map = tree.nodes.new("ShaderNodeNormalMap")
+    tree.links.new(bumps.outputs["Color"], normal_map.inputs["Color"])
+    tree.links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
+    orm = image_node(crate, image("CrateOrm", 2 * size, 2 * size, occlusion_roughness_metal))
+    split = tree.nodes.new("ShaderNodeSeparateColor")
+    tree.links.new(orm.outputs["Color"], split.inputs["Color"])
+    tree.links.new(split.outputs["Green"], bsdf.inputs["Roughness"])
+    tree.links.new(split.outputs["Blue"], bsdf.inputs["Metallic"])
+    group = bpy.data.node_groups.get("glTF Material Output")
+    if group is None:
+        group = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        group.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    output = tree.nodes.new("ShaderNodeGroup")
+    output.node_tree = group
+    tree.links.new(split.outputs["Red"], output.inputs["Occlusion"])
+    glow = image_node(crate, image("CrateGlow", 2 * size, 2 * size, emissive, color=True))
+    tree.links.new(glow.outputs["Color"], bsdf.inputs["Emission Color"])
+
+    # Every face of the box covers cell 0, upright on the sides
+    box((0.5, 0.5, 0.5), (0.0, 0.0, 0.25), crate)
+    obj = bpy.context.active_object
+    middle = sum((vertex.co for vertex in obj.data.vertices), mathutils.Vector()) / len(obj.data.vertices)
+    for polygon in obj.data.polygons:
+        axis = max(range(3), key=lambda index: abs(polygon.normal[index]))
+        across, up = {0: (1, 2), 1: (0, 2), 2: (0, 1)}[axis]
+        for loop_index in polygon.loop_indices:
+            corner = obj.data.vertices[obj.data.loops[loop_index].vertex_index].co - middle
+            u = corner[across] / 0.5 + 0.5
+            v = corner[up] / 0.5 + 0.5
+            obj.data.uv_layers.active.data[loop_index].uv = (u * 0.5, 0.5 + v * 0.5)
+
+    grille = material("Grille", (0.3, 0.3, 0.3), metallic=1.0, roughness=0.5)
+    tree = grille.node_tree
+    holes = image_node(grille, image("Grille", 64, 64, lambda x, y: (1.0, 1.0, 1.0, 0.0 if (x % 16 - 7.5) ** 2 + (y % 16 - 7.5) ** 2 < 30.0 else 1.0), color=True, alpha=True))
+    cut = tree.nodes.new("ShaderNodeMath")
+    cut.operation = "ROUND"
+    tree.links.new(holes.outputs["Alpha"], cut.inputs[0])
+    tree.links.new(cut.outputs["Value"], tree.nodes["Principled BSDF"].inputs["Alpha"])
+    panel = standing_card(0.25, (0.11, 0.3, 0.14), grille)
+    panel.rotation_euler = (-math.pi / 2.0 + 0.2, 0.0, 0.0)
+
+    bpy.ops.object.light_add(type="SPOT", location=(0.0, 0.3, 1.2))
+    spot = bpy.context.active_object
+    spot.name = "Spot"
+    spot.data.energy = SPOT_WATTS
+    spot.data.spot_size = math.radians(60.0)
+    spot.data.spot_blend = 1.0 / 3.0
+    export("MaterialSample", lights=True)
+
+
 MAKERS = {
     "ChartCards": make_chart,
     "MaterialSpheres": make_spheres,
@@ -307,6 +413,7 @@ MAKERS = {
     "CellCard": make_cell_card,
     "NormalCards": make_normal_cards,
     "Fence": make_fence,
+    "MaterialSample": make_material_sample,
 }
 
 clear()

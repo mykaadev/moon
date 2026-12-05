@@ -1,0 +1,9 @@
+[Object]
+Id = "b1cd0841-51f5-4b17-946c-e725e1baea87"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "Every material image at once at dusk: four crates of one mesh, set apart only by the cell each instance picks (red, green, blue, yellow paint), with planks from the normal image, darker grooves from the occlusion image, a metal rim from the metal-roughness image and a glowing strip from the emissive image. A grille cut out by its image leans on each crate's front. The mesh also holds a spot light over each crate."
