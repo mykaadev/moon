@@ -5,9 +5,9 @@
 #include "ViewportPanel/Data/FViewportData.h"
 
 // The viewport's navigation: what the mouse and the keys do to the view, and what moves it to a
-// place: the views along the axes, the selection filling it, bookmarks, and looking through a
-// camera entity. It moves the view only and never changes the world. Positions on the picture
-// are in UI pixels unless they say pixels
+// place: the views along the axes, the selection filling it, and bookmarks. It moves the view
+// only and never changes the world. Positions on the picture are in UI pixels unless they say
+// pixels
 //
 //     FViewportNavigation::Navigate(Data, Editor, Input);
 //     FViewportNavigation::FocusSelection(Data, Editor);
@@ -48,12 +48,6 @@ public: // Functions
 
     /** Moves the active pane's view to bookmark Slot of the active document, at once */
     static TResult<FCommandResult> GoToBookmark(FViewportData& Data, class MEditor& Editor, int32 Slot);
-
-    /** Looks through the camera entity Camera: a perspective camera from its eye with its field of view, any other down the 2D plane with its size on the picture's shorter side. Moving the view then moves the camera */
-    static void Pilot(FViewportData& Data, class MEditor& Editor, MEntity Camera);
-
-    /** Stops piloting; the camera stays where the view left it, and the view gets its own field of view back */
-    static void StopPiloting(FViewportData& Data);
 
     /** The balls of the navigation gizmo, the far ones first, each at its offset from the middle in units of the gizmo's reach */
     [[nodiscard]] static TArray<FNavigationBall> GetNavigation(const FViewportData& Data);

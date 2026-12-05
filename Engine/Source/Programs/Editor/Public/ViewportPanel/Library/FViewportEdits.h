@@ -10,7 +10,7 @@
 // step, written to History as property.set lines
 //
 //     const bool bGizmo = FViewportEdits::UpdateDrag(Data, Editor, Input);
-//     FViewportEdits::UpdatePilot(Data, Editor, Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle);
+//     FViewportEdits::UpdatePilot(Data, Editor, Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle || Input.Wheel != 0.0f);
 class FViewportEdits final
 {
 public: // Functions
@@ -22,8 +22,14 @@ public: // Functions
     /** Moves each selected entity up or down until its box rests on the highest mesh under it, or on the ground when no mesh is there; one undo step */
     static TResult<FCommandResult> SnapToFloor(FViewportData& Data, class MEditor& Editor);
 
-    /** Writes the view into the piloted camera, one undo step, once a drag or a turn of the wheel ended and the view stands still; bDragging is true while a mouse button moves the view. A view that leaves the camera's kind of projection stops piloting */
-    static void UpdatePilot(FViewportData& Data, class MEditor& Editor, bool bDragging);
+    /** Looks through the camera entity Camera from the current pane: a perspective camera from its eye with its field of view, any other down the 2D plane with its size on the picture's shorter side. Moving the view then moves the camera */
+    static void Pilot(FViewportData& Data, class MEditor& Editor, MEntity Camera);
+
+    /** Stops piloting; the camera stays where the view left it, and the pane that piloted gets its own field of view back */
+    static void StopPiloting(FViewportData& Data);
+
+    /** Writes the view into the piloted camera, one undo step, once a drag or a turn of the wheel ended and the view has stood still for a moment; bMouseMoving is true while a mouse button or the wheel moves the view. Making another pane active, or a view that leaves the camera's kind of projection, stops piloting */
+    static void UpdatePilot(FViewportData& Data, class MEditor& Editor, bool bMouseMoving);
 
     /** Adds a camera that sees what the view sees, with the same lens, and selects it; in a prefab's tab it goes under the prefab's root */
     static TResult<FCommandResult> CreateCameraFromView(FViewportData& Data, class MEditor& Editor);

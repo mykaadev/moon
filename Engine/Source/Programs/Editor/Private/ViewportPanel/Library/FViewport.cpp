@@ -225,7 +225,12 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
             .Shortcut = FString::Format("Shift {}", Slot),
             .Run = [&Data, &Editor, Slot](const MCommandArguments&)
             {
-                return FViewportNavigation::GoToBookmark(Data, Editor, Slot);
+                TResult<FCommandResult> Result = FViewportNavigation::GoToBookmark(Data, Editor, Slot);
+                if (!Result.IsError())
+                {
+                    FViewportEdits::StopPiloting(Data);
+                }
+                return Result;
             },
         });
     }
@@ -249,7 +254,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
             {
                 return MakeError("Piloting needs an entity with a Camera and a Transform.");
             }
-            FViewportNavigation::Pilot(Data, Editor, *Found);
+            FViewportEdits::Pilot(Data, Editor, *Found);
             return FCommandResult{.Message = FString::Format("Piloting '{}': moving the view moves it.", Found->GetName())};
         },
     });
@@ -262,7 +267,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         { return Data.Piloted.IsValid(); },
         .Run = [&Data](const MCommandArguments&) -> TResult<FCommandResult>
         {
-            FViewportNavigation::StopPiloting(Data);
+            FViewportEdits::StopPiloting(Data);
             return FCommandResult{};
         },
     });
@@ -445,7 +450,7 @@ int32 FViewport::GetPaneCount(const FViewportData& Data)
 
 void FViewport::SetLayout(FViewportData& Data, MEditor& Editor, EViewportLayout Layout)
 {
-    // Every pane's camera is kept, then the new panes look at what the first one does
+    // Every pane's camera is kept, then the new panes look at what the first one does, through the view's own lens
     SelectPane(Data, 0);
     Data.Layout = Layout;
     const int32 Count = GetPaneCount(Data);
@@ -456,6 +461,7 @@ void FViewport::SetLayout(FViewportData& Data, MEditor& Editor, EViewportLayout 
         FEditorViewPose Pose = Data.View.GetPose();
         Pose.View = Count == 2 ? EEditorView::Front : NewViews[Data.Panes.Num()];
         Pane.View.MoveTo(Pose);
+        Pane.View.SetFieldOfView(MEditorViewCamera::DefaultFieldOfView);
         Data.Panes.Add(Pane);
     }
     Data.ActivePane = FMath::Min(Data.ActivePane, Count - 1);

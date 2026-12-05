@@ -13,6 +13,9 @@
 // How far inside the box's edges the corner lines of Snap to Floor start, as a share of its size
 static constexpr float FloorInset = 0.1f;
 
+// How many frames the view stands still after the mouse moved it before the piloted camera is written, so the notches of one turn of the wheel make one undo step
+static constexpr int32 PilotQuietFrames = 15;
+
 bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FViewportInput& Input)
 {
     // The gizmo works on the selection in the edit world, or the play world while paused or ejected; not while the view flies or orbits
@@ -259,23 +262,84 @@ TResult<FCommandResult> FViewportEdits::SnapToFloor(FViewportData& Data, MEditor
     return FCommandResult{.Message = FString::Format("Snapped {} to the floor.", What), .Entity = Resting[0]};
 }
 
-void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bDragging)
+void FViewportEdits::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
+{
+    const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
+    const FTransformComponent* const Transform = Camera.IsValid() ? Camera.Find<FTransformComponent>() : nullptr;
+    if (Lens == nullptr || Transform == nullptr || Editor.IsPlaying())
+    {
+        return;
+    }
+    Data.Piloted = Camera.GetId();
+    Data.PilotPane = Data.CurrentPane;
+
+    // A perspective camera: the view looks from its eye, through the same lens
+    const FTransform& Placed = Transform->World;
+    if (Lens->Projection == ECameraProjection::Perspective)
+    {
+        Data.View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
+        Data.View.SetFieldOfView(Lens->FieldOfView);
+        Data.PilotPose = Data.View.GetPose();
+        return;
+    }
+
+    // A camera of the 2D plane looks down it: the view looks at the plane, with the camera's size on the picture's shorter side once the picture has a size
+    if (!Data.View.GetPose().IsOrthographic())
+    {
+        FViewportNavigation::SetPlaneView(Data, Editor);
+    }
+    FEditorViewPose Pose = Data.View.GetPose();
+    Pose.Target = Placed.Location;
+    const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y);
+    if (Shorter >= 1.0f)
+    {
+        Pose.PixelsPerCentimeter = Shorter / FMath::Max(Lens->ViewSize, 1.0f);
+    }
+    else
+    {
+        const FEntityId Id = Camera.GetId();
+        Data.WaitingLook = [&Data, &Editor, Id]()
+        {
+            if (Data.Piloted == Id)
+            {
+                Pilot(Data, Editor, Editor.GetShownWorld().FindById(Id));
+            }
+        };
+    }
+    Data.View.MoveTo(Pose);
+    Data.PilotPose = Data.View.GetPose();
+}
+
+void FViewportEdits::StopPiloting(FViewportData& Data)
+{
+    Data.Piloted = FEntityId();
+    MEditorViewCamera& PilotView = Data.PilotPane != Data.CurrentPane && Data.Panes.IsValidIndex(Data.PilotPane) ? Data.Panes[Data.PilotPane].View : Data.View;
+    PilotView.SetFieldOfView(MEditorViewCamera::DefaultFieldOfView);
+}
+
+void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bMouseMoving)
 {
     if (!Data.Piloted.IsValid())
     {
         return;
     }
 
-    // A perspective camera is piloted in perspective, any other in a flat view; a view switched to the other kind lets the camera go
+    // Only the pane that piloted moves the camera; a perspective camera is piloted in perspective, any other in a flat view; a view switched to the other kind lets the camera go
     const MEntity Camera = Editor.IsPlaying() ? MEntity() : Editor.GetShownWorld().FindById(Data.Piloted);
     const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
-    if (Lens == nullptr || !Camera.Has<FTransformComponent>() || (Lens->Projection == ECameraProjection::Perspective) == Data.View.GetPose().IsOrthographic())
+    if (Lens == nullptr || !Camera.Has<FTransformComponent>() || Data.CurrentPane != Data.PilotPane || (Lens->Projection == ECameraProjection::Perspective) == Data.View.GetPose().IsOrthographic())
     {
-        FViewportNavigation::StopPiloting(Data);
+        StopPiloting(Data);
         return;
     }
-    if (bDragging || Data.WaitingLook.IsSet() || Data.View.IsMoving())
+    if (bMouseMoving || Data.WaitingLook.IsSet() || Data.View.IsMoving())
     {
+        Data.PilotStillFrames = 0;
+        return;
+    }
+    if (Data.PilotStillFrames < PilotQuietFrames)
+    {
+        ++Data.PilotStillFrames;
         return;
     }
 

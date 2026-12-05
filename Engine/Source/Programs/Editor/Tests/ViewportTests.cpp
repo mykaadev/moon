@@ -1,5 +1,7 @@
 #include "Math/FMatrix44.h"
 #include "ViewportPanel/Data/FPickMesh.h"
+#include "ViewportPanel/Library/FViewport.h"
+#include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
@@ -119,6 +121,20 @@ TEST_CASE("Only a speed the wheel changed is marked for saving, and a speed read
     CHECK_FALSE(Data.bFlySpeedChanged);
     FViewportNavigation::ChangeFlySpeed(Data, 1.0f);
     CHECK(Data.bFlySpeedChanged);
+}
+
+TEST_CASE("Piloting stopped from another pane gives the pane that piloted its own lens back")
+{
+    FViewportData Data;
+    Data.Panes.Add({});
+    Data.Panes.Add({});
+    FViewport::SelectPane(Data, 0);
+    Data.PilotPane = 0;
+    Data.View.SetFieldOfView(30.0f);
+    FViewport::SelectPane(Data, 1);
+    FViewportEdits::StopPiloting(Data);
+    FViewport::SelectPane(Data, 0);
+    CHECK(Data.View.GetFieldOfView() == doctest::Approx(MEditorViewCamera::DefaultFieldOfView));
 }
 
 TEST_CASE("Framing a box puts all its corners inside the picture, in perspective and without")

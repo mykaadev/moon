@@ -255,7 +255,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         Editor.HoldShortcuts();
     }
     const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bOverNavigation);
-    FViewportEdits::UpdatePilot(Data, Editor, bDragging);
+    FViewportEdits::UpdatePilot(Data, Editor, bDragging || Input.Wheel != 0.0f);
     return bOpenMenu;
 }
 

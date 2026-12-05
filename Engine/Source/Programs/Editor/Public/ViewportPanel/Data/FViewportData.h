@@ -43,6 +43,12 @@ struct FViewportData final
     /** The camera entity the view looks through and moves, while piloting; none otherwise */
     FEntityId Piloted{};
 
+    /** The pane whose view pilots the camera */
+    int32 PilotPane = 0;
+
+    /** How many frames in a row the view has stood still while piloting, since the mouse last moved it */
+    int32 PilotStillFrames = 0;
+
     /** The view's pose when the piloted camera was last written, to notice a move */
     FEditorViewPose PilotPose{};
 

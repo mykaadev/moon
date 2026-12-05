@@ -258,62 +258,8 @@ TResult<FCommandResult> FViewportNavigation::GoToBookmark(FViewportData& Data, M
     {
         return MakeError("{} has no bookmark {}: Ctrl Shift {} keeps one.", Document.GetName(), Slot, Slot);
     }
-    StopPiloting(Data);
     Data.View.MoveTo(Saved.GetValue());
     return FCommandResult{};
-}
-
-void FViewportNavigation::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
-{
-    const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
-    const FTransformComponent* const Transform = Camera.IsValid() ? Camera.Find<FTransformComponent>() : nullptr;
-    if (Lens == nullptr || Transform == nullptr || Editor.IsPlaying())
-    {
-        return;
-    }
-    Data.Piloted = Camera.GetId();
-
-    // A perspective camera: the view looks from its eye, through the same lens
-    const FTransform& Placed = Transform->World;
-    if (Lens->Projection == ECameraProjection::Perspective)
-    {
-        Data.View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
-        Data.View.SetFieldOfView(Lens->FieldOfView);
-        Data.PilotPose = Data.View.GetPose();
-        return;
-    }
-
-    // A camera of the 2D plane looks down it: the view looks at the plane, with the camera's size on the picture's shorter side once the picture has a size
-    if (!Data.View.GetPose().IsOrthographic())
-    {
-        SetPlaneView(Data, Editor);
-    }
-    FEditorViewPose Pose = Data.View.GetPose();
-    Pose.Target = Placed.Location;
-    const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y);
-    if (Shorter >= 1.0f)
-    {
-        Pose.PixelsPerCentimeter = Shorter / FMath::Max(Lens->ViewSize, 1.0f);
-    }
-    else
-    {
-        const FEntityId Id = Camera.GetId();
-        Data.WaitingLook = [&Data, &Editor, Id]()
-        {
-            if (Data.Piloted == Id)
-            {
-                Pilot(Data, Editor, Editor.GetShownWorld().FindById(Id));
-            }
-        };
-    }
-    Data.View.MoveTo(Pose);
-    Data.PilotPose = Data.View.GetPose();
-}
-
-void FViewportNavigation::StopPiloting(FViewportData& Data)
-{
-    Data.Piloted = FEntityId();
-    Data.View.SetFieldOfView(MEditorViewCamera::DefaultFieldOfView);
 }
 
 TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& Data)
