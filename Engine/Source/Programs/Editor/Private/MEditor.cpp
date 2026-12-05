@@ -140,6 +140,12 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
     {
         Game->OnUpdate(InApplication, DeltaTime);
     }
+
+    // Between edits, the scene's subsystems that work in the editor keep what they make up to date
+    if (!IsPlaying() && Documents.IsValidIndex(ActiveDocument))
+    {
+        Documents[ActiveDocument]->GetWorld().EditUpdate(DeltaTime);
+    }
 }
 
 void MEditor::OnRender(MRenderer& Renderer)
@@ -489,9 +495,19 @@ TArray<MEntity> MEditor::GetSelectedEntities() const
     return Entities;
 }
 
+MEntity MEditor::GetSelectable(MEntity Entity)
+{
+    while (Entity.IsValid() && Entity.Has<FGeneratedComponent>())
+    {
+        Entity = Entity.GetParent();
+    }
+    return Entity;
+}
+
 void MEditor::Select(MEntity Entity)
 {
     Selected.SetNum(0);
+    Entity = GetSelectable(Entity);
     if (Entity.IsValid())
     {
         Selected.Add(Entity);
@@ -501,6 +517,7 @@ void MEditor::Select(MEntity Entity)
 
 void MEditor::ToggleSelected(MEntity Entity)
 {
+    Entity = GetSelectable(Entity);
     if (!Entity.IsValid())
     {
         return;
@@ -517,9 +534,9 @@ void MEditor::SelectMany(TArrayView<const MEntity> Entities)
     Selected.SetNum(0);
     for (const MEntity Entity : Entities)
     {
-        if (Entity.IsValid())
+        if (const MEntity Selectable = GetSelectable(Entity); Selectable.IsValid())
         {
-            Selected.AddUnique(Entity);
+            Selected.AddUnique(Selectable);
         }
     }
     SelectedFolder.Clear();

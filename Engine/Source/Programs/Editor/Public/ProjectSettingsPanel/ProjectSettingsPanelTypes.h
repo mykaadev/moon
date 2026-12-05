@@ -93,8 +93,11 @@ struct FProjectFileView final
     FString Description{};
     FString StartupSceneLabel{};
     TArray<FAssetChoiceView> Scenes{};
-    FString StartupDataLabel{};
+    FString GameSettingsLabel{};
     TArray<FAssetChoiceView> DataFiles{};
+
+    /** The registered structs of game settings, for people, that Create can make a file of; empty once the project names a file */
+    TArray<FString> CreatableSettings{};
 };
 
 // The project file fields that can change
@@ -103,5 +106,5 @@ enum class EProjectField : uint8
     Version,
     Description,
     StartupScene,
-    StartupData,
+    GameSettings,
 };

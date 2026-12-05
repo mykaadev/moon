@@ -33,11 +33,18 @@ void MTransactions::Modify(MEntity Entity)
         return;
     }
 
-    // The entity and everything under it, since destroying it takes its children along
+    // The entity and everything under it, since destroying it takes its children along; generated
+    // entities are left out, since what made them makes them again
     TArray<MEntity> Family{Entity};
     for (int32 Index = 0; Index < Family.Num(); ++Index)
     {
-        Family.Append(Family[Index].GetChildren());
+        for (const MEntity Child : Family[Index].GetChildren())
+        {
+            if (!Child.Has<FGeneratedComponent>())
+            {
+                Family.Add(Child);
+            }
+        }
     }
     for (const MEntity Member : Family)
     {
@@ -141,6 +148,7 @@ void MTransactions::Clear()
 
 MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
 {
+    ENGINE_CHECKF(!Entity.Has<FGeneratedComponent>(), "'{}' was made by a subsystem or tool, which makes it again; an undo step keeps what made it instead.", Entity.GetName());
     if (!Entity.GetId().IsValid())
     {
         Entity.SetId(FEntityId::New());
@@ -228,6 +236,7 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
                 FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name, Component.Struct->DisplayName, Read.GetError().Message);
             }
         }
+        Entity.MarkChanged();
         MComponentRegistry::Validate(Entity);
     }
 

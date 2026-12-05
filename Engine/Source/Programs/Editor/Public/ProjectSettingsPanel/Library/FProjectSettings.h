@@ -113,6 +113,19 @@ public: // Functions
     /** Keeps the text typed for Field, and saves it to the project file when submitted and changed */
     [[nodiscard]] static FResult TypeProjectField(FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted);
 
-    /** Points Field (the startup scene or data) at the asset Id, or at none, and saves the project file */
-    [[nodiscard]] static FResult SetProjectAsset(class MEditor& Editor, EProjectField Field, FAssetId Id);
+    /** Points Field (the startup scene or the game settings) at the asset Id, or at none, and saves the project file */
+    [[nodiscard]] static FResult SetProjectAsset(FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FAssetId Id);
+
+    // The game settings
+
+    /**
+     * Reads the game settings file that the project names into an instance of the struct its
+     * table names, and runs DrawGrid on it; an edit it reports is kept, and saved to the file
+     * once no field is being edited. Says why when the project names no file, or the file is
+     * not one of a registered struct
+     */
+    [[nodiscard]] static FResult EditGameSettings(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing, const TFunction<bool(const struct FStructInfo& Struct, void* Object)>& DrawGrid);
+
+    /** Writes a game settings file of the registered struct at Index, with its defaults, as Content/Settings/<Project>.toml, and names it in the project file */
+    [[nodiscard]] static FResult CreateGameSettings(FProjectSettingsData& Data, class MEditor& Editor, int32 Index);
 };

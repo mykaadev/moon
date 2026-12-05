@@ -40,8 +40,8 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
     Editor.GetShownWorld().Each<FNameComponent>(
         [&List, &SortNames](MEntity Entity, FNameComponent& Name)
         {
-            // The scene's settings show in World Settings, not here
-            if (!Entity.Has<FSceneSettingsComponent>())
+            // The scene's settings show in World Settings, not here, and generated entities nowhere
+            if (!Entity.Has<FSceneSettingsComponent>() && !Entity.Has<FGeneratedComponent>())
             {
                 List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Kind = GetKind(Entity), .bMatches = true});
                 SortNames.Add(Name.Name.ToLower());

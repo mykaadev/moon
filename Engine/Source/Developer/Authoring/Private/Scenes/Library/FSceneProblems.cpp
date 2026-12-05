@@ -35,42 +35,53 @@ void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct,
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        const void* const Value = Property.GetAddress(const_cast<void*>(Object));
-        const FString Path = FString::Format("{}.{}", Prefix, Property.Name);
-        if (Property.Kind == EPropertyKind::Struct)
-        {
-            FindInProperties(Entity, *Property.Struct, Value, Path, Assets, Problems);
-            continue;
-        }
+        FindInValue(Entity, Property, Property.GetAddress(const_cast<void*>(Object)), FString::Format("{}.{}", Prefix, Property.Name), Assets, Problems);
+    }
+}
 
-        // A reference that points at nothing: the fix sets it back to its default, which points at nothing on purpose
-        FString Message;
-        if (Property.Kind == EPropertyKind::AssetId && Property.ToText != nullptr)
+void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, const void* Value, FStringView Path, const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
+{
+    if (Property.Kind == EPropertyKind::Struct)
+    {
+        FindInProperties(Entity, *Property.Struct, Value, Path, Assets, Problems);
+        return;
+    }
+    if (Property.Kind == EPropertyKind::List)
+    {
+        for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
         {
-            const FString Id = Property.ToText(Value);
-            const TOptional<FAssetId> Asset = FAssetId::Parse(Id);
-            if (Asset.IsSet() && Asset->IsValid() && Assets.Find(Asset.GetValue()) == nullptr)
-            {
-                Message = FString::Format("points at the asset {}, which no longer exists.", Id);
-            }
+            FindInValue(Entity, Property.List->Element, Property.List->GetElement(const_cast<void*>(Value), Index), FString::Format("{}[{}]", Path, Index), Assets, Problems);
         }
-        else if (Property.Kind == EPropertyKind::EntityRef)
+        return;
+    }
+
+    // A reference that points at nothing: the fix sets it back to its default, which points at nothing on purpose
+    FString Message;
+    if (Property.Kind == EPropertyKind::AssetId && Property.ToText != nullptr)
+    {
+        const FString Id = Property.ToText(Value);
+        const TOptional<FAssetId> Asset = FAssetId::Parse(Id);
+        if (Asset.IsSet() && Asset->IsValid() && Assets.Find(Asset.GetValue()) == nullptr)
         {
-            const FEntityRef& Reference = *static_cast<const FEntityRef*>(Value);
-            if (Reference.IsSet() && !Reference.Resolve(*Entity.GetWorld()).IsValid())
-            {
-                Message = FString::Format("points at the entity {}, which is not in the scene.", Reference.Id.ToString());
-            }
+            Message = FString::Format("points at the asset {}, which no longer exists.", Id);
         }
-        if (!Message.IsEmpty())
+    }
+    else if (Property.Kind == EPropertyKind::EntityRef)
+    {
+        const FEntityRef& Reference = *static_cast<const FEntityRef*>(Value);
+        if (Reference.IsSet() && !Reference.Resolve(*Entity.GetWorld()).IsValid())
         {
-            Problems.Add({
-                .Entity = Entity,
-                .Path = Path,
-                .Message = Message,
-                .FixLabel = Property.bEditable ? FString("Clear") : FString(),
-                .FixLine = Property.bEditable ? FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Path) : FString(),
-            });
+            Message = FString::Format("points at the entity {}, which is not in the scene.", Reference.Id.ToString());
         }
+    }
+    if (!Message.IsEmpty())
+    {
+        Problems.Add({
+            .Entity = Entity,
+            .Path = FString(Path),
+            .Message = Message,
+            .FixLabel = Property.bEditable ? FString("Clear") : FString(),
+            .FixLine = Property.bEditable ? FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Path) : FString(),
+        });
     }
 }

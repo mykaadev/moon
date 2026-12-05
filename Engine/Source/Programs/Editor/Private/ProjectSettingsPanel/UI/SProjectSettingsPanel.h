@@ -45,6 +45,9 @@ private:
     /** Draws the project file's General fields, or its Maps & Startup fields */
     void DrawProjectFile(bool bGeneral);
 
+    /** Draws the game settings that the project names, or the buttons that create a file of them */
+    void DrawGameSettings(const FProjectFileView& File);
+
     /** Draws a project file's text field */
     void DrawProjectText(FStringView Label, EProjectField Field, FStringView Value);
 

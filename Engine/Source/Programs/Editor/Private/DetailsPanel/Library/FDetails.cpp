@@ -181,6 +181,13 @@ public: // Functions
             {
                 const FString Full = FString::Format("{}.{}", ComponentName, Change.Path);
                 Data.ChangedNow.AddUnique(Full);
+
+                // The grid writes the values itself, so the world hears of the change here, in play too
+                Entity.MarkChanged();
+                for (const MEntity Other : Data.EditOthers)
+                {
+                    Other.MarkChanged();
+                }
                 BeginEdit(Data, Editor, Entity, Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName));
                 if (Data.Edit.IsSet())
                 {
@@ -622,16 +629,16 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
 
     // Back to the default, which the label names
     const FString Reference = FWorldCommands::GetReference(Data.ContextEntity);
-    FString DefaultText = bStruct || Target->Owner->Defaults == nullptr ? FString() : FPropertyText::WriteValue(Property, Property.GetAddress(const_cast<void*>(Target->Owner->Defaults)));
+    FString DefaultText = bStruct || Target->Owner == nullptr || Target->Owner->Defaults == nullptr ? FString() : FPropertyText::WriteValue(Property, Property.GetAddress(const_cast<void*>(Target->Owner->Defaults)));
     if ((Property.Kind == EPropertyKind::AssetId || Property.Kind == EPropertyKind::EntityRef) && (DefaultText == "\"\"" || DefaultText.Contains("00000000-0000")))
     {
         DefaultText = "None";
     }
     DefaultText = FDetailsSteps::Shorten(DefaultText);
     const FString ResetLabel = DefaultText.IsEmpty() ? FString("Reset to Default") : FString::Format("Reset to Default ({})", DefaultText);
-    if (FReflection::IsDefault(*Target->Owner, Property, Target->Object))
+    if (Target->Owner == nullptr || FReflection::IsDefault(*Target->Owner, Property, Target->Object))
     {
-        Items.Add(FMenus::Unavailable(ResetLabel, "The value is the default already"));
+        Items.Add(FMenus::Unavailable(ResetLabel, Target->Owner == nullptr ? FStringView("An element of a list has no default") : FStringView("The value is the default already")));
     }
     else
     {
