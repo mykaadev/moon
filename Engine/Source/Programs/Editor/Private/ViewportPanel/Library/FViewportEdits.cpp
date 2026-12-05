@@ -22,7 +22,13 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     FGizmoDrag& Drag = Data.Drag;
     if (!bUsable)
     {
-        Drag.Part = EGizmoPart::None;
+        // A drag cut short, by Play or a lost selection, still closes its undo step
+        if (Drag.bTransaction)
+        {
+            const TArray<MEntity> Dragged = GetDraggedEntities(Drag);
+            EndEdit(Editor, Dragged);
+        }
+        Drag = {};
         Data.Hovered = EGizmoPart::None;
         return false;
     }
@@ -39,20 +45,17 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
         Data.Hovered = bOrbitClick || !bOverPicture || Input.bDraggingRight || Input.bDraggingMiddle ? EGizmoPart::None : FViewportGizmo::HitTest(Shapes, Input.Mouse, FViewportGizmo::HandleReach);
         if (Input.bClicked && Data.Hovered != EGizmoPart::None)
         {
-            Drag = {.Part = Data.Hovered, .Entity = Entity, .Start = Mouse, .StartWorld = Transform->World, .StartLocal = Transform->Local, .Frame = Frame};
+            Drag = {.Part = Data.Hovered, .Entities = {{Entity, Transform->World}}, .Start = Mouse, .StartLocal = Transform->Local, .Frame = Frame};
 
             // A move carries the other selected entities along; one whose parent is selected too moves with its parent
-            for (const MEntity Other : Editor.GetSelectedEntities())
+            if (Data.Tool == EViewportTool::Move)
             {
-                bool bParentSelected = false;
-                for (MEntity Parent = Other.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
+                for (const MEntity Other : GetSelectionRoots(Editor))
                 {
-                    bParentSelected = bParentSelected || Editor.IsSelected(Parent);
-                }
-                if (Data.Tool == EViewportTool::Move && Other != Entity && !bParentSelected && Other.Has<FTransformComponent>())
-                {
-                    Drag.Others.Add(Other);
-                    Drag.OthersStart.Add(Other.Get<FTransformComponent>().World);
+                    if (Other != Entity)
+                    {
+                        Drag.Entities.Add({Other, Other.Get<FTransformComponent>().World});
+                    }
                 }
             }
         }
@@ -63,13 +66,12 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     }
 
     // The drag ends when the button comes up
-    if (!Input.bDraggingLeft || Drag.Entity != Entity)
+    if (!Input.bDraggingLeft || Drag.Entities[0].Entity != Entity)
     {
         if (Drag.bTransaction)
         {
-            TArray<MEntity> Moved{Drag.Entity};
-            Moved.Append(Drag.Others);
-            EndEdit(Editor, Moved);
+            const TArray<MEntity> Dragged = GetDraggedEntities(Drag);
+            EndEdit(Editor, Dragged);
         }
         Drag = {};
         Data.Hovered = EGizmoPart::None;
@@ -85,18 +87,18 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     if (!Drag.bTransaction && !Editor.IsPlaying())
     {
         static constexpr FStringView Titles[] = {"Select", "Move", "Rotate", "Scale"};
-        const FString What = Drag.Others.IsEmpty() ? FString(Entity.GetName()) : FString::Format("{} entities", Drag.Others.Num() + 1);
-        TArray<MEntity> Changed{Entity};
-        Changed.Append(Drag.Others);
-        BeginEdit(Editor, FString::Format("{} {}", Titles[static_cast<int32>(Data.Tool)], What), Changed);
+        const FString What = Drag.Entities.Num() == 1 ? FString(Entity.GetName()) : FString::Format("{} entities", Drag.Entities.Num());
+        const TArray<MEntity> Dragged = GetDraggedEntities(Drag);
+        BeginEdit(Editor, FString::Format("{} {}", Titles[static_cast<int32>(Data.Tool)], What), Dragged);
         Drag.bTransaction = true;
     }
 
     // The new world transform, from the drag along the handle as it was when the drag started, snapped
     const FGizmoFrame& Frame = Drag.Frame;
-    const FVector Start = Drag.StartWorld.Location;
+    const FTransform& StartWorld = Drag.Entities[0].StartWorld;
+    const FVector Start = StartWorld.Location;
     const int32 AxisIndex = FViewportGizmo::GetAxisIndex(Drag.Part);
-    FTransform World = Drag.StartWorld;
+    FTransform World = StartWorld;
     if (Data.Tool == EViewportTool::Move)
     {
         FVector Offset = FVector::Zero();
@@ -150,7 +152,7 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
         const FVector& Axis = Frame.Axes[AxisIndex];
         Drag.Degrees = FViewportGizmo::Unwrap(Drag.Degrees, FMath::RadiansToDegrees(FViewportGizmo::GetRingAngle(Camera, Data.PictureSize, Start, Axis, Drag.Start, Mouse)));
         const float Degrees = Data.bSnapRotation ? FViewportGizmo::Snap(Drag.Degrees, FViewportGizmo::SnapRotationDegrees) : Drag.Degrees;
-        World.Rotation = (FQuat::FromAxisAngle(Axis, FMath::DegreesToRadians(Degrees)) * Drag.StartWorld.Rotation).GetNormalized();
+        World.Rotation = (FQuat::FromAxisAngle(Axis, FMath::DegreesToRadians(Degrees)) * StartWorld.Rotation).GetNormalized();
     }
     else if (Data.Tool == EViewportTool::Scale)
     {
@@ -199,12 +201,12 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     // The live preview writes the transforms at once; the undo step closes when the button comes up.
     // The others move by the same distance in the world, each under its own parent
     SetWorldPlace(Entity, World.Location, World.Rotation);
-    const FVector Distance = World.Location - Drag.StartWorld.Location;
-    for (int32 Index = 0; Index < Drag.Others.Num(); ++Index)
+    const FVector Distance = World.Location - Start;
+    for (int32 Index = 1; Index < Drag.Entities.Num(); ++Index)
     {
-        if (const MEntity Other = Drag.Others[Index]; Other.IsValid())
+        if (const FDraggedEntity& Other = Drag.Entities[Index]; Other.Entity.IsValid())
         {
-            SetWorldPlace(Other, Drag.OthersStart[Index].Location + Distance);
+            SetWorldPlace(Other.Entity, Other.StartWorld.Location + Distance);
         }
     }
     Editor.GetShownWorld().RefreshTransforms();
@@ -214,54 +216,37 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
 TResult<FCommandResult> FViewportEdits::SnapToFloor(FViewportData& Data, MEditor& Editor)
 {
     // The selected entities whose parents are not selected too, each resting on what is under it, not on each other
-    const TArray<MEntity> Selected = Editor.GetSelectedEntities();
-    TArray<MEntity> Roots;
-    for (const MEntity Entity : Selected)
-    {
-        bool bParentSelected = false;
-        for (MEntity Parent = Entity.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
-        {
-            bParentSelected = bParentSelected || Editor.IsSelected(Parent);
-        }
-        if (!bParentSelected && Entity.Has<FTransformComponent>())
-        {
-            Roots.Add(Entity);
-        }
-    }
+    const TArray<MEntity> Roots = GetSelectionRoots(Editor);
     if (Roots.IsEmpty())
     {
         return MakeError("Select an entity with a transform first.");
     }
+    BeginEdit(Editor, "Snap to Floor", Roots);
     TArray<MEntity> Resting;
-    TArray<float> Heights;
     for (const MEntity Root : Roots)
     {
         // The box of its meshes, or its place alone while it has none
+        const FVector Location = Root.Get<FTransformComponent>().World.Location;
         FVector Min;
         FVector Max;
         if (!FViewportScene::GetEntityBounds(Editor, Root, Min, Max))
         {
-            Min = Root.Get<FTransformComponent>().World.Location;
-            Max = Min;
+            Min = Location;
+            Max = Location;
         }
-        if (const TOptional<float> Floor = FindFloor(Data, Editor, Min, Max, Selected))
+        if (const TOptional<float> Floor = FindFloor(Data, Editor, Min, Max, Roots))
         {
+            SetWorldPlace(Root, {Location.X, Location.Y, Location.Z + Floor.GetValue() - Min.Z});
             Resting.Add(Root);
-            Heights.Add(Root.Get<FTransformComponent>().World.Location.Z + Floor.GetValue() - Min.Z);
         }
     }
+
+    // With nothing moved the undo step is empty, and so it is not kept
+    EndEdit(Editor, Resting);
     if (Resting.IsEmpty())
     {
         return FCommandResult{.Message = "Nothing below the selection to rest on."};
     }
-
-    BeginEdit(Editor, "Snap to Floor", Resting);
-    for (int32 Index = 0; Index < Resting.Num(); ++Index)
-    {
-        const FVector& Location = Resting[Index].Get<FTransformComponent>().World.Location;
-        SetWorldPlace(Resting[Index], {Location.X, Location.Y, Heights[Index]});
-    }
-    EndEdit(Editor, Resting);
     const FString What = Resting.Num() == 1 ? FString::Format("'{}'", Resting[0].GetName()) : FString::Format("{} entities", Resting.Num());
     return FCommandResult{.Message = FString::Format("Snapped {} to the floor.", What), .Entity = Resting[0]};
 }
@@ -310,6 +295,11 @@ TResult<FCommandResult> FViewportEdits::CreateCameraFromView(FViewportData& Data
     const MEntity Camera = Created.IsSet() ? Created->Entity : MEntity();
     if (!Camera.IsValid() || !Editor.RunCommand("component.add", MCommandArguments().Set("entity", FWorldCommands::GetReference(Camera)).Set("component", "Camera")).IsSet())
     {
+        // A bare entity made on the way is taken away again, which leaves the undo step empty
+        if (Camera.IsValid())
+        {
+            Editor.RunCommand("entity.delete", MCommandArguments().Set("entities", FWorldCommands::GetReference(Camera)));
+        }
         Editor.GetTransactions().End();
         return MakeError("The camera could not be made.");
     }
@@ -425,4 +415,32 @@ TOptional<float> FViewportEdits::FindFloor(FViewportData& Data, MEditor& Editor,
         Highest = 0.0f;
     }
     return Highest;
+}
+
+TArray<MEntity> FViewportEdits::GetSelectionRoots(const MEditor& Editor)
+{
+    TArray<MEntity> Roots;
+    for (const MEntity Entity : Editor.GetSelectedEntities())
+    {
+        bool bParentSelected = false;
+        for (MEntity Parent = Entity.GetParent(); Parent.IsValid() && !bParentSelected; Parent = Parent.GetParent())
+        {
+            bParentSelected = Editor.IsSelected(Parent);
+        }
+        if (!bParentSelected && Entity.Has<FTransformComponent>())
+        {
+            Roots.Add(Entity);
+        }
+    }
+    return Roots;
+}
+
+TArray<MEntity> FViewportEdits::GetDraggedEntities(const FGizmoDrag& Drag)
+{
+    TArray<MEntity> Entities;
+    for (const FDraggedEntity& Dragged : Drag.Entities)
+    {
+        Entities.Add(Dragged.Entity);
+    }
+    return Entities;
 }

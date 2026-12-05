@@ -111,28 +111,33 @@ struct FGizmoFrame final
     float Length = 100.0f;
 };
 
-// A drag of the gizmo: the part held, the entity under it, and how things were when it began
+// An entity a gizmo drag changes, with its world transform when the drag began
+struct FDraggedEntity final
+{
+    /** The entity */
+    MEntity Entity{};
+
+    /** Its world transform when the drag began */
+    FTransform StartWorld{};
+};
+
+// A drag of the gizmo: the part held, the entities under it, and how things were when it began
 struct FGizmoDrag final
 {
     /** The part being dragged; None while no drag runs */
     EGizmoPart Part = EGizmoPart::None;
 
-    /** The selected entity the gizmo sits on */
-    MEntity Entity{};
+    /** The entities the drag changes, the one the gizmo sits on first, then the others a move carries along */
+    TArray<FDraggedEntity> Entities{};
 
     /** Where the press was, in pixels of the picture */
     FVector2 Start{};
 
-    /** The entity's world and local transforms when the drag began */
-    FTransform StartWorld{};
+    /** The gizmo entity's local transform when the drag began */
     FTransform StartLocal{};
 
     /** Where the gizmo was and which way it pointed when the drag began */
     FGizmoFrame Frame{};
-
-    /** The other selected entities that a move carries along, with their world transforms when the drag began */
-    TArray<MEntity> Others{};
-    TArray<FTransform> OthersStart{};
 
     /** True once the drag's undo step is open */
     bool bTransaction = false;

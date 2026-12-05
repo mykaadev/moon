@@ -48,8 +48,10 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const F
         return;
     }
 
-    // The right button held looks around and flies; the keys come from the UI, which has the keyboard while the button is held
-    if (Input.bDraggingRight)
+    // The right button held looks around and flies; the keys come from the UI, which has the keyboard while the button is held.
+    // Neither a flight nor an orbit starts while the gizmo is held
+    const bool bGizmoHeld = Data.Drag.Part != EGizmoPart::None;
+    if (Input.bDraggingRight && (Data.bFlying || !bGizmoHeld))
     {
         if (!Data.bFlying)
         {
@@ -84,7 +86,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const F
     }
 
     // Alt and the left button orbit around the point under the mouse where the press began
-    const bool bOrbiting = Input.bDraggingLeft && (Data.bOrbiting || Input.bAlt);
+    const bool bOrbiting = Input.bDraggingLeft && (Data.bOrbiting || (Input.bAlt && !bGizmoHeld));
     if (bOrbiting && !Data.bOrbiting)
     {
         Data.OrbitPivot = FViewportScene::FindPlacePoint(Data, Editor, Mouse);

@@ -10,7 +10,7 @@
 // step, written to History as property.set lines
 //
 //     const bool bGizmo = FViewportEdits::UpdateDrag(Data, Editor, Input);
-//     FViewportEdits::UpdatePilot(Data, Editor, Input.bDraggingRight);
+//     FViewportEdits::UpdatePilot(Data, Editor, Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle);
 class FViewportEdits final
 {
 public: // Functions
@@ -40,6 +40,12 @@ private:
 
     /** Moves Entity to the world point Location and, when it is set, turns it to the world rotation Rotation, through its local transform under its parent */
     static void SetWorldPlace(MEntity Entity, const FVector& Location, const TOptional<FQuat>& Rotation = {});
+
+    /** The selected entities with a transform whose parents are not selected too */
+    [[nodiscard]] static TArray<MEntity> GetSelectionRoots(const class MEditor& Editor);
+
+    /** The entities Drag changes, the gizmo's first */
+    [[nodiscard]] static TArray<MEntity> GetDraggedEntities(const FGizmoDrag& Drag);
 
     /** The height of the floor under the box from Min to Max: the highest mesh that five lines straight down from just above the box meet, leaving out Ignored and their children, else the ground when it is under the box. Unset when there is nothing to rest on */
     [[nodiscard]] static TOptional<float> FindFloor(FViewportData& Data, class MEditor& Editor, const FVector& Min, const FVector& Max, TArrayView<const MEntity> Ignored);
