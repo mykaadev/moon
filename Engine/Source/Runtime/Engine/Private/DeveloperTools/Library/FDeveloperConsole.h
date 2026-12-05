@@ -15,10 +15,10 @@ class FDeveloperConsole final
 public: // Functions
     FDeveloperConsole() = delete;
 
-    /** Adds the stat commands and greets in the console */
+    /** Adds the stat and exposure commands and greets in the console */
     static void Start(FDeveloperConsoleData& Data, class MApplication& Application);
 
-    /** Removes the stat commands */
+    /** Removes the stat and exposure commands */
     static void Stop(FDeveloperConsoleData& Data, class MApplication& Application);
 
     /** Opens or closes the strip when the toggle key was pressed, and takes the suggestions for what is typed. Called once per frame */

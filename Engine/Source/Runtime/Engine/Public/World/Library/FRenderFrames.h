@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Rendering/FCameraView.h"
 #include "World/Data/FRenderFrame.h"
 
 // Builds a world's render frame: the plain data that rendering reads instead of the world
@@ -17,4 +18,17 @@ public: // Functions
 
     /** Gives View the exposure and the tonemapper of Camera */
     static void CopyExposure(const struct FCameraComponent& Camera, FSceneView& View);
+
+    /** The view Frame is seen through, perspective included, on a picture of PictureSize in any unit, such as a painter's points; unset when Frame has no camera */
+    [[nodiscard]] static TOptional<FCameraView> GetCameraView(const FRenderFrame& Frame, FVector2 PictureSize);
+
+    /** The view of World's view camera where its last step left it, on a picture of PictureSize; unset without a camera. For code that runs in fixed steps */
+    [[nodiscard]] static TOptional<FCameraView> GetCameraView(class MWorld& World, FVector2 PictureSize);
+
+    /** The flat view facing Frame's plane that its sprites are drawn through, on a picture of PictureSize */
+    [[nodiscard]] static FCameraView GetPlaneView(const FRenderFrame& Frame, FVector2 PictureSize);
+
+private:
+    /** Gives Frame the view camera of World, blended Alpha of the way from its last step; nothing without one */
+    static void AddCamera(class MWorld& World, float Alpha, FRenderFrame& Frame);
 };

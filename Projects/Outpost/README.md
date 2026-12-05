@@ -66,8 +66,8 @@ The level designer owns `Content/Scenes/` and lays out the base; the layout and 
 | `Setup/` | the Outpost Game settings, and `FOutpostSetup`, which turns a loaded scene into a place to drive |
 | `Rover/` | `MRoverController`: the six wheel motors, steering and brakes from the controls; `MRoverAutopilot`: drives a route for automated runs and tests |
 | `Delivery/` | the Cargo component, `MDeliveryBay` on the bay's sensor, and `MCargoDelivery`, the job's count, stock and clock |
-| `Camera/` | `MChaseCamera` and `MPhotoMode`, two behaviors on one camera |
-| `Hud/` | `SOutpostHud`: the widget file's HUD, and the compass and the bay marker it draws itself |
+| `Camera/` | `MChaseCamera`, which shares the camera with the engine's `MFreeCamera` for photo mode |
+| `Hud/` | `SOutpostHud`: the widget file's HUD, with the marker over the bay, and the compass it draws itself |
 | `Tests/` | the rover on flat ground, delivery and stock, and, on the shipped scene, its colliders, its cargo and bay, and the autopilot's route |
 
 ## Content

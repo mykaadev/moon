@@ -16,6 +16,9 @@ struct FWidgetNode final
     /** The widget it sits in, by its place in the tree; -1 for the screen */
     int32 Parent = -1;
 
+    /** The bound screen point it sits on, by name, such as a marker over a place in the world; empty to sit in its parent */
+    FString Follow{};
+
     /** Where it keeps to in its parent, and how far inward from there, in units of the screen */
     EWidgetAnchor Anchor = EWidgetAnchor::TopLeft;
     FVector2 Offset{};

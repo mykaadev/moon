@@ -151,7 +151,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         if (const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Debug != nullptr && Data.bPlayCameraShown)
         {
             const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
-            MWorldRenderer::DrawDebugTexts(Debug->GetShapes(), FScenePlane::Of(Editor.GetShownWorld()), Data.PlayCamera, Data.PictureSize, Painter, Font);
+            MWorldRenderer::DrawDebugTexts(Debug->GetShapes(), Data.PlayView, Painter, Font);
 
             // The light tools: the false-color legend, and the brightness under the mouse, which the next picture reads
             if (Debug->IsShown(FLightDebug::ExposureCategory))
@@ -167,7 +167,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
                 SLightOverlay::DrawProbe(Painter, Font, Mouse, Probe.GetValue());
             }
         }
-        Editor.GetGame()->OnDrawUI(Painter);
+        Editor.GetGame()->OnDrawUI(Painter, Data.PlayView);
     }
     if (Editor.IsPlaying())
     {
@@ -745,6 +745,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         WorldRenderer->DrawDebug(Frame, Renderer);
         Game->OnRender(Renderer);
         Data.PlayCamera = Renderer.GetCamera();
+        Data.PlayView = FRenderFrames::GetCameraView(Frame, PictureSize / Data.Density);
         Data.bPlayCameraShown = true;
         FVector2 Place;
         float Radius = 0.0f;

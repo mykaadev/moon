@@ -15,4 +15,4 @@ MaximumExposureValue = 16.0
 
 [Components.ChaseCamera]
 
-[Components.PhotoMode]
+[Components.FreeCamera]

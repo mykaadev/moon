@@ -40,6 +40,7 @@ Color = "OxygenFill"
 | `Visible` | shows it only while a bound flag is on, or `!Name` while it is off |
 | `Color` | replaces its style's color with a bound color |
 | `Image` | the texture an image shows |
+| `Follow` | sits on a bound screen point instead of in its parent, kept to its `Anchor` around the point; hidden, with its children, while the point is not bound |
 
 Sizes and offsets are in units of a screen 720 tall (change it with `Height` under `[Widget]`), so a screen looks the same in any window: it is scaled to fill the picture's height.
 
@@ -62,7 +63,7 @@ Load the screen once, then draw it from your game's `OnDrawUI`:
 ```cpp
 TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetAssets(), Application.GetUI(), View.HudScreen);
 
-void MMyGame::OnDrawUI(SUIPainter& Painter)
+void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
 {
     FWidgetBindings Bindings;
     Bindings.Texts.Add("Score", FString::Format("{}", Score));
@@ -73,6 +74,37 @@ void MMyGame::OnDrawUI(SUIPainter& Painter)
 ```
 
 `FWidgetKeys::Add(Bindings, Input)` adds a `Keys.<Action>` text for every input action, so a widget can say `"{Keys.Mine} to mine"` and follow the player's bindings ([Input](Input.md#key-hints)).
+
+## Following the world
+
+`OnDrawUI` also gets the view the picture was seen through, in the painter's points, perspective included. It is unset when the world has no camera. Project a world point with it, and bind where it lands as a fraction of the screen; a widget with `Follow` sits there:
+
+```toml
+[[Node]]
+Name = "BayMarker"
+Anchor = "Center"                  # centered on the point; Bottom would sit above it
+Size = [14, 14]
+Style = "BayMarker"
+Follow = "Bay"
+```
+
+```cpp
+void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
+{
+    FWidgetBindings Bindings;
+    if (View.IsSet())
+    {
+        const FCameraPoint Bay = View->Project(BayLocation, Painter.GetSize());
+        if (Bay.Depth > 0.0f)                                  // in front of the camera
+        {
+            Bindings.Points.Add("Bay", FVector2{Bay.Screen.X / Painter.GetSize().X, Bay.Screen.Y / Painter.GetSize().Y});
+        }
+    }
+    Hud->Draw(Painter, Bindings);
+}
+```
+
+A followed widget is not kept inside the screen's edges. Code that runs in fixed steps gets the same view, where the last step left the camera, from `FRenderFrames::GetCameraView(World, PictureSize)` ([Rendering](Rendering.md#cameras)).
 
 ## Buttons and menus
 
@@ -94,6 +126,7 @@ The painter that `OnDrawUI` gets also draws directly, for what a widget file can
 | Call | Draws or gives |
 | --- | --- |
 | `FillRect(Position, Size, Color)` | a filled box |
+| `Line(From, To, Color, Thickness)` | a line, `Thickness` points wide (1 by default) |
 | `Image(TextureId, Center, Size, Angle, Tint)` | a texture, turned by `Angle` radians |
 | `Text(Font, FontSize, Position, Text, Color)` | text in any font at any size; `MeasureText` gives its size |
 | `GetSize()`, `GetMousePosition()`, `IsHovered()`, `WasClicked()` | the picture's size and the mouse over it |

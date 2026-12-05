@@ -53,7 +53,7 @@ public: // Functions
 
     void OnRender(MRenderer& Renderer) override;
 
-    void OnDrawUI(SUIPainter& Painter) override;
+    void OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& CameraView) override;
 
     void OnShutdown(MApplication& Application) override;
     //~ End MApplicationClient
@@ -90,11 +90,11 @@ private:
     /** Draws the base ring and the ring around the rock being mined, on top of the world's sprites */
     void DrawRings(MRenderer& Renderer) const;
 
-    /** Draws the oxygen, the ore, the score, the time and the arrow to the base */
-    void DrawHud(SUIPainter& Painter) const;
+    /** Draws the oxygen, the ore, the score, the time and the arrow to the base, seen through CameraView */
+    void DrawHud(SUIPainter& Painter, const TOptional<FCameraView>& CameraView) const;
 
-    /** Draws an arrow at the screen edge that points to the base, while the base is off screen */
-    void DrawBaseArrow(SUIPainter& Painter) const;
+    /** Draws an arrow at the screen edge that points to the base, while CameraView shows the base off screen */
+    void DrawBaseArrow(SUIPainter& Painter, const TOptional<FCameraView>& CameraView) const;
 
     /** Draws the title screen: the name of the game, the controls and the menu */
     void DrawTitle(SUIPainter& Painter) const;
@@ -142,10 +142,6 @@ private: // Variables
 
     /** Distance from the arrow to its label, in units of the HUD */
     static constexpr float ArrowLabelGap = 46.0f;
-
-    /** The camera and the picture size, in pixels, of the last drawn frame */
-    FCameraView ShownCamera;
-    FVector2 ShownPicture{1.0f, 1.0f};
 
     /** The arrow texture and the sounds. Empty when they did not load */
     TOptional<FMoonMinerContent> Content;

@@ -19,6 +19,7 @@
 //     Style = "Oxygen"
 //     Value = "Oxygen"             # the number that fills it
 //     Visible = "!Paused"
+//     Follow = "Bay"               # sits on the bound screen point Bay, kept to its Anchor around it
 class FWidgetFile final
 {
 public: // Functions

@@ -62,12 +62,19 @@ void SOutpostHud::Draw(SUIPainter& Painter, const FOutpostHudState& State, const
     Bindings.Texts.Add("Message", Message);
     Bindings.Colors.Add("MessageColor", MessageColor);
     Bindings.Flags.Add("HasMessage", !Message.IsEmpty() && !State.bPhotoMode);
+
+    // The marker sits over the bay while there is cargo to bring
+    if (State.BayOnScreen.IsSet() && !State.bComplete)
+    {
+        const FVector2 Picture = Painter.GetSize();
+        Bindings.Points.Add("Bay", FVector2{State.BayOnScreen->X / Picture.X, State.BayOnScreen->Y / Picture.Y});
+        Bindings.Texts.Add("BayDistance", FString::Format("{:.0f}", State.BayDistanceMeters));
+    }
     Screen->Draw(Painter, Bindings);
 
     if (!State.bPhotoMode)
     {
         DrawCompass(Painter, State);
-        DrawBayMarker(Painter, State);
     }
 }
 
@@ -128,21 +135,6 @@ void SOutpostHud::DrawCompassMark(SUIPainter& Painter, float Heading, float Bear
     {
         DrawCenteredText(Painter, "Tiny", {X, Top + Mark + (bLowerLabel ? 22.0f : 9.0f) * Scale}, Label, Color);
     }
-}
-
-void SOutpostHud::DrawBayMarker(SUIPainter& Painter, const FOutpostHudState& State) const
-{
-    if (!State.BayOnScreen.IsSet() || State.bComplete)
-    {
-        return;
-    }
-    const float Scale = GetScale(Painter);
-    const FVector2 Center = State.BayOnScreen.GetValue();
-    const float Size = BayMarkerSize * Scale;
-    const FColor Color = GetColor("Cargo");
-    Painter.FillRect({FMath::Floor(Center.X - Size * 0.5f), FMath::Floor(Center.Y - Size * 0.5f)}, {Size, Size}, Color.WithAlpha(90));
-    Painter.FillRect({FMath::Floor(Center.X - Size * 0.25f), FMath::Floor(Center.Y - Size * 0.25f)}, {Size * 0.5f, Size * 0.5f}, Color);
-    DrawCenteredText(Painter, "Small", {Center.X, Center.Y - Size - 4.0f * Scale}, FString::Format("BAY {:.0f} m", State.BayDistanceMeters), Color);
 }
 
 void SOutpostHud::DrawCenteredText(SUIPainter& Painter, FStringView Style, FVector2 Center, FStringView Text, FColor Color) const

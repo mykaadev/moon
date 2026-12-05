@@ -57,6 +57,9 @@ struct FViewportData final
     MEditorViewCamera View{};
     FCameraView PlayCamera{};
 
+    /** How the played game's last picture was seen, in the pane's points, perspective included; unset without a camera. PlayCamera is the flat view, in pixels */
+    TOptional<FCameraView> PlayView{};
+
     /** The picture's size in pixels, and the pixels per UI pixel, from the last time the panel was drawn */
     FVector2 PictureSize{};
     float Density = 1.0f;

@@ -67,3 +67,29 @@ TEST_CASE("Widgets keep to their anchors as the screen changes size, and read th
     Bindings.Flags.Add("Playing", true);
     CHECK(FWidgetLayout::Arrange(Tree, {640.0f, 360.0f}, Bindings, Measure)[1].bShown);
 }
+
+// Expected values worked out by hand: the point (0.5, 0.5) of a 200 by 100 screen is (100, 50)
+TEST_CASE("A widget that follows a point keeps to its anchor around it, and hides with its children while the point is unbound")
+{
+    const TResult<FWidgetTree> Read = FWidgetFile::ParseTree("[[Node]]\nName = \"Marker\"\nFollow = \"Bay\"\n", "Marker.widget");
+    REQUIRE(Read.IsOk());
+    CHECK(Read->Nodes[0].Follow == "Bay");
+
+    FWidgetTree Tree;
+    Tree.Nodes.Add({.Name = "Marker", .Follow = "Bay", .Anchor = EWidgetAnchor::Bottom, .Offset = {0.0f, 4.0f}, .Size = {20.0f, 10.0f}});
+    Tree.Nodes.Add({.Name = "Dot", .Parent = 0, .Anchor = EWidgetAnchor::TopLeft, .Offset = {2.0f, 3.0f}, .Size = {4.0f, 4.0f}});
+    FWidgetBindings Bindings;
+    Bindings.Points.Add("Bay", FVector2{0.5f, 0.5f});
+
+    // Bottom sits above the point, 4 inward from it, and centered across it; the child sits in it as usual
+    const TArray<FWidgetRect> Rects = FWidgetLayout::Arrange(Tree, {200.0f, 100.0f}, Bindings, {});
+    CHECK(Rects[0].Position.Equals({90.0f, 36.0f}));
+    CHECK(Rects[0].Size.Equals({20.0f, 10.0f}));
+    CHECK(Rects[0].bShown);
+    CHECK(Rects[1].Position.Equals({92.0f, 39.0f}));
+    CHECK(Rects[1].bShown);
+
+    const TArray<FWidgetRect> Unbound = FWidgetLayout::Arrange(Tree, {200.0f, 100.0f}, FWidgetBindings{}, {});
+    CHECK_FALSE(Unbound[0].bShown);
+    CHECK_FALSE(Unbound[1].bShown);
+}

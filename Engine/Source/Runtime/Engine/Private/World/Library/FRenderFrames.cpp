@@ -14,25 +14,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     FRenderFrame Frame;
     const FScenePlane Plane = FScenePlane::Of(World);
     Frame.Plane = Plane;
-
-    // The active camera with the highest priority
-    if (const MEntity ViewCamera = World.FindViewCamera(); ViewCamera.IsValid())
-    {
-        const FCameraComponent& Camera = ViewCamera.Get<FCameraComponent>();
-        const FTransformComponent& Transform = ViewCamera.Get<FTransformComponent>();
-        {
-            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            Frame.Camera = {.bValid = true, .Center = Plane.ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
-            FSceneView& View = Frame.Scene;
-            View.Eye = Blended.Location;
-            View.Rotation = Blended.Rotation;
-            View.Projection = Camera.Projection;
-            View.FieldOfView = Camera.FieldOfView;
-            View.ViewSize = FMath::Max(Camera.ViewSize, 1.0f);
-            View.NearClip = Camera.NearClip;
-            CopyExposure(Camera, View);
-        }
-    }
+    AddCamera(World, Alpha, Frame);
     (void)AddLights(World, Frame.Scene);
 
     // The false-color view, while its debug category is on
@@ -114,6 +96,59 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
         }
     }
     return Frame;
+}
+
+void FRenderFrames::AddCamera(MWorld& World, float Alpha, FRenderFrame& Frame)
+{
+    // The active camera with the highest priority
+    const MEntity ViewCamera = World.FindViewCamera();
+    if (!ViewCamera.IsValid())
+    {
+        return;
+    }
+    const FCameraComponent& Camera = ViewCamera.Get<FCameraComponent>();
+    const FTransformComponent& Transform = ViewCamera.Get<FTransformComponent>();
+    const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+    Frame.Camera = {.bValid = true, .Center = Frame.Plane.ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
+    FSceneView& View = Frame.Scene;
+    View.Eye = Blended.Location;
+    View.Rotation = Blended.Rotation;
+    View.Projection = Camera.Projection;
+    View.FieldOfView = Camera.FieldOfView;
+    View.ViewSize = FMath::Max(Camera.ViewSize, 1.0f);
+    View.NearClip = Camera.NearClip;
+    CopyExposure(Camera, View);
+}
+
+TOptional<FCameraView> FRenderFrames::GetCameraView(const FRenderFrame& Frame, FVector2 PictureSize)
+{
+    if (!Frame.Camera.bValid)
+    {
+        return {};
+    }
+    if (Frame.Scene.Projection != ECameraProjection::Perspective)
+    {
+        return GetPlaneView(Frame, PictureSize);
+    }
+
+    // The renderer's lens: the picture's height spans the vertical field of view
+    const FSceneView& Scene = Frame.Scene;
+    const float HalfAngle = FMath::DegreesToRadians(Scene.FieldOfView) * 0.5f;
+    const float FocalPerHeight = 0.5f * FMath::Cos(HalfAngle) / FMath::Sin(HalfAngle);
+    return FCameraView::Perspective(Scene.Eye, Scene.Rotation.RotateVector(FVector::Forward()), Scene.Rotation.RotateVector(FVector::Right()), Scene.Rotation.RotateVector(FVector::Up()), FocalPerHeight);
+}
+
+TOptional<FCameraView> FRenderFrames::GetCameraView(MWorld& World, FVector2 PictureSize)
+{
+    FRenderFrame Frame;
+    Frame.Plane = FScenePlane::Of(World);
+    AddCamera(World, 1.0f, Frame);
+    return GetCameraView(Frame, PictureSize);
+}
+
+FCameraView FRenderFrames::GetPlaneView(const FRenderFrame& Frame, FVector2 PictureSize)
+{
+    return FCameraView::FacingPlane(Frame.Plane, Frame.Camera.Center, FMath::Min(PictureSize.X, PictureSize.Y) / Frame.Camera.ViewSize);
 }
 
 bool FRenderFrames::AddLights(MWorld& World, FSceneView& View)

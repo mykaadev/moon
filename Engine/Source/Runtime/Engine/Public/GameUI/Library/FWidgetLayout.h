@@ -5,8 +5,9 @@
 #include "GameUI/GameUITypes.h"
 
 // Lays a widget tree out on a screen: each widget keeps to its anchor in its parent, its offset
-// measured inward, and a text without a width takes its text's. It also reads the bindings
-// that a widget names
+// measured inward, and a text without a width takes its text's. A widget that follows a point
+// keeps to its anchor around that point instead, and hides while the point is not bound. It
+// also reads the bindings that a widget names
 class FWidgetLayout final
 {
 public: // Functions

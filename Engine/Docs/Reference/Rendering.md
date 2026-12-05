@@ -66,6 +66,15 @@ const FVector2 Place = Renderer.GetCamera().ScreenToPlane(PixelPoint, Renderer.G
 
 To draw more than sprites, such as a starfield behind the world or rings around things, override your game's `OnRenderBackground` or `OnRender`; both get the renderer with the world's camera set.
 
+The renderer's camera is the flat 2D view. A HUD needs the view the picture was really seen through, perspective included: `OnDrawUI` gets it, in the painter's points, blended between steps like the picture ([Game UI](GameUI.md#following-the-world)). It is unset when the world has no camera. Code that runs in fixed steps asks for the view where the last step left the camera:
+
+```cpp
+if (const TOptional<FCameraView> View = FRenderFrames::GetCameraView(World, PictureSize))
+{
+    const FCameraPoint Bay = View->Project(BayLocation, PictureSize);   // Depth > 0 in front
+}
+```
+
 ## Debug drawing
 
 Debug shapes draw over the sprites in Debug and Development builds. Code adds them to a category, and they show only while that category is on:

@@ -15,6 +15,17 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
             const FVector2 Measured = MeasureText ? MeasureText(Node, ResolveText(Node.Text, Bindings)) : FVector2{};
             Size = {Size.X > 0.0f ? Size.X : Measured.X, Size.Y > 0.0f ? Size.Y : Measured.Y};
         }
+
+        // A widget that follows a point keeps to its anchor around it, as in a box of no size there
+        if (!Node.Follow.IsEmpty())
+        {
+            const FVector2* const Point = Bindings.Points.Find(Node.Follow);
+            const FVector2 At = Point != nullptr ? FVector2{Point->X * Screen.X, Point->Y * Screen.Y} : FVector2{};
+            FWidgetRect Rect = Place({.Position = At, .Size = FVector2{}}, Node.Anchor, Node.Offset, Size);
+            Rect.bShown = Point != nullptr && Parent.bShown && IsShown(Node, Bindings);
+            Rects.Add(Rect);
+            continue;
+        }
         FWidgetRect Rect = Place(Parent, Node.Anchor, Node.Offset, Size);
         Rect.bShown = Parent.bShown && IsShown(Node, Bindings);
         Rects.Add(Rect);
