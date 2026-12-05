@@ -7,19 +7,19 @@
 #include "Flipbooks/Library/FFlipbooks.h"
 #include "World/MWorld.h"
 
-void MFlipbooks::RegisterModule(MComponentRegistry& Types, MAssetManager* InAssets)
+void MFlipbooks::RegisterComponents(MComponentRegistry& Types)
 {
     Types.Register<FFlipbookComponent>();
-    if (InAssets == nullptr)
-    {
-        return;
-    }
+}
+
+void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types, MAssetManager& InAssets)
+{
     Types.RegisterSubsystem<MFlipbooks>({
         .Group = ETickGroup::Late,
         .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()},
-        .Create = [InAssets]()
+        .Create = [Assets = &InAssets]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MFlipbooks>(*InAssets));
+            return TUniquePtr<MSubsystem>(MakeUnique<MFlipbooks>(*Assets));
         },
     });
 }

@@ -9,8 +9,11 @@
 class MFlipbooks final : public MSubsystem
 {
 public: // Functions
-    /** Registers the Flipbook component in Types, and with InAssets the subsystem that worlds with a Flipbook use */
-    static void RegisterModule(class MComponentRegistry& Types, class MAssetManager* InAssets);
+    /** Registers the Flipbook component with Types */
+    static void RegisterComponents(class MComponentRegistry& Types);
+
+    /** Registers the subsystem with Types, which worlds make with their first Flipbook, playing the flipbooks of Assets */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MAssetManager& InAssets);
 
     /** Flipbooks of InAssets */
     explicit MFlipbooks(class MAssetManager& InAssets);

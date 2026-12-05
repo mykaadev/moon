@@ -46,7 +46,7 @@ public: // Functions
         }
     }
 
-    /** Adds the scene subsystem SubsystemType, which worlds made with this registry make as Type says: at once, or when a component it is used with is first added. Registering it again changes nothing */
+    /** Adds the scene subsystem SubsystemType, which worlds made with this registry make as Type says: at once, or when a component it is used with is first added. Register it before the first world is made: a world made earlier never makes it. Registering it again changes nothing */
     template <typename SubsystemType>
     void RegisterSubsystem(FSubsystemType Type)
     {

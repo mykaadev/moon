@@ -3,10 +3,22 @@
 #include "Assets/MAssetManager.h"
 #include "Audio/MAudio.h"
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogSounds{"Sounds"};
+
+void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types, MAudio& InAudio, MAssetManager& InAssets)
+{
+    Types.RegisterSubsystem<MSoundPlayer>({
+        .Group = ETickGroup::Late,
+        .Create = [Audio = &InAudio, Assets = &InAssets]()
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MSoundPlayer>(*Audio, *Assets));
+        },
+    });
+}
 
 MSoundPlayer::MSoundPlayer(MAudio& InAudio, MAssetManager& InAssets)
     : Audio(InAudio)

@@ -10,6 +10,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Run/MMiningRun.h"
 #include "Scenes/Library/FScene.h"
+#include "Tweens/MTweens.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -25,7 +26,9 @@ public: // Functions
     /** A world with the Moon scene and a run on it, made from the project's prefabs */
     FTestRun()
     {
-        MApplication::RegisterEngineModules(Types);
+        MApplication::RegisterEngineComponents(Types);
+        MPhysics2D::RegisterSubsystem(Types, nullptr, nullptr);
+        MTweens::RegisterSubsystem(Types);
         FMoonMinerTypes::Register(Types);
         const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);

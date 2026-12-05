@@ -27,28 +27,27 @@ static constexpr float MinCapsuleLength = 1.0f;
 /** The most lines a height field's outline draws across it each way */
 static constexpr int32 MaxOutlineLines = 32;
 
-void MPhysics3D::RegisterModule(MComponentRegistry& Types, MJobSystem* InJobs, IPhysics3DAssets* InAssets, MDebugDraw* InDebug)
+void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
 {
     Types.Register<FBody3DComponent>();
     Types.Register<FCollider3DComponent>();
     Types.Register<FWheel3DComponent>();
     Types.RegisterSceneSettings<FPhysics3DSettings>();
+}
+
+void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs, IPhysics3DAssets& InAssets, MDebugDraw* InDebug)
+{
     if (InDebug != nullptr)
     {
         FPhysics3DDebug::AddCategories(*InDebug);
-    }
-    if (InAssets == nullptr)
-    {
-        FLog::Verbose(LogPhysics3D, "The 3D physics is not registered as a subsystem: it needs the assets that colliders are made from.");
-        return;
     }
     Types.RegisterSubsystem<MPhysics3D>({
         .Group = ETickGroup::Physics,
         .UsedWith = {&FReflection::GetStruct<FBody3DComponent>(), &FReflection::GetStruct<FCollider3DComponent>()},
         .bInEditor = true,
-        .Create = [InJobs, InAssets]()
+        .Create = [InJobs, Assets = &InAssets]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MPhysics3D>(InJobs, InAssets));
+            return TUniquePtr<MSubsystem>(MakeUnique<MPhysics3D>(InJobs, Assets));
         },
     });
 }
@@ -161,19 +160,15 @@ void MPhysics3D::TakeFromEntities(MWorld& World)
     {
         Body.bWanted = false;
     }
-    const bool bSkipGenerated = World.GetKind() == EWorldKind::Edit;
     World.Each<FBody3DComponent, FTransformComponent>(
-        [this, bSkipGenerated](MEntity Entity, const FBody3DComponent&, const FTransformComponent&)
+        [this](MEntity Entity, const FBody3DComponent&, const FTransformComponent&)
         {
-            if (!bSkipGenerated || !Entity.Has<FGeneratedComponent>())
-            {
-                TakeEntity(Entity);
-            }
+            TakeEntity(Entity);
         });
     World.Each<FCollider3DComponent, FTransformComponent>(
-        [this, bSkipGenerated](MEntity Entity, const FCollider3DComponent&, const FTransformComponent&)
+        [this](MEntity Entity, const FCollider3DComponent&, const FTransformComponent&)
         {
-            if (!Entity.Has<FBody3DComponent>() && (!bSkipGenerated || !Entity.Has<FGeneratedComponent>()))
+            if (!Entity.Has<FBody3DComponent>())
             {
                 TakeEntity(Entity);
             }
@@ -198,7 +193,7 @@ void MPhysics3D::TakeFromEntities(MWorld& World)
 
 void MPhysics3D::TakeEntity(MEntity Entity)
 {
-    if (!Entity.IsActive())
+    if (!Entity.IsActive() || (Entity.GetWorld()->GetKind() == EWorldKind::Edit && Entity.Has<FGeneratedComponent>()))
     {
         return;
     }

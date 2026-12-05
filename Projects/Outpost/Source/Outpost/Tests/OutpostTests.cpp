@@ -85,7 +85,7 @@ public: // Functions
     /** The world and the game's settings, with nothing in the world yet */
     FOutpostTest()
     {
-        MPhysics3D::RegisterModule(Types, nullptr, nullptr, nullptr);
+        MPhysics3D::RegisterComponents(Types);
         FOutpostTypes::Register(Types);
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory());
         REQUIRE(Created.IsOk());
@@ -450,7 +450,8 @@ TEST_CASE("A rock scatter places the same rocks in an editor's world as in a gam
     TUniquePtr<MAssetRegistry> Assets = MAssetRegistry::Create(FOutpostTest::ContentDirectory()).StealValue();
     MOutpostTestAssets PhysicsAssets(*Assets);
     MComponentRegistry Types;
-    MPhysics3D::RegisterModule(Types, nullptr, &PhysicsAssets, nullptr);
+    MPhysics3D::RegisterComponents(Types);
+    MPhysics3D::RegisterSubsystem(Types, nullptr, PhysicsAssets, nullptr);
     FOutpostTypes::Register(Types);
 
     TUniquePtr<MWorld> Game = MWorld::Create(&Types);

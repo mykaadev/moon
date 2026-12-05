@@ -141,10 +141,14 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
         Game->OnUpdate(InApplication, DeltaTime);
     }
 
-    // Between edits, the scene's subsystems that work in the editor keep what they make up to date
-    if (!IsPlaying() && Documents.IsValidIndex(ActiveDocument))
+    // Between edits, the subsystems that work in the editor keep what they make up to date in
+    // every open scene, so a command or an undo on a scene in the background shows there too
+    if (!IsPlaying())
     {
-        Documents[ActiveDocument]->GetWorld().EditUpdate(DeltaTime);
+        for (const TUniquePtr<MEditorDocument>& Document : Documents)
+        {
+            Document->GetWorld().EditUpdate(DeltaTime);
+        }
     }
 }
 

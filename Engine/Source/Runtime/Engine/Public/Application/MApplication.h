@@ -20,8 +20,8 @@ public: // Functions
     /** Starts the platform layer and opens the window. Fails with a readable error, for example when there is no display */
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
 
-    /** Registers the components, scene subsystems and debug drawing of the engine's modules, beyond the world's own, with Types. Without Application, as a command-line tool does, only the components and the subsystems that need none of its services */
-    static void RegisterEngineModules(class MComponentRegistry& Types, MApplication* Application = nullptr);
+    /** Registers the components and scene settings of the engine's modules, beyond the world's own, with Types; a tool that makes worlds without an application starts here */
+    static void RegisterEngineComponents(class MComponentRegistry& Types);
 
     /** Releases the world and its renderer, ImGui, the assets, the renderer, the window and the platform layer, in that order */
     ~MApplication();
@@ -123,9 +123,6 @@ public: // Functions
         return Values;
     }
 
-    /** Reads the project's game settings into OutValues, an instance of Struct, as the template does */
-    [[nodiscard]] TResult<void> ReadGameSettings(const struct FStructInfo& Struct, void* OutValues) const;
-
     /** Names the data file of the game's settings, for an editor whose project names another one */
     void SetGameSettings(FAssetId Id) { GameSettings = Id; }
 
@@ -175,6 +172,12 @@ public: // Functions
 private:
     /** Constructor */
     explicit MApplication(const FApplicationDesc& InDesc);
+
+    /** Registers the scene subsystems and debug drawing of the engine's modules, with the services the application owns */
+    void RegisterEngineSubsystems();
+
+    /** Reads the project's game settings into OutValues, an instance of Struct, as the template does */
+    [[nodiscard]] TResult<void> ReadGameSettings(const struct FStructInfo& Struct, void* OutValues) const;
 
     /** Registers the engine's settings and console commands, and reads the settings files and the command line */
     TResult<void> InitializeSettings();

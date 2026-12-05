@@ -25,6 +25,7 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
     Desc->DeveloperTools = EDeveloperTools::Docked;
     Desc->DefaultLayout = "Level design";
     Desc->bDrawWorld = false;
+    Desc->RegisterComponents = RegisterComponentsFunction;
 
     // The editor opens the startup scene in its edit world; Play copies it into the play world
     const FAssetId StartupScene = Desc->StartupScene;
@@ -37,8 +38,6 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
         return 1;
     }
 
-    // The game's components are known before any scene opens
-    RegisterComponentsFunction(Application.GetValue()->GetComponentTypes());
 
     // Declared after the application, so that it is destroyed first
     MEditor Editor(ProjectName, CreateGameFunction, StartupScene);

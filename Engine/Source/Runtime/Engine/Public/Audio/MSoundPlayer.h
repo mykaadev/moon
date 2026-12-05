@@ -16,6 +16,9 @@
 class MSoundPlayer final : public MSubsystem
 {
 public: // Functions
+    /** Registers the subsystem with Types, which every world then makes, playing through Audio the sounds of Assets */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MAudio& InAudio, class MAssetManager& InAssets);
+
     /** Plays through Audio the sounds of Assets */
     MSoundPlayer(class MAudio& InAudio, class MAssetManager& InAssets);
 

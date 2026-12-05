@@ -10,7 +10,7 @@
 
 // The tweens of a world: values that change from A to B over time along an easing, for the
 // small motions that make a game feel alive, such as a counter that pulses or a ship that
-// flashes. Every world has one. A tween is described, then bound to what it changes, which
+// flashes. Every world the application makes has one. A tween is described, then bound to what it changes, which
 // starts it; it runs in game time, so it pauses with the world and follows its time scale.
 // A tween tied to an entity ends when the entity goes
 //
@@ -136,6 +136,9 @@ public: // Types
     };
 
 public: // Functions
+    /** Registers the subsystem with Types, which every world then makes */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
+
     /** Describes a tween from From to To over Duration seconds; Bind on the result starts it */
     template <typename ValueType>
     [[nodiscard]] TBuilder<ValueType> Create(ValueType From, ValueType To, float Duration)

@@ -263,8 +263,10 @@ private:
     /** Marks the components of Handle and of every entity under it */
     void MarkSubtree(uint32 Handle);
 
+#if ENGINE_BUILD_DEBUG
     /** A number for the thread that runs this call */
     [[nodiscard]] static uint64 GetThreadKey();
+#endif
 
 private: // Types
     /** The entities whose watched components changed since the list was last taken */
@@ -287,8 +289,10 @@ private: // Variables
     /** The component types whose changes the world hears, by their storage ids */
     TArray<uint32> WatchedTypes;
 
+#if ENGINE_BUILD_DEBUG
     /** The thread that made the world, the only one that may change its components */
-    uint64 OwnerThread = 0;
+    uint64 OwnerThread = GetThreadKey();
+#endif
 
     /** The entity with each lasting id, by its number */
     TMap<FEntityId, uint32> EntitiesById;

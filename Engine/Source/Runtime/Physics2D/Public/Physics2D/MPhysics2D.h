@@ -13,7 +13,8 @@
 // moving body ended up, and how fast it goes, back into the entity. Bodies lie on the scene's
 // 2D plane, top-down or side
 //
-//     MPhysics2D::RegisterModule(Types, &Jobs, &Debug);       // the application does this
+//     MPhysics2D::RegisterComponents(Types);                  // the application does these
+//     MPhysics2D::RegisterSubsystem(Types, &Jobs, &Debug);
 //
 //     // In a PostPhysics behavior
 //     const MPhysics2D* Physics = World.GetSubsystem<MPhysics2D>();    // null until the first body or collider
@@ -21,8 +22,11 @@
 class MPhysics2D final : public MSubsystem
 {
 public: // Functions
-    /** Registers the physics' components, scene settings and subsystem with Types, which worlds use with a Body 2D or a Collider 2D; with Debug, also its debug drawing. Jobs, when set, splits the work of each world's physics over threads */
-    static void RegisterModule(class MComponentRegistry& Types, class MJobSystem* InJobs, class MDebugDraw* InDebug);
+    /** Registers the physics' components and scene settings with Types */
+    static void RegisterComponents(class MComponentRegistry& Types);
+
+    /** Registers the subsystem with Types, which worlds make with their first Body 2D or Collider 2D; with Debug, also its debug drawing. Jobs, when set, splits the work of each world's physics over threads */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class MDebugDraw* InDebug);
 
     /** A physics world with no bodies yet. With Jobs, Box2D splits its work over the job system's threads; the results do not depend on how many there are */
     explicit MPhysics2D(class MJobSystem* InJobs = nullptr);

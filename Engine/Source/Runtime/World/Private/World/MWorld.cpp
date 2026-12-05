@@ -224,7 +224,7 @@ void MEntity::RemoveBehavior(MBehavior& Behavior) const
 }
 
 MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
-    : OwnerThread(GetThreadKey()), Types(InTypes), Kind(InKind)
+    : Types(InTypes), Kind(InKind)
 {
     // The indexes follow the ids and parents that go away, however they go
     Connections.Add(Registry.on_destroy<FEntityIdComponent>().connect<&MWorld::OnIdRemoved>(*this));
@@ -411,10 +411,12 @@ bool MWorld::IsListed(int32 List, uint32 Handle) const
     return Index < Listed.Num() && Listed[Index] == Handle;
 }
 
+#if ENGINE_BUILD_DEBUG
 uint64 MWorld::GetThreadKey()
 {
     return static_cast<uint64>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
 }
+#endif
 
 MEntity MWorld::CreateEntity(FStringView Name)
 {

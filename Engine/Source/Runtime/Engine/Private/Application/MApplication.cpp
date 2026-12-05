@@ -162,37 +162,25 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
     return {};
 }
 
-void MApplication::RegisterEngineModules(MComponentRegistry& Types, MApplication* Application)
+void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
 {
-    MJobSystem* const Jobs = Application != nullptr ? Application->Jobs.Get() : nullptr;
+    MPhysics2D::RegisterComponents(Types);
+    MPhysics3D::RegisterComponents(Types);
+    MFlipbooks::RegisterComponents(Types);
+}
+
+void MApplication::RegisterEngineSubsystems()
+{
     MDebugDraw* Debug = nullptr;
 #if !ENGINE_BUILD_SHIPPING
-    Debug = Application != nullptr ? Application->Session.GetSubsystem<MDebugDraw>() : nullptr;
+    Debug = Session.GetSubsystem<MDebugDraw>();
+    FLightDebug::AddCategories(*Debug);
 #endif
-    MPhysics2D::RegisterModule(Types, Jobs, Debug);
-    MPhysics3D::RegisterModule(Types, Jobs, Application != nullptr ? Application->PhysicsAssets.Get() : nullptr, Debug);
-    Types.RegisterSubsystem<MTweens>({
-        .Group = ETickGroup::Late,
-        .Create = []()
-        {
-            return TUniquePtr<MSubsystem>(MakeUnique<MTweens>());
-        },
-    });
-    MFlipbooks::RegisterModule(Types, Application != nullptr ? Application->Assets.Get() : nullptr);
-    if (Debug != nullptr)
-    {
-        FLightDebug::AddCategories(*Debug);
-    }
-    if (Application != nullptr)
-    {
-        Types.RegisterSubsystem<MSoundPlayer>({
-            .Group = ETickGroup::Late,
-            .Create = [Application]()
-            {
-                return TUniquePtr<MSubsystem>(MakeUnique<MSoundPlayer>(*Application->Audio, *Application->Assets));
-            },
-        });
-    }
+    MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
+    MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), *PhysicsAssets, Debug);
+    MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
+    MTweens::RegisterSubsystem(ComponentTypes);
+    MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);
 }
 
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
@@ -250,10 +238,17 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 #if !ENGINE_BUILD_SHIPPING
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
 #endif
-    RegisterEngineModules(Application->ComponentTypes, Application.Get());
+    RegisterEngineComponents(Application->ComponentTypes);
+    Application->RegisterEngineSubsystems();
 #if !ENGINE_BUILD_SHIPPING
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
+
+    // The game's types are known before the first world and before any scene loads
+    if (Desc.RegisterComponents != nullptr)
+    {
+        Desc.RegisterComponents(Application->ComponentTypes);
+    }
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->ResetWorld();
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
@@ -558,9 +553,6 @@ int32 MApplication::Run(MApplicationClient& Client)
         Benchmark = MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Desc.BenchmarkSeconds.GetValue() * Rate)), static_cast<int32>(2.0f * Rate));
         FLog::Info(LogApplication, "Benchmark: measuring {} seconds of game time.", Desc.BenchmarkSeconds.GetValue());
     }
-
-    // The game registered its types after the application was made; its world makes their subsystems
-    ResetWorld();
 
     // The startup scene's entities are there when the game starts
     if (Desc.StartupScene.IsValid())

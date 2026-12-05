@@ -13,7 +13,8 @@
 // world positions in double precision, so bodies stay exact far from the origin; ShiftOrigin
 // moves the engine's origin under them
 //
-//     MPhysics3D::RegisterModule(Types, &Jobs, &Assets, &Debug); // the application does this
+//     MPhysics3D::RegisterComponents(Types);                  // the application does these
+//     MPhysics3D::RegisterSubsystem(Types, &Jobs, Assets, &Debug);
 //
 //     // In a behavior
 //     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();    // null until the first body or collider
@@ -24,8 +25,11 @@
 class MPhysics3D final : public MSubsystem
 {
 public: // Functions
-    /** Registers the physics' components, scene settings and subsystem with Types, which worlds and the editor's worlds use with a Body 3D or a Collider 3D; with Debug, also its debug drawing. Without Assets the subsystem is left out. Jobs, when set, splits each world's physics over threads */
-    static void RegisterModule(class MComponentRegistry& Types, class MJobSystem* InJobs, class IPhysics3DAssets* InAssets, class MDebugDraw* InDebug);
+    /** Registers the physics' components and scene settings with Types */
+    static void RegisterComponents(class MComponentRegistry& Types);
+
+    /** Registers the subsystem with Types, which worlds and the editor's worlds make with their first Body 3D or Collider 3D, from the colliders of Assets; with Debug, also its debug drawing. Jobs, when set, splits each world's physics over threads */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class IPhysics3DAssets& InAssets, class MDebugDraw* InDebug);
 
     /**
      * A physics world with no bodies yet. With Jobs, Box3D splits its work over the job
@@ -150,7 +154,7 @@ private:
     /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed */
     void TakeFromEntities(MWorld& World);
 
-    /** Takes the body of Entity this step: makes or remakes it when needed, and passes on what gameplay changed */
+    /** Takes the body of Entity this step: makes or remakes it when needed, and passes on what gameplay changed. Skips an inactive entity, and a generated one in an editor's world */
     void TakeEntity(MEntity Entity);
 
     /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */
