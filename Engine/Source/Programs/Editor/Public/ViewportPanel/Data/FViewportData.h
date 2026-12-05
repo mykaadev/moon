@@ -46,11 +46,8 @@ struct FViewportData final
     /** The view's pose when the piloted camera was last written, to notice a move */
     FEditorViewPose PilotPose{};
 
-    /** True until the view's zoom fits the piloted flat camera's size, which needs the picture's size */
-    bool bPilotFit = false;
-
-    /** True while a focus on the selection waits for the picture to have a size */
-    bool bFocusPending = false;
+    /** A look that waits for the picture to have a size, or for the meshes it fits to load: the first look's fit, a focus on the selection, or the zoom of a piloted flat camera. The latest one wins */
+    TFunction<void()> WaitingLook{};
 
     /** The prefab tab that waits for "close without saving" to be confirmed; -1 for none */
     int32 PendingClose = -1;
@@ -86,7 +83,7 @@ struct FViewportData final
     FVector ContextPoint{};
     FString GroupFolder{};
 
-    /** The scene document's open count when the view last followed a scene's plane */
+    /** The editor's document serial when the open document last got its first look, or had its views restored */
     uint64 SeenOpenCount = UINT64_MAX;
 
     /** The gizmo's drag, while one runs */

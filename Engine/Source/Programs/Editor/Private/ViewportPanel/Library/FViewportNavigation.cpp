@@ -148,8 +148,6 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
 
     // A scene with meshes shows them in perspective: through its game camera, as the game starts, or else from above and aside
     MWorld& Shown = Editor.GetShownWorld();
-    FVector MeshMin;
-    FVector MeshMax;
     if (FViewportScene::HasMeshes(Shown))
     {
         Shown.RefreshTransforms();
@@ -163,33 +161,66 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
         {
             const FTransform& Placed = GameCamera.Get<FTransformComponent>().World;
             Data.View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
+            return;
         }
-        else if (FViewportScene::GetMeshBounds(Editor, Shown, MeshMin, MeshMax))
+        LookWhenSized(Data, [&Data, &Editor]()
         {
-            Data.View.Frame(MeshMin, MeshMax, Data.PictureSize, false);
-        }
+            MWorld& World = Editor.GetShownWorld();
+            World.RefreshTransforms();
+            FVector Min;
+            FVector Max;
+            if (FViewportScene::GetMeshBounds(Editor, World, Min, Max))
+            {
+                Data.View.Frame(Min, Max, Data.PictureSize, false);
+            }
+        });
     }
 
     // A prefab of sprites is seen on its own: the view fits everything in it
     else if (Editor.GetScene().IsPrefab())
     {
-        Shown.RefreshTransforms();
-        TArray<MEntity> Roots;
-        Shown.Each<FTransformComponent>([&Roots](MEntity Entity, const FTransformComponent&)
+        LookWhenSized(Data, [&Data, &Editor]()
         {
-            if (!Entity.GetParent().IsValid())
+            MWorld& World = Editor.GetShownWorld();
+            World.RefreshTransforms();
+            TArray<MEntity> Roots;
+            World.Each<FTransformComponent>([&Roots](MEntity Entity, const FTransformComponent&)
             {
-                Roots.Add(Entity);
+                if (!Entity.GetParent().IsValid())
+                {
+                    Roots.Add(Entity);
+                }
+            });
+            FVector Min;
+            FVector Max;
+            bool bLoading = false;
+            if (FViewportScene::GetBounds(Editor, Roots, Min, Max, bLoading))
+            {
+                Data.View.Frame(Min, Max, Data.PictureSize, false);
             }
         });
-        FVector Min;
-        FVector Max;
-        bool bLoading = false;
-        if (FViewportScene::GetBounds(Editor, Roots, Min, Max, bLoading))
-        {
-            Data.View.Frame(Min, Max, Data.PictureSize, false);
-        }
     }
+}
+
+void FViewportNavigation::LookWhenSized(FViewportData& Data, TFunction<void()> Look)
+{
+    if (Data.PictureSize.X >= 1.0f && Data.PictureSize.Y >= 1.0f)
+    {
+        Look();
+        return;
+    }
+    Data.WaitingLook = MoveTemp(Look);
+}
+
+void FViewportNavigation::RunWaitingLook(FViewportData& Data)
+{
+    if (!Data.WaitingLook.IsSet() || Data.PictureSize.X < 1.0f || Data.PictureSize.Y < 1.0f)
+    {
+        return;
+    }
+    const TFunction<void()> Look = MoveTemp(Data.WaitingLook);
+    Data.WaitingLook.Reset();
+    Look();
 }
 
 void FViewportNavigation::SetPlaneView(FViewportData& Data, MEditor& Editor)
@@ -209,7 +240,8 @@ void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, b
     const bool bFound = FViewportScene::GetBounds(Editor, Selected, Min, Max, bLoading);
     if (Data.PictureSize.X < 1.0f || Data.PictureSize.Y < 1.0f || bLoading)
     {
-        Data.bFocusPending = true;
+        Data.WaitingLook = [&Data, &Editor, bSmooth]()
+        { FocusSelection(Data, Editor, bSmooth); };
         return;
     }
     if (bFound)
@@ -240,7 +272,6 @@ void FViewportNavigation::Pilot(FViewportData& Data, MEditor& Editor, MEntity Ca
         return;
     }
     Data.Piloted = Camera.GetId();
-    Data.bPilotFit = false;
 
     // A perspective camera: the view looks from its eye, through the same lens
     const FTransform& Placed = Transform->World;
@@ -260,11 +291,21 @@ void FViewportNavigation::Pilot(FViewportData& Data, MEditor& Editor, MEntity Ca
     FEditorViewPose Pose = Data.View.GetPose();
     Pose.Target = Placed.Location;
     const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y);
-    if (Shorter > 0.0f)
+    if (Shorter >= 1.0f)
     {
         Pose.PixelsPerCentimeter = Shorter / FMath::Max(Lens->ViewSize, 1.0f);
     }
-    Data.bPilotFit = Shorter <= 0.0f;
+    else
+    {
+        const FEntityId Id = Camera.GetId();
+        Data.WaitingLook = [&Data, &Editor, Id]()
+        {
+            if (Data.Piloted == Id)
+            {
+                Pilot(Data, Editor, Editor.GetShownWorld().FindById(Id));
+            }
+        };
+    }
     Data.View.MoveTo(Pose);
     Data.PilotPose = Data.View.GetPose();
 }
@@ -272,7 +313,6 @@ void FViewportNavigation::Pilot(FViewportData& Data, MEditor& Editor, MEntity Ca
 void FViewportNavigation::StopPiloting(FViewportData& Data)
 {
     Data.Piloted = FEntityId();
-    Data.bPilotFit = false;
     Data.View.SetFieldOfView(MEditorViewCamera::DefaultFieldOfView);
 }
 

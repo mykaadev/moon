@@ -206,7 +206,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
     });
     for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
     {
-        Commands.Register({
+        RegisterViewCommand(Data, Editor, {
             .Id = FString::Format("view.bookmark{}", Slot),
             .Title = FString::Format("Set Bookmark {}", Slot),
             .Category = "Bookmarks",
@@ -348,22 +348,12 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
             Data.View.MoveTo(Pose);
         }
     }
-    // A document the view has not seen yet gets its first look
-    FViewportNavigation::TakeView(Data, Editor);
-
-    // A smooth move goes on; what waited for the picture's size runs at once, in the pane the commands act on
+    // A smooth move goes on. In the pane the commands act on, a document the view has not seen yet gets its first look, and what waited for the picture's size runs
     Data.View.Advance(FViewportNavigation::GetFrameSeconds(Editor));
     if (Data.CurrentPane == Data.ActivePane && Data.PictureSize.X >= 1.0f && Data.PictureSize.Y >= 1.0f)
     {
-        if (Data.bFocusPending)
-        {
-            Data.bFocusPending = false;
-            FViewportNavigation::FocusSelection(Data, Editor, false);
-        }
-        if (Data.bPilotFit && Data.Piloted.IsValid() && !Editor.IsPlaying())
-        {
-            FViewportNavigation::Pilot(Data, Editor, Editor.GetShownWorld().FindById(Data.Piloted));
-        }
+        FViewportNavigation::TakeView(Data, Editor);
+        FViewportNavigation::RunWaitingLook(Data);
     }
 }
 
@@ -523,6 +513,7 @@ void FViewport::ReadViews(FViewportData& Data, MEditor& Editor, FStringView Text
 
     // The opened documents' first look at them would otherwise replace these views
     Data.SeenOpenCount = Editor.GetDocumentSerial();
+    Data.WaitingLook.Reset();
 }
 
 TArray<FMenuItem> FViewport::BuildLayoutMenu(const FViewportData& Data)

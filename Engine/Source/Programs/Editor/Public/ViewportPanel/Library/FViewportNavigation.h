@@ -31,13 +31,19 @@ public: // Functions
     /** How long one frame of the view's moves lasts, in seconds: the length of the latest frames, never more than a thirtieth of a second */
     [[nodiscard]] static float GetFrameSeconds(class MEditor& Editor);
 
-    /** Gives the open document its first look, once: a scene with meshes in perspective, through its game camera or around its meshes; a prefab of sprites fitted with room around them; anything else its 2D plane. Commands that move the view call it first, so what they set before the first frame stays */
+    /** Gives the open document its first look, once: a scene with meshes in perspective, through its game camera or around its meshes; a prefab of sprites fitted with room around them; anything else its 2D plane. A fit waits for the picture to have a size. Commands that move the view call it first, so what they set before the first frame stays */
     static void TakeView(FViewportData& Data, class MEditor& Editor);
+
+    /** Runs Look now when the picture has a size, or else keeps it as the waiting look */
+    static void LookWhenSized(FViewportData& Data, TFunction<void()> Look);
+
+    /** Runs the waiting look once the picture has a size; a focus whose meshes still load waits again */
+    static void RunWaitingLook(FViewportData& Data);
 
     /** Looks at the scene's 2D plane: from the top for a top-down scene, from the front for a side view */
     static void SetPlaneView(FViewportData& Data, class MEditor& Editor);
 
-    /** Moves the view so the selected entities fill it: smoothly, or at once when bSmooth is false. Before the picture has a size, or while assets load, the view waits for them */
+    /** Moves the view so the selected entities fill it: smoothly, or at once when bSmooth is false. Before the picture has a size, or while the selection's meshes load, the focus waits for them */
     static void FocusSelection(FViewportData& Data, class MEditor& Editor, bool bSmooth = true);
 
     /** Moves the active pane's view to bookmark Slot of the active document, at once */

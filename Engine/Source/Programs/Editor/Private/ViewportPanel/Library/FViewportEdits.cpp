@@ -274,7 +274,7 @@ void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bDra
         FViewportNavigation::StopPiloting(Data);
         return;
     }
-    if (bDragging || Data.bPilotFit || Data.View.IsMoving())
+    if (bDragging || Data.WaitingLook.IsSet() || Data.View.IsMoving())
     {
         return;
     }
