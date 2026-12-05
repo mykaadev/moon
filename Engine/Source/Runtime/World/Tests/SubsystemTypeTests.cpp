@@ -71,6 +71,24 @@ public: // Functions
     using MLoggingSubsystem::MLoggingSubsystem;
 };
 
+// A subsystem that adds a used component to a new entity in its first fixed step
+class MSpawningTestSubsystem final : public MSubsystem
+{
+public: // Functions
+    void OnFixedUpdate(MWorld& World, float) override
+    {
+        if (!bSpawned)
+        {
+            bSpawned = true;
+            World.CreateEntity("Spawned").Add<FUsedTestComponent>();
+        }
+    }
+
+private: // Variables
+    /** True once it added its entity */
+    bool bSpawned = false;
+};
+
 // A registry with the test components and their subsystems, writing into one log
 class MSubsystemTestTypes final
 {
@@ -147,18 +165,24 @@ TEST_CASE("Registered subsystems run in registration order, whatever order their
     CHECK(Test.Log == TArray<FString>{"Other", "Used", "Every", "Added"});
 }
 
-TEST_CASE("Adding a registered subsystem uses its registration, and never adds a second")
+TEST_CASE("A registered subsystem made in the middle of a step starts in time for its group in that step")
 {
-    MSubsystemTestTypes Test;
-    TUniquePtr<MWorld> World = MWorld::Create(&Test.Types);
-    TArray<FString> Elsewhere;
-    MUsedTestSubsystem& Added = World->AddSubsystem<MUsedTestSubsystem>(ETickGroup::PrePhysics, Elsewhere, "Ignored");
-    CHECK(&World->AddSubsystem<MUsedTestSubsystem>(ETickGroup::PrePhysics, Elsewhere, "Again") == &Added);
-    World->CreateEntity("Used").Add<FUsedTestComponent>();
-    CHECK(World->GetSubsystem<MUsedTestSubsystem>() == &Added);
+    MComponentRegistry Types;
+    Types.Register<FUsedTestComponent>();
+    TArray<FString> Log;
+    TArray<FString>* const Into = &Log;
+    Types.RegisterSubsystem<MUsedTestSubsystem>({
+        .Group = ETickGroup::Physics,
+        .UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()},
+        .Create = [Into]()
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MUsedTestSubsystem>(*Into, "Used"));
+        },
+    });
+    TUniquePtr<MWorld> World = MWorld::Create(&Types);
+    World->AddSubsystem<MSpawningTestSubsystem>(ETickGroup::PrePhysics);
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Elsewhere.IsEmpty());
-    CHECK(Test.Log.Contains("Used"));
+    CHECK(Log == TArray<FString>{"Used"});
 }
 
 TEST_CASE("An Edit world makes only the subsystems made for the editor, and runs them between edits")

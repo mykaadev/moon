@@ -4,7 +4,7 @@
 #include "Components/Data/Components.h"
 #include "Debris/MDebris.h"
 #include "Debug/MDebugDraw.h"
-#include "Physics2D/MPhysics2D.h"
+#include "Physics2D/Components/Physics2DComponents.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
 #include "Rocks/MRock.h"
@@ -21,11 +21,6 @@ MMiningRun::MMiningRun(MWorld& InWorld, MPrefabLibrary& InPrefabs)
 
 MMiningRun& MMiningRun::AddSubsystems(MWorld& World, MPrefabLibrary& Prefabs)
 {
-    // The physics moves the bodies; a world from the application has it already
-    if (World.GetSubsystem<MPhysics2D>() == nullptr)
-    {
-        World.AddSubsystem<MPhysics2D>(ETickGroup::Physics);
-    }
     return World.AddSubsystem<MMiningRun>(ETickGroup::Late, World, Prefabs);
 }
 

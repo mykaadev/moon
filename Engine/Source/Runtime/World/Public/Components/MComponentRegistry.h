@@ -52,8 +52,9 @@ public: // Functions
     {
         static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "RegisterSubsystem takes a class that derives from MSubsystem.");
         ENGINE_CHECKF(Type.Create, "A registered subsystem needs a Create function.");
-        Type.Type = &SubsystemTypeKey<SubsystemType>;
-        if (FindSubsystemType(Type.Type) == nullptr)
+        Type.Key = &SubsystemTypeKey<SubsystemType>;
+        Type.Index = SubsystemTypes.Num();
+        if (FindSubsystemType(Type.Key) == nullptr)
         {
             SubsystemTypes.Add(MoveTemp(Type));
         }
@@ -62,8 +63,8 @@ public: // Functions
     /** The registered subsystems, in the order they were registered: the order they run in within their group */
     [[nodiscard]] const TArray<FSubsystemType>& GetSubsystemTypes() const { return SubsystemTypes; }
 
-    /** The registered subsystem whose type key is Type, or null */
-    [[nodiscard]] const FSubsystemType* FindSubsystemType(const void* Type) const;
+    /** The registered subsystem whose type key is Key, or null */
+    [[nodiscard]] const FSubsystemType* FindSubsystemType(const void* Key) const;
 
     /** The registered component type of Struct, or null */
     [[nodiscard]] const FComponentType* FindByStruct(const FStructInfo& Struct) const;

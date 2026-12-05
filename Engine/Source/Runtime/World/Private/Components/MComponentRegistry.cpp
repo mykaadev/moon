@@ -338,11 +338,11 @@ const FComponentType* MComponentRegistry::ParseName(FStringView Name, int32& Out
     return FindByAnyName(Name);
 }
 
-const FSubsystemType* MComponentRegistry::FindSubsystemType(const void* Type) const
+const FSubsystemType* MComponentRegistry::FindSubsystemType(const void* Key) const
 {
     for (const FSubsystemType& Subsystem : SubsystemTypes)
     {
-        if (Subsystem.Type == Type)
+        if (Subsystem.Key == Key)
         {
             return &Subsystem;
         }

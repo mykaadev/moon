@@ -9,11 +9,6 @@ MChaseCamera::MChaseCamera()
     SetTickGroup(ETickGroup::Late);
 }
 
-void MChaseCamera::OnSetup()
-{
-    Physics = GetWorld().GetSubsystem<MPhysics3D>();
-}
-
 void MChaseCamera::OnEnable()
 {
     bJump = true;
@@ -48,6 +43,8 @@ void MChaseCamera::OnFixedUpdate(float FixedDeltaTime)
     FVector Eye = FreeEye;
     const FVector CastStart = TargetTransform.Location + FVector::Up() * CastStartHeight;
     const FVector ToEye = FreeEye - CastStart;
+    // Looked up each frame: the world makes the physics with its first body, which may come after this camera
+    const MPhysics3D* const Physics = GetWorld().GetSubsystem<MPhysics3D>();
     if (Physics != nullptr && ToEye.Length() > 1.0f)
     {
         if (const TOptional<FHit3D> Hit = Physics->CastSphere(CastStart, FreeEye, CollisionRadius, Target); Hit.IsSet())

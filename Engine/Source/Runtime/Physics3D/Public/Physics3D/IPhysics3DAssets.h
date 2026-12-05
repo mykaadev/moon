@@ -8,7 +8,7 @@
 // convex hull, and the image of a height field. The application gives the physics one that
 // reads the project's content; a test gives one that makes shapes in memory
 //
-//     World.AddSubsystem<MPhysics3D>(ETickGroup::Physics, &Jobs, &PhysicsAssets);
+//     World.AddSubsystem<MPhysics3D>(ETickGroup::Physics, &Jobs, &PhysicsAssets); // a world without registered types
 class IPhysics3DAssets
 {
 public: // Functions

@@ -51,7 +51,12 @@ Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin`
 The subsystem answers questions from any behavior:
 
 ```cpp
+// Null until the world has its first body or collider, so look it up where it is used, never once in OnSetup
 const MPhysics3D* Physics = GetWorld().GetSubsystem<MPhysics3D>();
+if (Physics == nullptr)
+{
+    return;
+}
 if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f, GetEntity()))
 {
     Aim(Hit->Entity, Hit->Point, Hit->Normal, Hit->Distance);

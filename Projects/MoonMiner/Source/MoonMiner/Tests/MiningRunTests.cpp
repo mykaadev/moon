@@ -32,7 +32,7 @@ public: // Functions
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
-        World = MWorld::Create();
+        World = MWorld::Create(&Types);
         REQUIRE(FScene::Load(*World, Types, FPath::Combine(Content, "Scenes/Moon/Moon.scene"), Prefabs.Get()).IsOk());
         Run = &MMiningRun::AddSubsystems(*World, *Prefabs);
     }

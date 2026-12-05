@@ -16,7 +16,7 @@
 //     MPhysics3D::RegisterModule(Types, &Jobs, &Assets, &Debug); // the application does this
 //
 //     // In a behavior
-//     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();
+//     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();    // null until the first body or collider
 //     if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f, GetEntity()))
 //     {
 //         ... Hit->Entity, Hit->Point ...

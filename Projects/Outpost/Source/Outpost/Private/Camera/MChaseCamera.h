@@ -13,9 +13,6 @@ public: // Functions
     /** Constructor */
     MChaseCamera();
 
-    /** Finds the physics, for the collision casts */
-    void OnSetup() override;
-
     /** Jumps to its place behind the target when it starts following again */
     void OnEnable() override;
 
@@ -67,8 +64,6 @@ private: // Variables
     /** The vehicle it follows */
     MEntity Target{};
 
-    /** The 3D physics, or null in a world without it */
-    const class MPhysics3D* Physics = nullptr;
 
     /** Where the eye would be with nothing in the way, in centimeters */
     FVector FreeEye{};

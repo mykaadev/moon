@@ -27,5 +27,8 @@ struct FSubsystemType final
     TFunction<TUniquePtr<MSubsystem>()> Create{};
 
     /** A key unique to its type, which the registry sets */
-    const void* Type = nullptr;
+    const void* Key = nullptr;
+
+    /** Its place among the registered types, which the registry sets: the order it runs in within its group */
+    int32 Index = 0;
 };

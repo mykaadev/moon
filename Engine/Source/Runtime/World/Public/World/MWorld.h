@@ -67,11 +67,11 @@ public: // Functions
     /** The behavior with the serial number Serial while it is on its entity, or null */
     [[nodiscard]] MBehavior* FindBehavior(uint64 Serial) const;
 
-    /** Adds the scene subsystem SubsystemType to Group, made with Arguments, and returns it; it lives as long as the world. There is one of each type: one the world has already is returned as it is. A type registered with the world's types is made as its registration says, in its group */
+    /** Adds the scene subsystem SubsystemType to Group, made with Arguments, and returns it; it lives as long as the world and starts before the next tick group runs. There is one of each type: one the world has already is returned as it is. Checks that the world's types do not register it, since a world makes those itself */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
-    /** The subsystem of SubsystemType: the world's own, or else the session's; null when there is none */
+    /** The subsystem of SubsystemType: the world's own, or else the session's. Null when there is none, which is the case for a registered one until its first component is added */
     template <typename SubsystemType>
     [[nodiscard]] SubsystemType* GetSubsystem() const;
 
@@ -145,47 +145,37 @@ private:
     /** Runs the session's subsystems, the world's, then the entities' behaviors, of Group: their fixed step when bFixed is true, their frame otherwise */
     void RunGroup(ETickGroup Group, bool bFixed, float DeltaTime);
 
-    /** The indexes of the world's started subsystems of Group, in the order they run */
-    [[nodiscard]] TArray<int32> GetRunOrder(ETickGroup Group) const;
-
     /** Starts the subsystems that have not started; then sets up the new behaviors, runs OnEnable and OnDisable for those whose switch changed, and starts the new ones */
     void StartNew();
 
-    /** Starts the subsystems of the session and of the world that have not started, those that an OnStart adds too */
+    /** Starts the subsystems of the session and of the world that have not started, those that an OnStart adds too; the world's new ones join the others in run order first */
     void StartNewSubsystems();
 
-    /** Makes the subsystem whose type key is Type from its registration, when the world's types register it, and returns it; checks that Group is its registered group. Null for a type that is not registered */
-    MSubsystem* AddRegisteredSubsystem(const void* Type, ETickGroup Group);
+    /** Makes the registered subsystem Type; it starts before the next tick group runs */
+    void MakeRegisteredSubsystem(const struct FSubsystemType& Type);
 
-    /** Makes the registered subsystem Type, which must be missing, and returns it */
-    MSubsystem& MakeRegisteredSubsystem(const struct FSubsystemType& Type);
+    /** True when the world's types register the subsystem whose type key is Key */
+    [[nodiscard]] bool IsRegisteredSubsystem(const void* Key) const;
 
-    /** The world's subsystem whose type key is Type, or null */
-    [[nodiscard]] MSubsystem* FindOwnSubsystem(const void* Type) const;
+    /** The world's subsystem whose type key is Key, started or not, or null */
+    [[nodiscard]] const FSubsystemEntry* FindOwnSubsystem(const void* Key) const;
 
-    /** Makes the missing registered subsystems that are used with Struct, a component that was just added */
+    /** Makes the waiting registered subsystems that are used with Struct, a component that was just added */
     void MakeSubsystemsUsedWith(const struct FStructInfo& Struct);
 
-    /** Makes World hear when a ComponentType is added, to make the subsystems used with it */
+    /** Makes World hear when a ComponentType is first added, to make the subsystems used with it */
     template <typename ComponentType>
     static void ConnectAdded(MWorld& World)
     {
-        World.Registry.on_construct<ComponentType>().template connect<&MWorld::OnUsedComponentAdded<ComponentType>>(World);
-        World.Disconnects.Add(&MWorld::DisconnectAdded<ComponentType>);
+        World.Connections.Add(World.Registry.on_construct<ComponentType>().template connect<&MWorld::OnUsedComponentAdded<ComponentType>>(World));
     }
 
-    /** Stops World hearing when a ComponentType is added */
-    template <typename ComponentType>
-    static void DisconnectAdded(MWorld& World)
-    {
-        World.Registry.on_construct<ComponentType>().template disconnect<&MWorld::OnUsedComponentAdded<ComponentType>>(World);
-    }
-
-    /** Hears that a ComponentType was added, and makes the subsystems used with it that are missing */
+    /** Hears that a ComponentType was added, makes the subsystems used with it, then stops hearing: none waits for it anymore */
     template <typename ComponentType>
     void OnUsedComponentAdded([[maybe_unused]] entt::registry& Storage, [[maybe_unused]] entt::entity Handle)
     {
         MakeSubsystemsUsedWith(FReflection::GetStruct<ComponentType>());
+        Registry.on_construct<ComponentType>().template disconnect<&MWorld::OnUsedComponentAdded<ComponentType>>(*this);
     }
 
     /** Runs OnEnable or OnDisable on Behavior when whether it should run changed: it is set up, on, and its entity is active */
@@ -225,15 +215,6 @@ private:
         RecordChange(entt::type_hash<ComponentType>::value(), static_cast<uint32>(Handle));
     }
 
-    /** Stops hearing of the changes of ComponentType in World */
-    template <typename ComponentType>
-    static void Unwatch(MWorld& World)
-    {
-        World.Registry.on_construct<ComponentType>().template disconnect<&MWorld::OnWatchedChange<ComponentType>>(World);
-        World.Registry.on_update<ComponentType>().template disconnect<&MWorld::OnWatchedChange<ComponentType>>(World);
-        World.Registry.on_destroy<ComponentType>().template disconnect<&MWorld::OnWatchedChange<ComponentType>>(World);
-    }
-
     /** Hears of the changes of ComponentType from now on, once for the whole world */
     template <typename ComponentType>
     void Watch()
@@ -244,10 +225,9 @@ private:
             return;
         }
         WatchedTypes.Add(Type);
-        Disconnects.Add(&MWorld::Unwatch<ComponentType>);
-        Registry.on_construct<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this);
-        Registry.on_update<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this);
-        Registry.on_destroy<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this);
+        Connections.Add(Registry.on_construct<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
+        Connections.Add(Registry.on_update<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
+        Connections.Add(Registry.on_destroy<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
     }
 
     /** Adds Handle to each change list that watches the component type Type, except SkipList. Checks that it runs on the thread that made the world */
@@ -307,9 +287,6 @@ private: // Variables
     /** The component types whose changes the world hears, by their storage ids */
     TArray<uint32> WatchedTypes;
 
-    /** The functions that stop the world hearing of the component types it listens to, for the destructor */
-    TArray<void (*)(MWorld&)> Disconnects;
-
     /** The thread that made the world, the only one that may change its components */
     uint64 OwnerThread = 0;
 
@@ -322,8 +299,17 @@ private: // Variables
     /** The entities and their components */
     entt::registry Registry;
 
-    /** The scene subsystems, in the order they were added */
+    /** The world's hookups to the registry's signals; after it, so they let go before it ends */
+    TArray<entt::scoped_connection> Connections;
+
+    /** The started scene subsystems, in run order: by Order, then in the order they were added */
     TArray<FSubsystemEntry> Subsystems;
+
+    /** The scene subsystems made since the last start, which join the others before the next tick group runs */
+    TArray<FSubsystemEntry> NewSubsystems;
+
+    /** The registered subsystems the world makes when a component they are used with is first added */
+    TArray<const struct FSubsystemType*> WaitingSubsystems;
 
     /** Every entity's behaviors, in the order they were added: the order they start and run in. The entities own them */
     TArray<MBehavior*> Scheduled;
@@ -342,9 +328,6 @@ private: // Variables
 
     /** What the world is for */
     EWorldKind Kind = EWorldKind::Game;
-
-    /** The run order of the next subsystem added that is not registered: after every registered one */
-    int32 NextAddedOrder = 1000000;
 
     /** The session whose subsystems the world runs too, or null */
     class MSession* Session = nullptr;
@@ -457,29 +440,24 @@ template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
     static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "AddSubsystem takes a class that derives from MSubsystem; behaviors go on entities, with MEntity::AddBehavior.");
-    if (MSubsystem* const Existing = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
+    ENGINE_CHECKF(!IsRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>), "The world's types register this subsystem, so the world makes it itself. Reach it with GetSubsystem.");
+    if (const FSubsystemEntry* const Existing = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {
-        return static_cast<SubsystemType&>(*Existing);
-    }
-    if (MSubsystem* const Registered = AddRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>, Group))
-    {
-        return static_cast<SubsystemType&>(*Registered);
+        ENGINE_CHECKF(Existing->Group == Group, "A world has one subsystem of each type, and this one runs in another tick group.");
+        return static_cast<SubsystemType&>(*Existing->Subsystem);
     }
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Type = &SubsystemTypeKey<SubsystemType>, .Order = NextAddedOrder++});
+    NewSubsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
     return Result;
 }
 
 template <typename SubsystemType>
 SubsystemType* MWorld::GetSubsystem() const
 {
-    for (const FSubsystemEntry& Entry : Subsystems)
+    if (const FSubsystemEntry* const Entry = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {
-        if (Entry.Type == &SubsystemTypeKey<SubsystemType>)
-        {
-            return static_cast<SubsystemType*>(Entry.Subsystem.Get());
-        }
+        return static_cast<SubsystemType*>(Entry->Subsystem.Get());
     }
     return Session != nullptr ? Session->GetSubsystem<SubsystemType>() : nullptr;
 }

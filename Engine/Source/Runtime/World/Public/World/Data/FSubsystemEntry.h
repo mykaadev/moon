@@ -14,10 +14,10 @@ struct FSubsystemEntry final
     TUniquePtr<MSubsystem> Subsystem;
 
     /** A key unique to its type */
-    const void* Type = nullptr;
+    const void* Key = nullptr;
 
-    /** Where it runs among the subsystems of its group, lowest first: its place among the registered types, with the others after them in the order they were added */
-    int32 Order = 0;
+    /** Where it runs among the subsystems of its group, lowest first: its place among the registered types; the largest number for the others, so they run after them in the order they were added */
+    int32 Order = INT32_MAX;
 
     /** True once OnStart has run */
     bool bStarted = false;
