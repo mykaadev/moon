@@ -171,7 +171,7 @@ private: // Types
         /** How many times a static body was moved, to warn once about one that moves again and again */
         int32 StaticMoves = 0;
 
-        /** True once a ball or capsule stretched by the entity's scale was reported */
+        /** True once an uneven scale was reported on the body's round shapes: a ball, a capsule or a mesh's round pieces */
         bool bStretchWarned = false;
 
         /** True once the body was reported too heavy for Box3D and made lighter */
@@ -220,36 +220,46 @@ private: // Types
         float Radius = 0.0f;
     };
 
-    /** The collision a mesh asset gives, made once for every collider that uses the mesh */
+    /** The collision a mesh asset gives, made once for every collider that uses the mesh. It owns its hulls and triangles, so it moves but is not copied */
     struct FAssetCollision
     {
+        /** The parts, as bits of Wanted and Built */
+        static constexpr uint8 PiecesPart = 1;
+        static constexpr uint8 HullPart = 2;
+        static constexpr uint8 TrianglesPart = 4;
+
+        FAssetCollision() = default;
+
+        /** Takes Other's hulls and triangles, leaving it none */
+        FAssetCollision(FAssetCollision&& Other) noexcept;
+        FAssetCollision& operator=(FAssetCollision&& Other) noexcept;
+
+        FAssetCollision(const FAssetCollision&) = delete;
+        FAssetCollision& operator=(const FAssetCollision&) = delete;
+
+        /** Destroys the hulls and triangles */
+        ~FAssetCollision();
+
+        /** The mesh asset */
+        FAssetId Id;
+
         /** The copy of the mesh it was made from, held so it stays loaded; a new copy from the loader makes it again */
         TSharedPtr<const FMeshData> Mesh;
 
         /** The pieces the art gives, from its collision nodes; empty when it gives none */
         TArray<FCollisionPiece> Pieces;
 
-        /** One hull around the full mesh, in meters, for a body that moves when the art gives no pieces; made when asked for. Owned */
+        /** One hull around the full mesh, in meters, for a body that moves when the art gives no pieces; made when asked for */
         struct b3HullData* Hull = nullptr;
 
-        /** The full mesh's triangles, in meters, for a static body when the art gives no pieces; made when asked for. Owned */
+        /** The full mesh's triangles, in meters, for a static body when the art gives no pieces; made when asked for */
         struct b3MeshData* Triangles = nullptr;
 
-        /** True once the pieces were made from the mesh */
-        bool bPiecesMade = false;
+        /** The parts bodies asked for, as bits: the pieces always, the hull and the triangles once a body needs them */
+        uint8 Wanted = PiecesPart;
 
-        /** True once a body asked for the hull, or for the triangles, which are made only when asked for */
-        bool bWantsHull = false;
-        bool bWantsTriangles = false;
-
-        /** True once the hull was tried, so a mesh that makes none is not tried again */
-        bool bHullTried = false;
-
-        /** True once the triangles were tried, so a mesh that makes none is not tried again */
-        bool bTrianglesTried = false;
-
-        /** True once an entity's uneven scale was reported, which balls and capsules can only follow in part */
-        bool bScaleWarned = false;
+        /** The parts made or tried, as bits, so a mesh that makes none is not tried again; every part once the art gives pieces */
+        uint8 Built = 0;
     };
 
     /** A touching pair, and how many of their shapes touch */
@@ -344,32 +354,29 @@ private: // Functions
     /** Readies the collision of the Mesh colliders of Entities before they are taken: reads the meshes not read yet, all at once, and makes their pieces, hulls and triangles on the job system's workers, waiting once */
     void PrepareCollisions(TArrayView<const MEntity> Entities);
 
-    /** Makes what the collisions of the meshes Ids lack, each on a worker, and returns once all are made */
-    void BuildCollisions(TArrayView<const FAssetId> Ids);
+    /** Makes what Built lack, each on a worker, and returns once all are made */
+    void BuildCollisions(TArrayView<FAssetCollision* const> Built);
 
-    /** Makes the collision again of each mesh the loader has a new copy of, and the shapes of the bodies that use it */
+    /** Makes the collision again of each mesh the loader has a new copy of, and the shapes of the bodies that use it; looks only when the loader read a mesh since the last look */
     void ReloadCollisions();
 
     /** Adds the shapes of the mesh Collision to Body, as Shape describes them: the art's pieces, else the triangles for a static body and one hull for any other */
     void MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const struct b3ShapeDef& Shape);
 
     /** Makes what Collision lacks: its pieces, then, when the art gives none, the hull and the triangles that bodies asked for. Safe on any thread for different collisions */
-    static void BuildCollision(FAssetCollision& Collision, FAssetId Id);
+    static void BuildCollision(FAssetCollision& Collision);
 
-    /** True when Collision lacks something BuildCollision makes */
-    [[nodiscard]] static bool NeedsBuild(const FAssetCollision& Collision);
+    /** True when Collision lacks a part that bodies asked for */
+    [[nodiscard]] static bool NeedsBuild(const FAssetCollision& Collision) { return (Collision.Wanted & ~Collision.Built) != 0; }
 
-    /** Makes Collision's pieces from its mesh's collision nodes, each placed by its node; logs, naming the mesh Id, the pieces that cannot be what they say */
-    static void MakePieces(FAssetCollision& Collision, FAssetId Id);
+    /** Makes Collision's pieces from its mesh's collision nodes, each placed by its node; logs, naming the mesh, the pieces that cannot be what they say */
+    static void MakePieces(FAssetCollision& Collision);
 
     /** The convex hull of Points, in centimeters, as Box3D keeps it in meters, with as many corners as fit; null when the points lie on a plane or a line */
     [[nodiscard]] static struct b3HullData* MakeHull(TArrayView<const FVector> Points);
 
     /** The full mesh's triangles of Mesh, in meters, with corners that touch joined; null when it has none */
     [[nodiscard]] static struct b3MeshData* MakeTriangles(const FMeshData& Mesh);
-
-    /** Destroys what Collision owns */
-    static void DestroyCollision(FAssetCollision& Collision);
 
     /** The mesh whose collision Entity's Mesh collider uses: its own Mesh, or else the entity's Static Mesh */
     [[nodiscard]] static FAssetId GetMeshId(MEntity Entity, const FCollider3DComponent& Collider);
@@ -455,6 +462,9 @@ private: // Variables
 
     /** The names of the collider layers, each at its bit's place; the first is Default */
     TArray<FString> LayerNames;
+
+    /** How many meshes the loader had read at the last look for new copies */
+    uint32 SeenMeshReads = 0;
 
     /** The assets that could not be used, each reported once until a new copy of it arrives */
     TArray<FAssetId> FailedAssets;

@@ -107,6 +107,7 @@ if (Rover.IsOk())
 | `RequestMeshData(Id, true)`, `TakeImages(Id)` | the same read also decodes the images, handed over once |
 | `Data->Warnings` | what the read left out or could not do well |
 | `AddMeshData(Id, Data)`, `AddHeightMap(Id, Image)` | data made in code; it is never freed or read from a file |
+| `GetMeshReadCount()` | grows each time a mesh gets new data; a holder that saw the same count knows nothing has a new copy |
 | `FMeshes::Raycast(Data, Start, Direction, MaxDistance)` | how far along the line the nearest triangle is |
 | `FMeshes::GetFullTriangles(Data)`, `GetFullMeshPoints(Data)` | the full mesh's triangles and corners, without the simpler levels |
 

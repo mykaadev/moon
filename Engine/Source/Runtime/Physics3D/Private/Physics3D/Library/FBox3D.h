@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Images/Data/FGrayImage.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 
 #include <box3d/box3d.h>
@@ -70,6 +71,9 @@ public: // Functions
     /** True when Collider is a ball or a capsule that Scale stretches, which it can only follow in part */
     [[nodiscard]] static bool IsStretched(const FCollider3DComponent& Collider, const FVector& Scale);
 
+    /** True when Scale's axes differ in size by more than a hundredth, so a round shape cannot follow it */
+    [[nodiscard]] static bool IsUneven(const FVector& Scale);
+
     /**
      * Where the body of an entity at Placed goes, with Collider, already scaled. A height field lies in the
      * physics on its own x and z axes, from its corner, so its body sits at the field's back
@@ -79,6 +83,15 @@ public: // Functions
 
     /** The physics' kind of body for Settings and Collider; static without settings, and always for a height field */
     [[nodiscard]] static b3BodyType GetType(const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider);
+
+    /** True when a Mesh collider whose art gives no pieces collides on the mesh's triangles, on a body of Type: a static body that is not a sensor. Any other collides on one hull */
+    [[nodiscard]] static bool UsesTriangles(b3BodyType Type, bool bSensor) { return Type == b3_staticBody && !bSensor; }
+
+    /** The shapes of the body Id */
+    [[nodiscard]] static TArray<b3ShapeId> GetShapes(b3BodyId Id);
+
+    /** The height in centimeters of a height field's point at Row and Column of Map, whose darkest and brightest pixels are Range's X and Y */
+    [[nodiscard]] static float GetHeight(const FGrayImage& Map, int32 Row, int32 Column, const FVector2& Range);
 
     /** The user data that names the entity with the number Number */
     [[nodiscard]] static void* ToUserData(uint32 Number);

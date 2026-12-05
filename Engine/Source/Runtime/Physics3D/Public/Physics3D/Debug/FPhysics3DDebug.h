@@ -29,16 +29,23 @@ public: // Functions
     /**
      * Adds to Out the collision Physics made for Entity's Mesh collider, placed at Where: the
      * art's pieces in Color, or else the triangles or the one hull made from the full mesh,
-     * dimmer, so made collision stands apart from authored collision
+     * dimmer, so made collision stands apart from authored collision. A mesh of many triangles
+     * shows only an even share of them, so the lines stay few
      */
     static void AddMeshCollision(const class MPhysics3D& Physics, MEntity Entity, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
 
-private:
+private: // Functions
     /** The color of a collider on the layer Layer whose category's color is Base: Base on Default, mixed with the layer's own hue on any other */
     [[nodiscard]] static FColor GetLayerColor(const class MPhysics3D* Physics, FStringView Layer, FColor Base);
 
     /** Adds a circle of Radius around Center, across the axes A and B, as lines */
     static void AddCircle(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B, float Radius);
+
+    /** Adds three circles of Radius around Center, across the axes of Rotation */
+    static void AddSphere(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FQuat& Rotation, float Radius);
+
+    /** Adds a capsule of Radius whose ends' centers are Start and End, as a sphere at each end and four lines between; one sphere when they meet */
+    static void AddCapsule(TArray<FDebugShape>& Out, FColor Color, const FVector& Start, const FVector& End, const FQuat& Rotation, float Radius);
 
     /** Adds the line from From to To */
     static void AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To);

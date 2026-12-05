@@ -93,19 +93,24 @@ FCollider3DComponent FBox3D::GetScaledCollider(const FCollider3DComponent& Colli
 
 bool FBox3D::IsStretched(const FCollider3DComponent& Collider, const FVector& Scale)
 {
-    const FVector Size{FMath::Abs(Scale.X), FMath::Abs(Scale.Y), FMath::Abs(Scale.Z)};
     switch (Collider.Shape)
     {
         case ECollider3DShape::Sphere:
-            return FMath::Max(FMath::Max(Size.X, Size.Y), Size.Z) > FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z) * 1.01f;
+            return IsUneven(Scale);
         case ECollider3DShape::Capsule:
-            return FMath::Max(Size.X, Size.Y) > FMath::Min(Size.X, Size.Y) * 1.01f;
+            return IsUneven({Scale.X, Scale.Y, Scale.X});
         case ECollider3DShape::Box:
         case ECollider3DShape::Mesh:
         case ECollider3DShape::HeightField:
             return false;
     }
     return false;
+}
+
+bool FBox3D::IsUneven(const FVector& Scale)
+{
+    const FVector Size{FMath::Abs(Scale.X), FMath::Abs(Scale.Y), FMath::Abs(Scale.Z)};
+    return FMath::Max(FMath::Max(Size.X, Size.Y), Size.Z) > FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z) * 1.01f;
 }
 
 b3WorldTransform FBox3D::GetBodyPlacement(const double (&Origin)[3], const FTransform& Placed, const TOptional<FCollider3DComponent>& Collider)
@@ -137,6 +142,19 @@ b3BodyType FBox3D::GetType(const TOptional<FBody3DComponent>& Settings, const TO
             return b3_dynamicBody;
     }
     return b3_staticBody;
+}
+
+TArray<b3ShapeId> FBox3D::GetShapes(b3BodyId Id)
+{
+    TArray<b3ShapeId> Shapes;
+    Shapes.SetNum(b3Body_GetShapeCount(Id));
+    b3Body_GetShapes(Id, Shapes.GetData(), Shapes.Num());
+    return Shapes;
+}
+
+float FBox3D::GetHeight(const FGrayImage& Map, int32 Row, int32 Column, const FVector2& Range)
+{
+    return Range.X + (Range.Y - Range.X) * static_cast<float>(Map.Pixels[Row * Map.Width + Column]) / 65535.0f;
 }
 
 void* FBox3D::ToUserData(uint32 Number)

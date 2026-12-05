@@ -16,6 +16,9 @@ static constexpr int32 CircleSegments = 24;
 /** The most lines a height field's grid draws across it each way */
 static constexpr int32 MaxFieldLines = 32;
 
+/** The most triangles a mesh's collision draws; past it, an even share of them */
+static constexpr int32 MaxMeshTriangles = 2000;
+
 /** How far made collision is darkened toward black, so authored collision stands out */
 static constexpr float MadeDimming = 0.45f;
 
@@ -32,6 +35,37 @@ void FPhysics3DDebug::AddCategories(MDebugDraw& Debug)
     Debug.AddCategory({.Name = FString(Triggers), .Label = "Triggers", .Group = "Physics", .Color = FColor::FromHex(0xE6B061)});
     Debug.AddCategory({.Name = FString(Contacts), .Label = "Contacts", .Group = "Physics", .Color = FColor::FromHex(0xEE7D86)});
     Debug.AddCategory({.Name = FString(Velocities), .Label = "Velocities", .Group = "Physics", .Color = FColor::FromHex(0xC2A6F4)});
+}
+
+void FPhysics3DDebug::AddSphere(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FQuat& Rotation, float Radius)
+{
+    const FVector Forward = Rotation.RotateVector(FVector::Forward());
+    const FVector Right = Rotation.RotateVector(FVector::Right());
+    const FVector Up = Rotation.RotateVector(FVector::Up());
+    AddCircle(Out, Color, Center, Forward, Right, Radius);
+    AddCircle(Out, Color, Center, Forward, Up, Radius);
+    AddCircle(Out, Color, Center, Right, Up, Radius);
+}
+
+void FPhysics3DDebug::AddCapsule(TArray<FDebugShape>& Out, FColor Color, const FVector& Start, const FVector& End, const FQuat& Rotation, float Radius)
+{
+    AddSphere(Out, Color, Start, Rotation, Radius);
+    if (Start == End)
+    {
+        return;
+    }
+    AddSphere(Out, Color, End, Rotation, Radius);
+
+    // Four lines along the sides, square to the capsule's axis
+    const FVector Along = (End - Start).GetSafeNormal();
+    const FVector Up = Rotation.RotateVector(FVector::Up());
+    const FVector Forward = Rotation.RotateVector(FVector::Forward());
+    const FVector Side = FMath::Abs(FVector::DotProduct(Along, Up)) < 0.9f ? FVector::CrossProduct(Along, Up).GetSafeNormal() : FVector::CrossProduct(Along, Forward).GetSafeNormal();
+    const FVector Other = FVector::CrossProduct(Along, Side);
+    for (const FVector Offset : {Side, -Side, Other, -Other})
+    {
+        AddLine(Out, Color, Start + Offset * Radius, End + Offset * Radius);
+    }
 }
 
 void FPhysics3DDebug::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To)
@@ -101,36 +135,21 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
             // The shape turns and scales with the entity: X along its forward axis, Y to its right, Z up
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
             const FQuat Rotation = Blended.Rotation;
-            const FVector Forward = Rotation.RotateVector(FVector::Forward());
-            const FVector Right = Rotation.RotateVector(FVector::Right());
-            const FVector Up = Rotation.RotateVector(FVector::Up());
             const FCollider3DComponent Scaled = FBox3D::GetScaledCollider(Collider, Blended.Scale);
             const FVector Center = Blended.Location + Rotation.RotateVector(Scaled.Offset);
             const FColor Color = GetLayerColor(Physics, Collider.Layer, Found->Color);
             switch (Collider.Shape)
             {
                 case ECollider3DShape::Sphere:
-                    AddCircle(Out, Color, Center, Forward, Right, Scaled.Radius);
-                    AddCircle(Out, Color, Center, Forward, Up, Scaled.Radius);
-                    AddCircle(Out, Color, Center, Right, Up, Scaled.Radius);
+                    AddSphere(Out, Color, Center, Rotation, Scaled.Radius);
                     return;
                 case ECollider3DShape::Box:
                     AddBox(Out, Color, Center, Scaled.Size, Rotation);
                     return;
                 case ECollider3DShape::Capsule:
                 {
-                    // A ring at each end and four lines between, with a ring across each end's ball
-                    const FVector Reach = Up * FMath::Max(Scaled.Height * 0.5f - Scaled.Radius, 0.0f);
-                    for (const FVector End : {Center - Reach, Center + Reach})
-                    {
-                        AddCircle(Out, Color, End, Forward, Right, Scaled.Radius);
-                        AddCircle(Out, Color, End, Forward, Up, Scaled.Radius);
-                        AddCircle(Out, Color, End, Right, Up, Scaled.Radius);
-                    }
-                    for (const FVector Side : {Forward, -Forward, Right, -Right})
-                    {
-                        AddLine(Out, Color, Center - Reach + Side * Scaled.Radius, Center + Reach + Side * Scaled.Radius);
-                    }
+                    const FVector Reach = Rotation.RotateVector(FVector::Up()) * FMath::Max(Scaled.Height * 0.5f - Scaled.Radius, 0.0f);
+                    AddCapsule(Out, Color, Center - Reach, Center + Reach, Rotation, Scaled.Radius);
                     return;
                 }
                 case ECollider3DShape::Mesh:
@@ -214,9 +233,6 @@ void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity
     // The art's pieces: a ball or a capsule stays round, at the smallest of the scale's axes
     const FVector Size{FMath::Abs(Where.Scale.X), FMath::Abs(Where.Scale.Y), FMath::Abs(Where.Scale.Z)};
     const float Smallest = FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z);
-    const FVector Forward = Where.Rotation.RotateVector(FVector::Forward());
-    const FVector Right = Where.Rotation.RotateVector(FVector::Right());
-    const FVector Up = Where.Rotation.RotateVector(FVector::Up());
     for (const MPhysics3D::FCollisionPiece& Piece : Collision->Pieces)
     {
         if (Piece.Hull != nullptr)
@@ -224,25 +240,7 @@ void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity
             AddHull(Out, Color, *Piece.Hull, Where);
             continue;
         }
-        const FVector Start = Where.TransformPosition(Piece.Start);
-        const FVector End = Where.TransformPosition(Piece.End);
-        const float Radius = Piece.Radius * Smallest;
-        AddCircle(Out, Color, Start, Forward, Right, Radius);
-        AddCircle(Out, Color, Start, Forward, Up, Radius);
-        AddCircle(Out, Color, Start, Right, Up, Radius);
-        if (Start != End)
-        {
-            AddCircle(Out, Color, End, Forward, Right, Radius);
-            AddCircle(Out, Color, End, Forward, Up, Radius);
-            AddCircle(Out, Color, End, Right, Up, Radius);
-            const FVector Along = (End - Start).GetSafeNormal();
-            const FVector Side = FMath::Abs(FVector::DotProduct(Along, Up)) < 0.9f ? FVector::CrossProduct(Along, Up).GetSafeNormal() : FVector::CrossProduct(Along, Forward).GetSafeNormal();
-            const FVector Other = FVector::CrossProduct(Along, Side);
-            for (const FVector Offset : {Side, -Side, Other, -Other})
-            {
-                AddLine(Out, Color, Start + Offset * Radius, End + Offset * Radius);
-            }
-        }
+        AddCapsule(Out, Color, Where.TransformPosition(Piece.Start), Where.TransformPosition(Piece.End), Where.Rotation, Piece.Radius * Smallest);
     }
     if (!Collision->Pieces.IsEmpty())
     {
@@ -251,12 +249,13 @@ void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity
 
     // Without pieces, what the body collides on: the triangles of a static body, else the one hull
     const FColor Made = FColor::Lerp(Color, FColor::Black(), MadeDimming);
-    const bool bTriangles = FBox3D::GetType(Body->Settings, Body->Collider) == b3_staticBody && Body->Collider.IsSet() && !Body->Collider->bSensor;
+    const bool bTriangles = Body->Collider.IsSet() && FBox3D::UsesTriangles(FBox3D::GetType(Body->Settings, Body->Collider), Body->Collider->bSensor);
     if (bTriangles && Collision->Triangles != nullptr)
     {
         const b3Vec3* const Corners = b3GetMeshVertices(Collision->Triangles);
         const b3MeshTriangle* const Triangles = b3GetMeshTriangles(Collision->Triangles);
-        for (int32 Index = 0; Index < Collision->Triangles->triangleCount; ++Index)
+        const int32 Step = FMath::Max(Collision->Triangles->triangleCount / MaxMeshTriangles, 1);
+        for (int32 Index = 0; Index < Collision->Triangles->triangleCount; Index += Step)
         {
             const FVector A = Where.TransformPosition(FBox3D::FromMeters(Corners[Triangles[Index].index1]));
             const FVector B = Where.TransformPosition(FBox3D::FromMeters(Corners[Triangles[Index].index2]));
@@ -286,9 +285,9 @@ void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3
         return;
     }
     const FVector2 Cell{Collider.Size.X / static_cast<float>(Map->Height - 1), Collider.Size.Y / static_cast<float>(Map->Width - 1)};
-    const auto PointAt = [&Collider, &Where, Map, Lowest, Highest, Cell](int32 Row, int32 Column)
+    const auto PointAt = [&Collider, &Where, Map, Cell](int32 Row, int32 Column)
     {
-        const float Height = Lowest + (Highest - Lowest) * static_cast<float>(Map->Pixels[Row * Map->Width + Column]) / 65535.0f;
+        const float Height = FBox3D::GetHeight(*Map, Row, Column, Collider.HeightRange);
         return Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector{-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row), Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), Height});
     };
     const int32 RowStep = FMath::Max((Map->Height - 1) / MaxFieldLines, 1);

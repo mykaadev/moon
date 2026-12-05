@@ -82,6 +82,7 @@ void MAssetLoader::AddMeshData(FAssetId Id, FMeshData Data)
     FMeshes::Finish(Data);
     FMeshEntry& Entry = Meshes.FindOrAdd(Id);
     Entry.Data = MakeShared<FMeshData>(MoveTemp(Data));
+    ++MeshReads;
     Entry.Images.Reset();
     Entry.Error = FString();
     Entry.Job = {};
@@ -268,6 +269,7 @@ void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
     if (Read->Data.IsSet())
     {
         Entry.Data = MakeShared<FMeshData>(MoveTemp(Read->Data.GetValue()));
+        ++MeshReads;
         for (const FString& Warning : Entry.Data->Warnings)
         {
             FLog::Warning(LogAssetLoader, "The mesh {}: {}", Id, Warning);
