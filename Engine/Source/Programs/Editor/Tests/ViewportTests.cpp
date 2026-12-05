@@ -31,10 +31,10 @@ TEST_CASE("The view camera's rotation turns X, Y and Z into its forward, right a
     {
         MEditorViewCamera Camera;
         Camera.MoveTo({.View = View, .Yaw = 25.0f, .Pitch = 40.0f});
-        const FQuat Rotation = Camera.GetRotation();
-        CHECK(FViewportTestMath::IsNear(Rotation.RotateVector(FVector::Forward()), Camera.GetForward()));
-        CHECK(FViewportTestMath::IsNear(Rotation.RotateVector(FVector::Right()), Camera.GetRight()));
-        CHECK(FViewportTestMath::IsNear(Rotation.RotateVector(FVector::Up()), Camera.GetUp()));
+        const FQuat Rotation = Camera.GetPose().GetRotation();
+        CHECK(FViewportTestMath::IsNear(Rotation.RotateVector(FVector::Forward()), Camera.GetPose().GetForward()));
+        CHECK(FViewportTestMath::IsNear(Rotation.RotateVector(FVector::Right()), Camera.GetPose().GetRight()));
+        CHECK(FViewportTestMath::IsNear(Rotation.RotateVector(FVector::Up()), Camera.GetPose().GetUp()));
     }
 }
 
@@ -46,8 +46,8 @@ TEST_CASE("A point projects to the same pixel through the overlay's camera as th
         Camera.MoveTo({.View = EEditorView::Perspective, .Target = {300.0f, -200.0f, 50.0f}, .Yaw = -35.0f, .Pitch = 30.0f, .Distance = 2500.0f});
         Camera.SetFieldOfView(FieldOfView);
         CHECK(Camera.GetFieldOfView() == doctest::Approx(FieldOfView));
-        const FVector Eye = Camera.GetEye();
-        const FMatrix44 ViewProjection = FMatrix44::Perspective(FMath::DegreesToRadians(Camera.GetFieldOfView()), TestPicture.X / TestPicture.Y, 5.0f) * FMatrix44::View(FVector::Zero(), Camera.GetRotation());
+        const FVector Eye = Camera.GetPose().GetEye();
+        const FMatrix44 ViewProjection = FMatrix44::Perspective(FMath::DegreesToRadians(Camera.GetFieldOfView()), TestPicture.X / TestPicture.Y, 5.0f) * FMatrix44::View(FVector::Zero(), Camera.GetPose().GetRotation());
         for (const FVector& Point : {FVector{0.0f, 0.0f, 0.0f}, FVector{400.0f, 120.0f, 80.0f}, FVector{-150.0f, -600.0f, 10.0f}})
         {
             float Clip[4];
@@ -65,9 +65,9 @@ TEST_CASE("Looking around keeps the eye where it is, and orbiting around the poi
 {
     MEditorViewCamera Camera;
     Camera.MoveTo({.View = EEditorView::Perspective, .Target = {100.0f, 200.0f, 0.0f}});
-    const FVector Eye = Camera.GetEye();
+    const FVector Eye = Camera.GetPose().GetEye();
     Camera.Look({40.0f, -25.0f});
-    CHECK(FViewportTestMath::IsNear(Camera.GetEye(), Eye, 0.1f));
+    CHECK(FViewportTestMath::IsNear(Camera.GetPose().GetEye(), Eye, 0.1f));
     CHECK(Camera.GetPose().Yaw != -35.0f);
 
     const FVector Target = Camera.GetPose().Target;
@@ -75,24 +75,24 @@ TEST_CASE("Looking around keeps the eye where it is, and orbiting around the poi
     Camera.Orbit({60.0f, 30.0f}, Target);
     CHECK(FViewportTestMath::IsNear(Camera.GetPose().Target, Target, 0.1f));
     CHECK(Camera.GetPose().Distance == doctest::Approx(Distance).epsilon(0.001));
-    CHECK((Camera.GetEye() - Camera.GetPose().Target).Length() == doctest::Approx(Camera.GetPose().Distance).epsilon(0.001));
+    CHECK((Camera.GetPose().GetEye() - Camera.GetPose().Target).Length() == doctest::Approx(Camera.GetPose().Distance).epsilon(0.001));
 }
 
 TEST_CASE("Flying moves the eye and the point looked at together, along the view and the world's up")
 {
     MEditorViewCamera Camera;
     Camera.MoveTo({.View = EEditorView::Perspective});
-    const FVector Eye = Camera.GetEye();
-    const FVector Forward = Camera.GetForward();
+    const FVector Eye = Camera.GetPose().GetEye();
+    const FVector Forward = Camera.GetPose().GetForward();
 
     // Forward is along the view
     Camera.Fly({250.0f, 0.0f, 0.0f});
-    CHECK(FViewportTestMath::IsNear(Camera.GetEye(), Eye + Forward * 250.0f, 0.1f));
+    CHECK(FViewportTestMath::IsNear(Camera.GetPose().GetEye(), Eye + Forward * 250.0f, 0.1f));
 
     // Up is the world's up, whichever way the view looks
-    const FVector Before = Camera.GetEye();
+    const FVector Before = Camera.GetPose().GetEye();
     Camera.Fly({0.0f, 0.0f, 500.0f});
-    CHECK(FViewportTestMath::IsNear(Camera.GetEye(), Before + FVector{0.0f, 0.0f, 500.0f}, 0.1f));
+    CHECK(FViewportTestMath::IsNear(Camera.GetPose().GetEye(), Before + FVector{0.0f, 0.0f, 500.0f}, 0.1f));
 }
 
 TEST_CASE("The wheel makes flying faster by a quarter a step, within its limits")
@@ -143,6 +143,19 @@ TEST_CASE("Framing a box puts all its corners inside the picture, in perspective
             CHECK(Projected.Screen.Y <= TestPicture.Y);
         }
     }
+}
+
+TEST_CASE("Framing a tiny thing keeps a few meters of the world around it in a flat view, and goes near it in perspective")
+{
+    const FVector Point{120.0f, -40.0f, 0.0f};
+    MEditorViewCamera Flat;
+    Flat.Frame(Point, Point, TestPicture, false);
+    const FVector Edge = Flat.Unproject({0.0f, TestPicture.Y * 0.5f}, TestPicture);
+    CHECK((Edge - Point).Length() >= 300.0f);
+    MEditorViewCamera Perspective;
+    Perspective.MoveTo({.View = EEditorView::Perspective});
+    Perspective.Frame(Point, Point, TestPicture, false);
+    CHECK(Perspective.GetPose().Distance < 300.0f);
 }
 
 TEST_CASE("Switching between perspective and a flat view keeps how large the point looked at shows")
@@ -335,9 +348,21 @@ TEST_CASE("Looking from a camera's place puts the eye there and looks the way it
     const FVector Eye{-2600.0f, -1800.0f, 420.0f};
     const FVector Forward = FVector{0.8f, 0.5f, -0.2f}.GetSafeNormal();
     View.LookFrom(Eye, Forward);
-    CHECK_FALSE(View.IsOrthographic());
-    CHECK(View.GetEye().Equals(Eye, 0.5f));
-    CHECK(View.GetForward().Equals(Forward, 0.0001f));
+    CHECK_FALSE(View.GetPose().IsOrthographic());
+    CHECK(View.GetPose().GetEye().Equals(Eye, 0.5f));
+    CHECK(View.GetPose().GetForward().Equals(Forward, 0.0001f));
+}
+
+TEST_CASE("A camera placed where a pose looks from, turned as it is, gives the same view when looked through")
+{
+    for (const FEditorViewPose& Pose : {FEditorViewPose{.View = EEditorView::Perspective}, FEditorViewPose{.View = EEditorView::Perspective, .Target = {300.0f, -900.0f, 80.0f}, .Yaw = 140.0f, .Pitch = -20.0f, .Distance = 1200.0f}})
+    {
+        MEditorViewCamera View;
+        View.LookFrom(Pose.GetEye(), Pose.GetRotation().RotateVector(FVector::Forward()));
+        CHECK(View.GetPose().GetEye().Equals(Pose.GetEye(), 0.5f));
+        CHECK(View.GetPose().GetForward().Equals(Pose.GetForward(), 0.0001f));
+        CHECK(View.GetPose().GetRight().Equals(Pose.GetRight(), 0.0001f));
+    }
 }
 
 TEST_CASE("A pose given to the view camera is kept inside its limits")
@@ -355,19 +380,19 @@ TEST_CASE("Orbiting around a point off the middle keeps it on the same pixel and
     Camera.MoveTo({.View = EEditorView::Perspective, .Target = {100.0f, 200.0f, 0.0f}, .Yaw = -35.0f, .Pitch = 30.0f, .Distance = 3000.0f});
     const FVector Pivot{600.0f, -300.0f, 150.0f};
     const FVector2 Before = Camera.Project(Pivot, TestPicture).Screen;
-    const float Range = (Pivot - Camera.GetEye()).Length();
-    const FVector Eye = Camera.GetEye();
+    const float Range = (Pivot - Camera.GetPose().GetEye()).Length();
+    const FVector Eye = Camera.GetPose().GetEye();
     Camera.Orbit({60.0f, 25.0f}, Pivot);
 
     // The eye moved around the pivot, which stays where it was on the picture
-    CHECK_FALSE(FViewportTestMath::IsNear(Camera.GetEye(), Eye, 1.0f));
+    CHECK_FALSE(FViewportTestMath::IsNear(Camera.GetPose().GetEye(), Eye, 1.0f));
     const FVector2 After = Camera.Project(Pivot, TestPicture).Screen;
     CHECK(After.X == doctest::Approx(Before.X).epsilon(0.0001));
     CHECK(After.Y == doctest::Approx(Before.Y).epsilon(0.0001));
-    CHECK((Pivot - Camera.GetEye()).Length() == doctest::Approx(Range).epsilon(0.0001));
+    CHECK((Pivot - Camera.GetPose().GetEye()).Length() == doctest::Approx(Range).epsilon(0.0001));
 
     // The view now looks at the pivot's depth, so the wheel moves toward it
-    CHECK(Camera.GetPose().Distance == doctest::Approx(FVector::DotProduct(Pivot - Camera.GetEye(), Camera.GetForward())).epsilon(0.0001));
+    CHECK(Camera.GetPose().Distance == doctest::Approx(FVector::DotProduct(Pivot - Camera.GetPose().GetEye(), Camera.GetPose().GetForward())).epsilon(0.0001));
 }
 
 TEST_CASE("A smooth frame approaches its goal, ends exactly where an instant frame does, reports the goal as its final pose, and stops where it is when the view is turned")

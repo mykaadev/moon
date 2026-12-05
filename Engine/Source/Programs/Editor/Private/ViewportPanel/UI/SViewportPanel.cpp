@@ -72,7 +72,7 @@ void SViewportPanel::SetTool(EViewportTool Tool)
 
 void SViewportPanel::SetView(EEditorView View)
 {
-    FViewportNavigation::SetView(Data, View);
+    Data.View.SwitchView(View, Data.PictureSize);
 }
 
 void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
@@ -662,7 +662,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         }
         if (bHovered && Canvas.WasClicked())
         {
-            FViewportNavigation::SetView(Data, Ball.View);
+            Data.View.SwitchView(Ball.View, Data.PictureSize);
         }
     }
 

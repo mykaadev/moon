@@ -22,6 +22,10 @@ static constexpr float MaximumPixelsPerCentimeter = 20.0f;
 static constexpr float MinimumFieldOfView = 1.0f;
 static constexpr float MaximumFieldOfView = 170.0f;
 
+// The smallest radius Frame fits, in centimeters: in perspective, and in the orthographic views, which keep some of the world around a small thing as a 2D scene expects
+static constexpr float SmallestFrame = 25.0f;
+static constexpr float SmallestOrthographicFrame = 350.0f;
+
 // How fast a smooth move closes in on its goal: the share of the way left that remains after a second is e to the minus this
 static constexpr float SmoothRate = 12.0f;
 
@@ -30,93 +34,13 @@ static constexpr float SnapPlace = 0.0005f;
 static constexpr float SnapRatio = 0.0005f;
 static constexpr float SnapDegrees = 0.01f;
 
-FVector MEditorViewCamera::GetForward() const
-{
-    switch (Pose.View)
-    {
-    case EEditorView::Top:         return {0.0f, 0.0f, -1.0f};
-    case EEditorView::Bottom:      return {0.0f, 0.0f, 1.0f};
-    case EEditorView::Front:       return {1.0f, 0.0f, 0.0f};
-    case EEditorView::Back:        return {-1.0f, 0.0f, 0.0f};
-    case EEditorView::Right:       return {0.0f, -1.0f, 0.0f};
-    case EEditorView::Left:        return {0.0f, 1.0f, 0.0f};
-    case EEditorView::Perspective: break;
-    }
-    const float YawRadians = FMath::DegreesToRadians(Pose.Yaw);
-    const float PitchRadians = FMath::DegreesToRadians(Pose.Pitch);
-    return {FMath::Cos(PitchRadians) * FMath::Cos(YawRadians), FMath::Cos(PitchRadians) * FMath::Sin(YawRadians), -FMath::Sin(PitchRadians)};
-}
-
-FVector MEditorViewCamera::GetRight() const
-{
-    switch (Pose.View)
-    {
-    case EEditorView::Top:         return {0.0f, 1.0f, 0.0f};
-    case EEditorView::Bottom:      return {0.0f, -1.0f, 0.0f};
-    case EEditorView::Front:       return {0.0f, 1.0f, 0.0f};
-    case EEditorView::Back:        return {0.0f, -1.0f, 0.0f};
-    case EEditorView::Right:       return {1.0f, 0.0f, 0.0f};
-    case EEditorView::Left:        return {-1.0f, 0.0f, 0.0f};
-    case EEditorView::Perspective: break;
-    }
-    // Level with the ground whatever the pitch, so the view never rolls
-    const float YawRadians = FMath::DegreesToRadians(Pose.Yaw);
-    return {-FMath::Sin(YawRadians), FMath::Cos(YawRadians), 0.0f};
-}
-
-FVector MEditorViewCamera::GetUp() const
-{
-    switch (Pose.View)
-    {
-    case EEditorView::Top:         return {1.0f, 0.0f, 0.0f};
-    case EEditorView::Bottom:      return {1.0f, 0.0f, 0.0f};
-    case EEditorView::Perspective: break;
-    default:                       return {0.0f, 0.0f, 1.0f};
-    }
-    return FVector::CrossProduct(GetForward(), GetRight());
-}
-
-FVector MEditorViewCamera::GetEye() const
-{
-    return IsOrthographic() ? Pose.Target : Pose.Target - GetForward() * Pose.Distance;
-}
-
-FQuat MEditorViewCamera::GetRotation() const
-{
-    // The rotation matrix whose columns are forward, right and up, as a quaternion
-    const FVector Forward = GetForward();
-    const FVector Right = GetRight();
-    const FVector Up = GetUp();
-    const float M00 = Forward.X, M10 = Forward.Y, M20 = Forward.Z;
-    const float M01 = Right.X, M11 = Right.Y, M21 = Right.Z;
-    const float M02 = Up.X, M12 = Up.Y, M22 = Up.Z;
-    const float Trace = M00 + M11 + M22;
-    if (Trace > 0.0f)
-    {
-        const float S = FMath::Sqrt(Trace + 1.0f) * 2.0f;
-        return FQuat{(M21 - M12) / S, (M02 - M20) / S, (M10 - M01) / S, 0.25f * S}.GetNormalized();
-    }
-    if (M00 > M11 && M00 > M22)
-    {
-        const float S = FMath::Sqrt(1.0f + M00 - M11 - M22) * 2.0f;
-        return FQuat{0.25f * S, (M01 + M10) / S, (M02 + M20) / S, (M21 - M12) / S}.GetNormalized();
-    }
-    if (M11 > M22)
-    {
-        const float S = FMath::Sqrt(1.0f + M11 - M00 - M22) * 2.0f;
-        return FQuat{(M01 + M10) / S, 0.25f * S, (M12 + M21) / S, (M02 - M20) / S}.GetNormalized();
-    }
-    const float S = FMath::Sqrt(1.0f + M22 - M00 - M11) * 2.0f;
-    return FQuat{(M02 + M20) / S, (M12 + M21) / S, 0.25f * S, (M10 - M01) / S}.GetNormalized();
-}
-
 FCameraView MEditorViewCamera::GetCameraView() const
 {
-    if (IsOrthographic())
+    if (Pose.IsOrthographic())
     {
-        return FCameraView::Orthographic(Pose.Target, GetForward(), GetRight(), GetUp(), Pose.PixelsPerCentimeter);
+        return FCameraView::Orthographic(Pose.Target, Pose.GetForward(), Pose.GetRight(), Pose.GetUp(), Pose.PixelsPerCentimeter);
     }
-    return FCameraView::Perspective(GetEye(), GetForward(), GetRight(), GetUp(), GetFocalPerHeight());
+    return FCameraView::Perspective(Pose.GetEye(), Pose.GetForward(), Pose.GetRight(), Pose.GetUp(), GetFocalPerHeight());
 }
 
 FCameraPoint MEditorViewCamera::Project(const FVector& Location, FVector2 PictureSize) const
@@ -128,7 +52,7 @@ FVector MEditorViewCamera::Unproject(FVector2 Screen, FVector2 PictureSize) cons
 {
     const FCameraView Camera = GetCameraView();
     const FVector Start = Camera.GetRayStart(Screen, PictureSize);
-    if (IsOrthographic())
+    if (Pose.IsOrthographic())
     {
         return Start;
     }
@@ -147,7 +71,7 @@ FVector MEditorViewCamera::UnprojectToGround(FVector2 Screen, FVector2 PictureSi
     const FCameraView Camera = GetCameraView();
     const FVector Start = Camera.GetRayStart(Screen, PictureSize);
     const FVector Ray = Camera.GetRayDirection(Screen, PictureSize);
-    if (IsOrthographic() || Ray.Z > -1.0e-4f || Start.Z <= 0.0f)
+    if (Pose.IsOrthographic() || Ray.Z > -1.0e-4f || Start.Z <= 0.0f)
     {
         return Unproject(Screen, PictureSize);
     }
@@ -158,19 +82,20 @@ void MEditorViewCamera::Pan(FVector2 Delta, FVector2 PictureSize)
 {
     // The world size of a pixel at the target, so the point there stays under the mouse
     Goal.Reset();
-    const float Scale = IsOrthographic() ? 1.0f / Pose.PixelsPerCentimeter : Pose.Distance / (GetFocalPerHeight() * FMath::Max(PictureSize.Y, 1.0f));
-    Pose.Target = Pose.Target - GetRight() * (Delta.X * Scale) + GetUp() * (Delta.Y * Scale);
+    const float Scale = Pose.IsOrthographic() ? 1.0f / Pose.PixelsPerCentimeter : Pose.Distance / (GetFocalPerHeight() * FMath::Max(PictureSize.Y, 1.0f));
+    Pose.Target = Pose.Target - Pose.GetRight() * (Delta.X * Scale) + Pose.GetUp() * (Delta.Y * Scale);
 }
 
 void MEditorViewCamera::Zoom(float Steps, FVector2 ScreenPoint, FVector2 PictureSize)
 {
     Goal.Reset();
     const float Factor = std::pow(1.15f, -Steps);
-    if (!IsOrthographic())
+    if (!Pose.IsOrthographic())
     {
         if (Steps < 0.0f)
         {
-            Pose.Distance = FMath::Clamp(Pose.Distance * Factor, MinimumDistance, MaximumDistance);
+            Pose.Distance *= Factor;
+            Pose = Clamp(Pose);
             return;
         }
 
@@ -179,13 +104,15 @@ void MEditorViewCamera::Zoom(float Steps, FVector2 ScreenPoint, FVector2 Picture
         const float Left = Pose.Distance - Advanced;
         if (Left < MinimumDistance)
         {
-            Pose.Target = Pose.Target + GetForward() * (MinimumDistance - Left);
+            Pose.Target = Pose.Target + Pose.GetForward() * (MinimumDistance - Left);
         }
-        Pose.Distance = FMath::Max(Left, MinimumDistance);
+        Pose.Distance = Left;
+        Pose = Clamp(Pose);
         return;
     }
     const FVector Before = Unproject(ScreenPoint, PictureSize);
-    Pose.PixelsPerCentimeter = FMath::Clamp(Pose.PixelsPerCentimeter / Factor, MinimumPixelsPerCentimeter, MaximumPixelsPerCentimeter);
+    Pose.PixelsPerCentimeter /= Factor;
+    Pose = Clamp(Pose);
     const FVector After = Unproject(ScreenPoint, PictureSize);
     Pose.Target = Pose.Target + Before - After;
 }
@@ -193,38 +120,41 @@ void MEditorViewCamera::Zoom(float Steps, FVector2 ScreenPoint, FVector2 Picture
 void MEditorViewCamera::Orbit(FVector2 Delta, const FVector& Pivot)
 {
     Goal.Reset();
-    if (IsOrthographic())
+    if (Pose.IsOrthographic())
     {
         return;
     }
 
     // The eye seen from the pivot, in the view's own axes, stays the same in the turned axes
-    const FVector FromPivot = GetEye() - Pivot;
-    const float Along = FVector::DotProduct(FromPivot, GetForward());
-    const float Across = FVector::DotProduct(FromPivot, GetRight());
-    const float Above = FVector::DotProduct(FromPivot, GetUp());
+    const FVector FromPivot = Pose.GetEye() - Pivot;
+    const float Along = FVector::DotProduct(FromPivot, Pose.GetForward());
+    const float Across = FVector::DotProduct(FromPivot, Pose.GetRight());
+    const float Above = FVector::DotProduct(FromPivot, Pose.GetUp());
     Pose.Yaw += Delta.X * OrbitYawPerPixel;
-    Pose.Pitch = FMath::Clamp(Pose.Pitch + Delta.Y * OrbitPitchPerPixel, -PitchLimit, PitchLimit);
-    const FVector Eye = Pivot + GetForward() * Along + GetRight() * Across + GetUp() * Above;
+    Pose.Pitch += Delta.Y * OrbitPitchPerPixel;
+    Pose = Clamp(Pose);
+    const FVector Eye = Pivot + Pose.GetForward() * Along + Pose.GetRight() * Across + Pose.GetUp() * Above;
 
     // The view now looks at the pivot's depth, so the wheel moves toward it
-    Pose.Distance = FMath::Clamp(-Along, MinimumDistance, MaximumDistance);
-    Pose.Target = Eye + GetForward() * Pose.Distance;
+    Pose.Distance = -Along;
+    Pose = Clamp(Pose);
+    Pose.Target = Eye + Pose.GetForward() * Pose.Distance;
 }
 
 void MEditorViewCamera::Look(FVector2 Delta)
 {
     Goal.Reset();
-    const FVector Eye = GetEye();
+    const FVector Eye = Pose.GetEye();
     Pose.Yaw += Delta.X * LookPerPixel;
-    Pose.Pitch = FMath::Clamp(Pose.Pitch + Delta.Y * LookPerPixel, -PitchLimit, PitchLimit);
-    Pose.Target = Eye + GetForward() * Pose.Distance;
+    Pose.Pitch += Delta.Y * LookPerPixel;
+    Pose = Clamp(Pose);
+    Pose.Target = Eye + Pose.GetForward() * Pose.Distance;
 }
 
 void MEditorViewCamera::Fly(const FVector& Offset)
 {
     Goal.Reset();
-    Pose.Target = Pose.Target + GetForward() * Offset.X + GetRight() * Offset.Y + FVector::Up() * Offset.Z;
+    Pose.Target = Pose.Target + Pose.GetForward() * Offset.X + Pose.GetRight() * Offset.Y + FVector::Up() * Offset.Z;
 }
 
 void MEditorViewCamera::LookFrom(const FVector& Eye, const FVector& Forward)
@@ -237,8 +167,9 @@ void MEditorViewCamera::LookFrom(const FVector& Eye, const FVector& Forward)
     Goal.Reset();
     Pose.View = EEditorView::Perspective;
     Pose.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Direction.Y, Direction.X));
-    Pose.Pitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Direction.Z, -1.0f, 1.0f))), -PitchLimit, PitchLimit);
-    Pose.Target = Eye + GetForward() * Pose.Distance;
+    Pose.Pitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Direction.Z, -1.0f, 1.0f)));
+    Pose = Clamp(Pose);
+    Pose.Target = Eye + Pose.GetForward() * Pose.Distance;
 }
 
 void MEditorViewCamera::Frame(const FVector& Min, const FVector& Max, FVector2 PictureSize, bool bSmooth)
@@ -247,8 +178,8 @@ void MEditorViewCamera::Frame(const FVector& Min, const FVector& Max, FVector2 P
     static constexpr float Room = 1.15f;
     FEditorViewPose End = Pose;
     End.Target = (Min + Max) * 0.5f;
-    const float Radius = FMath::Max((Max - Min).Length() * 0.5f, 25.0f);
-    if (PictureSize.X >= 1.0f && PictureSize.Y >= 1.0f && IsOrthographic())
+    const float Radius = FMath::Max((Max - Min).Length() * 0.5f, Pose.IsOrthographic() ? SmallestOrthographicFrame : SmallestFrame);
+    if (PictureSize.X >= 1.0f && PictureSize.Y >= 1.0f && Pose.IsOrthographic())
     {
         End.PixelsPerCentimeter = FMath::Min(PictureSize.X, PictureSize.Y) / (Radius * 2.0f * Room);
     }
@@ -271,15 +202,16 @@ void MEditorViewCamera::SwitchView(EEditorView NewView, FVector2 PictureSize)
     // A pixel at the target covers as much of the world before and after
     Goal.Reset();
     const float Height = PictureSize.Y;
-    if (Height >= 1.0f && IsOrthographic() && NewView == EEditorView::Perspective)
+    if (Height >= 1.0f && Pose.IsOrthographic() && NewView == EEditorView::Perspective)
     {
-        Pose.Distance = FMath::Clamp(GetFocalPerHeight() * Height / Pose.PixelsPerCentimeter, MinimumDistance, MaximumDistance);
+        Pose.Distance = GetFocalPerHeight() * Height / Pose.PixelsPerCentimeter;
     }
-    else if (Height >= 1.0f && !IsOrthographic() && NewView != EEditorView::Perspective)
+    else if (Height >= 1.0f && !Pose.IsOrthographic() && NewView != EEditorView::Perspective)
     {
-        Pose.PixelsPerCentimeter = FMath::Clamp(GetFocalPerHeight() * Height / Pose.Distance, MinimumPixelsPerCentimeter, MaximumPixelsPerCentimeter);
+        Pose.PixelsPerCentimeter = GetFocalPerHeight() * Height / Pose.Distance;
     }
     Pose.View = NewView;
+    Pose = Clamp(Pose);
 }
 
 void MEditorViewCamera::MoveTo(const FEditorViewPose& NewPose)
@@ -303,7 +235,7 @@ void MEditorViewCamera::Advance(float Seconds)
     Pose = Blend(Pose, To, 1.0f - FMath::Exp(-Seconds * SmoothRate));
 
     // Close enough: the move ends exactly at its goal
-    const float Size = IsOrthographic() ? 1000.0f / To.PixelsPerCentimeter : To.Distance;
+    const float Size = Pose.IsOrthographic() ? 1000.0f / To.PixelsPerCentimeter : To.Distance;
     const bool bPlaced = (Pose.Target - To.Target).Length() <= Size * SnapPlace;
     const bool bScaled = FMath::Abs(std::log(Pose.Distance / To.Distance)) <= SnapRatio && FMath::Abs(std::log(Pose.PixelsPerCentimeter / To.PixelsPerCentimeter)) <= SnapRatio;
     const bool bTurned = FMath::Abs(std::remainder(To.Yaw - Pose.Yaw, 360.0f)) <= SnapDegrees && FMath::Abs(To.Pitch - Pose.Pitch) <= SnapDegrees;

@@ -45,7 +45,7 @@ A 2D scene is a 3D scene seen from above, or from the front for a side view. The
 | Alt and left drag | orbit around the point under the mouse |
 | middle drag, wheel | pan, move toward the point looked at |
 | F | move smoothly until the selection fills the view |
-| End | **Snap to Floor**: rest the selection on the mesh under it, or on the ground |
+| End | **Snap to Floor**: rest the selection on the mesh under it, or on the ground; it waits for the selection's meshes to load |
 
 The flat views keep the 2D controls: right or middle drag pans, the wheel zooms. While a mouse button is held over the view, the command keys wait, so W, E and R fly or do nothing instead of switching tools.
 

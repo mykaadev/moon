@@ -37,9 +37,9 @@ bool FViewportScene::HasMeshes(MWorld& World)
 FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, EViewMode Mode)
 {
     FSceneView Scene;
-    Scene.Eye = View.GetEye();
-    Scene.Rotation = View.GetRotation();
-    Scene.Projection = View.IsOrthographic() ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
+    Scene.Eye = View.GetPose().GetEye();
+    Scene.Rotation = View.GetPose().GetRotation();
+    Scene.Projection = View.GetPose().IsOrthographic() ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
     Scene.FieldOfView = View.GetFieldOfView();
     Scene.ViewSize = FMath::Max(FMath::Min(PictureSize.X, PictureSize.Y), 1.0f) / FMath::Max(View.GetPose().PixelsPerCentimeter, 1.0e-6f);
     Scene.NearClip = 2.0f;
@@ -294,11 +294,12 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
     return Best;
 }
 
-bool FViewportScene::GetSelectionBounds(MEditor& Editor, FVector& OutMin, FVector& OutMax)
+bool FViewportScene::GetBounds(MEditor& Editor, TArrayView<const MEntity> Entities, FVector& OutMin, FVector& OutMax, bool& bOutLoading)
 {
     OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
-    for (const MEntity Entity : Editor.GetSelectedEntities())
+    bOutLoading = false;
+    for (const MEntity Entity : Entities)
     {
         const FTransformComponent* const Transform = Entity.Find<FTransformComponent>();
         if (Transform == nullptr)
@@ -309,7 +310,10 @@ bool FViewportScene::GetSelectionBounds(MEditor& Editor, FVector& OutMin, FVecto
         // An entity with nothing to show counts as a meter around its place
         FVector Min;
         FVector Max;
-        if (!GetEntityBounds(Editor, Entity, Min, Max))
+        bool bLoading = false;
+        const bool bShows = GetEntityBounds(Editor, Entity, Min, Max, bLoading);
+        bOutLoading = bOutLoading || bLoading;
+        if (!bShows)
         {
             Min = Transform->World.Location - FVector{50.0f, 50.0f, 50.0f};
             Max = Transform->World.Location + FVector{50.0f, 50.0f, 50.0f};
@@ -320,10 +324,11 @@ bool FViewportScene::GetSelectionBounds(MEditor& Editor, FVector& OutMin, FVecto
     return OutMin.X <= OutMax.X;
 }
 
-bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& OutMin, FVector& OutMax)
+bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& OutMin, FVector& OutMax, bool& bOutLoading)
 {
     OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
+    bOutLoading = false;
     MAssetManager& Assets = Editor.GetApplication().GetAssets();
     TArray<MEntity> Family{Entity};
     for (int32 Index = 0; Index < Family.Num(); ++Index)
@@ -339,6 +344,12 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         FVector Max;
         const FStaticMeshComponent* const Mesh = Member.Find<FStaticMeshComponent>();
         const TSharedPtr<MStaticMesh> Loaded = Mesh != nullptr && Mesh->Mesh.IsValid() ? Assets.FindMesh(Mesh->Mesh) : TSharedPtr<MStaticMesh>();
+        if (Mesh != nullptr && Mesh->Mesh.IsValid() && !Loaded.IsValid())
+        {
+            // Asked for now; while the assets still load it may be on its way, and once they stop it has failed
+            Assets.RequestMesh(Mesh->Mesh);
+            bOutLoading = bOutLoading || Assets.IsLoading();
+        }
         if (Loaded.IsValid())
         {
             TransformBox(Transform->World, Loaded->GetBoundsMin(), Loaded->GetBoundsMax(), Min, Max);

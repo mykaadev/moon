@@ -277,7 +277,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
             .Shortcut = FString(MEditorViewCamera::GetShortcut(ViewToSet)),
             .Run = [&Data, ViewToSet](const MCommandArguments&) -> TResult<FCommandResult>
             {
-                FViewportNavigation::SetView(Data, ViewToSet);
+                Data.View.SwitchView(ViewToSet, Data.PictureSize);
                 return FCommandResult{};
             },
         });
@@ -340,7 +340,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
     if (Editor.IsEjected() != Data.bWasEjected)
     {
         Data.bWasEjected = Editor.IsEjected();
-        if (Data.bWasEjected && Data.bPlayCameraShown && Data.View.IsOrthographic())
+        if (Data.bWasEjected && Data.bPlayCameraShown && Data.View.GetPose().IsOrthographic())
         {
             FEditorViewPose Pose = Data.View.GetPose();
             Pose.Target = Plane.FromPlane(Data.PlayCamera.GetPlaneCenter(), Plane.GetDepth(Pose.Target));
@@ -378,7 +378,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     FViewportNavigation::Navigate(Data, Editor, Input);
 
     // A click picks the entity alone; with Ctrl, it joins or leaves the selection. Alt and a click orbit instead in perspective
-    const bool bOrbitClick = Input.bAlt && !Data.View.IsOrthographic() && !bViewingGame;
+    const bool bOrbitClick = Input.bAlt && !Data.View.GetPose().IsOrthographic() && !bViewingGame;
     if (Input.bClicked && !bGizmo && !bOverNavigation && !bOrbitClick)
     {
         if (bViewingGame)
@@ -412,7 +412,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
 {
     const MEditorViewCamera& View = Data.View;
     const EEditorView Kind = View.GetPose().View;
-    const FString ViewKind = Kind == EEditorView::Top ? FString("top-down \xC2\xB7 ortho") : (View.IsOrthographic() ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(Kind)).ToLower()) : FString("3D \xC2\xB7 perspective"));
+    const FString ViewKind = Kind == EEditorView::Top ? FString("top-down \xC2\xB7 ortho") : (View.GetPose().IsOrthographic() ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(Kind)).ToLower()) : FString("3D \xC2\xB7 perspective"));
     FSceneStripView Strip{.bCanOpenOther = !Editor.IsPlaying()};
     if (const MEntity Piloted = Data.Piloted.IsValid() && !Editor.IsPlaying() ? Editor.GetShownWorld().FindById(Data.Piloted) : MEntity(); Piloted.IsValid())
     {
@@ -833,7 +833,7 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
         {
             if (Item.Value == FString::Format("{}", static_cast<int32>(View)))
             {
-                FViewportNavigation::SetView(Data, View);
+                Data.View.SwitchView(View, Data.PictureSize);
             }
         }
         break;
@@ -987,12 +987,12 @@ TArray<FGridLine> FViewport::GetGridLines(const FViewportData& Data, FColor Line
     const MEditorViewCamera& View = Data.View;
     const FEditorViewPose& Pose = View.GetPose();
     const FVector2 PictureSize{FMath::Floor(Data.PictureSize.X), FMath::Floor(Data.PictureSize.Y)};
-    if (View.IsOrthographic())
+    if (Pose.IsOrthographic())
     {
         // Lines along the picture's right and up, a meter apart, or ten when meters would be too close
         const float Spacing = Pose.PixelsPerCentimeter * 100.0f >= 12.0f ? 100.0f : 1000.0f;
-        const FVector Right = View.GetRight();
-        const FVector Up = View.GetUp();
+        const FVector Right = Pose.GetRight();
+        const FVector Up = Pose.GetUp();
         const float CenterRight = FVector::DotProduct(Pose.Target, Right);
         const float CenterUp = FVector::DotProduct(Pose.Target, Up);
         const float HalfWidth = PictureSize.X * 0.5f / Pose.PixelsPerCentimeter;
@@ -1128,7 +1128,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
 
     // A marker on every entity, the selected ones larger, with their bounds: a light shows as a badge, and a camera as a
     // camera in the orthographic views and a badge in perspective, where an entity with a mesh shows only the mesh
-    const bool bPerspective = !Data.View.IsOrthographic();
+    const bool bPerspective = !Data.View.GetPose().IsOrthographic();
     if (Data.bShowIcons || Data.bShowBounds)
     {
         World.Each<FTransformComponent>(
@@ -1239,7 +1239,7 @@ void FViewport::SaveShown(FViewportData& Data, MEditor& Editor)
 
 MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen)
 {
-    if (!Data.View.IsOrthographic() && Data.bShowIcons)
+    if (!Data.View.GetPose().IsOrthographic() && Data.bShowIcons)
     {
         if (const MEntity Badge = FViewportScene::PickBadge(Data, Editor, Screen); Badge.IsValid())
         {

@@ -41,6 +41,9 @@ private:
     /** Moves Entity to the world point Location and, when it is set, turns it to the world rotation Rotation, through its local transform under its parent */
     static void SetWorldPlace(MEntity Entity, const FVector& Location, const TOptional<FQuat>& Rotation = {});
 
+    /** True when a camera placed at A sees what one placed at B sees: the same eye and direction in perspective, the same center and zoom in a flat view */
+    [[nodiscard]] static bool IsSameShot(const FEditorViewPose& A, const FEditorViewPose& B);
+
     /** The selected entities with a transform whose parents are not selected too */
     [[nodiscard]] static TArray<MEntity> GetSelectionRoots(const class MEditor& Editor);
 

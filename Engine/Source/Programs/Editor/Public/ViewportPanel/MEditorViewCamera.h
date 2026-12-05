@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Math/FQuat.h"
 #include "Rendering/FCameraView.h"
 #include "ViewportPanel/ViewportPanelTypes.h"
 
@@ -24,9 +23,6 @@ public: // Functions
     /** Where the view ends up: the end of a smooth move while one runs, the pose otherwise */
     [[nodiscard]] const FEditorViewPose& GetFinalPose() const { return Goal.IsSet() ? Goal.GetValue() : Pose; }
 
-    /** True for the six views along the axes */
-    [[nodiscard]] bool IsOrthographic() const { return Pose.View != EEditorView::Perspective; }
-
     /** True while a smooth move runs */
     [[nodiscard]] bool IsMoving() const { return Goal.IsSet(); }
 
@@ -44,21 +40,6 @@ public: // Functions
 
     /** Where the world point Location shows in a picture of PictureSize pixels */
     [[nodiscard]] FCameraPoint Project(const FVector& Location, FVector2 PictureSize) const;
-
-    /** Where the eye is: Distance behind the target in perspective, the target itself in the orthographic views */
-    [[nodiscard]] FVector GetEye() const;
-
-    /** The turn whose forward, right and up axes are the view's, as a 3D scene is seen through it */
-    [[nodiscard]] FQuat GetRotation() const;
-
-    /** The direction the camera looks */
-    [[nodiscard]] FVector GetForward() const;
-
-    /** The direction of the picture's right */
-    [[nodiscard]] FVector GetRight() const;
-
-    /** The direction of the picture's top */
-    [[nodiscard]] FVector GetUp() const;
 
     /** The name of the view, such as "Top" */
     [[nodiscard]] static FStringView GetName(EEditorView View);

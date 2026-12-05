@@ -114,6 +114,7 @@
 | A selected camera's frustum assumes a 16:9 picture | `FViewportScene::AddSelectionLines` | the game's aspect ratio in the project settings |
 | The badges are drawn with circles and lines; the icon font has no sun, cloud or camera | `SViewportPanel::DrawBadge` | the glyphs added to the icon font |
 | Snap to Floor sends five lines straight down from the top of the selection's box, rather than sweeping its shape | `FViewportEdits::FindFloor` | a sweep of the selection's shape against the meshes under it |
+| F and Snap to Floor wait while the selection has a mesh not loaded and any asset is still loading, since the asset manager cannot say whether one mesh is on its way or failed | `FViewportScene::GetEntityBounds` | a per-mesh loading state from the asset manager |
 | Tracing in the editor's view sees only static meshes with a glTF file: procedural, terrain and scattered surfaces are missed, and the first trace of a mesh reads its file on the main thread | `FViewportScene::TraceMeshes` | the mesh data kept once on the CPU with its tree, for clicks and snapping; the depth under the mouse read back for the orbit's point and the place point |
 | Piloting matches the camera's vertical field of view only, not its near clip or the game's frame and aspect | `FViewportNavigation::Pilot` | the near clip in the editor's scene view, and the game's aspect from its settings for a letterbox |
 | A piloted camera loses its roll | `FViewportEdits::WriteCamera` | a view camera that can roll |

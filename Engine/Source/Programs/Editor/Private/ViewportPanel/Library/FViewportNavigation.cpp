@@ -1,7 +1,6 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetManager.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
 #include "Scenes/MSceneDocument.h"
@@ -9,7 +8,6 @@
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 
-#include <cfloat>
 #include <cmath>
 
 // The range of the flying speed, in centimeters per second, and how much faster one step of the wheel makes it
@@ -29,7 +27,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const F
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
     // Not while the game's camera shows. Orthographic: the right or middle button pans, the wheel zooms toward the mouse
-    if (Editor.IsViewingGame() || Data.View.IsOrthographic())
+    if (Editor.IsViewingGame() || Data.View.GetPose().IsOrthographic())
     {
         if (Data.bFlying || Data.bOrbiting)
         {
@@ -155,10 +153,10 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
     if (FViewportScene::HasMeshes(Shown))
     {
         Shown.RefreshTransforms();
-        SetView(Data, EEditorView::Perspective);
+        Data.View.SwitchView(EEditorView::Perspective, Data.PictureSize);
         FEditorViewPose Pose = Data.View.GetPose();
-        Pose.Yaw = -35.0f;
-        Pose.Pitch = 30.0f;
+        Pose.Yaw = FEditorViewPose{}.Yaw;
+        Pose.Pitch = FEditorViewPose{}.Pitch;
         Data.View.MoveTo(Pose);
         const MEntity GameCamera = Shown.FindViewCamera();
         if (GameCamera.IsValid() && GameCamera.Get<FCameraComponent>().Projection == ECameraProjection::Perspective)
@@ -172,79 +170,52 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
         }
     }
 
-    // A prefab of sprites is seen on its own: the view fits its sprites, with room around them
+    // A prefab of sprites is seen on its own: the view fits everything in it
     else if (Editor.GetScene().IsPrefab())
     {
-        MWorld& World = Editor.GetShownWorld();
-        World.RefreshTransforms();
-        FVector Min{FLT_MAX, FLT_MAX, FLT_MAX};
-        FVector Max{-FLT_MAX, -FLT_MAX, -FLT_MAX};
-        World.Each<FTransformComponent>([&Min, &Max](MEntity Entity, const FTransformComponent& Transform)
+        Shown.RefreshTransforms();
+        TArray<MEntity> Roots;
+        Shown.Each<FTransformComponent>([&Roots](MEntity Entity, const FTransformComponent&)
         {
-            const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
-            const float Half = Sprite != nullptr ? FMath::Max(Sprite->Size.X, Sprite->Size.Y) * 0.5f : 50.0f;
-            const FVector Location = Transform.World.Location;
-            Min = {FMath::Min(Min.X, Location.X - Half), FMath::Min(Min.Y, Location.Y - Half), FMath::Min(Min.Z, Location.Z)};
-            Max = {FMath::Max(Max.X, Location.X + Half), FMath::Max(Max.Y, Location.Y + Half), FMath::Max(Max.Z, Location.Z)};
+            if (!Entity.GetParent().IsValid())
+            {
+                Roots.Add(Entity);
+            }
         });
-        if (Min.X <= Max.X && Data.PictureSize.X >= 1.0f && Data.PictureSize.Y >= 1.0f)
+        FVector Min;
+        FVector Max;
+        bool bLoading = false;
+        if (FViewportScene::GetBounds(Editor, Roots, Min, Max, bLoading))
         {
-            FEditorViewPose Pose = Data.View.GetPose();
-            Pose.Target = (Min + Max) * 0.5f;
-            const float Extent = FMath::Max(FMath::Max(Max.X - Min.X, Max.Y - Min.Y), 100.0f);
-            Pose.PixelsPerCentimeter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y) * 0.4f / Extent;
-            Data.View.MoveTo(Pose);
+            Data.View.Frame(Min, Max, Data.PictureSize, false);
         }
     }
-}
-
-void FViewportNavigation::SetView(FViewportData& Data, EEditorView View)
-{
-    Data.View.SwitchView(View, Data.PictureSize);
 }
 
 void FViewportNavigation::SetPlaneView(FViewportData& Data, MEditor& Editor)
 {
     const MEntity SceneSettings = Editor.GetScene().GetSettings();
     const bool bSide = SceneSettings.IsValid() && SceneSettings.Get<FSceneSettingsComponent>().Plane == EScenePlane::Side;
-    SetView(Data, bSide ? EEditorView::Front : EEditorView::Top);
+    Data.View.SwitchView(bSide ? EEditorView::Front : EEditorView::Top, Data.PictureSize);
 }
 
 void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, bool bSmooth)
 {
     // The sizes of the picture and of the meshes decide how near the view goes, so the focus waits for the first frame and for the selected meshes to load
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
-    TArray<MEntity> Shown = Editor.GetSelectedEntities();
-    for (int32 Index = 0; Index < Shown.Num(); ++Index)
-    {
-        Shown.Append(Shown[Index].GetChildren());
-        if (const FStaticMeshComponent* const Mesh = Shown[Index].Find<FStaticMeshComponent>(); Mesh != nullptr && Mesh->Mesh.IsValid())
-        {
-            Assets.RequestMesh(Mesh->Mesh);
-        }
-    }
-    if (Data.PictureSize.X < 1.0f || Data.PictureSize.Y < 1.0f || Assets.IsLoading())
+    FVector Min;
+    FVector Max;
+    bool bLoading = false;
+    const TArray<MEntity> Selected = Editor.GetSelectedEntities();
+    const bool bFound = FViewportScene::GetBounds(Editor, Selected, Min, Max, bLoading);
+    if (Data.PictureSize.X < 1.0f || Data.PictureSize.Y < 1.0f || bLoading)
     {
         Data.bFocusPending = true;
         return;
     }
-    FVector Min;
-    FVector Max;
-    if (!FViewportScene::GetSelectionBounds(Editor, Min, Max))
+    if (bFound)
     {
-        return;
+        Data.View.Frame(Min, Max, Data.PictureSize, bSmooth);
     }
-
-    // An orthographic view keeps some of the world around a small selection, as a 2D scene expects
-    if (Data.View.IsOrthographic())
-    {
-        static constexpr float SmallestOrthographicSize = 400.0f;
-        const FVector Middle = (Min + Max) * 0.5f;
-        const FVector Half{FMath::Max(Max.X - Middle.X, SmallestOrthographicSize * 0.5f), FMath::Max(Max.Y - Middle.Y, SmallestOrthographicSize * 0.5f), FMath::Max(Max.Z - Middle.Z, SmallestOrthographicSize * 0.5f)};
-        Min = Middle - Half;
-        Max = Middle + Half;
-    }
-    Data.View.Frame(Min, Max, Data.PictureSize, bSmooth);
 }
 
 TResult<FCommandResult> FViewportNavigation::GoToBookmark(FViewportData& Data, MEditor& Editor, int32 Slot)
@@ -282,7 +253,7 @@ void FViewportNavigation::Pilot(FViewportData& Data, MEditor& Editor, MEntity Ca
     }
 
     // A camera of the 2D plane looks down it: the view looks at the plane, with the camera's size on the picture's shorter side once the picture has a size
-    if (!Data.View.IsOrthographic())
+    if (!Data.View.GetPose().IsOrthographic())
     {
         SetPlaneView(Data, Editor);
     }
@@ -323,9 +294,9 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
         {{0.0f, -1.0f, 0.0f}, 1, false, EEditorView::Left, ""},
         {{0.0f, 0.0f, -1.0f}, 2, false, EEditorView::Bottom, ""},
     };
-    const FVector Right = Data.View.GetRight();
-    const FVector Up = Data.View.GetUp();
-    const FVector Forward = Data.View.GetForward();
+    const FVector Right = Data.View.GetPose().GetRight();
+    const FVector Up = Data.View.GetPose().GetUp();
+    const FVector Forward = Data.View.GetPose().GetForward();
     TArray<const FBall*> Order;
     for (const FBall& Ball : Balls)
     {
@@ -344,12 +315,12 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
 
 FString FViewportNavigation::GetViewLabel(const FViewportData& Data)
 {
-    return FString::Format("{}{}  {}", MEditorViewCamera::GetName(Data.View.GetPose().View), Data.View.IsOrthographic() ? " \xC2\xB7 Ortho" : "", SUI::IconText(EUIIcon::ChevronDown));
+    return FString::Format("{}{}  {}", MEditorViewCamera::GetName(Data.View.GetPose().View), Data.View.GetPose().IsOrthographic() ? " \xC2\xB7 Ortho" : "", SUI::IconText(EUIIcon::ChevronDown));
 }
 
 FString FViewportNavigation::GetMoveHint(const FViewportData& Data)
 {
-    if (Data.View.IsOrthographic())
+    if (Data.View.GetPose().IsOrthographic())
     {
         return FString("drag: pan \xC2\xB7 wheel: zoom");
     }

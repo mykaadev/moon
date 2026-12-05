@@ -40,7 +40,7 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     {
         const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, Data.PictureSize, Transform->World, Data.Space, Data.Tool, FViewportGizmo::HandleLength * Data.Density);
         const TArray<FGizmoShape> Shapes = FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.PictureSize, Data.Density, EGizmoPart::None);
-        const bool bOrbitClick = Input.bAlt && !Data.View.IsOrthographic();
+        const bool bOrbitClick = Input.bAlt && !Data.View.GetPose().IsOrthographic();
         const bool bOverPicture = Mouse.X >= 0.0f && Mouse.Y >= 0.0f && Mouse.X <= Data.PictureSize.X && Mouse.Y <= Data.PictureSize.Y;
         Data.Hovered = bOrbitClick || !bOverPicture || Input.bDraggingRight || Input.bDraggingMiddle ? EGizmoPart::None : FViewportGizmo::HitTest(Shapes, Input.Mouse, FViewportGizmo::HandleReach);
         if (Input.bClicked && Data.Hovered != EGizmoPart::None)
@@ -221,15 +221,23 @@ TResult<FCommandResult> FViewportEdits::SnapToFloor(FViewportData& Data, MEditor
     {
         return MakeError("Select an entity with a transform first.");
     }
+
+    // A mesh still loading would leave its bottom out of the box, so the snap waits for the selection's meshes
+    FVector Min;
+    FVector Max;
+    bool bLoading = false;
+    (void)FViewportScene::GetBounds(Editor, Roots, Min, Max, bLoading);
+    if (bLoading)
+    {
+        return MakeError("The selection's meshes are still loading; try again in a moment.");
+    }
     BeginEdit(Editor, "Snap to Floor", Roots);
     TArray<MEntity> Resting;
     for (const MEntity Root : Roots)
     {
         // The box of its meshes, or its place alone while it has none
         const FVector Location = Root.Get<FTransformComponent>().World.Location;
-        FVector Min;
-        FVector Max;
-        if (!FViewportScene::GetEntityBounds(Editor, Root, Min, Max))
+        if (!FViewportScene::GetEntityBounds(Editor, Root, Min, Max, bLoading))
         {
             Min = Location;
             Max = Location;
@@ -261,13 +269,20 @@ void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bDra
     // A perspective camera is piloted in perspective, any other in a flat view; a view switched to the other kind lets the camera go
     const MEntity Camera = Editor.IsPlaying() ? MEntity() : Editor.GetShownWorld().FindById(Data.Piloted);
     const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
-    if (Lens == nullptr || !Camera.Has<FTransformComponent>() || (Lens->Projection == ECameraProjection::Perspective) == Data.View.IsOrthographic())
+    if (Lens == nullptr || !Camera.Has<FTransformComponent>() || (Lens->Projection == ECameraProjection::Perspective) == Data.View.GetPose().IsOrthographic())
     {
         FViewportNavigation::StopPiloting(Data);
         return;
     }
-    if (bDragging || Data.bPilotFit || Data.View.IsMoving() || Data.View.GetPose() == Data.PilotPose)
+    if (bDragging || Data.bPilotFit || Data.View.IsMoving())
     {
+        return;
+    }
+
+    // A pose that shows what the camera already sees, such as after an orbit that only moved the target along the line of sight, writes nothing
+    if (IsSameShot(Data.View.GetPose(), Data.PilotPose))
+    {
+        Data.PilotPose = Data.View.GetPose();
         return;
     }
     const MEntity Piloted[] = {Camera};
@@ -348,9 +363,7 @@ void FViewportEdits::EndEdit(MEditor& Editor, TArrayView<const MEntity> Entities
 void FViewportEdits::WriteCamera(const FViewportData& Data, MEditor& Editor, MEntity Camera)
 {
     // Where the view ends up, with its lens
-    MEditorViewCamera Final;
-    Final.MoveTo(Data.View.GetFinalPose());
-    Final.SetFieldOfView(Data.View.GetFieldOfView());
+    const FEditorViewPose& Final = Data.View.GetFinalPose();
     FCameraComponent& Lens = Camera.Get<FCameraComponent>();
     const FString Reference = FWorldCommands::GetReference(Camera);
     MTransactions& Transactions = Editor.GetTransactions();
@@ -365,16 +378,19 @@ void FViewportEdits::WriteCamera(const FViewportData& Data, MEditor& Editor, MEn
     if (!Final.IsOrthographic())
     {
         SetWorldPlace(Camera, Final.GetEye(), Final.GetRotation());
-        Lens.FieldOfView = Final.GetFieldOfView();
-        Transactions.AddCommand(FString::Format("property.set --entity={} --path=Camera.FieldOfView --value={}", Reference, Lens.FieldOfView));
+        if (Lens.FieldOfView != Data.View.GetFieldOfView())
+        {
+            Lens.FieldOfView = Data.View.GetFieldOfView();
+            Transactions.AddCommand(FString::Format("property.set --entity={} --path=Camera.FieldOfView --value={}", Reference, Lens.FieldOfView));
+        }
         return;
     }
 
     // Flat: at the point the view centers on, showing as much on the picture's shorter side
-    SetWorldPlace(Camera, Final.GetPose().Target);
-    if (const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y); Shorter > 0.0f)
+    SetWorldPlace(Camera, Final.Target);
+    if (const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y); Shorter > 0.0f && Lens.ViewSize != Shorter / Final.PixelsPerCentimeter)
     {
-        Lens.ViewSize = Shorter / Final.GetPose().PixelsPerCentimeter;
+        Lens.ViewSize = Shorter / Final.PixelsPerCentimeter;
         Transactions.AddCommand(FString::Format("property.set --entity={} --path=Camera.ViewSize --value={}", Reference, Lens.ViewSize));
     }
 }
@@ -415,6 +431,21 @@ TOptional<float> FViewportEdits::FindFloor(FViewportData& Data, MEditor& Editor,
         Highest = 0.0f;
     }
     return Highest;
+}
+
+bool FViewportEdits::IsSameShot(const FEditorViewPose& A, const FEditorViewPose& B)
+{
+    // A hundredth of a centimeter, and a ten-thousandth of the zoom or of a direction
+    static constexpr float Near = 0.01f;
+    if (A.View != B.View)
+    {
+        return false;
+    }
+    if (A.IsOrthographic())
+    {
+        return A.Target.Equals(B.Target, Near) && FMath::Abs(A.PixelsPerCentimeter - B.PixelsPerCentimeter) <= A.PixelsPerCentimeter * 1.0e-4f;
+    }
+    return A.GetEye().Equals(B.GetEye(), Near) && A.GetForward().Equals(B.GetForward(), 1.0e-4f);
 }
 
 TArray<MEntity> FViewportEdits::GetSelectionRoots(const MEditor& Editor)

@@ -34,9 +34,6 @@ public: // Functions
     /** Gives the open document its first look, once: a scene with meshes in perspective, through its game camera or around its meshes; a prefab of sprites fitted with room around them; anything else its 2D plane. Commands that move the view call it first, so what they set before the first frame stays */
     static void TakeView(FViewportData& Data, class MEditor& Editor);
 
-    /** Looks from View, keeping how large the world shows */
-    static void SetView(FViewportData& Data, EEditorView View);
-
     /** Looks at the scene's 2D plane: from the top for a top-down scene, from the front for a side view */
     static void SetPlaneView(FViewportData& Data, class MEditor& Editor);
 

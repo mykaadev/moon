@@ -39,6 +39,24 @@ struct FEditorViewPose final
 
     /** True when every value is the same */
     [[nodiscard]] bool operator==(const FEditorViewPose& Other) const = default;
+
+    /** True for the six views along the axes */
+    [[nodiscard]] bool IsOrthographic() const { return View != EEditorView::Perspective; }
+
+    /** The direction it looks */
+    [[nodiscard]] FVector GetForward() const;
+
+    /** The direction of the picture's right, level with the ground in perspective so the view never rolls */
+    [[nodiscard]] FVector GetRight() const;
+
+    /** The direction of the picture's top */
+    [[nodiscard]] FVector GetUp() const;
+
+    /** Where the eye is: Distance behind Target in perspective, Target itself in the orthographic views */
+    [[nodiscard]] FVector GetEye() const;
+
+    /** The turn whose forward, right and up axes are the view's, as a 3D scene is seen through it */
+    [[nodiscard]] FQuat GetRotation() const;
 };
 
 // What a drag in the viewport does to the selection

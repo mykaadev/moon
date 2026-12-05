@@ -43,11 +43,11 @@ public: // Functions
     /** The light or camera badge under Pixel in the perspective view, the nearest; an invalid entity when none */
     [[nodiscard]] static MEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
-    /** The box around the selected entities: their meshes and sprites and those of everything under them, or their places. False when none has a place */
-    [[nodiscard]] static bool GetSelectionBounds(class MEditor& Editor, FVector& OutMin, FVector& OutMax);
+    /** The box around Entities: their meshes and sprites and those of everything under them, else a meter around their places. False when none has a place. bOutLoading as GetEntityBounds gives it */
+    [[nodiscard]] static bool GetBounds(class MEditor& Editor, TArrayView<const MEntity> Entities, FVector& OutMin, FVector& OutMax, bool& bOutLoading);
 
-    /** The box in the world around the loaded meshes and the sprites of Entity and everything under it; false when none has one */
-    [[nodiscard]] static bool GetEntityBounds(class MEditor& Editor, MEntity Entity, FVector& OutMin, FVector& OutMax);
+    /** The box in the world around the loaded meshes and the sprites of Entity and everything under it; false when none has one. A mesh not loaded yet is asked for, and bOutLoading is true while one is still on its way */
+    [[nodiscard]] static bool GetEntityBounds(class MEditor& Editor, MEntity Entity, FVector& OutMin, FVector& OutMax, bool& bOutLoading);
 
     /** The box around World's entities with meshes; a mesh not loaded yet counts as a meter around its place. False when there is none */
     [[nodiscard]] static bool GetMeshBounds(class MEditor& Editor, MWorld& World, FVector& OutMin, FVector& OutMax);
