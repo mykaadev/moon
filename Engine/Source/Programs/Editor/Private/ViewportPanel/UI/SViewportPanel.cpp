@@ -744,7 +744,6 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         WorldRenderer->DrawSprites(Frame, Renderer);
         WorldRenderer->DrawDebug(Frame, Renderer);
         Game->OnRender(Renderer);
-        Data.PlayCamera = Renderer.GetCamera();
         Data.PlayView = FRenderFrames::GetCameraView(Frame, PictureSize / Data.Density);
         Data.bPlayCameraShown = true;
         FVector2 Place;
