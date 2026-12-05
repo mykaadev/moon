@@ -56,7 +56,7 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
     {
         if (Change.Change != EFileChange::Removed && Change.Path.EndsWith(".slang"))
         {
-            StartCompile(Change.Path);
+            StartCompileWithImporters(Change.Path);
         }
     }
 
@@ -87,6 +87,35 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
         Running.RemoveAt(Index);
     }
     return Compiled;
+}
+
+void MShaderReloader::StartCompileWithImporters(FStringView Path)
+{
+    // A module has no entry points of its own: the shaders that import it are compiled instead
+    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    if (Text.IsError() || Text.GetValue().Contains("[shader("))
+    {
+        StartCompile(Path);
+        return;
+    }
+    const FString Import = FString::Format("import {};", FPath::GetBaseFileName(Path));
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(Path));
+    if (Files.IsError())
+    {
+        return;
+    }
+    for (const FString& File : Files.GetValue())
+    {
+        if (!File.EndsWith(".slang"))
+        {
+            continue;
+        }
+        const TResult<FString> Importer = FFileSystem::ReadTextFile(File);
+        if (Importer.IsOk() && Importer.GetValue().Contains(Import))
+        {
+            StartCompile(File);
+        }
+    }
 }
 
 void MShaderReloader::StartCompile(FStringView Path)

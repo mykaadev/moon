@@ -88,6 +88,20 @@ Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver 
 
 Shaders are written in Slang and live in `Engine/Shaders/`. The build compiles them into the programs. In Debug and Development builds, a running program also watches that folder: save a changed shader and it is compiled again and used from the next frame, with the compiler's message in the log if it fails.
 
+Shared code goes in a module, a `.slang` file with no entry points, that shaders `import`. `Lighting.slang` holds the scene's lighting: a shader fills an `FSurface` and calls `ShadeSurface`. Saving a module compiles every shader beside it that imports it.
+
+```slang
+import Lighting;
+
+FSurface Surface;
+Surface.Position = Input.WorldPosition;
+Surface.Normal = Normal;
+// ...base color, metallic, roughness, occlusion, emissive
+return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
+```
+
+The C++ structs that fill GPU memory are checked against the shaders while building: a field at a different offset than the shader's, or a field one side lacks, stops the build at a `static_assert`. Fields named `Unused…` are padding and are skipped.
+
 Start a program with `-Validation` to have the Vulkan validation layer check every GPU call and write what it finds to the log; Debug builds always do. The layer comes with the Vulkan SDK, or the `vulkan-validation-layers` package on Linux.
 
 ## Next

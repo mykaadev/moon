@@ -2,16 +2,24 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Data/FMeshData.h"
+#include "Rendering/Library/FShaderLayout.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 
+#include "Shaders/Bloom.layout.h"
 #include "Shaders/Bloom.spv.h"
+#include "Shaders/Cull.layout.h"
 #include "Shaders/Cull.spv.h"
+#include "Shaders/Exposure.layout.h"
 #include "Shaders/Exposure.spv.h"
+#include "Shaders/Mesh.layout.h"
 #include "Shaders/Mesh.spv.h"
+#include "Shaders/Probe.layout.h"
 #include "Shaders/Probe.spv.h"
+#include "Shaders/Shadow.layout.h"
 #include "Shaders/Shadow.spv.h"
+#include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
 
 #include <cmath>
@@ -242,6 +250,23 @@ struct FExposureState final
     float Scale;
     float Measured;
 };
+
+// Each struct above places its fields where the shaders that read it do
+static_assert(FShaderLayout::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"), "FSceneConstants differs from the mesh shader's");
+static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"), "FCascadeConstants differs from the mesh shader's FCascade");
+static_assert(FShaderLayout::Matches<FInstanceData>(MeshLayout, "FInstance"), "FInstanceData differs from the mesh shader's FInstance");
+static_assert(FShaderLayout::Matches<FExposureState>(MeshLayout, "FExposure"), "FExposureState differs from the mesh shader's FExposure");
+static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants"), "FMeshConstants differs from the mesh shader's");
+static_assert(FShaderLayout::Matches<FInstanceData>(CullLayout, "FInstance"), "FInstanceData differs from the culling shader's FInstance");
+static_assert(FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"), "FCullView differs from the culling shader's");
+static_assert(FShaderLayout::Matches<FCullConstants>(CullLayout, "FCullConstants"), "FCullConstants differs from the culling shader's");
+static_assert(FShaderLayout::Matches<FInstanceData>(ShadowLayout, "FInstance"), "FInstanceData differs from the shadow shader's FInstance");
+static_assert(FShaderLayout::Matches<FShadowConstants>(ShadowLayout, "FShadowConstants"), "FShadowConstants differs from the shadow shader's");
+static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"), "FTonemapConstants differs from the tonemap shader's");
+static_assert(FShaderLayout::Matches<FBloomConstants>(BloomLayout, "FBloomConstants"), "FBloomConstants differs from the bloom shaders'");
+static_assert(FShaderLayout::Matches<FExposureConstants>(ExposureLayout, "FExposureConstants"), "FExposureConstants differs from the exposure shader's");
+static_assert(FShaderLayout::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"), "FProbeConstants differs from the probe shader's");
+static_assert(FShaderLayout::Matches<FProbeResult>(ProbeLayout, "FProbeResult"), "FProbeResult differs from the probe shader's");
 
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice)
 {

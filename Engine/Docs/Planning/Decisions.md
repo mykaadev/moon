@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | GPU struct layouts are checked against the shader compiler's reflection while building, with `static_assert`, not in a test | a wrong offset stops the build where it is made, before any test runs; no JSON reader is needed in the engine |
+| 2026-12-05 | Lighting lives in one Slang module, `Lighting.slang`: shaders fill an `FSurface` and call `ShadeSurface` | opaque, cut-out and later terrain shading share one lighting path |
 | 2026-12-03 | The 3D renderer is our own on Vulkan 1.3+ (volk, VMA), replacing SDL_GPU; SDL3 keeps windows, input and sound | exact GPU timings per pass, bindless, async compute, mesh shaders and ray tracing, which SDL_GPU leaves out |
 | 2026-12-03 | Light in physical units: lux, nits, camera exposure in EV100, auto exposure; SDR output for now | day, night and indoors look right together, and values can be checked against the real world |
 | 2026-12-03 | Clouds are volumes you can fly through and above | the space sample climbs from the ground through the clouds into orbit |
