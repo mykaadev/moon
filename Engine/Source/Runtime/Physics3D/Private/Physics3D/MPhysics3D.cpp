@@ -111,8 +111,11 @@ MPhysics3D::~MPhysics3D()
 void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World);
-    b3World_Step(b3LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
-    Tasks.Clear();
+    {
+        ENGINE_TRACE_SCOPE("Physics3D.Step");
+        b3World_Step(b3LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
+        Tasks.Clear();
+    }
     WriteToEntities();
     ReadEvents();
     DrawDebug(World, FixedDeltaTime);
@@ -150,6 +153,8 @@ int32 MPhysics3D::GetDepth(MEntity Entity)
 
 void MPhysics3D::TakeFromEntities(MWorld& World)
 {
+    ENGINE_TRACE_SCOPE("Physics3D.Take");
+
     // The scene's gravity
     const FVector WantedGravity = FScene::GetSettings<FPhysics3DSettings>(World).Gravity;
     if (WantedGravity != Gravity)
@@ -158,57 +163,46 @@ void MPhysics3D::TakeFromEntities(MWorld& World)
         b3World_SetGravity(b3LoadWorldId(WorldId), FBox3D::ToMeters(Gravity));
     }
 
-    // Each entity that wants a body, in the world's order: bodies first, then colliders alone. An
-    // editor's world leaves out generated entities, so its rays meet only what the scene saves
-    for (FBody& Body : Bodies)
+    // Only the entities that changed since the last take; the first take lists every one
+    if (Changes == IndexNone)
     {
-        Body.bWanted = false;
+        Changes = World.WatchChanges<FTransformComponent, FBody3DComponent, FCollider3DComponent, FWheel3DComponent>();
     }
-    World.Each<FBody3DComponent, FTransformComponent>(
-        [this](MEntity Entity, const FBody3DComponent&, const FTransformComponent&)
-        {
-            TakeEntity(Entity);
-        });
-    World.Each<FCollider3DComponent, FTransformComponent>(
-        [this](MEntity Entity, const FCollider3DComponent&, const FTransformComponent&)
-        {
-            if (!Entity.Has<FBody3DComponent>())
-            {
-                TakeEntity(Entity);
-            }
-        });
-
-    // The bodies whose entity is gone, is switched off, or no longer has a body or a collider
-    TArray<FBody> Kept;
-    BodyIndices.Clear();
-    for (FBody& Body : Bodies)
+    TakenCount = 0;
+    for (const MEntity Entity : World.TakeChanges(Changes))
     {
-        if (!Body.bWanted)
-        {
-            DestroyBody(Body);
-            continue;
-        }
-        BodyIndices.Add(Body.Entity.GetNumber(), Kept.Num());
-        Kept.Add(MoveTemp(Body));
+        TakeEntity(Entity);
     }
-    Bodies = MoveTemp(Kept);
+    ENGINE_TRACE_COUNTER("Physics3D.Taken", TakenCount);
     TakeWheels();
+}
+
+bool MPhysics3D::WantsBody(MEntity Entity)
+{
+    return Entity.IsValid() && Entity.IsActive() && Entity.Has<FTransformComponent>() && (Entity.Has<FBody3DComponent>() || Entity.Has<FCollider3DComponent>()) && (Entity.GetWorld()->GetKind() != EWorldKind::Edit || !Entity.Has<FGeneratedComponent>());
 }
 
 void MPhysics3D::TakeEntity(MEntity Entity)
 {
-    if (!Entity.IsActive() || (Entity.GetWorld()->GetKind() == EWorldKind::Edit && Entity.Has<FGeneratedComponent>()))
+    // An entity that is gone, switched off, or no longer has a body or a collider loses its body
+    const int32* const Index = BodyIndices.Find(Entity.GetNumber());
+    if (!WantsBody(Entity))
     {
+        if (Index != nullptr)
+        {
+            RemoveBody(*Index);
+            ++TakenCount;
+        }
         return;
     }
+    ++TakenCount;
     const FBody3DComponent* const Settings = Entity.Find<FBody3DComponent>();
     const FCollider3DComponent* const Collider = Entity.Find<FCollider3DComponent>();
-    const FTransform Placed = Entity.ComputeWorldTransform();
+    const FTransform& Placed = Entity.Get<FTransformComponent>().World;
     const bool bWheel = Entity.Has<FWheel3DComponent>();
 
     // A body whose settings, collider or wheel changed is made again; a convex hull also follows the scale
-    const int32* const Index = BodyIndices.Find(Entity.GetNumber());
-    FBody* Body = Index != nullptr && Bodies[*Index].Entity == Entity ? &Bodies[*Index] : nullptr;
+    FBody* Body = Index != nullptr ? &Bodies[*Index] : nullptr;
     if (Body != nullptr)
     {
         const bool bSameSettings = Body->Settings.IsSet() == (Settings != nullptr) && (Settings == nullptr || HasSameSettings(*Body->Settings, *Settings)) && Body->bWheel == bWheel;
@@ -229,7 +223,6 @@ void MPhysics3D::TakeEntity(MEntity Entity)
         Body = &Bodies.Last();
         MakeBody(*Body, Placed);
     }
-    Body->bWanted = true;
 
     // What gameplay changed since the last step: a transform moves the body at once, a velocity steers it
     const b3BodyId Id = b3LoadBodyId(Body->BodyId);
@@ -248,6 +241,17 @@ void MPhysics3D::TakeEntity(MEntity Entity)
     {
         b3Body_SetAngularVelocity(Id, FBox3D::ToRadians(Settings->AngularVelocity));
         Body->AngularVelocity = Settings->AngularVelocity;
+    }
+}
+
+void MPhysics3D::RemoveBody(int32 Index)
+{
+    DestroyBody(Bodies[Index]);
+    BodyIndices.Remove(Bodies[Index].Entity.GetNumber());
+    Bodies.RemoveAtSwap(Index);
+    if (Index < Bodies.Num())
+    {
+        BodyIndices.Add(Bodies[Index].Entity.GetNumber(), Index);
     }
 }
 
@@ -547,6 +551,7 @@ void MPhysics3D::TakeWheels()
 
 void MPhysics3D::WriteToEntities()
 {
+    ENGINE_TRACE_SCOPE("Physics3D.Write");
     // Only the bodies that moved in the step, parents before their children, so a child's
     // place is made relative to where its parent is now
     const b3BodyEvents Moves = b3World_GetBodyEvents(b3LoadWorldId(WorldId));

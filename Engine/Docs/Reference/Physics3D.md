@@ -84,6 +84,8 @@ The same history always gives the same result, with or without worker threads.
 
 The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene.
 
+Each step takes only the entities whose transform, body, collider or wheel changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`.
+
 ## Next
 
 [Rendering in 3D](Rendering3D.md) draws the meshes that the bodies move.

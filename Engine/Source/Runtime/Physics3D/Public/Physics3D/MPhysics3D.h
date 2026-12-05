@@ -93,6 +93,9 @@ public: // Functions
     /** How many bodies there are now */
     [[nodiscard]] int32 GetBodyCount() const { return Bodies.Num(); }
 
+    /** How many entities with a body, or that had one, the last step took because their transform, body, collider or wheel changed; 0 for a world at rest */
+    [[nodiscard]] int32 GetTakenCount() const { return TakenCount; }
+
     /** How many substeps each step takes: more is steadier for stacks and fast bodies, and costs more */
     static constexpr int32 SubStepCount = 4;
 
@@ -137,9 +140,6 @@ private: // Types
 
         /** True when the body was made as a wheel, which may turn fast */
         bool bWheel = false;
-
-        /** True when the entity still wants the body this step */
-        bool bWanted = false;
     };
 
     /** A contact that began a short time ago, still drawn */
@@ -166,8 +166,11 @@ private:
     /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed */
     void TakeFromEntities(MWorld& World);
 
-    /** Takes the body of Entity this step: makes or remakes it when needed, and passes on what gameplay changed. Skips an inactive entity, and a generated one in an editor's world */
+    /** Takes Entity, whose transform, body, collider or wheel changed: makes, remakes or destroys its body when needed, and passes on what gameplay changed */
     void TakeEntity(MEntity Entity);
+
+    /** Destroys the body at Index in Bodies, and moves the last body into its place */
+    void RemoveBody(int32 Index);
 
     /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */
     void MakeBody(FBody& Body, const FTransform& WorldTransform);
@@ -223,6 +226,9 @@ private:
     /** How many parents Entity has */
     [[nodiscard]] static int32 GetDepth(MEntity Entity);
 
+    /** True when Entity should have a body: it is there, switched on, placed, and has a body or a collider; an editor's world leaves out generated entities, so its rays meet only what the scene saves */
+    [[nodiscard]] static bool WantsBody(MEntity Entity);
+
 private: // Variables
     /** The job system that runs Box3D's tasks, or null to run them on the calling thread */
     class MJobSystem* Jobs = nullptr;
@@ -236,8 +242,14 @@ private: // Variables
     /** The physics world, as a stored id */
     uint32 WorldId = 0;
 
-    /** The bodies, in the order they were made, which keeps every step the same for the same history */
+    /** The bodies; the last one takes the place of a removed one */
     TArray<FBody> Bodies;
+
+    /** The world's change list of the entities whose transform, body, collider or wheel changed, started at the first update; none before */
+    int32 Changes = IndexNone;
+
+    /** How many entities with a body, or that had one, the last take took */
+    int32 TakenCount = 0;
 
     /** Where each entity's body is in Bodies, by the entity's number */
     TMap<uint32, int32> BodyIndices;

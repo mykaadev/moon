@@ -71,6 +71,32 @@ public: // Functions
         return Mesh;
     }
 
+    /** Takes Steps fixed steps, and gives the milliseconds a step spent in the trace zone Zone, on average; 0 when tracing is compiled out */
+    [[nodiscard]] double MeasureZone(FStringView Zone, int32 Steps) const
+    {
+        // The frame open now holds the zones of earlier steps: it is closed, then dropped
+        FTrace::BeginFrame();
+        FTrace::Clear();
+        for (int32 Index = 0; Index < Steps; ++Index)
+        {
+            Step();
+            FTrace::BeginFrame();
+        }
+        double Total = 0.0;
+        FTrace::ReadFrames([Zone, &Total](TArrayView<const FTraceFrame> Frames)
+        {
+            for (const FTraceFrame& Frame : Frames)
+            {
+                for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frame))
+                {
+                    Total += Timer.Name == Zone ? Timer.InclusiveMilliseconds : 0.0;
+                }
+            }
+        });
+        FTrace::Clear();
+        return Total / static_cast<double>(Steps);
+    }
+
 public: // Variables
     /** An empty index of assets, for the loader */
     TUniquePtr<MAssetRegistry> Registry;
@@ -582,14 +608,19 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
     CHECK(Puck.Get<FBody3DComponent>().Velocity.X == doctest::Approx(100.0f).epsilon(0.001));
 
     // Ten thousand kilometers from the physics origin, a ball falls and rests as exactly as near it
+    for (const MEntity Entity : {Ground, Ball, Puck})
+    {
+        Entity.Destroy();
+    }
     Test.Physics.ShiftOrigin({1000000000.0f, 0.0f, 0.0f});
+    const MEntity FarGround = Test.MakeGround();
     const MEntity Far = Test.Make("Far", {0.0f, -1000.0f, 300.0f});
     Far.Add<FBody3DComponent>();
     Far.Add<FCollider3DComponent>({.Radius = 50.0f});
     Test.Step(600);
     CHECK(FPhysics3DTest::GetLocation(Far).Z == doctest::Approx(50.0f).epsilon(0.01));
     CHECK(FMath::Abs(FPhysics3DTest::GetLocation(Far).X) < 0.1f);
-    CHECK(Test.Physics.IsTouching(Far, Ground));
+    CHECK(Test.Physics.IsTouching(Far, FarGround));
 }
 
 TEST_CASE("The physics' debug categories draw 3D lines: colliders from their components, contacts and velocities from the step")
@@ -669,4 +700,33 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
         Different += Alone[Index] == Shared[Index] ? 0 : 1;
     }
     CHECK(Different == 0);
+}
+
+TEST_CASE("Benchmark: 20,000 static boxes and 300 falling balls; the take costs what changed, and nothing once all rests")
+{
+    // Fewer in Debug, whose checks make each entity far slower
+    const int32 Statics = ENGINE_BUILD_DEBUG ? 2000 : 20000;
+    FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.MakeGround();
+    for (int32 Index = 0; Index < Statics; ++Index)
+    {
+        const MEntity Box = Test.Make("Box", {static_cast<float>(Index % 200) * 200.0f - 20000.0f, static_cast<float>(Index / 200) * 200.0f - 10000.0f, -1000.0f});
+        Box.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+    }
+    for (int32 Index = 0; Index < 300; ++Index)
+    {
+        const MEntity Ball = Test.Make("Ball", {static_cast<float>(Index % 20) * 150.0f - 1500.0f, static_cast<float>(Index / 20) * 150.0f - 1100.0f, 100.0f});
+        Ball.Add<FBody3DComponent>();
+        Ball.Add<FCollider3DComponent>({.Radius = 25.0f});
+    }
+    const uint64 Start = FTrace::Now();
+    Test.Step();
+    const double FirstStep = static_cast<double>(FTrace::Now() - Start) / 1000000.0;
+    CHECK(Test.Physics.GetBodyCount() == Statics + 301);
+
+    const double Falling = Test.MeasureZone("Physics3D.Take", 60);
+    Test.Step(240);
+    const double Resting = Test.MeasureZone("Physics3D.Take", 60);
+    CHECK(Test.Physics.GetTakenCount() == 0);
+    MESSAGE("First step " << FirstStep << " ms; take while falling " << Falling << " ms, at rest " << Resting << " ms");
 }

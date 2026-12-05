@@ -528,6 +528,9 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
     SettleMovedTransforms();
     StartNew();
     RunGroup(ETickGroup::PrePhysics, true, FixedDeltaTime);
+
+    // The physics reads the world transforms of what gameplay moved just before it
+    UpdateWorldTransforms();
     RunGroup(ETickGroup::Physics, true, FixedDeltaTime);
     RunGroup(ETickGroup::PostPhysics, true, FixedDeltaTime);
     UpdateWorldTransforms();
@@ -542,6 +545,7 @@ void MWorld::Update(float DeltaTime)
     bStepping = true;
     StartNew();
     RunGroup(ETickGroup::PrePhysics, false, DeltaTime);
+    UpdateWorldTransforms();
     RunGroup(ETickGroup::Physics, false, DeltaTime);
     RunGroup(ETickGroup::PostPhysics, false, DeltaTime);
     UpdateWorldTransforms();
