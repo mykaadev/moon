@@ -12,7 +12,8 @@ Content/Sprites/
 
 | Kind | File | Used by |
 | --- | --- | --- |
-| Texture | `.png` | sprites, game UI images |
+| Texture | `.png` | sprites, game UI images, height fields |
+| Mesh | `.gltf`, `.glb` | 3D models ([Rendering in 3D](Rendering3D.md)) |
 | Flipbook | `.flipbook` | sprite animation ([Rendering](Rendering.md)) |
 | Sound | `.wav`, `.ogg` | [Audio](Audio.md) |
 | Font | `.ttf` | game UI styles |
@@ -32,6 +33,7 @@ When a file changes on disk while the editor or a Debug or Development game runs
 | What changed | What happens |
 | --- | --- |
 | a texture | it loads again, and every sprite shows the new picture at once |
+| a mesh | it is read again on a worker; the old one draws until the new one is ready, and colliders made after use its new shape |
 | a sound | the next time it plays, it is the new one |
 | a prefab or scene | prefabs are read again, and the open scene's instances follow |
 | a widget or style | the screen reads its files again |
@@ -69,7 +71,54 @@ Each texture and sound loads once and is shared while something holds it. Most o
 | `LoadTexture(Id)`, `LoadSound(Id)` | the texture or sound |
 | `LoadData(Id)` | an `MDataAsset`: `GetNumber("Tuning.Speed")`, `GetString`, `GetBool`, `GetAssetId` |
 | `LoadInputActions(Id)` | the contexts and actions of an `.input` file |
+| `LoadMesh(Id)` | the mesh, ready to draw |
+| `GetLoader()` | the asset loader, which shares the CPU data of meshes and height maps |
 | `GetRegistry().GetEntries()` | every asset, sorted by path, for tools |
+
+## Meshes
+
+A mesh is a glTF 2.0 model. Every mesh of the model's default scene comes in as one, placed as its nodes place it, in the engine's axes (X forward, Y right, Z up) and centimeters. Its tree of nodes is kept by name, and names give nodes a role:
+
+| Node name | Becomes |
+| --- | --- |
+| `COL_Box_…`, `COL_Sphere_…`, `COL_Capsule_…`, `COL_Hull_…` | a collision shape, from the node's corners; never drawn |
+| `…_LOD1` to `…_LOD7` | a simpler level of detail, kept beside the full mesh |
+| a node with no mesh and no children | a socket: a place to attach things to |
+
+Triangles that share a level of detail and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep their base color, metalness, roughness, emission and base color image, PNG or JPEG. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
+
+The game reads a model's data once and shares it. The renderer, the physics and the editor all use the same copy:
+
+```cpp
+MAssetLoader& Loader = Application.GetAssets().GetLoader();
+TResult<TSharedPtr<const FMeshData>> Rover = Loader.LoadMeshData(RoverId);
+if (Rover.IsOk())
+{
+    const int32 Hitch = FMeshes::FindNode(**Rover, "Hitch");
+    const FTransform Place = FMeshes::GetNodeTransform(**Rover, Hitch);
+}
+```
+
+| Call | Does |
+| --- | --- |
+| `LoadMeshData(Id)` | the data now, waiting for a read already running |
+| `RequestMeshData(Id)`, `FindMeshData(Id)` | starts a read on a worker; the data once it is done, else null |
+| `GetWarnings(Id)` | what the read left out or could not do well |
+| `GetGeneration(Id)` | a number that changes when new data arrives, so what you made from it can be made again |
+| `FMeshes::Raycast(Data, Start, Direction, MaxDistance)` | how far along the line the nearest triangle is |
+
+Data stays while something holds it. Loading a scene frees what nothing holds.
+
+What a model leaves out is logged once, as a warning: points and lines, an image stored as text inside a `.gltf` (export images as files or into a `.glb`), an image that is not found, an image without texture coordinates, a mirrored node, a node turned under uneven scale, a missing level of detail, a collision node without triangles. The Content Browser shows a model's numbers under its name, and its warnings in the tooltip of the second line:
+
+```
+Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
+1 collision shape · 2 LODs · 1 warning
+```
+
+## Textures
+
+A model's base color images become sRGB textures with every smaller size, down to 1×1, made by averaging in linear light. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit. Height-field images keep their 16 bits.
 
 ## When something is wrong
 

@@ -2,6 +2,11 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-04 | Asset files are read in the Assets module, below the renderer; the asset loader keeps each mesh's CPU data once and shares it with drawing, physics and tools, freeing it when nothing holds it | one reader and one copy; physics and tools need no renderer and no reader of their own |
+| 2026-12-04 | Holders of asset data remember the loader's generation and make again what they made when it changes | a changed file reaches hulls and picking without callbacks |
+| 2026-12-04 | glTF node names give nodes a role: `COL_Box_`, `COL_Sphere_`, `COL_Capsule_`, `COL_Hull_` for collision, `_LOD1` to `_LOD7` for levels of detail, a node without a mesh for a socket | the conventions modeling tools and other pipelines already use; no import settings to keep |
+| 2026-12-04 | Tangents are the file's own or made with MikkTSpace | baked normal maps are made against MikkTSpace tangents |
+| 2026-12-04 | Smaller texture sizes are made on the CPU, by averaging in linear light; color images use sRGB formats; anisotropic filtering is required | correct brightness at a distance, without a GPU pass to keep |
 | 2026-12-03 | The 3D renderer is our own on Vulkan 1.3+ (volk, VMA), replacing SDL_GPU; SDL3 keeps windows, input and sound | exact GPU timings per pass, bindless, async compute, mesh shaders and ray tracing, which SDL_GPU leaves out |
 | 2026-12-03 | Light in physical units: lux, nits, camera exposure in EV100, auto exposure; SDR output for now | day, night and indoors look right together, and values can be checked against the real world |
 | 2026-12-03 | Clouds are volumes you can fly through and above | the space sample climbs from the ground through the clouds into orbit |

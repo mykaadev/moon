@@ -34,8 +34,9 @@
 | Component lists come from compiler type names, filtered by substrings | `MWorld::GetComponentNames` | mark internal components in the registry |
 | EnTT is in a public header | `World/MWorld.h` | keep the storage behind a private implementation |
 | Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData`, `FBox3D::ToUserData` | a map from body to entity |
-| Meshes and height maps of 3D colliders load on the game thread, in the step that first needs them | `MPhysics3D::FindHull`, `FindHeightMap`, `MPhysics3DAssets` | load them with the scene, on a loading worker |
-| Hull and height-field data is kept per physics world, by asset, and never freed while the world lives | `MPhysics3D::Hulls`, `HeightMaps` | shared, reference-counted collision assets |
+| Height maps, and meshes that nothing asked for before, are read on the game thread in the step whose collider first needs them | `MPhysics3D::FindHull`, `FindHeightMap` | the scene asks the asset loader for its assets as it loads |
+| Hulls and height fields made from assets are kept per physics world, by asset, and freed only with the world; the asset data under them is shared | `MPhysics3D::Hulls`, `HeightMaps` | hulls shared between worlds, freed with the scene |
+| A body keeps its hull or height field when the mesh or image under it changes; only colliders made after get the new shape | `MPhysics3D::FindHull`, `FindHeightMap` | bodies made again when their asset's generation changes |
 | The editor's view draws convex hulls and height fields only where the physics runs; in the edit world a height field is a box and a hull draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
 | Scale changes only convex hulls; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
 | Details shows every Collider 3D field for every shape | `FCollider3DComponent` | edit conditions in reflection |
@@ -71,10 +72,21 @@
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
 | A reloaded shader is matched to its pipeline by name in code | `MRenderer::BeginFrame` | pipelines that know their shader, in one list |
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
-| Mesh images have no mipmaps, so far textures shimmer; sRGB is decoded after filtering | `MRenderer::CreateMesh`, `Mesh.slang` | mipmaps made on upload, sRGB image formats |
-| Meshes read no normal maps, occlusion or other image slots | `FGltfFile` | the full glTF material |
-| glTF images must be PNG | `FGltfFile::AddMaterials` | JPEG and KTX2 |
-| Normals turn with the node's matrix, not its inverse transpose, so uneven scale bends them | `FGltfFile::AddPrimitive`, `Mesh.slang` | the inverse transpose |
+| Meshes draw no normal maps, occlusion or other image slots; tangents are imported but not uploaded | `MRenderer::CreateMesh`, `Mesh.slang` | the full glTF material |
+| Textures upload as 8-bit RGBA, without block compression; model images are PNG or JPEG, not KTX2 | `MRenderer::CreateTexture`, `FGltfFile::LoadImages` | BC7 and BC5 compressed on import, KTX2 read; a row of its own |
+| An entity's uneven scale bends its mesh's normals: the shader turns them with the instance's matrix | `Mesh.slang` | the inverse transpose per instance |
+| Simpler levels of detail are imported but not drawn | `MRenderer::CreateMesh` | a level picked by size on screen |
+| A model's collision nodes are imported but no collider uses them | `FMeshData::Collision` | a collider shape that takes a model's collision nodes |
+| A model is parsed twice when it loads, once for its data and once for its images, on two workers | `MAssetLoader::StartRead`, `MAssetManager::StartMeshDecode` | one read that hands back both |
+| Every base color image gets its smaller sizes on the CPU at each load | `FImages::MakeMips` | sizes made once on import, kept in a cache |
+| Smaller sizes average each 2x2 block, which blurs a little more than a wider filter | `FImages::MakeMips` | a wider filter, once sizes are made on import |
+| Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
+| Every size of a texture loads with it; none streams in by distance | `MAssetManager::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
+| Images stored as text inside a .gltf file (`data:` addresses) are not read; they draw white, with a warning | `FGltfFile::ReadImage` | a base64 decoder |
+| A 16-bit color image is read at 8 bits; 16 bits are kept only for gray height maps on the CPU | `FImageFile::Load` | 16-bit textures on the GPU, with the terrain |
+| A model draws whole: its nodes are places to read, not parts that draw or move on their own | `FMeshData::Nodes`, `MRenderer::CreateMesh` | moving parts from glTF |
+| A node's place in the mesh is exact only while the nodes above it have even scale; import warns otherwise | `FMeshes::GetNodeTransform` | full matrices per node |
+| The CPU data of meshes is freed only when a scene loads or the content is scanned again | `MAssetLoader::ReleaseUnused` | a scene that holds the assets it uses |
 | Both sides of every triangle are drawn | `MVulkanScene::CreateGraphicsPipeline` | back faces culled, double-sided as a material flag |
 | Auto exposure puts the scene's average at 0.18, so an auto-exposed EV reads 0.79 stops below a light meter's; manual EV values follow the meter | `Exposure.slang` | a choice between the two calibrations, or a compensation default |
 | Front faces are taken as counterclockwise, which holds for imported glTF because its axis change mirrors and the view mirrors back; a mesh made another way with the other winding is lit from behind | `MVulkanScene::CreateGraphicsPipeline` | the winding stored with each mesh at import |
@@ -105,7 +117,6 @@
 | The entity handle's templates are defined in the world's header: a file that uses them without it links in Debug and fails only in Shipping | `MEntity.h`, `MWorld.h` | the definitions reachable from the handle's own header |
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
-| Mesh picking and the wireframe read the glTF file again, images too, on the main thread, once per mesh | `FViewportScene::FindPickMesh` | the asset manager keeps the positions and indices it loaded |
 | Picking tests every mesh's box, one by one | `FViewportScene::PickMesh` | a bounding volume tree, shared with the GPU culling of 5.5 |
 | The Lighting and Complexity view modes of the board are not built | `SViewportPanel::DrawToolBar` | debug outputs in the mesh shader |
 | Unlit is an even 1.2-nit sky shown at a fixed exposure, not a shader of its own | `FViewportScene::MakeSceneView` | an unlit debug output in the mesh shader |
@@ -128,7 +139,6 @@
 | A structure that needs several shapes gets one child entity for each: the hangar's two walls and back wall in the scene, its floor, apron and ramp in the Hangar Bay prefab | `Content/Scenes/Outpost`, `Prefabs/Hangar` | several shapes on one collider, or a mesh collider for static props |
 | Outpost's small rocks have no collision | `MRockScatter` | hulls for them, once many static hulls are measured |
 | Cargo that a bay holds at the start is told apart as stock by the bay's touches in the first physics step, so the hangar's own crate stack does not count | `MCargoDelivery::Deliver` | a per-instance override that takes Cargo off a placed prefab, or a sensor query of what overlaps it now |
-| Outpost's tests read collider shapes with a copy of the engine's asset reader, which is private to the Engine module | `Source/Outpost/Tests/OutpostTests.cpp` | a public `IPhysics3DAssets` that reads from an `MAssetRegistry` |
 | The HUD makes the 3D view again from the view camera, as the renderer keeps only its 2D view | `MOutpostGame::MakeView` | the renderer keeps the last frame's 3D `FCameraView` |
 | The compass strip and the bay marker are drawn in code | `SOutpostHud` | widget nodes placed at a world point, and lines in `SUIPainter` |
 | Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |
