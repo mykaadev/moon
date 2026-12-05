@@ -2,6 +2,7 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | Occlusion culling runs in two passes on the GPU instead of reprojecting last frame's depth | reprojection breaks on camera cuts and origin shifts; two passes are at worst slower for one frame, never wrong |
 | 2026-12-05 | Phase 7 grows Outpost into our real solar system instead of a separate space sample; the Sun, planets and moons come from public data through a tool run once that writes one prefab per body and a scene of their instances, each instance with its orbit, never from code | one showcase from the base to another world's ground; the data stays editable in the editor and the same tool later brings in nearby stars |
 | 2026-12-05 | Other stars, streaming and positions in layers wait for their own phase after shipping | a galaxy needs more than double precision can hold, and the solar system alone tests every scale up to it |
 | 2026-12-05 | The editor view's smooth moves and flight step by the measured frame time, and by the fixed step in runs with -ExitAfterFrames | moves feel the same at any frame rate, and automated screenshots do not depend on the machine's speed |

@@ -105,7 +105,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.19 | Point and spot lights, also placed from glTF nodes | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.20 | A hemisphere sky light: different light from the sky and from the ground | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.21 | Instances kept on the GPU and updated from change tracking | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.22 | Levels of detail by screen size, for meshes and shadow casters; occlusion culling from last frame's depth | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.22 | Levels of detail by screen size, for meshes and shadow casters; occlusion culling in two passes (draw what was seen last frame, build a depth pyramid from it with the nearest-to-far rule of reversed depth, then test the rest against it), with no reprojection, so camera cuts and origin shifts stay correct | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.23 | Collision from the art: a collider holds several shapes; meshes carry their collision; cooked at import, loaded with the scene on workers | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.24 | Physics on change tracking: bodies updated in place; shapes edited without unused fields; collision layers; more joints; full contacts; scale on every shape | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.25 | Physics tested against every sample mesh and height field | 2 | ⬜ | ➖ | ⬜ | ⬜ | ➖ |
