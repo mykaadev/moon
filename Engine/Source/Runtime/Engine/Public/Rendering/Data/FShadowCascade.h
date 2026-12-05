@@ -28,14 +28,8 @@ struct FShadowCascade final
     /** Centimeters along the light from depth 1 to depth 0 */
     float DepthRange = 0.0f;
 
-    /** A caster whose bounding sphere has a smaller radius, in centimeters, covers less than a texel and is not drawn */
-    float MinCasterRadius = 0.0f;
-
     /** For a cached cascade, the cell of the world its box sits in, counted along the light's axes */
     int32 Cell[3] = {};
-
-    /** For a cached cascade, the bits of its half width, which change with the view's lens and shadow settings */
-    uint32 HalfWidthBits = 0;
 
     /** For a cached cascade, the sun's direction it was built for: yaw and pitch in tenths of a degree */
     int32 LightDirection[2] = {};

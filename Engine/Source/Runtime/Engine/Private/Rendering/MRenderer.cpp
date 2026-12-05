@@ -1,13 +1,13 @@
 #include "Rendering/MRenderer.h"
 
-#include "Profiling/Library/FTrace.h"
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Data/FImage.h"
-#include "Rendering/Data/FMeshData.h"
 #include "Rendering/Library/FGltfFile.h"
 #include "Rendering/Library/FImageFile.h"
-#include "Rendering/MShaderReloader.h"
+#include "Rendering/Data/FMeshData.h"
 #include "Rendering/MStaticMesh.h"
+#include "Profiling/Library/FTrace.h"
+#include "Rendering/MShaderReloader.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -15,8 +15,9 @@
 #include "Templates/TypeHash.h"
 
 #include <SDL3/SDL.h>
-#include <cstring>
 #include <imgui_impl_vulkan.h>
+
+#include <bit>
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
@@ -254,14 +255,16 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
     const FMatrix44 World = FMatrix44::FromTransform(Relative);
     const FLinearColor Multiply = FLinearColor::FromColor(Tint);
 
-    // The mesh and its exact place in the world, before the eye is taken away, so a still mesh keeps its hash as the eye moves
-    const float Placement[10] = {Transform.Location.X, Transform.Location.Y, Transform.Location.Z, Transform.Rotation.X, Transform.Rotation.Y, Transform.Rotation.Z, Transform.Rotation.W, Transform.Scale.X, Transform.Scale.Y, Transform.Scale.Z};
+    // The mesh and its exact place in the world, before the eye is taken away, so a still mesh keeps its hash as the eye moves; only a kept shadow map reads it
     uint64 Placed = Mesh.Range->Serial;
-    for (const float Value : Placement)
+    const bool bHashed = bCastShadows && Pass.Scene.GetValue().bShadowCache;
+    if (bHashed)
     {
-        uint32 Bits = 0;
-        std::memcpy(&Bits, &Value, sizeof(Bits));
-        Placed = HashCombine(Placed, Bits);
+        const float Placement[10] = {Transform.Location.X, Transform.Location.Y, Transform.Location.Z, Transform.Rotation.X, Transform.Rotation.Y, Transform.Rotation.Z, Transform.Rotation.W, Transform.Scale.X, Transform.Scale.Y, Transform.Scale.Z};
+        for (const float Value : Placement)
+        {
+            Placed = HashCombine(Placed, std::bit_cast<uint32>(Value));
+        }
     }
     for (const MStaticMesh::FSection& Section : Mesh.Sections)
     {
@@ -278,7 +281,7 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .Metallic = Section.Metallic,
             .Roughness = Section.Roughness,
             .Texture = Section.Texture >= 0 ? Mesh.Textures[Section.Texture]->Image->TextureIndex : 0u,
-            .ShadowHash = HashCombine(HashCombine(Placed, Section.FirstIndex), Section.IndexCount),
+            .ShadowHash = bHashed ? HashCombine(HashCombine(Placed, Section.FirstIndex), Section.IndexCount) : 0,
             .bCastShadows = bCastShadows,
         });
     }
@@ -315,20 +318,20 @@ TOptional<FVector2> MRenderer::ProjectToScreen(const FVector& Point) const
 
 void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness, EDepthTest DepthTest)
 {
-    AddShape({.Kind = 0}, From, To, Color, Thickness, DepthTest);
+    AddShape(EShapeKind::Line, 0, From, To, Color, Thickness, DepthTest);
 }
 
 void MRenderer::DrawPoint3D(const FVector& At, FColor Color, float Size, EDepthTest DepthTest)
 {
-    AddShape({.Kind = 1}, At, At, Color, Size, DepthTest);
+    AddShape(EShapeKind::Point, 0, At, At, Color, Size, DepthTest);
 }
 
 void MRenderer::DrawBillboard(const MTexture& Texture, const FVector& Center, float Size, FColor Tint, EDepthTest DepthTest)
 {
-    AddShape({.Kind = 2, .Texture = Texture.Image->TextureIndex}, Center, Center, Tint, Size, DepthTest);
+    AddShape(EShapeKind::Billboard, Texture.Image->TextureIndex, Center, Center, Tint, Size, DepthTest);
 }
 
-void MRenderer::AddShape(FDrawShape Shape, const FVector& From, const FVector& To, FColor Color, float Size, EDepthTest DepthTest)
+void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size, EDepthTest DepthTest)
 {
     if (DrawList->Passes.IsEmpty() || !DrawList->Passes.Last().Scene.IsSet())
     {
@@ -339,14 +342,16 @@ void MRenderer::AddShape(FDrawShape Shape, const FVector& From, const FVector& T
     // Relative to the eye, as the scene's meshes are
     const FVector RelativeFrom = From - Scene.View.Eye;
     const FVector RelativeTo = To - Scene.View.Eye;
-    const float FromPlace[3] = {RelativeFrom.X, RelativeFrom.Y, RelativeFrom.Z};
-    const float ToPlace[3] = {RelativeTo.X, RelativeTo.Y, RelativeTo.Z};
-    std::memcpy(Shape.From, FromPlace, sizeof(FromPlace));
-    std::memcpy(Shape.To, ToPlace, sizeof(ToPlace));
-    std::memcpy(&Shape.Color, &Color, sizeof(Shape.Color));
-    Shape.Size = Size;
-    Shape.OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u;
-    Scene.Shapes.Add(Shape);
+    Scene.Shapes.Add(FDrawShape{
+        .From = {RelativeFrom.X, RelativeFrom.Y, RelativeFrom.Z},
+        .Size = Size,
+        .To = {RelativeTo.X, RelativeTo.Y, RelativeTo.Z},
+        .Color = std::bit_cast<uint32>(Color),
+        .Kind = Kind,
+        .Texture = Texture,
+        .OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u,
+        .Unused = 0,
+    });
 }
 
 TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)

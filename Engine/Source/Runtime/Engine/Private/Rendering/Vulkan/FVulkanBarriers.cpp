@@ -52,7 +52,7 @@ void FVulkanBarriers::Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<con
                 .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                 .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                 .image = Access.Image->Image,
-                .subresourceRange = {static_cast<VkImageAspectFlags>(MVulkanDevice::IsDepthFormat(Access.Image->Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT), 0, 1, 0, 1},
+                .subresourceRange = {static_cast<VkImageAspectFlags>(MVulkanDevice::IsDepthFormat(Access.Image->Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT), 0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS},
             };
         }
         else if (Access.Buffer != nullptr && Plan.bHazard)

@@ -26,8 +26,8 @@ public: // Functions
     /** Draws Scene's shadows and meshes, measures its exposure and spreads its bloom, for the view ViewKey drawn into the target TargetSerial, in frame Frame; Frames times each pass. Recorded outside any rendering */
     void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey, uint64 TargetSerial, uint64 Frame);
 
-    /** Draws the tonemapped scene of the view ViewKey over the target, then its shapes. Recorded inside the target's rendering, after Record */
-    void Composite(VkCommandBuffer Commands, const struct FDrawScene& Scene, uint64 ViewKey);
+    /** Draws the tonemapped scene of the view ViewKey over the target, then its shapes; Frames counts the draws. Recorded inside the target's rendering, after Record */
+    void Composite(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
 
     /** Releases the state of views that were not drawn for a while, and the images no view used in the last frame */
     void ReleaseUnused(uint64 Frame);
@@ -78,6 +78,12 @@ private: // Types
         /** The map of the farthest cascade, one tile, kept over frames, and the cascade it was last drawn for */
         TUniquePtr<struct FVulkanImage> CachedMap;
         FShadowCascade CachedCascade;
+
+        /** The last frame its farthest cascade was cached */
+        uint64 CachedFrame = 0;
+
+        /** True once its kept map could not be made: it then draws the farthest cascade every frame */
+        bool bCachedMapFailed = false;
 
         /** For each region of the cached map, the sum of the hashes of the casters in it when it was last drawn */
         uint64 RegionSums[FShadowCascades::RegionCount] = {};
@@ -189,11 +195,11 @@ private:
     /** Records Cascades into Map, TilesAcross tiles across and Resolution texels each, within Area of the map: each cascade's casters among Batches, culled as view FirstView onward. FirstCascade names the first one's timing */
     void RecordShadows(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, struct FVulkanImage& Map, int32 TilesAcross, int32 Resolution, VkRect2D Area, uint64 Frame);
 
-    /** Records the bloom chain of Images' light: down to the smallest image, then back up */
-    void RecordBloom(VkCommandBuffer Commands, FSceneImages& Images, uint64 Frame);
+    /** Records the bloom chain of Images' light: down to the smallest image, then back up; Frames counts the draws */
+    void RecordBloom(VkCommandBuffer Commands, class MVulkanFrames& Frames, FSceneImages& Images, uint64 Frame);
 
-    /** Records one draw of Pipeline over the whole of Target, reading what Constants name; with bLoad it keeps what Target holds */
-    void DrawOver(VkCommandBuffer Commands, struct FVulkanImage& Target, int32 Pipeline, const void* Constants, uint32 ConstantBytes, bool bLoad);
+    /** Records one draw of Pipeline over the whole of Target, reading what Constants name, counted by Frames; with bLoad it keeps what Target holds */
+    void DrawOver(VkCommandBuffer Commands, class MVulkanFrames& Frames, struct FVulkanImage& Target, int32 Pipeline, const void* Constants, uint32 ConstantBytes, bool bLoad);
 
     /** Binds Pipeline with the texture array, for drawing or for compute */
     void BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const;
@@ -203,9 +209,6 @@ private:
 
     /** Gives the bound pipeline the Bytes of Constants */
     void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
-
-    /** The rectangle of a Resolution-texel map that holds every region in Regions, along region edges; OutRegionCount counts the regions in it */
-    [[nodiscard]] static VkRect2D GetRegionArea(uint64 Regions, int32 Resolution, int32& OutRegionCount);
 
     /** True when Scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);

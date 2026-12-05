@@ -1,7 +1,7 @@
+#include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
 #include "Flipbooks/MFlipbooks.h"
 #include "Tweens/MTweens.h"
-#include "UI/Library/FUIStyles.h"
 
 #include "FileSystem/FileSystemTypes.h"
 
@@ -10,14 +10,12 @@
 #include "World/Library/FRenderFrames.h"
 
 #include "Application/MApplicationClient.h"
+#include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
 #include "Assets/MPhysics3DAssets.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSoundPlayer.h"
 #include "Benchmark/MBenchmark.h"
-#include "Components/Data/Components.h"
-#include "Debug/MDebugDraw.h"
-#include "DeveloperTools/UI/SDeveloperTools.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
@@ -25,7 +23,6 @@
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
-#include "Prefabs/MPrefabLibrary.h"
 #include "Profiling/MTraceRecording.h"
 #include "Rendering/Library/FGoldenImages.h"
 #include "Rendering/Library/FImageFile.h"
@@ -33,10 +30,13 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/UI/SLightOverlay.h"
 #include "SaveGame/MSaveGames.h"
-#include "Scenes/Library/FScene.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIPainter.h"
+#include "UI/MUIContext.h"
+#include "Components/Data/Components.h"
+#include "Debug/MDebugDraw.h"
+#include "Scenes/Library/FScene.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "World/MWorldRenderer.h"
 
 #include <SDL3/SDL.h>

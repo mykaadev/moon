@@ -3,10 +3,8 @@
 #include "CoreMinimal.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 
-#include <vk_mem_alloc.h>
 #include <volk.h>
-
-#include <thread>
+#include <vk_mem_alloc.h>
 
 // An image in GPU memory with its view, as a texture or a render target holds it
 struct FVulkanImage final
@@ -319,8 +317,8 @@ private: // Variables
     /** The next place in the texture array never used */
     uint32 NextTextureIndex = 0;
 
-    /** The serial the next image gets; images may be made on loading threads */
-    TAtomic<uint64> NextImageSerial{1};
+    /** The serial the next image gets */
+    uint64 NextImageSerial = 1;
 
     /** Commands for SubmitNow */
     VkCommandPool ImmediatePool = VK_NULL_HANDLE;
@@ -336,7 +334,4 @@ private: // Variables
 
     /** The serial the next placed mesh gets */
     uint32 NextMeshSerial = 1;
-
-    /** The thread that made the device, the only one that places meshes */
-    std::thread::id OwnerThread;
 };

@@ -6,9 +6,9 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
+#include "World/Data/FRenderFrame.h"
 #include "UI/UITypes.h"
 #include "UI/Widgets/SUIPainter.h"
-#include "World/Data/FRenderFrame.h"
 #include "World/Library/FSpriteBatches.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
@@ -37,7 +37,7 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
         FLog::Warning(LogWorldRenderer, "The scene has several directional lights; only the brightest lights it. Turn the others off or remove them.");
     }
     bSeveralSuns = Frame.bSeveralSuns;
-    if (!Frame.bScene && Frame.Meshes.IsEmpty())
+    if (!Frame.bScene)
     {
         return;
     }

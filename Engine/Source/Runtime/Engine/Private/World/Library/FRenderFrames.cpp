@@ -34,15 +34,8 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
             View.BloomIntensity = Camera.BloomIntensity;
         }
     }
-    (void)AddLights(World, Frame.Scene);
     int32 SunCount = 0;
-    World.Each<FDirectionalLightComponent>([&SunCount](MEntity Entity, const FDirectionalLightComponent& Light)
-    {
-        if (Entity.IsActive() && Light.Illuminance > 0.0f)
-        {
-            ++SunCount;
-        }
-    });
+    (void)AddLights(World, Frame.Scene, SunCount);
     Frame.bSeveralSuns = SunCount > 1;
 
     // The false-color view, while its debug category is on
@@ -133,13 +126,18 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     return Frame;
 }
 
-bool FRenderFrames::AddLights(MWorld& World, FSceneView& View)
+bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCount)
 {
     // The brightest sun, and the sky lights added together
     bool bFound = false;
     float BrightestSun = -1.0f;
-    World.Each<FDirectionalLightComponent, FTransformComponent>([&View, &BrightestSun, &bFound](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
+    OutSunCount = 0;
+    World.Each<FDirectionalLightComponent, FTransformComponent>([&View, &BrightestSun, &bFound, &OutSunCount](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
     {
+        if (Entity.IsActive() && Light.Illuminance > 0.0f)
+        {
+            ++OutSunCount;
+        }
         if (Entity.IsActive() && Light.Illuminance > BrightestSun)
         {
             BrightestSun = Light.Illuminance;

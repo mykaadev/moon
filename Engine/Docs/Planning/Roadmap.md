@@ -94,7 +94,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.8 | Textures: mipmaps, sRGB formats, anisotropic filtering, block compression, 16-bit images, large images | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.9 | A small render graph: barriers, layouts and short-lived images derived from what each pass reads and writes; views of one scene share its shadow map; pipelines know their shader files. Built as barriers from each resource's tracked last use and scratch images shared by size; the graph that reorders passes moved to R.35 | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
 | R.10 | Depth-tested 3D lines, points and screen-facing quads in the renderer, with an on-top option | 1 | ✅ | ➖ | ➖ | ⬜ | ✅ |
-| R.11 | Cheaper shadows: far cascades cached, casters culled against the box swept toward the sun, casters smaller than a texel skipped. The far cascade is kept and redrawn by region (`r.ShadowCache`) | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| R.11 | Cheaper shadows: far cascades cached, casters smaller than a texel skipped. The far cascade is kept and redrawn by region (`r.ShadowCache`); culling against the box swept toward the sun moved to R.37 | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
 | R.12 | Shared mesh buffers and one multi-draw per view | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
 | R.13 | Render settings shared by components and views instead of copied; a scene draws without meshes; a warning for a second sun; trace scopes inside Present | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
 | R.14 | The editor viewport split into libraries; the view camera keeps its state private; a pane captures input while flying or dragging | 1 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
@@ -115,6 +115,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.29 | Outpost rebuilt on all of it: art with full materials, LODs, collision and moving parts; every workaround removed; new reports | 3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.30 | Documentation of every system: how it works inside, with guides that lead to it | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 | R.34 | The kept sun map holds still casters only; casters that moved lately are drawn every frame over a copy of it (needs R.21) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.37 | Shadow casters culled against each cascade's slice of the view swept toward the sun, with a draw list per cascade so empty cascades draw nothing (moved out of R.11) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.
 

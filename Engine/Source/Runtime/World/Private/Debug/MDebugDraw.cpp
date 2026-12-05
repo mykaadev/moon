@@ -112,23 +112,26 @@ void MDebugDraw::Line(FStringView Category, FVector From, FVector To, float Seco
     Add(Category, Shape);
 }
 
-void MDebugDraw::Line3D(FStringView Category, FVector From, FVector To, float Seconds)
+void MDebugDraw::Line3D(FStringView Category, FVector From, FVector To, float Seconds, float Thickness, bool bOnTop)
 {
     FDebugShape Shape;
     Shape.SecondsLeft = Seconds;
     Shape.Kind = EDebugShape::Line3D;
     Shape.From = From;
     Shape.To = To;
+    Shape.Thickness = Thickness;
+    Shape.bOnTop = bOnTop;
     Add(Category, Shape);
 }
 
-void MDebugDraw::Point3D(FStringView Category, FVector At, float Seconds)
+void MDebugDraw::Point3D(FStringView Category, FVector At, float Seconds, float Size, bool bOnTop)
 {
     FDebugShape Shape;
     Shape.SecondsLeft = Seconds;
     Shape.Kind = EDebugShape::Point3D;
     Shape.From = At;
-    Shape.Thickness = 6.0f;
+    Shape.Thickness = Size;
+    Shape.bOnTop = bOnTop;
     Add(Category, Shape);
 }
 

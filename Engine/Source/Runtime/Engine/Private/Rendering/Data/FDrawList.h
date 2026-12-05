@@ -84,8 +84,8 @@ struct FDrawShape final
     /** Its color, eight bits per channel, red lowest */
     uint32 Color = 0xFFFFFFFF;
 
-    /** 0 for a line, 1 for a point, 2 for a billboard */
-    uint32 Kind = 0;
+    /** What it is */
+    EShapeKind Kind = EShapeKind::Line;
 
     /** A billboard's texture; 0 for plain white */
     uint32 Texture = 0;

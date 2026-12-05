@@ -58,12 +58,29 @@ enum class EDepthTest : uint8
     OnTop,  // Always seen
 };
 
+// What a shape drawn in a 3D scene is
+enum class EShapeKind : uint32
+{
+    Line,      // A line between two points, some pixels wide
+    Point,     // A square some pixels across
+    Billboard, // A textured square facing the eye, some centimeters across
+};
+
+// A rectangle of texels in a shadow map, from its top-left corner
+struct FShadowMapArea final
+{
+    /** The first column and row, in texels */
+    int32 Left = 0;
+    int32 Top = 0;
+
+    /** The texels across and down; 0 for an empty area */
+    int32 Width = 0;
+    int32 Height = 0;
+};
+
 // How a 3D scene is seen and lit: the eye, its lens and exposure, the sun and the sky
 struct FSceneView final
 {
-    /** Names the view from frame to frame, so it keeps its exposure; 0 names it by its target and its order among the target's scenes */
-    uint64 ViewKey = 0;
-
     /** Where the eye is, in centimeters */
     FVector Eye;
 

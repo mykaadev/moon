@@ -23,9 +23,6 @@ static constexpr FLogCategory LogVulkanFrames{"Vulkan"};
 // The most textures the UI shows at once, such as asset thumbnails
 static constexpr uint32 MaxUITextures = 2048;
 
-// Set in the key of a view the renderer names from its target, so it never matches a key a caller gave
-static constexpr uint64 DerivedViewBit = 1ull << 63;
-
 TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(MVulkanDevice& InDevice, MVulkanSwapchain* InSwapchain)
 {
     TUniquePtr<MVulkanFrames> Frames(new MVulkanFrames(InDevice, InSwapchain));
@@ -507,7 +504,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
     const VkDescriptorSet TextureSet = Device.GetTextureSet();
     const VkDeviceSize Offset = 0;
 
-    // How many scenes each target has had this frame, by its serial, to name views that have no key of their own
+    // How many scenes each target has had this frame, by its serial: a view is named by its target and its order there
     TMap<uint64, int32> ScenesOfTarget;
     for (const FDrawPass& Pass : List.Passes)
     {
@@ -521,7 +518,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
         if (Pass.Scene.IsSet())
         {
             int32& Index = ScenesOfTarget.FindOrAdd(TargetSerial);
-            ViewKey = Pass.Scene.GetValue().View.ViewKey != 0 ? Pass.Scene.GetValue().View.ViewKey : DerivedViewBit | (TargetSerial << 8) | static_cast<uint64>(FMath::Min(Index, 255));
+            ViewKey = (TargetSerial << 8) | static_cast<uint64>(FMath::Min(Index, 255));
             ++Index;
             Scene->Record(Commands, *this, Pass.Scene.GetValue(), ViewKey, TargetSerial, FrameNumber);
         }
@@ -542,8 +539,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
         if (Pass.Scene.IsSet())
         {
             BeginZone(Commands, "GPU.Tonemap");
-            Scene->Composite(Commands, Pass.Scene.GetValue(), ViewKey);
-            CountDraws(Pass.Scene.GetValue().Shapes.IsEmpty() ? 1 : 2);
+            Scene->Composite(Commands, *this, Pass.Scene.GetValue(), ViewKey);
             EndZone(Commands);
         }
         vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Pipeline);

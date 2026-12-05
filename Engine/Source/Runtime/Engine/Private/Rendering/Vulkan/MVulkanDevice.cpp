@@ -27,7 +27,6 @@ TResult<TUniquePtr<MVulkanDevice>> MVulkanDevice::Create(SDL_Window* Window, boo
         return MakeError("Cannot find Vulkan: install a graphics driver with Vulkan 1.3.");
     }
     TUniquePtr<MVulkanDevice> Device(new MVulkanDevice());
-    Device->OwnerThread = std::this_thread::get_id();
     if (const TResult<void> Result = Device->CreateInstance(Window, bValidation); Result.IsError())
     {
         return Result.GetError();
@@ -57,6 +56,12 @@ MVulkanDevice::~MVulkanDevice()
     if (Device != VK_NULL_HANDLE)
     {
         vkDeviceWaitIdle(Device);
+        for (TUniquePtr<FMeshPage>& Page : MeshPages)
+        {
+            ReleaseLater(MoveTemp(Page->Vertices));
+            ReleaseLater(MoveTemp(Page->Positions));
+            ReleaseLater(MoveTemp(Page->Indices));
+        }
         CollectGarbage(UINT64_MAX);
         for (TUniquePtr<FMeshPage>& Page : MeshPages)
         {
@@ -64,9 +69,6 @@ MVulkanDevice::~MVulkanDevice()
             vmaClearVirtualBlock(Page->IndexSpace);
             vmaDestroyVirtualBlock(Page->VertexSpace);
             vmaDestroyVirtualBlock(Page->IndexSpace);
-            vmaDestroyBuffer(Allocator, Page->Vertices->Buffer, Page->Vertices->Allocation);
-            vmaDestroyBuffer(Allocator, Page->Positions->Buffer, Page->Positions->Allocation);
-            vmaDestroyBuffer(Allocator, Page->Indices->Buffer, Page->Indices->Allocation);
         }
         MeshPages.Clear();
         vkDestroyCommandPool(Device, ImmediatePool, nullptr);
@@ -135,7 +137,7 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint3
     TUniquePtr<FVulkanImage> Image = MakeUnique<FVulkanImage>();
     Image->Format = Format;
     Image->Extent = {FMath::Max(Width, 1u), FMath::Max(Height, 1u)};
-    Image->Serial = NextImageSerial.FetchAdd(1);
+    Image->Serial = NextImageSerial++;
     const VkImageCreateInfo ImageInfo{
         .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
         .imageType = VK_IMAGE_TYPE_2D,
@@ -281,8 +283,6 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
 
 TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Indices)
 {
-    ENGINE_CHECKF(std::this_thread::get_id() == OwnerThread, "Meshes are placed only on the thread that made the GPU device.");
-
     // The first page with room for both, else a new one
     const VmaVirtualAllocationCreateInfo VertexRequest{.size = static_cast<VkDeviceSize>(Vertices.Num())};
     const VmaVirtualAllocationCreateInfo IndexRequest{.size = static_cast<VkDeviceSize>(Indices.Num())};
@@ -317,22 +317,48 @@ TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Ve
     Range.FirstIndex = static_cast<uint32>(FirstIndex);
     Range.Serial = NextMeshSerial++;
 
-    // The positions alone, beside the whole vertices, for drawing depth
-    TArray<FVector> Positions;
-    Positions.Reserve(Vertices.Num());
-    for (const FMeshVertex& Vertex : Vertices)
-    {
-        Positions.Add(Vertex.Position);
-    }
+    // One staging buffer holds the whole vertices, then the positions alone for drawing depth, then the indices
     FMeshPage& Page = *MeshPages[Range.Page];
-    const TResult<void> UploadedVertices = Upload(*Page.Vertices, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Vertices.GetData()), Vertices.Num() * static_cast<int32>(sizeof(FMeshVertex))), FirstVertex * sizeof(FMeshVertex));
-    const TResult<void> UploadedPositions = Upload(*Page.Positions, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Positions.GetData()), Positions.Num() * static_cast<int32>(sizeof(FVector))), FirstVertex * sizeof(FVector));
-    const TResult<void> UploadedIndices = Upload(*Page.Indices, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Indices.GetData()), Indices.Num() * static_cast<int32>(sizeof(uint32))), FirstIndex * sizeof(uint32));
-    if (UploadedVertices.IsError() || UploadedPositions.IsError() || UploadedIndices.IsError())
+    const VkDeviceSize VertexBytes = static_cast<VkDeviceSize>(Vertices.Num()) * sizeof(FMeshVertex);
+    const VkDeviceSize PositionBytes = static_cast<VkDeviceSize>(Vertices.Num()) * sizeof(FVector);
+    const VkDeviceSize IndexBytes = static_cast<VkDeviceSize>(Indices.Num()) * sizeof(uint32);
+    const VkBufferCreateInfo BufferInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = VertexBytes + PositionBytes + IndexBytes, .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT};
+    const VmaAllocationCreateInfo MemoryInfo{.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT, .usage = VMA_MEMORY_USAGE_AUTO};
+    VkBuffer Staging = VK_NULL_HANDLE;
+    VmaAllocation StagingMemory = nullptr;
+    VmaAllocationInfo StagingInfo{};
+    TResult<void> Result;
+    if (vmaCreateBuffer(Allocator, &BufferInfo, &MemoryInfo, &Staging, &StagingMemory, &StagingInfo) != VK_SUCCESS)
+    {
+        Result = MakeError("Cannot create a {} byte upload buffer.", BufferInfo.size);
+    }
+    else
+    {
+        uint8* const Bytes = static_cast<uint8*>(StagingInfo.pMappedData);
+        std::memcpy(Bytes, Vertices.GetData(), VertexBytes);
+        FVector* const Positions = reinterpret_cast<FVector*>(Bytes + VertexBytes);
+        for (int32 Index = 0; Index < Vertices.Num(); ++Index)
+        {
+            Positions[Index] = Vertices[Index].Position;
+        }
+        std::memcpy(Bytes + VertexBytes + PositionBytes, Indices.GetData(), IndexBytes);
+        vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
+        Result = SubmitNow([&Page, Staging, FirstVertex, FirstIndex, VertexBytes, PositionBytes, IndexBytes](VkCommandBuffer Commands)
+        {
+            const VkBufferCopy VertexRegion{.srcOffset = 0, .dstOffset = FirstVertex * sizeof(FMeshVertex), .size = VertexBytes};
+            const VkBufferCopy PositionRegion{.srcOffset = VertexBytes, .dstOffset = FirstVertex * sizeof(FVector), .size = PositionBytes};
+            const VkBufferCopy IndexRegion{.srcOffset = VertexBytes + PositionBytes, .dstOffset = FirstIndex * sizeof(uint32), .size = IndexBytes};
+            vkCmdCopyBuffer(Commands, Staging, Page.Vertices->Buffer, 1, &VertexRegion);
+            vkCmdCopyBuffer(Commands, Staging, Page.Positions->Buffer, 1, &PositionRegion);
+            vkCmdCopyBuffer(Commands, Staging, Page.Indices->Buffer, 1, &IndexRegion);
+        });
+        vmaDestroyBuffer(Allocator, Staging, StagingMemory);
+    }
+    if (Result.IsError())
     {
         vmaVirtualFree(Page.VertexSpace, Range.Vertices);
         vmaVirtualFree(Page.IndexSpace, Range.Indices);
-        return MakeError("Cannot upload a mesh's {} vertices.", Vertices.Num());
+        return Result.GetError();
     }
     return Range;
 }
@@ -517,6 +543,17 @@ TResult<void> MVulkanDevice::SubmitNow(const TFunction<void(VkCommandBuffer)>& R
     const VkCommandBufferBeginInfo BeginInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
     vkBeginCommandBuffer(Commands, &BeginInfo);
     Record(Commands);
+
+    // What the work wrote is seen by every later use of it on the GPU
+    const VkMemoryBarrier2 Written{
+        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+        .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+        .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+        .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+    };
+    const VkDependencyInfo Dependency{.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .memoryBarrierCount = 1, .pMemoryBarriers = &Written};
+    vkCmdPipelineBarrier2(Commands, &Dependency);
     vkEndCommandBuffer(Commands);
 
     const VkFenceCreateInfo FenceInfo{.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};

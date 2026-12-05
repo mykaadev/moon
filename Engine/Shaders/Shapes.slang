@@ -3,6 +3,11 @@
 // the screen, a point as a square of pixels, a billboard as a square facing the eye. A shape
 // that tests depth is hidden where the scene's surfaces are nearer
 
+// What a shape is
+static const uint ShapeLine = 0;
+static const uint ShapePoint = 1;
+static const uint ShapeBillboard = 2;
+
 // One shape
 struct FShape
 {
@@ -14,7 +19,7 @@ struct FShape
     float3 To;
     uint Color;
 
-    // 0 for a line, 1 for a point, 2 for a billboard; a billboard's texture; 1 to draw on top of the scene
+    // What it is; a billboard's texture; 1 to draw on top of the scene
     uint Kind;
     uint Texture;
     uint OnTop;
@@ -95,7 +100,7 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
     Output.Texture = Shape.Texture;
     Output.OnTop = Shape.OnTop;
 
-    if (Shape.Kind == 2)
+    if (Shape.Kind == ShapeBillboard)
     {
         // A square facing the eye
         const float3 Place = Shape.From + (Constants.Right.xyz * Corner.x + Constants.Up.xyz * Corner.y) * (Shape.Size * 0.5);
@@ -103,7 +108,7 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
         return Output;
     }
     float4 Start = Transform(Constants.ViewProjection, float4(Shape.From, 1.0));
-    if (Shape.Kind == 1)
+    if (Shape.Kind == ShapePoint)
     {
         Output.Position = Start + float4(PixelsToClip(Corner * (Shape.Size * 0.5), Start.w), 0.0, 0.0);
         return Output;

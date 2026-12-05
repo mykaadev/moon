@@ -72,7 +72,8 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
     }
 
     // The scene's lights, or a sun and a sky, so a new scene is never black
-    if (!FRenderFrames::AddLights(World, Scene))
+    int32 SunCount = 0;
+    if (!FRenderFrames::AddLights(World, Scene, SunCount))
     {
         Scene.SunDirection = DefaultSunDirection.GetSafeNormal();
         Scene.SunLight = FLinearColor::FromColor(FColor::FromHex(0xFFF2DF)) * DefaultSunLux;

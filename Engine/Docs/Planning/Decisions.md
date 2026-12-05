@@ -11,7 +11,8 @@
 | 2026-12-05 | Tool lines, points and billboards draw after tonemapping, tested against the scene's depth in a shader, with an on-top option | marks keep exact display colors and need no second depth buffer |
 | 2026-12-05 | Exposure and shadow settings are structs, `FExposureSettings` and `FShadowSettings`, held by the camera and light components and by the scene view alike | one assignment instead of field-by-field copies that drift apart |
 | 2026-12-05 | The passes stay in the renderer; no pass registry for now | a registry is part of the render graph, which waits for Phase 6 |
-| 2026-12-05 | Shadow casters stay culled against each cascade's box with its side toward the sun left open; that open box is the box swept toward the sun | it already keeps every caster that can throw a shadow in, at no extra cost |
+| 2026-12-05 | Shadow casters stay culled against each cascade's box with its side toward the sun left open; culling against the cascade's slice of the view swept toward the sun moves to R.37 | the open box keeps every caster that can throw a shadow, at no extra cost; the tighter cull needs per-cascade draw lists to pay off |
+| 2026-12-05 | The Engine module's tests see its private headers | the renderer's barrier planner and mesh pages are tested where they live, without a public API made only for tests |
 | 2026-12-03 | The 3D renderer is our own on Vulkan 1.3+ (volk, VMA), replacing SDL_GPU; SDL3 keeps windows, input and sound | exact GPU timings per pass, bindless, async compute, mesh shaders and ray tracing, which SDL_GPU leaves out |
 | 2026-12-03 | Light in physical units: lux, nits, camera exposure in EV100, auto exposure; SDR output for now | day, night and indoors look right together, and values can be checked against the real world |
 | 2026-12-03 | Clouds are volumes you can fly through and above | the space sample climbs from the ground through the clouds into orbit |

@@ -54,7 +54,7 @@ public: // Functions
     /** A square of Size pixels at At in the 3D scene started last; with DepthTest Tested it hides behind the scene's surfaces */
     void DrawPoint3D(const FVector& At, FColor Color, float Size = 6.0f, EDepthTest DepthTest = EDepthTest::Tested);
 
-    /** Texture on a square Size centimeters across, centered on Center in the 3D scene started last and facing the eye, tinted by Tint */
+    /** Texture on a square Size centimeters across, centered on Center in the 3D scene started last and facing the eye, tinted by Tint; with DepthTest Tested it hides behind the scene's surfaces */
     void DrawBillboard(const class MTexture& Texture, const FVector& Center, float Size, FColor Tint = FColor::White(), EDepthTest DepthTest = EDepthTest::Tested);
 
     /** Creates a texture that drawing can go into, Size pixels large, such as the picture of an editor's viewport */
@@ -118,7 +118,7 @@ private:
     /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
     void SetVSync(bool bEnabled);
 
-    /** Turns keeping the farthest shadow cascade over frames on or off. The application calls it when r.ShadowCache changes */
+    /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
     void SetShadowCache(bool bEnabled);
 
     /** Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are then relative to its top-left corner */
@@ -154,8 +154,8 @@ private:
     /** Draws a quad with the corners Corners, the texture points Coordinates and the texture Texture */
     void AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture);
 
-    /** Adds Shape to the scene started last, placed at From and To, with Color, Size and DepthTest; nothing without a scene */
-    void AddShape(struct FDrawShape Shape, const FVector& From, const FVector& To, FColor Color, float Size, EDepthTest DepthTest);
+    /** Adds a shape of Kind to the scene started last, placed at From and To, with Texture, Color, Size and DepthTest; nothing without a scene */
+    void AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size, EDepthTest DepthTest);
 
     /** The batch that the next indices join */
     struct FDrawBatch& GetBatch();
