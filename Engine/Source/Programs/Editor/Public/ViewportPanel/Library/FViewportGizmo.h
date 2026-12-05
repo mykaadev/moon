@@ -42,6 +42,9 @@ public: // Functions
     /** Value rounded to the nearest multiple of Step; Value itself when Step is not above 0 */
     [[nodiscard]] static float Snap(float Value, float Step);
 
+    /** RawDegrees, an angle from -180 to 180, moved by whole turns to the nearest of PreviousDegrees, so an angle followed frame by frame keeps counting past half a turn */
+    [[nodiscard]] static float Unwrap(float PreviousDegrees, float RawDegrees);
+
     /** The axis, 0 to 2, of an axis, plane or ring part, where a plane's axis is the one across it; -1 for the others */
     [[nodiscard]] static int32 GetAxisIndex(EGizmoPart Part);
 
@@ -65,4 +68,14 @@ private:
 
     /** True when Point is inside the convex shape whose corners are Corners */
     [[nodiscard]] static bool IsInside(TArrayView<const FVector2> Corners, FVector2 Point);
+
+public: // Variables
+    /** The length of a handle, and how near the mouse must be to take it, in UI pixels */
+    static constexpr float HandleLength = 72.0f;
+    static constexpr float HandleReach = 7.0f;
+
+    /** The snaps: a move's step in centimeters, a turn's in degrees, and a scale's */
+    static constexpr float SnapLocation = 16.0f;
+    static constexpr float SnapRotationDegrees = 15.0f;
+    static constexpr float SnapScale = 0.25f;
 };

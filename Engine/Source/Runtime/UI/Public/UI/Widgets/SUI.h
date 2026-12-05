@@ -321,6 +321,9 @@ public: // Functions
     /** True while Alt is held, such as for a drag that orbits a view */
     [[nodiscard]] static bool IsAltDown();
 
+    /** True while the key that Key names is held, with any modifiers, such as "W" for a view that flies while the mouse holds it. Key is named as in a shortcut */
+    [[nodiscard]] static bool IsKeyDown(FStringView Key);
+
     /** True while the UI keeps the keyboard; false while keys go to the program, such as a game in a panel that passes keys */
     [[nodiscard]] static bool WantsKeyboard();
 

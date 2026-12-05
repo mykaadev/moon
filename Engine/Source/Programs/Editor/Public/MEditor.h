@@ -206,11 +206,8 @@ public: // Functions
     /** Opens the command palette */
     void OpenCommandPalette();
 
-    /** Holds back the keys of the commands for Reason, such as while the viewport flies with W, A, S and D, until RemoveShortcutBlock with the same Reason */
-    void AddShortcutBlock(FStringView Reason) { ShortcutBlocks.Add(FString(Reason)); }
-
-    /** Lets the keys of the commands run again once no other reason holds them back */
-    void RemoveShortcutBlock(FStringView Reason) { ShortcutBlocks.Remove(FString(Reason)); }
+    /** Holds back the keys of the commands for this frame and the next, such as while the viewport flies with W, A, S and D; call it each frame the keys belong to something else */
+    void HoldShortcuts();
 
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
@@ -368,8 +365,8 @@ private: // Variables
     /** The names of the keys settings */
     TArray<FString> ShortcutSettings;
 
-    /** The reasons that hold back the keys of the commands now */
-    TSet<FString> ShortcutBlocks;
+    /** The last frame that held back the keys of the commands; unset when none has */
+    TOptional<uint64> ShortcutsHeldFrame;
 
     /** The latest build */
     TUniquePtr<class MProjectBuildTask> Build;

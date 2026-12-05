@@ -27,6 +27,9 @@ public: // Functions
     /** The asset a drag carries, by the id it carries; null when no asset has it */
     [[nodiscard]] static const struct FAssetEntry* FindDragged(class MEditor& Editor, FStringView Payload);
 
+    /** The root of the prefab open in the editor, which placed things go under; invalid in a scene or while playing */
+    [[nodiscard]] static MEntity FindPrefabRoot(class MEditor& Editor);
+
 private:
     /** The texture, size and flipbook of the sprite that a texture or flipbook Entry places; false for other assets */
     [[nodiscard]] static bool GetSprite(class MEditor& Editor, const struct FAssetEntry& Entry, const struct FAssetEntry*& OutTexture, FVector2& OutSize, const struct FAssetEntry*& OutFlipbook);
@@ -36,7 +39,4 @@ private:
 
     /** Adds an entity with the mesh Entry at Location, resting on it, under Parent when it is valid */
     static void PlaceMesh(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location, MEntity Parent);
-
-    /** The root of the prefab open in the editor, which placed things go under; invalid in a scene or while playing */
-    [[nodiscard]] static MEntity FindPrefabRoot(class MEditor& Editor);
 };

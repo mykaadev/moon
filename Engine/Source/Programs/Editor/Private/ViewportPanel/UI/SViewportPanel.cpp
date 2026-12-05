@@ -15,6 +15,9 @@
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "Debug/MDebugDraw.h"
+#include "ViewportPanel/Library/FViewportEdits.h"
+#include "ViewportPanel/Library/FViewportGizmo.h"
+#include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "World/Data/FRenderFrame.h"
 #include "World/Library/FRenderFrames.h"
@@ -69,7 +72,7 @@ void SViewportPanel::SetTool(EViewportTool Tool)
 
 void SViewportPanel::SetView(EEditorView View)
 {
-    FViewport::SetView(Data, View);
+    FViewportNavigation::SetView(Data, View);
 }
 
 void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
@@ -244,9 +247,15 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         .bCtrl = SUI::IsCtrlDown(),
         .bAlt = SUI::IsAltDown(),
     };
-    const bool bGizmo = FViewport::UpdateGizmo(Data, Editor, Input);
-    const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bGizmo, bOverNavigation);
-    FViewport::UpdatePilot(Data, Editor, Input.bDraggingRight || Input.bDraggingMiddle);
+    const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
+
+    // While a button holds the picture, its keys fly or do nothing rather than run commands
+    if (bDragging && !bViewingGame)
+    {
+        Editor.HoldShortcuts();
+    }
+    const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bOverNavigation);
+    FViewportEdits::UpdatePilot(Data, Editor, bDragging);
     return bOpenMenu;
 }
 
@@ -432,7 +441,7 @@ void SViewportPanel::DrawToolBar()
     }
     SUI::Tooltip(FViewport::IsLocalSpace(Data) ? "The gizmo follows the selection's own axes; click for the world's" : "The gizmo follows the world's axes; click for the selection's own");
     SUI::SameLine(2.0f);
-    if (SUI::Button(FViewport::GetViewLabel(Data), EUIButton::Ghost))
+    if (SUI::Button(FViewportNavigation::GetViewLabel(Data), EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("Viewport.ViewSwitch");
     }
@@ -626,12 +635,12 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float Reach = SUI::Scaled(32.0f);
     Canvas.FillCircle(Center, Radius, FColor{12, 14, 17, 140});
-    const TArray<FNavigationBall> Balls = FViewport::GetNavigation(Data);
+    const TArray<FNavigationBall> Balls = FViewportNavigation::GetNavigation(Data);
     for (const FNavigationBall& Ball : Balls)
     {
         if (Ball.bPositive)
         {
-            Canvas.Line(Center, Center + Ball.Offset * Reach, FViewport::GetAxisColor(Ball.Color), 2.0f);
+            Canvas.Line(Center, Center + Ball.Offset * Reach, FViewportGizmo::GetAxisColor(Ball.Color), 2.0f);
         }
     }
     for (const FNavigationBall& Ball : Balls)
@@ -639,7 +648,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         const FVector2 Position = Center + Ball.Offset * Reach;
         const float BallRadius = SUI::Scaled(Ball.bPositive ? 8.0f : 6.0f);
         const bool bHovered = (Mouse - Position).Length() <= BallRadius;
-        const FColor Color = FViewport::GetAxisColor(Ball.Color);
+        const FColor Color = FViewportGizmo::GetAxisColor(Ball.Color);
         if (Ball.bPositive)
         {
             Canvas.FillCircle(Position, BallRadius, Color.WithAlpha(bHovered ? 255 : 230));
@@ -653,12 +662,12 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         }
         if (bHovered && Canvas.WasClicked())
         {
-            FViewport::SetView(Data, Ball.View);
+            FViewportNavigation::SetView(Data, Ball.View);
         }
     }
 
     // Beside it, level with its middle: the view's name, which opens the view menu, then how to move on the same line
-    const FString Label = FViewport::GetViewLabel(Data);
+    const FString Label = FViewportNavigation::GetViewLabel(Data);
     const SUIFontScope Font(EUIFont::Text);
     const float LabelWidth = SUI::MeasureText(Label) + SUI::Scaled(16.0f);
     const float LabelHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::Scaled(6.0f);
@@ -669,7 +678,11 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     Canvas.Text(LabelMin + FVector2{SUI::Scaled(8.0f), SUI::Scaled(3.0f)}, Label, Colors.Text);
     {
         const SUIFontScope Small(EUIFont::MonoSmall);
-        Canvas.Text({LabelMin.X + LabelWidth + SUI::Scaled(8.0f), FMath::Round(LabelMin.Y + (LabelHeight - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f)}, FViewport::GetMoveHint(Data), Colors.TextFaint);
+        const FString Hint = FViewportNavigation::GetMoveHint(Data);
+        const FVector2 HintMin{LabelMin.X + LabelWidth + SUI::Scaled(6.0f), LabelMin.Y + SUI::Scaled(2.0f)};
+        const FVector2 HintMax{HintMin.X + SUI::MeasureText(Hint) + SUI::Scaled(12.0f), LabelMin.Y + LabelHeight - SUI::Scaled(2.0f)};
+        Canvas.FillRect(HintMin, HintMax, FColor{12, 14, 17, 170}, SUI::Scaled(3.0f));
+        Canvas.Text({HintMin.X + SUI::Scaled(6.0f), FMath::Round(LabelMin.Y + (LabelHeight - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f)}, Hint, Colors.TextFaint);
     }
     // Each pane has its own view menu, which changes that pane's camera
     const FString MenuId = FString::Format("Viewport.Views{}", Data.CurrentPane);

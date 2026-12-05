@@ -13,6 +13,7 @@
 //
 //     const FSceneView View = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, EViewMode::Lit);
 //     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel);
+//     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, MousePixel);
 class FViewportScene final
 {
 public: // Functions
@@ -33,11 +34,20 @@ public: // Functions
     /** The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity when none */
     [[nodiscard]] static FMeshHit PickMesh(FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
+    /** The nearest visible mesh of the shown world that Ray meets, leaving out the entities Ignored and everything under them; unset when it meets none */
+    [[nodiscard]] static TOptional<FMeshHit> TraceMeshes(FViewportData& Data, class MEditor& Editor, const FViewRay& Ray, TArrayView<const MEntity> Ignored);
+
+    /** Where something placed at Pixel lands: on the mesh under it, else on the ground, else on the plane through the view's target */
+    [[nodiscard]] static FVector FindPlacePoint(FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
+
     /** The light or camera badge under Pixel in the perspective view, the nearest; an invalid entity when none */
     [[nodiscard]] static MEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
-    /** The box around the selected entities: their meshes, their sprites and their places. False when none has a place */
+    /** The box around the selected entities: their meshes and sprites and those of everything under them, or their places. False when none has a place */
     [[nodiscard]] static bool GetSelectionBounds(class MEditor& Editor, FVector& OutMin, FVector& OutMax);
+
+    /** The box in the world around the loaded meshes and the sprites of Entity and everything under it; false when none has one */
+    [[nodiscard]] static bool GetEntityBounds(class MEditor& Editor, MEntity Entity, FVector& OutMin, FVector& OutMax);
 
     /** The box around World's entities with meshes; a mesh not loaded yet counts as a meter around its place. False when there is none */
     [[nodiscard]] static bool GetMeshBounds(class MEditor& Editor, MWorld& World, FVector& OutMin, FVector& OutMax);

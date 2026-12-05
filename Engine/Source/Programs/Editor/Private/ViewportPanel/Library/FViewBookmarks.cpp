@@ -27,7 +27,7 @@ public: // Functions
     }
 };
 
-FString FViewBookmarks::Set(FStringView Text, FStringView Scene, int32 Slot, const MEditorViewCamera& View)
+FString FViewBookmarks::Set(FStringView Text, FStringView Scene, int32 Slot, const FEditorViewPose& View)
 {
     TArray<FString> Kept;
     for (const FString& Entry : FViewBookmarksSteps::GetEntries(Text))
@@ -41,7 +41,7 @@ FString FViewBookmarks::Set(FStringView Text, FStringView Scene, int32 Slot, con
     return FString::Join(Kept, ";");
 }
 
-TOptional<MEditorViewCamera> FViewBookmarks::Find(FStringView Text, FStringView Scene, int32 Slot)
+TOptional<FEditorViewPose> FViewBookmarks::Find(FStringView Text, FStringView Scene, int32 Slot)
 {
     for (const FString& Entry : FViewBookmarksSteps::GetEntries(Text))
     {
@@ -56,12 +56,12 @@ TOptional<MEditorViewCamera> FViewBookmarks::Find(FStringView Text, FStringView 
     return {};
 }
 
-FString FViewBookmarks::WriteView(const MEditorViewCamera& View)
+FString FViewBookmarks::WriteView(const FEditorViewPose& View)
 {
     return FString::Format("{}|{}|{}|{}|{}|{}|{}|{}", static_cast<int32>(View.View), View.Target.X, View.Target.Y, View.Target.Z, View.PixelsPerCentimeter, View.Yaw, View.Pitch, View.Distance);
 }
 
-TOptional<MEditorViewCamera> FViewBookmarks::ReadView(FStringView Text)
+TOptional<FEditorViewPose> FViewBookmarks::ReadView(FStringView Text)
 {
     // Eight numbers
     const TArray<FString> Fields = FString(Text).Split("|", false);
@@ -84,7 +84,7 @@ TOptional<MEditorViewCamera> FViewBookmarks::ReadView(FStringView Text)
     {
         return {};
     }
-    MEditorViewCamera View;
+    FEditorViewPose View;
     View.View = static_cast<EEditorView>(ViewNumber);
     View.Target = {static_cast<float>(Numbers[1]), static_cast<float>(Numbers[2]), static_cast<float>(Numbers[3])};
     View.PixelsPerCentimeter = static_cast<float>(Numbers[4]);

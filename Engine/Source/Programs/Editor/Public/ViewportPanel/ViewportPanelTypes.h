@@ -16,6 +16,30 @@ enum class EEditorView : uint8
     Left,
 };
 
+// Where the editor's view looks from: its direction, the point it looks at, and how near it is
+struct FEditorViewPose final
+{
+    /** The direction it looks from */
+    EEditorView View = EEditorView::Top;
+
+    /** The point the view centers on, in centimeters */
+    FVector Target{};
+
+    /** In the orthographic views, the pixels of the picture per centimeter */
+    float PixelsPerCentimeter = 0.1f;
+
+    /** In perspective, the turn around the world's Z axis, in degrees */
+    float Yaw = -35.0f;
+
+    /** In perspective, how far it looks down, in degrees */
+    float Pitch = 30.0f;
+
+    /** In perspective, how far the eye is from Target, in centimeters */
+    float Distance = 3000.0f;
+
+    /** True when every value is the same */
+    [[nodiscard]] bool operator==(const FEditorViewPose& Other) const = default;
+};
 
 // What a drag in the viewport does to the selection
 enum class EViewportTool : uint8
@@ -87,6 +111,36 @@ struct FGizmoFrame final
     float Length = 100.0f;
 };
 
+// A drag of the gizmo: the part held, the entity under it, and how things were when it began
+struct FGizmoDrag final
+{
+    /** The part being dragged; None while no drag runs */
+    EGizmoPart Part = EGizmoPart::None;
+
+    /** The selected entity the gizmo sits on */
+    MEntity Entity{};
+
+    /** Where the press was, in pixels of the picture */
+    FVector2 Start{};
+
+    /** The entity's world and local transforms when the drag began */
+    FTransform StartWorld{};
+    FTransform StartLocal{};
+
+    /** Where the gizmo was and which way it pointed when the drag began */
+    FGizmoFrame Frame{};
+
+    /** The other selected entities that a move carries along, with their world transforms when the drag began */
+    TArray<MEntity> Others{};
+    TArray<FTransform> OthersStart{};
+
+    /** True once the drag's undo step is open */
+    bool bTransaction = false;
+
+    /** How far a ring has turned since the drag began, in degrees, counting past whole turns */
+    float Degrees = 0.0f;
+};
+
 // A line of sight into the world: where it starts, and its direction, of length 1
 struct FViewRay final
 {
@@ -102,6 +156,9 @@ struct FMeshHit final
 
     /** How far along the line, in centimeters */
     float Distance = 0.0f;
+
+    /** Where the line meets it, in the world */
+    FVector Location{};
 };
 
 // A sprite to draw: its corners on the picture, and how far it is

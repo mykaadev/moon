@@ -43,12 +43,14 @@ struct FViewportData final
     /** The camera entity the view looks through and moves, while piloting; none otherwise */
     FEntityId Piloted{};
 
-    /** The view's center and zoom when the piloted camera was last written, to notice a move */
-    FVector PilotTarget{};
-    float PilotPixels = 0.0f;
+    /** The view's pose when the piloted camera was last written, to notice a move */
+    FEditorViewPose PilotPose{};
 
-    /** True until the view's zoom fits the piloted camera's size, which needs the picture's size */
+    /** True until the view's zoom fits the piloted flat camera's size, which needs the picture's size */
     bool bPilotFit = false;
+
+    /** True while a focus on the selection waits for the picture to have a size */
+    bool bFocusPending = false;
 
     /** The prefab tab that waits for "close without saving" to be confirmed; -1 for none */
     int32 PendingClose = -1;
@@ -87,15 +89,8 @@ struct FViewportData final
     /** The scene document's open count when the view last followed a scene's plane */
     uint64 SeenOpenCount = UINT64_MAX;
 
-    /** The gizmo part being dragged, the entity, where the drag started, and the transforms then */
-    EGizmoPart Dragging = EGizmoPart::None;
-    MEntity DragEntity{};
-    FVector2 DragStart{};
-    FTransform DragStartWorld{};
-    FTransform DragStartLocal{};
-
-    /** Where the gizmo was and which way it pointed when the drag began */
-    FGizmoFrame DragFrame{};
+    /** The gizmo's drag, while one runs */
+    FGizmoDrag Drag{};
 
     /** The gizmo part under the mouse, lit to show that a press takes it */
     EGizmoPart Hovered = EGizmoPart::None;
@@ -104,21 +99,16 @@ struct FViewportData final
     bool bFlying = false;
     bool bFlew = false;
 
-    /** True while Alt and the left button orbit the perspective view */
+    /** True while Alt and the left button orbit the perspective view, around OrbitPivot, the world point under the mouse when it began */
     bool bOrbiting = false;
+    FVector OrbitPivot{};
 
-    /** The time of the last frame that flew, in seconds since the start */
-    double FlySeconds = 0.0;
+    /** How fast the perspective view flies, in centimeters per second, and the setting that keeps it between runs */
+    float FlySpeed = 1000.0f;
+    TSetting<float> FlySpeedSetting{};
 
     /** The triangles of each mesh asset that picking or the wireframe needed, by asset */
     TMap<FAssetId, FPickMesh> PickMeshes{};
-
-    /** The other selected entities that a move carries along, with their world transforms when the drag began */
-    TArray<MEntity> DragOthers{};
-    TArray<FTransform> DragOthersStart{};
-
-    /** True when the drag's transaction is open */
-    bool bDragTransaction = false;
 
     /** The number of sprites drawn in the last picture */
     int32 DrawnSprites = 0;
@@ -134,4 +124,7 @@ struct FViewportData final
 
     /** The pane the drag is over; IndexNone when none */
     int32 DropPreviewPane = IndexNone;
+
+    /** Where the mouse was, in pixels of the picture, when the drop preview last found its place; unset before the first time */
+    TOptional<FVector2> LastPreviewPixel;
 };
