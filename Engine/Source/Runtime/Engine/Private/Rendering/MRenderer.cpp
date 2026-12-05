@@ -461,7 +461,7 @@ void MRenderer::DrawTriangles(const MTexture* Texture, TArrayView<const FRenderV
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     for (const FRenderVertex& Vertex : Vertices)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position, .TextureCoordinate = Vertex.TextureCoordinate, .Color = GetViewColor(Vertex.Color), .Texture = TextureIndex});
+        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position, .TextureCoordinate = Vertex.TextureCoordinate, .Color = GetViewColor(Vertex.Color, Batch), .Texture = TextureIndex});
     }
     for (const int32 Index : Indices)
     {
@@ -597,7 +597,7 @@ void MRenderer::AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinat
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner], .TextureCoordinate = Coordinates[Corner], .Color = GetViewColor(Color), .Texture = Texture});
+        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner], .TextureCoordinate = Coordinates[Corner], .Color = GetViewColor(Color, Batch), .Texture = Texture});
     }
     for (const uint32 Index : {0u, 1u, 2u, 0u, 2u, 3u})
     {
@@ -611,8 +611,13 @@ void MRenderer::SetViewMode(ESceneViewMode Mode)
     ViewMode = Mode;
 }
 
-FColor MRenderer::GetViewColor(FColor Color) const
+FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
 {
+    if (ViewMode == ESceneViewMode::Draws)
+    {
+        // A batch is one GPU draw; where its indices start tells it from the frame's other batches
+        return FRenderViews::GetHashColor(Batch.FirstIndex).WithAlpha(Color.A);
+    }
     if (ViewMode != ESceneViewMode::Complexity)
     {
         return Color;

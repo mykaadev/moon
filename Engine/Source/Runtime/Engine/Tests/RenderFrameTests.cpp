@@ -144,3 +144,50 @@ TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping
     CHECK(Category->Legend[0].Color == Step);
     CHECK(Category->Legend[6].Label == "64+");
 }
+
+TEST_CASE("The mip level, shadow cascade and shadow region views have one ramp color per value, named in their legends")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    FRenderViews::AddViews(Debug);
+
+    // Eight mip levels, the last standing for every smaller one, then the color of surfaces with no texture
+    REQUIRE(FRenderViews::FindMode("mips") == ESceneViewMode::MipLevels);
+    const TArrayView<const FColor> Mips = FRenderViews::GetRamp(ESceneViewMode::MipLevels);
+    REQUIRE(Mips.Num() == 8);
+    for (int32 Level = 1; Level < Mips.Num(); ++Level)
+    {
+        CHECK(Mips[Level] != Mips[Level - 1]);
+    }
+    const FDebugCategory* const MipCategory = Debug.FindCategory("mips");
+    REQUIRE(MipCategory != nullptr);
+    REQUIRE(MipCategory->Legend.Num() == 9);
+    CHECK(MipCategory->Legend[0].Color == Mips[0]);
+    CHECK(MipCategory->Legend[0].Label == "0");
+    CHECK(MipCategory->Legend[7].Label == "7+");
+    CHECK(MipCategory->Legend[8].Label == "None");
+
+    // One color per cascade, and four for where a pixel lies in the kept cascade
+    REQUIRE(FRenderViews::FindMode("cascades") == ESceneViewMode::ShadowCascades);
+    CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowCascades).Num() == 4);
+    REQUIRE(FRenderViews::FindMode("shadow.regions") == ESceneViewMode::ShadowRegions);
+    CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowRegions).Num() == 4);
+    const FDebugCategory* const Regions = Debug.FindCategory("shadow.regions");
+    REQUIRE(Regions != nullptr);
+    CHECK(Regions->bMode);
+    REQUIRE(Regions->Legend.Num() == 4);
+    CHECK(Regions->Legend[3].Label == "Redrawn");
+}
+
+TEST_CASE("The Draws and Instances views give each value a lasting color of its own, never dark")
+{
+    CHECK(FRenderViews::FindMode("draws") == ESceneViewMode::Draws);
+    CHECK(FRenderViews::FindMode("instances") == ESceneViewMode::Instances);
+    CHECK(FRenderViews::GetHashColor(7) == FRenderViews::GetHashColor(7));
+    for (uint32 Value = 0; Value < 64; ++Value)
+    {
+        const FColor Color = FRenderViews::GetHashColor(Value);
+        CHECK(Color != FRenderViews::GetHashColor(Value + 1));
+        CHECK((Color.R >= 64 && Color.G >= 64 && Color.B >= 64 && Color.A == 255));
+    }
+}

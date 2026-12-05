@@ -39,6 +39,21 @@ enum class ESceneViewMode : uint8
 
     /** Each pixel's brightness in stops from middle gray, as a fixed ramp of colors */
     ExposureFalseColor,
+
+    /** Each GPU draw in a color of its own, so the meshes and sprites that draw together share one */
+    Draws,
+
+    /** Each placed mesh in a color of its own */
+    Instances,
+
+    /** The mip level each pixel's texture reads, from full size through smaller and smaller */
+    MipLevels,
+
+    /** Which of the sun's shadow cascades holds each pixel */
+    ShadowCascades,
+
+    /** Which regions of the kept shadow cascade were drawn again this frame */
+    ShadowRegions,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU

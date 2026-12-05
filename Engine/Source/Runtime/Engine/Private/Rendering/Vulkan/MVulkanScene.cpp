@@ -17,6 +17,7 @@
 #include "Shaders/Shapes.spv.h"
 #include "Shaders/Tonemap.spv.h"
 
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -57,8 +58,15 @@ struct FCascadeConstants final
 
     /** Its map's texture index */
     uint32 TextureIndex;
+
+    /** For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, from the map's top-left, low word first */
+    uint32 RedrawnRegions[2];
+
+    /** 1 for the kept cascade, which is drawn only where its casters changed */
+    uint32 Kept;
+    uint32 Unused;
 };
-static_assert(sizeof(FCascadeConstants) == 96, "The mesh shader reads 96 bytes per cascade");
+static_assert(sizeof(FCascadeConstants) == 112, "The mesh shader reads 112 bytes per cascade");
 
 // The scene's constants as the mesh shader reads them
 struct FSceneConstants final
@@ -94,7 +102,7 @@ struct FSceneConstants final
     /** The colors the debug entry point draws with, in display space */
     float Ramp[8][4];
 };
-static_assert(sizeof(FSceneConstants) == 688, "The mesh shader reads 688 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 752, "The mesh shader reads 752 bytes of scene constants");
 
 // One placed mesh run as the shaders read it
 struct FInstanceData final
@@ -289,6 +297,11 @@ static constexpr uint32 DebugUnlit = 1;
 static constexpr uint32 DebugLighting = 2;
 static constexpr uint32 DebugWireframe = 3;
 static constexpr uint32 DebugComplexity = 4;
+static constexpr uint32 DebugDraws = 5;
+static constexpr uint32 DebugInstances = 6;
+static constexpr uint32 DebugMipLevels = 7;
+static constexpr uint32 DebugShadowCascades = 8;
+static constexpr uint32 DebugShadowRegions = 9;
 
 // The tonemap's ways of showing the image
 static constexpr uint32 TonemapLit = 0;
@@ -303,6 +316,11 @@ const MVulkanScene::FModePass MVulkanScene::ModePasses[] = {
     {.ShaderMode = DebugWireframe, .TonemapMode = TonemapRaw, .Pipeline = MeshWirePipeline, .bExposure = false, .bBloom = false},
     {.ShaderMode = DebugComplexity, .TonemapMode = TonemapDisplay, .Pipeline = MeshComplexityPipeline, .bExposure = false, .bBloom = false},
     {.TonemapMode = TonemapFalseColor, .Pipeline = MeshPipeline, .bBloom = false},
+    {.ShaderMode = DebugDraws, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
+    {.ShaderMode = DebugInstances, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
+    {.ShaderMode = DebugMipLevels, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
+    {.ShaderMode = DebugShadowCascades, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
+    {.ShaderMode = DebugShadowRegions, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
 };
 
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice)
@@ -451,10 +469,8 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         Cascade.DepthPerCentimeter = 1.0f / FMath::Max(Cascades[Index].DepthRange, 1.0f);
         Cascade.TileTexel = 1.0f / static_cast<float>(Resolution);
         Cascade.TextureIndex = Map.TextureIndex;
+        Cascade.Kept = bOwnMap ? 1u : 0u;
     }
-    FVulkanBuffer& ConstantBuffer = *State.Constants[Slot];
-    std::memcpy(ConstantBuffer.Mapped, &Constants, sizeof(Constants));
-    vmaFlushAllocation(Device.GetAllocator(), ConstantBuffer.Allocation, 0, VK_WHOLE_SIZE);
 
     // The meshes, grouped into draws, with a set of draws for every cascade; the casters' hashes are summed in each region of the cached map
     uint64 Sums[FShadowCascades::RegionCount] = {};
@@ -462,12 +478,18 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
 
     // The cached map is drawn whole when its key changed or it is new; else only where the sums changed, as one rectangle around those regions
     FShadowMapArea CachedArea;
-    int32 CachedRegions = 0;
+    uint64 DrawnRegions = 0;
     if (bCacheFar)
     {
         const uint64 Changed = FShadowCascades::HasSameKey(State.CachedCascade, Cascades[SharedCount]) ? FShadowCascades::GetChangedRegions(State.RegionSums, Sums) : ~0ull;
-        CachedArea = FShadowCascades::GetRegionArea(Changed, Resolution, CachedRegions);
+        CachedArea = FShadowCascades::GetRegionArea(Changed, Resolution, DrawnRegions);
+        Constants.Cascades[SharedCount].RedrawnRegions[0] = static_cast<uint32>(DrawnRegions);
+        Constants.Cascades[SharedCount].RedrawnRegions[1] = static_cast<uint32>(DrawnRegions >> 32);
     }
+    FVulkanBuffer& ConstantBuffer = *State.Constants[Slot];
+    std::memcpy(ConstantBuffer.Mapped, &Constants, sizeof(Constants));
+    vmaFlushAllocation(Device.GetAllocator(), ConstantBuffer.Allocation, 0, VK_WHOLE_SIZE);
+    const int32 CachedRegions = std::popcount(DrawnRegions);
     const bool bDrawCached = CachedRegions > 0;
     const bool bWholeCached = CachedRegions == FShadowCascades::RegionCount;
     const int32 DrawnCount = SharedCount + (bDrawCached ? 1 : 0);
@@ -809,7 +831,7 @@ bool MVulkanScene::HasBloom(const FDrawScene& Scene)
 
 const MVulkanScene::FModePass& MVulkanScene::GetModePass(const FDrawScene& Scene)
 {
-    static_assert(sizeof(ModePasses) / sizeof(ModePasses[0]) == static_cast<size_t>(ESceneViewMode::ExposureFalseColor) + 1, "Every view mode has its pass");
+    static_assert(sizeof(ModePasses) / sizeof(ModePasses[0]) == static_cast<size_t>(ESceneViewMode::ShadowRegions) + 1, "Every view mode has its pass");
     return ModePasses[static_cast<int32>(Scene.View.ViewMode)];
 }
 

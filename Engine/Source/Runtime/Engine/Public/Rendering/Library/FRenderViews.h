@@ -9,6 +9,7 @@
 //
 //     show exposure      each pixel colored by its stops from middle gray
 //     show complexity    each pixel colored by the layers of surface it drew
+//     show cascades      each pixel colored by the shadow cascade that holds it
 //     show probe         the light under the mouse, in nits and EV
 //     show lit           back to the lit scene
 //
@@ -42,6 +43,9 @@ public: // Functions
     /** The color of a pixel that drew Layers layers of surface in Complexity: each layer's color added, each channel stopping at full */
     [[nodiscard]] static FColor GetComplexityColor(int32 Layers);
 
+    /** A color of its own for Value, every channel at least a quarter bright, as the Draws and Instances views color draws and meshes */
+    [[nodiscard]] static FColor GetHashColor(uint32 Value);
+
 private:
     // A mode: its names and how the scene draws it
     struct FModeView final
@@ -54,6 +58,22 @@ private:
 
         /** How the scene draws it */
         ESceneViewMode ViewMode = ESceneViewMode::Lit;
+    };
+
+    // The colors a mode draws with, and the legend that names them
+    struct FRampView final
+    {
+        /** The mode */
+        ESceneViewMode ViewMode = ESceneViewMode::Lit;
+
+        /** Its colors, in display space */
+        TArrayView<const FColor> Colors;
+
+        /** The legend's name for each color; none when the mode builds its legend otherwise */
+        TArrayView<const FStringView> Labels;
+
+        /** Whether the legend ends with the color of pixels the ramp has no color for */
+        bool bNoValue = false;
     };
 
 public: // Variables
@@ -70,4 +90,7 @@ public: // Variables
 private:
     /** Every mode, in menu order */
     static const FModeView Modes[];
+
+    /** The modes that draw with a ramp of colors */
+    static const FRampView Ramps[];
 };

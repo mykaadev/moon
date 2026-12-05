@@ -21,6 +21,13 @@ struct FCascade
 
     // Its map
     uint TextureIndex;
+
+    // For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, low word first
+    uint2 RedrawnRegions;
+
+    // 1 for the kept cascade, which is drawn only where its casters changed
+    uint Kept;
+    uint Unused;
 };
 
 struct FSceneConstants
@@ -333,11 +340,58 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
     return float4(ShadeLit(Surface, Input.WorldPosition) * Draw.Exposure.Exposure, 1.0);
 }
 
+// Where Position lies in the sun's shadow: the nearest cascade that holds it, or NoCascade, and
+// whether its region of that cascade's map was drawn this frame
+void FindCascade(float3 Position, out uint Cascade, out uint Region)
+{
+    const uint Count = Draw.Scene.CascadeCount;
+    Cascade = NoCascade;
+    Region = ShadowNone;
+    const float Along = dot(Position, Draw.Scene.ViewForward);
+    const float Distance = Draw.Scene.Orthographic != 0 ? abs(Along) * 2.0 : Along;
+    if (Distance >= Draw.Scene.ShadowDistance)
+    {
+        return;
+    }
+    for (uint Index = 0; Index < Count; ++Index)
+    {
+        const FCascade Candidate = Draw.Scene.Cascades[Index];
+        const float4 Clip = Transform(Candidate.ViewProjection, float4(Position, 1.0));
+        const float2 Local = Clip.xy * 0.5 + 0.5;
+        if (any(Local <= 0.0) || any(Local >= 1.0) || Clip.z <= 0.0)
+        {
+            continue;
+        }
+        Cascade = Index;
+        if (Candidate.Kept == 0)
+        {
+            Region = ShadowEveryFrame;
+            return;
+        }
+        const uint2 Cell = min(uint2(Local * 8.0), uint2(7));
+        const uint Bit = Cell.y * 8 + Cell.x;
+        const uint Word = Bit < 32 ? Candidate.RedrawnRegions.x : Candidate.RedrawnRegions.y;
+        Region = ((Word >> (Bit % 32)) & 1) != 0 ? ShadowRedrawn : ShadowKept;
+        return;
+    }
+}
+
 // The view the scene's constants name, in place of the lit scene
 [shader("fragment")]
 float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
 {
     FSurface Surface = EvaluateSurface(Input, bFrontFace);
+    const FInstance Instance = Draw.Instances[Input.Instance];
+
+    // The mip level the sampler reads: how many texels one pixel steps over, in powers of two
+    uint Width;
+    uint Height;
+    uint Levels;
+    WrappedTextures[NonUniformResourceIndex(Instance.Texture)].GetDimensions(0, Width, Height, Levels);
+    const float2 Texels = Input.TextureCoordinate * float2(Width, Height);
+    const float Footprint = max(length(ddx(Texels)), length(ddy(Texels)));
+    const float MipLevel = clamp(log2(max(Footprint, 1e-6)), 0.0, float(max(Levels, 1) - 1));
+
     if (Draw.Scene.ViewMode == DebugLighting)
     {
         // Every surface a rough middle gray that gives off nothing, so only the light differs
@@ -348,5 +402,10 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
     }
     FDebugPixel Pixel;
     Pixel.BaseColor = Surface.BaseColor;
+    Pixel.Shade = 0.35 + 0.65 * saturate(dot(Surface.Normal, normalize(Draw.Scene.Eye - Input.WorldPosition)));
+    Pixel.Draw = Instance.Batch;
+    Pixel.Instance = Input.Instance;
+    Pixel.MipLevel = Instance.Texture != 0 ? MipLevel : -1.0;
+    FindCascade(Input.WorldPosition, Pixel.Cascade, Pixel.Region);
     return float4(DebugColor(Draw.Scene.ViewMode, Pixel, Draw.Scene.Ramp), 1.0);
 }

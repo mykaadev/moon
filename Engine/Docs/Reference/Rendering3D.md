@@ -93,6 +93,16 @@ Two debug views check light against numbers. Both are in the viewport's **Show**
 - `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame later, `Renderer.GetLightProbe()`.
 - `exposure auto` makes the view camera's exposure automatic, and `exposure 15` fixes it at an exposure value, to compare the two. It is a cheat, not in Shipping builds.
 
+Five more view modes show what the renderer does, each with `show <name>` or the **Show** menu's **View Mode** section:
+
+- `show draws`: each GPU draw in a color of its own. Meshes on the same mesh pages share one draw, and sprites too.
+- `show instances`: each placed mesh in a color of its own.
+- `show mips`: the mip level each texture reads, red for full size through purple for the eighth and smaller; gray has no texture.
+- `show cascades`: the shadow cascade that holds each pixel, red for the nearest; gray is past the shadows.
+- `show shadow.regions`: the kept far cascade's regions, green where kept and red where drawn again this frame; blue cascades draw every frame.
+
+Sprites draw as usual in the mesh-only modes: instances, mips and the two shadow views.
+
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
 
 The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`.

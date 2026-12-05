@@ -24,6 +24,30 @@ static constexpr uint32 FalseColors[] = {
 // red, four are red, eight orange, sixteen yellow, and past sixty-four every channel is full
 static constexpr FColor ComplexityRamp[] = {{64, 20, 5, 255}};
 
+// The mip level view's colors, from full size to the eighth level and smaller
+static constexpr FColor MipRamp[] = {
+    FColor::FromHex(0xE04848),
+    FColor::FromHex(0xF08C2E),
+    FColor::FromHex(0xE6D04A),
+    FColor::FromHex(0x4CB848),
+    FColor::FromHex(0x2AB0C8),
+    FColor::FromHex(0x2F78DE),
+    FColor::FromHex(0x6A4BD0),
+    FColor::FromHex(0xB04FB0),
+};
+static constexpr FStringView MipLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7+"};
+
+// The shadow cascade view's colors, from the nearest cascade
+static constexpr FColor CascadeRamp[] = {FColor::FromHex(0xDE3A2E), FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE), FColor::FromHex(0xE6D04A)};
+static constexpr FStringView CascadeLabels[] = {"1", "2", "3", "4"};
+
+// The shadow region view's colors: past the shadows, drawn every frame, kept, drawn again this frame
+static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848), FColor::FromHex(0xDE3A2E)};
+static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn"};
+
+// The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
+static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
+
 // The layer counts the Complexity legend shows; the last stands for it and everything past it
 static constexpr int32 ComplexityLegendLayers[] = {1, 2, 4, 8, 16, 32, 64};
 
@@ -37,6 +61,18 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = "lighting", .Label = "Lighting", .ViewMode = ESceneViewMode::Lighting},
     {.Name = "complexity", .Label = "Complexity", .ViewMode = ESceneViewMode::Complexity},
     {.Name = "exposure", .Label = "Exposure False Color", .ViewMode = ESceneViewMode::ExposureFalseColor},
+    {.Name = "draws", .Label = "Draws", .ViewMode = ESceneViewMode::Draws},
+    {.Name = "instances", .Label = "Instances", .ViewMode = ESceneViewMode::Instances},
+    {.Name = "mips", .Label = "Mip Levels", .ViewMode = ESceneViewMode::MipLevels},
+    {.Name = "cascades", .Label = "Shadow Cascades", .ViewMode = ESceneViewMode::ShadowCascades},
+    {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .ViewMode = ESceneViewMode::ShadowRegions},
+};
+
+const FRenderViews::FRampView FRenderViews::Ramps[] = {
+    {.ViewMode = ESceneViewMode::Complexity, .Colors = ComplexityRamp, .Labels = {}, .bNoValue = false},
+    {.ViewMode = ESceneViewMode::MipLevels, .Colors = MipRamp, .Labels = MipLabels, .bNoValue = true},
+    {.ViewMode = ESceneViewMode::ShadowCascades, .Colors = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true},
+    {.ViewMode = ESceneViewMode::ShadowRegions, .Colors = RegionRamp, .Labels = RegionLabels, .bNoValue = false},
 };
 
 void FRenderViews::AddViews(MDebugDraw& Debug)
@@ -63,6 +99,21 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
                 Category.Legend.Add({.Color = GetComplexityColor(Layers), .Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers)});
             }
         }
+        for (const FRampView& Ramp : Ramps)
+        {
+            if (Ramp.ViewMode != Mode.ViewMode || Ramp.Labels.IsEmpty())
+            {
+                continue;
+            }
+            for (int32 Index = 0; Index < Ramp.Labels.Num(); ++Index)
+            {
+                Category.Legend.Add({.Color = Ramp.Colors[Index], .Label = FString(Ramp.Labels[Index])});
+            }
+            if (Ramp.bNoValue)
+            {
+                Category.Legend.Add({.Color = NoValueColor, .Label = "None"});
+            }
+        }
         Debug.AddCategory(Category);
     }
     Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
@@ -87,11 +138,28 @@ ESceneViewMode FRenderViews::FindMode(FStringView Mode)
 
 TArrayView<const FColor> FRenderViews::GetRamp(ESceneViewMode Mode)
 {
-    if (Mode == ESceneViewMode::Complexity)
+    for (const FRampView& Ramp : Ramps)
     {
-        return ComplexityRamp;
+        if (Ramp.ViewMode == Mode)
+        {
+            return Ramp.Colors;
+        }
     }
     return {};
+}
+
+FColor FRenderViews::GetHashColor(uint32 Value)
+{
+    // The mesh shader's hash, so a sprite's draw and a mesh's draw look alike; zero would hash to the darkest gray, so values count from one
+    uint32 Hash = (Value + 1) * 0x9E3779B9u;
+    Hash ^= Hash >> 16;
+    Hash *= 0x7FEB352Du;
+    Hash ^= Hash >> 15;
+    const auto Channel = [Hash](int32 Shift)
+    {
+        return static_cast<uint8>(64 + ((Hash >> Shift) & 0xFF) * 191 / 255);
+    };
+    return {Channel(8), Channel(16), Channel(24), 255};
 }
 
 FColor FRenderViews::GetBackground(ESceneViewMode Mode, FColor Usual)

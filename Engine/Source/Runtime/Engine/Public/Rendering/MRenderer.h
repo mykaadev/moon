@@ -96,7 +96,7 @@ public: // Functions
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
-    /** How the 2D drawing that follows shows: in Complexity each layer adds its step of the ramp, so overlapping sprites grow brighter; any other mode draws as usual. Each frame starts lit */
+    /** How the 2D drawing that follows shows: in Complexity each layer adds its step of the ramp, so overlapping sprites grow brighter; in Draws each GPU draw has a color of its own; any other mode draws as usual. Each frame starts lit */
     void SetViewMode(ESceneViewMode Mode);
 
 private:
@@ -157,8 +157,8 @@ private:
     /** The batch that the next indices join */
     struct FDrawBatch& GetBatch();
 
-    /** The color a vertex of Color gets in the view mode of the 2D drawing */
-    [[nodiscard]] FColor GetViewColor(FColor Color) const;
+    /** The color a vertex of Color in Batch gets in the view mode of the 2D drawing */
+    [[nodiscard]] FColor GetViewColor(FColor Color, const struct FDrawBatch& Batch) const;
 
     /** Starts drawing into the current target; Clear fills it first */
     void OpenPass(TOptional<FColor> Clear);

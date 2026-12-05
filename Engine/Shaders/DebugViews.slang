@@ -17,12 +17,64 @@ public static const uint DebugWireframe = 3;
 // Each layer of surface adds the ramp's first color, so a pixel shows how many layers it drew
 public static const uint DebugComplexity = 4;
 
+// Each GPU draw in a color of its own
+public static const uint DebugDraws = 5;
+
+// Each placed mesh in a color of its own
+public static const uint DebugInstances = 6;
+
+// The mip level each pixel's texture reads, as the ramp's colors from full size on
+public static const uint DebugMipLevels = 7;
+
+// Which of the sun's shadow cascades holds each pixel, as the ramp's colors from the nearest on
+public static const uint DebugShadowCascades = 8;
+
+// Whether each pixel's shadow region was drawn this frame, as the ramp's colors
+public static const uint DebugShadowRegions = 9;
+
+// Where a pixel lies in the sun's shadow, as the shadow region view's ramp numbers them
+public static const uint ShadowNone = 0;       // Past the shadows
+public static const uint ShadowEveryFrame = 1; // In a cascade drawn every frame
+public static const uint ShadowKept = 2;       // In the kept cascade, which did not draw its region this frame
+public static const uint ShadowRedrawn = 3;    // In the kept cascade, which drew its region again this frame
+
+// The cascade of a pixel that no shadow cascade holds
+public static const uint NoCascade = 4;
+
+// The color of pixels with no texture in the mip level view, and past the shadows in the cascade view
+static const float3 NoValue = float3(0.45, 0.45, 0.45);
+
 // What the debug entry points know of one pixel
 public struct FDebugPixel
 {
     // The surface's linear base color, texture and tint together
     public float3 BaseColor;
+
+    // How much the surface faces the eye, from 0.35 edge on to 1 head on, which keeps the shapes readable in flat colors
+    public float Shade;
+
+    // Its draw among the scene's, and its placed mesh
+    public uint Draw;
+    public uint Instance;
+
+    // The mip level its texture reads; below 0 without a texture
+    public float MipLevel;
+
+    // The nearest shadow cascade that holds it, or NoCascade, and where it lies in the shadow
+    public uint Cascade;
+    public uint Region;
 };
+
+// A color of its own for Value, bright enough to read against its neighbors' colors
+public float3 HashColor(uint Value)
+{
+    // Zero would hash to the darkest gray, so values count from one
+    uint Hash = (Value + 1) * 0x9E3779B9u;
+    Hash ^= Hash >> 16;
+    Hash *= 0x7FEB352Du;
+    Hash ^= Hash >> 15;
+    return float3(float((Hash >> 8) & 0xFF), float((Hash >> 16) & 0xFF), float((Hash >> 24) & 0xFF)) / 255.0 * 0.75 + 0.25;
+}
 
 // The color of Pixel in the view Mode, which may draw with the colors of Ramp
 public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
@@ -35,6 +87,16 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return float3(0.323, 0.366, 0.451);
     case DebugComplexity:
         return Ramp[0].rgb;
+    case DebugDraws:
+        return HashColor(Pixel.Draw) * Pixel.Shade;
+    case DebugInstances:
+        return HashColor(Pixel.Instance) * Pixel.Shade;
+    case DebugMipLevels:
+        return (Pixel.MipLevel < 0.0 ? NoValue : Ramp[min(uint(Pixel.MipLevel), 7)].rgb) * Pixel.Shade;
+    case DebugShadowCascades:
+        return (Pixel.Cascade < NoCascade ? Ramp[Pixel.Cascade].rgb : NoValue) * Pixel.Shade;
+    case DebugShadowRegions:
+        return Ramp[Pixel.Region].rgb * Pixel.Shade;
     default:
         return float3(1.0, 0.0, 1.0);
     }

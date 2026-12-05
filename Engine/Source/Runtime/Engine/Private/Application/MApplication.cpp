@@ -725,8 +725,10 @@ int32 MApplication::Run(MApplicationClient& Client)
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
                 const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);
                 MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, View, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
-                DrawViewTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
                 Client.OnDrawUI(Painter, View);
+
+                // The view's legend and probe over the game's own UI, so its hints never hide them
+                DrawViewTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
             }
             else
             {
