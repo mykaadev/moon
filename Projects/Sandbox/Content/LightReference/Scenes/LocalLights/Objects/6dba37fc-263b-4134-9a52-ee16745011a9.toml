@@ -1,0 +1,12 @@
+[Object]
+Id = "6dba37fc-263b-4134-9a52-ee16745011a9"
+Name = "Lamp Far"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [300, 0, 200]
+
+[Components.PointLight]
+Intensity = 100.0
+Range = 500.0

@@ -28,6 +28,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     {
         Frame.Scene.ViewMode = ESceneViewMode::ExposureFalseColor;
     }
+    Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FLightDebug::RangesCategory);
 
     // The meshes
     World.Each<FStaticMeshComponent, FTransformComponent>([&Frame, Alpha](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
@@ -199,19 +200,19 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCoun
     return bFound;
 }
 
-void FRenderFrames::AddLocalLights(MWorld& World, float Alpha, TArray<FRenderLight>& OutLights)
+void FRenderFrames::AddLocalLights(MWorld& World, float Alpha, TArray<FRenderLight>& OutLights, const TFunction<bool(MEntity)>& IsShown)
 {
-    World.Each<FPointLightComponent, FTransformComponent>([&OutLights, Alpha](MEntity Entity, const FPointLightComponent& Light, const FTransformComponent& Transform)
+    World.Each<FPointLightComponent, FTransformComponent>([&OutLights, &IsShown, Alpha](MEntity Entity, const FPointLightComponent& Light, const FTransformComponent& Transform)
     {
-        if (Entity.IsActive() && Light.Intensity > 0.0f)
+        if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
         {
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
             OutLights.Add(MakeLight(Blended.Location, FVector::Forward(), FLinearColor::FromColor(Light.Color), Light.Intensity, Light.Range, 0.0f, 180.0f));
         }
     });
-    World.Each<FSpotLightComponent, FTransformComponent>([&OutLights, Alpha](MEntity Entity, const FSpotLightComponent& Light, const FTransformComponent& Transform)
+    World.Each<FSpotLightComponent, FTransformComponent>([&OutLights, &IsShown, Alpha](MEntity Entity, const FSpotLightComponent& Light, const FTransformComponent& Transform)
     {
-        if (Entity.IsActive() && Light.Intensity > 0.0f)
+        if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
         {
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
             const FVector Axis = Blended.Rotation.RotateVector(FVector::Forward());

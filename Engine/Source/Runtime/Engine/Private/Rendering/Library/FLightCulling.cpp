@@ -48,6 +48,13 @@ void FLightCulling::Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][
     Lights = MoveTemp(Selected);
 }
 
+float FLightCulling::GetRange(const FRenderLight& Light)
+{
+    static constexpr float CentimetersPerMeter = 100.0f;
+    const float Brightest = FMath::Max(Light.Intensity.R, FMath::Max(Light.Intensity.G, Light.Intensity.B));
+    return Light.Range > 0.0f ? Light.Range : CentimetersPerMeter * FMath::Sqrt(FMath::Max(Brightest, 0.0f));
+}
+
 void FLightCulling::GetBounds(const FDrawLight& Light, float (&OutSphere)[4])
 {
     // A cone of 90 degrees or more reaches nearly as far as the whole ball

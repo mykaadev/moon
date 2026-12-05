@@ -86,7 +86,6 @@
 | A model draws whole: its nodes are places to read, not parts that draw or move on their own | `FMeshData::Nodes`, `MRenderer::CreateMesh` | moving parts from glTF |
 | A node's place in the mesh is exact only while the nodes above it have even scale; import warns otherwise | `FMeshes::GetNodeTransform` | full matrices per node |
 | The CPU data of meshes is freed only when a scene loads | `MAssetLoader::ReleaseUnused` | a scene that holds the assets it uses |
-| Both sides of every triangle are drawn | `MVulkanScene::CreateGraphicsPipeline` | back faces culled, double-sided as a material flag |
 | Auto exposure puts the scene's average at 0.18, so an auto-exposed EV reads 0.79 stops below a light meter's; manual EV values follow the meter | `Exposure.slang` | a choice between the two calibrations, or a compensation default |
 | Front faces are taken as counterclockwise, which holds for imported glTF because its axis change mirrors and the view mirrors back; a mesh made another way with the other winding is lit from behind | `MVulkanScene::CreateGraphicsPipeline` | the winding stored with each mesh at import |
 | Glass and other see-through materials draw as cut-outs: a glTF BLEND material imports as MASK at 0.5, with a warning | `FGltfFile::AddMaterials` | a translucent pass after the opaque one, sorted back to front, with its own lighting |
@@ -94,7 +93,10 @@
 | Normal images sparkle on shiny surfaces far away, since mipmaps average the normals but not their spread | `FImage` mipmaps, `Mesh.slang` | roughness widened from the normal mipmap's length, or a roughness mipmap made from the normals when importing |
 | A material is fixed once its mesh loads: changing it means loading the mesh again | `MVulkanDevice::AllocateMesh` | material assets of their own, written to their slot in the material buffer when edited |
 | A mesh's GPU upload waits for the GPU on the main thread | `MVulkanDevice::AllocateMesh` | uploads on a transfer queue |
-| Only the brightest sun and the brightest sky light light the scene; the sky light is one even sky over one even ground, unshadowed | `FRenderFrames::AddLights`, `Lighting.slang` | point and spot lights (R.19); the sky light from the atmosphere (Phase 6); the ground's color from the terrain (R.27); sky occlusion |
+| Point and spot lights are points: a highlight on a smooth surface stays a pin-prick however big the lamp | `Lighting.slang` | a source radius that widens the highlight and softens the light up close |
+| Point and spot lights cast no shadows | `Lighting.slang` | shadow maps for a few lights per view (R.40) |
+| Every lit pixel walks the view's whole list of up to 32 lights, near them or not | `Lighting.slang`, `FLightCulling` | a light grid per view (R.41) |
+| Only the brightest sun and the brightest sky light light the scene, besides point and spot lights; the sky light is one even sky over one even ground, unshadowed | `FRenderFrames::AddLights`, `Lighting.slang` | the sky light from the atmosphere (Phase 6); the ground's color from the terrain (R.27); sky occlusion |
 | Exposure is measured from 1024 points of the image | `Exposure.slang` | a histogram of the whole image |
 | AgX is built from its description with our own constants, not matched to other tools | `Tonemap.slang` | a check against reference images |
 | Placed meshes are sorted and written to the GPU again every frame | `MVulkanScene::WriteInstances` | instances that stay on the GPU, updated when they move |

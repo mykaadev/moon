@@ -400,6 +400,12 @@ def make_material_sample():
     export("MaterialSample", lights=True)
 
 
+# A one-sided rough 90% white card 1.5 m square, facing up, for lamps to light from above
+def make_lit_card():
+    card(1.5, (0.0, 0.0, 0.0), plain_material("LitCard", False))
+    export("LitCard")
+
+
 MAKERS = {
     "ChartCards": make_chart,
     "MaterialSpheres": make_spheres,
@@ -414,6 +420,7 @@ MAKERS = {
     "NormalCards": make_normal_cards,
     "Fence": make_fence,
     "MaterialSample": make_material_sample,
+    "LitCard": make_lit_card,
 }
 
 clear()

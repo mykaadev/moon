@@ -3,6 +3,7 @@
 #include "Meshes/MeshesTypes.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
+#include "Rendering/Library/FLightDebug.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/MWorld.h"
 
@@ -172,6 +173,22 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
     CHECK(Spot.Range == doctest::Approx(2000.0f));
     CHECK(Spot.CosInner == doctest::Approx(FMath::Cos(FMath::DegreesToRadians(20.0f))));
     CHECK(Spot.CosOuter == doctest::Approx(FMath::Cos(FMath::DegreesToRadians(30.0f))));
+
+    // A filter leaves out the lights of the entities it turns down, as the editor does for hidden ones
+    TArray<FRenderLight> Shown;
+    FRenderFrames::AddLocalLights(*World, 1.0f, Shown, [Torch](MEntity Entity) { return Entity != Torch; });
+    REQUIRE(Shown.Num() == 1);
+    CHECK(Shown[0].CosOuter == doctest::Approx(-1.0f));
+}
+
+TEST_CASE("A frame draws the reach of its lights only while the Light Ranges category is shown")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw Debug;
+    FLightDebug::AddCategories(Debug);
+    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
+    Debug.SetShown(FLightDebug::RangesCategory, true);
+    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
 }
 
 TEST_CASE("The lamps inside a mesh follow its transform and its emissive scale, and none shine at an emissive scale of 0")

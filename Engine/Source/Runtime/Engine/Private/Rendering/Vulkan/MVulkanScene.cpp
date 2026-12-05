@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/MVulkanScene.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FLightCulling.h"
 #include "Rendering/Library/FShaderLayout.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
@@ -96,8 +97,15 @@ struct FSceneConstants final
 
     /** 1 for a view without perspective */
     uint32 Orthographic;
+
+    /** How many point and spot lights the view draws */
+    uint32 LightCount;
+    float Unused[3];
+
+    /** Those lights, nearest the eye first */
+    FDrawLight Lights[FLightCulling::MaxLights];
 };
-static_assert(sizeof(FSceneConstants) == 592, "The mesh shader reads 592 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 2144, "The mesh shader reads 2144 bytes of scene constants");
 
 // One placed mesh run as the shaders read it
 struct FInstanceData final
@@ -308,6 +316,7 @@ struct FExposureState final
 static_assert(FShaderLayout::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"), "FSceneConstants differs from the mesh shader's");
 static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"), "FCascadeConstants differs from the mesh shader's FCascade");
 static_assert(FShaderLayout::Matches<FInstanceData>(MeshLayout, "FInstance"), "FInstanceData differs from the mesh shader's FInstance");
+static_assert(FShaderLayout::Matches<FDrawLight>(MeshLayout, "FLight"), "FDrawLight differs from the mesh shader's FLight");
 static_assert(FShaderLayout::Matches<FExposureState>(MeshLayout, "FExposure"), "FExposureState differs from the mesh shader's FExposure");
 static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants"), "FMeshConstants differs from the mesh shader's");
 static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"), "FGpuMaterial differs from the mesh shader's FMaterial");
@@ -444,6 +453,12 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Constants.DepthBias = View.Shadows.DepthBias;
     Constants.NormalBias = View.Shadows.NormalBias;
     Constants.Orthographic = View.Projection == ECameraProjection::Perspective ? 0u : 1u;
+    const int32 LightCount = FMath::Min(Scene.Lights.Num(), FLightCulling::MaxLights);
+    Constants.LightCount = static_cast<uint32>(LightCount);
+    for (int32 Index = 0; Index < LightCount; ++Index)
+    {
+        Constants.Lights[Index] = Scene.Lights[Index];
+    }
     for (int32 Index = 0; Index < CascadeCount; ++Index)
     {
         // The shared map's tiles may be larger than this view's cascades, which then use the top-left part of each; the cached map is one tile

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Rendering/FCameraView.h"
 #include "World/Data/FRenderFrame.h"
+#include "World/MEntity.h"
 
 // Builds a world's render frame: the plain data that rendering reads instead of the world
 class FRenderFrames final
@@ -16,8 +17,8 @@ public: // Functions
     /** Lights View with World's active lights: the brightest sun and the brightest sky light, with its ground. OutSunCount counts the suns that shine, OutSkyCount the active sky lights. False when World has no active light, and View is left as it was */
     static bool AddLights(class MWorld& World, FSceneView& View, int32& OutSunCount, int32& OutSkyCount);
 
-    /** Adds World's active point and spot lights to OutLights, placed Alpha of the way from the last step to this one */
-    static void AddLocalLights(class MWorld& World, float Alpha, TArray<FRenderLight>& OutLights);
+    /** Adds World's active point and spot lights to OutLights, placed Alpha of the way from the last step to this one; when IsShown is set, only those of the entities it accepts */
+    static void AddLocalLights(class MWorld& World, float Alpha, TArray<FRenderLight>& OutLights, const TFunction<bool(MEntity)>& IsShown = {});
 
     /** Adds Lights, the lamps inside the mesh that Mesh draws, to OutLights: placed by its transform and multiplied by its EmissiveScale, none when that is 0 */
     static void AddMeshLights(TArrayView<const struct FMeshLight> Lights, const FRenderMesh& Mesh, TArray<FRenderLight>& OutLights);

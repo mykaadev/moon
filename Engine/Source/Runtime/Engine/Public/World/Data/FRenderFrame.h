@@ -99,4 +99,7 @@ struct FRenderFrame final
 
     /** True when more than one sky light is active, of which only the brightest lights the scene */
     bool bSeveralSkies = false;
+
+    /** True when the reach of each point and spot light is drawn over the scene */
+    bool bLightRanges = false;
 };

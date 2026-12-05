@@ -1,5 +1,6 @@
-// Surfaces lit in physical units: the sun's light in lux, shadowed by cascaded shadow maps, and
-// the light from all around in nits: the sky above and the lit ground below. A surface is
+// Surfaces lit in physical units: the sun's light in lux, shadowed by cascaded shadow maps; point
+// and spot lights in candela, unshadowed, each ending at its range; and the light from all around
+// in nits: the sky above and the lit ground below. A surface is
 // described by its base color, metalness, roughness, ambient occlusion and the light it gives
 // off itself. The result is its luminance in nits
 //
@@ -26,6 +27,26 @@ struct FCascade
     // Its map
     uint TextureIndex;
 };
+
+// A point or spot light, placed relative to the eye
+struct FLight
+{
+    // Where it is, and how far it reaches in centimeters
+    float3 Position;
+    float Range;
+
+    // The direction it shines along, and the cosine of the angle from it where its light ends
+    float3 Direction;
+    float CosOuter;
+
+    // Its brightness along its axis in candela, times its color, and the cosine of the angle
+    // inside which it shines fully
+    float3 Intensity;
+    float CosInner;
+};
+
+// The most point and spot lights one view draws
+static const uint MaxLights = 32;
 
 struct FSceneConstants
 {
@@ -63,6 +84,13 @@ struct FSceneConstants
 
     // 1 for a view without perspective
     uint Orthographic;
+
+    // How many point and spot lights the view draws
+    uint LightCount;
+    float3 Unused3;
+
+    // Those lights, nearest the eye first
+    FLight Lights[MaxLights];
 };
 
 // One point of a surface, as lighting sees it
@@ -218,6 +246,36 @@ float3 AmbientReflectance(float3 F0, float Roughness, float NdotV)
     return F0 * Terms.x + Terms.y;
 }
 
+// The share of the light arriving from ToLight that a surface sends toward ToEye, per steradian:
+// GGX microfacets with height-correlated Smith visibility, and diffuse light for what the
+// surface does not reflect. Every direction is a unit vector
+float3 Response(float3 Normal, float3 BaseColor, float Metallic, float Alpha2, float3 F0, float3 ToEye, float NdotV, float3 ToLight)
+{
+    const float3 Half = normalize(ToEye + ToLight);
+    const float NdotL = saturate(dot(Normal, ToLight));
+    const float NdotH = saturate(dot(Normal, Half));
+    const float VdotH = saturate(dot(ToEye, Half));
+    const float3 Fresnel = F0 + (1.0 - F0) * pow(1.0 - VdotH, 5.0);
+    const float Denominator = NdotH * NdotH * (Alpha2 - 1.0) + 1.0;
+    const float Distribution = Alpha2 / (Pi * Denominator * Denominator);
+    const float Visibility = 0.5 / (NdotL * sqrt(NdotV * NdotV * (1.0 - Alpha2) + Alpha2) + NdotV * sqrt(NdotL * NdotL * (1.0 - Alpha2) + Alpha2) + 1e-5);
+    const float3 Specular = Distribution * Visibility * Fresnel;
+    const float3 Diffuse = (1.0 - Fresnel) * (1.0 - Metallic) * BaseColor / Pi;
+    return Diffuse + Specular;
+}
+
+// The illuminance in lux that Light gives a point Offset away from it, in centimeters, before
+// the angle of the surface: its candela over the squared distance in meters, faded to nothing at
+// its range and outside its cone
+float3 LightIlluminance(FLight Light, float3 Offset)
+{
+    const float Distance2 = max(dot(Offset, Offset), 1.0);
+    const float Ratio2 = Distance2 / (Light.Range * Light.Range);
+    const float Window = saturate(1.0 - Ratio2 * Ratio2);
+    const float Cone = saturate((dot(Offset, Light.Direction) * rsqrt(Distance2) - Light.CosOuter) / (Light.CosInner - Light.CosOuter));
+    return Light.Intensity * (10000.0 / Distance2) * (Window * Window) * (Cone * Cone);
+}
+
 // The luminance Surface sends toward the eye, in nits, under the scene's lights
 float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
 {
@@ -228,27 +286,35 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
 
     const float3 Normal = Surface.Normal;
     const float3 ToEye = normalize(Scene.Eye - Surface.Position);
-    const float3 ToSun = -normalize(Scene.SunDirection);
-    const float3 Half = normalize(ToEye + ToSun);
-    const float NdotL = saturate(dot(Normal, ToSun));
     const float NdotV = max(dot(Normal, ToEye), 1e-4);
-    const float NdotH = saturate(dot(Normal, Half));
-    const float VdotH = saturate(dot(ToEye, Half));
 
     // Reflectance: dielectrics reflect 4% head on, metals their base color
     const float3 F0 = lerp(float3(0.04), Surface.BaseColor, Metallic);
-    const float3 Fresnel = F0 + (1.0 - F0) * pow(1.0 - VdotH, 5.0);
 
-    // GGX microfacets with height-correlated Smith visibility
-    const float Denominator = NdotH * NdotH * (Alpha2 - 1.0) + 1.0;
-    const float Distribution = Alpha2 / (Pi * Denominator * Denominator);
-    const float Visibility = 0.5 / (NdotL * sqrt(NdotV * NdotV * (1.0 - Alpha2) + Alpha2) + NdotV * sqrt(NdotL * NdotL * (1.0 - Alpha2) + Alpha2) + 1e-5);
-    const float3 Specular = Distribution * Visibility * Fresnel;
-    const float3 Diffuse = (1.0 - Fresnel) * (1.0 - Metallic) * Surface.BaseColor / Pi;
-
+    // The sun, shadowed along the triangle's own normal
+    const float3 ToSun = -normalize(Scene.SunDirection);
+    const float NdotL = saturate(dot(Normal, ToSun));
     const float FaceNdotL = dot(Surface.FaceNormal, ToSun);
     const float Shadow = NdotL > 0.0 && FaceNdotL > 0.0 ? SunShadow(Scene, Surface.Position, Surface.FaceNormal, FaceNdotL) : 0.0;
-    float3 Luminance = (Diffuse + Specular) * Scene.SunLight * (NdotL * Shadow);
+    float3 Luminance = Shadow > 0.0 ? Response(Normal, Surface.BaseColor, Metallic, Alpha2, F0, ToEye, NdotV, ToSun) * Scene.SunLight * (NdotL * Shadow) : float3(0.0);
+
+    // The point and spot lights, unshadowed; a light behind the triangle gives nothing
+    for (uint Index = 0; Index < Scene.LightCount; ++Index)
+    {
+        const FLight Light = Scene.Lights[Index];
+        const float3 Offset = Surface.Position - Light.Position;
+        if (dot(Offset, Offset) >= Light.Range * Light.Range)
+        {
+            continue;
+        }
+        const float3 ToLight = -normalize(Offset);
+        const float LightNdotL = saturate(dot(Normal, ToLight));
+        if (LightNdotL <= 0.0 || dot(Surface.FaceNormal, ToLight) <= 0.0)
+        {
+            continue;
+        }
+        Luminance += Response(Normal, Surface.BaseColor, Metallic, Alpha2, F0, ToEye, NdotV, ToLight) * LightIlluminance(Light, Offset) * LightNdotL;
+    }
 
     // The light from all around: diffuse light gathers it along the normal; specular light reads it
     // along the mirror direction, bent toward the normal on rough surfaces, where the lobe is wide

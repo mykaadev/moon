@@ -52,6 +52,8 @@ Materials live in one GPU buffer of 16,384 slots. A mesh takes one run of slots 
 | --- | --- | --- |
 | **Directional Light** | lux, along the entity's forward axis | sun at noon 100000, overcast 10000, full moon 0.3 |
 | **Sky Light** | nits, from the sky above; its **Ground Color** sends light back from below | clear day 5000, dusk 50, starlight 0.001 |
+| **Point Light** | candela, all around; **Range** in cm | candle 1, 60 W bulb 70, street lamp 2000 |
+| **Spot Light** | candela, along the entity's forward axis inside its cones | flashlight 500, stage spot 20000 |
 
 A glTF emission strength of 1 gives off 683 nits. A Static Mesh's **Emissive Scale** multiplies what its glowing materials give off, for one placed copy: a floodlight lens gives off hundreds of thousands of nits, far more than sunlit white paint (about 28000 nits under a low sun), so a lamp that must read as a light in daylight gets a scale of 10 to 20.
 
@@ -68,6 +70,19 @@ A scene has one **Sky Light**. It lights every surface from all around: its **Lu
 On the Moon the sky is black, so shadows on the ground are nearly black, while walls and the undersides of things are lit by the sunlit regolith: a 128000 lux sun 10° up over 12% regolith gives the ground about 850 nits. Smooth surfaces reflect the sky above the horizon and the ground below it; rough ones blur the two.
 
 The ground color is one value for the whole scene, and nothing shadows the sky light: a room lit only by it is as bright inside as out. A second active sky light is ignored with a warning. The editor's **Unlit** view lights everything with an even 1.2 nits from both halves.
+
+## Point and spot lights
+
+A **Point Light** shines all around; a **Spot Light** along the entity's forward axis, fully inside its **Inner Cone Angle** and fading out to its **Outer Cone Angle**, both measured from the axis. Their **Intensity** is in candela: a surface 1 m from a 100 cd bulb, facing it, gets 100 lux, and a quarter of that at 2 m.
+
+| Range | Where the light ends |
+| --- | --- |
+| 0 | where it falls to 1 lux: √cd meters, 10 m for 100 cd |
+| set | at that many cm; it fades out over the last part, as (1 − (d/r)⁴)² |
+
+A shorter range costs less: each view keeps the 32 lights nearest the eye whose reach it sees, and every lit pixel walks that list. A light beyond the 32 is dropped, and Insights counts `Render.Lights.Visible` and `Render.Lights.Dropped`. Point and spot lights cast no shadows yet.
+
+Lamps can come with a mesh: a glTF point or spot light in the file is placed with the mesh and scaled by its **Emissive Scale**; at 0 they are off ([Assets](Assets.md)). `show lights` (**Light Ranges** in the viewport's **Show** menu) draws each light's reach: a ball for a point light, the cones of a spot light out to its range.
 
 ## Exposure and tonemapping
 
@@ -127,15 +142,16 @@ Renderer.DrawBillboard(LampIcon, LampLocation, 50.0f);                    // 50 
 
 ## Testing light
 
-Two debug views check light against numbers. Both are in the viewport's **Show** menu under **Light**, and the console's `show` switches them:
+Three debug views check light. All are in the viewport's **Show** menu under **Light**, and the console's `show` switches them:
 
 - `show exposure` draws each surface in false color by its stops from middle gray, with a legend. Green is middle gray; blues are darker, yellows, oranges and reds brighter, white is clipped.
+- `show lights` draws the reach of each point and spot light.
 - `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame later, `Renderer.GetLightProbe()`.
 - `exposure auto` makes the view camera's exposure automatic, and `exposure 15` fixes it at an exposure value, to compare the two. It is a cheat, not in Shipping builds.
 
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
 
-The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky over ground of the terrain's color. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`. The **SkyLight** scene beside it checks the sky light: 90% white cards facing up, down and to the side, read by probes, and smooth and rough spheres reflecting the horizon. The **MaterialProbes** scene checks materials with probes: a white wedge squashed to half its height reads the same as one turned to the same slope; cards take their roughness, metalness and occlusion from an image; two copies of one card show cells 0 and 7. The **NormalMap** scene lights a flat card tilted 45° by its normal image beside a wedge's 45° slope, under a sun 10° up: both read the same, and a mirrored copy of the card tilts away from the sun. The **Fence** scene checks cut-outs and faces: a fence's slats read as a plain card and its gaps show the background, a one-sided card facing away vanishes, a two-sided one shows its back, and a mirrored copy of the row reads the same. The **MaterialSample** scene shows every material image at once: four crates of one mesh, told apart only by the cell each picks, with planks from the normal image, darker grooves from the occlusion image, a metal rim, a glowing strip and a cut-out grille. Its mesh also holds a glTF spot light over the crate, read as a lamp of the mesh but not drawn yet.
+The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky over ground of the terrain's color. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`. The **SkyLight** scene beside it checks the sky light: 90% white cards facing up, down and to the side, read by probes, and smooth and rough spheres reflecting the horizon. The **MaterialProbes** scene checks materials with probes: a white wedge squashed to half its height reads the same as one turned to the same slope; cards take their roughness, metalness and occlusion from an image; two copies of one card show cells 0 and 7. The **NormalMap** scene lights a flat card tilted 45° by its normal image beside a wedge's 45° slope, under a sun 10° up: both read the same, and a mirrored copy of the card tilts away from the sun. The **Fence** scene checks cut-outs and faces: a fence's slats read as a plain card and its gaps show the background, a one-sided card facing away vanishes, a two-sided one shows its back, and a mirrored copy of the row reads the same. The **MaterialSample** scene shows every material image at once: four crates of one mesh, told apart only by the cell each picks, with planks from the normal image, darker grooves from the occlusion image, a metal rim, a glowing strip and a cut-out grille. Its mesh also holds a glTF spot light, which throws a pool of light on the ground before each crate. The **LocalLights** scene checks point and spot lights with probes, with no sun and no sky: 100 cd lamps 1 m and 2 m over 90% white cards, a lamp whose range ends above its card, and spots pointing down and sideways.
 
 A **golden-image test** draws a scene offscreen and compares the frame with a stored picture. Put `<Test>.toml` and `<Test>.png` in a project's `Tests/Golden/` folder:
 

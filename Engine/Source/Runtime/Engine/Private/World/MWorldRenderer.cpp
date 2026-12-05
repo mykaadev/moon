@@ -3,6 +3,7 @@
 #include "Assets/MAssetManager.h"
 #include "Debug/MDebugDraw.h"
 #include "Rendering/FCameraView.h"
+#include "Rendering/Library/FLightDebug.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
@@ -67,6 +68,17 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
     for (const FRenderLight& Light : MeshLights)
     {
         Renderer.DrawLight(Light);
+    }
+    if (Frame.bLightRanges)
+    {
+        for (const FRenderLight& Light : Frame.Lights)
+        {
+            FLightDebug::DrawRange(Renderer, Light);
+        }
+        for (const FRenderLight& Light : MeshLights)
+        {
+            FLightDebug::DrawRange(Renderer, Light);
+        }
     }
 }
 

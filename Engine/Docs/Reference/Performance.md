@@ -38,6 +38,9 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 | **Casters culled per cascade.** Only casters in a cascade's box are drawn into it; the side toward the sun stays open | far cascades skip what they cannot shadow | casters far toward the sun are drawn into every cascade they cross; the tighter cull against the view's slice waits for R.37 |
 | **Casters under a texel skipped.** A mesh narrower than about one texel of a cascade is not drawn into it | pebbles and small props cost nothing in the far cascades | a dense field of small casters loses its shadow far away |
 | **The sky light as a mean and a change per axis.** Light from all around is three numbers plus a change along each axis per color; a pixel reads it along its normal and its reflection | the sky above and the lit ground below, and metals reflecting the horizon, for about twenty instructions a pixel and no image (Outpost benchmark frame median 5.88 ms before and after) | no shadowing of the sky; one ground color for the whole scene; two even halves only, until the atmosphere fills the same numbers |
+| **Point and spot lights culled on the CPU, 32 per view.** Each view keeps the lights whose reach (a ball, or the tight ball around a spot's cone) meets it, nearest the eye first, and hands them to the shader with its constants | per-pixel cost bounded by 32 lights; lights out of view cost nothing on the GPU | every lit pixel walks the whole list, near its lights or not: a 1280×720 view all lit by 8 lights rendered in 0.30–0.32 ms against 0.15–0.16 ms with none, and by 32 in 0.74 ms (R.41's light grid fixes this) |
+| **Lights end at their range.** Light fades out as (1 − (d/r)⁴)² before the range, and a pixel beyond it skips the light | the culling above is exact, and a short range is cheap | not physical near the edge: a light with a short range dims sooner than the inverse square says |
+| **The nearest lights win.** Past 32, the lights farthest from the eye are dropped, ties by the order drawn | a bounded cost that is the same every frame | a far light can pop on or off as lights come and go; `Render.Lights.Dropped` counts them |
 | **One shared mip chain for bloom.** Light is halved down seven levels and spread back up | wide glows for a small cost (0.1 to 0.4 ms) | seven images per view size |
 | **Exposure measured on the GPU.** The average brightness is read from a small image, ignoring the empty sky | no CPU work, no stall | it follows the scene a frame late, by design |
 | **Light in physical units with pre-exposure.** Values are scaled by the exposure before they are stored | a 100,000-lux sun and a 0.001-nit sky fit in half-precision images | none in practice |
@@ -89,7 +92,7 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 
 ## Seeing them
 
-Each technique gets a view that shows it at work, in the viewport's view menu beside **Lit**, **Unlit** and **Wireframe**, and as a `show` command in a game. Today there are **Wireframe**, the physics' debug shapes and the light views (`show exposure`, `show probe`).
+Each technique gets a view that shows it at work, in the viewport's view menu beside **Lit**, **Unlit** and **Wireframe**, and as a `show` command in a game. Today there are **Wireframe**, the physics' debug shapes and the light views (`show exposure`, `show probe`, `show lights`).
 
 Until then, Insights shows the rest as counters and zones:
 
@@ -100,6 +103,7 @@ Until then, Insights shows the rest as counters and zones:
 | The sky light | `show probe` on surfaces facing up, down and sideways; the Sandbox's SkyLight golden-image test checks them in nits |
 | Material images | `show probe` on a surface; the Sandbox's MaterialProbes and NormalMap golden-image tests check roughness, metalness and occlusion images, cells and normal images in nits |
 | Cut-outs and culled faces | `Render.MaskedDraws`; the Sandbox's Fence golden-image test checks a fence's slats and gaps, a culled one-sided card, a two-sided back and a mirrored row in nits |
+| Point and spot lights | `show lights` draws each light's reach; `Render.Lights.Visible` and `Render.Lights.Dropped`; the Sandbox's LocalLights golden-image test checks lamps at 1 m and 2 m, a range that ends and spots inside and outside their cones in nits |
 | Change lists and world transforms | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check each update against a full one |
 | Loading and the box trees | the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones on the workers, and `Editor.TraceMeshes` for the editor's rays |
 

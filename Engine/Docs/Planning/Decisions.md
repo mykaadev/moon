@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | Point and spot lights cast no shadows for now (R.40); a light behind a triangle gives it nothing, as for the sun | shadow maps per light are a system of their own; without them a lamp under a floor would still light the room above, so the triangle's own side is checked |
+| 2026-12-05 | A view's point and spot lights ride in its scene constants, 32 of 48 bytes each, instead of a buffer of their own | the constants are already written per view and per frame in flight, so the lights need no new buffer or pointer; a light grid (R.41) will need its own buffer |
 | 2026-12-05 | Point and spot lights are two components, **Point Light** and **Spot Light**, and a glTF model's point and spot lights become lamps of the mesh, scaled by its `EmissiveScale` | each shows only the fields it uses; a headlight moves, hides and dims with its model |
 | 2026-12-05 | Point and spot lights are in candela and end at a range; a range of 0 ends a light where it falls to 1 lux (the square root of its candela, in meters) | one physical unit like the sun's lux; a light that ends can be culled; one rule for components and models |
 | 2026-12-05 | Each view keeps at most 32 point and spot lights, those whose reach (a ball, or the tight ball around a spot's cone) meets the view, nearest the eye first, ties by the order drawn | bounded cost for every pixel; the same lights win every frame; a light grid can raise the budget later |

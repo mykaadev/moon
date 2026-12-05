@@ -1,0 +1,10 @@
+[Object]
+Id = "92673f29-8bb3-45f7-90a4-a5401f44e327"
+Name = "Card Far"
+Format = 1
+
+[Components.Transform]
+Local.Location = [300, 0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "379a8fd8-7c66-4394-86e7-ddd38d4c0a36"

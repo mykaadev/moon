@@ -1,0 +1,21 @@
+# Point and spot lights at a fixed exposure of EV 6, with no sun and no sky. Each lamp is 100 cd
+# over a rough 90% white card. A lamp h meters up gives E = 100 / h^2 lux, times the range window
+# (1 - (d/r)^4)^2 for its 5 m range; the card reads (0.864 diffuse + 0.010 specular) x E / pi
+# nits: 27.75 at 1 m and 6.60 at 2 m, a quarter of it but for the window. A lamp whose 80 cm
+# range ends above its card, and a spot pointing sideways, leave their cards black; a spot
+# pointing down reads the same as the lamp at 1 m, its card being inside the inner cone
+[Golden]
+Scene = "b448029d-fdd5-49b0-b49b-939479325adb"
+Frames = 20
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5
+Probes = [
+    {Pixel = [517, 81], Nits = 27.75},   # a lamp 1 m up
+    {Pixel = [320, 81], Nits = 6.604},   # a lamp 2 m up
+    {Pixel = [122, 81], Nits = 0.0},     # a lamp whose range ends above the card
+    {Pixel = [517, 278], Nits = 27.75},  # a spot 1 m up, pointing down
+    {Pixel = [320, 278], Nits = 0.0},    # a spot 1 m up, pointing sideways
+]
+ProbeTolerance = 2.0

@@ -1,0 +1,9 @@
+[Object]
+Id = "99c2f2a5-5e12-4381-bde6-1e8dcfbfaf3d"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "Point and spot lights over rough 90% white cards, with no sun and no sky. Top row, left to right: a 100 cd lamp 1 m up; the same lamp 2 m up; a lamp 1 m up whose range ends at 80 cm, so its card stays dark. Bottom row: a spot 1 m up pointing down; a spot 1 m up pointing sideways, so its card stays dark."

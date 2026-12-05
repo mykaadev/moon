@@ -329,9 +329,7 @@ void MRenderer::DrawLight(const FRenderLight& Light)
         return;
     }
 
-    // Without a range, a light ends where it falls to 1 lux: at the square root of its candela, in meters
-    static constexpr float CentimetersPerMeter = 100.0f;
-    const float Range = Light.Range > 0.0f ? Light.Range : CentimetersPerMeter * FMath::Sqrt(Brightest);
+    const float Range = FLightCulling::GetRange(Light);
     const FVector Relative = Light.Position - Pass.Scene.GetValue().View.Eye;
     // The cone fades between the two angles, so the outer cosine stays below the inner one
     static constexpr float SmallestFade = 1.0e-4f;
