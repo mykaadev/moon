@@ -32,12 +32,12 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
 
 void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
 {
-    // A frame without meshes still has a 3D scene when it has lines to draw in it
-    const bool bHasLines3D = Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
+    if (Frame.bSeveralSuns && !bSeveralSuns)
     {
-        return Shape.Kind == EDebugShape::Line3D;
-    });
-    if (Frame.Meshes.IsEmpty() && !bHasLines3D)
+        FLog::Warning(LogWorldRenderer, "The scene has several directional lights; only the brightest lights it. Turn the others off or remove them.");
+    }
+    bSeveralSuns = Frame.bSeveralSuns;
+    if (!Frame.bScene)
     {
         return;
     }
@@ -125,7 +125,10 @@ void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, co
             break;
         }
         case EDebugShape::Line3D:
-            Renderer.DrawLine3D(Shape.From, Shape.To, Shape.Color);
+            Renderer.DrawLine3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+            break;
+        case EDebugShape::Point3D:
+            Renderer.DrawPoint3D(Shape.From, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
             break;
         case EDebugShape::Text:
             break;

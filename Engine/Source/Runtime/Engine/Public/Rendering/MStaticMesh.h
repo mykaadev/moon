@@ -11,7 +11,7 @@
 class MStaticMesh final
 {
 public: // Functions
-    /** Releases the GPU buffers and textures */
+    /** Gives back its GPU memory and releases its textures */
     ~MStaticMesh();
 
     MStaticMesh(const MStaticMesh&) = delete;
@@ -58,12 +58,11 @@ private:
     explicit MStaticMesh(class MVulkanDevice& InDevice);
 
 private: // Variables
-    /** The device that releases the buffers */
+    /** The device that gives its space back */
     class MVulkanDevice* Device = nullptr;
 
-    /** The corners and the indices */
-    TUniquePtr<struct FVulkanBuffer> Vertices;
-    TUniquePtr<struct FVulkanBuffer> Indices;
+    /** Where its corners and indices lie among the GPU's mesh pages */
+    TUniquePtr<struct FMeshRange> Range;
 
     /** The runs of triangles */
     TArray<FSection> Sections;

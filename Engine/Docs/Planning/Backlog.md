@@ -41,8 +41,8 @@
 | Details shows every Collider 3D field for every shape | `FCollider3DComponent` | edit conditions in reflection |
 | A height field on a moving body stays static, with a warning | `FBox3D::GetType` | none planned: terrain is static |
 | A body is made again when any of its settings change, losing its sleep state | `MPhysics3D::TakeEntity` | change damping, gravity scale and shape materials in place |
-| 3D debug lines need a 3D scene; a frame without meshes starts one for them | `MWorldRenderer::DrawMeshes` | debug lines as a pass of their own |
-| The editor's overlay draws 3D debug lines with its 2D lines, without depth | `FViewportSteps::AddShape` | the editor's view drawn by the 3D renderer |
+| 3D debug shapes need a 3D scene; a frame without meshes starts one for them | `FRenderFrames::Build`, `MWorldRenderer::DrawMeshes` | debug shapes as a pass of their own |
+| The editor's overlay draws 3D debug lines and points with its 2D lines, without depth, beside the renderer's depth-tested ones that games use | `FViewportSteps::AddShape` | the editor's debug shapes drawn by the renderer (R.26) |
 | Contact points are the first point of the first manifold | `MPhysics3D::ReadEvents` | all points, or their average |
 | Box3D is fetched as a whole release, not as the files the engine uses | `ThirdParty.cmake` | none planned: it is built from many files |
 | A second behavior of one type is known by its place (`Spinner-2`) | `MComponentRegistry::GetParts`, scene files | a lasting id per behavior, saved with it |
@@ -65,11 +65,11 @@
 | Insights' live link goes through files | `FInsightsLink` | a socket stream of new frames |
 | Insights has no Assets or Memory channels | `FInsights::GetChannels` | asset-load zones, a memory tracker |
 | Each texture upload waits for the GPU | `MVulkanDevice::UploadPixels` | gather uploads and send them with the frame |
-| Every pass waits for everything before it | `MVulkanDevice::TransitionImage` | barriers with the exact stages and accesses |
+| The copy of the frame into the window's image waits for everything before it | `MVulkanDevice::TransitionImage` | the window's images tracked like the others |
+| An image's first use in a frame waits for all of its last use in an earlier frame, as the last use is kept per image, not per frame slot | `FVulkanBarriers::Use` | none planned: the cost is one barrier per kept image per frame |
 | The Vulkan renderer was never run under the validation layer | this machine has no layer installed | install `vulkan-validation-layers`, run Moon Miner and the editor with `-Validation` |
 | The Vulkan renderer is not built or run on Windows yet | `MVulkanDevice::GetTraceOffset`, the Slang download | build and run it with MinGW on Windows |
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
-| A reloaded shader is matched to its pipeline by name in code | `MRenderer::BeginFrame` | pipelines that know their shader, in one list |
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
 | Mesh images have no mipmaps, so far textures shimmer; sRGB is decoded after filtering | `MRenderer::CreateMesh`, `Mesh.slang` | mipmaps made on upload, sRGB image formats |
 | Meshes read no normal maps, occlusion or other image slots | `FGltfFile` | the full glTF material |
@@ -78,15 +78,14 @@
 | Both sides of every triangle are drawn | `MVulkanScene::CreateGraphicsPipeline` | back faces culled, double-sided as a material flag |
 | Auto exposure puts the scene's average at 0.18, so an auto-exposed EV reads 0.79 stops below a light meter's; manual EV values follow the meter | `Exposure.slang` | a choice between the two calibrations, or a compensation default |
 | Front faces are taken as counterclockwise, which holds for imported glTF because its axis change mirrors and the view mirrors back; a mesh made another way with the other winding is lit from behind | `MVulkanScene::CreateGraphicsPipeline` | the winding stored with each mesh at import |
-| A mesh's GPU upload waits for the GPU on the main thread | `MRenderer::CreateMesh` | uploads on a transfer queue |
+| A mesh's GPU upload waits for the GPU on the main thread | `MVulkanDevice::AllocateMesh` | uploads on a transfer queue |
 | Only the brightest sun lights the scene; the sky light is the same from every direction | `FRenderFrames::Build`, `Mesh.slang` | several lights; image-based sky light (Atmosphere) |
 | Exposure is measured from 1024 points of the image | `Exposure.slang` | a histogram of the whole image |
 | AgX is built from its description with our own constants, not matched to other tools | `Tonemap.slang` | a check against reference images |
 | Placed meshes are sorted and written to the GPU again every frame | `MVulkanScene::WriteInstances` | instances that stay on the GPU, updated when they move |
 | Culling drops what is outside the view only, not what is hidden behind other meshes | `Cull.slang` | occlusion culling from the last frame's depth |
-| Shadow casters are culled per cascade on the GPU by the cascade's box, with the side toward the sun left open; a caster far toward the sun is drawn into every cascade it crosses | `MVulkanScene::Record`, `Cull.slang` | caster culling against the box swept toward the sun, and per-cascade draw lists that skip empty cascades |
-| Every cascade is drawn again every frame, even when nothing in it moved | `MVulkanScene::RecordShadows` | cache far cascades and redraw them every few frames or when the sun or a caster moves |
-| The shadow map is one 2x2 atlas of 32-bit depth, made per view | `MVulkanScene::ReserveShadowMap` | a layered image or 16-bit depth, shared by views of the same scene |
+| Shadow casters are culled per cascade on the GPU by the cascade's box, with the side toward the sun left open; a caster far toward the sun is drawn into every cascade it crosses | `MVulkanScene::Record`, `Cull.slang` | culling against each cascade's slice of the view swept toward the sun, and draw lists that skip empty cascades (R.37) |
+| The shadow map is one 2x2 atlas of 32-bit depth that every view draws into in turn; each perspective view keeps one more map of its own for its far cascade | `MVulkanScene::ReserveShadowMap`, `FViewState::CachedMap` | 16-bit depth; one kept map per scene instead of per view, once views share a scene |
 | Casters in front of a cascade's near plane are flattened onto it in the vertex shader, which can stretch a large triangle that crosses it | `Shadow.slang` | depth clamp (a device feature), or a near plane fitted to the casters |
 | Shadow filtering is a fixed 3x3 of hardware comparisons; soft shadows do not widen with distance from the caster | `Mesh.slang` | a Poisson or PCSS filter, with a blue-noise rotation |
 | Cascade blending samples two cascades in the blend band, with no dithering | `Mesh.slang` | a dithered pick of one cascade |
@@ -100,7 +99,23 @@
 | Golden images are compared on the GPU and driver of the machine that stored them; another GPU may differ by more than the tolerance | `Tests/Golden`, `FGoldenImages::Compare` | references per GPU vendor, or a perceptual comparison |
 | A captured frame waits only for meshes and textures, up to 600 frames, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
 | The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
-| Each kind of mesh is its own indirect draw, binding its own buffers | `MVulkanScene::Record` | meshes in shared buffers, one draw call for all |
+| The kept far cascade draws one rectangle around every changed region, so two small changes far apart redraw the space between them | `FShadowCascades::GetRegionArea` | a scissored draw per group of changed regions |
+| A caster that moves under the kept far cascade redraws its regions every frame; the camera stepping into the next cell or the origin moving redraws the whole map | `MVulkanScene::Record` | still casters kept apart from moving ones (R.34), and a kept map scrolled by a copy |
+| Every shadow caster's hash is made and summed into its regions on the CPU every frame, about 0.4 ms for 21,000 meshes | `MRenderer::DrawMesh`, `MVulkanScene::WriteInstances` | instances that stay on the GPU and are marked when they move (R.21) |
+| A sun that turns in steps more often than once a second is not rounded, and its far cascade is drawn every frame | `MVulkanScene::Record` | none planned: a day-night cycle that fast needs no kept map |
+| Scratch images (light, depth, bloom) are shared only by views of the same size | `MVulkanScene::FindImages` | short-lived images sharing memory in a render graph (R.35) |
+| An editor pane that is resized starts its exposure again from a sunny day's | `MVulkanScene::FindView` | view keys that do not change with the pane's target |
+| Mesh pages never shrink or merge; freed ranges are reused only by meshes that fit them | `MVulkanDevice::AllocateMesh` | moving meshes between pages when a page empties |
+| Each mesh's positions are kept twice on the GPU: in its whole vertices and alone, for shadows | `MVulkanDevice::AllocateMesh` | vertices split into a position stream and the rest |
+| The instance layout is written by hand in each shader that reads it | `Cull.slang`, `Mesh.slang`, `Shadow.slang` | one shared Slang module |
+| 3D lines, points and billboards draw in display colors under the sprites, over the tonemapped picture, with a fixed pull toward the eye against the depth | `Shapes.slang`, `MVulkanScene` | lit shapes drawn in the scene pass |
+| Billboards are sized only in centimeters | `MRenderer::DrawBillboard` | an option for a size in pixels, for editor icons |
+| A tested shape is hidden behind surfaces, not shown dimmed through them | `EDepthTest` | a Dimmed mode drawn twice, faint where hidden |
+| The editor's panes count a second sun but do not warn about it | `FViewportScene::MakeSceneView` | a warning once, as games give |
+| The shared shadow atlas only grows: one view that once asks for 4096 texels keeps an 8192 by 8192 atlas (256 MB) until the program ends | `MVulkanScene::ReserveShadowMap` | shrink it when no view has needed its size for a while |
+| A view whose kept far map cannot be made, for want of GPU memory, draws its far cascade every frame until the view is closed | `MVulkanScene::Record` | try again when memory is freed |
+| While the far cascade is kept, the sun is rounded to a tenth of a degree, and to straight up or down within half a degree of either | `FShadowCascades::GetSunDirection` | none planned: the error stays under half a degree |
+| No golden image tests 3D shapes: the Sandbox's reference scene has no 3D colliders to show | `Tests/Golden` | a golden scene with depth-tested and on-top lines over meshes |
 | Timed debug shapes stay where they were drawn when the origin moves | `MDebugDraw` | shapes that move with the origin |
 | The entity handle's templates are defined in the world's header: a file that uses them without it links in Debug and fails only in Shipping | `MEntity.h`, `MWorld.h` | the definitions reachable from the handle's own header |
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |

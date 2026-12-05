@@ -93,6 +93,7 @@ Application.GetConsole().RegisterCommand({
 | Setting | Default | Does |
 | --- | --- | --- |
 | `r.VSync` | true | waits for the display between frames |
+| `r.ShadowCache` | true | keeps the farthest shadow cascade over frames, drawing again only where its casters changed |
 | `p.FixedStepRate` | 60 | fixed steps per second (read-only) |
 | `p.MaxStepsPerFrame` | 5 | the most fixed steps one frame runs to catch up |
 | `p.TimeScale` | 1 | game speed; 0 pauses (cheat) |

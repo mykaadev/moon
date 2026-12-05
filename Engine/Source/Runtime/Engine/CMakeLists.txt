@@ -11,7 +11,14 @@ engine_shaders(Engine
     "${ENGINE_DIR}/Shaders/Shadow.slang"
     "${ENGINE_DIR}/Shaders/Bloom.slang"
     "${ENGINE_DIR}/Shaders/Probe.slang"
+    "${ENGINE_DIR}/Shaders/Shapes.slang"
 )
+
+# The tests also check the renderer's barrier planner and mesh pages, which are private and written in Vulkan's terms
+if(TARGET EngineTests)
+    target_include_directories(EngineTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Private")
+    target_link_libraries(EngineTests PRIVATE ThirdPartyVulkan)
+endif()
 
 # Vulkan's structs are made with only the fields that matter named
 file(GLOB VulkanSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Private/Rendering/Vulkan/*.cpp")

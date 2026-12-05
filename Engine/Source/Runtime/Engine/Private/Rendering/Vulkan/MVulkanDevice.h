@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Rendering/Vulkan/FVulkanBarriers.h"
 
 #include <volk.h>
 #include <vk_mem_alloc.h>
@@ -23,8 +24,12 @@ struct FVulkanImage final
     /** Width and height, in pixels */
     VkExtent2D Extent{};
 
-    /** The layout it is in after the commands recorded so far */
-    VkImageLayout Layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    /** How the commands recorded so far last used it, and in which frame */
+    EGpuUse LastUse = EGpuUse::None;
+    uint64 UseFrame = 0;
+
+    /** A number no other image had, which names it while its address may be reused */
+    uint64 Serial = 0;
 
     /** Its place among the textures that shaders read; 0 for none */
     uint32 TextureIndex = 0;
@@ -50,6 +55,45 @@ struct FVulkanBuffer final
 
     /** Its memory as the CPU sees it, when the CPU writes it; else null */
     void* Mapped = nullptr;
+
+    /** How the commands recorded so far last used it, and in which frame */
+    EGpuUse LastUse = EGpuUse::None;
+    uint64 UseFrame = 0;
+};
+
+// Where one mesh's vertices and indices lie in the shared mesh pages
+struct FMeshRange final
+{
+    /** The page, or -1 for none */
+    int32 Page = -1;
+
+    /** A number no other placed mesh had, which names the mesh while its space may be reused */
+    uint32 Serial = 0;
+
+    /** Its first vertex and its first index in the page */
+    uint32 FirstVertex = 0;
+    uint32 FirstIndex = 0;
+
+    /** The page's records of the space it takes */
+    VmaVirtualAllocation Vertices = VK_NULL_HANDLE;
+    VmaVirtualAllocation Indices = VK_NULL_HANDLE;
+};
+
+// One page of mesh memory: every mesh in it draws from the same three buffers, so one call draws many
+struct FMeshPage final
+{
+    /** Whole vertices, for lit drawing */
+    TUniquePtr<FVulkanBuffer> Vertices;
+
+    /** The vertices' positions alone, for drawing depth */
+    TUniquePtr<FVulkanBuffer> Positions;
+
+    /** Indices, each counted from its mesh's first vertex */
+    TUniquePtr<FVulkanBuffer> Indices;
+
+    /** Which vertices and which indices are taken */
+    VmaVirtualBlock VertexSpace = VK_NULL_HANDLE;
+    VmaVirtualBlock IndexSpace = VK_NULL_HANDLE;
 };
 
 // The GPU through Vulkan 1.3: the instance, the device and its graphics queue, GPU memory, and
@@ -112,8 +156,17 @@ public: // Functions
     /** A buffer of Bytes that the GPU writes and the CPU reads once the frame has finished, named Label */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateReadBackBuffer(VkDeviceSize Bytes, FStringView Label);
 
-    /** Copies Data into the start of Buffer. Waits for the GPU */
-    TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data);
+    /** Copies Data into Buffer, Offset bytes from its start. Waits for the GPU */
+    TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset = 0);
+
+    /** Places a mesh's Vertices and Indices in a mesh page with room, made when none has, with the positions alone beside them. Waits for the GPU. Only on the thread that made the device */
+    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices, TArrayView<const uint32> Indices);
+
+    /** Gives Range's space back once the frames that may use it have finished */
+    void ReleaseLater(const FMeshRange& Range);
+
+    /** The mesh page Index */
+    [[nodiscard]] const FMeshPage& GetMeshPage(int32 Index) const { return *MeshPages[Index]; }
 
     /** Copies Pixels, four bytes each, into Image and leaves it ready for shaders. Waits for the GPU */
     TResult<void> UploadPixels(FVulkanImage& Image, TArrayView<const uint8> Pixels);
@@ -142,14 +195,8 @@ public: // Functions
     /** The texture array */
     [[nodiscard]] VkDescriptorSet GetTextureSet() const { return TextureSet; }
 
-    /** Records a barrier that moves Image to Layout, with what came before finished */
-    static void TransitionImage(VkCommandBuffer Commands, FVulkanImage& Image, VkImageLayout Layout);
-
     /** Records a barrier that moves the image Image from Old to New layout; Aspect says whether it holds colors or depth */
     static void TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New, VkImageAspectFlags Aspect = VK_IMAGE_ASPECT_COLOR_BIT);
-
-    /** Records a barrier after which every write before is seen by everything after */
-    static void WaitForWrites(VkCommandBuffer Commands);
 
     /** True when Format holds depth */
     [[nodiscard]] static bool IsDepthFormat(VkFormat Format);
@@ -182,6 +229,9 @@ private: // Types
         /** A buffer and its memory, or null */
         VkBuffer Buffer = VK_NULL_HANDLE;
         VmaAllocation BufferAllocation = nullptr;
+
+        /** A mesh's space in a page, or none */
+        FMeshRange Mesh;
     };
 
 private:
@@ -202,6 +252,9 @@ private:
 
     /** Releases Image now */
     void DestroyImage(FVulkanImage& Image);
+
+    /** A new mesh page with room for at least VertexCount vertices and IndexCount indices */
+    TResult<TUniquePtr<FMeshPage>> CreateMeshPage(uint64 VertexCount, uint64 IndexCount);
 
     /** Logs what the validation layer found */
     static VKAPI_ATTR VkBool32 VKAPI_CALL OnValidationMessage(VkDebugUtilsMessageSeverityFlagBitsEXT Severity, VkDebugUtilsMessageTypeFlagsEXT Types, const VkDebugUtilsMessengerCallbackDataEXT* Data, void* UserData);
@@ -264,6 +317,9 @@ private: // Variables
     /** The next place in the texture array never used */
     uint32 NextTextureIndex = 0;
 
+    /** The serial the next image gets */
+    uint64 NextImageSerial = 1;
+
     /** Commands for SubmitNow */
     VkCommandPool ImmediatePool = VK_NULL_HANDLE;
 
@@ -272,4 +328,10 @@ private: // Variables
 
     /** What waits for its frame to finish */
     TArray<FReleased> Released;
+
+    /** The mesh pages, made as meshes need them */
+    TArray<TUniquePtr<FMeshPage>> MeshPages;
+
+    /** The serial the next placed mesh gets */
+    uint32 NextMeshSerial = 1;
 };

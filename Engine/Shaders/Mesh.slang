@@ -16,7 +16,9 @@ struct FCascade
     float TexelSize;
     float DepthPerCentimeter;
     float TileTexel;
-    float Unused;
+
+    // Its map
+    uint TextureIndex;
 };
 
 struct FSceneConstants
@@ -47,16 +49,13 @@ struct FSceneConstants
     float3 ViewForward;
     uint CascadeCount;
 
-    // The shadow map, how far shadows reach in centimeters, and the biases in texels
-    uint ShadowTexture;
+    // How far shadows reach in centimeters, and the biases in texels
     float ShadowDistance;
     float DepthBias;
     float NormalBias;
 
-    // One texel of the shared map, as a share of it; 1 for a view without perspective
-    float2 ShadowTexel;
+    // 1 for a view without perspective
     uint Orthographic;
-    uint Unused4;
 };
 
 struct FExposure
@@ -183,12 +182,13 @@ bool SampleCascade(uint Index, float3 Position, float3 Normal, float Slope, out 
     // The filter reads texels a texel away, which a leaning surface passes nearer the sun, so the bias grows with the slope
     const float Reference = Clip.z + Draw.Scene.DepthBias * (1.0 + Slope) * Cascade.TexelSize * Cascade.DepthPerCentimeter;
     const float2 Point = Cascade.Tile.xy + Local * Cascade.Tile.zw;
+    const float2 MapTexel = Cascade.TileTexel * Cascade.Tile.zw;
     float Sum = 0.0;
     for (int Y = -1; Y <= 1; ++Y)
     {
         for (int X = -1; X <= 1; ++X)
         {
-            Sum += ShadowMaps[NonUniformResourceIndex(Draw.Scene.ShadowTexture)].SampleCmpLevelZero(Point + float2(X, Y) * Draw.Scene.ShadowTexel, Reference);
+            Sum += ShadowMaps[NonUniformResourceIndex(Cascade.TextureIndex)].SampleCmpLevelZero(Point + float2(X, Y) * MapTexel, Reference);
         }
     }
     Lit = Sum / 9.0;

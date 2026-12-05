@@ -210,6 +210,9 @@ private: // Variables
     /** r.VSync: wait for the display between frames */
     TSetting<bool> VSyncSetting;
 
+    /** r.ShadowCache: keep the farthest shadow cascade over frames */
+    TSetting<bool> ShadowCacheSetting;
+
     /** p.FixedStepRate: fixed steps per second, read at start */
     TSetting<float> FixedStepRateSetting;
 

@@ -271,6 +271,21 @@ public: // Functions
         case EDebugShape::Line3D:
             Points = {Shape.From, Shape.To};
             break;
+        case EDebugShape::Point3D:
+        {
+            // A small square around the point, on the canvas
+            const FCameraPoint At = ToCanvas(Data, Shape.From);
+            if (At.Depth > 0.0f)
+            {
+                const float Half = Shape.Thickness * 0.5f;
+                const FVector2 Corners[] = {At.Screen + FVector2{-Half, -Half}, At.Screen + FVector2{Half, -Half}, At.Screen + FVector2{Half, Half}, At.Screen + FVector2{-Half, Half}};
+                for (int32 Index = 0; Index < 4; ++Index)
+                {
+                    Lines.Add({.From = Corners[Index], .To = Corners[(Index + 1) % 4], .Color = Shape.Color, .Width = 1.0f});
+                }
+            }
+            break;
+        }
         case EDebugShape::Circle:
             for (int32 Index = 0; Index <= 32; ++Index)
             {

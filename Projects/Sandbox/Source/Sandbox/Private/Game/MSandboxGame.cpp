@@ -145,7 +145,7 @@ void MSandboxGame::SetExposure(MConsole& InConsole, TArrayView<const FString> Ar
     FCameraComponent& Lens = Camera.Get<FCameraComponent>();
     if (Arguments.Num() == 1 && Arguments[0] == "auto")
     {
-        Lens.bAutoExposure = true;
+        Lens.Exposure.bAutomatic = true;
         InConsole.Print("The camera's exposure is automatic.");
         return;
     }
@@ -155,9 +155,9 @@ void MSandboxGame::SetExposure(MConsole& InConsole, TArrayView<const FString> Ar
         InConsole.Print("exposure takes auto, or an exposure value such as 15.", EConsoleTone::Error);
         return;
     }
-    Lens.bAutoExposure = false;
-    Lens.ExposureValue = static_cast<float>(Value.GetValue());
-    InConsole.Print(FString::Format("The camera's exposure is fixed at EV {}.", Lens.ExposureValue));
+    Lens.Exposure.bAutomatic = false;
+    Lens.Exposure.ExposureValue = static_cast<float>(Value.GetValue());
+    InConsole.Print(FString::Format("The camera's exposure is fixed at EV {}.", Lens.Exposure.ExposureValue));
 }
 
 void MSandboxGame::OnRender(MRenderer& Renderer)

@@ -205,6 +205,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewRenderer.GetError();
     }
     Application->Renderer = NewRenderer.StealValue();
+    Application->Renderer->SetShadowCache(Application->ShadowCacheSetting.Get());
 
     Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer, *Application->Jobs);
@@ -303,6 +304,18 @@ TResult<void> MApplication::InitializeSettings()
                                                },
                                            },
         Desc.bVSync);
+    ShadowCacheSetting = Settings.Register<bool>({
+                                                     .Name = "r.ShadowCache",
+                                                     .Description = "Keep the farthest shadow cascade over frames, drawing again only where its casters changed",
+                                                     .OnChanged = [this]()
+                                                     {
+                                                         if (Renderer.IsValid())
+                                                         {
+                                                             Renderer->SetShadowCache(ShadowCacheSetting.Get());
+                                                         }
+                                                     },
+                                                 },
+        true);
     // A benchmark measures how fast frames can be made, not the display's rate
     if (Desc.BenchmarkSeconds.IsSet())
     {

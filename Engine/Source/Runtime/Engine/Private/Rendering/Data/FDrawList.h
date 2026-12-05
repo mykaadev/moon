@@ -38,11 +38,11 @@ struct FDrawBatch final
 // One run of a mesh's triangles, placed in the world
 struct FDrawMesh final
 {
-    /** The mesh's corners and indices */
-    const struct FVulkanBuffer* Vertices = nullptr;
-    const struct FVulkanBuffer* Indices = nullptr;
+    /** The mesh page that holds the mesh, and where the mesh's vertices start in it */
+    int32 Page = 0;
+    int32 VertexOffset = 0;
 
-    /** The run's indices */
+    /** The run's indices, where they start in the page */
     uint32 FirstIndex = 0;
     uint32 IndexCount = 0;
 
@@ -62,9 +62,39 @@ struct FDrawMesh final
     /** Its base color texture's place among all textures; 0 is plain white */
     uint32 Texture = 0;
 
+    /** Which mesh run this is and where it is in the world, from the exact bits of its world transform, so it does not change when only the eye moves */
+    uint64 ShadowHash = 0;
+
     /** True when it casts shadows from the sun */
     bool bCastShadows = true;
 };
+
+// A line, point or billboard in a 3D scene, as the shapes shader reads it
+struct FDrawShape final
+{
+    /** Where it is, relative to the eye */
+    float From[3] = {};
+
+    /** A line's width or a point's side in pixels, or a billboard's side in centimeters */
+    float Size = 1.0f;
+
+    /** A line's end, relative to the eye */
+    float To[3] = {};
+
+    /** Its color, eight bits per channel, red lowest */
+    uint32 Color = 0xFFFFFFFF;
+
+    /** What it is */
+    EShapeKind Kind = EShapeKind::Line;
+
+    /** A billboard's texture; 0 for plain white */
+    uint32 Texture = 0;
+
+    /** 1 to draw it over the scene's surfaces */
+    uint32 OnTop = 0;
+    uint32 Unused = 0;
+};
+static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per shape");
 
 // A 3D scene drawn under the 2D drawing of a pass
 struct FDrawScene final
@@ -79,11 +109,17 @@ struct FDrawScene final
     FVector2 ViewportPosition;
     FVector2 ViewportSize;
 
-    /** Seconds since the last frame, for automatic exposure */
+    /** Seconds since the last frame, for automatic exposure and the shadow cache */
     float DeltaTime = 0.0f;
+
+    /** True when the farthest shadow cascade may be kept over frames */
+    bool bShadowCache = true;
 
     /** The meshes */
     TArray<FDrawMesh> Meshes;
+
+    /** The lines, points and billboards over the scene */
+    TArray<FDrawShape> Shapes;
 
     /** The pixel, from the top-left corner of the viewport, whose light is read back after drawing; unset for none */
     TOptional<FVector2> ProbePixel;

@@ -49,10 +49,7 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
     {
         Scene.SunLight = {0.0f, 0.0f, 0.0f, 1.0f};
         Scene.SkyLight = {1.2f, 1.2f, 1.2f, 1.0f};
-        Scene.bAutoExposure = false;
-        Scene.ExposureValue = 0.0f;
-        Scene.ExposureCompensation = 0.0f;
-        Scene.Tonemapper = ETonemapper::PbrNeutral;
+        Scene.Exposure = {.bAutomatic = false, .ExposureValue = 0.0f, .Compensation = 0.0f, .Tonemapper = ETonemapper::PbrNeutral};
         return Scene;
     }
 
@@ -66,16 +63,17 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
         } });
     if (SceneCamera != nullptr)
     {
-        FRenderFrames::CopyExposure(*SceneCamera, Scene);
+        Scene.Exposure = SceneCamera->Exposure;
+        Scene.BloomIntensity = SceneCamera->BloomIntensity;
     }
     else
     {
-        Scene.bAutoExposure = true;
-        Scene.AdaptationSpeed = 3.0f;
+        Scene.Exposure = {.bAutomatic = true, .AdaptationSpeed = 3.0f};
     }
 
     // The scene's lights, or a sun and a sky, so a new scene is never black
-    if (!FRenderFrames::AddLights(World, Scene))
+    int32 SunCount = 0;
+    if (!FRenderFrames::AddLights(World, Scene, SunCount))
     {
         Scene.SunDirection = DefaultSunDirection.GetSafeNormal();
         Scene.SunLight = FLinearColor::FromColor(FColor::FromHex(0xFFF2DF)) * DefaultSunLux;
