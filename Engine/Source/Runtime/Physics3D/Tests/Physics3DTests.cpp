@@ -497,6 +497,74 @@ TEST_CASE("A mesh's collision follows the entity's scale: hulls on every axis, b
     CHECK(Test.Physics.GetMass(Long) == doctest::Approx(1000.0f + Ball).epsilon(0.01));
 }
 
+TEST_CASE("Boxes, balls, capsules and height fields follow the entity's scale, and a new scale makes them again in place")
+{
+    const FAssetId Flat = FAssetId::New();
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.Loader->AddHeightMap(Flat, FGrayImage{.Width = 2, .Height = 2, .Pixels = {65535, 65535, 65535, 65535}});
+
+    // A 1 m box stretched 3 times along X, a ball and a capsule twice as big, each moved by its scaled offset
+    const MEntity Box = Test.Make("Box", {0.0f, 0.0f, 0.0f});
+    Box.Edit<FTransformComponent>().Local.Scale = {3.0f, 1.0f, 1.0f};
+    Box.Add<FBody3DComponent>();
+    Box.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+    const MEntity Ball = Test.Make("Ball", {0.0f, 1000.0f, 0.0f});
+    Ball.Edit<FTransformComponent>().Local.Scale = {2.0f, 2.0f, 2.0f};
+    Ball.Add<FBody3DComponent>({.GravityScale = 0.0f});
+    Ball.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Sphere, .Radius = 50.0f, .Offset = {0.0f, 0.0f, 100.0f}});
+    const MEntity Capsule = Test.Make("Capsule", {0.0f, 2000.0f, 0.0f});
+    Capsule.Edit<FTransformComponent>().Local.Scale = {2.0f, 2.0f, 2.0f};
+    Capsule.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Capsule, .Radius = 25.0f, .Height = 200.0f});
+
+    // A field of 10 by 10 m and 1 m high, scaled to 20 by 20 m and 3 m high
+    const MEntity Field = Test.Make("Field", {0.0f, 5000.0f, 0.0f});
+    Field.Edit<FTransformComponent>().Local.Scale = {2.0f, 2.0f, 3.0f};
+    Field.Add<FCollider3DComponent>({.Shape = ECollider3DShape::HeightField, .Size = {1000.0f, 1000.0f, 0.0f}, .HeightMap = Flat, .HeightRange = {0.0f, 100.0f}});
+    Test.Step();
+    const float Cube = 1000.0f;
+    CHECK(Test.Physics.GetMass(Box) == doctest::Approx(3.0f * Cube).epsilon(0.01));
+    CHECK(Test.Physics.GetMass(Ball) == doctest::Approx(8.0f * 4.0f / 3.0f * FMath::Pi * 0.125f * 1000.0f).epsilon(0.01));
+    const auto HitX = [&Test](float Y, float Z)
+    {
+        const TOptional<FHit3D> Hit = Test.Physics.CastRay({-1000.0f, Y, Z}, {1000.0f, Y, Z});
+        return Hit.IsSet() ? Hit->Point.X : 0.0f;
+    };
+    CHECK(HitX(0.0f, 0.0f) == doctest::Approx(-150.0f).epsilon(0.01));
+    CHECK(HitX(1000.0f, 200.0f) == doctest::Approx(-100.0f).epsilon(0.01));
+    CHECK(HitX(2000.0f, 0.0f) == doctest::Approx(-50.0f).epsilon(0.01));
+    const auto HitZ = [&Test](float X, float Y)
+    {
+        const TOptional<FHit3D> Hit = Test.Physics.CastRay({X, Y, 2000.0f}, {X, Y, -2000.0f});
+        return Hit.IsSet() ? Hit->Point.Z : -1.0f;
+    };
+    CHECK(HitZ(900.0f, 5000.0f) == doctest::Approx(300.0f).epsilon(0.01));
+    CHECK(HitZ(1100.0f, 5000.0f) == doctest::Approx(-1.0f));
+
+    // A new scale makes the shapes again on the same body; the field's body is made again where its new corner is
+    Box.Edit<FTransformComponent>().Local.Scale = {1.0f, 1.0f, 1.0f};
+    Field.Edit<FTransformComponent>().Local.Scale = {1.0f, 1.0f, 1.0f};
+    Test.Step();
+    CHECK(Test.Physics.GetMass(Box) == doctest::Approx(Cube).epsilon(0.01));
+    CHECK(HitZ(400.0f, 5000.0f) == doctest::Approx(100.0f).epsilon(0.01));
+    CHECK(HitZ(600.0f, 5000.0f) == doctest::Approx(-1.0f));
+
+    // The debug drawing follows the scale: the capsule is drawn 50 cm around its axis, not 25
+    MDebugDraw& Debug = Test.World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    FPhysics3DDebug::AddCategories(Debug);
+    Debug.SetShown(FPhysics3DDebug::Colliders, true);
+    TArray<FDebugShape> Shapes;
+    FPhysics3DDebug::AddColliderShapes(Debug, *Test.World, 1.0f, Shapes);
+    float Widest = 0.0f;
+    for (const FDebugShape& Shape : Shapes)
+    {
+        if (FMath::Abs(Shape.From.Y - 2000.0f) < 200.0f)
+        {
+            Widest = FMath::Max(Widest, FMath::Abs(Shape.From.Y - 2000.0f));
+        }
+    }
+    CHECK(Widest == doctest::Approx(50.0f).epsilon(0.01));
+}
+
 TEST_CASE("A Mesh collider without a mesh of its own uses the entity's Static Mesh, and follows it when it changes")
 {
     const FAssetId Small = FAssetId::New();

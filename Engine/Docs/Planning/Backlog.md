@@ -42,9 +42,8 @@
 | The physics holds the CPU copy of each mesh a collider uses, so it notices a new copy after a reload | `MPhysics3D::FAssetCollision::Mesh` | a reload signal from the loader |
 | Mesh collision and height fields made from assets are kept per physics world, by asset, and freed only with the world; the asset data under them is shared | `MPhysics3D::Collisions`, `HeightMaps` | collision shared between worlds, freed with the scene |
 | A body keeps its height field when the image under it changes; only height fields made after get the new heights | `MPhysics3D::FindHeightMap` | the field made again when the loader's copy of the image is a new one, as mesh collision is |
-| Scale changes only a mesh's collision; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
 | A ball or capsule collision piece that is not round becomes its hull with a log line, not an entry in the import report | `MPhysics3D::MakePieces` | a physics check of the pieces at import, written to the report |
-| Balls and capsules of a mesh's collision stay round under uneven scale, at the smallest axis, with a warning once per mesh | `MPhysics3D::MakeMeshShapes` | such pieces made as hulls when the scale is uneven |
+| Balls and capsules stay round under uneven scale, at the smallest axis, with one warning: per mesh for a mesh's pieces, per body for a Sphere or Capsule collider; a height field takes the size of its scale, not its sign, so it is never mirrored | `MPhysics3D::MakeMeshShapes`, `FBox3D::GetScaledCollider` | such pieces made as hulls when the scale is uneven |
 | A Mesh collider is a sensor or not as a whole, never piece by piece; triangle shapes raise no sensor events | `MPhysics3D::MakeMeshShapes` | a sensor flag per piece from the node's name |
 | A static body of several pieces puts each piece in the broad phase on its own | `MPhysics3D::MakeMeshShapes` | Box3D's compound shapes for static bodies, once a scene has many of them |
 | A height field on a moving body stays static, with a warning | `FBox3D::GetType` | none planned: terrain is static |

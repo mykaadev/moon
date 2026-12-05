@@ -3,6 +3,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
+#include "Physics3D/Library/FBox3D.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
@@ -151,9 +152,10 @@ int32 FPhysics3DContentCheck::CheckHeightFields(const MAssetRegistry& Assets, co
     return Checked.Num();
 }
 
-void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Collider, const FTransform& Place, FStringView Name, MAssetLoader& Loader, FString& Problems)
+void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed, const FTransform& Place, FStringView Name, MAssetLoader& Loader, FString& Problems)
 {
-    // A height field does not scale, so the field's frame is the place without its scale
+    // The field is made as placed; its heights are measured in its frame, with the place's scale in the collider's numbers
+    const FCollider3DComponent Collider = FBox3D::GetScaledCollider(Placed, Place.Scale);
     FTransform Frame = Place;
     Frame.Scale = FVector::One();
     const FVector Up = Frame.Rotation.RotateVector(FVector::Up());
@@ -161,8 +163,8 @@ void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Collid
     TUniquePtr<MWorld> World = MWorld::Create();
     const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, &Loader);
     MEntity Field = World->CreateEntity("Field");
-    Field.Add<FTransformComponent>().Local = Frame;
-    Field.Add<FCollider3DComponent>(Collider);
+    Field.Add<FTransformComponent>().Local = Place;
+    Field.Add<FCollider3DComponent>(Placed);
     Step(*World, 1);
     if (Physics.GetShapeCount(Field) == 0)
     {

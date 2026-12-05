@@ -31,8 +31,8 @@ private: // Functions
     /** Checks each height map that a collider of a scene or a prefab of Assets names, once, adding a line to Problems for each problem; returns how many it checked */
     static int32 CheckHeightFields(const class MAssetRegistry& Assets, const class MComponentRegistry& Types, class MAssetLoader& Loader, FString& Problems);
 
-    /** Checks the height field Collider placed at Place, named Name in Problems, with a ball dropped on its middle */
-    static void CheckHeightField(const FCollider3DComponent& Collider, const FTransform& Place, FStringView Name, class MAssetLoader& Loader, FString& Problems);
+    /** Checks the height field Placed at Place, named Name in Problems, with a ball dropped on its middle */
+    static void CheckHeightField(const FCollider3DComponent& Placed, const FTransform& Place, FStringView Name, class MAssetLoader& Loader, FString& Problems);
 
     /** Takes Steps fixed steps of World */
     static void Step(class MWorld& World, int32 Steps);

@@ -61,7 +61,17 @@ public: // Functions
     [[nodiscard]] static FVector FromRadians(b3Vec3 RadiansPerSecond);
 
     /**
-     * Where the body of an entity at Placed goes, with Collider. A height field lies in the
+     * Collider with Scale in its numbers: the offset, a box's or a height field's size and a
+     * height field's heights take each axis; a ball's radius takes the smallest axis, a capsule's
+     * the smaller of X and Y and its height Z. A Mesh collider is returned as it is
+     */
+    [[nodiscard]] static FCollider3DComponent GetScaledCollider(const FCollider3DComponent& Collider, const FVector& Scale);
+
+    /** True when Collider is a ball or a capsule that Scale stretches, which it can only follow in part */
+    [[nodiscard]] static bool IsStretched(const FCollider3DComponent& Collider, const FVector& Scale);
+
+    /**
+     * Where the body of an entity at Placed goes, with Collider, already scaled. A height field lies in the
      * physics on its own x and z axes, from its corner, so its body sits at the field's back
      * right corner, turned to lay the field on the entity's forward and right axes
      */

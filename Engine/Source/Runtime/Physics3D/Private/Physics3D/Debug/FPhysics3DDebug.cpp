@@ -97,37 +97,38 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
                 return;
             }
 
-            // The shape turns with the entity: X along its forward axis, Y to its right, Z up
+            // The shape turns and scales with the entity: X along its forward axis, Y to its right, Z up
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
             const FQuat Rotation = Blended.Rotation;
             const FVector Forward = Rotation.RotateVector(FVector::Forward());
             const FVector Right = Rotation.RotateVector(FVector::Right());
             const FVector Up = Rotation.RotateVector(FVector::Up());
-            const FVector Center = Blended.Location + Rotation.RotateVector(Collider.Offset);
+            const FCollider3DComponent Scaled = FBox3D::GetScaledCollider(Collider, Blended.Scale);
+            const FVector Center = Blended.Location + Rotation.RotateVector(Scaled.Offset);
             const FColor Color = GetLayerColor(Physics, Collider.Layer, Found->Color);
             switch (Collider.Shape)
             {
                 case ECollider3DShape::Sphere:
-                    AddCircle(Out, Color, Center, Forward, Right, Collider.Radius);
-                    AddCircle(Out, Color, Center, Forward, Up, Collider.Radius);
-                    AddCircle(Out, Color, Center, Right, Up, Collider.Radius);
+                    AddCircle(Out, Color, Center, Forward, Right, Scaled.Radius);
+                    AddCircle(Out, Color, Center, Forward, Up, Scaled.Radius);
+                    AddCircle(Out, Color, Center, Right, Up, Scaled.Radius);
                     return;
                 case ECollider3DShape::Box:
-                    AddBox(Out, Color, Center, Collider.Size, Rotation);
+                    AddBox(Out, Color, Center, Scaled.Size, Rotation);
                     return;
                 case ECollider3DShape::Capsule:
                 {
                     // A ring at each end and four lines between, with a ring across each end's ball
-                    const FVector Reach = Up * FMath::Max(Collider.Height * 0.5f - Collider.Radius, 0.0f);
+                    const FVector Reach = Up * FMath::Max(Scaled.Height * 0.5f - Scaled.Radius, 0.0f);
                     for (const FVector End : {Center - Reach, Center + Reach})
                     {
-                        AddCircle(Out, Color, End, Forward, Right, Collider.Radius);
-                        AddCircle(Out, Color, End, Forward, Up, Collider.Radius);
-                        AddCircle(Out, Color, End, Right, Up, Collider.Radius);
+                        AddCircle(Out, Color, End, Forward, Right, Scaled.Radius);
+                        AddCircle(Out, Color, End, Forward, Up, Scaled.Radius);
+                        AddCircle(Out, Color, End, Right, Up, Scaled.Radius);
                     }
                     for (const FVector Side : {Forward, -Forward, Right, -Right})
                     {
-                        AddLine(Out, Color, Center - Reach + Side * Collider.Radius, Center + Reach + Side * Collider.Radius);
+                        AddLine(Out, Color, Center - Reach + Side * Scaled.Radius, Center + Reach + Side * Scaled.Radius);
                     }
                     return;
                 }
@@ -138,7 +139,7 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
                     }
                     return;
                 case ECollider3DShape::HeightField:
-                    AddHeightField(Physics, Collider, Blended, Color, Out);
+                    AddHeightField(Physics, Scaled, Blended, Color, Out);
                     return;
             }
         });

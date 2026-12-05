@@ -60,6 +60,54 @@ FVector FBox3D::FromRadians(b3Vec3 RadiansPerSecond)
     return {FMath::RadiansToDegrees(RadiansPerSecond.x), FMath::RadiansToDegrees(RadiansPerSecond.y), FMath::RadiansToDegrees(RadiansPerSecond.z)};
 }
 
+FCollider3DComponent FBox3D::GetScaledCollider(const FCollider3DComponent& Collider, const FVector& Scale)
+{
+    if (Collider.Shape == ECollider3DShape::Mesh)
+    {
+        return Collider;
+    }
+    const FVector Size{FMath::Abs(Scale.X), FMath::Abs(Scale.Y), FMath::Abs(Scale.Z)};
+    FCollider3DComponent Scaled = Collider;
+    Scaled.Offset = {Collider.Offset.X * Scale.X, Collider.Offset.Y * Scale.Y, Collider.Offset.Z * Scale.Z};
+    switch (Collider.Shape)
+    {
+        case ECollider3DShape::Sphere:
+            Scaled.Radius = Collider.Radius * FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z);
+            break;
+        case ECollider3DShape::Box:
+            Scaled.Size = {Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z * Size.Z};
+            break;
+        case ECollider3DShape::Capsule:
+            Scaled.Radius = Collider.Radius * FMath::Min(Size.X, Size.Y);
+            Scaled.Height = Collider.Height * Size.Z;
+            break;
+        case ECollider3DShape::HeightField:
+            Scaled.Size = {Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z};
+            Scaled.HeightRange = Collider.HeightRange * Size.Z;
+            break;
+        case ECollider3DShape::Mesh:
+            break;
+    }
+    return Scaled;
+}
+
+bool FBox3D::IsStretched(const FCollider3DComponent& Collider, const FVector& Scale)
+{
+    const FVector Size{FMath::Abs(Scale.X), FMath::Abs(Scale.Y), FMath::Abs(Scale.Z)};
+    switch (Collider.Shape)
+    {
+        case ECollider3DShape::Sphere:
+            return FMath::Max(FMath::Max(Size.X, Size.Y), Size.Z) > FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z) * 1.01f;
+        case ECollider3DShape::Capsule:
+            return FMath::Max(Size.X, Size.Y) > FMath::Min(Size.X, Size.Y) * 1.01f;
+        case ECollider3DShape::Box:
+        case ECollider3DShape::Mesh:
+        case ECollider3DShape::HeightField:
+            return false;
+    }
+    return false;
+}
+
 b3WorldTransform FBox3D::GetBodyPlacement(const double (&Origin)[3], const FTransform& Placed, const TOptional<FCollider3DComponent>& Collider)
 {
     if (!Collider.IsSet() || Collider->Shape != ECollider3DShape::HeightField)

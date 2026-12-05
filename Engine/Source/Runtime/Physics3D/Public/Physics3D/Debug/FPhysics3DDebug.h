@@ -49,7 +49,7 @@ private:
     /** Adds each edge of Hull, a convex hull in meters, once, placed at Where */
     static void AddHull(TArray<FDebugShape>& Out, FColor Color, const struct b3HullData& Hull, const FTransform& Where);
 
-    /** Adds a coarse grid of lines over the height field of Collider, from the heights Physics holds, placed at Where; its bounds without them */
+    /** Adds a coarse grid of lines over the height field of Collider, with its scale in it, from the heights Physics holds, placed at Where's place and turn; its bounds without them */
     static void AddHeightField(const class MPhysics3D* Physics, const struct FCollider3DComponent& Collider, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
 
 public: // Variables

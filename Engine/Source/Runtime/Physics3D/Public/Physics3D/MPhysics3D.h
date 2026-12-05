@@ -143,7 +143,7 @@ private: // Types
         /** The static body a joint to the world holds on to, as a stored id; 0 without one */
         uint64 AnchorId = 0;
 
-        /** The settings the body has now, to notice when they change */
+        /** The settings the body has now, to notice when they change; the collider with the entity's scale in its numbers */
         TOptional<FBody3DComponent> Settings;
         TOptional<FCollider3DComponent> Collider;
 
@@ -153,7 +153,7 @@ private: // Types
         /** The Joint 3D settings the joint was made with */
         TOptional<FJoint3DComponent> Joint;
 
-        /** The entity's scale when the shapes were made, which a mesh's collision follows */
+        /** The entity's scale, which a mesh's collision follows */
         FVector Scale = FVector::One();
 
         /** The mesh whose collision a Mesh collider's shapes come from; none for other shapes */
@@ -169,6 +169,9 @@ private: // Types
 
         /** How many times a static body was moved, to warn once about one that moves again and again */
         int32 StaticMoves = 0;
+
+        /** True once a ball or capsule stretched by the entity's scale was reported */
+        bool bStretchWarned = false;
 
         /** True when the body was made as a wheel, which may turn fast */
         bool bWheel = false;
@@ -262,8 +265,8 @@ private:
     /** Takes Entity, whose transform, body, collider, wheel or joint changed: makes, changes, switches or destroys its body, and passes on what gameplay changed; StepTime is the coming step's length, or 0 when no step comes and every move is set at once */
     void TakeEntity(MEntity Entity, float StepTime);
 
-    /** Changes Body in place to follow Settings, Collider and the entity's Scale, each only when it changed: new shapes only when their geometry changed */
-    void ChangeBody(FBody& Body, const FBody3DComponent* Settings, const FCollider3DComponent* Collider, const FVector& Scale);
+    /** Changes Body in place to follow Settings, NewCollider (with Scale in it) and the entity's Scale, each only when it changed: new shapes only when their geometry changed */
+    void ChangeBody(FBody& Body, const FBody3DComponent* Settings, const TOptional<FCollider3DComponent>& NewCollider, const FVector& Scale);
 
     /** Destroys Body's shapes and makes them again from its collider, on the same body */
     void RemakeShapes(FBody& Body);

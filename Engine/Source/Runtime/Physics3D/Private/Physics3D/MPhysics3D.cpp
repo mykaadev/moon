@@ -232,7 +232,7 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
         // Box3D sets fast turning, which wheels need, only when it makes a body; a height field's body sits at a corner of the field
         Body = &Bodies[*Index];
         const bool bHeightField = (Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField) || (Body->Collider.IsSet() && Body->Collider->Shape == ECollider3DShape::HeightField);
-        const TOptional<FCollider3DComponent> NewCollider = Collider != nullptr ? TOptional<FCollider3DComponent>(*Collider) : TOptional<FCollider3DComponent>();
+        const TOptional<FCollider3DComponent> NewCollider = Collider != nullptr ? TOptional<FCollider3DComponent>(FBox3D::GetScaledCollider(*Collider, Placed.Scale)) : TOptional<FCollider3DComponent>();
         if (Body->bWheel != bWheel || (bHeightField && !HasSameGeometry(Body->Collider, NewCollider)))
         {
             DestroyBody(*Body);
@@ -240,7 +240,7 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
         }
         else
         {
-            ChangeBody(*Body, Settings, Collider, Placed.Scale);
+            ChangeBody(*Body, Settings, NewCollider, Placed.Scale);
         }
 
         // A body that starts or stops listening reports touches from new shapes, so it hears those it is in already
@@ -316,12 +316,11 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
     }
 }
 
-void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const FCollider3DComponent* Collider, const FVector& Scale)
+void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const TOptional<FCollider3DComponent>& NewCollider, const FVector& Scale)
 {
     // Each setting is set only when it changed
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     const TOptional<FBody3DComponent> NewSettings = Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
-    const TOptional<FCollider3DComponent> NewCollider = Collider != nullptr ? TOptional<FCollider3DComponent>(*Collider) : TOptional<FCollider3DComponent>();
     const b3BodyType Type = FBox3D::GetType(NewSettings, NewCollider);
     const b3BodyType OldType = b3Body_GetType(Id);
     if (Type != OldType)
@@ -360,8 +359,8 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
     }
     Body.Settings = NewSettings;
 
-    // A new shape makes the shapes again, and so does a mesh's collision at a new scale, from another mesh, or on a
-    // body that stops or starts being static, which trades triangles for a hull; the material is set on the shapes there are
+    // A new shape makes the shapes again, a scaled one included, and so does a mesh's collision at a new scale, from another
+    // mesh, or on a body that stops or starts being static, which trades triangles for a hull; the material is set on the shapes there are
     const bool bMesh = NewCollider.IsSet() && NewCollider->Shape == ECollider3DShape::Mesh;
     const FAssetId MeshId = bMesh ? GetMeshId(Body.Entity, *NewCollider) : FAssetId{};
     const bool bMeshChanged = bMesh && (Body.Scale != Scale || Body.MeshId != MeshId || (OldType == b3_staticBody) != (Type == b3_staticBody));
@@ -373,6 +372,7 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
         RemakeShapes(Body);
         return;
     }
+    Body.Scale = Scale;
     if (!NewCollider.IsSet() || *NewCollider == *Body.Collider)
     {
         return;
@@ -459,7 +459,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     const FBody3DComponent* const Settings = Body.Entity.Find<FBody3DComponent>();
     const FCollider3DComponent* const Collider = Body.Entity.Find<FCollider3DComponent>();
     Body.Settings = Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
-    Body.Collider = Collider != nullptr ? TOptional<FCollider3DComponent>(*Collider) : TOptional<FCollider3DComponent>();
+    Body.Collider = Collider != nullptr ? TOptional<FCollider3DComponent>(FBox3D::GetScaledCollider(*Collider, WorldTransform.Scale)) : TOptional<FCollider3DComponent>();
     Body.bWheel = Body.Entity.Has<FWheel3DComponent>();
     Body.bListens = Body.Entity.Has<FBody3DEvents>();
     Body.Scale = WorldTransform.Scale;
@@ -500,9 +500,9 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     Body.JointOtherId = 0;
     Body.Joint = TOptional<FJoint3DComponent>();
     Body.bEnabled = true;
-    if (Collider != nullptr)
+    if (Body.Collider.IsSet())
     {
-        MakeShape(Body, *Collider);
+        MakeShape(Body, *Body.Collider);
         ApplyMass(Body);
     }
 
@@ -594,6 +594,11 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
     Shape.enableContactEvents = Body.bListens && !Collider.bSensor;
     Shape.filter.categoryBits = GetLayerMask(Collider.Layer);
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
+    if (FBox3D::IsStretched(Collider, Body.Scale) && !Body.bStretchWarned)
+    {
+        Body.bStretchWarned = true;
+        FLog::Warning(LogPhysics3D, "'{}' scales its round collider unevenly; it stays round, at the smallest scale. Scale it evenly, or use a Box or a Mesh.", Body.Entity.GetName());
+    }
     const b3Vec3 Offset = FBox3D::ToMeters(Collider.Offset);
     const float HalfLength = (Collider.Height * 0.5f - Collider.Radius) / CentimetersPerMeter;
     switch (Collider.Shape)
