@@ -47,6 +47,7 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
         return;
     }
     Renderer.StartScene(Frame.Scene);
+    TArray<FRenderLight> MeshLights;
     for (const FRenderMesh& Entry : Frame.Meshes)
     {
         // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
@@ -57,6 +58,15 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
             continue;
         }
         Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint, Entry.bCastShadows, Entry.EmissiveScale, Entry.Cell);
+        FRenderFrames::AddMeshLights(Mesh->GetLights(), Entry, MeshLights);
+    }
+    for (const FRenderLight& Light : Frame.Lights)
+    {
+        Renderer.DrawLight(Light);
+    }
+    for (const FRenderLight& Light : MeshLights)
+    {
+        Renderer.DrawLight(Light);
     }
 }
 

@@ -1,6 +1,7 @@
 #include "Rendering/MRenderer.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FLightCulling.h"
 #include "Images/Data/FImage.h"
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
@@ -228,6 +229,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     {
         Mesh->Sections[Index].Material = Mesh->Range->FirstMaterial + static_cast<uint32>(Index);
     }
+    Mesh->Lights = Data.Lights;
     Mesh->BoundsMin = Data.BoundsMin;
     Mesh->BoundsMax = Data.BoundsMax;
     return Mesh;
@@ -264,6 +266,7 @@ void MRenderer::StartScene(const FSceneView& View)
         .DeltaTime = FrameSeconds,
         .bShadowCache = bShadowCache,
         .Meshes = {},
+        .Lights = {},
         .Shapes = {},
         .ProbePixel = {},
     };
@@ -315,6 +318,31 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .bMirrored = bMirrored,
         });
     }
+}
+
+void MRenderer::DrawLight(const FRenderLight& Light)
+{
+    FDrawPass& Pass = DrawList->Passes.Last();
+    const float Brightest = FMath::Max(Light.Intensity.R, FMath::Max(Light.Intensity.G, Light.Intensity.B));
+    if (!Pass.Scene.IsSet() || Brightest <= 0.0f)
+    {
+        return;
+    }
+
+    // Without a range, a light ends where it falls to 1 lux: at the square root of its candela, in meters
+    static constexpr float CentimetersPerMeter = 100.0f;
+    const float Range = Light.Range > 0.0f ? Light.Range : CentimetersPerMeter * FMath::Sqrt(Brightest);
+    const FVector Relative = Light.Position - Pass.Scene.GetValue().View.Eye;
+    // The cone fades between the two angles, so the outer cosine stays below the inner one
+    static constexpr float SmallestFade = 1.0e-4f;
+    Pass.Scene.GetValue().Lights.Add(FDrawLight{
+        .Position = {Relative.X, Relative.Y, Relative.Z},
+        .Range = Range,
+        .Direction = {Light.Direction.X, Light.Direction.Y, Light.Direction.Z},
+        .CosOuter = FMath::Min(Light.CosOuter, Light.CosInner - SmallestFade),
+        .Intensity = {Light.Intensity.R, Light.Intensity.G, Light.Intensity.B},
+        .CosInner = Light.CosInner,
+    });
 }
 
 void MRenderer::RequestLightProbe(FVector2 Pixel)
@@ -553,6 +581,8 @@ void MRenderer::EndFrame()
     Frames->Present();
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
     ENGINE_TRACE_COUNTER("Render.MaskedDraws", MaskedDraws);
+    ENGINE_TRACE_COUNTER("Render.Lights.Visible", VisibleLights);
+    ENGINE_TRACE_COUNTER("Render.Lights.Dropped", DroppedLights);
     ENGINE_TRACE_COUNTER("Render.Materials", Device->GetMaterialBytes());
 }
 
@@ -696,15 +726,26 @@ void MRenderer::Submit(bool bReadBack)
 {
     MeshDraws = 0;
     MaskedDraws = 0;
-    for (const FDrawPass& Pass : DrawList->Passes)
+    VisibleLights = 0;
+    DroppedLights = 0;
+    for (FDrawPass& Pass : DrawList->Passes)
     {
         if (Pass.Scene.IsSet())
         {
-            MeshDraws += Pass.Scene.GetValue().Meshes.Num();
-            for (const FDrawMesh& Mesh : Pass.Scene.GetValue().Meshes)
+            FDrawScene& Scene = Pass.Scene.GetValue();
+            MeshDraws += Scene.Meshes.Num();
+            for (const FDrawMesh& Mesh : Scene.Meshes)
             {
                 MaskedDraws += Mesh.bMasked ? 1 : 0;
             }
+
+            // Each view keeps the lights that reach into it, as many as its budget allows
+            float Planes[6][4];
+            Scene.ViewProjection.GetViewPlanes(Planes);
+            int32 Dropped = 0;
+            FLightCulling::Select(Scene.Lights, Planes, Dropped);
+            VisibleLights += Scene.Lights.Num();
+            DroppedLights += Dropped;
         }
     }
     Frames->Submit(*DrawList, UI, bReadBack);

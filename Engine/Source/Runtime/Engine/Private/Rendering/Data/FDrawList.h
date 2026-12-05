@@ -108,6 +108,29 @@ struct FDrawShape final
 };
 static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per shape");
 
+// A point or spot light, as the mesh shader reads it
+struct FDrawLight final
+{
+    /** Where it is, relative to the eye */
+    float Position[3] = {};
+
+    /** How far it reaches, in centimeters */
+    float Range = 0.0f;
+
+    /** The direction it shines along */
+    float Direction[3] = {1.0f, 0.0f, 0.0f};
+
+    /** The cosine of the angle from its axis where its light ends; always below the inner one, and below -1 for a point light */
+    float CosOuter = -2.0f;
+
+    /** Its brightness along its axis in candela, times its color */
+    float Intensity[3] = {};
+
+    /** The cosine of the angle from its axis inside which it shines fully */
+    float CosInner = -1.0f;
+};
+static_assert(sizeof(FDrawLight) == 48, "The mesh shader reads 48 bytes per light");
+
 // A 3D scene drawn under the 2D drawing of a pass
 struct FDrawScene final
 {
@@ -129,6 +152,9 @@ struct FDrawScene final
 
     /** The meshes */
     TArray<FDrawMesh> Meshes;
+
+    /** The point and spot lights; once submitted, only those that reach into the view, nearest first, at most the budget */
+    TArray<FDrawLight> Lights;
 
     /** The lines, points and billboards over the scene */
     TArray<FDrawShape> Shapes;

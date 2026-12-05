@@ -107,6 +107,34 @@ struct FMeshNode final
     bool bSocket = false;
 };
 
+// A lamp inside a mesh, such as a headlight, lit wherever the mesh is drawn
+struct FMeshLight final
+{
+    /** The node that places it among the mesh's */
+    int32 Node = -1;
+
+    /** Where it is in the mesh, in centimeters */
+    FVector Position{};
+
+    /** The direction it shines along in the mesh, for a spot light */
+    FVector Direction{1.0f, 0.0f, 0.0f};
+
+    /** Its color, linear */
+    FLinearColor Color{1.0f, 1.0f, 1.0f, 1.0f};
+
+    /** How bright it is along its axis, in candela */
+    float Intensity = 100.0f;
+
+    /** How far it reaches, in centimeters; 0 to end where it falls to 1 lux */
+    float Range = 0.0f;
+
+    /** The angle from its axis inside which it shines fully, in degrees */
+    float InnerConeAngle = 0.0f;
+
+    /** The angle from its axis where its light ends, in degrees; 180 for a point light, which shines all around */
+    float OuterConeAngle = 180.0f;
+};
+
 // The kind of shape a collision node of a mesh stands for
 enum class EMeshCollisionShape : uint8
 {

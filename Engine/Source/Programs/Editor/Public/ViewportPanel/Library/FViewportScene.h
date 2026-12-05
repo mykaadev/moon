@@ -41,6 +41,9 @@ public: // Functions
     /** Where something placed at Pixel lands: on the mesh under it, else on the ground, else on the plane through the view's target */
     [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
+    /** The picture of the badge that marks Entity's light, the first it has of sun, sky, point and spot; unset without a light */
+    [[nodiscard]] static TOptional<EBadgePicture> GetLightBadge(MEntity Entity);
+
     /** The light or camera badge under Pixel in the perspective view, the nearest; an invalid entity when none */
     [[nodiscard]] static MEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 

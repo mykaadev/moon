@@ -2,6 +2,7 @@
 
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
+#include "Meshes/MeshesTypes.h"
 
 // A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material. The
 // renderer creates meshes; game code gets them from the asset manager
@@ -24,6 +25,9 @@ public: // Functions
 
     /** How many triangles it has */
     [[nodiscard]] int32 GetTriangleCount() const { return TriangleCount; }
+
+    /** The lamps inside it, in its own space */
+    [[nodiscard]] TArrayView<const FMeshLight> GetLights() const { return Lights; }
 
 private: // Types
     /** A run of triangles and the material it is drawn with */
@@ -62,6 +66,9 @@ private: // Variables
 
     /** The textures of its materials */
     TArray<TUniquePtr<class MTexture>> Textures;
+
+    /** The lamps inside it */
+    TArray<FMeshLight> Lights;
 
     /** The box around it */
     FVector BoundsMin;

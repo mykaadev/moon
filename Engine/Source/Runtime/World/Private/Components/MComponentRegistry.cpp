@@ -15,6 +15,8 @@ MComponentRegistry::MComponentRegistry()
     Register<FStaticMeshComponent>();
     Register<FDirectionalLightComponent>();
     Register<FSkyLightComponent>();
+    Register<FPointLightComponent>();
+    Register<FSpotLightComponent>();
     RegisterSceneSettings<FSceneSettingsComponent>();
 }
 

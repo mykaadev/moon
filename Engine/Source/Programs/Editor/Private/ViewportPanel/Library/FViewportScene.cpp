@@ -97,13 +97,15 @@ TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World,
             return;
         }
 
-        // An entity that is off shows darkly in the editor, so it can still be found
+        // An entity that is off shows darkly in the editor, so it can still be found, and gives off no light
         FColor Tint = Mesh.Tint;
+        float EmissiveScale = Mesh.EmissiveScale;
         if (!Entity.IsActive())
         {
             Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
+            EmissiveScale = 0.0f;
         }
-        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint}); });
+        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = EmissiveScale, .Cell = Mesh.Cell}); });
     return Meshes;
 }
 
@@ -274,6 +276,27 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, const FViewRay&
     return Best;
 }
 
+TOptional<EBadgePicture> FViewportScene::GetLightBadge(MEntity Entity)
+{
+    if (Entity.Has<FDirectionalLightComponent>())
+    {
+        return EBadgePicture::Sun;
+    }
+    if (Entity.Has<FSkyLightComponent>())
+    {
+        return EBadgePicture::Sky;
+    }
+    if (Entity.Has<FPointLightComponent>())
+    {
+        return EBadgePicture::Point;
+    }
+    if (Entity.Has<FSpotLightComponent>())
+    {
+        return EBadgePicture::Spot;
+    }
+    return {};
+}
+
 MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
     const FCameraView Camera = Data.View.GetCameraView();
@@ -281,7 +304,7 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
     float BestDistance = BadgeReach * Data.Density;
     Editor.GetShownWorld().Each<FTransformComponent>([&Best, &BestDistance, &Camera, &Data, &Editor, Pixel](MEntity Entity, const FTransformComponent& Transform)
         {
-        const bool bBadge = Entity.Has<FDirectionalLightComponent>() || Entity.Has<FSkyLightComponent>() || Entity.Has<FCameraComponent>();
+        const bool bBadge = GetLightBadge(Entity).IsSet() || Entity.Has<FCameraComponent>();
         if (!bBadge || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
         {
             return;

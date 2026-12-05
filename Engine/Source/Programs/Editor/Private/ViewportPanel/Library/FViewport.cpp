@@ -711,6 +711,11 @@ TArray<FMenuItem> FViewport::BuildContextMenu(const FViewportData& Data, MEditor
     Items.Add(FMenus::Lines(Editor, "entity.create", "Directional Light", Sun));
     const FString Sky[] = {FString::Format("entity.create --name=Sky --location={}", At), FString("component.add --component=SkyLight")};
     Items.Add(FMenus::Lines(Editor, "entity.create", "Sky Light", Sky));
+    const FString Lamp[] = {FString::Format("entity.create --name=Lamp --location={}", At), FString("component.add --component=PointLight")};
+    Items.Add(FMenus::Lines(Editor, "entity.create", "Point Light", Lamp));
+    const FString Spot[] = {FString::Format("entity.create --name=Spot --location={}", At), FString("component.add --component=SpotLight"),
+        FString("property.set --path=Transform.Local.Rotation --value=[0, 0.7071, 0, 0.7071]")};
+    Items.Add(FMenus::Lines(Editor, "entity.create", "Spot Light", Spot));
     Items.Add(FMenus::SubmenuEnd());
     Items.Add(FMenus::SubmenuBegin("Prefab"));
     FMenus::AddPrefabs(Items, Editor, FString::Format("--location={}", At));
@@ -1149,10 +1154,10 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
                 if (Data.bShowIcons)
                 {
                     FOverlayMarker Marker{.Position = Point.Screen, .bSelected = bSelected, .Color = bSelected ? Accent : Faint};
-                    if (Entity.Has<FDirectionalLightComponent>() || Entity.Has<FSkyLightComponent>())
+                    if (const TOptional<EBadgePicture> Light = FViewportScene::GetLightBadge(Entity); Light.IsSet())
                     {
                         Marker.Icon = EMarkerIcon::Badge;
-                        Marker.Picture = Entity.Has<FDirectionalLightComponent>() ? EBadgePicture::Sun : EBadgePicture::Sky;
+                        Marker.Picture = Light.GetValue();
                     }
                     else if (Entity.Has<FCameraComponent>())
                     {

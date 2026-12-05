@@ -82,6 +82,9 @@ struct FRenderFrame final
     /** The visible meshes */
     TArray<FRenderMesh> Meshes;
 
+    /** The point and spot lights of active entities; the lights inside meshes are added as the meshes draw */
+    TArray<FRenderLight> Lights;
+
     /** The visible sprites, lowest draw order first */
     TArray<FRenderSprite> Sprites;
 

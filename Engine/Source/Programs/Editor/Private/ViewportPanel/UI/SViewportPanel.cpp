@@ -613,6 +613,23 @@ void SViewportPanel::DrawBadge(const SUICanvas& Canvas, const FOverlayMarker& Ma
         Canvas.FillRect(Center + FVector2{-SUI::Scaled(3.5f), SUI::Scaled(1.0f)}, Center + FVector2{SUI::Scaled(4.0f), SUI::Scaled(4.0f)}, Picture);
         break;
     }
+    case EBadgePicture::Point:
+    {
+        // A bulb on a small base
+        const FColor Bulb = FColor::FromHex(0xF2CC8F);
+        Canvas.FillCircle(Center + FVector2{0.0f, -SUI::Scaled(1.5f)}, SUI::Scaled(4.5f), Bulb);
+        Canvas.FillRect(Center + FVector2{-SUI::Scaled(2.0f), SUI::Scaled(3.5f)}, Center + FVector2{SUI::Scaled(2.0f), SUI::Scaled(6.0f)}, Picture);
+        break;
+    }
+    case EBadgePicture::Spot:
+    {
+        // A lamp head with its beam widening below
+        const FColor Beam = FColor::FromHex(0xF2CC8F);
+        Canvas.FillRect(Center + FVector2{-SUI::Scaled(2.5f), -SUI::Scaled(6.5f)}, Center + FVector2{SUI::Scaled(2.5f), -SUI::Scaled(3.0f)}, Picture);
+        const FVector2 Cone[] = {Center + FVector2{-SUI::Scaled(2.5f), -SUI::Scaled(3.0f)}, Center + FVector2{SUI::Scaled(2.5f), -SUI::Scaled(3.0f)}, Center + FVector2{SUI::Scaled(6.0f), SUI::Scaled(6.0f)}, Center + FVector2{-SUI::Scaled(6.0f), SUI::Scaled(6.0f)}};
+        Canvas.FillConvex(Cone, Beam);
+        break;
+    }
     case EBadgePicture::Camera:
     {
         // A body with a lens in front
@@ -849,6 +866,7 @@ void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture)
     FRenderFrame Frame;
     Frame.Scene = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, Data.Mode);
     Frame.Meshes = MoveTemp(Meshes);
+    FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights);
     Frame.bScene = true;
     WorldRenderer->DrawMeshes(Frame, Renderer);
 }

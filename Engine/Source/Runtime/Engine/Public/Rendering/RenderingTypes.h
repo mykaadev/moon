@@ -126,3 +126,25 @@ struct FSceneView final
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
 };
+
+// A point or spot light as it is drawn this frame, in the world
+struct FRenderLight final
+{
+    /** Where it is, in centimeters */
+    FVector Position;
+
+    /** The direction it shines along, for a spot light */
+    FVector Direction{1.0f, 0.0f, 0.0f};
+
+    /** Its brightness along its axis in candela, times its color */
+    FLinearColor Intensity;
+
+    /** How far it reaches, in centimeters; 0 to end where it falls to 1 lux */
+    float Range = 0.0f;
+
+    /** The cosine of the angle from its axis inside which it shines fully */
+    float CosInner = -1.0f;
+
+    /** The cosine of the angle from its axis where its light ends; -1 for a point light, which shines all around */
+    float CosOuter = -1.0f;
+};

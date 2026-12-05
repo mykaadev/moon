@@ -2,6 +2,7 @@
 
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Meshes/MeshesTypes.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Rendering/Library/FLightDebug.h"
@@ -20,6 +21,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     (void)AddLights(World, Frame.Scene, SunCount, SkyCount);
     Frame.bSeveralSuns = SunCount > 1;
     Frame.bSeveralSkies = SkyCount > 1;
+    AddLocalLights(World, Alpha, Frame.Lights);
 
     // The false-color view, while its debug category is on
     if (Debug != nullptr && Debug->IsShown(FLightDebug::ExposureCategory))
@@ -195,4 +197,52 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCoun
         }
     });
     return bFound;
+}
+
+void FRenderFrames::AddLocalLights(MWorld& World, float Alpha, TArray<FRenderLight>& OutLights)
+{
+    World.Each<FPointLightComponent, FTransformComponent>([&OutLights, Alpha](MEntity Entity, const FPointLightComponent& Light, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive() && Light.Intensity > 0.0f)
+        {
+            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+            OutLights.Add(MakeLight(Blended.Location, FVector::Forward(), FLinearColor::FromColor(Light.Color), Light.Intensity, Light.Range, 0.0f, 180.0f));
+        }
+    });
+    World.Each<FSpotLightComponent, FTransformComponent>([&OutLights, Alpha](MEntity Entity, const FSpotLightComponent& Light, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive() && Light.Intensity > 0.0f)
+        {
+            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+            const FVector Axis = Blended.Rotation.RotateVector(FVector::Forward());
+            OutLights.Add(MakeLight(Blended.Location, Axis, FLinearColor::FromColor(Light.Color), Light.Intensity, Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
+        }
+    });
+}
+
+void FRenderFrames::AddMeshLights(TArrayView<const FMeshLight> Lights, const FRenderMesh& Mesh, TArray<FRenderLight>& OutLights)
+{
+    if (Mesh.EmissiveScale <= 0.0f)
+    {
+        return;
+    }
+    for (const FMeshLight& Light : Lights)
+    {
+        const FVector Axis = Mesh.Transform.TransformVector(Light.Direction).GetSafeNormal();
+        OutLights.Add(MakeLight(Mesh.Transform.TransformPosition(Light.Position), Axis, Light.Color, Light.Intensity * Mesh.EmissiveScale, Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
+    }
+}
+
+FRenderLight FRenderFrames::MakeLight(const FVector& Position, const FVector& Direction, const FLinearColor& Color, float Candela, float Range, float InnerConeAngle, float OuterConeAngle)
+{
+    // An outer cone of 180 degrees shines all around; the inner cone never reaches past the outer one
+    const bool bPoint = OuterConeAngle >= 180.0f;
+    const float Outer = FMath::Clamp(OuterConeAngle, 0.0f, 180.0f);
+    const float Inner = FMath::Clamp(InnerConeAngle, 0.0f, Outer);
+    return {.Position = Position,
+        .Direction = Direction,
+        .Intensity = {Color.R * Candela, Color.G * Candela, Color.B * Candela, 1.0f},
+        .Range = FMath::Max(Range, 0.0f),
+        .CosInner = bPoint ? -1.0f : FMath::Cos(FMath::DegreesToRadians(Inner)),
+        .CosOuter = bPoint ? -1.0f : FMath::Cos(FMath::DegreesToRadians(Outer))};
 }

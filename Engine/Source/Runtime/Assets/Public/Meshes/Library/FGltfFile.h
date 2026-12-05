@@ -40,6 +40,9 @@ private:
     /** Adds Node, under the node Parent among the mesh's, and its children; ParentLod and ParentCollision are the roles of the node above it */
     static TResult<void> AddNode(struct FGltfImport& Import, const struct cgltf_node& Node, int32 Parent, int32 ParentLod, TOptional<EMeshCollisionShape> ParentCollision);
 
+    /** Adds Light, held by the mesh's node NodeIndex at the file's World matrix, to the mesh's lamps; a directional light is warned about and left out. Name names the node in warnings */
+    static void AddLight(struct FGltfImport& Import, const struct cgltf_light& Light, const float (&World)[16], int32 NodeIndex, FStringView Name);
+
     /** Adds one primitive of a mesh, moved by the node's World matrix, at the level of detail Lod; Name names the node in warnings */
     static TResult<void> AddPrimitive(struct FGltfImport& Import, const struct cgltf_primitive& Primitive, const float (&World)[16], int32 Lod, FStringView Name);
 
