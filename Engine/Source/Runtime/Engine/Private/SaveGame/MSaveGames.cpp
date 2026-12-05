@@ -19,7 +19,7 @@ TResult<void> MSaveGames::SaveStruct(FStringView Slot, const FStructInfo& Struct
     {
         return Checked;
     }
-    const FString Text = FString::Format("[SaveGame]\nType = \"{}\"\nFormat = {}\n\n[Values]\n{}", Struct.Name, FileFormat, FPropertyText::Write(Struct, Object, true));
+    const FString Text = FString::Format("[SaveGame]\nType = \"{}\"\nFormat = {}\n\n[Values]\n{}", Struct.Name, FileFormat, FPropertyText::Write(Struct, Object, true, "Values"));
     if (Directory.IsEmpty())
     {
         MemorySlots.Add(FString(Slot), Text);

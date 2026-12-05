@@ -27,6 +27,7 @@ enum class EPropertyKind : uint8
     Enum,      // an enum: one of its named values
     Curve,     // FCurve, a value that changes over a range
     Struct,    // a type with properties of its own
+    List,      // TArray of one of the kinds above, but List and Bool
 };
 
 // The kind of a value type that a property may hold. The types above have one; a module adds
