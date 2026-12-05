@@ -161,10 +161,10 @@ TEST_CASE("A world transform that the transform pass moves lists its transform")
     (void)World->TakeChanges(List);
 
     Parent.Edit<FTransformComponent>().Local.Location = {0.0f, 5.0f, 0.0f};
-    World->UpdateWorldTransforms();
+    World->RefreshTransforms();
     CHECK(Child.Get<FTransformComponent>().World.Location == FVector{10.0f, 5.0f, 0.0f});
     CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Parent", "Child"});
-    World->UpdateWorldTransforms();
+    World->RefreshTransforms();
     CHECK(World->TakeChanges(List).IsEmpty());
 }
 
@@ -186,10 +186,11 @@ TEST_CASE("Moving one entity in a thousand recomputes and lists only it and what
     (void)World->TakeChanges(List);
 
     Roots[500].Edit<FTransformComponent>().Local.Location.Z = 7.0f;
-    World->UpdateWorldTransforms();
+    World->RefreshTransforms();
     CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Root 500", "Child"});
     CHECK(Child.Get<FTransformComponent>().World.Location == FVector{500.0f, 10.0f, 7.0f});
     CHECK(Roots[499].Get<FTransformComponent>().World.Location == FVector{499.0f, 0.0f, 0.0f});
+    CHECK(!World->FindStaleTransform().IsValid());
 }
 
 TEST_CASE("A child listed before its parent still ends at its parent's new place")
@@ -204,13 +205,14 @@ TEST_CASE("A child listed before its parent still ends at its parent's new place
 
     Child.Edit<FTransformComponent>().Local.Location = {1.0f, 0.0f, 0.0f};
     Parent.Edit<FTransformComponent>().Local.Location = {0.0f, 2.0f, 0.0f};
-    World->UpdateWorldTransforms();
+    World->RefreshTransforms();
     CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 2.0f, 0.0f});
 
     // Detached, it hangs from nothing again
     Child.SetParent(MEntity());
-    World->UpdateWorldTransforms();
+    World->RefreshTransforms();
     CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 0.0f, 0.0f});
+    CHECK(!World->FindStaleTransform().IsValid());
 }
 
 TEST_CASE("Only what moved starts its blending again at the next step, and a still entity keeps blending from where it is")
@@ -253,6 +255,61 @@ TEST_CASE("Moving the origin lists nothing and keeps every world transform equal
     CHECK(Parent.Get<FTransformComponent>().World.Location == FVector{0.0f, 0.0f, 0.0f});
     CHECK(Child.Get<FTransformComponent>().World.Location == FVector{10.0f, 0.0f, 0.0f});
     CHECK(Child.Get<FTransformComponent>().PreviousWorld.Location == FVector{10.0f, 0.0f, 0.0f});
-    World->UpdateWorldTransforms();
+    CHECK(!World->FindStaleTransform().IsValid());
+    World->RefreshTransforms();
     CHECK(World->TakeChanges(List).IsEmpty());
+}
+
+TEST_CASE("A transform written without Edit is found stale, and marking it brings it up to date")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Entity = World->CreateEntity("Entity");
+    Entity.Add<FTransformComponent>();
+    World->RefreshTransforms();
+
+    const_cast<FTransformComponent&>(Entity.Get<FTransformComponent>()).Local.Location = {3.0f, 0.0f, 0.0f};
+    CHECK(World->FindStaleTransform() == Entity);
+    Entity.MarkChanged();
+    World->RefreshTransforms();
+    CHECK(!World->FindStaleTransform().IsValid());
+}
+
+TEST_CASE("Removing a parent's transform, then giving it one again, moves the children each time")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FTransformComponent>().Local.Location = {0.0f, 4.0f, 0.0f};
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>().Local.Location = {1.0f, 0.0f, 0.0f};
+    Child.SetParent(Parent);
+    World->RefreshTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 4.0f, 0.0f});
+
+    Parent.Remove<FTransformComponent>();
+    World->RefreshTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 0.0f, 0.0f});
+
+    Parent.Add<FTransformComponent>().Local.Location = {0.0f, 6.0f, 0.0f};
+    World->RefreshTransforms();
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{1.0f, 6.0f, 0.0f});
+    CHECK(!World->FindStaleTransform().IsValid());
+}
+
+TEST_CASE("An entity that moves over several frames between steps restarts its blending once, at the next step")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Mover = World->CreateEntity("Mover");
+    Mover.Add<FTransformComponent>();
+    World->FixedUpdate(1.0f / 60.0f);
+
+    for (int32 Frame = 1; Frame <= 3; ++Frame)
+    {
+        Mover.Edit<FTransformComponent>().Local.Location = {static_cast<float>(Frame), 0.0f, 0.0f};
+        World->Update(1.0f / 180.0f);
+        CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{0.0f, 0.0f, 0.0f});
+    }
+    CHECK(Mover.Get<FTransformComponent>().bMoved);
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{3.0f, 0.0f, 0.0f});
+    CHECK(!Mover.Get<FTransformComponent>().bMoved);
 }

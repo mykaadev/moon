@@ -104,6 +104,7 @@ public: // Functions
             }
             (void)FPropertyText::Read(*Type.Struct, Own->Object, Text);
         }
+        To.MarkChanged();
         MComponentRegistry::Validate(To);
     }
 
@@ -244,6 +245,7 @@ public: // Functions
                     (void)FPropertyText::Read(*Own->Type->Struct, Own->Object, Follower.Differences[Index]);
                 }
             }
+            Follower.Entity.MarkChanged();
             MComponentRegistry::Validate(Follower.Entity);
         }
         World.RefreshTransforms();
@@ -520,6 +522,7 @@ public: // Functions
                     return MakeError("The prefab has no {}.", *Path);
                 }
                 FReflection::Copy(*Own->Property, Into->Object, Own->Object);
+                Target.MarkChanged();
             }
             for (const MEntity Object : FScene::GetObjectEntities(*PrefabWorld))
             {
@@ -614,6 +617,7 @@ public: // Functions
                 return MakeError("The prefab has no {}.", *Path);
             }
             FReflection::Copy(*Own->Property, Own->Object, Prefab->Object);
+            Entity->MarkChanged();
             GetWorld().RefreshTransforms();
             return FCommandResult{.Message = FString::Format("Reverted {} of '{}' to the prefab's value.", *Path, Entity->GetName()), .Entity = *Entity};
         }

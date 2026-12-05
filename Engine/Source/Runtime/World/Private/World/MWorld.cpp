@@ -2,6 +2,8 @@
 
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Profiling/Library/FTrace.h"
+#include "Profiling/MTraceScope.h"
 #include "Scenes/Library/FScene.h"
 
 #include <functional>
@@ -84,17 +86,10 @@ FTransform MEntity::ComputeWorldTransform() const
     {
         return FTransform::Identity();
     }
-    FTransform Result = Own->Local;
-    for (MEntity Parent = GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
-    {
-        const FTransformComponent* const Above = Parent.Find<FTransformComponent>();
-        if (Above == nullptr)
-        {
-            break;
-        }
-        Result = Result * Above->Local;
-    }
-    return Result;
+
+    // Local times the parent's world transform, multiplied in the same order as the transform update, so both give the same bits
+    const MEntity Parent = GetParent();
+    return Parent.IsValid() && Parent.Has<FTransformComponent>() ? Own->Local * Parent.ComputeWorldTransform() : Own->Local;
 }
 
 TArray<MEntity> MEntity::GetChildren() const
@@ -184,7 +179,7 @@ void MEntity::SetId(FEntityId Id) const
     {
         Remove<FEntityIdComponent>();
     }
-    else if (FEntityIdComponent* const Existing = Has<FEntityIdComponent>() ? &Edit<FEntityIdComponent>() : nullptr)
+    else if (FEntityIdComponent* const Existing = FindToEdit<FEntityIdComponent>())
     {
         World->EntitiesById.Remove(Existing->Id);
         Existing->Id = Id;
@@ -237,8 +232,6 @@ MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
 
     // The transform update computes only what changed, and the next step settles only what moved
     TransformChanges = WatchChanges<FTransformComponent, FParentComponent>();
-    MovedTransforms = ChangeLists.Num();
-    ChangeLists.Emplace();
     if (Types == nullptr)
     {
         return;
@@ -345,7 +338,12 @@ MWorld::~MWorld()
 
 TArray<MEntity> MWorld::TakeChanges(int32 List)
 {
-    ENGINE_CHECKF(ChangeLists.IsValidIndex(List), "There is no change list {}. WatchChanges gives the numbers.", List);
+    ENGINE_CHECKF(ChangeLists.IsValidIndex(List) && List != TransformChanges, "There is no change list {}. WatchChanges gives the numbers.", List);
+    return TakeList(List);
+}
+
+TArray<MEntity> MWorld::TakeList(int32 List)
+{
     FChangeList& Changes = ChangeLists[List];
     for (const MEntity Entity : Changes.Entities)
     {
@@ -596,7 +594,12 @@ void MWorld::ShiftOrigin(const FVector& Offset)
         }
         Transform.PreviousWorld.Location -= Offset;
     }
-    ComputeAllTransforms();
+
+    // Computed in full rather than shifted, so each world transform keeps the exact bits the transform update would give
+    for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
+    {
+        Transform.World = MEntity(this, static_cast<uint32>(Handle)).ComputeWorldTransform();
+    }
     TArray<FSubsystemEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Subsystems};
     for (TArray<FSubsystemEntry>* const List : Lists)
     {
@@ -860,16 +863,21 @@ void MWorld::ReleaseRemovedBehaviors()
 
 void MWorld::UpdateWorldTransforms()
 {
+    ENGINE_TRACE_SCOPE("World.Transforms");
     ++TransformPass;
 
     // Nothing in the pass adds to the list, so it can be walked in place, then emptied
     const FChangeList& Changes = ChangeLists[TransformChanges];
+    ENGINE_TRACE_COUNTER("World.TransformsChanged", Changes.Entities.Num());
     for (int32 Index = 0; Index < Changes.Entities.Num(); ++Index)
     {
         UpdateListedTransform(Changes.Entities[Index].Handle);
     }
-    (void)TakeChanges(TransformChanges);
-    CheckWorldTransforms();
+    (void)TakeList(TransformChanges);
+#if ENGINE_BUILD_DEBUG
+    const MEntity Stale = FindStaleTransform();
+    ENGINE_CHECKF(!Stale.IsValid(), "'{}' moved without being marked as changed. Change components with Edit, or call MarkChanged after writing them another way.", Stale.GetName());
+#endif
 }
 
 void MWorld::UpdateListedTransform(uint32 Handle)
@@ -925,7 +933,11 @@ void MWorld::ComputeSubtree(uint32 Handle)
     if (!(Transform.World == Old) || !Transform.bHasWorld)
     {
         RecordChange(entt::type_hash<FTransformComponent>::value(), Handle, TransformChanges);
-        AddToList(MovedTransforms, Handle);
+        if (!Transform.bMoved)
+        {
+            Transform.bMoved = true;
+            MovedHandles.Add(Handle);
+        }
     }
 
     // A new entity does not blend in from the origin, nor a teleported one from its old place
@@ -952,56 +964,31 @@ void MWorld::ComputeChildren(uint32 Handle)
     }
 }
 
-void MWorld::ComputeAllTransforms()
-{
-    ++TransformPass;
-
-    // A parent is computed before its children, so a chain of parents is walked once
-    const auto Compute = [this](entt::entity Handle, auto& Self) -> const FTransform&
-    {
-        FTransformComponent& Transform = Registry.get<FTransformComponent>(Handle);
-        if (Transform.Pass != TransformPass)
-        {
-            Transform.Pass = TransformPass;
-            const FParentComponent* const Parent = Registry.try_get<FParentComponent>(Handle);
-            const bool bHasParent = Parent != nullptr && Parent->Parent.IsValid() && Parent->Parent.Has<FTransformComponent>();
-            Transform.World = bHasParent ? Transform.Local * Self(static_cast<entt::entity>(Parent->Parent.Handle), Self) : Transform.Local;
-        }
-        return Transform.World;
-    };
-    for (const entt::entity Handle : Registry.view<FTransformComponent>())
-    {
-        (void)Compute(Handle, Compute);
-    }
-}
-
 void MWorld::SettleMovedTransforms()
 {
-    for (const MEntity Entity : TakeChanges(MovedTransforms))
+    for (const uint32 Handle : MovedHandles)
     {
-        if (FTransformComponent* const Transform = Entity.FindUnmarked<FTransformComponent>())
+        const entt::entity Entity = static_cast<entt::entity>(Handle);
+        if (FTransformComponent* const Transform = Registry.valid(Entity) ? Registry.try_get<FTransformComponent>(Entity) : nullptr)
         {
             Transform->PreviousWorld = Transform->World;
+            Transform->bMoved = false;
         }
     }
+    MovedHandles.Clear();
 }
 
-void MWorld::CheckWorldTransforms()
+MEntity MWorld::FindStaleTransform()
 {
-#if ENGINE_BUILD_DEBUG
-    // What a full computation gives, without writing anything
-    const auto Expected = [this](entt::entity Handle, auto& Self) -> FTransform
-    {
-        const FTransformComponent& Transform = Registry.get<FTransformComponent>(Handle);
-        const FParentComponent* const Parent = Registry.try_get<FParentComponent>(Handle);
-        const bool bHasParent = Parent != nullptr && Parent->Parent.IsValid() && Parent->Parent.Has<FTransformComponent>();
-        return bHasParent ? Transform.Local * Self(static_cast<entt::entity>(Parent->Parent.Handle), Self) : Transform.Local;
-    };
     for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
     {
-        ENGINE_CHECKF(Transform.World == Expected(Handle, Expected), "'{}' moved without being marked as changed. Change components with Edit, or call MarkChanged after writing them another way.", MEntity(this, static_cast<uint32>(Handle)).GetName());
+        const MEntity Entity(this, static_cast<uint32>(Handle));
+        if (!(Transform.World == Entity.ComputeWorldTransform()))
+        {
+            return Entity;
+        }
     }
-#endif
+    return {};
 }
 
 void MWorld::ApplyPendingDestroys()

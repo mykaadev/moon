@@ -3,7 +3,7 @@
 | Date | Decision | Why |
 | --- | --- | --- |
 | 2026-12-05 | Components are read with `Get`, `Find` and `Each`, which give them `const`, and changed with `Edit` or `FindToEdit`; the world keeps change lists that each system asks for, and recomputes only the world transforms that changed, checked against a full pass in Debug. Moving the origin marks nothing | physics and rendering stop comparing copies of every entity each step |
-| 2026-12-05 | Component changes and change lists are main-thread only | gameplay is single-threaded; workers get snapshots |
+| 2026-12-05 | Component changes and change lists are main-thread only, checked in Debug builds | gameplay is single-threaded; workers get snapshots |
 | 2026-12-05 | Lists are saved whole: a list of structs as an array of tables, each element with only what differs from its defaults | the files stay readable and diff well, with no per-element ids |
 | 2026-12-05 | Each module registers its components, debug categories and subsystems in one `RegisterModule` call; a world makes the registered subsystems its entities use, in registration order | a 2D scene pays nothing for 3D physics, and the run order does not depend on load order |
 | 2026-12-05 | Entities that a subsystem or tool generates carry `FGeneratedComponent`: tools never save, select, undo or copy them, and the editor's physics ignores them | procedural content shows in the editor without leaking into scene files |

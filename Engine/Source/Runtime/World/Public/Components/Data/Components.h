@@ -35,6 +35,9 @@ struct FTransformComponent final
 
     /** Set after moving the entity a long way at once, such as through a portal: the next update does not blend from the old place */
     bool bTeleport = false;
+
+    /** True while World moved and its blending has not restarted yet */
+    bool bMoved = false;
 };
 
 // The lasting id of an authored entity. Set it through MEntity::SetId

@@ -85,11 +85,11 @@ public: // Functions
     /** The number of living entities */
     [[nodiscard]] int32 GetEntityCount() const;
 
-    /** Computes every world transform now, without blending from the last step: for tools that change a world they do not step, such as an editor */
+    /** Brings the world transforms of what changed up to date now, and restarts the blending of what moved: for tools that change a world outside its step, such as an editor */
     void RefreshTransforms();
 
-    /** Computes the world transform of each entity whose transform or parent changed, and of the entities under it. The step does this before the Late group; a system that needs them earlier calls it */
-    void UpdateWorldTransforms();
+    /** The first entity whose world transform differs from what its local transforms give, or an invalid entity when every one is current. Right after a transform update, a stale one was written without Edit or MarkChanged; tests check this, and so do Debug builds after each update */
+    [[nodiscard]] MEntity FindStaleTransform();
 
     /**
      * Starts a change list: the entities whose components of ComponentTypes are added, edited
@@ -102,7 +102,7 @@ public: // Functions
     template <typename... ComponentTypes>
     [[nodiscard]] int32 WatchChanges();
 
-    /** The entities of the change list List that changed since the last call, each once, in the order they first changed; empties the list. A handle may be invalid by now, or lack the component */
+    /** The entities of the change list List, a number WatchChanges gave, that changed since the last call, each once, in the order they first changed; empties the list. A handle may be invalid by now, or lack the component */
     [[nodiscard]] TArray<MEntity> TakeChanges(int32 List);
 
     /** The type names of Entity's components, such as "FSpriteComponent", sorted, for tools that list them */
@@ -265,14 +265,14 @@ private:
     /** Computes the world transforms of the entities directly under Handle that have one, and of everything under them */
     void ComputeChildren(uint32 Handle);
 
-    /** Computes every world transform from the local ones, telling no change list, as after the origin moved */
-    void ComputeAllTransforms();
-
     /** Sets the blending start of each transform that moved since the last call to where it is now */
     void SettleMovedTransforms();
 
-    /** In Debug builds, checks that every world transform matches a full computation, which fails when a local transform changed without telling the change lists */
-    void CheckWorldTransforms();
+    /** Computes the world transform of each entity whose transform or parent changed, and of the entities under it. The step does this before the Late group */
+    void UpdateWorldTransforms();
+
+    /** Empties the change list List, including the world's own, and returns what it held */
+    [[nodiscard]] TArray<MEntity> TakeList(int32 List);
 
     /** Adds Handle to each change list that watches a component it has */
     void MarkComponents(uint32 Handle);
@@ -367,8 +367,8 @@ private: // Variables
     /** The change list of the transforms and parents that changed since the last transform update */
     int32 TransformChanges = IndexNone;
 
-    /** A list of the transforms whose world transform moved since the step began, for their blending start; it watches no type */
-    int32 MovedTransforms = IndexNone;
+    /** The entities whose world transform moved since the blending last restarted, each once */
+    TArray<uint32> MovedHandles;
 };
 
 template <typename ComponentType, typename... ArgumentTypes>

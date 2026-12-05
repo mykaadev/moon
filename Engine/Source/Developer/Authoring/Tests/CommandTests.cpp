@@ -206,6 +206,7 @@ TEST_CASE("Property commands check the value and its limits, and leave it alone 
 
     Test.Run("property.set --path=Transform.Local.Location --value=[5, 6, 7]");
     CHECK(Ship.Get<FTransformComponent>().Local.Location == FVector{5.0f, 6.0f, 7.0f});
+    CHECK(Ship.Get<FTransformComponent>().World.Location == FVector{5.0f, 6.0f, 7.0f});
     Test.Run("property.reset --path=Sprite.Size");
     CHECK(Sprite.Size == FVector2{100.0f, 100.0f});
 
@@ -535,6 +536,7 @@ TEST_CASE("A generated child stays out of undo, duplication and the saved object
     REQUIRE(Test.Transactions.Undo());
     CHECK(Source.Get<FTransformComponent>().Local.Location == FVector{});
     CHECK(Generated.IsValid());
+    CHECK(!Test.World->FindStaleTransform().IsValid());
 
     CHECK(Test.Fail(FString::Format("entity.duplicate --entity={}", FWorldCommands::GetReference(Generated))).Contains("made by a subsystem"));
     Test.Run("edit.copy --entities=Source");

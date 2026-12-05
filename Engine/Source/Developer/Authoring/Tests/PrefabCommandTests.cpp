@@ -181,6 +181,31 @@ TEST_CASE("Applying an instance reaches every other instance where it did not ch
     CHECK(Test.Fail(FString::Format("prefab.apply --entity=#{}", Own.GetNumber())).Contains("not part of a prefab"));
 }
 
+TEST_CASE("Reverting and applying a child's place moves its world transform with it")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    const MEntity Placed = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
+    const MEntity Child = Placed.FindChild("Crystal");
+    REQUIRE(Child.IsValid());
+    const FString Reference = FString::Format("#{}", Child.GetNumber());
+
+    Test.Run(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[0, 50, 0]", Reference));
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{300.0f, 50.0f, 0.0f});
+    Test.Run(FString::Format("prefab.revert --entity={} --path=Transform.Local.Location", Reference));
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{300.0f, 0.0f, 0.0f});
+
+    Test.Run(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[0, 70, 0]", Reference));
+    Test.Run(FString::Format("prefab.revert --entity={}", Reference));
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{300.0f, 0.0f, 0.0f});
+
+    // Applied, the other instance's child follows it
+    Test.Run(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[0, 20, 0]", Reference));
+    Test.Run(FString::Format("prefab.apply --entity={}", Reference));
+    CHECK(Test.Find("Rock").FindChild("Crystal").Get<FTransformComponent>().World.Location == FVector{40.0f, 20.0f, 0.0f});
+    CHECK(!Test.World->FindStaleTransform().IsValid());
+}
+
 TEST_CASE("A scene saves an instance as differences from its prefab, and opens it again")
 {
     FPrefabCommandTest Test;
