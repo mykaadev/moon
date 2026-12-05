@@ -23,6 +23,10 @@
 #include "World/Library/FRenderFrames.h"
 #include "World/MWorldRenderer.h"
 
+// The navigation disc in the bottom-left corner: its radius, and its distance from the edges, in unscaled pixels
+static constexpr float NavigationRadius = 45.0f;
+static constexpr float NavigationMargin = 6.0f;
+
 SViewportPanel::SViewportPanel(MEditor& InEditor)
     : Editor(InEditor)
 {
@@ -152,7 +156,9 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
         if (const FDebugCategory* const Mode = Debug != nullptr ? Debug->FindCategory(Debug->GetMode()) : nullptr)
         {
-            SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+            // Above the navigation disc and the line of hints beside it
+            const float Footer = SUI::Scaled(NavigationMargin * 2.0f + NavigationRadius * 2.0f);
+            SUIPainter Painter(Canvas.GetOrigin(), {Size.X, FMath::Max(Size.Y - Footer, 0.0f)}, EUIPainterLayer::CurrentPanel);
             SViewOverlay::DrawLegend(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Mode);
         }
     }
@@ -651,8 +657,8 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
 {
     // A disc with the three axes as the view sees them; a click on a ball looks along that axis
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const float Radius = SUI::Scaled(45.0f);
-    const FVector2 Center{SUI::Scaled(6.0f) + Radius, Size.Y - SUI::Scaled(6.0f) - Radius};
+    const float Radius = SUI::Scaled(NavigationRadius);
+    const FVector2 Center{SUI::Scaled(NavigationMargin) + Radius, Size.Y - SUI::Scaled(NavigationMargin) - Radius};
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float Reach = SUI::Scaled(32.0f);
     Canvas.FillCircle(Center, Radius, Colors.Chrome.WithAlpha(140));
@@ -764,11 +770,11 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
             World.RefreshTransforms();
         }
         const float Alpha = Editor.IsPaused() ? 1.0f : Application.GetFixedStepAlpha();
-        Renderer.Clear(Renderer.GetClearColor());
-        Renderer.SetCamera(FCameraView());
         const MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>();
         FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Debug);
         FRenderViews::ApplyViews(Debug != nullptr ? Debug->GetMode() : FString(MDebugDraw::DefaultMode), Frame.Scene);
+        Renderer.Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
+        Renderer.SetCamera(FCameraView());
         Data.DrawnSprites = Frame.Sprites.Num();
         WorldRenderer->ApplyCamera(Frame, Renderer);
         WorldRenderer->DrawMeshes(Frame, Renderer);
@@ -776,10 +782,12 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         {
             Renderer.RequestLightProbe(Data.ProbePixel.GetValue());
         }
+        Renderer.SetViewMode(Frame.Scene.ViewMode);
         Game->OnRenderBackground(Renderer);
         WorldRenderer->DrawSprites(Frame, Renderer);
-        WorldRenderer->DrawDebug(Frame, Renderer);
         Game->OnRender(Renderer);
+        Renderer.SetViewMode(ESceneViewMode::Lit);
+        WorldRenderer->DrawDebug(Frame, Renderer);
         Data.PlayView = FRenderFrames::GetCameraView(Frame, PictureSize / Data.Density);
         Data.bPlayCameraShown = true;
         FVector2 Place;
@@ -794,7 +802,8 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
 
     // The edit world as the view sees it: the grid, then the sprites in the view mode
     World.RefreshTransforms();
-    Renderer.Clear(FViewport::GetBackground(Editor, SUI::GetStyle().Colors.Base));
+    const ESceneViewMode Mode = FRenderViews::FindMode(FViewport::GetMode(Editor));
+    Renderer.Clear(FRenderViews::GetBackground(Mode, FViewport::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
     if (Data.bShowGrid)
     {
@@ -816,7 +825,8 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
     // What a dragged asset would place, faded, over the world
     Quads.Append(FViewport::GatherDropPreview(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }));
     static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
-    const bool bWireframe = FViewport::GetMode(Editor).Equals(FRenderViews::WireframeMode, ECaseSensitivity::Insensitive);
+    const bool bWireframe = Mode == ESceneViewMode::Wireframe;
+    Renderer.SetViewMode(Mode);
     for (int32 Index = 0; Index < Quads.Num(); ++Index)
     {
         const FSpriteQuad& Quad = Quads[Index];
@@ -840,6 +850,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         }
         Renderer.DrawTriangles(Quad.Texture, Vertices, Indices);
     }
+    Renderer.SetViewMode(ESceneViewMode::Lit);
     Renderer.SetRenderTarget(nullptr);
 }
 

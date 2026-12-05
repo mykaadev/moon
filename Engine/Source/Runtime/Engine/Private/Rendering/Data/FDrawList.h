@@ -33,6 +33,9 @@ struct FDrawBatch final
 
     /** How many indices it has: three per triangle */
     uint32 IndexCount = 0;
+
+    /** True to add each triangle's color, by its alpha, instead of drawing over, so overlapping layers add up */
+    bool bLayers = false;
 };
 
 // One run of a mesh's triangles, placed in the world

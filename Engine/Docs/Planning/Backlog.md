@@ -134,7 +134,6 @@
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | Picking tests every mesh's box, one by one | `FViewportScene::TraceMeshes` | a bounding volume tree, shared with the GPU culling of 5.5 |
-| The Complexity view mode of the board is not built | `SViewportPanel::DrawToolBar` | an additive debug pipeline counting layers |
 | Sprites always draw over meshes in the editor's view | `SViewportPanel::RenderPane` | sprites drawn in the 3D scene with depth |
 | The viewport's world writers (Snap to Floor, the piloted camera, Camera from View, the shortcut hold lapsing) have no tests: the editor's tests are pure math and cannot make an editor or step its frames | `FViewportEdits`, `MEditor::HoldShortcuts` | an editor test harness that opens a world and steps frames headless |
 | A selected camera's frustum assumes a 16:9 picture | `FViewportScene::AddSelectionLines` | the game's aspect ratio in the project settings |

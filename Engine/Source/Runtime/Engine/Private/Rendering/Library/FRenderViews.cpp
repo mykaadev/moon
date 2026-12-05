@@ -20,6 +20,13 @@ static constexpr uint32 FalseColors[] = {
     0xFFFFFF, // clipped to white
 };
 
+// What each layer of surface adds to a pixel in Complexity, in display space: one layer is dark
+// red, four are red, eight orange, sixteen yellow, and past sixty-four every channel is full
+static constexpr FColor ComplexityRamp[] = {{64, 20, 5, 255}};
+
+// The layer counts the Complexity legend shows; the last stands for it and everything past it
+static constexpr int32 ComplexityLegendLayers[] = {1, 2, 4, 8, 16, 32, 64};
+
 // The menu group of the modes
 static constexpr FStringView ModeGroup = "View Mode";
 
@@ -28,6 +35,7 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = "unlit", .Label = "Unlit", .ViewMode = ESceneViewMode::Unlit},
     {.Name = WireframeMode, .Label = "Wireframe", .ViewMode = ESceneViewMode::Wireframe},
     {.Name = "lighting", .Label = "Lighting", .ViewMode = ESceneViewMode::Lighting},
+    {.Name = "complexity", .Label = "Complexity", .ViewMode = ESceneViewMode::Complexity},
     {.Name = "exposure", .Label = "Exposure False Color", .ViewMode = ESceneViewMode::ExposureFalseColor},
 };
 
@@ -47,6 +55,14 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
                 Category.Legend.Add({.Color = GetFalseColor(Stop), .Label = Label});
             }
         }
+        if (Mode.ViewMode == ESceneViewMode::Complexity)
+        {
+            for (const int32 Layers : ComplexityLegendLayers)
+            {
+                const bool bLast = Layers == ComplexityLegendLayers[std::size(ComplexityLegendLayers) - 1];
+                Category.Legend.Add({.Color = GetComplexityColor(Layers), .Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers)});
+            }
+        }
         Debug.AddCategory(Category);
     }
     Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
@@ -54,14 +70,43 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
 
 void FRenderViews::ApplyViews(FStringView Mode, FSceneView& View)
 {
-    View.ViewMode = ESceneViewMode::Lit;
+    View.ViewMode = FindMode(Mode);
+}
+
+ESceneViewMode FRenderViews::FindMode(FStringView Mode)
+{
     for (const FModeView& Known : Modes)
     {
         if (Known.Name.Equals(Mode, ECaseSensitivity::Insensitive))
         {
-            View.ViewMode = Known.ViewMode;
+            return Known.ViewMode;
         }
     }
+    return ESceneViewMode::Lit;
+}
+
+TArrayView<const FColor> FRenderViews::GetRamp(ESceneViewMode Mode)
+{
+    if (Mode == ESceneViewMode::Complexity)
+    {
+        return ComplexityRamp;
+    }
+    return {};
+}
+
+FColor FRenderViews::GetBackground(ESceneViewMode Mode, FColor Usual)
+{
+    return Mode == ESceneViewMode::Complexity ? FColor::Black() : Usual;
+}
+
+FColor FRenderViews::GetComplexityColor(int32 Layers)
+{
+    const FColor Step = ComplexityRamp[0];
+    const auto Add = [Layers](uint8 Channel)
+    {
+        return static_cast<uint8>(FMath::Min(static_cast<int32>(Channel) * FMath::Max(Layers, 0), 255));
+    };
+    return {Add(Step.R), Add(Step.G), Add(Step.B), 255};
 }
 
 FColor FRenderViews::GetFalseColor(int32 Stop)

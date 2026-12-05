@@ -2,6 +2,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/MWorld.h"
 
@@ -114,4 +115,32 @@ TEST_CASE("A frame takes the camera's exposure and the sun's shadow settings who
     CHECK(Frame.Scene.Shadows.Distance == doctest::Approx(150000.0f));
     CHECK(Frame.Scene.Shadows.CascadeCount == 2);
     CHECK(Frame.Scene.Shadows.DepthBias == doctest::Approx(FShadowSettings{}.DepthBias));
+}
+
+TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping at full, on black, with a legend of layer counts")
+{
+    REQUIRE(FRenderViews::FindMode("Complexity") == ESceneViewMode::Complexity);
+    CHECK(FRenderViews::FindMode("no such view") == ESceneViewMode::Lit);
+    const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(ESceneViewMode::Complexity);
+    REQUIRE(Ramp.Num() == 1);
+    CHECK(FRenderViews::GetRamp(ESceneViewMode::Lit).Num() == 0);
+
+    // One layer is the step itself, two are twice it, and enough layers are white
+    const FColor Step = Ramp[0];
+    CHECK(FRenderViews::GetComplexityColor(0) == FColor::Black());
+    CHECK(FRenderViews::GetComplexityColor(1) == Step);
+    CHECK(FRenderViews::GetComplexityColor(2) == FColor{static_cast<uint8>(Step.R * 2), static_cast<uint8>(Step.G * 2), static_cast<uint8>(Step.B * 2), 255});
+    CHECK(FRenderViews::GetComplexityColor(64) == FColor::White());
+    CHECK(FRenderViews::GetBackground(ESceneViewMode::Complexity, FColor::Red()) == FColor::Black());
+    CHECK(FRenderViews::GetBackground(ESceneViewMode::Lit, FColor::Red()) == FColor::Red());
+
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    FRenderViews::AddViews(Debug);
+    const FDebugCategory* const Category = Debug.FindCategory("complexity");
+    REQUIRE(Category != nullptr);
+    CHECK(Category->bMode);
+    REQUIRE(Category->Legend.Num() == 7);
+    CHECK(Category->Legend[0].Color == Step);
+    CHECK(Category->Legend[6].Label == "64+");
 }

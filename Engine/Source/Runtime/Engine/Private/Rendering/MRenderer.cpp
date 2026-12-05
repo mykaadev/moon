@@ -1,6 +1,7 @@
 #include "Rendering/MRenderer.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Images/Data/FImage.h"
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
@@ -460,7 +461,7 @@ void MRenderer::DrawTriangles(const MTexture* Texture, TArrayView<const FRenderV
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     for (const FRenderVertex& Vertex : Vertices)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position, .TextureCoordinate = Vertex.TextureCoordinate, .Color = Vertex.Color, .Texture = TextureIndex});
+        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position, .TextureCoordinate = Vertex.TextureCoordinate, .Color = GetViewColor(Vertex.Color), .Texture = TextureIndex});
     }
     for (const int32 Index : Indices)
     {
@@ -490,6 +491,7 @@ void MRenderer::BeginFrame()
     int Height = 0;
     SDL_GetWindowSizeInPixels(Window, &Width, &Height);
     Frames->BeginFrame({static_cast<uint32>(FMath::Max(Width, 1)), static_cast<uint32>(FMath::Max(Height, 1))});
+    ViewMode = ESceneViewMode::Lit;
     const uint64 Now = FTrace::Now();
     FrameSeconds = FrameStart != 0 ? FMath::Min(static_cast<float>(static_cast<double>(Now - FrameStart) * 1.0e-9), 0.25f) : 0.0f;
     FrameStart = Now;
@@ -595,13 +597,28 @@ void MRenderer::AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinat
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner], .TextureCoordinate = Coordinates[Corner], .Color = Color, .Texture = Texture});
+        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner], .TextureCoordinate = Coordinates[Corner], .Color = GetViewColor(Color), .Texture = Texture});
     }
     for (const uint32 Index : {0u, 1u, 2u, 0u, 2u, 3u})
     {
         DrawList->Indices.Add(First + Index);
     }
     Batch.IndexCount += 6;
+}
+
+void MRenderer::SetViewMode(ESceneViewMode Mode)
+{
+    ViewMode = Mode;
+}
+
+FColor MRenderer::GetViewColor(FColor Color) const
+{
+    if (ViewMode != ESceneViewMode::Complexity)
+    {
+        return Color;
+    }
+    // Only the step's color, kept as faint as the tint, so see-through sprites add less
+    return FRenderViews::GetRamp(ESceneViewMode::Complexity)[0].WithAlpha(Color.A);
 }
 
 FDrawBatch& MRenderer::GetBatch()
@@ -611,15 +628,16 @@ FDrawBatch& MRenderer::GetBatch()
     GetViewport(Position, Size);
     TArray<FDrawBatch>& Batches = DrawList->Passes.Last().Batches;
     const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
+    const bool bLayers = ViewMode == ESceneViewMode::Complexity;
     if (!Batches.IsEmpty())
     {
         FDrawBatch& Last = Batches.Last();
-        if (Last.ViewportPosition == Position && Last.ViewportSize == Size && Last.FirstIndex + Last.IndexCount == NextIndex)
+        if (Last.ViewportPosition == Position && Last.ViewportSize == Size && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers)
         {
             return Last;
         }
     }
-    Batches.Add(FDrawBatch{.ViewportPosition = Position, .ViewportSize = Size, .FirstIndex = NextIndex, .IndexCount = 0});
+    Batches.Add(FDrawBatch{.ViewportPosition = Position, .ViewportSize = Size, .FirstIndex = NextIndex, .IndexCount = 0, .bLayers = bLayers});
     return Batches.Last();
 }
 

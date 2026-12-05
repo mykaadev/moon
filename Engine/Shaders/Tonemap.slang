@@ -26,7 +26,8 @@ struct FTonemapConstants
     uint BloomLevels;
     float BloomIntensity;
 
-    // 0 for the lit scene, 1 for false color, 2 for the colors as they are
+    // 0 for the lit scene, 1 for false color, 2 for the colors as they are, 3 for colors already in
+    // display space, such as the layers of Complexity added up
     uint ViewMode;
 };
 
@@ -152,6 +153,10 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
     if (Constants.ViewMode == 2)
     {
         return Scene.a < 0.5 ? float4(0.0) : float4(ToDisplay(Scene.rgb), 1.0);
+    }
+    if (Constants.ViewMode == 3)
+    {
+        return Scene.a < 0.5 ? float4(0.0) : float4(saturate(Scene.rgb), 1.0);
     }
     float3 Light = Scene.rgb;
     if (Constants.Bloom != 0)

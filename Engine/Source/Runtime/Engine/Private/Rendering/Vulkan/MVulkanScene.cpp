@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -89,8 +90,11 @@ struct FSceneConstants final
     /** What the debug entry point shows */
     uint32 ViewMode;
     uint32 Unused[3];
+
+    /** The colors the debug entry point draws with, in display space */
+    float Ramp[8][4];
 };
-static_assert(sizeof(FSceneConstants) == 560, "The mesh shader reads 560 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 688, "The mesh shader reads 688 bytes of scene constants");
 
 // One placed mesh run as the shaders read it
 struct FInstanceData final
@@ -180,7 +184,7 @@ struct FTonemapConstants final
     uint32 BloomLevels;
     float BloomIntensity;
 
-    /** 0 for the lit scene, 1 for false color, 2 for the colors as they are */
+    /** 0 for the lit scene, 1 for false color, 2 for the colors as they are, 3 for colors already in display space */
     uint32 ViewMode;
 };
 
@@ -284,17 +288,20 @@ struct FExposureState final
 static constexpr uint32 DebugUnlit = 1;
 static constexpr uint32 DebugLighting = 2;
 static constexpr uint32 DebugWireframe = 3;
+static constexpr uint32 DebugComplexity = 4;
 
 // The tonemap's ways of showing the image
 static constexpr uint32 TonemapLit = 0;
 static constexpr uint32 TonemapFalseColor = 1;
 static constexpr uint32 TonemapRaw = 2;
+static constexpr uint32 TonemapDisplay = 3;
 
 const MVulkanScene::FModePass MVulkanScene::ModePasses[] = {
     {.Pipeline = MeshPipeline},
     {.ShaderMode = DebugUnlit, .TonemapMode = TonemapRaw, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
     {.ShaderMode = DebugLighting, .Pipeline = MeshDebugPipeline, .bBloom = false},
     {.ShaderMode = DebugWireframe, .TonemapMode = TonemapRaw, .Pipeline = MeshWirePipeline, .bExposure = false, .bBloom = false},
+    {.ShaderMode = DebugComplexity, .TonemapMode = TonemapDisplay, .Pipeline = MeshComplexityPipeline, .bExposure = false, .bBloom = false},
     {.TonemapMode = TonemapFalseColor, .Pipeline = MeshPipeline, .bBloom = false},
 };
 
@@ -422,6 +429,12 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Constants.Orthographic = View.Projection == ECameraProjection::Perspective ? 0u : 1u;
     const FModePass& Pass = GetModePass(Scene);
     Constants.ViewMode = Pass.ShaderMode;
+    const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(View.ViewMode);
+    for (int32 Index = 0; Index < FMath::Min(Ramp.Num(), 8); ++Index)
+    {
+        const float Color[4] = {Ramp[Index].R / 255.0f, Ramp[Index].G / 255.0f, Ramp[Index].B / 255.0f, Ramp[Index].A / 255.0f};
+        std::memcpy(Constants.Ramp[Index], Color, sizeof(Color));
+    }
     for (int32 Index = 0; Index < CascadeCount; ++Index)
     {
         // The shared map's tiles may be larger than this view's cascades, which then use the top-left part of each; the cached map is one tile
@@ -1123,6 +1136,7 @@ TResult<void> MVulkanScene::CreatePipelines()
     Pipelines[ProbePipeline] = {.Shader = "Probe", .Compute = "ProbeMain", .Label = "Probe"};
     Pipelines[MeshDebugPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Meshes in a view mode"};
     Pipelines[MeshWirePipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .bWire = true, .Label = "Meshes' edges"};
+    Pipelines[MeshComplexityPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Blend = EBlend::Add, .Label = "Meshes' layers"};
     Pipelines[ShapesPipeline] = {.Shader = "Shapes", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Color = MVulkanFrames::ColorFormat, .Blend = EBlend::Over, .Label = "Shapes"};
 
     // Each shader file built into the program makes its pipelines as a reload would

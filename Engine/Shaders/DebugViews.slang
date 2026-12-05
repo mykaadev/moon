@@ -14,6 +14,9 @@ public static const uint DebugLighting = 2;
 // The edges of the triangles, in one gray
 public static const uint DebugWireframe = 3;
 
+// Each layer of surface adds the ramp's first color, so a pixel shows how many layers it drew
+public static const uint DebugComplexity = 4;
+
 // What the debug entry points know of one pixel
 public struct FDebugPixel
 {
@@ -21,8 +24,8 @@ public struct FDebugPixel
     public float3 BaseColor;
 };
 
-// The linear color of Pixel in the view Mode
-public float3 DebugColor(uint Mode, FDebugPixel Pixel)
+// The color of Pixel in the view Mode, which may draw with the colors of Ramp
+public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
 {
     switch (Mode)
     {
@@ -30,6 +33,8 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel)
         return Pixel.BaseColor;
     case DebugWireframe:
         return float3(0.323, 0.366, 0.451);
+    case DebugComplexity:
+        return Ramp[0].rgb;
     default:
         return float3(1.0, 0.0, 1.0);
     }

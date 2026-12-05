@@ -710,12 +710,17 @@ int32 MApplication::Run(MApplicationClient& Client)
                 FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Debug);
                 FRenderViews::ApplyViews(Debug != nullptr ? Debug->GetMode() : FString(MDebugDraw::DefaultMode), Frame.Scene);
                 ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
+                Renderer->Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer->GetClearColor()));
                 WorldRenderer->ApplyCamera(Frame, *Renderer);
                 WorldRenderer->DrawMeshes(Frame, *Renderer);
+
+                // The game's own 2D drawing shows in the view mode too; the debug overlays draw over it as usual
+                Renderer->SetViewMode(Frame.Scene.ViewMode);
                 Client.OnRenderBackground(*Renderer);
                 WorldRenderer->DrawSprites(Frame, *Renderer);
-                WorldRenderer->DrawDebug(Frame, *Renderer);
                 Client.OnRender(*Renderer);
+                Renderer->SetViewMode(ESceneViewMode::Lit);
+                WorldRenderer->DrawDebug(Frame, *Renderer);
                 Renderer->ResetViewport();
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
                 const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);

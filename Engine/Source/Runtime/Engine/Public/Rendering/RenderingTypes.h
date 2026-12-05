@@ -34,6 +34,9 @@ enum class ESceneViewMode : uint8
     /** The edges of the triangles only */
     Wireframe,
 
+    /** How many layers of surface each pixel drew, from dark red through yellow to white */
+    Complexity,
+
     /** Each pixel's brightness in stops from middle gray, as a fixed ramp of colors */
     ExposureFalseColor,
 };

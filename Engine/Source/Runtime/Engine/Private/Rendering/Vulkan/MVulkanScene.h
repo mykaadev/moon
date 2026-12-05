@@ -191,7 +191,7 @@ private: // Types
         /** What the debug entry point shows; 0 for the lit scene */
         uint32 ShaderMode = 0;
 
-        /** How the tonemap shows the image: 0 lit, 1 false color, 2 the colors as they are */
+        /** How the tonemap shows the image: 0 lit, 1 false color, 2 the colors as they are, 3 colors already in display space */
         uint32 TonemapMode = 0;
 
         /** The pipeline that draws the meshes */
@@ -275,7 +275,8 @@ private: // Variables
     static constexpr int32 ShapesPipeline = 8;
     static constexpr int32 MeshDebugPipeline = 9;
     static constexpr int32 MeshWirePipeline = 10;
-    static constexpr int32 PipelineCount = 11;
+    static constexpr int32 MeshComplexityPipeline = 11;
+    static constexpr int32 PipelineCount = 12;
 
     /** How each view mode is drawn, by the mode */
     static const FModePass ModePasses[];

@@ -89,7 +89,7 @@ if (MDebugDraw* const Debug = GetWorld().GetSubsystem<MDebugDraw>())
 
 `Line3D` and `Point3D` draw in a 3D scene, seen through its camera, some pixels wide; they hide behind its surfaces unless `bOnTop` is true. Lines, circles, boxes, points and texts last until the next fixed step, or for the seconds given, counted in game time, so a paused game keeps them. Texts stay the same size at any zoom. Switch categories with the console's `show` (`show colliders`, `show all`, `show none`), or in the viewport's **Show** menu in the editor. The physics adds `colliders`, `bodies`, `triggers`, `contacts` and `velocities`.
 
-Sprites draw as they are in every view mode of the scene; in **Wireframe** the editor's viewport draws each sprite's outline.
+Sprites draw as they are in the view modes of the scene's meshes; in **Wireframe** the editor's viewport draws each sprite's outline. **Complexity** (`show complexity`) counts the layers each pixel drew, meshes, sprites and the game's own 2D drawing alike, on black: each layer adds the same dark red, so one layer is dark red, four red, eight orange, sixteen yellow and sixty-four white. The legend shows the counts. Meshes count only the layers that passed the depth test, so drawing nearest first shows less. Debug shapes draw over it as usual.
 
 ## On the GPU
 

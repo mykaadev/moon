@@ -62,6 +62,9 @@ struct FSceneConstants
     // What the debug entry point shows
     uint ViewMode;
     uint3 Unused4;
+
+    // The colors the debug entry point draws with, in display space
+    float4 Ramp[8];
 };
 
 struct FExposure
@@ -345,5 +348,5 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
     }
     FDebugPixel Pixel;
     Pixel.BaseColor = Surface.BaseColor;
-    return float4(DebugColor(Draw.Scene.ViewMode, Pixel), 1.0);
+    return float4(DebugColor(Draw.Scene.ViewMode, Pixel, Draw.Scene.Ramp), 1.0);
 }
