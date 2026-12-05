@@ -10,12 +10,14 @@
 #include <type_traits>
 #include <typeinfo>
 
-// The component and behavior types that tools can show, edit and save, in the order they were
-// registered. The application owns one; the world's own components are in it from the start, and
-// a game registers its own components and behaviors in its RegisterComponents:
+// The types a game registers, in the order they were registered: more than components. It holds
+// the component and behavior types that tools can show, edit and save, the subsystems a scene
+// makes, and the structs of settings that data files hold. The application owns one; the world's
+// own components are in it from the start, and a game registers its own in its RegisterComponents:
 //
 //     Types.Register<FShipComponent>();
 //     Types.Register<MShipController>();
+//     Types.RegisterStruct<FShipGameSettings>();
 class MComponentRegistry final
 {
 public: // Functions
@@ -75,21 +77,8 @@ public: // Functions
     {
         static_assert(FReflection::IsReflected<SettingsType>(), "Only a struct with at least one MPROPERTY can be registered.");
         const FStructInfo& Struct = FReflection::GetStruct<SettingsType>();
-        if (!Structs.Contains(&Struct))
-        {
-            Structs.Add(&Struct);
-            StructMakers.Add(&RunOnNew<SettingsType>);
-        }
+        Structs.AddUnique(&Struct);
     }
-
-    /** Reads Document, a file of settings, into Object, an instance of Struct: its one table, named by Struct's key, such as [ShipGameSettings]; adds to OutUnknownKeys the keys Struct does not have. Fails when the document holds another table, and names both */
-    [[nodiscard]] static TResult<void> ReadStruct(const FStructInfo& Struct, void* Object, FStringView Document, TArray<FString>* OutUnknownKeys = nullptr);
-
-    /** The file of settings that holds Object, an instance of Struct: one table named by Struct's key, with the values that differ from its defaults */
-    [[nodiscard]] static FString WriteStruct(const FStructInfo& Struct, const void* Object);
-
-    /** Makes an instance of the registered struct of settings Struct, with its defaults, and runs Function on it; the instance lives only during the call */
-    void WithNewStruct(const FStructInfo& Struct, const TFunction<void(void*)>& Function) const;
 
     /** The registered struct of settings whose key is Key, such as "OutpostGameSettings" for FOutpostGameSettings, or null */
     [[nodiscard]] const FStructInfo* FindStruct(FStringView Key) const;
@@ -157,14 +146,6 @@ public: // Functions
     static void Validate(MEntity Entity);
 
 private:
-    /** Runs Function on a new SettingsType with its defaults */
-    template <typename SettingsType>
-    static void RunOnNew(const TFunction<void(void*)>& Function)
-    {
-        SettingsType Object{};
-        Function(&Object);
-    }
-
     /** The component of Entity, or null */
     template <typename ComponentType>
     [[nodiscard]] static void* FindOn(MEntity Entity)
@@ -242,7 +223,4 @@ private: // Variables
 
     /** The structs of settings that data files hold, in the order they were registered */
     TArray<const FStructInfo*> Structs;
-
-    /** For each struct of settings, at the same index, the function that runs a function on a new instance */
-    TArray<void (*)(const TFunction<void(void*)>&)> StructMakers;
 };

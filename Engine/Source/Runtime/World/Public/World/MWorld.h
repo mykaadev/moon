@@ -94,7 +94,8 @@ public: // Functions
     /**
      * Starts a change list: the entities whose components of ComponentTypes are added, edited
      * (Edit, FindOrAdd, MarkChanged) or removed, starting with every entity that has one of them
-     * now. Returns the list's number, for TakeChanges. The list lives as long as the world
+     * now. Returns the list's number, for TakeChanges. The list lives as long as the world and
+     * every change pays for it, so a subsystem starts its lists once; a behavior never does
      *
      *     const int32 Meshes = World.WatchChanges<FTransformComponent, FStaticMeshComponent>();
      *     for (const MEntity Entity : World.TakeChanges(Meshes)) { ... }

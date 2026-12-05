@@ -37,7 +37,7 @@ void MRockScatter::OnFixedUpdate(MWorld& World, float)
     }
     bScattered = true;
     const TArray<MEntity> Sources = GatherSources(World);
-    ScatterAll(World, Sources);
+    ScatterAll(World, Sources, Sources);
 }
 
 void MRockScatter::OnEditUpdate(MWorld& World, float)
@@ -53,15 +53,16 @@ void MRockScatter::OnEditUpdate(MWorld& World, float)
     bool bAll = false;
     for (const MEntity Entity : World.TakeChanges(Changes))
     {
-        if (Entity.IsValid() && Entity.Has<FGeneratedComponent>())
+        const bool bValid = Entity.IsValid();
+        if (bValid && Entity.Has<FGeneratedComponent>())
         {
             continue;
         }
-        if (KnownKeepOuts.Contains(Entity) || KnownGrounds.Contains(Entity) || (Entity.IsValid() && Entity.Has<FScatterKeepOutComponent>()))
+        if (KnownLimits.Contains(Entity) || (bValid && Entity.Has<FScatterKeepOutComponent>()))
         {
             bAll = true;
         }
-        else if (KnownSources.Contains(Entity) || (Entity.IsValid() && Entity.Has<FRockScatterComponent>()))
+        else if (KnownSources.Contains(Entity) || (bValid && Entity.Has<FRockScatterComponent>()))
         {
             Affected.AddUnique(Entity);
         }
@@ -90,51 +91,38 @@ void MRockScatter::OnEditUpdate(MWorld& World, float)
         }
         else if (Entity.IsValid())
         {
-            for (const MEntity Child : Entity.GetChildren())
-            {
-                if (Child.Has<FGeneratedComponent>())
-                {
-                    Child.Destroy();
-                }
-            }
+            ClearGenerated(Entity);
         }
     }
-    ScatterAll(World, Placing);
+    ScatterAll(World, Sources, Placing);
 
     // What to watch for next
     KnownSources = Sources;
-    KnownGrounds.SetNum(0);
+    KnownLimits.SetNum(0);
     for (const MEntity Source : Sources)
     {
         if (const MEntity Ground = Source.Get<FRockScatterComponent>().Ground.Resolve(World); Ground.IsValid())
         {
-            KnownGrounds.AddUnique(Ground);
+            KnownLimits.AddUnique(Ground);
         }
     }
-    KnownKeepOuts.SetNum(0);
     World.Each<FScatterKeepOutComponent>([this](MEntity Entity, const FScatterKeepOutComponent&)
-        { KnownKeepOuts.Add(Entity); });
+        { KnownLimits.AddUnique(Entity); });
 }
 
-void MRockScatter::ScatterAll(MWorld& World, TArrayView<const MEntity> Sources) const
+void MRockScatter::ScatterAll(MWorld& World, TArrayView<const MEntity> Sources, TArrayView<const MEntity> Placing) const
 {
     ENGINE_TRACE_SCOPE("RockScatter");
     const TArray<FKeepOut> KeepOuts = GatherKeepOuts(World);
     int64 AuthoredTotal = 0;
-    for (const MEntity Source : GatherSources(World))
+    for (const MEntity Source : Sources)
     {
         AuthoredTotal += Source.Get<FRockScatterComponent>().Count;
     }
-    for (const MEntity Source : Sources)
+    for (const MEntity Source : Placing)
     {
         // The meshes from before go first
-        for (const MEntity Child : Source.GetChildren())
-        {
-            if (Child.Has<FGeneratedComponent>())
-            {
-                Child.Destroy();
-            }
-        }
+        ClearGenerated(Source);
 
         // A total count is shared out as the scenes' counts are
         const int32 Authored = Source.Get<FRockScatterComponent>().Count;
@@ -151,6 +139,17 @@ void MRockScatter::ScatterAll(MWorld& World, TArrayView<const MEntity> Sources) 
         else
         {
             FLog::Info(LogScatter, "'{}' placed {} meshes.", Source.GetName(), Placed);
+        }
+    }
+}
+
+void MRockScatter::ClearGenerated(MEntity Source)
+{
+    for (const MEntity Child : Source.GetChildren())
+    {
+        if (Child.Has<FGeneratedComponent>())
+        {
+            Child.Destroy();
         }
     }
 }

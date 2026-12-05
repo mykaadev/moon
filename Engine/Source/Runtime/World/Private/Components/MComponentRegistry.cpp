@@ -362,37 +362,6 @@ const FStructInfo* MComponentRegistry::FindStruct(FStringView Key) const
     return nullptr;
 }
 
-TResult<void> MComponentRegistry::ReadStruct(const FStructInfo& Struct, void* Object, FStringView Document, TArray<FString>* OutUnknownKeys)
-{
-    const FString Key = GetKey(Struct);
-    const TResult<TArray<FString>> Tables = FPropertyText::GetTableNames(Document);
-    if (Tables.IsError())
-    {
-        return Tables.GetError();
-    }
-    if (Tables->Num() != 1 || (*Tables)[0] != Key)
-    {
-        return MakeError("It holds [{}], but {} settings are [{}].", FString::Join(Tables.GetValue(), "], ["), Struct.DisplayName, Key);
-    }
-    return FPropertyText::Read(Struct, Object, Document, Key, OutUnknownKeys);
-}
-
-FString MComponentRegistry::WriteStruct(const FStructInfo& Struct, const void* Object)
-{
-    const FString Key = GetKey(Struct);
-    return FString::Format("[{}]\n{}", Key, FPropertyText::Write(Struct, Object, false, Key));
-}
-
-void MComponentRegistry::WithNewStruct(const FStructInfo& Struct, const TFunction<void(void*)>& Function) const
-{
-    const int32 Index = Structs.Find(&Struct);
-    ENGINE_CHECKF(Index != IndexNone, "{} is not a registered struct of settings. Register it with RegisterStruct.", Struct.Name);
-    if (Index != IndexNone)
-    {
-        StructMakers[Index](Function);
-    }
-}
-
 const FComponentType* MComponentRegistry::FindByStruct(const FStructInfo& Struct) const
 {
     for (const FComponentType& Type : Types)

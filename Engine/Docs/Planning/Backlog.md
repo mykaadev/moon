@@ -131,9 +131,10 @@
 | Sensors do not notice height fields: Box3D asserts when it tests a sensor against one | `MPhysics3D::MakeShape` | a Box3D release that tests sensors against height fields and meshes |
 | A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::FindHull` | hulls simplified to the limit, so detail goes where the shape needs it |
 | Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |
+| A change list cannot be stopped: it lives as long as its world, and every component change loops over all lists, so only subsystems start them, once | `MWorld::WatchChanges` | a way to stop a list, once something needs a short-lived one |
 | Physics 2D and 3D still compare every body each step: they do not read change lists yet | `MPhysics2D::TakeFromEntities`, `MPhysics3D::TakeFromEntities` | R.24 watches bodies, colliders and wheels, and R.21 the meshes |
 | The editor's 3D physics walks every authored collider each frame between edits | `MPhysics3D::OnEditUpdate` | physics on change lists (R.24) |
-| A rock scatter places all its rocks again at every frame while a slider drags | `MRockScatter::OnEditUpdate` | placing again only when the drag ends, or a cheaper scatter (R.28) |
+| A rock scatter places all its rocks again at every frame of any drag that touches it: a slider, a gizmo drag of the scatter, its ground or a keep-out area (a keep-out area or ground places every scatter again) | `MRockScatter::OnEditUpdate` | placing again only when the drag ends, or a cheaper scatter (R.28) |
 | Behaviors do not run in an editor's world; only registered subsystems do | `MWorld::EditUpdate` | a behavior flag for the editor, when a tool needs one |
 | Units are text next to a number, with no conversion between cm, m and km | `FPropertyInfo::Units` | unit-aware fields |
 | An edit condition reads one sibling property | `FReflection::IsConditionMet` | conditions with and, or and numbers |

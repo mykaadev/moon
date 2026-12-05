@@ -146,8 +146,8 @@ private:
     template <typename ValueType>
     static void DescribeValue(FPropertyInfo& Property);
 
-    /** Finds the sibling that each property's EditCondition reads, and the values that show it. Checks that each condition names a bool or an enum value of Struct */
-    static void ResolveConditions(FStructInfo& Struct);
+    /** Finds the sibling that each property's edit condition reads, and the values that show it; Conditions holds each property's condition as written, at the same index, empty for always. Checks that each condition names a bool or an enum value of Struct */
+    static void ResolveConditions(FStructInfo& Struct, const TArray<FString>& Conditions);
 
     /** True when ValueType is a TArray */
     template <typename ValueType>
@@ -175,6 +175,14 @@ private:
     [[nodiscard]] static void* GetListElement(void* List, int32 Index)
     {
         return &(*static_cast<TArray<ElementType>*>(List))[Index];
+    }
+
+    /** Makes a new Type with its defaults, runs Function on it and destroys it */
+    template <typename Type>
+    static void RunOnNew(const TFunction<void(void*)>& Function)
+    {
+        Type Object{};
+        Function(&Object);
     }
 
     /** Grows or shrinks List, a TArray of ElementType, to Count elements */
@@ -337,9 +345,11 @@ template <typename Type>
 FStructInfo FReflection::Describe()
 {
     FStructInfo Info;
+    TArray<FString> Conditions;
 #if ENGINE_WITH_REFLECTION
     static const Type Defaults{};
     Info.Defaults = &Defaults;
+    Info.WithNew = &RunOnNew<Type>;
     Info.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(^^Type))));
     const FString TypeDisplayName = GetText<^^Type, FPropertySpecifiers::ETextKind::DisplayName>();
     Info.DisplayName = TypeDisplayName.IsEmpty() ? MakeTypeDisplayName(Info.Name) : TypeDisplayName;
@@ -359,7 +369,7 @@ FStructInfo FReflection::Describe()
             Property.Tooltip = GetText<Member, FPropertySpecifiers::ETextKind::Tooltip>();
             Property.Redirect = GetText<Member, FPropertySpecifiers::ETextKind::Redirect>();
             Property.Units = GetText<Member, FPropertySpecifiers::ETextKind::Units>();
-            Property.EditCondition = GetText<Member, FPropertySpecifiers::ETextKind::EditCondition>();
+            Conditions.Add(GetText<Member, FPropertySpecifiers::ETextKind::EditCondition>());
             if (const FString AssetType = GetText<Member, FPropertySpecifiers::ETextKind::AssetType>(); !AssetType.IsEmpty())
             {
                 Property.AssetType = AssetType;
@@ -415,7 +425,7 @@ FStructInfo FReflection::Describe()
         }
     }
 #endif
-    ResolveConditions(Info);
+    ResolveConditions(Info, Conditions);
     return Info;
 }
 

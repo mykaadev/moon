@@ -47,6 +47,12 @@ public: // Functions
      */
     [[nodiscard]] static TResult<void> Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName = "", TArray<FString>* OutUnknownKeys = nullptr);
 
+    /** A document of one table, TableName, such as [ShipGameSettings], holding the values of Object that differ from its type's defaults */
+    [[nodiscard]] static FString WriteDocument(const FStructInfo& Struct, const void* Object, FStringView TableName);
+
+    /** Reads Document, a document of one table, TableName, into Object, as Read reads that table. Fails when the document holds any other table, and names them */
+    [[nodiscard]] static TResult<void> ReadDocument(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys = nullptr);
+
     /** The names of the tables inside the table Under of the TOML text Document, or at its top when Under is empty, sorted, such as the components of an entity's file. None when there is no table Under */
     [[nodiscard]] static TResult<TArray<FString>> GetTableNames(FStringView Document, FStringView Under = "");
 

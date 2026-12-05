@@ -7,6 +7,7 @@
 #include "Math/FVector2.h"
 #include "Reflection/PropertyMarkers.h"
 #include "Strings/FString.h"
+#include "Templates/TFunction.h"
 #include "Templates/TOptional.h"
 #include "Templates/Utility.h"
 #include <type_traits>
@@ -52,10 +53,7 @@ public: // Variables
     /** The unit a number is in, such as "cm", shown next to it; empty for none */
     FString Units;
 
-    /** The condition that shows it in the editor, as written, such as "!bHasShadow"; empty for always */
-    FString EditCondition;
-
-    /** The index, among its struct's properties, of the bool or enum that EditCondition reads; IndexNone for always */
+    /** The index, among its struct's properties, of the bool or enum that its edit condition reads; IndexNone for always */
     int32 ConditionProperty = IndexNone;
 
     /** The values of that property, as numbers, that show it: 1 or 0 for a bool */
@@ -200,4 +198,7 @@ struct FStructInfo final
 
     /** An instance made by the type's default constructor, whose values are the defaults */
     const void* Defaults = nullptr;
+
+    /** Makes a new instance with its defaults, runs Function on it and destroys it */
+    void (*WithNew)(const TFunction<void(void*)>& Function) = nullptr;
 };

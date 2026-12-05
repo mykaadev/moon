@@ -25,6 +25,7 @@ FHealthComponent  shown as "Health"
   Health        Float   EditAnywhere · Category "Health" · ClampMin 0
   TimeSinceHit  Float   VisibleAnywhere · Transient
   Defaults      one FHealthComponent made by its default constructor
+  WithNew       makes a fresh FHealthComponent with its defaults, for a tool to fill
 ```
 
 Every tool works from that table alone, so a new component or behavior works in all of them as soon as its members are marked.

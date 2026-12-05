@@ -1,5 +1,6 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
 
@@ -53,7 +54,7 @@ TEST_CASE("A registered struct of settings is found by its key, is no component,
     CHECK(Types.FindByAnyName("RegistryTestGameSettings") == nullptr);
 
     float Speed = 0.0f;
-    Types.WithNewStruct(Struct, [&Speed](void* Object)
+    Struct.WithNew([&Speed](void* Object)
         { Speed = static_cast<FRegistryTestGameSettings*>(Object)->Speed; });
     CHECK(Speed == 100.0f);
 }
@@ -65,11 +66,11 @@ TEST_CASE("A settings file is one table named by its struct's key, read back wit
     Written.Speed = 250.0f;
     Written.Stops.SetNum(2);
     Written.Stops[1].Wait = 4.0f;
-    const FString Document = MComponentRegistry::WriteStruct(Struct, &Written);
+    const FString Document = FPropertyText::WriteDocument(Struct, &Written, "RegistryTestGameSettings");
     CHECK(Document == "[RegistryTestGameSettings]\nSpeed = 250.0\n\n[[RegistryTestGameSettings.Stops]]\n\n[[RegistryTestGameSettings.Stops]]\nWait = 4.0\n");
 
     FRegistryTestGameSettings Read;
-    REQUIRE(MComponentRegistry::ReadStruct(Struct, &Read, Document).IsOk());
+    REQUIRE(FPropertyText::ReadDocument(Struct, &Read, Document, "RegistryTestGameSettings").IsOk());
     CHECK(Read.Speed == 250.0f);
     REQUIRE(Read.Stops.Num() == 2);
     CHECK(Read.Stops[0].Wait == 1.0f);
@@ -80,13 +81,13 @@ TEST_CASE("Reading a settings file of another struct fails and names both tables
 {
     const FStructInfo& Struct = FReflection::GetStruct<FRegistryTestGameSettings>();
     FRegistryTestGameSettings Read;
-    const TResult<void> Other = MComponentRegistry::ReadStruct(Struct, &Read, "[ShipGameSettings]\nSpeed = 2.0\n");
+    const TResult<void> Other = FPropertyText::ReadDocument(Struct, &Read, "[ShipGameSettings]\nSpeed = 2.0\n", "RegistryTestGameSettings");
     REQUIRE(Other.IsError());
     CHECK(Other.GetError().Message.Contains("[ShipGameSettings]"));
     CHECK(Other.GetError().Message.Contains("[RegistryTestGameSettings]"));
 
     TArray<FString> Unknown;
-    REQUIRE(MComponentRegistry::ReadStruct(Struct, &Read, "[RegistryTestGameSettings]\nSped = 2.0\n\n[[RegistryTestGameSettings.Stops]]\nWiat = 3.0\n", &Unknown).IsOk());
+    REQUIRE(FPropertyText::ReadDocument(Struct, &Read, "[RegistryTestGameSettings]\nSped = 2.0\n\n[[RegistryTestGameSettings.Stops]]\nWiat = 3.0\n", "RegistryTestGameSettings", &Unknown).IsOk());
     Unknown.Sort();
     CHECK(Unknown == TArray<FString>{"Sped", "Stops[0].Wiat"});
 }

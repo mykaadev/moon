@@ -592,16 +592,16 @@ FProjectSettings::FResult FProjectSettings::EditGameSettings(FProjectSettingsDat
         return {.Message = FString::Format("{} is not a file of game settings that the game registered: it needs one table, named as such a struct, such as [{}].", FPath::GetFileName(File.GetValue()), Types.GetStructs().IsEmpty() ? FString("ShipGameSettings") : MComponentRegistry::GetKey(*Types.GetStructs()[0])), .bFailed = true};
     }
     FResult Result;
-    Types.WithNewStruct(*Struct, [&Data, &Result, &DrawGrid, Struct](void* Object)
+    Struct->WithNew([&Data, &Result, &DrawGrid, Struct](void* Object)
         {
-            if (const TResult<void> Read = MComponentRegistry::ReadStruct(*Struct, Object, Data.GameSettingsText); Read.IsError())
+            if (const TResult<void> Read = FPropertyText::ReadDocument(*Struct, Object, Data.GameSettingsText, MComponentRegistry::GetKey(*Struct)); Read.IsError())
             {
                 Result = {.Message = Read.GetError().Message, .bFailed = true};
                 return;
             }
             if (DrawGrid(*Struct, Object))
             {
-                Data.GameSettingsText = MComponentRegistry::WriteStruct(*Struct, Object);
+                Data.GameSettingsText = FPropertyText::WriteDocument(*Struct, Object, MComponentRegistry::GetKey(*Struct));
                 Data.bGameSettingsChanged = true;
             } });
 
@@ -645,7 +645,7 @@ FProjectSettings::FResult FProjectSettings::CreateGameSettings(FProjectSettingsD
     {
         return {.Message = Made.GetError().Message, .bFailed = true};
     }
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, MComponentRegistry::WriteStruct(Struct, Struct.Defaults)); Written.IsError())
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FPropertyText::WriteDocument(Struct, Struct.Defaults, MComponentRegistry::GetKey(Struct))); Written.IsError())
     {
         return {.Message = Written.GetError().Message, .bFailed = true};
     }

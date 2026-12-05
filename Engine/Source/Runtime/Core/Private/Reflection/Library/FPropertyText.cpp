@@ -359,6 +359,25 @@ TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStri
     return FPropertyTomlReader::ReadProperties(Struct, Object, *Table, "", OutUnknownKeys);
 }
 
+FString FPropertyText::WriteDocument(const FStructInfo& Struct, const void* Object, FStringView TableName)
+{
+    return FString::Format("[{}]\n{}", TableName, Write(Struct, Object, false, TableName));
+}
+
+TResult<void> FPropertyText::ReadDocument(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys)
+{
+    const TResult<TArray<FString>> Tables = GetTableNames(Document);
+    if (Tables.IsError())
+    {
+        return Tables.GetError();
+    }
+    if (Tables->Num() != 1 || (*Tables)[0] != TableName)
+    {
+        return MakeError("It holds [{}], but {} is read from [{}].", FString::Join(Tables.GetValue(), "], ["), Struct.DisplayName, TableName);
+    }
+    return Read(Struct, Object, Document, TableName, OutUnknownKeys);
+}
+
 TResult<void> FPropertyText::ReadValue(const FPropertyInfo& Property, void* Value, FStringView Text)
 {
     // The value parses as the right side of a key

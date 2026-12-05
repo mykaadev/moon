@@ -40,8 +40,11 @@ private:
         float Radius = 0.0f;
     };
 
-    /** Removes the meshes that Sources placed before, then places them again, each scatter's share of the total count; logs how many each placed */
-    void ScatterAll(MWorld& World, TArrayView<const MEntity> Sources) const;
+    /** Removes the meshes that each scatter of Placing placed before, then places them again, its share of the total count of Sources, the world's active scatters; logs how many each placed */
+    void ScatterAll(MWorld& World, TArrayView<const MEntity> Sources, TArrayView<const MEntity> Placing) const;
+
+    /** Destroys the meshes that Source placed */
+    static void ClearGenerated(MEntity Source);
 
     /** The keep-out areas of the world's active entities */
     [[nodiscard]] static TArray<FKeepOut> GatherKeepOuts(MWorld& World);
@@ -80,11 +83,8 @@ private: // Variables
     /** In an editor: the scatters of the last placing, to notice when one goes away */
     TArray<MEntity> KnownSources;
 
-    /** In an editor: the keep-out areas of the last placing, to notice when one goes away */
-    TArray<MEntity> KnownKeepOuts;
-
-    /** In an editor: the grounds of the last placing, to notice when one changes or goes away */
-    TArray<MEntity> KnownGrounds;
+    /** In an editor: the keep-out areas and grounds of the last placing, whose change or loss places every scatter again */
+    TArray<MEntity> KnownLimits;
 
     /** How far above and below the scatter the ray looks for the ground, in centimeters */
     static constexpr float RayReach = 100000.0f;

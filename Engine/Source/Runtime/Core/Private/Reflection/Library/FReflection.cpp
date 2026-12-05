@@ -84,17 +84,19 @@ bool FReflection::IsEqual(const FPropertyInfo& Property, const void* A, const vo
     return true;
 }
 
-void FReflection::ResolveConditions(FStructInfo& Struct)
+void FReflection::ResolveConditions(FStructInfo& Struct, const TArray<FString>& Conditions)
 {
-    for (FPropertyInfo& Property : Struct.Properties)
+    for (int32 PropertyIndex = 0; PropertyIndex < Struct.Properties.Num(); ++PropertyIndex)
     {
-        if (Property.EditCondition.IsEmpty())
+        FPropertyInfo& Property = Struct.Properties[PropertyIndex];
+        const FString& Written = Conditions[PropertyIndex];
+        if (Written.IsEmpty())
         {
             continue;
         }
 
         // "bX" and "!bX" read a bool; "Shape == Box | Sphere" reads an enum
-        const FStringView Condition = Property.EditCondition.View().TrimStartAndEnd();
+        const FStringView Condition = Written.View().TrimStartAndEnd();
         const int32 Equals = Condition.Find("==");
         const bool bNegated = Equals == IndexNone && Condition.StartsWith("!");
         const FStringView SiblingName = Equals != IndexNone ? Condition.Left(Equals).TrimStartAndEnd() : Condition.RightChop(bNegated ? 1 : 0).TrimStartAndEnd();
@@ -105,7 +107,7 @@ void FReflection::ResolveConditions(FStructInfo& Struct)
                 Property.ConditionProperty = Index;
             }
         }
-        ENGINE_CHECKF(Property.ConditionProperty != IndexNone, "The edit condition '{}' of {}.{} names '{}', which {} does not have.", Property.EditCondition, Struct.Name, Property.Name, SiblingName, Struct.Name);
+        ENGINE_CHECKF(Property.ConditionProperty != IndexNone, "The edit condition '{}' of {}.{} names '{}', which {} does not have.", Written, Struct.Name, Property.Name, SiblingName, Struct.Name);
         if (Property.ConditionProperty == IndexNone)
         {
             continue;
@@ -113,11 +115,11 @@ void FReflection::ResolveConditions(FStructInfo& Struct)
         const FPropertyInfo& Sibling = Struct.Properties[Property.ConditionProperty];
         if (Equals == IndexNone)
         {
-            ENGINE_CHECKF(Sibling.Kind == EPropertyKind::Bool, "The edit condition '{}' of {}.{} reads '{}', which is not a bool. Write 'Name == Value' for an enum.", Property.EditCondition, Struct.Name, Property.Name, SiblingName);
+            ENGINE_CHECKF(Sibling.Kind == EPropertyKind::Bool, "The edit condition '{}' of {}.{} reads '{}', which is not a bool. Write 'Name == Value' for an enum.", Written, Struct.Name, Property.Name, SiblingName);
             Property.ConditionValues.Add(bNegated ? 0 : 1);
             continue;
         }
-        ENGINE_CHECKF(Sibling.Kind == EPropertyKind::Enum, "The edit condition '{}' of {}.{} compares '{}', which is not an enum.", Property.EditCondition, Struct.Name, Property.Name, SiblingName);
+        ENGINE_CHECKF(Sibling.Kind == EPropertyKind::Enum, "The edit condition '{}' of {}.{} compares '{}', which is not an enum.", Written, Struct.Name, Property.Name, SiblingName);
         if (Sibling.Kind != EPropertyKind::Enum)
         {
             continue;
@@ -126,7 +128,7 @@ void FReflection::ResolveConditions(FStructInfo& Struct)
         {
             const FStringView Trimmed = ValueName.View().TrimStartAndEnd();
             const int32 Found = Sibling.Enum->FindName(Trimmed);
-            ENGINE_CHECKF(Found != IndexNone, "The edit condition '{}' of {}.{} names '{}', which {} does not have.", Property.EditCondition, Struct.Name, Property.Name, Trimmed, Sibling.Enum->Name);
+            ENGINE_CHECKF(Found != IndexNone, "The edit condition '{}' of {}.{} names '{}', which {} does not have.", Written, Struct.Name, Property.Name, Trimmed, Sibling.Enum->Name);
             if (Found != IndexNone)
             {
                 Property.ConditionValues.Add(Sibling.Enum->Values[Found]);

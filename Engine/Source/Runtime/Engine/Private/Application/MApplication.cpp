@@ -22,6 +22,7 @@
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Rendering/Library/FGoldenImages.h"
 #include "Rendering/Library/FImageFile.h"
 #include "Rendering/Library/FLightDebug.h"
@@ -928,7 +929,7 @@ TResult<void> MApplication::ReadGameSettings(const FStructInfo& Struct, void* Ou
     }
 
     TArray<FString> Unknown;
-    if (const TResult<void> Read = MComponentRegistry::ReadStruct(Struct, OutValues, Text.GetValue(), &Unknown); Read.IsError())
+    if (const TResult<void> Read = FPropertyText::ReadDocument(Struct, OutValues, Text.GetValue(), MComponentRegistry::GetKey(Struct), &Unknown); Read.IsError())
     {
         return MakeError("Cannot read the game settings '{}': {}", File.GetValue(), Read.GetError().Message);
     }
