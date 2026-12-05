@@ -46,8 +46,9 @@
 
 static constexpr FLogCategory LogApplication{"Application"};
 
-// The most frames a saved frame waits past its frame for the assets to load
-static constexpr uint64 CaptureWaitFrames = 600;
+// The longest a saved frame waits past its frame for the assets to load. It is a time, not a
+// frame count: frames without a window can be far quicker than a load in a slow build
+static constexpr uint64 CaptureWaitNanoseconds = 60'000'000'000;
 
 // The values of the setting log.Level, in the order of ELogLevel
 static constexpr FStringView LogLevelNames[] = {"Verbose", "Info", "Warning", "Error"};
@@ -723,9 +724,25 @@ int32 MApplication::Run(MApplicationClient& Client)
         bool bLastFrame = Desc.ExitAfterFrames.IsSet() && FrameCount >= Desc.ExitAfterFrames.GetValue();
 
         // A saved frame waits for the assets, up to some frames more, so it is the same on every run
-        if (bLastFrame && Desc.CapturesLastFrame() && Assets->IsLoading() && FrameCount < Desc.ExitAfterFrames.GetValue() + CaptureWaitFrames)
+        if (bLastFrame && Desc.CapturesLastFrame() && Assets->IsLoading())
         {
-            bLastFrame = false;
+            const uint64 Now = SDL_GetTicksNS();
+            if (CaptureWaitStartNanoseconds == 0)
+            {
+                CaptureWaitStartNanoseconds = Now;
+            }
+            if (Now - CaptureWaitStartNanoseconds < CaptureWaitNanoseconds)
+            {
+                bLastFrame = false;
+            }
+            else
+            {
+                FLog::Warning(LogApplication, "The assets still load after {} seconds; the frame is saved without them.", CaptureWaitNanoseconds / 1'000'000'000);
+            }
+        }
+        if (bLastFrame && CaptureWaitStartNanoseconds != 0)
+        {
+            FLog::Info(LogApplication, "The saved frame waited {:.2f} seconds for the assets to load.", static_cast<double>(SDL_GetTicksNS() - CaptureWaitStartNanoseconds) / 1e9);
         }
         if (bLastFrame && Desc.CapturesLastFrame())
         {

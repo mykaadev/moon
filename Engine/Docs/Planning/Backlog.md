@@ -110,7 +110,7 @@
 | The first bloom step damps bright pixels by their brightness (a "Karis average"), which also darkens a small bright lamp's glow a little | `Bloom.slang` | measure against a reference and keep it only on the first level |
 | Bloom images are separate images per level, made per view | `MVulkanScene::ReserveBloom` | one image with mips, shared memory between views |
 | Golden images are compared on the GPU and driver of the machine that stored them; another GPU may differ by more than the tolerance | `Tests/Golden`, `FGoldenImages::Compare` | references per GPU vendor, or a perceptual comparison |
-| A captured frame waits only for meshes and textures, up to 600 frames, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
+| A captured frame waits only for meshes and textures, up to 60 seconds, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
 | The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
 | The kept far cascade draws one rectangle around every changed region, so two small changes far apart redraw the space between them | `FShadowCascades::GetRegionArea` | a scissored draw per group of changed regions |
 | A caster that moves under the kept far cascade redraws its regions every frame; the camera stepping into the next cell or the origin moving redraws the whole map | `MVulkanScene::Record` | still casters kept apart from moving ones (R.34), and a kept map scrolled by a copy |

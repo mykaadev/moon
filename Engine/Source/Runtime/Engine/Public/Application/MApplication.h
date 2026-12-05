@@ -338,6 +338,9 @@ private: // Variables
     /** When Run started, in nanoseconds of the platform's clock */
     uint64 RunStartNanoseconds = 0;
 
+    /** When the frame to save first waited for loading assets, in nanoseconds of the platform's clock; 0 before that */
+    uint64 CaptureWaitStartNanoseconds = 0;
+
     /** Seconds over which the frame rate is measured */
     static constexpr float FrameRateWindow = 0.5f;
 
