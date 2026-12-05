@@ -362,9 +362,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
 
     // Readable from the start, so the UI can show it before anything is drawn into it
     FVulkanImage& Image = *GpuImage;
-    if (const TResult<void> Prepared = Device->SubmitNow([&Image](VkCommandBuffer Commands)
-            { const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}}; FVulkanBarriers::Use(Commands, 0, Read); });
-        Prepared.IsError())
+    if (const TResult<void> Prepared = Device->SubmitNow([&Image](VkCommandBuffer Commands) { const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}}; FVulkanBarriers::Use(Commands, 0, Read); }); Prepared.IsError())
     {
         Device->ReleaseLater(MoveTemp(GpuImage));
         return Prepared.GetError();

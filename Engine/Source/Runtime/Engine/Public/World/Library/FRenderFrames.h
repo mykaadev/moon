@@ -14,7 +14,4 @@ public: // Functions
 
     /** Lights View with World's active lights: the brightest sun, and every sky light added to its sky. False when World has no active light, and View is left as it was */
     static bool AddLights(class MWorld& World, FSceneView& View);
-
-    /** Gives View the exposure and the tonemapper of Camera */
-    static void CopyExposure(const struct FCameraComponent& Camera, FSceneView& View);
 };

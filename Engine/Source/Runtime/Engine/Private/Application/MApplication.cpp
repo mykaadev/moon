@@ -443,12 +443,13 @@ TResult<void> MApplication::InitializeSettings()
             int32 Highest = 0;
             const bool bList = Arguments.IsEmpty();
             World.Each<FCameraComponent>([&Target, &Highest, Viewed, bList](MEntity Entity, const FCameraComponent& Camera)
-                {
+            {
                 Highest = FMath::Max(Highest, Camera.Priority);
                 if (bList)
                 {
                     Target.Print(FString::Format("{} {} (priority {}{})", Entity == Viewed ? "view" : "    ", Entity.GetName(), Camera.Priority, Camera.bActive ? "" : ", off"));
-                } });
+                }
+            });
             if (Arguments.IsEmpty())
             {
                 return;

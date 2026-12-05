@@ -16,9 +16,9 @@ static FSceneView MakeShadowView(FVector Eye, float YawDegrees)
     View.NearClip = 10.0f;
     View.SunDirection = FVector{0.4f, 0.3f, -0.8f}.GetSafeNormal();
     View.bSunShadows = true;
-    View.ShadowDistance = 20000.0f;
-    View.ShadowCascades = 4;
-    View.ShadowResolution = 2048;
+    View.Shadows.Distance = 20000.0f;
+    View.Shadows.CascadeCount = 4;
+    View.Shadows.Resolution = 2048;
     return View;
 }
 
@@ -53,7 +53,7 @@ TEST_CASE("Each shadow cascade's box holds its part of the view, clear of the ma
     const float Aspect = 16.0f / 9.0f;
     const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, Aspect, true);
     REQUIRE(Cascades.Num() == 4);
-    CHECK(Cascades.Last().SplitDistance == doctest::Approx(View.ShadowDistance));
+    CHECK(Cascades.Last().SplitDistance == doctest::Approx(View.Shadows.Distance));
 
     const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
     const FVector Right = View.Rotation.RotateVector(FVector::Right());
@@ -72,7 +72,7 @@ TEST_CASE("Each shadow cascade's box holds its part of the view, clear of the ma
                     const FVector Corner = Forward * Depth + Right * (Depth * TanHorizontal * Across) + Up * (Depth * TanVertical * Vertical);
                     float Clip[4];
                     Cascade.ViewProjection.TransformPoint(Corner, Clip);
-                    const float Limit = 1.0f - 2.0f * static_cast<float>(FShadowCascades::EdgeTexels - 1) / static_cast<float>(View.ShadowResolution);
+                    const float Limit = 1.0f - 2.0f * static_cast<float>(FShadowCascades::EdgeTexels - 1) / static_cast<float>(View.Shadows.Resolution);
                     CHECK(FMath::Abs(Clip[0]) <= Limit);
                     CHECK(FMath::Abs(Clip[1]) <= Limit);
                     CHECK(Clip[2] > 0.0f);
@@ -97,8 +97,8 @@ TEST_CASE("A place in the world keeps its place within a shadow texel as the eye
     for (int32 Index = 0; Index < FirstCascades.Num(); ++Index)
     {
         CHECK(FirstCascades[Index].TexelSize == SecondCascades[Index].TexelSize);
-        const FVector2 Before = ToTexels(FirstCascades[Index], First.Eye, Place, First.ShadowResolution);
-        const FVector2 After = ToTexels(SecondCascades[Index], Second.Eye, Place, Second.ShadowResolution);
+        const FVector2 Before = ToTexels(FirstCascades[Index], First.Eye, Place, First.Shadows.Resolution);
+        const FVector2 After = ToTexels(SecondCascades[Index], Second.Eye, Place, Second.Shadows.Resolution);
         const FVector2 Moved = After - Before;
         CHECK(FMath::Abs(Moved.X - FMath::Round(Moved.X)) < 0.01f);
         CHECK(FMath::Abs(Moved.Y - FMath::Round(Moved.Y)) < 0.01f);
@@ -120,7 +120,7 @@ TEST_CASE("A cascade skips casters whose bounding sphere is narrower than one of
     for (const FShadowCascade& Cascade : Cascades)
     {
         // A texel spans the box's full width over the map's texels; a sphere narrower than it has half that radius
-        const float Texel = 2.0f * Cascade.HalfWidth / static_cast<float>(View.ShadowResolution);
+        const float Texel = 2.0f * Cascade.HalfWidth / static_cast<float>(View.Shadows.Resolution);
         CHECK(Cascade.MinCasterRadius == doctest::Approx(Texel * 0.5f));
     }
 }
@@ -192,7 +192,7 @@ TEST_CASE("The cached cascade's box holds the whole view out to the shadow dista
             const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
             const FVector Across = View.Rotation.RotateVector(FVector::Right());
             const FVector Up = View.Rotation.RotateVector(FVector::Up());
-            const float Depth = View.ShadowDistance;
+            const float Depth = View.Shadows.Distance;
             for (const float Horizontal : {-1.0f, 1.0f})
             {
                 for (const float Vertical : {-1.0f, 1.0f})
@@ -200,7 +200,7 @@ TEST_CASE("The cached cascade's box holds the whole view out to the shadow dista
                     const FVector Corner = Forward * Depth + Across * (Depth * TanVertical * Aspect * Horizontal) + Up * (Depth * TanVertical * Vertical);
                     float Clip[4];
                     Cascade.ViewProjection.TransformPoint(Corner, Clip);
-                    const float Limit = 1.0f - 2.0f * static_cast<float>(FShadowCascades::EdgeTexels - 1) / static_cast<float>(View.ShadowResolution);
+                    const float Limit = 1.0f - 2.0f * static_cast<float>(FShadowCascades::EdgeTexels - 1) / static_cast<float>(View.Shadows.Resolution);
                     CHECK(FMath::Abs(Clip[0]) <= Limit);
                     CHECK(FMath::Abs(Clip[1]) <= Limit);
                 }

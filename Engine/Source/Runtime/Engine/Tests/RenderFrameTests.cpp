@@ -1,4 +1,6 @@
 #include "Components/Data/Components.h"
+#include "Reflection/Library/FPropertyText.h"
+#include "Reflection/Library/FReflection.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/MWorld.h"
 
@@ -53,4 +55,28 @@ TEST_CASE("Two shining directional lights are reported as several suns; one is n
     const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
     CHECK(Frame.bSeveralSuns);
     CHECK(Frame.Scene.SunLight.R == doctest::Approx(100000.0f));
+}
+
+TEST_CASE("A frame takes the camera's exposure and the sun's shadow settings whole, as scene files write them")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Camera = World->CreateEntity("Camera");
+    Camera.Add<FTransformComponent>();
+    FCameraComponent Lens{.Projection = ECameraProjection::Perspective};
+    REQUIRE(FPropertyText::Read(FReflection::GetStruct<FCameraComponent>(), &Lens, "Exposure.bAutomatic = false\nExposure.ExposureValue = 7.0\nExposure.Tonemapper = \"PbrNeutral\"\n").IsOk());
+    Camera.Add<FCameraComponent>(Lens);
+    const MEntity Sun = World->CreateEntity("Sun");
+    Sun.Add<FTransformComponent>();
+    FDirectionalLightComponent Light;
+    REQUIRE(FPropertyText::Read(FReflection::GetStruct<FDirectionalLightComponent>(), &Light, "Shadows.Distance = 150000.0\nShadows.CascadeCount = 2\n").IsOk());
+    Sun.Add<FDirectionalLightComponent>(Light);
+    World->RefreshTransforms();
+
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
+    CHECK_FALSE(Frame.Scene.Exposure.bAutomatic);
+    CHECK(Frame.Scene.Exposure.ExposureValue == doctest::Approx(7.0f));
+    CHECK(Frame.Scene.Exposure.Tonemapper == ETonemapper::PbrNeutral);
+    CHECK(Frame.Scene.Shadows.Distance == doctest::Approx(150000.0f));
+    CHECK(Frame.Scene.Shadows.CascadeCount == 2);
+    CHECK(Frame.Scene.Shadows.DepthBias == doctest::Approx(FShadowSettings{}.DepthBias));
 }

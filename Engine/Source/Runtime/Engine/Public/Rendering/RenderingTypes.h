@@ -91,24 +91,8 @@ struct FSceneView final
     /** The sky's light in nits, times its color */
     FLinearColor SkyLight;
 
-    /** True to follow the scene's brightness */
-    bool bAutoExposure = true;
-
-    /** The exposure value at ISO 100 when not automatic */
-    float ExposureValue = 15.0f;
-
-    /** Stops brighter or darker */
-    float ExposureCompensation = 0.0f;
-
-    /** The range automatic exposure stays in */
-    float MinimumExposureValue = -4.0f;
-    float MaximumExposureValue = 18.0f;
-
-    /** How fast automatic exposure follows, per second */
-    float AdaptationSpeed = 1.5f;
-
-    /** How scene light becomes display colors */
-    ETonemapper Tonemapper = ETonemapper::AgX;
+    /** How the eye exposes the scene's light and turns it into display colors */
+    FExposureSettings Exposure{};
 
     /** The share of the scene's light that bloom spreads around, from 0 to 1 */
     float BloomIntensity = 0.04f;
@@ -116,23 +100,8 @@ struct FSceneView final
     /** True when the sun casts shadows */
     bool bSunShadows = false;
 
-    /** How far from the eye the sun's shadows reach, in centimeters */
-    float ShadowDistance = 20000.0f;
-
-    /** How many cascades split the shadow distance, from 1 to 4 */
-    int32 ShadowCascades = 4;
-
-    /** How the cascades split it: 0 into even lengths, 1 into lengths that grow by the same factor */
-    float ShadowCascadeDistribution = 0.8f;
-
-    /** The texels across each cascade's shadow map */
-    int32 ShadowResolution = 2048;
-
-    /** How far a surface is moved toward the sun before it is compared with the shadow map, in texels */
-    float ShadowDepthBias = 1.0f;
-
-    /** How far a surface is moved out along its normal before it is compared with the shadow map, in texels */
-    float ShadowNormalBias = 1.5f;
+    /** How the sun's shadows are cut into cascades and drawn */
+    FShadowSettings Shadows{};
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;

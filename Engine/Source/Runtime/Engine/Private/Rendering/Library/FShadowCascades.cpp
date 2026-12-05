@@ -24,12 +24,12 @@ TArray<float> FShadowCascades::GetSplits(float Near, float Far, int32 Count, flo
 TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspect, bool bCacheFar)
 {
     TArray<FShadowCascade> Cascades;
-    if (!View.bSunShadows || View.ShadowDistance <= 0.0f)
+    if (!View.bSunShadows || View.Shadows.Distance <= 0.0f)
     {
         return Cascades;
     }
-    const int32 Count = FMath::Clamp(View.ShadowCascades, 1, 4);
-    const int32 Resolution = FMath::Max(View.ShadowResolution, 64);
+    const int32 Count = FMath::Clamp(View.Shadows.CascadeCount, 1, 4);
+    const int32 Resolution = FMath::Max(View.Shadows.Resolution, 64);
     const float SafeAspect = FMath::Max(Aspect, 0.01f);
     const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
     const bool bPerspective = View.Projection == ECameraProjection::Perspective;
@@ -47,15 +47,15 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
     if (bPerspective)
     {
         const float Near = FMath::Max(View.NearClip, 1.0f);
-        Ends = GetSplits(Near, FMath::Max(View.ShadowDistance, Near + 1.0f), Count, View.ShadowCascadeDistribution);
+        Ends = GetSplits(Near, FMath::Max(View.Shadows.Distance, Near + 1.0f), Count, View.Shadows.CascadeDistribution);
         Starts.Add(Near);
     }
     else
     {
-        const float Half = View.ShadowDistance * 0.5f;
+        const float Half = View.Shadows.Distance * 0.5f;
         for (int32 Index = 1; Index <= Count; ++Index)
         {
-            Ends.Add(-Half + View.ShadowDistance * static_cast<float>(Index) / static_cast<float>(Count));
+            Ends.Add(-Half + View.Shadows.Distance * static_cast<float>(Index) / static_cast<float>(Count));
         }
         Starts.Add(-Half);
     }
@@ -117,15 +117,15 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
 
 FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect)
 {
-    const int32 Count = FMath::Clamp(View.ShadowCascades, 1, 4);
-    if (!View.bSunShadows || View.ShadowDistance <= 0.0f || View.Projection != ECameraProjection::Perspective || Count < 2)
+    const int32 Count = FMath::Clamp(View.Shadows.CascadeCount, 1, 4);
+    if (!View.bSunShadows || View.Shadows.Distance <= 0.0f || View.Projection != ECameraProjection::Perspective || Count < 2)
     {
         return {};
     }
     const float SafeAspect = FMath::Max(Aspect, 0.01f);
     const float TanVertical = std::tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);
     const float Near = FMath::Max(View.NearClip, 1.0f);
-    return FitCached(View, FMath::Max(View.ShadowDistance, Near + 1.0f), TanVertical * TanVertical * (1.0f + SafeAspect * SafeAspect), FMath::Max(View.ShadowResolution, 64));
+    return FitCached(View, FMath::Max(View.Shadows.Distance, Near + 1.0f), TanVertical * TanVertical * (1.0f + SafeAspect * SafeAspect), FMath::Max(View.Shadows.Resolution, 64));
 }
 
 FVector FShadowCascades::GetSunDirection(const FSceneView& View, bool bSnapped)

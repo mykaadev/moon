@@ -320,7 +320,9 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
 
     // The sun's cascades, each a tile of the shared map: two across, then two down. Only drawn when something casts
     const bool bCasters = Scene.Meshes.ContainsByPredicate([](const FDrawMesh& Mesh)
-        { return Mesh.bCastShadows; });
+    {
+        return Mesh.bCastShadows;
+    });
     const float Aspect = static_cast<float>(Size.width) / static_cast<float>(Size.height);
 
     // The farthest cascade is kept over frames, unless its key changed twice within a short time, as when the sun keeps turning or the eye travels fast
@@ -339,7 +341,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     }
     const TArray<FShadowCascade> Cascades = bCasters ? FShadowCascades::Build(View, Aspect, bCacheFar) : TArray<FShadowCascade>();
     const int32 CascadeCount = FMath::Min(Cascades.Num(), MaxCascades);
-    const int32 Resolution = FMath::Clamp(View.ShadowResolution, 256, 4096);
+    const int32 Resolution = FMath::Clamp(View.Shadows.Resolution, 256, 4096);
 
     // The cached cascade has a map of its own, kept over frames; the others draw into the shared map
     const bool bCached = CascadeCount > 0 && Cascades[CascadeCount - 1].bCached;
@@ -372,9 +374,9 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     std::memcpy(Constants.AmbientLight, AmbientLight, sizeof(AmbientLight));
     std::memcpy(Constants.ViewForward, ViewForward, sizeof(ViewForward));
     Constants.CascadeCount = static_cast<uint32>(CascadeCount);
-    Constants.ShadowDistance = View.ShadowDistance;
-    Constants.DepthBias = View.ShadowDepthBias;
-    Constants.NormalBias = View.ShadowNormalBias;
+    Constants.ShadowDistance = View.Shadows.Distance;
+    Constants.DepthBias = View.Shadows.DepthBias;
+    Constants.NormalBias = View.Shadows.NormalBias;
     Constants.Orthographic = View.Projection == ECameraProjection::Perspective ? 0u : 1u;
     for (int32 Index = 0; Index < CascadeCount; ++Index)
     {
@@ -551,12 +553,12 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         .Exposure = State.Exposure->Address,
         .Texture = Set.Light->TextureIndex,
         .DeltaTime = Scene.DeltaTime,
-        .ManualEv100 = View.ExposureValue,
-        .Compensation = View.ExposureCompensation,
-        .Automatic = View.bAutoExposure ? 1u : 0u,
-        .MinimumEv100 = View.MinimumExposureValue,
-        .MaximumEv100 = View.MaximumExposureValue,
-        .Speed = View.AdaptationSpeed,
+        .ManualEv100 = View.Exposure.ExposureValue,
+        .Compensation = View.Exposure.Compensation,
+        .Automatic = View.Exposure.bAutomatic ? 1u : 0u,
+        .MinimumEv100 = View.Exposure.MinimumExposureValue,
+        .MaximumEv100 = View.Exposure.MaximumExposureValue,
+        .Speed = View.Exposure.AdaptationSpeed,
     };
     BindPipeline(Commands, ExposurePipeline);
     PushConstants(Commands, &Exposure, sizeof(Exposure));
@@ -775,7 +777,7 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, const FDrawScene& Scene, 
     const FTonemapConstants Constants{
         .Exposure = State->Exposure->Address,
         .Texture = Set->Light->TextureIndex,
-        .Tonemapper = Scene.View.Tonemapper == ETonemapper::AgX ? 0u : 1u,
+        .Tonemapper = Scene.View.Exposure.Tonemapper == ETonemapper::AgX ? 0u : 1u,
         .Bloom = bBloom ? Set->Bloom[0]->TextureIndex : 0u,
         .BloomLevels = static_cast<uint32>(Set->Bloom.Num()),
         .BloomIntensity = FMath::Clamp(Scene.View.BloomIntensity, 0.0f, 1.0f),
@@ -826,14 +828,15 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         Order.Add(Index);
     }
     Order.Sort([&Scene](int32 Left, int32 Right)
-        {
+    {
         const FDrawMesh& A = Scene.Meshes[Left];
         const FDrawMesh& B = Scene.Meshes[Right];
         if (A.Page != B.Page)
         {
             return A.Page < B.Page;
         }
-        return A.FirstIndex < B.FirstIndex; });
+        return A.FirstIndex < B.FirstIndex;
+    });
 
     const uint64 Lists = static_cast<uint64>(ViewCount);
     Reserve(State.Instances[Slot], static_cast<uint64>(Count) * sizeof(FInstanceData), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Instances");

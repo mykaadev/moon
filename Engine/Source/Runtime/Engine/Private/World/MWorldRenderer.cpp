@@ -106,32 +106,32 @@ void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, co
     const FVector2 Center = Plane.ToPlane(Shape.From);
     switch (Shape.Kind)
     {
-    case EDebugShape::Line:
-        Renderer.DrawWorldLine(Center, Plane.ToPlane(Shape.To), Shape.Color);
-        break;
-    case EDebugShape::Circle:
-        Renderer.DrawWorldCircle(Center, Shape.Radius, Shape.Color);
-        break;
-    case EDebugShape::Box:
-    {
-        // The corners, turned with the box's facing: X along it, Y across
-        const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
-        const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
-        const FVector2 Corners[] = {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
-        for (int32 Index = 0; Index < 4; ++Index)
+        case EDebugShape::Line:
+            Renderer.DrawWorldLine(Center, Plane.ToPlane(Shape.To), Shape.Color);
+            break;
+        case EDebugShape::Circle:
+            Renderer.DrawWorldCircle(Center, Shape.Radius, Shape.Color);
+            break;
+        case EDebugShape::Box:
         {
-            Renderer.DrawWorldLine(Corners[Index], Corners[(Index + 1) % 4], Shape.Color);
+            // The corners, turned with the box's facing: X along it, Y across
+            const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
+            const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
+            const FVector2 Corners[] = {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
+            for (int32 Index = 0; Index < 4; ++Index)
+            {
+                Renderer.DrawWorldLine(Corners[Index], Corners[(Index + 1) % 4], Shape.Color);
+            }
+            break;
         }
-        break;
-    }
-    case EDebugShape::Line3D:
-        Renderer.DrawLine3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
-        break;
-    case EDebugShape::Point3D:
-        Renderer.DrawPoint3D(Shape.From, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
-        break;
-    case EDebugShape::Text:
-        break;
+        case EDebugShape::Line3D:
+            Renderer.DrawLine3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+            break;
+        case EDebugShape::Point3D:
+            Renderer.DrawPoint3D(Shape.From, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+            break;
+        case EDebugShape::Text:
+            break;
     }
 }
 

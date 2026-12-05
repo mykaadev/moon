@@ -12,7 +12,7 @@
 #include <chrono>
 #include <cstring>
 #if defined(_WIN32)
-    #include <windows.h>
+#include <windows.h>
 #endif
 
 static constexpr FLogCategory LogVulkan{"Vulkan"};
@@ -186,7 +186,7 @@ TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const 
     vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
 
     const TResult<void> Result = SubmitNow([this, &Image, Staging](VkCommandBuffer Commands)
-        {
+    {
         const FGpuAccess Written[] = {{.Image = &Image, .Use = EGpuUse::TransferWrite}};
         FVulkanBarriers::Use(Commands, CurrentFrame, Written);
         const VkBufferImageCopy Region{
@@ -195,7 +195,8 @@ TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const 
         };
         vkCmdCopyBufferToImage(Commands, Staging, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region);
         const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
-        FVulkanBarriers::Use(Commands, CurrentFrame, Read); });
+        FVulkanBarriers::Use(Commands, CurrentFrame, Read);
+    });
     vmaDestroyBuffer(Allocator, Staging, StagingMemory);
     return Result;
 }
@@ -270,9 +271,10 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
     std::memcpy(StagingInfo.pMappedData, Data.GetData(), Data.Num());
     vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
     const TResult<void> Result = SubmitNow([&Buffer, Staging, Bytes, Offset](VkCommandBuffer Commands)
-        {
+    {
         const VkBufferCopy Region{.dstOffset = Offset, .size = FMath::Min(Bytes, Buffer.Size - FMath::Min(Offset, Buffer.Size))};
-        vkCmdCopyBuffer(Commands, Staging, Buffer.Buffer, 1, &Region); });
+        vkCmdCopyBuffer(Commands, Staging, Buffer.Buffer, 1, &Region);
+    });
     vmaDestroyBuffer(Allocator, Staging, StagingMemory);
     return Result;
 }
@@ -575,8 +577,7 @@ TResult<void> MVulkanDevice::CreateInstance(SDL_Window* Window, bool bValidation
         TArray<VkLayerProperties> LayerList;
         LayerList.SetNum(static_cast<int32>(LayerCount));
         vkEnumerateInstanceLayerProperties(&LayerCount, LayerList.GetData());
-        if (LayerList.ContainsByPredicate([](const VkLayerProperties& Layer)
-                { return FStringView(Layer.layerName) == ValidationLayer; }))
+        if (LayerList.ContainsByPredicate([](const VkLayerProperties& Layer) { return FStringView(Layer.layerName) == ValidationLayer; }))
         {
             Layers.Add(ValidationLayer);
         }
@@ -691,8 +692,7 @@ TResult<void> MVulkanDevice::CreateDevice()
     vkEnumerateDeviceExtensionProperties(PhysicalDevice, nullptr, &Count, Available.GetData());
     const auto Has = [&Available](const char* Extension)
     {
-        return Available.ContainsByPredicate([Extension](const VkExtensionProperties& Candidate)
-            { return FStringView(Candidate.extensionName) == Extension; });
+        return Available.ContainsByPredicate([Extension](const VkExtensionProperties& Candidate) { return FStringView(Candidate.extensionName) == Extension; });
     };
 
     TArray<const char*> Extensions;

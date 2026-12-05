@@ -86,7 +86,7 @@ TResult<MEntity> FOutpostSetup::PlaceCamera(MWorld& World, MPrefabLibrary& Prefa
         Lens.Projection = ECameraProjection::Perspective;
         Lens.FieldOfView = Scene.FieldOfView;
         Lens.NearClip = Scene.NearClip;
-        Lens.Tonemapper = Scene.Tonemapper;
+        Lens.Exposure.Tonemapper = Scene.Exposure.Tonemapper;
         Placed.GetValue().Get<FTransformComponent>().Local = SceneCamera.ComputeWorldTransform();
     }
     return Placed;
