@@ -191,3 +191,40 @@ TEST_CASE("The Draws and Instances views give each value a lasting color of its 
         CHECK((Color.R >= 64 && Color.G >= 64 && Color.B >= 64 && Color.A == 255));
     }
 }
+
+TEST_CASE("A frame marks the meshes that moved in the last step, which the Moved view shows in its ramp's first color")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
+    const MEntity Mover = World->CreateEntity("Mover");
+    Mover.Add<FTransformComponent>();
+    Mover.Add<FStaticMeshComponent>({.Mesh = FAssetId::New()});
+    const MEntity Still = World->CreateEntity("Still");
+    Still.Add<FTransformComponent>();
+    Still.Add<FStaticMeshComponent>({.Mesh = FAssetId::New()});
+    World->FixedUpdate(1.0f / 60.0f);
+    World->FixedUpdate(1.0f / 60.0f);
+    Mover.Edit<FTransformComponent>().Local.Location = {0.0f, 0.0f, 3.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
+    REQUIRE(Frame.Meshes.Num() == 2);
+    int32 MovedCount = 0;
+    for (const FRenderMesh& Mesh : Frame.Meshes)
+    {
+        MovedCount += Mesh.bMoved ? 1 : 0;
+        CHECK(Mesh.bMoved == (Mesh.Transform.Location.Z == 3.0f));
+    }
+    CHECK(MovedCount == 1);
+
+    CHECK(FRenderViews::FindMode("moved") == ESceneViewMode::Moved);
+    const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(ESceneViewMode::Moved);
+    REQUIRE(Ramp.Num() == 2);
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    FRenderViews::AddViews(Debug);
+    const FDebugCategory* const Category = Debug.FindCategory("moved");
+    REQUIRE(Category != nullptr);
+    REQUIRE(Category->Legend.Num() == 2);
+    CHECK(Category->Legend[0].Color == Ramp[0]);
+    CHECK(Category->Legend[0].Label == "Moved");
+}

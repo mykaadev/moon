@@ -45,6 +45,10 @@ static constexpr FStringView CascadeLabels[] = {"1", "2", "3", "4"};
 static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848), FColor::FromHex(0xDE3A2E)};
 static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn"};
 
+// The moved view's colors: what moved this step, and the gray of what stayed still, which really follows each surface's brightness
+static constexpr FColor MovedRamp[] = {FColor::FromHex(0xF2332A), FColor::FromHex(0x737373)};
+static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
+
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
 
@@ -66,6 +70,7 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = "mips", .Label = "Mip Levels", .ViewMode = ESceneViewMode::MipLevels},
     {.Name = "cascades", .Label = "Shadow Cascades", .ViewMode = ESceneViewMode::ShadowCascades},
     {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .ViewMode = ESceneViewMode::ShadowRegions},
+    {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved},
 };
 
 const FRenderViews::FRampView FRenderViews::Ramps[] = {
@@ -73,6 +78,7 @@ const FRenderViews::FRampView FRenderViews::Ramps[] = {
     {.ViewMode = ESceneViewMode::MipLevels, .Colors = MipRamp, .Labels = MipLabels, .bNoValue = true},
     {.ViewMode = ESceneViewMode::ShadowCascades, .Colors = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true},
     {.ViewMode = ESceneViewMode::ShadowRegions, .Colors = RegionRamp, .Labels = RegionLabels, .bNoValue = false},
+    {.ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels, .bNoValue = false},
 };
 
 void FRenderViews::AddViews(MDebugDraw& Debug)

@@ -90,7 +90,7 @@ TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World,
         {
             Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
         }
-        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint}); });
+        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint, .bMoved = Transform.bMoved}); });
     return Meshes;
 }
 

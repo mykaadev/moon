@@ -82,7 +82,7 @@ The same history always gives the same result, with or without worker threads.
 
 ## Seeing it
 
-The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene.
+The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene. Insights counts the awake bodies after each step as `Physics3D.AwakeBodies`.
 
 ## Next
 

@@ -47,6 +47,9 @@ struct FRenderMesh final
 
     /** Multiplies the light it gives off */
     float EmissiveScale = 1.0f;
+
+    /** True when it moved this step */
+    bool bMoved = false;
 };
 
 // The camera a frame is seen through

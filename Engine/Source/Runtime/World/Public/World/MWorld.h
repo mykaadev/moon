@@ -85,7 +85,7 @@ public: // Functions
     /** The number of living entities */
     [[nodiscard]] int32 GetEntityCount() const;
 
-    /** Brings the world transforms of what changed up to date now, and restarts the blending of what moved: for tools that change a world outside its step, such as an editor */
+    /** Brings the world transforms of what changed up to date now, and in a Game world restarts the blending of what moved: for tools that change a world outside its step, such as an editor. An Edit world keeps what moved marked until its next EditUpdate */
     void RefreshTransforms();
 
     /** The first entity whose world transform differs from what its local transforms give, or an invalid entity when every one is current. Right after a transform update, a stale one was written without Edit or MarkChanged; tests check this, and so do Debug builds after each update */

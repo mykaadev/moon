@@ -54,6 +54,9 @@ enum class ESceneViewMode : uint8
 
     /** Which regions of the kept shadow cascade were drawn again this frame */
     ShadowRegions,
+
+    /** The meshes that moved this step in red, over the others in gray */
+    Moved,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU

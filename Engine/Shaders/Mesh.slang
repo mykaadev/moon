@@ -99,7 +99,10 @@ struct FInstance
     float4 BaseColor;
 
     // Light the surface gives off itself, in nits
-    float4 Emissive;
+    float3 Emissive;
+
+    // Bit 0 when it casts shadows, bit 1 when it moved this step
+    uint Flags;
 
     // The sphere around it in the world: center and radius
     float4 Sphere;
@@ -294,7 +297,7 @@ FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace)
     // Both sides are drawn: on a back face the normal turns around
     const float3 Normal = normalize(Input.Normal);
     Surface.Normal = bFrontFace ? Normal : -Normal;
-    Surface.Emissive = Instance.Emissive.rgb;
+    Surface.Emissive = Instance.Emissive;
     return Surface;
 }
 
@@ -407,5 +410,6 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
     Pixel.Instance = Input.Instance;
     Pixel.MipLevel = Instance.Texture != 0 ? MipLevel : -1.0;
     FindCascade(Input.WorldPosition, Pixel.Cascade, Pixel.Region);
+    Pixel.bMoved = (Instance.Flags & 2) != 0;
     return float4(DebugColor(Draw.Scene.ViewMode, Pixel, Draw.Scene.Ramp), 1.0);
 }

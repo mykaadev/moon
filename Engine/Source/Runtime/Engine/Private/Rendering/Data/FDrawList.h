@@ -70,6 +70,9 @@ struct FDrawMesh final
 
     /** True when it casts shadows from the sun */
     bool bCastShadows = true;
+
+    /** True when it moved this step */
+    bool bMoved = false;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it

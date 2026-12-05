@@ -70,7 +70,7 @@ The same history always gives the same result, so replays and tests repeat exact
 
 ## Seeing it
 
-Run `show colliders` in the console, or pick from the viewport's **Show** menu in the editor. The categories are `colliders`, `bodies`, `triggers`, `contacts` and `velocities`; `show all` turns them all on.
+Run `show colliders` in the console, or pick from the viewport's **Show** menu in the editor. The categories are `colliders`, `bodies`, `triggers`, `contacts` and `velocities`; `show all` turns them all on. Insights counts the bodies that are awake after each step as `Physics2D.AwakeBodies`; a body at rest falls asleep and costs nothing until something wakes it.
 
 ## Next
 

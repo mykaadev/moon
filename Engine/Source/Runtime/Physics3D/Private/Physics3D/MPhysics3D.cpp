@@ -1,6 +1,7 @@
 #include "Physics3D/MPhysics3D.h"
 
 #include "Jobs/MJobSystem.h"
+#include "Profiling/Library/FTrace.h"
 
 #include "Assets/MAssetLoader.h"
 #include "Components/MComponentRegistry.h"
@@ -112,6 +113,7 @@ void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World);
     b3World_Step(b3LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
+    ENGINE_TRACE_COUNTER("Physics3D.AwakeBodies", b3World_GetAwakeBodyCount(b3LoadWorldId(WorldId)));
     Tasks.Clear();
     WriteToEntities();
     ReadEvents();

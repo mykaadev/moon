@@ -124,7 +124,7 @@
 | 3D lines, points and billboards draw in display colors under the sprites, over the tonemapped picture, with a fixed pull toward the eye against the depth | `Shapes.slang`, `MVulkanScene` | lit shapes drawn in the scene pass |
 | Billboards are sized only in centimeters | `MRenderer::DrawBillboard` | an option for a size in pixels, for editor icons |
 | The Shadow Regions view shows only the regions drawn this frame, so a short change flickers past | `FragmentDebug`, `MVulkanScene::Record` | each region's last drawn frame kept and faded over a second |
-| Sprites have no Mip Levels, Lighting, Instances or shadow views; they draw as usual in those modes | `MRenderer::GetViewColor` | a debug entry in the sprite shader, once sprites are lit |
+| Sprites have no Mip Levels, Lighting, Instances, Moved or shadow views; they draw as usual in those modes | `MRenderer::GetViewColor` | a debug entry in the sprite shader, once sprites are lit |
 | The Mip Levels view works out the mip level from the texture's full size, without anisotropic filtering, so a surface seen at a slant shows a smaller level than the sampler reads | `FragmentDebug` | the sampler's own level, read with the texture's level of detail query |
 | A tested shape is hidden behind surfaces, not shown dimmed through them | `EDepthTest` | a Dimmed mode drawn twice, faint where hidden |
 | The editor's panes count a second sun but do not warn about it | `FViewportScene::MakeSceneView` | a warning once, as games give |

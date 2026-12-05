@@ -110,9 +110,12 @@ struct FInstanceData final
     /** Mesh to world space, by column, relative to the eye */
     float World[16];
 
-    /** The material; the emission's fourth value is 1 when it casts shadows */
+    /** The material */
     float BaseColor[4];
-    float Emissive[4];
+    float Emissive[3];
+
+    /** Bit 0 when it casts shadows, bit 1 when it moved this step */
+    uint32 Flags;
 
     /** The sphere around it: center and radius */
     float Sphere[4];
@@ -124,6 +127,10 @@ struct FInstanceData final
     uint32 Batch;
 };
 static_assert(sizeof(FInstanceData) == 128, "The shaders read 128 bytes per instance");
+
+// The bits of an instance's flags
+static constexpr uint32 InstanceCastsShadows = 1;
+static constexpr uint32 InstanceMoved = 2;
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -302,6 +309,7 @@ static constexpr uint32 DebugInstances = 6;
 static constexpr uint32 DebugMipLevels = 7;
 static constexpr uint32 DebugShadowCascades = 8;
 static constexpr uint32 DebugShadowRegions = 9;
+static constexpr uint32 DebugMoved = 10;
 
 // The tonemap's ways of showing the image
 static constexpr uint32 TonemapLit = 0;
@@ -321,6 +329,7 @@ const MVulkanScene::FModePass MVulkanScene::ModePasses[] = {
     {.ShaderMode = DebugMipLevels, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
     {.ShaderMode = DebugShadowCascades, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
     {.ShaderMode = DebugShadowRegions, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
+    {.ShaderMode = DebugMoved, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
 };
 
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice)
@@ -831,7 +840,7 @@ bool MVulkanScene::HasBloom(const FDrawScene& Scene)
 
 const MVulkanScene::FModePass& MVulkanScene::GetModePass(const FDrawScene& Scene)
 {
-    static_assert(sizeof(ModePasses) / sizeof(ModePasses[0]) == static_cast<size_t>(ESceneViewMode::ShadowRegions) + 1, "Every view mode has its pass");
+    static_assert(sizeof(ModePasses) / sizeof(ModePasses[0]) == static_cast<size_t>(ESceneViewMode::Moved) + 1, "Every view mode has its pass");
     return ModePasses[static_cast<int32>(Scene.View.ViewMode)];
 }
 
@@ -943,10 +952,11 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         FInstanceData& Instance = Instances[Position];
         std::memcpy(Instance.World, Mesh.World.M, sizeof(Instance.World));
         const float BaseColor[4] = {Mesh.BaseColor.R, Mesh.BaseColor.G, Mesh.BaseColor.B, Mesh.BaseColor.A};
-        const float Emissive[4] = {Mesh.Emissive.R, Mesh.Emissive.G, Mesh.Emissive.B, Mesh.bCastShadows ? 1.0f : 0.0f};
+        const float Emissive[3] = {Mesh.Emissive.R, Mesh.Emissive.G, Mesh.Emissive.B};
         const float Sphere[4] = {Center.X, Center.Y, Center.Z, Mesh.BoundsRadius * LargestScale};
         std::memcpy(Instance.BaseColor, BaseColor, sizeof(BaseColor));
         std::memcpy(Instance.Emissive, Emissive, sizeof(Emissive));
+        Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | (Mesh.bMoved ? InstanceMoved : 0u);
         std::memcpy(Instance.Sphere, Sphere, sizeof(Sphere));
         Instance.Metallic = Mesh.Metallic;
         Instance.Roughness = Mesh.Roughness;

@@ -5,7 +5,8 @@ struct FInstance
 {
     float4 World[4];
     float4 BaseColor;
-    float4 Emissive;
+    float3 Emissive;
+    uint Flags;
     float4 Sphere;
     float Metallic;
     float Roughness;
