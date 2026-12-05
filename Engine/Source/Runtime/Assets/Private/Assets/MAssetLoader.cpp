@@ -43,7 +43,7 @@ void MAssetLoader::RequestMeshData(FAssetId Id, bool bWithImages)
         StartRead(Id, Meshes.Add(Id, FMeshEntry()), true, bWithImages);
         return;
     }
-    if (!bWithImages || Entry->Images.IsSet() || !Entry->Error.IsEmpty() || (Entry->Read.IsValid() && Entry->Read->bImages))
+    if (!bWithImages || Entry->bMadeInCode || Entry->Images.IsSet() || !Entry->Error.IsEmpty() || (Entry->Read.IsValid() && Entry->Read->bImages))
     {
         return;
     }
@@ -86,7 +86,7 @@ void MAssetLoader::AddMeshData(FAssetId Id, FMeshData Data)
     Entry.Error = FString();
     Entry.Job = {};
     Entry.Read.Reset();
-    Entry.Generation = ++LastGeneration;
+    Entry.bMadeInCode = true;
 }
 
 TResult<TSharedPtr<const FGrayImage>> MAssetLoader::LoadHeightMap(FAssetId Id)
@@ -100,7 +100,6 @@ TResult<TSharedPtr<const FGrayImage>> MAssetLoader::LoadHeightMap(FAssetId Id)
     {
         const TResult<FString> Path = Registry.FindSourcePath(Id, EAssetType::Texture);
         TResult<FGrayImage> Read = Path.IsOk() ? FImageFile::LoadGray(Path.GetValue()) : TResult<FGrayImage>(Path.GetError());
-        Entry.Generation = ++LastGeneration;
         if (Read.IsOk())
         {
             Entry.Image = MakeShared<FGrayImage>(Read.StealValue());
@@ -116,7 +115,7 @@ void MAssetLoader::AddHeightMap(FAssetId Id, FGrayImage Image)
     FHeightMapEntry& Entry = HeightMaps.FindOrAdd(Id);
     Entry.Image = MakeShared<FGrayImage>(MoveTemp(Image));
     Entry.Error = FString();
-    Entry.Generation = ++LastGeneration;
+    Entry.bMadeInCode = true;
 }
 
 TOptional<TArray<FImage>> MAssetLoader::TakeImages(FAssetId Id)
@@ -131,32 +130,18 @@ TOptional<TArray<FImage>> MAssetLoader::TakeImages(FAssetId Id)
     return Images;
 }
 
-uint32 MAssetLoader::GetGeneration(FAssetId Id) const
-{
-    if (const FMeshEntry* const Entry = Meshes.Find(Id))
-    {
-        return Entry->Generation;
-    }
-    if (const FHeightMapEntry* const Entry = HeightMaps.Find(Id))
-    {
-        return Entry->Generation;
-    }
-    return 0;
-}
-
 void MAssetLoader::Reload(FAssetId Id, bool bWithImages)
 {
     // A read that still runs is left to finish into its own result, which nothing takes
-    if (FMeshEntry* const Mesh = bWithImages ? &Meshes.FindOrAdd(Id) : Meshes.Find(Id))
+    if (FMeshEntry* const Mesh = bWithImages ? &Meshes.FindOrAdd(Id) : Meshes.Find(Id); Mesh != nullptr && !Mesh->bMadeInCode)
     {
         StartRead(Id, *Mesh, true, bWithImages);
     }
-    if (FHeightMapEntry* const HeightMap = HeightMaps.Find(Id))
+    if (FHeightMapEntry* const HeightMap = HeightMaps.Find(Id); HeightMap != nullptr && !HeightMap->bMadeInCode)
     {
         // Read again the next time it is asked for
         HeightMap->Image.Reset();
         HeightMap->Error = FString();
-        HeightMap->Generation = ++LastGeneration;
     }
 }
 
@@ -166,7 +151,7 @@ void MAssetLoader::ReleaseUnused()
     for (const auto& [Id, Entry] : Meshes)
     {
         // Images that wait to be taken keep their mesh, so it is not read again
-        if (!Entry.Read.IsValid() && !Entry.Images.IsSet() && (!Entry.Data.IsValid() || Entry.Data.GetOwnerCount() == 1))
+        if (!Entry.bMadeInCode && !Entry.Read.IsValid() && !Entry.Images.IsSet() && (!Entry.Data.IsValid() || Entry.Data.GetOwnerCount() == 1))
         {
             Unused.Add(Id);
         }
@@ -178,7 +163,7 @@ void MAssetLoader::ReleaseUnused()
     Unused.Clear();
     for (const auto& [Id, Entry] : HeightMaps)
     {
-        if (!Entry.Image.IsValid() || Entry.Image.GetOwnerCount() == 1)
+        if (!Entry.bMadeInCode && (!Entry.Image.IsValid() || Entry.Image.GetOwnerCount() == 1))
         {
             Unused.Add(Id);
         }
@@ -276,7 +261,6 @@ void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
     {
         // A reload that fails keeps the data read before
         Entry.Error = Read->Error;
-        Entry.Generation = ++LastGeneration;
         FLog::Error(LogAssetLoader, "A mesh cannot be read: {}", Entry.Error);
         return;
     }
@@ -284,7 +268,6 @@ void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
     if (Read->Data.IsSet())
     {
         Entry.Data = MakeShared<FMeshData>(MoveTemp(Read->Data.GetValue()));
-        Entry.Generation = ++LastGeneration;
         for (const FString& Warning : Entry.Data->Warnings)
         {
             FLog::Warning(LogAssetLoader, "The mesh {}: {}", Id, Warning);

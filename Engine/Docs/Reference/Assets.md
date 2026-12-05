@@ -105,10 +105,10 @@ if (Rover.IsOk())
 | `RequestMeshData(Id)`, `FindMeshData(Id)` | starts a read on a worker; the data once it is done, else null |
 | `RequestMeshData(Id, true)`, `TakeImages(Id)` | the same read also decodes the images, handed over once |
 | `Data->Warnings` | what the read left out or could not do well |
-| `GetGeneration(Id)` | a number that changes when new data arrives, so what you made from it can be made again |
+| `AddMeshData(Id, Data)`, `AddHeightMap(Id, Image)` | data made in code; it is never freed or read from a file |
 | `FMeshes::Raycast(Data, Start, Direction, MaxDistance)` | how far along the line the nearest triangle is |
 
-Data stays while something holds it. Loading a scene frees what nothing holds, and forgets the models that failed, so they are tried again.
+Data stays while something holds it. Loading a scene frees what nothing holds, and forgets the models that failed, so they are tried again. A reload makes a new shared copy and leaves the old one with its holders, so a holder that keeps the pointer it made something from, as physics does for hulls and height fields, knows to make it again when the pointer differs.
 
 What a model leaves out is logged once, as a warning: points and lines, an image without texture coordinates, a mirrored node, a node turned under uneven scale, a missing level of detail, a collision node without triangles. An image that cannot be decoded, such as one stored as text inside a `.gltf` (export images as files or into a `.glb`) or one that is not found, is logged when the model is read to be drawn, and draws as white. The Content Browser shows a model's numbers under its name, and its warnings in the tooltip of the second line:
 

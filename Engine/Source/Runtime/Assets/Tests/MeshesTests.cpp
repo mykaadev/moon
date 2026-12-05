@@ -103,7 +103,7 @@ TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left
     const TOptional<float> Hit = FMeshes::Raycast(Mesh, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, 100.0f);
     REQUIRE(Hit.IsSet());
     CHECK(Hit.GetValue() == doctest::Approx(10.0f));
-    CHECK(FMeshes::GetHullPoints(Mesh).Num() == 3);
+    CHECK(FMeshes::GetFullMeshPoints(Mesh).Num() == 3);
     CHECK(Mesh.BoundsMin.X == doctest::Approx(10.0f));
 
     // A mesh without its tree of boxes is not hit

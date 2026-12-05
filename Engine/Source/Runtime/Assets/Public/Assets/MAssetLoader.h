@@ -32,25 +32,22 @@ public: // Functions
     /** The mesh Id: at once when it is read, after waiting for its read when one is running, or read now; with bWithImages, TakeImages has its images on return unless it failed. Fails, each time, when it cannot be read */
     [[nodiscard]] TResult<TSharedPtr<const FMeshData>> LoadMeshData(FAssetId Id, bool bWithImages = false);
 
-    /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made */
+    /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made; it is never released or read from a file */
     void AddMeshData(FAssetId Id, FMeshData Data);
 
     /** The heights of the image Id, read now the first time. Fails, each time, when it cannot be read */
     [[nodiscard]] TResult<TSharedPtr<const FGrayImage>> LoadHeightMap(FAssetId Id);
 
-    /** Makes Image, made in code, the height map Id */
+    /** Makes Image, made in code, the height map Id; it is never released or read from a file */
     void AddHeightMap(FAssetId Id, FGrayImage Image);
 
     /** The images of the mesh Id, once a read asked for them is done, handed over once; images that cannot be decoded are empty. Unset while they are being read, and when the read failed */
     [[nodiscard]] TOptional<TArray<FImage>> TakeImages(FAssetId Id);
 
-    /** A number that changes each time new data for the asset Id arrives, and is never used twice, so a holder knows to make again what it made from it; 0 while it holds none */
-    [[nodiscard]] uint32 GetGeneration(FAssetId Id) const;
-
-    /** Reads the mesh or height map Id again, also after it failed, as when its file changed; holders keep the old data, and the new data comes with a new generation. With bWithImages, the mesh is read with its images even when it is not held */
+    /** Reads the mesh or height map Id again, also after it failed, as when its file changed; holders keep the old data, and the new data is a new shared copy, so a holder that compares pointers knows to make again what it made. With bWithImages, the mesh is read with its images even when it is not held. Data made in code stays */
     void Reload(FAssetId Id, bool bWithImages = false);
 
-    /** Forgets the data that nothing else holds, so its memory is freed, and the assets that failed, so they are tried again */
+    /** Forgets the data read from files that nothing else holds, so its memory is freed, and the assets that failed, so they are tried again */
     void ReleaseUnused();
 
     /** Takes the reads that workers finished and logs their warnings and failures, once each. Call it once per frame */
@@ -75,8 +72,8 @@ private:
         /** Why it cannot be read, a full sentence; empty when it can */
         FString Error;
 
-        /** Changes each time new data or a new error arrives */
-        uint32 Generation = 0;
+        /** True when the data was made in code, so there is no file to read it from */
+        bool bMadeInCode = false;
 
         /** The running read, or an empty handle */
         FJobHandle Job;
@@ -94,8 +91,8 @@ private:
         /** Why it cannot be read, a full sentence; empty when it can */
         FString Error;
 
-        /** Changes each time it is read again */
-        uint32 Generation = 0;
+        /** True when the heights were made in code, so there is no file to read them from */
+        bool bMadeInCode = false;
     };
 
     /** Starts the read of the mesh Id into Entry on a worker, of its data with bData and of its images with bImages; reads it now when there are no workers or its file is unknown */
@@ -116,7 +113,4 @@ private: // Variables
 
     /** The height maps asked for, by asset */
     TMap<FAssetId, FHeightMapEntry> HeightMaps;
-
-    /** The last generation given to any asset */
-    uint32 LastGeneration = 0;
 };

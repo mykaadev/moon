@@ -26,8 +26,8 @@ public: // Functions
     /** Where Node is in the mesh's space in the rest pose; the identity for -1. Exact while the nodes above it have even scale */
     [[nodiscard]] static FTransform GetNodeTransform(const FMeshData& Data, int32 Node);
 
-    /** The corners that the full mesh's triangles use, in the order they are stored: the points of its convex hull */
-    [[nodiscard]] static TArray<FVector> GetHullPoints(const FMeshData& Data);
+    /** The corners that the full mesh's triangles use, once each, in the order they are stored */
+    [[nodiscard]] static TArray<FVector> GetFullMeshPoints(const FMeshData& Data);
 
 private:
     /** The number of each triangle of the full mesh, counting from the first index in threes */

@@ -42,7 +42,6 @@ TEST_CASE("The loader reads a mesh once, shares it, reads it again when asked, a
 {
     const FAssetLoaderTest Test;
     MAssetLoader Loader(*Test.Registry, nullptr);
-    CHECK(Loader.GetGeneration(Test.Rock) == 0);
     CHECK_FALSE(Loader.FindMeshData(Test.Rock).IsValid());
 
     // Without jobs, a request reads at once; the warnings stay with the mesh
@@ -52,8 +51,6 @@ TEST_CASE("The loader reads a mesh once, shares it, reads it again when asked, a
     const TSharedPtr<const FMeshData> First = Loader.FindMeshData(Test.Rock);
     REQUIRE(First.IsValid());
     CHECK(First->BoundsMax.X == doctest::Approx(100.0f));
-    const uint32 FirstGeneration = Loader.GetGeneration(Test.Rock);
-    CHECK(FirstGeneration != 0);
     REQUIRE(First->Warnings.Num() == 1);
     CHECK(First->Warnings[0].Contains("points or lines"));
     CHECK_FALSE(Loader.TakeImages(Test.Rock).IsSet());
@@ -70,26 +67,20 @@ TEST_CASE("The loader reads a mesh once, shares it, reads it again when asked, a
     CHECK(Second != First);
     CHECK(Second->BoundsMax.X == doctest::Approx(200.0f));
     CHECK(First->BoundsMax.X == doctest::Approx(100.0f));
-    CHECK(Loader.GetGeneration(Test.Rock) != FirstGeneration);
 
     // Held data stays
     Loader.ReleaseUnused();
     CHECK(Loader.FindMeshData(Test.Rock) == Second);
 }
 
-TEST_CASE("The loader frees a mesh that nothing else holds, and a new read has a new generation")
+TEST_CASE("The loader frees a mesh that nothing else holds, and reads it again when asked")
 {
     const FAssetLoaderTest Test;
     MAssetLoader Loader(*Test.Registry, nullptr);
     REQUIRE(Loader.LoadMeshData(Test.Rock).IsOk());
-    const uint32 Before = Loader.GetGeneration(Test.Rock);
     Loader.ReleaseUnused();
     CHECK_FALSE(Loader.FindMeshData(Test.Rock).IsValid());
-    CHECK(Loader.GetGeneration(Test.Rock) == 0);
-
-    // Read again, it comes with a generation it never had, so holders make again what they made
     REQUIRE(Loader.LoadMeshData(Test.Rock).IsOk());
-    CHECK(Loader.GetGeneration(Test.Rock) != Before);
 }
 
 TEST_CASE("The loader reads meshes on workers, and a load waits for the read already running")
@@ -101,7 +92,6 @@ TEST_CASE("The loader reads meshes on workers, and a load waits for the read alr
     const TResult<TSharedPtr<const FMeshData>> Loaded = Loader.LoadMeshData(Test.Rock);
     REQUIRE(Loaded.IsOk());
     CHECK_FALSE(Loader.IsLoading());
-    CHECK(Loader.GetGeneration(Test.Rock) != 0);
 
     // A request on a worker is taken by Update once it is done
     Test.WriteRock(3.0f);
@@ -127,10 +117,9 @@ TEST_CASE("The loader explains assets it cannot read, and takes data made in cod
     CHECK(NotImage.GetError().Message.Contains("not a"));
     CHECK(Loader.LoadHeightMap(Test.Heights).IsError());
 
-    // Made in code: the generation goes up with each, and a mesh gets its box
+    // Made in code: each is a new shared copy, a mesh gets its box, and neither is released or reloaded
     const FAssetId Made = FAssetId::New();
     Loader.AddHeightMap(Made, FGrayImage{.Width = 1, .Height = 1, .Pixels = {7}});
-    CHECK(Loader.GetGeneration(Made) != 0);
     const TResult<TSharedPtr<const FGrayImage>> Heights = Loader.LoadHeightMap(Made);
     REQUIRE(Heights.IsOk());
     CHECK(Heights.GetValue()->Pixels[0] == 7);
@@ -140,10 +129,18 @@ TEST_CASE("The loader explains assets it cannot read, and takes data made in cod
     Mesh.Sections = {{.IndexCount = 3}};
     const FAssetId MadeMesh = FAssetId::New();
     Loader.AddMeshData(MadeMesh, Mesh);
-    const uint32 Once = Loader.GetGeneration(MadeMesh);
+    const TSharedPtr<const FMeshData> Once = Loader.FindMeshData(MadeMesh);
     Loader.AddMeshData(MadeMesh, Mesh);
-    CHECK(Loader.GetGeneration(MadeMesh) != Once);
+    CHECK(Loader.FindMeshData(MadeMesh) != Once);
     CHECK(Loader.FindMeshData(MadeMesh)->BoundsMax.X == doctest::Approx(10.0f));
+    Loader.ReleaseUnused();
+    Loader.Reload(Made);
+    Loader.Reload(MadeMesh, true);
+    REQUIRE(Loader.LoadHeightMap(Made).IsOk());
+    CHECK(Loader.LoadHeightMap(Made).GetValue()->Pixels[0] == 7);
+    const TResult<TSharedPtr<const FMeshData>> Kept = Loader.LoadMeshData(MadeMesh);
+    REQUIRE(Kept.IsOk());
+    CHECK(Kept.GetValue()->BoundsMax.X == doctest::Approx(10.0f));
 }
 
 TEST_CASE("The loader reads a mesh's images in the same read, hands them over once, and keeps the mesh until they are taken")

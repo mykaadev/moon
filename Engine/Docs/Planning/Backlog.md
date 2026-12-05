@@ -36,7 +36,7 @@
 | Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData`, `FBox3D::ToUserData` | a map from body to entity |
 | Height maps, and meshes that nothing asked for before, are read on the game thread in the step whose collider first needs them | `MPhysics3D::FindHull`, `FindHeightMap` | the scene asks the asset loader for its assets as it loads |
 | Hulls and height fields made from assets are kept per physics world, by asset, and freed only with the world; the asset data under them is shared | `MPhysics3D::Hulls`, `HeightMaps` | hulls shared between worlds, freed with the scene |
-| A body keeps its hull or height field when the mesh or image under it changes; only colliders made after get the new shape | `MPhysics3D::FindHull`, `FindHeightMap` | bodies made again when their asset's generation changes |
+| A body keeps its hull or height field when the mesh or image under it changes; only colliders made after get the new shape | `MPhysics3D::FindHull`, `FindHeightMap` | bodies made again when the loader's copy of their asset is a new one |
 | The editor's view draws convex hulls and height fields only where the physics runs; in the edit world a height field is a box and a hull draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
 | Scale changes only convex hulls; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
 | Details shows every Collider 3D field for every shape | `FCollider3DComponent` | edit conditions in reflection |

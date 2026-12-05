@@ -48,19 +48,6 @@ struct FHit3D final
     float Distance = 0.0f;
 };
 
-// A grid of heights from a 16-bit grayscale image: 0 is the lowest height, 65535 the highest
-struct FHeightMap3D final
-{
-    /** Samples along each row: the image's width */
-    int32 Columns = 0;
-
-    /** Rows of samples: the image's height */
-    int32 Rows = 0;
-
-    /** The samples, row after row, from the image's top row */
-    TArray<uint16> Samples;
-};
-
 // How a body moves
 enum class EBody3DType : uint8
 {

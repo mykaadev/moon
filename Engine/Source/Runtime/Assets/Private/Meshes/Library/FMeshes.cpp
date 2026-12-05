@@ -163,7 +163,7 @@ FTransform FMeshes::GetNodeTransform(const FMeshData& Data, int32 Node)
     return Result;
 }
 
-TArray<FVector> FMeshes::GetHullPoints(const FMeshData& Data)
+TArray<FVector> FMeshes::GetFullMeshPoints(const FMeshData& Data)
 {
     TArray<uint8> Used;
     Used.SetNum(Data.Vertices.Num());
