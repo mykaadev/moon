@@ -14,6 +14,8 @@
 
 #include <box3d/box3d.h>
 
+#include <cmath>
+
 static constexpr FLogCategory LogPhysics3D{"Physics3D"};
 
 /** The most corners a convex hull keeps; a rounded hull of this many corners stays within Box3D's limit of 255 half edges */
@@ -30,6 +32,9 @@ static constexpr float RoundTolerance = 0.1f;
 
 /** How close two corners of a mesh's triangles are joined, in meters, so the triangles share their edges */
 static constexpr float WeldTolerance = 0.001f;
+
+// The largest determinant of a dynamic body's rotational inertia, in (kg m²)³, that Box3D's single precision holds with room to spare
+static constexpr double MaxInertiaDeterminant = 1.0e36;
 
 void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
 {
@@ -321,6 +326,10 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
     const b3BodyType OldType = b3Body_GetType(Id);
     if (Type != OldType)
     {
+        if (Type == b3_dynamicBody)
+        {
+            LimitInertia(Body);
+        }
         b3Body_SetType(Id, Type);
     }
     const FBody3DComponent Old = Body.Settings.Get(FBody3DComponent{});
@@ -394,7 +403,7 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
     }
     if (NewCollider->Density != Body.Collider->Density)
     {
-        b3Body_ApplyMassFromShapes(Id);
+        ApplyMass(Body);
     }
     Body.Collider = NewCollider;
 }
@@ -420,7 +429,7 @@ void MPhysics3D::RemakeShapes(FBody& Body)
     {
         MakeShape(Body, *Body.Collider);
     }
-    b3Body_ApplyMassFromShapes(Id);
+    ApplyMass(Body);
 }
 
 void MPhysics3D::ForgetTouches(MEntity Entity)
@@ -494,6 +503,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     if (Collider != nullptr)
     {
         MakeShape(Body, *Collider);
+        ApplyMass(Body);
     }
 
     // The wheels and joints on the entity join its new body
@@ -506,11 +516,76 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     }
 }
 
+void MPhysics3D::ApplyMass(const FBody& Body)
+{
+    const b3BodyId Id = b3LoadBodyId(Body.BodyId);
+    if (b3Body_GetType(Id) == b3_dynamicBody)
+    {
+        LimitInertia(Body);
+    }
+    b3Body_ApplyMassFromShapes(Id);
+}
+
+void MPhysics3D::LimitInertia(const FBody& Body)
+{
+    // The inertia of the shapes about their common center of mass, summed in double precision as Box3D sums it in single
+    const b3BodyId Id = b3LoadBodyId(Body.BodyId);
+    TArray<b3ShapeId> Shapes;
+    Shapes.SetNum(b3Body_GetShapeCount(Id));
+    b3Body_GetShapes(Id, Shapes.GetData(), Shapes.Num());
+    TArray<b3MassData> Masses;
+    double Mass = 0.0;
+    double Center[3]{};
+    for (const b3ShapeId Shape : Shapes)
+    {
+        const b3MassData& Data = Masses.Emplace(b3Shape_ComputeMassData(Shape));
+        Mass += Data.mass;
+        Center[0] += static_cast<double>(Data.mass) * Data.center.x;
+        Center[1] += static_cast<double>(Data.mass) * Data.center.y;
+        Center[2] += static_cast<double>(Data.mass) * Data.center.z;
+    }
+    if (Mass <= 0.0)
+    {
+        return;
+    }
+    double Inertia[3][3]{};
+    for (const b3MassData& Data : Masses)
+    {
+        const b3Vec3 Columns[3] = {Data.inertia.cx, Data.inertia.cy, Data.inertia.cz};
+        const double Offset[3] = {Data.center.x - Center[0] / Mass, Data.center.y - Center[1] / Mass, Data.center.z - Center[2] / Mass};
+        const double Squared = Offset[0] * Offset[0] + Offset[1] * Offset[1] + Offset[2] * Offset[2];
+        for (int32 Column = 0; Column < 3; ++Column)
+        {
+            const double Values[3] = {Columns[Column].x, Columns[Column].y, Columns[Column].z};
+            for (int32 Row = 0; Row < 3; ++Row)
+            {
+                Inertia[Column][Row] += Values[Row] + Data.mass * ((Row == Column ? Squared : 0.0) - Offset[Row] * Offset[Column]);
+            }
+        }
+    }
+    const double Determinant = Inertia[0][0] * (Inertia[1][1] * Inertia[2][2] - Inertia[2][1] * Inertia[1][2])
+        - Inertia[1][0] * (Inertia[0][1] * Inertia[2][2] - Inertia[2][1] * Inertia[0][2])
+        + Inertia[2][0] * (Inertia[0][1] * Inertia[1][2] - Inertia[1][1] * Inertia[0][2]);
+    if (Determinant <= MaxInertiaDeterminant)
+    {
+        return;
+    }
+
+    // Inertia grows with density, so its determinant with the cube of it
+    const double Factor = std::cbrt(MaxInertiaDeterminant / Determinant);
+    for (const b3ShapeId Shape : Shapes)
+    {
+        b3Shape_SetDensity(Shape, static_cast<float>(b3Shape_GetDensity(Shape) * Factor), false);
+    }
+    FLog::Warning(LogPhysics3D, "'{}' is too big and heavy for a dynamic body: its density is made {:.3g} times lower, so Box3D can turn it. Make it static or kinematic, or smaller.", Body.Entity.GetName(), 1.0 / Factor);
+}
+
 void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
 {
     // The shapes of a body that listens report what they touch, which costs at scale; every shape but a height field or
     // triangles is noticed by sensors: Box3D cannot test a sensor against them. Each shape is on its layer, and meets every one
     b3ShapeDef Shape = b3DefaultShapeDef();
+    Shape.updateBodyMass = false;
     Shape.density = Collider.Density;
     Shape.baseMaterial.friction = Collider.Friction;
     Shape.baseMaterial.restitution = Collider.Restitution;

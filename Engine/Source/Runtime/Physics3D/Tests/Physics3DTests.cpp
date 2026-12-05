@@ -281,6 +281,28 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
     CHECK(FPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(550.0f).epsilon(0.01));
 }
 
+TEST_CASE("A dynamic body too heavy for single precision is made lighter, and falls; so is a kinematic one made dynamic")
+{
+    // A box 400 m across at water's density would have an inertia whose determinant overflows a float; capped at 1e36,
+    // its inertia M L^2 / 6 is 1e12 kg m^2, so it weighs 1e12 * 6 / 400^2 kg
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    const float Capped = 1.0e12f * 6.0f / (400.0f * 400.0f);
+    const MEntity Block = Test.Make("Block", {0.0f, 0.0f, 0.0f});
+    Block.Add<FBody3DComponent>();
+    Block.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 40000.0f}});
+    const MEntity Platform = Test.Make("Platform", {100000.0f, 0.0f, 0.0f});
+    Platform.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    Platform.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 40000.0f}});
+    Test.Step(1);
+    CHECK(Test.Physics.GetMass(Block) == doctest::Approx(Capped).epsilon(0.01));
+
+    Platform.Edit<FBody3DComponent>().Type = EBody3DType::Dynamic;
+    Test.Step(30);
+    CHECK(Test.Physics.GetMass(Platform) == doctest::Approx(Capped).epsilon(0.01));
+    CHECK(Block.Get<FBody3DComponent>().Velocity.Z < -400.0f);
+    CHECK(Platform.Get<FBody3DComponent>().Velocity.Z < -400.0f);
+}
+
 TEST_CASE("A moving Mesh collider without collision pieces is one hull, which follows the entity's scale")
 {
     const FAssetId Cube = FAssetId::New();

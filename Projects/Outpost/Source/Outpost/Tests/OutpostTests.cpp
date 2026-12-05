@@ -7,7 +7,9 @@
 #include "FOutpostTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "Physics3D/Components/Physics3DComponents.h"
+#include "Physics3D/Library/FPhysics3DContentCheck.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -167,6 +169,17 @@ static bool HasColliderUnder(MEntity Entity)
     return false;
 }
 
+// How many shapes the bodies of Entity and the entities under it have
+static int32 CountShapesUnder(const MPhysics3D& Physics, MEntity Entity)
+{
+    int32 Shapes = Physics.GetShapeCount(Entity);
+    for (const MEntity Child : Entity.GetChildren())
+    {
+        Shapes += CountShapesUnder(Physics, Child);
+    }
+    return Shapes;
+}
+
 // Moves Entity to the world point Location, whatever its parent, at once
 static void Teleport(MEntity Entity, const FVector& Location)
 {
@@ -271,6 +284,36 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
         CHECK_FALSE((bOwn && bUnder));
         ++Structures; });
     CHECK(Structures >= 30);
+
+    // Every collider gets its shapes, so no mesh or height map failed, and every structure has some
+    Test.Step(FOutpostTest::StepTime);
+    const MPhysics3D* Physics = Test.World->GetSubsystem<MPhysics3D>();
+    REQUIRE(Physics != nullptr);
+    Test.World->Each<FCollider3DComponent>([Physics](MEntity Entity, const FCollider3DComponent&)
+        {
+        INFO(Entity.GetName());
+        CHECK(Physics->GetShapeCount(Entity) > 0); });
+    Test.World->Each<FStaticMeshComponent>([Physics](MEntity Entity, const FStaticMeshComponent&)
+        {
+        if (Entity.GetName() != "Earth")
+        {
+            INFO(Entity.GetName());
+            CHECK(CountShapesUnder(*Physics, Entity) > 0);
+        } });
+}
+
+TEST_CASE("Every mesh and height map of the Outpost content works in the physics")
+{
+    MComponentRegistry Types;
+    MPhysics3D::RegisterComponents(Types);
+    FOutpostTypes::Register(Types);
+    MJobSystem Jobs(3);
+    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(FOutpostTest::ContentDirectory(), Types, &Jobs);
+    INFO((Checked.IsOk() ? FString{} : Checked.GetError().Message));
+    REQUIRE(Checked.IsOk());
+
+    // 21 meshes and the terrain's height map
+    CHECK(Checked.GetValue() == 22);
 }
 
 TEST_CASE("The Outpost scene's crates are cargo, and its hangar bay takes them")

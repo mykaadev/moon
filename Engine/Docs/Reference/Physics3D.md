@@ -19,7 +19,7 @@ The body types are the same as in 2D: `Static`, `Kinematic`, `Dynamic`. A Collid
 | `Mesh` | `Mesh`, or the entity's Static Mesh when empty: the art's collision pieces (`COL_Box_`, `COL_Sphere_`, `COL_Capsule_`, `COL_Hull_` nodes), one shape each; without pieces, the mesh's triangles on a static body, one hull of up to 40 corners on any other. Follows the entity's scale; made again when the mesh file changes. A step that meets new meshes reads them side by side and makes their collision on the workers, once per mesh, before it goes on |
 | `HeightField` | `HeightMap`, a 16-bit grayscale PNG; `Size` X and Y across it; `HeightRange` the heights of black and white |
 
-`Offset` moves a shape off the entity's center; a `Mesh` sits where its art is. `Density` (kg/m³, water is 1000), `Friction` and `Restitution` work as in 2D. A height field is always static: its image's top row lies along the back edge (-X), its left column along the right edge (+Y), the way the terrain meshes of the samples are made.
+`Offset` moves a shape off the entity's center; a `Mesh` sits where its art is. `Density` (kg/m³, water is 1000), `Friction` and `Restitution` work as in 2D. A dynamic body about a hundred meters across or more is made lighter, with a warning, so its turning stays in single precision. A height field is always static: its image's top row lies along the back edge (-X), its left column along the right edge (+Y), the way the terrain meshes of the samples are made.
 
 ## Steering
 
@@ -124,6 +124,15 @@ The same history always gives the same result, with or without worker threads.
 The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene, in the editor too; a collider on a layer other than `Default` draws in that layer's hue. A `Mesh` collider draws what it collides on: the art's pieces, or, dimmer, the triangles or the hull made from the full mesh; a height field draws a grid over its heights. With `bodies` on, a joint draws a line to the body it holds on to, and a hinge its axis with a ring around it.
 
 Each step takes only the entities whose transform, body, collider, wheel or joint changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and every shape as `Physics3D.Shapes`; it times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`, and the mesh reads and collision making inside the take as `Physics3D.Cook`.
+
+## Checking content
+
+```cpp
+const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(ContentDirectory, Types, &Jobs);
+CHECK(Checked.IsOk());    // else the message lists every problem, one per line
+```
+
+A project's test runs it on its content folder. Each mesh becomes a static body with a dynamic copy dropped on it: both need shapes, the copy a mass, and 60 steps must leave every number finite. Each height map that a collider of a scene or a prefab names becomes its field, with a ball dropped on its middle that must still lie on it 120 steps later. It returns how many meshes and height maps it checked; Outpost's 21 meshes and terrain take about 0.2 s.
 
 ## Next
 

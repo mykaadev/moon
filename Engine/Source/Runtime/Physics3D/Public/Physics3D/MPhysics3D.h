@@ -277,8 +277,14 @@ private:
     /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */
     void MakeBody(FBody& Body, const FTransform& WorldTransform);
 
-    /** Adds the shape of Collider to the body Body, from the stored body id */
+    /** Adds the shape of Collider to the body Body, from the stored body id; ApplyMass then gives the body its mass */
     void MakeShape(FBody& Body, const FCollider3DComponent& Collider);
+
+    /** Gives Body the mass of its shapes, once they are all made; a dynamic body too heavy for Box3D is made lighter first */
+    static void ApplyMass(const FBody& Body);
+
+    /** Makes the shapes of Body lighter, all by one factor, when as a dynamic body their rotational inertia would overflow Box3D's single precision, and warns */
+    static void LimitInertia(const FBody& Body);
 
     /** Destroys Body's physics body, its joints and height field, and forgets what it touched; the entities joined to it take their joints again */
     void DestroyBody(FBody& Body);
