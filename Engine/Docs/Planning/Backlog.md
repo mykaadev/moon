@@ -36,10 +36,11 @@
 | Component lists come from compiler type names, filtered by substrings | `MWorld::GetComponentNames` | mark internal components in the registry |
 | EnTT is in a public header | `World/MWorld.h` | keep the storage behind a private implementation |
 | Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData`, `FBox3D::ToUserData` | a map from body to entity |
-| Height maps, and meshes that nothing asked for before, are read on the game thread in the step whose collider first needs them | `MPhysics3D::FindCollision`, `FindHeightMap` | the scene asks the asset loader for its assets as it loads |
+| Height maps are read, and height fields built, on the game thread in the step whose collider first needs them: 19 ms of Outpost's 22–26 ms first step | `MPhysics3D::FindHeightMap`, `MakeShape` | height fields built on the workers beside the meshes, or saved built (R.31) |
+| A collider spawned after the scene loads makes its step wait while its mesh is read and its collision made | `MPhysics3D::PrepareCollisions` | the wait per scene instance, once scenes stream in |
+| The physics holds the CPU copy of each mesh a collider uses, so it notices a new copy after a reload | `MPhysics3D::FAssetCollision::Mesh` | a reload signal from the loader |
 | Mesh collision and height fields made from assets are kept per physics world, by asset, and freed only with the world; the asset data under them is shared | `MPhysics3D::Collisions`, `HeightMaps` | collision shared between worlds, freed with the scene |
 | A body keeps its height field when the image under it changes; only height fields made after get the new heights | `MPhysics3D::FindHeightMap` | the field made again when the loader's copy of the image is a new one, as mesh collision is |
-| The editor's view draws mesh collision and height fields only where the physics runs; in the edit world a height field is a box and a mesh's collision draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
 | Scale changes only a mesh's collision; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
 | A ball or capsule collision piece that is not round becomes its hull with a log line, not an entry in the import report | `MPhysics3D::MakePieces` | a physics check of the pieces at import, written to the report |
 | Balls and capsules of a mesh's collision stay round under uneven scale, at the smallest axis, with a warning once per mesh | `MPhysics3D::MakeMeshShapes` | such pieces made as hulls when the scale is uneven |
@@ -169,7 +170,7 @@
 | Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |
 | The chase camera's cast leaves out only the rover's body, not its wheels | `MChaseCamera` | casts that leave out an entity and everything under it, or collision layers |
 | Sensors do not notice height fields: Box3D asserts when it tests a sensor against one | `MPhysics3D::MakeShape` | a Box3D release that tests sensors against height fields and meshes |
-| A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::FindHull` | hulls simplified to the limit, so detail goes where the shape needs it |
+| A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::MakeHull` | hulls simplified to the limit, so detail goes where the shape needs it |
 | Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |
 | A game that places no free camera cannot fly one from the console | `MFreeCamera` | a tool camera that runs in real time, leaves the game's own camera alone, goes away when switched off, and is refused in benchmark and golden-image runs |
 | The free camera moves in game time: `slomo` slows it and a paused world stops it | `MFreeCamera::OnUpdate` | real time for cameras that tools fly |

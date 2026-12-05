@@ -109,7 +109,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.23 | Collision from the art: a collider holds several shapes; meshes carry their collision; cooked at import, loaded with the scene on workers | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.24 | Physics on change tracking: bodies updated in place; shapes edited without unused fields; collision layers; more joints; full contacts; scale on every shape | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.25 | Physics tested against every sample mesh and height field | 2 | ⬜ | ➖ | ⬜ | ⬜ | ➖ |
-| R.26 | Editor: gizmos, grid, badges and debug shapes on the depth-tested lines; an asset viewer with the game's light and an import report; hulls and height fields shown without physics; Lighting and Complexity views | 2 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.26 | Editor: gizmos, grid, badges and debug shapes on the depth-tested lines; an asset viewer with the game's light and an import report; hulls and height fields shown through a physics world of the viewer's own, drawn by `FPhysics3DDebug::AddMeshCollision`, the drawer the game uses; Lighting and Complexity views | 2 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.27 | Terrain: a height map in chunks with levels of detail, material layers blended by a splat map, a large color image, holes; collision from the same data | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.28 | A scatter tool with rules: density, slope, distance | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.31 | A cook step for shipped content, with block-compressed textures (moved out of R.8: compression needs a place to store its results) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |

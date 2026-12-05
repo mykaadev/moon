@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
+#include "World/MEntity.h"
 
 // The 3D physics' debug drawing: the same categories as the 2D physics' (static colliders,
 // moving bodies, triggers, contacts and velocities), and the shapes of the 3D colliders as
@@ -24,6 +25,13 @@ public: // Functions
      */
     static void AddColliderShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
 
+    /**
+     * Adds to Out the collision Physics made for Entity's Mesh collider, placed at Where: the
+     * art's pieces in Color, or else the triangles or the one hull made from the full mesh,
+     * dimmer, so made collision stands apart from authored collision
+     */
+    static void AddMeshCollision(const class MPhysics3D& Physics, MEntity Entity, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
+
 private:
     /** Adds a circle of Radius around Center, across the axes A and B, as lines */
     static void AddCircle(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B, float Radius);
@@ -33,6 +41,12 @@ private:
 
     /** Adds the twelve edges of a box of Size around Center, turned by Rotation */
     static void AddBox(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation);
+
+    /** Adds each edge of Hull, a convex hull in meters, once, placed at Where */
+    static void AddHull(TArray<FDebugShape>& Out, FColor Color, const struct b3HullData& Hull, const FTransform& Where);
+
+    /** Adds a coarse grid of lines over the height field of Collider, from the heights Physics holds, placed at Where; its bounds without them */
+    static void AddHeightField(const class MPhysics3D* Physics, const struct FCollider3DComponent& Collider, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
 
 public: // Variables
     /** The categories' names, as the console's show and the setting debug.Show write them */

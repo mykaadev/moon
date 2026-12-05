@@ -16,7 +16,7 @@ The body types are the same as in 2D: `Static`, `Kinematic`, `Dynamic`. A Collid
 | `Sphere` | `Radius` |
 | `Box` | `Size` along forward, right and up |
 | `Capsule` | `Radius`, and `Height` from end to end along up |
-| `Mesh` | `Mesh`, or the entity's Static Mesh when empty: the art's collision pieces (`COL_Box_`, `COL_Sphere_`, `COL_Capsule_`, `COL_Hull_` nodes), one shape each; without pieces, the mesh's triangles on a static body, one hull of up to 40 corners on any other. Follows the entity's scale; made again when the mesh file changes |
+| `Mesh` | `Mesh`, or the entity's Static Mesh when empty: the art's collision pieces (`COL_Box_`, `COL_Sphere_`, `COL_Capsule_`, `COL_Hull_` nodes), one shape each; without pieces, the mesh's triangles on a static body, one hull of up to 40 corners on any other. Follows the entity's scale; made again when the mesh file changes. A step that meets new meshes reads them side by side and makes their collision on the workers, once per mesh, before it goes on |
 | `HeightField` | `HeightMap`, a 16-bit grayscale PNG; `Size` X and Y across it; `HeightRange` the heights of black and white |
 
 `Offset` moves a shape off the entity's center; a `Mesh` sits where its art is. `Density` (kg/m³, water is 1000), `Friction` and `Restitution` work as in 2D. A height field is always static: its image's top row lies along the back edge (-X), its left column along the right edge (+Y), the way the terrain meshes of the samples are made.
@@ -52,7 +52,7 @@ void MRoverController::OnFixedUpdate(float FixedDeltaTime)
 
 ## Touches and queries
 
-Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin` gives an `FTouch3D` (`Other`, `Point`, `Normal`), `OnTouchEnd` the other entity. Sensors (`bSensor`) notice bodies without touching them; they do not notice height fields.
+Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin` gives an `FTouch3D` (`Other`, `Point`, `Normal`), `OnTouchEnd` the other entity. A body of several shapes, such as a mesh of three pieces, begins touching once, and ends once its last shape lets go. Sensors (`bSensor`) notice bodies without touching them; they do not notice height fields.
 
 The subsystem answers questions from any behavior:
 
@@ -89,9 +89,9 @@ The same history always gives the same result, with or without worker threads.
 
 ## Seeing it
 
-The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene.
+The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene, in the editor too. A `Mesh` collider draws what it collides on: the art's pieces, or, dimmer, the triangles or the hull made from the full mesh; a height field draws a grid over its heights.
 
-Each step takes only the entities whose transform, body, collider or wheel changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`.
+Each step takes only the entities whose transform, body, collider or wheel changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and every shape as `Physics3D.Shapes`; it times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`, and the mesh reads and collision making inside the take as `Physics3D.Cook`.
 
 ## Next
 

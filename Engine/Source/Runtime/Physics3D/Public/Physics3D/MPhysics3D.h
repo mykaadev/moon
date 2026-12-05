@@ -95,9 +95,6 @@ public: // Functions
     /** Follows the world's origin when it moves */
     void OnOriginShifted([[maybe_unused]] MWorld& World, const FVector& Offset) override { ShiftOrigin(Offset); }
 
-    /** The lines that outline the convex hulls of Entity's Mesh collider, or its height field, in pairs, in centimeters in the entity's space; empty for other shapes */
-    [[nodiscard]] TArrayView<const FVector> GetOutline(MEntity Entity) const;
-
     /** How many bodies there are now */
     [[nodiscard]] int32 GetBodyCount() const { return Bodies.Num(); }
 
@@ -144,9 +141,6 @@ private: // Types
 
         /** A height field's heights, which its shape uses until the body is destroyed; owned */
         struct b3HeightFieldData* HeightField = nullptr;
-
-        /** The lines that outline the convex hulls of a mesh's collision, or a height field, in pairs, in the entity's space */
-        TArray<FVector> Outline;
 
         /** How many times a static body was moved, to warn once about one that moves again and again */
         int32 StaticMoves = 0;
@@ -197,11 +191,18 @@ private: // Types
         /** The pieces the art gives, from its collision nodes; empty when it gives none */
         TArray<FCollisionPiece> Pieces;
 
-        /** One hull around the full mesh, in meters, for a body that moves when the art gives no pieces; made on first use. Owned */
+        /** One hull around the full mesh, in meters, for a body that moves when the art gives no pieces; made when asked for. Owned */
         struct b3HullData* Hull = nullptr;
 
-        /** The full mesh's triangles, in meters, for a static body when the art gives no pieces; made on first use. Owned */
+        /** The full mesh's triangles, in meters, for a static body when the art gives no pieces; made when asked for. Owned */
         struct b3MeshData* Triangles = nullptr;
+
+        /** True once the pieces were made from the mesh */
+        bool bPiecesMade = false;
+
+        /** True once a body asked for the hull, or for the triangles, which are made only when asked for */
+        bool bWantsHull = false;
+        bool bWantsTriangles = false;
 
         /** True once the hull was tried, so a mesh that makes none is not tried again */
         bool bHullTried = false;
@@ -213,7 +214,20 @@ private: // Types
         bool bScaleWarned = false;
     };
 
+    /** A touching pair, and how many of their shapes touch */
+    struct FTouch
+    {
+        /** The pair */
+        FContact3D Pair;
+
+        /** How many pairs of their shapes touch: a body of several shapes touches once */
+        int32 ShapePairs = 0;
+    };
+
 private:
+    // The debug drawing reads the collision the physics made, which stays private
+    friend class FPhysics3DDebug;
+
     /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed; StepTime is the coming step's length, or 0 when no step comes */
     void TakeFromEntities(MWorld& World, float StepTime);
 
@@ -265,8 +279,8 @@ private:
     /** The entity of the body with the stored body id BodyId, or an invalid handle */
     [[nodiscard]] MEntity FindBodyEntity(uint64 BodyId) const;
 
-    /** Adds or removes the pair A, B from what touches; a pair that stops touching is kept in Ended */
-    void SetTouching(MEntity A, MEntity B, bool bTouching);
+    /** Counts one pair of shapes of A and B that began or stopped touching; returns true when A and B began or stopped touching as a whole. A pair that stops touching is kept in Ended */
+    bool SetTouching(MEntity A, MEntity B, bool bTouching);
 
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);
@@ -274,14 +288,23 @@ private:
     /** The heights of the image Id for Entity's collider, held so they stay loaded; null when it cannot be read */
     [[nodiscard]] const FGrayImage* FindHeightMap(FAssetId Id, MEntity Entity);
 
-    /** The collision of the mesh Id for Entity's collider, with its pieces made; null when the mesh cannot be read */
-    [[nodiscard]] FAssetCollision* FindCollision(FAssetId Id, MEntity Entity);
+    /** Readies the collision of the Mesh colliders of Entities before they are taken: reads the meshes not read yet, all at once, and makes their pieces, hulls and triangles on the job system's workers, waiting once */
+    void PrepareCollisions(TArrayView<const MEntity> Entities);
+
+    /** Makes what the collisions of the meshes Ids lack, each on a worker, and returns once all are made */
+    void BuildCollisions(TArrayView<const FAssetId> Ids);
 
     /** Makes the collision again of each mesh the loader has a new copy of, and the shapes of the bodies that use it */
     void ReloadCollisions();
 
     /** Adds the shapes of the mesh Collision to Body, as Shape describes them: the art's pieces, else the triangles for a static body and one hull for any other */
     void MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const struct b3ShapeDef& Shape);
+
+    /** Makes what Collision lacks: its pieces, then, when the art gives none, the hull and the triangles that bodies asked for. Safe on any thread for different collisions */
+    static void BuildCollision(FAssetCollision& Collision, FAssetId Id);
+
+    /** True when Collision lacks something BuildCollision makes */
+    [[nodiscard]] static bool NeedsBuild(const FAssetCollision& Collision);
 
     /** Makes Collision's pieces from its mesh's collision nodes, each placed by its node; logs, naming the mesh Id, the pieces that cannot be what they say */
     static void MakePieces(FAssetCollision& Collision, FAssetId Id);
@@ -345,7 +368,7 @@ private: // Variables
     TArray<FContact3D> Contacts;
 
     /** The pairs that touch now, in the order they began to */
-    TArray<FContact3D> Touching;
+    TArray<FTouch> Touching;
 
     /** The pairs that stopped touching in the last step */
     TArray<FContact3D> Ended;

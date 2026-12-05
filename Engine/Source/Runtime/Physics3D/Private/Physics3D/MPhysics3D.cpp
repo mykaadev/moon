@@ -31,9 +31,6 @@ static constexpr float RoundTolerance = 0.1f;
 /** How close two corners of a mesh's triangles are joined, in meters, so the triangles share their edges */
 static constexpr float WeldTolerance = 0.001f;
 
-/** The most lines a height field's outline draws across it each way */
-static constexpr int32 MaxOutlineLines = 32;
-
 void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
 {
     Types.Register<FBody3DComponent>();
@@ -118,6 +115,7 @@ void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
         ENGINE_TRACE_SCOPE("Physics3D.Step");
         b3World_Step(b3LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
         Tasks.Clear();
+        ENGINE_TRACE_COUNTER("Physics3D.Shapes", b3World_GetCounters(b3LoadWorldId(WorldId)).shapeCount);
     }
     WriteToEntities();
     ReadEvents();
@@ -166,8 +164,10 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
         Changes = World.WatchChanges<FTransformComponent, FBody3DComponent, FCollider3DComponent, FWheel3DComponent, FStaticMeshComponent>();
     }
     ReloadCollisions();
+    const TArray<MEntity> Changed = World.TakeChanges(Changes);
+    PrepareCollisions(Changed);
     TakenCount = 0;
-    for (const MEntity Entity : World.TakeChanges(Changes))
+    for (const MEntity Entity : Changed)
     {
         TakeEntity(Entity, StepTime);
     }
@@ -281,6 +281,12 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
                 FLog::Warning(LogPhysics3D, "'{}' has a static body that moves again and again. Give it a Body 3D of type Kinematic, so it carries and pushes what it meets.", Entity.GetName());
             }
             b3Body_SetTransform(Id, Where.p, Where.q);
+
+            // A sleeping body set somewhere else wakes, so it falls from there and its old contacts end
+            if (Type != b3_staticBody && Body->bEnabled)
+            {
+                b3Body_SetAwake(Id, true);
+            }
         }
         Body->Transform = Placed;
     }
@@ -384,7 +390,6 @@ void MPhysics3D::RemakeShapes(FBody& Body)
         b3DestroyHeightField(Body.HeightField);
         Body.HeightField = nullptr;
     }
-    Body.Outline.Clear();
     ForgetTouches(Body.Entity);
     if (Body.Collider.IsSet())
     {
@@ -397,7 +402,7 @@ void MPhysics3D::ForgetTouches(MEntity Entity)
 {
     for (int32 Index = Touching.Num() - 1; Index >= 0; --Index)
     {
-        if (Touching[Index].A == Entity || Touching[Index].B == Entity)
+        if (Touching[Index].Pair.A == Entity || Touching[Index].Pair.B == Entity)
         {
             Touching.RemoveAt(Index);
         }
@@ -457,7 +462,6 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     Body.JointParentId = 0;
     Body.Wheel = TOptional<FWheel3DComponent>();
     Body.bEnabled = true;
-    Body.Outline.Clear();
     if (Collider != nullptr)
     {
         MakeShape(Body, *Collider);
@@ -516,8 +520,9 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
         }
         case ECollider3DShape::Mesh:
         {
-            FAssetCollision* const Collision = FindCollision(Body.MeshId, Body.Entity);
-            if (Collision != nullptr)
+            // A mesh that could not be read was reported when the take readied it
+            FAssetCollision* const Collision = Collisions.Find(Body.MeshId);
+            if (Collision != nullptr && Collision->Mesh.IsValid())
             {
                 MakeMeshShapes(Body, *Collision, Shape);
             }
@@ -563,30 +568,6 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
             Field.globalMaximumHeight = Highest / CentimetersPerMeter;
             Body.HeightField = b3CreateHeightField(&Field);
             b3CreateHeightFieldShape(Id, &Shape, Body.HeightField);
-
-            // A coarse grid of lines over the ground, in the entity's space
-            const int32 RowStep = FMath::Max((Map->Height - 1) / MaxOutlineLines, 1);
-            const int32 ColumnStep = FMath::Max((Map->Width - 1) / MaxOutlineLines, 1);
-            const auto PointAt = [&Collider, Cell, &HeightAt](int32 Row, int32 Column)
-            {
-                return Collider.Offset + FVector{-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row), Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), HeightAt(Row, Column)};
-            };
-            for (int32 Row = 0; Row < Map->Height; Row += RowStep)
-            {
-                for (int32 Column = 0; Column + ColumnStep < Map->Width; Column += ColumnStep)
-                {
-                    Body.Outline.Add(PointAt(Row, Column));
-                    Body.Outline.Add(PointAt(Row, Column + ColumnStep));
-                }
-            }
-            for (int32 Column = 0; Column < Map->Width; Column += ColumnStep)
-            {
-                for (int32 Row = 0; Row + RowStep < Map->Height; Row += RowStep)
-                {
-                    Body.Outline.Add(PointAt(Row, Column));
-                    Body.Outline.Add(PointAt(Row + RowStep, Column));
-                }
-            }
             return;
         }
     }
@@ -842,25 +823,33 @@ MEntity MPhysics3D::FindShapeEntity(uint64 ShapeId) const
     return FindBodyEntity(b3StoreBodyId(b3Shape_GetBody(Shape)));
 }
 
-void MPhysics3D::SetTouching(MEntity A, MEntity B, bool bTouching)
+bool MPhysics3D::SetTouching(MEntity A, MEntity B, bool bTouching)
 {
+    if (!A.IsValid() || !B.IsValid())
+    {
+        return false;
+    }
     for (int32 Index = 0; Index < Touching.Num(); ++Index)
     {
-        const FContact3D& Pair = Touching[Index];
-        if ((Pair.A == A && Pair.B == B) || (Pair.A == B && Pair.B == A))
+        FTouch& Touch = Touching[Index];
+        if ((Touch.Pair.A == A && Touch.Pair.B == B) || (Touch.Pair.A == B && Touch.Pair.B == A))
         {
-            if (!bTouching)
+            Touch.ShapePairs += bTouching ? 1 : -1;
+            if (Touch.ShapePairs > 0)
             {
-                Ended.Add(Pair);
-                Touching.RemoveAt(Index);
+                return false;
             }
-            return;
+            Ended.Add(Touch.Pair);
+            Touching.RemoveAt(Index);
+            return true;
         }
     }
-    if (bTouching)
+    if (!bTouching)
     {
-        Touching.Add({.A = A, .B = B, .Point = FVector{}, .Normal = FVector{}});
+        return false;
     }
+    Touching.Add({.Pair = {.A = A, .B = B, .Point = FVector{}, .Normal = FVector{}}, .ShapePairs = 1});
+    return true;
 }
 
 void MPhysics3D::ReadEvents()
@@ -873,9 +862,10 @@ void MPhysics3D::ReadEvents()
     for (int32 Index = 0; Index < Touches.beginCount; ++Index)
     {
         const b3ContactBeginTouchEvent& Event = Touches.beginEvents[Index];
+        // A body of several shapes begins touching once, with its first pair of shapes
         const MEntity A = FindShapeEntity(b3StoreShapeId(Event.shapeIdA));
         const MEntity B = FindShapeEntity(b3StoreShapeId(Event.shapeIdB));
-        if (!A.IsValid() || !B.IsValid())
+        if (!SetTouching(A, B, true))
         {
             continue;
         }
@@ -896,7 +886,6 @@ void MPhysics3D::ReadEvents()
             }
         }
         Contacts.Add({.A = A, .B = B, .Point = FBox3D::FromPosition(Origin, Point), .Normal = FBox3D::FromDirection(Normal)});
-        SetTouching(A, B, true);
     }
     for (int32 Index = 0; Index < Touches.endCount; ++Index)
     {
@@ -908,12 +897,11 @@ void MPhysics3D::ReadEvents()
         const b3SensorBeginTouchEvent& Event = Sensors.beginEvents[Index];
         const MEntity Sensor = FindShapeEntity(b3StoreShapeId(Event.sensorShapeId));
         const MEntity Visitor = FindShapeEntity(b3StoreShapeId(Event.visitorShapeId));
-        if (Sensor.IsValid() && Visitor.IsValid())
+        if (SetTouching(Sensor, Visitor, true))
         {
             const b3Pos SensorCenter = b3Body_GetPosition(b3Shape_GetBody(Event.sensorShapeId));
             const b3Pos VisitorCenter = b3Body_GetPosition(b3Shape_GetBody(Event.visitorShapeId));
             Contacts.Add({.A = Sensor, .B = Visitor, .Point = FBox3D::FromPosition(Origin, VisitorCenter), .Normal = FBox3D::FromDirection(b3Normalize(b3SubPos(VisitorCenter, SensorCenter)))});
-            SetTouching(Sensor, Visitor, true);
         }
     }
     for (int32 Index = 0; Index < Sensors.endCount; ++Index)
@@ -953,8 +941,9 @@ void MPhysics3D::FireEvents(MWorld& World)
 
 bool MPhysics3D::IsTouching(MEntity A, MEntity B) const
 {
-    for (const FContact3D& Pair : Touching)
+    for (const FTouch& Touch : Touching)
     {
+        const FContact3D& Pair = Touch.Pair;
         if ((Pair.A == A && Pair.B == B) || (Pair.A == B && Pair.B == A))
         {
             return true;
@@ -966,8 +955,9 @@ bool MPhysics3D::IsTouching(MEntity A, MEntity B) const
 TArray<MEntity> MPhysics3D::GetTouching(MEntity Entity) const
 {
     TArray<MEntity> Found;
-    for (const FContact3D& Pair : Touching)
+    for (const FTouch& Touch : Touching)
     {
+        const FContact3D& Pair = Touch.Pair;
         if (Pair.A == Entity)
         {
             Found.Add(Pair.B);
@@ -1094,12 +1084,6 @@ void MPhysics3D::ShiftOrigin(const FVector& Offset)
     }
 }
 
-TArrayView<const FVector> MPhysics3D::GetOutline(MEntity Entity) const
-{
-    const FBody* const Body = FindBody(Entity);
-    return Body != nullptr ? TArrayView<const FVector>(Body->Outline.GetData(), Body->Outline.Num()) : TArrayView<const FVector>();
-}
-
 const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
 {
     if (Loader == nullptr)
@@ -1124,34 +1108,136 @@ const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
     return Held.Get();
 }
 
-MPhysics3D::FAssetCollision* MPhysics3D::FindCollision(FAssetId Id, MEntity Entity)
+void MPhysics3D::PrepareCollisions(TArrayView<const MEntity> Entities)
 {
-    if (FAssetCollision* const Found = Collisions.Find(Id))
+    // What each mesh is asked for, when its art gives no pieces: the triangles for a static body, one hull for any other and for a sensor
+    TArray<FAssetId> Wanted;
+    TArray<MEntity> WantedBy;
+    for (const MEntity Entity : Entities)
     {
-        return Found;
-    }
-    if (Loader == nullptr)
-    {
-        ReportAsset(Id, Entity, "The physics has no asset loader.");
-        return nullptr;
-    }
-
-    // The mesh as it is now: while a reload runs, the copy read before
-    TSharedPtr<const FMeshData> Mesh = Loader->FindMeshData(Id);
-    if (!Mesh.IsValid())
-    {
-        const TResult<TSharedPtr<const FMeshData>> Loaded = Loader->LoadMeshData(Id);
-        if (Loaded.IsError())
+        const FCollider3DComponent* const Collider = WantsBody(Entity) ? Entity.Find<FCollider3DComponent>() : nullptr;
+        if (Collider == nullptr || Collider->Shape != ECollider3DShape::Mesh)
         {
-            ReportAsset(Id, Entity, Loaded.GetError().Message);
-            return nullptr;
+            continue;
         }
-        Mesh = Loaded.GetValue();
+        const FAssetId Id = GetMeshId(Entity, *Collider);
+        if (!Id.IsValid())
+        {
+            continue;
+        }
+        const FBody3DComponent* const Settings = Entity.Find<FBody3DComponent>();
+        const bool bTriangles = !Collider->bSensor && (Settings == nullptr || Settings->Type == EBody3DType::Static);
+        FAssetCollision& Collision = Collisions.FindOrAdd(Id);
+        Collision.bWantsTriangles = Collision.bWantsTriangles || bTriangles;
+        Collision.bWantsHull = Collision.bWantsHull || !bTriangles;
+        if (!Wanted.Contains(Id))
+        {
+            Wanted.Add(Id);
+            WantedBy.Add(Entity);
+        }
     }
-    FAssetCollision& Made = Collisions.FindOrAdd(Id);
-    Made.Mesh = Mesh;
-    MakePieces(Made, Id);
-    return &Made;
+    if (Wanted.IsEmpty())
+    {
+        return;
+    }
+    ENGINE_TRACE_SCOPE("Physics3D.Cook");
+
+    // The meshes not read yet are read side by side on the loader's workers, then waited for one by one; while a reload runs, a mesh is the copy read before
+    for (const FAssetId Id : Wanted)
+    {
+        if (Loader != nullptr && !Collisions.Find(Id)->Mesh.IsValid())
+        {
+            Loader->RequestMeshData(Id);
+        }
+    }
+    for (int32 Index = 0; Index < Wanted.Num(); ++Index)
+    {
+        FAssetCollision& Collision = *Collisions.Find(Wanted[Index]);
+        if (Collision.Mesh.IsValid())
+        {
+            continue;
+        }
+        if (Loader == nullptr)
+        {
+            ReportAsset(Wanted[Index], WantedBy[Index], "The physics has no asset loader.");
+            Collisions.Remove(Wanted[Index]);
+            continue;
+        }
+        TSharedPtr<const FMeshData> Mesh = Loader->FindMeshData(Wanted[Index]);
+        if (!Mesh.IsValid())
+        {
+            const TResult<TSharedPtr<const FMeshData>> Loaded = Loader->LoadMeshData(Wanted[Index]);
+            if (Loaded.IsError())
+            {
+                ReportAsset(Wanted[Index], WantedBy[Index], Loaded.GetError().Message);
+                Collisions.Remove(Wanted[Index]);
+                continue;
+            }
+            Mesh = Loaded.GetValue();
+        }
+        Collision.Mesh = Mesh;
+    }
+    BuildCollisions(Wanted);
+}
+
+void MPhysics3D::BuildCollisions(TArrayView<const FAssetId> Ids)
+{
+    // Each collision on its own worker: a big mesh's hull or triangles take the longest, and the others go on beside it
+    TArray<FAssetCollision*> ToBuild;
+    TArray<FAssetId> ToBuildIds;
+    for (const FAssetId Id : Ids)
+    {
+        FAssetCollision* const Collision = Collisions.Find(Id);
+        if (Collision != nullptr && Collision->Mesh.IsValid() && NeedsBuild(*Collision))
+        {
+            ToBuild.Add(Collision);
+            ToBuildIds.Add(Id);
+        }
+    }
+    const auto Build = [&ToBuild, &ToBuildIds](int32 Begin, int32 End, int32)
+    {
+        for (int32 Index = Begin; Index < End; ++Index)
+        {
+            BuildCollision(*ToBuild[Index], ToBuildIds[Index]);
+        }
+    };
+    if (Jobs != nullptr)
+    {
+        Jobs->ParallelFor(ToBuild.Num(), 1, Build);
+    }
+    else
+    {
+        Build(0, ToBuild.Num(), 0);
+    }
+}
+
+void MPhysics3D::BuildCollision(FAssetCollision& Collision, FAssetId Id)
+{
+    if (!Collision.bPiecesMade)
+    {
+        Collision.bPiecesMade = true;
+        MakePieces(Collision, Id);
+    }
+    if (!Collision.Pieces.IsEmpty())
+    {
+        return;
+    }
+    if (Collision.bWantsHull && !Collision.bHullTried)
+    {
+        Collision.bHullTried = true;
+        const TArray<FVector> Points = FMeshes::GetFullMeshPoints(*Collision.Mesh);
+        Collision.Hull = MakeHull(Points);
+    }
+    if (Collision.bWantsTriangles && !Collision.bTrianglesTried)
+    {
+        Collision.bTrianglesTried = true;
+        Collision.Triangles = MakeTriangles(*Collision.Mesh);
+    }
+}
+
+bool MPhysics3D::NeedsBuild(const FAssetCollision& Collision)
+{
+    return !Collision.bPiecesMade || (Collision.Pieces.IsEmpty() && ((Collision.bWantsHull && !Collision.bHullTried) || (Collision.bWantsTriangles && !Collision.bTrianglesTried)));
 }
 
 void MPhysics3D::ReloadCollisions()
@@ -1161,7 +1247,9 @@ void MPhysics3D::ReloadCollisions()
         return;
     }
 
-    // The old collision lives until the bodies that use it have new shapes: triangle shapes point into it
+    // A mesh the loader has a new copy of is made again, asked for what the old one was
+    TArray<FAssetId> Reloaded;
+    TArray<FAssetCollision> Old;
     for (auto& [Id, Collision] : Collisions)
     {
         const TSharedPtr<const FMeshData> Mesh = Loader->FindMeshData(Id);
@@ -1169,19 +1257,33 @@ void MPhysics3D::ReloadCollisions()
         {
             continue;
         }
-        FAssetCollision Old = MoveTemp(Collision);
-        Collision = FAssetCollision{};
-        Collision.Mesh = Mesh;
+        FAssetCollision Fresh;
+        Fresh.Mesh = Mesh;
+        Fresh.bWantsHull = Collision.bWantsHull;
+        Fresh.bWantsTriangles = Collision.bWantsTriangles;
+        Old.Add(MoveTemp(Collision));
+        Collision = MoveTemp(Fresh);
         FailedAssets.Remove(Id);
-        MakePieces(Collision, Id);
-        for (FBody& Body : Bodies)
+        Reloaded.Add(Id);
+    }
+    if (Reloaded.IsEmpty())
+    {
+        return;
+    }
+    ENGINE_TRACE_SCOPE("Physics3D.Cook");
+    BuildCollisions(Reloaded);
+
+    // The old collision lives until the bodies that use it have new shapes: triangle shapes point into it
+    for (FBody& Body : Bodies)
+    {
+        if (Reloaded.Contains(Body.MeshId) && Body.Collider.IsSet() && Body.Collider->Shape == ECollider3DShape::Mesh)
         {
-            if (Body.MeshId == Id && Body.Collider.IsSet() && Body.Collider->Shape == ECollider3DShape::Mesh)
-            {
-                RemakeShapes(Body);
-            }
+            RemakeShapes(Body);
         }
-        DestroyCollision(Old);
+    }
+    for (FAssetCollision& Collision : Old)
+    {
+        DestroyCollision(Collision);
     }
 }
 
@@ -1198,22 +1300,17 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const b
         {
             // Only this entity's scale is wrong; other entities may use the mesh
             FLog::Error(LogPhysics3D, "The collision of '{}' is flat at the entity's scale. Give the entity a scale above zero on every axis.", Body.Entity.GetName());
-            return;
-        }
-
-        // Each edge of the hull as it is on the body, once: a half-edge and its twin are the same edge
-        const b3HullData* const Placed = b3Shape_GetHull(Made);
-        const b3Vec3* const Points = b3GetHullPoints(Placed);
-        const b3HullHalfEdge* const Edges = b3GetHullEdges(Placed);
-        for (int32 Edge = 0; Edge < Placed->edgeCount; ++Edge)
-        {
-            if (Edge < Edges[Edge].twin)
-            {
-                Body.Outline.Add(FBox3D::FromMeters(Points[Edges[Edge].origin]));
-                Body.Outline.Add(FBox3D::FromMeters(Points[Edges[Edges[Edge].twin].origin]));
-            }
         }
     };
+
+    // The take readied what the body needs; a need it did not foresee is made here, on this thread
+    const bool bTriangles = b3Body_GetType(Id) == b3_staticBody && !Shape.isSensor;
+    Collision.bWantsTriangles = Collision.bWantsTriangles || bTriangles;
+    Collision.bWantsHull = Collision.bWantsHull || !bTriangles;
+    if (NeedsBuild(Collision))
+    {
+        BuildCollision(Collision, Body.MeshId);
+    }
 
     // The art's pieces: a ball or a capsule keeps its roundness, so it takes the smallest of the scale's axes
     if (!Collision.Pieces.IsEmpty())
@@ -1251,13 +1348,8 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const b
     }
 
     // Without pieces, a static body collides on the mesh's own triangles; any other body, and a sensor, on one hull around them
-    if (b3Body_GetType(Id) == b3_staticBody && !Shape.isSensor)
+    if (bTriangles)
     {
-        if (!Collision.bTrianglesTried)
-        {
-            Collision.bTrianglesTried = true;
-            Collision.Triangles = MakeTriangles(*Collision.Mesh);
-        }
         if (Collision.Triangles == nullptr)
         {
             ReportAsset(Body.MeshId, Body.Entity, "It has no triangles that are not flat.");
@@ -1267,12 +1359,6 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const b
         Triangles.enableSensorEvents = false;
         b3CreateMeshShape(Id, &Triangles, Collision.Triangles, ShapeScale);
         return;
-    }
-    if (!Collision.bHullTried)
-    {
-        Collision.bHullTried = true;
-        const TArray<FVector> Points = FMeshes::GetFullMeshPoints(*Collision.Mesh);
-        Collision.Hull = MakeHull(Points);
     }
     if (Collision.Hull == nullptr)
     {

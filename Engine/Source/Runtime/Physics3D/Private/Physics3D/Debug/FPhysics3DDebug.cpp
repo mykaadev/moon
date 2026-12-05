@@ -3,11 +3,20 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Physics3D/Components/Physics3DComponents.h"
+#include "Physics3D/Library/FBox3D.h"
 #include "Physics3D/MPhysics3D.h"
 #include "World/MWorld.h"
 
+#include <box3d/box3d.h>
+
 /** The straight pieces a circle is drawn with */
 static constexpr int32 CircleSegments = 24;
+
+/** The most lines a height field's grid draws across it each way */
+static constexpr int32 MaxFieldLines = 32;
+
+/** How far made collision is darkened toward black, so authored collision stands out */
+static constexpr float MadeDimming = 0.45f;
 
 void FPhysics3DDebug::AddCategories(MDebugDraw& Debug)
 {
@@ -117,22 +126,135 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
                     return;
                 }
                 case ECollider3DShape::Mesh:
-                case ECollider3DShape::HeightField:
-                {
-                    // The physics' own outline, made in the entity's space
-                    const TArrayView<const FVector> Outline = Physics != nullptr ? Physics->GetOutline(Entity) : TArrayView<const FVector>();
-                    for (int32 Index = 0; Index + 1 < Outline.Num(); Index += 2)
+                    if (Physics != nullptr)
                     {
-                        AddLine(Out, Color, Blended.Location + Rotation.RotateVector(Outline[Index]), Blended.Location + Rotation.RotateVector(Outline[Index + 1]));
-                    }
-                    if (Outline.Num() == 0 && Collider.Shape == ECollider3DShape::HeightField)
-                    {
-                        const float Middle = (Collider.HeightRange.X + Collider.HeightRange.Y) * 0.5f;
-                        const FVector Size{Collider.Size.X, Collider.Size.Y, FMath::Max(Collider.HeightRange.Y - Collider.HeightRange.X, 0.0f)};
-                        AddBox(Out, Color, Center + Up * Middle, Size, Rotation);
+                        AddMeshCollision(*Physics, Entity, Blended, Color, Out);
                     }
                     return;
-                }
+                case ECollider3DShape::HeightField:
+                    AddHeightField(Physics, Collider, Blended, Color, Out);
+                    return;
             }
         });
+}
+
+void FPhysics3DDebug::AddHull(TArray<FDebugShape>& Out, FColor Color, const b3HullData& Hull, const FTransform& Where)
+{
+    // A half-edge and its twin are the same edge
+    const b3Vec3* const Points = b3GetHullPoints(&Hull);
+    const b3HullHalfEdge* const Edges = b3GetHullEdges(&Hull);
+    for (int32 Edge = 0; Edge < Hull.edgeCount; ++Edge)
+    {
+        if (Edge < Edges[Edge].twin)
+        {
+            AddLine(Out, Color, Where.TransformPosition(FBox3D::FromMeters(Points[Edges[Edge].origin])), Where.TransformPosition(FBox3D::FromMeters(Points[Edges[Edges[Edge].twin].origin])));
+        }
+    }
+}
+
+void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
+{
+    const MPhysics3D::FBody* const Body = Physics.FindBody(Entity);
+    const MPhysics3D::FAssetCollision* const Collision = Body != nullptr ? Physics.Collisions.Find(Body->MeshId) : nullptr;
+    if (Collision == nullptr)
+    {
+        return;
+    }
+
+    // The art's pieces: a ball or a capsule stays round, at the smallest of the scale's axes
+    const FVector Size{FMath::Abs(Where.Scale.X), FMath::Abs(Where.Scale.Y), FMath::Abs(Where.Scale.Z)};
+    const float Smallest = FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z);
+    const FVector Forward = Where.Rotation.RotateVector(FVector::Forward());
+    const FVector Right = Where.Rotation.RotateVector(FVector::Right());
+    const FVector Up = Where.Rotation.RotateVector(FVector::Up());
+    for (const MPhysics3D::FCollisionPiece& Piece : Collision->Pieces)
+    {
+        if (Piece.Hull != nullptr)
+        {
+            AddHull(Out, Color, *Piece.Hull, Where);
+            continue;
+        }
+        const FVector Start = Where.TransformPosition(Piece.Start);
+        const FVector End = Where.TransformPosition(Piece.End);
+        const float Radius = Piece.Radius * Smallest;
+        AddCircle(Out, Color, Start, Forward, Right, Radius);
+        AddCircle(Out, Color, Start, Forward, Up, Radius);
+        AddCircle(Out, Color, Start, Right, Up, Radius);
+        if (Start != End)
+        {
+            AddCircle(Out, Color, End, Forward, Right, Radius);
+            AddCircle(Out, Color, End, Forward, Up, Radius);
+            AddCircle(Out, Color, End, Right, Up, Radius);
+            const FVector Along = (End - Start).GetSafeNormal();
+            const FVector Side = FMath::Abs(FVector::DotProduct(Along, Up)) < 0.9f ? FVector::CrossProduct(Along, Up).GetSafeNormal() : FVector::CrossProduct(Along, Forward).GetSafeNormal();
+            const FVector Other = FVector::CrossProduct(Along, Side);
+            for (const FVector Offset : {Side, -Side, Other, -Other})
+            {
+                AddLine(Out, Color, Start + Offset * Radius, End + Offset * Radius);
+            }
+        }
+    }
+    if (!Collision->Pieces.IsEmpty())
+    {
+        return;
+    }
+
+    // Without pieces, what the body collides on: the triangles of a static body, else the one hull
+    const FColor Made = FColor::Lerp(Color, FColor::Black(), MadeDimming);
+    const bool bTriangles = FBox3D::GetType(Body->Settings, Body->Collider) == b3_staticBody && Body->Collider.IsSet() && !Body->Collider->bSensor;
+    if (bTriangles && Collision->Triangles != nullptr)
+    {
+        const b3Vec3* const Corners = b3GetMeshVertices(Collision->Triangles);
+        const b3MeshTriangle* const Triangles = b3GetMeshTriangles(Collision->Triangles);
+        for (int32 Index = 0; Index < Collision->Triangles->triangleCount; ++Index)
+        {
+            const FVector A = Where.TransformPosition(FBox3D::FromMeters(Corners[Triangles[Index].index1]));
+            const FVector B = Where.TransformPosition(FBox3D::FromMeters(Corners[Triangles[Index].index2]));
+            const FVector C = Where.TransformPosition(FBox3D::FromMeters(Corners[Triangles[Index].index3]));
+            AddLine(Out, Made, A, B);
+            AddLine(Out, Made, B, C);
+            AddLine(Out, Made, C, A);
+        }
+    }
+    else if (!bTriangles && Collision->Hull != nullptr)
+    {
+        AddHull(Out, Made, *Collision->Hull, Where);
+    }
+}
+
+void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3DComponent& Collider, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
+{
+    // The field spans Size around the entity, with the image's rows toward +X and each row toward -Y
+    const TSharedPtr<const FGrayImage>* const Held = Physics != nullptr ? Physics->HeightMaps.Find(Collider.HeightMap) : nullptr;
+    const FGrayImage* const Map = Held != nullptr ? Held->Get() : nullptr;
+    const float Lowest = Collider.HeightRange.X;
+    const float Highest = Collider.HeightRange.Y;
+    if (Map == nullptr || Map->Height < 2 || Map->Width < 2 || Highest <= Lowest)
+    {
+        const FVector Size{Collider.Size.X, Collider.Size.Y, FMath::Max(Highest - Lowest, 0.0f)};
+        AddBox(Out, Color, Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector::Up() * ((Lowest + Highest) * 0.5f)), Size, Where.Rotation);
+        return;
+    }
+    const FVector2 Cell{Collider.Size.X / static_cast<float>(Map->Height - 1), Collider.Size.Y / static_cast<float>(Map->Width - 1)};
+    const auto PointAt = [&Collider, &Where, Map, Lowest, Highest, Cell](int32 Row, int32 Column)
+    {
+        const float Height = Lowest + (Highest - Lowest) * static_cast<float>(Map->Pixels[Row * Map->Width + Column]) / 65535.0f;
+        return Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector{-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row), Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), Height});
+    };
+    const int32 RowStep = FMath::Max((Map->Height - 1) / MaxFieldLines, 1);
+    const int32 ColumnStep = FMath::Max((Map->Width - 1) / MaxFieldLines, 1);
+    for (int32 Row = 0; Row < Map->Height; Row += RowStep)
+    {
+        for (int32 Column = 0; Column + ColumnStep < Map->Width; Column += ColumnStep)
+        {
+            AddLine(Out, Color, PointAt(Row, Column), PointAt(Row, Column + ColumnStep));
+        }
+    }
+    for (int32 Column = 0; Column < Map->Width; Column += ColumnStep)
+    {
+        for (int32 Row = 0; Row + RowStep < Map->Height; Row += RowStep)
+        {
+            AddLine(Out, Color, PointAt(Row, Column), PointAt(Row + RowStep, Column));
+        }
+    }
 }

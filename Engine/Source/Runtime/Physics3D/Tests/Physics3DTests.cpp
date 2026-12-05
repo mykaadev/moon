@@ -252,7 +252,24 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
     // Its left column is the right edge, so the ground rises toward -Y
     CHECK(HeightAt(0.0f, 20500.0f) == doctest::Approx(250.0f).epsilon(0.01));
     CHECK(HeightAt(0.0f, 19500.0f) == doctest::Approx(750.0f).epsilon(0.01));
-    CHECK_FALSE(Test.Physics.GetOutline(FlatField).IsEmpty());
+
+    // The debug drawing shows the flat field as a grid at its height, not as its bounds
+    MDebugDraw& Debug = Test.World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    FPhysics3DDebug::AddCategories(Debug);
+    Debug.SetShown(FPhysics3DDebug::Colliders, true);
+    TArray<FDebugShape> Shapes;
+    FPhysics3DDebug::AddColliderShapes(Debug, *Test.World, 1.0f, Shapes);
+    int32 OnFlat = 0;
+    for (const FDebugShape& Shape : Shapes)
+    {
+        if (FMath::Abs(Shape.From.Y - FPhysics3DTest::GetLocation(FlatField).Y) < 1500.0f && Shape.From.X < 4000.0f)
+        {
+            ++OnFlat;
+            CHECK(Shape.From.Z == doctest::Approx(500.0f).epsilon(0.01));
+            CHECK(Shape.To.Z == doctest::Approx(500.0f).epsilon(0.01));
+        }
+    }
+    CHECK(OnFlat == 12);
 
     // A sensor that reaches into a field notices the ball on it, and leaves the field alone
     const MEntity Zone = Test.Make("Zone", {0.0f, 0.0f, 500.0f});
@@ -349,6 +366,52 @@ TEST_CASE("A Mesh collider takes the art's collision pieces, each placed by its 
     CHECK(Ahead->Point.Z == doctest::Approx(FPhysics3DTest::GetLocation(Body).Z + 50.0f).epsilon(0.01));
     CHECK(Behind->Point.Z == doctest::Approx(FPhysics3DTest::GetLocation(Body).Z + 50.0f).epsilon(0.01));
     CHECK_FALSE(Test.Physics.CastRay({100.0f, 0.0f, 1000.0f}, {100.0f, 0.0f, 100.0f}).IsSet());
+}
+
+TEST_CASE("The debug drawing shows a mesh's collision: the art's pieces, or else the triangles or the one hull made, dimmer")
+{
+    FMeshData Pieces = FPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}}, 50.0f);
+    Pieces.Nodes.Add({.Name = "COL_Sphere_Behind", .Transform = {.Location = {-200.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity()}});
+    Pieces.Collision.Add({.Shape = EMeshCollisionShape::Box, .Node = -1, .Points = FPhysics3DTest::MakeCorners(50.0f)});
+    Pieces.Collision.Add({.Shape = EMeshCollisionShape::Sphere, .Node = 0, .Points = FPhysics3DTest::MakeBall(50.0f, 0.0f)});
+    const FAssetId Cube = FAssetId::New();
+    const FAssetId Cart = FAssetId::New();
+    const FPhysics3DTest Test;
+    Test.Loader->AddMeshData(Cube, FPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}}, 50.0f));
+    Test.Loader->AddMeshData(Cart, MoveTemp(Pieces));
+    const MEntity Still = Test.Make("Still", {0.0f, 0.0f, 0.0f});
+    Still.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Cube});
+    const MEntity Moving = Test.Make("Moving", {0.0f, 1000.0f, 0.0f});
+    Moving.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    Moving.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Cube});
+    const MEntity Authored = Test.Make("Authored", {0.0f, 2000.0f, 0.0f});
+    Authored.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Cart});
+    Test.Step();
+    const FColor Color = FColor::White();
+    const auto Draw = [&Test, Color](MEntity Entity)
+    {
+        TArray<FDebugShape> Shapes;
+        FPhysics3DDebug::AddMeshCollision(Test.Physics, Entity, Entity.Get<FTransformComponent>().World, Color, Shapes);
+        return Shapes;
+    };
+
+    // A static body's twelve triangles and a moving body's hull of twelve edges, both dimmer; the box and ball of the art, in full
+    const TArray<FDebugShape> Triangles = Draw(Still);
+    const TArray<FDebugShape> Hull = Draw(Moving);
+    const TArray<FDebugShape> Art = Draw(Authored);
+    CHECK(Triangles.Num() == 36);
+    CHECK(Hull.Num() == 12);
+    CHECK(Art.Num() == 12 + 3 * 24);
+    REQUIRE_FALSE(Triangles.IsEmpty());
+    REQUIRE_FALSE(Hull.IsEmpty());
+    REQUIRE_FALSE(Art.IsEmpty());
+    CHECK(Triangles[0].Color.R < 255);
+    CHECK(Hull[0].Color.R < 255);
+    CHECK(Art[0].Color == Color);
+    for (const FDebugShape& Shape : Hull)
+    {
+        CHECK(FMath::Abs(Shape.From.Y - 1000.0f) <= 50.01f);
+    }
 }
 
 TEST_CASE("Round collision pieces are fitted as balls and capsules; a piece that is not round is its hull")
@@ -527,6 +590,40 @@ public: // Variables
     /** The direction from the sensor to the last visitor */
     FVector Normal;
 };
+
+TEST_CASE("A body of several shapes begins and stops touching once, however many of its shapes touch")
+{
+    // Two boxes and a ball, all resting on the ground at once
+    FMeshData Mesh = FPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}}, 50.0f);
+    Mesh.Nodes.Add({.Name = "COL_Box_Ahead", .Transform = {.Location = {200.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity()}});
+    Mesh.Nodes.Add({.Name = "COL_Sphere_Behind", .Transform = {.Location = {-200.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity()}});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Node = -1, .Points = FPhysics3DTest::MakeCorners(50.0f)});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Node = 0, .Points = FPhysics3DTest::MakeCorners(50.0f)});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Sphere, .Node = 1, .Points = FPhysics3DTest::MakeBall(50.0f, 0.0f)});
+    const FAssetId Cart = FAssetId::New();
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.Loader->AddMeshData(Cart, MoveTemp(Mesh));
+    const MEntity Ground = Test.MakeGround();
+    const MEntity Body = Test.Make("Cart", {0.0f, 0.0f, 100.0f});
+    Body.Add<FBody3DComponent>();
+    Body.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Cart});
+    MPhysics3DTestGate& Bumper = Body.AddBehavior<MPhysics3DTestGate>();
+    Test.Step(60);
+    CHECK(Test.Physics.GetShapeCount(Body) == 3);
+    CHECK(Test.Physics.IsTouching(Body, Ground));
+    CHECK(Bumper.Entered == 1);
+    CHECK(Bumper.Visitor == Ground);
+    CHECK(Test.Physics.GetTouching(Ground) == TArray<MEntity>{Body});
+
+    // Lifted off the ground while asleep, it wakes, falls and stops touching once
+    FTransformComponent& Transform = Body.Edit<FTransformComponent>();
+    Transform.Local.Location.Z = 1000.0f;
+    Transform.bTeleport = true;
+    Test.Step(2);
+    CHECK(FPhysics3DTest::GetLocation(Body).Z < 1000.0f);
+    CHECK_FALSE(Test.Physics.IsTouching(Body, Ground));
+    CHECK(Bumper.Left == 1);
+}
 
 TEST_CASE("Behaviors hear touches begin and end: two bodies, and a body that goes through a sensor")
 {
@@ -1019,6 +1116,58 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
     MJobSystem Jobs(3);
     const TArray<FVector> Shared = Run(&Jobs);
     REQUIRE(Alone.Num() == Shared.Num());
+    int32 Different = 0;
+    for (int32 Index = 0; Index < Alone.Num(); ++Index)
+    {
+        Different += Alone[Index] == Shared[Index] ? 0 : 1;
+    }
+    CHECK(Different == 0);
+}
+
+TEST_CASE("The collision of many meshes is made on workers before the first step, the same as without them")
+{
+    // Eight meshes, each on a static entity, which collides on its triangles, and a falling one, which collides on one hull
+    const auto Run = [](MJobSystem* Jobs)
+    {
+        FPhysics3DTest Test({0.0f, 0.0f, -980.0f}, Jobs);
+        Test.MakeGround(-1000.0f);
+        TArray<float> Found;
+        TArray<MEntity> Falling;
+        for (int32 Index = 0; Index < 8; ++Index)
+        {
+            const FAssetId Mesh = FAssetId::New();
+            const float Half = 20.0f + 5.0f * static_cast<float>(Index);
+            Test.Loader->AddMeshData(Mesh, FPhysics3DTest::MakeBoxes({{-Half * 2.0f, 0.0f, 0.0f}, {Half * 2.0f, 0.0f, 0.0f}}, Half));
+            const float X = static_cast<float>(Index) * 500.0f;
+            const MEntity Still = Test.Make("Still", {X, 0.0f, 0.0f});
+            Still.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Mesh});
+            const MEntity Fall = Test.Make("Fall", {X, 2000.0f, 0.0f});
+            Fall.Add<FBody3DComponent>();
+            Fall.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Mesh});
+            Falling.Add(Fall);
+        }
+        Test.Step();
+
+        // The triangles leave the gap in the middle open; the hull fills it
+        for (int32 Index = 0; Index < 8; ++Index)
+        {
+            const float X = static_cast<float>(Index) * 500.0f;
+            Found.Add(Test.Physics.CastRay({X, 0.0f, 500.0f}, {X, 0.0f, -500.0f}).IsSet() ? 1.0f : 0.0f);
+            Found.Add(Test.Physics.GetMass(Falling[Index]));
+        }
+        Test.Step(30);
+        for (const MEntity Fall : Falling)
+        {
+            Found.Add(FPhysics3DTest::GetLocation(Fall).Z);
+        }
+        return Found;
+    };
+    const TArray<float> Alone = Run(nullptr);
+    MJobSystem Jobs(3);
+    const TArray<float> Shared = Run(&Jobs);
+    REQUIRE(Alone.Num() == Shared.Num());
+    CHECK(Alone[0] == 0.0f);
+    CHECK(Alone[1] > 0.0f);
     int32 Different = 0;
     for (int32 Index = 0; Index < Alone.Num(); ++Index)
     {
