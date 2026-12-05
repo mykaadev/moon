@@ -30,6 +30,9 @@ public: // Functions
     /** The root of the prefab open in the editor, which placed things go under; invalid in a scene or while playing */
     [[nodiscard]] static MEntity FindPrefabRoot(class MEditor& Editor);
 
+    /** Where Entry goes when placed at Location: a loaded mesh is lifted by how far it reaches below its origin, so it rests on the point; an unloaded mesh is asked for and stays at Location */
+    [[nodiscard]] static FVector GetRestingPoint(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location);
+
 private:
     /** The texture, size and flipbook of the sprite that a texture or flipbook Entry places; false for other assets */
     [[nodiscard]] static bool GetSprite(class MEditor& Editor, const struct FAssetEntry& Entry, const struct FAssetEntry*& OutTexture, FVector2& OutSize, const struct FAssetEntry*& OutFlipbook);

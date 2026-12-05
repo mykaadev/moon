@@ -134,7 +134,13 @@ float FViewportNavigation::ClampFlySpeed(float Speed)
 
 float FViewportNavigation::GetFrameSeconds(MEditor& Editor)
 {
-    return 1.0f / FMath::Max(Editor.GetApplication().GetFrameRate(), SlowestFrameRate);
+    // An automated run steps by the fixed step, so its pictures do not depend on the machine's speed
+    MApplication& Application = Editor.GetApplication();
+    if (Application.GetCommandLine().HasFlag("ExitAfterFrames"))
+    {
+        return Application.GetFixedDeltaTime();
+    }
+    return 1.0f / FMath::Max(Application.GetFrameRate(), SlowestFrameRate);
 }
 
 void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)

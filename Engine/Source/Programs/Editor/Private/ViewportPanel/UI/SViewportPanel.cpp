@@ -506,7 +506,7 @@ void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
     const float StatsWidth = SUI::MeasureText("entities  00000", EUIFont::MonoSmall) + SUI::Scaled(16.0f);
     const float StatsHeight = SUI::GetLineHeight(EUIFont::MonoSmall) * static_cast<float>(Play.Stats.Num()) + SUI::Scaled(12.0f);
     const FVector2 StatsMin{Size.X - StatsWidth - SUI::Scaled(8.0f), SUI::Scaled(8.0f)};
-    Canvas.FillRect(StatsMin, StatsMin + FVector2{StatsWidth, StatsHeight}, FColor{12, 14, 17, 230}, SUI::Scaled(3.0f));
+    Canvas.FillRect(StatsMin, StatsMin + FVector2{StatsWidth, StatsHeight}, Colors.Chrome.WithAlpha(230), SUI::Scaled(3.0f));
     Canvas.StrokeRect(StatsMin, StatsMin + FVector2{StatsWidth, StatsHeight}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     float Line = StatsMin.Y + SUI::Scaled(6.0f);
     for (const FString& Text : Play.Stats)
@@ -588,7 +588,7 @@ void SViewportPanel::DrawBadge(const SUICanvas& Canvas, const FOverlayMarker& Ma
     const FVector2 Center = Marker.Position;
     const float Radius = SUI::Scaled(12.0f);
     const FColor Picture = FColor::FromHex(0xC5CAD3);
-    Canvas.FillCircle(Center, Radius, FColor{12, 14, 17, 191});
+    Canvas.FillCircle(Center, Radius, Colors.Chrome.WithAlpha(191));
     Canvas.StrokeCircle(Center, Radius, Marker.bSelected ? Colors.Accent : FColor::FromHex(0x3A404C), Marker.bSelected ? 2.0f : 1.0f);
     switch (Marker.Picture)
     {
@@ -634,7 +634,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     const FVector2 Center{SUI::Scaled(6.0f) + Radius, Size.Y - SUI::Scaled(6.0f) - Radius};
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float Reach = SUI::Scaled(32.0f);
-    Canvas.FillCircle(Center, Radius, FColor{12, 14, 17, 140});
+    Canvas.FillCircle(Center, Radius, Colors.Chrome.WithAlpha(140));
     const TArray<FNavigationBall> Balls = FViewportNavigation::GetNavigation(Data);
     for (const FNavigationBall& Ball : Balls)
     {
@@ -673,7 +673,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     const float LabelHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::Scaled(6.0f);
     const FVector2 LabelMin{Center.X + Radius + SUI::Scaled(8.0f), FMath::Round(Center.Y - LabelHeight * 0.5f)};
     const bool bLabelHovered = Mouse.X >= LabelMin.X && Mouse.X <= LabelMin.X + LabelWidth && Mouse.Y >= LabelMin.Y && Mouse.Y <= LabelMin.Y + LabelHeight;
-    Canvas.FillRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, bLabelHovered ? Colors.Hover : FColor{12, 14, 17, 205}, SUI::Scaled(3.0f));
+    Canvas.FillRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, bLabelHovered ? Colors.Hover : Colors.Chrome.WithAlpha(205), SUI::Scaled(3.0f));
     Canvas.StrokeRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     Canvas.Text(LabelMin + FVector2{SUI::Scaled(8.0f), SUI::Scaled(3.0f)}, Label, Colors.Text);
     {
@@ -681,7 +681,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         const FString Hint = FViewportNavigation::GetMoveHint(Data);
         const FVector2 HintMin{LabelMin.X + LabelWidth + SUI::Scaled(6.0f), LabelMin.Y + SUI::Scaled(2.0f)};
         const FVector2 HintMax{HintMin.X + SUI::MeasureText(Hint) + SUI::Scaled(12.0f), LabelMin.Y + LabelHeight - SUI::Scaled(2.0f)};
-        Canvas.FillRect(HintMin, HintMax, FColor{12, 14, 17, 170}, SUI::Scaled(3.0f));
+        Canvas.FillRect(HintMin, HintMax, Colors.Chrome.WithAlpha(170), SUI::Scaled(3.0f));
         Canvas.Text({HintMin.X + SUI::Scaled(6.0f), FMath::Round(LabelMin.Y + (LabelHeight - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f)}, Hint, Colors.TextFaint);
     }
     // Each pane has its own view menu, which changes that pane's camera

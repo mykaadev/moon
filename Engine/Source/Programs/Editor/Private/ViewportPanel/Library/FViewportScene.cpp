@@ -4,6 +4,7 @@
 #include "Assets/MAssetManager.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
+#include "Profiling/MTraceScope.h"
 #include "Rendering/Library/FGltfFile.h"
 #include "Rendering/MStaticMesh.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
@@ -209,6 +210,7 @@ FVector FViewportScene::FindPlacePoint(FViewportData& Data, MEditor& Editor, FVe
 
 TOptional<FMeshHit> FViewportScene::TraceMeshes(FViewportData& Data, MEditor& Editor, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
 {
+    ENGINE_TRACE_SCOPE("Editor.TraceMeshes");
     MAssetManager& Assets = Editor.GetApplication().GetAssets();
 
     // The boxes the line meets, then the triangles of those nearer than the best so far

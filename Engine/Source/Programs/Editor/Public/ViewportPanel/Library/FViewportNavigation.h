@@ -28,7 +28,7 @@ public: // Functions
     /** A fly speed brought within its limits */
     [[nodiscard]] static float ClampFlySpeed(float Speed);
 
-    /** How long one frame of the view's moves lasts, in seconds: the length of the latest frames, never more than a thirtieth of a second */
+    /** How long one frame of the view's moves lasts, in seconds: the length of the latest frames, never more than a thirtieth of a second; the fixed step in an automated run */
     [[nodiscard]] static float GetFrameSeconds(class MEditor& Editor);
 
     /** Gives the open document its first look, once: a scene with meshes in perspective, through its game camera or around its meshes; a prefab of sprites fitted with room around them; anything else its 2D plane. A fit waits for the picture to have a size. Commands that move the view call it first, so what they set before the first frame stays */

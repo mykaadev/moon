@@ -136,4 +136,10 @@ struct FViewportData final
 
     /** Where the mouse was, in pixels of the picture, when the drop preview last found its place; unset before the first time */
     TOptional<FVector2> LastPreviewPixel;
+
+    /** The view's pose when the drop preview last found its place */
+    FEditorViewPose LastPreviewPose{};
+
+    /** The point under the mouse that the drop preview last found, before resting the asset on it */
+    FVector PreviewPoint{};
 };

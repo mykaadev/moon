@@ -380,7 +380,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         {
             Editor.Select(PickInPlay(Data, Editor, Mouse));
         }
-        else if (const MEntity Hit = Pick(Data, Editor, Mouse); Input.bCtrl)
+        else if (const MEntity Hit = Pick(Data, Editor, Mouse, nullptr); Input.bCtrl)
         {
             Editor.ToggleSelected(Hit);
         }
@@ -393,8 +393,10 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     // A right click without a drag opens the menu of what is under the mouse, or of the spot; not after a flight with the keys
     if (!bPlaying && Input.bRightClicked && !bOverNavigation && !Data.bFlew)
     {
-        Data.ContextPoint = FViewportScene::FindPlacePoint(Data, Editor, Mouse);
-        if (const MEntity Hit = Pick(Data, Editor, Mouse); Hit.IsValid() && !Editor.IsSelected(Hit))
+        // One trace for both the menu's spot and the pick
+        const FMeshHit Under = FViewportScene::PickMesh(Data, Editor, Mouse);
+        Data.ContextPoint = Under.Entity.IsValid() ? Under.Location : Data.View.UnprojectToGround(Mouse, Data.PictureSize);
+        if (const MEntity Hit = Pick(Data, Editor, Mouse, &Under); Hit.IsValid() && !Editor.IsSelected(Hit))
         {
             Editor.Select(Hit);
         }
@@ -888,15 +890,22 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
         Data.DropPreviewRoot = FAssetPlacement::BuildPreview(Editor, *Entry, *Data.DropPreview);
         Data.LastPreviewPixel.Reset();
     }
-    Data.DropPreviewPane = Data.CurrentPane;
-
-    // Finding the surface under the mouse tests triangles, so only when the mouse moved
+    // Finding the surface under the mouse tests triangles, so only when the mouse, the view or the pane changed
     const FVector2 Pixel = Mouse * Data.Density;
-    FTransformComponent* const Transform = Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.Find<FTransformComponent>() : nullptr;
-    if (Transform != nullptr && (!Data.LastPreviewPixel.IsSet() || Data.LastPreviewPixel.GetValue() != Pixel))
+    if (!Data.LastPreviewPixel.IsSet() || Data.LastPreviewPixel.GetValue() != Pixel || Data.LastPreviewPose != Data.View.GetPose() || Data.DropPreviewPane != Data.CurrentPane)
     {
         Data.LastPreviewPixel = Pixel;
-        Transform->Local.Location = FViewportScene::FindPlacePoint(Data, Editor, Pixel);
+        Data.LastPreviewPose = Data.View.GetPose();
+        Data.DropPreviewPane = Data.CurrentPane;
+        Data.PreviewPoint = FViewportScene::FindPlacePoint(Data, Editor, Pixel);
+    }
+
+    // Rested as the drop rests it, again each frame so a mesh that loads during the drag lifts
+    FTransformComponent* const Transform = Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.Find<FTransformComponent>() : nullptr;
+    const FVector Resting = FAssetPlacement::GetRestingPoint(Editor, *Entry, Data.PreviewPoint);
+    if (Transform != nullptr && Transform->Local.Location != Resting)
+    {
+        Transform->Local.Location = Resting;
         Data.DropPreview->RefreshTransforms();
     }
 }
@@ -1234,7 +1243,7 @@ void FViewport::SaveShown(FViewportData& Data, MEditor& Editor)
     Editor.GetApplication().SetUserSetting("editor.ViewportShow", FString::Join(Shown, ","));
 }
 
-MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen)
+MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, const FMeshHit* Traced)
 {
     if (!Data.View.GetPose().IsOrthographic() && Data.bShowIcons)
     {
@@ -1256,7 +1265,7 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen)
             return Quad.Entity;
         }
     }
-    if (const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, Screen); Hit.Entity.IsValid())
+    if (const FMeshHit Hit = Traced != nullptr ? *Traced : FViewportScene::PickMesh(Data, Editor, Screen); Hit.Entity.IsValid())
     {
         return Hit.Entity;
     }

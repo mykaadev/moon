@@ -7,6 +7,7 @@
 | 2026-12-04 | Clicking, orbiting, placing and snapping in the editor find surfaces through one tracing function | one place to change when mesh data and its tree move below the renderer |
 | 2026-12-04 | Every change the editor's view makes to the world goes through one writer: one undo step of property.set lines and one transform update | the gizmo, Snap to Floor, piloting and Camera from View write History the same way |
 | 2026-12-04 | A camera written from the editor's view gets the yaw-and-pitch rotation that the view reads back when it looks through it, with no roll | piloting a camera and making one from the view give back the same view |
+| 2026-12-05 | The editor view's smooth moves and flight step by the measured frame time, and by the fixed step in runs with -ExitAfterFrames | moves feel the same at any frame rate, and automated screenshots do not depend on the machine's speed |
 | 2026-12-03 | The 3D renderer is our own on Vulkan 1.3+ (volk, VMA), replacing SDL_GPU; SDL3 keeps windows, input and sound | exact GPU timings per pass, bindless, async compute, mesh shaders and ray tracing, which SDL_GPU leaves out |
 | 2026-12-03 | Light in physical units: lux, nits, camera exposure in EV100, auto exposure; SDR output for now | day, night and indoors look right together, and values can be checked against the real world |
 | 2026-12-03 | Clouds are volumes you can fly through and above | the space sample climbs from the ground through the clouds into orbit |

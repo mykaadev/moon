@@ -161,8 +161,8 @@ private:
     /** Saves the shown things in the user's settings */
     static void SaveShown(FViewportData& Data, class MEditor& Editor);
 
-    /** The entity under the picture point Screen, in its pixels: in perspective a light's or a camera's badge, then the sprite on top, the nearest mesh, otherwise the nearest marker */
-    [[nodiscard]] static MEntity Pick(FViewportData& Data, class MEditor& Editor, FVector2 Screen);
+    /** The entity under the picture point Screen, in its pixels: in perspective a light's or a camera's badge, then the sprite on top, the nearest mesh, otherwise the nearest marker; Traced is the mesh already found under Screen, or null to look for it */
+    [[nodiscard]] static MEntity Pick(FViewportData& Data, class MEditor& Editor, FVector2 Screen, const struct FMeshHit* Traced);
 
     /** The entity nearest the picture point Mouse while the game plays, through the game's camera */
     [[nodiscard]] static MEntity PickInPlay(const FViewportData& Data, class MEditor& Editor, FVector2 Mouse);
