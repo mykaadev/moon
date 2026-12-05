@@ -136,3 +136,5 @@
 | Sensors do not notice height fields: Box3D asserts when it tests a sensor against one | `MPhysics3D::MakeShape` | a Box3D release that tests sensors against height fields and meshes |
 | A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::FindHull` | hulls simplified to the limit, so detail goes where the shape needs it |
 | Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |
+| Build files sit beside the sources: on an NTFS drive under Linux, touching one Outpost file and building the game takes about 1.2 s against 0.6 s on btrfs, with stalls of several seconds while other builds write | `Engine/Build.sh` | a build-root option that puts `Intermediate/` and `Binaries/` on another drive |
+| lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |

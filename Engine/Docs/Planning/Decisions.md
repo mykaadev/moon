@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-04 | Development and Debug builds link with lld when mold is missing, Shipping with the default linker; static libraries are thin | a game relinks in under a second instead of about five, and changing an engine file no longer copies a 140 MB library; Shipping keeps the reference linker |
+| 2026-12-04 | The engine and games stay static libraries linked into each program; no shared game library for faster links | a game shared library against a static host works on Linux, but Windows needs exports from the host, so the two platforms would build differently; with lld a relink is already under a second |
 | 2026-12-03 | The 3D renderer is our own on Vulkan 1.3+ (volk, VMA), replacing SDL_GPU; SDL3 keeps windows, input and sound | exact GPU timings per pass, bindless, async compute, mesh shaders and ray tracing, which SDL_GPU leaves out |
 | 2026-12-03 | Light in physical units: lux, nits, camera exposure in EV100, auto exposure; SDR output for now | day, night and indoors look right together, and values can be checked against the real world |
 | 2026-12-03 | Clouds are volumes you can fly through and above | the space sample climbs from the ground through the clouds into orbit |

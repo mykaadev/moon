@@ -34,7 +34,7 @@ engine_module(MoonMiner
 | `PUBLIC_DEPS` | modules and libraries its public headers need; whoever depends on it gets them too |
 | `PRIVATE_DEPS` | what only its own sources use |
 | `LINUX_DEPS`, `WINDOWS_DEPS` | dependencies on one platform |
-| `Tests/` | becomes `<Module>Tests`, run by `--test` |
+| `Tests/` | becomes `<Module>Tests`, run by `--test`; a new `Tests/` folder is found at the next build |
 
 Files are found by themselves: a new `.cpp` is built on the next build. A dependency name that matches nothing is reported with the module that asked for it.
 
@@ -75,8 +75,8 @@ Engine/Build.sh --project Projects/MoonMiner --run  # build the game and start i
 | --- | --- |
 | `Debug`, `Development`, `Shipping` | the configuration; Development by default |
 | `--project <folder or .project>` | builds a game instead of the engine |
-| `--target <name>` | builds one program only, such as the game without its editor (`Build.sh` only) |
-| `--test`, `--run`, `--clean` | runs the tests; starts the program; deletes the build files first |
+| `--target <name>` | builds one program only, such as `SandboxGame`, the game without its editor |
+| `--test`, `--run`, `--clean` | runs the tests; starts the program, and alone builds only that program; deletes the build files first |
 
 | Configuration | For | Checks | Sanitizers |
 | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ Engine/Build.sh --project Projects/MoonMiner --run  # build the game and start i
 | **Development** | daily work: optimized, with debug info | on | off |
 | **Shipping** | players: no editor, console, profiler or cheats | off | off |
 
-Programs land in `<root>/Binaries/<Configuration>/`, beside a `ThirdPartyNotices.txt` with every license they carry. The project's `CMakePresets.json` gives IDEs the same three configurations and folders. ccache and mold are used when installed.
+Programs land in `<root>/Binaries/<Configuration>/`, beside a `ThirdPartyNotices.txt` with every license they carry. The project's `CMakePresets.json` gives IDEs the same three configurations and folders. ccache is used when installed, and so is a fast linker: mold, else lld outside Shipping builds. Static libraries are thin: they list their object files rather than copying them. Touching one Outpost file and building only the game takes under a second with lld, against about six with the default linker.
 
 ## Third-party libraries
 

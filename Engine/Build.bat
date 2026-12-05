@@ -6,8 +6,8 @@ rem   Engine\Build.bat [Debug|Development|Shipping] [--project <folder or .proje
 rem
 rem Without --project, builds the engine: its libraries, the Launcher and the engine tests.
 rem With --project, builds that game project. --target builds one program only, --test runs
-rem the tests, --run starts the game or the Launcher, --clean deletes the configuration's
-rem build files and programs first.
+rem the tests, --run starts the game or the Launcher (and alone builds only it), --clean
+rem deletes the configuration's build files and programs first.
 rem
 rem Not yet tested on Windows
 
@@ -79,6 +79,11 @@ if defined Project (
 )
 
 set "BuildDirectory=%SourceDirectory%\Intermediate\%Configuration%"
+
+rem Starting a program without tests builds only that program
+if "%RunProgram%"=="1" if "%RunTests%"=="0" if not defined Target (
+    for %%F in ("%Program%") do set "Target=%%~nF"
+)
 
 if "%Clean%"=="1" (
     if exist "%BuildDirectory%" rmdir /s /q "%BuildDirectory%"

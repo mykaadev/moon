@@ -100,7 +100,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.14 | The editor viewport split into libraries; the view camera keeps its state private; a pane captures input while flying or dragging | 1 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.15 | Editor feel: orbit around the point under the mouse, smooth framing, rotate drags that sum angles, a saved fly speed, placing on the ground, the view saved as a scene camera | 1 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.16 | Game code gets the 3D view: the last camera view, HUD widgets anchored to world points, lines in the UI painter; a free camera, exposure switch and probe readout in the engine | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| R.17 | Faster iteration: only what changed relinks, test folders found at build time | 1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.17 | Faster iteration: only what changed relinks, test folders found at build time | 1 | ✅ | ➖ | ✅ | ⬜ | ✅ |
 | R.18 | The full glTF material: normal, occlusion-roughness-metal and emissive images, alpha mask; a per-instance tint and number | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.19 | Point and spot lights, also placed from glTF nodes | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.20 | A hemisphere sky light: different light from the sky and from the ground | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -113,6 +113,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.27 | Terrain: a height map in chunks with levels of detail, material layers blended by a splat map, a large color image, holes; collision from the same data | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.28 | A scatter tool with rules: density, slope, distance | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.29 | Outpost rebuilt on all of it: art with full materials, LODs, collision and moving parts; every workaround removed; new reports | 3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.36 | Only what changed relinks, should links grow slow again: the game as a shared library in Development builds on Linux (moved out of R.17: lld and thin libraries brought a relink under a second, and a shared library would make Linux build differently from Windows) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.30 | Documentation of every system: how it works inside, with guides that lead to it | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.

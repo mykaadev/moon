@@ -100,8 +100,18 @@ if(ENGINE_SANITIZERS AND NOT WIN32)
         "$<$<CONFIG:Debug>:${ENGINE_SANITIZER_FLAGS}>")
 endif()
 
-# The mold linker links much faster than the default one when it is installed
+# A faster linker when one is installed: mold, else lld. Shipping keeps the default linker
 find_program(ENGINE_MOLD mold)
+find_program(ENGINE_LLD ld.lld)
 if(ENGINE_MOLD)
     target_link_options(EngineSettings INTERFACE -fuse-ld=mold)
+elseif(ENGINE_LLD)
+    target_link_options(EngineSettings INTERFACE "$<$<NOT:$<CONFIG:Shipping>>:-fuse-ld=lld>" "$<$<CONFIG:Development>:-Wl,--warn-backrefs>")
 endif()
+
+# Thin static libraries: an archive lists its object files instead of copying them, so making
+# one writes a few kilobytes, not the objects again
+foreach(Language IN ITEMS C CXX)
+    set(CMAKE_${Language}_ARCHIVE_CREATE "<CMAKE_AR> qc --thin <TARGET> <LINK_FLAGS> <OBJECTS>")
+    set(CMAKE_${Language}_ARCHIVE_APPEND "<CMAKE_AR> q --thin <TARGET> <LINK_FLAGS> <OBJECTS>")
+endforeach()

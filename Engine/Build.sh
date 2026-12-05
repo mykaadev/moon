@@ -15,7 +15,7 @@ With --project, builds that game project (a .project file or the folder holding 
 
   Engine/Build.sh                                  Development build of the engine
   Engine/Build.sh Debug --test                     Debug build, then run the engine tests
-  Engine/Build.sh --run                            build, then open the Launcher
+  Engine/Build.sh --run                            build only the Launcher, then open it
   Engine/Build.sh --project Projects/Sandbox       build the Sandbox game
   Engine/Build.sh Debug --project Projects/Sandbox --run
   Engine/Build.sh Debug --clean                    delete that configuration's build files and programs first
@@ -80,6 +80,11 @@ else
 fi
 
 BuildDirectory="$SourceDirectory/Intermediate/$Configuration"
+
+# Starting a program without tests builds only that program
+if [[ $RunProgram == 1 && $RunTests == 0 && -z "$Target" ]]; then
+    Target="$(basename "$Program")"
+fi
 
 if [[ $Clean == 1 ]]; then
     rm -rf "$BuildDirectory" "$SourceDirectory/Binaries/$Configuration"
