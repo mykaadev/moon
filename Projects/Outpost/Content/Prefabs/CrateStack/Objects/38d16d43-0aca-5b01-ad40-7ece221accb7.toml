@@ -15,9 +15,7 @@ LinearDamping = 0.05
 AngularDamping = 0.1
 
 [Components.Collider3D]
-Shape = "Box"
-Size = [101.0, 108.0, 101.0]
-Offset = [0.0, 0.0, 50.5]
+Shape = "Mesh"
 Density = 180.0
 Friction = 0.7
 

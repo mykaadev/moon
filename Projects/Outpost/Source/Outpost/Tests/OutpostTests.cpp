@@ -153,12 +153,13 @@ public: // Variables
     static constexpr float StepTime = 1.0f / 60.0f;
 };
 
-// True when Entity or an entity under it has a collider
+// True when Entity or an entity under it has a solid collider; a sensor does not count
 static bool HasColliderUnder(MEntity Entity)
 {
     for (const MEntity Child : Entity.GetChildren())
     {
-        if (Child.Has<FCollider3DComponent>() || HasColliderUnder(Child))
+        const FCollider3DComponent* Collider = Child.Find<FCollider3DComponent>();
+        if ((Collider != nullptr && !Collider->bSensor) || HasColliderUnder(Child))
         {
             return true;
         }
@@ -255,7 +256,7 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     FOutpostTest Test;
     Test.LoadOutpostScene();
 
-    // A mesh collides by a collider of its own, or by colliders on entities under it, never both
+    // A mesh collides by a collider of its own, or by solid colliders on entities under it, never both
     int32 Structures = 0;
     Test.World->Each<FStaticMeshComponent>([&Structures](MEntity Entity, const FStaticMeshComponent&)
         {

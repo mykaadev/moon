@@ -151,7 +151,9 @@ def main():
         V.reset_scene()
         parts = build()
         decals()
-        V.finish_asset(parts, KINDS, NAME, atlas_size=1024, samples=32)
+        # one box for the game to collide with: the body, the frame and the handles
+        collision = [V.collision_box("Crate", (1.08, 1.01, 1.012), (0, 0, 0.506))]
+        V.finish_asset(parts, KINDS, NAME, atlas_size=1024, samples=32, collision=collision)
     V.check(NAME, figure=(-1.05, 0.1, 0), view=(0.9, -1.3, 0.55), margin=0.8)
 
 
