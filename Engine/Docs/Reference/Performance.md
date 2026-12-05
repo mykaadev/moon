@@ -58,9 +58,11 @@ Measured on an RTX 4060 at 1280x720, Development build:
 
 | Technique | What it buys | The catch |
 | --- | --- | --- |
-| **Loading on workers.** A mesh or image starts loading the first time it is seen, on a worker | no hitch when something new appears | it draws a few frames later; the physics still loads meshes on the game thread |
+| **Loading on workers.** A mesh or image starts loading the first time it is seen, on a worker | no hitch when something new appears | it draws a few frames later; the physics reads a mesh on the game thread when nothing asked for it before |
+| **One CPU copy of each mesh.** The asset loader reads a model's triangles once and shares them with drawing, physics and the editor | no second read for collision or picking | the copy stays until a scene loads: 8.1 MB for Outpost's 149,500-triangle terrain |
+| **A tree of boxes per mesh.** A ray tests only the triangles in the boxes it crosses | a ray into Outpost's terrain takes 1.9 µs instead of 1,650 µs | built on the worker at each load (46 ms for the terrain), and nearly doubles the CPU copy: 3.9 of the terrain's 8.1 MB |
 | **Simplified convex hulls.** A hull keeps at most 40 corners, halved until the physics accepts it | fast, reliable collision for rocks and props | hulls of detailed meshes are rounder than the mesh |
-| **Images without mipmaps.** Images are used at full size only | nothing to build at load | fine patterns shimmer at a distance |
+| **Mipmaps made in linear light, read with 16× anisotropic filtering.** A model's base color images get every smaller size; far ground reads a small one | no shimmer at a distance, and fewer memory reads: Outpost's benchmark frame went from 8.8–9.0 ms to 8.0–8.2 ms (median, two runs each) | a third more texture memory; the sizes are made on the CPU at each load (up to 90 ms for a model's images, on a worker) |
 
 ## Builds
 

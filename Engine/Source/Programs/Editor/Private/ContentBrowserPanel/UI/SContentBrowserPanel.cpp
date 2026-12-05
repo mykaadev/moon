@@ -322,13 +322,17 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
     {
         SUI::Heading(Details.Name);
     }
-    SUI::TextInFont(Details.Line, EUIFont::Small, EUITone::Faint);
-    if (!Details.MoreLine.IsEmpty())
     {
-        SUI::TextInFont(Details.MoreLine, EUIFont::Small, EUITone::Faint);
-        if (!Details.MoreTooltip.IsEmpty())
+        // A mesh's numbers wrap in a narrow panel
+        const SUIFontScope Small(EUIFont::Small);
+        SUI::TextWrapped(Details.Line, EUITone::Faint);
+        if (!Details.MoreLine.IsEmpty())
         {
-            SUI::Tooltip(Details.MoreTooltip);
+            SUI::TextWrapped(Details.MoreLine, EUITone::Faint);
+            if (!Details.MoreTooltip.IsEmpty())
+            {
+                SUI::Tooltip(Details.MoreTooltip);
+            }
         }
     }
 
