@@ -216,14 +216,53 @@ TEST_CASE("Triangles with the same level of detail and material share one sectio
     CHECK(Mesh.Vertices.Num() == 12);
     CHECK(Mesh.BvhTriangles.Num() == 3);
 
+    // The full mesh's corners come first, though the simpler level's node comes first in the file
+    for (int32 Index = 0; Index < 9; ++Index)
+    {
+        CHECK(Mesh.Indices[Index] < 9);
+    }
+    CHECK(Mesh.Indices[9] >= 9);
+
     // The box's corners, in the node's own space, as engine centimeters
     REQUIRE(Mesh.Collision.Num() == 1);
     CHECK(Mesh.Collision[0].Shape == EMeshCollisionShape::Box);
     CHECK(Mesh.Nodes[Mesh.Collision[0].Node].Name == "COL_Box_Rock");
     CHECK_FALSE(Mesh.Nodes[Mesh.Collision[0].Node].bSocket);
     REQUIRE(Mesh.Collision[0].Points.Num() == 4);
-    CHECK(Mesh.Collision[0].Points[0].Equals({-100.0f, 100.0f, -100.0f}));
+    CHECK(Mesh.Collision[0].Points.Contains({-100.0f, 100.0f, -100.0f}));
     CHECK(FMeshes::GetNodeTransform(Mesh, Mesh.Collision[0].Node).Location.Equals({0.0f, 0.0f, 500.0f}));
+}
+
+TEST_CASE("Nodes under a node keep its role, names match without regard to case, and a hull's shared corners appear once")
+{
+    const MTemporaryDirectory Directory;
+    MGltfTestModel Model;
+    const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
+    const int32 Shared = Model.AddFloats({0, 0, 0, 1, 0, 0, 0, 0, 0}, 3);
+    const FString Path = Model.Save(Directory.GetPath(), "Rock", FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0, 1, 3, 5]}}],
+        "nodes": [{{"name": "Rock", "mesh": 0}}, {{"name": "rock_lod1", "children": [2]}}, {{"name": "Piece", "mesh": 0}},
+            {{"name": "col_box_Rock", "children": [4]}}, {{"name": "Part", "mesh": 1}}, {{"name": "Hand"}}],
+        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}, {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
+        Positions, Shared));
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    CHECK(Mesh.Warnings.IsEmpty());
+
+    // The piece under the empty level-1 node is level 1, and the part under the collision node is not drawn
+    REQUIRE(Mesh.Sections.Num() == 2);
+    CHECK(Mesh.Sections[0].Lod == 0);
+    CHECK(Mesh.Sections[1].Lod == 1);
+    REQUIRE(Mesh.Collision.Num() == 1);
+    CHECK(Mesh.Collision[0].Shape == EMeshCollisionShape::Box);
+    CHECK(Mesh.Nodes[Mesh.Collision[0].Node].Name == "Part");
+    CHECK(Mesh.Collision[0].Points.Num() == 2);
+
+    // Only the empty node without children is a socket
+    REQUIRE(Mesh.Nodes.Num() == 6);
+    for (int32 Node = 0; Node < 5; ++Node)
+    {
+        CHECK_FALSE(Mesh.Nodes[Node].bSocket);
+    }
+    CHECK(Mesh.Nodes[5].bSocket);
 }
 
 TEST_CASE("What a model leaves out is warned about, each once")

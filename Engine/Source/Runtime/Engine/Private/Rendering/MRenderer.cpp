@@ -134,13 +134,28 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
 
 TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images, FStringView Name)
 {
-    if (Data.Vertices.IsEmpty() || Data.Indices.IsEmpty())
+    // Only the full mesh draws. Its sections come first, and so do its corners, so the simpler
+    // levels of detail stay out of video memory
+    int32 IndexCount = 0;
+    for (const FMeshSection& Section : Data.Sections)
+    {
+        if (Section.Lod == 0)
+        {
+            IndexCount = static_cast<int32>(Section.FirstIndex + Section.IndexCount);
+        }
+    }
+    uint32 VertexCount = 0;
+    for (int32 Index = 0; Index < IndexCount; ++Index)
+    {
+        VertexCount = FMath::Max(VertexCount, Data.Indices[Index] + 1);
+    }
+    if (VertexCount == 0 || IndexCount > Data.Indices.Num() || VertexCount > static_cast<uint32>(Data.Vertices.Num()))
     {
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Device));
-    const VkDeviceSize VertexBytes = static_cast<VkDeviceSize>(Data.Vertices.Num()) * sizeof(FMeshVertex);
-    const VkDeviceSize IndexBytes = static_cast<VkDeviceSize>(Data.Indices.Num()) * sizeof(uint32);
+    const VkDeviceSize VertexBytes = static_cast<VkDeviceSize>(VertexCount) * sizeof(FMeshVertex);
+    const VkDeviceSize IndexBytes = static_cast<VkDeviceSize>(IndexCount) * sizeof(uint32);
     TResult<TUniquePtr<FVulkanBuffer>> Vertices = Device->CreateBuffer(VertexBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, Name);
     TResult<TUniquePtr<FVulkanBuffer>> Indices = Device->CreateBuffer(IndexBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, false, Name);
     if (Vertices.IsError() || Indices.IsError())
@@ -175,7 +190,6 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         Mesh->Textures.Add(Texture.StealValue());
     }
 
-    // Simpler levels of detail do not draw
     for (const FMeshSection& Section : Data.Sections)
     {
         if (Section.Lod != 0)

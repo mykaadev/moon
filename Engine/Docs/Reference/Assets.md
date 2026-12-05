@@ -85,6 +85,8 @@ A mesh is a glTF 2.0 model. Every mesh of the model's default scene comes in as 
 | `…_LOD1` to `…_LOD7` | a simpler level of detail, kept beside the full mesh |
 | a node with no mesh and no children | a socket: a place to attach things to |
 
+Names match without regard to case (`_lod1` works too). Nodes under a node keep its role unless their own name gives another: the meshes under an empty `Rock_LOD1` are level 1, and the meshes under `COL_Box_Rock` are part of the collision, never drawn.
+
 Triangles that share a level of detail and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep their base color, metalness, roughness, emission and base color image, PNG or JPEG. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
 
 The game reads a model's data once and shares it. The renderer, the physics and the editor all use the same copy:

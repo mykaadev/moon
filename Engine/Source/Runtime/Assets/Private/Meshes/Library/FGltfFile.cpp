@@ -32,6 +32,12 @@ struct FGltfImport final
         /** Its material among the mesh's */
         int32 Material = 0;
 
+        /** Its first corner among the mesh's */
+        int32 FirstVertex = 0;
+
+        /** How many corners it adds, in a row from FirstVertex */
+        int32 VertexCount = 0;
+
         /** Three per triangle, each naming a corner among the mesh's */
         TArray<uint32> Indices{};
     };
@@ -51,8 +57,8 @@ struct FGltfImport final
     /** True when a material has a normal map, so every corner needs a tangent */
     bool bTangents = false;
 
-    /** The levels of detail beside the full mesh that nodes hold */
-    TArray<int32> Lods{};
+    /** The levels of detail beside the full mesh that nodes hold, one bit for each: bit 1 for _LOD1 up to bit 7 */
+    uint8 LodMask = 0;
 };
 
 TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
@@ -72,7 +78,7 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
     {
         for (cgltf_size Index = 0; Index < Scene->nodes_count && Result.IsOk(); ++Index)
         {
-            Result = AddNode(Import, *Scene->nodes[Index], -1);
+            Result = AddNode(Import, *Scene->nodes[Index], -1, 0, {});
         }
     }
     cgltf_free(Data);
@@ -83,13 +89,9 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
     }
 
     // Levels of detail count up from 1 without a gap
-    for (int32 Lod = 1; Lod <= MostLods; ++Lod)
+    for (int32 Lod = 1; (Import.LodMask >> Lod) != 0; ++Lod)
     {
-        const bool bHigher = Import.Lods.ContainsByPredicate([Lod](int32 Other)
-        {
-            return Other > Lod;
-        });
-        if (bHigher && !Import.Lods.Contains(Lod))
+        if ((Import.LodMask & (1u << Lod)) == 0)
         {
             Import.Mesh.Warnings.AddUnique(FString::Format("No node holds the level of detail _LOD{}, though higher ones exist.", Lod));
         }
@@ -201,11 +203,16 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
     Import.Mesh.Materials.Add(FMeshMaterial());
 }
 
-TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, int32 Parent)
+TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, int32 Parent, int32 ParentLod, TOptional<EMeshCollisionShape> ParentCollision)
 {
     const int32 Index = Import.Mesh.Nodes.Num();
     const FString Name = Node.name != nullptr ? FString(Node.name) : FString::Format("Node {}", cgltf_node_index(Import.Data, &Node));
-    const TOptional<EMeshCollisionShape> Collision = GetCollisionShape(Name);
+
+    // A node's own name gives its role; without one it keeps the role of the node above it
+    const TOptional<EMeshCollisionShape> OwnCollision = GetCollisionShape(Name);
+    const TOptional<EMeshCollisionShape> Collision = OwnCollision.IsSet() ? OwnCollision : ParentCollision;
+    const int32 OwnLod = GetLod(Name);
+    const int32 Lod = OwnLod > 0 ? OwnLod : ParentLod;
     float Local[16];
     cgltf_node_transform_local(&Node, Local);
     Import.Mesh.Nodes.Add({.Name = Name, .Parent = Parent, .Transform = ToEngineTransform(Local), .bSocket = Node.mesh == nullptr && Node.children_count == 0 && !Collision.IsSet()});
@@ -227,15 +234,15 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
 
     if (Collision.IsSet())
     {
-        AddCollision(Import, Node, Collision.GetValue(), Index, Name);
+        // An empty node that only groups others gives no shape of its own
+        if (Node.mesh != nullptr || Node.children_count == 0)
+        {
+            AddCollision(Import, Node, Collision.GetValue(), Index, Name);
+        }
     }
     else if (Node.mesh != nullptr)
     {
-        const int32 Lod = GetLod(Name);
-        if (Lod > 0)
-        {
-            Import.Lods.AddUnique(Lod);
-        }
+        Import.LodMask |= static_cast<uint8>(1u << Lod);
         if (FVector::DotProduct(Columns[0], FVector::CrossProduct(Columns[1], Columns[2])) < 0.0f)
         {
             Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' is mirrored; its triangles are turned around so they face the way their normals do.", Name));
@@ -250,7 +257,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
     }
     for (cgltf_size Child = 0; Child < Node.children_count; ++Child)
     {
-        if (const TResult<void> Added = AddNode(Import, *Node.children[Child], Index); Added.IsError())
+        if (const TResult<void> Added = AddNode(Import, *Node.children[Child], Index, Lod, Collision); Added.IsError())
         {
             return Added;
         }
@@ -344,7 +351,7 @@ TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive
     }
 
     // A mirrored node turns its triangles around, so their front still faces the way their normals do
-    FGltfImport::FRun Run{.Lod = Lod, .Material = Material};
+    FGltfImport::FRun Run{.Lod = Lod, .Material = Material, .FirstVertex = FirstVertex, .VertexCount = Count};
     const int32 IndexCount = Primitive.indices != nullptr ? static_cast<int32>(Primitive.indices->count) : Count;
     for (int32 Index = 0; Index + 2 < IndexCount; Index += 3)
     {
@@ -405,10 +412,25 @@ void FGltfFile::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshC
             {
                 float Position[3] = {};
                 cgltf_accessor_read_float(Read.data, Index, Position, 3);
-                Collision.Points.AddUnique(ToEngine(Position[0], Position[1], Position[2], CentimetersPerMeter));
+                Collision.Points.Add(ToEngine(Position[0], Position[1], Position[2], CentimetersPerMeter));
             }
         }
     }
+
+    // Corners that triangles share appear once: sorted, so that equal corners sit side by side
+    Collision.Points.Sort([](const FVector& A, const FVector& B)
+    {
+        return A.X != B.X ? A.X < B.X : (A.Y != B.Y ? A.Y < B.Y : A.Z < B.Z);
+    });
+    int32 Kept = 0;
+    for (int32 Point = 0; Point < Collision.Points.Num(); ++Point)
+    {
+        if (Kept == 0 || Collision.Points[Point] != Collision.Points[Kept - 1])
+        {
+            Collision.Points[Kept++] = Collision.Points[Point];
+        }
+    }
+    Collision.Points.SetNum(Kept);
     if (Collision.Points.IsEmpty())
     {
         Import.Mesh.Warnings.AddUnique(FString::Format("The collision node '{}' has no triangles, so it gives no shape.", Name));
@@ -424,6 +446,13 @@ void FGltfFile::AddSections(FGltfImport& Import)
     {
         return Left.Lod != Right.Lod ? Left.Lod < Right.Lod : Left.Material < Right.Material;
     });
+
+    // The corners move into the same order, so the full mesh's corners come first and the
+    // renderer can leave the simpler levels' corners out
+    TArray<FMeshVertex> Vertices;
+    TArray<FMeshTangent> Tangents;
+    TArray<uint8> FileTangents;
+    Vertices.Reserve(Mesh.Vertices.Num());
     for (const FGltfImport::FRun& Run : Import.Runs)
     {
         if (Run.Indices.IsEmpty())
@@ -434,9 +463,25 @@ void FGltfFile::AddSections(FGltfImport& Import)
         {
             Mesh.Sections.Add({.FirstIndex = static_cast<uint32>(Mesh.Indices.Num()), .Material = Run.Material, .Lod = Run.Lod});
         }
-        Mesh.Indices.Append(Run.Indices);
+        const uint32 NewFirst = static_cast<uint32>(Vertices.Num());
+        for (int32 Vertex = Run.FirstVertex; Vertex < Run.FirstVertex + Run.VertexCount; ++Vertex)
+        {
+            Vertices.Add(Mesh.Vertices[Vertex]);
+            if (Import.bTangents)
+            {
+                Tangents.Add(Mesh.Tangents[Vertex]);
+                FileTangents.Add(Import.FileTangents[Vertex]);
+            }
+        }
+        for (const uint32 Index : Run.Indices)
+        {
+            Mesh.Indices.Add(Index - static_cast<uint32>(Run.FirstVertex) + NewFirst);
+        }
         Mesh.Sections.Last().IndexCount = static_cast<uint32>(Mesh.Indices.Num()) - Mesh.Sections.Last().FirstIndex;
     }
+    Mesh.Vertices = MoveTemp(Vertices);
+    Mesh.Tangents = MoveTemp(Tangents);
+    Import.FileTangents = MoveTemp(FileTangents);
 }
 
 void FGltfFile::MakeTangents(FGltfImport& Import)
@@ -557,19 +602,19 @@ TResult<FImage> FGltfFile::ReadImage(const cgltf_image& Image, FStringView Direc
 
 TOptional<EMeshCollisionShape> FGltfFile::GetCollisionShape(FStringView Name)
 {
-    if (Name.StartsWith("COL_Box_"))
+    if (Name.StartsWith("COL_Box_", ECaseSensitivity::Insensitive))
     {
         return EMeshCollisionShape::Box;
     }
-    if (Name.StartsWith("COL_Sphere_"))
+    if (Name.StartsWith("COL_Sphere_", ECaseSensitivity::Insensitive))
     {
         return EMeshCollisionShape::Sphere;
     }
-    if (Name.StartsWith("COL_Capsule_"))
+    if (Name.StartsWith("COL_Capsule_", ECaseSensitivity::Insensitive))
     {
         return EMeshCollisionShape::Capsule;
     }
-    if (Name.StartsWith("COL_Hull_"))
+    if (Name.StartsWith("COL_Hull_", ECaseSensitivity::Insensitive))
     {
         return EMeshCollisionShape::Hull;
     }
@@ -580,7 +625,7 @@ int32 FGltfFile::GetLod(FStringView Name)
 {
     for (int32 Lod = 1; Lod <= MostLods; ++Lod)
     {
-        if (Name.EndsWith(FString::Format("_LOD{}", Lod)))
+        if (Name.EndsWith(FString::Format("_LOD{}", Lod), ECaseSensitivity::Insensitive))
         {
             return Lod;
         }

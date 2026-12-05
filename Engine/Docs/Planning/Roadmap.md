@@ -91,7 +91,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.5 | Procedural components run in the edit world, so a scatter shows in the editor | 1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.6 | Assets below the renderer: glTF and images read without the Engine module; mesh data kept once on the CPU with a bounding volume tree; loaded on workers, shared and counted | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
 | R.7 | glTF import, fuller: node tree with names and sockets, tangents, correct normals under scale, sections merged by material, collision and LOD nodes, an import report in the asset browser | 1 | ✅ | ✅ | ➖ | ✅ | ✅ |
-| R.8 | Textures: mipmaps, sRGB formats, anisotropic filtering, block compression, 16-bit images, large images | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
+| R.8 | Textures: mipmaps, sRGB formats, anisotropic filtering, 16-bit images read for the CPU, large images (block compression moved to R.31; 16-bit images on the GPU wait for the terrain in R.27) | 1 | ✅ | ➖ | ➖ | ✅ | ✅ |
 | R.9 | A small render graph: barriers, layouts and short-lived images derived from what each pass reads and writes; views of one scene share its shadow map; pipelines know their shader files | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.10 | Depth-tested 3D lines, points and screen-facing quads in the renderer, with an on-top option | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.11 | Cheaper shadows: far cascades cached, casters culled against the box swept toward the sun, casters smaller than a texel skipped | 1 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |

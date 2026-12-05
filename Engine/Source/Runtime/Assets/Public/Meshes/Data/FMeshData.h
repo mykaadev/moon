@@ -7,7 +7,7 @@
 // named nodes, the shapes it gives for collision, and a tree of boxes for finding triangles
 struct FMeshData final
 {
-    /** The corners of every drawn triangle, at every level of detail, in centimeters */
+    /** The corners of every drawn triangle, at every level of detail, in centimeters; the full mesh's corners first */
     TArray<FMeshVertex> Vertices{};
 
     /** Three per triangle, each naming a corner */
@@ -16,7 +16,7 @@ struct FMeshData final
     /** One per corner, or none when no material has a normal map */
     TArray<FMeshTangent> Tangents{};
 
-    /** The runs of triangles: one per level of detail and material, the full mesh first */
+    /** The runs of triangles: one per level of detail and material, in order of level, so the full mesh's come first */
     TArray<FMeshSection> Sections{};
 
     /** The materials */

@@ -6,7 +6,8 @@
 
 // Reads glTF 2.0 models (.gltf with its files, or .glb) into one mesh: every mesh of the default
 // scene, placed as its nodes place it, in the engine's axes (X forward, Y right, Z up) and in
-// centimeters, with the tree of nodes kept by name. Names give nodes a role:
+// centimeters, with the tree of nodes kept by name. Names give nodes a role, matched without regard
+// to case, and nodes under a node keep its role unless their own name gives another:
 //   COL_Box_, COL_Sphere_, COL_Capsule_, COL_Hull_   a shape for collision, never drawn
 //   <Name>_LOD1 to <Name>_LOD7                       a simpler level of detail
 //   a node with no mesh and no children              a socket, a point to attach things to
@@ -34,8 +35,8 @@ private:
     /** Reads the materials */
     static void AddMaterials(struct FGltfImport& Import);
 
-    /** Adds Node, under the node Parent among the mesh's, and its children */
-    static TResult<void> AddNode(struct FGltfImport& Import, const struct cgltf_node& Node, int32 Parent);
+    /** Adds Node, under the node Parent among the mesh's, and its children; ParentLod and ParentCollision are the roles of the node above it */
+    static TResult<void> AddNode(struct FGltfImport& Import, const struct cgltf_node& Node, int32 Parent, int32 ParentLod, TOptional<EMeshCollisionShape> ParentCollision);
 
     /** Adds one primitive of a mesh, moved by the node's World matrix, at the level of detail Lod; Name names the node in warnings */
     static TResult<void> AddPrimitive(struct FGltfImport& Import, const struct cgltf_primitive& Primitive, const float (&World)[16], int32 Lod, FStringView Name);
@@ -43,7 +44,7 @@ private:
     /** Adds the corners of Node's triangles, in its own space, as the collision shape Shape of the mesh's node NodeIndex */
     static void AddCollision(struct FGltfImport& Import, const struct cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex, FStringView Name);
 
-    /** Puts the triangles in order of level of detail, then material, then node, with one section for each level and material */
+    /** Puts the triangles and their corners in order of level of detail, then material, then node, with one section for each level and material */
     static void AddSections(struct FGltfImport& Import);
 
     /** Makes the tangents of the corners that the file gives none, from the corners' places, normals and texture points */
