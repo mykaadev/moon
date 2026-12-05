@@ -472,11 +472,11 @@ void MPhysics2D::FireEvents(MWorld& World)
     const TArray<FContact2D> Began(Contacts);
     for (const FContact2D& Contact : Began)
     {
-        if (FBody2DEvents* const Events = Contact.A.FindToEdit<FBody2DEvents>(); Events != nullptr && Contact.B.IsValid())
+        if (const FBody2DEvents* const Events = Contact.A.Find<FBody2DEvents>(); Events != nullptr && Contact.B.IsValid())
         {
             Events->OnTouchBegin.Broadcast(World, FTouch2D{.Other = Contact.B, .Point = Contact.Point, .Normal = Contact.Normal});
         }
-        if (FBody2DEvents* const Events = Contact.B.FindToEdit<FBody2DEvents>(); Events != nullptr && Contact.A.IsValid())
+        if (const FBody2DEvents* const Events = Contact.B.Find<FBody2DEvents>(); Events != nullptr && Contact.A.IsValid())
         {
             Events->OnTouchBegin.Broadcast(World, FTouch2D{.Other = Contact.A, .Point = Contact.Point, .Normal = -Contact.Normal});
         }
@@ -484,11 +484,11 @@ void MPhysics2D::FireEvents(MWorld& World)
     const TArray<FContact2D> Stopped(Ended);
     for (const FContact2D& Pair : Stopped)
     {
-        if (FBody2DEvents* const Events = Pair.A.FindToEdit<FBody2DEvents>(); Events != nullptr && Pair.B.IsValid())
+        if (const FBody2DEvents* const Events = Pair.A.Find<FBody2DEvents>(); Events != nullptr && Pair.B.IsValid())
         {
             Events->OnTouchEnd.Broadcast(World, Pair.B);
         }
-        if (FBody2DEvents* const Events = Pair.B.FindToEdit<FBody2DEvents>(); Events != nullptr && Pair.A.IsValid())
+        if (const FBody2DEvents* const Events = Pair.B.Find<FBody2DEvents>(); Events != nullptr && Pair.A.IsValid())
         {
             Events->OnTouchEnd.Broadcast(World, Pair.A);
         }

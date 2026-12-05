@@ -289,8 +289,10 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
         // A kinematic body sweeps to its new place over the step, carrying and pushing what it meets; a teleport, or any other body, is set there
         const b3WorldTransform Where = FBox3D::GetBodyPlacement(Origin, Placed, Body->Collider);
         const b3BodyType Type = b3Body_GetType(Id);
-        if (Type == b3_kinematicBody && StepTime > 0.0f && Body->bEnabled && !Transform.bTeleported)
+        if (Type == b3_kinematicBody && StepTime > 0.0f && Body->bEnabled && !Transform.bLastMoveTeleported)
         {
+            // Box3D skips a move too slow to wake a sleeping body, so the body is woken first and no move is lost
+            b3Body_SetAwake(Id, true);
             b3Body_SetTargetTransform(Id, Where, StepTime, true);
             if (!Body->bTargeted)
             {
@@ -397,7 +399,7 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
         if (NewCollider->Layer != Body.Collider->Layer)
         {
             b3Filter Filter = b3Shape_GetFilter(Shape);
-            Filter.categoryBits = GetLayerMask(NewCollider->Layer);
+            Filter.categoryBits = AddLayer(NewCollider->Layer);
             b3Shape_SetFilter(Shape, Filter, true);
         }
     }
@@ -434,11 +436,12 @@ void MPhysics3D::RemakeShapes(FBody& Body)
 
 void MPhysics3D::ForgetTouches(MEntity Entity)
 {
-    for (int32 Index = Touching.Num() - 1; Index >= 0; --Index)
+    // Box3D reports the old shapes' ends without their bodies, so each pair counts again from the begins of the next step
+    for (FTouch& Touch : Touching)
     {
-        if (Touching[Index].Pair.A == Entity || Touching[Index].Pair.B == Entity)
+        if (Touch.Pair.A == Entity || Touch.Pair.B == Entity)
         {
-            Touching.RemoveAt(Index);
+            Touch.ShapePairs = 0;
         }
     }
 }
@@ -506,7 +509,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
         ApplyMass(Body);
     }
 
-    // The wheels and joints on the entity join its new body
+    // The wheels and joints on the entity join its new body, and so may the joints waiting for their other body
     for (const MEntity Child : Body.Entity.GetChildren())
     {
         if (Child.Has<FWheel3DComponent>() || Child.Has<FJoint3DComponent>())
@@ -514,9 +517,11 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
             JointsToTake.Add(Child);
         }
     }
+    JointsToTake.Append(WaitingJoints);
+    WaitingJoints.SetNum(0);
 }
 
-void MPhysics3D::ApplyMass(const FBody& Body)
+void MPhysics3D::ApplyMass(FBody& Body)
 {
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     if (b3Body_GetType(Id) == b3_dynamicBody)
@@ -526,7 +531,7 @@ void MPhysics3D::ApplyMass(const FBody& Body)
     b3Body_ApplyMassFromShapes(Id);
 }
 
-void MPhysics3D::LimitInertia(const FBody& Body)
+void MPhysics3D::LimitInertia(FBody& Body)
 {
     // The inertia of the shapes about their common center of mass, summed in double precision as Box3D sums it in single
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
@@ -577,7 +582,11 @@ void MPhysics3D::LimitInertia(const FBody& Body)
     {
         b3Shape_SetDensity(Shape, static_cast<float>(b3Shape_GetDensity(Shape) * Factor), false);
     }
-    FLog::Warning(LogPhysics3D, "'{}' is too big and heavy for a dynamic body: its density is made {:.3g} times lower, so Box3D can turn it. Make it static or kinematic, or smaller.", Body.Entity.GetName(), 1.0 / Factor);
+    if (!Body.bHeavyWarned)
+    {
+        Body.bHeavyWarned = true;
+        FLog::Warning(LogPhysics3D, "'{}' is too big and heavy for a dynamic body: its density is made {:.3g} times lower, so Box3D can turn it. Make it static or kinematic, or smaller.", Body.Entity.GetName(), 1.0 / Factor);
+    }
 }
 
 void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
@@ -592,7 +601,7 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
     Shape.isSensor = Collider.bSensor;
     Shape.enableSensorEvents = Collider.Shape != ECollider3DShape::HeightField;
     Shape.enableContactEvents = Body.bListens && !Collider.bSensor;
-    Shape.filter.categoryBits = GetLayerMask(Collider.Layer);
+    Shape.filter.categoryBits = AddLayer(Collider.Layer);
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     if (FBox3D::IsStretched(Collider, Body.Scale) && !Body.bStretchWarned)
     {
@@ -830,9 +839,19 @@ void MPhysics3D::TakeJoint(FBody& Body)
     uint64 OtherId = 0;
     if (bWanted && Joint->Other.IsSet())
     {
+        // Without its other body, the joint waits for a body to be made, said once
         const FBody* const Other = FindBody(Joint->Other.Resolve(*Body.Entity.GetWorld()));
         bWanted = Other != nullptr && Other != &Body;
         OtherId = bWanted ? Other->BodyId : 0;
+        if (Other == nullptr && !WaitingJoints.Contains(Body.Entity))
+        {
+            WaitingJoints.Add(Body.Entity);
+        }
+        if (!bWanted && !Body.bJointWarned)
+        {
+            Body.bJointWarned = true;
+            FLog::Warning(LogPhysics3D, "The Joint 3D of '{}' holds on to itself, or to an entity without a body. Name another entity with a Body 3D or a Collider 3D.", Body.Entity.GetName());
+        }
     }
     else if (const FBody* const Parent = bWanted ? FindBody(Body.Entity.GetParent()) : nullptr)
     {
@@ -1148,6 +1167,19 @@ void MPhysics3D::ReadEvents()
     {
         SetTouching(FindShapeEntity(b3StoreShapeId(Sensors.endEvents[Index].sensorShapeId)), FindShapeEntity(b3StoreShapeId(Sensors.endEvents[Index].visitorShapeId)), false);
     }
+
+    // A forgotten pair whose shapes did not begin touching again has ended: its entity was switched off, or its shapes were made again apart
+    int32 Index = 0;
+    while (Index < Touching.Num())
+    {
+        if (Touching[Index].ShapePairs > 0)
+        {
+            ++Index;
+            continue;
+        }
+        Ended.Add(Touching[Index].Pair);
+        Touching.RemoveAt(Index);
+    }
 }
 
 void MPhysics3D::FireEvents(MWorld& World)
@@ -1156,11 +1188,11 @@ void MPhysics3D::FireEvents(MWorld& World)
     const TArray<FContact3D> Began(Contacts);
     for (const FContact3D& Contact : Began)
     {
-        if (FBody3DEvents* const Events = Contact.A.FindToEdit<FBody3DEvents>(); Events != nullptr && Contact.B.IsValid())
+        if (const FBody3DEvents* const Events = Contact.A.Find<FBody3DEvents>(); Events != nullptr && Contact.B.IsValid())
         {
             Events->OnTouchBegin.Broadcast(World, FTouch3D{.Other = Contact.B, .Point = Contact.Point, .Normal = Contact.Normal});
         }
-        if (FBody3DEvents* const Events = Contact.B.FindToEdit<FBody3DEvents>(); Events != nullptr && Contact.A.IsValid())
+        if (const FBody3DEvents* const Events = Contact.B.Find<FBody3DEvents>(); Events != nullptr && Contact.A.IsValid())
         {
             Events->OnTouchBegin.Broadcast(World, FTouch3D{.Other = Contact.A, .Point = Contact.Point, .Normal = -Contact.Normal});
         }
@@ -1168,11 +1200,11 @@ void MPhysics3D::FireEvents(MWorld& World)
     const TArray<FContact3D> Stopped(Ended);
     for (const FContact3D& Pair : Stopped)
     {
-        if (FBody3DEvents* const Events = Pair.A.FindToEdit<FBody3DEvents>(); Events != nullptr && Pair.B.IsValid())
+        if (const FBody3DEvents* const Events = Pair.A.Find<FBody3DEvents>(); Events != nullptr && Pair.B.IsValid())
         {
             Events->OnTouchEnd.Broadcast(World, Pair.B);
         }
-        if (FBody3DEvents* const Events = Pair.B.FindToEdit<FBody3DEvents>(); Events != nullptr && Pair.A.IsValid())
+        if (const FBody3DEvents* const Events = Pair.B.Find<FBody3DEvents>(); Events != nullptr && Pair.A.IsValid())
         {
             Events->OnTouchEnd.Broadcast(World, Pair.A);
         }
@@ -1284,18 +1316,28 @@ TArray<MEntity> MPhysics3D::OverlapBox(const FVector& Center, const FVector& Siz
 
 uint64 MPhysics3D::GetLayerMask(FStringView Layer) const
 {
-    // Past the last bit, a new name shares Default's, said once for each name
-    int32 Index = LayerNames.IndexOfByPredicate([Layer](const FString& Name) { return Name == Layer; });
+    const int32 Index = LayerNames.IndexOfByPredicate([Layer](const FString& Name)
+        { return Name == Layer; });
     if (Index == IndexNone)
     {
-        Index = LayerNames.Num();
-        LayerNames.Add(FString(Layer));
-        if (Index >= MaxLayers)
+        return 0;
+    }
+    return Index < MaxLayers ? uint64{1} << Index : uint64{1};
+}
+
+uint64 MPhysics3D::AddLayer(FStringView Layer)
+{
+    // Past the last bit, a new name shares Default's, said once for each name
+    if (!LayerNames.ContainsByPredicate([Layer](const FString& Name)
+            { return Name == Layer; }))
+    {
+        if (LayerNames.Num() >= MaxLayers)
         {
             FLog::Error(LogPhysics3D, "The collider layer '{}' is one too many: there can be {} layers. It shares the layer Default.", Layer, MaxLayers);
         }
+        LayerNames.Add(FString(Layer));
     }
-    return Index < MaxLayers ? uint64{1} << Index : uint64{1};
+    return GetLayerMask(Layer);
 }
 
 float MPhysics3D::GetWheelSpinSpeed(MEntity Wheel) const
@@ -1366,7 +1408,8 @@ const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
 
 void MPhysics3D::PrepareCollisions(TArrayView<const MEntity> Entities)
 {
-    // What each mesh is asked for, when its art gives no pieces: the triangles for a static body, one hull for any other and for a sensor
+    // What each mesh is asked for, when its art gives no pieces: the triangles for a static body, one hull for any other and for a sensor;
+    // a mesh made already, with what is asked for, is left out, so a moving body costs nothing here
     TArray<FAssetId> Wanted;
     TArray<MEntity> WantedBy;
     for (const MEntity Entity : Entities)
@@ -1386,11 +1429,12 @@ void MPhysics3D::PrepareCollisions(TArrayView<const MEntity> Entities)
         FAssetCollision& Collision = Collisions.FindOrAdd(Id);
         Collision.bWantsTriangles = Collision.bWantsTriangles || bTriangles;
         Collision.bWantsHull = Collision.bWantsHull || !bTriangles;
-        if (!Wanted.Contains(Id))
+        if ((Collision.Mesh.IsValid() && !NeedsBuild(Collision)) || Wanted.Contains(Id))
         {
-            Wanted.Add(Id);
-            WantedBy.Add(Entity);
+            continue;
         }
+        Wanted.Add(Id);
+        WantedBy.Add(Entity);
     }
     if (Wanted.IsEmpty())
     {

@@ -759,6 +759,35 @@ TEST_CASE("Behaviors hear touches begin and end: two bodies, and a body that goe
     CHECK(Bumper.Left == 2);
 }
 
+TEST_CASE("A body switched off in a sensor leaves it, and one whose shape is made again inside stays without new events")
+{
+    const FPhysics3DTest Test;
+    const MEntity Zone = Test.Make("Zone", {});
+    Zone.Add<FCollider3DComponent>({.Radius = 100.0f, .bSensor = true});
+    const MEntity Ball = Test.Make("Ball", {});
+    Ball.Add<FBody3DComponent>();
+    Ball.Add<FCollider3DComponent>({.Radius = 20.0f});
+    MPhysics3DTestGate& Gate = Zone.AddBehavior<MPhysics3DTestGate>();
+    Test.Step(2);
+    CHECK(Gate.Entered == 1);
+
+    // Switched off, it leaves; switched on, it comes in again
+    Ball.SetActive(false);
+    Test.Step(2);
+    CHECK(Gate.Left == 1);
+    CHECK_FALSE(Test.Physics.IsTouching(Zone, Ball));
+    Ball.SetActive(true);
+    Test.Step(2);
+    CHECK(Gate.Entered == 2);
+
+    // A new radius makes its shape again, still inside: nothing begins or ends
+    Ball.Edit<FCollider3DComponent>().Radius = 30.0f;
+    Test.Step(2);
+    CHECK(Gate.Entered == 2);
+    CHECK(Gate.Left == 1);
+    CHECK(Test.Physics.IsTouching(Zone, Ball));
+}
+
 TEST_CASE("Ray and sphere casts hit the first collider, and overlaps find colliders; both leave out sensors")
 {
     const FPhysics3DTest Test;
@@ -801,7 +830,7 @@ TEST_CASE("Casts and overlaps meet only the layers they ask for, and a layer cha
     Test.Step();
     CHECK(Test.Physics.GetLayerMask("Default") == 1);
     CHECK(Test.Physics.GetLayerMask("Vehicle") == 2);
-    CHECK(Test.Physics.GetLayerMask("Debris") == 4);
+    CHECK(Test.Physics.GetLayerMask("Debris") == 0);
 
     // Every layer meets the rover first; leaving Vehicle out meets the ground under it
     const uint64 Solid = MPhysics3D::AllLayers & ~Test.Physics.GetLayerMask("Vehicle");
@@ -820,6 +849,31 @@ TEST_CASE("Casts and overlaps meet only the layers they ask for, and a layer cha
     const TOptional<FHit3D> Again = Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f}, {}, Solid);
     REQUIRE(Again.IsSet());
     CHECK(Again->Entity == Rover);
+}
+
+TEST_CASE("Only colliders give layers their bits: a query of a name no collider uses meets nothing, and the 65th name shares Default")
+{
+    const FPhysics3DTest Test;
+    for (int32 Layer = 1; Layer <= MPhysics3D::MaxLayers; ++Layer)
+    {
+        const MEntity Entity = Test.Make("Ball", {static_cast<float>(Layer) * 200.0f, 0.0f, 0.0f});
+        Entity.Add<FCollider3DComponent>({.Radius = 50.0f, .Layer = FString::Format("Layer{}", Layer)});
+    }
+    CHECK(Test.Physics.GetLayerMask("Ghost") == 0);
+    Test.Step();
+    CHECK(Test.Physics.GetLayerMask("Ghost") == 0);
+
+    // 63 names get the bits after Default's; the one too many shares Default's
+    uint64 Bits = 1;
+    int32 Shared = 0;
+    for (int32 Layer = 1; Layer <= MPhysics3D::MaxLayers; ++Layer)
+    {
+        const uint64 Mask = Test.Physics.GetLayerMask(FString::Format("Layer{}", Layer));
+        Shared += Mask == 1 ? 1 : 0;
+        Bits |= Mask;
+    }
+    CHECK(Shared == 1);
+    CHECK(Bits == MPhysics3D::AllLayers);
 }
 
 TEST_CASE("Only bodies with Body 3D Events report touches, from the middle of where they touch; one that starts listening hears those it is in")
@@ -1090,6 +1144,25 @@ TEST_CASE("A kinematic body moved by its transform carries what rests on it; a t
     CHECK(FPhysics3DTest::GetLocation(Crate).Z < 0.0f);
 }
 
+TEST_CASE("A sleeping kinematic body moved too slowly to wake still goes where it is sent")
+{
+    const FPhysics3DTest Test;
+    const MEntity Lift = Test.Make("Lift", {0.0f, 0.0f, -5.0f});
+    Lift.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    Lift.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {200.0f, 200.0f, 10.0f}});
+    Test.Step(120);
+
+    // Half a millimeter a step is below the speed that wakes a body
+    for (int32 Index = 0; Index < 100; ++Index)
+    {
+        Lift.Edit<FTransformComponent>().Local.Location.Z += 0.05f;
+        Test.Step();
+    }
+    const TOptional<FHit3D> Top = Test.Physics.CastRay({0.0f, 0.0f, 100.0f}, {0.0f, 0.0f, -100.0f});
+    REQUIRE(Top.IsSet());
+    CHECK(Top->Point.Z == doctest::Approx(5.0f).epsilon(0.02));
+}
+
 TEST_CASE("A kinematic child of a moving body follows it, and keeps its place on it")
 {
     const FPhysics3DTest Test;
@@ -1239,6 +1312,27 @@ TEST_CASE("A fixed joint holds a body on its parent's body, or on another entity
     Post.Destroy();
     Test.Step(30);
     CHECK(FPhysics3DTest::GetLocation(Sign).Z < 250.0f);
+}
+
+TEST_CASE("A joint whose other entity has no body yet waits, and holds once that entity gets one")
+{
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    const MEntity Post = Test.Make("Post", {0.0f, 0.0f, 200.0f});
+    Post.SetId(FEntityId::New());
+    const MEntity Sign = Test.Make("Sign", {30.0f, 0.0f, 300.0f});
+    Sign.Add<FBody3DComponent>();
+    Sign.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40.0f, 4.0f, 30.0f}});
+    Sign.Add<FJoint3DComponent>({.Type = EJoint3DType::Fixed, .Other = FEntityRef::To(Post)});
+    Test.Step(10);
+    CHECK(FPhysics3DTest::GetLocation(Sign).Z < 295.0f);
+
+    // Given a body, the post holds the sign near where it was then, without the sign being touched
+    Post.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {10.0f, 10.0f, 400.0f}});
+    Test.Step(30);
+    const FVector Held = FPhysics3DTest::GetLocation(Sign);
+    Test.Step(30);
+    CHECK(Held.Z > 250.0f);
+    CHECK((FPhysics3DTest::GetLocation(Sign) - Held).Length() < 1.0f);
 }
 
 TEST_CASE("A joint follows its component: removed, the body falls; a new type makes it again; a parent's new body takes it over")

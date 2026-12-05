@@ -78,8 +78,9 @@ public: // Functions
     [[nodiscard]] TArray<MEntity> OverlapBox(const FVector& Center, const FVector& Size, const FQuat& Rotation, uint64 Layers = AllLayers) const;
 
     /**
-     * The bit of the collider layer named Layer, for the Layers of casts and overlaps; a name
-     * seen for the first time, here or on a collider, gets the next free bit, up to 64
+     * The bit of the collider layer named Layer, for the Layers of casts and overlaps; 0 for a
+     * name no collider has used yet. Each name gets the next free bit when a collider first uses
+     * it, up to 64
      *
      *     const uint64 Solid = MPhysics3D::AllLayers & ~Physics->GetLayerMask("Vehicle");
      */
@@ -173,6 +174,12 @@ private: // Types
         /** True once a ball or capsule stretched by the entity's scale was reported */
         bool bStretchWarned = false;
 
+        /** True once the body was reported too heavy for Box3D and made lighter */
+        bool bHeavyWarned = false;
+
+        /** True once a Joint 3D on the entity was reported to hold on to an entity without a body */
+        bool bJointWarned = false;
+
         /** True when the body was made as a wheel, which may turn fast */
         bool bWheel = false;
 
@@ -255,7 +262,7 @@ private: // Types
         int32 ShapePairs = 0;
     };
 
-private:
+private: // Functions
     // The debug drawing reads the collision the physics made, which stays private
     friend class FPhysics3DDebug;
 
@@ -271,7 +278,7 @@ private:
     /** Destroys Body's shapes and makes them again from its collider, on the same body */
     void RemakeShapes(FBody& Body);
 
-    /** Forgets what Entity touches, without touch events */
+    /** Counts Entity's touching pairs again from zero, after its shapes changed or left: a pair whose shapes touch again after the next step goes on without events, any other ends */
     void ForgetTouches(MEntity Entity);
 
     /** Destroys the body at Index in Bodies, and moves the last body into its place */
@@ -284,10 +291,10 @@ private:
     void MakeShape(FBody& Body, const FCollider3DComponent& Collider);
 
     /** Gives Body the mass of its shapes, once they are all made; a dynamic body too heavy for Box3D is made lighter first */
-    static void ApplyMass(const FBody& Body);
+    static void ApplyMass(FBody& Body);
 
-    /** Makes the shapes of Body lighter, all by one factor, when as a dynamic body their rotational inertia would overflow Box3D's single precision, and warns */
-    static void LimitInertia(const FBody& Body);
+    /** Makes the shapes of Body lighter, all by one factor, when as a dynamic body their rotational inertia would overflow Box3D's single precision, and warns once for the body */
+    static void LimitInertia(FBody& Body);
 
     /** Destroys Body's physics body, its joints and height field, and forgets what it touched; the entities joined to it take their joints again */
     void DestroyBody(FBody& Body);
@@ -370,6 +377,9 @@ private:
     /** Logs that the asset Id cannot be used for Entity's collider, and Why, a full sentence; once for each asset */
     void ReportAsset(FAssetId Id, MEntity Entity, FStringView Why);
 
+    /** The bit of the layer named Layer for a collider: a name seen for the first time gets the next free bit, and past the last bit shares Default's */
+    uint64 AddLayer(FStringView Layer);
+
     /** True when A and B make the same shapes: only the material may differ */
     [[nodiscard]] static bool HasSameGeometry(const TOptional<FCollider3DComponent>& A, const TOptional<FCollider3DComponent>& B);
 
@@ -407,6 +417,9 @@ private: // Variables
     /** The entities whose joints the take looks at: those taken with a joint, those joined to a body destroyed, and the wheels and joints on a body made */
     TArray<MEntity> JointsToTake;
 
+    /** The entities whose Joint 3D waits for its other entity's body; taken again when a body is made */
+    TArray<MEntity> WaitingJoints;
+
     /** The kinematic bodies sent to a place in this step */
     TArray<MEntity> Targeted;
 
@@ -440,8 +453,8 @@ private: // Variables
     /** The collision of the meshes that colliders use, by asset */
     TMap<FAssetId, FAssetCollision> Collisions;
 
-    /** The names of the collider layers, each at its bit's place; the first is Default. A cast may name a new one, so queries add to it */
-    mutable TArray<FString> LayerNames;
+    /** The names of the collider layers, each at its bit's place; the first is Default */
+    TArray<FString> LayerNames;
 
     /** The assets that could not be used, each reported once until a new copy of it arrives */
     TArray<FAssetId> FailedAssets;

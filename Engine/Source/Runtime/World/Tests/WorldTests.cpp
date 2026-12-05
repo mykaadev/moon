@@ -393,12 +393,12 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
     CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals(Flame.Get<FTransformComponent>().World.Location));
-    CHECK(Flame.Get<FTransformComponent>().bTeleported);
+    CHECK(Flame.Get<FTransformComponent>().bLastMoveTeleported);
 
     // The next move blends again
     Ship.Edit<FTransformComponent>().Local.Location = {5100.0f, 0.0f, 0.0f};
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK_FALSE(Flame.Get<FTransformComponent>().bTeleported);
+    CHECK_FALSE(Flame.Get<FTransformComponent>().bLastMoveTeleported);
     CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
 }
 

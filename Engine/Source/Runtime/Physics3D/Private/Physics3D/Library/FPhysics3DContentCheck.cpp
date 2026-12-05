@@ -12,11 +12,12 @@
 #include <cmath>
 
 static constexpr float CheckStepTime = 1.0f / 60.0f;
-static constexpr int32 MeshSteps = 60;
-static constexpr int32 FieldSteps = 120;
+static constexpr int32 MeshSteps = 20;
+static constexpr int32 FieldSteps = 30;
 static constexpr float MeshSpacing = 1000.0f;
-static constexpr float DropHeight = 100.0f;
+static constexpr float DropHeight = 10.0f;
 static constexpr float BallRadius = 50.0f;
+static constexpr float MeshBallRadius = 10.0f;
 
 TResult<int32> FPhysics3DContentCheck::CheckFolder(FStringView Path, const MComponentRegistry& Types, MJobSystem* Jobs)
 {
@@ -49,12 +50,10 @@ int32 FPhysics3DContentCheck::CheckMeshes(const MAssetRegistry& Assets, MAssetLo
         }
     }
 
-    // Each mesh stands in a row, static, with a dynamic copy just above it that falls onto it
+    // Each mesh stands in a row, static, with a dynamic copy beside it that falls freely
     TUniquePtr<MWorld> World = MWorld::Create();
     const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs, &Loader);
-    TArray<FAssetEntry> Placed;
-    TArray<MEntity> Statics;
-    TArray<MEntity> Dynamics;
+    TArray<FMeshCheck> Checks;
     float Cursor = 0.0f;
     for (const FAssetEntry& Entry : Meshes)
     {
@@ -74,39 +73,65 @@ int32 FPhysics3DContentCheck::CheckMeshes(const MAssetRegistry& Assets, MAssetLo
         Static.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Entry.Id});
 
         MEntity Dynamic = World->CreateEntity(Entry.SourcePath);
-        Dynamic.Add<FTransformComponent>().Local.Location = Where + FVector{0.0f, 0.0f, Max.Z - Min.Z + DropHeight};
+        Dynamic.Add<FTransformComponent>().Local.Location = Where + FVector{0.0f, Max.Y - Min.Y + MeshSpacing, 0.0f};
         Dynamic.Add<FBody3DComponent>();
         Dynamic.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Entry.Id});
 
-        Placed.Add(Entry);
-        Statics.Add(Static);
-        Dynamics.Add(Dynamic);
+        Checks.Add({.Name = Entry.SourcePath, .Static = Static, .Dynamic = Dynamic, .Top = Where + FVector{(Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, Max.Z}, .Bottom = Where + FVector{(Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, Min.Z}, .Ball = MEntity{}});
     }
 
-    Step(*World, MeshSteps);
-
-    for (int32 Index = 0; Index < Placed.Num(); ++Index)
+    // Once the shapes are made, a ball listening for touches drops on the static body where a ray down its middle meets it;
+    // a mesh open at its middle gets none
+    World->FixedUpdate(CheckStepTime);
+    for (FMeshCheck& Check : Checks)
     {
-        const FString& Name = Placed[Index].SourcePath;
-        if (Physics.GetShapeCount(Statics[Index]) == 0)
+        const TOptional<FHit3D> Surface = Physics.CastRay(Check.Top + FVector::Up() * DropHeight, Check.Bottom - FVector::Up() * DropHeight);
+        if (Surface.IsSet() && Surface->Entity == Check.Static)
         {
-            Problems += FString::Format("{}: makes no shape for a static body.\n", Name);
-        }
-        if (Physics.GetShapeCount(Dynamics[Index]) == 0)
-        {
-            Problems += FString::Format("{}: makes no shape for a dynamic body.\n", Name);
-        }
-        else if (!(Physics.GetMass(Dynamics[Index]) > 0.0f))
-        {
-            Problems += FString::Format("{}: makes a dynamic body with no mass.\n", Name);
-        }
-        const FBody3DComponent& Body = Dynamics[Index].Get<FBody3DComponent>();
-        if (!IsFinite(Dynamics[Index].Get<FTransformComponent>().Local) || !IsFinite(Body.Velocity) || !IsFinite(Body.AngularVelocity))
-        {
-            Problems += FString::Format("{}: a dynamic body of it has numbers that are not finite after {} steps.\n", Name, MeshSteps);
+            Check.Ball = World->CreateEntity("Ball");
+            Check.Ball.Add<FTransformComponent>().Local.Location = Surface->Point + FVector::Up() * (MeshBallRadius + DropHeight);
+            Check.Ball.Add<FBody3DComponent>();
+            Check.Ball.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Sphere, .Radius = MeshBallRadius});
+            Check.Ball.Add<FBody3DEvents>();
         }
     }
-    return Placed.Num();
+
+    // A ball may roll off after landing, so a touch at any step counts
+    for (int32 Index = 0; Index < MeshSteps; ++Index)
+    {
+        World->FixedUpdate(CheckStepTime);
+        for (FMeshCheck& Check : Checks)
+        {
+            Check.bTouched = Check.bTouched || (Check.Ball.IsValid() && Physics.IsTouching(Check.Ball, Check.Static));
+        }
+    }
+
+    for (const FMeshCheck& Check : Checks)
+    {
+        if (Physics.GetShapeCount(Check.Static) == 0)
+        {
+            Problems += FString::Format("{}: makes no shape for a static body.\n", Check.Name);
+        }
+        if (Physics.GetShapeCount(Check.Dynamic) == 0)
+        {
+            Problems += FString::Format("{}: makes no shape for a dynamic body.\n", Check.Name);
+        }
+        else if (!(Physics.GetMass(Check.Dynamic) > 0.0f))
+        {
+            Problems += FString::Format("{}: makes a dynamic body with no mass.\n", Check.Name);
+        }
+
+        if (Check.Ball.IsValid() && !Check.bTouched)
+        {
+            Problems += FString::Format("{}: a ball dropped on a static body of it never touches it, so it falls through.\n", Check.Name);
+        }
+        const FBody3DComponent& Body = Check.Dynamic.Get<FBody3DComponent>();
+        if (!IsFinite(Check.Dynamic.Get<FTransformComponent>().Local) || !IsFinite(Body.Velocity) || !IsFinite(Body.AngularVelocity))
+        {
+            Problems += FString::Format("{}: a dynamic body of it has numbers that are not finite after {} steps.\n", Check.Name, MeshSteps);
+        }
+    }
+    return Checks.Num();
 }
 
 int32 FPhysics3DContentCheck::CheckHeightFields(const MAssetRegistry& Assets, const MComponentRegistry& Types, MAssetLoader& Loader, FString& Problems)

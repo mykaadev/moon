@@ -52,7 +52,7 @@ void MRoverController::OnFixedUpdate(float FixedDeltaTime)
 
 ## Joints
 
-A **Joint 3D** joins the entity's body to another where the entity is. Without `Other`, it holds on to the parent's body, or to the world when the parent has none.
+A **Joint 3D** joins the entity's body to another where the entity is. Without `Other`, it holds on to the parent's body, or to the world when the parent has none. An `Other` without a body yet is warned about once, and the joint is made when that entity gets one.
 
 ```cpp
 const MEntity Lid = World.CreateEntity("Lid");                // a child of the chest, at the hinge
@@ -72,7 +72,7 @@ A hinge's motor turns it at `MotorSpeed` (degrees per second; about an `Axis` of
 
 Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin` gives an `FTouch3D` (`Other`, `Point`, `Normal`), `OnTouchEnd` the other entity. `Point` is the middle of where they touch, so a crate landing flat touches at the middle of its face. A body of several shapes, such as a mesh of three pieces, begins touching once, and ends once its last shape lets go. Sensors (`bSensor`) notice bodies without touching them; they do not notice height fields.
 
-Only a body with `FBody3DEvents` reports what it touches: two plain bodies touch without a word, which keeps scenes of thousands of bodies cheap. `IsTouching`, `GetTouching` and `GetContacts` see the same touches. A body that gains the events later hears what it already rests on. Sensors report every body.
+Only a body with `FBody3DEvents` reports what it touches: two plain bodies touch without a word, which keeps scenes of thousands of bodies cheap. `IsTouching`, `GetTouching` and `GetContacts` see the same touches. A body that gains the events later hears what it already rests on. Sensors report every body. A body switched off ends its touches; one whose shapes are made again (a new radius or scale) keeps those its new shapes still touch, without new events.
 
 The subsystem answers questions from any behavior:
 
@@ -109,7 +109,7 @@ const uint64 Solid = MPhysics3D::AllLayers & ~Physics->GetLayerMask("Vehicle");
 Physics->CastSphere(Start, Eye, 35.0f, Target, Solid);
 ```
 
-Each new name gets the next bit the first time a collider or a query uses it, up to 64. Every layer still collides with every other.
+Each new name gets the next bit the first time a collider uses it, up to 64; a name no collider uses gives 0, so it leaves nothing out. Every layer still collides with every other.
 
 ## Units and large worlds
 
@@ -132,7 +132,7 @@ const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(ContentDirect
 CHECK(Checked.IsOk());    // else the message lists every problem, one per line
 ```
 
-A project's test runs it on its content folder. Each mesh becomes a static body with a dynamic copy dropped on it: both need shapes, the copy a mass, and 60 steps must leave every number finite. Each height map that a collider of a scene or a prefab names becomes its field, with a ball dropped on its middle that must still lie on it 120 steps later. It returns how many meshes and height maps it checked; Outpost's 21 meshes and terrain take about 0.2 s.
+A project's test runs it on its content folder. Each mesh becomes a static body with a dynamic copy beside it: both need shapes, the copy a mass, and every number must stay finite; a ball dropped 10 cm above where a ray down the static body's middle meets it must touch it within 20 steps, so a mesh that lets bodies fall through fails. Each height map that a collider of a scene or a prefab names becomes its field, with a ball dropped on its middle that must still lie on it 30 steps later. It returns how many meshes and height maps it checked; Outpost's meshes and terrain take about 0.2 s.
 
 ## Next
 

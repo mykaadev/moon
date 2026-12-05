@@ -37,7 +37,7 @@ struct FTransformComponent final
     bool bTeleport = false;
 
     /** True when World was last computed for a teleport, of the entity or of a parent computed with it: the move does not blend, and the physics sets a body there instead of sweeping it */
-    bool bTeleported = false;
+    bool bLastMoveTeleported = false;
 
     /** True while World moved and its blending has not restarted yet */
     bool bMoved = false;

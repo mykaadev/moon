@@ -7,6 +7,7 @@
 #include "Physics3D/MPhysics3D.h"
 #include "World/MWorld.h"
 
+#include <bit>
 #include <box3d/box3d.h>
 
 /** The straight pieces a circle is drawn with */
@@ -177,11 +178,12 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
 FColor FPhysics3DDebug::GetLayerColor(const MPhysics3D* Physics, FStringView Layer, FColor Base)
 {
     // Each layer but Default gets its own hue, half mixed into the category's color so static, moving and trigger stay apart
-    const int32 Index = Physics != nullptr ? Physics->LayerNames.IndexOfByPredicate([Layer](const FString& Name) { return Name == Layer; }) : IndexNone;
-    if (Index <= 0)
+    const uint64 Mask = Physics != nullptr ? Physics->GetLayerMask(Layer) : 0;
+    if (Mask <= 1)
     {
         return Base;
     }
+    const int32 Index = std::countr_zero(Mask);
     const float Hue = static_cast<float>((Index * LayerHueStep) % 360);
     return FColor::Lerp(Base, FColor::FromHsv(Hue, 0.75f, 1.0f), 0.5f);
 }

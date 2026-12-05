@@ -15,14 +15,37 @@ public: // Functions
 
     /**
      * Checks every mesh and height map of the content folder Path. Each mesh becomes a static
-     * body and a dynamic one dropped on it: both need shapes, the dynamic one a mass, and 60
-     * steps must leave every number finite. Each height map that a Collider 3D of a scene or a
-     * prefab names becomes that field, with a ball dropped on its middle that must still lie on
-     * it, within its height range, 120 steps later. Types must know the components of the scenes
+     * body and a dynamic copy beside it: both need shapes, the copy a mass, and every number
+     * must stay finite; a ball dropped where a ray down the static body's middle meets it must
+     * touch it. Each height map that
+     * a Collider 3D of a scene or a prefab names becomes that field, with a ball dropped on its
+     * middle that must still lie on it, within its height range, once it lands. Types must know the components of the scenes
      * and prefabs; Jobs, when set, reads and builds on its threads. Returns how many meshes and
      * height maps it checked, or every problem it found, one per line
      */
     [[nodiscard]] static TResult<int32> CheckFolder(FStringView Path, const class MComponentRegistry& Types, class MJobSystem* Jobs = nullptr);
+
+private: // Types
+    /** A mesh being checked: a static body of it, a dynamic copy beside it, and a ball dropped on the static body */
+    struct FMeshCheck
+    {
+        /** The mesh's file, which names it in the problems */
+        FString Name;
+
+        /** The static body and the dynamic copy */
+        MEntity Static;
+        MEntity Dynamic;
+
+        /** The top and bottom of the static body's bounds at their middle, which a ray down between them meets */
+        FVector Top;
+        FVector Bottom;
+
+        /** The ball dropped on the static body; none when the ray meets nothing */
+        MEntity Ball;
+
+        /** True once the ball touched the static body */
+        bool bTouched = false;
+    };
 
 private: // Functions
     /** Checks every mesh of Assets in one world, adding a line to Problems for each problem; returns how many meshes it checked */

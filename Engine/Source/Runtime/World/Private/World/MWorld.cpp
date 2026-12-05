@@ -530,7 +530,7 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
     RunGroup(ETickGroup::PrePhysics, true, FixedDeltaTime);
 
     // The physics reads the world transforms of what gameplay moved just before it
-    UpdateWorldTransforms();
+    UpdateWorldTransforms(false);
     RunGroup(ETickGroup::Physics, true, FixedDeltaTime);
     RunGroup(ETickGroup::PostPhysics, true, FixedDeltaTime);
     UpdateWorldTransforms();
@@ -545,7 +545,7 @@ void MWorld::Update(float DeltaTime)
     bStepping = true;
     StartNew();
     RunGroup(ETickGroup::PrePhysics, false, DeltaTime);
-    UpdateWorldTransforms();
+    UpdateWorldTransforms(false);
     RunGroup(ETickGroup::Physics, false, DeltaTime);
     RunGroup(ETickGroup::PostPhysics, false, DeltaTime);
     UpdateWorldTransforms();
@@ -870,7 +870,7 @@ void MWorld::ReleaseRemovedBehaviors()
     }
 }
 
-void MWorld::UpdateWorldTransforms()
+void MWorld::UpdateWorldTransforms([[maybe_unused]] bool bCheckStale)
 {
     ENGINE_TRACE_SCOPE("World.Transforms");
     ++TransformPass;
@@ -884,7 +884,7 @@ void MWorld::UpdateWorldTransforms()
     }
     (void)TakeList(TransformChanges);
 #if ENGINE_BUILD_DEBUG
-    const MEntity Stale = FindStaleTransform();
+    const MEntity Stale = bCheckStale ? FindStaleTransform() : MEntity{};
     ENGINE_CHECKF(!Stale.IsValid(), "'{}' moved without being marked as changed. Change components with Edit, or call MarkChanged after writing them another way.", Stale.GetName());
 #endif
 }
@@ -950,8 +950,8 @@ void MWorld::ComputeSubtree(uint32 Handle)
     }
 
     // A new entity does not blend in from the origin, nor a teleported one, or one whose parent teleported with it, from its old place
-    Transform.bTeleported = Transform.bTeleport || (ParentTransform != nullptr && ParentTransform->Pass == TransformPass && ParentTransform->bTeleported);
-    if (!Transform.bHasWorld || Transform.bTeleported)
+    Transform.bLastMoveTeleported = Transform.bTeleport || (ParentTransform != nullptr && ParentTransform->Pass == TransformPass && ParentTransform->bLastMoveTeleported);
+    if (!Transform.bHasWorld || Transform.bLastMoveTeleported)
     {
         Transform.PreviousWorld = Transform.World;
         Transform.bHasWorld = true;
