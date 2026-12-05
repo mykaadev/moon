@@ -27,6 +27,9 @@ public: // Functions
     /** The asset with Id, or null when there is none */
     [[nodiscard]] const FAssetEntry* Find(FAssetId Id) const { return Entries.Find(Id); }
 
+    /** The source file of the asset Id, after checking that the asset exists and is of the type Expected */
+    [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, EAssetType Expected) const;
+
     /** Number of assets */
     [[nodiscard]] int32 Num() const { return Entries.Num(); }
 

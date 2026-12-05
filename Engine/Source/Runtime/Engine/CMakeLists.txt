@@ -1,6 +1,6 @@
 engine_module(Engine
     PUBLIC_DEPS   Core Assets World Physics2D Physics3D UI ImGui
-    PRIVATE_DEPS  SDL3 stb_vorbis stb_image toml++ Vulkan cgltf
+    PRIVATE_DEPS  SDL3 stb_vorbis toml++ Vulkan
 )
 engine_shaders(Engine
     "${ENGINE_DIR}/Shaders/Sprite.slang"

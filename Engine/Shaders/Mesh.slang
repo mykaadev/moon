@@ -152,12 +152,6 @@ float4 Transform(float4 Columns[4], float4 Point)
     return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
 }
 
-// An sRGB-encoded color in linear light
-float3 ToLinear(float3 Color)
-{
-    return lerp(pow((Color + 0.055) / 1.055, 2.4), Color / 12.92, step(Color, 0.04045));
-}
-
 // How much of the sun reaches Position through cascade Index, filtered over about four texels;
 // false when Position is outside the cascade. Edge is how far inside its tile it is. Slope is
 // how steeply the surface leans away from the sun, as the tangent of the angle
@@ -256,7 +250,8 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
 {
     const FInstance Instance = Draw.Instances[Input.Instance];
     const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Instance.Texture)].Sample(Input.TextureCoordinate);
-    const float3 BaseColor = ToLinear(Sampled.rgb) * Instance.BaseColor.rgb;
+    // Color images are sRGB textures, so the sample is already linear
+    const float3 BaseColor = Sampled.rgb * Instance.BaseColor.rgb;
     const float Metallic = saturate(Instance.Metallic);
     const float Roughness = clamp(Instance.Roughness, 0.045, 1.0);
     const float Alpha = Roughness * Roughness;

@@ -4,7 +4,8 @@
 #include "Assets/MAssetManager.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
-#include "Rendering/Library/FGltfFile.h"
+#include "Assets/MAssetLoader.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Rendering/MStaticMesh.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "World/Library/FRenderFrames.h"
@@ -102,7 +103,7 @@ TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World,
     return Meshes;
 }
 
-TArray<FGridLine> FViewportScene::GetWireframe(FViewportData& Data, MEditor& Editor, TArrayView<const FRenderMesh> Meshes, FColor Color)
+TArray<FGridLine> FViewportScene::GetWireframe(const FViewportData& Data, MEditor& Editor, TArrayView<const FRenderMesh> Meshes, FColor Color)
 {
     TArray<FGridLine> Lines;
     const FCameraView Camera = Data.View.GetCameraView();
@@ -124,14 +125,23 @@ TArray<FGridLine> FViewportScene::GetWireframe(FViewportData& Data, MEditor& Edi
             Assets.RequestMesh(Entry.Mesh);
             continue;
         }
-        const FPickMesh* const Triangles = FindPickMesh(Data, Editor, Entry.Mesh);
-        if (Triangles != nullptr && !Triangles->Indices.IsEmpty() && Triangles->Indices.Num() / 3 <= MostWireframeTriangles)
+        // The full mesh's triangles, once the loader has them and there are few enough
+        const TSharedPtr<const FMeshData> Triangles = GetPickData(Editor, Entry.Mesh, false);
+        int32 TriangleCount = 0;
+        if (Triangles.IsValid())
         {
-            for (int32 Index = 0; Index + 2 < Triangles->Indices.Num(); Index += 3)
+            for (const FMeshSection& Section : Triangles->Sections)
             {
-                const FVector Corners[] = {Entry.Transform.TransformPosition(Triangles->Positions[static_cast<int32>(Triangles->Indices[Index])]),
-                    Entry.Transform.TransformPosition(Triangles->Positions[static_cast<int32>(Triangles->Indices[Index + 1])]),
-                    Entry.Transform.TransformPosition(Triangles->Positions[static_cast<int32>(Triangles->Indices[Index + 2])])};
+                TriangleCount += Section.Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
+            }
+        }
+        if (TriangleCount > 0 && TriangleCount <= MostWireframeTriangles)
+        {
+            for (const int32 Triangle : FMeshes::GetFullTriangles(*Triangles))
+            {
+                const FVector Corners[] = {Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3])].Position),
+                    Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3 + 1])].Position),
+                    Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3 + 2])].Position)};
                 Add(Corners[0], Corners[1]);
                 Add(Corners[1], Corners[2]);
                 Add(Corners[2], Corners[0]);
@@ -158,39 +168,28 @@ TArray<FGridLine> FViewportScene::GetWireframe(FViewportData& Data, MEditor& Edi
     return Lines;
 }
 
-const FPickMesh* FViewportScene::FindPickMesh(FViewportData& Data, MEditor& Editor, FAssetId Id)
+TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetId Id, bool bWait)
 {
     MAssetManager& Assets = Editor.GetApplication().GetAssets();
-    const TSharedPtr<MStaticMesh> Mesh = Assets.FindMesh(Id);
-    if (!Mesh.IsValid())
+    if (!Assets.FindMesh(Id).IsValid())
     {
         return nullptr;
     }
-    if (const FPickMesh* const Found = Data.PickMeshes.Find(Id); Found != nullptr && Found->Source.Pin().Get() == Mesh.Get())
+    MAssetLoader& Loader = Assets.GetLoader();
+    if (TSharedPtr<const FMeshData> Shared = Loader.FindMeshData(Id); Shared.IsValid())
     {
-        return Found;
+        return Shared;
     }
-
-    // The renderer keeps no triangles on the CPU, so they are read from the file once more; a
-    // file that cannot be read keeps an empty entry, and the mesh is picked by its box
-    FPickMesh Read;
-    Read.Source = Mesh;
-    if (const TResult<FString> Path = Assets.FindSourcePath(Id, EAssetType::Mesh); Path.IsOk())
+    if (!bWait)
     {
-        if (TResult<FMeshData> Loaded = FGltfFile::Load(Path.GetValue()); Loaded.IsOk())
-        {
-            Read.Positions.Reserve(Loaded->Vertices.Num());
-            for (const FMeshVertex& Vertex : Loaded->Vertices)
-            {
-                Read.Positions.Add(Vertex.Position);
-            }
-            Read.Indices = MoveTemp(Loaded->Indices);
-        }
+        Loader.RequestMeshData(Id);
+        return nullptr;
     }
-    return &Data.PickMeshes.Add(Id, MoveTemp(Read));
+    TResult<TSharedPtr<const FMeshData>> Loaded = Loader.LoadMeshData(Id);
+    return Loaded.IsError() ? nullptr : Loaded.StealValue();
 }
 
-FMeshHit FViewportScene::PickMesh(FViewportData& Data, MEditor& Editor, FVector2 Pixel)
+FMeshHit FViewportScene::PickMesh(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
     const FViewRay Ray = FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel);
     MAssetManager& Assets = Editor.GetApplication().GetAssets();
@@ -234,7 +233,7 @@ FMeshHit FViewportScene::PickMesh(FViewportData& Data, MEditor& Editor, FVector2
         {
             break;
         }
-        if (const TOptional<float> Distance = IntersectMesh(Ray, Candidate.Transform, Candidate.BoundsMin, Candidate.BoundsMax, FindPickMesh(Data, Editor, Candidate.Mesh));
+        if (const TOptional<float> Distance = IntersectMesh(Ray, Candidate.Transform, Candidate.BoundsMin, Candidate.BoundsMax, GetPickData(Editor, Candidate.Mesh, true).Get());
             Distance.IsSet() && Distance.GetValue() < BestDistance)
         {
             BestDistance = Distance.GetValue();
@@ -439,83 +438,7 @@ bool FViewportScene::ProjectLine(const FCameraView& Camera, FVector2 PictureSize
     return true;
 }
 
-bool FViewportScene::IntersectBox(const FViewRay& Ray, const FVector& Min, const FVector& Max, float& OutDistance)
-{
-    // Where the line enters and leaves each pair of faces; it is in the box where all three overlap
-    static constexpr float Margin = 0.01f;
-    float Enter = -FLT_MAX;
-    float Leave = FLT_MAX;
-    for (int32 Axis = 0; Axis < 3; ++Axis)
-    {
-        const float Start = (&Ray.Start.X)[Axis];
-        const float Direction = (&Ray.Direction.X)[Axis];
-        const float Low = (&Min.X)[Axis] - Margin;
-        const float High = (&Max.X)[Axis] + Margin;
-        if (FMath::Abs(Direction) < 1.0e-12f)
-        {
-            if (Start < Low || Start > High)
-            {
-                return false;
-            }
-            continue;
-        }
-        float First = (Low - Start) / Direction;
-        float Second = (High - Start) / Direction;
-        if (First > Second)
-        {
-            const float Swap = First;
-            First = Second;
-            Second = Swap;
-        }
-        Enter = FMath::Max(Enter, First);
-        Leave = FMath::Min(Leave, Second);
-        if (Enter > Leave)
-        {
-            return false;
-        }
-    }
-    if (Enter < 0.0f)
-    {
-        return false;
-    }
-    OutDistance = Enter;
-    return true;
-}
-
-bool FViewportScene::IntersectTriangle(const FViewRay& Ray, const FVector& A, const FVector& B, const FVector& C, float& OutDistance)
-{
-    // The point in the triangle's own coordinates, U along AB and V along AC, from both sides
-    const FVector First = B - A;
-    const FVector Second = C - A;
-    const FVector Across = FVector::CrossProduct(Ray.Direction, Second);
-    const float Determinant = FVector::DotProduct(First, Across);
-    if (FMath::Abs(Determinant) < 1.0e-12f)
-    {
-        return false;
-    }
-    const float Inverse = 1.0f / Determinant;
-    const FVector FromA = Ray.Start - A;
-    const float U = FVector::DotProduct(FromA, Across) * Inverse;
-    if (U < 0.0f || U > 1.0f)
-    {
-        return false;
-    }
-    const FVector Up = FVector::CrossProduct(FromA, First);
-    const float V = FVector::DotProduct(Ray.Direction, Up) * Inverse;
-    if (V < 0.0f || U + V > 1.0f)
-    {
-        return false;
-    }
-    const float Distance = FVector::DotProduct(Second, Up) * Inverse;
-    if (Distance <= 0.0f)
-    {
-        return false;
-    }
-    OutDistance = Distance;
-    return true;
-}
-
-TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const FPickMesh* Triangles)
+TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles)
 {
     // The line in the mesh's own space; its length changes with the scale, so distances stay the world's
     const FVector Scale = Transform.Scale;
@@ -528,14 +451,17 @@ TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTrans
     const FVector Direction = Inverse.RotateVector(Ray.Direction);
     const FViewRay Local{.Start = {Start.X / Scale.X, Start.Y / Scale.Y, Start.Z / Scale.Z}, .Direction = {Direction.X / Scale.X, Direction.Y / Scale.Y, Direction.Z / Scale.Z}};
 
-    float BoxDistance = 0.0f;
+    // A small margin keeps flat boxes, such as a plane's, hittable
+    static constexpr float Margin = 0.01f;
     const bool bInside = Local.Start.X >= BoundsMin.X && Local.Start.X <= BoundsMax.X && Local.Start.Y >= BoundsMin.Y && Local.Start.Y <= BoundsMax.Y && Local.Start.Z >= BoundsMin.Z && Local.Start.Z <= BoundsMax.Z;
-    const bool bBoxHit = IntersectBox(Local, BoundsMin, BoundsMax, BoxDistance);
+    const TOptional<float> BoxHit = FMeshes::IntersectBox(Local.Start, FMeshes::GetInverse(Local.Direction), BoundsMin - FVector::One() * Margin, BoundsMax + FVector::One() * Margin, FLT_MAX);
+    const bool bBoxHit = !bInside && BoxHit.IsSet();
+    const float BoxDistance = bBoxHit ? BoxHit.GetValue() : 0.0f;
     if (!bBoxHit && !bInside)
     {
         return {};
     }
-    if (Triangles == nullptr || Triangles->Indices.IsEmpty())
+    if (Triangles == nullptr || Triangles->BvhNodes.IsEmpty())
     {
         if (!bBoxHit)
         {
@@ -546,25 +472,12 @@ TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTrans
 
     // The triangles, from a centimeter before the box, so a line that starts far away keeps its precision
     const float Base = bInside ? 0.0f : FMath::Max(BoxDistance - 1.0f / FMath::Max(Local.Direction.Length(), 1.0e-6f), 0.0f);
-    const FViewRay Near{.Start = Local.Start + Local.Direction * Base, .Direction = Local.Direction};
-    float Best = FLT_MAX;
-    const int32 Corners = Triangles->Positions.Num();
-    for (int32 Index = 0; Index + 2 < Triangles->Indices.Num(); Index += 3)
-    {
-        const int32 A = static_cast<int32>(Triangles->Indices[Index]);
-        const int32 B = static_cast<int32>(Triangles->Indices[Index + 1]);
-        const int32 C = static_cast<int32>(Triangles->Indices[Index + 2]);
-        float Distance = 0.0f;
-        if (A < Corners && B < Corners && C < Corners && IntersectTriangle(Near, Triangles->Positions[A], Triangles->Positions[B], Triangles->Positions[C], Distance))
-        {
-            Best = FMath::Min(Best, Distance);
-        }
-    }
-    if (Best == FLT_MAX)
+    const TOptional<float> Hit = FMeshes::Raycast(*Triangles, Local.Start + Local.Direction * Base, Local.Direction, FLT_MAX);
+    if (!Hit.IsSet())
     {
         return {};
     }
-    return Base + Best;
+    return Base + Hit.GetValue();
 }
 
 void FViewportScene::TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax)

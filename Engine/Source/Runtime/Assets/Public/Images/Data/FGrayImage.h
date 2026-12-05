@@ -11,5 +11,5 @@ struct FGrayImage final
     int32 Height = 0;
 
     /** Width * Height pixels, row after row */
-    TArray<uint16> Pixels;
+    TArray<uint16> Pixels{};
 };

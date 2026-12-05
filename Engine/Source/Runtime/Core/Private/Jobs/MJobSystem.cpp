@@ -144,32 +144,42 @@ FJobHandle MJobSystem::Start(int32 Count, int32 MinBatch, FJobWork Work)
 
 void MJobSystem::Wait(const FJobHandle& Job)
 {
+    WaitFor(Job, true);
+}
+
+void MJobSystem::WaitOwn(const FJobHandle& Job)
+{
+    WaitFor(Job, false);
+}
+
+void MJobSystem::WaitFor(const FJobHandle& Job, bool bAnyJob)
+{
     if (!Job.IsValid())
     {
         return;
     }
 
-    // Take batches while the job is not done: its own first, else any other
+    // Take the job's own batches first, else any other when allowed; yield while workers hold the rest
     while (Job.State->Remaining.Load() > 0)
     {
         FJobBatch Batch;
         {
             const std::scoped_lock Lock(Queue->Mutex);
-            if (Queue->Batches.empty())
+            auto Found = Queue->Batches.end();
+            for (auto It = Queue->Batches.begin(); It != Queue->Batches.end(); ++It)
             {
-                Batch.State = nullptr;
-            }
-            else
-            {
-                auto Found = Queue->Batches.begin();
-                for (auto It = Queue->Batches.begin(); It != Queue->Batches.end(); ++It)
+                if (It->State == Job.State)
                 {
-                    if (It->State == Job.State)
-                    {
-                        Found = It;
-                        break;
-                    }
+                    Found = It;
+                    break;
                 }
+            }
+            if (Found == Queue->Batches.end() && bAnyJob)
+            {
+                Found = Queue->Batches.begin();
+            }
+            if (Found != Queue->Batches.end())
+            {
                 Batch = MoveTemp(*Found);
                 Queue->Batches.erase(Found);
             }

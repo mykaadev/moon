@@ -1,5 +1,5 @@
 #include "Math/FMatrix44.h"
-#include "ViewportPanel/Data/FPickMesh.h"
+#include "Meshes/Library/FMeshes.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "ViewportPanel/MEditorViewCamera.h"
@@ -135,39 +135,14 @@ TEST_CASE("Switching between perspective and a flat view keeps how large the poi
     CHECK(Camera.PixelsPerCentimeter == doctest::Approx(0.5f));
 }
 
-TEST_CASE("A line of sight meets a box where it enters it, and misses one beside it")
-{
-    const FViewRay Ray{.Start = {-1000.0f, 0.0f, 0.0f}, .Direction = {1.0f, 0.0f, 0.0f}};
-    float Distance = 0.0f;
-    REQUIRE(FViewportScene::IntersectBox(Ray, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, Distance));
-    CHECK(Distance == doctest::Approx(950.0f).epsilon(0.0001));
-    CHECK_FALSE(FViewportScene::IntersectBox(Ray, {-50.0f, 60.0f, -50.0f}, {50.0f, 160.0f, 50.0f}, Distance));
-
-    // A box behind the start is missed
-    CHECK_FALSE(FViewportScene::IntersectBox(Ray, {-1500.0f, -50.0f, -50.0f}, {-1100.0f, 50.0f, 50.0f}, Distance));
-}
-
-TEST_CASE("A line of sight meets a triangle from either side, inside its edges only")
-{
-    const FVector A{0.0f, -100.0f, -100.0f};
-    const FVector B{0.0f, 100.0f, -100.0f};
-    const FVector C{0.0f, 0.0f, 100.0f};
-    float Distance = 0.0f;
-    REQUIRE(FViewportScene::IntersectTriangle({.Start = {-300.0f, 0.0f, 0.0f}, .Direction = {1.0f, 0.0f, 0.0f}}, A, B, C, Distance));
-    CHECK(Distance == doctest::Approx(300.0f));
-    REQUIRE(FViewportScene::IntersectTriangle({.Start = {200.0f, 0.0f, 0.0f}, .Direction = {-1.0f, 0.0f, 0.0f}}, A, B, C, Distance));
-    CHECK(Distance == doctest::Approx(200.0f));
-
-    // Past the slanted edge: at a height of 50 the triangle is 50 wide each side
-    CHECK_FALSE(FViewportScene::IntersectTriangle({.Start = {-300.0f, 60.0f, 50.0f}, .Direction = {1.0f, 0.0f, 0.0f}}, A, B, C, Distance));
-}
-
 TEST_CASE("A mesh is hit through its place, turn and scale, at the world's distance, by its triangles inside its box")
 {
     // A square of two triangles in the mesh's YZ plane, at X = 10, half as wide as the box from -10 to 10
-    FPickMesh Square;
-    Square.Positions = {{10.0f, -5.0f, -5.0f}, {10.0f, 5.0f, -5.0f}, {10.0f, 5.0f, 5.0f}, {10.0f, -5.0f, 5.0f}};
+    FMeshData Square;
+    Square.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, 5.0f}}, {.Position = {10.0f, -5.0f, 5.0f}}};
     Square.Indices = {0, 1, 2, 0, 2, 3};
+    Square.Sections = {{.IndexCount = 6}};
+    FMeshes::Finish(Square);
     const FVector BoundsMin{-10.0f, -10.0f, -10.0f};
     const FVector BoundsMax{10.0f, 10.0f, 10.0f};
 

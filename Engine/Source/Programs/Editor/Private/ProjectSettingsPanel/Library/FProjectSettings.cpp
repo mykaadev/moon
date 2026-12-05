@@ -566,7 +566,7 @@ FProjectSettings::FResult FProjectSettings::EditGameSettings(FProjectSettingsDat
     {
         return {.Message = FString("The project names no game settings file."), .bFailed = true};
     }
-    const TResult<FString> File = Editor.GetApplication().GetAssets().FindSourcePath(Project->GameSettings, EAssetType::Data);
+    const TResult<FString> File = Editor.GetApplication().GetAssets().GetRegistry().FindSourcePath(Project->GameSettings, EAssetType::Data);
     if (File.IsError())
     {
         return {.Message = File.GetError().Message, .bFailed = true};

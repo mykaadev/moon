@@ -13,7 +13,8 @@
 #include "Application/MApplicationClient.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
-#include "Assets/MPhysics3DAssets.h"
+#include "Assets/MAssetLoader.h"
+#include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSoundPlayer.h"
 #include "Benchmark/MBenchmark.h"
@@ -25,7 +26,7 @@
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Rendering/Library/FGoldenImages.h"
-#include "Rendering/Library/FImageFile.h"
+#include "Images/Library/FImageFile.h"
 #include "Rendering/Library/FLightDebug.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/UI/SLightOverlay.h"
@@ -180,7 +181,7 @@ void MApplication::RegisterEngineSubsystems()
     FLightDebug::AddCategories(*Debug);
 #endif
     MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
-    MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), *PhysicsAssets, Debug);
+    MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
     MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
     MTweens::RegisterSubsystem(ComponentTypes);
     MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);
@@ -229,7 +230,6 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
-    Application->PhysicsAssets = MakeUnique<MPhysics3DAssets>(*Application->Assets);
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     Application->SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
@@ -259,7 +259,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 
     if (Desc.GameSettings.IsValid())
     {
-        if (const TResult<FString> Found = Application->Assets->FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())
+        if (const TResult<FString> Found = Application->Assets->GetRegistry().FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())
         {
             return MakeError("Cannot find the game settings of the project: {}", Found.GetError().Message);
         }
@@ -546,7 +546,6 @@ MApplication::~MApplication()
     WorldRenderer.Reset();
     Audio.Reset();
     ShutdownImGui();
-    PhysicsAssets.Reset();
     Assets.Reset();
     Renderer.Reset();
     if (Window != nullptr)
@@ -804,7 +803,7 @@ void MApplication::CaptureLastFrame()
     {
         FLog::Error(LogApplication, "{}", Saved.GetError().Message);
     }
-    const TResult<FImage> Reference = FImageFile::LoadPng(Golden.ReferencePath);
+    const TResult<FImage> Reference = FImageFile::Load(Golden.ReferencePath);
     if (Reference.IsError())
     {
         FLog::Error(LogApplication, "Golden image {}: there is no stored picture at '{}'. The frame is at '{}'; copy it there to accept it.", Golden.Name, Golden.ReferencePath, ActualPath);
@@ -908,7 +907,9 @@ void MApplication::SetUserSetting(FStringView Name, FStringView Value)
 
 TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
-    const TResult<FString> SceneFile = Assets->FindSourcePath(Scene, EAssetType::Scene);
+    // The mesh data of the scene before is freed, unless something still holds it
+    Assets->GetLoader().ReleaseUnused();
+    const TResult<FString> SceneFile = Assets->GetRegistry().FindSourcePath(Scene, EAssetType::Scene);
     if (SceneFile.IsError())
     {
         return SceneFile.GetError();
@@ -932,7 +933,7 @@ TResult<void> MApplication::ReadGameSettings(const FStructInfo& Struct, void* Ou
     {
         return MakeError("The project names no game settings file.");
     }
-    const TResult<FString> File = Assets->FindSourcePath(GameSettings, EAssetType::Data);
+    const TResult<FString> File = Assets->GetRegistry().FindSourcePath(GameSettings, EAssetType::Data);
     if (File.IsError())
     {
         return File.GetError();

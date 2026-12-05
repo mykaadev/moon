@@ -14,7 +14,7 @@ Rock.Tint = FColor::White(); // multiplies its base color
 
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
-Materials keep their base color (a color and one PNG image), metalness, roughness and emission. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`.
+Materials keep their base color (a color and one PNG or JPEG image), metalness, roughness and emission. Base color images draw as sRGB textures with all their smaller sizes and 16× anisotropic filtering. Only the full mesh draws; its simpler levels of detail wait for level-of-detail drawing. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
 
 ## Many meshes
 
