@@ -87,24 +87,11 @@ Renderer.DrawBillboard(LampIcon, LampLocation, 50.0f);                    // 50 
 
 ## Testing light
 
-Two debug views check light against numbers. Both are in the viewport's **Show** menu under **Light**, and the console's `show` switches them:
+Two debug views check light against numbers. The false color is a [view mode](#views), in the viewport's **Show** menu under **View Mode**; the probe is under **Light**:
 
 - `show exposure` draws each surface in false color by its stops from middle gray, with a legend. Green is middle gray; blues are darker, yellows, oranges and reds brighter, white is clipped.
 - `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame later, `Renderer.GetLightProbe()`.
 - `exposure auto` makes the view camera's exposure automatic, and `exposure 15` fixes it at an exposure value, to compare the two. It is a cheat, not in Shipping builds.
-
-Six more view modes show what the renderer does, each with `show <name>` or the **Show** menu's **View Mode** section:
-
-- `show draws`: each GPU draw in a color of its own. Meshes on the same mesh pages share one draw, and sprites too.
-- `show instances`: each placed mesh in a color of its own.
-- `show mips`: the mip level each texture reads, red for full size through purple for the eighth and smaller; gray has no texture.
-- `show cascades`: the shadow cascade that holds each pixel, red for the nearest; gray is past the shadows.
-- `show shadow.regions`: the kept far cascade's regions, green where kept and red where drawn again this frame; blue cascades draw every frame.
-- `show moved`: the meshes that moved in the last step in red, the others in gray.
-
-Sprites draw as usual in the mesh-only modes: instances, mips, moved and the two shadow views.
-
-`show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late; `Render.Meshes` minus it is what culling dropped.
 
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
 
@@ -124,6 +111,48 @@ MaxDifferentPercent = 0.5  # the share of pixels that may be off
 ```
 
 `Build.sh --test` runs each one. A failure writes `<Test>.actual.png` and `<Test>.difference.png`, with the differing pixels in red, into the build's `Golden` folder; to accept a new look, copy the actual picture over the stored one. Use a fixed exposure in these scenes, so the result does not depend on how fast the exposure adapts. A test with `Exec` runs in Debug and Development builds only, as Shipping builds have no console.
+
+## Views
+
+A view is a debug category. An overlay draws shapes over the picture, and any number can be on. A mode replaces the picture: choosing one leaves the last, `show lit` goes back, and one mode is on for the whole program, game and editor alike. Modes are never saved, so every run starts Lit. The console's `show` lists both; the editor's **Show** menu has a **View Mode** section and a group per overlay, and a mode with colors shows its legend in the corner.
+
+The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exposure show what it does:
+
+- `show draws`: each GPU draw in a color of its own. Meshes on the same mesh pages share one draw, and sprites too.
+- `show instances`: each placed mesh in a color of its own.
+- `show mips`: the mip level each texture reads, red for full size through purple for the eighth and smaller; gray has no texture.
+- `show cascades`: the shadow cascade that holds each pixel, red for the nearest; gray is past the shadows.
+- `show shadow.regions`: the kept far cascade's regions, green where kept and red where drawn again this frame; blue cascades draw every frame.
+- `show moved`: the meshes that moved in the last step in red, the others in gray.
+
+Sprites draw as usual in the mesh-only modes: instances, mips, moved and the two shadow views.
+
+`show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late; `Render.Meshes` minus it is what culling dropped.
+
+### Adding a view
+
+An overlay is a category and the shapes drawn to it; a module adds it when it registers:
+
+```cpp
+Debug.AddCategory({.Name = "ai.paths", .Label = "Paths", .Group = "Gameplay", .Color = FColor::FromHex(0x7DCB9A)});
+Debug.Line3D("ai.paths", From, To);
+```
+
+A mode that colors meshes is a case in the mesh shader's debug colors and a row in the renderer's table of passes:
+
+```slang
+// DebugViews.slang
+public static const uint DebugMoved = 10;
+case DebugMoved:
+    return (Pixel.bMoved ? Ramp[0].rgb : Gray) * Pixel.Shade;
+```
+
+```cpp
+// MVulkanScene.cpp: the same number, and how the mode draws and tonemaps
+{.ShaderMode = DebugMoved, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
+```
+
+Then an `ESceneViewMode` value in the table's order, an entry in `FRenderViews::Modes` with its name and label, and, for a ramp of colors with a legend, a row in `FRenderViews::Ramps`. Modes draw through the debug entry point in pipelines of their own, so the lit pipeline never changes and a view costs nothing while it is off. Saving `DebugViews.slang` reloads every shader that imports it.
 
 ## Next
 

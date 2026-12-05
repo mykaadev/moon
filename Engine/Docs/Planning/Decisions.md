@@ -2,6 +2,12 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | A view mode is a debug category marked as a mode: modes are exclusive, one is on for the whole program, and none is ever saved | every module adds a view with one call and no menu code, and no run starts in a debug picture by surprise |
+| 2026-12-05 | View modes draw meshes through the mesh shader's debug entry point, in pipelines of their own chosen from a table of passes per mode | the lit pipeline never changes, so views cost nothing while they are off |
+| 2026-12-05 | A shader module listed after `IMPORTS` is not compiled alone; building or saving it compiles every shader that imports it | the views' colors live in one file that the mesh shader and later passes share, and hot reload still sees a change to it |
+| 2026-12-05 | Frozen culling is held by whoever owns the view, the game's application or each editor pane, and handed to the renderer with the view | the renderer stays without per-view state, and each pane freezes on its own |
+| 2026-12-05 | Complexity adds one fixed display-space color per layer of surface, for meshes and sprites alike, instead of counting layers and coloring them in the tonemapper | one pass and one constant, and 2D drawing counts the same way as meshes |
+| 2026-12-05 | An edit world keeps its moved flags until its next update, not until each transform refresh | the editor refreshes after every drag and edit, which would wipe the flags before the Moved view sees them |
 | 2026-12-05 | Phase 7 grows Outpost into our real solar system instead of a separate space sample; the Sun, planets and moons come from public data through a tool run once that writes one prefab per body and a scene of their instances, each instance with its orbit, never from code | one showcase from the base to another world's ground; the data stays editable in the editor and the same tool later brings in nearby stars |
 | 2026-12-05 | Other stars, streaming and positions in layers wait for their own phase after shipping | a galaxy needs more than double precision can hold, and the solar system alone tests every scale up to it |
 | 2026-12-05 | The editor view's smooth moves and flight step by the measured frame time, and by the fixed step in runs with -ExitAfterFrames | moves feel the same at any frame rate, and automated screenshots do not depend on the machine's speed |

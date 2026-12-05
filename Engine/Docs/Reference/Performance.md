@@ -84,18 +84,27 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 
 ## Seeing them
 
-Each technique gets a view that shows it at work, in the viewport's view menu beside **Lit**, **Unlit** and **Wireframe**, and as a `show` command in a game. Today there are **Wireframe**, the physics' debug shapes and the light views (`show exposure`, `show probe`).
+Each technique has a view that shows it at work, in the viewport's **Show** menu and as a `show` command in a game ([Views](Rendering3D.md#views)), and an Insights counter where a number helps:
 
-Until then, Insights shows the rest as counters and zones:
+| Technique | View | Counter |
+| --- | --- | --- |
+| Mesh pages, multi-draws, indirect draws | `show draws`, `show instances` | `Render.GpuDraws`, `Render.Meshes`, the `Render.Instances` zone |
+| Culling on the GPU | `show culling.freeze` | `Render.VisibleInstances`; `Render.Meshes` minus it is what culling dropped |
+| Cascades | `show cascades` | `Render.CascadesDrawn`, the `GPU.Shadows.0` to `GPU.Shadows.3` zones |
+| The kept far cascade | `show shadow.regions` | `Render.ShadowRegionsDrawn`, 0 while nothing under the kept map changes; `r.ShadowCache false` draws every cascade every frame, to compare |
+| Mipmaps | `show mips` | none |
+| Change lists and world transforms | `show moved` | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check each update against a full one |
+| Overdraw | `show complexity` | none |
+| Sleeping bodies | waits for physics on change tracking (R.24) | `Physics2D.AwakeBodies`, `Physics3D.AwakeBodies` |
+| Loading and the box trees | none | the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones on the workers, and `Editor.TraceMeshes` for the editor's rays |
 
-| Technique | What shows it |
-| --- | --- |
-| Mesh pages, multi-draws, indirect draws | `Render.GpuDraws`, `Render.Meshes`, the `Render.Instances` zone |
-| Cascades and the kept far cascade | `Render.CascadesDrawn`, `Render.ShadowRegionsDrawn` (0 while nothing under the kept maps changes), the `GPU.Shadows.0` to `GPU.Shadows.3` zones; `r.ShadowCache false` in the console draws every cascade every frame, to compare |
-| Change lists and world transforms | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check each update against a full one |
-| Loading and the box trees | the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones on the workers, and `Editor.TraceMeshes` for the editor's rays |
+The views themselves:
 
-The views of draws and instances, culling, levels of detail, mip levels, cascades, regions redrawn, instances uploaded and entities changed wait for one way to add views across the engine (R.36).
+| Technique | What it buys | The catch |
+| --- | --- | --- |
+| **Views in pipelines of their own.** A view mode draws meshes through the mesh shader's debug entry point, never through the lit one | views cost nothing while they are off: Outpost's benchmark frame took 5.90 and 6.18 ms before them and 6.00 ms twice after (median, 30 seconds a run), within the noise of a shared machine | three more mesh pipelines and a second sprite pipeline are built at start |
+| **Wireframe on the GPU.** The meshes draw again as lines, filled by the GPU, tested against depth | no CPU walk over the triangles, and hidden edges stay hidden: 3,000 frames of the Sandbox editor took 1.84 s against 1.78 s Lit, where the old CPU lines took 2.24 s against 1.81 s | the lines' width and look vary between GPUs; the device must offer non-solid fill |
+| **Counting what the camera sees.** Culling adds one to a GPU counter for each instance the camera keeps, read back two frames late | the number culling dropped, with no wait on the GPU | one atomic add per visible instance in every build, Shipping included, where nothing reads it |
 
 ## Next
 
