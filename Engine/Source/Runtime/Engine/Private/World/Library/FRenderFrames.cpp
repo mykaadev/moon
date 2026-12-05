@@ -138,14 +138,6 @@ TOptional<FCameraView> FRenderFrames::GetCameraView(const FRenderFrame& Frame, F
     return FCameraView::Perspective(Scene.Eye, Scene.Rotation.RotateVector(FVector::Forward()), Scene.Rotation.RotateVector(FVector::Right()), Scene.Rotation.RotateVector(FVector::Up()), FocalPerHeight);
 }
 
-TOptional<FCameraView> FRenderFrames::GetCameraView(MWorld& World, FVector2 PictureSize)
-{
-    FRenderFrame Frame;
-    Frame.Plane = FScenePlane::Of(World);
-    AddCamera(World, 1.0f, Frame);
-    return GetCameraView(Frame, PictureSize);
-}
-
 FCameraView FRenderFrames::GetPlaneView(const FRenderFrame& Frame, FVector2 PictureSize)
 {
     return FCameraView::FacingPlane(Frame.Plane, Frame.Camera.Center, FMath::Min(PictureSize.X, PictureSize.Y) / Frame.Camera.ViewSize);

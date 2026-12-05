@@ -19,7 +19,7 @@ With --project, builds that game project (a .project file or the folder holding 
   Engine/Build.sh --project Projects/Sandbox       build the Sandbox game
   Engine/Build.sh Debug --project Projects/Sandbox --run
   Engine/Build.sh Debug --clean                    delete that configuration's build files and programs first
-  Engine/Build.sh --project Projects/Sandbox --target Sandbox
+  Engine/Build.sh --project Projects/Sandbox --target SandboxGame
                                                    build only the game, not its editor or tests
 
 Debug builds turn on AddressSanitizer and UndefinedBehaviorSanitizer.
@@ -73,17 +73,19 @@ if [[ -n "$Project" ]]; then
     SourceDirectory="$(dirname "$ProjectFile")"
     ProjectName="$(basename "$ProjectFile" .project)"
     Program="$SourceDirectory/Binaries/$Configuration/$ProjectName"
+    ProgramTarget="${ProjectName}Game"
     ExtraArguments+=("-DENGINE_DIR=$EngineDirectory")
 else
     SourceDirectory="$EngineDirectory"
     Program="$EngineDirectory/Binaries/$Configuration/Launcher"
+    ProgramTarget="Launcher"
 fi
 
 BuildDirectory="$SourceDirectory/Intermediate/$Configuration"
 
 # Starting a program without tests builds only that program
 if [[ $RunProgram == 1 && $RunTests == 0 && -z "$Target" ]]; then
-    Target="$(basename "$Program")"
+    Target="$ProgramTarget"
 fi
 
 if [[ $Clean == 1 ]]; then

@@ -98,3 +98,33 @@ TEST_CASE("A free camera whose game declares no free camera actions stays idle")
     FFreeCameraTestWorld::Run(*Alone, 5);
     CHECK(Lonely.Get<FTransformComponent>().Local.Location == Placed.Location);
 }
+
+TEST_CASE("Only the viewed camera's free camera owns the context, which comes back when it is switched on again")
+{
+    MSession Session;
+    MInput& Input = Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(FreeCameraActions, "FreeCamera.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(*Set).IsOk());
+    TUniquePtr<MWorld> World = MWorld::Create();
+    World->SetSession(&Session);
+    const MEntity Viewed = FFreeCameraTestWorld::AddCamera(*World);
+    Viewed.Get<FCameraComponent>().Priority = 1;
+    const MEntity Other = FFreeCameraTestWorld::AddCamera(*World);
+    FFreeCameraTestWorld::Run(*World, 2);
+    REQUIRE(World->FindViewCamera() == Viewed);
+    CHECK(Input.IsContextActive("FreeCamera"));
+
+    // The camera nobody looks through leaves the context alone
+    Other.FindBehavior<MFreeCamera>()->SetEnabled(false);
+    FFreeCameraTestWorld::Run(*World, 1);
+    CHECK(Input.IsContextActive("FreeCamera"));
+
+    Viewed.FindBehavior<MFreeCamera>()->SetEnabled(false);
+    FFreeCameraTestWorld::Run(*World, 1);
+    CHECK_FALSE(Input.IsContextActive("FreeCamera"));
+
+    Viewed.FindBehavior<MFreeCamera>()->SetEnabled(true);
+    FFreeCameraTestWorld::Run(*World, 1);
+    CHECK(Input.IsContextActive("FreeCamera"));
+}

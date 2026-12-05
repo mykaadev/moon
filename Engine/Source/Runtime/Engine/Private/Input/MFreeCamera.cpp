@@ -7,11 +7,6 @@
 
 static constexpr FLogCategory LogFreeCamera{"Input"};
 
-MFreeCamera::MFreeCamera()
-{
-    SetTickGroup(ETickGroup::PrePhysics);
-}
-
 void MFreeCamera::OnSetup()
 {
     Input = GetWorld().GetSubsystem<MInput>();
@@ -28,22 +23,15 @@ void MFreeCamera::OnSetup()
     }
 }
 
-void MFreeCamera::OnEnable()
-{
-    const FRotator Facing = GetEntity().Get<FTransformComponent>().Local.Rotation.ToRotator();
-    Pitch = Facing.Pitch;
-    Yaw = Facing.Yaw;
-    if (HasActions())
-    {
-        (void)Input->ActivateContext(ContextName);
-    }
-}
-
 void MFreeCamera::OnUpdate(float DeltaTime)
 {
-    if (!HasActions())
+    if (!HasActions() || !IsViewed())
     {
         return;
+    }
+    if (!Input->IsContextActive(ContextName))
+    {
+        (void)Input->ActivateContext(ContextName);
     }
 
     // Without input the camera stays exactly as it is, so other code may move it
@@ -55,16 +43,19 @@ void MFreeCamera::OnUpdate(float DeltaTime)
         return;
     }
 
-    // Looking turns about up and tilts, never past straight up or down
-    Yaw = FRotator::NormalizeAxis(Yaw + Look.X * TurnRate * DeltaTime);
-    Pitch = FMath::Clamp(Pitch + Look.Y * TurnRate * DeltaTime, -89.0f, 89.0f);
+    // Looking turns about up and tilts from where the camera faces now, never past straight up
+    // or down
+    FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+    const FRotator Facing = Transform.Local.Rotation.ToRotator();
+    const float Yaw = FRotator::NormalizeAxis(Facing.Yaw + Look.X * TurnRate * DeltaTime);
+    const float Pitch = FMath::Clamp(Facing.Pitch + Look.Y * TurnRate * DeltaTime, -89.0f, 89.0f);
     const FQuat Rotation = FRotator{.Pitch = Pitch, .Yaw = Yaw, .Roll = 0.0f}.ToQuat();
 
-    // Flying goes where the camera looks; lifting goes straight up or down. The move shows at
-    // once, without blending from the last step
+    // Flying goes where the camera looks and lifting goes straight up or down, never faster than
+    // full speed when they mix. The move shows at once, without blending from the last step
     const FVector Direction = Rotation.RotateVector(FVector::Forward()) * Move.Y + Rotation.RotateVector(FVector::Right()) * Move.X + FVector::Up() * Lift;
-    const float Speed = FlySpeed * (Input->IsActionActive(FastAction) ? FastMultiplier : 1.0f);
-    FTransformComponent& Transform = GetEntity().Get<FTransformComponent>();
+    const float Length = Direction.Length();
+    const float Speed = FlySpeed * (Input->IsActionActive(FastAction) ? FastMultiplier : 1.0f) / FMath::Max(Length, 1.0f);
     Transform.Local.Location += Direction * (Speed * DeltaTime);
     Transform.Local.Rotation = Rotation;
     Transform.bTeleport = true;
@@ -72,7 +63,7 @@ void MFreeCamera::OnUpdate(float DeltaTime)
 
 void MFreeCamera::OnDisable()
 {
-    if (HasActions())
+    if (HasActions() && IsViewed())
     {
         Input->DeactivateContext(ContextName);
     }
@@ -81,4 +72,9 @@ void MFreeCamera::OnDisable()
 bool MFreeCamera::HasActions() const
 {
     return Input != nullptr && MoveAction.IsValid() && LiftAction.IsValid() && LookAction.IsValid() && FastAction.IsValid();
+}
+
+bool MFreeCamera::IsViewed() const
+{
+    return GetWorld().FindViewCamera() == GetEntity();
 }

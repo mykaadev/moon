@@ -39,9 +39,6 @@ public: // Functions
     /** Fills the rectangle at Position of size RectSize */
     void FillRect(FVector2 Position, FVector2 RectSize, FColor Color) const;
 
-    /** Draws a line from From to To, Thickness points wide */
-    void Line(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f) const;
-
     /** Draws the texture TextureId over the rectangle at Center of size ImageSize, turned by Angle radians counterclockwise */
     void Image(uint64 TextureId, FVector2 Center, FVector2 ImageSize, float Angle, FColor Tint) const;
 

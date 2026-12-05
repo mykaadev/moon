@@ -38,11 +38,6 @@ void SUIPainter::FillRect(FVector2 Position, FVector2 RectSize, FColor Color) co
     DrawList->AddRectFilled(FUIImGui::ToVec2(Origin + Position), FUIImGui::ToVec2(Origin + Position + RectSize), FUIImGui::ToU32(Color));
 }
 
-void SUIPainter::Line(FVector2 From, FVector2 To, FColor Color, float Thickness) const
-{
-    DrawList->AddLine(FUIImGui::ToVec2(Origin + From), FUIImGui::ToVec2(Origin + To), FUIImGui::ToU32(Color), Thickness);
-}
-
 void SUIPainter::Image(uint64 TextureId, FVector2 Center, FVector2 ImageSize, float Angle, FColor Tint) const
 {
     // The corners turned about the center; screen y points down, so a counterclockwise turn uses -sin

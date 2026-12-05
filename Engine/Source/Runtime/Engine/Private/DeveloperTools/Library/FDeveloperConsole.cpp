@@ -59,10 +59,14 @@ void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Applica
                 Target.Print(FString::Format("The exposure of '{}' is automatic.", Camera.GetName()), EConsoleTone::Success);
                 return;
             }
+            // Exposure values from a moonless night to well past the brightest sunlit snow; the
+            // range also refuses numbers that are not finite
+            static constexpr double LowestExposureValue = -10.0;
+            static constexpr double HighestExposureValue = 25.0;
             const TOptional<double> Value = Arguments.Num() == 1 ? Arguments[0].View().ToDouble() : TOptional<double>();
-            if (!Value.IsSet())
+            if (!Value.IsSet() || !(Value.GetValue() >= LowestExposureValue && Value.GetValue() <= HighestExposureValue))
             {
-                Target.Print("exposure takes auto, or an exposure value such as 15.", EConsoleTone::Error);
+                Target.Print("exposure takes auto, or an exposure value from -10 to 25, such as 15.", EConsoleTone::Error);
                 return;
             }
             Lens.bAutoExposure = false;

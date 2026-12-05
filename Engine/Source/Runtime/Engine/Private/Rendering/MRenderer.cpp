@@ -287,22 +287,6 @@ TOptional<FLightProbe> MRenderer::GetLightProbe(const MTexture* InTarget) const
     return Frames->GetLightProbe(InTarget != nullptr ? InTarget->Image.Get() : nullptr);
 }
 
-TOptional<FVector2> MRenderer::ProjectToScreen(const FVector& Point) const
-{
-    if (DrawList->Passes.IsEmpty() || !DrawList->Passes.Last().Scene.IsSet())
-    {
-        return {};
-    }
-    const FDrawScene& Scene = DrawList->Passes.Last().Scene.GetValue();
-    float Clip[4];
-    Scene.ViewProjection.TransformPoint(Point - Scene.View.Eye, Clip);
-    if (Clip[3] <= 0.0f)
-    {
-        return {};
-    }
-    return FVector2{(Clip[0] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.Y};
-}
-
 void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness)
 {
     if (DrawList->Passes.IsEmpty() || !DrawList->Passes.Last().Scene.IsSet())

@@ -73,16 +73,18 @@ if defined Project (
     set "SourceDirectory=!SourceDirectory:~0,-1!"
     set "ExtraArguments=-DENGINE_DIR=%EngineDirectory%"
     set "Program=!SourceDirectory!\Binaries\%Configuration%\!ProjectName!.exe"
+    set "ProgramTarget=!ProjectName!Game"
 ) else (
     set "SourceDirectory=%EngineDirectory%"
     set "Program=%EngineDirectory%\Binaries\%Configuration%\Launcher.exe"
+    set "ProgramTarget=Launcher"
 )
 
 set "BuildDirectory=%SourceDirectory%\Intermediate\%Configuration%"
 
 rem Starting a program without tests builds only that program
 if "%RunProgram%"=="1" if "%RunTests%"=="0" if not defined Target (
-    for %%F in ("%Program%") do set "Target=%%~nF"
+    set "Target=%ProgramTarget%"
 )
 
 if "%Clean%"=="1" (

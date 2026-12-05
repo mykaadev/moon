@@ -22,9 +22,6 @@ public: // Functions
     /** The view Frame is seen through, perspective included, on a picture of PictureSize in any unit, such as a painter's points; unset when Frame has no camera */
     [[nodiscard]] static TOptional<FCameraView> GetCameraView(const FRenderFrame& Frame, FVector2 PictureSize);
 
-    /** The view of World's view camera where its last step left it, on a picture of PictureSize; unset without a camera. For code that runs in fixed steps */
-    [[nodiscard]] static TOptional<FCameraView> GetCameraView(class MWorld& World, FVector2 PictureSize);
-
     /** The flat view facing Frame's plane that its sprites are drawn through, on a picture of PictureSize */
     [[nodiscard]] static FCameraView GetPlaneView(const FRenderFrame& Frame, FVector2 PictureSize);
 

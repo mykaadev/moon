@@ -36,7 +36,7 @@ public: // Functions
     /** Called once per frame after the world is drawn, for what goes on top in the world, such as rings around things. Does not change state */
     virtual void OnRender(class MRenderer& /*Renderer*/) {}
 
-    /** Draws the game's screens, such as its HUD and menus, over the game's picture. View is how the picture was seen, in the painter's points, so a world point projects onto it with View->Project(Point, Painter.GetSize()); unset when the world has no camera */
+    /** Draws the game's screens, such as its HUD and menus, over the game's picture. View is how the picture was seen, in the painter's points (its PixelsPerCentimeter counts points), so a world point projects onto it with View->Project(Point, Painter.GetSize()); unset when the world has no camera */
     virtual void OnDrawUI(class SUIPainter& /*Painter*/, const TOptional<struct FCameraView>& /*View*/) {}
 
     /** Called when the user closes the window. Returns true to quit; false keeps running, such as to ask about unsaved work first. RequestExit does not call it */

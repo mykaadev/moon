@@ -137,12 +137,13 @@
 | Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |
 | A game that places no free camera cannot fly one from the console | `MFreeCamera` | a tool camera that runs in real time, leaves the game's own camera alone, goes away when switched off, and is refused in benchmark and golden-image runs |
 | The free camera moves in game time: `slomo` slows it and a paused world stops it | `MFreeCamera::OnUpdate` | real time for cameras that tools fly |
-| The free camera's flight has no automated test, as a test cannot hold a key down on `MInput` | `FreeCameraTests.cpp` | scripted key input for tests and automated runs |
+| The free camera moves once a frame, not in fixed steps, so where it ends up, and the origin shifts that follow it, depend on frame timing and a run does not repeat exactly | `MFreeCamera::OnUpdate` | fixed-step flight blended between steps, if replays or benchmarks ever fly it |
+| The free camera moves its own place: under a turned parent, lifting is not straight up, and children of the camera blend from their last place behind it | `MFreeCamera::OnUpdate` | flight in world space that teleports the camera's children too |
+| The free camera's flight, and its taking up a turn that other code gave the camera, have no automated test, as a test cannot hold a key down on `MInput` | `FreeCameraTests.cpp` | scripted key input for tests and automated runs |
 | A widget that follows a point is not kept inside the screen, so Moon Miner's arrow to the base stays code | `FWidgetLayout::Arrange`, `MMoonMinerGame::DrawBaseArrow` | an option that keeps a followed widget at the screen's edge and turns it toward its point |
 | A widget follows one point, so many markers, such as one over each crate, need a node each | `FWidgetNode::Follow` | widgets repeated for each bound point of a list, with a count limit and a fade by distance |
 | The view commands `show`, `camera` and `slomo` are registered by the application, the `stat` and `exposure` commands by the developer console | `MApplication::InitializeSettings`, `FDeveloperConsole::Start` | the view commands gathered in the developer console |
 | Sprites and the HUD see an orthographic camera through the scene's plane, meshes through the camera's own turn | `FRenderFrames::GetPlaneView`, `MRenderer::StartScene` | one orthographic convention for sprites and meshes |
-| `MRenderer::ProjectToScreen` has no callers | `MRenderer` | remove it |
 | The editor's play pane keeps the game's flat camera in pixels beside its view in points | `FViewportData::PlayCamera`, `PlayView` | one view, used by the viewport's libraries |
 | Build files sit beside the sources: on an NTFS drive under Linux, touching one Outpost file and building the game takes about 1.2 s against 0.6 s on btrfs, with stalls of several seconds while other builds write | `Engine/Build.sh` | a build-root option that puts `Intermediate/` and `Binaries/` on another drive |
 | lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |

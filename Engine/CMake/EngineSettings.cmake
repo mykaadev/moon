@@ -100,11 +100,12 @@ if(ENGINE_SANITIZERS AND NOT WIN32)
         "$<$<CONFIG:Debug>:${ENGINE_SANITIZER_FLAGS}>")
 endif()
 
-# A faster linker when one is installed: mold, else lld. Shipping keeps the default linker
+# A faster linker when one is installed, mold else lld, for every build but Shipping, which
+# keeps the default linker
 find_program(ENGINE_MOLD mold)
 find_program(ENGINE_LLD ld.lld)
 if(ENGINE_MOLD)
-    target_link_options(EngineSettings INTERFACE -fuse-ld=mold)
+    target_link_options(EngineSettings INTERFACE "$<$<NOT:$<CONFIG:Shipping>>:-fuse-ld=mold>")
 elseif(ENGINE_LLD)
     target_link_options(EngineSettings INTERFACE "$<$<NOT:$<CONFIG:Shipping>>:-fuse-ld=lld>" "$<$<CONFIG:Development>:-Wl,--warn-backrefs>")
 endif()

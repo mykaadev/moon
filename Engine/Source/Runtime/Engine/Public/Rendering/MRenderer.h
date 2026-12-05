@@ -45,9 +45,6 @@ public: // Functions
     /** The light last read back from the scene drawn into Target, or into the window when Target is null; unset before the first */
     [[nodiscard]] TOptional<FLightProbe> GetLightProbe(const class MTexture* Target = nullptr) const;
 
-    /** Where Point, in the world, shows in the current scene, in pixels from the top-left corner of what is drawn into; unset behind the eye or without a scene */
-    [[nodiscard]] TOptional<FVector2> ProjectToScreen(const FVector& Point) const;
-
     /** Draws a line between two points of the world over the scene, Thickness pixels wide; the part behind the eye is cut off */
     void DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness = 1.0f);
 

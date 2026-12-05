@@ -104,7 +104,7 @@ void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
 }
 ```
 
-A followed widget is not kept inside the screen's edges. Code that runs in fixed steps gets the same view, where the last step left the camera, from `FRenderFrames::GetCameraView(World, PictureSize)` ([Rendering](Rendering.md#cameras)).
+A followed widget is not kept inside the screen's edges.
 
 ## Buttons and menus
 

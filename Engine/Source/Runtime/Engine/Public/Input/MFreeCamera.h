@@ -4,9 +4,10 @@
 #include "Input/InputTypes.h"
 #include "World/MBehavior.h"
 
-// A camera that flies free, to look around a scene or take pictures. While it runs, the
-// player's free camera actions fly it where it looks and turn it, starting from where the
-// camera was; without input it leaves the camera alone. The game's .input file declares the
+// A camera that flies free, to look around a scene or take pictures. While it runs on the
+// viewed camera, the player's free camera actions fly it where it looks and turn it, starting
+// from where the camera is; without input it leaves the camera alone. It moves the camera's own
+// place, so it is meant for a camera without a parent. The game's .input file declares the
 // FreeCamera context with four actions: FreeCameraMove (Axis2D, X right and Y forward),
 // FreeCameraLift (Axis1D, up), FreeCameraLook (Axis2D, X right and Y up) and FreeCameraFast
 // (held to fly faster). On a camera in a prefab or a scene:
@@ -14,16 +15,13 @@
 //     [Components.FreeCamera]
 //     FlySpeed = 900.0
 //
-// Switching it on turns the FreeCamera context on, and switching it off turns it off again
+// The FreeCamera context is on while the viewed camera's free camera runs, and goes off when
+// that one is switched off
 class MFreeCamera final : public MBehavior
 {
 public: // Functions
-    /** Constructor */
-    MFreeCamera();
-
     //~ Begin MBehavior
     void OnSetup() override;
-    void OnEnable() override;
     void OnUpdate(float DeltaTime) override;
     void OnDisable() override;
     //~ End MBehavior
@@ -31,6 +29,9 @@ public: // Functions
 private:
     /** True when the input and all four actions were found */
     [[nodiscard]] bool HasActions() const;
+
+    /** True while its entity is the camera the world is seen through */
+    [[nodiscard]] bool IsViewed() const;
 
 private: // Variables
     /** The input context that holds the actions */
@@ -51,13 +52,15 @@ private: // Variables
     /** The player's input, owned by the session; null in a world without it */
     class MInput* Input = nullptr;
 
-    /** The four actions */
+    /** Flies along the ground: X right, Y forward */
     FInputActionId MoveAction;
-    FInputActionId LiftAction;
-    FInputActionId LookAction;
-    FInputActionId FastAction;
 
-    /** Where the camera looks, in degrees: up and down, and about up */
-    float Pitch = 0.0f;
-    float Yaw = 0.0f;
+    /** Flies straight up or down */
+    FInputActionId LiftAction;
+
+    /** Turns: X right, Y up */
+    FInputActionId LookAction;
+
+    /** Held to fly faster */
+    FInputActionId FastAction;
 };

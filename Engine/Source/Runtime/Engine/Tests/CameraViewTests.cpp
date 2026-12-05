@@ -126,11 +126,9 @@ TEST_CASE("An orthographic frame's view is the flat view its sprites are drawn t
 TEST_CASE("A frame without a camera has no view")
 {
     CHECK_FALSE(FRenderFrames::GetCameraView(FRenderFrame{}, {200.0f, 100.0f}).IsSet());
-    TUniquePtr<MWorld> World = MWorld::Create();
-    CHECK_FALSE(FRenderFrames::GetCameraView(*World, {200.0f, 100.0f}).IsSet());
 }
 
-TEST_CASE("The view of a world is where its camera ended the last step, as a frame drawn at that moment sees it")
+TEST_CASE("The view of a frame is where its camera is, blended between the last two steps")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MEntity Camera = World->CreateEntity("Camera");
@@ -143,15 +141,11 @@ TEST_CASE("The view of a world is where its camera ended the last step, as a fra
     World->FixedUpdate(1.0f / 60.0f);
 
     const FVector2 Picture{640.0f, 360.0f};
-    const TOptional<FCameraView> FromWorld = FRenderFrames::GetCameraView(*World, Picture);
     const TOptional<FCameraView> FromFrame = FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 1.0f, nullptr), Picture);
     const TOptional<FCameraView> Between = FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 0.5f, nullptr), Picture);
-    REQUIRE(FromWorld.IsSet());
     REQUIRE(FromFrame.IsSet());
     REQUIRE(Between.IsSet());
-    CHECK(FromWorld->Location.Equals({500.0f, 0.0f, 100.0f}));
-    CHECK(FromWorld->Location.Equals(FromFrame->Location));
-    CHECK(FromWorld->FocalPerHeight == doctest::Approx(FromFrame->FocalPerHeight));
+    CHECK(FromFrame->Location.Equals({500.0f, 0.0f, 100.0f}));
 
     // Halfway between the origin, where the first step left the camera, and where the second left it
     CHECK(Between->Location.Equals({250.0f, 0.0f, 50.0f}));
