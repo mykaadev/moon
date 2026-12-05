@@ -47,6 +47,9 @@ struct FRenderMesh final
 
     /** Multiplies the light it gives off */
     float EmissiveScale = 1.0f;
+
+    /** Which cell of its numbered images it shows */
+    int32 Cell = 0;
 };
 
 // The camera a frame is seen through

@@ -164,21 +164,12 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Device));
-    const TArrayView<const FMeshVertex> FullVertices(Data.Vertices.GetData(), static_cast<int32>(VertexCount));
-    const TArrayView<const uint32> FullIndices(Data.Indices.GetData(), IndexCount);
-    const TArrayView<const FMeshTangent> FullTangents = Data.Tangents.Num() == Data.Vertices.Num() ? TArrayView<const FMeshTangent>(Data.Tangents.GetData(), static_cast<int32>(VertexCount)) : TArrayView<const FMeshTangent>();
-    TResult<FMeshRange> Range = Device->AllocateMesh(FullVertices, FullTangents, FullIndices);
-    if (Range.IsError())
-    {
-        return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
-    }
-    Mesh->Range = MakeUnique<FMeshRange>(Range.GetValue());
 
     // Each image once, as a texture its materials share
-    TArray<int32> TextureOfImage;
+    TArray<uint32> TextureOfImage;
     for (const FImage& Image : Images)
     {
-        TextureOfImage.Add(-1);
+        TextureOfImage.Add(0);
         if (Image.Pixels.IsEmpty())
         {
             continue;
@@ -189,10 +180,13 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
             FLog::Warning(LogRendering, "{}", Texture.GetError().Message);
             continue;
         }
-        TextureOfImage.Last() = Mesh->Textures.Num();
+        TextureOfImage.Last() = Texture.GetValue()->Image->TextureIndex;
         Mesh->Textures.Add(Texture.StealValue());
     }
+    const auto TextureOf = [&TextureOfImage](int32 Image) { return TextureOfImage.IsValidIndex(Image) ? TextureOfImage[Image] : 0u; };
 
+    // One material slot per section, side by side, filled once
+    TArray<FGpuMaterial> Materials;
     for (const FMeshSection& Section : Data.Sections)
     {
         if (Section.Lod != 0)
@@ -200,16 +194,39 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
             continue;
         }
         const FMeshMaterial Material = Data.Materials.IsValidIndex(Section.Material) ? Data.Materials[Section.Material] : FMeshMaterial();
-        Mesh->Sections.Add(MStaticMesh::FSection{
-            .FirstIndex = Section.FirstIndex,
-            .IndexCount = Section.IndexCount,
-            .BaseColor = Material.BaseColor,
-            .Emissive = Material.Emissive,
+        Materials.Add(FGpuMaterial{
+            .BaseColor = {Material.BaseColor.R, Material.BaseColor.G, Material.BaseColor.B, Material.BaseColor.A},
+            .Emissive = {Material.Emissive.R, Material.Emissive.G, Material.Emissive.B},
+            .AlphaCutoff = Material.AlphaCutoff,
             .Metallic = Material.Metallic,
             .Roughness = Material.Roughness,
-            .Texture = TextureOfImage.IsValidIndex(Material.BaseColorImage) ? TextureOfImage[Material.BaseColorImage] : -1,
+            .NormalScale = Material.NormalScale,
+            .OcclusionStrength = Material.OcclusionStrength,
+            .BaseColorTexture = TextureOf(Material.BaseColorImage),
+            .NormalTexture = TextureOf(Material.NormalImage),
+            .MetalRoughTexture = TextureOf(Material.MetalRoughImage),
+            .OcclusionTexture = TextureOf(Material.OcclusionImage),
+            .EmissiveTexture = TextureOf(Material.EmissiveImage),
+            .CellColumns = static_cast<uint32>(FMath::Max(Material.CellColumns, 1)),
+            .CellRows = static_cast<uint32>(FMath::Max(Material.CellRows, 1)),
+            .Flags = Material.bDoubleSided ? 1u : 0u,
         });
+        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = 0});
         Mesh->TriangleCount += static_cast<int32>(Section.IndexCount / 3);
+    }
+
+    const TArrayView<const FMeshVertex> FullVertices(Data.Vertices.GetData(), static_cast<int32>(VertexCount));
+    const TArrayView<const uint32> FullIndices(Data.Indices.GetData(), IndexCount);
+    const TArrayView<const FMeshTangent> FullTangents = Data.Tangents.Num() == Data.Vertices.Num() ? TArrayView<const FMeshTangent>(Data.Tangents.GetData(), static_cast<int32>(VertexCount)) : TArrayView<const FMeshTangent>();
+    TResult<FMeshRange> Range = Device->AllocateMesh(FullVertices, FullTangents, FullIndices, Materials);
+    if (Range.IsError())
+    {
+        return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
+    }
+    Mesh->Range = MakeUnique<FMeshRange>(Range.GetValue());
+    for (int32 Index = 0; Index < Mesh->Sections.Num(); ++Index)
+    {
+        Mesh->Sections[Index].Material = Mesh->Range->FirstMaterial + static_cast<uint32>(Index);
     }
     Mesh->BoundsMin = Data.BoundsMin;
     Mesh->BoundsMax = Data.BoundsMax;
@@ -252,7 +269,7 @@ void MRenderer::StartScene(const FSceneView& View)
     };
 }
 
-void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale)
+void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell)
 {
     FDrawPass& Pass = DrawList->Passes.Last();
     if (!Pass.Scene.IsSet())
@@ -285,11 +302,10 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .World = World,
             .BoundsCenter = (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
             .BoundsRadius = (Mesh.BoundsMax - Mesh.BoundsMin).Length() * 0.5f,
-            .BaseColor = {Section.BaseColor.R * Multiply.R, Section.BaseColor.G * Multiply.G, Section.BaseColor.B * Multiply.B, Section.BaseColor.A * Multiply.A},
-            .Emissive = Section.Emissive * EmissiveScale,
-            .Metallic = Section.Metallic,
-            .Roughness = Section.Roughness,
-            .Texture = Section.Texture >= 0 ? Mesh.Textures[Section.Texture]->Image->TextureIndex : 0u,
+            .Material = Section.Material,
+            .Cell = static_cast<uint32>(FMath::Max(Cell, 0)),
+            .Tint = Multiply,
+            .EmissiveScale = EmissiveScale,
             .ShadowHash = bHashed ? HashCombine(HashCombine(Placed, Section.FirstIndex), Section.IndexCount) : 0,
             .bCastShadows = bCastShadows,
         });
@@ -531,6 +547,7 @@ void MRenderer::EndFrame()
     }
     Frames->Present();
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
+    ENGINE_TRACE_COUNTER("Render.Materials", Device->GetMaterialBytes());
 }
 
 TResult<FImage> MRenderer::CaptureFrame()

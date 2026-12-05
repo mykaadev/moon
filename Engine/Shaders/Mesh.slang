@@ -19,29 +19,66 @@ struct FExposure
     float Measured;
 };
 
-// One placed mesh run: where it is and how its surface looks
+// One placed mesh run: where it is, its material and what changes it
 struct FInstance
 {
     // Mesh to world space, by column, relative to the eye
     float4 World[4];
 
-    // Linear base color and opacity
-    float4 BaseColor;
+    // Multiplies the material's base color
+    float3 Tint;
 
-    // Light the surface gives off itself, in nits
-    float4 Emissive;
+    // Multiplies the light the material gives off
+    float EmissiveScale;
 
     // The sphere around it in the world: center and radius
     float4 Sphere;
 
-    float Metallic;
-    float Roughness;
+    // Its material's slot in the material buffer
+    uint Material;
 
-    // The base color texture's index; 0 is plain white
-    uint Texture;
+    // Which cell of the material's numbered images it shows
+    uint Cell;
+
+    // 1 when it casts shadows
+    uint Flags;
 
     // Its draw among the scene's
     uint Batch;
+};
+
+// How one run of a mesh's triangles looks
+struct FMaterial
+{
+    // Linear base color and opacity
+    float4 BaseColor;
+
+    // Light the surface gives off itself, in nits
+    float3 Emissive;
+
+    // Points whose coverage is below this are cut out; 0 for a surface drawn whole
+    float AlphaCutoff;
+
+    float Metallic;
+    float Roughness;
+
+    // How strongly the normal image tilts the surface, and how much of the occlusion image applies
+    float NormalScale;
+    float OcclusionStrength;
+
+    // The images' indices among all textures; 0 for none
+    uint BaseColorTexture;
+    uint NormalTexture;
+    uint MetalRoughTexture;
+    uint OcclusionTexture;
+    uint EmissiveTexture;
+
+    // How many cells across and down the images are split into
+    uint CellColumns;
+    uint CellRows;
+
+    // 1 when both sides are drawn
+    uint Flags;
 };
 
 struct FMeshConstants
@@ -52,6 +89,9 @@ struct FMeshConstants
 
     // The instances each draw shows, after culling
     uint* Visible;
+
+    // Every mesh's materials, by slot
+    FMaterial* Materials;
 };
 
 [[vk::push_constant]]
@@ -106,9 +146,10 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
 float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
 {
     const FInstance Instance = Draw.Instances[Input.Instance];
-    const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Instance.Texture)].Sample(Input.TextureCoordinate);
+    const FMaterial Material = Draw.Materials[Instance.Material];
+    const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Material.BaseColorTexture)].Sample(Input.TextureCoordinate);
     // Color images are sRGB textures, so the sample is already linear
-    const float3 BaseColor = Sampled.rgb * Instance.BaseColor.rgb;
+    const float3 BaseColor = Sampled.rgb * Material.BaseColor.rgb * Instance.Tint;
 
     // Both sides are drawn: on a back face the normal turns around
     const float3 Normal = normalize(Input.Normal);
@@ -116,9 +157,9 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
     Surface.Position = Input.WorldPosition;
     Surface.Normal = bFrontFace ? Normal : -Normal;
     Surface.BaseColor = BaseColor;
-    Surface.Metallic = Instance.Metallic;
-    Surface.Roughness = Instance.Roughness;
+    Surface.Metallic = Material.Metallic;
+    Surface.Roughness = Material.Roughness;
     Surface.Occlusion = 1.0;
-    Surface.Emissive = Instance.Emissive.rgb;
+    Surface.Emissive = Material.Emissive * Instance.EmissiveScale;
     return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
 }

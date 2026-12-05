@@ -195,13 +195,17 @@ struct FStaticMeshComponent final
     MPROPERTY(EditAnywhere, AssetType("Mesh"))
     FAssetId Mesh{};
 
-    /** Multiplies the base color of its materials */
-    MPROPERTY(EditAnywhere)
+    /** Multiplies the base color of its materials; its alpha is not used */
+    MPROPERTY(EditAnywhere, Tooltip("Multiplies the base color of its materials. Only red, green and blue count; alpha is kept for later"))
     FColor Tint = FColor::White();
 
     /** Multiplies the light its glowing materials give off, such as a lamp that must outshine sunlit paint */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Multiplies the nits its glowing materials give off: above 1 for a lamp that must outshine sunlit paint"))
     float EmissiveScale = 1.0f;
+
+    /** Which cell of its materials' numbered images it shows, counted across then down from 0 */
+    MPROPERTY(EditAnywhere, ClampMin(0), Tooltip("Picks the cell of a numbered image, such as a crate's label: counted across, then down, from 0"))
+    int32 Cell = 0;
 
     /** False to hide the mesh without removing it */
     MPROPERTY(EditAnywhere)

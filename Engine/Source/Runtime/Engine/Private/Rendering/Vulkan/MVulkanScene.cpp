@@ -105,20 +105,31 @@ struct FInstanceData final
     /** Mesh to world space, by column, relative to the eye */
     float World[16];
 
-    /** The material; the emission's fourth value is 1 when it casts shadows */
-    float BaseColor[4];
-    float Emissive[4];
+    /** Multiplies the material's base color */
+    float Tint[3];
+
+    /** Multiplies the light the material gives off */
+    float EmissiveScale;
 
     /** The sphere around it: center and radius */
     float Sphere[4];
-    float Metallic;
-    float Roughness;
-    uint32 Texture;
+
+    /** Its material's slot in the material buffer */
+    uint32 Material;
+
+    /** Which cell of the material's numbered images it shows */
+    uint32 Cell;
+
+    /** What it does besides drawing: InstanceCastsShadows */
+    uint32 Flags;
 
     /** Its draw */
     uint32 Batch;
 };
-static_assert(sizeof(FInstanceData) == 128, "The shaders read 128 bytes per instance");
+static_assert(sizeof(FInstanceData) == 112, "The shaders read 112 bytes per instance");
+
+// The instance flag of a mesh run that casts the sun's shadows
+static constexpr uint32 InstanceCastsShadows = 1;
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -128,6 +139,9 @@ struct FMeshConstants final
     VkDeviceAddress Exposure;
     VkDeviceAddress Instances;
     VkDeviceAddress Visible;
+
+    /** Where every mesh's materials are */
+    VkDeviceAddress Materials;
 };
 
 // What the shadow shader gets
@@ -293,6 +307,7 @@ static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"),
 static_assert(FShaderLayout::Matches<FInstanceData>(MeshLayout, "FInstance"), "FInstanceData differs from the mesh shader's FInstance");
 static_assert(FShaderLayout::Matches<FExposureState>(MeshLayout, "FExposure"), "FExposureState differs from the mesh shader's FExposure");
 static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants"), "FMeshConstants differs from the mesh shader's");
+static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"), "FGpuMaterial differs from the mesh shader's FMaterial");
 static_assert(FShaderLayout::Matches<FInstanceData>(CullLayout, "FInstance"), "FInstanceData differs from the culling shader's FInstance");
 static_assert(FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"), "FCullView differs from the culling shader's");
 static_assert(FShaderLayout::Matches<FCullConstants>(CullLayout, "FCullConstants"), "FCullConstants differs from the culling shader's");
@@ -573,6 +588,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             .Exposure = State.Exposure->Address,
             .Instances = State.Instances[Slot]->Address,
             .Visible = State.Visible[Slot]->Address,
+            .Materials = Device.GetMaterialBuffer().Address,
         };
         PushConstants(Commands, &Draw, sizeof(Draw));
     }
@@ -927,15 +943,14 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         }
         FInstanceData& Instance = Instances[Position];
         std::memcpy(Instance.World, Mesh.World.M, sizeof(Instance.World));
-        const float BaseColor[4] = {Mesh.BaseColor.R, Mesh.BaseColor.G, Mesh.BaseColor.B, Mesh.BaseColor.A};
-        const float Emissive[4] = {Mesh.Emissive.R, Mesh.Emissive.G, Mesh.Emissive.B, Mesh.bCastShadows ? 1.0f : 0.0f};
+        const float Tint[3] = {Mesh.Tint.R, Mesh.Tint.G, Mesh.Tint.B};
         const float Sphere[4] = {Center.X, Center.Y, Center.Z, Mesh.BoundsRadius * LargestScale};
-        std::memcpy(Instance.BaseColor, BaseColor, sizeof(BaseColor));
-        std::memcpy(Instance.Emissive, Emissive, sizeof(Emissive));
+        std::memcpy(Instance.Tint, Tint, sizeof(Tint));
         std::memcpy(Instance.Sphere, Sphere, sizeof(Sphere));
-        Instance.Metallic = Mesh.Metallic;
-        Instance.Roughness = Mesh.Roughness;
-        Instance.Texture = Mesh.Texture;
+        Instance.EmissiveScale = Mesh.EmissiveScale;
+        Instance.Material = Mesh.Material;
+        Instance.Cell = Mesh.Cell;
+        Instance.Flags = Mesh.bCastShadows ? InstanceCastsShadows : 0u;
         Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
 
         // Each caster the cached map draws marks the regions it covers, so a caster that moves, comes or goes changes their sums

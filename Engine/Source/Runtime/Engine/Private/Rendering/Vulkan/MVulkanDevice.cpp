@@ -59,6 +59,7 @@ MVulkanDevice::~MVulkanDevice()
     if (Device != VK_NULL_HANDLE)
     {
         vkDeviceWaitIdle(Device);
+        ReleaseLater(MoveTemp(MaterialBuffer));
         for (TUniquePtr<FMeshPage>& Page : MeshPages)
         {
             ReleaseLater(MoveTemp(Page->Positions));
@@ -74,6 +75,11 @@ MVulkanDevice::~MVulkanDevice()
             vmaDestroyVirtualBlock(Page->IndexSpace);
         }
         MeshPages.Clear();
+        if (MaterialSpace != VK_NULL_HANDLE)
+        {
+            vmaClearVirtualBlock(MaterialSpace);
+            vmaDestroyVirtualBlock(MaterialSpace);
+        }
         vkDestroyCommandPool(Device, ImmediatePool, nullptr);
         vkDestroyDescriptorPool(Device, TexturePool, nullptr);
         vkDestroyDescriptorSetLayout(Device, TextureLayout, nullptr);
@@ -296,12 +302,24 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
     return Result;
 }
 
-TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Vertices, TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices)
+TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Vertices, TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials)
 {
+    // The materials' slots side by side, so a section's slot is the first plus its number
+    FMeshRange Range;
+    VkDeviceSize FirstMaterial = 0;
+    if (!Materials.IsEmpty())
+    {
+        const VmaVirtualAllocationCreateInfo MaterialRequest{.size = static_cast<VkDeviceSize>(Materials.Num())};
+        if (vmaVirtualAllocate(MaterialSpace, &MaterialRequest, &Range.Materials, &FirstMaterial) != VK_SUCCESS)
+        {
+            return MakeError("The material buffer is full: {} more materials do not fit among {} slots, {} bytes of which are taken.", Materials.Num(), MaxMaterials, GetMaterialBytes());
+        }
+        Range.FirstMaterial = static_cast<uint32>(FirstMaterial);
+    }
+
     // The first page with room for both, else a new one
     const VmaVirtualAllocationCreateInfo VertexRequest{.size = static_cast<VkDeviceSize>(Vertices.Num())};
     const VmaVirtualAllocationCreateInfo IndexRequest{.size = static_cast<VkDeviceSize>(Indices.Num())};
-    FMeshRange Range;
     VkDeviceSize FirstVertex = 0;
     VkDeviceSize FirstIndex = 0;
     for (int32 Page = 0; Page <= MeshPages.Num() && Range.Page < 0; ++Page)
@@ -311,6 +329,10 @@ TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Ve
             TResult<TUniquePtr<FMeshPage>> Created = CreateMeshPage(static_cast<uint64>(Vertices.Num()), static_cast<uint64>(Indices.Num()));
             if (Created.IsError())
             {
+                if (Range.Materials != VK_NULL_HANDLE)
+                {
+                    vmaVirtualFree(MaterialSpace, Range.Materials);
+                }
                 return Created.GetError();
             }
             MeshPages.Add(Created.StealValue());
@@ -332,12 +354,13 @@ TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Ve
     Range.FirstIndex = static_cast<uint32>(FirstIndex);
     Range.Serial = NextMeshSerial++;
 
-    // One staging buffer holds the positions, then the rest of each vertex, then the indices
+    // One staging buffer holds the positions, then the rest of each vertex, then the indices, then the materials
     FMeshPage& Page = *MeshPages[Range.Page];
     const VkDeviceSize PositionBytes = static_cast<VkDeviceSize>(Vertices.Num()) * sizeof(FVector);
     const VkDeviceSize AttributeBytes = static_cast<VkDeviceSize>(Vertices.Num()) * sizeof(FMeshAttributes);
     const VkDeviceSize IndexBytes = static_cast<VkDeviceSize>(Indices.Num()) * sizeof(uint32);
-    const VkBufferCreateInfo BufferInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = PositionBytes + AttributeBytes + IndexBytes, .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT};
+    const VkDeviceSize MaterialBytes = static_cast<VkDeviceSize>(Materials.Num()) * sizeof(FGpuMaterial);
+    const VkBufferCreateInfo BufferInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = PositionBytes + AttributeBytes + IndexBytes + MaterialBytes, .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT};
     const VmaAllocationCreateInfo MemoryInfo{.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT, .usage = VMA_MEMORY_USAGE_AUTO};
     VkBuffer Staging = VK_NULL_HANDLE;
     VmaAllocation StagingMemory = nullptr;
@@ -364,9 +387,18 @@ TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Ve
             }
         }
         std::memcpy(Bytes + PositionBytes + AttributeBytes, Indices.GetData(), IndexBytes);
-        vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
-        Result = SubmitNow([&Page, Staging, FirstVertex, FirstIndex, PositionBytes, AttributeBytes, IndexBytes](VkCommandBuffer Commands)
+        if (MaterialBytes > 0)
         {
+            std::memcpy(Bytes + PositionBytes + AttributeBytes + IndexBytes, Materials.GetData(), MaterialBytes);
+        }
+        vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
+        Result = SubmitNow([this, &Page, Staging, FirstVertex, FirstIndex, FirstMaterial, PositionBytes, AttributeBytes, IndexBytes, MaterialBytes](VkCommandBuffer Commands)
+        {
+            if (MaterialBytes > 0)
+            {
+                const VkBufferCopy MaterialRegion{.srcOffset = PositionBytes + AttributeBytes + IndexBytes, .dstOffset = FirstMaterial * sizeof(FGpuMaterial), .size = MaterialBytes};
+                vkCmdCopyBuffer(Commands, Staging, MaterialBuffer->Buffer, 1, &MaterialRegion);
+            }
             const VkBufferCopy PositionRegion{.srcOffset = 0, .dstOffset = FirstVertex * sizeof(FVector), .size = PositionBytes};
             const VkBufferCopy AttributeRegion{.srcOffset = PositionBytes, .dstOffset = FirstVertex * sizeof(FMeshAttributes), .size = AttributeBytes};
             const VkBufferCopy IndexRegion{.srcOffset = PositionBytes + AttributeBytes, .dstOffset = FirstIndex * sizeof(uint32), .size = IndexBytes};
@@ -380,6 +412,10 @@ TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Ve
     {
         vmaVirtualFree(Page.VertexSpace, Range.Vertices);
         vmaVirtualFree(Page.IndexSpace, Range.Indices);
+        if (Range.Materials != VK_NULL_HANDLE)
+        {
+            vmaVirtualFree(MaterialSpace, Range.Materials);
+        }
         return Result.GetError();
     }
     return Range;
@@ -422,9 +458,16 @@ TResult<TUniquePtr<FMeshPage>> MVulkanDevice::CreateMeshPage(uint64 VertexCount,
     return Page;
 }
 
+uint64 MVulkanDevice::GetMaterialBytes() const
+{
+    VmaStatistics Statistics{};
+    vmaGetVirtualBlockStatistics(MaterialSpace, &Statistics);
+    return Statistics.allocationBytes * sizeof(FGpuMaterial);
+}
+
 void MVulkanDevice::ReleaseLater(const FMeshRange& Range)
 {
-    if (Range.Page >= 0)
+    if (Range.Page >= 0 || Range.Materials != VK_NULL_HANDLE)
     {
         Released.Add(FReleased{.Frame = CurrentFrame, .Mesh = Range});
     }
@@ -467,6 +510,10 @@ void MVulkanDevice::CollectGarbage(uint64 FinishedFrame)
         {
             vmaVirtualFree(MeshPages[Entry.Mesh.Page]->VertexSpace, Entry.Mesh.Vertices);
             vmaVirtualFree(MeshPages[Entry.Mesh.Page]->IndexSpace, Entry.Mesh.Indices);
+        }
+        if (Entry.Mesh.Materials != VK_NULL_HANDLE)
+        {
+            vmaVirtualFree(MaterialSpace, Entry.Mesh.Materials);
         }
         Released.RemoveAt(Index);
     }
@@ -880,6 +927,19 @@ TResult<void> MVulkanDevice::CreateSharedObjects()
     if (vkCreateCommandPool(Device, &CommandPoolInfo, nullptr, &ImmediatePool) != VK_SUCCESS)
     {
         return MakeError("Cannot create a Vulkan command pool.");
+    }
+
+    // One fixed buffer of materials, its slots handed out in runs as meshes are placed
+    TResult<TUniquePtr<FVulkanBuffer>> Materials = CreateBuffer(static_cast<VkDeviceSize>(MaxMaterials) * sizeof(FGpuMaterial), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Materials");
+    if (Materials.IsError())
+    {
+        return Materials.GetError();
+    }
+    MaterialBuffer = Materials.StealValue();
+    const VmaVirtualBlockCreateInfo MaterialSlots{.size = MaxMaterials};
+    if (vmaCreateVirtualBlock(&MaterialSlots, &MaterialSpace) != VK_SUCCESS)
+    {
+        return MakeError("Cannot create the material buffer's records.");
     }
     return {};
 }

@@ -2,7 +2,6 @@
 
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
-#include "Math/FLinearColor.h"
 
 // A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material. The
 // renderer creates meshes; game code gets them from the asset manager
@@ -27,27 +26,15 @@ public: // Functions
     [[nodiscard]] int32 GetTriangleCount() const { return TriangleCount; }
 
 private: // Types
-    /** A run of triangles and how its surface looks */
+    /** A run of triangles and the material it is drawn with */
     struct FSection final
     {
         /** Its indices */
         uint32 FirstIndex = 0;
         uint32 IndexCount = 0;
 
-        /** Linear base color */
-        FLinearColor BaseColor{1.0f, 1.0f, 1.0f, 1.0f};
-
-        /** Light it gives off, in nits */
-        FLinearColor Emissive{0.0f, 0.0f, 0.0f, 0.0f};
-
-        /** 0 for non-metals, 1 for metals */
-        float Metallic = 0.0f;
-
-        /** 0 for a mirror, 1 for chalk */
-        float Roughness = 0.5f;
-
-        /** The base color texture among the mesh's, or -1 */
-        int32 Texture = -1;
+        /** Its material's slot in the GPU's material buffer */
+        uint32 Material = 0;
     };
 
 private:

@@ -17,8 +17,8 @@ public: // Functions
         return Created.StealValue();
     }
 
-    /** Places a mesh of VertexCount vertices and IndexCount indices in Device's pages; with bTangents its vertices have tangents */
-    static FMeshRange Place(MVulkanDevice& Device, int32 VertexCount, int32 IndexCount, bool bTangents = false)
+    /** Places a mesh of VertexCount vertices and IndexCount indices in Device's pages, with MaterialCount materials; with bTangents its vertices have tangents */
+    static FMeshRange Place(MVulkanDevice& Device, int32 VertexCount, int32 IndexCount, bool bTangents = false, int32 MaterialCount = 0)
     {
         TArray<FMeshVertex> Vertices;
         Vertices.SetNum(VertexCount);
@@ -26,7 +26,9 @@ public: // Functions
         Tangents.SetNum(bTangents ? VertexCount : 0);
         TArray<uint32> Indices;
         Indices.SetNum(IndexCount);
-        TResult<FMeshRange> Range = Device.AllocateMesh(Vertices, Tangents, Indices);
+        TArray<FGpuMaterial> Materials;
+        Materials.SetNum(MaterialCount);
+        TResult<FMeshRange> Range = Device.AllocateMesh(Vertices, Tangents, Indices, Materials);
         REQUIRE(Range.IsOk());
         return Range.GetValue();
     }
@@ -78,4 +80,44 @@ TEST_CASE("A mesh's space is placed again only after the frame that released it 
     const FMeshRange Again = FMeshPageTestLibrary::Place(*Device, 3, FMeshPageTestLibrary::PageIndices);
     CHECK(Again.Page == 0);
     CHECK(Again.Serial != Full.Serial);
+}
+
+TEST_CASE("Each mesh's materials take slots side by side that no other mesh shares, given back with the mesh")
+{
+    TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
+    Device->BeginFrame(1);
+    const FMeshRange First = FMeshPageTestLibrary::Place(*Device, 3, 3, false, 2);
+    const FMeshRange Second = FMeshPageTestLibrary::Place(*Device, 3, 3, false, 3);
+    CHECK(First.Materials != VK_NULL_HANDLE);
+    CHECK(FMeshPageTestLibrary::AreApart(First.FirstMaterial, 2, Second.FirstMaterial, 3));
+    CHECK(First.FirstMaterial + 2 <= MVulkanDevice::MaxMaterials);
+    CHECK(Device->GetMaterialBytes() == 5 * sizeof(FGpuMaterial));
+
+    // A mesh without materials takes no slot
+    CHECK(FMeshPageTestLibrary::Place(*Device, 3, 3).Materials == VK_NULL_HANDLE);
+
+    // The slots come back once the frame that released them has finished
+    Device->ReleaseLater(First);
+    Device->ReleaseLater(Second);
+    Device->CollectGarbage(0);
+    CHECK(Device->GetMaterialBytes() == 5 * sizeof(FGpuMaterial));
+    Device->CollectGarbage(1);
+    CHECK(Device->GetMaterialBytes() == 0);
+}
+
+TEST_CASE("A mesh whose materials do not fit in the material buffer is not placed, and takes no space")
+{
+    TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
+    TArray<FMeshVertex> Vertices;
+    Vertices.SetNum(3);
+    TArray<uint32> Indices;
+    Indices.SetNum(3);
+    TArray<FGpuMaterial> Materials;
+    Materials.SetNum(static_cast<int32>(MVulkanDevice::MaxMaterials) + 1);
+    const TResult<FMeshRange> Range = Device->AllocateMesh(Vertices, {}, Indices, Materials);
+    CHECK(Range.IsError());
+    CHECK(Device->GetMaterialBytes() == 0);
+
+    // A mesh that fits still goes in
+    CHECK(FMeshPageTestLibrary::Place(*Device, 3, 3, false, 1).FirstMaterial < MVulkanDevice::MaxMaterials);
 }

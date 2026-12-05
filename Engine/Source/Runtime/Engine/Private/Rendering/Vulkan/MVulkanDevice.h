@@ -80,7 +80,51 @@ struct FMeshRange final
     /** The page's records of the space it takes */
     VmaVirtualAllocation Vertices = VK_NULL_HANDLE;
     VmaVirtualAllocation Indices = VK_NULL_HANDLE;
+
+    /** Its first material's slot in the material buffer, and the buffer's record of its slots; null without materials */
+    uint32 FirstMaterial = 0;
+    VmaVirtualAllocation Materials = VK_NULL_HANDLE;
 };
+
+// How one run of a mesh's triangles looks, as the mesh shader reads it from the material buffer
+struct FGpuMaterial final
+{
+    /** Linear base color and opacity */
+    float BaseColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+
+    /** The light the surface gives off itself, in nits */
+    float Emissive[3] = {};
+
+    /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
+    float AlphaCutoff = 0.0f;
+
+    /** 0 for non-metals, 1 for metals */
+    float Metallic = 0.0f;
+
+    /** 0 for a mirror, 1 for chalk */
+    float Roughness = 0.5f;
+
+    /** How strongly the normal image tilts the surface */
+    float NormalScale = 1.0f;
+
+    /** How much of the occlusion image applies */
+    float OcclusionStrength = 1.0f;
+
+    /** The images' places among all textures; 0 for none, which reads as plain white */
+    uint32 BaseColorTexture = 0;
+    uint32 NormalTexture = 0;
+    uint32 MetalRoughTexture = 0;
+    uint32 OcclusionTexture = 0;
+    uint32 EmissiveTexture = 0;
+
+    /** How many cells across and down the images are split into */
+    uint32 CellColumns = 1;
+    uint32 CellRows = 1;
+
+    /** 1 when both sides are drawn */
+    uint32 Flags = 0;
+};
+static_assert(sizeof(FGpuMaterial) == 80, "The mesh shader reads 80 bytes per material");
 
 // What lit drawing reads of a vertex besides its position, in the mesh pages' second stream
 struct FMeshAttributes final
@@ -181,14 +225,23 @@ public: // Functions
     /** Copies Data into Buffer, Offset bytes from its start. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset = 0);
 
-    /** Places a mesh's Vertices, with their Tangents when it has them (empty otherwise), and its Indices in a mesh page with room, made when none has. Waits for the GPU. Only on the thread that made the device */
-    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices, TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices);
+    /** Places a mesh's Vertices, with their Tangents when it has them (empty otherwise), and its Indices in a mesh page with room, made when none has, and its Materials side by side in the material buffer. Fails when the material buffer is full. Waits for the GPU. Only on the thread that made the device */
+    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices, TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials = {});
 
-    /** Gives Range's space back once the frames that may use it have finished */
+    /** Gives Range's space and material slots back once the frames that may use them have finished */
     void ReleaseLater(const FMeshRange& Range);
 
     /** The mesh page Index */
     [[nodiscard]] const FMeshPage& GetMeshPage(int32 Index) const { return *MeshPages[Index]; }
+
+    /** The buffer every placed mesh's materials lie in, which the mesh shader reads by slot */
+    [[nodiscard]] const FVulkanBuffer& GetMaterialBuffer() const { return *MaterialBuffer; }
+
+    /** The bytes of the material buffer that placed meshes take */
+    [[nodiscard]] uint64 GetMaterialBytes() const;
+
+    /** How many materials the material buffer holds */
+    static constexpr uint32 MaxMaterials = 16384;
 
     /** Copies Pixels, four bytes each, into every size of Image, largest first, and leaves it ready for shaders. Waits for the GPU */
     TResult<void> UploadPixels(FVulkanImage& Image, TArrayView<const uint8> Pixels);
@@ -362,4 +415,8 @@ private: // Variables
 
     /** The serial the next placed mesh gets */
     uint32 NextMeshSerial = 1;
+
+    /** Every placed mesh's materials, and which of its slots are taken */
+    TUniquePtr<FVulkanBuffer> MaterialBuffer;
+    VmaVirtualBlock MaterialSpace = VK_NULL_HANDLE;
 };

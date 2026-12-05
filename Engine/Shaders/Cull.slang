@@ -5,15 +5,15 @@
 struct FInstance
 {
     float4 World[4];
-    float4 BaseColor;
-
-    // W is 1 when it casts shadows
-    float4 Emissive;
-
+    float3 Tint;
+    float EmissiveScale;
     float4 Sphere;
-    float Metallic;
-    float Roughness;
-    uint Texture;
+    uint Material;
+    uint Cell;
+
+    // 1 when it casts shadows
+    uint Flags;
+
     uint Batch;
 };
 
@@ -69,7 +69,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     const FCullView View = Constants.Views[Thread.y];
     const FInstance Instance = Constants.Instances[Index];
     const float4 Sphere = Instance.Sphere;
-    if (View.ShadowsOnly != 0 && (Instance.Emissive.w < 0.5 || Sphere.w < View.MinRadius))
+    if (View.ShadowsOnly != 0 && ((Instance.Flags & 1) == 0 || Sphere.w < View.MinRadius))
     {
         return;
     }

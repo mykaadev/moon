@@ -20,6 +20,8 @@ Materials keep their base color (a color and one PNG or JPEG image), metalness, 
 
 Every placed mesh is drawn instanced: all the entities that show the same mesh are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. A page keeps each vertex's position apart from the rest of it (normal, tangent and texture point), so shadows read only positions. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
 
+Materials live in one GPU buffer of 16,384 slots. A mesh takes one run of slots when it loads, one per section, and gives them back when it is freed. A placed mesh carries only its slot, tint, cell, emissive scale and flags (112 bytes), so a material with five images costs an instance nothing more. Materials are fixed once loaded; a mesh whose materials do not fit fails to load with an error. Insights shows the bytes taken as `Render.Materials`.
+
 ## Light in physical units
 
 | Component | Its light | Typical values |

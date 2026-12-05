@@ -53,14 +53,17 @@ struct FDrawMesh final
     FVector BoundsCenter;
     float BoundsRadius = 0.0f;
 
-    /** How its surface looks */
-    FLinearColor BaseColor;
-    FLinearColor Emissive;
-    float Metallic = 0.0f;
-    float Roughness = 0.5f;
+    /** Its material's slot in the material buffer */
+    uint32 Material = 0;
 
-    /** Its base color texture's place among all textures; 0 is plain white */
-    uint32 Texture = 0;
+    /** Which cell of its material's numbered images it shows, counted across then down */
+    uint32 Cell = 0;
+
+    /** Multiplies its material's base color; only red, green and blue count */
+    FLinearColor Tint{1.0f, 1.0f, 1.0f, 1.0f};
+
+    /** Multiplies the light its material gives off */
+    float EmissiveScale = 1.0f;
 
     /** Which mesh run this is and where it is in the world, from the exact bits of its world transform, so it does not change when only the eye moves */
     uint64 ShadowHash = 0;

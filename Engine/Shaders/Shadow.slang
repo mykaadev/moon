@@ -4,12 +4,15 @@
 struct FInstance
 {
     float4 World[4];
-    float4 BaseColor;
-    float4 Emissive;
+    float3 Tint;
+    float EmissiveScale;
     float4 Sphere;
-    float Metallic;
-    float Roughness;
-    uint Texture;
+    uint Material;
+    uint Cell;
+
+    // 1 when it casts shadows
+    uint Flags;
+
     uint Batch;
 };
 
