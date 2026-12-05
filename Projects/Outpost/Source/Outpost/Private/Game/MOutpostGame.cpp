@@ -34,8 +34,8 @@ MOutpostGame::~MOutpostGame() = default;
 
 void MOutpostGame::OnStart(MApplication& Application)
 {
-    MRockScatter::AddTo(Application);
     GameWorld = &Application.GetWorld();
+    ReadRockCount(Application);
     PlayerInput = &Application.GetInput();
     if (const TResult<void> Ready = SetUp(Application); Ready.IsError())
     {
@@ -66,14 +66,30 @@ void MOutpostGame::OnStart(MApplication& Application)
     FLog::Info(LogOutpost, "Started. Push the crates into the hangar bay; Escape quits.");
 }
 
+void MOutpostGame::ReadRockCount(MApplication& Application)
+{
+    const TOptional<int64> Rocks = Application.GetCommandLine().GetInt("Rocks");
+    MRockScatter* const Scatter = GameWorld->GetSubsystem<MRockScatter>();
+    if (!Rocks.IsSet() || Scatter == nullptr)
+    {
+        return;
+    }
+    if (Rocks.GetValue() < 0 || Rocks.GetValue() > 10000000)
+    {
+        FLog::Error(LogOutpost, "-Rocks needs a whole number from 0 to 10000000, for example -Rocks=50000. The scenes' counts stay.");
+        return;
+    }
+    Scatter->SetTotalCount(static_cast<int32>(Rocks.GetValue()));
+}
+
 TResult<void> MOutpostGame::SetUp(MApplication& Application)
 {
-    // The one prefab whose root has the Outpost Game settings names everything else
+    // The project's game settings name everything else
     MPrefabLibrary& Prefabs = Application.GetPrefabs();
-    TResult<FOutpostGameComponent> Read = FOutpostSetup::FindSettings(Application.GetAssets().GetRegistry(), Prefabs);
+    TResult<FOutpostGameSettings> Read = Application.ReadGameSettings<FOutpostGameSettings>();
     if (Read.IsError())
     {
-        return Read.GetError();
+        return MakeError("{} Name the Outpost game settings file in Project Settings.", Read.GetError().Message);
     }
     Settings = Read.StealValue();
     if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
@@ -99,7 +115,7 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     }
     else if (!World.Find(Settings.PlayerStartName).IsValid())
     {
-        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the Outpost Game's Fallback Start.", Settings.PlayerStartName);
+        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the game settings' Fallback Start.", Settings.PlayerStartName);
     }
     TResult<MEntity> Placed = FOutpostSetup::PlaceRover(World, Prefabs, Settings.Rover, Start, Settings.StartLift);
     if (Placed.IsError())
@@ -148,7 +164,7 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
 #endif
     if (bAutopilot)
     {
-        StartAutopilot(Prefabs);
+        StartAutopilot();
     }
     if (Benchmark != nullptr)
     {
@@ -180,12 +196,12 @@ TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
     return {};
 }
 
-void MOutpostGame::StartAutopilot(MPrefabLibrary& Prefabs)
+void MOutpostGame::StartAutopilot()
 {
-    const TArray<FVector> Route = FOutpostSetup::ReadRoute(Prefabs, Settings.AutopilotRoute);
+    const TArray<FVector> Route = FOutpostSetup::ReadRoute(*GameWorld);
     if (Route.IsEmpty())
     {
-        FLog::Warning(LogOutpost, "The autopilot route has no waypoints, so the rover stands still. Give the route prefab's root children.");
+        FLog::Warning(LogOutpost, "The scene has no Autopilot Route with points, so the rover stands still. Add one, and its points, in the editor.");
     }
     Autopilot = &Rover.AddBehavior<MRoverAutopilot>();
     Autopilot->FollowRoute(Route, true);

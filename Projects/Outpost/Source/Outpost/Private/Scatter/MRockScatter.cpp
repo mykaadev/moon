@@ -1,6 +1,5 @@
 #include "Scatter/MRockScatter.h"
 
-#include "Application/MApplication.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Math/MRandomStream.h"
@@ -14,32 +13,19 @@
 
 static constexpr FLogCategory LogScatter{"Scatter"};
 
-void MRockScatter::RegisterComponents(MComponentRegistry& Types)
+void MRockScatter::RegisterModule(MComponentRegistry& Types)
 {
     Types.Register<FRockScatterComponent>();
     Types.Register<FScatterKeepOutComponent>();
-}
-
-void MRockScatter::AddTo(MApplication& Application)
-{
-    TOptional<int32> Total;
-    if (const TOptional<int64> Rocks = Application.GetCommandLine().GetInt("Rocks"))
-    {
-        if (Rocks.GetValue() >= 0 && Rocks.GetValue() <= 10000000)
+    Types.RegisterSubsystem<MRockScatter>({
+        .Group = ETickGroup::PostPhysics,
+        .UsedWith = {&FReflection::GetStruct<FRockScatterComponent>()},
+        .bInEditor = true,
+        .Create = []()
         {
-            Total = static_cast<int32>(Rocks.GetValue());
-        }
-        else
-        {
-            FLog::Error(LogScatter, "-Rocks needs a whole number from 0 to 10000000, for example -Rocks=50000. The scenes' counts stay.");
-        }
-    }
-    Application.GetWorld().AddSubsystem<MRockScatter>(ETickGroup::PostPhysics, Total);
-}
-
-MRockScatter::MRockScatter(TOptional<int32> InTotalCount)
-    : TotalCount(InTotalCount)
-{
+            return TUniquePtr<MSubsystem>(MakeUnique<MRockScatter>());
+        },
+    });
 }
 
 void MRockScatter::OnFixedUpdate(MWorld& World, float)
@@ -50,34 +36,106 @@ void MRockScatter::OnFixedUpdate(MWorld& World, float)
         return;
     }
     bScattered = true;
-    ENGINE_TRACE_SCOPE("RockScatter");
+    ScatterAll(World, GatherSources(World));
+}
 
-    TArray<FKeepOut> KeepOuts;
-    World.Each<FScatterKeepOutComponent>([&KeepOuts](MEntity Entity, const FScatterKeepOutComponent& Area)
+void MRockScatter::OnEditUpdate(MWorld& World, float)
+{
+    // The first update lists every entity, so every scatter places its meshes
+    if (Changes == IndexNone)
     {
-        if (!Entity.IsActive() || !Entity.Has<FTransformComponent>())
-        {
-            return;
-        }
-        const FTransform Transform = Entity.ComputeWorldTransform();
-        const FVector End = Transform.Location + Transform.Rotation.RotateVector(FVector::Forward()) * Area.Length;
-        KeepOuts.Add({.Start = {Transform.Location.X, Transform.Location.Y}, .End = {End.X, End.Y}, .Radius = Area.Radius});
-    });
+        Changes = World.WatchChanges<FRockScatterComponent, FScatterKeepOutComponent, FTransformComponent, FCollider3DComponent>();
+    }
 
-    TArray<MEntity> Sources;
-    int64 AuthoredTotal = 0;
-    World.Each<FRockScatterComponent>([&Sources, &AuthoredTotal](MEntity Entity, const FRockScatterComponent& Settings)
+    // A changed scatter places its own meshes again; a changed keep-out area or ground, every scatter's
+    TArray<MEntity> Affected;
+    bool bAll = false;
+    for (const MEntity Entity : World.TakeChanges(Changes))
     {
-        if (Entity.IsActive() && Entity.Has<FTransformComponent>())
+        if (Entity.IsValid() && Entity.Has<FGeneratedComponent>())
         {
-            Sources.Add(Entity);
-            AuthoredTotal += Settings.Count;
+            continue;
         }
-    });
+        if (KnownKeepOuts.Contains(Entity) || KnownGrounds.Contains(Entity) || (Entity.IsValid() && Entity.Has<FScatterKeepOutComponent>()))
+        {
+            bAll = true;
+        }
+        else if (KnownSources.Contains(Entity) || (Entity.IsValid() && Entity.Has<FRockScatterComponent>()))
+        {
+            Affected.AddUnique(Entity);
+        }
+    }
+    const TArray<MEntity> Sources = GatherSources(World);
+    if (bAll)
+    {
+        Affected = KnownSources;
+        for (const MEntity Source : Sources)
+        {
+            Affected.AddUnique(Source);
+        }
+    }
+    if (Affected.IsEmpty())
+    {
+        return;
+    }
 
+    // A scatter that went away, or was switched off, only loses its meshes
+    TArray<MEntity> Placing;
+    for (const MEntity Entity : Affected)
+    {
+        if (Sources.Contains(Entity))
+        {
+            Placing.Add(Entity);
+        }
+        else if (Entity.IsValid())
+        {
+            for (const MEntity Child : Entity.GetChildren())
+            {
+                if (Child.Has<FGeneratedComponent>())
+                {
+                    Child.Destroy();
+                }
+            }
+        }
+    }
+    ScatterAll(World, Placing);
+
+    // What to watch for next
+    KnownSources = Sources;
+    KnownGrounds.SetNum(0);
     for (const MEntity Source : Sources)
     {
-        // A total from the command line is shared out as the scenes' counts are
+        if (const MEntity Ground = Source.Get<FRockScatterComponent>().Ground.Resolve(World); Ground.IsValid())
+        {
+            KnownGrounds.AddUnique(Ground);
+        }
+    }
+    KnownKeepOuts.SetNum(0);
+    World.Each<FScatterKeepOutComponent>([this](MEntity Entity, const FScatterKeepOutComponent&)
+        { KnownKeepOuts.Add(Entity); });
+}
+
+void MRockScatter::ScatterAll(MWorld& World, TArrayView<const MEntity> Sources) const
+{
+    ENGINE_TRACE_SCOPE("RockScatter");
+    const TArray<FKeepOut> KeepOuts = GatherKeepOuts(World);
+    int64 AuthoredTotal = 0;
+    for (const MEntity Source : GatherSources(World))
+    {
+        AuthoredTotal += Source.Get<FRockScatterComponent>().Count;
+    }
+    for (const MEntity Source : Sources)
+    {
+        // The meshes from before go first
+        for (const MEntity Child : Source.GetChildren())
+        {
+            if (Child.Has<FGeneratedComponent>())
+            {
+                Child.Destroy();
+            }
+        }
+
+        // A total count is shared out as the scenes' counts are
         const int32 Authored = Source.Get<FRockScatterComponent>().Count;
         int32 Count = Authored;
         if (TotalCount.IsSet())
@@ -94,6 +152,33 @@ void MRockScatter::OnFixedUpdate(MWorld& World, float)
             FLog::Info(LogScatter, "'{}' placed {} meshes.", Source.GetName(), Placed);
         }
     }
+}
+
+TArray<MRockScatter::FKeepOut> MRockScatter::GatherKeepOuts(MWorld& World)
+{
+    TArray<FKeepOut> KeepOuts;
+    World.Each<FScatterKeepOutComponent>([&KeepOuts](MEntity Entity, const FScatterKeepOutComponent& Area)
+        {
+        if (!Entity.IsActive() || !Entity.Has<FTransformComponent>())
+        {
+            return;
+        }
+        const FTransform Transform = Entity.ComputeWorldTransform();
+        const FVector End = Transform.Location + Transform.Rotation.RotateVector(FVector::Forward()) * Area.Length;
+        KeepOuts.Add({.Start = {Transform.Location.X, Transform.Location.Y}, .End = {End.X, End.Y}, .Radius = Area.Radius}); });
+    return KeepOuts;
+}
+
+TArray<MEntity> MRockScatter::GatherSources(MWorld& World)
+{
+    TArray<MEntity> Sources;
+    World.Each<FRockScatterComponent>([&Sources](MEntity Entity, const FRockScatterComponent&)
+        {
+        if (Entity.IsActive() && Entity.Has<FTransformComponent>())
+        {
+            Sources.Add(Entity);
+        } });
+    return Sources;
 }
 
 int32 MRockScatter::Scatter(MWorld& World, MEntity Source, int32 Count, TArrayView<const FKeepOut> KeepOuts)
@@ -158,6 +243,7 @@ int32 MRockScatter::Scatter(MWorld& World, MEntity Source, int32 Count, TArrayVi
         const FTransform Placement{.Location = Hit->Point - Up * (Kind->Sink * Scales.Z), .Rotation = Rotation, .Scale = Scales};
 
         const MEntity Mesh = World.CreateEntity(Name);
+        Mesh.Add<FGeneratedComponent>();
         Mesh.Add<FTransformComponent>().Local = Placement.GetRelativeTo(SourceTransform);
         Mesh.Add<FStaticMeshComponent>().Mesh = Kind->Mesh;
         if (Kind->bCollides)
@@ -188,11 +274,10 @@ bool MRockScatter::IsKeptOut(FVector2 Point, TArrayView<const FKeepOut> KeepOuts
 
 const FScatterMesh* MRockScatter::PickMesh(const FRockScatterComponent& Settings, float Choice)
 {
-    const FScatterMesh* const Kinds[] = {&Settings.Mesh1, &Settings.Mesh2, &Settings.Mesh3, &Settings.Mesh4, &Settings.Mesh5, &Settings.Mesh6};
     float Total = 0.0f;
-    for (const FScatterMesh* const Kind : Kinds)
+    for (const FScatterMesh& Kind : Settings.Meshes)
     {
-        Total += Kind->Mesh.IsValid() ? Kind->Weight : 0.0f;
+        Total += Kind.Mesh.IsValid() ? Kind.Weight : 0.0f;
     }
     if (Total <= 0.0f)
     {
@@ -200,17 +285,17 @@ const FScatterMesh* MRockScatter::PickMesh(const FRockScatterComponent& Settings
     }
     float Remaining = Choice * Total;
     const FScatterMesh* Last = nullptr;
-    for (const FScatterMesh* const Kind : Kinds)
+    for (const FScatterMesh& Kind : Settings.Meshes)
     {
-        if (!Kind->Mesh.IsValid() || Kind->Weight <= 0.0f)
+        if (!Kind.Mesh.IsValid() || Kind.Weight <= 0.0f)
         {
             continue;
         }
-        Last = Kind;
-        Remaining -= Kind->Weight;
+        Last = &Kind;
+        Remaining -= Kind.Weight;
         if (Remaining < 0.0f)
         {
-            return Kind;
+            return &Kind;
         }
     }
     return Last;

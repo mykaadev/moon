@@ -3,10 +3,12 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
-// How Outpost sets up a scene to play: the prefabs it places and reads, the player's actions and
-// HUD, and the numbers of the stress test. It sits on the root of the game's setup prefab: the
-// one prefab of the project whose root has it
-struct MSTRUCT(DisplayName("Outpost Game")) FOutpostGameComponent final
+// How Outpost sets up a scene to play: the prefabs it places, the player's actions and HUD, and
+// the numbers of the stress test. The project's game settings file holds it, and Project
+// Settings edits it:
+//
+//     const TResult<FOutpostGameSettings> Settings = Application.ReadGameSettings<FOutpostGameSettings>();
+struct MSTRUCT(DisplayName("Outpost Game Settings")) FOutpostGameSettings final
 {
     /** The rover the player drives */
     MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Prefabs"))
@@ -19,10 +21,6 @@ struct MSTRUCT(DisplayName("Outpost Game")) FOutpostGameComponent final
     /** The crate that -Crates drops */
     MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Prefabs"))
     FAssetId Crate{};
-
-    /** The route that -Autopilot and -Benchmark drive: the root's children, in the order of their names */
-    MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Prefabs"), Tooltip("The children of the root are the waypoints, driven in the order of their names"))
-    FAssetId AutopilotRoute{};
 
     /** The player's actions */
     MPROPERTY(EditAnywhere, AssetType("InputActions"), Category("Assets"))
@@ -37,23 +35,23 @@ struct MSTRUCT(DisplayName("Outpost Game")) FOutpostGameComponent final
     FString PlayerStartName = "Player Start";
 
     /** Where the rover starts when the scene has no player start, in centimeters */
-    MPROPERTY(EditAnywhere, Category("Scene"), Tooltip("Used only when the scene has no entity named Player Start Name"))
+    MPROPERTY(EditAnywhere, Category("Scene"), Units("cm"), Tooltip("Used only when the scene has no entity named Player Start Name"))
     FVector FallbackStart{};
 
     /** Which way the rover faces at Fallback Start, in degrees from +X toward +Y */
-    MPROPERTY(EditAnywhere, Category("Scene"))
+    MPROPERTY(EditAnywhere, Category("Scene"), Units("\xC2\xB0"))
     float FallbackYaw = 0.0f;
 
     /** How far above the start the rover is placed, so it drops onto its wheels, in centimeters */
-    MPROPERTY(EditAnywhere, Category("Scene"), ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Category("Scene"), ClampMin(0.0f), Units("cm"))
     float StartLift = 40.0f;
 
     /** The ground point that -Crates drops its crates above, in centimeters */
-    MPROPERTY(EditAnywhere, Category("Stress Test"))
+    MPROPERTY(EditAnywhere, Category("Stress Test"), Units("cm"))
     FVector CrateDropCenter{900.0f, 4000.0f, 0.0f};
 
     /** The gap between the centers of dropped crates, in centimeters */
-    MPROPERTY(EditAnywhere, Category("Stress Test"), ClampMin(100.0f))
+    MPROPERTY(EditAnywhere, Category("Stress Test"), ClampMin(100.0f), Units("cm"))
     float CrateDropSpacing = 150.0f;
 
     /** Dropped crates in each row and in each column of a layer */
@@ -65,10 +63,10 @@ struct MSTRUCT(DisplayName("Outpost Game")) FOutpostGameComponent final
     int32 MaxCrates = 20000;
 
     /** Seconds the controls stay on the screen after the start */
-    MPROPERTY(EditAnywhere, Category("HUD"), ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Category("HUD"), ClampMin(0.0f), Units("s"))
     float HintTime = 20.0f;
 
     /** Seconds the message of a delivery stays */
-    MPROPERTY(EditAnywhere, Category("HUD"), ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Category("HUD"), ClampMin(0.0f), Units("s"))
     float DeliveryMessageTime = 3.0f;
 };

@@ -4,12 +4,12 @@
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
 #include "Rendering/FCameraView.h"
-#include "Setup/Components/FOutpostGameComponent.h"
+#include "Setup/Data/FOutpostGameSettings.h"
 #include "World/MEntity.h"
 
 // Outpost: drive a six-wheeled rover around a lunar base at dawn and push the cargo crates into
-// the hangar bay. The one prefab whose root has the Outpost Game settings names everything else;
-// this class sets the scene up for driving, switches between the chase camera
+// the hangar bay. The project's game settings name everything else; this class sets the scene
+// up for driving, switches between the chase camera
 // and photo mode, and draws the HUD
 //
 // Command-line options:
@@ -44,14 +44,17 @@ public: // Functions
     //~ End MApplicationClient
 
 private:
+    /** Gives the rock scatter the total count from -Rocks=N on the command line, when it is given */
+    void ReadRockCount(class MApplication& Application);
+
     /** Reads the settings, the actions and the HUD, and turns the scene into a place to drive */
     TResult<void> SetUp(class MApplication& Application);
 
     /** Adds the player's actions, checks that the game's are there, and turns on driving */
     TResult<void> SetUpInput(class MApplication& Application);
 
-    /** Starts the autopilot on the rover's route, for -Autopilot and -Benchmark */
-    void StartAutopilot(class MPrefabLibrary& Prefabs);
+    /** Starts the autopilot on the scene's route, for -Autopilot and -Benchmark */
+    void StartAutopilot();
 
     /** Switches between the chase camera with the player driving, and photo mode with the camera flying */
     void TogglePhotoMode(class MInput& Input);
@@ -68,8 +71,8 @@ private:
 #endif
 
 private: // Variables
-    /** The settings of the game's setup prefab */
-    FOutpostGameComponent Settings;
+    /** The project's game settings */
+    FOutpostGameSettings Settings;
 
     /** The HUD, once it loaded */
     TUniquePtr<class SOutpostHud> Hud;

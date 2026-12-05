@@ -17,13 +17,17 @@ SizeBias = 1.8
 GroundAlignment = 0.6
 MaxTilt = 6.0
 ShapeVariation = 0.15
-Mesh1.Mesh = "f256abee-6782-4fcc-9404-10eaddb24792"
-Mesh1.MinScale = 0.4
-Mesh1.MaxScale = 1.3
-Mesh1.Sink = 40.0
-Mesh1.bCollides = true
-Mesh2.Mesh = "e03b5b72-e275-4d07-b0ac-43fb8f24e813"
-Mesh2.MinScale = 0.4
-Mesh2.MaxScale = 1.5
-Mesh2.Sink = 30.0
-Mesh2.bCollides = true
+
+[[Components.RockScatter.Meshes]]
+Mesh = "f256abee-6782-4fcc-9404-10eaddb24792"
+MinScale = 0.4
+MaxScale = 1.3
+Sink = 40.0
+bCollides = true
+
+[[Components.RockScatter.Meshes]]
+Mesh = "e03b5b72-e275-4d07-b0ac-43fb8f24e813"
+MinScale = 0.4
+MaxScale = 1.5
+Sink = 30.0
+bCollides = true
