@@ -1,7 +1,7 @@
 #include "Rendering/Vulkan/MVulkanScene.h"
 
 #include "Rendering/Data/FDrawList.h"
-#include "Rendering/Data/FMeshData.h"
+#include "Meshes/Data/FMeshData.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"

@@ -1,10 +1,8 @@
 #include "Rendering/MRenderer.h"
 
 #include "Rendering/Data/FDrawList.h"
-#include "Rendering/Data/FImage.h"
-#include "Rendering/Library/FGltfFile.h"
-#include "Rendering/Library/FImageFile.h"
-#include "Rendering/Data/FMeshData.h"
+#include "Images/Data/FImage.h"
+#include "Meshes/Data/FMeshData.h"
 #include "Rendering/MStaticMesh.h"
 #include "Profiling/Library/FTrace.h"
 #include "Rendering/MShaderReloader.h"
@@ -107,23 +105,19 @@ void MRenderer::SetVSync(bool bEnabled)
     }
 }
 
-TResult<TUniquePtr<MTexture>> MRenderer::LoadTexture(FStringView FilePath)
-{
-    const TResult<FImage> Image = FImageFile::LoadPng(FilePath);
-    if (Image.IsError())
-    {
-        return Image.GetError();
-    }
-    return CreateTexture(Image.GetValue(), FilePath);
-}
-
 TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
 {
-    if (Image.Width <= 0 || Image.Height <= 0 || Image.Pixels.Num() != Image.Width * Image.Height * 4)
+    if (Image.Width <= 0 || Image.Height <= 0 || Image.MipCount < 1)
     {
         return MakeError("The pixels of '{}' do not make a {}x{} image.", Name, Image.Width, Image.Height);
     }
-    TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height), MVulkanFrames::ColorFormat, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name);
+    const uint32 Largest = Device->GetMaxImageSize();
+    if (static_cast<uint32>(Image.Width) > Largest || static_cast<uint32>(Image.Height) > Largest)
+    {
+        return MakeError("The image '{}' is {}x{} pixels; this GPU takes at most {}x{}. Make it smaller.", Name, Image.Width, Image.Height, Largest, Largest);
+    }
+    const VkFormat Format = Image.bSrgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
+    TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height), Format, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name, static_cast<uint32>(Image.MipCount));
     if (Created.IsError())
     {
         return Created.GetError();
@@ -138,17 +132,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
     return TUniquePtr<MTexture>(new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
 }
 
-TResult<TUniquePtr<MStaticMesh>> MRenderer::LoadMesh(FStringView FilePath)
-{
-    const TResult<FMeshData> Data = FGltfFile::Load(FilePath);
-    if (Data.IsError())
-    {
-        return Data.GetError();
-    }
-    return CreateMesh(Data.GetValue(), FilePath);
-}
-
-TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, FStringView Name)
+TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images, FStringView Name)
 {
     if (Data.Vertices.IsEmpty() || Data.Indices.IsEmpty())
     {
@@ -174,7 +158,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, FS
 
     // Each image once, as a texture its materials share
     TArray<int32> TextureOfImage;
-    for (const FImage& Image : Data.Images)
+    for (const FImage& Image : Images)
     {
         TextureOfImage.Add(-1);
         if (Image.Pixels.IsEmpty())
@@ -190,8 +174,14 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, FS
         TextureOfImage.Last() = Mesh->Textures.Num();
         Mesh->Textures.Add(Texture.StealValue());
     }
+
+    // Simpler levels of detail do not draw
     for (const FMeshSection& Section : Data.Sections)
     {
+        if (Section.Lod != 0)
+        {
+            continue;
+        }
         const FMeshMaterial Material = Data.Materials.IsValidIndex(Section.Material) ? Data.Materials[Section.Material] : FMeshMaterial();
         Mesh->Sections.Add(MStaticMesh::FSection{
             .FirstIndex = Section.FirstIndex,
@@ -202,10 +192,10 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, FS
             .Roughness = Material.Roughness,
             .Texture = TextureOfImage.IsValidIndex(Material.BaseColorImage) ? TextureOfImage[Material.BaseColorImage] : -1,
         });
+        Mesh->TriangleCount += static_cast<int32>(Section.IndexCount / 3);
     }
     Mesh->BoundsMin = Data.BoundsMin;
     Mesh->BoundsMax = Data.BoundsMax;
-    Mesh->TriangleCount = Data.Indices.Num() / 3;
     return Mesh;
 }
 

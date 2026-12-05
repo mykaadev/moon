@@ -8,7 +8,8 @@
 #include "Assets/MDataAsset.h"
 
 // Loads the assets of the project by id. Each texture, font or sound is loaded once: loading it
-// again returns the same object while anything still holds it
+// again returns the same object while anything still holds it. The CPU data of meshes and
+// height maps comes from its loader, which physics and tools share
 //
 //     TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
@@ -46,7 +47,10 @@ public: // Functions
     [[nodiscard]] TSharedPtr<class MStaticMesh> FindMesh(FAssetId Id) const;
 
     /** True while a worker is still reading a texture or a mesh */
-    [[nodiscard]] bool IsLoading() const { return !PendingTextures.IsEmpty() || !PendingMeshes.IsEmpty(); }
+    [[nodiscard]] bool IsLoading() const;
+
+    /** The CPU data of meshes and height maps, shared by drawing, physics and tools */
+    [[nodiscard]] class MAssetLoader& GetLoader() { return *Loader; }
 
     /** The sound asset Id, a .wav file */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(FAssetId Id);
@@ -69,7 +73,7 @@ public: // Functions
     /** The index of every asset of the project */
     [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return *Registry; }
 
-    /** Finds the assets added since the start, such as a level that a tool saved: reads the content folder's .meta files again */
+    /** Finds the assets added since the start, such as a level that a tool saved: reads the content folder's .meta files again, and forgets the mesh data nothing holds */
     TResult<void> RescanContent();
 
 private:
@@ -92,23 +96,23 @@ private:
         bool bReload = false;
     };
 
-    /** A mesh that a worker is reading */
+    /** A mesh whose images a worker is decoding, while the loader reads its data */
     struct FPendingMesh
     {
         /** The asset */
         FAssetId Id;
 
-        /** The reading job */
+        /** The decoding job */
         FJobHandle Job;
 
-        /** The mesh's data or the error, written by the job, read once it is done */
+        /** The images or the error, written by the job, read once it is done */
         TSharedPtr<struct FMeshDecode> Result;
     };
 
-    /** Reads the mesh Id from its file on a worker */
+    /** Decodes the images of the mesh Id from its file on a worker */
     void StartMeshDecode(FAssetId Id, FStringView Path);
 
-    /** Turns the meshes that workers read into meshes */
+    /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
 
     /** Decodes the texture Id from its file on a worker; with bReload, the texture that is loaded takes the new image */
@@ -142,6 +146,9 @@ private: // Variables
 
     /** The index of every asset of the project */
     TUniquePtr<class MAssetRegistry> Registry;
+
+    /** Reads and shares the CPU data of meshes and height maps */
+    TUniquePtr<class MAssetLoader> Loader;
 
     /** Loaded textures, by asset */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;

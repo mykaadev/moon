@@ -12,7 +12,7 @@
 #include "Application/MApplicationClient.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Assets/MAssetManager.h"
-#include "Assets/MPhysics3DAssets.h"
+#include "Assets/MAssetLoader.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSoundPlayer.h"
 #include "Benchmark/MBenchmark.h"
@@ -25,7 +25,7 @@
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
 #include "Rendering/Library/FGoldenImages.h"
-#include "Rendering/Library/FImageFile.h"
+#include "Images/Library/FImageFile.h"
 #include "Rendering/Library/FLightDebug.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/UI/SLightOverlay.h"
@@ -213,7 +213,6 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
-    Application->PhysicsAssets = MakeUnique<MPhysics3DAssets>(*Application->Assets);
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     Application->SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
@@ -513,7 +512,6 @@ MApplication::~MApplication()
     WorldRenderer.Reset();
     Audio.Reset();
     ShutdownImGui();
-    PhysicsAssets.Reset();
     Assets.Reset();
     Renderer.Reset();
     if (Window != nullptr)
@@ -771,7 +769,7 @@ void MApplication::CaptureLastFrame()
     {
         FLog::Error(LogApplication, "{}", Saved.GetError().Message);
     }
-    const TResult<FImage> Reference = FImageFile::LoadPng(Golden.ReferencePath);
+    const TResult<FImage> Reference = FImageFile::Load(Golden.ReferencePath);
     if (Reference.IsError())
     {
         FLog::Error(LogApplication, "Golden image {}: there is no stored picture at '{}'. The frame is at '{}'; copy it there to accept it.", Golden.Name, Golden.ReferencePath, ActualPath);
@@ -839,7 +837,7 @@ void MApplication::ResetWorld()
     GameWorld = MWorld::Create();
     GameWorld->SetSession(&Session);
     GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs.Get());
-    GameWorld->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs.Get(), PhysicsAssets.Get());
+    GameWorld->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs.Get(), &Assets->GetLoader());
     GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
     GameWorld->AddSubsystem<MFlipbooks>(ETickGroup::Late, *Assets);
     GameWorld->AddSubsystem<MSoundPlayer>(ETickGroup::Late, *Audio, *Assets).SetPaused(!bWorldRunning);
@@ -876,6 +874,8 @@ void MApplication::SetUserSetting(FStringView Name, FStringView Value)
 
 TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
+    // The mesh data of the scene before is freed, unless something still holds it
+    Assets->GetLoader().ReleaseUnused();
     const TResult<FString> SceneFile = Assets->FindSourcePath(Scene, EAssetType::Scene);
     if (SceneFile.IsError())
     {

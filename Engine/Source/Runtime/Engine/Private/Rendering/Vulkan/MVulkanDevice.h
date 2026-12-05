@@ -20,8 +20,11 @@ struct FVulkanImage final
     /** Its pixel format */
     VkFormat Format = VK_FORMAT_UNDEFINED;
 
-    /** Width and height, in pixels */
+    /** Width and height of its largest size, in pixels */
     VkExtent2D Extent{};
+
+    /** How many sizes it holds, each half as large as the one before */
+    uint32 MipLevels = 1;
 
     /** The layout it is in after the commands recorded so far */
     VkImageLayout Layout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -94,6 +97,9 @@ public: // Functions
     /** Nanoseconds per GPU timestamp tick */
     [[nodiscard]] float GetTimestampPeriod() const { return TimestampPeriod; }
 
+    /** The widest and tallest image the GPU takes, in pixels */
+    [[nodiscard]] uint32 GetMaxImageSize() const { return MaxImageSize; }
+
     /** True when the GPU can time its work */
     [[nodiscard]] bool CanTimestamp() const { return bTimestamps; }
 
@@ -103,8 +109,8 @@ public: // Functions
     /** Reads the GPU clock and the trace clock at once: gives the trace's nanoseconds, and the GPU's ticks in OutGpuTicks. Unset when the GPU cannot */
     [[nodiscard]] TOptional<int64> GetTraceOffset(uint64& OutGpuTicks) const;
 
-    /** An image of Width by Height pixels, named Label in tools that show GPU objects */
-    [[nodiscard]] TResult<TUniquePtr<FVulkanImage>> CreateImage(uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label);
+    /** An image of Width by Height pixels with MipLevels sizes, named Label in tools that show GPU objects */
+    [[nodiscard]] TResult<TUniquePtr<FVulkanImage>> CreateImage(uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label, uint32 MipLevels = 1);
 
     /** A buffer of Bytes for Usage, named Label. With bMapped the CPU writes it directly; else it lives in GPU memory and Upload fills it */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBuffer(VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
@@ -115,7 +121,7 @@ public: // Functions
     /** Copies Data into the start of Buffer. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data);
 
-    /** Copies Pixels, four bytes each, into Image and leaves it ready for shaders. Waits for the GPU */
+    /** Copies Pixels, four bytes each, into every size of Image, largest first, and leaves it ready for shaders. Waits for the GPU */
     TResult<void> UploadPixels(FVulkanImage& Image, TArrayView<const uint8> Pixels);
 
     /** Releases Image once the frames that may use it have finished */
@@ -236,6 +242,12 @@ private: // Variables
 
     /** Nanoseconds per timestamp tick */
     float TimestampPeriod = 1.0f;
+
+    /** The widest and tallest image the GPU takes, in pixels */
+    uint32 MaxImageSize = 4096;
+
+    /** How many samples along a slanted view textures take at most */
+    float MaxAnisotropy = 1.0f;
 
     /** True when debug names and labels are on */
     bool bDebugUtils = false;

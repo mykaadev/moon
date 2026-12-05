@@ -4,7 +4,8 @@
 
 #include "Components/MComponentRegistry.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "Physics3D/IPhysics3DAssets.h"
+#include "Assets/MAssetLoader.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Library/FBox3D.h"
 
 #include "Components/Data/Components.h"
@@ -35,7 +36,7 @@ void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
     Types.RegisterSceneSettings<FPhysics3DSettings>();
 }
 
-MPhysics3D::MPhysics3D(MJobSystem* InJobs, IPhysics3DAssets* InAssets)
+MPhysics3D::MPhysics3D(MJobSystem* InJobs, MAssetLoader* InAssets)
     : Jobs(InJobs)
     , Assets(InAssets)
 {
@@ -853,51 +854,63 @@ TArrayView<const FVector> MPhysics3D::GetOutline(MEntity Entity) const
 
 const FHeightMap3D* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
 {
-    if (const FHeightMap3D* const Found = HeightMaps.Find(Id))
-    {
-        return Found;
-    }
-    if (FailedAssets.Contains(Id))
-    {
-        return nullptr;
-    }
     if (Assets == nullptr)
     {
         ReportAsset(Id, Entity, "The physics has no asset reader.");
         return nullptr;
     }
-    TResult<FHeightMap3D> Loaded = Assets->LoadHeightMap(Id);
+
+    // What was made from the image, or why it failed, holds until the image changes; the loader
+    // gives 0 for data it freed, which has not changed
+    const uint32 Generation = Assets->GetGeneration(Id);
+    if (const uint32* const Made = AssetGenerations.Find(Id); Made != nullptr && (*Made == Generation || Generation == 0))
+    {
+        return HeightMaps.Find(Id);
+    }
+    HeightMaps.Remove(Id);
+    FailedAssets.Remove(Id);
+    const TResult<TSharedPtr<const FGrayImage>> Loaded = Assets->LoadHeightMap(Id);
+    AssetGenerations.Add(Id, Assets->GetGeneration(Id));
     if (Loaded.IsError())
     {
         ReportAsset(Id, Entity, Loaded.GetError().Message);
         return nullptr;
     }
-    return &HeightMaps.Add(Id, Loaded.StealValue());
+    const FGrayImage& Image = *Loaded.GetValue();
+    return &HeightMaps.Add(Id, FHeightMap3D{.Columns = Image.Width, .Rows = Image.Height, .Samples = Image.Pixels});
 }
 
 const b3HullData* MPhysics3D::FindHull(FAssetId Id, MEntity Entity)
 {
-    if (b3HullData* const* const Found = Hulls.Find(Id))
-    {
-        return *Found;
-    }
-    if (FailedAssets.Contains(Id))
-    {
-        return nullptr;
-    }
     if (Assets == nullptr)
     {
         ReportAsset(Id, Entity, "The physics has no asset reader.");
         return nullptr;
     }
-    TResult<TArray<FVector>> Loaded = Assets->LoadMeshPoints(Id);
+
+    // What was made from the mesh, or why it failed, holds until the mesh changes; the loader
+    // gives 0 for data it freed, which has not changed. Bodies keep a copy of the hull
+    const uint32 Generation = Assets->GetGeneration(Id);
+    if (const uint32* const Made = AssetGenerations.Find(Id); Made != nullptr && (*Made == Generation || Generation == 0))
+    {
+        b3HullData* const* const Found = Hulls.Find(Id);
+        return Found != nullptr ? *Found : nullptr;
+    }
+    if (b3HullData* const* const Old = Hulls.Find(Id))
+    {
+        b3DestroyHull(*Old);
+        Hulls.Remove(Id);
+    }
+    FailedAssets.Remove(Id);
+    const TResult<TSharedPtr<const FMeshData>> Loaded = Assets->LoadMeshData(Id);
+    AssetGenerations.Add(Id, Assets->GetGeneration(Id));
     if (Loaded.IsError())
     {
         ReportAsset(Id, Entity, Loaded.GetError().Message);
         return nullptr;
     }
     TArray<b3Vec3> Points;
-    for (const FVector& Point : Loaded.GetValue())
+    for (const FVector& Point : FMeshes::GetHullPoints(*Loaded.GetValue()))
     {
         Points.Add(FBox3D::ToMeters(Point));
     }

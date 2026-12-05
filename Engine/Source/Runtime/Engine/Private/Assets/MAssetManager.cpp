@@ -1,20 +1,21 @@
 #include "Assets/MAssetManager.h"
 
+#include "Assets/MAssetLoader.h"
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Library/FFlipbooks.h"
 #include "FileSystem/MFileWatcher.h"
 #include "Jobs/MJobSystem.h"
-#include "Rendering/Data/FImage.h"
-#include "Rendering/Data/FMeshData.h"
-#include "Rendering/Library/FGltfFile.h"
-#include "Rendering/Library/FImageFile.h"
+#include "Images/Data/FImage.h"
+#include "Meshes/Data/FMeshData.h"
+#include "Meshes/Library/FGltfFile.h"
+#include "Images/Library/FImageFile.h"
 #include "Rendering/MStaticMesh.h"
 
-// What a mesh's reading job hands back: the mesh's data, or why it failed
+// What a mesh's decoding job hands back: the images of its file, or why they cannot be read
 struct FMeshDecode final
 {
-    /** The data, once the job succeeded */
-    TOptional<FMeshData> Data;
+    /** The images, once the job succeeded */
+    TOptional<TArray<FImage>> Images;
 
     /** Why it failed, when it did */
     FString Error;
@@ -53,7 +54,7 @@ TResult<TUniquePtr<MAssetManager>> MAssetManager::Create(FStringView ContentDire
 }
 
 MAssetManager::MAssetManager(TUniquePtr<MAssetRegistry> InRegistry, MRenderer& InRenderer, MJobSystem& InJobs)
-    : Renderer(InRenderer), Jobs(InJobs), Registry(MoveTemp(InRegistry))
+    : Renderer(InRenderer), Jobs(InJobs), Registry(MoveTemp(InRegistry)), Loader(MakeUnique<MAssetLoader>(*Registry, &InJobs))
 {
 #if !ENGINE_BUILD_SHIPPING
     // Files changed by other programs, such as an image editor, reload while the program runs; a program without content has none to watch
@@ -101,7 +102,12 @@ TResult<TSharedPtr<MTexture>> MAssetManager::LoadTexture(FAssetId Id)
         return SourcePath.GetError();
     }
 
-    TResult<TUniquePtr<MTexture>> Loaded = Renderer.LoadTexture(SourcePath.GetValue());
+    const TResult<FImage> Image = FImageFile::Load(SourcePath.GetValue());
+    if (Image.IsError())
+    {
+        return Image.GetError();
+    }
+    TResult<TUniquePtr<MTexture>> Loaded = Renderer.CreateTexture(Image.GetValue(), SourcePath.GetValue());
     if (Loaded.IsError())
     {
         return Loaded.GetError();
@@ -142,7 +148,7 @@ void MAssetManager::StartDecode(FAssetId Id, FStringView Path, bool bReload)
     const FString File(Path);
     const FJobHandle Job = Jobs.Start(1, 1, [Result, File](int32, int32, int32)
     {
-        TResult<FImage> Image = FImageFile::LoadPng(File);
+        TResult<FImage> Image = FImageFile::Load(File);
         if (Image.IsError())
         {
             Result->Error = Image.GetError().Message;
@@ -214,7 +220,13 @@ void MAssetManager::Update()
         }
         PendingTextures.RemoveAt(Index);
     }
+    Loader->Update();
     FinishMeshes();
+}
+
+bool MAssetManager::IsLoading() const
+{
+    return !PendingTextures.IsEmpty() || !PendingMeshes.IsEmpty() || Loader->IsLoading();
 }
 
 TResult<TSharedPtr<MStaticMesh>> MAssetManager::LoadMesh(FAssetId Id)
@@ -228,7 +240,17 @@ TResult<TSharedPtr<MStaticMesh>> MAssetManager::LoadMesh(FAssetId Id)
     {
         return SourcePath.GetError();
     }
-    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.LoadMesh(SourcePath.GetValue());
+    const TResult<TSharedPtr<const FMeshData>> Data = Loader->LoadMeshData(Id);
+    if (Data.IsError())
+    {
+        return Data.GetError();
+    }
+    TResult<TArray<FImage>> Images = FGltfFile::LoadImages(SourcePath.GetValue());
+    if (Images.IsError())
+    {
+        return Images.GetError();
+    }
+    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.CreateMesh(*Data.GetValue(), Images.GetValue(), FString::Format("{}", Id));
     if (Loaded.IsError())
     {
         return Loaded.GetError();
@@ -258,6 +280,7 @@ void MAssetManager::RequestMesh(FAssetId Id)
         FailedMeshes.Add(Id);
         return;
     }
+    Loader->RequestMeshData(Id);
     StartMeshDecode(Id, SourcePath.GetValue());
 }
 
@@ -272,18 +295,18 @@ TSharedPtr<MStaticMesh> MAssetManager::FindMesh(FAssetId Id) const
 
 void MAssetManager::StartMeshDecode(FAssetId Id, FStringView Path)
 {
-    // The worker reads the file and its images; the GPU buffers are made on the main thread
+    // The worker decodes the file's images while the loader reads its data; the GPU objects are made on the main thread
     TSharedPtr<FMeshDecode> Result = MakeShared<FMeshDecode>();
     const FString File(Path);
     const FJobHandle Job = Jobs.Start(1, 1, [Result, File](int32, int32, int32)
     {
-        TResult<FMeshData> Data = FGltfFile::Load(File);
-        if (Data.IsError())
+        TResult<TArray<FImage>> Images = FGltfFile::LoadImages(File);
+        if (Images.IsError())
         {
-            Result->Error = Data.GetError().Message;
+            Result->Error = Images.GetError().Message;
             return;
         }
-        Result->Data = Data.StealValue();
+        Result->Images = Images.StealValue();
     });
     PendingMeshes.Add({.Id = Id, .Job = Job, .Result = Result});
 }
@@ -293,26 +316,32 @@ void MAssetManager::FinishMeshes()
     for (int32 Index = PendingMeshes.Num() - 1; Index >= 0; --Index)
     {
         const FPendingMesh& Pending = PendingMeshes[Index];
-        if (!MJobSystem::IsDone(Pending.Job))
+        if (!MJobSystem::IsDone(Pending.Job) || Loader->IsLoading(Pending.Id))
         {
             continue;
         }
-        if (Pending.Result->Data.IsSet())
+
+        // The loader logged why the data cannot be read; a mesh without its images draws white
+        const TResult<TSharedPtr<const FMeshData>> Data = Loader->LoadMeshData(Pending.Id);
+        if (Data.IsError())
         {
-            TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(Pending.Result->Data.GetValue(), FString::Format("{}", Pending.Id));
-            if (Created.IsOk())
-            {
-                Meshes.Add(Pending.Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
-            }
-            else
-            {
-                FLog::Error(LogAssetManager, "A mesh cannot be loaded: {}", Created.GetError().Message);
-                FailedMeshes.Add(Pending.Id);
-            }
+            FailedMeshes.Add(Pending.Id);
+            PendingMeshes.RemoveAt(Index);
+            continue;
+        }
+        if (!Pending.Result->Images.IsSet())
+        {
+            FLog::Warning(LogAssetManager, "The mesh {} draws without its images: {}", Pending.Id, Pending.Result->Error);
+        }
+        const TArrayView<const FImage> Images = Pending.Result->Images.IsSet() ? TArrayView<const FImage>(Pending.Result->Images.GetValue()) : TArrayView<const FImage>();
+        TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(*Data.GetValue(), Images, FString::Format("{}", Pending.Id));
+        if (Created.IsOk())
+        {
+            Meshes.Add(Pending.Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
         }
         else
         {
-            FLog::Error(LogAssetManager, "A mesh cannot be loaded: {}", Pending.Result->Error);
+            FLog::Error(LogAssetManager, "A mesh cannot be loaded: {}", Created.GetError().Message);
             FailedMeshes.Add(Pending.Id);
         }
         PendingMeshes.RemoveAt(Index);
@@ -401,6 +430,7 @@ void MAssetManager::ApplyChanges()
             switch (Entry.Type)
             {
             case EAssetType::Texture:
+                Loader->Reload(Entry.Id);
                 FailedTextures.Remove(Entry.Id);
                 if (FindTexture(Entry.Id).IsValid())
                 {
@@ -413,6 +443,7 @@ void MAssetManager::ApplyChanges()
             case EAssetType::Mesh:
                 // Read again; the old mesh draws until the new one is ready
                 FailedMeshes.Remove(Entry.Id);
+                Loader->Reload(Entry.Id);
                 if (FindMesh(Entry.Id).IsValid())
                 {
                     StartMeshDecode(Entry.Id, Change.Path);
@@ -430,6 +461,7 @@ void MAssetManager::ApplyChanges()
 
 TResult<void> MAssetManager::RescanContent()
 {
+    Loader->ReleaseUnused();
     return Registry->Rescan();
 }
 

@@ -13,7 +13,7 @@
 // world positions in double precision, so bodies stay exact far from the origin; ShiftOrigin
 // moves the engine's origin under them
 //
-//     World.AddSubsystem<MPhysics3D>(ETickGroup::Physics, &Jobs, &Assets); // the application does this
+//     World.AddSubsystem<MPhysics3D>(ETickGroup::Physics, &Jobs, &Loader); // the application does this
 //
 //     // In a behavior
 //     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();
@@ -33,7 +33,7 @@ public: // Functions
      * meshes of convex hulls and the images of height fields; without it, those colliders
      * have no shape
      */
-    explicit MPhysics3D(class MJobSystem* InJobs = nullptr, class IPhysics3DAssets* InAssets = nullptr);
+    explicit MPhysics3D(class MJobSystem* InJobs = nullptr, class MAssetLoader* InAssets = nullptr);
 
     /** Destroys the bodies, the physics world, and the shapes made from assets */
     ~MPhysics3D() override;
@@ -186,10 +186,10 @@ private:
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);
 
-    /** The heights of the image Id, loaded once for Entity's collider; null when it cannot be read */
+    /** The heights of the image Id for Entity's collider, loaded again when the image changed; null when it cannot be read */
     [[nodiscard]] const FHeightMap3D* FindHeightMap(FAssetId Id, MEntity Entity);
 
-    /** The convex hull around the points of the mesh Id, in meters, made once for Entity's collider; null when it cannot be made */
+    /** The convex hull around the points of the mesh Id, in meters, for Entity's collider, made again when the mesh changed; null when it cannot be made */
     [[nodiscard]] const struct b3HullData* FindHull(FAssetId Id, MEntity Entity);
 
     /** Logs that the asset Id cannot be used for Entity's collider, and Why, a full sentence; once for each asset */
@@ -212,7 +212,7 @@ private: // Variables
     TArray<TUniquePtr<struct FJobHandle>> Tasks;
 
     /** Reads the meshes and images of colliders, or null; the application owns it */
-    class IPhysics3DAssets* Assets = nullptr;
+    class MAssetLoader* Assets = nullptr;
 
     /** The physics world, as a stored id */
     uint32 WorldId = 0;
@@ -252,4 +252,7 @@ private: // Variables
 
     /** The assets that could not be used, each reported once */
     TArray<FAssetId> FailedAssets;
+
+    /** The loader's generation of each asset when its hull or heights were made, or when it failed */
+    TMap<FAssetId, uint32> AssetGenerations;
 };

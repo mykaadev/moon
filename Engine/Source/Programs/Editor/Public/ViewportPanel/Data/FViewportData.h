@@ -7,7 +7,7 @@
 #include "Settings/MSettings.h"
 #include "UI/UITypes.h"
 #include "UI/Data/FUIStyle.h"
-#include "ViewportPanel/Data/FPickMesh.h"
+#include "Meshes/Data/FMeshData.h"
 #include "ViewportPanel/Data/FViewportPane.h"
 #include "ViewportPanel/MEditorViewCamera.h"
 #include "World/MWorld.h"
@@ -110,8 +110,8 @@ struct FViewportData final
     /** The time of the last frame that flew, in seconds since the start */
     double FlySeconds = 0.0;
 
-    /** The triangles of each mesh asset that picking or the wireframe needed, by asset */
-    TMap<FAssetId, FPickMesh> PickMeshes{};
+    /** The CPU data of each mesh asset that picking or the wireframe needed, as the loader shared it, by asset */
+    TMap<FAssetId, TSharedPtr<const FMeshData>> PickMeshes{};
 
     /** The other selected entities that a move carries along, with their world transforms when the drag began */
     TArray<MEntity> DragOthers{};

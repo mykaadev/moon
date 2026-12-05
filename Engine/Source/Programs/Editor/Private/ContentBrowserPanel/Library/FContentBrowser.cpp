@@ -1,6 +1,7 @@
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetManager.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MSound.h"
@@ -131,7 +132,7 @@ public: // Functions
     static void RefreshReferences(FContentBrowserData& Data, MEditor& Editor)
     {
         const uint64 Changes = Editor.GetTransactions().GetChangeCount();
-        if (Data.ReferencesOf == Data.Selected && Data.ReferencesAt == Changes)
+        if (Data.ReferencesOf == Data.Selected && Data.ReferencesAt == Changes && !Data.bInfoPending)
         {
             return;
         }
@@ -142,6 +143,91 @@ public: // Functions
         Data.Dependencies = FAssetCommands::FindDependencies(Data.Selected, Context);
         const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected);
         Data.Info = Entry != nullptr ? Describe(Editor, *Entry) : FString();
+        Data.InfoMore = FString();
+        Data.InfoWarnings = FString();
+        Data.bInfoPending = false;
+        if (Entry != nullptr && Entry->Type == EAssetType::Mesh)
+        {
+            DescribeMesh(Data, Editor, Entry->Id);
+        }
+    }
+
+    /** The lines about the mesh Id: what its file holds, then its collision, levels of detail and warnings; asks for its data while it is not read */
+    static void DescribeMesh(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
+    {
+        MAssetLoader& Loader = Editor.GetApplication().GetAssets().GetLoader();
+        Loader.RequestMeshData(Id);
+        const TSharedPtr<const FMeshData> Mesh = Loader.FindMeshData(Id);
+        if (!Mesh.IsValid())
+        {
+            Data.bInfoPending = Loader.IsLoading(Id);
+            Data.Info = Data.bInfoPending ? FString("reading\xE2\x80\xA6") : FString("a 3D model that cannot be read");
+            return;
+        }
+
+        // The full mesh: its triangles and draws, the images its materials show, and its nodes
+        int32 Triangles = 0;
+        int32 Draws = 0;
+        int32 Lods = 1;
+        for (const FMeshSection& Section : Mesh->Sections)
+        {
+            Triangles += Section.Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
+            Draws += Section.Lod == 0 ? 1 : 0;
+            Lods = FMath::Max(Lods, Section.Lod + 1);
+        }
+        TArray<int32> Images;
+        for (const FMeshMaterial& Material : Mesh->Materials)
+        {
+            if (Material.BaseColorImage >= 0)
+            {
+                Images.AddUnique(Material.BaseColorImage);
+            }
+        }
+        int32 Sockets = 0;
+        for (const FMeshNode& Node : Mesh->Nodes)
+        {
+            Sockets += Node.bSocket ? 1 : 0;
+        }
+        Data.Info = FString::Format("{} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {}", GroupDigits(Triangles), Triangles == 1 ? "triangle" : "triangles",
+            Draws, Draws == 1 ? "draw" : "draws", Images.Num(), Images.Num() == 1 ? "image" : "images", Mesh->Nodes.Num(), Mesh->Nodes.Num() == 1 ? "node" : "nodes",
+            Sockets, Sockets == 1 ? "socket" : "sockets");
+
+        // Then only what it has of collision, simpler levels and warnings
+        const TArrayView<const FString> Warnings = Loader.GetWarnings(Id);
+        TArray<FString> More;
+        if (!Mesh->Collision.IsEmpty())
+        {
+            More.Add(FString::Format("{} collision {}", Mesh->Collision.Num(), Mesh->Collision.Num() == 1 ? "shape" : "shapes"));
+        }
+        if (Lods > 1)
+        {
+            More.Add(FString::Format("{} LODs", Lods));
+        }
+        if (!Warnings.IsEmpty())
+        {
+            More.Add(FString::Format("{} {}", Warnings.Num(), Warnings.Num() == 1 ? "warning" : "warnings"));
+        }
+        Data.InfoMore = FString::Join(More, " \xC2\xB7 ");
+        for (const FString& Warning : Warnings)
+        {
+            Data.InfoWarnings += Data.InfoWarnings.IsEmpty() ? Warning : FString::Format("\n{}", Warning);
+        }
+    }
+
+    /** Count with a comma between each group of three digits, such as "12,480" */
+    [[nodiscard]] static FString GroupDigits(int32 Count)
+    {
+        const FString Digits = FString::Format("{}", Count);
+        FString Grouped;
+        for (int32 Index = 0; Index < Digits.Len(); ++Index)
+        {
+            if (Index > 0 && (Digits.Len() - Index) % 3 == 0)
+            {
+                Grouped += ",";
+            }
+            Grouped += Digits[Index];
+        }
+        return Grouped;
     }
 
     /** Runs the asset command Id on the selected asset with Arguments; keeps its message as the note */
@@ -687,6 +773,8 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     View.Tone = FContentBrowserSteps::GetTone(Entry.Type);
     View.Name = FPath::GetBaseFileName(Entry.SourcePath);
     View.Line = FString::Format("{} \xC2\xB7 {}", TypeName, Data.Info);
+    View.MoreLine = Data.InfoMore;
+    View.MoreTooltip = Data.InfoWarnings;
     View.Path = FAssetCommands::GetContentPath(Entry, Registry);
     View.FullId = Entry.Id.ToString();
     View.ShortId = View.FullId.Left(13);

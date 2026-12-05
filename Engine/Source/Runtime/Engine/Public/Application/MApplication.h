@@ -102,7 +102,7 @@ public: // Functions
     /** Sets Name to Value in the user's settings and saves them, so the choice lasts between runs; a failure shows as a notice */
     void SetUserSetting(FStringView Name, FStringView Value);
 
-    /** Adds the entities of the scene asset Scene to the world. Returns how many. The startup scene loads this way before the client's OnStart */
+    /** Adds the entities of the scene asset Scene to the world, after freeing the mesh data that nothing holds. Returns how many. The startup scene loads this way before the client's OnStart */
     TResult<int32> LoadScene(FAssetId Scene);
 
     /** The values of the startup data asset of the project, or null when the project has none */
@@ -254,9 +254,6 @@ private: // Variables
 
     /** Loads the assets of the project */
     TUniquePtr<class MAssetManager> Assets;
-
-    /** Reads the meshes and height maps of 3D colliders, for the worlds' 3D physics */
-    TUniquePtr<class MPhysics3DAssets> PhysicsAssets;
 
     /** Plays sounds */
     TUniquePtr<class MAudio> Audio;

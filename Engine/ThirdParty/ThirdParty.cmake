@@ -200,8 +200,9 @@ engine_register_dependency(EnTT ThirdPartyEnTT)
 engine_fetch_files(stb
     BASE_URL https://raw.githubusercontent.com/nothings/stb/6b5799bae8a1fe3792691ef4b72ae26434c3e799
     FILES
-        stb_vorbis.c   97a8febc738e6a29fafc8d8bc557c7f17ad3db7ba6544485f59395cc6008b764
-        stb_image.h    dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020
+        stb_vorbis.c        97a8febc738e6a29fafc8d8bc557c7f17ad3db7ba6544485f59395cc6008b764
+        stb_image.h         dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020
+        stb_image_write.h   5d89edc8bffd848f3e138b2a1dbec67aadbed591894bde16ade7c83dc233af9b
 )
 set(ENGINE_STB_VORBIS_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/Generated/StbVorbis.c")
 file(WRITE "${ENGINE_STB_VORBIS_SOURCE}" "#include \"stb_vorbis.c\"\n")
@@ -209,16 +210,30 @@ add_library(ThirdPartyStbVorbis STATIC "${ENGINE_STB_VORBIS_SOURCE}")
 target_include_directories(ThirdPartyStbVorbis SYSTEM PUBLIC "${stb_FILES_DIR}")
 engine_register_dependency(stb_vorbis ThirdPartyStbVorbis)
 
-# --- stb_image: decodes 16-bit grayscale PNG height maps ---------------------------------
-# Its single header, under the stb license, built with PNG only. SDL3 has a copy of its own
-# inside, with static functions, so the two never meet. The engine includes the header for
+# --- stb_image and stb_image_write: decode PNG and JPEG images, write PNG files -------------
+# Their single headers, under the stb license, built with PNG and JPEG only and without C file
+# calls: the engine reads and writes the bytes itself. SDL3 has a copy of stb_image of its own
+# inside, with static functions, so the two never meet. The engine includes the headers for
 # the declarations
 set(ENGINE_STB_IMAGE_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/Generated/StbImage.c")
-file(WRITE "${ENGINE_STB_IMAGE_SOURCE}" "#define STB_IMAGE_IMPLEMENTATION\n#include \"stb_image.h\"\n")
+file(WRITE "${ENGINE_STB_IMAGE_SOURCE}" "#define STB_IMAGE_IMPLEMENTATION\n#include \"stb_image.h\"\n#define STB_IMAGE_WRITE_IMPLEMENTATION\n#include \"stb_image_write.h\"\n")
 add_library(ThirdPartyStbImage STATIC "${ENGINE_STB_IMAGE_SOURCE}")
 target_include_directories(ThirdPartyStbImage SYSTEM PUBLIC "${stb_FILES_DIR}")
-target_compile_definitions(ThirdPartyStbImage PUBLIC STBI_ONLY_PNG STBI_NO_STDIO STBI_NO_LINEAR STBI_NO_HDR)
+target_compile_definitions(ThirdPartyStbImage PUBLIC STBI_ONLY_PNG STBI_ONLY_JPEG STBI_NO_STDIO STBI_NO_LINEAR STBI_NO_HDR STBI_WRITE_NO_STDIO)
 engine_register_dependency(stb_image ThirdPartyStbImage)
+
+# --- MikkTSpace: tangents for normal maps -------------------------------------------------
+# Its two files, under the zlib license (MikkTSpace-LICENSE.txt): the reference way to make
+# tangents, which modeling tools bake normal maps with
+engine_fetch_files(mikktspace
+    BASE_URL https://raw.githubusercontent.com/mmikk/MikkTSpace/3e895b49d05ea07e4c2133156cfa94369e19e409
+    FILES
+        mikktspace.c   de87e74107df766ce68108801262bd8d53899414236b59810509a8fc2a51e288
+        mikktspace.h   17fc433894f24c73753d548086cc4d8c5c0379f4a6edfb98b5da243e4f0bc3d0
+)
+add_library(ThirdPartyMikkTSpace STATIC "${mikktspace_FILES_DIR}/mikktspace.c")
+target_include_directories(ThirdPartyMikkTSpace SYSTEM PUBLIC "${mikktspace_FILES_DIR}")
+engine_register_dependency(mikktspace ThirdPartyMikkTSpace)
 
 # --- doctest: unit tests ----------------------------------------------------------------
 # Its single header. doctest_main adds the test runner's main(), compiled once, here

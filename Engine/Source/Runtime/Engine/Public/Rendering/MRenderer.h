@@ -21,17 +21,11 @@ public: // Functions
     MRenderer(const MRenderer&) = delete;
     MRenderer& operator=(const MRenderer&) = delete;
 
-    /** Loads a PNG image into a texture. Game code loads textures through the asset manager */
-    [[nodiscard]] TResult<TUniquePtr<class MTexture>> LoadTexture(FStringView FilePath);
-
-    /** A texture of Image, which may have been decoded on another thread. Name names it in error messages. Main thread only */
+    /** A texture of Image with all its sizes, which may have been decoded on another thread; an sRGB image is read in linear light. Name names it in error messages. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateTexture(const struct FImage& Image, FStringView Name);
 
-    /** Loads a glTF model into a mesh. Game code loads meshes through the asset manager */
-    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> LoadMesh(FStringView FilePath);
-
-    /** A mesh of Data, which may have been read on another thread. Name names it in error messages. Main thread only */
-    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, FStringView Name);
+    /** A mesh of Data, its materials reading Images by index; both may have been read on another thread. Name names it in error messages. Main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, FStringView Name);
 
     /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
     void StartScene(const struct FSceneView& View);

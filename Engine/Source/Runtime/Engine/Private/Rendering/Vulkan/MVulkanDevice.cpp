@@ -18,6 +18,9 @@ static constexpr FLogCategory LogVulkan{"Vulkan"};
 // The layer that checks every Vulkan call, when it is installed
 static constexpr const char* ValidationLayer = "VK_LAYER_KHRONOS_validation";
 
+// The most samples along a slanted view that textures take, when the GPU allows as many
+static constexpr float MostAnisotropy = 16.0f;
+
 TResult<TUniquePtr<MVulkanDevice>> MVulkanDevice::Create(SDL_Window* Window, bool bValidation)
 {
     if (volkInitialize() != VK_SUCCESS)
@@ -116,17 +119,18 @@ TOptional<int64> MVulkanDevice::GetTraceOffset(uint64& OutGpuTicks) const
     return CpuNanoseconds - (SteadyNow - static_cast<int64>(TraceNow));
 }
 
-TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label)
+TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label, uint32 MipLevels)
 {
     TUniquePtr<FVulkanImage> Image = MakeUnique<FVulkanImage>();
     Image->Format = Format;
     Image->Extent = {FMath::Max(Width, 1u), FMath::Max(Height, 1u)};
+    Image->MipLevels = FMath::Max(MipLevels, 1u);
     const VkImageCreateInfo ImageInfo{
         .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
         .imageType = VK_IMAGE_TYPE_2D,
         .format = Format,
         .extent = {Image->Extent.width, Image->Extent.height, 1},
-        .mipLevels = 1,
+        .mipLevels = Image->MipLevels,
         .arrayLayers = 1,
         .samples = VK_SAMPLE_COUNT_1_BIT,
         .tiling = VK_IMAGE_TILING_OPTIMAL,
@@ -144,7 +148,7 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint3
         .image = Image->Image,
         .viewType = VK_IMAGE_VIEW_TYPE_2D,
         .format = Format,
-        .subresourceRange = {static_cast<VkImageAspectFlags>(IsDepthFormat(Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT), 0, 1, 0, 1},
+        .subresourceRange = {static_cast<VkImageAspectFlags>(IsDepthFormat(Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT), 0, VK_REMAINING_MIP_LEVELS, 0, 1},
     };
     if (vkCreateImageView(Device, &ViewInfo, nullptr, &Image->View) != VK_SUCCESS)
     {
@@ -170,14 +174,25 @@ TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const 
     std::memcpy(StagingInfo.pMappedData, Pixels.GetData(), Pixels.Num());
     vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
 
-    const TResult<void> Result = SubmitNow([&Image, Staging](VkCommandBuffer Commands)
+    // One region per size, each right after the one before in the buffer
+    TArray<VkBufferImageCopy> Regions;
+    VkDeviceSize Offset = 0;
+    for (uint32 Level = 0; Level < Image.MipLevels; ++Level)
+    {
+        const uint32 Width = FMath::Max(Image.Extent.width >> Level, 1u);
+        const uint32 Height = FMath::Max(Image.Extent.height >> Level, 1u);
+        Regions.Add({.bufferOffset = Offset, .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1}, .imageExtent = {Width, Height, 1}});
+        Offset += static_cast<VkDeviceSize>(Width) * Height * 4;
+    }
+    if (Offset != Bytes)
+    {
+        vmaDestroyBuffer(Allocator, Staging, StagingMemory);
+        return MakeError("{} bytes of pixels do not fill the {} sizes of a {}x{} image.", Bytes, Image.MipLevels, Image.Extent.width, Image.Extent.height);
+    }
+    const TResult<void> Result = SubmitNow([&Image, &Regions, Staging](VkCommandBuffer Commands)
     {
         TransitionImage(Commands, Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-        const VkBufferImageCopy Region{
-            .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
-            .imageExtent = {Image.Extent.width, Image.Extent.height, 1},
-        };
-        vkCmdCopyBufferToImage(Commands, Staging, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region);
+        vkCmdCopyBufferToImage(Commands, Staging, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<uint32>(Regions.Num()), Regions.GetData());
         TransitionImage(Commands, Image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     });
     vmaDestroyBuffer(Allocator, Staging, StagingMemory);
@@ -351,7 +366,7 @@ void MVulkanDevice::TransitionImage(VkCommandBuffer Commands, VkImage Image, VkI
         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .image = Image,
-        .subresourceRange = {Aspect, 0, 1, 0, 1},
+        .subresourceRange = {Aspect, 0, VK_REMAINING_MIP_LEVELS, 0, 1},
     };
     const VkDependencyInfo Dependency{.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &Barrier};
     vkCmdPipelineBarrier2(Commands, &Dependency);
@@ -533,7 +548,7 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
         VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12};
         VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13};
         vkGetPhysicalDeviceFeatures2(Candidate, &Features);
-        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending || !Features12.bufferDeviceAddress || !Features.features.shaderInt64)
+        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending || !Features12.bufferDeviceAddress || !Features.features.shaderInt64 || !Features.features.samplerAnisotropy)
         {
             continue;
         }
@@ -570,12 +585,14 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
             QueueFamily = static_cast<uint32>(Family);
             Name = Properties.deviceName;
             TimestampPeriod = Properties.limits.timestampPeriod;
+            MaxImageSize = Properties.limits.maxImageDimension2D;
+            MaxAnisotropy = Properties.limits.maxSamplerAnisotropy;
             bTimestamps = Families[Family].timestampValidBits > 0;
         }
     }
     if (PhysicalDevice == VK_NULL_HANDLE)
     {
-        return MakeError("No GPU here can run Vulkan 1.3 with dynamic rendering and bindless textures{}.", Surface != VK_NULL_HANDLE ? " and show in the window" : "");
+        return MakeError("No GPU here can run Vulkan 1.3 with dynamic rendering, bindless textures and anisotropic filtering{}. Update the graphics driver.", Surface != VK_NULL_HANDLE ? " and show in the window" : "");
     }
     return {};
 }
@@ -617,7 +634,7 @@ TResult<void> MVulkanDevice::CreateDevice()
     VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12, .synchronization2 = VK_TRUE, .dynamicRendering = VK_TRUE};
     const float Priority = 1.0f;
     const VkDeviceQueueCreateInfo QueueInfo{.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = QueueFamily, .queueCount = 1, .pQueuePriorities = &Priority};
-    const VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13, .features = {.shaderInt64 = VK_TRUE}};
+    const VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13, .features = {.samplerAnisotropy = VK_TRUE, .shaderInt64 = VK_TRUE}};
     const VkDeviceCreateInfo DeviceInfo{
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
         .pNext = &Features,
@@ -655,10 +672,12 @@ TResult<void> MVulkanDevice::CreateSharedObjects()
         .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
         .magFilter = VK_FILTER_LINEAR,
         .minFilter = VK_FILTER_LINEAR,
-        .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST,
+        .mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR,
         .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
         .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
         .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .anisotropyEnable = VK_TRUE,
+        .maxAnisotropy = FMath::Min(MostAnisotropy, MaxAnisotropy),
         .maxLod = VK_LOD_CLAMP_NONE,
     };
     VkSamplerCreateInfo RepeatInfo = SamplerInfo;
@@ -667,6 +686,9 @@ TResult<void> MVulkanDevice::CreateSharedObjects()
     RepeatInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     // Depth maps are read compared with a depth, filtered between the four nearest texels; depth is reversed, so a texel nearer than the depth gives 0
     VkSamplerCreateInfo ShadowInfo = SamplerInfo;
+    ShadowInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    ShadowInfo.anisotropyEnable = VK_FALSE;
+    ShadowInfo.maxAnisotropy = 1.0f;
     ShadowInfo.compareEnable = VK_TRUE;
     ShadowInfo.compareOp = VK_COMPARE_OP_GREATER_OR_EQUAL;
     if (vkCreateSampler(Device, &SamplerInfo, nullptr, &Sampler) != VK_SUCCESS || vkCreateSampler(Device, &RepeatInfo, nullptr, &RepeatSampler) != VK_SUCCESS || vkCreateSampler(Device, &ShadowInfo, nullptr, &ShadowSampler) != VK_SUCCESS)

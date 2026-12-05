@@ -86,6 +86,11 @@ struct FContentDetailsView final
     EUITone Tone = EUITone::Muted;
     FString Name{};
     FString Line{};
+
+    /** A second line, empty when there is none, and its tooltip */
+    FString MoreLine{};
+    FString MoreTooltip{};
+
     FString Path{};
     FString ShortId{};
     FString FullId{};

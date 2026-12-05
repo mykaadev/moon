@@ -323,6 +323,14 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
         SUI::Heading(Details.Name);
     }
     SUI::TextInFont(Details.Line, EUIFont::Small, EUITone::Faint);
+    if (!Details.MoreLine.IsEmpty())
+    {
+        SUI::TextInFont(Details.MoreLine, EUIFont::Small, EUITone::Faint);
+        if (!Details.MoreTooltip.IsEmpty())
+        {
+            SUI::Tooltip(Details.MoreTooltip);
+        }
+    }
 
     // Where it is, its id, and the file that keeps the id
     SUI::Space(4.0f);

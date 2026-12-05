@@ -1,3 +1,4 @@
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -6,12 +7,9 @@
 #include "FOutpostTypes.h"
 #include "FileSystem/Library/FPath.h"
 #include "Physics3D/Components/Physics3DComponents.h"
-#include "Physics3D/IPhysics3DAssets.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/Library/FGltfFile.h"
-#include "Rendering/Library/FImageFile.h"
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
 #include "Scenes/Library/FScene.h"
@@ -21,58 +19,6 @@
 #include <doctest/doctest.h>
 
 // The expected numbers come from the tuning table in Docs/GameDesign.md
-
-// Reads the shapes of colliders from the project's content, as the game does: the corners of a
-// glTF mesh for a convex hull, and the gray of a PNG for a height field
-class MOutpostTestAssets final : public IPhysics3DAssets
-{
-public: // Functions
-    /** Constructor */
-    explicit MOutpostTestAssets(const MAssetRegistry& InRegistry)
-        : Registry(InRegistry)
-    {
-    }
-
-    TResult<TArray<FVector>> LoadMeshPoints(FAssetId Id) override
-    {
-        const FAssetEntry* const Entry = Registry.Find(Id);
-        if (Entry == nullptr)
-        {
-            return MakeError("There is no mesh '{}'.", Id.ToString());
-        }
-        const TResult<FMeshData> Mesh = FGltfFile::Load(Entry->SourcePath);
-        if (Mesh.IsError())
-        {
-            return Mesh.GetError();
-        }
-        TArray<FVector> Points;
-        for (const FMeshVertex& Vertex : Mesh.GetValue().Vertices)
-        {
-            Points.Add(Vertex.Position);
-        }
-        return Points;
-    }
-
-    TResult<FHeightMap3D> LoadHeightMap(FAssetId Id) override
-    {
-        const FAssetEntry* const Entry = Registry.Find(Id);
-        if (Entry == nullptr)
-        {
-            return MakeError("There is no image '{}'.", Id.ToString());
-        }
-        TResult<FGrayImage> Image = FImageFile::LoadGrayPng(Entry->SourcePath);
-        if (Image.IsError())
-        {
-            return Image.GetError();
-        }
-        FGrayImage Gray = Image.StealValue();
-        return FHeightMap3D{.Columns = Gray.Width, .Rows = Gray.Height, .Samples = MoveTemp(Gray.Pixels)};
-    }
-
-private: // Variables
-    /** The project's content */
-    const MAssetRegistry& Registry;
-};
 
 // A world with the project's prefabs and 3D physics, which the test steps as
 // the application steps the game's. It gets either flat ground or the Outpost scene
@@ -87,7 +33,7 @@ public: // Functions
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory());
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
-        PhysicsAssets = MakeUnique<MOutpostTestAssets>(*Assets);
+        PhysicsAssets = MakeUnique<MAssetLoader>(*Assets, nullptr);
         Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
         TResult<FOutpostGameComponent> Found = FOutpostSetup::FindSettings(*Assets, *Prefabs);
         REQUIRE(Found.IsOk());
@@ -183,8 +129,8 @@ public: // Variables
     /** The project's content */
     TUniquePtr<MAssetRegistry> Assets;
 
-    /** The shapes of colliders, read from the content */
-    TUniquePtr<MOutpostTestAssets> PhysicsAssets;
+    /** The meshes and height maps of colliders, read from the content as the game reads them */
+    TUniquePtr<MAssetLoader> PhysicsAssets;
 
     /** The project's prefabs */
     TUniquePtr<MPrefabLibrary> Prefabs;

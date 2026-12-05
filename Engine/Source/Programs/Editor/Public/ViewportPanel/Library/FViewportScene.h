@@ -48,11 +48,8 @@ public: // Functions
     /** Where a line of sight meets the box from Min to Max, at OutDistance along it; false when it misses it or starts inside it. Direction needs no length of 1 */
     [[nodiscard]] static bool IntersectBox(const FViewRay& Ray, const FVector& Min, const FVector& Max, float& OutDistance);
 
-    /** Where a line of sight meets the triangle A, B, C from either side, at OutDistance along it; false when it misses it */
-    [[nodiscard]] static bool IntersectTriangle(const FViewRay& Ray, const FVector& A, const FVector& B, const FVector& C, float& OutDistance);
-
-    /** How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then its triangles when Triangles has them; unset when it misses */
-    [[nodiscard]] static TOptional<float> IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const struct FPickMesh* Triangles);
+    /** How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then the triangles of Triangles when it is given; unset when it misses */
+    [[nodiscard]] static TOptional<float> IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const struct FMeshData* Triangles);
 
     /** The box in the world around the box from Min to Max placed at Transform */
     static void TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax);
@@ -61,8 +58,8 @@ public: // Functions
     [[nodiscard]] static bool ProjectLine(const FCameraView& Camera, FVector2 PictureSize, const FVector& From, const FVector& To, FVector2& OutFrom, FVector2& OutTo);
 
 private:
-    /** The triangles of the mesh asset Id, read once while its loaded mesh stays the same; null while the mesh is not loaded */
-    [[nodiscard]] static const struct FPickMesh* FindPickMesh(FViewportData& Data, class MEditor& Editor, FAssetId Id);
+    /** The CPU data of the mesh asset Id, kept while the loader shares the same; null while the mesh is not loaded or cannot be read */
+    [[nodiscard]] static const struct FMeshData* FindMeshData(FViewportData& Data, class MEditor& Editor, FAssetId Id);
 
     /** Adds the twelve edges of the box from Min to Max placed at Transform to Lines, in UI pixels */
     static void AddBox(TArray<FOverlayLine>& Lines, const FViewportData& Data, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color);
