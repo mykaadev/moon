@@ -7,12 +7,10 @@
 #include "Rendering/MRenderer.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
-#include "World/MEntity.h"
 
 // The sample game. A scene with a camera, as the light reference scene has, is flown through
-// with the camera's Free Camera and the project's input: WASD moves, Q and E go down and up,
-// the arrow keys look around, Shift goes faster. Without one, it moves a square with the arrow
-// keys or WASD, and Space changes its color. F1 shows the debug panel, Escape quits.
+// by the camera's Free Camera. Without one, it moves a square with the arrow keys or WASD, and
+// Space changes its color. F1 shows the debug panel, Escape quits.
 //
 // Movement runs in fixed steps; drawing blends the last two steps, so motion stays smooth
 // at each frame rate
@@ -32,9 +30,6 @@ public: // Functions
     //~ End MApplicationClient
 
 private:
-    /** Adds the actions of every .input file in the project's content */
-    void AddProjectInput(MApplication& Application);
-
 #if !ENGINE_BUILD_SHIPPING
     /** Shows the square state, for development */
     void DrawDebugPanel();
@@ -56,8 +51,11 @@ private: // Variables
     /** Color of the square after Space */
     static constexpr FColor AlternateColor{250, 170, 90};
 
-    /** The scene's camera, which its Free Camera flies; invalid in the square's mode */
-    MEntity Camera;
+    /** Asset id of the project's Sandbox.input file, which holds the free camera's controls */
+    static constexpr FStringView InputActionsId = "78e5ee1a-773c-4ab5-8c25-a4060863ca0b";
+
+    /** True when the scene has a camera to fly, false in the square's mode */
+    bool bSceneMode = false;
 
     /** Top-left corner of the square after the last fixed step, in pixels */
     FVector2 Position;

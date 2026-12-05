@@ -1,21 +1,22 @@
 #include "Game/MSandboxGame.h"
 
-#include "Assets/MAssetManager.h"
-#include "Assets/MAssetRegistry.h"
-#include "Components/Data/Components.h"
+#include "Assets/FAssetId.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogSandbox{"Sandbox"};
 
 void MSandboxGame::OnStart(MApplication& Application)
 {
-    AddProjectInput(Application);
+    if (const TResult<void> Added = Application.AddInputActions(FAssetId::Parse(InputActionsId).GetValue()); Added.IsError())
+    {
+        FLog::Error(LogSandbox, "{}", Added.GetError().Message);
+    }
 
     // A scene with a camera is flown through by the camera's Free Camera; otherwise the square shows
-    if (const MEntity SceneCamera = Application.GetWorld().FindViewCamera(); SceneCamera.IsValid())
+    bSceneMode = Application.GetWorld().FindViewCamera().IsValid();
+    if (bSceneMode)
     {
-        Camera = SceneCamera;
-        FLog::Info(LogSandbox, "WASD flies, Q and E go down and up, the arrow keys look around, Shift goes faster, and Escape quits.");
+        FLog::Info(LogSandbox, "The camera's Free Camera flies it, and Escape quits.");
         return;
     }
 
@@ -44,25 +45,9 @@ void MSandboxGame::OnStart(MApplication& Application)
     FLog::Info(LogSandbox, "Arrow keys or WASD move, Space changes color, F1 shows or hides the developer overlay, and Escape quits.");
 }
 
-void MSandboxGame::AddProjectInput(MApplication& Application)
-{
-    // A sandbox takes every .input file it has, rather than naming them one by one
-    for (const FAssetEntry& Entry : Application.GetAssets().GetRegistry().GetEntries())
-    {
-        if (Entry.Type != EAssetType::InputActions)
-        {
-            continue;
-        }
-        if (const TResult<void> Added = Application.AddInputActions(Entry.Id); Added.IsError())
-        {
-            FLog::Error(LogSandbox, "{}", Added.GetError().Message);
-        }
-    }
-}
-
 void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime)
 {
-    if (Camera.IsValid())
+    if (bSceneMode)
     {
         return;
     }
@@ -106,7 +91,7 @@ void MSandboxGame::OnUpdate(MApplication& Application, float /*DeltaTime*/)
         Application.RequestExit();
         return;
     }
-    if (Camera.IsValid())
+    if (bSceneMode)
     {
         return;
     }
@@ -120,7 +105,7 @@ void MSandboxGame::OnUpdate(MApplication& Application, float /*DeltaTime*/)
 
 void MSandboxGame::OnRender(MRenderer& Renderer)
 {
-    if (Camera.IsValid())
+    if (bSceneMode)
     {
         return;
     }
@@ -131,7 +116,7 @@ void MSandboxGame::OnRender(MRenderer& Renderer)
 void MSandboxGame::OnShutdown(MApplication& Application)
 {
 #if !ENGINE_BUILD_SHIPPING
-    if (!Camera.IsValid())
+    if (!bSceneMode)
     {
         Application.GetUI().GetPanels().Unregister("Sandbox.Square");
     }

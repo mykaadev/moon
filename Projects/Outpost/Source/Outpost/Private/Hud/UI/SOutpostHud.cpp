@@ -63,11 +63,11 @@ void SOutpostHud::Draw(SUIPainter& Painter, const FOutpostHudState& State, const
     Bindings.Colors.Add("MessageColor", MessageColor);
     Bindings.Flags.Add("HasMessage", !Message.IsEmpty() && !State.bPhotoMode);
 
-    // The marker sits over the bay while there is cargo to bring
-    if (State.BayOnScreen.IsSet() && !State.bComplete)
+    // The bay's place, while it is in front of the camera
+    Bindings.Flags.Add("HasCargo", !State.bComplete);
+    if (State.BayOnScreen.IsSet())
     {
-        const FVector2 Picture = Painter.GetSize();
-        Bindings.Points.Add("Bay", FVector2{State.BayOnScreen->X / Picture.X, State.BayOnScreen->Y / Picture.Y});
+        Bindings.Points.Add("Bay", State.BayOnScreen.GetValue());
         Bindings.Texts.Add("BayDistance", FString::Format("{:.0f}", State.BayDistanceMeters));
     }
     Screen->Draw(Painter, Bindings);

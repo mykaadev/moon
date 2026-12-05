@@ -73,7 +73,7 @@ Two debug views check light against numbers. Both are in the viewport's **Show**
 
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
 
-The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day, and has a Free Camera: WASD flies, Q and E go down and up, the arrow keys look around, Shift goes faster.
+The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`.
 
 A **golden-image test** draws a scene offscreen and compares the frame with a stored picture. Put `<Test>.toml` and `<Test>.png` in a project's `Tests/Golden/` folder:
 

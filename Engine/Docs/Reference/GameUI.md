@@ -77,7 +77,7 @@ void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
 
 ## Following the world
 
-`OnDrawUI` also gets the view the picture was seen through, in the painter's points, perspective included. It is unset when the world has no camera. Project a world point with it, and bind where it lands as a fraction of the screen; a widget with `Follow` sits there:
+`OnDrawUI` also gets the view the picture was seen through, in the painter's points, perspective included. It is unset when the world has no camera. Project a world point with it, and bind where it lands, in the painter's points; a widget with `Follow` sits there, and hides while the point is unbound:
 
 ```toml
 [[Node]]
@@ -97,7 +97,7 @@ void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
         const FCameraPoint Bay = View->Project(BayLocation, Painter.GetSize());
         if (Bay.Depth > 0.0f)                                  // in front of the camera
         {
-            Bindings.Points.Add("Bay", FVector2{Bay.Screen.X / Painter.GetSize().X, Bay.Screen.Y / Painter.GetSize().Y});
+            Bindings.Points.Add("Bay", Bay.Screen);
         }
     }
     Hud->Draw(Painter, Bindings);

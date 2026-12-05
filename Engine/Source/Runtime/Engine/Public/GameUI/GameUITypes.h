@@ -68,6 +68,6 @@ struct FWidgetBindings final
     /** Colors, such as TimeColor */
     TMap<FString, FColor> Colors;
 
-    /** Places on the screen, each a fraction of its size from the top left, such as Bay = (0.5, 0.4) */
+    /** Places on the screen, in pixels from its top left, such as Bay = (640, 290) */
     TMap<FString, FVector2> Points;
 };
