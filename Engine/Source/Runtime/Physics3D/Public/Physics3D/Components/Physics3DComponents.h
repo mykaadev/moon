@@ -74,31 +74,31 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
     ECollider3DShape Shape = ECollider3DShape::Sphere;
 
     /** The radius of a sphere or a capsule, in centimeters */
-    MPROPERTY(EditAnywhere, ClampMin(0.1f))
+    MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Sphere | Capsule"))
     float Radius = 50.0f;
 
     /** The height of a capsule from end to end, along the entity's up axis, in centimeters */
-    MPROPERTY(EditAnywhere, ClampMin(0.1f))
+    MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Capsule"))
     float Height = 200.0f;
 
     /** The size of a box along the entity's forward, right and up axes, in centimeters; for a height field, X and Y are its size across */
-    MPROPERTY(EditAnywhere, ClampMin(0.1f))
+    MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Box | HeightField"))
     FVector Size{100.0f, 100.0f, 100.0f};
 
     /** Where the shape's center is, from the entity, in centimeters along its forward, right and up axes */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Units("cm"))
     FVector Offset{};
 
     /** The mesh whose points make a convex hull, an asset id */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"))
+    MPROPERTY(EditAnywhere, AssetType("Mesh"), EditCondition("Shape == ConvexHull"))
     FAssetId Mesh{};
 
     /** The 16-bit grayscale image of a height field, an asset id: its top row lies along the back edge (-X), its left column along the right edge (+Y) */
-    MPROPERTY(EditAnywhere, AssetType("Texture"), Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y)"))
+    MPROPERTY(EditAnywhere, AssetType("Texture"), EditCondition("Shape == HeightField"), Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y)"))
     FAssetId HeightMap{};
 
     /** The heights that black and white stand for in a height field, from the entity, in centimeters */
-    MPROPERTY(EditAnywhere, Tooltip("The heights of black (X) and white (Y), in cm from the entity"))
+    MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == HeightField"), Tooltip("The heights of black (X) and white (Y), from the entity"))
     FVector2 HeightRange{0.0f, 1000.0f};
 
     /** How heavy the shape is for its size, in kilograms per cubic meter: water is 1000; a dynamic body's mass comes from it */

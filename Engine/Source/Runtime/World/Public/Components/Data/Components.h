@@ -50,6 +50,13 @@ struct FEntityInactiveComponent final
 {
 };
 
+// Marks an entity that a subsystem or tool made and that belongs to what made it, usually
+// as its child, such as a scattered rock: tools never save, select, capture or copy it, and
+// what made it replaces it whenever it likes
+struct FGeneratedComponent final
+{
+};
+
 // The settings of a scene, held by one entity of the scene: its 2D plane, the color behind
 // everything, and notes for people
 struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final

@@ -70,15 +70,16 @@ public: // Functions
                 continue;
             }
             const TOptional<FComponentPart> BasePart = Base.IsValid() ? Types.FindPart(Base, Part.Key) : TOptional<FComponentPart>();
+            const FString Table = FString::Format("{}.{}", Prefix, Part.Key);
             if (!BasePart.IsSet())
             {
-                Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, Part.Key, FPropertyText::Write(*Part.Type->Struct, Part.Object)));
+                Text.Append(FString::Format("\n[{}]\n{}", Table, FPropertyText::Write(*Part.Type->Struct, Part.Object, false, Table)));
                 continue;
             }
-            const FString Differences = FPropertyText::WriteDifferences(*Part.Type->Struct, Part.Object, BasePart->Object);
+            const FString Differences = FPropertyText::WriteDifferences(*Part.Type->Struct, Part.Object, BasePart->Object, Table);
             if (!Differences.IsEmpty())
             {
-                Text.Append(FString::Format("\n[{}.{}]\n{}", Prefix, Part.Key, Differences));
+                Text.Append(FString::Format("\n[{}]\n{}", Table, Differences));
             }
         }
         return Text;
@@ -96,11 +97,17 @@ public: // Functions
                 FLog::Warning(LogScene, "'{}' has a component '{}' that no registered type is named. It is skipped.", Entity.GetName(), Key);
                 continue;
             }
-            if (const TResult<void> Read = FPropertyText::Read(*Part->Type->Struct, Part->Object, Object, FString::Format("{}.{}", Prefix, Key)); Read.IsError())
+            TArray<FString> Unknown;
+            if (const TResult<void> Read = FPropertyText::Read(*Part->Type->Struct, Part->Object, Object, FString::Format("{}.{}", Prefix, Key), &Unknown); Read.IsError())
             {
                 return MakeError("'{}' cannot read its {}: {}", Entity.GetName(), Key, Read.GetError().Message);
             }
+            for (const FString& UnknownKey : Unknown)
+            {
+                FLog::Warning(LogScene, "'{}' has '{}.{}', which {} does not have. The value is ignored; check its spelling.", Entity.GetName(), Key, UnknownKey, Part->Type->Struct->DisplayName);
+            }
         }
+        Entity.MarkChanged();
         MComponentRegistry::Validate(Entity);
         return {};
     }
@@ -196,7 +203,7 @@ FString FScene::WriteEntity(MEntity Entity, const MComponentRegistry& Types)
         .bActive = Entity.IsActiveSelf(),
         .Prefab = FString(),
     };
-    return FString::Format("[Object]\n{}{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header), FSceneText::WriteComponents(Entity, MEntity(), Types, "Components"));
+    return FString::Format("[Object]\n{}{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header, false, "Object"), FSceneText::WriteComponents(Entity, MEntity(), Types, "Components"));
 }
 
 FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPrefabLibrary* Prefabs)
@@ -218,7 +225,7 @@ FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPr
         .bActive = Entity.IsActiveSelf(),
         .Prefab = Link->Prefab.ToString(),
     };
-    FString Text = FString::Format("[Object]\n{}{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header), FSceneText::WriteComponents(Entity, Prefabs->FindPath(Link->Prefab, ""), Types, "Components"));
+    FString Text = FString::Format("[Object]\n{}{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header, false, "Object"), FSceneText::WriteComponents(Entity, Prefabs->FindPath(Link->Prefab, ""), Types, "Components"));
 
     // Then what the instance changed on its other entities, by their path in the prefab
     for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Entity))
@@ -231,7 +238,7 @@ FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPr
         }
         const FSceneOverrideHeader Own{.Name = FString(Member.GetName()), .bActive = Member.IsActiveSelf()};
         const FSceneOverrideHeader Before{.Name = FString(Base.GetName()), .bActive = Base.IsActiveSelf()};
-        const FString Changed = FPropertyText::WriteDifferences(FReflection::GetStruct<FSceneOverrideHeader>(), &Own, &Before);
+        const FString Changed = FPropertyText::WriteDifferences(FReflection::GetStruct<FSceneOverrideHeader>(), &Own, &Before, FString::Format("Overrides.{}", Path));
         if (!Changed.IsEmpty())
         {
             Text.Append(FString::Format("\n[Overrides.{}]\n{}", Path, Changed));
@@ -254,8 +261,18 @@ TArray<MEntity> FScene::GetObjectEntities(MWorld& World)
     return Entities;
 }
 
-TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> Sources, MWorld& Into, const MComponentRegistry& Types, MPrefabLibrary* Prefabs, TMap<FEntityId, FEntityId>* OutIds)
+TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSources, MWorld& Into, const MComponentRegistry& Types, MPrefabLibrary* Prefabs, TMap<FEntityId, FEntityId>* OutIds)
 {
+    // Generated entities are left out: what made them makes them again
+    TArray<MEntity> Sources;
+    for (const MEntity Source : AllSources)
+    {
+        if (!Source.Has<FGeneratedComponent>())
+        {
+            Sources.Add(Source);
+        }
+    }
+
     // First each copy with its new id: an instance's root makes its whole instance
     TMap<FEntityId, FEntityId> Ids;
     TArray<MEntity> Made;

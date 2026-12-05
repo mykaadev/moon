@@ -21,7 +21,7 @@ class MDrift final : public MBehavior
 public:
     void OnFixedUpdate(float FixedDeltaTime) override
     {
-        GetEntity().Get<FTransformComponent>().Local.Location += Velocity * FixedDeltaTime;
+        GetEntity().Edit<FTransformComponent>().Local.Location += Velocity * FixedDeltaTime;
     }
 
     /** Centimeters per second */
@@ -65,6 +65,19 @@ Each behavior runs in a **tick group**, which sets when in the step it runs: `Pr
 
 An event binding goes on its own when its behavior is removed, and a switched-off behavior hears nothing.
 
+## Reading and changing components
+
+`Get` and `Find` read; `Edit` changes. The world hears every `Edit`, `Add`, `FindOrAdd`, `Remove` and `Destroy`, so a system that keeps its own copy of some components, such as the physics or the renderer, asks for only what changed instead of comparing every entity:
+
+```cpp
+const int32 Meshes = World.WatchChanges<FTransformComponent, FStaticMeshComponent>();   // once
+for (const MEntity Entity : World.TakeChanges(Meshes)) { ... }                         // each step
+```
+
+A list starts with every entity that has one of the types, then holds each entity that changed since the last `TakeChanges`, once, in the order it first changed. A listed entity may be destroyed by now, or have lost the component. Switching an entity off or moving it under another lists it and everything under it. A tool that wrote components as text calls `Entity.MarkChanged()`. Components change on the main thread only.
+
+World transforms follow: after the `PostPhysics` group, the world recomputes only the transforms that changed, with everything under them. A system that needs them earlier calls `World.UpdateWorldTransforms()`.
+
 ## A subsystem
 
 Some things belong to the whole game rather than to one entity: the physics, a score keeper, a spawner. Each is a **subsystem**, a manager there is one of, found by its type:
@@ -74,7 +87,26 @@ World.AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics);   // lives as long as
 MScoreKeeper* Score = GetWorld().GetSubsystem<MScoreKeeper>();
 ```
 
-One added to `Application.GetSession()` instead survives when the world is replaced, such as when Play stops in the editor. `GetSubsystem` looks in the world first, then in the session. Every game world already has `MPhysics2D`, `MTweens`, `MFlipbooks` and `MSoundPlayer`; the session has `MInput`.
+One added to `Application.GetSession()` instead survives when the world is replaced, such as when Play stops in the editor. `GetSubsystem` looks in the world first, then in the session. The session has `MInput`.
+
+A module registers its subsystems with its components, and a world runs only the ones its entities use:
+
+```cpp
+Types.Register<FSpawnerComponent>();
+Types.RegisterSubsystem<MSpawner>({
+    .Group = ETickGroup::PrePhysics,
+    .UsedWith = {&FReflection::GetStruct<FSpawnerComponent>()},   // empty: every world
+    .Create = []() { return TUniquePtr<MSubsystem>(MakeUnique<MSpawner>()); },
+});
+```
+
+The subsystem is made when the first Spawner is added to the world, so a 2D scene has no 3D physics. Registered subsystems run in the order they were registered within their group, before any added with `AddSubsystem`. Every game world has `MTweens` and `MSoundPlayer`; `MPhysics2D`, `MPhysics3D` and `MFlipbooks` come with their components.
+
+## In the editor
+
+The editor's world is an **Edit** world (`MWorld::Create(&Types, EWorldKind::Edit)`). It takes no steps and runs no behaviors. Between edits it runs `OnEditUpdate` of the subsystems registered with `.bInEditor = true`, so what a component describes shows while you edit it: a rock scatter places its rocks, and places them again when its settings, a keep-out area or its ground change.
+
+What such a subsystem makes carries an `FGeneratedComponent`, usually as a child of its source. Tools leave it alone: it is not saved, listed in the Outliner, selected (a click selects its source), undone, copied or duplicated. The 3D physics of an Edit world leaves generated entities out, so the scatter's rays meet the same ground as in a game.
 
 A subsystem's numbers can live in the scene: register an `MSTRUCT` with `Types.RegisterSceneSettings<FSpawnerSettings>()`, edit it in the editor's **World Settings**, and read it with `FScene::GetSettings<FSpawnerSettings>(World)`.
 

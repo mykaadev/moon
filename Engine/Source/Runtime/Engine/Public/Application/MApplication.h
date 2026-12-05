@@ -2,7 +2,6 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "Assets/MDataAsset.h"
 #include "Input/MInput.h"
 #include "Misc/MCommandLine.h"
 #include "Console/MConsole.h"
@@ -21,8 +20,8 @@ public: // Functions
     /** Starts the platform layer and opens the window. Fails with a readable error, for example when there is no display */
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
 
-    /** Registers the components of the engine's modules, beyond the world's own, with Types */
-    static void RegisterEngineComponents(class MComponentRegistry& Types);
+    /** Registers the components, scene subsystems and debug drawing of the engine's modules, beyond the world's own, with Types. Without Application, as a command-line tool does, only the components and the subsystems that need none of its services */
+    static void RegisterEngineModules(class MComponentRegistry& Types, MApplication* Application = nullptr);
 
     /** Releases the world and its renderer, ImGui, the assets, the renderer, the window and the platform layer, in that order */
     ~MApplication();
@@ -78,7 +77,7 @@ public: // Functions
     /** The game's world. The application steps it after the game's own callbacks, and draws its sprites */
     [[nodiscard]] MWorld& GetWorld() { return *GameWorld; }
 
-    /** The component types that tools can show, edit and save; a game registers its own in OnStart */
+    /** The component types and scene subsystems that tools can show, edit and save, and that the worlds make; a game registers its own before it starts */
     [[nodiscard]] MComponentRegistry& GetComponentTypes() { return ComponentTypes; }
 
     /** The project's prefabs: scenes read their instances through it, and a game places prefabs with Instantiate */
@@ -105,8 +104,30 @@ public: // Functions
     /** Adds the entities of the scene asset Scene to the world. Returns how many. The startup scene loads this way before the client's OnStart */
     TResult<int32> LoadScene(FAssetId Scene);
 
-    /** The values of the startup data asset of the project, or null when the project has none */
-    [[nodiscard]] const MDataAsset* GetStartupData() const { return StartupData.IsSet() ? &StartupData.GetValue() : nullptr; }
+    /**
+     * Reads the project's game settings, a SettingsType that the game registered with
+     * RegisterStruct, from the data file the project names. It reads the file at each call, so a
+     * play started in an editor sees the last save. Fails when the project names none, or the
+     * file's table is not SettingsType's; a key the type does not have is a warning
+     *
+     *     const TResult<FShipGameSettings> Settings = Application.ReadGameSettings<FShipGameSettings>();
+     */
+    template <typename SettingsType>
+    [[nodiscard]] TResult<SettingsType> ReadGameSettings() const
+    {
+        SettingsType Values{};
+        if (const TResult<void> Read = ReadGameSettings(FReflection::GetStruct<SettingsType>(), &Values); Read.IsError())
+        {
+            return Read.GetError();
+        }
+        return Values;
+    }
+
+    /** Reads the project's game settings into OutValues, an instance of Struct, as the template does */
+    [[nodiscard]] TResult<void> ReadGameSettings(const struct FStructInfo& Struct, void* OutValues) const;
+
+    /** Names the data file of the game's settings, for an editor whose project names another one */
+    void SetGameSettings(FAssetId Id) { GameSettings = Id; }
 
     /** The command line that the application started with */
     [[nodiscard]] const MCommandLine& GetCommandLine() const { return Desc.CommandLine; }
@@ -273,8 +294,8 @@ private: // Variables
 
     TUniquePtr<class MPrefabLibrary> Prefabs;
 
-    /** The values of the startup data asset, when the project has one */
-    TOptional<MDataAsset> StartupData;
+    /** The data file of the game's settings, or invalid when the project names none */
+    FAssetId GameSettings;
 
     /** The UI layer. Lives inside the ImGui context lifetime */
     TUniquePtr<class MUIContext> UIContext;

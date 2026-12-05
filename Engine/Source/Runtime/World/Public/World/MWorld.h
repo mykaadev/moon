@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Reflection/Library/FReflection.h"
 #include "World/Data/FBehaviorListComponent.h"
 #include "World/Data/FSubsystemEntry.h"
 #include "World/MBehavior.h"
@@ -21,11 +22,17 @@
 //     Rock.Add<FTransformComponent>();
 //     Rock.AddBehavior<MSpinner>();
 //     World->FixedUpdate(1.0f / 60.0f);
+//
+// A world made with the registry of types runs the registered subsystems its entities use: one
+// used with a component is made when the first such component is added
+//
+//     TUniquePtr<MWorld> Game = MWorld::Create(&Types);
+//     TUniquePtr<MWorld> Edited = MWorld::Create(&Types, EWorldKind::Edit);
 class MWorld final
 {
 public: // Functions
-    /** An empty world */
-    [[nodiscard]] static TUniquePtr<MWorld> Create();
+    /** An empty world. With Types, it makes the registered subsystems of its Kind: every-world ones now, the others when a component they are used with is first added; an Edit world only those made for the editor. Types must outlive the world */
+    [[nodiscard]] static TUniquePtr<MWorld> Create(const class MComponentRegistry* Types = nullptr, EWorldKind Kind = EWorldKind::Game);
 
     /** Destroys the world's behaviors and subsystems, then every entity */
     ~MWorld();
@@ -33,9 +40,11 @@ public: // Functions
     MWorld(const MWorld&) = delete;
     MWorld& operator=(const MWorld&) = delete;
 
+    /** What the world is for: a game's world, or a tool's edit world */
+    [[nodiscard]] EWorldKind GetKind() const { return Kind; }
+
     /** Makes an entity with a name, for people and for Find */
     MEntity CreateEntity(FStringView Name);
-
 
     /** The first entity named Name, or an invalid handle */
     [[nodiscard]] MEntity Find(FStringView Name);
@@ -58,7 +67,7 @@ public: // Functions
     /** The behavior with the serial number Serial while it is on its entity, or null */
     [[nodiscard]] MBehavior* FindBehavior(uint64 Serial) const;
 
-    /** Adds the scene subsystem SubsystemType to Group, made with Arguments; there is one of each type, and it lives as long as the world */
+    /** Adds the scene subsystem SubsystemType to Group, made with Arguments, and returns it; it lives as long as the world. There is one of each type: one the world has already is returned as it is. A type registered with the world's types is made as its registration says, in its group */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
@@ -79,6 +88,23 @@ public: // Functions
     /** Computes every world transform now, without blending from the last step: for tools that change a world they do not step, such as an editor */
     void RefreshTransforms();
 
+    /** Computes the world transform of each entity whose transform or parent changed, and of the entities under it. The step does this before the Late group; a system that needs them earlier calls it */
+    void UpdateWorldTransforms();
+
+    /**
+     * Starts a change list: the entities whose components of ComponentTypes are added, edited
+     * (Edit, FindOrAdd, MarkChanged) or removed, starting with every entity that has one of them
+     * now. Returns the list's number, for TakeChanges. The list lives as long as the world
+     *
+     *     const int32 Meshes = World.WatchChanges<FTransformComponent, FStaticMeshComponent>();
+     *     for (const MEntity Entity : World.TakeChanges(Meshes)) { ... }
+     */
+    template <typename... ComponentTypes>
+    [[nodiscard]] int32 WatchChanges();
+
+    /** The entities of the change list List that changed since the last call, each once, in the order they first changed; empties the list. A handle may be invalid by now, or lack the component */
+    [[nodiscard]] TArray<MEntity> TakeChanges(int32 List);
+
     /** The type names of Entity's components, such as "FSpriteComponent", sorted, for tools that list them */
     [[nodiscard]] TArray<FString> GetComponentNames(MEntity Entity) const;
 
@@ -87,6 +113,9 @@ public: // Functions
 
     /** Takes one frame of real time, in the same order, without moving the previous transforms. The application calls it */
     void Update(float DeltaTime);
+
+    /** Runs a frame of an Edit world between edits: new subsystems start, then each runs its OnEditUpdate in group order, then the world transforms that changed are computed. Behaviors do not run. An editor calls it while it does not play */
+    void EditUpdate(float DeltaTime);
 
     /** The active camera with the highest priority, or an invalid handle */
     [[nodiscard]] MEntity FindViewCamera();
@@ -107,14 +136,57 @@ private:
     // Handles reach the storage
     friend class MEntity;
 
+    // A registered component type connects the signal that makes the subsystems used with it
+    friend class MComponentRegistry;
+
     /** Constructor */
-    MWorld();
+    MWorld(const class MComponentRegistry* InTypes, EWorldKind InKind);
 
     /** Runs the session's subsystems, the world's, then the entities' behaviors, of Group: their fixed step when bFixed is true, their frame otherwise */
     void RunGroup(ETickGroup Group, bool bFixed, float DeltaTime);
 
+    /** The indexes of the world's started subsystems of Group, in the order they run */
+    [[nodiscard]] TArray<int32> GetRunOrder(ETickGroup Group) const;
+
     /** Starts the subsystems that have not started; then sets up the new behaviors, runs OnEnable and OnDisable for those whose switch changed, and starts the new ones */
     void StartNew();
+
+    /** Starts the subsystems of the session and of the world that have not started, those that an OnStart adds too */
+    void StartNewSubsystems();
+
+    /** Makes the subsystem whose type key is Type from its registration, when the world's types register it, and returns it; checks that Group is its registered group. Null for a type that is not registered */
+    MSubsystem* AddRegisteredSubsystem(const void* Type, ETickGroup Group);
+
+    /** Makes the registered subsystem Type, which must be missing, and returns it */
+    MSubsystem& MakeRegisteredSubsystem(const struct FSubsystemType& Type);
+
+    /** The world's subsystem whose type key is Type, or null */
+    [[nodiscard]] MSubsystem* FindOwnSubsystem(const void* Type) const;
+
+    /** Makes the missing registered subsystems that are used with Struct, a component that was just added */
+    void MakeSubsystemsUsedWith(const struct FStructInfo& Struct);
+
+    /** Makes World hear when a ComponentType is added, to make the subsystems used with it */
+    template <typename ComponentType>
+    static void ConnectAdded(MWorld& World)
+    {
+        World.Registry.on_construct<ComponentType>().template connect<&MWorld::OnUsedComponentAdded<ComponentType>>(World);
+        World.Disconnects.Add(&MWorld::DisconnectAdded<ComponentType>);
+    }
+
+    /** Stops World hearing when a ComponentType is added */
+    template <typename ComponentType>
+    static void DisconnectAdded(MWorld& World)
+    {
+        World.Registry.on_construct<ComponentType>().template disconnect<&MWorld::OnUsedComponentAdded<ComponentType>>(World);
+    }
+
+    /** Hears that a ComponentType was added, and makes the subsystems used with it that are missing */
+    template <typename ComponentType>
+    void OnUsedComponentAdded([[maybe_unused]] entt::registry& Storage, [[maybe_unused]] entt::entity Handle)
+    {
+        MakeSubsystemsUsedWith(FReflection::GetStruct<ComponentType>());
+    }
 
     /** Runs OnEnable or OnDisable on Behavior when whether it should run changed: it is set up, on, and its entity is active */
     static void UpdateRunning(MBehavior& Behavior);
@@ -127,9 +199,6 @@ private:
 
     /** Lets go of the behaviors that were taken off their entities */
     void ReleaseRemovedBehaviors();
-
-    /** Computes the world transform of every entity with a transform */
-    void UpdateWorldTransforms();
 
     /** Destroys the entities queued for destruction */
     void ApplyPendingDestroys();
@@ -149,7 +218,80 @@ private:
     /** Takes Child out of Parent's children */
     void RemoveChild(uint32 Parent, uint32 Child);
 
+    /** Hears that the ComponentType of Handle was added, edited or removed, for the change lists */
+    template <typename ComponentType>
+    void OnWatchedChange([[maybe_unused]] entt::registry& Storage, entt::entity Handle)
+    {
+        RecordChange(entt::type_hash<ComponentType>::value(), static_cast<uint32>(Handle));
+    }
+
+    /** Stops hearing of the changes of ComponentType in World */
+    template <typename ComponentType>
+    static void Unwatch(MWorld& World)
+    {
+        World.Registry.on_construct<ComponentType>().template disconnect<&MWorld::OnWatchedChange<ComponentType>>(World);
+        World.Registry.on_update<ComponentType>().template disconnect<&MWorld::OnWatchedChange<ComponentType>>(World);
+        World.Registry.on_destroy<ComponentType>().template disconnect<&MWorld::OnWatchedChange<ComponentType>>(World);
+    }
+
+    /** Hears of the changes of ComponentType from now on, once for the whole world */
+    template <typename ComponentType>
+    void Watch()
+    {
+        const uint32 Type = entt::type_hash<ComponentType>::value();
+        if (WatchedTypes.Contains(Type))
+        {
+            return;
+        }
+        WatchedTypes.Add(Type);
+        Disconnects.Add(&MWorld::Unwatch<ComponentType>);
+        Registry.on_construct<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this);
+        Registry.on_update<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this);
+        Registry.on_destroy<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this);
+    }
+
+    /** Adds Handle to each change list that watches the component type Type. Checks that it runs on the thread that made the world */
+    void RecordChange(uint32 Type, uint32 Handle);
+
+    /** Adds Handle to each change list that watches a component it has */
+    void MarkComponents(uint32 Handle);
+
+    /** Adds Handle to the change list List, unless it is there already */
+    void AddToList(int32 List, uint32 Handle);
+
+    /** Marks the components of Handle and of every entity under it */
+    void MarkSubtree(uint32 Handle);
+
+    /** A number for the thread that runs this call */
+    [[nodiscard]] static uint64 GetThreadKey();
+
+private: // Types
+    /** The entities whose watched components changed since the list was last taken */
+    struct FChangeList final
+    {
+        /** The component types it watches, by their storage ids */
+        TArray<uint32> Types;
+
+        /** The entities that changed, in the order they first changed */
+        TArray<MEntity> Entities;
+
+        /** By entity index: the full handle listed there, so each entity is listed once; another number when none is */
+        TArray<uint32> Listed;
+    };
+
 private: // Variables
+    /** The change lists, by number */
+    TArray<FChangeList> ChangeLists;
+
+    /** The component types whose changes the world hears, by their storage ids */
+    TArray<uint32> WatchedTypes;
+
+    /** The functions that stop the world hearing of the component types it listens to, for the destructor */
+    TArray<void (*)(MWorld&)> Disconnects;
+
+    /** The thread that made the world, the only one that may change its components */
+    uint64 OwnerThread = 0;
+
     /** The entity with each lasting id, by its number */
     TMap<FEntityId, uint32> EntitiesById;
 
@@ -173,6 +315,15 @@ private: // Variables
 
     /** The serial number of the next behavior added */
     uint64 NextBehaviorSerial = 1;
+
+    /** The registered types whose subsystems the world makes, or null; the application or the tool owns them */
+    const class MComponentRegistry* Types = nullptr;
+
+    /** What the world is for */
+    EWorldKind Kind = EWorldKind::Game;
+
+    /** The run order of the next subsystem added that is not registered: after every registered one */
+    int32 NextAddedOrder = 1000000;
 
     /** The session whose subsystems the world runs too, or null */
     class MSession* Session = nullptr;
@@ -231,10 +382,21 @@ ComponentType* MEntity::Find() const
 }
 
 template <typename ComponentType>
+ComponentType& MEntity::Edit() const
+{
+    ENGINE_CHECKF(Has<ComponentType>(), "The entity {} has no such component to edit.", Handle);
+    return World->Registry.patch<ComponentType>(static_cast<entt::entity>(Handle));
+}
+
+template <typename ComponentType>
 ComponentType& MEntity::FindOrAdd() const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::FindOrAdd was called on an invalid entity.");
-    return World->Registry.get_or_emplace<ComponentType>(static_cast<entt::entity>(Handle));
+    if (Has<ComponentType>())
+    {
+        return World->Registry.patch<ComponentType>(static_cast<entt::entity>(Handle));
+    }
+    return World->Registry.emplace<ComponentType>(static_cast<entt::entity>(Handle));
 }
 
 template <typename ComponentType>
@@ -256,13 +418,17 @@ template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
     static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "AddSubsystem takes a class that derives from MSubsystem; behaviors go on entities, with MEntity::AddBehavior.");
-    for (const FSubsystemEntry& Entry : Subsystems)
+    if (MSubsystem* const Existing = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {
-        ENGINE_CHECKF(Entry.Type != &SubsystemTypeKey<SubsystemType>, "A world has one subsystem of each type.");
+        return static_cast<SubsystemType&>(*Existing);
+    }
+    if (MSubsystem* const Registered = AddRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>, Group))
+    {
+        return static_cast<SubsystemType&>(*Registered);
     }
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Type = &SubsystemTypeKey<SubsystemType>});
+    Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Type = &SubsystemTypeKey<SubsystemType>, .Order = NextAddedOrder++});
     return Result;
 }
 
@@ -294,6 +460,33 @@ void MWorld::Each(FunctionType&& Function)
     {
         ApplyPendingDestroys();
     }
+}
+
+template <typename... ComponentTypes>
+int32 MWorld::WatchChanges()
+{
+    static_assert(sizeof...(ComponentTypes) > 0, "WatchChanges needs at least one component type.");
+    FChangeList& List = ChangeLists.Emplace();
+    (List.Types.Add(entt::type_hash<ComponentTypes>::value()), ...);
+    (Watch<ComponentTypes>(), ...);
+    const int32 Number = ChangeLists.Num() - 1;
+
+    // The list starts with what is there now, in the order it was added, so its owner needs no first pass of its own
+    (
+        [this, Number]()
+        {
+            TArray<uint32> Handles;
+            for (const entt::entity Handle : Registry.view<ComponentTypes>())
+            {
+                Handles.Add(static_cast<uint32>(Handle));
+            }
+            for (int32 Index = Handles.Num() - 1; Index >= 0; --Index)
+            {
+                AddToList(Number, Handles[Index]);
+            }
+        }(),
+        ...);
+    return Number;
 }
 
 template <typename BehaviorType, typename... ArgumentTypes>

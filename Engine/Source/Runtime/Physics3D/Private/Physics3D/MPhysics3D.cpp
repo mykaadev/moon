@@ -27,12 +27,30 @@ static constexpr float MinCapsuleLength = 1.0f;
 /** The most lines a height field's outline draws across it each way */
 static constexpr int32 MaxOutlineLines = 32;
 
-void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
+void MPhysics3D::RegisterModule(MComponentRegistry& Types, MJobSystem* InJobs, IPhysics3DAssets* InAssets, MDebugDraw* InDebug)
 {
     Types.Register<FBody3DComponent>();
     Types.Register<FCollider3DComponent>();
     Types.Register<FWheel3DComponent>();
     Types.RegisterSceneSettings<FPhysics3DSettings>();
+    if (InDebug != nullptr)
+    {
+        FPhysics3DDebug::AddCategories(*InDebug);
+    }
+    if (InAssets == nullptr)
+    {
+        FLog::Verbose(LogPhysics3D, "The 3D physics is not registered as a subsystem: it needs the assets that colliders are made from.");
+        return;
+    }
+    Types.RegisterSubsystem<MPhysics3D>({
+        .Group = ETickGroup::Physics,
+        .UsedWith = {&FReflection::GetStruct<FBody3DComponent>(), &FReflection::GetStruct<FCollider3DComponent>()},
+        .bInEditor = true,
+        .Create = [InJobs, InAssets]()
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MPhysics3D>(InJobs, InAssets));
+        },
+    });
 }
 
 MPhysics3D::MPhysics3D(MJobSystem* InJobs, IPhysics3DAssets* InAssets)
@@ -98,6 +116,11 @@ void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
     FireEvents(World);
 }
 
+void MPhysics3D::OnEditUpdate(MWorld& World, float)
+{
+    TakeFromEntities(World);
+}
+
 bool MPhysics3D::HasSameSettings(const FBody3DComponent& A, const FBody3DComponent& B)
 {
     return A.Type == B.Type && A.LinearDamping == B.LinearDamping && A.AngularDamping == B.AngularDamping && A.GravityScale == B.GravityScale && A.bFixedRotation == B.bFixedRotation && A.bBullet == B.bBullet;
@@ -132,20 +155,25 @@ void MPhysics3D::TakeFromEntities(MWorld& World)
         b3World_SetGravity(b3LoadWorldId(WorldId), FBox3D::ToMeters(Gravity));
     }
 
-    // Each entity that wants a body, in the world's order: bodies first, then colliders alone
+    // Each entity that wants a body, in the world's order: bodies first, then colliders alone. An
+    // editor's world leaves out generated entities, so its rays meet only what the scene saves
     for (FBody& Body : Bodies)
     {
         Body.bWanted = false;
     }
+    const bool bSkipGenerated = World.GetKind() == EWorldKind::Edit;
     World.Each<FBody3DComponent, FTransformComponent>(
-        [this](MEntity Entity, const FBody3DComponent&, const FTransformComponent&)
+        [this, bSkipGenerated](MEntity Entity, const FBody3DComponent&, const FTransformComponent&)
         {
-            TakeEntity(Entity);
+            if (!bSkipGenerated || !Entity.Has<FGeneratedComponent>())
+            {
+                TakeEntity(Entity);
+            }
         });
     World.Each<FCollider3DComponent, FTransformComponent>(
-        [this](MEntity Entity, const FCollider3DComponent&, const FTransformComponent&)
+        [this, bSkipGenerated](MEntity Entity, const FCollider3DComponent&, const FTransformComponent&)
         {
-            if (!Entity.Has<FBody3DComponent>())
+            if (!Entity.Has<FBody3DComponent>() && (!bSkipGenerated || !Entity.Has<FGeneratedComponent>()))
             {
                 TakeEntity(Entity);
             }

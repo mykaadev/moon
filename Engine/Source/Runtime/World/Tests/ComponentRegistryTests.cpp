@@ -1,0 +1,115 @@
+#include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "World/FEntityRef.h"
+#include "World/MWorld.h"
+
+#include <doctest/doctest.h>
+
+// One stop of FRegistryTestGameSettings' list
+struct FRegistryTestStop final
+{
+    /** How long the stop lasts, in seconds */
+    MPROPERTY(EditAnywhere)
+    float Wait = 1.0f;
+};
+
+// A struct of game settings, with a list
+struct FRegistryTestGameSettings final
+{
+    /** A speed, in centimeters per second */
+    MPROPERTY(EditAnywhere)
+    float Speed = 100.0f;
+
+    /** The stops, in order */
+    MPROPERTY(EditAnywhere)
+    TArray<FRegistryTestStop> Stops;
+};
+
+// One link of FRegistryTestLinksComponent's list
+struct FRegistryTestLink final
+{
+    /** The entity it points at */
+    MPROPERTY(EditAnywhere)
+    FEntityRef Target{};
+};
+
+// A component with entity references inside a list of structs
+struct FRegistryTestLinksComponent final
+{
+    /** The links */
+    MPROPERTY(EditAnywhere)
+    TArray<FRegistryTestLink> Links;
+};
+
+TEST_CASE("A registered struct of settings is found by its key, is no component, and is made with its defaults")
+{
+    MComponentRegistry Types;
+    Types.RegisterStruct<FRegistryTestGameSettings>();
+    Types.RegisterStruct<FRegistryTestGameSettings>();
+    const FStructInfo& Struct = FReflection::GetStruct<FRegistryTestGameSettings>();
+    CHECK(Types.GetStructs().Num() == 1);
+    CHECK(Types.FindStruct("RegistryTestGameSettings") == &Struct);
+    CHECK(Types.FindStruct("RegistryTestStop") == nullptr);
+    CHECK(Types.FindByAnyName("RegistryTestGameSettings") == nullptr);
+
+    float Speed = 0.0f;
+    Types.WithNewStruct(Struct, [&Speed](void* Object)
+        { Speed = static_cast<FRegistryTestGameSettings*>(Object)->Speed; });
+    CHECK(Speed == 100.0f);
+}
+
+TEST_CASE("A settings file is one table named by its struct's key, read back with its lists")
+{
+    const FStructInfo& Struct = FReflection::GetStruct<FRegistryTestGameSettings>();
+    FRegistryTestGameSettings Written;
+    Written.Speed = 250.0f;
+    Written.Stops.SetNum(2);
+    Written.Stops[1].Wait = 4.0f;
+    const FString Document = MComponentRegistry::WriteStruct(Struct, &Written);
+    CHECK(Document == "[RegistryTestGameSettings]\nSpeed = 250.0\n\n[[RegistryTestGameSettings.Stops]]\n\n[[RegistryTestGameSettings.Stops]]\nWait = 4.0\n");
+
+    FRegistryTestGameSettings Read;
+    REQUIRE(MComponentRegistry::ReadStruct(Struct, &Read, Document).IsOk());
+    CHECK(Read.Speed == 250.0f);
+    REQUIRE(Read.Stops.Num() == 2);
+    CHECK(Read.Stops[0].Wait == 1.0f);
+    CHECK(Read.Stops[1].Wait == 4.0f);
+}
+
+TEST_CASE("Reading a settings file of another struct fails and names both tables; unknown keys are listed")
+{
+    const FStructInfo& Struct = FReflection::GetStruct<FRegistryTestGameSettings>();
+    FRegistryTestGameSettings Read;
+    const TResult<void> Other = MComponentRegistry::ReadStruct(Struct, &Read, "[ShipGameSettings]\nSpeed = 2.0\n");
+    REQUIRE(Other.IsError());
+    CHECK(Other.GetError().Message.Contains("[ShipGameSettings]"));
+    CHECK(Other.GetError().Message.Contains("[RegistryTestGameSettings]"));
+
+    TArray<FString> Unknown;
+    REQUIRE(MComponentRegistry::ReadStruct(Struct, &Read, "[RegistryTestGameSettings]\nSped = 2.0\n\n[[RegistryTestGameSettings.Stops]]\nWiat = 3.0\n", &Unknown).IsOk());
+    Unknown.Sort();
+    CHECK(Unknown == TArray<FString>{"Sped", "Stops[0].Wiat"});
+}
+
+TEST_CASE("Entity references inside a list of structs follow the ids they map to")
+{
+    MComponentRegistry Types;
+    Types.Register<FRegistryTestLinksComponent>();
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const FEntityId Old = FEntityId::New();
+    const FEntityId New = FEntityId::New();
+    const FEntityId Other = FEntityId::New();
+    const MEntity Holder = World->CreateEntity("Holder");
+    FRegistryTestLinksComponent& Links = Holder.Add<FRegistryTestLinksComponent>();
+    Links.Links.SetNum(3);
+    Links.Links[0].Target.Id = Old;
+    Links.Links[2].Target.Id = Other;
+
+    TMap<FEntityId, FEntityId> Ids;
+    Ids.Add(Old, New);
+    CHECK(Types.HasReferencesTo(Holder, Ids));
+    Types.RemapReferences(Holder, Ids);
+    CHECK(Holder.Get<FRegistryTestLinksComponent>().Links[0].Target.Id == New);
+    CHECK_FALSE(Holder.Get<FRegistryTestLinksComponent>().Links[1].Target.IsSet());
+    CHECK(Holder.Get<FRegistryTestLinksComponent>().Links[2].Target.Id == Other);
+}

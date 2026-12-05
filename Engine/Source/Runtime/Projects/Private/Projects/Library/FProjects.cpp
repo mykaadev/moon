@@ -59,14 +59,14 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
         Descriptor.Description = FString(*Description);
     }
 
-    if (const std::optional<std::string> StartupData = Project["StartupData"].value<std::string>())
+    if (const std::optional<std::string> GameSettings = Project["GameSettings"].value<std::string>())
     {
-        const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(StartupData->c_str()));
+        const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(GameSettings->c_str()));
         if (!Id.IsSet())
         {
-            return MakeError("'{}': the StartupData '{}' is not an asset id.", FilePath, *StartupData);
+            return MakeError("'{}': the GameSettings '{}' is not an asset id.", FilePath, *GameSettings);
         }
-        Descriptor.StartupData = Id.GetValue();
+        Descriptor.GameSettings = Id.GetValue();
     }
 
     if (const std::optional<std::string> StartupScene = Project["StartupScene"].value<std::string>())
@@ -106,9 +106,9 @@ TResult<void> FProjects::SaveDescriptor(const FProjectDescriptor& Descriptor, FS
     Text += FTomlWriter::Line("Id", FTomlWriter::String(Descriptor.Id.ToString()));
     Text += FTomlWriter::Line("Version", FTomlWriter::String(Descriptor.Version));
     Text += FTomlWriter::Line("Description", FTomlWriter::String(Descriptor.Description));
-    if (Descriptor.StartupData.IsValid())
+    if (Descriptor.GameSettings.IsValid())
     {
-        Text += FTomlWriter::Line("StartupData", FTomlWriter::String(Descriptor.StartupData.ToString()));
+        Text += FTomlWriter::Line("GameSettings", FTomlWriter::String(Descriptor.GameSettings.ToString()));
     }
     if (Descriptor.StartupScene.IsValid())
     {

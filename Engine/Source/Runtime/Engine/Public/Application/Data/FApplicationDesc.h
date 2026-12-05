@@ -97,8 +97,8 @@ public: // Variables
     /** The folder with the assets of the project. Empty for an application without assets */
     FString ContentDirectory;
 
-    /** The data asset that is read at startup. Invalid when there is none */
-    FAssetId StartupData;
+    /** The data file of the game's settings, which ReadGameSettings reads. Invalid when there is none */
+    FAssetId GameSettings;
 
     /** The scene whose entities are in the world before the client's OnStart. Invalid when there is none */
     FAssetId StartupScene;

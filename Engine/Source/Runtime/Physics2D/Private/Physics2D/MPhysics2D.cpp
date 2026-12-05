@@ -56,11 +56,23 @@ public: // Functions
     [[nodiscard]] static uint32 FromUserData(void* UserData) { return static_cast<uint32>(reinterpret_cast<uintptr_t>(UserData)); }
 };
 
-void MPhysics2D::RegisterComponents(MComponentRegistry& Types)
+void MPhysics2D::RegisterModule(MComponentRegistry& Types, MJobSystem* InJobs, MDebugDraw* InDebug)
 {
     Types.Register<FBody2DComponent>();
     Types.Register<FCollider2DComponent>();
     Types.RegisterSceneSettings<FPhysics2DSettings>();
+    if (InDebug != nullptr)
+    {
+        FPhysics2DDebug::AddCategories(*InDebug);
+    }
+    Types.RegisterSubsystem<MPhysics2D>({
+        .Group = ETickGroup::Physics,
+        .UsedWith = {&FReflection::GetStruct<FBody2DComponent>(), &FReflection::GetStruct<FCollider2DComponent>()},
+        .Create = [InJobs]()
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MPhysics2D>(InJobs));
+        },
+    });
 }
 
 MPhysics2D::MPhysics2D(MJobSystem* InJobs)

@@ -19,7 +19,7 @@ Content/Sprites/
 | Input Actions | `.input` | [Input](Input.md) |
 | Widget, Style | `.widget`, `.style` | [Game UI](GameUI.md) |
 | Scene, Prefab | `.scene`, `.prefab` | [Scenes and prefabs](ScenesAndPrefabs.md) |
-| Data | `.toml` | your own values, read with `MDataAsset` |
+| Data | `.toml` | your own values, such as the [game settings](#game-settings) |
 
 ## Adding and changing assets
 
@@ -67,9 +67,35 @@ Each texture and sound loads once and is shared while something holds it. Most o
 | Call | Gives |
 | --- | --- |
 | `LoadTexture(Id)`, `LoadSound(Id)` | the texture or sound |
-| `LoadData(Id)` | an `MDataAsset`: `GetNumber("Tuning.Speed")`, `GetString`, `GetBool`, `GetAssetId` |
 | `LoadInputActions(Id)` | the contexts and actions of an `.input` file |
 | `GetRegistry().GetEntries()` | every asset, sorted by path, for tools |
+
+## Game settings
+
+A game's own settings, such as the prefabs it places and its tuning, are a reflected struct in a data file that the project names:
+
+```cpp
+struct MSTRUCT(DisplayName("Ship Game Settings")) FShipGameSettings final
+{
+    MPROPERTY(EditAnywhere, AssetType("Prefab"))
+    FAssetId Ship{};
+
+    MPROPERTY(EditAnywhere, Units("cm/s"))
+    float TopSpeed = 900.0f;
+};
+
+Types.RegisterStruct<FShipGameSettings>();                                                        // in RegisterComponents
+const TResult<FShipGameSettings> Settings = Application.ReadGameSettings<FShipGameSettings>();   // in OnStart
+```
+
+```toml
+# Content/Settings/Ship.toml, named as GameSettings in Ship.project
+[ShipGameSettings]
+Ship = "73e5724b-5d18-4e20-877f-1f3a3f102a64"
+TopSpeed = 1200.0
+```
+
+The file has one table, named after the struct without its `F`. **Project Settings → Maps & Startup** picks the file and edits its values; with none picked, a **Create** button writes one. `ReadGameSettings` reads the file at each call, so Play in the editor sees the last save. It fails when the project names no file or the file holds another struct's table, and warns about keys the struct does not have.
 
 ## When something is wrong
 

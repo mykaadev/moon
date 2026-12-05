@@ -18,9 +18,7 @@
 #include "Benchmark/MBenchmark.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
@@ -164,11 +162,37 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
     return {};
 }
 
-void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
+void MApplication::RegisterEngineModules(MComponentRegistry& Types, MApplication* Application)
 {
-    MPhysics2D::RegisterComponents(Types);
-    MPhysics3D::RegisterComponents(Types);
-    MFlipbooks::RegisterComponents(Types);
+    MJobSystem* const Jobs = Application != nullptr ? Application->Jobs.Get() : nullptr;
+    MDebugDraw* Debug = nullptr;
+#if !ENGINE_BUILD_SHIPPING
+    Debug = Application != nullptr ? Application->Session.GetSubsystem<MDebugDraw>() : nullptr;
+#endif
+    MPhysics2D::RegisterModule(Types, Jobs, Debug);
+    MPhysics3D::RegisterModule(Types, Jobs, Application != nullptr ? Application->PhysicsAssets.Get() : nullptr, Debug);
+    Types.RegisterSubsystem<MTweens>({
+        .Group = ETickGroup::Late,
+        .Create = []()
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MTweens>());
+        },
+    });
+    MFlipbooks::RegisterModule(Types, Application != nullptr ? Application->Assets.Get() : nullptr);
+    if (Debug != nullptr)
+    {
+        FLightDebug::AddCategories(*Debug);
+    }
+    if (Application != nullptr)
+    {
+        Types.RegisterSubsystem<MSoundPlayer>({
+            .Group = ETickGroup::Late,
+            .Create = [Application]()
+            {
+                return TUniquePtr<MSubsystem>(MakeUnique<MSoundPlayer>(*Application->Audio, *Application->Assets));
+            },
+        });
+    }
 }
 
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
@@ -225,24 +249,22 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
 #if !ENGINE_BUILD_SHIPPING
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FPhysics2DDebug::AddCategories(Debug);
-    FPhysics3DDebug::AddCategories(Debug);
-    FLightDebug::AddCategories(Debug);
+#endif
+    RegisterEngineModules(Application->ComponentTypes, Application.Get());
+#if !ENGINE_BUILD_SHIPPING
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
-    RegisterEngineComponents(Application->ComponentTypes);
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->ResetWorld();
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
 
-    if (Desc.StartupData.IsValid())
+    if (Desc.GameSettings.IsValid())
     {
-        TResult<MDataAsset> Startup = Application->Assets->LoadData(Desc.StartupData);
-        if (Startup.IsError())
+        if (const TResult<FString> Found = Application->Assets->FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())
         {
-            return MakeError("Cannot read the startup data of the project: {}", Startup.GetError().Message);
+            return MakeError("Cannot find the game settings of the project: {}", Found.GetError().Message);
         }
-        Application->StartupData = Startup.StealValue();
+        Application->GameSettings = Desc.GameSettings;
     }
 
     if (const TResult<void> ImGuiResult = Application->InitializeImGui(); ImGuiResult.IsError())
@@ -536,6 +558,9 @@ int32 MApplication::Run(MApplicationClient& Client)
         Benchmark = MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Desc.BenchmarkSeconds.GetValue() * Rate)), static_cast<int32>(2.0f * Rate));
         FLog::Info(LogApplication, "Benchmark: measuring {} seconds of game time.", Desc.BenchmarkSeconds.GetValue());
     }
+
+    // The game registered its types after the application was made; its world makes their subsystems
+    ResetWorld();
 
     // The startup scene's entities are there when the game starts
     if (Desc.StartupScene.IsValid())
@@ -836,13 +861,12 @@ void MApplication::ResetWorld()
 {
     // The sounds of the old world end with it
     Audio->StopAll();
-    GameWorld = MWorld::Create();
+    GameWorld = MWorld::Create(&ComponentTypes);
     GameWorld->SetSession(&Session);
-    GameWorld->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs.Get());
-    GameWorld->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs.Get(), PhysicsAssets.Get());
-    GameWorld->AddSubsystem<MTweens>(ETickGroup::Late);
-    GameWorld->AddSubsystem<MFlipbooks>(ETickGroup::Late, *Assets);
-    GameWorld->AddSubsystem<MSoundPlayer>(ETickGroup::Late, *Audio, *Assets).SetPaused(!bWorldRunning);
+    if (MSoundPlayer* const Sounds = GameWorld->GetSubsystem<MSoundPlayer>())
+    {
+        Sounds->SetPaused(!bWorldRunning);
+    }
     bWorldStepPending = false;
 }
 
@@ -892,6 +916,35 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
         FLog::Info(LogApplication, "Loaded the scene {} ({} entities).", FPath::GetBaseFileName(*SceneFile), *Loaded);
     }
     return Loaded;
+}
+
+TResult<void> MApplication::ReadGameSettings(const FStructInfo& Struct, void* OutValues) const
+{
+    if (!GameSettings.IsValid())
+    {
+        return MakeError("The project names no game settings file.");
+    }
+    const TResult<FString> File = Assets->FindSourcePath(GameSettings, EAssetType::Data);
+    if (File.IsError())
+    {
+        return File.GetError();
+    }
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
+    if (Text.IsError())
+    {
+        return Text.GetError();
+    }
+
+    TArray<FString> Unknown;
+    if (const TResult<void> Read = MComponentRegistry::ReadStruct(Struct, OutValues, Text.GetValue(), &Unknown); Read.IsError())
+    {
+        return MakeError("Cannot read the game settings '{}': {}", File.GetValue(), Read.GetError().Message);
+    }
+    for (const FString& UnknownKey : Unknown)
+    {
+        FLog::Warning(LogApplication, "The game settings '{}' have '{}', which {} does not have. The value is ignored; check its spelling.", File.GetValue(), UnknownKey, Struct.DisplayName);
+    }
+    return {};
 }
 
 double MApplication::GetRunSeconds() const

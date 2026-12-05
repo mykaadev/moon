@@ -9,7 +9,7 @@
 //
 //     MEntity Ship = World.CreateEntity("Ship");
 //     Ship.Add<FTransformComponent>();
-//     Ship.Get<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
+//     Ship.Edit<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
 class MEntity final
 {
 public: // Functions
@@ -35,7 +35,14 @@ public: // Functions
     template <typename ComponentType>
     [[nodiscard]] ComponentType* Find() const;
 
-    /** The component of the entity, added with its defaults when it has none */
+    /** The component of the entity, to change: the world's change lists hear that it changed. Checks that it has one */
+    template <typename ComponentType>
+    [[nodiscard]] ComponentType& Edit() const;
+
+    /** Tells the world's change lists that every component of the entity changed, as a tool does after it wrote them as text */
+    void MarkChanged() const;
+
+    /** The component of the entity, to change, added with its defaults when it has none; the world's change lists hear that it changed */
     template <typename ComponentType>
     ComponentType& FindOrAdd() const;
 

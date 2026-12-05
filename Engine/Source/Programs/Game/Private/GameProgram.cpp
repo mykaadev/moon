@@ -27,7 +27,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     Desc.Title = FString(ProjectName);
     Desc.ContentDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Content");
     Desc.ConfigDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Config");
-    Desc.StartupData = Project->StartupData;
+    Desc.GameSettings = Project->GameSettings;
     Desc.StartupScene = Project->StartupScene;
     if (const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory(ProjectName); UserData.IsOk())
     {

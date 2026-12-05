@@ -13,7 +13,7 @@
 // world positions in double precision, so bodies stay exact far from the origin; ShiftOrigin
 // moves the engine's origin under them
 //
-//     World.AddSubsystem<MPhysics3D>(ETickGroup::Physics, &Jobs, &Assets); // the application does this
+//     MPhysics3D::RegisterModule(Types, &Jobs, &Assets, &Debug); // the application does this
 //
 //     // In a behavior
 //     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();
@@ -24,8 +24,8 @@
 class MPhysics3D final : public MSubsystem
 {
 public: // Functions
-    /** Registers the physics' components and scene settings with Types */
-    static void RegisterComponents(class MComponentRegistry& Types);
+    /** Registers the physics' components, scene settings and subsystem with Types, which worlds and the editor's worlds use with a Body 3D or a Collider 3D; with Debug, also its debug drawing. Without Assets the subsystem is left out. Jobs, when set, splits each world's physics over threads */
+    static void RegisterModule(class MComponentRegistry& Types, class MJobSystem* InJobs, class IPhysics3DAssets* InAssets, class MDebugDraw* InDebug);
 
     /**
      * A physics world with no bodies yet. With Jobs, Box3D splits its work over the job
@@ -43,6 +43,9 @@ public: // Functions
 
     /** Takes what gameplay changed, steps the bodies, writes where they ended up, then fires the touch events */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
+
+    /** In an editor's world: makes, changes and removes bodies so they follow the scene's entities, without a step, so rays meet what the scene holds */
+    void OnEditUpdate(MWorld& World, float DeltaTime) override;
 
     /** The pairs that began to touch in the last step: two bodies, or a sensor and a body that went into it */
     [[nodiscard]] TArrayView<const FContact3D> GetContacts() const { return Contacts; }

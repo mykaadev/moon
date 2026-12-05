@@ -1,7 +1,11 @@
 #include "World/MWorld.h"
 
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "Scenes/Library/FScene.h"
+
+#include <functional>
+#include <thread>
 
 // MEntity keeps its handle as a number, so its header needs no storage types; the number of no entity must match the storage's
 static_assert(static_cast<uint32>(entt::entity(entt::null)) == 0xFFFFFFFFu);
@@ -16,7 +20,11 @@ bool MEntity::SetParent(MEntity Parent) const
     ENGINE_CHECKF(IsValid(), "MEntity::SetParent was called on an invalid entity.");
     if (!Parent.IsValid())
     {
-        Remove<FParentComponent>();
+        if (Has<FParentComponent>())
+        {
+            Remove<FParentComponent>();
+            World->MarkSubtree(Handle);
+        }
         return true;
     }
     ENGINE_CHECKF(Parent.World == World, "An entity's parent must be in the same world.");
@@ -35,7 +43,16 @@ bool MEntity::SetParent(MEntity Parent) const
     }
     World->Registry.emplace_or_replace<FParentComponent>(static_cast<entt::entity>(Handle), FParentComponent{Parent});
     World->ChildrenByParent.FindOrAdd(Parent.Handle).Add(Handle);
+    World->MarkSubtree(Handle);
     return true;
+}
+
+void MEntity::MarkChanged() const
+{
+    if (IsValid())
+    {
+        World->MarkComponents(Handle);
+    }
 }
 
 MEntity MEntity::GetParent() const
@@ -119,14 +136,19 @@ bool MEntity::IsActive() const
 
 void MEntity::SetActive(bool bActive) const
 {
+    if (bActive == IsActiveSelf() || !IsValid())
+    {
+        return;
+    }
     if (bActive)
     {
         Remove<FEntityInactiveComponent>();
     }
-    else if (!Has<FEntityInactiveComponent>())
+    else
     {
         Add<FEntityInactiveComponent>();
     }
+    World->MarkSubtree(Handle);
 }
 
 bool MEntity::IsActiveSelf() const
@@ -206,16 +228,94 @@ void MEntity::RemoveBehavior(MBehavior& Behavior) const
     }
 }
 
-MWorld::MWorld()
+MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
+    : OwnerThread(GetThreadKey()), Types(InTypes), Kind(InKind)
 {
     // The indexes follow the ids and parents that go away, however they go
     Registry.on_destroy<FEntityIdComponent>().connect<&MWorld::OnIdRemoved>(*this);
     Registry.on_destroy<FParentComponent>().connect<&MWorld::OnParentRemoved>(*this);
+    if (Types == nullptr)
+    {
+        return;
+    }
+
+    // Every-world subsystems now; the others wait for the first component they are used with
+    TArray<const FComponentType*> Connected;
+    for (const FSubsystemType& Type : Types->GetSubsystemTypes())
+    {
+        if (Kind == EWorldKind::Edit && !Type.bInEditor)
+        {
+            continue;
+        }
+        if (Type.UsedWith.IsEmpty())
+        {
+            (void)MakeRegisteredSubsystem(Type);
+            continue;
+        }
+        for (const FStructInfo* const Struct : Type.UsedWith)
+        {
+            const FComponentType* const Component = Types->FindByStruct(*Struct);
+            ENGINE_CHECKF(Component != nullptr && Component->ConnectAdded != nullptr, "A subsystem is used with {}, which is not a registered component. Register it first.", Struct->Name);
+            if (Component != nullptr && Component->ConnectAdded != nullptr && !Connected.Contains(Component))
+            {
+                Connected.Add(Component);
+                Component->ConnectAdded(*this);
+            }
+        }
+    }
 }
 
-TUniquePtr<MWorld> MWorld::Create()
+TUniquePtr<MWorld> MWorld::Create(const MComponentRegistry* Types, EWorldKind Kind)
 {
-    return TUniquePtr<MWorld>(new MWorld());
+    return TUniquePtr<MWorld>(new MWorld(Types, Kind));
+}
+
+MSubsystem* MWorld::AddRegisteredSubsystem(const void* Type, ETickGroup Group)
+{
+    const FSubsystemType* const Registered = Types != nullptr ? Types->FindSubsystemType(Type) : nullptr;
+    if (Registered == nullptr)
+    {
+        return nullptr;
+    }
+    ENGINE_CHECKF(Registered->Group == Group, "A registered subsystem is added in another tick group than its registration's. Leave its group to the registration.");
+    return &MakeRegisteredSubsystem(*Registered);
+}
+
+MSubsystem& MWorld::MakeRegisteredSubsystem(const FSubsystemType& Type)
+{
+    ENGINE_CHECKF(FindOwnSubsystem(Type.Type) == nullptr, "A world has one subsystem of each type.");
+    int32 Order = 0;
+    while (&Types->GetSubsystemTypes()[Order] != &Type)
+    {
+        ++Order;
+    }
+    TUniquePtr<MSubsystem> Subsystem = Type.Create();
+    MSubsystem& Result = *Subsystem;
+    Subsystems.Add({.Group = Type.Group, .Subsystem = MoveTemp(Subsystem), .Type = Type.Type, .Order = Order});
+    return Result;
+}
+
+MSubsystem* MWorld::FindOwnSubsystem(const void* Type) const
+{
+    for (const FSubsystemEntry& Entry : Subsystems)
+    {
+        if (Entry.Type == Type)
+        {
+            return Entry.Subsystem.Get();
+        }
+    }
+    return nullptr;
+}
+
+void MWorld::MakeSubsystemsUsedWith(const FStructInfo& Struct)
+{
+    for (const FSubsystemType& Type : Types->GetSubsystemTypes())
+    {
+        if ((Kind == EWorldKind::Game || Type.bInEditor) && Type.UsedWith.Contains(&Struct) && FindOwnSubsystem(Type.Type) == nullptr)
+        {
+            (void)MakeRegisteredSubsystem(Type);
+        }
+    }
 }
 
 MWorld::~MWorld()
@@ -232,6 +332,90 @@ MWorld::~MWorld()
     Subsystems.Clear();
     Registry.on_destroy<FEntityIdComponent>().disconnect<&MWorld::OnIdRemoved>(*this);
     Registry.on_destroy<FParentComponent>().disconnect<&MWorld::OnParentRemoved>(*this);
+    for (void (*const Disconnect)(MWorld&) : Disconnects)
+    {
+        Disconnect(*this);
+    }
+}
+
+TArray<MEntity> MWorld::TakeChanges(int32 List)
+{
+    ENGINE_CHECKF(ChangeLists.IsValidIndex(List), "There is no change list {}. WatchChanges gives the numbers.", List);
+    FChangeList& Changes = ChangeLists[List];
+    for (const MEntity Entity : Changes.Entities)
+    {
+        Changes.Listed[static_cast<int32>(entt::to_entity(static_cast<entt::entity>(Entity.Handle)))] = MEntity::NullHandle;
+    }
+    TArray<MEntity> Taken = MoveTemp(Changes.Entities);
+    Changes.Entities.Clear();
+    return Taken;
+}
+
+void MWorld::RecordChange(uint32 Type, uint32 Handle)
+{
+#if ENGINE_BUILD_DEBUG
+    ENGINE_CHECKF(GetThreadKey() == OwnerThread, "A component of entity {} changed on a thread that did not make its world. Components change on the main thread only.", Handle);
+#endif
+    for (int32 Index = 0; Index < ChangeLists.Num(); ++Index)
+    {
+        if (ChangeLists[Index].Types.Contains(Type))
+        {
+            AddToList(Index, Handle);
+        }
+    }
+}
+
+void MWorld::MarkComponents(uint32 Handle)
+{
+    for (int32 Index = 0; Index < ChangeLists.Num(); ++Index)
+    {
+        for (const uint32 Type : ChangeLists[Index].Types)
+        {
+            const entt::sparse_set* const Storage = Registry.storage(Type);
+            if (Storage != nullptr && Storage->contains(static_cast<entt::entity>(Handle)))
+            {
+                AddToList(Index, Handle);
+                break;
+            }
+        }
+    }
+}
+
+void MWorld::MarkSubtree(uint32 Handle)
+{
+    MarkComponents(Handle);
+    if (const TArray<uint32>* const Children = ChildrenByParent.Find(Handle))
+    {
+        for (const uint32 Child : TArray<uint32>(*Children))
+        {
+            MarkSubtree(Child);
+        }
+    }
+}
+
+void MWorld::AddToList(int32 List, uint32 Handle)
+{
+    FChangeList& Changes = ChangeLists[List];
+    const int32 Index = static_cast<int32>(entt::to_entity(static_cast<entt::entity>(Handle)));
+    if (Index >= Changes.Listed.Num())
+    {
+        const int32 Old = Changes.Listed.Num();
+        Changes.Listed.SetNum(Index + 1);
+        for (int32 Fill = Old; Fill < Changes.Listed.Num(); ++Fill)
+        {
+            Changes.Listed[Fill] = MEntity::NullHandle;
+        }
+    }
+    if (Changes.Listed[Index] != Handle)
+    {
+        Changes.Listed[Index] = Handle;
+        Changes.Entities.Add(MEntity(this, Handle));
+    }
+}
+
+uint64 MWorld::GetThreadKey()
+{
+    return static_cast<uint64>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
 }
 
 MEntity MWorld::CreateEntity(FStringView Name)
@@ -342,6 +526,7 @@ TArray<FString> MWorld::GetComponentNames(MEntity Entity) const
 
 void MWorld::FixedUpdate(float FixedDeltaTime)
 {
+    ENGINE_CHECKF(Kind == EWorldKind::Game, "An Edit world does not take steps. Its tool calls EditUpdate.");
     bStepping = true;
     for (const entt::entity Handle : Registry.view<FTransformComponent>())
     {
@@ -445,21 +630,70 @@ void MWorld::KeepOriginNearCamera()
     }
 }
 
-void MWorld::StartNew()
+void MWorld::StartNewSubsystems()
 {
-    // Subsystems first: the session's, then the world's. One added by an OnStart starts in this same pass
+    // The session's, then the world's, each in run order. One added by an OnStart starts in this same pass
     TArray<FSubsystemEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Subsystems};
-    for (TArray<FSubsystemEntry>* const List : Lists)
+    for (bool bStartedOne = true; bStartedOne;)
     {
-        for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
+        bStartedOne = false;
+        for (TArray<FSubsystemEntry>* const List : Lists)
         {
-            if (!(*List)[Index].bStarted)
+            TArray<int32> Waiting;
+            for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
+            {
+                if (!(*List)[Index].bStarted)
+                {
+                    Waiting.Add(Index);
+                }
+            }
+            Waiting.StableSort([List](int32 A, int32 B)
+                { return (*List)[A].Order < (*List)[B].Order; });
+            for (const int32 Index : Waiting)
             {
                 (*List)[Index].bStarted = true;
                 (*List)[Index].Subsystem->OnStart(*this);
+                bStartedOne = true;
             }
         }
     }
+}
+
+TArray<int32> MWorld::GetRunOrder(ETickGroup Group) const
+{
+    TArray<int32> Order;
+    for (int32 Index = 0; Index < Subsystems.Num(); ++Index)
+    {
+        if (Subsystems[Index].Group == Group && Subsystems[Index].bStarted)
+        {
+            Order.Add(Index);
+        }
+    }
+    Order.StableSort([this](int32 A, int32 B)
+        { return Subsystems[A].Order < Subsystems[B].Order; });
+    return Order;
+}
+
+void MWorld::EditUpdate(float DeltaTime)
+{
+    ENGINE_CHECKF(Kind == EWorldKind::Edit, "MWorld::EditUpdate runs only an Edit world; a game's world takes steps.");
+    bStepping = true;
+    StartNewSubsystems();
+    for (const ETickGroup Group : {ETickGroup::PrePhysics, ETickGroup::Physics, ETickGroup::PostPhysics, ETickGroup::Late})
+    {
+        for (const int32 Index : GetRunOrder(Group))
+        {
+            Subsystems[Index].Subsystem->OnEditUpdate(*this, DeltaTime);
+        }
+    }
+    bStepping = false;
+    ApplyPendingDestroys();
+    RefreshTransforms();
+}
+
+void MWorld::StartNew()
+{
+    StartNewSubsystems();
 
     // Then the behaviors, in three rounds so each sees the others set up: OnSetup, then OnEnable or
     // OnDisable, then OnStart. What these calls add goes through the same rounds in this pass
@@ -510,26 +744,28 @@ void MWorld::UpdateRunning(MBehavior& Behavior)
 
 void MWorld::RunGroup(ETickGroup Group, bool bFixed, float DeltaTime)
 {
-    // The session's subsystems, then the world's, each in the order they were added
-    TArray<FSubsystemEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Subsystems};
-    for (TArray<FSubsystemEntry>* const List : Lists)
+    // The session's subsystems in the order they were added, then the world's in run order
+    const auto Run = [this, bFixed, DeltaTime](MSubsystem& Subsystem)
     {
-        for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
+        if (bFixed)
         {
-            FSubsystemEntry& Entry = (*List)[Index];
-            if (Entry.Group != Group || !Entry.bStarted)
-            {
-                continue;
-            }
-            if (bFixed)
-            {
-                Entry.Subsystem->OnFixedUpdate(*this, DeltaTime);
-            }
-            else
-            {
-                Entry.Subsystem->OnUpdate(*this, DeltaTime);
-            }
+            Subsystem.OnFixedUpdate(*this, DeltaTime);
         }
+        else
+        {
+            Subsystem.OnUpdate(*this, DeltaTime);
+        }
+    };
+    for (int32 Index = 0; Session != nullptr && Index < Session->Subsystems.Num(); ++Index)
+    {
+        if (Session->Subsystems[Index].Group == Group && Session->Subsystems[Index].bStarted)
+        {
+            Run(*Session->Subsystems[Index].Subsystem);
+        }
+    }
+    for (const int32 Index : GetRunOrder(Group))
+    {
+        Run(*Subsystems[Index].Subsystem);
     }
 
     // Then the entities' behaviors of the group, in the order they were added; those added in this step wait for the next
@@ -626,6 +862,7 @@ void MWorld::UpdateWorldTransforms()
             return Transform.World;
         }
         Transform.Pass = TransformPass;
+        const FTransform Old = Transform.World;
         const FParentComponent* const Parent = Registry.try_get<FParentComponent>(Handle);
         if (Parent != nullptr && Parent->Parent.IsValid() && Parent->Parent.Has<FTransformComponent>())
         {
@@ -634,6 +871,12 @@ void MWorld::UpdateWorldTransforms()
         else
         {
             Transform.World = Transform.Local;
+        }
+
+        // A world transform that moved is a change of the transform, for the change lists
+        if (!(Transform.World == Old) || !Transform.bHasWorld)
+        {
+            RecordChange(entt::type_hash<FTransformComponent>::value(), static_cast<uint32>(Handle));
         }
 
         // A new entity does not blend in from the origin, nor a teleported one from its old place
