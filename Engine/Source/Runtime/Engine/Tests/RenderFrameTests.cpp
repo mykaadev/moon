@@ -92,6 +92,27 @@ TEST_CASE("Two shining directional lights are reported as several suns; one is n
     CHECK(Frame.Scene.SunLight.R == doctest::Approx(100000.0f));
 }
 
+TEST_CASE("Of two active sky lights the brightest lights the frame, with its ground, and several skies are reported")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
+    const MEntity Day = World->CreateEntity("Day");
+    Day.Add<FSkyLightComponent>({.Luminance = 5000.0f, .Color = FColor::White(), .GroundColor = FColor::FromHex(0xFFFFFF)});
+    World->RefreshTransforms();
+    const FRenderFrame One = FRenderFrames::Build(*World, 1.0f, nullptr);
+    CHECK_FALSE(One.bSeveralSkies);
+    CHECK(One.Scene.SkyLight.G == doctest::Approx(5000.0f));
+    CHECK(One.Scene.GroundAlbedo.G == doctest::Approx(1.0f));
+
+    const MEntity Night = World->CreateEntity("Night");
+    Night.Add<FSkyLightComponent>({.Luminance = 0.001f, .Color = FColor::White(), .GroundColor = FColor::FromHex(0x000000)});
+    World->RefreshTransforms();
+    const FRenderFrame Two = FRenderFrames::Build(*World, 1.0f, nullptr);
+    CHECK(Two.bSeveralSkies);
+    CHECK(Two.Scene.SkyLight.G == doctest::Approx(5000.0f));
+    CHECK(Two.Scene.GroundAlbedo.G == doctest::Approx(1.0f));
+}
+
 TEST_CASE("A frame takes the camera's exposure and the sun's shadow settings whole, as scene files write them")
 {
     TUniquePtr<MWorld> World = MWorld::Create();

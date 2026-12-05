@@ -103,7 +103,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.17 | Faster iteration: only what changed relinks, test folders found at build time | 1 | ✅ | ➖ | ✅ | ⬜ | ✅ |
 | R.18 | The full glTF material: normal, occlusion-roughness-metal and emissive images, alpha mask; a per-instance tint and number | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.19 | Point and spot lights, also placed from glTF nodes | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| R.20 | A hemisphere sky light: different light from the sky and from the ground | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.20 | A hemisphere sky light: different light from the sky and from the ground. One sky light per scene with a Ground Color, lit by the sun; light from all around as a mean and a change per axis; golden-image tests check pixels in nits with probes | 2 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | R.21 | Instances kept on the GPU and updated from change tracking | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.22 | Levels of detail by screen size, for meshes and shadow casters; occlusion culling from last frame's depth | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.23 | Collision from the art: a collider holds several shapes; meshes carry their collision; cooked at import, loaded with the scene on workers | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

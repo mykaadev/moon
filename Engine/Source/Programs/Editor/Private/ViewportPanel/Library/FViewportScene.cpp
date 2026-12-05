@@ -46,11 +46,12 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
     Scene.ViewSize = FMath::Max(FMath::Min(PictureSize.X, PictureSize.Y), 1.0f) / FMath::Max(View.GetPose().PixelsPerCentimeter, 1.0e-6f);
     Scene.NearClip = 2.0f;
 
-    // Unlit: an even light of 1.2 nits shown at exposure value 0 gives each surface its base color
+    // Unlit: an even light of 1.2 nits from above and below, shown at exposure value 0, gives each surface its base color
     if (Mode == EViewMode::Unlit)
     {
         Scene.SunLight = {0.0f, 0.0f, 0.0f, 1.0f};
         Scene.SkyLight = {1.2f, 1.2f, 1.2f, 1.0f};
+        Scene.GroundAlbedo = {1.0f, 1.0f, 1.0f, 1.0f};
         Scene.Exposure = {.bAutomatic = false, .ExposureValue = 0.0f, .Compensation = 0.0f, .Tonemapper = ETonemapper::PbrNeutral};
         return Scene;
     }
@@ -75,11 +76,13 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
 
     // The scene's lights, or a sun and a sky, so a new scene is never black
     int32 SunCount = 0;
-    if (!FRenderFrames::AddLights(World, Scene, SunCount))
+    int32 SkyCount = 0;
+    if (!FRenderFrames::AddLights(World, Scene, SunCount, SkyCount))
     {
         Scene.SunDirection = DefaultSunDirection.GetSafeNormal();
         Scene.SunLight = FLinearColor::FromColor(FColor::FromHex(0xFFF2DF)) * DefaultSunLux;
         Scene.SkyLight = FLinearColor::FromColor(FColor::FromHex(0xBBD4FF)) * DefaultSkyNits;
+        Scene.GroundAlbedo = FLinearColor::FromColor(FSkyLightComponent{}.GroundColor);
     }
     return Scene;
 }

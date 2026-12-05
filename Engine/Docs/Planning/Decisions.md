@@ -2,6 +2,9 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-05 | The light from all around is a mean plus a change along each axis per color (first-order spherical harmonics), filled from one sky light: its sky above, and below a ground of one color lit by the sun and the sky, with +Z up | exact for two even halves, a few instructions per pixel; the atmosphere fills the same constants in Phase 6, a planet passes its own up in Phase 7, and terrain may supply the ground's color (R.27) |
+| 2026-12-05 | One sky light per scene: the brightest lights it, a second one warns | the ground color belongs to one sky; adding skies together made two half-skies that no real place has |
+| 2026-12-05 | Golden-image tests can check pixels' luminance in nits with probes | a picture only checks that nothing changed; a probe checks light against a number worked out by hand |
 | 2026-12-05 | GPU struct layouts are checked against the shader compiler's reflection while building, with `static_assert`, not in a test | a wrong offset stops the build where it is made, before any test runs; no JSON reader is needed in the engine |
 | 2026-12-05 | Lighting lives in one Slang module, `Lighting.slang`: shaders fill an `FSurface` and call `ShadeSurface` | opaque, cut-out and later terrain shading share one lighting path |
 | 2026-12-05 | Phase 7 grows Outpost into our real solar system instead of a separate space sample; the Sun, planets and moons come from public data through a tool run once that writes one prefab per body and a scene of their instances, each instance with its orbit, never from code | one showcase from the base to another world's ground; the data stays editable in the editor and the same tool later brings in nearby stars |

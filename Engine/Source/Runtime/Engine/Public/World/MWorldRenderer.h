@@ -45,4 +45,7 @@ private: // Variables
 
     /** True when the last frame drawn had several suns */
     bool bSeveralSuns = false;
+
+    /** True when the last frame drawn had several sky lights */
+    bool bSeveralSkies = false;
 };

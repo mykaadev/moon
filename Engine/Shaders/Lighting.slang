@@ -1,6 +1,7 @@
 // Surfaces lit in physical units: the sun's light in lux, shadowed by cascaded shadow maps, and
-// the sky's in nits. A surface is described by its base color, metalness, roughness, ambient
-// occlusion and the light it gives off itself. The result is its luminance in nits
+// the light from all around in nits: the sky above and the lit ground below. A surface is
+// described by its base color, metalness, roughness, ambient occlusion and the light it gives
+// off itself. The result is its luminance in nits
 //
 //     FSurface Surface;
 //     Surface.Position = WorldPosition;
@@ -43,9 +44,10 @@ struct FSceneConstants
     float3 SunLight;
     float Unused2;
 
-    // The sky's luminance in nits, times its color, the same from every direction
-    float3 AmbientLight;
-    float Unused3;
+    // The light from all around, in nits: from direction D, per color, the mean plus the dot
+    // product of D with that color's change along each axis
+    float4 AmbientMean;
+    float4 AmbientGradient[3];
 
     // The sun's shadow cascades, nearest first
     FCascade Cascades[4];
@@ -81,7 +83,7 @@ struct FSurface
     // 0 for a mirror, 1 for fully rough
     float Roughness;
 
-    // The share of the sky's light that reaches it, from 0 to 1
+    // The share of the light from all around that reaches it, from 0 to 1
     float Occlusion;
 
     // Light it gives off itself, in nits
@@ -185,6 +187,33 @@ float SunShadow(FSceneConstants* Scene, float3 Position, float3 Normal, float Nd
     return lerp(1.0, Lit, Fade);
 }
 
+// The light from all around arriving from Direction, a unit vector, in nits. Sharpness above 1
+// moves the change between the sky and the ground closer to the horizon, as a mirror sees it
+float3 AmbientFrom(FSceneConstants* Scene, float3 Direction, float Sharpness)
+{
+    float3 Light = Scene.AmbientMean.rgb;
+    for (uint Channel = 0; Channel < 3; ++Channel)
+    {
+        const float3 Change = Scene.AmbientGradient[Channel].xyz;
+        const float Reach = length(Change);
+        Light[Channel] += clamp(dot(Change, Direction) * Sharpness, -Reach, Reach);
+    }
+    return max(Light, 0.0);
+}
+
+// The share of the light from all around that a surface reflects as specular light, with
+// reflectance F0 head on, by roughness and the angle to the eye: an analytic fit of GGX
+// reflectance integrated over the hemisphere
+float3 AmbientReflectance(float3 F0, float Roughness, float NdotV)
+{
+    const float4 Smooth = float4(-1.0, -0.0275, -0.572, 0.022);
+    const float4 Rough = float4(1.0, 0.0425, 1.04, -0.04);
+    const float4 Fit = Roughness * Smooth + Rough;
+    const float Scale = min(Fit.x * Fit.x, exp2(-9.28 * NdotV)) * Fit.x + Fit.y;
+    const float2 Terms = float2(-1.04, 1.04) * Scale + Fit.zw;
+    return F0 * Terms.x + Terms.y;
+}
+
 // The luminance Surface sends toward the eye, in nits, under the scene's lights
 float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
 {
@@ -215,7 +244,15 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
 
     const float Shadow = NdotL > 0.0 ? SunShadow(Scene, Surface.Position, Normal, NdotL) : 0.0;
     float3 Luminance = (Diffuse + Specular) * Scene.SunLight * (NdotL * Shadow);
-    Luminance += (Surface.BaseColor * (1.0 - Metallic) + F0) * Scene.AmbientLight * Surface.Occlusion;
+
+    // The light from all around: diffuse light gathers it along the normal; specular light reads it
+    // along the mirror direction, bent toward the normal on rough surfaces, where the lobe is wide
+    const float3 Mirror = reflect(-ToEye, Normal);
+    const float Glossy = (1.0 - Alpha) * (sqrt(1.0 - Alpha) + Alpha);
+    const float3 Reflected = normalize(lerp(Normal, Mirror, Glossy));
+    const float3 AmbientDiffuse = Surface.BaseColor * (1.0 - Metallic) * AmbientFrom(Scene, Normal, 1.0);
+    const float3 AmbientSpecular = AmbientReflectance(F0, Roughness, NdotV) * AmbientFrom(Scene, Reflected, 1.0 / max(Alpha, 0.01));
+    Luminance += (AmbientDiffuse + AmbientSpecular) * Surface.Occlusion;
     Luminance += Surface.Emissive;
     return Luminance;
 }

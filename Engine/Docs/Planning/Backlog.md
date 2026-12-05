@@ -92,7 +92,7 @@
 | Auto exposure puts the scene's average at 0.18, so an auto-exposed EV reads 0.79 stops below a light meter's; manual EV values follow the meter | `Exposure.slang` | a choice between the two calibrations, or a compensation default |
 | Front faces are taken as counterclockwise, which holds for imported glTF because its axis change mirrors and the view mirrors back; a mesh made another way with the other winding is lit from behind | `MVulkanScene::CreateGraphicsPipeline` | the winding stored with each mesh at import |
 | A mesh's GPU upload waits for the GPU on the main thread | `MVulkanDevice::AllocateMesh` | uploads on a transfer queue |
-| Only the brightest sun lights the scene; the sky light is the same from every direction | `FRenderFrames::Build`, `Mesh.slang` | several lights; image-based sky light (Atmosphere) |
+| Only the brightest sun and the brightest sky light light the scene; the sky light is one even sky over one even ground, unshadowed | `FRenderFrames::AddLights`, `Lighting.slang` | point and spot lights (R.19); the sky light from the atmosphere (Phase 6); the ground's color from the terrain (R.27); sky occlusion |
 | Exposure is measured from 1024 points of the image | `Exposure.slang` | a histogram of the whole image |
 | AgX is built from its description with our own constants, not matched to other tools | `Tonemap.slang` | a check against reference images |
 | Placed meshes are sorted and written to the GPU again every frame | `MVulkanScene::WriteInstances` | instances that stay on the GPU, updated when they move |
@@ -156,7 +156,7 @@
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |
 | Outpost's scattered rocks are one entity each, so 21,000 rocks cost 21,000 entities, and their transforms are gathered and written to the GPU every frame: 100,000 rocks run at about 20 frames a second | `MRockScatter` | a static instance list: one entity, many transforms, written to the GPU once |
-| The sky light lights the night side of the Earth as much as the regolith's bounce lights the base | `Mesh.slang` | a sky light that is limited to a region, or a per-mesh "no sky light" flag |
+| The sky light's lit ground lights the underside of the far Earth as it lights the base's walls | `Lighting.slang` | a sky light that is limited to a region, or a per-mesh "no sky light" flag |
 | Outpost's scene was written by a script outside the repository, which turns a layout in meters into one object file each, because the editor has no 3D view to place things in | `Content/Scenes/Outpost` | the 3D editor view (5.8): placing, snapping to the ground, and saving from there |
 | A structure that needs several shapes gets one child entity for each: the hangar's two walls and back wall in the scene, its floor, apron and ramp in the Hangar Bay prefab | `Content/Scenes/Outpost`, `Prefabs/Hangar` | several shapes on one collider, or a mesh collider for static props |
 | Outpost's small rocks have no collision | `MRockScatter` | hulls for them, once many static hulls are measured |

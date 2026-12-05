@@ -210,6 +210,9 @@ private:
     /** Gives the bound pipeline the Bytes of Constants */
     void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
 
+    /** The light from all around in View: the sky above and the lit ground below, as a mean per color and per color its change along each axis */
+    static void MakeAmbient(const struct FSceneView& View, float (&OutMean)[4], float (&OutGradient)[12]);
+
     /** True when Scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);
 

@@ -4,9 +4,20 @@
 #include "CoreMinimal.h"
 #include "Images/Data/FImage.h"
 
+// A pixel of a golden-image test whose light must read a given luminance
+struct FGoldenProbe final
+{
+    /** The pixel, from the top-left corner of the picture */
+    FVector2 Pixel;
+
+    /** The luminance it must read, in nits */
+    float Nits = 0.0f;
+};
+
 // A golden-image test: a scene drawn offscreen at a fixed size and frame, then compared with a
 // stored picture of how it must look. Read from a .toml file; the stored picture is the .png
-// file of the same name beside it
+// file of the same name beside it. Probes, when given, are read after the picture and must
+// match their luminance within ProbeTolerance percent
 //
 //     [Golden]
 //     Scene = "6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913"
@@ -16,6 +27,8 @@
 //     Exec = "show exposure"
 //     Tolerance = 6
 //     MaxDifferentPercent = 0.5
+//     Probes = [{Pixel = [320, 180], Nits = 1650.0}]
+//     ProbeTolerance = 2.0
 struct FGoldenImage final
 {
     /** The test's name: its file's name without the extension */
@@ -42,6 +55,12 @@ struct FGoldenImage final
 
     /** The share of pixels, in percent, that may differ before the test fails */
     float MaxDifferentPercent = 0.5f;
+
+    /** Pixels whose luminance is checked after the picture */
+    TArray<FGoldenProbe> Probes;
+
+    /** How far a probe may be from its luminance, in percent of it */
+    float ProbeTolerance = 2.0f;
 };
 
 // How a picture compares with the stored one

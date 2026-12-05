@@ -90,4 +90,7 @@ struct FRenderFrame final
 
     /** True when more than one directional light shines, of which only the brightest lights the scene */
     bool bSeveralSuns = false;
+
+    /** True when more than one sky light is active, of which only the brightest lights the scene */
+    bool bSeveralSkies = false;
 };

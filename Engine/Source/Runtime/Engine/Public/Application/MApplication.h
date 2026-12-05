@@ -206,6 +206,9 @@ private:
     /** Draws the light tools that are shown over the game: the false-color legend, and the brightness under the mouse. Position is the game's top-left corner and PixelScale its pixels per point */
     void DrawLightTools(const class SUIPainter& Painter, FVector2 Position, FVector2 PixelScale);
 
+    /** After a golden-image test's picture: checks the reading of its current probe once it arrives, and asks for the next one */
+    void ReadGoldenProbe();
+
     /** Creates the ImGui context, the UI layer, and the ImGui platform and renderer backends */
     TResult<void> InitializeImGui();
 
@@ -334,6 +337,15 @@ private: // Variables
 
     /** Frames completed since Run started */
     uint64 FrameCount = 0;
+
+    /** The golden-image test's probe being read, after its picture is captured; -1 before */
+    int32 GoldenProbe = -1;
+
+    /** The frame the golden-image test's probes started on */
+    uint64 GoldenProbeStart = 0;
+
+    /** True once a golden-image test's probe read the wrong light; the run fails after the last one */
+    bool bGoldenProbeFailed = false;
 
     /** When Run started, in nanoseconds of the platform's clock */
     uint64 RunStartNanoseconds = 0;

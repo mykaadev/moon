@@ -108,6 +108,9 @@ struct FSceneView final
     /** The sky's light in nits, times its color */
     FLinearColor SkyLight;
 
+    /** How much of the sun's and the sky's light the ground sends back up, per color; black for no light from below */
+    FLinearColor GroundAlbedo;
+
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure{};
 

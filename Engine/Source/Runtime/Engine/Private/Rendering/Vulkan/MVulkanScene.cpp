@@ -74,11 +74,14 @@ struct FSceneConstants final
     /** World to clip space, by column */
     float ViewProjection[16];
 
-    /** The eye, then the sun's direction, the sun's light and the sky's light, each padded to four floats */
+    /** The eye, then the sun's direction and the sun's light, each padded to four floats */
     float Eye[4];
     float SunDirection[4];
     float SunLight[4];
-    float AmbientLight[4];
+
+    /** The light from all around, in nits: its mean per color, then per color the change along each axis, each padded to four floats */
+    float AmbientMean[4];
+    float AmbientGradient[12];
 
     /** The sun's shadow cascades, nearest first */
     FCascadeConstants Cascades[MaxCascades];
@@ -95,7 +98,7 @@ struct FSceneConstants final
     /** 1 for a view without perspective */
     uint32 Orthographic;
 };
-static_assert(sizeof(FSceneConstants) == 544, "The mesh shader reads 544 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 592, "The mesh shader reads 592 bytes of scene constants");
 
 // One placed mesh run as the shaders read it
 struct FInstanceData final
@@ -414,11 +417,10 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
     const float SunDirection[4] = {Sun.X, Sun.Y, Sun.Z, 0.0f};
     const float SunLight[4] = {View.SunLight.R, View.SunLight.G, View.SunLight.B, 0.0f};
-    const float AmbientLight[4] = {View.SkyLight.R, View.SkyLight.G, View.SkyLight.B, 0.0f};
     const float ViewForward[3] = {Forward.X, Forward.Y, Forward.Z};
     std::memcpy(Constants.SunDirection, SunDirection, sizeof(SunDirection));
     std::memcpy(Constants.SunLight, SunLight, sizeof(SunLight));
-    std::memcpy(Constants.AmbientLight, AmbientLight, sizeof(AmbientLight));
+    MakeAmbient(View, Constants.AmbientMean, Constants.AmbientGradient);
     std::memcpy(Constants.ViewForward, ViewForward, sizeof(ViewForward));
     Constants.CascadeCount = static_cast<uint32>(CascadeCount);
     Constants.ShadowDistance = View.Shadows.Distance;
@@ -787,6 +789,30 @@ void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, 
 void MVulkanScene::PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const
 {
     vkCmdPushConstants(Commands, Layout, PushStages, 0, Bytes, Constants);
+}
+
+void MVulkanScene::MakeAmbient(const FSceneView& View, float (&OutMean)[4], float (&OutGradient)[12])
+{
+    // The sky lights the upper half of all directions, the ground the lower half. The ground sends
+    // back its albedo's share of the sun's and the sky's light. For two even halves the light
+    // from direction D is exactly the mean of the two plus the change along up, half their
+    // difference, times the share of D along up
+    const FVector Up{0.0f, 0.0f, 1.0f};
+    const float SunOnGround = FMath::Max(-View.SunDirection.GetSafeNormal().Z, 0.0f) / FMath::Pi;
+    const float Sky[3] = {View.SkyLight.R, View.SkyLight.G, View.SkyLight.B};
+    const float Sun[3] = {View.SunLight.R, View.SunLight.G, View.SunLight.B};
+    const float Albedo[3] = {View.GroundAlbedo.R, View.GroundAlbedo.G, View.GroundAlbedo.B};
+    for (int32 Channel = 0; Channel < 3; ++Channel)
+    {
+        const float Ground = Albedo[Channel] * (Sun[Channel] * SunOnGround + Sky[Channel]);
+        const float HalfDifference = (Sky[Channel] - Ground) * 0.5f;
+        OutMean[Channel] = (Sky[Channel] + Ground) * 0.5f;
+        OutGradient[Channel * 4 + 0] = Up.X * HalfDifference;
+        OutGradient[Channel * 4 + 1] = Up.Y * HalfDifference;
+        OutGradient[Channel * 4 + 2] = Up.Z * HalfDifference;
+        OutGradient[Channel * 4 + 3] = 0.0f;
+    }
+    OutMean[3] = 0.0f;
 }
 
 bool MVulkanScene::HasBloom(const FDrawScene& Scene)

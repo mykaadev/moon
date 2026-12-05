@@ -25,9 +25,23 @@ Every placed mesh is drawn instanced: all the entities that show the same mesh a
 | Component | Its light | Typical values |
 | --- | --- | --- |
 | **Directional Light** | lux, along the entity's forward axis | sun at noon 100000, overcast 10000, full moon 0.3 |
-| **Sky Light** | nits, the same from every direction | clear day 5000, dusk 50, starlight 0.001 |
+| **Sky Light** | nits, from the sky above; its **Ground Color** sends light back from below | clear day 5000, dusk 50, starlight 0.001 |
 
 A glTF emission strength of 1 gives off 683 nits. A Static Mesh's **Emissive Scale** multiplies what its glowing materials give off, for one placed copy: a floodlight lens gives off hundreds of thousands of nits, far more than sunlit white paint (about 28000 nits under a low sun), so a lamp that must read as a light in daylight gets a scale of 10 to 20.
+
+## Sky light
+
+A scene has one **Sky Light**. It lights every surface from all around: its **Luminance** and **Color** from the sky above, and from below the ground, which sends back its **Ground Color**'s share of the sun's and the sky's light. A surface facing up sees the sky, one facing down the ground, a wall half of each:
+
+| Facing | Light it receives, in nits |
+| --- | --- |
+| up | sky |
+| down | ground = ground color × (sun lux × sin(sun's height) / π + sky) |
+| sideways | (sky + ground) / 2 |
+
+On the Moon the sky is black, so shadows on the ground are nearly black, while walls and the undersides of things are lit by the sunlit regolith: a 128000 lux sun 10° up over 12% regolith gives the ground about 850 nits. Smooth surfaces reflect the sky above the horizon and the ground below it; rough ones blur the two.
+
+The ground color is one value for the whole scene, and nothing shadows the sky light: a room lit only by it is as bright inside as out. A second active sky light is ignored with a warning. The editor's **Unlit** view lights everything with an even 1.2 nits from both halves.
 
 ## Exposure and tonemapping
 
@@ -95,7 +109,7 @@ Two debug views check light against numbers. Both are in the viewport's **Show**
 
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
 
-The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`.
+The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky over ground of the terrain's color. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`. The **SkyLight** scene beside it checks the sky light: 90% white cards facing up, down and to the side, read by probes, and smooth and rough spheres reflecting the horizon.
 
 A **golden-image test** draws a scene offscreen and compares the frame with a stored picture. Put `<Test>.toml` and `<Test>.png` in a project's `Tests/Golden/` folder:
 
@@ -108,9 +122,11 @@ Height = 360
 Exec = "show exposure"     # console commands at the start
 Tolerance = 6              # how far a channel may be off, out of 255
 MaxDifferentPercent = 0.5  # the share of pixels that may be off
+Probes = [{Pixel = [320, 180], Nits = 915.7}]   # pixels whose light is checked, in nits
+ProbeTolerance = 2.0       # how far a probe may be off, in percent
 ```
 
-`Build.sh --test` runs each one. A failure writes `<Test>.actual.png` and `<Test>.difference.png`, with the differing pixels in red, into the build's `Golden` folder; to accept a new look, copy the actual picture over the stored one. Use a fixed exposure in these scenes, so the result does not depend on how fast the exposure adapts. A test with `Exec` runs in Debug and Development builds only, as Shipping builds have no console.
+`Build.sh --test` runs each one. A failure writes `<Test>.actual.png` and `<Test>.difference.png`, with the differing pixels in red, into the build's `Golden` folder; to accept a new look, copy the actual picture over the stored one. Use a fixed exposure in these scenes, so the result does not depend on how fast the exposure adapts. A test with `Exec` runs in Debug and Development builds only, as Shipping builds have no console. Probes are read one by one after the picture, each a frame or two after it is asked for, and the run fails if one is off; they check light against a number worked out by hand, where a picture only checks that nothing changed.
 
 ## Next
 

@@ -56,8 +56,7 @@ Every value is a physical unit.
 | Light | Value | Why |
 | --- | --- | --- |
 | Sun | 128,000 lux, white, 10° above the horizon from 150° | the solar constant at the Moon, with no atmosphere to tint or dim it. 10° gives low, long light; at 7° the ground was so much darker than the sun-facing walls that one exposure could not hold both |
-| Regolith Bounce (sky light) | 370 nits, warm white | the sunlit ground: 0.15 albedo / π × 128,000 lux × sin 10° ≈ 1,060 nits. A wall sees half ground and half black sky, so ~0.5 of it, less the ground the wall itself darkens: about 370 nits |
-| Earthshine (sky light) | 2 nits, blue | a nearly full Earth gives about 6 lux at night on the Moon; 2 nits gives the shaded side a trace of blue |
+| Earthshine (sky light) | 2 nits, blue, over ground of color #6B6966 (about 15%) | a nearly full Earth gives about 6 lux at night on the Moon; 2 nits gives up-facing shade a trace of blue. The ground sends back its share of the sun: 0.15 × 128,000 lux × sin 10° / π ≈ 1,050 nits, which lights walls (half of it) and undersides; shadows on the ground see only the black sky, so they are nearly black, as on the real Moon |
 | Lamps | glTF emission × `Emissive Scale` | a light mast's lens with emission 20 is 13,660 nits, dimmer than sunlit white paint (~28,000). An LED floodlight is hundreds of thousands of nits, so masts get scale 20, the pad, lander and dish beacons 4 to 5 |
 
 The Earth is `Earth.glb` (radius 1 m) scaled to 6,371 km, placed 384,400 km away, 14° up along 28°: its real angular size, about 1.9°. It is lit by the same sun, so its phase is right for the time of day. The far depth buffer and drawing relative to the eye keep it sharp at that distance; at 384,400 km a float's step is about 40 m, which nothing can see.

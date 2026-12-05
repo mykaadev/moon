@@ -233,7 +233,8 @@ struct FDirectionalLightComponent final
     FShadowSettings Shadows{};
 };
 
-// Light from the whole sky, the same from every direction
+// Light from the whole sky above, and from the ground below, which the sun and the sky light.
+// A scene has one; of several, the brightest lights it
 struct FSkyLightComponent final
 {
     /** How bright the sky is, in nits: about 5000 for a clear day, 0.001 for a night with no moon */
@@ -243,4 +244,8 @@ struct FSkyLightComponent final
     /** Its color */
     MPROPERTY(EditAnywhere)
     FColor Color = FColor::FromHex(0xBBD4FF);
+
+    /** The ground's color: how much of the sun's and the sky's light it sends back up */
+    MPROPERTY(EditAnywhere, Tooltip("How much light the ground reflects; regolith about 12%, grass 20%, fresh snow 80%. Alpha is ignored"))
+    FColor GroundColor = FColor::FromHex(0x6C6C6C);
 };

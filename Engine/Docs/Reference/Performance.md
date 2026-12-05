@@ -36,6 +36,7 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 | **Flattened far casters.** Casters in front of a cascade are pressed onto its near plane | a cascade only needs to be as deep as what it shows | a huge triangle crossing that plane can stretch its shadow |
 | **Casters culled per cascade.** Only casters in a cascade's box are drawn into it; the side toward the sun stays open | far cascades skip what they cannot shadow | casters far toward the sun are drawn into every cascade they cross; the tighter cull against the view's slice waits for R.37 |
 | **Casters under a texel skipped.** A mesh narrower than about one texel of a cascade is not drawn into it | pebbles and small props cost nothing in the far cascades | a dense field of small casters loses its shadow far away |
+| **The sky light as a mean and a change per axis.** Light from all around is three numbers plus a change along each axis per color; a pixel reads it along its normal and its reflection | the sky above and the lit ground below, and metals reflecting the horizon, for about twenty instructions a pixel and no image (Outpost benchmark frame median 5.88 ms before and after) | no shadowing of the sky; one ground color for the whole scene; two even halves only, until the atmosphere fills the same numbers |
 | **One shared mip chain for bloom.** Light is halved down seven levels and spread back up | wide glows for a small cost (0.1 to 0.4 ms) | seven images per view size |
 | **Exposure measured on the GPU.** The average brightness is read from a small image, ignoring the empty sky | no CPU work, no stall | it follows the scene a frame late, by design |
 | **Light in physical units with pre-exposure.** Values are scaled by the exposure before they are stored | a 100,000-lux sun and a 0.001-nit sky fit in half-precision images | none in practice |
@@ -92,6 +93,7 @@ Until then, Insights shows the rest as counters and zones:
 | --- | --- |
 | Mesh pages, multi-draws, indirect draws | `Render.GpuDraws`, `Render.Meshes`, the `Render.Instances` zone |
 | Cascades and the kept far cascade | `Render.CascadesDrawn`, `Render.ShadowRegionsDrawn` (0 while nothing under the kept maps changes), the `GPU.Shadows.0` to `GPU.Shadows.3` zones; `r.ShadowCache false` in the console draws every cascade every frame, to compare |
+| The sky light | `show probe` on surfaces facing up, down and sideways; the Sandbox's SkyLight golden-image test checks them in nits |
 | Change lists and world transforms | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check each update against a full one |
 | Loading and the box trees | the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones on the workers, and `Editor.TraceMeshes` for the editor's rays |
 

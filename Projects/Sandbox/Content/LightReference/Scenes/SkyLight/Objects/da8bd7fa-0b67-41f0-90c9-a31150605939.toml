@@ -1,0 +1,11 @@
+[Object]
+Id = "da8bd7fa-0b67-41f0-90c9-a31150605939"
+Name = "Chart Down"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-200, 170, 260]
+Local.Rotation = [0.0, 0.7071068, 0.0, 0.7071068]
+
+[Components.StaticMesh]
+Mesh = "a3076cca-9779-4c05-ac66-cf525faa8b80"

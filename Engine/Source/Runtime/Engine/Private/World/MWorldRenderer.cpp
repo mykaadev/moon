@@ -37,6 +37,11 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
         FLog::Warning(LogWorldRenderer, "The scene has several directional lights; only the brightest lights it. Turn the others off or remove them.");
     }
     bSeveralSuns = Frame.bSeveralSuns;
+    if (Frame.bSeveralSkies && !bSeveralSkies)
+    {
+        FLog::Warning(LogWorldRenderer, "The scene has several sky lights; only the brightest lights it. Turn the others off or remove them.");
+    }
+    bSeveralSkies = Frame.bSeveralSkies;
     if (!Frame.bScene)
     {
         return;

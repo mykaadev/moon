@@ -16,8 +16,10 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     Frame.Plane = Plane;
     AddCamera(World, Alpha, Frame);
     int32 SunCount = 0;
-    (void)AddLights(World, Frame.Scene, SunCount);
+    int32 SkyCount = 0;
+    (void)AddLights(World, Frame.Scene, SunCount, SkyCount);
     Frame.bSeveralSuns = SunCount > 1;
+    Frame.bSeveralSkies = SkyCount > 1;
 
     // The false-color view, while its debug category is on
     if (Debug != nullptr && Debug->IsShown(FLightDebug::ExposureCategory))
@@ -153,12 +155,14 @@ FCameraView FRenderFrames::GetPlaneView(const FRenderFrame& Frame, FVector2 Pict
     return FCameraView::FacingPlane(Frame.Plane, Frame.Camera.Center, FMath::Min(PictureSize.X, PictureSize.Y) / Frame.Camera.ViewSize);
 }
 
-bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCount)
+bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCount, int32& OutSkyCount)
 {
-    // The brightest sun, and the sky lights added together
+    // The brightest sun and the brightest sky
     bool bFound = false;
     float BrightestSun = -1.0f;
+    float BrightestSky = -1.0f;
     OutSunCount = 0;
+    OutSkyCount = 0;
     World.Each<FDirectionalLightComponent, FTransformComponent>([&View, &BrightestSun, &bFound, &OutSunCount](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
     {
         if (Entity.IsActive() && Light.Illuminance > 0.0f)
@@ -175,13 +179,19 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCoun
             View.Shadows = Light.Shadows;
         }
     });
-    World.Each<FSkyLightComponent>([&View, &bFound](MEntity Entity, const FSkyLightComponent& Light)
+    World.Each<FSkyLightComponent>([&View, &BrightestSky, &bFound, &OutSkyCount](MEntity Entity, const FSkyLightComponent& Light)
     {
-        if (Entity.IsActive())
+        if (!Entity.IsActive())
         {
-            const FLinearColor Added = FLinearColor::FromColor(Light.Color) * Light.Luminance;
-            View.SkyLight = {View.SkyLight.R + Added.R, View.SkyLight.G + Added.G, View.SkyLight.B + Added.B, 1.0f};
+            return;
+        }
+        ++OutSkyCount;
+        if (Light.Luminance > BrightestSky)
+        {
+            BrightestSky = Light.Luminance;
             bFound = true;
+            View.SkyLight = FLinearColor::FromColor(Light.Color) * Light.Luminance;
+            View.GroundAlbedo = FLinearColor::FromColor(Light.GroundColor);
         }
     });
     return bFound;

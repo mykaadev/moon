@@ -13,8 +13,8 @@ public: // Functions
     /** World as it looks this frame, blended Alpha of the way from the last step to this one, with Debug's shapes when Debug is not null */
     [[nodiscard]] static FRenderFrame Build(class MWorld& World, float Alpha, const class MDebugDraw* Debug);
 
-    /** Lights View with World's active lights: the brightest sun, and every sky light added to its sky. OutSunCount counts the suns that shine. False when World has no active light, and View is left as it was */
-    static bool AddLights(class MWorld& World, FSceneView& View, int32& OutSunCount);
+    /** Lights View with World's active lights: the brightest sun and the brightest sky light, with its ground. OutSunCount counts the suns that shine, OutSkyCount the active sky lights. False when World has no active light, and View is left as it was */
+    static bool AddLights(class MWorld& World, FSceneView& View, int32& OutSunCount, int32& OutSkyCount);
 
     /** The view Frame is seen through, perspective included, on a picture of PictureSize in any unit, such as a painter's points; unset when Frame has no camera */
     [[nodiscard]] static TOptional<FCameraView> GetCameraView(const FRenderFrame& Frame, FVector2 PictureSize);
