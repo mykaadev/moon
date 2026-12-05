@@ -152,12 +152,12 @@ Proposed, not yet placed: the owner asked to keep these in mind after seeing Out
 
 ### Phase 7: Outpost goes to space
 
-Outpost grows from a base on the Moon into our own solar system at real scale. The ship leaves the hangar, climbs to orbit, crosses to another world and lands on it. Nothing about the solar system lives in code: a tool run once reads public data on the Sun, planets and moons and writes them into a prefab as ordinary entities, which the editor shows and edits like any other. Outpost stays the example, the sandbox and the benchmark, at every scale from the ground to between worlds.
+Outpost grows from a base on the Moon into our own solar system at real scale. The ship leaves the hangar, climbs to orbit, crosses to another world and lands on it. Nothing about the solar system lives in code: a tool run once reads public data on the Sun, planets and moons and writes each body as its own prefab, and the solar system as a scene of their instances on their orbits. A world is edited once in its prefab; its instances can be placed anywhere, with overrides. Outpost stays the example, the sandbox and the benchmark, at every scale from the ground to between worlds.
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 7.1 | Bodies and orbits as components: a body's radius, mass and spin, and an orbit's elements around its parent, moved for the world's date by one shared routine | 5.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 7.2 | The import tool: run once, reads public orbital and physical data (license checked first) and writes the Sun, the planets and their major moons into a prefab; the date and which bodies to include are its options | 7.1 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 7.2 | The import tool: run once, reads public orbital and physical data (license checked first) and writes one prefab per body (the Sun, the planets, their major moons: size, mass, spin, look) and a scene that places their instances, each with its orbit around its parent; the date and which bodies to include are its options | 7.1 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 7.3 | Planets: terrain on a sphere whose detail rises as you come closer, heights and materials made from noise; the base's ground blends into the Moon's sphere | 7.1, R.27 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 7.4 | Each world with its Atmosphere preset, chosen in its body component | 7.3, 6.8 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.38 | Sun shadows to the horizon: more kept far levels around the camera, each twice the size of the last; the near cascades stay fitted to the view | R.11 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
