@@ -283,6 +283,7 @@ struct FExposureState final
 // The debug entry point's views, as the shader numbers them
 static constexpr uint32 DebugUnlit = 1;
 static constexpr uint32 DebugLighting = 2;
+static constexpr uint32 DebugWireframe = 3;
 
 // The tonemap's ways of showing the image
 static constexpr uint32 TonemapLit = 0;
@@ -293,6 +294,7 @@ const MVulkanScene::FModePass MVulkanScene::ModePasses[] = {
     {.Pipeline = MeshPipeline},
     {.ShaderMode = DebugUnlit, .TonemapMode = TonemapRaw, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
     {.ShaderMode = DebugLighting, .Pipeline = MeshDebugPipeline, .bBloom = false},
+    {.ShaderMode = DebugWireframe, .TonemapMode = TonemapRaw, .Pipeline = MeshWirePipeline, .bExposure = false, .bBloom = false},
     {.TonemapMode = TonemapFalseColor, .Pipeline = MeshPipeline, .bBloom = false},
 };
 
@@ -1120,6 +1122,7 @@ TResult<void> MVulkanScene::CreatePipelines()
     Pipelines[ExposurePipeline] = {.Shader = "Exposure", .Compute = "MeasureMain", .Label = "Exposure"};
     Pipelines[ProbePipeline] = {.Shader = "Probe", .Compute = "ProbeMain", .Label = "Probe"};
     Pipelines[MeshDebugPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Meshes in a view mode"};
+    Pipelines[MeshWirePipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .bWire = true, .Label = "Meshes' edges"};
     Pipelines[ShapesPipeline] = {.Shader = "Shapes", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Color = MVulkanFrames::ColorFormat, .Blend = EBlend::Over, .Label = "Shapes"};
 
     // Each shader file built into the program makes its pipelines as a reload would
@@ -1207,7 +1210,7 @@ TResult<VkPipeline> MVulkanScene::CreatePipeline(const FPipeline& Pipeline, TArr
 
         // Both sides drawn: the mesh shader turns the normal of a back face around. Turning glTF into the
         // engine's axes mirrors it, and the view mirrors it again, so a glTF front face stays counterclockwise
-        const VkPipelineRasterizationStateCreateInfo Rasterization{.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO, .polygonMode = VK_POLYGON_MODE_FILL, .cullMode = VK_CULL_MODE_NONE, .frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE, .lineWidth = 1.0f};
+        const VkPipelineRasterizationStateCreateInfo Rasterization{.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO, .polygonMode = Pipeline.bWire ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL, .cullMode = VK_CULL_MODE_NONE, .frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE, .lineWidth = 1.0f};
         const VkPipelineMultisampleStateCreateInfo Multisample{.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO, .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT};
 
         // Nearer is larger: depth is reversed

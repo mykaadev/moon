@@ -134,10 +134,8 @@
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | Picking tests every mesh's box, one by one | `FViewportScene::TraceMeshes` | a bounding volume tree, shared with the GPU culling of 5.5 |
-| The Lighting and Complexity view modes of the board are not built | `SViewportPanel::DrawToolBar` | debug outputs in the mesh shader |
-| Unlit is an even 1.2-nit sky shown at a fixed exposure, not a shader of its own | `FViewportScene::MakeSceneView` | an unlit debug output in the mesh shader |
+| The Complexity view mode of the board is not built | `SViewportPanel::DrawToolBar` | an additive debug pipeline counting layers |
 | Sprites always draw over meshes in the editor's view | `SViewportPanel::RenderPane` | sprites drawn in the 3D scene with depth |
-| Wireframe lines are 2D lines drawn without depth | `FViewportScene::GetWireframe` | a line pipeline in the 3D scene |
 | The viewport's world writers (Snap to Floor, the piloted camera, Camera from View, the shortcut hold lapsing) have no tests: the editor's tests are pure math and cannot make an editor or step its frames | `FViewportEdits`, `MEditor::HoldShortcuts` | an editor test harness that opens a world and steps frames headless |
 | A selected camera's frustum assumes a 16:9 picture | `FViewportScene::AddSelectionLines` | the game's aspect ratio in the project settings |
 | The badges are drawn with circles and lines; the icon font has no sun, cloud or camera | `SViewportPanel::DrawBadge` | the glyphs added to the icon font |

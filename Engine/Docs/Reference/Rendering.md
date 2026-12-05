@@ -89,7 +89,7 @@ if (MDebugDraw* const Debug = GetWorld().GetSubsystem<MDebugDraw>())
 
 `Line3D` and `Point3D` draw in a 3D scene, seen through its camera, some pixels wide; they hide behind its surfaces unless `bOnTop` is true. Lines, circles, boxes, points and texts last until the next fixed step, or for the seconds given, counted in game time, so a paused game keeps them. Texts stay the same size at any zoom. Switch categories with the console's `show` (`show colliders`, `show all`, `show none`), or in the viewport's **Show** menu in the editor. The physics adds `colliders`, `bodies`, `triggers`, `contacts` and `velocities`.
 
-The editor's viewport draws the scene **Unlit** (as the game does) or as **Wireframe** (each sprite's outline).
+Sprites draw as they are in every view mode of the scene; in **Wireframe** the editor's viewport draws each sprite's outline.
 
 ## On the GPU
 

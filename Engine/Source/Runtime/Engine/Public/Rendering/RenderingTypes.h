@@ -31,6 +31,9 @@ enum class ESceneViewMode : uint8
     /** The light alone, on surfaces of middle gray */
     Lighting,
 
+    /** The edges of the triangles only */
+    Wireframe,
+
     /** Each pixel's brightness in stops from middle gray, as a fixed ramp of colors */
     ExposureFalseColor,
 };

@@ -68,14 +68,6 @@ enum class EViewportTool : uint8
     Scale,
 };
 
-// How the viewport draws the scene
-enum class EViewMode : uint8
-{
-    Lit,       // meshes lit by the scene's lights, as the game shows them
-    Unlit,     // the base colors, under an even light
-    Wireframe, // edges only
-};
-
 // A part of the gizmo
 enum class EGizmoPart : uint8
 {

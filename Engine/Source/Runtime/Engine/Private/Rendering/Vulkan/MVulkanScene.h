@@ -178,6 +178,9 @@ private: // Types
         /** How a graphics pipeline writes its color */
         EBlend Blend = EBlend::None;
 
+        /** True to draw the edges of the triangles instead of filling them */
+        bool bWire = false;
+
         /** Its name in GPU debuggers */
         const char* Label = "";
     };
@@ -271,7 +274,8 @@ private: // Variables
     static constexpr int32 ProbePipeline = 7;
     static constexpr int32 ShapesPipeline = 8;
     static constexpr int32 MeshDebugPipeline = 9;
-    static constexpr int32 PipelineCount = 10;
+    static constexpr int32 MeshWirePipeline = 10;
+    static constexpr int32 PipelineCount = 11;
 
     /** How each view mode is drawn, by the mode */
     static const FModePass ModePasses[];

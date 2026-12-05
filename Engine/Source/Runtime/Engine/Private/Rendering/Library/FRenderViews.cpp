@@ -26,6 +26,7 @@ static constexpr FStringView ModeGroup = "View Mode";
 const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = MDebugDraw::DefaultMode, .Label = "Lit", .ViewMode = ESceneViewMode::Lit},
     {.Name = "unlit", .Label = "Unlit", .ViewMode = ESceneViewMode::Unlit},
+    {.Name = WireframeMode, .Label = "Wireframe", .ViewMode = ESceneViewMode::Wireframe},
     {.Name = "lighting", .Label = "Lighting", .ViewMode = ESceneViewMode::Lighting},
     {.Name = "exposure", .Label = "Exposure False Color", .ViewMode = ESceneViewMode::ExposureFalseColor},
 };

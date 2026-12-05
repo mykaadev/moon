@@ -147,6 +147,14 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     if (!bViewingGame)
     {
         DrawOverlays(Canvas);
+
+        // The view mode's legend
+        const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+        if (const FDebugCategory* const Mode = Debug != nullptr ? Debug->FindCategory(Debug->GetMode()) : nullptr)
+        {
+            SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+            SViewOverlay::DrawLegend(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Mode);
+        }
     }
     else
     {
@@ -452,18 +460,31 @@ void SViewportPanel::DrawToolBar()
         SUI::EndPopupMenu();
     }
 
-    // At the end: the view modes and the Show menu
-    static constexpr FStringView ModeNames[] = {"Lit", "Unlit", "Wireframe"};
-    static constexpr FStringView ModeTips[] = {"Meshes lit by the scene's lights, or a sun and a sky when it has none", "Meshes in their base colors, without light", "Edges only"};
-    const float ModesWidth = SUI::GetSegmentedWidth(ModeNames);
+    // At the end: the view modes, the one on highlighted when the bar has it, and the Show menu
+    const TArray<FDebugCategory> Modes = FViewport::GetBarModes(Editor);
+    const FString ModeOn = FViewport::GetMode(Editor);
+    TArray<FStringView> ModeLabels;
+    TArray<FString> ModeTips;
+    int32 Mode = -1;
+    for (const FDebugCategory& Category : Modes)
+    {
+        Mode = Category.Name.Equals(ModeOn, ECaseSensitivity::Insensitive) ? ModeLabels.Num() : Mode;
+        ModeLabels.Add(Category.Label);
+        ModeTips.Add(FString::Format("show {}", Category.Name));
+    }
+    TArray<FStringView> ModeTipViews;
+    for (const FString& Tip : ModeTips)
+    {
+        ModeTipViews.Add(Tip);
+    }
+    const float ModesWidth = SUI::GetSegmentedWidth(ModeLabels);
     const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
     SUI::SameLine();
     const float LayoutWidth = SUI::GetFieldHeight();
     SUI::AlignRight(ModesWidth + SUI::GetButtonWidth(ShowLabel) + LayoutWidth + SUI::GetItemSpacing().X * 2.0f);
-    int32 Mode = FViewport::GetMode(Data);
-    if (SUI::Segmented("Viewport.Mode", ModeNames, Mode, ModeTips))
+    if (SUI::Segmented("Viewport.Mode", ModeLabels, Mode, ModeTipViews) && Modes.IsValidIndex(Mode))
     {
-        FViewport::SetMode(Data, Mode);
+        FViewport::SetMode(Editor, Modes[Mode].Name);
     }
     SUI::SameLine();
     if (SUI::Button(ShowLabel, EUIButton::Ghost))
@@ -795,6 +816,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
     // What a dragged asset would place, faded, over the world
     Quads.Append(FViewport::GatherDropPreview(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }));
     static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
+    const bool bWireframe = FViewport::GetMode(Editor).Equals(FRenderViews::WireframeMode, ECaseSensitivity::Insensitive);
     for (int32 Index = 0; Index < Quads.Num(); ++Index)
     {
         const FSpriteQuad& Quad = Quads[Index];
@@ -802,7 +824,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         {
             continue;
         }
-        if (Data.Mode == EViewMode::Wireframe)
+        if (bWireframe)
         {
             for (int32 Corner = 0; Corner < 4; ++Corner)
             {
@@ -836,20 +858,10 @@ void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture)
         return;
     }
 
-    // Wireframe: the triangles' edges as lines over the grid
-    if (Data.Mode == EViewMode::Wireframe)
-    {
-        for (const FGridLine& Line : FViewportScene::GetWireframe(Data, Editor, Meshes, FColor::FromHex(0x9AA3B2)))
-        {
-            Renderer.DrawLine(Line.From, Line.To, Line.Color, 1.0f);
-        }
-        return;
-    }
-
     // A new pass, so the scene draws over the grid; the sprites then draw over the scene
     Renderer.SetRenderTarget(&Picture);
     FRenderFrame Frame;
-    Frame.Scene = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, Data.Mode);
+    Frame.Scene = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, FViewport::GetMode(Editor));
     Frame.Meshes = MoveTemp(Meshes);
     Frame.bScene = true;
     WorldRenderer->DrawMeshes(Frame, Renderer);

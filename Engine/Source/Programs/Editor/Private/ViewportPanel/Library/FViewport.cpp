@@ -18,6 +18,7 @@
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MTexture.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "Scenes/Library/FScene.h"
@@ -31,8 +32,8 @@
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "World/FScenePlane.h"
 
-// The view modes, as the command and the bar name them
-static constexpr FStringView ViewModeNames[] = {"Lit", "Unlit", "Wireframe"};
+// The view modes the bar offers, in its order
+static constexpr FStringView BarModes[] = {MDebugDraw::DefaultMode, "unlit", FRenderViews::WireframeMode, "lighting", "complexity"};
 
 // The tools, with their commands and keys
 struct FViewportToolInfo
@@ -111,19 +112,15 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         .Id = "view.mode",
         .Title = "View Mode",
         .Category = "Viewport",
-        .Description = "Chooses how the viewport draws the scene: Lit, Unlit or Wireframe.",
-        .Inputs = {{.Name = "mode", .Type = "Lit | Unlit | Wireframe", .bRequired = true}},
-        .Run = [&Data](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Description = "Chooses how every view draws the scene: any view mode of the Show menu, such as lit, unlit or wireframe.",
+        .Inputs = {{.Name = "mode", .Type = "lit | unlit | wireframe | ...", .bRequired = true}},
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
-            for (int32 Index = 0; Index < 3; ++Index)
+            if (!SetMode(Editor, *Arguments.Find("mode")))
             {
-                if (Arguments.Find("mode")->Equals(ViewModeNames[Index], ECaseSensitivity::Insensitive))
-                {
-                    Data.Mode = static_cast<EViewMode>(Index);
-                    return FCommandResult{};
-                }
+                return MakeError("There is no view mode '{}': the Show menu lists them.", *Arguments.Find("mode"));
             }
-            return MakeError("There is no view mode '{}': use Lit, Unlit or Wireframe.", *Arguments.Find("mode"));
+            return FCommandResult{};
         },
     });
     RegisterViewCommand(Data, Editor, {
@@ -636,6 +633,40 @@ void FViewport::ToggleSnap(FViewportData& Data, int32 Snap)
     bSnap = !bSnap;
 }
 
+FString FViewport::GetMode(MEditor& Editor)
+{
+    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    return Debug != nullptr ? Debug->GetMode() : FString(MDebugDraw::DefaultMode);
+}
+
+bool FViewport::SetMode(MEditor& Editor, FStringView Mode)
+{
+    MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    const FDebugCategory* const Category = Debug != nullptr ? Debug->FindCategory(Mode) : nullptr;
+    if (Category == nullptr || !Category->bMode)
+    {
+        return false;
+    }
+    Debug->SetShown(Category->Name, true);
+    return true;
+}
+
+TArray<FDebugCategory> FViewport::GetBarModes(MEditor& Editor)
+{
+    TArray<FDebugCategory> Modes;
+    if (const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+    {
+        for (const FStringView Name : BarModes)
+        {
+            if (const FDebugCategory* const Category = Debug->FindCategory(Name); Category != nullptr && Category->bMode)
+            {
+                Modes.Add(*Category);
+            }
+        }
+    }
+    return Modes;
+}
+
 TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& Editor)
 {
     TArray<FMenuItem> Items;
@@ -644,22 +675,41 @@ TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& E
     {
         Items.Add(FMenus::Action(ShowLabels[Index], static_cast<int32>(EViewportAction::ToggleShow), GetShown(Flags, Index), true, ShowNames[Index]));
     }
-
-    // The debug drawing, by group; the same switches as the console's show, kept in debug.Show
-    if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+    MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    if (Debug == nullptr)
     {
-        FString Group;
-        for (const FDebugCategory& Category : Debug->GetCategories())
+        return Items;
+    }
+
+    // Every view mode, the one on checked; choosing one switches the others off
+    const FString Mode = Debug->GetMode();
+    Items.Add(FMenus::Header("View Mode"));
+    for (const FDebugCategory& Category : Debug->GetCategories())
+    {
+        if (Category.bMode)
         {
-            if (Category.Group != Group)
-            {
-                Group = Category.Group;
-                Items.Add(FMenus::Header(Group));
-            }
-            FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), Category.bMode ? Category.Name.Equals(Debug->GetMode(), ECaseSensitivity::Insensitive) : Debug->IsShown(Category.Name), true, Category.Name);
+            FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), Category.Name.Equals(Mode, ECaseSensitivity::Insensitive), true, Category.Name);
             Item.Tooltip = FString::Format("show {}", Category.Name);
             Items.Add(MoveTemp(Item));
         }
+    }
+
+    // The debug drawing, by group; the same switches as the console's show, kept in debug.Show
+    FString Group;
+    for (const FDebugCategory& Category : Debug->GetCategories())
+    {
+        if (Category.bMode)
+        {
+            continue;
+        }
+        if (Category.Group != Group)
+        {
+            Group = Category.Group;
+            Items.Add(FMenus::Header(Group));
+        }
+        FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), Debug->IsShown(Category.Name), true, Category.Name);
+        Item.Tooltip = FString::Format("show {}", Category.Name);
+        Items.Add(MoveTemp(Item));
     }
     return Items;
 }
@@ -821,11 +871,10 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
         SaveShown(Data, Editor);
         break;
     case EViewportAction::ToggleDebug:
-        if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+        if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Debug != nullptr && !SetMode(Editor, Item.Value))
         {
-            // A mode is chosen, never switched off
-            const FDebugCategory* const Category = Debug->FindCategory(Item.Value);
-            Debug->SetShown(Item.Value, (Category != nullptr && Category->bMode) || !Debug->IsShown(Item.Value));
+            // A mode is chosen, never switched off; the rest switch, and last between runs
+            Debug->SetShown(Item.Value, !Debug->IsShown(Item.Value));
             Editor.GetApplication().SetUserSetting("debug.Show", Debug->GetShownList());
         }
         break;

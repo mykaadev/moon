@@ -11,6 +11,9 @@ public static const uint DebugUnlit = 1;
 // The light alone, on surfaces of middle gray
 public static const uint DebugLighting = 2;
 
+// The edges of the triangles, in one gray
+public static const uint DebugWireframe = 3;
+
 // What the debug entry points know of one pixel
 public struct FDebugPixel
 {
@@ -25,6 +28,8 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel)
     {
     case DebugUnlit:
         return Pixel.BaseColor;
+    case DebugWireframe:
+        return float3(0.323, 0.366, 0.451);
     default:
         return float3(1.0, 0.0, 1.0);
     }

@@ -47,6 +47,9 @@ public: // Variables
     /** The brightness probe's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView ProbeCategory = "probe";
 
+    /** The wireframe mode's name, for views that outline what the scene does not draw, such as sprites */
+    static constexpr FStringView WireframeMode = "wireframe";
+
     /** The darkest and brightest whole stops the ramp tells apart; past them, everything has the ramp's end colors */
     static constexpr int32 LowestStop = -5;
     static constexpr int32 HighestStop = 5;
