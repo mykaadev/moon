@@ -106,12 +106,10 @@ function(_engine_platform_dependencies OutVariable Requester LinuxDependencies W
 endfunction()
 
 # Builds <Name>Tests from the module's Tests/ folder. Engine module tests are built only
-# when ENGINE_BUILD_TESTS is on; project module tests are always built
+# when ENGINE_BUILD_TESTS is on; project module tests are always built. The folder is looked
+# for at every build, so a Tests/ folder made later is found without configuring again
 function(_engine_add_module_tests Name)
     set(TestsDirectory "${CMAKE_CURRENT_SOURCE_DIR}/Tests")
-    if(NOT IS_DIRECTORY "${TestsDirectory}")
-        return()
-    endif()
     cmake_path(IS_PREFIX ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE IsEngineModule)
     if(IsEngineModule AND NOT ENGINE_BUILD_TESTS)
         return()

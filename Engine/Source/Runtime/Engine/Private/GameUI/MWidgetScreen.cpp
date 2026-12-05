@@ -96,17 +96,11 @@ void MWidgetScreen::Draw(SUIPainter& Painter, const FWidgetBindings& Bindings)
         }
     }
 
-    // Laid out in the screen's own units, then scaled to the painter's points
     const float Scale = GetScale(Painter.GetSize().Y);
-    Rects = FWidgetLayout::Arrange(Tree, Painter.GetSize() / Scale, Bindings, [this](const FWidgetNode& Node, FStringView Text)
+    Rects = FWidgetLayout::Arrange(Tree, Painter.GetSize(), Scale, Bindings, [this](const FWidgetNode& Node, FStringView Text)
     {
         return SUIPainter::MeasureText(GetStyleFont(Node.Style), FindStyle(Node.Style).FontSize, Text);
     });
-    for (FWidgetRect& Rect : Rects)
-    {
-        Rect.Position *= Scale;
-        Rect.Size *= Scale;
-    }
 
     // The mouse focuses the button it moves onto, and a click chooses it
     const FString Hovered = Painter.IsHovered() ? FindButton(Painter.GetMousePosition()) : FString();

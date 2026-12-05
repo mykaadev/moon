@@ -1,0 +1,46 @@
+# The Sandbox's controls: the FreeCamera context, which a camera with a Free Camera turns on
+# while it flies. Gamepad inputs are named by position
+
+[Contexts.FreeCamera]
+Priority = 5
+Description = "While a free camera flies"
+
+[Contexts.FreeCamera.Actions.FreeCameraMove]
+Type = "Axis2D"
+Description = "Fly the camera: Y forward, X right"
+Bindings = [
+    { Input = "Keyboard.D" },
+    { Input = "Keyboard.A", Negate = true },
+    { Input = "Keyboard.W", Axis = "Y" },
+    { Input = "Keyboard.S", Axis = "Y", Negate = true },
+    { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
+]
+
+[Contexts.FreeCamera.Actions.FreeCameraLift]
+Type = "Axis1D"
+Description = "Fly the camera up and down"
+Bindings = [
+    { Input = "Keyboard.E" },
+    { Input = "Keyboard.Q", Negate = true },
+    { Input = "Gamepad.RightShoulder" },
+    { Input = "Gamepad.LeftShoulder", Negate = true },
+]
+
+[Contexts.FreeCamera.Actions.FreeCameraLook]
+Type = "Axis2D"
+Description = "Turn the camera: X right, Y up"
+Bindings = [
+    { Input = "Keyboard.Right" },
+    { Input = "Keyboard.Left", Negate = true },
+    { Input = "Keyboard.Up", Axis = "Y" },
+    { Input = "Keyboard.Down", Axis = "Y", Negate = true },
+    { Input = "Gamepad.RightStick", DeadZone = 0.15 },
+]
+
+[Contexts.FreeCamera.Actions.FreeCameraFast]
+Description = "Fly faster"
+Bindings = [
+    { Input = "Keyboard.LeftShift" },
+    { Input = "Keyboard.RightShift" },
+    { Input = "Gamepad.RightTrigger", DeadZone = 0.3 },
+]

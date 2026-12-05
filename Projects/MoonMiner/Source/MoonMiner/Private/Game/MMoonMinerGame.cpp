@@ -230,11 +230,9 @@ void MMoonMinerGame::OnRender(MRenderer& Renderer)
     // The engine drew the world's sprites with the camera; the rings go on top
     ENGINE_TRACE_SCOPE("MoonMiner.DrawWorld");
     DrawRings(Renderer);
-    ShownCamera = Renderer.GetCamera();
-    ShownPicture = Renderer.GetOutputSize();
 }
 
-void MMoonMinerGame::OnDrawUI(SUIPainter& Painter)
+void MMoonMinerGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& CameraView)
 {
     if (!Content.IsSet())
     {
@@ -244,7 +242,7 @@ void MMoonMinerGame::OnDrawUI(SUIPainter& Painter)
     switch (State)
     {
     case EMoonMinerState::Title:    DrawTitle(Painter); break;
-    case EMoonMinerState::Playing:  DrawHud(Painter); break;
+    case EMoonMinerState::Playing:  DrawHud(Painter, CameraView); break;
     case EMoonMinerState::GameOver: DrawGameOver(Painter); break;
     }
 }
@@ -434,7 +432,7 @@ void MMoonMinerGame::DrawRings(MRenderer& Renderer) const
     }
 }
 
-void MMoonMinerGame::DrawHud(SUIPainter& Painter) const
+void MMoonMinerGame::DrawHud(SUIPainter& Painter, const TOptional<FCameraView>& CameraView) const
 {
     // The HUD's look is in UI/Hud.widget; the game tells it the numbers and which colors show
     FWidgetBindings Bindings;
@@ -483,16 +481,20 @@ void MMoonMinerGame::DrawHud(SUIPainter& Painter) const
     Bindings.Flags.Add("HasMessage", !Message.IsEmpty());
     Screens.Hud->Draw(Painter, Bindings);
 
-    DrawBaseArrow(Painter);
+    DrawBaseArrow(Painter, CameraView);
 }
 
-void MMoonMinerGame::DrawBaseArrow(SUIPainter& Painter) const
+void MMoonMinerGame::DrawBaseArrow(SUIPainter& Painter, const TOptional<FCameraView>& CameraView) const
 {
-    // The base's place on the last frame's picture, in the painter's points
+    if (!CameraView.IsSet())
+    {
+        return;
+    }
+
+    // The base's place on the picture, in the painter's points
     const FVector2 Picture = Painter.GetSize();
-    const float PointsPerPixel = Picture.X / FMath::Max(ShownPicture.X, 1.0f);
-    const FVector2 BaseOnScreen = ShownCamera.PlaneToScreen(FVector2::Zero(), ShownPicture) * PointsPerPixel;
-    const float Reach = Run->GetSettings().BaseRadius * ShownCamera.PixelsPerCentimeter * PointsPerPixel;
+    const FVector2 BaseOnScreen = CameraView->PlaneToScreen(FVector2::Zero(), Picture);
+    const float Reach = Run->GetSettings().BaseRadius * CameraView->PixelsPerCentimeter;
     if (BaseOnScreen.X > -Reach && BaseOnScreen.Y > -Reach && BaseOnScreen.X < Picture.X + Reach && BaseOnScreen.Y < Picture.Y + Reach)
     {
         return;

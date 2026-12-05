@@ -9,6 +9,7 @@
 #include "World/Data/FRenderFrame.h"
 #include "UI/UITypes.h"
 #include "UI/Widgets/SUIPainter.h"
+#include "World/Library/FRenderFrames.h"
 #include "World/Library/FSpriteBatches.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
@@ -26,8 +27,7 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
     {
         return;
     }
-    const FVector2 Viewport = Renderer.GetOutputSize();
-    Renderer.SetCamera(FCameraView::FacingPlane(Frame.Plane, Frame.Camera.Center, FMath::Min(Viewport.X, Viewport.Y) / Frame.Camera.ViewSize));
+    Renderer.SetCamera(FRenderFrames::GetPlaneView(Frame, Renderer.GetOutputSize()));
 }
 
 void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
@@ -135,20 +135,27 @@ void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, co
     }
 }
 
-void MWorldRenderer::DrawDebugTexts(TArrayView<const FDebugShape> Shapes, const FScenePlane& Plane, const FCameraView& Camera, FVector2 PictureSize, const SUIPainter& Painter, FUIFont Font)
+void MWorldRenderer::DrawDebugTexts(TArrayView<const FDebugShape> Shapes, const TOptional<FCameraView>& View, const SUIPainter& Painter, FUIFont Font)
 {
+    if (!View.IsSet())
+    {
+        return;
+    }
+
     // The same size at any zoom, with a dark copy behind for any background
     static constexpr float FontSize = 13.0f;
-    const FVector2 Scale{Painter.GetSize().X / FMath::Max(PictureSize.X, 1.0f), Painter.GetSize().Y / FMath::Max(PictureSize.Y, 1.0f)};
     for (const FDebugShape& Shape : Shapes)
     {
         if (Shape.Kind != EDebugShape::Text)
         {
             continue;
         }
-        const FVector2 Pixel = Camera.PlaneToScreen(Plane.ToPlane(Shape.From), PictureSize);
-        const FVector2 Size = SUIPainter::MeasureText(Font, FontSize, Shape.Text);
-        const FVector2 Position = FVector2{Pixel.X * Scale.X, Pixel.Y * Scale.Y} - Size * 0.5f;
+        const FCameraPoint Point = View->Project(Shape.From, Painter.GetSize());
+        if (Point.Depth <= 0.0f)
+        {
+            continue;
+        }
+        const FVector2 Position = Point.Screen - SUIPainter::MeasureText(Font, FontSize, Shape.Text) * 0.5f;
         Painter.Text(Font, FontSize, Position + FVector2{1.0f, 1.0f}, Shape.Text, FColor::Black().WithAlpha(180));
         Painter.Text(Font, FontSize, Position, Shape.Text, Shape.Color);
     }

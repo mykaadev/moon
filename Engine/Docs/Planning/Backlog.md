@@ -11,7 +11,7 @@
 | Project-less editor, for engine content | each project has its own editor | a decision on where engine content lives |
 | Players rebinding controls | no menu for it yet | a user layer for `.input` files, and a menu |
 | More than one gamepad | no local multiplayer game | players, one gamepad each |
-| Mouse movement and wheel as action axes | Outpost's photo mode looks with the arrows and the right stick instead | — |
+| Mouse movement and wheel as action axes | the free camera looks with the arrows and the right stick instead | — |
 | Textures load twice at start | small cost | the asset manager keeps the checked textures |
 | Play in a new window | the application draws one window | several windows |
 | Source control status in the editor | the branch shows in the status bar | a git status reader |
@@ -144,10 +144,23 @@
 | Outpost's small rocks have no collision | `MRockScatter` | hulls for them, once many static hulls are measured |
 | Cargo that a bay holds at the start is told apart as stock by the bay's touches in the first physics step, so the hangar's own crate stack does not count | `MCargoDelivery::Deliver` | a per-instance override that takes Cargo off a placed prefab, or a sensor query of what overlaps it now |
 | Outpost's tests read collider shapes with a copy of the engine's asset reader, which is private to the Engine module | `Source/Outpost/Tests/OutpostTests.cpp` | a public `IPhysics3DAssets` that reads from an `MAssetRegistry` |
-| The HUD makes the 3D view again from the view camera, as the renderer keeps only its 2D view | `MOutpostGame::MakeView` | the renderer keeps the last frame's 3D `FCameraView` |
-| The compass strip and the bay marker are drawn in code | `SOutpostHud` | widget nodes placed at a world point, and lines in `SUIPainter` |
+| The compass strip is drawn in code | `SOutpostHud::DrawCompass` | a widget that scrolls a strip of ticks and labels with the heading |
 | Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |
 | The chase camera's cast leaves out only the rover's body, not its wheels | `MChaseCamera` | casts that leave out an entity and everything under it, or collision layers |
 | Sensors do not notice height fields: Box3D asserts when it tests a sensor against one | `MPhysics3D::MakeShape` | a Box3D release that tests sensors against height fields and meshes |
 | A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::FindHull` | hulls simplified to the limit, so detail goes where the shape needs it |
 | Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |
+| A game that places no free camera cannot fly one from the console | `MFreeCamera` | a tool camera that runs in real time, leaves the game's own camera alone, goes away when switched off, and is refused in benchmark and golden-image runs |
+| The free camera moves in game time: `slomo` slows it and a paused world stops it | `MFreeCamera::OnUpdate` | real time for cameras that tools fly |
+| The free camera moves once a frame, not in fixed steps, so where it ends up, and the origin shifts that follow it, depend on frame timing and a run does not repeat exactly | `MFreeCamera::OnUpdate` | fixed-step flight blended between steps, if replays or benchmarks ever fly it |
+| The free camera moves its own place: under a turned parent, lifting is not straight up, and children of the camera blend from their last place behind it | `MFreeCamera::OnUpdate` | flight in world space that teleports the camera's children too |
+| The free camera's flight, and its taking up a turn that other code gave the camera, have no automated test, as a test cannot hold a key down on `MInput` | `FreeCameraTests.cpp` | scripted key input for tests and automated runs |
+| A widget that follows a point is not kept inside the screen, so Moon Miner's arrow to the base stays code | `FWidgetLayout::Arrange`, `MMoonMinerGame::DrawBaseArrow` | an option that keeps a followed widget at the screen's edge and turns it toward its point |
+| A style file cannot name a color of the same file, so Outpost's bay marker repeats the cargo color as a literal | `FWidgetFile::ParseStyles`, `Outpost.style` | styles that take a named color, with an alpha of their own |
+| A widget follows one point, so many markers, such as one over each crate, need a node each | `FWidgetNode::Follow` | widgets repeated for each bound point of a list, with a count limit and a fade by distance |
+| The view commands `show`, `camera` and `slomo` are registered by the application, the `stat` and `exposure` commands by the developer console | `MApplication::InitializeSettings`, `FDeveloperConsole::Start` | the view commands gathered in the developer console |
+| Sprites and the HUD see an orthographic camera through the scene's plane, meshes through the camera's own turn | `FRenderFrames::GetPlaneView`, `MRenderer::StartScene` | one orthographic convention for sprites and meshes |
+| The editor's play pane rings the selection only when the game's camera is flat; through a perspective camera the selection shows no marker | `FViewport::GetPlaySelection` | a ring drawn around the selection's projected place |
+| Build files sit beside the sources: on an NTFS drive under Linux, touching one Outpost file and building the game takes about 1.2 s against 0.6 s on btrfs, with stalls of several seconds while other builds write | `Engine/Build.sh` | a build-root option that puts `Intermediate/` and `Binaries/` on another drive |
+| lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |
+| Debug shapes that a game adds in its `OnFixedUpdate` without a lifetime never show: the world's step that follows clears them before the frame is drawn, so Outpost's `show outpost.route` draws nothing | `MApplication::Run`, `MDebugDraw::OnFixedUpdate` | clear the shapes of the last step before the game's step, not inside the world's |

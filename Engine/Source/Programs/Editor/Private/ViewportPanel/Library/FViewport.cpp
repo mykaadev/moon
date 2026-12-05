@@ -238,18 +238,30 @@ public: // Functions
     /** The entity nearest the picture point Mouse while the game plays, through the game's camera */
     [[nodiscard]] static MEntity PickInPlay(const FViewportData& Data, MEditor& Editor, FVector2 Mouse)
     {
-        const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-        const FVector2 PlanePoint = Data.PlayCamera.ScreenToPlane(Mouse, Data.PictureSize);
         MEntity Best;
+        if (!Data.PlayView.IsSet())
+        {
+            return Best;
+        }
+        const FCameraView& View = Data.PlayView.GetValue();
+        const FVector2 Size = Data.PictureSize / Data.Density;
+        const FVector2 Point = Mouse / Data.Density;
         float BestDistance = 0.0f;
         Editor.GetShownWorld().Each<FTransformComponent>(
             [&](MEntity Entity, FTransformComponent& Transform)
             {
-                const float Distance = (PlanePoint - Plane.ToPlane(Transform.World.Location)).Length();
-                float Radius = 9.0f * Data.Density / Data.PlayCamera.PixelsPerCentimeter;
+                const FCameraPoint OnScreen = View.Project(Transform.World.Location, Size);
+                if (OnScreen.Depth <= 0.0f)
+                {
+                    return;
+                }
+                // Points per centimeter at the entity's depth
+                const float Scale = View.bOrthographic ? View.PixelsPerCentimeter : Size.Y * View.FocalPerHeight / OnScreen.Depth;
+                const float Distance = (Point - OnScreen.Screen).Length();
+                float Radius = 9.0f;
                 if (const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>())
                 {
-                    Radius = FMath::Max(Radius, FMath::Max(Sprite->Size.X, Sprite->Size.Y) * 0.5f);
+                    Radius = FMath::Max(Radius, FMath::Max(Sprite->Size.X, Sprite->Size.Y) * 0.5f * Scale);
                 }
                 if (Distance <= Radius && (!Best.IsValid() || Distance < BestDistance))
                 {
@@ -557,10 +569,10 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
     if (Editor.IsEjected() != Data.bWasEjected)
     {
         Data.bWasEjected = Editor.IsEjected();
-        if (Data.bWasEjected && Data.bPlayCameraShown && Data.View.IsOrthographic())
+        if (Data.bWasEjected && Data.bPlayCameraShown && Data.View.IsOrthographic() && Data.PlayView.IsSet() && Data.PlayView.GetValue().bOrthographic)
         {
-            Data.View.Target = Plane.FromPlane(Data.PlayCamera.GetPlaneCenter(), Plane.GetDepth(Data.View.Target));
-            Data.View.PixelsPerCentimeter = Data.PlayCamera.PixelsPerCentimeter;
+            Data.View.Target = Plane.FromPlane(Data.PlayView.GetValue().GetPlaneCenter(), Plane.GetDepth(Data.View.Target));
+            Data.View.PixelsPerCentimeter = Data.PlayView.GetValue().PixelsPerCentimeter * Data.Density;
         }
     }
     if (Editor.GetDocumentSerial() != Data.SeenOpenCount)
@@ -1650,12 +1662,12 @@ bool FViewport::GetPlaySelection(const FViewportData& Data, MEditor& Editor, FVe
 {
     const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     const MEntity Selected = Editor.GetSelection();
-    if (!Selected.IsValid() || !Selected.Has<FTransformComponent>())
+    if (!Selected.IsValid() || !Selected.Has<FTransformComponent>() || !Data.PlayView.IsSet() || !Data.PlayView.GetValue().bOrthographic)
     {
         return false;
     }
     OutPlace = Plane.ToPlane(Selected.Get<FTransformComponent>().World.Location);
-    OutRadius = 9.0f * Data.Density / Data.PlayCamera.PixelsPerCentimeter;
+    OutRadius = 9.0f / Data.PlayView.GetValue().PixelsPerCentimeter;
     return true;
 }
 

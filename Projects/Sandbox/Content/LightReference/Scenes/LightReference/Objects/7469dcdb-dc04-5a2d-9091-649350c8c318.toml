@@ -13,3 +13,5 @@ Projection = "Perspective"
 FieldOfView = 55.0
 Exposure.bAutomatic = false
 Exposure.ExposureValue = 15.0
+
+[Components.FreeCamera]

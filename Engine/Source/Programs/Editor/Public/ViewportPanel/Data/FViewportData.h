@@ -53,9 +53,11 @@ struct FViewportData final
     /** The prefab tab that waits for "close without saving" to be confirmed; -1 for none */
     int32 PendingClose = -1;
 
-    /** The editor's camera, and the game's camera of the last picture while playing */
+    /** The editor's camera */
     MEditorViewCamera View{};
-    FCameraView PlayCamera{};
+
+    /** How the played game's last picture was seen, in the pane's points; unset without a camera */
+    TOptional<FCameraView> PlayView{};
 
     /** The picture's size in pixels, and the pixels per UI pixel, from the last time the panel was drawn */
     FVector2 PictureSize{};

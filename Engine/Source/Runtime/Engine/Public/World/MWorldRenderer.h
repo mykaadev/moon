@@ -33,8 +33,8 @@ public: // Functions
     /** Draws Shape with Renderer, on Plane; texts are drawn by DrawDebugTexts */
     static void DrawShape(class MRenderer& Renderer, const struct FScenePlane& Plane, const struct FDebugShape& Shape);
 
-    /** Draws the texts among Shapes with Painter, centered where Camera shows them on Plane in a picture PictureSize pixels large */
-    static void DrawDebugTexts(TArrayView<const struct FDebugShape> Shapes, const struct FScenePlane& Plane, const struct FCameraView& Camera, FVector2 PictureSize, const class SUIPainter& Painter, struct FUIFont Font);
+    /** Draws the texts among Shapes with Painter, centered where View, in the painter's points, shows them; none behind the view, nor without a view */
+    static void DrawDebugTexts(TArrayView<const struct FDebugShape> Shapes, const TOptional<struct FCameraView>& View, const class SUIPainter& Painter, struct FUIFont Font);
 
     /** The texture Id when it is loaded; else it asks the asset manager to load it on a worker, and returns null until it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
     [[nodiscard]] const class MTexture* FindTexture(FAssetId Id);

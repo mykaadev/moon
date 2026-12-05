@@ -161,7 +161,7 @@ public: // Functions
     /** The picture's background: the scene's color, or Base */
     [[nodiscard]] static FColor GetBackground(class MEditor& Editor, FColor Base);
 
-    /** The marker of the selection while the game plays: its place, and its radius in the world */
+    /** The marker of the selection while the game plays through a flat camera: its place, and its radius in the world */
     [[nodiscard]] static bool GetPlaySelection(const FViewportData& Data, class MEditor& Editor, FVector2& OutPlace, float& OutRadius);
 
     /** Everything drawn over the picture while editing */

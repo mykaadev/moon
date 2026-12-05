@@ -53,7 +53,7 @@ struct FWidgetRect final
 };
 
 // What the game tells its widgets each frame, by name: texts for {Name} in a widget's text,
-// numbers for bars, flags for Visible, and colors for Color
+// numbers for bars, flags for Visible, colors for Color, and points for Follow
 struct FWidgetBindings final
 {
     /** Texts, such as Score = "480" */
@@ -67,4 +67,7 @@ struct FWidgetBindings final
 
     /** Colors, such as TimeColor */
     TMap<FString, FColor> Colors;
+
+    /** Places on the screen, in pixels from its top left, such as Bay = (640, 290) */
+    TMap<FString, FVector2> Points;
 };

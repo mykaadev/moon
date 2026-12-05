@@ -71,6 +71,7 @@ show colliders
 | `stat fps`, `stat unit`, `stat none` | the frame-time overlay |
 | `show <category>` | turns a debug drawing on or off, such as `colliders` |
 | `slomo <scale>` | sets `p.TimeScale` |
+| `exposure auto`, `exposure <EV>` | makes the view camera's exposure automatic, or fixes it at an exposure value from -10 to 25 (cheat) |
 | `camera [name]` | views the world through the camera with that name; alone, lists the cameras (cheat) |
 | `trace.save`, `trace.open`, `trace.export`, `trace.live` | [Insights](Profiling.md) |
 

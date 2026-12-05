@@ -4,8 +4,8 @@
 #include "CoreMinimal.h"
 #include "Hud/Data/FOutpostHudState.h"
 
-// Outpost's HUD: the speed, the distance to the base, the cargo and the clock from its widget
-// file, and a compass strip and a marker over the hangar bay that it draws itself, as a widget
+// Outpost's HUD: the speed, the distance to the base, the cargo, the clock and the marker over
+// the hangar bay from its widget file, and a compass strip that it draws itself, as a widget
 // file cannot turn with the view
 //
 //     TResult<TUniquePtr<SOutpostHud>> Hud = SOutpostHud::Load(Application.GetAssets(), Application.GetUI(), Settings.Hud);
@@ -34,9 +34,6 @@ private:
 
     /** Draws a mark on the compass at Bearing, in Color, with Label under it, a line lower with bLowerLabel; Slot sets it apart from the others at the strip's edge */
     void DrawCompassMark(class SUIPainter& Painter, float Heading, float Bearing, int32 Slot, bool bLowerLabel, FStringView Label, FColor Color) const;
-
-    /** Draws the marker over the hangar bay, with its distance */
-    void DrawBayMarker(class SUIPainter& Painter, const FOutpostHudState& State) const;
 
     /** Draws Text in the style Style, centered on Center */
     void DrawCenteredText(class SUIPainter& Painter, FStringView Style, FVector2 Center, FStringView Text, FColor Color) const;
@@ -68,7 +65,4 @@ private: // Variables
 
     /** Marks closer than this, in degrees, put their labels on separate lines */
     static constexpr float LabelGap = 12.0f;
-
-    /** The size of the marker over the hangar bay, in units of the HUD */
-    static constexpr float BayMarkerSize = 14.0f;
 };

@@ -157,6 +157,7 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
         Node.Value = FWidgetFileReader::ReadString(*Table, "Value");
         Node.Visible = FWidgetFileReader::ReadString(*Table, "Visible");
         Node.Color = FWidgetFileReader::ReadString(*Table, "Color");
+        Node.Follow = FWidgetFileReader::ReadString(*Table, "Follow");
         if (const TOptional<FAssetId> Image = FAssetId::Parse(FWidgetFileReader::ReadString(*Table, "Image")))
         {
             Node.Image = Image.GetValue();

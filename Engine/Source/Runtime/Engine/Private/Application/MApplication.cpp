@@ -1,6 +1,7 @@
 #include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
 #include "Flipbooks/MFlipbooks.h"
+#include "Input/MFreeCamera.h"
 #include "Tweens/MTweens.h"
 
 #include "FileSystem/FileSystemTypes.h"
@@ -169,6 +170,7 @@ void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
     MPhysics2D::RegisterComponents(Types);
     MPhysics3D::RegisterComponents(Types);
     MFlipbooks::RegisterComponents(Types);
+    Types.Register<MFreeCamera>();
 }
 
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
@@ -680,19 +682,19 @@ int32 MApplication::Run(MApplicationClient& Client)
                 WorldRenderer->DrawSprites(Frame, *Renderer);
                 WorldRenderer->DrawDebug(Frame, *Renderer);
                 Client.OnRender(*Renderer);
-                const FCameraView Camera = Renderer->GetCamera();
                 Renderer->ResetViewport();
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
-                MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, Frame.Plane, Camera, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
+                const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);
+                MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, View, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
                 DrawLightTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
-                Client.OnDrawUI(Painter);
+                Client.OnDrawUI(Painter, View);
             }
             else
             {
                 Client.OnRenderBackground(*Renderer);
                 Client.OnRender(*Renderer);
                 SUIPainter Painter(FVector2::Zero(), {ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y}, EUIPainterLayer::BehindPanels);
-                Client.OnDrawUI(Painter);
+                Client.OnDrawUI(Painter, {});
             }
         }
         {

@@ -41,6 +41,15 @@ Color = "#E4E7ECFF"
 Name = "Shade"
 Background = "#0A0C1299"
 
+# The marker over the hangar bay: a faint square, and a solid one in it
+[[Style]]
+Name = "BayMarker"
+Background = "#F0AC465A"
+
+[[Style]]
+Name = "BayDot"
+Background = "#F0AC46FF"
+
 # Colors that the game picks by what happens
 
 # The main text
