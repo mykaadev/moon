@@ -52,7 +52,9 @@ void MRoverController::OnFixedUpdate(float FixedDeltaTime)
 
 ## Touches and queries
 
-Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin` gives an `FTouch3D` (`Other`, `Point`, `Normal`), `OnTouchEnd` the other entity. A body of several shapes, such as a mesh of three pieces, begins touching once, and ends once its last shape lets go. Sensors (`bSensor`) notice bodies without touching them; they do not notice height fields.
+Bind to `FBody3DEvents` in `OnSetup`, exactly as `FBody2DEvents`: `OnTouchBegin` gives an `FTouch3D` (`Other`, `Point`, `Normal`), `OnTouchEnd` the other entity. `Point` is the middle of where they touch, so a crate landing flat touches at the middle of its face. A body of several shapes, such as a mesh of three pieces, begins touching once, and ends once its last shape lets go. Sensors (`bSensor`) notice bodies without touching them; they do not notice height fields.
+
+Only a body with `FBody3DEvents` reports what it touches: two plain bodies touch without a word, which keeps scenes of thousands of bodies cheap. `IsTouching`, `GetTouching` and `GetContacts` see the same touches. A body that gains the events later hears what it already rests on. Sensors report every body.
 
 The subsystem answers questions from any behavior:
 
@@ -71,13 +73,25 @@ if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f
 
 | Ask | Returns |
 | --- | --- |
-| `CastRay(From, To, Ignored)` | the first collider on the line |
-| `CastSphere(From, To, Radius, Ignored)` | the first collider a moving ball meets |
-| `OverlapSphere(Center, Radius)`, `OverlapBox(Center, Size, Rotation)` | the entities inside |
+| `CastRay(From, To, Ignored, Layers)` | the first collider on the line |
+| `CastSphere(From, To, Radius, Ignored, Layers)` | the first collider a moving ball meets |
+| `OverlapSphere(Center, Radius, Layers)`, `OverlapBox(Center, Size, Rotation, Layers)` | the entities inside |
 | `IsTouching(A, B)`, `GetTouching(Entity)`, `GetContacts()` | as in 2D |
 | `GetWheelSpinSpeed(Wheel)` | degrees per second |
 
 Queries leave out sensors.
+
+### Layers
+
+A collider's **Layer** is a name, `Default` unless set. Queries meet every layer unless they leave some out:
+
+```cpp
+// The chase camera's cast passes through the rover and its wheels
+const uint64 Solid = MPhysics3D::AllLayers & ~Physics->GetLayerMask("Vehicle");
+Physics->CastSphere(Start, Eye, 35.0f, Target, Solid);
+```
+
+Each new name gets the next bit the first time a collider or a query uses it, up to 64. Every layer still collides with every other.
 
 ## Units and large worlds
 
@@ -89,7 +103,7 @@ The same history always gives the same result, with or without worker threads.
 
 ## Seeing it
 
-The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene, in the editor too. A `Mesh` collider draws what it collides on: the art's pieces, or, dimmer, the triangles or the hull made from the full mesh; a height field draws a grid over its heights.
+The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene, in the editor too; a collider on a layer other than `Default` draws in that layer's hue. A `Mesh` collider draws what it collides on: the art's pieces, or, dimmer, the triangles or the hull made from the full mesh; a height field draws a grid over its heights.
 
 Each step takes only the entities whose transform, body, collider or wheel changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and every shape as `Physics3D.Shapes`; it times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`, and the mesh reads and collision making inside the take as `Physics3D.Cook`.
 

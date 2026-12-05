@@ -76,6 +76,9 @@ public: // Functions
     /** Keeps the closest hit of a ray or a shape cast that is not a sensor or a shape of the ignored body; Box3D calls it */
     static float OnCastHit(b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fraction, uint64_t Material, int Triangle, int Child, void* Context);
 
+    /** The filter of a cast or an overlap that meets the shapes on Layers, a mask of layer bits */
+    [[nodiscard]] static b3QueryFilter GetQueryFilter(uint64 Layers);
+
     /** Adds each shape that a query overlaps to the stored shape ids that Context points to, but sensors; Box3D calls it */
     static bool OnOverlap(b3ShapeId Shape, void* Context);
 };

@@ -169,6 +169,7 @@ TEST_CASE("A dynamic body falls with the Moon's gravity, in centimeters, and res
     const MEntity Ground = Test.MakeGround();
     const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 500.0f});
     Ball.Add<FBody3DComponent>();
+    Ball.Add<FBody3DEvents>();
     Ball.Add<FCollider3DComponent>({.Radius = 50.0f});
 
     // One second of free fall: z = 500 - 162 / 2, within the error of stepping
@@ -191,6 +192,7 @@ TEST_CASE("Boxes and capsules rest on their faces and ends, and a kinematic body
     const MEntity Ground = Test.MakeGround();
     const MEntity Crate = Test.Make("Crate", {0.0f, 0.0f, 200.0f});
     Crate.Add<FBody3DComponent>();
+    Crate.Add<FBody3DEvents>();
     Crate.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 60.0f, 40.0f}});
     const MEntity Pillar = Test.Make("Pillar", {500.0f, 0.0f, 200.0f});
     Pillar.Add<FBody3DComponent>({.bFixedRotation = true});
@@ -235,6 +237,7 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
     MakeField(AlongColumns, 20000.0f);
     const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 1000.0f});
     Ball.Add<FBody3DComponent>();
+    Ball.Add<FBody3DEvents>();
     Ball.Add<FCollider3DComponent>({.Radius = 50.0f});
     Test.Step(180);
     CHECK(FPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(550.0f).epsilon(0.01));
@@ -321,6 +324,7 @@ TEST_CASE("A static Mesh collider without collision pieces collides on the mesh'
     Through.Add<FCollider3DComponent>({.Radius = 20.0f});
     const MEntity OnTop = Test.Make("OnTop", {200.0f, 0.0f, 300.0f});
     OnTop.Add<FBody3DComponent>();
+    OnTop.Add<FBody3DEvents>();
     OnTop.Add<FCollider3DComponent>({.Radius = 20.0f});
     Test.Step(120);
     CHECK(FPhysics3DTest::GetLocation(Through).Z == doctest::Approx(20.0f).epsilon(0.05));
@@ -550,6 +554,7 @@ TEST_CASE("A hull of a rounded mesh of thousands of points keeps a shape")
     // A ball dropped on top rests on the hull, near its top
     const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 400.0f});
     Ball.Add<FBody3DComponent>();
+    Ball.Add<FBody3DEvents>();
     Ball.Add<FCollider3DComponent>({.Radius = 20.0f});
     Test.Step(240);
     CHECK(FPhysics3DTest::GetLocation(Ball).Z > 100.0f);
@@ -695,6 +700,75 @@ TEST_CASE("Ray and sphere casts hit the first collider, and overlaps find collid
     CHECK(Test.Physics.OverlapSphere({0.0f, 0.0f, 100.0f}, 10.0f) == TArray<MEntity>{Ball});
     CHECK(Test.Physics.OverlapSphere({0.0f, 0.0f, 500.0f}, 10.0f).IsEmpty());
     CHECK(Test.Physics.OverlapBox({500.0f, 0.0f, 0.0f}, {100.0f, 100.0f, 100.0f}, FQuat::Identity()) == TArray<MEntity>{Ground});
+}
+
+TEST_CASE("Casts and overlaps meet only the layers they ask for, and a layer changed in place moves its shapes")
+{
+    const FPhysics3DTest Test;
+    const MEntity Ground = Test.MakeGround();
+    const MEntity Rover = Test.Make("Rover", {0.0f, 0.0f, 100.0f});
+    Rover.Add<FCollider3DComponent>({.Radius = 50.0f, .Layer = "Vehicle"});
+    Test.Step();
+    CHECK(Test.Physics.GetLayerMask("Default") == 1);
+    CHECK(Test.Physics.GetLayerMask("Vehicle") == 2);
+    CHECK(Test.Physics.GetLayerMask("Debris") == 4);
+
+    // Every layer meets the rover first; leaving Vehicle out meets the ground under it
+    const uint64 Solid = MPhysics3D::AllLayers & ~Test.Physics.GetLayerMask("Vehicle");
+    const TOptional<FHit3D> Hit = Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f});
+    REQUIRE(Hit.IsSet());
+    CHECK(Hit->Entity == Rover);
+    const TOptional<FHit3D> Past = Test.Physics.CastSphere({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f}, 20.0f, {}, Solid);
+    REQUIRE(Past.IsSet());
+    CHECK(Past->Entity == Ground);
+    CHECK(Test.Physics.OverlapSphere({0.0f, 0.0f, 100.0f}, 10.0f, Solid).IsEmpty());
+    CHECK(Test.Physics.OverlapBox({0.0f, 0.0f, 100.0f}, {20.0f, 20.0f, 20.0f}, FQuat::Identity(), Test.Physics.GetLayerMask("Vehicle")) == TArray<MEntity>{Rover});
+
+    // Back on Default, the same body is met again
+    Rover.Edit<FCollider3DComponent>().Layer = "Default";
+    Test.Step();
+    const TOptional<FHit3D> Again = Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f}, {}, Solid);
+    REQUIRE(Again.IsSet());
+    CHECK(Again->Entity == Rover);
+}
+
+TEST_CASE("Only bodies with Body 3D Events report touches, from the middle of where they touch; one that starts listening hears those it is in")
+{
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    const MEntity Ground = Test.MakeGround();
+    const MEntity Crate = Test.Make("Crate", {300.0f, 0.0f, 100.0f});
+    Crate.Add<FBody3DComponent>();
+    Crate.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+    Crate.Add<FBody3DEvents>();
+    const MEntity Ball = Test.Make("Ball", {-300.0f, 0.0f, 100.0f});
+    Ball.Add<FBody3DComponent>();
+    Ball.Add<FCollider3DComponent>({.Radius = 50.0f});
+
+    // The crate lands flat: its touch is at the middle of its face, not at a corner
+    TOptional<FContact3D> Landed;
+    for (int32 Step = 0; Step < 60 && !Landed.IsSet(); ++Step)
+    {
+        Test.Step();
+        for (const FContact3D& Contact : Test.Physics.GetContacts())
+        {
+            CHECK((Contact.A == Crate || Contact.B == Crate));
+            Landed = Contact;
+        }
+    }
+    REQUIRE(Landed.IsSet());
+    CHECK(FMath::Abs(Landed->Point.X - 300.0f) < 5.0f);
+    CHECK(FMath::Abs(Landed->Point.Y) < 5.0f);
+    CHECK(FMath::Abs(Landed->Point.Z) < 5.0f);
+    Test.Step(30);
+    CHECK(Test.Physics.IsTouching(Crate, Ground));
+    CHECK_FALSE(Test.Physics.IsTouching(Ball, Ground));
+    CHECK(Test.Physics.GetTouching(Ground) == TArray<MEntity>{Crate});
+
+    // The ball rests on the ground already, and hears it once it listens
+    Ball.Add<FBody3DEvents>();
+    Test.Step(2);
+    CHECK(Test.Physics.IsTouching(Ball, Ground));
+    CHECK(Test.Physics.GetTouching(Ground).Num() == 2);
 }
 
 TEST_CASE("Wheels on a rover's body spin with their motor and drive it forward, and steering turns it right")
@@ -1038,6 +1112,7 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
     const MEntity FarGround = Test.MakeGround();
     const MEntity Far = Test.Make("Far", {0.0f, -1000.0f, 300.0f});
     Far.Add<FBody3DComponent>();
+    Far.Add<FBody3DEvents>();
     Far.Add<FCollider3DComponent>({.Radius = 50.0f});
     Test.Step(600);
     CHECK(FPhysics3DTest::GetLocation(Far).Z == doctest::Approx(50.0f).epsilon(0.01));
@@ -1087,6 +1162,16 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
         bVelocity = bVelocity || (Shape.Kind == EDebugShape::Line3D && Shape.To.X - Shape.From.X == doctest::Approx(25.0f));
     }
     CHECK(bVelocity);
+
+    // A collider on a layer other than Default draws in that layer's hue
+    const FColor Static = Debug.FindCategory(FPhysics3DDebug::Colliders)->Color;
+    Debug.SetShown(FPhysics3DDebug::Triggers, false);
+    Wall.Edit<FCollider3DComponent>().Layer = "Vehicle";
+    World->FixedUpdate(1.0f / 60.0f);
+    Shapes.Clear();
+    FPhysics3DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
+    REQUIRE(Shapes.Num() == 12);
+    CHECK(Shapes[0].Color != Static);
 }
 
 TEST_CASE("The physics gives the same result, to the bit, with workers and without")
@@ -1198,10 +1283,13 @@ TEST_CASE("Benchmark: 20,000 static boxes and 300 falling balls; the take costs 
     const double FirstStep = static_cast<double>(FTrace::Now() - Start) / 1000000.0;
     CHECK(Test.Physics.GetBodyCount() == Statics + 301);
 
-    const double Falling = Test.MeasureZone("Physics3D.Take", 60);
+    const double Falling = Test.MeasureZone("Physics3D.Take", 20);
+    const uint64 Landing = FTrace::Now();
+    Test.Step(40);
+    const double Landed = static_cast<double>(FTrace::Now() - Landing) / 1000000.0 / 40.0;
     const double Writing = Test.MeasureZone("Physics3D.Write", 60);
     Test.Step(180);
     const double Resting = Test.MeasureZone("Physics3D.Take", 60);
     CHECK(Test.Physics.GetTakenCount() == 0);
-    MESSAGE("First step " << FirstStep << " ms; take while falling " << Falling << " ms, write while settling " << Writing << " ms, take at rest " << Resting << " ms");
+    MESSAGE("First step " << FirstStep << " ms; take while falling " << Falling << " ms, a step while the balls land " << Landed << " ms, write while settling " << Writing << " ms, take at rest " << Resting << " ms");
 }

@@ -108,6 +108,13 @@ float FBox3D::OnCastHit(b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fract
     return Cast.Fraction;
 }
 
+b3QueryFilter FBox3D::GetQueryFilter(uint64 Layers)
+{
+    b3QueryFilter Filter = b3DefaultQueryFilter();
+    Filter.maskBits = Layers;
+    return Filter;
+}
+
 bool FBox3D::OnOverlap(b3ShapeId Shape, void* Context)
 {
     if (!b3Shape_IsSensor(Shape))

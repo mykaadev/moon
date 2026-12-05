@@ -50,7 +50,9 @@
 | A kinematic body under a moving parent sweeps to where its parent was as the step began, so it trails it by one step | `MPhysics3D::TakeEntity` | colliders joining their parent's body (R.41) |
 | 3D debug shapes need a 3D scene; a frame without meshes starts one for them | `FRenderFrames::Build`, `MWorldRenderer::DrawMeshes` | debug shapes as a pass of their own |
 | The editor's overlay draws 3D debug lines and points with its 2D lines, without depth, beside the renderer's depth-tested ones that games use | `FViewport::AddShape` | the editor's debug shapes drawn by the renderer (R.26) |
-| Contact points are the first point of the first manifold | `MPhysics3D::ReadEvents` | all points, or their average |
+| 3D collider layers are free names: a typo makes a new layer, the 65th name shares Default with an error in the log, and Details has no list to pick from | `FCollider3DComponent::Layer`, `MPhysics3D::GetLayerMask` | layers named in the project settings and picked from a list (R.42) |
+| Every 3D layer collides with every other; layers only filter casts and overlaps | `MPhysics3D::MakeShape` | layers that ignore each other (R.42) |
+| A body that gains or loses `FBody3DEvents` has its shapes made again, so contacts restart and it hears what it already rests on | `MPhysics3D::TakeEntity` | none planned: Box3D sets the contact-event flag when a contact begins |
 | Box3D is fetched as a whole release, not as the files the engine uses | `ThirdParty.cmake` | none planned: it is built from many files |
 | A second behavior of one type is known by its place (`Spinner-2`) | `MComponentRegistry::GetParts`, scene files | a lasting id per behavior, saved with it |
 | Screenshot and scripted-click options are in Shipping builds | `MApplication::ApplyCommandLine`, `ApplyScriptedClicks` | compile them out of Shipping |

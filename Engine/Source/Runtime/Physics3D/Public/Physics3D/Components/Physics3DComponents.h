@@ -6,7 +6,9 @@
 #include "Reflection/PropertyMarkers.h"
 #include "World/TBehaviorEvent.h"
 
-// What happens to an entity's 3D body, for behaviors to bind to. Never saved
+// What happens to an entity's 3D body, for behaviors to bind to. Only a body with these
+// events reports what it touches; the others touch without a word, which keeps large scenes
+// cheap. Never saved
 struct FBody3DEvents final
 {
     /** Fires after the physics step in which the body began to touch another, or a body went into it as a sensor, or it went into a sensor */
@@ -112,6 +114,10 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
     /** How much speed a bounce keeps: 0 stops dead, 1 keeps it all. Of two shapes, the bouncier wins */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
     float Restitution = 0.0f;
+
+    /** The layer the shape is on, a name such as "Vehicle": casts and overlaps can leave layers out */
+    MPROPERTY(EditAnywhere, Tooltip("A name, such as Vehicle. Casts and overlaps can leave a layer out"))
+    FString Layer{"Default"};
 
     /** True for a sensor, which touches nothing and only notices the bodies inside it */
     MPROPERTY(EditAnywhere, Tooltip("Touches nothing; it only notices the bodies inside it"))

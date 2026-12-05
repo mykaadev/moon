@@ -89,6 +89,7 @@ MPhysics3D::MPhysics3D(MJobSystem* InJobs, MAssetLoader* InLoader)
         Definition.workerCount = 1;
     }
     WorldId = b3StoreWorldId(b3CreateWorld(&Definition));
+    LayerNames.Add("Default");
 }
 
 MPhysics3D::~MPhysics3D()
@@ -161,7 +162,7 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
     // Only the entities that changed since the last take; the first take lists every one
     if (Changes == IndexNone)
     {
-        Changes = World.WatchChanges<FTransformComponent, FBody3DComponent, FCollider3DComponent, FWheel3DComponent, FStaticMeshComponent>();
+        Changes = World.WatchChanges<FTransformComponent, FBody3DComponent, FCollider3DComponent, FWheel3DComponent, FStaticMeshComponent, FBody3DEvents>();
     }
     ReloadCollisions();
     const TArray<MEntity> Changed = World.TakeChanges(Changes);
@@ -230,6 +231,13 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
         else
         {
             ChangeBody(*Body, Settings, Collider, Placed.Scale);
+        }
+
+        // A body that starts or stops listening reports touches from new shapes, so it hears those it is in already
+        if (Entity.Has<FBody3DEvents>() != Body->bListens)
+        {
+            Body->bListens = !Body->bListens;
+            RemakeShapes(*Body);
         }
     }
 
@@ -366,6 +374,12 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
         {
             b3Shape_SetRestitution(Shape, NewCollider->Restitution);
         }
+        if (NewCollider->Layer != Body.Collider->Layer)
+        {
+            b3Filter Filter = b3Shape_GetFilter(Shape);
+            Filter.categoryBits = GetLayerMask(NewCollider->Layer);
+            b3Shape_SetFilter(Shape, Filter, true);
+        }
     }
     if (NewCollider->Density != Body.Collider->Density)
     {
@@ -427,6 +441,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     Body.Settings = Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
     Body.Collider = Collider != nullptr ? TOptional<FCollider3DComponent>(*Collider) : TOptional<FCollider3DComponent>();
     Body.bWheel = Body.Entity.Has<FWheel3DComponent>();
+    Body.bListens = Body.Entity.Has<FBody3DEvents>();
     Body.Scale = WorldTransform.Scale;
     Body.MeshId = Collider != nullptr && Collider->Shape == ECollider3DShape::Mesh ? GetMeshId(Body.Entity, *Collider) : FAssetId{};
     Body.Transform = WorldTransform;
@@ -479,14 +494,16 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
 
 void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
 {
-    // Every shape reports what it touches, and every shape but a height field or triangles is noticed by sensors: Box3D cannot test a sensor against them
+    // The shapes of a body that listens report what they touch, which costs at scale; every shape but a height field or
+    // triangles is noticed by sensors: Box3D cannot test a sensor against them. Each shape is on its layer, and meets every one
     b3ShapeDef Shape = b3DefaultShapeDef();
     Shape.density = Collider.Density;
     Shape.baseMaterial.friction = Collider.Friction;
     Shape.baseMaterial.restitution = Collider.Restitution;
     Shape.isSensor = Collider.bSensor;
     Shape.enableSensorEvents = Collider.Shape != ECollider3DShape::HeightField;
-    Shape.enableContactEvents = !Collider.bSensor;
+    Shape.enableContactEvents = Body.bListens && !Collider.bSensor;
+    Shape.filter.categoryBits = GetLayerMask(Collider.Layer);
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     const b3Vec3 Offset = FBox3D::ToMeters(Collider.Offset);
     const float HalfLength = (Collider.Height * 0.5f - Collider.Radius) / CentimetersPerMeter;
@@ -870,7 +887,8 @@ void MPhysics3D::ReadEvents()
             continue;
         }
 
-        // Where they touch: the first point of the contact, or between the two bodies when it has none
+        // Where they touch: the middle of the points of the deepest manifold, so a box flat on the ground touches at its
+        // center, not at a corner; between the two bodies when the contact has no points
         const b3Pos CenterA = b3Body_GetPosition(b3Shape_GetBody(Event.shapeIdA));
         const b3Pos CenterB = b3Body_GetPosition(b3Shape_GetBody(Event.shapeIdB));
         b3Pos Point = b3OffsetPos(CenterA, b3MulSV(0.5f, b3SubPos(CenterB, CenterA)));
@@ -878,11 +896,30 @@ void MPhysics3D::ReadEvents()
         if (b3Contact_IsValid(Event.contactId))
         {
             const b3ContactData Data = b3Contact_GetData(Event.contactId);
-            if (Data.manifoldCount > 0 && Data.manifolds[0].pointCount > 0)
+            int32 Deepest = IndexNone;
+            float Least = FLT_MAX;
+            for (int32 Manifold = 0; Manifold < Data.manifoldCount; ++Manifold)
             {
+                for (int32 Corner = 0; Corner < Data.manifolds[Manifold].pointCount; ++Corner)
+                {
+                    if (Data.manifolds[Manifold].points[Corner].separation < Least)
+                    {
+                        Least = Data.manifolds[Manifold].points[Corner].separation;
+                        Deepest = Manifold;
+                    }
+                }
+            }
+            if (Deepest != IndexNone)
+            {
+                const b3Manifold& Manifold = Data.manifolds[Deepest];
+                b3Vec3 Sum{0.0f, 0.0f, 0.0f};
+                for (int32 Corner = 0; Corner < Manifold.pointCount; ++Corner)
+                {
+                    Sum = b3Add(Sum, Manifold.points[Corner].anchorA);
+                }
                 const b3Pos Center = b3Body_GetWorldCenterOfMass(b3Shape_GetBody(Data.shapeIdA));
-                Point = b3OffsetPos(Center, Data.manifolds[0].points[0].anchorA);
-                Normal = B3_ID_EQUALS(Data.shapeIdA, Event.shapeIdA) ? Data.manifolds[0].normal : b3Neg(Data.manifolds[0].normal);
+                Point = b3OffsetPos(Center, b3MulSV(1.0f / static_cast<float>(Manifold.pointCount), Sum));
+                Normal = B3_ID_EQUALS(Data.shapeIdA, Event.shapeIdA) ? Manifold.normal : b3Neg(Manifold.normal);
             }
         }
         Contacts.Add({.A = A, .B = B, .Point = FBox3D::FromPosition(Origin, Point), .Normal = FBox3D::FromDirection(Normal)});
@@ -970,13 +1007,13 @@ TArray<MEntity> MPhysics3D::GetTouching(MEntity Entity) const
     return Found;
 }
 
-TOptional<FHit3D> MPhysics3D::CastRay(const FVector& From, const FVector& To, MEntity Ignored) const
+TOptional<FHit3D> MPhysics3D::CastRay(const FVector& From, const FVector& To, MEntity Ignored, uint64 Layers) const
 {
     FBox3D::FCast Cast;
     const FBody* const Skipped = FindBody(Ignored);
     Cast.IgnoredBody = Skipped != nullptr ? Skipped->BodyId : 0;
     const FVector Path = To - From;
-    b3World_CastRay(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, From), FBox3D::ToMeters(Path), b3DefaultQueryFilter(), &FBox3D::OnCastHit, &Cast);
+    b3World_CastRay(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, From), FBox3D::ToMeters(Path), FBox3D::GetQueryFilter(Layers), &FBox3D::OnCastHit, &Cast);
     const MEntity Entity = Cast.bHit ? FindShapeEntity(b3StoreShapeId(Cast.Shape)) : MEntity();
     if (!Entity.IsValid())
     {
@@ -985,7 +1022,7 @@ TOptional<FHit3D> MPhysics3D::CastRay(const FVector& From, const FVector& To, ME
     return FHit3D{.Entity = Entity, .Point = FBox3D::FromPosition(Origin, Cast.Point), .Normal = FBox3D::FromDirection(Cast.Normal), .Distance = Path.Length() * Cast.Fraction};
 }
 
-TOptional<FHit3D> MPhysics3D::CastSphere(const FVector& From, const FVector& To, float Radius, MEntity Ignored) const
+TOptional<FHit3D> MPhysics3D::CastSphere(const FVector& From, const FVector& To, float Radius, MEntity Ignored, uint64 Layers) const
 {
     FBox3D::FCast Cast;
     const FBody* const Skipped = FindBody(Ignored);
@@ -993,7 +1030,7 @@ TOptional<FHit3D> MPhysics3D::CastSphere(const FVector& From, const FVector& To,
     const FVector Path = To - From;
     const b3Vec3 Center{0.0f, 0.0f, 0.0f};
     const b3ShapeProxy Ball{.points = &Center, .count = 1, .radius = Radius / CentimetersPerMeter};
-    b3World_CastShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, From), &Ball, FBox3D::ToMeters(Path), b3DefaultQueryFilter(), &FBox3D::OnCastHit, &Cast);
+    b3World_CastShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, From), &Ball, FBox3D::ToMeters(Path), FBox3D::GetQueryFilter(Layers), &FBox3D::OnCastHit, &Cast);
     const MEntity Entity = Cast.bHit ? FindShapeEntity(b3StoreShapeId(Cast.Shape)) : MEntity();
     if (!Entity.IsValid())
     {
@@ -1002,12 +1039,12 @@ TOptional<FHit3D> MPhysics3D::CastSphere(const FVector& From, const FVector& To,
     return FHit3D{.Entity = Entity, .Point = FBox3D::FromPosition(Origin, Cast.Point), .Normal = FBox3D::FromDirection(Cast.Normal), .Distance = Path.Length() * Cast.Fraction};
 }
 
-TArray<MEntity> MPhysics3D::OverlapSphere(const FVector& Center, float Radius) const
+TArray<MEntity> MPhysics3D::OverlapSphere(const FVector& Center, float Radius, uint64 Layers) const
 {
     const b3Vec3 Middle{0.0f, 0.0f, 0.0f};
     const b3ShapeProxy Ball{.points = &Middle, .count = 1, .radius = Radius / CentimetersPerMeter};
     TArray<uint64> Shapes;
-    b3World_OverlapShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, Center), &Ball, b3DefaultQueryFilter(), &FBox3D::OnOverlap, &Shapes);
+    b3World_OverlapShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, Center), &Ball, FBox3D::GetQueryFilter(Layers), &FBox3D::OnOverlap, &Shapes);
     TArray<MEntity> Found;
     for (const uint64 Shape : Shapes)
     {
@@ -1019,7 +1056,7 @@ TArray<MEntity> MPhysics3D::OverlapSphere(const FVector& Center, float Radius) c
     return Found;
 }
 
-TArray<MEntity> MPhysics3D::OverlapBox(const FVector& Center, const FVector& Size, const FQuat& Rotation) const
+TArray<MEntity> MPhysics3D::OverlapBox(const FVector& Center, const FVector& Size, const FQuat& Rotation, uint64 Layers) const
 {
     // The box's eight corners, around its center
     b3Vec3 Corners[8];
@@ -1030,7 +1067,7 @@ TArray<MEntity> MPhysics3D::OverlapBox(const FVector& Center, const FVector& Siz
     }
     const b3ShapeProxy Box{.points = Corners, .count = 8, .radius = 0.0f};
     TArray<uint64> Shapes;
-    b3World_OverlapShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, Center), &Box, b3DefaultQueryFilter(), &FBox3D::OnOverlap, &Shapes);
+    b3World_OverlapShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, Center), &Box, FBox3D::GetQueryFilter(Layers), &FBox3D::OnOverlap, &Shapes);
     TArray<MEntity> Found;
     for (const uint64 Shape : Shapes)
     {
@@ -1040,6 +1077,22 @@ TArray<MEntity> MPhysics3D::OverlapBox(const FVector& Center, const FVector& Siz
         }
     }
     return Found;
+}
+
+uint64 MPhysics3D::GetLayerMask(FStringView Layer) const
+{
+    // Past the last bit, a new name shares Default's, said once for each name
+    int32 Index = LayerNames.IndexOfByPredicate([Layer](const FString& Name) { return Name == Layer; });
+    if (Index == IndexNone)
+    {
+        Index = LayerNames.Num();
+        LayerNames.Add(FString(Layer));
+        if (Index >= MaxLayers)
+        {
+            FLog::Error(LogPhysics3D, "The collider layer '{}' is one too many: there can be {} layers. It shares the layer Default.", Layer, MaxLayers);
+        }
+    }
+    return Index < MaxLayers ? uint64{1} << Index : uint64{1};
 }
 
 float MPhysics3D::GetWheelSpinSpeed(MEntity Wheel) const

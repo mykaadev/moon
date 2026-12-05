@@ -6,7 +6,7 @@
 
 // The 3D physics' debug drawing: the same categories as the 2D physics' (static colliders,
 // moving bodies, triggers, contacts and velocities), and the shapes of the 3D colliders as
-// lines in the world, read from their components
+// lines in the world, read from their components, each layer but Default in its own hue
 class FPhysics3DDebug final
 {
 public: // Functions
@@ -33,6 +33,9 @@ public: // Functions
     static void AddMeshCollision(const class MPhysics3D& Physics, MEntity Entity, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
 
 private:
+    /** The color of a collider on the layer Layer whose category's color is Base: Base on Default, mixed with the layer's own hue on any other */
+    [[nodiscard]] static FColor GetLayerColor(const class MPhysics3D* Physics, FStringView Layer, FColor Base);
+
     /** Adds a circle of Radius around Center, across the axes A and B, as lines */
     static void AddCircle(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B, float Radius);
 

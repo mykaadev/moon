@@ -55,26 +55,34 @@ public: // Functions
     /** In an editor's world: makes, changes and removes bodies so they follow the scene's entities, without a step, so rays meet what the scene holds */
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
 
-    /** The pairs that began to touch in the last step: two bodies, or a sensor and a body that went into it */
+    /** The pairs that began to touch in the last step: two bodies, one of them with Body 3D Events, or a sensor and a body that went into it */
     [[nodiscard]] TArrayView<const FContact3D> GetContacts() const { return Contacts; }
 
-    /** True while A and B touch, or while one of them is a sensor that the other is inside */
+    /** True while A and B touch, when one of them has Body 3D Events, or while one of them is a sensor that the other is inside */
     [[nodiscard]] bool IsTouching(MEntity A, MEntity B) const;
 
-    /** The entities that touch Entity now, or that are inside it when it is a sensor, in the order they began to */
+    /** The entities that touch Entity now, when it or they have Body 3D Events, or that are inside it when it is a sensor, in the order they began to */
     [[nodiscard]] TArray<MEntity> GetTouching(MEntity Entity) const;
 
-    /** The first collider that the line from From to To meets, in centimeters, leaving out sensors and the colliders of Ignored */
-    [[nodiscard]] TOptional<FHit3D> CastRay(const FVector& From, const FVector& To, MEntity Ignored = {}) const;
+    /** The first collider on one of Layers that the line from From to To meets, in centimeters, leaving out sensors and the colliders of Ignored */
+    [[nodiscard]] TOptional<FHit3D> CastRay(const FVector& From, const FVector& To, MEntity Ignored = {}, uint64 Layers = AllLayers) const;
 
-    /** The first collider that a ball of Radius meets on its way from From to To, in centimeters, leaving out sensors and the colliders of Ignored */
-    [[nodiscard]] TOptional<FHit3D> CastSphere(const FVector& From, const FVector& To, float Radius, MEntity Ignored = {}) const;
+    /** The first collider on one of Layers that a ball of Radius meets on its way from From to To, in centimeters, leaving out sensors and the colliders of Ignored */
+    [[nodiscard]] TOptional<FHit3D> CastSphere(const FVector& From, const FVector& To, float Radius, MEntity Ignored = {}, uint64 Layers = AllLayers) const;
 
-    /** The entities whose colliders overlap a ball of Radius around Center, in centimeters, leaving out sensors */
-    [[nodiscard]] TArray<MEntity> OverlapSphere(const FVector& Center, float Radius) const;
+    /** The entities whose colliders on one of Layers overlap a ball of Radius around Center, in centimeters, leaving out sensors */
+    [[nodiscard]] TArray<MEntity> OverlapSphere(const FVector& Center, float Radius, uint64 Layers = AllLayers) const;
 
-    /** The entities whose colliders overlap a box of Size around Center, turned by Rotation, in centimeters, leaving out sensors */
-    [[nodiscard]] TArray<MEntity> OverlapBox(const FVector& Center, const FVector& Size, const FQuat& Rotation) const;
+    /** The entities whose colliders on one of Layers overlap a box of Size around Center, turned by Rotation, in centimeters, leaving out sensors */
+    [[nodiscard]] TArray<MEntity> OverlapBox(const FVector& Center, const FVector& Size, const FQuat& Rotation, uint64 Layers = AllLayers) const;
+
+    /**
+     * The bit of the collider layer named Layer, for the Layers of casts and overlaps; a name
+     * seen for the first time, here or on a collider, gets the next free bit, up to 64
+     *
+     *     const uint64 Solid = MPhysics3D::AllLayers & ~Physics->GetLayerMask("Vehicle");
+     */
+    [[nodiscard]] uint64 GetLayerMask(FStringView Layer) const;
 
     /** How fast the wheel Wheel turns on its parent, in degrees per second; 0 when it is not a wheel there */
     [[nodiscard]] float GetWheelSpinSpeed(MEntity Wheel) const;
@@ -100,6 +108,12 @@ public: // Functions
 
     /** How many entities with a body, or that had one, the last step took because their transform, body, collider or wheel changed; 0 for a world at rest */
     [[nodiscard]] int32 GetTakenCount() const { return TakenCount; }
+
+    /** Every collider layer, for casts and overlaps */
+    static constexpr uint64 AllLayers = ~uint64{0};
+
+    /** How many collider layers there can be: one per bit of a mask */
+    static constexpr int32 MaxLayers = 64;
 
     /** How many substeps each step takes: more is steadier for stacks and fast bodies, and costs more */
     static constexpr int32 SubStepCount = 4;
@@ -147,6 +161,9 @@ private: // Types
 
         /** True when the body was made as a wheel, which may turn fast */
         bool bWheel = false;
+
+        /** True when the entity has Body 3D Events, so its shapes report what they touch */
+        bool bListens = false;
 
         /** False while the entity is switched off: the body is out of the physics world */
         bool bEnabled = true;
@@ -390,6 +407,9 @@ private: // Variables
 
     /** The collision of the meshes that colliders use, by asset */
     TMap<FAssetId, FAssetCollision> Collisions;
+
+    /** The names of the collider layers, each at its bit's place; the first is Default. A cast may name a new one, so queries add to it */
+    mutable TArray<FString> LayerNames;
 
     /** The assets that could not be used, each reported once until a new copy of it arrives */
     TArray<FAssetId> FailedAssets;

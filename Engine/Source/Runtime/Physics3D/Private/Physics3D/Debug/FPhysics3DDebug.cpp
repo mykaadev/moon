@@ -18,6 +18,9 @@ static constexpr int32 MaxFieldLines = 32;
 /** How far made collision is darkened toward black, so authored collision stands out */
 static constexpr float MadeDimming = 0.45f;
 
+/** How far apart the hues of consecutive layers are, in degrees, so neighbors differ most */
+static constexpr int32 LayerHueStep = 137;
+
 void FPhysics3DDebug::AddCategories(MDebugDraw& Debug)
 {
     Debug.AddCategory({.Name = FString(Colliders), .Label = "Static Colliders", .Group = "Physics", .Color = FColor::FromHex(0x7DCB9A)});
@@ -98,7 +101,7 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
             const FVector Right = Rotation.RotateVector(FVector::Right());
             const FVector Up = Rotation.RotateVector(FVector::Up());
             const FVector Center = Blended.Location + Rotation.RotateVector(Collider.Offset);
-            const FColor Color = Found->Color;
+            const FColor Color = GetLayerColor(Physics, Collider.Layer, Found->Color);
             switch (Collider.Shape)
             {
                 case ECollider3DShape::Sphere:
@@ -136,6 +139,18 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
                     return;
             }
         });
+}
+
+FColor FPhysics3DDebug::GetLayerColor(const MPhysics3D* Physics, FStringView Layer, FColor Base)
+{
+    // Each layer but Default gets its own hue, half mixed into the category's color so static, moving and trigger stay apart
+    const int32 Index = Physics != nullptr ? Physics->LayerNames.IndexOfByPredicate([Layer](const FString& Name) { return Name == Layer; }) : IndexNone;
+    if (Index <= 0)
+    {
+        return Base;
+    }
+    const float Hue = static_cast<float>((Index * LayerHueStep) % 360);
+    return FColor::Lerp(Base, FColor::FromHsv(Hue, 0.75f, 1.0f), 0.5f);
 }
 
 void FPhysics3DDebug::AddHull(TArray<FDebugShape>& Out, FColor Color, const b3HullData& Hull, const FTransform& Where)
