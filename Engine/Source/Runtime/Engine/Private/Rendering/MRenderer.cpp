@@ -12,6 +12,7 @@
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
 #include "Templates/TypeHash.h"
 
@@ -611,6 +612,7 @@ void MRenderer::EndFrame()
     Frames->Present();
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
     ENGINE_TRACE_COUNTER("Render.Shapes", ShapeDraws);
+    ENGINE_TRACE_COUNTER("Render.Scenes.Empty", EmptyScenes);
     ENGINE_TRACE_COUNTER("Render.MaskedDraws", MaskedDraws);
     ENGINE_TRACE_COUNTER("Render.Lights.Visible", VisibleLights);
     ENGINE_TRACE_COUNTER("Render.Lights.Dropped", DroppedLights);
@@ -778,6 +780,7 @@ void MRenderer::Submit(bool bReadBack)
 {
     MeshDraws = 0;
     ShapeDraws = 0;
+    EmptyScenes = 0;
     MaskedDraws = 0;
     VisibleLights = 0;
     DroppedLights = 0;
@@ -788,6 +791,7 @@ void MRenderer::Submit(bool bReadBack)
             FDrawScene& Scene = Pass.Scene.GetValue();
             MeshDraws += Scene.Meshes.Num();
             ShapeDraws += Scene.Shapes.Num();
+            EmptyScenes += MVulkanScene::IsEmpty(Scene) ? 1 : 0;
             for (const FDrawMesh& Mesh : Scene.Meshes)
             {
                 MaskedDraws += (Mesh.State & FDrawMesh::StateMasked) != 0 ? 1 : 0;

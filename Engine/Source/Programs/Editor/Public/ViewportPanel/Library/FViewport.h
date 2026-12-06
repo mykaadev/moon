@@ -118,6 +118,9 @@ public: // Functions
     /** The Show menu: the viewport's own things, then the view modes and the debug drawing, by group */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FViewportData& Data, class MEditor& Editor);
 
+    /** Adds to Items the view modes, then the debug drawing by group, which every view shares and RunMenuItem runs */
+    static void AddDebugItems(TArray<FMenuItem>& Items, class MEditor& Editor);
+
     /** The right-click menu: placing at the spot, the selection's transform, folders and the view */
     [[nodiscard]] static TArray<FMenuItem> BuildContextMenu(const FViewportData& Data, class MEditor& Editor);
 

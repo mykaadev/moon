@@ -65,9 +65,6 @@ static constexpr FColor FrozenColor = FColor::FromHex(0x4FD1E6);
 // The color the reach of lights is drawn in
 static constexpr FColor RangeColor = FColor::FromHex(0xF29E4C);
 
-// The color of the mesh sockets overlay's marks
-static constexpr FColor SocketColor = FColor::FromHex(0xE58BD8);
-
 // How far the frozen frustum's lines reach, in centimeters: a view with perspective sees without end, and one without sees both ways around its eye
 static constexpr float FrozenDepth = 10000.0f;
 
@@ -126,7 +123,6 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
     Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
     Debug.AddCategory({.Name = FString(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
     Debug.AddCategory({.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
-    Debug.AddCategory({.Name = FString(SocketsCategory), .Label = "Mesh Sockets", .Group = "Rendering", .Color = SocketColor});
 }
 
 void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, FVector2 ViewportSize, FSceneView& View, TOptional<FFrozenCulling>& Frozen)

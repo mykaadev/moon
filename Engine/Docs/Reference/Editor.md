@@ -114,14 +114,13 @@ MoonMinerCLI -Scene=Scenes/Moon -Save "entity.create --name=Rock" "component.add
 ```
 asset.view --asset=LightReference/Meshes/Lamp.glb
 show colliders
-show sockets
 ```
 
 The viewer opens as a tab beside the viewport and shows the mesh in a world of its own, at the origin. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. It takes the light of the open scene's edit world: its suns, its sky and its camera's exposure, or a sun and a sky when it has none. The play world never lights it.
 
-At the top left: the Content Browser's line about the mesh (triangles, draws, images, nodes, sockets; then collision shapes, each level's triangles and warnings), then how a body collides on it. A line with the warnings' count opens their table.
+At the top left: the Content Browser's two lines about the mesh (triangles, draws, images, nodes, sockets; then its collision shapes, or how a body collides without them, each level's triangles and warnings). A mesh with warnings has a chip in the bar that opens their table.
 
-**Show** has **Grid** and **Bounds** of its own, and the view modes and debug drawings every view shares. **Static Colliders** draws the art's collision pieces at their nodes in full color; a mesh without pieces shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them). **Mesh Sockets** marks each socket with a point, its axes and its name. Nothing here needs a physics world.
+**Show** has **Grid**, **Bounds** and **Sockets** of its own, then the view modes and debug drawings every view shares. **Sockets**, on at first, marks each socket with a point, its axes and its name. **Static Colliders** draws the art's collision pieces at their nodes in full color; a mesh without pieces shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them). Nothing here needs a physics world.
 
 ## Next
 

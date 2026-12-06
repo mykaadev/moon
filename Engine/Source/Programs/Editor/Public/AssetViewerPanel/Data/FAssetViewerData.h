@@ -6,7 +6,8 @@
 #include "ViewportPanel/Data/FViewportData.h"
 #include "World/MWorld.h"
 
-// The Asset Viewer's state: the one source of truth for the tool, which only its library reads and writes
+// The Asset Viewer's state: the one source of truth for the tool. Its library writes it; its
+// panel reads it to draw
 struct FAssetViewerData final
 {
     /** The mesh asset shown; invalid before one is opened */
@@ -15,15 +16,21 @@ struct FAssetViewerData final
     /** A world with only the asset's mesh, at the origin */
     TUniquePtr<MWorld> Preview;
 
-    /** The viewer's camera, picture size, navigation and shown grid and bounds, kept as the viewport keeps its own */
+    /** The viewer's camera, picture size and navigation */
     FViewportData View{};
+
+    /** True while the grid is drawn on the ground */
+    bool bShowGrid = true;
+
+    /** True while the box around the mesh is drawn */
+    bool bShowBounds = false;
+
+    /** True while each socket is marked with a point, its axes and its name */
+    bool bShowSockets = true;
 
     /** True once the view was fitted to the mesh, after it loaded */
     bool bFramed = false;
 
-    /** True while the table of the mesh's warnings is open */
-    bool bShowWarnings = false;
-
-    /** The lines and points drawn in the scene this frame: collision, sockets and bounds; made once a frame */
+    /** A frame cache, made again at the start of every frame: the lines, points and names drawn in the scene, which are the collision, sockets and bounds */
     TArray<FDebugShape> Shapes{};
 };

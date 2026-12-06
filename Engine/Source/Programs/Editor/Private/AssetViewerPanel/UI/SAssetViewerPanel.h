@@ -4,11 +4,11 @@
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 
-// The Asset Viewer panel (Assets.Viewer): a bar with the asset's name and the Show menu, then
-// one mesh on its own in perspective, lit as the open scene lights, with the grid, its
-// collision, sockets and box drawn in the scene and what its file holds written at the top left,
-// its warnings in a table that opens. The mouse moves the view as in the viewport. It draws and
-// renders; the FAssetViewer library decides what is drawn, over FAssetViewerData
+// The Asset Viewer panel (Assets.Viewer): a bar with the asset's name, its warnings' chip and the
+// Show menu, then one mesh on its own in perspective, lit as the open scene lights, with the
+// grid, its collision, sockets and box drawn in the scene and what its file holds written at the
+// top left, its warnings in a table that opens. The mouse orbits, pans and flies the view. It
+// draws and renders; its library decides what is drawn
 class SAssetViewerPanel final
 {
 public: // Functions
@@ -41,7 +41,7 @@ private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** The viewer's state, which only the FAssetViewer library reads and writes */
+    /** The viewer's state, which its library writes and this panel reads */
     FAssetViewerData Data;
 
     /** Draws the mesh and the debug drawing */
@@ -52,4 +52,7 @@ private: // Variables
 
     /** True when the panel was drawn this frame, so its picture is seen */
     bool bDrawn = false;
+
+    /** True while the table of the mesh's warnings is open */
+    bool bShowWarnings = false;
 };

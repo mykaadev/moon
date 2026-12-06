@@ -237,6 +237,9 @@ private: // Variables
     /** The 3D lines, points and billboards drawn in the last frame */
     int32 ShapeDraws = 0;
 
+    /** The 3D scenes of the last frame with nothing to light, which skipped the light chain */
+    int32 EmptyScenes = 0;
+
     /** The meshes drawn in the last frame with cut-out materials */
     int32 MaskedDraws = 0;
 

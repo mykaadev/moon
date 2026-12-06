@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Common/UI/SMenuList.h"
-#include "Debug/MDebugDraw.h"
+#include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
@@ -11,6 +11,7 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
+#include "UI/Widgets/SUIPainter.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "World/FScenePlane.h"
@@ -51,9 +52,20 @@ void SAssetViewerPanel::Stop()
 
 void SAssetViewerPanel::Draw()
 {
-    // The bar: the asset's name, then the Show menu at the right
+    // The bar: the asset's name, its warnings' chip that opens their table, then the Show menu at the right
     const FString Title = FAssetViewer::GetTitle(Data, Editor);
+    const TSharedPtr<const FMeshData> Mesh = FAssetViewer::FindMesh(Data, Editor);
+    const FUIColors& Colors = SUI::GetStyle().Colors;
     SUI::Text(Title.IsEmpty() ? FStringView("No asset") : FStringView(Title), Title.IsEmpty() ? EUITone::Faint : EUITone::Normal);
+    if (Mesh.IsValid() && !Mesh->Warnings.IsEmpty())
+    {
+        SUI::SameLine();
+        const FString Warnings = FString::Format("{} {}", Mesh->Warnings.Num(), Mesh->Warnings.Num() == 1 ? "warning" : "warnings");
+        if (SUI::ToggleChip("AssetViewer.Warnings", Warnings, Colors.Warning, bShowWarnings))
+        {
+            bShowWarnings = !bShowWarnings;
+        }
+    }
     const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
     SUI::SameLine();
     SUI::AlignRight(SUI::GetButtonWidth(ShowLabel));
@@ -85,7 +97,6 @@ void SAssetViewerPanel::Draw()
     {
         Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
     }
-    const FUIColors& Colors = SUI::GetStyle().Colors;
     if (!Data.Asset.IsValid())
     {
         const FStringView Hint = "Double-click a mesh in the Content Browser, or run asset.view.";
@@ -93,20 +104,12 @@ void SAssetViewerPanel::Draw()
         return;
     }
 
-    // The words over it: the report, and the sockets' names
-    const TSharedPtr<const FMeshData> Mesh = FAssetViewer::FindMesh(Data, Editor);
-    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    // The words over it: the sockets' names, then the report
     if (Mesh.IsValid())
     {
+        const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+        MWorldRenderer::DrawDebugTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
         DrawReport(Canvas, *Mesh);
-        if (Debug != nullptr && Debug->IsShown(FRenderViews::SocketsCategory))
-        {
-            const SUIFontScope Font(EUIFont::MonoSmall);
-            for (const FOverlayText& Label : FAssetViewer::GetSocketLabels(Data, *Mesh, Colors.Text))
-            {
-                Canvas.Text(Label.Position + FVector2{SUI::Scaled(6.0f), SUI::Scaled(-6.0f)}, Label.Text, Label.Color);
-            }
-        }
     }
     else
     {
@@ -130,29 +133,17 @@ void SAssetViewerPanel::Draw()
 
 void SAssetViewerPanel::DrawReport(const SUICanvas& Canvas, const FMeshData& Mesh)
 {
-    // One line each, then the warnings' line that opens their table
+    // One line each, then the warnings' table while it is open
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const SUIFontScope Font(EUIFont::MonoSmall);
     const float LineHeight = SUI::GetLineHeight(EUIFont::MonoSmall);
     FVector2 At{SUI::Scaled(8.0f), SUI::Scaled(6.0f)};
-    for (const FString& Line : FAssetViewer::Describe(Mesh).Split("\n"))
+    for (const FString& Line : FContentBrowser::DescribeMesh(Mesh))
     {
         Canvas.Text(At, Line, Colors.Text);
         At.Y += LineHeight;
     }
-    if (Mesh.Warnings.IsEmpty())
-    {
-        return;
-    }
-    const FString Toggle = FString::Format("{} {} {}", SUI::IconText(FAssetViewer::AreWarningsShown(Data) ? EUIIcon::ChevronDown : EUIIcon::ChevronRight), Mesh.Warnings.Num(), Mesh.Warnings.Num() == 1 ? "warning" : "warnings");
-    const FVector2 Mouse = Canvas.GetMousePosition();
-    const bool bHovered = Mouse.X >= At.X && Mouse.X <= At.X + SUI::MeasureText(Toggle) && Mouse.Y >= At.Y && Mouse.Y <= At.Y + LineHeight;
-    Canvas.Text(At, Toggle, bHovered ? Colors.Text : Colors.Warning);
-    if (bHovered && Canvas.WasClicked())
-    {
-        FAssetViewer::ToggleWarnings(Data);
-    }
-    if (!FAssetViewer::AreWarningsShown(Data))
+    if (!bShowWarnings)
     {
         return;
     }
@@ -161,9 +152,9 @@ void SAssetViewerPanel::DrawReport(const SUICanvas& Canvas, const FMeshData& Mes
     const float Width = Canvas.GetSize().X - At.X * 2.0f;
     for (int32 Index = 0; Index < Mesh.Warnings.Num(); ++Index)
     {
-        At.Y += LineHeight;
         Canvas.FillRect({At.X, At.Y}, {At.X + Width, At.Y + LineHeight}, Index % 2 == 0 ? Colors.Chrome.WithAlpha(215) : Colors.Base.WithAlpha(215));
         Canvas.Text({At.X + SUI::Scaled(4.0f), At.Y}, Mesh.Warnings[Index], Colors.TextFaint);
+        At.Y += LineHeight;
     }
 }
 

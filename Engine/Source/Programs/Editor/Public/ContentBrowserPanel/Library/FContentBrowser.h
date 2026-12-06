@@ -93,8 +93,8 @@ public: // Functions
     /** What the tiles say when none shows */
     [[nodiscard]] static FStringView GetNoTilesText(class MEditor& Editor);
 
-    /** What the mesh Mesh holds, in two lines: its triangles, draws, images, nodes and sockets; then, when it has any, its collision shapes, its levels of detail with each one's triangles, and how many warnings it has */
-    [[nodiscard]] static FString DescribeMesh(const FMeshData& Mesh);
+    /** What the mesh Mesh holds, in two lines: its triangles, draws, images, nodes and sockets; then its collision shapes or how a body collides without them, and, when it has any, its levels of detail with each one's triangles and how many warnings it has */
+    [[nodiscard]] static TArray<FString> DescribeMesh(const FMeshData& Mesh);
 
     /** A click on a tile selects its asset; a right click too, before its menu */
     static void Select(FContentBrowserData& Data, FAssetId Id);

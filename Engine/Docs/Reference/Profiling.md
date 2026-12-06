@@ -42,7 +42,7 @@ Names are string literals, written `Area.What`. Zones nest: a zone inside anothe
 
 The engine's own zones include `Update`, `World.Update`, `Render`, `UI` and `Present`. Inside a frame's drawing, `Render.WaitForGpu` is the wait for the GPU to finish the frame two before, `Render.Record` writes the GPU's commands, `Render.Instances` lays out a 3D scene's meshes, and `Render.Acquire`, `Render.Submit` and `Render.QueuePresent` hand the frame to the GPU and the window.
 
-Its counters include `Application.FixedSteps`, `World.Entities`, `Render.GpuDraws` (every draw the GPU runs: sprites, meshes per view and cascade, bloom passes, tonemaps), `Render.CascadesDrawn` (shadow cascades drawn this frame), `Render.ShadowRegionsDrawn` (regions of the far cascades' kept maps drawn again, 64 to a map, summed over the views; 0 while nothing under them changes), `Render.Meshes`, `Render.Sprites` and `Render.SpriteBatches`.
+Its counters include `Application.FixedSteps`, `World.Entities`, `Render.GpuDraws` (every draw the GPU runs: sprites, meshes per view and cascade, bloom passes, tonemaps), `Render.CascadesDrawn` (shadow cascades drawn this frame), `Render.ShadowRegionsDrawn` (regions of the far cascades' kept maps drawn again, 64 to a map, summed over the views; 0 while nothing under them changes), `Render.Meshes`, `Render.Scenes.Empty` (3D scenes with no meshes, which skip lighting), `Render.Sprites` and `Render.SpriteBatches`.
 
 The GPU track nests the 3D work under `GPU.Scene`: `GPU.Culling`, `GPU.Shadows` with one zone per cascade (`GPU.Shadows.0` to `GPU.Shadows.3`), `GPU.Meshes`, `GPU.Exposure` and `GPU.Bloom`, then `GPU.Tonemap` in the target's drawing. A frame times at most 256 GPU zones; past that the log warns once and the rest are left out.
 

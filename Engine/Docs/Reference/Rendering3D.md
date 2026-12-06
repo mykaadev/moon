@@ -190,8 +190,6 @@ The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exp
 
 Sprites draw as usual in the mesh-only modes: instances, mips, moved and the two shadow views.
 
-`show sockets` marks each socket of the mesh in the asset viewer with a point, its axes and its name.
-
 `show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late, outside Shipping; `Render.Meshes` minus it is what culling dropped.
 
 ### Adding a view

@@ -7,13 +7,11 @@
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
-#include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "Rendering/Library/FRenderViews.h"
 #include "Scenes/MSceneDocument.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -25,13 +23,12 @@
 static constexpr float SocketPixels = 7.0f;
 static constexpr float SocketAxisShare = 0.08f;
 
-// The color of the mesh's box
+// The color of the mesh's box, and of the sockets' points and names
 static constexpr FColor BoundsColor = FColor::FromHex(0x8F96A3);
+static constexpr FColor SocketColor = FColor::FromHex(0xE58BD8);
 
 void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
 {
-    // A viewer shows one thing; its box is on only when asked
-    Data.View.bShowBounds = false;
     Editor.GetCommands().Register({
         .Id = "asset.view",
         .Title = "View Asset",
@@ -71,7 +68,6 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Editor.GetApplication().GetAssets().RequestMesh(Entry.Id);
     Editor.GetApplication().GetAssets().GetLoader().RequestMeshData(Entry.Id);
     Data.bFramed = false;
-    Data.bShowWarnings = false;
     Data.View.View.SwitchView(EEditorView::Perspective, Data.View.PictureSize);
     Editor.GetApplication().GetUI().FocusPanel(PanelId);
     return FCommandResult{.Message = FString::Format("Viewing {}.", FPath::GetFileName(Entry.SourcePath))};
@@ -98,7 +94,7 @@ void FAssetViewer::BeginFrame(FAssetViewerData& Data, MEditor& Editor, FVector2 
     }
     const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor);
     const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
-    Data.Shapes = Mesh.IsValid() ? GetShapes(*Mesh, Debug, Data.View.bShowBounds) : TArray<FDebugShape>();
+    Data.Shapes = Mesh.IsValid() ? GetShapes(*Mesh, Debug, Data.bShowSockets, Data.bShowBounds) : TArray<FDebugShape>();
 }
 
 void FAssetViewer::HandleInput(FAssetViewerData& Data, MEditor& Editor, const FViewportInput& Input, bool bFrame)
@@ -131,29 +127,20 @@ TSharedPtr<const FMeshData> FAssetViewer::FindMesh(const FAssetViewerData& Data,
     return Data.Asset.IsValid() ? Editor.GetApplication().GetAssets().GetLoader().FindMeshData(Data.Asset) : nullptr;
 }
 
-TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugDraw* Debug, bool bBounds)
+TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugDraw* Debug, bool bSockets, bool bBounds)
 {
     TArray<FDebugShape> Shapes;
-    const auto ColorOf = [Debug](FStringView Name)
-    {
-        const FDebugCategory* const Category = Debug != nullptr ? Debug->FindCategory(Name) : nullptr;
-        return Category != nullptr ? Category->Color : FColor::White();
-    };
-    const auto AddLine = [&Shapes](const FVector& From, const FVector& To, FColor Color)
-    {
-        Shapes.Add({.Kind = EDebugShape::Line3D, .From = From, .To = To, .Color = Color});
-    };
     if (Debug != nullptr && Debug->IsShown(FPhysics3DDebug::Colliders))
     {
-        FPhysics3DDebug::AddMeshDataCollision(Mesh, FTransform(), ColorOf(FPhysics3DDebug::Colliders), Shapes);
+        const FDebugCategory* const Category = Debug->FindCategory(FPhysics3DDebug::Colliders);
+        FPhysics3DDebug::AddMeshDataCollision(Mesh, FTransform(), Category != nullptr ? Category->Color : FColor::White(), Shapes);
     }
 
-    // Each socket: a point on top, with its axes
-    if (Debug != nullptr && Debug->IsShown(FRenderViews::SocketsCategory))
+    // Each socket: a point on top with its axes, and its name a little above it
+    if (bSockets)
     {
         const FVector Size = Mesh.BoundsMax - Mesh.BoundsMin;
         const float Reach = FMath::Max(FMath::Max(Size.X, Size.Y), FMath::Max(Size.Z, 1.0f)) * SocketAxisShare;
-        const FColor Color = ColorOf(FRenderViews::SocketsCategory);
         for (int32 Index = 0; Index < Mesh.Nodes.Num(); ++Index)
         {
             if (!Mesh.Nodes[Index].bSocket)
@@ -161,12 +148,13 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
                 continue;
             }
             const FTransform Place = FMeshes::GetNodeTransform(Mesh, Index);
-            Shapes.Add({.Kind = EDebugShape::Point3D, .From = Place.Location, .Thickness = SocketPixels, .bOnTop = true, .Color = Color});
+            Shapes.Add({.Kind = EDebugShape::Point3D, .From = Place.Location, .Thickness = SocketPixels, .bOnTop = true, .Color = SocketColor});
             const FVector Axes[] = {FVector::Forward(), FVector::Right(), FVector::Up()};
             for (int32 Axis = 0; Axis < 3; ++Axis)
             {
-                AddLine(Place.Location, Place.Location + Place.Rotation.RotateVector(Axes[Axis]) * Reach, FViewportGizmo::GetAxisColor(Axis));
+                Shapes.Add({.Kind = EDebugShape::Line3D, .From = Place.Location, .To = Place.Location + Place.Rotation.RotateVector(Axes[Axis]) * Reach, .Color = FViewportGizmo::GetAxisColor(Axis)});
             }
+            Shapes.Add({.Kind = EDebugShape::Text, .From = Place.Location + FVector::Up() * (Reach * 0.5f), .Text = Mesh.Nodes[Index].Name, .Color = SocketColor});
         }
     }
 
@@ -178,24 +166,6 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
     return Shapes;
 }
 
-TArray<FOverlayText> FAssetViewer::GetSocketLabels(const FAssetViewerData& Data, const FMeshData& Mesh, FColor Color)
-{
-    TArray<FOverlayText> Labels;
-    for (int32 Index = 0; Index < Mesh.Nodes.Num(); ++Index)
-    {
-        if (!Mesh.Nodes[Index].bSocket)
-        {
-            continue;
-        }
-        const FCameraPoint Point = Data.View.View.Project(FMeshes::GetNodeTransform(Mesh, Index).Location, Data.View.PictureSize);
-        if (Point.Depth > 0.0f)
-        {
-            Labels.Add({.Position = Point.Screen / Data.View.Density, .Text = Mesh.Nodes[Index].Name, .Color = Color});
-        }
-    }
-    return Labels;
-}
-
 FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ESceneViewMode Mode, FColor GridColor)
 {
     // The edit world's light, so the mesh looks as it will in the scene
@@ -205,43 +175,36 @@ FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ES
         Frame.Meshes = FViewportScene::GatherMeshes(Editor, *Data.Preview, false);
     }
     Frame.DebugShapes = Data.Shapes;
-    if (Data.View.bShowGrid && Data.Preview.IsValid())
+    if (Data.bShowGrid && Data.Preview.IsValid())
     {
         Frame.DebugShapes.Append(FViewport::GetGridLines(Data.View, FScenePlane::Of(*Data.Preview), GridColor));
     }
     return Frame;
 }
 
-FString FAssetViewer::Describe(const FMeshData& Mesh)
-{
-    FString Text = FContentBrowser::DescribeMesh(Mesh);
-    Text += Mesh.Collision.IsEmpty() ? FString("\nno collision pieces: a static body collides on its triangles; a hull built when a dynamic body uses it")
-                                     : FString::Format("\ncollision: the art's {} {}", Mesh.Collision.Num(), Mesh.Collision.Num() == 1 ? "piece" : "pieces");
-    return Text;
-}
-
 TArray<FMenuItem> FAssetViewer::BuildShowMenu(const FAssetViewerData& Data, MEditor& Editor)
 {
-    // The viewport's menu, with only its Grid and Bounds of the things it shows
-    TArray<FMenuItem> Items;
-    for (FMenuItem& Item : FViewport::BuildShowMenu(Data.View, Editor))
-    {
-        const bool bShowItem = Item.Kind == EMenuItemKind::Action && Item.Action == static_cast<int32>(EViewportAction::ToggleShow);
-        if (!bShowItem || Item.Value == "Grid" || Item.Value == "Bounds")
-        {
-            Items.Add(MoveTemp(Item));
-        }
-    }
+    // The viewer's own things, each named by the value its item runs with
+    const int32 Toggle = static_cast<int32>(EViewportAction::ToggleShow);
+    TArray<FMenuItem> Items = {
+        FMenus::Action("Grid", Toggle, Data.bShowGrid, true, "grid"),
+        FMenus::Action("Bounds", Toggle, Data.bShowBounds, true, "bounds"),
+        FMenus::Action("Sockets", Toggle, Data.bShowSockets, true, "sockets"),
+    };
+    FViewport::AddDebugItems(Items, Editor);
     return Items;
 }
 
 FMenus::FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
 {
-    // Grid and Bounds are the viewer's own, and are not kept with the viewport's
+    // The viewer's own things last only while the editor runs
     if (Item.Kind == EMenuItemKind::Action && Item.Action == static_cast<int32>(EViewportAction::ToggleShow))
     {
-        bool& bShown = Item.Value == "Grid" ? Data.View.bShowGrid : Data.View.bShowBounds;
-        bShown = !bShown;
+        bool* const Shown = Item.Value == "grid" ? &Data.bShowGrid : (Item.Value == "bounds" ? &Data.bShowBounds : (Item.Value == "sockets" ? &Data.bShowSockets : nullptr));
+        if (Shown != nullptr)
+        {
+            *Shown = !*Shown;
+        }
         return {};
     }
     return FViewport::RunMenuItem(Data.View, Editor, Item, Choice);

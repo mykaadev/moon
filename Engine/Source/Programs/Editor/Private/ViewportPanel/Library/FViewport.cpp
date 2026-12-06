@@ -697,10 +697,16 @@ TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& E
     {
         Items.Add(FMenus::Action(ShowLabels[Index], static_cast<int32>(EViewportAction::ToggleShow), GetShown(Flags, Index), true, ShowNames[Index]));
     }
+    AddDebugItems(Items, Editor);
+    return Items;
+}
+
+void FViewport::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
+{
     const MDebugDraw* const Debug = GetDebug(Editor);
     if (Debug == nullptr)
     {
-        return Items;
+        return;
     }
 
     // The view modes, then the debug drawing, by group: a mode is chosen, the rest switch, the same as the console's show
@@ -717,7 +723,6 @@ TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& E
         Item.Tooltip = FString::Format("show {}", Category.Name);
         Items.Add(MoveTemp(Item));
     }
-    return Items;
 }
 
 FString FViewport::DescribeDrop(const FViewportData& Data, MEditor& Editor, FStringView Payload)

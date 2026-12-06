@@ -7,7 +7,6 @@
 #include "Meshes/Library/FGltfFile.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "Rendering/Library/FRenderViews.h"
 
 #include <doctest/doctest.h>
 
@@ -48,29 +47,21 @@ public: // Functions
         return Mesh;
     }
 
-    /** A debug drawing with the physics' categories and the views, the static colliders and the mesh sockets switched to bShown */
-    static void ShowAll(MDebugDraw& Debug, bool bShown)
+    /** A debug drawing with the physics' categories, the static colliders switched to bShown */
+    static void ShowColliders(MDebugDraw& Debug, bool bShown)
     {
         FPhysics3DDebug::AddCategories(Debug);
-        FRenderViews::AddViews(Debug);
         Debug.SetShown(FPhysics3DDebug::Colliders, bShown);
-        Debug.SetShown(FRenderViews::SocketsCategory, bShown);
     }
 };
 
-TEST_CASE("The Asset Viewer's report on a mesh is the Content Browser's line, then how a body collides on it")
+TEST_CASE("A mesh's two lines say what its file holds, then how a body collides on it without collision shapes")
 {
     const FMeshData Pebble = FAssetViewerTest::LoadPebble();
-
-    // The Content Browser's line as it always read; nothing more for a mesh without collision, levels or warnings
-    const TArray<FString> Lines = FContentBrowser::DescribeMesh(Pebble).Split("\n");
-    REQUIRE(Lines.Num() == 1);
+    const TArray<FString> Lines = FContentBrowser::DescribeMesh(Pebble);
+    REQUIRE(Lines.Num() == 2);
     CHECK(Lines[0] == "100 triangles \xC2\xB7 1 draw \xC2\xB7 1 image \xC2\xB7 1 node \xC2\xB7 0 sockets");
-
-    // The viewer adds how a body would collide: its triangles, or a hull for a dynamic body
-    const TArray<FString> Report = FAssetViewer::Describe(Pebble).Split("\n");
-    REQUIRE(Report.Num() == 2);
-    CHECK(Report[1].Contains("hull built when a dynamic body uses it"));
+    CHECK(Lines[1] == "collides on its triangles, or a hull when moving");
 }
 
 TEST_CASE("The Content Browser's second mesh line counts collision shapes, each level's triangles and the warnings")
@@ -78,7 +69,7 @@ TEST_CASE("The Content Browser's second mesh line counts collision shapes, each 
     FMeshData Mesh = FAssetViewerTest::MakeTriangle();
     Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Points = {{0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}}});
     Mesh.Warnings = {"One.", "Two."};
-    const TArray<FString> Lines = FContentBrowser::DescribeMesh(Mesh).Split("\n");
+    const TArray<FString> Lines = FContentBrowser::DescribeMesh(Mesh);
     REQUIRE(Lines.Num() == 2);
     CHECK(Lines[0] == "2 triangles \xC2\xB7 1 draw \xC2\xB7 0 images \xC2\xB7 2 nodes \xC2\xB7 1 socket");
     CHECK(Lines[1] == "1 collision shape \xC2\xB7 2 LODs: 2 / 1 triangles \xC2\xB7 2 warnings");
@@ -102,7 +93,7 @@ TEST_CASE("The Asset Viewer's preview world holds only the mesh, at the origin")
 TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, else the mesh's triangles dimmer, and the sockets and the box when asked")
 {
     MDebugDraw Debug;
-    FAssetViewerTest::ShowAll(Debug, true);
+    FAssetViewerTest::ShowColliders(Debug, true);
     const FColor Colliders = Debug.FindCategory(FPhysics3DDebug::Colliders)->Color;
 
     // A piece of one triangle under the node 50 cm up: its three edges, raised with the node, in the category's color
@@ -122,10 +113,11 @@ TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, els
     CHECK(Lines.Num() == 6);
     CHECK(Lines[0].Color != Colliders);
 
-    // The viewer's shapes: the collision, then the socket as a point on top with three axes, then the box's twelve edges
-    const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(Mesh, &Debug, true);
-    CHECK(Shapes.Num() == 6 + 4 + 12);
+    // The viewer's shapes: the collision, then the socket as a point on top with three axes and its name, then the box's twelve edges
+    const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(Mesh, &Debug, true, true);
+    CHECK(Shapes.Num() == 6 + 5 + 12);
     int32 Points = 0;
+    int32 Names = 0;
     for (const FDebugShape& Shape : Shapes)
     {
         if (Shape.Kind == EDebugShape::Point3D)
@@ -134,11 +126,17 @@ TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, els
             CHECK(Shape.bOnTop);
             CHECK(Shape.From == FMeshes::GetNodeTransform(Mesh, 1).Location);
         }
+        if (Shape.Kind == EDebugShape::Text)
+        {
+            Names += 1;
+            CHECK(Shape.Text == "Hook");
+        }
     }
     CHECK(Points == 1);
+    CHECK(Names == 1);
 
-    // Nothing with the categories off and no box
+    // Nothing with the colliders off, and no sockets or box
     MDebugDraw Hidden;
-    FAssetViewerTest::ShowAll(Hidden, false);
-    CHECK(FAssetViewer::GetShapes(Mesh, &Hidden, false).IsEmpty());
+    FAssetViewerTest::ShowColliders(Hidden, false);
+    CHECK(FAssetViewer::GetShapes(Mesh, &Hidden, false, false).IsEmpty());
 }

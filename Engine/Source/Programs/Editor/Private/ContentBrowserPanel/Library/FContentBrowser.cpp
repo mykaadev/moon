@@ -173,9 +173,9 @@ public: // Functions
         }
 
         // The counts on the first line, then what it has of collision, simpler levels and warnings
-        const TArray<FString> Lines = FContentBrowser::DescribeMesh(*Mesh).Split("\n");
-        Data.Info = Lines.IsEmpty() ? FString() : Lines[0];
-        Data.InfoMore = Lines.Num() > 1 ? Lines[1] : FString();
+        const TArray<FString> Lines = FContentBrowser::DescribeMesh(*Mesh);
+        Data.Info = Lines[0];
+        Data.InfoMore = Lines[1];
         for (const FString& Warning : Mesh->Warnings)
         {
             Data.InfoWarnings += Data.InfoWarnings.IsEmpty() ? Warning : FString::Format("\n{}", Warning);
@@ -546,7 +546,7 @@ void FContentBrowser::Select(FContentBrowserData& Data, FAssetId Id)
     Data.Selected = Id;
 }
 
-FString FContentBrowser::DescribeMesh(const FMeshData& Mesh)
+TArray<FString> FContentBrowser::DescribeMesh(const FMeshData& Mesh)
 {
     // The full mesh: its triangles and draws, the images its materials show, and its nodes; and each level's triangles
     int32 Draws = 0;
@@ -578,34 +578,28 @@ FString FContentBrowser::DescribeMesh(const FMeshData& Mesh)
     {
         Sockets += Node.bSocket ? 1 : 0;
     }
-    FString Text = FString::Format("{} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {}", FContentBrowserSteps::GroupDigits(Triangles), Triangles == 1 ? "triangle" : "triangles",
+    const FString Counts = FString::Format("{} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {}", FContentBrowserSteps::GroupDigits(Triangles), Triangles == 1 ? "triangle" : "triangles",
         Draws, Draws == 1 ? "draw" : "draws", Images.Num(), Images.Num() == 1 ? "image" : "images", Mesh.Nodes.Num(), Mesh.Nodes.Num() == 1 ? "node" : "nodes",
         Sockets, Sockets == 1 ? "socket" : "sockets");
 
-    // Then only what it has of collision, simpler levels and warnings
+    // Then how a body collides on it, and only what it has of simpler levels and warnings
     TArray<FString> More;
-    if (!Mesh.Collision.IsEmpty())
-    {
-        More.Add(FString::Format("{} collision {}", Mesh.Collision.Num(), Mesh.Collision.Num() == 1 ? "shape" : "shapes"));
-    }
+    More.Add(Mesh.Collision.IsEmpty() ? FString("collides on its triangles, or a hull when moving")
+                                      : FString::Format("{} collision {}", Mesh.Collision.Num(), Mesh.Collision.Num() == 1 ? "shape" : "shapes"));
     if (LodTriangles.Num() > 1)
     {
-        TArray<FString> Counts;
+        TArray<FString> Levels;
         for (const int32 Count : LodTriangles)
         {
-            Counts.Add(FContentBrowserSteps::GroupDigits(Count));
+            Levels.Add(FContentBrowserSteps::GroupDigits(Count));
         }
-        More.Add(FString::Format("{} LODs: {} triangles", LodTriangles.Num(), FString::Join(Counts, " / ")));
+        More.Add(FString::Format("{} LODs: {} triangles", LodTriangles.Num(), FString::Join(Levels, " / ")));
     }
     if (!Mesh.Warnings.IsEmpty())
     {
         More.Add(FString::Format("{} {}", Mesh.Warnings.Num(), Mesh.Warnings.Num() == 1 ? "warning" : "warnings"));
     }
-    if (!More.IsEmpty())
-    {
-        Text += FString::Format("\n{}", FString::Join(More, " \xC2\xB7 "));
-    }
-    return Text;
+    return {Counts, FString::Join(More, " \xC2\xB7 ")};
 }
 
 FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
