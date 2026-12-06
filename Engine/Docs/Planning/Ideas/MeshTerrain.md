@@ -1,6 +1,6 @@
 # Terrain as true 3D meshes
 
-**Status: waiting for research. The owner wants this ("we should have it"), but not before Phase 6.** Roadmap row 7.8.
+**Status: waiting for research. The owner wants this ("we should have it"), but not before Phase 6.** Roadmap row G.4 (Greenhollow needs it; Phase 7 planets may build on it).
 
 Today's terrain (R.27) is a height map in chunks: one height per point, so no overhangs, caves, tunnels or arches. A newer approach treats terrain as a 3D mesh, sculpted like any model and drawn in small clusters with levels of detail, so it can hold any shape at any scale.
 

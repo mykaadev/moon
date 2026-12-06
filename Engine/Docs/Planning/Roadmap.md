@@ -200,7 +200,6 @@ Outpost grows from a base on the Moon into our own solar system at real scale. T
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 7.1 | Bodies and orbits as components: a body's radius, mass and spin, and an orbit's elements around its parent, moved for the world's date by one shared routine | 5.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 7.2 | The import tool: run once, reads public orbital and physical data (license checked first) and writes one prefab per body (the Sun, the planets, their major moons: size, mass, spin, look) and a scene that places their instances, each with its orbit around its parent; the date and which bodies to include are its options | 7.1 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 7.8 | Terrain as true 3D meshes: overhangs, caves and tunnels, sculpted in the editor, drawn in clusters with levels of detail; researched first against the height-map terrain (R.27) by a specialist and two contrarians, and if it wins, the planets of 7.3 build on it | R.27 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 7.3 | Planets: terrain on a sphere whose detail rises as you come closer, heights and materials made from noise; the base's ground blends into the Moon's sphere | 7.1, R.27 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 7.4 | Each world with its Atmosphere preset, chosen in its body component | 7.3, 6.8 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.38 | Sun shadows to the horizon: more kept far levels around the camera, each twice the size of the last; the near cascades stay fitted to the view; the Shadow Cascades and Shadow Regions views show the new levels. Each kept level is copied into a free tile of the shared map to have its moving casters drawn over it, and the map holds 4 tiles | R.11 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
@@ -210,20 +209,33 @@ Outpost grows from a base on the Moon into our own solar system at real scale. T
 
 ### Phases 6 and 7 alongside: Greenhollow, a third-person adventure sample
 
-An original third-person action-adventure, small and stylized, built beside Phase 6 (its sky, time of day and wind) and Phase 7 (Outpost's flights). A young hero with a sword and a shield crosses a grassy field to a village, talks with its people, and clears one small dungeon. It brings the engine what Outpost does not need: characters that animate, foliage you walk through and cut, dialogue, combat. Like the other samples, it is the example, the sandbox and the benchmark, and a team of artists, animators, technical artists, designers and programmers builds it and writes reports. The name is a working title; the world, characters, art and music are our own.
+An original third-person action-adventure, small and stylized, built beside Phase 6 (its sky, time of day, wind and weather) and Phase 7 (Outpost's flights). A young hero with a sword and a shield crosses a grassy field to a village, talks with its people, and clears one small dungeon. The aim is the feel of the genre's best: a calm world that is alive, dense small detail, warm light that changes through the day; the world, characters, art and music are our own, and the name is a working title.
+
+It runs as a loop between two teams. **Engine programmers first build the generic systems** below, each one tested on its own in the Sandbox (R.72). **Then the game team** (artists, animators, technical artists, designers, gameplay and UI programmers) builds Greenhollow on them and writes reports. **The engine team acts on the reports**, and the loop repeats until the game is done.
+
+**The engine work** (generic, for every game):
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| G.1 | Skeletal animation: skinned meshes and clips from glTF, blending between clips, events on frames (footsteps, sword hits) | 5.4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| G.2 | The hero: a character controller (run, jump, roll, ledges), a third-person camera with target lock-on | G.1, 5.7 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.3 | A stylized look: soft banded light, rim light, outlines where they help, hand-painted textures, all through the normal materials | R.18 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| G.4 | Grass and foliage that move: grass drawn on the GPU over the terrain, bending around the hero and enemies, cut by the sword; bushes and trees that sway | R.27, 6.7 wind | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| G.5 | Day and night over the field and the village, with the sky of Phase 6; people keep a daily routine | 6.1, 6.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.6 | Dialogue: people talk in text boxes with names and portraits, choices, lines that depend on what the player did; written in data files | 2.x behaviors | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| G.7 | Combat: sword and shield, enemies with a few simple behaviors, hits, knockback, health and hearts | G.2 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.8 | The world: a village, a field between them, one small dungeon with a puzzle, a key and a boss; saving | G.2-G.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.9 | Sound: music by place and time of day, footsteps by ground, ambience, 3D sound | AUD-1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.10 | Team reports: art, animation, technical art, design, gameplay, UI and engine, each with what works and what the engine should do next | G.8 | ➖ | ➖ | ⬜ | ➖ | ⬜ |
+| G.1 | Skeletal animation: skinned meshes and clips from glTF, blending and layers (upper body apart), a small state machine, events on frames (footsteps, sword hits), root motion; GPU skinning | 5.4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.2 | Particles: emitters with curves over life (size, color, speed), GPU simulation for thousands, soft edges against the scene, one blend mode for fire and smoke, collision with depth, a budget shared by distance; sparks, dust, pollen, fireflies, leaves, rain and snow (6.7) | R.18 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.3 | Foliage: grass drawn on the GPU over any ground, painted and scattered (R.28) instances for flowers, bushes and trees with levels of detail and far impostors; everything sways in the wind (6.7); grass bends around characters and is cut | R.27, R.28, 6.7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.4 | Terrain as true 3D meshes: overhangs, caves and tunnels, sculpted in the editor, drawn in clusters with levels of detail, collision from the same data; researched first against the height-map terrain (R.27) by a specialist and two contrarians (Ideas: MeshTerrain); Phase 7's planets build on it if it wins | R.27 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.5 | Characters: a controller (run, jump, roll, ledges, slopes and steps), a third-person camera with target lock-on, both for any game | G.1, 5.7 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.6 | Dialogue: conversations in data files with names, portraits, choices and conditions on game state, shown in text boxes | 2.x | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.7 | A stylized lighting option: soft banded light, rim light, outlines where they help, through the normal materials | R.18 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.8 | 3D sound: a listener on the camera, distance falloff, cones, music by area and time of day | — | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+
+**The game** (in Projects/Greenhollow):
+
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| G.9 | The look: a vibe sheet in words and our own concept renders, approved by the owner before production | — | ➖ | ➖ | ⬜ | ➖ | ⬜ |
+| G.10 | The hero, the camera and combat: sword and shield, a few enemy types, hits, knockback, hearts | G.1, G.5 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.11 | The village and its people: dialogue, daily routines through day and night | G.6, 6.1 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.12 | The field: grass and flowers you walk through and cut, trees in the wind, weather, fireflies at dusk | G.2, G.3, 6.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.13 | One small dungeon in a cave of the mesh terrain: a puzzle, a key, a boss; saving | G.4, G.10 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.14 | Reports from art, animation, technical art, design, gameplay, UI and audio after each pass; the engine team's answers become rows here | each pass | ➖ | ➖ | ⬜ | ➖ | ⬜ |
 
 ### Phase 8: Editor
 
@@ -252,4 +264,4 @@ An original third-person action-adventure, small and stylized, built beside Phas
 
 Ideas waiting for review live in [Ideas](Ideas/). Each one is researched by a specialist and argued over by two contrarians before the owner picks it; only then does it become a row.
 
-Particles, 2D lights, tilemaps, navigation and AI, localization, schema versions and migrations, plugins, networking: each waits until a game needs it. See the [backlog](Backlog.md).
+2D lights, tilemaps, navigation and AI, localization, schema versions and migrations, plugins, networking: each waits until a game needs it. See the [backlog](Backlog.md).
