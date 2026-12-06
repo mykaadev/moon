@@ -2,13 +2,13 @@
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Meshes/MeshesTypes.h"
-#include "World/MMeshTracker.h"
+#include "Rendering/MMeshTracker.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MShaderReloader.h"
-#include "World/Library/FRenderFrames.h"
+#include "Rendering/Library/FRenderFrames.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>

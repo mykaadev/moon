@@ -12,14 +12,14 @@
 // make a menu that the keys, a gamepad or the mouse move through. Outside Shipping builds it
 // reads its files again when they change
 //
-//     TResult<TUniquePtr<MWidgetScreen>> Hud = MWidgetScreen::Load(Application.GetAssets(), Application.GetUI(), HudId);
+//     TResult<TUniquePtr<MWidgetScreen>> Hud = MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), HudId);
 //     Bindings.Texts.Add("Score", "480");
 //     Hud.GetValue()->Draw(Painter, Bindings);
 class MWidgetScreen final
 {
 public: // Functions
     /** The screen of the .widget asset WidgetId, with its fonts added to UI */
-    [[nodiscard]] static TResult<TUniquePtr<MWidgetScreen>> Load(class MAssetManager& Assets, class MUIContext& UI, FAssetId WidgetId);
+    [[nodiscard]] static TResult<TUniquePtr<MWidgetScreen>> Load(class MRenderAssets& Assets, class MUIContext& UI, FAssetId WidgetId);
 
     MWidgetScreen(const MWidgetScreen&) = delete;
     MWidgetScreen& operator=(const MWidgetScreen&) = delete;
@@ -59,7 +59,7 @@ public: // Functions
 
 private:
     /** A screen of WidgetId in Assets, not loaded yet */
-    MWidgetScreen(class MAssetManager& InAssets, class MUIContext& InUI, FAssetId InWidgetId);
+    MWidgetScreen(class MRenderAssets& InAssets, class MUIContext& InUI, FAssetId InWidgetId);
 
     /** Reads the files and loads the fonts */
     TResult<void> Reload();
@@ -72,7 +72,7 @@ private:
 
 private: // Variables
     /** The assets it reads from */
-    class MAssetManager& Assets;
+    class MRenderAssets& Assets;
 
     /** The UI layer that holds its fonts */
     class MUIContext& UI;

@@ -1,4 +1,4 @@
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
@@ -13,7 +13,7 @@
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 
-static constexpr FLogCategory LogAssetManager{"Assets"};
+static constexpr FLogCategory LogRenderAssets{"Assets"};
 
 // What a texture's decoding job hands back: the image, or why it failed
 struct FTextureDecode final
@@ -25,12 +25,12 @@ struct FTextureDecode final
     FString Error;
 };
 
-MAssetManager::MAssetManager(const MAssetRegistry& InRegistry, MRenderer& InRenderer, MJobSystem& InJobs)
+MRenderAssets::MRenderAssets(const MAssetRegistry& InRegistry, MRenderer& InRenderer, MJobSystem& InJobs)
     : Renderer(InRenderer), Jobs(InJobs), Registry(InRegistry), Loader(MakeUnique<MAssetLoader>(InRegistry, &InJobs))
 {
 }
 
-MAssetManager::~MAssetManager()
+MRenderAssets::~MRenderAssets()
 {
     // A decode still running writes into its own shared result, so it may finish after the manager
     for (const FPendingTexture& Pending : PendingTextures)
@@ -39,7 +39,7 @@ MAssetManager::~MAssetManager()
     }
 }
 
-TResult<TSharedPtr<MTexture>> MAssetManager::LoadTexture(FAssetId Id)
+TResult<TSharedPtr<MTexture>> MRenderAssets::LoadTexture(FAssetId Id)
 {
     if (const TWeakPtr<MTexture>* const Cached = Textures.Find(Id))
     {
@@ -70,7 +70,7 @@ TResult<TSharedPtr<MTexture>> MAssetManager::LoadTexture(FAssetId Id)
     return Texture;
 }
 
-void MAssetManager::RequestTexture(FAssetId Id)
+void MRenderAssets::RequestTexture(FAssetId Id)
 {
     if (FindTexture(Id).IsValid() || FailedTextures.Contains(Id))
     {
@@ -86,7 +86,7 @@ void MAssetManager::RequestTexture(FAssetId Id)
     const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
     if (SourcePath.IsError())
     {
-        FLog::Error(LogAssetManager, "A texture cannot be loaded: {}", SourcePath.GetError().Message);
+        FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", SourcePath.GetError().Message);
         FailedTextures.Add(Id);
         return;
     }
@@ -94,7 +94,7 @@ void MAssetManager::RequestTexture(FAssetId Id)
     StartDecode(Id, SourcePath.GetValue(), ETextureUse::Sprite, false);
 }
 
-void MAssetManager::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload)
+void MRenderAssets::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload)
 {
     // The worker only reads the file and decodes it; the texture is made on the main thread
     TSharedPtr<FTextureDecode> Result = MakeShared<FTextureDecode>();
@@ -121,7 +121,7 @@ void MAssetManager::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, 
     PendingTextures.Add({.Id = Id, .Job = Job, .Result = Result, .bReload = bReload, .Use = Use});
 }
 
-TArray<FAssetId> MAssetManager::RequestMeshTextures(const FMeshData& Data)
+TArray<FAssetId> MRenderAssets::RequestMeshTextures(const FMeshData& Data)
 {
     TArray<FAssetId> Waiting;
     const auto Request = [this, &Waiting](FAssetId Id, bool bSrgb)
@@ -142,7 +142,7 @@ TArray<FAssetId> MAssetManager::RequestMeshTextures(const FMeshData& Data)
         const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
         if (SourcePath.IsError())
         {
-            FLog::Error(LogAssetManager, "A material's image cannot be loaded: {}", SourcePath.GetError().Message);
+            FLog::Error(LogRenderAssets, "A material's image cannot be loaded: {}", SourcePath.GetError().Message);
             FailedTextures.Add(Id);
             return;
         }
@@ -162,13 +162,13 @@ TArray<FAssetId> MAssetManager::RequestMeshTextures(const FMeshData& Data)
     return Waiting;
 }
 
-TSharedPtr<MTexture> MAssetManager::FindMeshTexture(FAssetId Id, bool bSrgb) const
+TSharedPtr<MTexture> MRenderAssets::FindMeshTexture(FAssetId Id, bool bSrgb) const
 {
     const TSharedPtr<MTexture>* const Found = (bSrgb ? ColorMeshTextures : LinearMeshTextures).Find(Id);
     return Found != nullptr ? *Found : TSharedPtr<MTexture>();
 }
 
-TSharedPtr<MTexture> MAssetManager::FindTexture(FAssetId Id) const
+TSharedPtr<MTexture> MRenderAssets::FindTexture(FAssetId Id) const
 {
     if (const TSharedPtr<MTexture>* const Requested = RequestedTextures.Find(Id))
     {
@@ -181,7 +181,7 @@ TSharedPtr<MTexture> MAssetManager::FindTexture(FAssetId Id) const
     return {};
 }
 
-void MAssetManager::Update()
+void MRenderAssets::Update()
 {
     if (!Registry.GetChangedAssets().IsEmpty())
     {
@@ -200,7 +200,7 @@ void MAssetManager::Update()
     }
 }
 
-void MAssetManager::FinishTextures()
+void MRenderAssets::FinishTextures()
 {
     for (int32 Index = PendingTextures.Num() - 1; Index >= 0; --Index)
     {
@@ -221,7 +221,7 @@ void MAssetManager::FinishTextures()
             {
                 // The loaded texture takes the new image; the old one goes with the new object
                 Loaded->SwapImage(*Created.GetValue());
-                FLog::Info(LogAssetManager, "Reloaded the texture {}.", Pending.Id);
+                FLog::Info(LogRenderAssets, "Reloaded the texture {}.", Pending.Id);
             }
             else if (Created.IsOk())
             {
@@ -231,25 +231,25 @@ void MAssetManager::FinishTextures()
             }
             else
             {
-                FLog::Error(LogAssetManager, "A texture cannot be loaded: {}", Created.GetError().Message);
+                FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", Created.GetError().Message);
                 FailedTextures.Add(Pending.Id);
             }
         }
         else
         {
-            FLog::Error(LogAssetManager, "A texture cannot be loaded: {}", Pending.Result->Error);
+            FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", Pending.Result->Error);
             FailedTextures.Add(Pending.Id);
         }
         PendingTextures.RemoveAt(Index);
     }
 }
 
-bool MAssetManager::IsLoading() const
+bool MRenderAssets::IsLoading() const
 {
     return !PendingTextures.IsEmpty() || !PendingMeshes.IsEmpty() || Loader->IsLoading();
 }
 
-TResult<TSharedPtr<MStaticMesh>> MAssetManager::LoadMesh(FAssetId Id)
+TResult<TSharedPtr<MStaticMesh>> MRenderAssets::LoadMesh(FAssetId Id)
 {
     if (const TSharedPtr<MStaticMesh> Loaded = FindMesh(Id); Loaded.IsValid())
     {
@@ -285,7 +285,7 @@ TResult<TSharedPtr<MStaticMesh>> MAssetManager::LoadMesh(FAssetId Id)
     return Mesh;
 }
 
-void MAssetManager::RequestMesh(FAssetId Id)
+void MRenderAssets::RequestMesh(FAssetId Id)
 {
     if (FindMesh(Id).IsValid() || FailedMeshes.Contains(Id) || PendingMeshes.Contains(Id))
     {
@@ -295,7 +295,7 @@ void MAssetManager::RequestMesh(FAssetId Id)
     PendingMeshes.Add(Id);
 }
 
-TSharedPtr<MStaticMesh> MAssetManager::FindMesh(FAssetId Id) const
+TSharedPtr<MStaticMesh> MRenderAssets::FindMesh(FAssetId Id) const
 {
     if (const TSharedPtr<MStaticMesh>* const Loaded = Meshes.Find(Id))
     {
@@ -304,7 +304,7 @@ TSharedPtr<MStaticMesh> MAssetManager::FindMesh(FAssetId Id) const
     return {};
 }
 
-void MAssetManager::FinishMeshes()
+void MRenderAssets::FinishMeshes()
 {
     for (int32 Index = PendingMeshes.Num() - 1; Index >= 0; --Index)
     {
@@ -340,13 +340,13 @@ void MAssetManager::FinishMeshes()
         }
         else
         {
-            FLog::Error(LogAssetManager, "A mesh cannot be loaded: {}", Created.GetError().Message);
+            FLog::Error(LogRenderAssets, "A mesh cannot be loaded: {}", Created.GetError().Message);
             FailedMeshes.Add(Id);
         }
     }
 }
 
-void MAssetManager::ApplyChanges()
+void MRenderAssets::ApplyChanges()
 {
     // A changed texture reloads where it is used; a changed mesh is read again
     for (const FAssetId Id : Registry.GetChangedAssets())
@@ -385,7 +385,7 @@ void MAssetManager::ApplyChanges()
     }
 }
 
-FString MAssetManager::GetDisplayName(FAssetId Id) const
+FString MRenderAssets::GetDisplayName(FAssetId Id) const
 {
     const FAssetEntry* const Entry = Registry.Find(Id);
     return Entry != nullptr && !Entry->SourcePath.IsEmpty() ? FPath::GetFileName(Entry->SourcePath) : FString::Format("{}", Id);

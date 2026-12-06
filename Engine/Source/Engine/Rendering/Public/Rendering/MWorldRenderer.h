@@ -3,7 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Math/FDoubleVector.h"
-#include "World/MMeshTracker.h"
+#include "Rendering/MMeshTracker.h"
 
 // Draws a world's render frame. The sprites, lights and shapes come from the frame the game built
 // (FRenderFrames::Build); the meshes are kept on the renderer from frame to frame, and only what
@@ -12,7 +12,7 @@ class MWorldRenderer final
 {
 public: // Functions
     /** A renderer that loads textures from Assets and keeps its meshes on Renderer */
-    MWorldRenderer(class MAssetManager& InAssets, class MRenderer& InRenderer);
+    MWorldRenderer(class MRenderAssets& InAssets, class MRenderer& InRenderer);
 
     /** Releases the textures and the renderer's copy of the meshes */
     ~MWorldRenderer();
@@ -45,7 +45,7 @@ public: // Functions
     /** Draws the texts among Shapes with Painter, centered where View, in the painter's points, shows them; none behind the view, nor without a view */
     static void DrawDebugTexts(TArrayView<const struct FDebugShape> Shapes, const TOptional<struct FCameraView>& View, const class SUIPainter& Painter, struct FUIFont Font);
 
-    /** The texture Id when it is loaded; else it asks the asset manager to load it on a worker, and returns null until it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
+    /** The texture Id when it is loaded; else it asks the render assets to load it on a worker, and returns null until it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
     [[nodiscard]] const class MTexture* FindTexture(FAssetId Id);
 
 private: // Functions
@@ -63,7 +63,7 @@ private: // Functions
 
 private: // Variables
     /** Loads the textures */
-    class MAssetManager& Assets;
+    class MRenderAssets& Assets;
 
     /** Finds what changed among the world's meshes */
     MMeshTracker Tracker;

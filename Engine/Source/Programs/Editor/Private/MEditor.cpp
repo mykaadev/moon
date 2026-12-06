@@ -14,7 +14,7 @@
 #include "Commands/Library/FAssetCommands.h"
 #include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/MAssetRegistry.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
@@ -1053,7 +1053,7 @@ void MEditor::RegisterCommands()
         {
             .Types = &Application->GetComponentTypes(),
             .Prefabs = &Application->GetPrefabs(),
-            .Meshes = &Application->GetAssets().GetLoader(),
+            .Meshes = &Application->GetRenderAssets().GetLoader(),
             .CanEdit = [this]()
             { return !IsPlaying(); },
             .GetSelection = [this]()

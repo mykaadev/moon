@@ -1,6 +1,6 @@
 #include "Components/Data/Components.h"
-#include "World/Library/FRenderFrames.h"
-#include "World/Library/FSpriteBatches.h"
+#include "Rendering/Library/FRenderFrames.h"
+#include "Rendering/Library/FSpriteBatches.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 

@@ -4,9 +4,9 @@
 #include "CoreMinimal.h"
 
 // An image in GPU memory, ready to draw. The renderer creates textures; game code gets
-// them from the asset manager
+// them from the render assets
 //
-//     TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId);
+//     TResult<TSharedPtr<MTexture>> Ship = Application.GetRenderAssets().LoadTexture(ShipId);
 class MTexture final
 {
 public: // Functions

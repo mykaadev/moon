@@ -1,7 +1,7 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Common/UI/SPropertyGrid.h"
 #include "MEditor.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"

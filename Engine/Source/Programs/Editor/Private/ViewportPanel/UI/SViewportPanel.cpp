@@ -3,7 +3,7 @@
 #include "Application/Library/FPhysicsShapes.h"
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
@@ -23,11 +23,11 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportBadges.h"
 #include "ViewportPanel/Library/FViewportScene.h"
-#include "World/Data/FRenderFrame.h"
+#include "Rendering/Data/FRenderFrame.h"
 #include "World/FScenePlane.h"
-#include "World/Library/FRenderFrames.h"
+#include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/MStaticMesh.h"
-#include "World/MWorldRenderer.h"
+#include "Rendering/MWorldRenderer.h"
 
 // The navigation disc in the bottom-left corner: its radius, and its distance from the edges, in unscaled pixels
 static constexpr float NavigationRadius = 45.0f;
@@ -48,7 +48,7 @@ SViewportPanel::~SViewportPanel() = default;
 void SViewportPanel::Start()
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets(), Application.GetRenderer());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetRenderAssets(), Application.GetRenderer());
     FViewport::Start(Data, Editor);
     Application.GetUI().GetPanels().Register({
         .Id = FString(FViewport::PanelId),

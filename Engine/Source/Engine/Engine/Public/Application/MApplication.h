@@ -49,7 +49,7 @@ public: // Functions
     [[nodiscard]] class MAssetRegistry& GetAssetRegistry() { return *AssetRegistry; }
 
     /** Loads the textures and meshes of the project by id */
-    [[nodiscard]] class MAssetManager& GetAssets() { return *Assets; }
+    [[nodiscard]] class MRenderAssets& GetRenderAssets() { return *RenderAssets; }
 
     /** The audio, which plays sounds; the setting audio.Volume is its master volume */
     [[nodiscard]] class MAudio& GetAudio() { return *Audio; }
@@ -308,7 +308,7 @@ private: // Variables
     TUniquePtr<class MAssetRegistry> AssetRegistry;
 
     /** Loads the textures and meshes of the project */
-    TUniquePtr<class MAssetManager> Assets;
+    TUniquePtr<class MRenderAssets> RenderAssets;
 
     /** Plays sounds */
     TUniquePtr<class MAudio> Audio;

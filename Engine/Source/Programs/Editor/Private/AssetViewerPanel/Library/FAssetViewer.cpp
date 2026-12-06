@@ -2,7 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetLoader.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
@@ -65,8 +65,8 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     // A world of its own with only the mesh, read for its collision, sockets and report
     Data.Asset = Entry.Id;
     Data.Preview = MakePreview(Entry.Id, FPath::GetBaseFileName(Entry.SourcePath));
-    Editor.GetApplication().GetAssets().RequestMesh(Entry.Id);
-    Editor.GetApplication().GetAssets().GetLoader().RequestMeshData(Entry.Id);
+    Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
+    Editor.GetApplication().GetRenderAssets().GetLoader().RequestMeshData(Entry.Id);
     Data.bFramed = false;
     Data.View.View.SwitchView(EEditorView::Perspective, Data.View.PictureSize);
     Editor.GetApplication().GetUI().FocusPanel(PanelId);
@@ -124,7 +124,7 @@ bool FAssetViewer::FrameMesh(FAssetViewerData& Data, MEditor& Editor, bool bSmoo
 
 TSharedPtr<const FMeshData> FAssetViewer::FindMesh(const FAssetViewerData& Data, MEditor& Editor)
 {
-    return Data.Asset.IsValid() ? Editor.GetApplication().GetAssets().GetLoader().FindMeshData(Data.Asset) : nullptr;
+    return Data.Asset.IsValid() ? Editor.GetApplication().GetRenderAssets().GetLoader().FindMeshData(Data.Asset) : nullptr;
 }
 
 TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugDraw* Debug, bool bSockets, bool bBounds)

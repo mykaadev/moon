@@ -8,19 +8,19 @@
 // again returns the same object while anything still holds it. The CPU data of meshes and
 // height maps comes from its loader. Textures and meshes whose files change reload in place
 //
-//     TResult<TSharedPtr<MTexture>> Ship = Application.GetAssets().LoadTexture(ShipId);
+//     TResult<TSharedPtr<MTexture>> Ship = Application.GetRenderAssets().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
-class MAssetManager final
+class MRenderAssets final
 {
 public: // Functions
     /** Loads the textures and meshes of InRegistry, which must outlive it, through InRenderer; textures are decoded on InJobs's workers */
-    MAssetManager(const class MAssetRegistry& InRegistry, class MRenderer& InRenderer, class MJobSystem& InJobs);
+    MRenderAssets(const class MAssetRegistry& InRegistry, class MRenderer& InRenderer, class MJobSystem& InJobs);
 
     /** Waits for the decodes still running, and releases the cache */
-    ~MAssetManager();
+    ~MRenderAssets();
 
-    MAssetManager(const MAssetManager&) = delete;
-    MAssetManager& operator=(const MAssetManager&) = delete;
+    MRenderAssets(const MRenderAssets&) = delete;
+    MRenderAssets& operator=(const MRenderAssets&) = delete;
 
     /** The texture of the image asset Id, loaded now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MTexture>> LoadTexture(FAssetId Id);

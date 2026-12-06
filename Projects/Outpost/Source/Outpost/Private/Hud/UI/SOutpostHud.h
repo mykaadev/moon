@@ -8,13 +8,13 @@
 // the hangar bay from its widget file, and a compass strip that it draws itself, as a widget
 // file cannot turn with the view
 //
-//     TResult<TUniquePtr<SOutpostHud>> Hud = SOutpostHud::Load(Application.GetAssets(), Application.GetUI(), Settings.Hud);
+//     TResult<TUniquePtr<SOutpostHud>> Hud = SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(), Settings.Hud);
 //     Hud.GetValue()->Draw(Painter, State, Application.GetInput());
 class SOutpostHud final
 {
 public: // Functions
     /** The HUD of the .widget asset Hud. Fails when the screen cannot be read */
-    [[nodiscard]] static TResult<TUniquePtr<SOutpostHud>> Load(class MAssetManager& Assets, class MUIContext& UI, FAssetId Hud);
+    [[nodiscard]] static TResult<TUniquePtr<SOutpostHud>> Load(class MRenderAssets& Assets, class MUIContext& UI, FAssetId Hud);
 
     /** Destructor */
     ~SOutpostHud();

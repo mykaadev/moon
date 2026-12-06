@@ -10,12 +10,12 @@
 #include "FileSystem/FileSystemTypes.h"
 
 #include "Jobs/MJobSystem.h"
-#include "World/Data/FRenderFrame.h"
-#include "World/Library/FRenderFrames.h"
+#include "Rendering/Data/FRenderFrame.h"
+#include "Rendering/Library/FRenderFrames.h"
 
 #include "Application/MApplicationClient.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
@@ -46,7 +46,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "World/MWorldRenderer.h"
+#include "Rendering/MWorldRenderer.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -193,8 +193,8 @@ void MApplication::RegisterEngineSubsystems()
     FRenderViews::AddViews(*Debug);
 #endif
     MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
-    MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
-    MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
+    MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &RenderAssets->GetLoader(), Debug);
+    MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &RenderAssets->GetLoader(), Debug);
     MScatter::RegisterSubsystem(ComponentTypes, Settings);
     MFlipbooks::RegisterSubsystem(ComponentTypes, *Flipbooks);
     MTweens::RegisterSubsystem(ComponentTypes);
@@ -252,8 +252,8 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 
     // Files changed by other programs, such as an image editor, reload while the program runs
     Application->AssetRegistry->WatchFiles();
-    Application->Assets = TUniquePtr<MAssetManager>(new MAssetManager(*Application->AssetRegistry, *Application->Renderer, *Application->Jobs));
-    Application->Assets->GetLoader().SetReadCooked(Desc.bReadCooked);
+    Application->RenderAssets = TUniquePtr<MRenderAssets>(new MRenderAssets(*Application->AssetRegistry, *Application->Renderer, *Application->Jobs));
+    Application->RenderAssets->GetLoader().SetReadCooked(Desc.bReadCooked);
     Application->Flipbooks = MakeUnique<MFlipbookLibrary>(*Application->AssetRegistry);
 
     // Automated runs keep their saves in memory, so they never change a player's progress
@@ -280,7 +280,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Prefabs = MakeUnique<MPrefabLibrary>(*Application->AssetRegistry, Application->ComponentTypes);
     Application->ResetWorld();
-    Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets, *Application->Renderer);
+    Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->RenderAssets, *Application->Renderer);
 
     if (Desc.GameSettings.IsValid())
     {
@@ -609,7 +609,7 @@ MApplication::~MApplication()
     WorldRenderer.Reset();
     Audio.Reset();
     ShutdownImGui();
-    Assets.Reset();
+    RenderAssets.Reset();
     Renderer.Reset();
     Window.Reset();
     if (bPlatformInitialized)
@@ -739,7 +739,7 @@ int32 MApplication::Run(MApplicationClient& Client)
             ENGINE_TRACE_SCOPE("Render");
             // Each cache drops or reloads the assets whose files changed
             AssetRegistry->PollChanges();
-            Assets->Update();
+            RenderAssets->Update();
             Audio->ForgetChanged(*AssetRegistry);
             Flipbooks->ForgetChanged();
 
@@ -813,7 +813,7 @@ int32 MApplication::Run(MApplicationClient& Client)
         bool bLastFrame = Desc.ExitAfterFrames.IsSet() && FrameCount >= Desc.ExitAfterFrames.GetValue();
 
         // A saved frame waits for the assets, up to some frames more, so it is the same on every run
-        if (bLastFrame && Desc.CapturesLastFrame() && Assets->IsLoading())
+        if (bLastFrame && Desc.CapturesLastFrame() && RenderAssets->IsLoading())
         {
             const uint64 Now = SDL_GetTicksNS();
             if (CaptureWaitStartNanoseconds == 0)
@@ -1034,7 +1034,7 @@ void MApplication::SetUserSetting(FStringView Name, FStringView Value)
 TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
     // The mesh data of the scene before is freed, unless something still holds it
-    Assets->GetLoader().ReleaseUnused();
+    RenderAssets->GetLoader().ReleaseUnused();
     const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, EAssetType::Scene);
     if (SceneFile.IsError())
     {

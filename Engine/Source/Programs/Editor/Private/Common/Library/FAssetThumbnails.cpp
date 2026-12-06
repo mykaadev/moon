@@ -1,7 +1,7 @@
 #include "Common/Library/FAssetThumbnails.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
@@ -59,7 +59,7 @@ TSharedPtr<MTexture> FAssetThumbnails::FindPicture(FAssetThumbnailData& Data, ME
     {
         return *Found;
     }
-    TResult<TSharedPtr<MTexture>> Loaded = Editor.GetApplication().GetAssets().LoadTexture(Id);
+    TResult<TSharedPtr<MTexture>> Loaded = Editor.GetApplication().GetRenderAssets().LoadTexture(Id);
     return Data.Pictures.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MTexture>());
 }
 

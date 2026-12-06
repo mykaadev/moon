@@ -1,6 +1,6 @@
 #include "Components/Data/Components.h"
 #include "Meshes/MeshesTypes.h"
-#include "World/MMeshTracker.h"
+#include "Rendering/MMeshTracker.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>

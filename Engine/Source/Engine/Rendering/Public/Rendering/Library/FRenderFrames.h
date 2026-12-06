@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Rendering/FCameraView.h"
-#include "World/Data/FRenderFrame.h"
+#include "Rendering/Data/FRenderFrame.h"
 #include "World/MEntity.h"
 
 // Builds a world's render frame: the plain data that rendering reads instead of the world

@@ -12,7 +12,7 @@
 // ReleaseUnused finds that nothing else holds it. A .glb whose data was cooked is read from
 // the cooked files that match it as it is now, and from its source when there are none. Main thread only
 //
-//     MAssetLoader& Loader = Application.GetAssets().GetLoader();
+//     MAssetLoader& Loader = Application.GetRenderAssets().GetLoader();
 //     TResult<TSharedPtr<const FMeshData>> Rover = Loader.LoadMeshData(RoverId);
 //     const FTransform Wheel = FMeshes::GetNodeTransform(**Rover, FMeshes::FindNode(**Rover, "Wheel_FL"));
 class MAssetLoader final

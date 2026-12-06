@@ -2,7 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetLoader.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MSound.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -163,7 +163,7 @@ public: // Functions
     /** The lines about the mesh Id: what its file holds, then its collision, levels of detail and warnings; asks for its data while it is not read */
     static void ReadMeshInfo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
     {
-        MAssetLoader& Loader = Editor.GetApplication().GetAssets().GetLoader();
+        MAssetLoader& Loader = Editor.GetApplication().GetRenderAssets().GetLoader();
         Loader.RequestMeshData(Id);
         const TSharedPtr<const FMeshData> Mesh = Loader.FindMeshData(Id);
         if (!Mesh.IsValid())

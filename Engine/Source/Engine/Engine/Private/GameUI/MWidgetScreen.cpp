@@ -1,6 +1,6 @@
 #include "GameUI/MWidgetScreen.h"
 
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FPath.h"
@@ -12,7 +12,7 @@
 
 static constexpr FLogCategory LogGameUI{"GameUI"};
 
-TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MAssetManager& Assets, MUIContext& UI, FAssetId WidgetId)
+TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MRenderAssets& Assets, MUIContext& UI, FAssetId WidgetId)
 {
     TUniquePtr<MWidgetScreen> Screen(new MWidgetScreen(Assets, UI, WidgetId));
     if (const TResult<void> Loaded = Screen->Reload(); Loaded.IsError())
@@ -22,7 +22,7 @@ TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MAssetManager& Assets, MU
     return Screen;
 }
 
-MWidgetScreen::MWidgetScreen(MAssetManager& InAssets, MUIContext& InUI, FAssetId InWidgetId)
+MWidgetScreen::MWidgetScreen(MRenderAssets& InAssets, MUIContext& InUI, FAssetId InWidgetId)
     : Assets(InAssets), UI(InUI), WidgetId(InWidgetId)
 {
 }

@@ -3,7 +3,7 @@
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "World/FScenePlane.h"
-#include "World/MWorldRenderer.h"
+#include "Rendering/MWorldRenderer.h"
 
 #include <doctest/doctest.h>
 

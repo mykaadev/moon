@@ -1,7 +1,7 @@
 #include "Common/Library/FAssetPlacement.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
@@ -77,7 +77,7 @@ FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Ent
     {
         return Location;
     }
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
+    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Entry.Id);
     if (!Loaded.IsValid())
     {
@@ -123,7 +123,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
     }
     if (Entry.Type == EAssetType::Mesh)
     {
-        Editor.GetApplication().GetAssets().RequestMesh(Entry.Id);
+        Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
         const MEntity Mesh = World.CreateEntity(FPath::GetBaseFileName(Entry.SourcePath));
         Mesh.Add<FTransformComponent>({});
         Mesh.Add<FStaticMeshComponent>({.Mesh = Entry.Id});

@@ -1,7 +1,7 @@
 #include "ViewportPanel/Library/FViewport.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FWorldCommands.h"

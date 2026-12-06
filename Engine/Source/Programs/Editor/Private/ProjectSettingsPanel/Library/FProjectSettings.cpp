@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FAssetTypes.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "FileSystem/Library/FFileSystem.h"

@@ -2,7 +2,7 @@
 
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "World/Data/FRenderFrame.h"
+#include "Rendering/Data/FRenderFrame.h"
 
 void FPhysicsShapes::AddToFrame(const MDebugDraw& Debug, MWorld& World, float Alpha, FRenderFrame& Frame)
 {

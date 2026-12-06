@@ -4,7 +4,7 @@
 #include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetLoader.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FProperties.h"
 #include "MEditor.h"
@@ -163,7 +163,7 @@ public: // Functions
             FDetailsComponentView Block{.Key = Part.Key, .DisplayName = DisplayName, .bRemovable = bRemovable, .Struct = Type.Struct, .Component = Component};
             Block.Context = {.Assets = &Application.GetAssetRegistry(), .World = &Editor.GetShownWorld(), .Types = &Types, .Search = bNameMatches ? FStringView() : Search, .bChangedOnly = bChangedOnly};
             Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset) { return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset); };
-            Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh) { return FDetailsSteps::GetMeshParts(Application.GetAssets().GetLoader(), Mesh); };
+            Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh) { return FDetailsSteps::GetMeshParts(Application.GetRenderAssets().GetLoader(), Mesh); };
             const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace ? Types.FindPart(PrefabSource, Part.Key) : TOptional<FComponentPart>();
             Block.Context.Base = BasePart.IsSet() ? BasePart->Object : nullptr;
             if (Behavior != nullptr)

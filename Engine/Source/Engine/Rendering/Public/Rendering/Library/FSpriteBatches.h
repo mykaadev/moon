@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
-#include "World/Data/FRenderFrame.h"
+#include "Rendering/Data/FRenderFrame.h"
 
 // A run of sprites in a frame that share a texture, which the renderer draws in one call
 struct FSpriteBatch final

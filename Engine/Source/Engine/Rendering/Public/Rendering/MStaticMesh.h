@@ -6,9 +6,9 @@
 
 // A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material, and
 // the pieces that move on their own, its parts. The renderer creates meshes; game code gets them
-// from the asset manager
+// from the render assets
 //
-//     TResult<TSharedPtr<MStaticMesh>> Rock = Application.GetAssets().LoadMesh(RockId);
+//     TResult<TSharedPtr<MStaticMesh>> Rock = Application.GetRenderAssets().LoadMesh(RockId);
 //     const int32 Dish = Antenna->FindPart(FMeshes::GetPartKey("PART_Dish"));
 class MStaticMesh final
 {

@@ -34,7 +34,7 @@ set(ENGINE_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}")
 # code includes as "Shaders/<Name>.spv.h", with its words in the array <Name>Spirv. Beside it,
 # "Shaders/<Name>.layout.h" lists where the shader places the fields of its structs, in the
 # array <Name>Layout. Modules a shader imports are tracked, so changing one compiles it again
-#   engine_shaders(Engine "${ENGINE_DIR}/Shaders/Sprite.slang")
+#   engine_shaders(Rendering "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Sprite.slang")
 function(engine_shaders Target)
     set(OutputDirectory "${CMAKE_BINARY_DIR}/Generated/Shaders")
     set(Headers "")

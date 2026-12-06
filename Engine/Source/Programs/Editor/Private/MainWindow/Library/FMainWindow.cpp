@@ -2,7 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Commands/MCommandArguments.h"
 #include "MEditor.h"
 #include "FileSystem/Library/FFileSystem.h"

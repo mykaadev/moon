@@ -1,7 +1,7 @@
-#include "World/MWorldRenderer.h"
+#include "Rendering/MWorldRenderer.h"
 
 #include "Assets/MAssetLoader.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
@@ -14,14 +14,14 @@
 #include "Rendering/MTexture.h"
 #include "UI/UITypes.h"
 #include "UI/Widgets/SUIPainter.h"
-#include "World/Data/FRenderFrame.h"
-#include "World/Library/FRenderFrames.h"
-#include "World/Library/FSpriteBatches.h"
+#include "Rendering/Data/FRenderFrame.h"
+#include "Rendering/Library/FRenderFrames.h"
+#include "Rendering/Library/FSpriteBatches.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
 
-MWorldRenderer::MWorldRenderer(MAssetManager& InAssets, MRenderer& InRenderer)
+MWorldRenderer::MWorldRenderer(MRenderAssets& InAssets, MRenderer& InRenderer)
     : Assets(InAssets)
     , Renderer(InRenderer)
     , InstanceScene(InRenderer.CreateInstanceScene())
