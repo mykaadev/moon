@@ -273,6 +273,38 @@ private:
     void DrawTexturePart(const class MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize,
         FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians);
 
+    /** A texture per image of Images, kept by Mesh; the texture numbers by image, 0 for an image that has none */
+    TArray<uint32> CreateImageTextures(
+        TArrayView<const struct FImage> Images, FStringView Name, class MStaticMesh& Mesh);
+
+    /**
+     * The levels of detail of Data that are drawn, in order, at most as many as a mesh holds and ending before the first
+     * with no measured error; fills the error of each into Mesh
+     */
+    static TArray<int32> GetDrawnLevels(const struct FMeshData& Data, FStringView Name, class MStaticMesh& Mesh);
+
+    /**
+     * Adds to Mesh a section per drawn section of Data, on the levels Levels; returns their materials, one slot per
+     * section and its layers after it
+     */
+    static TArray<struct FGpuMaterial> AddSections(const struct FMeshData& Data, const TArray<int32>& Levels,
+        TArrayView<const uint32> ImageTextures,
+        const TFunction<TSharedPtr<class MTexture>(FAssetId, bool)>& FindAssetTexture, class MStaticMesh& Mesh);
+
+    /**
+     * Adds Material and then its layers to Materials, reading images through ImageTextures and image assets through
+     * FindAssetTexture, which Mesh keeps; returns the material's slot
+     */
+    static uint32 AddMaterial(const struct FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,
+        const TFunction<TSharedPtr<class MTexture>(FAssetId, bool)>& FindAssetTexture, class MStaticMesh& Mesh,
+        TArray<struct FGpuMaterial>& Materials);
+
+    /** The scene started last in what is drawn into now, or null */
+    [[nodiscard]] struct FDrawScene* FindScene() const;
+
+    /** The instance scene numbered Scene, which must exist */
+    [[nodiscard]] class MInstanceScene& GetInstanceScene(int32 Scene) const;
+
     /** Draws a quad with the corners Corners, the texture points Coordinates and the texture Texture */
     void AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture);
 

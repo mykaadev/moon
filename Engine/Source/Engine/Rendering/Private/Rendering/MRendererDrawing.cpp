@@ -1,0 +1,177 @@
+#include "Rendering/MRenderer.h"
+
+#include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MTexture.h"
+#include "Rendering/Vulkan/MVulkanDevice.h"
+
+void MRenderer::SetCamera(const FCameraView& InCamera)
+{
+    Camera = InCamera;
+}
+
+void MRenderer::SetViewMode(ESceneViewMode Mode)
+{
+    ViewMode = Mode;
+}
+
+void MRenderer::FillRect(FVector2 Position, FVector2 Size, FColor Color)
+{
+    const FVector2 Corners[4] = {
+        Position, {Position.X + Size.X, Position.Y}, Position + Size, {Position.X, Position.Y + Size.Y}};
+    static constexpr FVector2 Coordinates[4] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+    AddQuad(Corners, Coordinates, Color, 0);
+}
+
+void MRenderer::DrawTexture(
+    const MTexture& Texture, FVector2 Position, FVector2 Size, float RotationRadians, FColor Tint)
+{
+    DrawTexturePart(Texture, FVector2::Zero(), Texture.GetSize(), Position, Size, Tint, RotationRadians);
+}
+
+void MRenderer::DrawSprite(const MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians,
+    FColor Tint, FVector2 RegionPosition, FVector2 RegionSize)
+{
+    const FVector2 ScreenCenter = Camera.PlaneToScreen(Center, GetOutputSize());
+    const FVector2 ScreenSize = WorldSize * Camera.PixelsPerCentimeter;
+    const bool bWhole = RegionSize.X <= 0.0f || RegionSize.Y <= 0.0f;
+    DrawTexturePart(Texture, bWhole ? FVector2::Zero() : RegionPosition, bWhole ? Texture.GetSize() : RegionSize,
+        ScreenCenter - ScreenSize * 0.5f, ScreenSize, Tint, RotationRadians);
+}
+
+void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
+{
+    static constexpr int32 SegmentCount = 64;
+    const FVector2 OutputSize = GetOutputSize();
+    FVector2 Previous = Camera.PlaneToScreen(Center + FVector2::FromAngle(0.0f) * Radius, OutputSize);
+    for (int32 Index = 1; Index <= SegmentCount; ++Index)
+    {
+        const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(SegmentCount);
+        const FVector2 Next = Camera.PlaneToScreen(Center + FVector2::FromAngle(Angle) * Radius, OutputSize);
+        DrawLine(Previous, Next, Color);
+        Previous = Next;
+    }
+}
+
+void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color)
+{
+    const FVector2 OutputSize = GetOutputSize();
+    DrawLine(Camera.PlaneToScreen(From, OutputSize), Camera.PlaneToScreen(To, OutputSize), Color);
+}
+
+void MRenderer::DrawTriangles(
+    const MTexture* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices)
+{
+    const uint32 TextureIndex = Texture != nullptr ? Texture->Image->TextureIndex : 0;
+    FDrawBatch& Batch = GetBatch();
+    const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
+    for (const FRenderVertex& Vertex : Vertices)
+    {
+        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position,
+            .TextureCoordinate = Vertex.TextureCoordinate,
+            .Color = GetViewColor(Vertex.Color, Batch),
+            .Texture = TextureIndex});
+    }
+    for (const int32 Index : Indices)
+    {
+        DrawList->Indices.Add(First + static_cast<uint32>(Index));
+    }
+    Batch.IndexCount += static_cast<uint32>(Indices.Num());
+}
+
+void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness)
+{
+    // A line is a thin rectangle along it, at least a pixel wide
+    const FVector2 Along = To - From;
+    const float Length = Along.Length();
+    if (Length <= 0.0f)
+    {
+        return;
+    }
+    const FVector2 Side = FVector2{-Along.Y, Along.X} * (FMath::Max(Thickness, 1.0f) * 0.5f / Length);
+    const FVector2 Corners[4] = {From + Side, To + Side, To - Side, From - Side};
+    static constexpr FVector2 Coordinates[4] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+    AddQuad(Corners, Coordinates, Color, 0);
+}
+
+void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize,
+    FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians)
+{
+    // The corners around the rectangle's center; on the screen Y points down, so turning counterclockwise is a negative
+    // angle
+    const FVector2 Half = TargetSize * 0.5f;
+    const FVector2 Center = TargetPosition + Half;
+    const float Cosine = FMath::Cos(-RotationRadians);
+    const float Sine = FMath::Sin(-RotationRadians);
+    const FVector2 Offsets[4] = {{-Half.X, -Half.Y}, {Half.X, -Half.Y}, {Half.X, Half.Y}, {-Half.X, Half.Y}};
+    FVector2 Corners[4];
+    for (int32 Corner = 0; Corner < 4; ++Corner)
+    {
+        const FVector2 Offset = Offsets[Corner];
+        Corners[Corner] = Center + FVector2{Offset.X * Cosine - Offset.Y * Sine, Offset.X * Sine + Offset.Y * Cosine};
+    }
+    const FVector2 TextureSize = Texture.GetSize();
+    const FVector2 Min{SourcePosition.X / TextureSize.X, SourcePosition.Y / TextureSize.Y};
+    const FVector2 Max{
+        (SourcePosition.X + SourceSize.X) / TextureSize.X, (SourcePosition.Y + SourceSize.Y) / TextureSize.Y};
+    const FVector2 Coordinates[4] = {Min, {Max.X, Min.Y}, Max, {Min.X, Max.Y}};
+    AddQuad(Corners, Coordinates, Tint, Texture.Image->TextureIndex);
+}
+
+void MRenderer::AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture)
+{
+    FDrawBatch& Batch = GetBatch();
+    const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
+    for (int32 Corner = 0; Corner < 4; ++Corner)
+    {
+        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner],
+            .TextureCoordinate = Coordinates[Corner],
+            .Color = GetViewColor(Color, Batch),
+            .Texture = Texture});
+    }
+    for (const uint32 Index : {0u, 1u, 2u, 0u, 2u, 3u})
+    {
+        DrawList->Indices.Add(First + Index);
+    }
+    Batch.IndexCount += 6;
+}
+
+FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
+{
+    if (ViewMode == ESceneViewMode::Draws)
+    {
+        // A batch is one GPU draw; where its indices start tells it from the frame's other batches
+        return FRenderViews::GetHashColor(Batch.FirstIndex).WithAlpha(Color.A);
+    }
+    if (ViewMode != ESceneViewMode::Complexity)
+    {
+        return Color;
+    }
+    // Only the step's color, kept as faint as the tint, so see-through sprites add less
+    return FRenderViews::GetComplexityColor(1).WithAlpha(Color.A);
+}
+
+FDrawBatch& MRenderer::GetBatch()
+{
+    FVector2 Position;
+    FVector2 Size;
+    GetViewport(Position, Size);
+    TArray<FDrawBatch>& Batches = DrawList->Passes.Last().Batches;
+    const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
+    const bool bLayers = ViewMode == ESceneViewMode::Complexity;
+    if (!Batches.IsEmpty())
+    {
+        FDrawBatch& Last = Batches.Last();
+        if (Last.ViewportPosition == Position && Last.ViewportSize == Size
+            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers)
+        {
+            return Last;
+        }
+    }
+    Batches.Add(FDrawBatch{.ViewportPosition = Position,
+        .ViewportSize = Size,
+        .FirstIndex = NextIndex,
+        .IndexCount = 0,
+        .bLayers = bLayers});
+    return Batches.Last();
+}
