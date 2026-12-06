@@ -72,6 +72,9 @@ public: // Functions
     /** True while a worker reads the mesh Id */
     [[nodiscard]] bool IsLoading(FAssetId Id) const;
 
+    /** With bInReadCooked false, models are read from their sources only, whatever cooked data is there */
+    void SetReadCooked(bool bInReadCooked) { bReadCooked = bInReadCooked; }
+
     /** How many reads took everything they wanted from cooked data */
     [[nodiscard]] int32 GetCookedHits() const { return CookedHits; }
 
@@ -138,6 +141,9 @@ private: // Variables
 
     /** How many reads took everything from cooked data */
     int32 CookedHits = 0;
+
+    /** False to read models from their sources only */
+    bool bReadCooked = true;
 
     /** How many reads of a model that can be cooked read some of it from its source */
     int32 CookedMisses = 0;

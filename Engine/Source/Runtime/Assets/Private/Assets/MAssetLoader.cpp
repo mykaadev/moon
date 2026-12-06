@@ -276,7 +276,7 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
 
     // The worker writes only into its own result; the entry takes it on the main thread. The data read before is shared and never changes
     const FString File = Path.GetValue();
-    const FString Cooked = FCookedFile::CanCook(File) ? FCookedFile::GetDirectory(Registry.GetContentDirectory()) : FString();
+    const FString Cooked = bReadCooked && FCookedFile::CanCook(File) ? FCookedFile::GetDirectory(Registry.GetContentDirectory()) : FString();
     const TSharedPtr<const FMeshData> Earlier = Entry.Data;
     const auto Work = [Read, File, Cooked, Earlier](int32, int32, int32)
     {

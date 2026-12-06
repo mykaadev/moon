@@ -3,6 +3,7 @@
 | Date | Decision | Why |
 | --- | --- | --- |
 | 2026-12-06 | Cooked data is named by a content hash (the model, its `.meta`, the layout of every stored type, the BC7 level, `ImportVersion`) and checked by a hash of its contents; only `asset.cook` writes it, and every configuration looks it up the same way, falling back to the source | no manifest or stale files; a game runs whether cooked or not; builds and checks never spend time encoding |
+| 2026-12-06 | Golden-image tests and benchmarks read models from their sources (`-NoCooked`), and tests ignore `MOON_COOKED_DATA` | their pixels and numbers then never depend on what a machine has cooked; cooked reads have their own tests |
 | 2026-12-06 | Cooking lives in the authoring tools, as a command, not a program of its own | the encoders never ship in a game; the CLI and the editor console share it with no new flag or build step |
 | 2026-12-06 | Images are compressed by the role their material reads them in: base color as BC7 sRGB today | each role gets the format that fits it (BC5 for normals with the full material) |
 | 2026-12-06 | BC texture compression is a required GPU feature, like anisotropic filtering: a GPU without it is refused at start | every desktop GPU has it; one path, with no fallback that decodes blocks to RGBA8 and goes untested |
