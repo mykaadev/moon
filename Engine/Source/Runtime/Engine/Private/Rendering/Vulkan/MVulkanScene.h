@@ -49,6 +49,9 @@ public: // Functions
     static constexpr VkFormat DepthFormat = VK_FORMAT_D32_SFLOAT;
 
 private: // Types
+    /** The most levels a depth pyramid has: enough for views 65536 pixels across */
+    static constexpr uint32 MaxPyramidLevels = 16;
+
     /** What one view keeps from frame to frame */
     struct FViewState final
     {
@@ -87,6 +90,27 @@ private: // Types
         /** The count copied out for the CPU, one per frame in flight, and whether each frame counted */
         TUniquePtr<struct FVulkanBuffer> VisibleCounts[2];
         bool bCounted[2] = {};
+
+        /** By primitive, whether the camera saw it: one read as last frame's answers while the other takes this frame's, swapped each frame */
+        TUniquePtr<struct FVulkanBuffer> Seen[2];
+
+        /** Which of Seen holds last frame's answers */
+        int32 LastSeen = 0;
+
+        /** True when Seen[LastSeen] holds the answers of this view's last frame for the instance scene SeenScene */
+        bool bSeenValid = false;
+        uint64 SeenScene = 0;
+
+        /** The depth pyramid of occlusion culling, all levels one after another, and the view size it was made for */
+        TUniquePtr<struct FVulkanBuffer> Pyramid;
+        VkExtent2D PyramidSize{};
+
+        /** The view the pyramid was drawn from: eye-relative world space to clip space, and the eye relative to the world's origin */
+        FMatrix44 PyramidViewProjection;
+        FVector PyramidEye;
+
+        /** What occlusion culling's second pass reads, one per frame in flight */
+        TUniquePtr<struct FVulkanBuffer> Occlusion[2];
 
         /** The map of the farthest cascade's still casters, one tile, kept over frames and copied into the shared map each frame, and the cascade it was last drawn for */
         TUniquePtr<struct FVulkanImage> CachedMap;
@@ -220,8 +244,22 @@ private:
     /** Sends Instances' changes since the last time to its GPU copy, once in frame Frame, and gives that copy; the whole of it when the copy is new or had to grow */
     FGpuScene& Upload(VkCommandBuffer Commands, MInstanceScene& Instances, uint64 Frame);
 
-    /** Writes the draws of Instances into the draw buffers of the frame Slot, a set for each of ViewCount views, and each batch's draw; gives the batches in drawing order */
-    TArray<MInstanceScene::FBatch> WriteDraws(MInstanceScene& Instances, FViewState& State, int32 Slot, int32 ViewCount);
+    /** Writes the draws of Instances into the draw buffers of the frame Slot, a set for each of ViewCount views, and each batch's draw; gives the batches in drawing order. With
+     *  bSecondCamera the last view is the camera's second pass, whose runs split by state as the camera's do */
+    TArray<MInstanceScene::FBatch> WriteDraws(MInstanceScene& Instances, FViewState& State, int32 Slot, int32 ViewCount, bool bSecondCamera);
+
+    /** Culls the camera of Scene a second time, with Cull's buffers: everything in its view against the depth pyramid of the first pass's depth in Images, Size pixels large,
+     *  into its second set of draws; writes what it saw for next frame. Frames times it */
+    void RecordSecondCull(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, const struct FDrawScene& Scene, FSceneImages& Images, VkExtent2D Size, const FGpuScene& Gpu, const struct FCullConstants& Cull, uint64 Frame);
+
+    /** Builds State's depth pyramid from the depth image Depth, Size pixels large: each level the farthest depth of two by two of the one below */
+    void RecordPyramid(VkCommandBuffer Commands, FViewState& State, struct FVulkanImage& Depth, VkExtent2D Size, uint64 Frame);
+
+    /** The size of level Level of the depth pyramid of a view Size pixels large: one texel for each block of 2^(Level+1) pixels across and down */
+    [[nodiscard]] static VkExtent2D GetPyramidLevelSize(VkExtent2D Size, uint32 Level);
+
+    /** How many levels the depth pyramid of a view Size pixels large has, down to one texel, and where each starts, in floats; gives how many floats it holds */
+    static uint32 GetPyramidLevels(VkExtent2D Size, uint32& OutLevelCount, uint32 (&OutStarts)[MaxPyramidLevels]);
 
     /** The regions of Cascade's kept map to draw again for View, its eye at Eye: those under Instances' changed casters, or all of them when View's map was drawn for another cascade or level of detail scale, or missed a change */
     [[nodiscard]] static uint64 GetChangedRegions(const FViewState& View, const MInstanceScene& Instances, const FShadowCascade& Cascade, const FVector& Eye, float LodBiasScale);
@@ -304,7 +342,8 @@ private: // Variables
     static constexpr int32 MeshWirePipeline = 10;
     static constexpr int32 MeshComplexityPipeline = 11;
     static constexpr int32 MaskedMeshPipeline = 12;
-    static constexpr int32 PipelineCount = 13;
+    static constexpr int32 HzbPipeline = 13;
+    static constexpr int32 PipelineCount = 14;
 
     /** The device */
     class MVulkanDevice& Device;

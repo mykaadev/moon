@@ -63,6 +63,15 @@ A model whose nodes end in `_LOD1`, `_LOD2`… draws those simpler versions far 
 
 `r.LodBias` moves every switch by a factor of two per step: `r.LodBias 1` switches at twice the size, `-1` at half, and `-20` keeps the full mesh everywhere. The shadow cascades drawn each frame use the camera's choice, so a mesh shadows itself at the level it shows; the kept far cascade picks by a caster's size in its own map. Levels switch at once, with no blend. Every level is in video memory from the load on, and its sections are instances of their own that culling skips in the views that do not pick them.
 
+### Hidden meshes
+
+A mesh behind a wall or a hill is not drawn. The camera culls in two passes:
+
+1. It draws what is in view and was seen last frame.
+2. From that depth it builds a pyramid of ever coarser levels, each texel the farthest depth below it, and tests everything else in view against it: the box around a mesh is hidden when it lies behind every texel it covers. What is not hidden is drawn too, and what each mesh showed is kept for the next frame.
+
+Nothing is guessed from last frame, so a camera cut or a mesh that appears draws correctly in the same frame; it only costs the second pass more. Views without perspective, and the shadow cascades, draw everything in view. `r.OcclusionCulling false` turns it off, to compare. `show occlusion` paints what the first pass drew blue and what the second found orange, and the `Render.Occluded` counter gives the meshes in view it hid, two frames late. With `show culling.freeze` the pyramid freezes too.
+
 Materials live in one GPU buffer of 16,384 slots. A mesh takes one run of slots when it loads, one per section, and gives them back when it is freed. A placed mesh carries only its slot, tint, cell, emissive scale, flags and lasting number (128 bytes), so a material with five images costs an instance nothing more. Materials are fixed once loaded; a mesh whose materials do not fit fails to load with an error. Insights shows the bytes taken as `Render.Materials`.
 
 ## Light in physical units
@@ -207,8 +216,9 @@ The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exp
 - `show moved`: the meshes that moved in the last step in red, the others in gray.
 - `show lod`: the level of detail each mesh draws, red for the full mesh, then orange, yellow, green and on for each simpler level.
 - `show uploaded`: the meshes sent to the GPU this frame in orange, the meshes kept there in gray. A still scene is all gray.
+- `show occlusion`: the meshes drawn because the camera saw them last frame in blue, those the second occlusion test found in orange. A still camera is all blue; turning it shows the new side orange for one frame.
 
-Sprites draw as usual in the mesh-only modes: instances, mips, moved, lod and the two shadow views.
+Sprites draw as usual in the mesh-only modes: instances, mips, moved, lod, uploaded, occlusion and the two shadow views.
 
 `show shadow.volumes` draws, in the cascade colors, the slice of the view each cascade drawn every frame takes its casters from, with a line from each corner toward the sun. Seen from the camera, the slices lie along the picture's edges; the lines toward the sun show the swept part. The `Render.ShadowDraws` counter gives the cascade draws that had a copy, two frames late.
 

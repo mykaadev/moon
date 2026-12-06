@@ -161,6 +161,13 @@ void MSandboxGame::PlaceStressMeshes(MApplication& Application)
     {
         StressMeshes.Add(PlaceStressMesh(World, Index, Total, StressSpheres));
     }
+    // A crate stretched into a wall between the camera and the field
+    if (CommandLine.HasFlag("Wall"))
+    {
+        MEntity Wall = World.CreateEntity("Wall");
+        Wall.Add<FTransformComponent>().Local = {.Location = {-400.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity(), .Scale = {0.2f, 20.0f, 12.0f}};
+        Wall.Add<FStaticMeshComponent>({.Mesh = FAssetId::Parse(CrateMeshId).GetValue()});
+    }
     if (Total > 0)
     {
         FLog::Info(LogSandbox, "Placed {} crates and pillars and {} spheres; {} move, {} churn.", Crates, StressSpheres, FMath::Min(MovingMeshes, Total), FMath::Min(ChurnedMeshes, Total));

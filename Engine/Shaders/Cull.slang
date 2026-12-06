@@ -4,7 +4,10 @@
 // casters. Draws that share a mesh page are issued as one run, cut short after its last draw that
 // has an instance, so a view that sees nothing issues no draws.
 // A mesh with levels of detail has sections for every level, and each view keeps only the level
-// its size on screen picks
+// its size on screen picks.
+// With occlusion culling the camera is culled twice: the first pass keeps what it saw last frame,
+// which is drawn and gives the depth pyramid; the second tests everything inside the view against
+// that pyramid, keeps what is seen and was not drawn yet, and writes what it saw for next frame
 
 import Instance;
 
@@ -63,6 +66,39 @@ struct FCullCounts
 
     // The shadow cascades' draws that have an instance
     uint ShadowDraws;
+
+    // The instances inside the camera's view that the depth pyramid hides
+    uint Occluded;
+};
+
+// What the second pass of occlusion culling tests against
+struct FOcclusion
+{
+    // Eye-relative world space to the camera's clip space when the pyramid was drawn, by column
+    float4 ViewProjection[4];
+
+    // The eye the pyramid was drawn from, relative to the world's origin
+    float3 Eye;
+
+    // How many levels the pyramid has
+    uint LevelCount;
+
+    // The size of the view, in pixels
+    uint2 Size;
+
+    // The view the second pass writes its draws into
+    uint SecondView;
+    uint Unused;
+
+    // Where each level starts in Pyramid, by level, four to an element
+    uint4 LevelStarts[4];
+
+    // The pyramid: level n holds, for each block of 2^(n+1) pixels across and down, the farthest depth in it
+    float* Pyramid;
+
+    // By primitive: 1 when the camera saw it last frame, and where this frame's answers go
+    uint* LastSeen;
+    uint* Seen;
 };
 
 struct FCullConstants
@@ -85,7 +121,12 @@ struct FCullConstants
 
     // The eye, relative to the world's origin
     float3 Eye;
-    uint Unused;
+
+    // 0 to cull every view once; 1 for occlusion culling's first pass, 2 for its second, which culls only the camera
+    uint Pass;
+
+    // What occlusion culling reads and writes; null without it
+    FOcclusion* Occlusion;
 };
 
 [[vk::push_constant]]
@@ -103,6 +144,52 @@ uint ChooseLod(float ScreenSize, uint LodCount)
         Threshold *= 0.5;
     }
     return Lod;
+}
+
+// The farthest depth in level Level of the pyramid at Texel
+float PyramidDepth(FOcclusion* Occlusion, uint Level, uint2 Texel)
+{
+    const uint Width = (Occlusion.Size.x + (2u << Level) - 1) >> (Level + 1);
+    return Occlusion.Pyramid[Occlusion.LevelStarts[Level / 4][Level % 4] + Texel.y * Width + Texel.x];
+}
+
+// True when the box around Sphere, relative to the eye, lies behind what the pyramid holds. Depth
+// is reversed, so the box is hidden when its nearest depth is below the farthest depth of every
+// pyramid texel under it. A box that reaches past the near plane is never hidden
+bool IsOccluded(FOcclusion* Occlusion, float4 Sphere)
+{
+    const float3 Center = Sphere.xyz + Constants.Eye - Occlusion.Eye;
+    float2 Low = float2(1.0e30, 1.0e30);
+    float2 High = float2(-1.0e30, -1.0e30);
+    float Nearest = 0.0;
+    for (uint Corner = 0; Corner < 8; ++Corner)
+    {
+        const float3 Side = float3((Corner & 1) != 0 ? 1.0 : -1.0, (Corner & 2) != 0 ? 1.0 : -1.0, (Corner & 4) != 0 ? 1.0 : -1.0);
+        const float4 Clip = Transform(Occlusion.ViewProjection, float4(Center + Side * Sphere.w, 1.0));
+        if (Clip.w <= 0.0 || Clip.z >= Clip.w)
+        {
+            return false;
+        }
+        const float3 Device = Clip.xyz / Clip.w;
+        Low = min(Low, Device.xy);
+        High = max(High, Device.xy);
+        Nearest = max(Nearest, Device.z);
+    }
+
+    // The pixels it covers, then the smallest level where they span two texels or fewer each way
+    const float2 Size = float2(Occlusion.Size);
+    const uint2 First = uint2(clamp((Low * 0.5 + 0.5) * Size, float2(0.0, 0.0), Size - 1.0));
+    const uint2 Last = uint2(clamp((High * 0.5 + 0.5) * Size, float2(0.0, 0.0), Size - 1.0));
+    uint Level = 0;
+    while (Level + 1 < Occlusion.LevelCount && any(((Last >> (Level + 1)) - (First >> (Level + 1))) > 1u))
+    {
+        ++Level;
+    }
+    const uint2 Low2 = First >> (Level + 1);
+    const uint2 High2 = Last >> (Level + 1);
+    const float Farthest = min(min(PyramidDepth(Occlusion, Level, Low2), PyramidDepth(Occlusion, Level, uint2(High2.x, Low2.y))),
+                               min(PyramidDepth(Occlusion, Level, uint2(Low2.x, High2.y)), PyramidDepth(Occlusion, Level, High2)));
+    return Nearest < Farthest;
 }
 
 [shader("compute")]
@@ -126,10 +213,16 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     {
         return;
     }
+    FOcclusion* Occlusion = Constants.Occlusion;
     for (uint Plane = 0; Plane < View.PlaneCount; ++Plane)
     {
         if (dot(View.Planes[Plane].xyz, Sphere.xyz) + View.Planes[Plane].w < -Sphere.w)
         {
+            // Outside the camera's view it is not seen. Every section of a primitive answers the same
+            if (Constants.Pass == 2)
+            {
+                Occlusion.Seen[Section.Primitive] = 0;
+            }
             return;
         }
     }
@@ -142,8 +235,37 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
             return;
         }
     }
+
+    // The first pass draws for the camera only what it saw last frame; the second tests the rest against the depth that drew
+    uint ViewIndex = Thread.y;
+    if (Constants.Pass == 1 && Thread.y == 0 && Occlusion.LastSeen[Section.Primitive] == 0)
+    {
+        return;
+    }
+    if (Constants.Pass == 2)
+    {
+        const bool bOccluded = IsOccluded(Occlusion, Sphere);
+        Occlusion.Seen[Section.Primitive] = bOccluded ? 0u : 1u;
+        if (bOccluded)
+        {
+            if (Constants.Counts != nullptr)
+            {
+                const uint Hidden = WaveActiveCountBits(true);
+                if (WaveIsFirstLane())
+                {
+                    InterlockedAdd(Constants.Counts->Occluded, Hidden);
+                }
+            }
+            return;
+        }
+        if (Occlusion.LastSeen[Section.Primitive] != 0)
+        {
+            return;
+        }
+        ViewIndex = Occlusion.SecondView;
+    }
     const uint Draw = Constants.Draws[Section.Batch];
-    const uint Command = Thread.y * Constants.BatchCount + Draw;
+    const uint Command = ViewIndex * Constants.BatchCount + Draw;
     uint Slot;
     InterlockedAdd(Constants.Commands[Command].InstanceCount, 1u, Slot);
     Constants.Visible[Constants.Commands[Command].FirstInstance + Slot] = Index;
@@ -153,7 +275,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     if (bFirst)
     {
         const uint RunStart = Constants.Commands[Command].RunStart;
-        InterlockedMax(Constants.Commands[Thread.y * Constants.BatchCount + RunStart].DrawCount, Draw - RunStart + 1);
+        InterlockedMax(Constants.Commands[ViewIndex * Constants.BatchCount + RunStart].DrawCount, Draw - RunStart + 1);
     }
     // One add for each wave of threads, not one for each instance; a group of threads is all in one view
     if (Constants.Counts != nullptr)

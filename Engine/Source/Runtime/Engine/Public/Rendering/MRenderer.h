@@ -145,6 +145,9 @@ private:
     /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
     void SetShadowCache(bool bEnabled);
 
+    /** Turns occlusion culling on or off: with it, the camera skips meshes hidden behind what it saw last frame */
+    void SetOcclusionCulling(bool bEnabled);
+
     /** Shifts where meshes switch to simpler levels of detail: 1 switches each level at twice the size on screen, -1 at half */
     void SetLodBias(float Bias);
 
@@ -240,6 +243,9 @@ private: // Variables
 
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
+
+    /** True when the camera skips meshes hidden behind others */
+    bool bOcclusionCulling = true;
 
     /** Where meshes switch to simpler levels of detail: 1 switches each level at twice the size on screen */
     float LodBias = 0.0f;

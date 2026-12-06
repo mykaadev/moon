@@ -95,6 +95,8 @@ Application.GetConsole().RegisterCommand({
 | --- | --- | --- |
 | `r.VSync` | true | waits for the display between frames |
 | `r.ShadowCache` | true | keeps the farthest shadow cascade over frames, drawing again only where its casters changed |
+| `r.OcclusionCulling` | true | skips meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass |
+| `r.LodBias` | 0 | moves where meshes switch to simpler levels of detail: 1 at twice the size on screen, -1 at half |
 | `p.FixedStepRate` | 60 | fixed steps per second (read-only) |
 | `p.MaxStepsPerFrame` | 5 | the most fixed steps one frame runs to catch up |
 | `p.TimeScale` | 1 | game speed; 0 pauses (cheat) |

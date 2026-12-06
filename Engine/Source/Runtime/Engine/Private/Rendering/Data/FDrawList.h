@@ -107,6 +107,9 @@ struct FDrawScene final
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
 
+    /** True when the camera skips meshes hidden behind what it saw last frame; views without perspective never do */
+    bool bOcclusionCulling = true;
+
     /** How much of the view's height a sphere of radius 1 spans, at a distance of 1 in perspective */
     float LodScale = 1.0f;
 

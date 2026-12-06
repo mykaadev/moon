@@ -110,6 +110,11 @@ void MRenderer::SetShadowCache(bool bEnabled)
     bShadowCache = bEnabled;
 }
 
+void MRenderer::SetOcclusionCulling(bool bEnabled)
+{
+    bOcclusionCulling = bEnabled;
+}
+
 void MRenderer::SetLodBias(float Bias)
 {
     LodBias = Bias;
@@ -253,6 +258,7 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
         .ViewportSize = Size,
         .DeltaTime = FrameSeconds,
         .bShadowCache = bShadowCache,
+        .bOcclusionCulling = bOcclusionCulling,
         .LodScale = LodScale,
         .LodBiasScale = FMath::Exp(-LodBias * Ln2),
         .Instances = nullptr,

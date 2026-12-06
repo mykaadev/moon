@@ -18,6 +18,7 @@
 //   -Moving=N    N of them, spread over the field, bob up and down, each step
 //   -Churn=N     for the first 240 frames, N of them each frame are taken out and placed again
 //                as new entities, so the end matches a scene that never churned
+//   -Wall        a wall just in front of the camera that hides them all
 //
 // Movement runs in fixed steps; drawing blends the last two steps, so motion stays smooth
 // at each frame rate
@@ -37,7 +38,7 @@ public: // Functions
     //~ End MApplicationClient
 
 private:
-    /** Fills the world with the meshes that -Crates and -Spheres ask for, and reads -Moving and -Churn */
+    /** Fills the world with the meshes that -Crates and -Spheres ask for and the wall of -Wall, and reads -Moving and -Churn */
     void PlaceStressMeshes(MApplication& Application);
 
     /** Places the stress mesh Index of Total, Spheres of them spheres, in World */

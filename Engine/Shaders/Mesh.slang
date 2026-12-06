@@ -86,6 +86,10 @@ struct FMeshConstants
     // The eye, relative to the world's origin, and the frame's number
     float3 Eye;
     uint Frame;
+
+    // 2 while drawing what occlusion culling's second pass found, else 0 or 1
+    uint Pass;
+    uint Unused;
 };
 
 [[vk::push_constant]]
@@ -287,6 +291,7 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
     Pixel.bMoved = (Instance.Flags & InstanceMoved) != 0;
     Pixel.Lod = Section.Lod & 0xFFu;
     Pixel.bUploaded = Instance.UploadFrame == Draw.Frame;
+    Pixel.bSecondPass = Draw.Pass == 2;
     Pixel.bMovingCaster = (Instance.Flags & (InstanceCastsShadows | InstanceMovingLately)) == (InstanceCastsShadows | InstanceMovingLately);
 
     // The mip level the sampler reads of the base color image, anisotropic filtering included

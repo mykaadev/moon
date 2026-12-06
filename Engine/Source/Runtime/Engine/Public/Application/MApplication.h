@@ -238,6 +238,9 @@ private: // Variables
     /** r.ShadowCache: keep the farthest shadow cascade over frames */
     TSetting<bool> ShadowCacheSetting;
 
+    /** r.OcclusionCulling: skip meshes hidden behind what the camera saw last frame */
+    TSetting<bool> OcclusionCullingSetting;
+
     /** r.LodBias: where meshes switch to simpler levels of detail */
     TSetting<float> LodBiasSetting;
 

@@ -61,6 +61,10 @@ static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 static constexpr FColor UploadedRamp[] = {FColor::FromHex(0xF29E4C), FColor::FromHex(0x737373)};
 static constexpr FStringView UploadedLabels[] = {"Sent", "Kept"};
 
+// The colors and labels of the occlusion view: drawn because the camera saw it last frame, then found by the second test
+static constexpr FColor OcclusionRamp[] = {FColor::FromHex(0x4C8DF2), FColor::FromHex(0xF29E4C)};
+static constexpr FStringView OcclusionLabels[] = {"Seen last frame", "Found this frame"};
+
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
 
@@ -94,6 +98,7 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
     {.Name = "lod", .Label = "Levels of Detail", .ViewMode = ESceneViewMode::Lod, .Colors = MipRamp, .Labels = LodLabels},
     {.Name = "uploaded", .Label = "Instances Uploaded", .ViewMode = ESceneViewMode::Uploaded, .Colors = UploadedRamp, .Labels = UploadedLabels},
+    {.Name = "occlusion", .Label = "Occlusion", .ViewMode = ESceneViewMode::Occlusion, .Colors = OcclusionRamp, .Labels = OcclusionLabels},
 };
 
 void FRenderViews::AddViews(MDebugDraw& Debug)

@@ -224,6 +224,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Renderer = NewRenderer.StealValue();
     Application->Renderer->SetShadowCache(Application->ShadowCacheSetting.Get());
+    Application->Renderer->SetOcclusionCulling(Application->OcclusionCullingSetting.Get());
     Application->Renderer->SetLodBias(Application->LodBiasSetting.Get());
 
     Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
@@ -338,6 +339,18 @@ TResult<void> MApplication::InitializeSettings()
                                                          }
                                                      },
                                                  },
+        true);
+    OcclusionCullingSetting = Settings.Register<bool>({
+                                                          .Name = "r.OcclusionCulling",
+                                                          .Description = "Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass",
+                                                          .OnChanged = [this]()
+                                                          {
+                                                              if (Renderer.IsValid())
+                                                              {
+                                                                  Renderer->SetOcclusionCulling(OcclusionCullingSetting.Get());
+                                                              }
+                                                          },
+                                                      },
         true);
     LodBiasSetting = Settings.Register<float>({
                                                   .Name = "r.LodBias",

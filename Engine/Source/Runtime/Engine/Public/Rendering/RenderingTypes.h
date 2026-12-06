@@ -67,6 +67,9 @@ enum class ESceneViewMode : uint8
 
     /** The meshes sent to the GPU this frame in orange, over the others in gray */
     Uploaded,
+
+    /** The meshes drawn because the camera saw them last frame, and those occlusion culling's second test found */
+    Occlusion,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU
