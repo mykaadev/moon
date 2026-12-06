@@ -1,5 +1,5 @@
 engine_module(Engine
-    PUBLIC_DEPS   Core Assets World Physics2D Physics3D Terrain UI ImGui
+    PUBLIC_DEPS   Core Assets World Physics2D Physics3D Terrain UI Platform ImGui
     PRIVATE_DEPS  SDL3 stb_vorbis toml++ Vulkan
 )
 engine_shaders(Engine
