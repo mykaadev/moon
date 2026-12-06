@@ -130,6 +130,23 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.
 
+### Phase 8: Editor (comes first, before Phase 6)
+
+Moved ahead of Atmosphere and Greenhollow on 2026-12-06: the teams that build them, people and agents alike, work faster with a fuller editor. Rows 8.9 and 8.10 let agents and tests drive the editor the way a person does.
+
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 8.1 | Several scenes open in tabs | 1.9 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.2 | Autosave and crash recovery | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.3 | Sprite editor: sheets and slicing | 1.10 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 8.4 | Input actions editor with a live test | 1.5 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 8.5 | Import settings and reimport | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.6 | Reference viewer, from an index of references | 1.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.7 | Curve editor, tilemap editor, HUD designer, data asset editor, material editor | 1.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 8.8 | Menu extension points, background tasks with progress | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.9 | Editor commands: every editor action (open a scene, create an entity, add a component, set a property, place a prefab, paint terrain, save, undo, take a picture of the viewport or a panel) is a named command with undo, run from the console, a command file or the command line | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.10 | The editor runs hidden for tests and scripts: open a project, run a command file, write pictures and a report, exit with a result | 8.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+
 ### Phase 6: Atmosphere
 
 Atmosphere is the engine's sky and weather system, a module of its own: time of day, the sky and its light, fog, clouds, wind and weather. It is built and benchmarked in the Sandbox's Atmosphere folder: a valley with rocks, trees and water, seen through a whole day and every kind of weather, from the ground, from inside the clouds and from orbit, at each quality level. Greenhollow and Outpost then use it as it is.
@@ -236,19 +253,6 @@ It runs as a loop between two teams. **Engine programmers first build the generi
 | G.12 | The field: grass and flowers you walk through and cut, trees in the wind, weather, fireflies at dusk | G.2, G.3, 6.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | G.13 | One small dungeon in a cave of the mesh terrain: a puzzle, a key, a boss; saving | G.4, G.10 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | G.14 | Reports from art, animation, technical art, design, gameplay, UI and audio after each pass; the engine team's answers become rows here | each pass | ➖ | ➖ | ⬜ | ➖ | ⬜ |
-
-### Phase 8: Editor
-
-| # | Feature | Needs | Engine | Editor | Moon Miner | Tests | Docs |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 8.1 | Several scenes open in tabs | 1.9 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.2 | Autosave and crash recovery | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.3 | Sprite editor: sheets and slicing | 1.10 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 8.4 | Input actions editor with a live test | 1.5 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 8.5 | Import settings and reimport | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.6 | Reference viewer, from an index of references | 1.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.7 | Curve editor, tilemap editor, HUD designer, data asset editor, material editor | 1.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 8.8 | Menu extension points, background tasks with progress | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 
 ### Phase 9: Ship and automate
 
