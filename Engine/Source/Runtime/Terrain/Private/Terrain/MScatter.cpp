@@ -3,6 +3,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Misc/Library/FHash.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Profiling/MTraceScope.h"
 #include "Settings/MSettings.h"
@@ -136,7 +137,7 @@ void MScatter::Refresh(MWorld& World)
                 Values.Append(TArray<float>{Capsule.Start.X, Capsule.Start.Y, Capsule.End.X, Capsule.End.Y, Capsule.Radius, Capsule.Falloff});
             }
         }
-        Inputs = MTerrain::Hash(Inputs, Values) | 1;
+        Inputs = FHash::Floats(Inputs, Values) | 1;
         if (Inputs == Placed.Inputs)
         {
             continue;

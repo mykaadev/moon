@@ -5,6 +5,7 @@
 #include "Images/Data/FGrayImage.h"
 #include "Jobs/JobsTypes.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Threading/TAtomic.h"
 #include "World/MEntity.h"
 #include "World/MSubsystem.h"
 
@@ -12,7 +13,8 @@
 // chunk, with a Static Mesh built on the workers, and one that collides as a height field with
 // the terrain's holes, made at once so bodies stand on it from the first step. Each piece of data
 // gets an id worked out from what it was made from, so a second world with the same terrain
-// reuses it, and a change gives a new id that nothing can mistake for the old data
+// reuses it, and a change gives a new id that nothing can mistake for the old data. Each world
+// holds the ids it uses in the loader, and the data goes when the last one lets go
 //
 //     MTerrain::RegisterComponents(Types);                       // the application does these
 //     MTerrain::RegisterSubsystem(Types, Jobs, &Assets.GetLoader(), Debug);
@@ -31,7 +33,7 @@ public: // Functions
     /** A subsystem that builds on InJobs, or at once when null, and keeps the data it makes in InLoader */
     MTerrain(class MJobSystem* InJobs, class MAssetLoader* InLoader);
 
-    /** Waits for the builds still running */
+    /** Waits for the builds still running, and lets go of the data every terrain holds */
     ~MTerrain() override;
 
     //~ Begin MSubsystem
@@ -42,12 +44,6 @@ public: // Functions
 
     /** Adds the outlines of every area over each terrain, on its ground, when Debug shows the areas overlay */
     void AddAreaShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const;
-
-    /** A hash of Values, continuing Seed */
-    [[nodiscard]] static uint64 Hash(uint64 Seed, TArrayView<const float> Values);
-
-    /** A hash of Bytes, continuing Seed */
-    [[nodiscard]] static uint64 Hash(uint64 Seed, TArrayView<const uint8> Bytes);
 
 public: // Variables
     /** The Key of a terrain's generated child that collides; its chunks' Keys are their numbers, row after row */
@@ -79,9 +75,12 @@ private:
         TArray<int32> Chunks;
         TArray<FMeshData> Meshes;
 
-        /** When the build started, and when each chunk was done, on the trace clock */
+        /** The chunks not built yet; the worker that builds the last one sets Ended */
+        TAtomic<int32> Left = 0;
+
+        /** When the build started, and when its last chunk was done, on the trace clock */
         uint64 Started = 0;
-        TArray<uint64> Ended;
+        uint64 Ended = 0;
     };
 
     // One terrain and what was made for it
@@ -97,17 +96,13 @@ private:
         TSharedPtr<const FGrayImage> Heights{};
         uint64 PixelHash = 0;
 
-        /** The mesh of each chunk, by number, once its children show it */
+        /** The mesh of each chunk, by number, once its children show it; held in the loader */
         TArray<FAssetId> Chunks{};
 
-        /** What each chunk's mesh will be once the running build is done */
+        /** What each chunk's mesh will be once the running build is done; held in the loader */
         TArray<FAssetId> Wanted{};
 
-        /** A hash of what gives each wanted chunk its shape, and of each shown chunk's, so a chunk whose shape stays only takes a new material */
-        TArray<uint64> Shapes{};
-        TArray<uint64> ShownShapes{};
-
-        /** The height map made for the collider, when the terrain has holes */
+        /** The height map made for the collider, when the terrain has holes; held in the loader */
         FAssetId Collider{};
 
         /** The running build, and what it fills in */
@@ -121,8 +116,8 @@ private:
     /** Makes the ground again for each terrain of World whose inputs changed, and lets go of what went away; a terrain still building waits */
     void Refresh(class MWorld& World);
 
-    /** Makes the collider of Made now, and starts building the chunks whose meshes are not there yet */
-    void Make(FMade& Made, uint64 Inputs);
+    /** Makes the collider of Made now, with the holes of HoleAreas, and starts building the chunks whose meshes are not there yet; Shape is the hash of its heights and settings */
+    void Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);
 
     /** Shows the built chunks of each finished build */
     void FinishBuilds();
@@ -133,8 +128,11 @@ private:
     /** Gives the generated child of Terrain whose Key is Key, made with Name when it has none */
     [[nodiscard]] static MEntity FindOrMakeChild(MEntity Terrain, uint64 Key, FStringView Name);
 
-    /** Tells the loader to forget Id, unless another terrain still uses it */
-    void Release(FAssetId Id);
+    /** Makes Held the ids Ids, holding them in the loader and letting go of the ones held before */
+    void Hold(TArray<FAssetId>& Held, TArray<FAssetId> Ids);
+
+    /** Lets go of every id Made holds in the loader */
+    void ReleaseAll(FMade& Made);
 
     /** Logs Problem for Made, once while it stays the same */
     static void Report(FMade& Made, FString Problem);

@@ -123,8 +123,22 @@ void MAssetLoader::AddHeightMap(FAssetId Id, FGrayImage Image)
     Entry.bMadeInCode = true;
 }
 
-void MAssetLoader::Remove(FAssetId Id)
+void MAssetLoader::Acquire(FAssetId Id)
 {
+    if (Id.IsValid())
+    {
+        ++Holders.FindOrAdd(Id);
+    }
+}
+
+void MAssetLoader::Release(FAssetId Id)
+{
+    int32* const Count = Holders.Find(Id);
+    if (Count == nullptr || --*Count > 0)
+    {
+        return;
+    }
+    Holders.Remove(Id);
     const FMeshEntry* const Mesh = Meshes.Find(Id);
     const FHeightMapEntry* const HeightMap = HeightMaps.Find(Id);
     if ((Mesh == nullptr || !Mesh->bMadeInCode) && (HeightMap == nullptr || !HeightMap->bMadeInCode))

@@ -128,3 +128,47 @@ TEST_CASE("MTerrain makes a chunk per 4 cells and a collider, remakes only the c
     Test.World->EditUpdate(0.0f);
     CHECK(Test.GetPieces().IsEmpty());
 }
+
+TEST_CASE("MTerrain in two worlds shares their data, and a change or a world going away leaves the other's")
+{
+    FTerrainTest Test;
+    Test.World->EditUpdate(0.0f);
+    TUniquePtr<MWorld> Other = MWorld::Create(nullptr, EWorldKind::Edit);
+    Other->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Test.Loader.Get());
+    const MEntity Copy = Other->CreateEntity("Ground");
+    Copy.Add<FTransformComponent>();
+    Copy.Add<FTerrainComponent>(Test.Terrain.Get<FTerrainComponent>());
+    Other->EditUpdate(0.0f);
+    TArray<FAssetId> Meshes;
+    for (const MEntity Child : Copy.GetChildren())
+    {
+        if (const FStaticMeshComponent* const Mesh = Child.Find<FStaticMeshComponent>())
+        {
+            Meshes.Add(Mesh->Mesh);
+        }
+    }
+    REQUIRE(Meshes.Num() == 4);
+    CHECK(Meshes.Contains(Test.GetPieces().FindChecked(1).Get<FStaticMeshComponent>().Mesh));
+
+    // A hole in the first world gives it new data; the second keeps all of its own
+    const MEntity Hole = Test.World->CreateEntity("Hole");
+    Hole.Add<FTransformComponent>().Local.Location = {-350.0f, -350.0f, 0.0f};
+    Hole.Add<FAreaComponent>({.Radius = 20.0f, .Use = EAreaUse::Hole});
+    Hole.SetParent(Test.Terrain);
+    Test.World->EditUpdate(0.0f);
+    CHECK(Test.Loader->TakeRemoved().IsEmpty());
+    for (const FAssetId Id : Meshes)
+    {
+        CHECK(Test.Loader->FindMeshData(Id).IsValid());
+    }
+
+    // The first world goes with its holed chunk and collider; the second world's data stays until it goes too
+    Test.World.Reset();
+    CHECK(Test.Loader->TakeRemoved().Num() == 2);
+    for (const FAssetId Id : Meshes)
+    {
+        CHECK(Test.Loader->FindMeshData(Id).IsValid());
+    }
+    Other.Reset();
+    CHECK(Test.Loader->TakeRemoved().Num() == 4);
+}

@@ -101,7 +101,7 @@ The meshes are generated children with their cell as `Key`. A game places them a
 
 ## Data made from content
 
-Every chunk mesh and holed collider image gets an asset id worked out from what it is made from: the image's pixels, the settings, and the chunk's own holes. A second world with the same terrain, such as the game started from the editor, uses the same data without building it again, and a change gives new ids, so only the chunks it reaches are built again. Data no terrain uses anymore is removed from the loader, and its drawn meshes freed.
+Every chunk mesh and holed collider image gets an asset id worked out from what it is made from: the image's pixels, the settings, and the chunk's own holes. A second world with the same terrain, such as the game started from the editor, uses the same data without building it again, and a change gives new ids, so only the chunks it reaches are built again. Each world holds the ids it uses in the loader, and data goes, with its drawn meshes, when the last world that uses it lets go: its terrain changed or removed, or the world closed.
 
 | Counter | Shows |
 | --- | --- |
