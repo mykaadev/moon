@@ -643,7 +643,7 @@ void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickne
     AddQuad(Corners, Coordinates, Color, 0);
 }
 
-void MRenderer::BeginFrame(float FixedSeconds)
+void MRenderer::BeginFrame(float DeltaTime)
 {
     int Width = 0;
     int Height = 0;
@@ -651,9 +651,7 @@ void MRenderer::BeginFrame(float FixedSeconds)
     Frames->BeginFrame({static_cast<uint32>(FMath::Max(Width, 1)), static_cast<uint32>(FMath::Max(Height, 1))});
     ViewMode = ESceneViewMode::Lit;
     ReleasedScenes.Clear();
-    const uint64 Now = FTrace::Now();
-    FrameSeconds = FixedSeconds > 0.0f ? FixedSeconds : FrameStart != 0 ? FMath::Min(static_cast<float>(static_cast<double>(Now - FrameStart) * 1.0e-9), 0.25f) : 0.0f;
-    FrameStart = Now;
+    FrameSeconds = DeltaTime;
     if (ShaderReloader.IsValid())
     {
         for (const MShaderReloader::FCompiled& Shader : ShaderReloader->Update())

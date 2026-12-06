@@ -185,7 +185,7 @@ FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
 
     // Color images are sRGB textures, so their samples are already linear. Texture 0 is white
     const float4 Sampled = SampleImage(Material.BaseColorTexture, Coordinate, AcrossX, AcrossY);
-    if (bMasked && Sampled.a * Material.BaseColor.a < Material.AlphaCutoff)
+    if (bMasked && IsCutOut(Material, Sampled.a))
     {
         discard;
     }

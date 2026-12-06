@@ -889,7 +889,6 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         vkCmdSetScissor(Commands, 0, 1, &Scissor);
         if (!Batches.IsEmpty())
         {
-            BindPipeline(Commands, ViewPipeline);
             const FMeshConstants Draw{
                 .Scene = ConstantBuffer.Address,
                 .Exposure = State.Exposure->Address,
@@ -1301,7 +1300,7 @@ void MVulkanScene::BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const
 
 int32 MVulkanScene::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows)
 {
-    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each state
+    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each state, the cut-out ones last
     static constexpr int32 MostDrawsPerCall = 65535;
     const uint8 Bits = bShadows ? MInstanceScene::StateMasked : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];
@@ -1316,50 +1315,47 @@ int32 MVulkanScene::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, 
 void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const MInstanceScene::FBatch> Batches, int32 FirstCommand, int32 Pipeline) const
 {
     const VkDeviceSize Offsets[] = {0, 0};
-    // Shadows bind their pipeline per run, since a cascade before may have left the cut-out one bound
     const bool bShadows = Pipeline == ShadowPipeline;
-    int32 Bound = bShadows ? IndexNone : Pipeline;
+    int32 Bound = IndexNone;
     int32 Start = 0;
     while (Start < Batches.Num())
     {
         const MInstanceScene::FBatch& First = Batches[Start];
         const int32 End = GetRunEnd(Batches, Start, bShadows);
         const bool bMasked = (First.State & MInstanceScene::StateMasked) != 0;
-        bool bPositions = bShadows;
+        // A cut-out run reads its texture to drop pixels; the debug entries cut out by themselves
+        int32 RunPipeline = Pipeline;
+        if (bMasked && Pipeline == ShadowPipeline)
+        {
+            RunPipeline = MaskedShadowPipeline;
+        }
+        else if (bMasked && Pipeline == MeshPipeline)
+        {
+            RunPipeline = MaskedMeshPipeline;
+        }
+        if (RunPipeline != Bound)
+        {
+            // Push constants stay across pipelines of the same layout
+            BindPipeline(Commands, RunPipeline);
+            Bound = RunPipeline;
+            if (RunPipeline == MaskedShadowPipeline)
+            {
+                // Shadows draw every face. Binding the plain shadow pipeline, whose faces are fixed, drops these, so each bind sets them again
+                vkCmdSetCullMode(Commands, VK_CULL_MODE_NONE);
+                vkCmdSetFrontFace(Commands, VK_FRONT_FACE_COUNTER_CLOCKWISE);
+            }
+        }
         if (bShadows && bMasked)
         {
-            // A cut-out caster reads its texture coordinate too, and its pipeline sets the faces it culls per run
-            if (Bound != MaskedShadowPipeline)
-            {
-                BindPipeline(Commands, MaskedShadowPipeline);
-                Bound = MaskedShadowPipeline;
-            }
-            vkCmdSetCullMode(Commands, VK_CULL_MODE_NONE);
-            vkCmdSetFrontFace(Commands, VK_FRONT_FACE_COUNTER_CLOCKWISE);
             Frames.CountMaskedShadowDraws(1);
-            bPositions = false;
         }
-        else if (bShadows)
+        else if (!bShadows)
         {
-            if (Bound != ShadowPipeline)
-            {
-                BindPipeline(Commands, ShadowPipeline);
-                Bound = ShadowPipeline;
-            }
-        }
-        else
-        {
-            // Push constants stay across pipelines of the same layout. The debug entry cuts out by
-            // itself. A mirrored mesh's triangles wind the other way, so its front faces do too
-            const int32 RunPipeline = Pipeline == MeshPipeline && bMasked ? MaskedMeshPipeline : Pipeline;
-            if (RunPipeline != Bound)
-            {
-                BindPipeline(Commands, RunPipeline);
-                Bound = RunPipeline;
-            }
+            // A mirrored mesh's triangles wind the other way, so its front faces do too
             vkCmdSetCullMode(Commands, (First.State & MInstanceScene::StateTwoSided) != 0 ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
             vkCmdSetFrontFace(Commands, (First.State & MInstanceScene::StateMirrored) != 0 ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
         }
+        const bool bPositions = RunPipeline == ShadowPipeline;
         const FMeshPage& Page = Device.GetMeshPage(First.Page);
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);

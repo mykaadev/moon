@@ -43,10 +43,9 @@ struct FMaskedOutput
     nointerpolation uint Section : SECTION;
 };
 
-// Point in the cascade's clip space of Position on the section Index
-float4 PlaceCaster(uint Index, float3 Position)
+// Point in the cascade's clip space of Position on Section
+float4 PlaceCaster(FSection Section, float3 Position)
 {
-    const FSection Section = Constants.Sections[Index];
     const float3 World = PlacePoint(Constants.Primitives[Section.Primitive], Constants.Eye, Position);
     float4 Clip = Transform(Constants.ViewProjection, float4(World, 1.0));
 
@@ -58,7 +57,7 @@ float4 PlaceCaster(uint Index, float3 Position)
 [shader("vertex")]
 float4 VertexMain(float3 Position : POSITION, uint Slot : SV_VulkanInstanceID) : SV_Position
 {
-    return PlaceCaster(Constants.Visible[Slot], Position);
+    return PlaceCaster(Constants.Sections[Constants.Visible[Slot]], Position);
 }
 
 [shader("vertex")]
@@ -67,7 +66,7 @@ FMaskedOutput MaskedVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstance
     const uint Index = Constants.Visible[Slot];
     const FSection Section = Constants.Sections[Index];
     FMaskedOutput Output;
-    Output.Position = PlaceCaster(Index, Input.Position);
+    Output.Position = PlaceCaster(Section, Input.Position);
     Output.TextureCoordinate = CellCoordinate(Input.TextureCoordinate, Constants.Materials[Section.Material], Constants.Primitives[Section.Primitive].Cell);
     Output.Section = Index;
     return Output;
@@ -79,7 +78,7 @@ void MaskedFragmentMain(FMaskedOutput Input)
 {
     const FMaterial Material = Constants.Materials[Constants.Sections[Input.Section].Material];
     const float Alpha = WrappedTextures[NonUniformResourceIndex(Material.BaseColorTexture)].Sample(Input.TextureCoordinate).a;
-    if (Alpha * Material.BaseColor.a < Material.AlphaCutoff)
+    if (IsCutOut(Material, Alpha))
     {
         discard;
     }

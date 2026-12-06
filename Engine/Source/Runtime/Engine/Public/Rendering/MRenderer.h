@@ -162,8 +162,8 @@ private:
     /** Draws into the whole window again */
     void ResetViewport();
 
-    /** Starts a frame: clears it to the clear color. FixedSeconds above 0 is taken as the time since the last frame, so a run plays the same on every machine; 0 measures it */
-    void BeginFrame(float FixedSeconds);
+    /** Starts a frame: clears it to the clear color. DeltaTime is the seconds since the last frame, which the scene's moving effects step by */
+    void BeginFrame(float DeltaTime);
 
     /** Draws UI over the frame; it must stay valid until the frame ends */
     void RenderUI(struct ImDrawData* UI);
@@ -290,7 +290,6 @@ private: // Variables
     /** The light probes asked for so far; the last one's number */
     uint32 ProbeRequests = 0;
 
-    /** When the last frame started, on the trace clock, and the seconds since the one before */
-    uint64 FrameStart = 0;
+    /** The seconds since the last frame */
     float FrameSeconds = 0.0f;
 };

@@ -160,3 +160,9 @@ public float2 CellCoordinate(float2 Coordinate, FMaterial Material, uint Cell)
     const uint Row = (Cell / Material.CellColumns) % Material.CellRows;
     return Coordinate + float2(Column, Row) / float2(Material.CellColumns, Material.CellRows);
 }
+
+// Whether a cut-out material drops a point whose sampled base color alpha is Alpha
+public bool IsCutOut(FMaterial Material, float Alpha)
+{
+    return Alpha * Material.BaseColor.a < Material.AlphaCutoff;
+}

@@ -320,7 +320,8 @@ private:
      *  of the state counts, since shadows draw every face */
     static int32 GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows);
 
-    /** Records the draws of Batches for one view with Pipeline, bound already unless it is ShadowPipeline, whose draws start at FirstCommand: one call per run of batches in the same page and state, issued up to the last draw culling gave an instance. ShadowPipeline reads the positions alone and draws every face, binding MaskedShadowPipeline and both vertex streams for a cut-out run; otherwise each run culls the faces its material hides, and in the lit scene's MeshPipeline a cut-out run binds MaskedMeshPipeline */
+    /** Records the draws of Batches for one view with Pipeline, whose draws start at FirstCommand: one call per run of batches in the same page and state, issued up to the last draw culling gave an instance. ShadowPipeline reads the positions alone and draws every face,
+     *  binding MaskedShadowPipeline and both vertex streams for a cut-out run; otherwise each run culls the faces its material hides, and in the lit scene's MeshPipeline a cut-out run binds MaskedMeshPipeline */
     void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const MInstanceScene::FBatch> Batches, int32 FirstCommand, int32 Pipeline) const;
 
     /** Writes Shapes where the frame Slot's drawing reads them */
