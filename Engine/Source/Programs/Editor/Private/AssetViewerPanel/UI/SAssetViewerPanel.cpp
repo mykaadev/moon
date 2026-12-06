@@ -27,7 +27,7 @@ SAssetViewerPanel::~SAssetViewerPanel() = default;
 void SAssetViewerPanel::Start()
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets(), Application.GetRenderer());
     FAssetViewer::Start(Data, Editor);
     Application.GetUI().GetPanels().Register({
         .Id = FString(FAssetViewer::PanelId),
@@ -187,7 +187,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     Renderer.Clear(FRenderViews::GetBackground(Mode, SUI::GetStyle().Colors.Base));
     Renderer.SetCamera(FCameraView());
     const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Editor, Mode, SUI::GetStyle().Colors.LineSoft);
-    WorldRenderer->DrawMeshes(Frame, Renderer);
-    WorldRenderer->DrawDebug(Frame, Renderer);
+    WorldRenderer->DrawMeshes(*Data.Preview, Frame);
+    WorldRenderer->DrawDebug(Frame);
     Renderer.SetRenderTarget(nullptr);
 }

@@ -2,6 +2,7 @@
 
 #include <bit>
 #include <cmath>
+#include <cstring>
 
 TArray<float> FShadowCascades::GetSplits(float Near, float Far, int32 Count, float Distribution)
 {
@@ -208,31 +209,6 @@ uint64 FShadowCascades::GetRegions(const FShadowCascade& Cascade, const FVector&
     return Regions;
 }
 
-void FShadowCascades::AddToRegions(TArrayView<uint64> Sums, uint64 Regions, uint64 Hash)
-{
-    ENGINE_CHECK(Sums.Num() == RegionCount);
-
-    // Only the regions marked, lowest first, as most casters cover a few
-    for (uint64 Left = Regions; Left != 0; Left &= Left - 1)
-    {
-        Sums[std::countr_zero(Left)] += Hash;
-    }
-}
-
-uint64 FShadowCascades::GetChangedRegions(TArrayView<const uint64> Old, TArrayView<const uint64> New)
-{
-    ENGINE_CHECK(Old.Num() == RegionCount && New.Num() == RegionCount);
-    uint64 Changed = 0;
-    for (int32 Region = 0; Region < RegionCount; ++Region)
-    {
-        if (Old[Region] != New[Region])
-        {
-            Changed |= 1ull << Region;
-        }
-    }
-    return Changed;
-}
-
 FShadowMapArea FShadowCascades::GetRegionArea(uint64 Regions, int32 Resolution, uint64& OutRegions)
 {
     // The smallest run of rows and columns that holds every region in Regions
@@ -290,6 +266,100 @@ FMatrix44 FShadowCascades::GetAreaViewProjection(const FShadowCascade& Cascade, 
     Crop.M[3][1] = -(Bottom + Top) / (Bottom - Top);
     Crop.M[3][3] = 1.0f;
     return Crop * Cascade.ViewProjection;
+}
+
+void FShadowCascades::GetCasterSlice(const FSceneView& View, float Aspect, TArrayView<const FShadowCascade> Cascades, int32 Index, FVector (&OutCorners)[8])
+{
+    // A pixel reads a cascade up to its split distance, and blends into it from the one before, so its slice starts where the cascade two before it ends
+    const float Near = Index >= 2 ? Cascades[Index - 2].SplitDistance : FMath::Max(View.NearClip, 1.0f);
+    GetSliceCorners(View, Aspect, Near, Cascades[Index].SplitDistance, OutCorners);
+}
+
+void FShadowCascades::GetSliceCorners(const FSceneView& View, float Aspect, float Near, float Far, FVector (&OutCorners)[8])
+{
+    const float TanVertical = std::tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);
+    const float TanHorizontal = TanVertical * FMath::Max(Aspect, 0.01f);
+    const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
+    const FVector Right = View.Rotation.RotateVector(FVector::Right());
+    const FVector Up = View.Rotation.RotateVector(FVector::Up());
+    for (int32 Corner = 0; Corner < 8; ++Corner)
+    {
+        const float Depth = (Corner & 4) != 0 ? Far : Near;
+        const float Across = (Corner & 1) != 0 ? Depth * TanHorizontal : -Depth * TanHorizontal;
+        const float Upward = (Corner & 2) != 0 ? Depth * TanVertical : -Depth * TanVertical;
+        OutCorners[Corner] = Forward * Depth + Right * Across + Up * Upward;
+    }
+}
+
+int32 FShadowCascades::GetCasterPlanes(const FVector (&Corners)[8], const FVector& TowardSun, float Margin, float (&OutPlanes)[12][4])
+{
+    // The slice's middle lies inside every plane, which turns each one to face in. Past 12 planes the rest are left out, which only keeps more
+    FVector Middle = FVector::Zero();
+    for (const FVector& Corner : Corners)
+    {
+        Middle += Corner * 0.125f;
+    }
+    int32 Count = 0;
+    const auto AddPlane = [&Middle, Margin, &OutPlanes, &Count](const FVector& Direction, const FVector& Point)
+    {
+        FVector Normal = Direction.GetSafeNormal();
+        if (Count == 12 || Normal == FVector::Zero())
+        {
+            return;
+        }
+        if (FVector::DotProduct(Normal, Middle - Point) < 0.0f)
+        {
+            Normal = -Normal;
+        }
+        const float Plane[4] = {Normal.X, Normal.Y, Normal.Z, Margin - FVector::DotProduct(Normal, Point)};
+        std::memcpy(OutPlanes[Count++], Plane, sizeof(Plane));
+    };
+
+    // Face Axis * 2 + Side holds the corners whose bit Axis is Side. A face turned from the sun bounds what shades the slice; one turned to it, or nearly along the light, does not
+    bool bTurnedAway[6] = {};
+    FVector FaceNormals[6];
+    for (int32 Face = 0; Face < 6; ++Face)
+    {
+        const int32 Axis = Face / 2;
+        const int32 Base = (Face % 2) << Axis;
+        const int32 First = 1 << ((Axis + 1) % 3);
+        const int32 Second = 1 << ((Axis + 2) % 3);
+        FVector Normal = FVector::CrossProduct(Corners[Base | First] - Corners[Base], Corners[Base | Second] - Corners[Base]).GetSafeNormal();
+        if (FVector::DotProduct(Normal, Middle - Corners[Base]) < 0.0f)
+        {
+            Normal = -Normal;
+        }
+        FaceNormals[Face] = Normal;
+        bTurnedAway[Face] = FVector::DotProduct(Normal, TowardSun) > 1.0e-3f;
+    }
+    for (int32 Face = 0; Face < 6; ++Face)
+    {
+        if (bTurnedAway[Face])
+        {
+            AddPlane(FaceNormals[Face], Corners[(Face % 2) << (Face / 2)]);
+        }
+    }
+
+    // Each edge between a face turned away and one that is not lies on the outline seen from the sun; the light through it bounds the rest
+    for (int32 Axis = 0; Axis < 3; ++Axis)
+    {
+        for (int32 Corner = 0; Corner < 8; ++Corner)
+        {
+            if ((Corner & (1 << Axis)) != 0)
+            {
+                continue;
+            }
+            const int32 FirstAxis = (Axis + 1) % 3;
+            const int32 SecondAxis = (Axis + 2) % 3;
+            const bool bFirst = bTurnedAway[FirstAxis * 2 + ((Corner >> FirstAxis) & 1)];
+            const bool bSecond = bTurnedAway[SecondAxis * 2 + ((Corner >> SecondAxis) & 1)];
+            if (bFirst != bSecond)
+            {
+                AddPlane(FVector::CrossProduct(Corners[Corner | (1 << Axis)] - Corners[Corner], TowardSun), Corners[Corner]);
+            }
+        }
+    }
+    return Count;
 }
 
 void FShadowCascades::GetSunSteps(const FSceneView& View, int32 (&OutSteps)[2])

@@ -371,6 +371,7 @@ void MAssetManager::FinishMeshes()
         TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(*Data, Images.GetValue(), [this](FAssetId Image, bool bSrgb) { return FindMeshTexture(Image, bSrgb); }, FString::Format("{}", Id));
         if (Created.IsOk())
         {
+            MeshReloads += Meshes.Contains(Id) ? 1 : 0;
             Meshes.Add(Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
         }
         else

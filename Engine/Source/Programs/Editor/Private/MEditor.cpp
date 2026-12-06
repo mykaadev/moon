@@ -614,6 +614,7 @@ bool MEditor::IsHiddenInEditor(MEntity Entity) const
 
 void MEditor::ToggleHiddenInEditor(MEntity Entity)
 {
+    ++HiddenChanges;
     const int32 Found = HiddenInEditor.Find(Entity.GetNumber());
     if (Found >= 0)
     {

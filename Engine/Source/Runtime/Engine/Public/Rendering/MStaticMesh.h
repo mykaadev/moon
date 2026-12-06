@@ -23,11 +23,18 @@ public: // Functions
     /** The corner of the box around the mesh with the largest coordinates, in centimeters */
     [[nodiscard]] FVector GetBoundsMax() const { return BoundsMax; }
 
-    /** How many triangles it has */
+    /** How many triangles its full detail has */
     [[nodiscard]] int32 GetTriangleCount() const { return TriangleCount; }
+
+    /** How many levels of detail it has, the full mesh included */
+    [[nodiscard]] int32 GetLodCount() const { return LodCount; }
 
     /** The lamps inside it, in its own space */
     [[nodiscard]] TArrayView<const FMeshLight> GetLights() const { return Lights; }
+
+public: // Variables
+    /** The most levels of detail a mesh draws, the full mesh included */
+    static constexpr int32 MostLods = 8;
 
 private: // Types
     /** A run of triangles and the material it is drawn with */
@@ -40,6 +47,9 @@ private: // Types
         /** Its material's slot in the GPU's material buffer */
         uint32 Material = 0;
 
+        /** Its level of detail: 0 for the full mesh */
+        int32 Lod = 0;
+
         /** True when its material cuts out pixels below an alpha cutoff */
         bool bMasked = false;
 
@@ -48,8 +58,9 @@ private: // Types
     };
 
 private:
-    // The renderer creates meshes and draws them
+    // The renderer creates meshes; its scenes place their runs
     friend class MRenderer;
+    friend class MInstanceScene;
 
     /** An empty mesh */
     explicit MStaticMesh(class MVulkanDevice& InDevice);
@@ -64,12 +75,6 @@ private: // Variables
     /** The runs of triangles */
     TArray<FSection> Sections;
 
-    /** How many levels of detail each run has, the full one included */
-    int32 LodCount = 1;
-
-    /** Each run's levels of detail, the full one first, with indices placed in its mesh page: the run's levels side by side, in the order of the runs; empty when it has one level */
-    TArray<struct FDrawLod> Lods;
-
     /** The textures of its materials */
     TArray<TUniquePtr<class MTexture>> Textures;
 
@@ -83,8 +88,14 @@ private: // Variables
     FVector BoundsMin;
     FVector BoundsMax;
 
-    /** How many triangles it has */
+    /** How many triangles its full detail has */
     int32 TriangleCount = 0;
+
+    /** How many levels of detail it has */
+    int32 LodCount = 1;
+
+    /** How far each level of detail strays from the full mesh at most, in centimeters of its own space, by level; the full mesh's is 0 */
+    TArray<float> LodErrors;
 };
 
 // A reference to a mesh holds a Mesh asset

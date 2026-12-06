@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
+#include "Assets/MAssetManager.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
@@ -23,6 +24,7 @@
 #include "World/Data/FRenderFrame.h"
 #include "World/FScenePlane.h"
 #include "World/Library/FRenderFrames.h"
+#include "Rendering/MStaticMesh.h"
 #include "World/MWorldRenderer.h"
 
 // The navigation disc in the bottom-left corner: its radius, and its distance from the edges, in unscaled pixels
@@ -44,7 +46,7 @@ SViewportPanel::~SViewportPanel() = default;
 void SViewportPanel::Start()
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets(), Application.GetRenderer());
     FViewport::Start(Data, Editor);
     Application.GetUI().GetPanels().Register({
         .Id = FString(FViewport::PanelId),
@@ -779,8 +781,9 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         Renderer.Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
         Renderer.SetCamera(FCameraView());
         Data.DrawnSprites = Frame.Sprites.Num();
-        WorldRenderer->ApplyCamera(Frame, Renderer);
-        WorldRenderer->DrawMeshes(Frame, Renderer);
+        WorldRenderer->ApplyCamera(Frame);
+        UseMeshRules(false);
+        WorldRenderer->DrawMeshes(World, Frame);
         FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
         if (Data.ProbePixel.IsSet())
         {
@@ -788,10 +791,10 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         }
         Renderer.SetViewMode(Frame.Scene.ViewMode);
         Game->OnRenderBackground(Renderer);
-        WorldRenderer->DrawSprites(Frame, Renderer);
+        WorldRenderer->DrawSprites(Frame);
         Game->OnRender(Renderer);
         Renderer.SetViewMode(ESceneViewMode::Lit);
-        WorldRenderer->DrawDebug(Frame, Renderer);
+        WorldRenderer->DrawDebug(Frame);
         Data.PlayView = FRenderFrames::GetCameraView(Frame, PictureSize / Data.Density);
         Data.bPlayCameraShown = true;
         DrawSceneOverlay(Renderer);
@@ -843,27 +846,43 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
 
 void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen)
 {
-    // The shown world's meshes, and the drop preview's on the pane it is over
+    // The shown world's meshes and the drop preview's, kept from frame to frame in one scene that every pane shows
     MWorld& World = Editor.GetShownWorld();
+    MWorld* const Preview = Data.DropPreview.Get();
     const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, Mode);
-    Frame.Meshes = FViewportScene::GatherMeshes(Editor, World, true);
-    if (Data.DropPreview.IsValid() && Data.DropPreviewPane == Data.CurrentPane)
-    {
-        Data.DropPreview->RefreshTransforms();
-        Frame.Meshes.Append(FViewportScene::GatherMeshes(Editor, *Data.DropPreview, false));
-    }
     FRenderViews::FreezeCulling(Debug, World, Data.PictureSize, Frame.Scene, Frozen);
 
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity) { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
+    Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
     Frame.Plane = FScenePlane::Of(World);
     if (Debug != nullptr)
     {
         FRenderFrames::AddDebugShapes(*Debug, World, 1.0f, Frame.DebugShapes);
     }
-    WorldRenderer->DrawMeshes(Frame, Renderer);
+    UseMeshRules(true);
+    WorldRenderer->DrawMeshes(World, Frame, Preview);
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
-    WorldRenderer->DrawDebug(Frame, Renderer);
+    WorldRenderer->DrawDebug(Frame);
+}
+
+void SViewportPanel::UseMeshRules(bool bEdit)
+{
+    const uint64 Rules = bEdit ? (static_cast<uint64>(Editor.GetHiddenChanges()) * 2 + (Editor.IsPlaying() ? 1 : 0)) * 2 + 1 : 0;
+    if (Rules == MeshRules)
+    {
+        return;
+    }
+    MeshRules = Rules;
+    if (bEdit)
+    {
+        // While the game plays, nothing is hidden
+        WorldRenderer->SetEditRules([this](MEntity Entity) { return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity); }, true);
+    }
+    else
+    {
+        WorldRenderer->SetEditRules(nullptr, false);
+    }
 }

@@ -292,6 +292,25 @@ TArray<int32> FMeshes::GetFullTriangles(const FMeshData& Data)
     return Triangles;
 }
 
+bool FMeshes::HasTriangles(const FMeshData& Data, const FMeshSection& Section)
+{
+    return Section.IndexCount > 0 && Section.FirstIndex + Section.IndexCount <= static_cast<uint32>(Data.Indices.Num());
+}
+
+TArray<int32> FMeshes::GetDrawnLevels(const FMeshData& Data)
+{
+    TArray<int32> Levels;
+    for (const FMeshSection& Section : Data.Sections)
+    {
+        if (HasTriangles(Data, Section))
+        {
+            Levels.AddUnique(FMath::Max(Section.Lod, 0));
+        }
+    }
+    Levels.Sort();
+    return Levels;
+}
+
 TOptional<float> FMeshes::IntersectTriangle(const FVector& Start, const FVector& Direction, const FVector& A, const FVector& B, const FVector& C)
 {
     // The point in the triangle's own coordinates, U along AB and V along AC

@@ -45,6 +45,9 @@ public: // Functions
     /** The mesh Id when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class MStaticMesh> FindMesh(FAssetId Id) const;
 
+    /** How many loaded meshes were replaced by a new reading of their changed files, so whoever keeps meshes knows to find them again */
+    [[nodiscard]] uint32 GetMeshReloads() const { return MeshReloads; }
+
     /** True while a worker is still reading a texture or a mesh */
     [[nodiscard]] bool IsLoading() const;
 
@@ -179,4 +182,7 @@ private: // Variables
 
     /** The files that changed in this frame */
     TArray<struct FFileChange> ChangedFiles;
+
+    /** How many loaded meshes were replaced by a new reading */
+    uint32 MeshReloads = 0;
 };

@@ -2,33 +2,39 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "Math/FDoubleVector.h"
+#include "World/MMeshTracker.h"
 
-// Draws a world's render frame with the 2D renderer, seen from above. It never reads a world:
-// the game builds an FRenderFrame (FRenderFrames::Build), and this draws it, so drawing can move
-// to a thread of its own. It keeps the textures the frames name
+// Draws a world's render frame. The sprites, lights and shapes come from the frame the game built
+// (FRenderFrames::Build); the meshes are kept on the renderer from frame to frame, and only what
+// changed in the world since the last frame is sent. It keeps the textures the frames name
 class MWorldRenderer final
 {
 public: // Functions
-    /** A renderer that loads textures from Assets */
-    explicit MWorldRenderer(class MAssetManager& InAssets);
+    /** A renderer that loads textures from Assets and keeps its meshes on Renderer */
+    MWorldRenderer(class MAssetManager& InAssets, class MRenderer& InRenderer);
 
-    /** Releases the textures */
+    /** Releases the textures and the renderer's copy of the meshes */
     ~MWorldRenderer();
 
     MWorldRenderer(const MWorldRenderer&) = delete;
     MWorldRenderer& operator=(const MWorldRenderer&) = delete;
 
     /** Points the renderer's camera at Frame's camera; leaves it alone when Frame has none */
-    void ApplyCamera(const struct FRenderFrame& Frame, class MRenderer& Renderer);
+    void ApplyCamera(const struct FRenderFrame& Frame);
 
-    /** Draws Frame's meshes, lit by its lights and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene or meshes. Warns once each time a frame starts to have several suns, or several sky lights */
-    void DrawMeshes(const struct FRenderFrame& Frame, class MRenderer& Renderer);
+    /** Draws World's meshes and Overlay's, when it is set, as they changed since the last call, lit by Frame's lights and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene. Warns once each time a frame starts to have several suns, or several sky lights */
+    void DrawMeshes(class MWorld& World, const struct FRenderFrame& Frame, class MWorld* Overlay = nullptr);
+
+    /** Rules for tools: leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities draw darkly without light rather than not at all. Every
+     *  mesh is sent again at the next draw */
+    void SetEditRules(TFunction<bool(MEntity)> IsHidden, bool bDimInactive);
 
     /** Draws Frame's sprites, in order */
-    void DrawSprites(const struct FRenderFrame& Frame, class MRenderer& Renderer);
+    void DrawSprites(const struct FRenderFrame& Frame);
 
     /** Draws Frame's debug shapes, over the sprites */
-    void DrawDebug(const struct FRenderFrame& Frame, class MRenderer& Renderer);
+    void DrawDebug(const struct FRenderFrame& Frame);
 
     /** Draws Shape with Renderer, on Plane: with a 3D scene, a line, circle or box as 3D lines on the plane, over the scene; texts are drawn by DrawDebugTexts */
     static void DrawShape(class MRenderer& Renderer, const struct FScenePlane& Plane, const struct FDebugShape& Shape);
@@ -46,9 +52,33 @@ private: // Functions
     /** Warns with Message when bNow is true and bBefore was not, then keeps bNow in bBefore */
     static void WarnOnRise(bool bNow, bool& bBefore, const char* Message);
 
+    /** Fills Mesh's slot in the renderer when its mesh is loaded; else asks for it, empties the slot and keeps Mesh to try again */
+    void SendMesh(const FRenderMesh& Mesh);
+
 private: // Variables
     /** Loads the textures */
     class MAssetManager& Assets;
+
+    /** Finds what changed among the world's meshes */
+    MMeshTracker Tracker;
+
+    /** The renderer that keeps the meshes */
+    class MRenderer& Renderer;
+
+    /** The renderer's number for the kept meshes */
+    int32 InstanceScene = IndexNone;
+
+    /** By slot: the meshes whose asset is still loading, sent once it is loaded */
+    TMap<int32, FRenderMesh> Pending;
+
+    /** By slot: the meshes that have lamps inside, whose lights are added each frame */
+    TMap<int32, FRenderMesh> Lit;
+
+    /** How many loaded meshes the asset manager had replaced at the last draw */
+    uint32 MeshReloads = 0;
+
+    /** The world's origin at the last draw; the renderer keeps places relative to it */
+    FDoubleVector Origin;
 
     /** True when the last frame drawn had several suns */
     bool bSeveralSuns = false;

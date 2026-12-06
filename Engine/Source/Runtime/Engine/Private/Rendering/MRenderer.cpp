@@ -1,20 +1,21 @@
 #include "Rendering/MRenderer.h"
 
-#include "Rendering/Data/FDrawList.h"
-#include "Rendering/Library/FRenderViews.h"
-#include "Rendering/Library/FLightCulling.h"
 #include "Images/Data/FImage.h"
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
-#include "Rendering/MStaticMesh.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Profiling/Library/FTrace.h"
+#include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FLightCulling.h"
+#include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MInstanceScene.h"
 #include "Rendering/MShaderReloader.h"
+#include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
-#include "Templates/TypeHash.h"
 
 #include <SDL3/SDL.h>
 #include <imgui_impl_vulkan.h>
@@ -98,6 +99,8 @@ MRenderer::MRenderer(SDL_Window& InWindow)
 
 MRenderer::~MRenderer()
 {
+    InstanceScenes.Clear();
+    ReleasedScenes.Clear();
     ShaderReloader.Reset();
     Frames.Reset();
     Swapchain.Reset();
@@ -108,6 +111,11 @@ MRenderer::~MRenderer()
 void MRenderer::SetShadowCache(bool bEnabled)
 {
     bShadowCache = bEnabled;
+}
+
+void MRenderer::SetOcclusionCulling(bool bEnabled)
+{
+    bOcclusionCulling = bEnabled;
 }
 
 void MRenderer::SetLodError(float Pixels)
@@ -153,73 +161,15 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
 
 TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images, const TFunction<TSharedPtr<MTexture>(FAssetId, bool)>& FindAssetTexture, FStringView Name)
 {
-    // The full mesh's runs, and each simpler level that has the same materials and a known error,
-    // up to the first that does not; their sections come in order of level, so the indices up to
-    // the last level kept go to video memory
-    TArray<const FMeshSection*> Full;
-    for (const FMeshSection& Section : Data.Sections)
-    {
-        if (Section.Lod == 0)
-        {
-            Full.Add(&Section);
-        }
-    }
-    // Each kept level's sections, level after level, in the order of the full mesh's runs
-    TArray<const FMeshSection*> Levels = Full;
-    int32 LodCount = 1;
-    for (int32 Level = 1; Level < FDrawMesh::MaxLods; ++Level)
-    {
-        int32 LevelSections = 0;
-        for (const FMeshSection& Section : Data.Sections)
-        {
-            LevelSections += Section.Lod == Level ? 1 : 0;
-        }
-        if (LevelSections == 0)
-        {
-            break;
-        }
-        if (!Data.LodErrors.IsValidIndex(Level))
-        {
-            FLog::Warning(LogRendering, "The mesh '{}' draws only its first {} levels of detail: level {} has no measured error.", Name, LodCount, Level);
-            break;
-        }
-        const int32 Kept = Levels.Num();
-        for (const FMeshSection* Run : Full)
-        {
-            const FMeshSection* Match = Data.Sections.FindByPredicate([Level, Run](const FMeshSection& Section) { return Section.Lod == Level && Section.Material == Run->Material; });
-            if (Match == nullptr)
-            {
-                break;
-            }
-            Levels.Add(Match);
-        }
-        if (Levels.Num() - Kept != Full.Num() || LevelSections != Full.Num())
-        {
-            Levels.SetNum(Kept);
-            FLog::Warning(LogRendering, "The mesh '{}' draws only its first {} levels of detail: level {} does not have the same materials as the full mesh.", Name, LodCount, Level);
-            break;
-        }
-        LodCount = Level + 1;
-    }
-    int32 IndexCount = 0;
-    for (const FMeshSection& Section : Data.Sections)
-    {
-        if (Section.Lod < LodCount)
-        {
-            IndexCount = FMath::Max(IndexCount, static_cast<int32>(Section.FirstIndex + Section.IndexCount));
-        }
-    }
-    uint32 VertexCount = 0;
-    for (int32 Index = 0; Index < IndexCount && Index < Data.Indices.Num(); ++Index)
-    {
-        VertexCount = FMath::Max(VertexCount, Data.Indices[Index] + 1);
-    }
-    if (VertexCount == 0 || IndexCount > Data.Indices.Num() || VertexCount > static_cast<uint32>(Data.Vertices.Num()))
+    // Every level of detail goes to GPU memory; culling picks one per view
+    const int32 VertexCount = Data.Vertices.Num();
+    const bool bInRange = !Data.Indices.ContainsByPredicate([VertexCount](uint32 Index)
+        { return Index >= static_cast<uint32>(VertexCount); });
+    if (VertexCount == 0 || Data.Indices.IsEmpty() || !bInRange)
     {
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Device));
-    Mesh->LodCount = LodCount;
 
     // Each image once, as a texture its materials share
     TArray<uint32> TextureOfImage;
@@ -239,7 +189,34 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         TextureOfImage.Last() = Texture.GetValue()->Image->TextureIndex;
         Mesh->Textures.Add(Texture.StealValue());
     }
-    const auto TextureOf = [&TextureOfImage](int32 Image) { return TextureOfImage.IsValidIndex(Image) ? TextureOfImage[Image] : 0u; };
+    const auto TextureOf = [&TextureOfImage](int32 Image)
+    {
+        return TextureOfImage.IsValidIndex(Image) ? TextureOfImage[Image] : 0u;
+    };
+
+    // The levels of detail that have triangles are numbered again in order, so a level whose runs are all bad leaves no gap
+    TArray<int32> Levels = FMeshes::GetDrawnLevels(Data);
+    if (Levels.Num() > MStaticMesh::MostLods)
+    {
+        FLog::Warning(LogRendering, "The mesh '{}' has {} levels of detail; only the first {} are drawn.", Name, Levels.Num(), MStaticMesh::MostLods);
+        Levels.SetNum(MStaticMesh::MostLods);
+    }
+
+    // Culling picks a level by its error, so the levels end before the first with no measured error; each strays at least as far as the one before
+    for (int32 Level = 1; Level < Levels.Num(); ++Level)
+    {
+        if (!Data.LodErrors.IsValidIndex(Levels[Level]))
+        {
+            FLog::Warning(LogRendering, "The mesh '{}' draws only its first {} levels of detail: level {} has no measured error.", Name, Level, Levels[Level]);
+            Levels.SetNum(Level);
+            break;
+        }
+    }
+    Mesh->LodErrors.Add(0.0f);
+    for (int32 Level = 1; Level < Levels.Num(); ++Level)
+    {
+        Mesh->LodErrors.Add(FMath::Max(Data.LodErrors[Levels[Level]], Mesh->LodErrors.Last()));
+    }
 
     // Image assets that materials name are shared with every mesh that names them, and kept while the mesh lives
     MStaticMesh& Made = *Mesh;
@@ -258,7 +235,8 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     TArray<FGpuMaterial> Materials;
     for (const FMeshSection& Section : Data.Sections)
     {
-        if (Section.Lod != 0)
+        const int32 Lod = FMeshes::HasTriangles(Data, Section) ? Levels.Find(FMath::Max(Section.Lod, 0)) : IndexNone;
+        if (Lod == IndexNone)
         {
             continue;
         }
@@ -295,14 +273,13 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
                 .Tiling = FMath::Max(Layer.Tiling, 0.001f),
             });
         }
-        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = Slot, .bMasked = Material.AlphaCutoff > 0.0f, .bTwoSided = Material.bDoubleSided});
-        Mesh->TriangleCount += static_cast<int32>(Section.IndexCount / 3);
+        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = Slot, .Lod = Lod, .bMasked = Material.AlphaCutoff > 0.0f, .bTwoSided = Material.bDoubleSided});
+        Mesh->TriangleCount += Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
+        Mesh->LodCount = FMath::Max(Mesh->LodCount, Lod + 1);
     }
 
-    const TArrayView<const FMeshVertex> FullVertices(Data.Vertices.GetData(), static_cast<int32>(VertexCount));
-    const TArrayView<const uint32> FullIndices(Data.Indices.GetData(), IndexCount);
-    const TArrayView<const FMeshTangent> FullTangents = Data.Tangents.Num() == Data.Vertices.Num() ? TArrayView<const FMeshTangent>(Data.Tangents.GetData(), static_cast<int32>(VertexCount)) : TArrayView<const FMeshTangent>();
-    TResult<FMeshRange> Range = Device->AllocateMesh(FullVertices, FullTangents, FullIndices, Materials);
+    const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num() ? TArrayView<const FMeshTangent>(Data.Tangents) : TArrayView<const FMeshTangent>();
+    TResult<FMeshRange> Range = Device->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials);
     if (Range.IsError())
     {
         return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
@@ -312,31 +289,19 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     {
         Section.Material += Mesh->Range->FirstMaterial;
     }
-    if (LodCount > 1)
-    {
-        for (int32 Run = 0; Run < Full.Num(); ++Run)
-        {
-            for (int32 Level = 0; Level < LodCount; ++Level)
-            {
-                const FMeshSection& Section = *Levels[Level * Full.Num() + Run];
-                Mesh->Lods.Add({.FirstIndex = Mesh->Range->FirstIndex + Section.FirstIndex, .IndexCount = Section.IndexCount, .Error = Level == 0 ? 0.0f : Data.LodErrors[Level]});
-            }
-        }
-    }
     Mesh->Lights = Data.Lights;
     Mesh->BoundsMin = Data.BoundsMin;
     Mesh->BoundsMax = Data.BoundsMax;
     return Mesh;
 }
 
-void MRenderer::StartScene(const FSceneView& View)
+void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
 {
     FVector2 Position;
     FVector2 Size;
     GetViewport(Position, Size);
     Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)};
     FDrawPass& Pass = DrawList->Passes.Last();
-    SceneLods.Clear();
     Pass.Scene = FDrawScene{
         .View = View,
         .ViewProjection = GetViewProjection(View, Size),
@@ -344,14 +309,56 @@ void MRenderer::StartScene(const FSceneView& View)
         .ViewportSize = Size,
         .DeltaTime = FrameSeconds,
         .bShadowCache = bShadowCache,
+        .bOcclusionCulling = bOcclusionCulling,
         .LodError = LodError,
-        .Meshes = {},
-        .Lods = {},
+        .Instances = nullptr,
         .Lights = {},
         .Shapes = {},
         .ProbePixel = {},
         .ProbeRequest = 0,
     };
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(InstanceScene) && InstanceScenes[InstanceScene].IsValid(), "There is no instance scene {}.", InstanceScene);
+    Pass.Scene.GetValue().Instances = InstanceScenes[InstanceScene].Get();
+}
+
+int32 MRenderer::CreateInstanceScene()
+{
+    for (int32 Index = 0; Index < InstanceScenes.Num(); ++Index)
+    {
+        if (!InstanceScenes[Index].IsValid())
+        {
+            InstanceScenes[Index] = MakeUnique<MInstanceScene>(NextSceneSerial++);
+            return Index;
+        }
+    }
+    InstanceScenes.Add(MakeUnique<MInstanceScene>(NextSceneSerial++));
+    return InstanceScenes.Num() - 1;
+}
+
+void MRenderer::ReleaseInstanceScene(int32 Scene)
+{
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    ReleasedScenes.Add(MoveTemp(InstanceScenes[Scene]));
+}
+
+void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Mesh, const FRenderMesh& Instance)
+{
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    ENGINE_CHECKF(Instance.Slot >= 0 && Mesh.IsValid(), "An instance needs a slot and a mesh.");
+    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh);
+    InstanceScenes[Scene]->Set(Instance.Slot, Mesh, Sections, MInstanceScene::MakePrimitive(*Mesh, Instance.Transform, Instance.Tint, Instance.bCastShadows, Instance.EmissiveScale, Instance.Cell, Instance.bMoved, Instance.Id));
+}
+
+void MRenderer::RemoveInstance(int32 Scene, int32 Slot)
+{
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    InstanceScenes[Scene]->Remove(Slot);
+}
+
+void MRenderer::ResetInstances(int32 Scene)
+{
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    InstanceScenes[Scene]->RemoveAll();
 }
 
 FMatrix44 MRenderer::GetViewProjection(const FSceneView& View, FVector2 ViewportSize)
@@ -386,70 +393,6 @@ FVector2 MRenderer::GetShownSize(const FSceneView& View, FVector2 ViewportSize, 
     // Without perspective, the view's shorter side shows ViewSize
     const float Shorter = FMath::Max(View.ViewSize, 1.0f);
     return Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
-}
-
-void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved, uint32 Id)
-{
-    FDrawPass& Pass = DrawList->Passes.Last();
-    if (!Pass.Scene.IsSet())
-    {
-        return;
-    }
-    FTransform Relative = Transform;
-    Relative.Location = Transform.Location - Pass.Scene.GetValue().View.Eye;
-    const FMatrix44 World = FMatrix44::FromTransform(Relative);
-    const FLinearColor Multiply = FLinearColor::FromColor(Tint);
-    // A rotation never mirrors, so only an odd number of negative scales does
-    const bool bMirrored = Transform.Scale.X * Transform.Scale.Y * Transform.Scale.Z < 0.0f;
-
-    // The mesh and its exact place in the world, before the eye is taken away, so a still mesh keeps its hash as the eye moves; only a kept shadow map reads it
-    uint64 Placed = Mesh.Range->Serial;
-    const bool bHashed = bCastShadows && Pass.Scene.GetValue().bShadowCache;
-    if (bHashed)
-    {
-        const float Placement[10] = {Transform.Location.X, Transform.Location.Y, Transform.Location.Z, Transform.Rotation.X, Transform.Rotation.Y, Transform.Rotation.Z, Transform.Rotation.W, Transform.Scale.X, Transform.Scale.Y, Transform.Scale.Z};
-        for (const float Value : Placement)
-        {
-            Placed = HashCombine(Placed, std::bit_cast<uint32>(Value));
-        }
-    }
-    // The mesh's levels of detail go into the scene once, with the first placement drawn
-    FDrawScene& Scene = Pass.Scene.GetValue();
-    int32 FirstLod = 0;
-    if (Mesh.LodCount > 1)
-    {
-        const int32* Found = SceneLods.Find(&Mesh);
-        FirstLod = Found != nullptr ? *Found : Scene.Lods.Num();
-        if (Found == nullptr)
-        {
-            SceneLods.Add(&Mesh, FirstLod);
-            Scene.Lods.Append(Mesh.Lods);
-        }
-    }
-    for (int32 Run = 0; Run < Mesh.Sections.Num(); ++Run)
-    {
-        const MStaticMesh::FSection& Section = Mesh.Sections[Run];
-        Scene.Meshes.Add(FDrawMesh{
-            .Page = Mesh.Range->Page,
-            .VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex),
-            .FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex,
-            .IndexCount = Section.IndexCount,
-            .FirstLod = FirstLod + Run * Mesh.LodCount,
-            .LodCount = Mesh.LodCount,
-            .World = World,
-            .BoundsCenter = (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
-            .BoundsRadius = (Mesh.BoundsMax - Mesh.BoundsMin).Length() * 0.5f,
-            .Material = Section.Material,
-            .Cell = static_cast<uint32>(FMath::Max(Cell, 0)),
-            .Tint = Multiply,
-            .EmissiveScale = EmissiveScale,
-            .ShadowHash = bHashed ? HashCombine(HashCombine(Placed, Section.FirstIndex), Section.IndexCount) : 0,
-            .bCastShadows = bCastShadows,
-            .bMoved = bMoved,
-            .Id = Id,
-            .State = static_cast<uint8>((Section.bMasked ? FDrawMesh::StateMasked : 0) | (Section.bTwoSided ? FDrawMesh::StateTwoSided : 0) | (bMirrored ? FDrawMesh::StateMirrored : 0)),
-        });
-    }
 }
 
 void MRenderer::DrawLight(const FRenderLight& Light)
@@ -566,7 +509,9 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
 
     // Readable from the start, so the UI can show it before anything is drawn into it
     FVulkanImage& Image = *GpuImage;
-    if (const TResult<void> Prepared = Device->SubmitNow([&Image](VkCommandBuffer Commands) { const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}}; FVulkanBarriers::Use(Commands, 0, Read); }); Prepared.IsError())
+    if (const TResult<void> Prepared = Device->SubmitNow([&Image](VkCommandBuffer Commands)
+            { const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}}; FVulkanBarriers::Use(Commands, 0, Read); });
+        Prepared.IsError())
     {
         Device->ReleaseLater(MoveTemp(GpuImage));
         return Prepared.GetError();
@@ -682,6 +627,7 @@ void MRenderer::BeginFrame()
     SDL_GetWindowSizeInPixels(Window, &Width, &Height);
     Frames->BeginFrame({static_cast<uint32>(FMath::Max(Width, 1)), static_cast<uint32>(FMath::Max(Height, 1))});
     ViewMode = ESceneViewMode::Lit;
+    ReleasedScenes.Clear();
     const uint64 Now = FTrace::Now();
     FrameSeconds = FrameStart != 0 ? FMath::Min(static_cast<float>(static_cast<double>(Now - FrameStart) * 1.0e-9), 0.25f) : 0.0f;
     FrameStart = Now;
@@ -900,12 +846,12 @@ void MRenderer::Submit(bool bReadBack)
         if (Pass.Scene.IsSet())
         {
             FDrawScene& Scene = Pass.Scene.GetValue();
-            MeshDraws += Scene.Meshes.Num();
+            MeshDraws += Scene.Instances->GetSectionCount();
             ShapeDraws += Scene.Shapes.Num();
             EmptyScenes += MVulkanScene::IsEmpty(Scene) ? 1 : 0;
-            for (const FDrawMesh& Mesh : Scene.Meshes)
+            for (const MInstanceScene::FBatch& Batch : Scene.Instances->GetBatches())
             {
-                MaskedDraws += (Mesh.State & FDrawMesh::StateMasked) != 0 ? 1 : 0;
+                MaskedDraws += (Batch.State & MInstanceScene::StateMasked) != 0 ? Batch.Count : 0;
             }
 
             // Each view keeps the lights that reach into it, as many as its budget allows

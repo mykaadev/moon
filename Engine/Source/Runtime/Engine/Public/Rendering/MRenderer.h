@@ -28,17 +28,29 @@ public: // Functions
     /** A mesh of Data, its materials reading Images by index and image assets through FindAssetTexture, given an id and true for display-encoded color; Data and Images may have been read on another thread. An asset with no texture reads white. Name names it in error messages. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, const TFunction<TSharedPtr<class MTexture>(FAssetId, bool)>& FindAssetTexture, FStringView Name);
 
-    /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, its shapes on top over it, and ends with it. A scene with no meshes leaves the target's background and only draws its shapes */
-    void StartScene(const struct FSceneView& View);
+    /** Starts a 3D scene in what is drawn into now, seen and lit as View says, drawing the kept meshes of the instance scene InstanceScene. Lights drawn after it go into it; it is drawn under the 2D drawing of the same target, its shapes on top over it, and ends with it. A scene with no meshes leaves the target's background and only draws its shapes */
+    void StartScene(const struct FSceneView& View, int32 InstanceScene);
+
+    /** A new instance scene: meshes the renderer keeps from frame to frame, each in a numbered slot, so only what changes is sent again. Returns its number, for StartScene */
+    [[nodiscard]] int32 CreateInstanceScene();
+
+    /** Lets go of the instance scene Scene and of its meshes, once this frame is drawn */
+    void ReleaseInstanceScene(int32 Scene);
+
+    /** Puts Mesh, placed and looking as Instance says, into Instance's slot of the instance scene Scene, in place of what was there. Mesh is the loaded mesh that Instance's asset names; the asset is not read */
+    void SetInstance(int32 Scene, const TSharedPtr<const class MStaticMesh>& Mesh, const struct FRenderMesh& Instance);
+
+    /** Empties the slot Slot of the instance scene Scene; an empty slot stays empty */
+    void RemoveInstance(int32 Scene, int32 Slot);
+
+    /** Empties every slot of the instance scene Scene, in place: the GPU's copy is sent the emptied slots like any change */
+    void ResetInstances(int32 Scene);
 
     /** World to clip space for View over a viewport of ViewportSize pixels, relative to its eye, as a scene started with it draws */
     [[nodiscard]] static FMatrix44 GetViewProjection(const struct FSceneView& View, FVector2 ViewportSize);
 
     /** The width and height that View shows at Depth in front of its eye, over a viewport of ViewportSize pixels: with perspective they grow with depth, without they are the same at every depth */
     [[nodiscard]] static FVector2 GetShownSize(const struct FSceneView& View, FVector2 ViewportSize, float Depth);
-
-    /** Draws Mesh into the scene, moved by Transform, its base color times Tint's red, green and blue and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows. Cell picks the cell its materials' numbered images show; bMoved shows it red in the Moved view; Id, a number that lasts from frame to frame, picks its color in the Instances view */
-    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, int32 Cell = 0, bool bMoved = false, uint32 Id = 0);
 
     /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
     void DrawLight(const struct FRenderLight& Light);
@@ -134,6 +146,9 @@ private:
     /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
     void SetShadowCache(bool bEnabled);
 
+    /** Turns occlusion culling on or off: with it, the camera skips meshes hidden behind what it saw last frame */
+    void SetOcclusionCulling(bool bEnabled);
+
     /** Sets how many pixels a simpler level of detail may stray from the full mesh on screen before the full one draws; 0 draws only full meshes */
     void SetLodError(float Pixels);
 
@@ -204,6 +219,15 @@ private: // Variables
     /** What the frame draws */
     TUniquePtr<struct FDrawList> DrawList;
 
+    /** The instance scenes, by number; null for a released one */
+    TArray<TUniquePtr<class MInstanceScene>> InstanceScenes;
+
+    /** The instance scenes released this frame, kept until it is drawn */
+    TArray<TUniquePtr<class MInstanceScene>> ReleasedScenes;
+
+    /** The number the next instance scene is given; no two scenes share one */
+    uint64 NextSceneSerial = 1;
+
     /** Plain white, for shapes */
     TUniquePtr<class MTexture> White;
 
@@ -223,11 +247,11 @@ private: // Variables
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
 
+    /** True when the camera skips meshes hidden behind others */
+    bool bOcclusionCulling = true;
+
     /** The most pixels a simpler level of detail may stray from the full mesh on screen */
     float LodError = 1.0f;
-
-    /** Where each mesh's levels of detail start among the current scene's, so each scene holds them once */
-    TMap<const class MStaticMesh*, int32> SceneLods;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();

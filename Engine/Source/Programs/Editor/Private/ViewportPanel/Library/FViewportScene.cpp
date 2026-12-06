@@ -35,10 +35,7 @@ static constexpr float DefaultSkyNits = 5000.0f;
 
 bool FViewportScene::HasMeshes(MWorld& World)
 {
-    bool bFound = false;
-    World.Each<FStaticMeshComponent>([&bFound](MEntity, const FStaticMeshComponent&)
-        { bFound = true; });
-    return bFound;
+    return World.HasAny<FStaticMeshComponent>();
 }
 
 FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode)
@@ -88,28 +85,6 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
     Frame.bSeveralSuns = SunCount > 1;
     Frame.bSeveralSkies = SkyCount > 1;
     return Frame;
-}
-
-TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World, bool bEditWorld)
-{
-    TArray<FRenderMesh> Meshes;
-    World.Each<FStaticMeshComponent, FTransformComponent>([&Meshes, &Editor, bEditWorld](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
-        {
-        if (!Mesh.bVisible || !Mesh.Mesh.IsValid() || (bEditWorld && !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
-        {
-            return;
-        }
-
-        // An entity that is off shows darkly in the editor, so it can still be found, and gives off no light
-        FColor Tint = Mesh.Tint;
-        float EmissiveScale = Mesh.EmissiveScale;
-        if (!Entity.IsActive())
-        {
-            Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
-            EmissiveScale = 0.0f;
-        }
-        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = EmissiveScale, .Cell = Mesh.Cell, .bMoved = Transform.bMoved, .Id = Entity.GetNumber()}); });
-    return Meshes;
 }
 
 TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetId Id, bool bWait)

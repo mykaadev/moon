@@ -45,7 +45,7 @@ public: // Functions
     /** The lines, points and names Mesh draws at the origin: its collision while Debug shows the static colliders, each socket's point, axes and name with bSockets, and its box with bBounds */
     [[nodiscard]] static TArray<FDebugShape> GetShapes(const FMeshData& Mesh, const class MDebugDraw* Debug, bool bSockets, bool bBounds);
 
-    /** The frame to draw in the view Mode: the preview's mesh, lit by the edit world's suns, sky and camera exposure, or a sun and a sky when it has none, never by the play world's; with its collision, sockets and box, and the grid in GridColor when it is shown */
+    /** The frame the preview's mesh is drawn with in the view Mode: lit by the edit world's suns, sky and camera exposure, or a sun and a sky when it has none, never by the play world's; with its collision, sockets and box, and the grid in GridColor when it is shown */
     [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, class MEditor& Editor, ESceneViewMode Mode, FColor GridColor);
 
     /** The Show menu: Grid, Bounds and Sockets, then the view modes and the debug drawing every view shares */

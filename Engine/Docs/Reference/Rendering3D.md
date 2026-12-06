@@ -14,7 +14,7 @@ Rock.Tint = FColor::White(); // multiplies its base color
 
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
-Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. A mesh's simpler levels of detail draw as it gets farther away, described under [Levels of detail](#levels-of-detail). Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Far away, a mesh draws its simpler [levels of detail](#levels-of-detail). Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
 
 ## Materials
 
@@ -48,22 +48,11 @@ A material with an alpha cutoff (glTF's `MASK`) is a cut-out: pixels whose base 
 
 Every placed mesh is drawn instanced: all the entities that show the same mesh are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. A page keeps each vertex's position apart from the rest of it (normal, tangent and texture point), so shadows read only positions. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
 
-Materials live in one GPU buffer of 16,384 slots. A mesh takes one run of slots when it loads, one per section, and gives them back when it is freed. A placed mesh carries only its slot, tint, cell, emissive scale, flags and lasting number (128 bytes), so a material with five images costs an instance nothing more. Materials are fixed once loaded; a mesh whose materials do not fit fails to load with an error. Insights shows the bytes taken as `Render.Materials`.
+The placed meshes stay in GPU memory from frame to frame. A frame sends only the meshes whose transform, mesh component, activation or parent changed, and those moving between steps, so a still scene of ten thousand crates sends nothing and its CPU cost does not grow with the crates. Watch it with `show uploaded` and the `Render.InstancesUploaded` counter. A tool's preview is a small world of its own, drawn into the same scene: `WorldRenderer.DrawMeshes(World, Frame, &Preview)` keeps its meshes in slots beside the world's.
 
-## Levels of detail
+Places in GPU memory are stored relative to the world's origin, and the shaders take the eye away before they add the turned mesh, so precision stays good near the eye. Moving the world's origin sends every mesh again.
 
-A mesh with simpler levels (glTF nodes named `_LOD1`, `_LOD2`..., or terrain chunks) draws the simplest one that strays from the full mesh by at most `r.LodError` pixels on screen, 1 by default:
-
-```
-r.LodError 4       // simpler meshes sooner; also -r.LodError=4
-r.LodError 0       // full meshes only
-```
-
-Each level knows its error in centimeters. Terrain chunks measure it exactly; glTF levels estimate it when imported, both ways: the farthest any of the level's corners lies from the full mesh along its normal, or any of the full mesh's corners from the level, so a dropped spike counts. The GPU picks the level per placed mesh while culling: a level's error, grown by the mesh's scale, must stay under the pixel's size at the nearest point of the mesh's bounds. Shadow cascades allow one of their texels instead, or less when the shadow depth bias is under 1, so a caster never strays past what the bias lifts its surface by. Each cascade keeps one level per mesh wherever the camera is, and the kept far cascade is not drawn again when the camera moves.
-
-A level must have the same materials as the full mesh; the levels from the first that does not are left out, with a warning. At most eight levels draw. `show lod` colors each mesh by its level, red for the full mesh. Insights counts `Render.TrianglesDrawn`, the triangles the cameras drew after culling.
-
-## Light in physical units
+### Light in physical units
 
 | Component | Its light | Typical values |
 | --- | --- | --- |
@@ -133,13 +122,17 @@ A mesh with **Cast Shadows** off on its **Static Mesh** still receives shadows b
 
 A mesh narrower than about one texel of a cascade casts nothing into it, so a pebble shadows the ground near the camera but not a kilometer away.
 
+With perspective, a pixel reads a cascade only up to that cascade's split distance along the view. So a cascade drawn each frame takes only the casters that can shade its slice of the view, and the slice before it that blends into it: the slice swept toward the sun. A tree behind the camera with the sun ahead casts into no cascade. Each run of draws is cut after its last draw that has a copy, so a cascade that sees nothing of a mesh page issues no draws for it. The kept far cascade's moving casters are culled the same way; its still casters, and views without perspective, keep every caster in the cascade's box.
+
 ### The far cascade is kept
 
-With perspective and two or more cascades, the farthest cascade is not drawn every frame. Its map is kept from frame to frame, placed around the camera in steps of 1/16 of its width, and the camera's turning does not move it. The map is split into 8 by 8 regions; a region is drawn again only when a mesh that casts into it comes, goes or moves, and then only the rectangle around the changed regions is drawn. The whole map is drawn again when the camera steps into the next cell, when the world's origin moves, or when the sun turns.
+With perspective and two or more cascades, the farthest cascade is not drawn every frame. Its still casters are kept in a map from frame to frame, placed around the camera in steps of 1/16 of its width, and the camera's turning does not move it. The map is split into 8 by 8 regions; a region is drawn again only when a still mesh that casts into it comes, goes or changes, where it was and where it is, and then only the rectangle around the changed regions is drawn. The whole map is drawn again when the camera steps into the next cell, when the world's origin moves, or when the sun turns.
+
+A mesh placed somewhere else (or showing another cell) within 8 frames of its last move is moving lately. It leaves the kept map, which draws again where it was, and is drawn every frame over a copy of that map instead. Once it stays put for 8 frames it joins the kept map where it stopped. A rover driving through a still forest costs the forest nothing.
 
 While the map is kept, every cascade uses the sun's direction rounded to a tenth of a degree (and to straight up or down when it is within half a degree of either), so the near and far shadows always agree. A sun that turns in steps more often than once a second (a fast day-night cycle) is not rounded: the far cascade is then drawn every frame, as the others are.
 
-The console's `r.ShadowCache false` draws every cascade every frame, to compare. The `Render.ShadowRegionsDrawn` counter shows how much of the kept maps each frame draws again. A kept map unused for about two seconds gives its memory back.
+The console's `r.ShadowCache false` draws every cascade every frame, to compare. The `Render.ShadowRegionsDrawn` counter shows how much of the kept maps each frame draws again, and `Render.ShadowMovingCasters` how many casters are drawn over them. A kept map unused for about two seconds gives its memory back.
 
 ## Bloom
 
@@ -200,13 +193,17 @@ The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exp
 - `show instances`: each placed mesh in a color of its own, picked by its entity, so it keeps its color while others come and go.
 - `show mips`: the mip level the sampler reads, anisotropic filtering included, red for full size through purple for the eighth and smaller; gray has no texture.
 - `show cascades`: the shadow cascade each pixel's shadow reads, edge margins included, red for the nearest; gray is past the shadows.
-- `show shadow.regions`: the kept far cascade's regions, green where kept and red where drawn again this frame; blue cascades draw every frame.
+- `show shadow.regions`: the kept far cascade's regions, green where kept and red where drawn again this frame; blue cascades draw every frame; casters moving lately, drawn over the kept map, are yellow.
 - `show moved`: the meshes that moved in the last step in red, the others in gray.
-- `show lod`: the level of detail each mesh draws with, red for the full mesh, then orange, yellow and on through the mip colors.
+- `show lod`: the level of detail each mesh draws, red for the full mesh, then orange, yellow, green and on for each simpler level.
+- `show uploaded`: the meshes sent to the GPU this frame in orange, the meshes kept there in gray. A still scene is all gray.
+- `show occlusion`: the meshes drawn because the camera saw them last frame in blue, those the second occlusion test found in orange. A still camera is all blue; turning it shows the new side orange for one frame.
 
-Sprites draw as usual in the mesh-only modes: instances, mips, moved, lod and the two shadow views.
+Sprites draw as usual in the mesh-only modes: instances, mips, moved, lod, uploaded, occlusion and the two shadow views.
 
-`show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late, outside Shipping; `Render.Meshes` minus it is what culling dropped.
+`show shadow.volumes` draws, in the cascade colors, the slice of the view each cascade drawn every frame takes its casters from, and the kept far cascade's when it has moving casters, with a line from each corner toward the sun. The renderer draws them from the very cascades it culls with, so the view shows what was culled. Seen from the camera, the slices lie along the picture's edges; the lines toward the sun show the swept part. The `Render.ShadowDraws` counter gives the cascade draws that had a copy, two frames late.
+
+`show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late, outside Shipping; with one view, `Render.Meshes` minus it is what culling and the level-of-detail choice left out.
 
 ### Adding a view
 

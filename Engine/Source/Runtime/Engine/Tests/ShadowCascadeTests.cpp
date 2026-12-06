@@ -1,13 +1,16 @@
 #include "Math/FQuat.h"
 #include "Math/FRotator.h"
 #include "Rendering/Library/FShadowCascades.h"
+#include "Rendering/MInstanceScene.h"
 
 #include <doctest/doctest.h>
+
+#include <cstring>
 
 #include <bit>
 #include <cmath>
 
-// A caster at a fixed place in the world, with its own hash
+// A caster at a fixed place in the world
 struct FShadowRegionTestCaster final
 {
     /** Its bounding sphere's center in the world, in centimeters */
@@ -15,9 +18,6 @@ struct FShadowRegionTestCaster final
 
     /** Its bounding sphere's radius, in centimeters */
     float Radius = 0.0f;
-
-    /** What it hashes to, where it is */
-    uint64 Hash = 0;
 };
 
 // Builds the views and reads the cascades that the shadow cascade tests look at
@@ -56,16 +56,31 @@ public: // Functions
         return (FVector{Cascade.ViewProjection.M[0][0], Cascade.ViewProjection.M[1][0], Cascade.ViewProjection.M[2][0]} * Cascade.HalfWidth).GetSafeNormal();
     }
 
-    /** The region sums of Cascade's map for Casters seen from Eye */
-    static TArray<uint64> SumRegions(const FShadowCascade& Cascade, const FVector& Eye, TArrayView<const FShadowRegionTestCaster> Casters)
+    /** The regions of Cascade's map each of Casters covers, seen from Eye */
+    static TArray<uint64> GetCasterRegions(const FShadowCascade& Cascade, const FVector& Eye, TArrayView<const FShadowRegionTestCaster> Casters)
     {
-        TArray<uint64> Sums;
-        Sums.SetNum(FShadowCascades::RegionCount);
+        TArray<uint64> Regions;
         for (const FShadowRegionTestCaster& Caster : Casters)
         {
-            FShadowCascades::AddToRegions(Sums, FShadowCascades::GetRegions(Cascade, Caster.Place - Eye, Caster.Radius), Caster.Hash);
+            Regions.Add(FShadowCascades::GetRegions(Cascade, Caster.Place - Eye, Caster.Radius));
         }
-        return Sums;
+        return Regions;
+    }
+
+    /** A primitive casting shadows with a bounding sphere around Caster */
+    static MInstanceScene::FPrimitive MakeCaster(const FShadowRegionTestCaster& Caster)
+    {
+        MInstanceScene::FPrimitive Primitive;
+        const float Sphere[4] = {Caster.Place.X, Caster.Place.Y, Caster.Place.Z, Caster.Radius};
+        std::memcpy(Primitive.Sphere, Sphere, sizeof(Sphere));
+        Primitive.Flags = MInstanceScene::FlagCastsShadows;
+        return Primitive;
+    }
+
+    /** A kept map of Cascade drawn allowing one texel of level-of-detail error for Scene, having heard every change before its last ones */
+    static MInstanceScene::FKeptMap MakeKept(const MInstanceScene& Scene, const FShadowCascade& Cascade)
+    {
+        return {.Cascade = Cascade, .Scene = Scene.GetSerial(), .Changes = Scene.GetChangeSerial() - 1, .LodTexels = 1.0f};
     }
 
     /** True when a sphere of Radius around EyeRelativeCenter is inside every plane of ViewProjection that culling uses, the one toward the sun left out */
@@ -76,6 +91,19 @@ public: // Functions
         for (int32 Plane = 0; Plane < 6; ++Plane)
         {
             if (Plane != 4 && Planes[Plane][0] * EyeRelativeCenter.X + Planes[Plane][1] * EyeRelativeCenter.Y + Planes[Plane][2] * EyeRelativeCenter.Z + Planes[Plane][3] < -Radius)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** True when a sphere of Radius around Center is inside each of the Count planes in Planes, as culling tests it */
+    static bool PassesPlanes(const float (&Planes)[12][4], int32 Count, const FVector& Center, float Radius)
+    {
+        for (int32 Plane = 0; Plane < Count; ++Plane)
+        {
+            if (Planes[Plane][0] * Center.X + Planes[Plane][1] * Center.Y + Planes[Plane][2] * Center.Z + Planes[Plane][3] < -Radius)
             {
                 return false;
             }
@@ -272,45 +300,114 @@ TEST_CASE("A sun that turns by less than the snap keeps the cached cascade's key
     CHECK_FALSE(FShadowCascades::HasSameKey(Before, Turned));
 }
 
-TEST_CASE("The cached map's region sums stay the same while the eye moves inside one cell")
+TEST_CASE("The cached map's regions of a caster stay the same while the eye moves inside one cell")
 {
     const FSceneView First = FShadowCascadeTestLibrary::MakeShadowView({120.0f, -40.0f, 180.0f}, 35.0f);
     const FShadowCascade Cached = FShadowCascades::Build(First, 16.0f / 9.0f, true).Last();
     const FVector CellMiddle = First.Eye + Cached.Center;
     const FVector Right = FShadowCascadeTestLibrary::GetLightRight(Cached);
     const float Step = Cached.HalfWidth / 8.0f;
-    const FShadowRegionTestCaster Casters[] = {{{0.0f, 0.0f, 0.0f}, 50000.0f, 11}, {{3000.0f, 800.0f, 100.0f}, 300.0f, 22}, {{-9000.0f, 4000.0f, 0.0f}, 900.0f, 33}};
+    const FShadowRegionTestCaster Casters[] = {{{0.0f, 0.0f, 0.0f}, 50000.0f}, {{3000.0f, 800.0f, 100.0f}, 300.0f}, {{-9000.0f, 4000.0f, 0.0f}, 900.0f}};
 
-    // Moved and turned, still in the cell: the same casters give the same sums
+    // Moved and turned, still in the cell: the same casters cover the same regions
     const FSceneView Second = FShadowCascadeTestLibrary::MakeShadowView(CellMiddle - Right * (0.4f * Step), 200.0f);
     const FShadowCascade Moved = FShadowCascades::Build(Second, 16.0f / 9.0f, true).Last();
     REQUIRE(FShadowCascades::HasSameKey(Cached, Moved));
-    const TArray<uint64> Before = FShadowCascadeTestLibrary::SumRegions(Cached, First.Eye, Casters);
-    const TArray<uint64> After = FShadowCascadeTestLibrary::SumRegions(Moved, Second.Eye, Casters);
-    CHECK(FShadowCascades::GetChangedRegions(Before, After) == 0);
+    const TArray<uint64> Before = FShadowCascadeTestLibrary::GetCasterRegions(Cached, First.Eye, Casters);
+    const TArray<uint64> After = FShadowCascadeTestLibrary::GetCasterRegions(Moved, Second.Eye, Casters);
+    CHECK(Before == After);
 }
 
-TEST_CASE("A caster that moves, comes or goes changes the sums of its old and new regions alone")
+TEST_CASE("A caster that moves, comes or goes among still ones marks its old and new regions alone")
 {
     const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f);
     const FShadowCascade Cached = FShadowCascades::Build(View, 16.0f / 9.0f, true).Last();
-    const FShadowRegionTestCaster Still[] = {{{0.0f, 0.0f, 0.0f}, 400.0f, 11}, {{-12000.0f, 6000.0f, 0.0f}, 400.0f, 22}};
-    const FShadowRegionTestCaster Before{{8000.0f, -3000.0f, 0.0f}, 300.0f, 33};
-    const FShadowRegionTestCaster After{{-4000.0f, 9000.0f, 0.0f}, 300.0f, 44};
+    const FShadowRegionTestCaster Still[] = {{{0.0f, 0.0f, 0.0f}, 400.0f}, {{-12000.0f, 6000.0f, 0.0f}, 400.0f}};
+    const FShadowRegionTestCaster Before{{8000.0f, -3000.0f, 0.0f}, 300.0f};
+    const FShadowRegionTestCaster After{{-4000.0f, 9000.0f, 0.0f}, 300.0f};
     const uint64 OldRegions = FShadowCascades::GetRegions(Cached, Before.Place - View.Eye, Before.Radius);
     const uint64 NewRegions = FShadowCascades::GetRegions(Cached, After.Place - View.Eye, After.Radius);
     REQUIRE(OldRegions != 0);
     REQUIRE(NewRegions != 0);
     REQUIRE((OldRegions & NewRegions) == 0);
 
-    const FShadowRegionTestCaster WithBefore[] = {Still[0], Still[1], Before};
-    const FShadowRegionTestCaster WithAfter[] = {Still[0], Still[1], After};
-    const TArray<uint64> Base = FShadowCascadeTestLibrary::SumRegions(Cached, View.Eye, Still);
-    const TArray<uint64> Old = FShadowCascadeTestLibrary::SumRegions(Cached, View.Eye, WithBefore);
-    const TArray<uint64> New = FShadowCascadeTestLibrary::SumRegions(Cached, View.Eye, WithAfter);
-    CHECK(FShadowCascades::GetChangedRegions(Old, New) == (OldRegions | NewRegions));
-    CHECK(FShadowCascades::GetChangedRegions(Base, New) == NewRegions);
-    CHECK(FShadowCascades::GetChangedRegions(Old, Base) == OldRegions);
+    // The still casters are sent once; after that only the one that changes marks regions
+    MInstanceScene Scene(1);
+    const MInstanceScene::FMeshSection Section;
+    Scene.Set(0, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Still[0]));
+    Scene.Set(1, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Still[1]));
+    Scene.FinishChanges();
+    Scene.Set(2, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Before));
+    Scene.FinishChanges();
+    CHECK(Scene.GetChangedRegions(FShadowCascadeTestLibrary::MakeKept(Scene, Cached), Cached, View.Eye, 1.0f) == OldRegions);
+
+    // Left put for longer than the moving window, its next move is a still change
+    for (uint64 Frame = 0; Frame < MInstanceScene::MovingWindow; ++Frame)
+    {
+        Scene.FinishChanges();
+    }
+    Scene.Set(2, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(After));
+    Scene.FinishChanges();
+    CHECK(Scene.GetChangedRegions(FShadowCascadeTestLibrary::MakeKept(Scene, Cached), Cached, View.Eye, 1.0f) == (OldRegions | NewRegions));
+    Scene.Remove(2);
+    Scene.FinishChanges();
+    CHECK(Scene.GetChangedRegions(FShadowCascadeTestLibrary::MakeKept(Scene, Cached), Cached, View.Eye, 1.0f) == NewRegions);
+    Scene.FinishChanges();
+    CHECK(Scene.GetChangedRegions(FShadowCascadeTestLibrary::MakeKept(Scene, Cached), Cached, View.Eye, 1.0f) == 0);
+}
+
+TEST_CASE("A kept map is drawn again whole when it missed a change, was drawn for another scene, or its allowed error or key changed")
+{
+    const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f);
+    const FShadowCascade Cached = FShadowCascades::Build(View, 16.0f / 9.0f, true).Last();
+    MInstanceScene Scene(1);
+    const MInstanceScene::FMeshSection Section;
+    const FShadowRegionTestCaster Caster{{8000.0f, -3000.0f, 0.0f}, 300.0f};
+    Scene.Set(0, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Caster));
+    Scene.FinishChanges();
+    const MInstanceScene::FKeptMap Kept = FShadowCascadeTestLibrary::MakeKept(Scene, Cached);
+    const uint64 Regions = FShadowCascades::GetRegions(Cached, Caster.Place - View.Eye, Caster.Radius);
+    REQUIRE(Regions != 0);
+    REQUIRE(Regions != ~0ull);
+    CHECK(Scene.GetChangedRegions(Kept, Cached, View.Eye, 1.0f) == Regions);
+
+    // A change the map did not hear
+    MInstanceScene::FKeptMap Missed = Kept;
+    --Missed.Changes;
+    CHECK(Scene.GetChangedRegions(Missed, Cached, View.Eye, 1.0f) == ~0ull);
+
+    // Drawn for another scene
+    MInstanceScene::FKeptMap Other = Kept;
+    Other.Scene = 2;
+    CHECK(Scene.GetChangedRegions(Other, Cached, View.Eye, 1.0f) == ~0ull);
+
+    // Another allowed level-of-detail error
+    CHECK(Scene.GetChangedRegions(Kept, Cached, View.Eye, 2.0f) == ~0ull);
+
+    // Another key, from an eye far away
+    const FSceneView Far = FShadowCascadeTestLibrary::MakeShadowView({500000.0f, 0.0f, 180.0f}, 0.0f);
+    const FShadowCascade Moved = FShadowCascades::Build(Far, 16.0f / 9.0f, true).Last();
+    REQUIRE_FALSE(FShadowCascades::HasSameKey(Cached, Moved));
+    CHECK(Scene.GetChangedRegions(Kept, Moved, Far.Eye, 1.0f) == ~0ull);
+}
+
+TEST_CASE("A cascade's caster slice starts where the cascade two before it ends, and the first two start together")
+{
+    const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 200.0f}, 30.0f);
+    const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, 1.5f, false);
+    REQUIRE(Cascades.Num() >= 3);
+    FVector Slices[4][8];
+    for (int32 Index = 0; Index < FMath::Min(Cascades.Num(), 4); ++Index)
+    {
+        FShadowCascades::GetCasterSlice(View, 1.5f, Cascades, Index, Slices[Index]);
+    }
+
+    // Bit 2 of a corner's index is far: a slice's near face is the far face of the slice two before it
+    for (int32 Corner = 0; Corner < 4; ++Corner)
+    {
+        CHECK(Slices[0][Corner].Equals(Slices[1][Corner], 0.01f));
+        CHECK(Slices[2][Corner].Equals(Slices[0][4 + Corner], 0.01f));
+    }
 }
 
 TEST_CASE("FShadowCascades::GetRegions grows a sphere by one texel and gives none off the map")
@@ -432,4 +529,65 @@ TEST_CASE("A sun near straight down keeps the cached cascade's key as it turns a
     // The snapped sun stays within half a degree of the real one
     const FVector Snapped = FShadowCascades::GetSunDirection(View, true);
     CHECK(FVector::DotProduct(Snapped, View.SunDirection.GetSafeNormal()) > std::cos(FMath::DegreesToRadians(0.5f)));
+}
+
+TEST_CASE("A cascade's caster planes keep what lies toward the sun from its slice and drop what lies beside or behind it")
+{
+    const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 200.0f}, 30.0f);
+    const FVector TowardSun = -View.SunDirection;
+    FVector Corners[8];
+    FShadowCascades::GetSliceCorners(View, 16.0f / 9.0f, 1000.0f, 3000.0f, Corners);
+    float Planes[12][4];
+    const int32 Count = FShadowCascades::GetCasterPlanes(Corners, TowardSun, 0.0f, Planes);
+    REQUIRE(Count > 0);
+    CHECK(Count <= 12);
+
+    // Every corner of the slice is inside
+    for (const FVector& Corner : Corners)
+    {
+        CHECK(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Corner, 0.01f));
+    }
+
+    // Far toward the sun from the slice's middle: kept. Beside the slice, square to the light, and away from the sun past it: dropped
+    FVector Middle = FVector::Zero();
+    for (const FVector& Corner : Corners)
+    {
+        Middle += Corner * 0.125f;
+    }
+    CHECK(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Middle + TowardSun * 50000.0f, 10.0f));
+    const FVector Side = FVector::CrossProduct(TowardSun, FVector::Up()).GetSafeNormal();
+    CHECK_FALSE(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Middle + Side * 20000.0f, 10.0f));
+    CHECK_FALSE(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Middle - TowardSun * 20000.0f, 10.0f));
+
+    // Along the view past the slice's far end, which this sun lights from behind the eye: dropped
+    const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
+    REQUIRE(FVector::DotProduct(Forward, TowardSun) < 0.0f);
+    CHECK_FALSE(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Forward * 4500.0f, 10.0f));
+
+    // A margin moves every plane out
+    float Grown[12][4];
+    REQUIRE(FShadowCascades::GetCasterPlanes(Corners, TowardSun, 50.0f, Grown) == Count);
+    CHECK(Grown[0][3] == doctest::Approx(Planes[0][3] + 50.0f));
+}
+
+TEST_CASE("A cascade's caster planes stay at 12 or fewer and hold the slice from every side the sun can be on")
+{
+    const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 200.0f}, -70.0f);
+    FVector Corners[8];
+    FShadowCascades::GetSliceCorners(View, 1.5f, 10.0f, 800.0f, Corners);
+    for (int32 Yaw = 0; Yaw < 360; Yaw += 15)
+    {
+        for (int32 Pitch = -90; Pitch <= 90; Pitch += 15)
+        {
+            const FVector TowardSun = FRotator{static_cast<float>(Pitch), static_cast<float>(Yaw), 0.0f}.ToQuat().RotateVector(FVector::Forward());
+            float Planes[12][4];
+            const int32 Count = FShadowCascades::GetCasterPlanes(Corners, TowardSun, 0.0f, Planes);
+            CHECK(Count >= 5);
+            CHECK(Count <= 12);
+            for (const FVector& Corner : Corners)
+            {
+                CHECK(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Corner + TowardSun * 100000.0f, 0.5f));
+            }
+        }
+    }
 }

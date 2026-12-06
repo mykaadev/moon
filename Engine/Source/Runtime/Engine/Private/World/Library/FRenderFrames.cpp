@@ -13,6 +13,7 @@
 FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* Debug)
 {
     FRenderFrame Frame;
+    Frame.Alpha = Alpha;
     const FScenePlane Plane = FScenePlane::Of(World);
     Frame.Plane = Plane;
     AddCamera(World, Alpha, Frame);
@@ -25,15 +26,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     AddLocalLights(World, Alpha, Frame.Lights);
 
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
-
-    // The meshes
-    World.Each<FStaticMeshComponent, FTransformComponent>([&Frame, Alpha](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
-    {
-        if (Mesh.bVisible && Mesh.Mesh.IsValid() && Entity.IsActive())
-        {
-            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = Mesh.EmissiveScale, .Cell = Mesh.Cell, .bMoved = Transform.bMoved, .Id = Entity.GetNumber()});
-        }
-    });
+    Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
 
     // The sprites, sorted by draw order; of equal ones, as the scene's sort says, then those that
     // share a texture together, so they draw in one batch, then by entity, the same every frame
@@ -94,12 +87,13 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
         AddDebugShapes(*Debug, World, Alpha, Frame.DebugShapes);
     }
 
-    // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working
+    // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working. The meshes
+    // themselves are kept by the renderer from frame to frame, and sent as they change
     const bool bShapes3D = Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
     {
         return Shape.Kind == EDebugShape::Line3D || Shape.Kind == EDebugShape::Point3D;
     });
-    Frame.bScene = !Frame.Meshes.IsEmpty() || bShapes3D || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
+    Frame.bScene = World.HasAny<FStaticMeshComponent>() || bShapes3D || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
     return Frame;
 }
 

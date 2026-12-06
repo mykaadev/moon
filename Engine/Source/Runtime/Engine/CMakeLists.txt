@@ -8,6 +8,7 @@ engine_shaders(Engine
     "${ENGINE_DIR}/Shaders/Tonemap.slang"
     "${ENGINE_DIR}/Shaders/Exposure.slang"
     "${ENGINE_DIR}/Shaders/Cull.slang"
+    "${ENGINE_DIR}/Shaders/Hzb.slang"
     "${ENGINE_DIR}/Shaders/Shadow.slang"
     "${ENGINE_DIR}/Shaders/Bloom.slang"
     "${ENGINE_DIR}/Shaders/Probe.slang"

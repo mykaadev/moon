@@ -20,7 +20,7 @@ static constexpr float CentimetersPerMeter = 100.0f;
 static constexpr float LumensPerWatt = 683.0f;
 
 // The most levels of detail a model may have beside the full mesh
-static constexpr int32 MostLods = 7;
+static constexpr int32 MostSimplerLods = 7;
 
 // A model being read: the file, the mesh it becomes, and what is gathered on the way
 struct FGltfImport final
@@ -90,13 +90,22 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
         return MakeError("The glTF model '{}': {}", FilePath, Result.GetError().Message);
     }
 
-    // Levels of detail count up from 1 without a gap
+    // Levels of detail count up from 1 without a gap; with one missing, the levels above it move down to close it
     for (int32 Lod = 1; (Import.LodMask >> Lod) != 0; ++Lod)
     {
         if ((Import.LodMask & (1u << Lod)) == 0)
         {
             Import.Mesh.Warnings.AddUnique(FString::Format("No node holds the level of detail _LOD{}, though higher ones exist.", Lod));
         }
+    }
+    for (FGltfImport::FRun& Run : Import.Runs)
+    {
+        int32 Present = 0;
+        for (int32 Below = 0; Below < Run.Lod; ++Below)
+        {
+            Present += static_cast<int32>((Import.LodMask >> Below) & 1u);
+        }
+        Run.Lod = Present;
     }
 
     AddSections(Import);
@@ -518,8 +527,7 @@ void FGltfFile::AddSections(FGltfImport& Import)
         return Left.Lod != Right.Lod ? Left.Lod < Right.Lod : Left.Material < Right.Material;
     });
 
-    // The corners move into the same order, so the full mesh's corners come first and the
-    // renderer can leave the simpler levels' corners out
+    // The corners move into the same order, so the full mesh's corners come first
     TArray<FMeshVertex> Vertices;
     TArray<FMeshTangent> Tangents;
     TArray<uint8> FileTangents;
@@ -792,7 +800,7 @@ TOptional<EMeshCollisionShape> FGltfFile::GetCollisionShape(FStringView Name)
 
 int32 FGltfFile::GetLod(FStringView Name)
 {
-    for (int32 Lod = 1; Lod <= MostLods; ++Lod)
+    for (int32 Lod = 1; Lod <= MostSimplerLods; ++Lod)
     {
         if (Name.EndsWith(FString::Format("_LOD{}", Lod), ECaseSensitivity::Insensitive))
         {

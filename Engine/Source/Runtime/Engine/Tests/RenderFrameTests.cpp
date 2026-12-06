@@ -2,6 +2,7 @@
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Meshes/MeshesTypes.h"
+#include "World/MMeshTracker.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -43,7 +44,6 @@ TEST_CASE("A camera with perspective shows a 3D scene before any mesh is placed"
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
     World->RefreshTransforms();
     const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
-    CHECK(Frame.Meshes.IsEmpty());
     CHECK(Frame.bScene);
 }
 
@@ -195,16 +195,17 @@ TEST_CASE("The mip level, shadow cascade and shadow region views have one ramp c
     CHECK(MipCategory->Legend[7].Label == "7+");
     CHECK(MipCategory->Legend[8].Label == "None");
 
-    // One color per cascade, and four for where a pixel lies in the kept cascade
+    // One color per cascade, four for where a pixel lies in the kept cascade, and one for casters moving lately
     REQUIRE(FRenderViews::FindMode("cascades") == ESceneViewMode::ShadowCascades);
     CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowCascades).Num() == 4);
     REQUIRE(FRenderViews::FindMode("shadow.regions") == ESceneViewMode::ShadowRegions);
-    CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowRegions).Num() == 4);
+    CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowRegions).Num() == 5);
     const FDebugCategory* const Regions = Debug.FindCategory("shadow.regions");
     REQUIRE(Regions != nullptr);
     CHECK(Regions->bMode);
-    REQUIRE(Regions->Legend.Num() == 4);
+    REQUIRE(Regions->Legend.Num() == 5);
     CHECK(Regions->Legend[3].Label == "Redrawn");
+    CHECK(Regions->Legend[4].Label == "Moving caster");
 }
 
 TEST_CASE("The Draws and Instances views give each value a lasting color of its own, never dark")
@@ -225,7 +226,7 @@ TEST_CASE("The Draws and Instances views give each value a lasting color of its 
     }
 }
 
-TEST_CASE("Each mesh of a frame carries its entity's number, so the Instances view keeps its color while others come and go")
+TEST_CASE("Each kept mesh carries its entity's number, so the Instances view keeps its color while others come and go")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
@@ -236,19 +237,26 @@ TEST_CASE("Each mesh of a frame carries its entity's number, so the Instances vi
     Second.Add<FTransformComponent>();
     Second.Add<FStaticMeshComponent>({.Mesh = FAssetId::New()});
     World->FixedUpdate(1.0f / 60.0f);
-    const FRenderFrame Before = FRenderFrames::Build(*World, 1.0f, nullptr);
-    REQUIRE(Before.Meshes.Num() == 2);
+    MMeshTracker Tracker;
+    TArray<FRenderMesh> Before;
+    TArray<int32> Removed;
+    (void)Tracker.Gather(*World, 1.0f, Before, Removed);
+    REQUIRE(Before.Num() == 2);
+    CHECK((Before[0].Id == Second.GetNumber() || Before[1].Id == Second.GetNumber()));
+    CHECK(Before[0].Id != Before[1].Id);
 
     World->DestroyEntity(First);
     World->FixedUpdate(1.0f / 60.0f);
-    const FRenderFrame After = FRenderFrames::Build(*World, 1.0f, nullptr);
-    REQUIRE(After.Meshes.Num() == 1);
-    CHECK(After.Meshes[0].Id == Second.GetNumber());
-    CHECK((Before.Meshes[0].Id == Second.GetNumber() || Before.Meshes[1].Id == Second.GetNumber()));
-    CHECK(Before.Meshes[0].Id != Before.Meshes[1].Id);
+    World->FixedUpdate(1.0f / 60.0f);
+    TArray<FRenderMesh> After;
+    (void)Tracker.Gather(*World, 1.0f, After, Removed);
+    CHECK(Removed.Num() == 1);
+    CHECK(Tracker.GetCount() == 1);
+    REQUIRE(After.Num() == 1);
+    CHECK(After[0].Id == Second.GetNumber());
 }
 
-TEST_CASE("A frame marks the meshes that moved in the last step, which the Moved view shows in its ramp's first color")
+TEST_CASE("Kept meshes are marked when they moved in the last step, which the Moved view shows in its ramp's first color")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
@@ -263,10 +271,13 @@ TEST_CASE("A frame marks the meshes that moved in the last step, which the Moved
     Mover.Edit<FTransformComponent>().Local.Location = {0.0f, 0.0f, 3.0f};
     World->FixedUpdate(1.0f / 60.0f);
 
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
-    REQUIRE(Frame.Meshes.Num() == 2);
+    MMeshTracker Tracker;
+    TArray<FRenderMesh> Meshes;
+    TArray<int32> Removed;
+    (void)Tracker.Gather(*World, 1.0f, Meshes, Removed);
+    REQUIRE(Meshes.Num() == 2);
     int32 MovedCount = 0;
-    for (const FRenderMesh& Mesh : Frame.Meshes)
+    for (const FRenderMesh& Mesh : Meshes)
     {
         MovedCount += Mesh.bMoved ? 1 : 0;
         CHECK(Mesh.bMoved == (Mesh.Transform.Location.Z == 3.0f));
@@ -400,7 +411,9 @@ TEST_CASE("The debug shaders number the view modes as the engine does")
         {"DebugShadowCascades", ESceneViewMode::ShadowCascades},
         {"DebugShadowRegions", ESceneViewMode::ShadowRegions},
         {"DebugMoved", ESceneViewMode::Moved},
-        {"DebugLods", ESceneViewMode::Lods},
+        {"DebugLod", ESceneViewMode::Lod},
+        {"DebugUploaded", ESceneViewMode::Uploaded},
+        {"DebugOcclusion", ESceneViewMode::Occlusion},
     };
     for (const auto& Entry : Known)
     {
@@ -452,7 +465,7 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
     CHECK(Shown[0].CosOuter < -1.0f);
 }
 
-TEST_CASE("A frame draws the reach of its lights only while the Light Ranges category is shown")
+TEST_CASE("A frame draws the reach of its lights and the cascade volumes only while their categories are shown")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw Debug;
@@ -460,6 +473,9 @@ TEST_CASE("A frame draws the reach of its lights only while the Light Ranges cat
     CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
     Debug.SetShown(FRenderViews::RangesCategory, true);
     CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
+    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).Scene.bCascadeVolumes);
+    Debug.SetShown(FRenderViews::VolumesCategory, true);
+    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).Scene.bCascadeVolumes);
 }
 
 TEST_CASE("The lamps inside a mesh follow its transform at their own brightness, and none shine at an emissive scale of 0")

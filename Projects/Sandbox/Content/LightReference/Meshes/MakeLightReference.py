@@ -74,9 +74,11 @@ def box(size, location, mat):
     return obj
 
 
-def sphere(radius, location, mat):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=location, segments=48, ring_count=24)
+def sphere(radius, location, mat, name=None, segments=48, rings=24):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=location, segments=segments, ring_count=rings)
     obj = bpy.context.active_object
+    if name:
+        obj.name = name
     bpy.ops.object.shade_smooth()
     assign(obj, mat)
     return obj
@@ -92,13 +94,18 @@ def make_chart():
     export("ChartCards")
 
 
-# Two rows of spheres, 30 cm across: metal on top, white plastic below, roughness 0 to 1 left to right
+# Two rows of spheres, 30 cm across: metal on top, white plastic below, roughness 0 to 1 left to right.
+# Each sphere has two simpler levels of detail, _LOD1 and _LOD2, for far away
 def make_spheres():
     steps = (0.05, 0.25, 0.5, 0.75, 1.0)
+    levels = (("", 48, 24), ("_LOD1", 16, 8), ("_LOD2", 8, 4))
     for index, roughness in enumerate(steps):
         x = (index - 2) * 0.4
-        sphere(0.15, (x, 0.0, 0.55), material("Metal%d" % index, (0.95, 0.93, 0.88), metallic=1.0, roughness=roughness))
-        sphere(0.15, (x, 0.0, 0.15), material("Plastic%d" % index, (0.8, 0.8, 0.8), roughness=roughness))
+        metal = material("Metal%d" % index, (0.95, 0.93, 0.88), metallic=1.0, roughness=roughness)
+        plastic = material("Plastic%d" % index, (0.8, 0.8, 0.8), roughness=roughness)
+        for suffix, segments, rings in levels:
+            sphere(0.15, (x, 0.0, 0.55), metal, "Metal%d%s" % (index, suffix), segments, rings)
+            sphere(0.15, (x, 0.0, 0.15), plastic, "Plastic%d%s" % (index, suffix), segments, rings)
     export("MaterialSpheres")
 
 

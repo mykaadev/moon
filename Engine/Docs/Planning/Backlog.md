@@ -31,6 +31,17 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
+| Hiding or showing an entity in the editor, switching the viewport between the playing game and the editor's view of it, or a mesh read again from its changed file, sends every mesh of the world again | `MWorldRenderer::SetEditRules`, `SViewportPanel::UseMeshRules` | sending only the entities under the hidden one, and those showing the reloaded mesh |
+| Waiting for a mesh to load is not covered by a test, as it needs an asset manager and a GPU | `MWorldRenderer::SendMesh` | a test renderer without a GPU |
+| Levels of detail switch at once, at one rule's sizes for every mesh | `Cull.slang` (ChooseLod) | sizes per mesh in its import settings, and a blend (dithered fade) between two levels |
+| The Cascade Volumes view draws the slices of the live view, which from the camera lie along the picture's edges; it does not follow frozen culling | `MVulkanScene::AddCascadeVolumes` | cascade culling that follows a frozen view, so one can fly out and look at the volumes |
+| Empty draws between busy ones in a run of draws are still issued; only the run's tail is cut | `Cull.slang`, `MVulkanScene::DrawBatches` | busy draws packed to the front of each run by the culling pass |
+| Freed primitive and section records are reused but never closed up, so a scene that once held many meshes keeps its GPU memory and culls its free sections | `MInstanceScene` | compaction once more than half the records are free |
+| The editor's drop preview is a second world gathered into the edit scene, so it shows in every pane, and a drag that starts or ends sends the preview's slots again | `MMeshTracker::Gather`, `SViewportPanel::RenderMeshes` | none needed while previews are a few meshes |
+| Moving the world's origin sends every mesh again | `MWorldRenderer::DrawMeshes` | a shift in place on the GPU, if the hitch shows up |
+| The draw records are written whole each frame, one per batch and view, though they change only when batches come or go | `MVulkanScene::WriteDraws` | keeping them per view when scenes have thousands of batches |
+| Every level of detail of a mesh is a section of its own, so culling tests a three-level mesh three times, once per level | `MInstanceScene`, `Cull.slang` | one cull per primitive that picks its level's sections, if culling shows up in the GPU time |
+| The Sandbox's mixed-scene level-of-detail timing (11.9 to 6.9 ms) was measured with the screen-size rule that the error rule replaced when the two were merged | Performance page, levels of detail row | the Sandbox's `-Spheres` run measured again with `r.LodError` 1 and 0 |
 | A reference inside an instance always reads as an override | `FScene` instance writing, `prefab.apply`, `prefab.revert` | compare and copy references through the map from prefab ids to instance ids |
 | An instance whose prefab cannot load loses its overrides when saved | `FScene::ReadObjects`, `WriteObject` | keep unread overrides and write them back, or refuse to save that object |
 | Lookups by name scan the whole world | `MWorld::Find` | a name index the world keeps |
@@ -87,7 +98,6 @@
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
 | Textures upload as 8-bit RGBA, without block compression; model images are PNG or JPEG, not KTX2 | `MRenderer::CreateTexture`, `FGltfFile::LoadImages` | BC7 and BC5 compressed on import, KTX2 read; a row of its own |
-| Simpler levels of detail are imported but not drawn | `MRenderer::CreateMesh` | a level picked by size on screen |
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
 | Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
 | Every base color image gets its smaller sizes on the CPU at each load | `FImages::MakeMips` | sizes made once on import, kept in a cache |
@@ -113,8 +123,9 @@
 | Only the brightest sun and the brightest sky light light the scene, besides point and spot lights; the sky light is one even sky over one even ground, unshadowed | `FRenderFrames::AddLights`, `Lighting.slang` | the sky light from the atmosphere (Phase 6); the ground's color from the terrain (R.27); sky occlusion |
 | Exposure is measured from 1024 points of the image | `Exposure.slang` | a histogram of the whole image |
 | AgX is built from its description with our own constants, not matched to other tools | `Tonemap.slang` | a check against reference images |
-| Placed meshes are sorted and written to the GPU again every frame | `MVulkanScene::WriteInstances` | instances that stay on the GPU, updated when they move |
-| Culling drops what is outside the view only, not what is hidden behind other meshes | `Cull.slang` | occlusion culling from the last frame's depth |
+| Occlusion culling is for the cameras only: shadow cascades draw every caster in their slice, hidden or not | `MVulkanScene::Record`, `Cull.slang` | a pyramid per cascade from last frame's map, or casters culled by what the camera can see |
+| Occlusion culling tests the box around a copy's bounding sphere, projected corner by corner, against at most four pyramid texels; long thin meshes and spheres seen up close are kept more often than they need be | `Cull.slang IsOccluded` | a tighter screen rectangle for spheres, or a test against the mesh's own box |
+| The depth pyramid's level sizes and test have no CPU test; the Sandbox wall (`-Wall`, `Render.Occluded`) and the golden images check them by hand | `MVulkanScene::GetPyramidLevels`, `Hzb.slang` | the pyramid math in a library a doctest can reach |
 | Shadow casters are culled per cascade on the GPU by the cascade's box, with the side toward the sun left open; a caster far toward the sun is drawn into every cascade it crosses | `MVulkanScene::Record`, `Cull.slang` | culling against each cascade's slice of the view swept toward the sun, and draw lists that skip empty cascades (R.37) |
 | The shadow map is one 2x2 atlas of 32-bit depth that every view draws into in turn; each perspective view keeps one more map of its own for its far cascade | `MVulkanScene::ReserveShadowMap`, `FViewState::CachedMap` | 16-bit depth; one kept map per scene instead of per view, once views share a scene |
 | Casters in front of a cascade's near plane are flattened onto it in the vertex shader, which can stretch a large triangle that crosses it | `Shadow.slang` | depth clamp (a device feature), or a near plane fitted to the casters |
@@ -134,8 +145,11 @@
 | A captured frame waits only for meshes and textures, up to 60 seconds, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
 | The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
 | The kept far cascade draws one rectangle around every changed region, so two small changes far apart redraw the space between them | `FShadowCascades::GetRegionArea` | a scissored draw per group of changed regions |
-| A caster that moves under the kept far cascade redraws its regions every frame; the camera stepping into the next cell or the origin moving redraws the whole map | `MVulkanScene::Record` | still casters kept apart from moving ones (R.34), and a kept map scrolled by a copy |
-| Every shadow caster's hash is made and summed into its regions on the CPU every frame, about 0.4 ms for 21,000 meshes | `MRenderer::DrawMesh`, `MVulkanScene::WriteInstances` | instances that stay on the GPU and are marked when they move (R.21) |
+| The camera stepping into the kept far cascade's next cell or the origin moving redraws the whole map | `MVulkanScene::Record` | a kept map scrolled by a copy |
+| A caster counts as moving lately for a fixed 8 frames after its last move, counted in drawn frames, not steps, so the window shrinks as the frame rate rises; a caster that moves once every 9 frames or more redraws its regions each time | `MInstanceScene::MovingWindow` | a window in time, or one per scene, if a game shows it |
+| The kept far cascade's still casters pick their level of detail by one texel of error in its map, so far away a mesh may shadow itself at another level than it shows: a lower level can poke through or leave gaps in its own surface | the kept far cascade's culling view in `MVulkanScene::Record` | the camera's level for casters near the cascade's split, if a game shows the mismatch |
+| Outpost's `-Crates=10000` crates never fall asleep in a 10-second run (`Physics3D.AwakeBodies` stays at 10,007), so every crate is re-sent and drawn as a moving caster each frame, and the fixed steps take 9 ms | measured in the last rendering pass; the renderer handles it, physics owns why they stay awake | a look at why piled crates keep waking each other |
+| The kept far map is copied whole into the shared map every frame it is kept, 16 MB at 2048² | `MVulkanScene::RecordKeptCascade` | copy only the regions that changed, into a tile the views do not share, if `GPU.Shadows.Copy` shows up |
 | A sun that turns in steps more often than once a second is not rounded, and its far cascade is drawn every frame | `MVulkanScene::Record` | none planned: a day-night cycle that fast needs no kept map |
 | Scratch images (light, depth, bloom) are shared only by views of the same size | `MVulkanScene::FindImages` | short-lived images sharing memory in a render graph (R.35) |
 | An editor pane that is resized starts its exposure again from a sunny day's | `MVulkanScene::FindView` | view keys that do not change with the pane's target |
@@ -225,7 +239,6 @@
 | Outpost's terrain has one layer, regolith; `Terrain.py` writes no weights, color map or second layer, since a rock layer on the slopes would change the golden look | `Terrain.py`, Outpost's Terrain object | rock art and a slope weights image, with the golden image made again |
 | A layer's normal map on a mesh without tangents tilts along the texture coordinates' screen-space change, which flickers slightly on far, thin triangles | `TiltedNormal` in `Mesh.slang` | tangents made with the chunks, if it shows |
 | glTF levels of detail get their error from rays along corners' normals, both ways between each level and the full mesh, from at most 4096 corners a run: a spike between the sampled corners is missed | `FMeshes::EstimateLodErrors` | errors written by the art tool |
-| Each scene copies the levels of detail of every mesh it draws, found through a map on each draw of a mesh with levels | `MRenderer::DrawMesh` | the levels written once into a persistent GPU buffer when the mesh is made, each draw carrying only its offset |
 | A terrain's collider is made again, with a copy of the heights, at every frame of a hole area's drag; not measured yet | `MTerrain::Make` | a measure on Outpost's 513 by 513 heights, then the collider made again only when the drag ends |
 | The same seed places the same meshes only on one platform: slopes, sizes and noise go through the C library's `acos`, `pow` and `sin`, which differ between Linux and Windows in the last bit | `FScatterRules` | the engine's own math for these functions |
 | A mesh loaded at once waits on the main thread for the images its materials name; the wait shows as the `Assets.WaitMeshImages` zone and is not measured yet | `MAssetManager::LoadMesh` | a measure on a layered terrain's first load, or loading through the waiting list |

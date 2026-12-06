@@ -41,20 +41,28 @@ static constexpr FColor MipRamp[] = {
 };
 static constexpr FStringView MipLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7+"};
 
+// The level of detail view's labels, in the mip level view's colors: the full mesh, then each simpler level
+static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7"};
+
 // The shadow cascade view's colors, from the nearest cascade
 static constexpr FColor CascadeRamp[] = {FColor::FromHex(0xDE3A2E), FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE), FColor::FromHex(0xE6D04A)};
 static constexpr FStringView CascadeLabels[] = {"1", "2", "3", "4"};
 
-// The shadow region view's colors: past the shadows, drawn every frame, kept, drawn again this frame
-static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848), FColor::FromHex(0xDE3A2E)};
-static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn"};
+// The shadow region view's colors: past the shadows, drawn every frame, kept, drawn again this frame, and a caster moving lately
+static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848), FColor::FromHex(0xDE3A2E), FColor::FromHex(0xE8B321)};
+static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn", "Moving caster"};
 
 // The moved view's colors: what moved this step, and the gray of what stayed still, which really follows each surface's brightness
 static constexpr FColor MovedRamp[] = {FColor::FromHex(0xF2332A), FColor::FromHex(0x737373)};
 static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 
-// The level of detail view's colors, from the full mesh to the eighth level, the same as the mip level view's
-static constexpr FStringView LodLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7"};
+// The colors and labels of the uploaded view: sent this frame, then kept on the GPU
+static constexpr FColor UploadedRamp[] = {FColor::FromHex(0xF29E4C), FColor::FromHex(0x737373)};
+static constexpr FStringView UploadedLabels[] = {"Sent", "Kept"};
+
+// The colors and labels of the occlusion view: drawn because the camera saw it last frame, then found by the second test
+static constexpr FColor OcclusionRamp[] = {FColor::FromHex(0x4C8DF2), FColor::FromHex(0xF29E4C)};
+static constexpr FStringView OcclusionLabels[] = {"Seen last frame", "Found this frame"};
 
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
@@ -87,7 +95,9 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = "cascades", .Label = "Shadow Cascades", .ViewMode = ESceneViewMode::ShadowCascades, .Colors = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true},
     {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .ViewMode = ESceneViewMode::ShadowRegions, .Colors = RegionRamp, .Labels = RegionLabels},
     {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
-    {.Name = "lod", .Label = "Levels of Detail", .ViewMode = ESceneViewMode::Lods, .Colors = MipRamp, .Labels = LodLabels},
+    {.Name = "lod", .Label = "Levels of Detail", .ViewMode = ESceneViewMode::Lod, .Colors = MipRamp, .Labels = LodLabels},
+    {.Name = "uploaded", .Label = "Instances Uploaded", .ViewMode = ESceneViewMode::Uploaded, .Colors = UploadedRamp, .Labels = UploadedLabels},
+    {.Name = "occlusion", .Label = "Occlusion", .ViewMode = ESceneViewMode::Occlusion, .Colors = OcclusionRamp, .Labels = OcclusionLabels},
 };
 
 void FRenderViews::AddViews(MDebugDraw& Debug)
@@ -127,6 +137,7 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
     Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
     Debug.AddCategory({.Name = FString(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
     Debug.AddCategory({.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
+    Debug.AddCategory({.Name = FString(VolumesCategory), .Label = "Cascade Volumes", .Group = "Rendering", .Color = CascadeRamp[0]});
 }
 
 void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, FVector2 ViewportSize, FSceneView& View, TOptional<FFrozenCulling>& Frozen)

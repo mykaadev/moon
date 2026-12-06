@@ -170,10 +170,6 @@ FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ES
 {
     // The edit world's light, so the mesh looks as it will in the scene
     FRenderFrame Frame = FViewportScene::MakeFrame(Editor.GetScene().GetWorld(), Data.View.View, Data.View.PictureSize, Mode);
-    if (Data.Preview.IsValid())
-    {
-        Frame.Meshes = FViewportScene::GatherMeshes(Editor, *Data.Preview, false);
-    }
     Frame.DebugShapes = Data.Shapes;
     if (Data.bShowGrid && Data.Preview.IsValid())
     {

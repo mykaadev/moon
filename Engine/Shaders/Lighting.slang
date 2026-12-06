@@ -32,9 +32,11 @@ struct FCascade
     // For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, low word first
     uint2 RedrawnRegions;
 
-    // 1 for the kept cascade, which is drawn only where its casters changed
+    // 1 for the kept cascade, whose still casters are drawn only where they changed
     uint Kept;
-    uint Unused;
+
+    // How far along the view it reaches, in centimeters; with perspective, a point past it takes a later cascade
+    float SplitDistance;
 };
 
 // A point or spot light, placed relative to the eye
@@ -177,19 +179,25 @@ bool PlaceInCascade(FSceneConstants* Scene, uint Index, float3 Position, float3 
 }
 
 // The nearest cascade Index that holds Position, whose normal is Normal, with where Position
-// lands in it; false past the shadows or outside every cascade
+// lands in it; false past the shadows or outside every cascade. With perspective, a cascade
+// serves only up to its split distance, so its casters can be culled to its part of the view
 bool SelectCascade(FSceneConstants* Scene, float3 Position, float3 Normal, out uint Index, out float4 Clip, out float2 Local, out float Edge)
 {
     Clip = float4(0.0);
     Local = float2(0.0);
     Edge = 0.0;
     Index = 0;
-    if (GetShadowDistance(Scene, Position) >= Scene.ShadowDistance)
+    const float Distance = GetShadowDistance(Scene, Position);
+    if (Distance >= Scene.ShadowDistance)
     {
         return false;
     }
     for (; Index < Scene.CascadeCount; ++Index)
     {
+        if (Scene.Orthographic == 0 && Distance > Scene.Cascades[Index].SplitDistance)
+        {
+            continue;
+        }
         if (PlaceInCascade(Scene, Index, Position, Normal, Clip, Local, Edge))
         {
             return true;
