@@ -44,7 +44,7 @@ Terrain.LayerWeights = Splat;                                                   
 | `Orm` | ambient occlusion in red, roughness in green, metalness in blue; empty for fully rough, unoccluded, not metal |
 | `Tiling` | how many times the images repeat across the terrain |
 
-Every layer is read at every point, whatever its weight. Changing only the layers, weights or color map gives the chunks the new material without building their shapes again.
+Every layer is read at every point, whatever its weight. Changing only the layers, weights or color map keeps the collider, but builds every chunk again, since each chunk's mesh carries its material.
 
 ## Areas and holes
 
@@ -115,3 +115,188 @@ Every chunk mesh and holed collider image gets an asset id worked out from what 
 | --- | --- |
 | `Terrain.Chunks` | the chunks of the terrain made last |
 | `Terrain.BuildMs` | how long the workers took to build its chunks |
+
+## Inside the terrain
+
+Two subsystems do the work, both in the `PrePhysics` tick group, in games and in the edit world: `MTerrain` makes the ground, then `MScatter` places meshes on it. Neither keeps a copy of the scene; each keeps, per entity, a hash of what it last made it from:
+
+```
+MTerrain
+└─ Terrains            one per terrain entity
+   ├─ Heights          the height image, from the loader, and the hash of its pixels
+   ├─ Ground           Heights, or a copy with the holes cut in: what everything below reads
+   ├─ Inputs           a hash of the image, Size, HeightRange, ChunkQuads, Friction, material, holes
+   ├─ Chunks, Wanted   the chunk meshes shown, and those a running build will show (held in the loader)
+   ├─ Collider         the id of Ground when it has holes
+   └─ Build, Job       the chunks the workers are building
+MScatter
+└─ Scatters            one per scatter entity: the hash of what its meshes were placed from
+```
+
+A game makes the ground as it starts, before the first physics step, and then only when its change list of Terrain and Area components is not empty. The edit world refreshes every frame; a refresh only hashes, so a terrain that did not change costs a compare:
+
+```
+start       MTerrain   Refresh ─▶ Make: holes cut, collider now, chunks to the workers
+            MScatter   Refresh ─▶ Place on Ground ─▶ Apply to its children
+each frame  MTerrain   FinishBuilds: a build done? meshes to the loader, children point at them
+                       Terrain or Area changed? Refresh
+            MScatter   Scatter, Terrain or Area changed? Refresh
+```
+
+The rest of this section is one technique each.
+
+### Chunks as ordinary meshes
+
+A terrain of 513 by 513 heights with `ChunkQuads` 64 is 8 by 8 chunks. Each is a mesh like any other: one grid of 65 by 65 corners, a lowered copy of its four edges, and one section per level of detail, each with the error it strays from the full grid:
+
+```
+chunk mesh                   section  level  cells a side  error
+ corners  65 × 65 + 4 × 65    0        0      64           0
+ sections ─────────────────▶  1        1      32           how far its surface strays from
+                              ...                           the skipped corners, in cm
+                              4        4       4
+```
+
+`ChunkQuads` is rounded down to a power of two from 4 to 256. A chunk is a generated child with its number as `Key`, row after row; the renderer culls it, picks its level by its error on screen, and draws its shadow, as it does for every mesh.
+
+| Gives | Costs |
+| --- | --- |
+| no terrain path in the renderer: Outpost's 64 chunks take the mesh pass to 0.79 ms against 0.87 ms for its 149,500-triangle mesh | the full level is the whole grid, 557,000 triangles, flat ground included; 23 MB of video memory against about 5 MB for that mesh |
+
+`show lod` colors each chunk by the level it draws, best seen with an orthographic camera; `show draws` colors each draw. Insights shows `Render.Triangles` and `Render.ShadowTriangles` and times the mesh pass as `GPU.Meshes`, and `r.LodError 0` draws every chunk at its full level, to compare.
+
+### Skirts
+
+Two chunks side by side may draw different levels, so their shared edge can open a gap. Each level hangs a wall from its edges, down to the lowered edge copy, so the gap shows the wall instead of the sky:
+
+```
+side view of the edge between two chunks
+  A, full level   ─╮╭─╮╭──┐  ┌──────────  B, coarser level
+                   ╰╯ ╰╯  │  │
+                    skirt │  │ skirt       depth: 2 × the largest error along the edges
+                          └  ┘                    + 5% of a cell
+```
+
+Two neighbors at any levels differ along their edge by at most the sum of their errors there, so twice the largest is always deep enough, and needs nothing from the neighbors.
+
+| Gives | Costs |
+| --- | --- |
+| no cracks between chunks at different levels, and each chunk builds alone | 6% more triangles (512 skirt triangles on 8,192 for a 64-cell chunk); skirts are overdrawn, and their stretched texture shows at grazing angles |
+
+`show lod` shows neighbors at different levels; a crack would show the sky between two colors.
+
+### Holed chunks kept at their full level
+
+A Hole area marks every cell whose center lies inside it in a copy of the heights, the ground. A chunk with a hole cell skips that cell's two triangles and its skirt piece, and keeps only its full level:
+
+```
+ ┌──┬──┬──┐     chunk without a hole: levels 0 to 4
+ │  │▓▓│  │     chunk with one: level 0 only, the ▓ cells left out,
+ ├──┼──┼──┤     so the hole's edge never moves as the camera does
+```
+
+| Gives | Costs |
+| --- | --- |
+| a hole's edge never moves or opens a gap | those chunks never draw cheaper |
+
+`show areas` outlines the holes on the ground; `show lod` shows their chunks at level 0 at every distance.
+
+### Chunks built on the workers, collision made at once
+
+`Make` gives each chunk an asset id hashed from what it is made from: the image's pixels, the settings, the chunk's number, its own hole cells and the material. A chunk whose id the loader already has is used as it is; the rest go to the workers, one job item each:
+
+```
+game thread                         workers
+Make  collider child: height field  Terrain.Build  chunk 0 ─▶ FMeshData
+      chunk ids, the missing ones ─▶Terrain.Build  chunk 1 ─▶ FMeshData   ...
+...   frames draw no ground yet
+FinishBuilds  every chunk built? ─▶ meshes to the loader, chunk children point at them
+```
+
+The collider needs only the ground image, so it is made at once, before the first physics step. In an editor the old chunks draw until the new ones are built, and a second world with the same terrain, such as the game started from the editor, finds every chunk in the loader.
+
+| Gives | Costs |
+| --- | --- |
+| bodies stand on the ground from the first step; Outpost's 64 chunks take 44 ms of wall time, 155–160 ms of work on one thread | the first two or three frames draw no ground; the chunks' CPU copies (31 MB on Outpost) stay for picking |
+
+Insights shows `Terrain.Chunks` (the chunks of the terrain made last), `Terrain.BuildMs` (the build's wall time) and one `Terrain.Build` zone per chunk on the workers.
+
+### Layered material as a branch in the one mesh shader
+
+A material with layers fills its own GPU material slot and one slot after it per layer. The mesh shader blends them only when the material has layers, and every pixel of a draw has the same material, so the whole draw takes the same way:
+
+```
+slots      n     the material: LayerCount 2, LayerWeights, ColorMap as its base color image
+           n+1   layer 1: BaseColor, Normal, Orm, Tiling
+           n+2   layer 2
+per pixel  LayerCount 0?  plain material
+           else           weights = LayerWeights at the texture coordinate
+                          each layer: its 3 images at the coordinate × Tiling, times its weight
+                          color, roughness, metalness and occlusion multiply the material's
+                          the layers' normal maps tilt the normal
+```
+
+| Gives | Costs |
+| --- | --- |
+| terrain draws in the same multi-draw as every mesh; plain meshes cost the same with the branch compiled in (0.667–0.675 ms against 0.716 ms without, on Outpost's plain ground) | every layer is read at every pixel, whatever its weight: three images each, plus the weights and the color map; a material is 96 bytes, 16 more for every mesh |
+
+No view of its own: `show unlit` shows the blended layers without light, and the `GPU.Meshes` zone times the mesh pass, to compare with the layers taken off.
+
+### Material images by asset, shared
+
+A code-made material, such as a terrain's, names image assets instead of carrying images. Before such a mesh draws, the asset manager decodes each image it names once, on a worker, with its smaller sizes, in sRGB for colors and linear for data, and every mesh that names it shares the one texture:
+
+```
+64 chunks ─▶ material: Layer 1 BaseColor = Regolith ─▶ one decode ─▶ one texture, held by every chunk
+```
+
+| Gives | Costs |
+| --- | --- |
+| Outpost's 64 chunks share one 1024×1024 regolith texture instead of 64 copies | a mesh waits to draw until its images are decoded; they stay loaded while the program runs and do not reload when their files change |
+
+`show textures` lists the regolith texture once, however many chunks use it; the `Assets.WaitMeshImages` zone shows a mesh loaded at once waiting for its images.
+
+### Scatter in hashed cells, diffed by key
+
+`FScatterRules::Place` cuts the terrain's space into square cells, each holding one mesh at the scatter's highest density: `100 / sqrt(Density × the most the rules multiply by)` cm, snapped down to a power of two. Every cell seeds its own random numbers from the scatter's seed and its place, and draws them in the same order: a place, a keep number, a kind, a size, a turn, a lean and a shape. It keeps a mesh when the keep number is below the density there times the cell's area:
+
+```
+the Rocks above: 0.066 a m², rules up to 3×  ─▶  100 / sqrt(0.198) = 225 cm  ─▶  128 cm cells
+ ┌──────┬──────┬──────┐
+ │ ·    │      │    · │   cell X, Y: random from hash(Seed, X, Y), key X << 32 | Y
+ ├──────┼──────┼──────┤   keep when random < 0.066 × slope × noise × areas × 1.64 m²
+ │      │   ·  │      │
+ └──────┴──────┴──────┘   384 × 384 = 147,456 cells tried over 490 m
+```
+
+`MScatter::Apply` then walks the meshes already placed and the new places, both sorted by key, side by side:
+
+```
+old keys  3  5  9         only old  ─▶ destroyed
+new keys  3     9  12     only new  ─▶ made
+                          both      ─▶ Edit only the transform, mesh or collider that differs
+```
+
+| Gives | Costs |
+| --- | --- |
+| Outpost's 21,000 rocks place in about 45 ms as the game starts, 101,000 in about 180 ms; moving a 5 m area 2 m touched 26 of 1,996 meshes in the test | the count follows the density and is not exact; every cell is worked out again at each frame of a drag; a density change under double keeps every key, at the price of up to 4 times the cells to try; past four million cells the cells grow, with a warning and `Scatter.Capped` |
+
+`show areas` outlines the Clear areas and their falloff. Insights shows `Scatter.Candidates`, `Scatter.Placed`, `Scatter.Touched` and `Scatter.Capped`, and times the `Scatter.Place` zone.
+
+### Sampling the terrain instead of casting rays
+
+A scatter asks the terrain's ground for the height and the slope under each place, with the math that makes the chunks' triangles: each cell of the grid is two triangles split from top right to bottom left, and a point takes the plane of the triangle it lies on:
+
+```
+TL ───── TR
+│     ╱  │    across + down ≤ 1: the top left triangle
+│   ╱    │    else: the bottom right one
+│ ╱      │    height and normal: blended across that triangle's three corners
+BL ───── BR
+```
+
+| Gives | Costs |
+| --- | --- |
+| no physics world needed, so the editor and a game place the same meshes before the first step: about 0.2 µs a cell, the meshes it makes included | a scatter only rests on a terrain, not on other meshes |
+
+No view of its own: `show colliders` shows the scattered meshes on the ground's height field, and the `Scatter.Place` zone holds the sampling.

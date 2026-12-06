@@ -259,5 +259,6 @@
 | A terrain chunk with a hole keeps only its full level of detail | `FTerrainChunks::Build` | simpler levels that keep the hole's cells out |
 | A hole's edge follows whole cells of the height image, so it is jagged at about a meter in Outpost | `FTerrainChunks::MakeHoles` | a rim mesh made by the art around each hole |
 | A terrain has one weights image for its four layers | `FTerrainComponent::LayerWeights` | more layers, with a second weights image |
+| A change to a terrain's layers, weights or color map builds every chunk's shape again, since each chunk's mesh carries its material | `MTerrain::Make` | the new material given to the chunks' meshes without building them |
 | The scatter's falloff is a fraction of its half size and rounds the area, while an area's falloff is in centimeters | `FScatterComponent::Falloff` | one falloff in centimeters, with a round or square shape (R.63) |
 | Physics and flipbooks compare values before `Edit`, so that bodies at rest and unchanged sprites are not listed; other writers mark whatever they touch | `MPhysics2D::WriteToEntities`, `MPhysics3D::WriteToEntities`, `MFlipbooks::ShowFrames` | a habit, or a helper, of writing only what differs |
