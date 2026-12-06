@@ -29,6 +29,19 @@ add_subdirectory(Source/Programs/Game)
 add_subdirectory(Source/Programs/Editor)
 add_subdirectory(Source/Programs/CLI)
 
+# A check of the finished build that keeps rebuilds short: every module's library is a thin
+# archive, and every module's Tests/ folder is looked for again at each build
+if(ENGINE_BUILD_TESTS)
+    get_property(EngineModules GLOBAL PROPERTY ENGINE_MODULES)
+    set(ModuleLibraries "")
+    set(ModuleFolders "")
+    foreach(Module IN LISTS EngineModules)
+        string(APPEND ModuleLibraries "$<TARGET_FILE:${Module}>|")
+        string(APPEND ModuleFolders "$<TARGET_PROPERTY:${Module},SOURCE_DIR>|")
+    endforeach()
+    _engine_add_test(Engine.BuildCheck COMMAND "${CMAKE_COMMAND}" "-DLibraries=${ModuleLibraries}" "-DFolders=${ModuleFolders}" "-DBuildDirectory=${CMAKE_BINARY_DIR}" -P "${ENGINE_CMAKE_DIR}/CheckBuild.cmake")
+endif()
+
 if(PROJECT_IS_TOP_LEVEL)
     add_subdirectory(Source/Programs/Launcher)
     # The profiler's viewer reads what Debug and Development builds record; Shipping builds record nothing

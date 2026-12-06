@@ -1,6 +1,8 @@
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "Math/FMatrix44.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Transactions/MTransactions.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
@@ -614,4 +616,103 @@ TEST_CASE("The view's frame marks several sky lights where they are placed, and 
     CHECK_FALSE(Lit.bSeveralSuns);
     CHECK(Lit.bLocalLights);
     CHECK_FALSE(FViewportScene::MakeFrame(*World, Camera, TestPicture, ESceneViewMode::Unlit).bLocalLights);
+}
+
+TEST_CASE("Snapping to the floor rests a box on the highest of five lines down from just above it, on the ground when nothing is under it, and on nothing below the ground")
+{
+    const FVector Min{-50.0f, -50.0f, 200.0f};
+    const FVector Max{50.0f, 50.0f, 300.0f};
+
+    // Five lines, each straight down from a centimeter above the box, inside its edges
+    TArray<FViewRay> Lines;
+    const TOptional<float> Ground = FViewportEdits::FindFloor(Min, Max, [&Lines](const FViewRay& Down) -> TOptional<float>
+    {
+        Lines.Add(Down);
+        return {};
+    });
+    REQUIRE(Ground.IsSet());
+    CHECK(Ground.GetValue() == doctest::Approx(0.0f));
+    REQUIRE(Lines.Num() == 5);
+    for (const FViewRay& Down : Lines)
+    {
+        CHECK(Down.Start.Z == doctest::Approx(301.0f));
+        CHECK(FViewportTestMath::IsNear(Down.Direction, {0.0f, 0.0f, -1.0f}, 0.0001f));
+        CHECK(Down.Start.X > Min.X);
+        CHECK(Down.Start.X < Max.X);
+        CHECK(Down.Start.Y > Min.Y);
+        CHECK(Down.Start.Y < Max.Y);
+    }
+
+    // A table under one side only, and a lower one under the rest: the box rests on the higher
+    const TOptional<float> Table = FViewportEdits::FindFloor(Min, Max, [](const FViewRay& Down) -> TOptional<float>
+    {
+        return Down.Start.X > 0.0f ? TOptional<float>(120.0f) : TOptional<float>(80.0f);
+    });
+    REQUIRE(Table.IsSet());
+    CHECK(Table.GetValue() == doctest::Approx(120.0f));
+
+    // Something under the middle alone is found too, even below the ground
+    const TOptional<float> Post = FViewportEdits::FindFloor(Min, Max, [](const FViewRay& Down) -> TOptional<float>
+    {
+        return Down.Start.X == 0.0f && Down.Start.Y == 0.0f ? TOptional<float>(-40.0f) : TOptional<float>();
+    });
+    REQUIRE(Post.IsSet());
+    CHECK(Post.GetValue() == doctest::Approx(-40.0f));
+
+    // A box more than a centimeter under the ground, with nothing under it, has nothing to rest on
+    const auto Nothing = [](const FViewRay&) -> TOptional<float> { return {}; };
+    CHECK_FALSE(FViewportEdits::FindFloor({-50.0f, -50.0f, -30.0f}, {50.0f, 50.0f, 70.0f}, Nothing).IsSet());
+    CHECK(FViewportEdits::FindFloor({-50.0f, -50.0f, -0.5f}, {50.0f, 50.0f, 70.0f}, Nothing).IsSet());
+}
+
+TEST_CASE("A camera made from the view under a moved, turned and scaled parent sees the same shot, with the view's lens written to History")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MComponentRegistry Types;
+    MTransactions Transactions{*World, Types};
+    const MEntity Root = World->CreateEntity("Root");
+    Root.Add<FTransformComponent>({.Local = {{1000.0f, 200.0f, 50.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {2.0f, 2.0f, 2.0f}}});
+    const MEntity Camera = World->CreateEntity("Camera");
+    Camera.Add<FTransformComponent>();
+    Camera.Add<FCameraComponent>({.Projection = ECameraProjection::Perspective});
+    REQUIRE(Camera.SetParent(Root));
+    World->RefreshTransforms();
+
+    // In perspective: at the eye, looking along the view, with its field of view
+    FViewportData Data;
+    Data.PictureSize = TestPicture;
+    Data.View.MoveTo({.View = EEditorView::Perspective, .Target = {300.0f, -900.0f, 80.0f}, .Yaw = 140.0f, .Pitch = -20.0f, .Distance = 1200.0f});
+    Data.View.SetFieldOfView(50.0f);
+    const FEditorViewPose Pose = Data.View.GetFinalPose();
+    Transactions.Begin("Camera from View", EChangeSource::Editor);
+    Transactions.Modify(Camera);
+    FViewportEdits::WriteCamera(Data, Transactions, Camera);
+    Transactions.End();
+    World->RefreshTransforms();
+    const FTransform& Placed = Camera.Get<FTransformComponent>().World;
+    CHECK(FViewportTestMath::IsNear(Placed.Location, Pose.GetEye(), 0.05f));
+    CHECK(FViewportTestMath::IsNear(Placed.Rotation.RotateVector(FVector::Forward()), Pose.GetForward(), 0.0001f));
+    CHECK(FViewportTestMath::IsNear(Placed.Rotation.RotateVector(FVector::Right()), Pose.GetRight(), 0.0001f));
+    CHECK(Camera.Get<FCameraComponent>().FieldOfView == doctest::Approx(50.0f));
+    REQUIRE(Transactions.Num() == 1);
+    const TArray<FString>& Lines = Transactions.GetInfo(0).Commands;
+    REQUIRE(Lines.Num() == 1);
+    CHECK(Lines[0].Contains("--path=Camera.FieldOfView --value=50"));
+
+    // In a flat view: at the point it centers on, its size the picture's shorter side, now flat itself
+    Data.View.SwitchView(EEditorView::Top, TestPicture);
+    Data.View.MoveTo({.View = EEditorView::Top, .Target = {200.0f, 300.0f, 0.0f}, .PixelsPerCentimeter = 0.5f});
+    Transactions.Begin("Pilot Camera", EChangeSource::Editor);
+    Transactions.Modify(Camera);
+    FViewportEdits::WriteCamera(Data, Transactions, Camera);
+    Transactions.End();
+    World->RefreshTransforms();
+    CHECK(FViewportTestMath::IsNear(Camera.Get<FTransformComponent>().World.Location, {200.0f, 300.0f, 0.0f}, 0.05f));
+    CHECK(Camera.Get<FCameraComponent>().Projection == ECameraProjection::Orthographic);
+    CHECK(Camera.Get<FCameraComponent>().ViewSize == doctest::Approx(1800.0f));
+    REQUIRE(Transactions.Num() == 2);
+    const TArray<FString>& FlatLines = Transactions.GetInfo(1).Commands;
+    REQUIRE(FlatLines.Num() == 2);
+    CHECK(FlatLines[0].Contains("--path=Camera.Projection --value=Orthographic"));
+    CHECK(FlatLines[1].Contains("--path=Camera.ViewSize --value=1800"));
 }

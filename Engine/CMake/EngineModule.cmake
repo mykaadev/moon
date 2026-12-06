@@ -163,6 +163,7 @@ function(engine_module Name)
     endif()
 
     add_library(${Name} STATIC ${Sources})
+    set_property(GLOBAL APPEND PROPERTY ENGINE_MODULES ${Name})
     target_include_directories(${Name}
         PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Public"
         PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Private")

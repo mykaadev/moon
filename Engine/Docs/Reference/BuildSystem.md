@@ -84,7 +84,7 @@ Engine/Build.sh --project Projects/MoonMiner --run  # build the game and start i
 | **Development** | daily work: optimized, with debug info | on | off |
 | **Shipping** | players: no editor, console, profiler or cheats | off | off |
 
-Programs land in `<root>/Binaries/<Configuration>/`, beside a `ThirdPartyNotices.txt` with every license they carry. The project's `CMakePresets.json` gives IDEs the same three configurations and folders. ccache is used when installed, and so is a fast linker: mold, else lld outside Shipping builds. Static libraries are thin: they list their object files rather than copying them. Touching one Outpost file and building only the game takes under a second with lld, against about six with the default linker.
+Programs land in `<root>/Binaries/<Configuration>/`, beside a `ThirdPartyNotices.txt` with every license they carry. The project's `CMakePresets.json` gives IDEs the same three configurations and folders. ccache is used when installed, and so is a fast linker: mold, else lld outside Shipping builds. Static libraries are thin: they list their object files rather than copying them. Touching one Outpost file and building only the game takes under a second with lld, against about six with the default linker. The engine test `Engine.BuildCheck` fails when a module's library is not thin, or when a module's `Tests/` folder is no longer looked for at each build.
 
 Building never cooks content. To make a project load faster, cook it once, and again after changing models; an unchanged model is skipped:
 

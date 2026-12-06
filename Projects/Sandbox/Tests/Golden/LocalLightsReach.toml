@@ -1,0 +1,11 @@
+# The point and spot light scene with the reach of each light drawn: three rings around each
+# lamp's range, and each spot's cones. The lines are tested against depth, so a ring that
+# passes behind a card is hidden there and one in front of it crosses it
+[Golden]
+Scene = "b448029d-fdd5-49b0-b49b-939479325adb"
+Frames = 20
+Width = 640
+Height = 360
+Exec = "show lights"
+Tolerance = 6
+MaxDifferentPercent = 0.5
