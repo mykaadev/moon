@@ -61,7 +61,7 @@ A model whose nodes end in `_LOD1`, `_LOD2`… draws those simpler versions far 
 | below 0.125 | `_LOD2` |
 | each next level | below half the last |
 
-`r.LodBias` moves every switch by a factor of two per step: `r.LodBias 1` switches at twice the size, `-1` at half, and `-20` keeps the full mesh everywhere. The shadow cascades drawn each frame use the camera's choice, so a mesh shadows itself at the level it shows; the kept far cascade picks by a caster's size in its own map. Levels switch at once, with no blend. Every level is in video memory from the load on, and its sections are instances of their own that culling skips in the views that do not pick them.
+`r.LodBias` moves every switch by a factor of two per step: `r.LodBias 1` switches at twice the size, `-1` at half, and `-20` keeps the full mesh everywhere. The shadow cascades drawn each frame use the camera's choice, so a mesh shadows itself at the level it shows; so do the kept far cascade's moving casters, while its still ones pick by their size in its map. Levels switch at once, with no blend. Every level is in video memory from the load on, and its sections are instances of their own that culling skips in the views that do not pick them.
 
 ### Hidden meshes
 
@@ -144,7 +144,7 @@ A mesh with **Cast Shadows** off on its **Static Mesh** still receives shadows b
 
 A mesh narrower than about one texel of a cascade casts nothing into it, so a pebble shadows the ground near the camera but not a kilometer away.
 
-With perspective, a pixel reads a cascade only up to that cascade's split distance along the view. So a cascade drawn each frame takes only the casters that can shade its slice of the view, and the slice before it that blends into it: the slice swept toward the sun. A tree behind the camera with the sun ahead casts into no cascade. Each run of draws is cut after its last draw that has a copy, so a cascade that sees nothing of a mesh page issues no draws for it. The kept far cascade, and views without perspective, keep every caster in the cascade's box.
+With perspective, a pixel reads a cascade only up to that cascade's split distance along the view. So a cascade drawn each frame takes only the casters that can shade its slice of the view, and the slice before it that blends into it: the slice swept toward the sun. A tree behind the camera with the sun ahead casts into no cascade. Each run of draws is cut after its last draw that has a copy, so a cascade that sees nothing of a mesh page issues no draws for it. The kept far cascade's moving casters are culled the same way; its still casters, and views without perspective, keep every caster in the cascade's box.
 
 ### The far cascade is kept
 

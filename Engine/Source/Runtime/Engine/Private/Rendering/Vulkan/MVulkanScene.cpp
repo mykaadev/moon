@@ -661,10 +661,10 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             Cascade.FlagMask = MInstanceScene::FlagCastsShadows | (Index == SharedCount ? MInstanceScene::FlagMovingLately : 0u);
             Cascade.FlagMatch = MInstanceScene::FlagCastsShadows | (bMovingView ? MInstanceScene::FlagMovingLately : 0u);
             Cascade.MinRadius = FShadowCascades::GetMinCasterRadius(Cascades[Index]);
-            if (Index < SharedCount && bPerspective)
+            if ((Index < SharedCount || bMovingView) && bPerspective)
             {
-                // A cascade drawn each frame shades only its part of the view, and the part before it, which blends into it at its edges; its casters lie in those parts swept toward
-                // the sun. The planes leave room for the filter and for surfaces moved along their normals
+                // A cascade drawn each frame, or the kept one's moving casters, shades only its part of the view and the part before it, which blends into it at its edges; its
+                // casters lie in those parts swept toward the sun. The planes leave room for the filter and for surfaces moved along their normals
                 const float Near = Index >= 2 ? Cascades[Index - 2].SplitDistance : FMath::Max(View.NearClip, 1.0f);
                 FVector Corners[8];
                 FShadowCascades::GetSliceCorners(View, Aspect, Near, Cascades[Index].SplitDistance, Corners);
@@ -683,8 +683,8 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
                 std::memcpy(Cascade.Planes, Box, sizeof(Box));
             }
 
-            // The kept cascade outlives the camera's moves, so it picks levels by a caster's size in its own map
-            if (Index == SharedCount)
+            // The kept map outlives the camera's moves, so its still casters pick levels by their size in it; the moving ones are drawn each frame and use the camera's
+            if (Index == SharedCount && !bMovingView)
             {
                 Cascade.LodScale = Scene.LodBiasScale / FMath::Max(Cascades[Index].HalfWidth, 1.0f);
                 Cascade.LodPerspective = 0;
