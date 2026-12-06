@@ -1,4 +1,5 @@
 #include "UI/Library/FUIStyles.h"
+#include "Application/Library/FPhysicsShapes.h"
 #include "Application/MApplication.h"
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "Flipbooks/MFlipbooks.h"
@@ -23,6 +24,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Physics2D/MPhysics2D.h"
+#include "Platform/MWindow.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Terrain/MScatter.h"
 #include "Terrain/MTerrain.h"
@@ -222,12 +224,12 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->bPlatformInitialized = true;
 
-    const SDL_WindowFlags WindowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | MRenderer::GetWindowFlags();
-    Application->Window = SDL_CreateWindow(Desc.Title.GetCStr(), Desc.WindowWidth, Desc.WindowHeight, WindowFlags);
-    if (Application->Window == nullptr)
+    TResult<TUniquePtr<MWindow>> NewWindow = MWindow::Create(Desc.Title, Desc.WindowWidth, Desc.WindowHeight, MRenderer::GetWindowFlags());
+    if (NewWindow.IsError())
     {
-        return MakeError("Cannot create the window: {}.", SDL_GetError());
+        return NewWindow.GetError();
     }
+    Application->Window = NewWindow.StealValue();
 
     TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Application->Window, Application->VSyncSetting.Get(), Desc.bValidation);
     if (NewRenderer.IsError())
@@ -609,10 +611,7 @@ MApplication::~MApplication()
     ShutdownImGui();
     Assets.Reset();
     Renderer.Reset();
-    if (Window != nullptr)
-    {
-        SDL_DestroyWindow(Window);
-    }
+    Window.Reset();
     if (bPlatformInitialized)
     {
         Input->CloseGamepad();
@@ -690,7 +689,7 @@ int32 MApplication::Run(MApplicationClient& Client)
         }
 
         // A minimized window shows nothing, so wait instead of spinning
-        if ((SDL_GetWindowFlags(Window) & SDL_WINDOW_MINIMIZED) != 0)
+        if (Window->IsMinimized())
         {
             SDL_Delay(10);
             PreviousTime = SDL_GetTicksNS();
@@ -764,6 +763,10 @@ int32 MApplication::Run(MApplicationClient& Client)
                 // The world's frame as plain data, then drawing reads only that
                 const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
                 FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Debug);
+                if (Debug != nullptr)
+                {
+                    FPhysicsShapes::AddToFrame(*Debug, *GameWorld, GetFixedStepAlpha(), Frame);
+                }
                 FRenderViews::FreezeCulling(Debug, *GameWorld, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Frame.Scene, FrozenCulling);
                 ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
                 Renderer->Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer->GetClearColor()));
@@ -1168,7 +1171,7 @@ TResult<void> MApplication::AddInputActions(FAssetId Id)
 void MApplication::UpdateMouseCapture()
 {
     const bool bCapture = Input->IsMouseCaptured();
-    if (bCapture == bMouseRelative || Window == nullptr)
+    if (bCapture == bMouseRelative || !Window.IsValid())
     {
         return;
     }
@@ -1181,9 +1184,9 @@ void MApplication::UpdateMouseCapture()
     }
     else
     {
-        SDL_WarpMouseInWindow(Window, MouseCapturePlace.X, MouseCapturePlace.Y);
+        SDL_WarpMouseInWindow(Window->GetPlatformHandle(), MouseCapturePlace.X, MouseCapturePlace.Y);
     }
-    if (!SDL_SetWindowRelativeMouseMode(Window, bCapture))
+    if (!SDL_SetWindowRelativeMouseMode(Window->GetPlatformHandle(), bCapture))
     {
         FLog::Verbose(LogApplication, "The window cannot hold the mouse: {}", SDL_GetError());
     }
@@ -1238,8 +1241,8 @@ TResult<void> MApplication::InitializeImGui()
     // the UI has the same physical size everywhere. The UI works in window coordinates, and the
     // renderer already turns those into pixels on a high-density display, so the pixel density
     // is taken out of the display scale; otherwise it would count twice
-    const float PixelDensity = FMath::Max(SDL_GetWindowPixelDensity(Window), 1.0f);
-    const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window) / PixelDensity, 1.0f);
+    const float PixelDensity = FMath::Max(SDL_GetWindowPixelDensity(Window->GetPlatformHandle()), 1.0f);
+    const float DisplayScale = FMath::Max(SDL_GetWindowDisplayScale(Window->GetPlatformHandle()) / PixelDensity, 1.0f);
     TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, DisplayScale);
     if (NewUIContext.IsError())
     {
@@ -1291,7 +1294,7 @@ TResult<void> MApplication::InitializeImGui()
         UIContext->SetPanelsVisible(true);
     }
 
-    if (!ImGui_ImplSDL3_InitForVulkan(Window))
+    if (!ImGui_ImplSDL3_InitForVulkan(Window->GetPlatformHandle()))
     {
         return MakeError("Cannot start the ImGui platform backend.");
     }

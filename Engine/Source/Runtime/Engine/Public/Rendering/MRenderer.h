@@ -130,19 +130,11 @@ public: // Functions
     /** How the 2D drawing that follows shows: in Complexity each layer adds its step of the ramp, so overlapping sprites grow brighter; in Draws each GPU draw has a color of its own; any other mode draws as usual. Each frame starts lit */
     void SetViewMode(ESceneViewMode Mode);
 
-private:
-    // The application creates the renderer, drives its frames and draws ImGui with it
-    friend class MApplication;
-
-
-    /** The window flags the renderer needs */
+    /** The platform window flags the renderer needs, for the window it draws into */
     [[nodiscard]] static uint64 GetWindowFlags();
 
-    /** Starts the GPU for Window. Validation checks every GPU call when the checking layer is installed */
-    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(struct SDL_Window& Window, bool bVSync, bool bValidation);
-
-    /** Constructor */
-    explicit MRenderer(struct SDL_Window& InWindow);
+    /** Starts the GPU for Window, which must outlive the renderer. Validation checks every GPU call when the checking layer is installed */
+    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(const class MWindow& Window, bool bVSync, bool bValidation);
 
     /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
     void SetVSync(bool bEnabled);
@@ -183,6 +175,10 @@ private:
     /** Starts a UI frame */
     void NewUIFrame();
 
+private:
+    /** A renderer that draws into InWindow */
+    explicit MRenderer(const class MWindow& InWindow);
+
     /** Draws the part of Texture at SourcePosition and SourceSize into the screen rectangle at TargetPosition and TargetSize */
     void DrawTexturePart(const class MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize, FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians);
 
@@ -208,8 +204,8 @@ private:
     void Submit(bool bReadBack);
 
 private: // Variables
-    /** The window */
-    struct SDL_Window* Window = nullptr;
+    /** The window it draws into */
+    const class MWindow& Window;
 
     /** The GPU */
     TUniquePtr<class MVulkanDevice> Device;

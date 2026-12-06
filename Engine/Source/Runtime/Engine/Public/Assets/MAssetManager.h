@@ -13,6 +13,9 @@
 class MAssetManager final
 {
 public: // Functions
+    /** Loads the textures and meshes of InRegistry, which must outlive it, through InRenderer; textures are decoded on InJobs's workers */
+    MAssetManager(const class MAssetRegistry& InRegistry, class MRenderer& InRenderer, class MJobSystem& InJobs);
+
     /** Waits for the decodes still running, and releases the cache */
     ~MAssetManager();
 
@@ -53,9 +56,6 @@ public: // Functions
     [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return Registry; }
 
 private:
-    // The application creates the asset manager after the renderer and destroys it before
-    friend class MApplication;
-
     /** What a decoded image becomes */
     enum class ETextureUse : uint8
     {
@@ -108,10 +108,6 @@ private:
 
     /** Reloads the textures and meshes whose files changed */
     void ApplyChanges();
-
-    /** Loads the assets of InRegistry; textures are decoded on InJobs's workers */
-    MAssetManager(const class MAssetRegistry& InRegistry, class MRenderer& InRenderer, class MJobSystem& InJobs);
-
 
 private: // Variables
     /** Creates the textures and fonts */

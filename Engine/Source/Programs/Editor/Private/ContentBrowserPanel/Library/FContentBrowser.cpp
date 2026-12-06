@@ -405,7 +405,7 @@ FString FContentBrowser::GetImportTooltip(const FContentBrowserData& Data)
 
 void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor)
 {
-    Data.ImportDialog.OpenFile(Editor.GetApplication(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
+    Data.ImportDialog.OpenFile(Editor.GetApplication().GetWindow(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
 }
 
 TArray<FMenuItem> FContentBrowser::BuildViewMenu(const FContentBrowserData& Data)

@@ -234,49 +234,36 @@ TEST_CASE("An action names its keys for people, and widgets get them as Keys tex
     CHECK(*Bindings.Texts.Find("Keys.Dash") == "SPACE");
 }
 
-// Runs the frame steps the application runs on the input
-struct FInputFrameTest final
-{
-    /** Starts a frame */
-    static void BeginFrame(MInput& Input) { Input.BeginFrame(); }
-
-    /** Sends mouse motion */
-    static void Move(MInput& Input, FVector2 Motion) { Input.OnMouseMotion(Motion); }
-
-    /** Loses the window's focus */
-    static void LoseFocus(MInput& Input) { Input.ReleaseAll(); }
-};
-
 TEST_CASE("The mouse is held from the frame after the request, and let go by a frame without one or a lost focus")
 {
     MInput Input;
-    FInputFrameTest::BeginFrame(Input);
+    Input.BeginFrame();
     CHECK_FALSE(Input.IsMouseCaptured());
 
     // Asked in a frame, held in the next; the motion adds up within a frame and starts over in the next
     Input.CaptureMouse();
     CHECK_FALSE(Input.IsMouseCaptured());
-    FInputFrameTest::BeginFrame(Input);
+    Input.BeginFrame();
     CHECK(Input.IsMouseCaptured());
-    FInputFrameTest::Move(Input, {3.0f, -1.0f});
-    FInputFrameTest::Move(Input, {2.0f, 4.0f});
+    Input.OnMouseMotion({3.0f, -1.0f});
+    Input.OnMouseMotion({2.0f, 4.0f});
     CHECK(Input.GetMouseMotion() == FVector2{5.0f, 3.0f});
 
     // Still asked: still held. A frame without the request lets go
     Input.CaptureMouse();
-    FInputFrameTest::BeginFrame(Input);
+    Input.BeginFrame();
     CHECK(Input.IsMouseCaptured());
     CHECK(Input.GetMouseMotion() == FVector2{});
-    FInputFrameTest::BeginFrame(Input);
+    Input.BeginFrame();
     CHECK_FALSE(Input.IsMouseCaptured());
 
     // Losing the focus lets go at once, and drops a request made in the same frame
     Input.CaptureMouse();
-    FInputFrameTest::BeginFrame(Input);
+    Input.BeginFrame();
     REQUIRE(Input.IsMouseCaptured());
     Input.CaptureMouse();
-    FInputFrameTest::LoseFocus(Input);
+    Input.ReleaseAll();
     CHECK_FALSE(Input.IsMouseCaptured());
-    FInputFrameTest::BeginFrame(Input);
+    Input.BeginFrame();
     CHECK_FALSE(Input.IsMouseCaptured());
 }

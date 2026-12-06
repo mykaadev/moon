@@ -4,6 +4,7 @@
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Library/FLightCulling.h"
@@ -41,11 +42,11 @@ uint64 MRenderer::GetWindowFlags()
     return SDL_WINDOW_VULKAN;
 }
 
-TResult<TUniquePtr<MRenderer>> MRenderer::Create(SDL_Window& Window, bool bVSync, bool bValidation)
+TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVSync, bool bValidation)
 {
     TUniquePtr<MRenderer> Renderer(new MRenderer(Window));
-    const bool bShows = (SDL_GetWindowFlags(&Window) & SDL_WINDOW_VULKAN) != 0;
-    TResult<TUniquePtr<MVulkanDevice>> Device = MVulkanDevice::Create(bShows ? &Window : nullptr, bValidation);
+    const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
+    TResult<TUniquePtr<MVulkanDevice>> Device = MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
     if (Device.IsError())
     {
         return Device.GetError();
@@ -92,8 +93,8 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(SDL_Window& Window, bool bVSync
     return Renderer;
 }
 
-MRenderer::MRenderer(SDL_Window& InWindow)
-    : Window(&InWindow), DrawList(MakeUnique<FDrawList>())
+MRenderer::MRenderer(const MWindow& InWindow)
+    : Window(InWindow), DrawList(MakeUnique<FDrawList>())
 {
 }
 
@@ -645,10 +646,8 @@ void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickne
 
 void MRenderer::BeginFrame()
 {
-    int Width = 0;
-    int Height = 0;
-    SDL_GetWindowSizeInPixels(Window, &Width, &Height);
-    Frames->BeginFrame({static_cast<uint32>(FMath::Max(Width, 1)), static_cast<uint32>(FMath::Max(Height, 1))});
+    const FVector2 Pixels = Window.GetSizeInPixels();
+    Frames->BeginFrame({static_cast<uint32>(FMath::Max(Pixels.X, 1.0f)), static_cast<uint32>(FMath::Max(Pixels.Y, 1.0f))});
     ViewMode = ESceneViewMode::Lit;
     ReleasedScenes.Clear();
     const uint64 Now = FTrace::Now();
@@ -856,10 +855,7 @@ void MRenderer::GetViewport(FVector2& OutPosition, FVector2& OutSize) const
         OutSize = {static_cast<float>(Extent.GetValue().width), static_cast<float>(Extent.GetValue().height)};
         return;
     }
-    int Width = 0;
-    int Height = 0;
-    SDL_GetWindowSizeInPixels(Window, &Width, &Height);
-    OutSize = {static_cast<float>(Width), static_cast<float>(Height)};
+    OutSize = Window.GetSizeInPixels();
 }
 
 void MRenderer::Submit(bool bReadBack)

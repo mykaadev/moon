@@ -1,10 +1,10 @@
 #include "Platform/MFileDialog.h"
 
-#include "Application/MApplication.h"
+#include "Platform/MWindow.h"
 
 #include <SDL3/SDL.h>
 
-void MFileDialog::OpenFile(MApplication& Application, FStringView InFilterName, FStringView InFilterPattern, FStringView InDefaultLocation)
+void MFileDialog::OpenFile(const MWindow& Window, FStringView InFilterName, FStringView InFilterPattern, FStringView InDefaultLocation)
 {
     if (bOpen)
     {
@@ -18,11 +18,11 @@ void MFileDialog::OpenFile(MApplication& Application, FStringView InFilterName, 
     DefaultLocation = FString(InDefaultLocation);
 
     const SDL_DialogFileFilter Filter{FilterName.GetCStr(), FilterPattern.GetCStr()};
-    SDL_ShowOpenFileDialog(&MFileDialog::OnDialogClosed, this, Application.GetPlatformWindow(), &Filter, 1,
+    SDL_ShowOpenFileDialog(&MFileDialog::OnDialogClosed, this, Window.GetPlatformHandle(), &Filter, 1,
         DefaultLocation.IsEmpty() ? nullptr : DefaultLocation.GetCStr(), false);
 }
 
-void MFileDialog::OpenFolder(MApplication& Application, FStringView InDefaultLocation)
+void MFileDialog::OpenFolder(const MWindow& Window, FStringView InDefaultLocation)
 {
     if (bOpen)
     {
@@ -31,7 +31,7 @@ void MFileDialog::OpenFolder(MApplication& Application, FStringView InDefaultLoc
     bOpen = true;
 
     DefaultLocation = FString(InDefaultLocation);
-    SDL_ShowOpenFolderDialog(&MFileDialog::OnDialogClosed, this, Application.GetPlatformWindow(),
+    SDL_ShowOpenFolderDialog(&MFileDialog::OnDialogClosed, this, Window.GetPlatformHandle(),
         DefaultLocation.IsEmpty() ? nullptr : DefaultLocation.GetCStr(), false);
 }
 

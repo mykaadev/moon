@@ -5,7 +5,7 @@
 // A native "open file" or "choose folder" dialog that does not block the frame loop.
 // Open it once, then ask for the result each frame
 //
-//     Dialog.OpenFolder(Application);
+//     Dialog.OpenFolder(Application.GetWindow());
 //     ...
 //     if (TOptional<FString> Folder = Dialog.TakeResult()) { Use(Folder.GetValue()); }
 //
@@ -19,11 +19,11 @@ public: // Functions
     MFileDialog(const MFileDialog&) = delete;
     MFileDialog& operator=(const MFileDialog&) = delete;
 
-    /** Asks for one existing file. FilterPattern lists extensions without dots, separated by ';', such as "png;jpg" */
-    void OpenFile(class MApplication& Application, FStringView FilterName, FStringView FilterPattern, FStringView DefaultLocation = {});
+    /** Asks, over Window, for one existing file. FilterPattern lists extensions without dots, separated by ';', such as "png;jpg" */
+    void OpenFile(const class MWindow& Window, FStringView FilterName, FStringView FilterPattern, FStringView DefaultLocation = {});
 
-    /** Asks for one existing folder */
-    void OpenFolder(class MApplication& Application, FStringView DefaultLocation = {});
+    /** Asks, over Window, for one existing folder */
+    void OpenFolder(const class MWindow& Window, FStringView DefaultLocation = {});
 
     /** True while the dialog is on screen */
     [[nodiscard]] bool IsOpen() const { return bOpen; }

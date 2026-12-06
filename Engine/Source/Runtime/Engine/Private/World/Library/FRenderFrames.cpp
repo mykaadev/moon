@@ -3,8 +3,6 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Meshes/MeshesTypes.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
@@ -85,7 +83,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
 
     if (Debug != nullptr)
     {
-        AddDebugShapes(*Debug, World, Alpha, Frame.DebugShapes);
+        AddDebugShapes(*Debug, World, Frame.DebugShapes);
     }
 
     // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working. The meshes
@@ -98,10 +96,8 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     return Frame;
 }
 
-void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, MWorld& World, float Alpha, TArray<FDebugShape>& OutShapes)
+void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, const MWorld& World, TArray<FDebugShape>& OutShapes)
 {
-    FPhysics2DDebug::AddColliderShapes(Debug, World, Alpha, OutShapes);
-    FPhysics3DDebug::AddColliderShapes(Debug, World, Alpha, OutShapes);
     World.AddDebugShapes(Debug, OutShapes);
     for (const FDebugShape& Shape : Debug.GetShapes())
     {

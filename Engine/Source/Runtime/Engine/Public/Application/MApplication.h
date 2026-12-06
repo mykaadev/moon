@@ -173,8 +173,8 @@ public: // Functions
     /** Where the game is asked to start its player; unset for the game's own start. A game that has a player reads it as it starts */
     [[nodiscard]] const TOptional<FVector>& GetPlayStart() const { return PlayStart; }
 
-    /** The platform window, for platform services such as native dialogs */
-    [[nodiscard]] struct SDL_Window* GetPlatformWindow() const { return Window; }
+    /** The window the application draws into, for platform services such as native dialogs */
+    [[nodiscard]] class MWindow& GetWindow() { return *Window; }
 
 private:
     /** Constructor */
@@ -289,8 +289,8 @@ private: // Variables
     /** True once the ImGui context exists */
     bool bImGuiInitialized = false;
 
-    /** The window. The application owns and destroys it */
-    struct SDL_Window* Window = nullptr;
+    /** The window */
+    TUniquePtr<class MWindow> Window;
 
     /** The input devices and actions, a subsystem of the session */
     MInput* Input = nullptr;

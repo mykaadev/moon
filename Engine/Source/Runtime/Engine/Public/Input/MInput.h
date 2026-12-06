@@ -100,14 +100,7 @@ public: // Functions
     /** The inputs that drive Action, for people: its keys, or its gamepad inputs while a gamepad is connected, such as "W / Up" */
     [[nodiscard]] FString GetActionKeys(FInputActionId Action) const;
 
-private:
-    // The application owns the frame loop and is the only writer of the device state
-    friend class MApplication;
-
-    // The input tests drive the frame steps the application runs
-    friend struct FInputFrameTest;
-
-    /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame asked */
+    /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame asked. The application calls it before reading the frame's events */
     void BeginFrame();
 
     /** Adds Motion to this frame's mouse motion */
@@ -137,6 +130,7 @@ private:
     /** The key for a platform scancode, or nothing for a key that has no EKey */
     [[nodiscard]] static TOptional<EKey> FindKey(uint32 Scancode);
 
+private:
     /** The array index of Key. Checks that Key is a real key */
     [[nodiscard]] static int32 ToIndex(EKey Key);
 
