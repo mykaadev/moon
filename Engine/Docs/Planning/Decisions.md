@@ -2,6 +2,9 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | A terrain's chunks are ordinary meshes with levels of detail and skirts, made as generated children; its collider is a generated child too, never the terrain entity itself | one draw path and one LOD rule for every mesh; the authored entity is saved without derived ids and never set dirty |
+| 2026-12-06 | Data made in code from content (terrain chunks, holed height maps) takes an asset id hashed from that content, and its maker removes ids it stops using | a second world reuses the data without building it again, and a real change can never be mistaken for the old data |
+| 2026-12-06 | A terrain compares a hash of its inputs (image, settings, its hole areas' capsules) every editor frame instead of watching changes | a handful of terrains costs microseconds, and moves of hole areas, reloaded images and switched-off entities are all caught without extra watches |
 | 2026-12-06 | Levels of detail are chosen on the GPU while culling, by each level's error in centimeters projected to pixels (`r.LodError`); shadow cascades allow one texel, so each keeps one level per mesh | one rule for meshes and terrain, no CPU pass over instances, and a kept shadow region is not drawn again because the camera moved |
 | 2026-12-06 | Every level of detail of a mesh is uploaded, each run a draw per level side by side; the visible list carries the chosen level in its top three bits | the instance stays 128 bytes, the views read the level with no flag bits, and at most eight levels draw |
 | 2026-12-05 | Occlusion culling runs in two passes on the GPU instead of reprojecting last frame's depth | reprojection breaks on camera cuts and origin shifts; two passes are at worst slower for one frame, never wrong |

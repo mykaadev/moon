@@ -281,6 +281,27 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
     CHECK(FPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(550.0f).epsilon(0.01));
 }
 
+TEST_CASE("A height field has no ground over its image's hole cells, which follow the image's rows and columns")
+{
+    // A flat 3 by 3 field of 2000 by 2000 cm with one hole: the cell of the top row and the right column
+    const FAssetId Holed = FAssetId::New();
+    const FPhysics3DTest Test;
+    Test.Loader->AddHeightMap(Holed, FGrayImage{.Width = 3, .Height = 3, .Pixels = {32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768}, .Holes = {0, 1, 0, 0}});
+    const MEntity Field = Test.Make("Field", {});
+    Field.Add<FCollider3DComponent>({.Shape = ECollider3DShape::HeightField, .Size = {2000.0f, 2000.0f, 0.0f}, .HeightMap = Holed, .HeightRange = {0.0f, 1000.0f}});
+    Test.Step();
+
+    // The top row is the back edge (-X) and the right column of cells lies toward -Y
+    const auto Hits = [&Test](float X, float Y)
+    {
+        return Test.Physics.CastRay({X, Y, 5000.0f}, {X, Y, -5000.0f}).IsSet();
+    };
+    CHECK_FALSE(Hits(-500.0f, -500.0f));
+    CHECK(Hits(-500.0f, 500.0f));
+    CHECK(Hits(500.0f, -500.0f));
+    CHECK(Hits(500.0f, 500.0f));
+}
+
 TEST_CASE("A dynamic body too heavy for single precision is made lighter, and falls; so is a kinematic one made dynamic")
 {
     // A box 400 m across at water's density would have an inertia whose determinant overflows a float; capped at 1e36,

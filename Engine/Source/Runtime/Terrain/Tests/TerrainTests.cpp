@@ -1,0 +1,115 @@
+#include "Assets/MAssetLoader.h"
+#include "Assets/MAssetRegistry.h"
+#include "Components/Data/Components.h"
+#include "Physics3D/Components/Physics3DComponents.h"
+#include "Terrain/Components/TerrainComponents.h"
+#include "Terrain/MTerrain.h"
+#include "World/MWorld.h"
+
+#include <doctest/doctest.h>
+
+// An Edit world with a terrain subsystem that builds at once, and a 9 by 9 height map 800 cm across
+class FTerrainTest final
+{
+public: // Functions
+    /** Constructor */
+    FTerrainTest()
+        : Registry(MAssetRegistry::Create("TerrainTests-NoContent").StealValue())
+        , Loader(MakeUnique<MAssetLoader>(*Registry, nullptr))
+        , World(MWorld::Create(nullptr, EWorldKind::Edit))
+    {
+        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
+        FGrayImage Image{.Width = 9, .Height = 9};
+        Image.Pixels.SetNum(81);
+        for (int32 Index = 0; Index < 81; ++Index)
+        {
+            Image.Pixels[Index] = static_cast<uint16>(Index * 100);
+        }
+        Loader->AddHeightMap(Heights, Image);
+        Terrain = World->CreateEntity("Ground");
+        Terrain.Add<FTransformComponent>();
+        Terrain.Add<FTerrainComponent>({.Heights = Heights, .Size = {800.0f, 800.0f}, .ChunkQuads = 4});
+    }
+
+    /** The generated children of the terrain, by Key */
+    [[nodiscard]] TMap<uint64, MEntity> GetPieces() const
+    {
+        TMap<uint64, MEntity> Pieces;
+        for (const MEntity Child : Terrain.GetChildren())
+        {
+            if (const FGeneratedComponent* const Generated = Child.Find<FGeneratedComponent>())
+            {
+                Pieces.Add(Generated->Key, Child);
+            }
+        }
+        return Pieces;
+    }
+
+public: // Variables
+    /** An empty index of assets, for the loader */
+    TUniquePtr<MAssetRegistry> Registry;
+
+    /** Holds the heights, and what the terrain makes */
+    TUniquePtr<MAssetLoader> Loader;
+
+    /** The world */
+    TUniquePtr<MWorld> World;
+
+    /** The height map's id */
+    FAssetId Heights = FAssetId::New();
+
+    /** The terrain */
+    MEntity Terrain;
+};
+
+TEST_CASE("MTerrain makes a chunk per 4 cells and a collider, remakes only the chunks a hole reaches, and lets go of the old meshes")
+{
+    FTerrainTest Test;
+    Test.World->EditUpdate(0.0f);
+    TMap<uint64, MEntity> Pieces = Test.GetPieces();
+    REQUIRE(Pieces.Num() == 5);
+    const FCollider3DComponent& Collider = Pieces.FindChecked(MTerrain::ColliderKey).Get<FCollider3DComponent>();
+    CHECK(Collider.Shape == ECollider3DShape::HeightField);
+    CHECK(Collider.HeightMap == Test.Heights);
+    TArray<FAssetId> Meshes;
+    for (uint64 Key = 0; Key < 4; ++Key)
+    {
+        Meshes.Add(Pieces.FindChecked(Key).Get<FStaticMeshComponent>().Mesh);
+        CHECK(Test.Loader->FindMeshData(Meshes.Last()).IsValid());
+    }
+    CHECK(Pieces.FindChecked(0).Get<FTransformComponent>().Local.Location.X == doctest::Approx(-400.0f).epsilon(0.001));
+    CHECK(Pieces.FindChecked(0).Get<FTransformComponent>().Local.Location.Y == doctest::Approx(400.0f).epsilon(0.001));
+
+    // Nothing changed: nothing is made again
+    Test.World->EditUpdate(0.0f);
+    CHECK(Test.GetPieces().FindChecked(0) == Pieces.FindChecked(0));
+    CHECK(Test.GetPieces().FindChecked(0).Get<FStaticMeshComponent>().Mesh == Meshes[0]);
+
+    // A hole under the back right corner reaches only chunk 1, and the collider gets a holed copy
+    const MEntity Hole = Test.World->CreateEntity("Hole");
+    Hole.Add<FTransformComponent>().Local.Location = {-350.0f, -350.0f, 0.0f};
+    Hole.Add<FAreaComponent>({.Radius = 20.0f, .Use = EAreaUse::Hole});
+    Hole.SetParent(Test.Terrain);
+    Test.World->EditUpdate(0.0f);
+    Pieces = Test.GetPieces();
+    REQUIRE(Pieces.Num() == 5);
+    CHECK(Pieces.FindChecked(0).Get<FStaticMeshComponent>().Mesh == Meshes[0]);
+    CHECK(Pieces.FindChecked(1).Get<FStaticMeshComponent>().Mesh != Meshes[1]);
+    CHECK(Pieces.FindChecked(2).Get<FStaticMeshComponent>().Mesh == Meshes[2]);
+    CHECK_FALSE(Test.Loader->FindMeshData(Meshes[1]).IsValid());
+    const FAssetId Holed = Pieces.FindChecked(MTerrain::ColliderKey).Get<FCollider3DComponent>().HeightMap;
+    CHECK(Holed != Test.Heights);
+    REQUIRE(Test.Loader->LoadHeightMap(Holed).IsOk());
+    CHECK(Test.Loader->LoadHeightMap(Holed).GetValue()->Holes[0 * 8 + 7] != 0);
+
+    // The same terrain in another world uses the same meshes; the terrain switched off loses its pieces
+    CHECK(Test.Loader->TakeRemoved() == TArray<FAssetId>{Meshes[1]});
+    Hole.Destroy();
+    Test.World->EditUpdate(0.0f);
+    CHECK(Test.GetPieces().FindChecked(1).Get<FStaticMeshComponent>().Mesh == Meshes[1]);
+    CHECK(Test.GetPieces().FindChecked(MTerrain::ColliderKey).Get<FCollider3DComponent>().HeightMap == Test.Heights);
+    CHECK(Test.Loader->TakeRemoved().Num() == 2);
+    Test.Terrain.SetActive(false);
+    Test.World->EditUpdate(0.0f);
+    CHECK(Test.GetPieces().IsEmpty());
+}

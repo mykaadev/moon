@@ -207,6 +207,14 @@ void MAssetManager::Update()
     }
     Loader->Update();
     FinishMeshes();
+
+    // A mesh made in code that went away frees its pages once the frames in flight are done with them
+    for (const FAssetId Id : Loader->TakeRemoved())
+    {
+        Meshes.Remove(Id);
+        PendingMeshes.Remove(Id);
+        FailedMeshes.Remove(Id);
+    }
 }
 
 bool MAssetManager::IsLoading() const

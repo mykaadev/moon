@@ -1,0 +1,144 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Assets/FAssetId.h"
+#include "Images/Data/FGrayImage.h"
+#include "Jobs/JobsTypes.h"
+#include "Meshes/Data/FMeshData.h"
+#include "World/MEntity.h"
+#include "World/MSubsystem.h"
+
+// Makes the ground each Terrain describes, as generated children that are never saved: one per
+// chunk, with a Static Mesh built on the workers, and one that collides as a height field with
+// the terrain's holes, made at once so bodies stand on it from the first step. Each piece of data
+// gets an id worked out from what it was made from, so a second world with the same terrain
+// reuses it, and a change gives a new id that nothing can mistake for the old data
+//
+//     MTerrain::RegisterComponents(Types);                       // the application does these
+//     MTerrain::RegisterSubsystem(Types, Jobs, &Assets.GetLoader());
+//
+// A game makes the ground once, as it starts. An editor makes it again whenever a terrain, or a
+// Hole area under it, changes; the old chunks draw until the new ones are built
+class MTerrain final : public MSubsystem
+{
+public: // Functions
+    /** Registers the terrain's and the areas' components with Types, so scenes save them and Details edits them */
+    static void RegisterComponents(class MComponentRegistry& Types);
+
+    /** Registers the subsystem that worlds with a terrain make, in games and editors: it builds on InJobs, or at once when null, and keeps its data in InLoader */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class MAssetLoader* InLoader);
+
+    /** A subsystem that builds on InJobs, or at once when null, and keeps the data it makes in InLoader */
+    MTerrain(class MJobSystem* InJobs, class MAssetLoader* InLoader);
+
+    /** Waits for the builds still running */
+    ~MTerrain() override;
+
+    //~ Begin MSubsystem
+    void OnStart(class MWorld& World) override;
+    void OnUpdate(class MWorld& World, float DeltaTime) override;
+    void OnEditUpdate(class MWorld& World, float DeltaTime) override;
+    //~ End MSubsystem
+
+public: // Variables
+    /** The Key of a terrain's generated child that collides; its chunks' Keys are their numbers, row after row */
+    static constexpr uint64 ColliderKey = ~uint64{0};
+
+private:
+    // What the workers build for one terrain, and when they finished
+    struct FBuild final
+    {
+        /** The heights and holes the chunks are made from */
+        TSharedPtr<const FGrayImage> Heights;
+        TArray<uint8> Holes;
+
+        /** The terrain's size and heights, and the cells along a chunk's side */
+        FVector2 Size{};
+        FVector2 HeightRange{};
+        int32 ChunkQuads = 0;
+
+        /** How many chunks lie along a row */
+        int32 ChunksAcross = 0;
+
+        /** The chunks to build, by number, and what each became */
+        TArray<int32> Chunks;
+        TArray<FMeshData> Meshes;
+
+        /** When the build started, and when each chunk was done, on the trace clock */
+        uint64 Started = 0;
+        TArray<uint64> Ended;
+    };
+
+    // One terrain and what was made for it
+    struct FMade final
+    {
+        /** The terrain's entity */
+        MEntity Terrain;
+
+        /** A hash of everything the ground was made from; 0 before it is made */
+        uint64 Inputs = 0;
+
+        /** The heights the ground is made from, and the hash of their pixels */
+        TSharedPtr<const FGrayImage> Heights{};
+        uint64 PixelHash = 0;
+
+        /** The mesh of each chunk, by number, once its children show it */
+        TArray<FAssetId> Chunks{};
+
+        /** What each chunk's mesh will be once the running build is done */
+        TArray<FAssetId> Wanted{};
+
+        /** The height map made for the collider, when the terrain has holes */
+        FAssetId Collider{};
+
+        /** The running build, and what it fills in */
+        FJobHandle Job{};
+        TSharedPtr<FBuild> Build{};
+
+        /** The last problem logged, so it is logged once */
+        FString Problem{};
+    };
+
+    /** Makes the ground again for each terrain of World whose inputs changed, and lets go of what went away; a terrain still building waits */
+    void Refresh(class MWorld& World);
+
+    /** Makes the collider of Made now, and starts building the chunks whose meshes are not there yet */
+    void Make(FMade& Made, uint64 Inputs);
+
+    /** Shows the built chunks of each finished build */
+    void FinishBuilds();
+
+    /** Points the chunk children of Made at Wanted: changed ones in place, new ones made, extra ones destroyed; lets go of meshes nothing uses */
+    void ShowChunks(FMade& Made);
+
+    /** Gives the generated child of Terrain whose Key is Key, made with Name when it has none */
+    [[nodiscard]] static MEntity FindOrMakeChild(MEntity Terrain, uint64 Key, FStringView Name);
+
+    /** Tells the loader to forget Id, unless another terrain still uses it */
+    void Release(FAssetId Id);
+
+    /** Logs Problem for Made, once while it stays the same */
+    static void Report(FMade& Made, FString Problem);
+
+    /** A hash of Values, continuing Seed */
+    [[nodiscard]] static uint64 Hash(uint64 Seed, TArrayView<const float> Values);
+
+    /** A hash of Bytes, continuing Seed */
+    [[nodiscard]] static uint64 Hash(uint64 Seed, TArrayView<const uint8> Bytes);
+
+    /** An asset id worked out from Hash, never the empty id */
+    [[nodiscard]] static FAssetId MakeId(uint64 Hash);
+
+    /** ChunkQuads as the power of two from 4 to 256 at or below it */
+    [[nodiscard]] static int32 GetChunkQuads(int32 ChunkQuads);
+
+private: // Variables
+    /** Runs the builds, or null to build at once; the application owns it */
+    class MJobSystem* Jobs = nullptr;
+
+    /** Keeps what is made; the application owns it */
+    class MAssetLoader* Loader = nullptr;
+
+    /** The terrains seen, with what was made for them */
+    TArray<FMade> Terrains;
+};

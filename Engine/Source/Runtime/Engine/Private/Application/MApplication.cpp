@@ -22,6 +22,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Physics3D/MPhysics3D.h"
+#include "Terrain/MTerrain.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -171,6 +172,7 @@ void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
 {
     MPhysics2D::RegisterComponents(Types);
     MPhysics3D::RegisterComponents(Types);
+    MTerrain::RegisterComponents(Types);
     MFlipbooks::RegisterComponents(Types);
     Types.Register<MFreeCamera>();
 }
@@ -184,6 +186,7 @@ void MApplication::RegisterEngineSubsystems()
 #endif
     MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
     MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
+    MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader());
     MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
     MTweens::RegisterSubsystem(ComponentTypes);
     MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);

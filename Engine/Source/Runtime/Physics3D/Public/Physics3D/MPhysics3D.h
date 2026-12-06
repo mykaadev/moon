@@ -360,6 +360,9 @@ private: // Functions
     /** The heights of the image Id for Entity's collider, held so they stay loaded; null when it cannot be read */
     [[nodiscard]] const FGrayImage* FindHeightMap(FAssetId Id, MEntity Entity);
 
+    /** Stops holding the height images that no height field uses anymore, once one was destroyed, so images made in code for a while are freed */
+    void ReleaseHeightMaps();
+
     /** Readies the collision of the Mesh colliders of Entities before they are taken: reads the meshes not read yet, all at once, and makes their pieces, hulls and triangles on the job system's workers, waiting once */
     void PrepareCollisions(TArrayView<const MEntity> Entities);
 
@@ -465,6 +468,9 @@ private: // Variables
 
     /** The heights of the images that height fields use, by asset, held so they stay loaded */
     TMap<FAssetId, TSharedPtr<const FGrayImage>> HeightMaps;
+
+    /** True once a height field was destroyed, until the images no field uses are let go */
+    bool bHeightFieldsDestroyed = false;
 
     /** The collision of the meshes that colliders use, by asset */
     TMap<FAssetId, FAssetCollision> Collisions;

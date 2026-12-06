@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Assets/FAssetId.h"
 #include "Reflection/PropertyMarkers.h"
 #include "Terrain/TerrainTypes.h"
 
@@ -28,4 +29,34 @@ struct MSTRUCT(DisplayName("Area")) FAreaComponent final
     /** What the area does */
     MPROPERTY(EditAnywhere, Tooltip("Clear keeps scatters out; Hole cuts the ground of the terrain it hangs from"))
     EAreaUse Use = EAreaUse::Clear;
+};
+
+// Ground made from a 16-bit grayscale height image, Size across and centered on the entity: the
+// image's top row is the back edge (-X), its left column the right edge (+Y), and black and white
+// stand for the heights HeightRange.X and HeightRange.Y. It draws as square chunks of ChunkQuads
+// cells, each with simpler levels of detail for the distance, and collides as a height field.
+// Hole areas among its children cut its ground away
+//
+//     Ground.Add<FTerrainComponent>({.Heights = HeightImage, .Size = {50000.0f, 50000.0f}, .HeightRange = {-2000.0f, 1200.0f}});
+struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
+{
+    /** The heights, a 16-bit grayscale image */
+    MPROPERTY(EditAnywhere, AssetType("Texture"), Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y). Best 2^n + 1 pixels a side, such as 513"))
+    FAssetId Heights{};
+
+    /** How far it reaches along X and Y, in centimeters */
+    MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("cm"))
+    FVector2 Size{10000.0f, 10000.0f};
+
+    /** The heights of black (X) and white (Y), in centimeters from the entity */
+    MPROPERTY(EditAnywhere, Units("cm"), Tooltip("The heights of black (X) and white (Y), from the entity"))
+    FVector2 HeightRange{0.0f, 1000.0f};
+
+    /** How many cells each chunk has along a side, a power of two; its simplest level of detail has 4 */
+    MPROPERTY(EditAnywhere, ClampMin(4), ClampMax(256), Tooltip("Cells along a chunk's side, a power of two. Larger chunks mean fewer draws, smaller ones a finer choice of detail"))
+    int32 ChunkQuads = 64;
+
+    /** How much the ground holds what slides on it */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Category("Collision"))
+    float Friction = 0.8f;
 };
