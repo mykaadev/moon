@@ -1,0 +1,15 @@
+[Object]
+Id = "eba1fee8-8975-4ede-9456-528e73c08d73"
+Name = "Spot Slanted"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [-323.20508, -600, 100]
+Local.Rotation = [0.0, 0.2588190, 0.0, 0.9659258]
+
+[Components.SpotLight]
+Intensity = 100.0
+Range = 400.0
+InnerConeAngle = 10.0
+OuterConeAngle = 20.0

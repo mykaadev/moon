@@ -10,3 +10,6 @@ Local.Rotation = [-0.0000000, 0.0000000, -0.7933533, 0.6087614]
 
 [Components.StaticMesh]
 Mesh = "5abf2e42-7ea4-44d5-8d3d-ec7cb63b7b36"
+
+[Components.Collider3D]
+Shape = "Mesh"

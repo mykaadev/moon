@@ -22,7 +22,7 @@ public: // Functions
     /** Forgets the shapes whose time ran out and counts down the others; it runs at the start of each fixed step */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
 
-    /** Adds a category; one with the same name already there stays as it is */
+    /** Adds a category; one with the same name already there stays as it is. The first mode added is on until another is chosen */
     void AddCategory(const FDebugCategory& Category);
 
     /** Every category, in the order they were added */
@@ -34,13 +34,16 @@ public: // Functions
     /** True when the category Name is on */
     [[nodiscard]] bool IsShown(FStringView Name) const;
 
-    /** Switches the category Name on or off; a name that no category has yet is kept, for a category that comes later */
+    /** Switches the category Name on or off. Switching a mode on switches the mode before off, and switching it off goes back to the first mode. A name that no category has yet is kept, for a category that comes later */
     void SetShown(FStringView Name, bool bShown);
 
-    /** The names of the categories that are on, joined by commas, sorted */
+    /** The name of the mode that is on, in lowercase; empty while no mode was added */
+    [[nodiscard]] FStringView GetMode() const { return Mode; }
+
+    /** The names of the categories that are on, apart from the mode, joined by commas, sorted */
     [[nodiscard]] FString GetShownList() const;
 
-    /** Switches on exactly the categories that List names, separated by commas */
+    /** Switches on exactly the categories that List names, separated by commas; the mode stays as it is, and modes in List are left out */
     void SetShownList(FStringView List);
 
     /** A line from From to To, when Category is on, for Seconds of game time or until the next step */
@@ -68,11 +71,14 @@ private:
     /** Keeps Shape, in Category's color, when Category is on */
     void Add(FStringView Category, FDebugShape Shape);
 
-private: // Variables
+private:
     /** Every category */
     TArray<FDebugCategory> Categories;
 
-    /** The names of the categories that are on */
+    /** The name of the mode that is on, in lowercase */
+    FString Mode;
+
+    /** The names of the categories that are on, apart from the mode */
     TArray<FString> Shown;
 
     /** This step's shapes */

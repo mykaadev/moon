@@ -13,6 +13,7 @@ The scene `Content/Scenes/Outpost` is a lunar outpost at dawn. This page is what
 | Gravity | the scene's `Physics3DSettings` sets the Moon's: (0, 0, -162) cm/s² |
 | Parked rover | `Parked Rover` in the hangar is a static mesh with a box collider; the drivable rover is yours to spawn |
 | Crates | the `Crate Stack` prefab's crates are dynamic bodies, so the rover can push them |
+| Collision from the art | the hangar, landing pad and light masts collide on their own triangles (`Collider3D` shape `Mesh`); crates and fuel tanks on the `COL_Box_` box exported with their art |
 | Cameras | `Start Camera` (priority 10) is the view. `Hangar Camera`, `Earth Camera` and `Plan Camera` have lower priorities; `camera <name>` in the console, or `-Exec="camera Hangar Camera"`, switches to one |
 
 A camera the game spawns with a priority above 10 takes over the view.
@@ -43,7 +44,7 @@ Three `Rock Scatter` entities place about 21,000 rocks, in the game and in the e
 | --- | --- | --- |
 | `Rock Scatter` | 12,000 | Rock01 to Rock06 over the whole 490 m map, three times as dense on crater walls, loosely clumped |
 | `Pebble Scatter` | 9,000 | small rocks in clumps within 80 m of the base, thinning to none at its edge |
-| `Boulder Scatter` | 140 | boulders with convex hull colliders, gathered on slopes |
+| `Boulder Scatter` | 140 | boulders that collide on their own mesh, gathered on slopes |
 
 Each is a component with reflected settings (area, count, seed, slope, density on slopes, clumping, sizes, lean) and is the same every run for the same seed. `Scatter Keep Out` entities (circles, or strips along their forward axis) keep the base, the pad, the solar field, the hangar and the tracks clear. `-Rocks=N` on the command line sets the total of all three, each keeping its share; `-Rocks=0` turns them off.
 
@@ -56,8 +57,7 @@ Every value is a physical unit.
 | Light | Value | Why |
 | --- | --- | --- |
 | Sun | 128,000 lux, white, 10° above the horizon from 150° | the solar constant at the Moon, with no atmosphere to tint or dim it. 10° gives low, long light; at 7° the ground was so much darker than the sun-facing walls that one exposure could not hold both |
-| Regolith Bounce (sky light) | 370 nits, warm white | the sunlit ground: 0.15 albedo / π × 128,000 lux × sin 10° ≈ 1,060 nits. A wall sees half ground and half black sky, so ~0.5 of it, less the ground the wall itself darkens: about 370 nits |
-| Earthshine (sky light) | 2 nits, blue | a nearly full Earth gives about 6 lux at night on the Moon; 2 nits gives the shaded side a trace of blue |
+| Earthshine (sky light) | 2 nits, blue, over ground of color #6B6966 (about 15%) | a nearly full Earth gives about 6 lux at night on the Moon; 2 nits gives up-facing shade a trace of blue. The ground sends back its share of the sun: 0.15 × 128,000 lux × sin 10° / π ≈ 1,050 nits, which lights walls (half of it) and undersides; shadows on the ground see only the black sky, so they are nearly black, as on the real Moon |
 | Lamps | glTF emission × `Emissive Scale` | a light mast's lens with emission 20 is 13,660 nits, dimmer than sunlit white paint (~28,000). An LED floodlight is hundreds of thousands of nits, so masts get scale 20, the pad, lander and dish beacons 4 to 5 |
 
 The Earth is `Earth.glb` (radius 1 m) scaled to 6,371 km, placed 384,400 km away, 14° up along 28°: its real angular size, about 1.9°. It is lit by the same sun, so its phase is right for the time of day. The far depth buffer and drawing relative to the eye keep it sharp at that distance; at 384,400 km a float's step is about 40 m, which nothing can see.

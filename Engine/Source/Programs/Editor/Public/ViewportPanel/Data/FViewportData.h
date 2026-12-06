@@ -67,9 +67,8 @@ struct FViewportData final
     FVector2 PictureSize{};
     float Density = 1.0f;
 
-    /** The tool, the view mode, the gizmo's axes, and the snaps */
+    /** The tool, the gizmo's axes, and the snaps */
     EViewportTool Tool = EViewportTool::Move;
-    EViewMode Mode = EViewMode::Lit;
     EGizmoSpace Space = EGizmoSpace::World;
     bool bSnapLocation = true;
     bool bSnapRotation = true;

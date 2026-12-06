@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Rendering/FCameraView.h"
 #include "World/Data/FRenderFrame.h"
+#include "World/MEntity.h"
 
 // Builds a world's render frame: the plain data that rendering reads instead of the world
 class FRenderFrames final
@@ -10,11 +11,17 @@ class FRenderFrames final
 public: // Functions
     FRenderFrames() = delete;
 
-    /** World as it looks this frame, blended Alpha of the way from the last step to this one, with Debug's shapes when Debug is not null */
+    /** World as it looks this frame, blended Alpha of the way from the last step to this one, with Debug's shapes and view mode when Debug is not null */
     [[nodiscard]] static FRenderFrame Build(class MWorld& World, float Alpha, const class MDebugDraw* Debug);
 
-    /** Lights View with World's active lights: the brightest sun, and every sky light added to its sky. OutSunCount counts the suns that shine. False when World has no active light, and View is left as it was */
-    static bool AddLights(class MWorld& World, FSceneView& View, int32& OutSunCount);
+    /** Lights View with World's active lights: the brightest sun and the brightest sky light, with its ground. OutSunCount counts the suns that shine, OutSkyCount the active sky lights. False when World has no active light, and View is left as it was */
+    static bool AddLights(class MWorld& World, FSceneView& View, int32& OutSunCount, int32& OutSkyCount);
+
+    /** Adds World's active point and spot lights to OutLights, placed Alpha of the way from the last step to this one; when IsShown is set, only those of the entities it accepts */
+    static void AddLocalLights(class MWorld& World, float Alpha, TArray<FRenderLight>& OutLights, const TFunction<bool(MEntity)>& IsShown = {});
+
+    /** Adds Lights, the lamps inside the mesh that Mesh draws, to OutLights: placed by its transform, at their own brightness, none when its EmissiveScale is 0 */
+    static void AddMeshLights(TArrayView<const struct FMeshLight> Lights, const FRenderMesh& Mesh, TArray<FRenderLight>& OutLights);
 
     /** The view Frame is seen through, perspective included, on a picture of PictureSize in any unit, such as a painter's points; unset when Frame has no camera */
     [[nodiscard]] static TOptional<FCameraView> GetCameraView(const FRenderFrame& Frame, FVector2 PictureSize);
@@ -23,6 +30,9 @@ public: // Functions
     [[nodiscard]] static FCameraView GetPlaneView(const FRenderFrame& Frame, FVector2 PictureSize);
 
 private:
+    /** A light at Position shining along Direction, of Candela times Color, reaching Range centimeters or without one where it falls to 1 lux, with cone angles in degrees from its axis: a spot's at most 90, 180 for a point light */
+    [[nodiscard]] static FRenderLight MakeLight(const FVector& Position, const FVector& Direction, const FLinearColor& Color, float Candela, float Range, float InnerConeAngle, float OuterConeAngle);
+
     /** Gives Frame the view camera of World, blended Alpha of the way from its last step; nothing without one */
     static void AddCamera(class MWorld& World, float Alpha, FRenderFrame& Frame);
 };

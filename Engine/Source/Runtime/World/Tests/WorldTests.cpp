@@ -385,10 +385,20 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({-50.0f, 0.0f, 0.0f}));
 
-    // A teleport does not blend from the old place
+    // A teleport does not blend from the old place, nor do the entities under it
+    REQUIRE(Flame.SetParent(Ship));
+    World->FixedUpdate(1.0f / 60.0f);
     Ship.Edit<FTransformComponent>().Local.Location = {5000.0f, 0.0f, 0.0f};
     Ship.Edit<FTransformComponent>().bTeleport = true;
     World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
+    CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals(Flame.Get<FTransformComponent>().World.Location));
+    CHECK(Flame.Get<FTransformComponent>().bLastMoveTeleported);
+
+    // The next move blends again
+    Ship.Edit<FTransformComponent>().Local.Location = {5100.0f, 0.0f, 0.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK_FALSE(Flame.Get<FTransformComponent>().bLastMoveTeleported);
     CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
 }
 
@@ -476,6 +486,49 @@ TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the 
     CHECK(Debug.GetShapes()[0].Color == FColor::FromHex(0xF2A27E));
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Debug.GetShapes().IsEmpty());
+}
+
+TEST_CASE("Debug modes are exclusive, and the shown list leaves them out")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    Debug.AddCategory({.Name = "lit", .Label = "Lit", .Group = "View Mode", .bMode = true});
+    Debug.AddCategory({.Name = "unlit", .Label = "Unlit", .Group = "View Mode", .bMode = true});
+    Debug.AddCategory({.Name = "wireframe", .Label = "Wireframe", .Group = "View Mode", .bMode = true});
+    Debug.AddCategory({.Name = "colliders", .Label = "Colliders", .Group = "Physics"});
+    CHECK(Debug.GetMode() == "lit");
+
+    // Choosing a mode switches the one before off; overlays stay
+    Debug.SetShown("colliders", true);
+    Debug.SetShown("unlit", true);
+    Debug.SetShown("Wireframe", true);
+    CHECK(Debug.GetMode() == "wireframe");
+    CHECK_FALSE(Debug.IsShown("unlit"));
+    CHECK(Debug.IsShown("colliders"));
+
+    // Choosing the same mode again keeps it, and switching it off goes back to lit
+    Debug.SetShown("wireframe", true);
+    CHECK(Debug.GetMode() == "wireframe");
+    Debug.SetShown("wireframe", false);
+    CHECK(Debug.GetMode() == "lit");
+
+    // A mode is never saved, and a saved list neither changes the mode nor chooses one
+    Debug.SetShown("unlit", true);
+    CHECK(Debug.GetShownList() == "colliders");
+    Debug.SetShownList("wireframe");
+    CHECK(Debug.GetMode() == "unlit");
+    CHECK_FALSE(Debug.IsShown("colliders"));
+}
+
+TEST_CASE("A shown list set before its categories are added reads back the same")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    Debug.SetShownList("ai.paths,contacts");
+    Debug.AddCategory({.Name = "contacts", .Label = "Contacts", .Group = "Physics"});
+    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
+    CHECK(Debug.IsShown("contacts"));
+    CHECK(Debug.GetShownList() == "ai.paths,contacts");
 }
 
 TEST_CASE("Debug shapes and texts with seconds stay for that long in game time")

@@ -7,6 +7,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Profiling/MTraceScope.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MStaticMesh.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "World/Library/FRenderFrames.h"
@@ -14,9 +15,6 @@
 
 #include <cfloat>
 #include <cmath>
-
-// A mesh with more triangles than this shows its box in the wireframe view
-static constexpr int32 MostWireframeTriangles = 20000;
 
 // How near the mouse must be to a badge to take it, and how long the selection's lines are, in UI pixels
 static constexpr float BadgeReach = 12.0f;
@@ -36,24 +34,21 @@ bool FViewportScene::HasMeshes(MWorld& World)
     return bFound;
 }
 
-FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, EViewMode Mode)
+FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode)
 {
-    FSceneView Scene;
+    FRenderFrame Frame;
+    Frame.bScene = true;
+    FSceneView& Scene = Frame.Scene;
     Scene.Eye = View.GetPose().GetEye();
     Scene.Rotation = View.GetPose().GetRotation();
     Scene.Projection = View.GetPose().IsOrthographic() ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
     Scene.FieldOfView = View.GetFieldOfView();
     Scene.ViewSize = FMath::Max(FMath::Min(PictureSize.X, PictureSize.Y), 1.0f) / FMath::Max(View.GetPose().PixelsPerCentimeter, 1.0e-6f);
     Scene.NearClip = 2.0f;
+    Scene.ViewMode = Mode;
 
-    // Unlit: an even light of 1.2 nits shown at exposure value 0 gives each surface its base color
-    if (Mode == EViewMode::Unlit)
-    {
-        Scene.SunLight = {0.0f, 0.0f, 0.0f, 1.0f};
-        Scene.SkyLight = {1.2f, 1.2f, 1.2f, 1.0f};
-        Scene.Exposure = {.bAutomatic = false, .ExposureValue = 0.0f, .Compensation = 0.0f, .Tonemapper = ETonemapper::PbrNeutral};
-        return Scene;
-    }
+    // A view that draws no light, such as Unlit, needs no point or spot light
+    Frame.bLocalLights = FRenderViews::HasSceneLight(Mode);
 
     // The exposure of the scene's camera, the active one with the highest priority, else automatic
     const FCameraComponent* SceneCamera = nullptr;
@@ -75,13 +70,17 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
 
     // The scene's lights, or a sun and a sky, so a new scene is never black
     int32 SunCount = 0;
-    if (!FRenderFrames::AddLights(World, Scene, SunCount))
+    int32 SkyCount = 0;
+    if (!FRenderFrames::AddLights(World, Scene, SunCount, SkyCount))
     {
         Scene.SunDirection = DefaultSunDirection.GetSafeNormal();
         Scene.SunLight = FLinearColor::FromColor(FColor::FromHex(0xFFF2DF)) * DefaultSunLux;
         Scene.SkyLight = FLinearColor::FromColor(FColor::FromHex(0xBBD4FF)) * DefaultSkyNits;
+        Scene.GroundAlbedo = FLinearColor::FromColor(FSkyLightComponent{}.GroundColor);
     }
-    return Scene;
+    Frame.bSeveralSuns = SunCount > 1;
+    Frame.bSeveralSkies = SkyCount > 1;
+    return Frame;
 }
 
 TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World, bool bEditWorld)
@@ -94,79 +93,16 @@ TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World,
             return;
         }
 
-        // An entity that is off shows darkly in the editor, so it can still be found
+        // An entity that is off shows darkly in the editor, so it can still be found, and gives off no light
         FColor Tint = Mesh.Tint;
+        float EmissiveScale = Mesh.EmissiveScale;
         if (!Entity.IsActive())
         {
             Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
+            EmissiveScale = 0.0f;
         }
-        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint}); });
+        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = EmissiveScale, .Cell = Mesh.Cell, .bMoved = Transform.bMoved, .Id = Entity.GetNumber()}); });
     return Meshes;
-}
-
-TArray<FGridLine> FViewportScene::GetWireframe(const FViewportData& Data, MEditor& Editor, TArrayView<const FRenderMesh> Meshes, FColor Color)
-{
-    TArray<FGridLine> Lines;
-    const FCameraView Camera = Data.View.GetCameraView();
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
-    const auto Add = [&Lines, &Camera, &Data, Color](const FVector& From, const FVector& To)
-    {
-        FVector2 Start;
-        FVector2 End;
-        if (ProjectLine(Camera, Data.PictureSize, From, To, Start, End))
-        {
-            Lines.Add({.From = Start, .To = End, .Color = Color});
-        }
-    };
-    for (const FRenderMesh& Entry : Meshes)
-    {
-        const TSharedPtr<MStaticMesh> Mesh = Assets.FindMesh(Entry.Mesh);
-        if (!Mesh.IsValid())
-        {
-            Assets.RequestMesh(Entry.Mesh);
-            continue;
-        }
-        // The full mesh's triangles, once the loader has them and there are few enough
-        const TSharedPtr<const FMeshData> Triangles = GetPickData(Editor, Entry.Mesh, false);
-        int32 TriangleCount = 0;
-        if (Triangles.IsValid())
-        {
-            for (const FMeshSection& Section : Triangles->Sections)
-            {
-                TriangleCount += Section.Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
-            }
-        }
-        if (TriangleCount > 0 && TriangleCount <= MostWireframeTriangles)
-        {
-            for (const int32 Triangle : FMeshes::GetFullTriangles(*Triangles))
-            {
-                const FVector Corners[] = {Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3])].Position),
-                    Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3 + 1])].Position),
-                    Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3 + 2])].Position)};
-                Add(Corners[0], Corners[1]);
-                Add(Corners[1], Corners[2]);
-                Add(Corners[2], Corners[0]);
-            }
-            continue;
-        }
-
-        // Too many triangles, or none read: the box
-        const FVector Min = Mesh->GetBoundsMin();
-        const FVector Max = Mesh->GetBoundsMax();
-        for (int32 Edge = 0; Edge < 12; ++Edge)
-        {
-            // Each edge joins two corners that differ in one axis
-            const int32 Axis = Edge / 4;
-            const int32 Other = Edge % 4;
-            FVector From = Min;
-            (&From.X)[(Axis + 1) % 3] = (Other & 1) != 0 ? (&Max.X)[(Axis + 1) % 3] : (&Min.X)[(Axis + 1) % 3];
-            (&From.X)[(Axis + 2) % 3] = (Other & 2) != 0 ? (&Max.X)[(Axis + 2) % 3] : (&Min.X)[(Axis + 2) % 3];
-            FVector To = From;
-            (&To.X)[Axis] = (&Max.X)[Axis];
-            Add(Entry.Transform.TransformPosition(From), Entry.Transform.TransformPosition(To));
-        }
-    }
-    return Lines;
 }
 
 TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetId Id, bool bWait)
@@ -271,6 +207,27 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, const FViewRay&
     return Best;
 }
 
+TOptional<EBadgePicture> FViewportScene::GetLightBadge(MEntity Entity)
+{
+    if (Entity.Has<FDirectionalLightComponent>())
+    {
+        return EBadgePicture::Sun;
+    }
+    if (Entity.Has<FSkyLightComponent>())
+    {
+        return EBadgePicture::Sky;
+    }
+    if (Entity.Has<FPointLightComponent>())
+    {
+        return EBadgePicture::Point;
+    }
+    if (Entity.Has<FSpotLightComponent>())
+    {
+        return EBadgePicture::Spot;
+    }
+    return {};
+}
+
 MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
     const FCameraView Camera = Data.View.GetCameraView();
@@ -278,7 +235,7 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
     float BestDistance = BadgeReach * Data.Density;
     Editor.GetShownWorld().Each<FTransformComponent>([&Best, &BestDistance, &Camera, &Data, &Editor, Pixel](MEntity Entity, const FTransformComponent& Transform)
         {
-        const bool bBadge = Entity.Has<FDirectionalLightComponent>() || Entity.Has<FSkyLightComponent>() || Entity.Has<FCameraComponent>();
+        const bool bBadge = GetLightBadge(Entity).IsSet() || Entity.Has<FCameraComponent>();
         if (!bBadge || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
         {
             return;

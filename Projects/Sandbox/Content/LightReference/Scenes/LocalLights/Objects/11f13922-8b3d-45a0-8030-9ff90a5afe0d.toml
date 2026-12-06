@@ -1,0 +1,10 @@
+[Object]
+Id = "11f13922-8b3d-45a0-8030-9ff90a5afe0d"
+Name = "Card Out Of Range"
+Format = 1
+
+[Components.Transform]
+Local.Location = [300, -600, 0.0]
+
+[Components.StaticMesh]
+Mesh = "379a8fd8-7c66-4394-86e7-ddd38d4c0a36"

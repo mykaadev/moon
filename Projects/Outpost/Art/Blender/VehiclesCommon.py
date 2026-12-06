@@ -75,6 +75,20 @@ def _place(bm, loc=(0, 0, 0), rot=(0, 0, 0), scale=None):
     bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
 
 
+def collision_box(name, size, loc=(0, 0, 0)):
+    """A box the game collides with, named COL_Box_<name>: exported with the asset, never drawn."""
+    hx, hy, hz = size[0] / 2, size[1] / 2, size[2] / 2
+    verts = [(loc[0] + sx * hx, loc[1] + sy * hy, loc[2] + sz * hz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    mesh = bpy.data.meshes.new("COL_Box_" + name)
+    mesh.from_pydata(verts, [], faces)
+    obj = bpy.data.objects.new(mesh.name, mesh)
+    # out of the render, so the baked shading never sees it
+    obj.hide_render = True
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
 def box(name, size, loc=(0, 0, 0), rot=(0, 0, 0), kind="paint", bevel=0.0, segments=2, taper=None, open_faces=()):
     """A box of `size` centered at `loc`; `taper` (sx, sy) narrows the top face.
     `open_faces` drops hidden sides, named like "+Z", so they take no texture space."""
@@ -1159,8 +1173,9 @@ def export_glb(objs, name):
     return path
 
 
-def finish_asset(objs, kinds, name, atlas_size=1024, samples=32, ground=False, prefix="", export=True):
-    """Shades, unwraps, bakes and exports parts as Content/Meshes/<name>.glb."""
+def finish_asset(objs, kinds, name, atlas_size=1024, samples=32, ground=False, prefix="", export=True, collision=()):
+    """Shades, unwraps, bakes and exports parts as Content/Meshes/<name>.glb.
+    `collision` lists COL_ objects exported beside the parts, untouched by the baking."""
     prepare(objs)
     assign_materials(objs, kinds, prefix)
     unwrap(objs)
@@ -1173,7 +1188,7 @@ def finish_asset(objs, kinds, name, atlas_size=1024, samples=32, ground=False, p
         bpy.data.objects.remove(t, do_unlink=True)
     if export:
         merged = merge_by_material(objs, name)
-        export_glb(merged, name)
+        export_glb(merged + list(collision), name)
         return merged
     return objs
 
@@ -1215,6 +1230,11 @@ def import_glb(path, loc=(0, 0, 0), rot_z=0.0):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
+    # collision pieces are listed, then left out of the numbers and the preview
+    for o in [o for o in new if o.name.startswith("COL_")]:
+        print("CHECK collision %s size=%.3f x %.3f x %.3f" % (o.name, *o.dimensions))
+        new.remove(o)
+        bpy.data.objects.remove(o, do_unlink=True)
     roots = [o for o in new if o.parent is None]
     from mathutils import Euler
     for r in roots:

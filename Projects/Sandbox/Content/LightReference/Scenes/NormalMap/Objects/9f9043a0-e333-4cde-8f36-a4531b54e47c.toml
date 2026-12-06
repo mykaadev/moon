@@ -1,0 +1,11 @@
+[Object]
+Id = "9f9043a0-e333-4cde-8f36-a4531b54e47c"
+Name = "Mirrored Normal Cards"
+Format = 1
+
+[Components.Transform]
+Local.Location = [160, 0.0, 50]
+Local.Scale = [-1.0, 1.0, 1.0]
+
+[Components.StaticMesh]
+Mesh = "444ec5fb-19f4-4e61-9785-44d06fe4446b"

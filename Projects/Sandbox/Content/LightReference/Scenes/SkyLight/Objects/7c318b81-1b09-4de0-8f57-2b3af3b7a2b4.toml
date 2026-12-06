@@ -1,0 +1,9 @@
+[Object]
+Id = "7c318b81-1b09-4de0-8f57-2b3af3b7a2b4"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "A test of the sky light: 90% white cards facing up, down and to the side under a 1000 nit sky over a 50% ground, with a 20000 lux sun 30 degrees up from +X; a roof shades the card facing up. Polished and rough spheres show the horizon in their reflections."

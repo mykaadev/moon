@@ -1,0 +1,15 @@
+[Object]
+Id = "cfb8b348-2e04-45b4-bd2d-937e126c372b"
+Name = "Spot Sideways"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [-300, 0, 100]
+Local.Rotation = [0.0, 0.0, 0.7071068, 0.7071068]
+
+[Components.SpotLight]
+Intensity = 100.0
+Range = 500.0
+InnerConeAngle = 20.0
+OuterConeAngle = 30.0

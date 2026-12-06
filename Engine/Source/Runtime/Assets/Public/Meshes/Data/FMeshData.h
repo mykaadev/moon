@@ -4,7 +4,7 @@
 #include "Meshes/MeshesTypes.h"
 
 // A 3D model as the CPU holds it: its triangles in the mesh's space, its materials, its tree of
-// named nodes, the shapes it gives for collision, and a tree of boxes for finding triangles
+// named nodes, its lamps, the shapes it gives for collision, and a tree of boxes for finding triangles
 struct FMeshData final
 {
     /** The corners of every drawn triangle, at every level of detail, in centimeters; the full mesh's corners first */
@@ -25,8 +25,14 @@ struct FMeshData final
     /** The materials */
     TArray<FMeshMaterial> Materials{};
 
+    /** The images the materials name by their place here, each once for each way it is decoded */
+    TArray<FMeshImage> Images{};
+
     /** The nodes, each after its parent */
     TArray<FMeshNode> Nodes{};
+
+    /** The lamps inside it */
+    TArray<FMeshLight> Lights{};
 
     /** The shapes the art gives for collision */
     TArray<FMeshCollision> Collision{};

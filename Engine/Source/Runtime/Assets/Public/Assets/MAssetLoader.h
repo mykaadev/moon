@@ -47,6 +47,9 @@ public: // Functions
     /** Reads the mesh or height map Id again, also after it failed, as when its file changed; holders keep the old data, and the new data is a new shared copy, so a holder that compares pointers knows to make again what it made. With bWithImages, the mesh is read with its images even when it is not held. Data made in code stays */
     void Reload(FAssetId Id, bool bWithImages = false);
 
+    /** How many times a mesh got new data, read or made in code; a holder that saw the same count knows no mesh has a new copy */
+    [[nodiscard]] uint32 GetMeshReadCount() const { return MeshReads; }
+
     /** Forgets the data read from files that nothing else holds, so its memory is freed, and the assets that failed, so they are tried again */
     void ReleaseUnused();
 
@@ -113,4 +116,7 @@ private: // Variables
 
     /** The height maps asked for, by asset */
     TMap<FAssetId, FHeightMapEntry> HeightMaps;
+
+    /** How many times a mesh got new data */
+    uint32 MeshReads = 0;
 };

@@ -1,0 +1,10 @@
+[Object]
+Id = "7a67fa87-5626-4e74-8d0b-acd10e0301b9"
+Name = "Orm Cards"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-150, -60, 40]
+
+[Components.StaticMesh]
+Mesh = "793b882d-f4b4-42f9-8c35-44bc18808fd1"

@@ -26,6 +26,19 @@ struct FMeshTangent final
     float Sign = 1.0f;
 };
 
+// An image a mesh's materials use: which of its file's images, and how its colors are stored
+struct FMeshImage final
+{
+    /** The image's place among those of the file */
+    int32 FileImage = 0;
+
+    /** True when it holds display-encoded color, false for linear values */
+    bool bSrgb = false;
+
+    /** True when both name the same image decoded the same way */
+    [[nodiscard]] bool operator==(const FMeshImage& Other) const = default;
+};
+
 // How a surface reflects and gives off light
 struct FMeshMaterial final
 {
@@ -41,11 +54,38 @@ struct FMeshMaterial final
     /** The light the surface gives off itself, in nits */
     FLinearColor Emissive{0.0f, 0.0f, 0.0f, 0.0f};
 
-    /** The image among the mesh's that the base color multiplies, or -1 */
+    /** The image among the mesh's that the base color multiplies, its alpha the coverage, or -1 */
     int32 BaseColorImage = -1;
 
-    /** True when the material has a normal map, so the mesh needs tangents */
-    bool bNormalImage = false;
+    /** The image whose green multiplies the roughness and whose blue multiplies the metalness, or -1 */
+    int32 MetalRoughImage = -1;
+
+    /** The normal map among the mesh's images, or -1; when there is one, the mesh has tangents */
+    int32 NormalImage = -1;
+
+    /** How strongly the normal map tilts the surface: 1 as painted, 0 flat */
+    float NormalScale = 1.0f;
+
+    /** The image whose red is how much ambient light reaches each point, or -1 */
+    int32 OcclusionImage = -1;
+
+    /** How much of the occlusion image applies: 0 none, 1 all */
+    float OcclusionStrength = 1.0f;
+
+    /** The image that the emissive light multiplies, or -1 */
+    int32 EmissiveImage = -1;
+
+    /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
+    float AlphaCutoff = 0.0f;
+
+    /** True when both sides are drawn; false when the back is hidden, as for the faces of a closed shape */
+    bool bDoubleSided = true;
+
+    /** How many cells across the images are split into, so one instance draws one of them, such as a crate's number */
+    int32 CellColumns = 1;
+
+    /** How many cells down the images are split into */
+    int32 CellRows = 1;
 };
 
 // A run of triangles with one material, at one level of detail
@@ -78,6 +118,31 @@ struct FMeshNode final
 
     /** True for a node with no triangles and no children: a point to attach things to */
     bool bSocket = false;
+};
+
+// A lamp inside a mesh, such as a headlight, lit wherever the mesh is drawn
+struct FMeshLight final
+{
+    /** Where it is in the mesh, in centimeters */
+    FVector Position{};
+
+    /** The direction it shines along in the mesh, for a spot light */
+    FVector Direction{1.0f, 0.0f, 0.0f};
+
+    /** Its color, linear */
+    FLinearColor Color{1.0f, 1.0f, 1.0f, 1.0f};
+
+    /** How bright it is along its axis, in candela */
+    float Intensity = 100.0f;
+
+    /** How far it reaches, in centimeters; 0 to end where it falls to 1 lux */
+    float Range = 0.0f;
+
+    /** The angle from its axis inside which it shines fully, in degrees */
+    float InnerConeAngle = 0.0f;
+
+    /** The angle from its axis where its light ends, in degrees; 180 for a point light, which shines all around */
+    float OuterConeAngle = 180.0f;
 };
 
 // The kind of shape a collision node of a mesh stands for

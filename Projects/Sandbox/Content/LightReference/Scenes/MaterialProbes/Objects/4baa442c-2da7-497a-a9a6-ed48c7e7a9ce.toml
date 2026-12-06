@@ -1,0 +1,11 @@
+[Object]
+Id = "4baa442c-2da7-497a-a9a6-ed48c7e7a9ce"
+Name = "Wedge Squashed"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -70, 0.0]
+Local.Scale = [1.0, 1.0, 0.5]
+
+[Components.StaticMesh]
+Mesh = "6fb41ad3-34d8-4317-9b67-940f375d22cb"

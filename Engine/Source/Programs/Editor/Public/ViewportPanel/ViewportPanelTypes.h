@@ -68,14 +68,6 @@ enum class EViewportTool : uint8
     Scale,
 };
 
-// How the viewport draws the scene
-enum class EViewMode : uint8
-{
-    Lit,       // meshes lit by the scene's lights, as the game shows them
-    Unlit,     // the base colors, under an even light
-    Wireframe, // edges only
-};
-
 // A part of the gizmo
 enum class EGizmoPart : uint8
 {
@@ -244,6 +236,8 @@ enum class EBadgePicture : uint8
     Camera, // a camera
     Sun,    // a directional light
     Sky,    // a sky light
+    Point,  // a point light
+    Spot,   // a spot light
 };
 
 // An entity's marker, larger when selected
@@ -394,6 +388,7 @@ enum class EViewportAction : uint8
     SetLayout,    // Value: 1, 2 or 4
     ToggleShow,   // Value: Grid, Sprites, Icons, CameraFrames or Bounds
     ToggleDebug,  // Value: the debug category
+    SetMode,      // Value: the view mode
     SetView,      // Value: the view's number
     SetPlaneView, // Looks at the scene's 2D plane
     TypeGroupFolder,

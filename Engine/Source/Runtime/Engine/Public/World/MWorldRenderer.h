@@ -21,7 +21,7 @@ public: // Functions
     /** Points the renderer's camera at Frame's camera; leaves it alone when Frame has none */
     void ApplyCamera(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
-    /** Draws Frame's meshes, lit by its lights, as a 3D scene under the sprites, when Frame has a scene or meshes. Warns once each time a frame starts to have several suns */
+    /** Draws Frame's meshes, lit by its lights and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene or meshes. Warns once each time a frame starts to have several suns, or several sky lights */
     void DrawMeshes(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
     /** Draws Frame's sprites, in order */
@@ -39,10 +39,17 @@ public: // Functions
     /** The texture Id when it is loaded; else it asks the asset manager to load it on a worker, and returns null until it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
     [[nodiscard]] const class MTexture* FindTexture(FAssetId Id);
 
+private: // Functions
+    /** Warns with Message when bNow is true and bBefore was not, then keeps bNow in bBefore */
+    static void WarnOnRise(bool bNow, bool& bBefore, const char* Message);
+
 private: // Variables
     /** Loads the textures */
     class MAssetManager& Assets;
 
     /** True when the last frame drawn had several suns */
     bool bSeveralSuns = false;
+
+    /** True when the last frame drawn had several sky lights */
+    bool bSeveralSkies = false;
 };

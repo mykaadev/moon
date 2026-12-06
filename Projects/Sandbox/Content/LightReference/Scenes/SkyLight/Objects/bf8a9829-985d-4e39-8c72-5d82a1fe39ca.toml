@@ -1,0 +1,11 @@
+[Object]
+Id = "bf8a9829-985d-4e39-8c72-5d82a1fe39ca"
+Name = "Chart Up"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-200, -170, 60]
+Local.Rotation = [0.0, -0.7071068, 0.0, 0.7071068]
+
+[Components.StaticMesh]
+Mesh = "a3076cca-9779-4c05-ac66-cf525faa8b80"

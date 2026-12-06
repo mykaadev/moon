@@ -2,9 +2,10 @@
 
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Meshes/MeshesTypes.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "Rendering/Library/FLightDebug.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
@@ -15,22 +16,22 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     const FScenePlane Plane = FScenePlane::Of(World);
     Frame.Plane = Plane;
     AddCamera(World, Alpha, Frame);
+    Frame.Scene.ViewMode = FRenderViews::FindMode(Debug != nullptr ? Debug->GetMode() : FStringView());
     int32 SunCount = 0;
-    (void)AddLights(World, Frame.Scene, SunCount);
+    int32 SkyCount = 0;
+    (void)AddLights(World, Frame.Scene, SunCount, SkyCount);
     Frame.bSeveralSuns = SunCount > 1;
+    Frame.bSeveralSkies = SkyCount > 1;
+    AddLocalLights(World, Alpha, Frame.Lights);
 
-    // The false-color view, while its debug category is on
-    if (Debug != nullptr && Debug->IsShown(FLightDebug::ExposureCategory))
-    {
-        Frame.Scene.ViewMode = ESceneViewMode::ExposureFalseColor;
-    }
+    Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
 
     // The meshes
     World.Each<FStaticMeshComponent, FTransformComponent>([&Frame, Alpha](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
     {
         if (Mesh.bVisible && Mesh.Mesh.IsValid() && Entity.IsActive())
         {
-            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = Mesh.EmissiveScale});
+            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = Mesh.EmissiveScale, .Cell = Mesh.Cell, .bMoved = Transform.bMoved, .Id = Entity.GetNumber()});
         }
     });
 
@@ -153,12 +154,14 @@ FCameraView FRenderFrames::GetPlaneView(const FRenderFrame& Frame, FVector2 Pict
     return FCameraView::FacingPlane(Frame.Plane, Frame.Camera.Center, FMath::Min(PictureSize.X, PictureSize.Y) / Frame.Camera.ViewSize);
 }
 
-bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCount)
+bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCount, int32& OutSkyCount)
 {
-    // The brightest sun, and the sky lights added together
+    // The brightest sun and the brightest sky
     bool bFound = false;
     float BrightestSun = -1.0f;
+    float BrightestSky = -1.0f;
     OutSunCount = 0;
+    OutSkyCount = 0;
     World.Each<FDirectionalLightComponent, FTransformComponent>([&View, &BrightestSun, &bFound, &OutSunCount](MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
     {
         if (Entity.IsActive() && Light.Illuminance > 0.0f)
@@ -175,14 +178,74 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCoun
             View.Shadows = Light.Shadows;
         }
     });
-    World.Each<FSkyLightComponent>([&View, &bFound](MEntity Entity, const FSkyLightComponent& Light)
+    World.Each<FSkyLightComponent>([&View, &BrightestSky, &bFound, &OutSkyCount](MEntity Entity, const FSkyLightComponent& Light)
     {
-        if (Entity.IsActive())
+        if (!Entity.IsActive())
         {
-            const FLinearColor Added = FLinearColor::FromColor(Light.Color) * Light.Luminance;
-            View.SkyLight = {View.SkyLight.R + Added.R, View.SkyLight.G + Added.G, View.SkyLight.B + Added.B, 1.0f};
+            return;
+        }
+        ++OutSkyCount;
+        if (Light.Luminance > BrightestSky)
+        {
+            BrightestSky = Light.Luminance;
             bFound = true;
+            View.SkyLight = FLinearColor::FromColor(Light.Color) * Light.Luminance;
+            View.GroundAlbedo = FLinearColor::FromColor(Light.GroundColor);
         }
     });
     return bFound;
+}
+
+void FRenderFrames::AddLocalLights(MWorld& World, float Alpha, TArray<FRenderLight>& OutLights, const TFunction<bool(MEntity)>& IsShown)
+{
+    World.Each<FPointLightComponent, FTransformComponent>([&OutLights, &IsShown, Alpha](MEntity Entity, const FPointLightComponent& Light, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
+        {
+            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+            OutLights.Add(MakeLight(Blended.Location, FVector::Forward(), FLinearColor::FromColor(Light.Color), Light.Intensity, Light.Range, 0.0f, 180.0f));
+        }
+    });
+    World.Each<FSpotLightComponent, FTransformComponent>([&OutLights, &IsShown, Alpha](MEntity Entity, const FSpotLightComponent& Light, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
+        {
+            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+            const FVector Axis = Blended.Rotation.RotateVector(FVector::Forward());
+            OutLights.Add(MakeLight(Blended.Location, Axis, FLinearColor::FromColor(Light.Color), Light.Intensity, Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
+        }
+    });
+}
+
+void FRenderFrames::AddMeshLights(TArrayView<const FMeshLight> Lights, const FRenderMesh& Mesh, TArray<FRenderLight>& OutLights)
+{
+    if (Mesh.EmissiveScale <= 0.0f)
+    {
+        return;
+    }
+    for (const FMeshLight& Light : Lights)
+    {
+        const FVector Axis = Mesh.Transform.TransformVector(Light.Direction).GetSafeNormal();
+        OutLights.Add(MakeLight(Mesh.Transform.TransformPosition(Light.Position), Axis, Light.Color, Light.Intensity, Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
+    }
+}
+
+FRenderLight FRenderFrames::MakeLight(const FVector& Position, const FVector& Direction, const FLinearColor& Color, float Candela, float Range, float InnerConeAngle, float OuterConeAngle)
+{
+    // Without a range, a light ends where it falls to 1 lux: at the square root of its candela, in meters
+    static constexpr float CentimetersPerMeter = 100.0f;
+    const FLinearColor Intensity{Color.R * Candela, Color.G * Candela, Color.B * Candela, 1.0f};
+    const float Brightest = FMath::Max(Intensity.R, FMath::Max(Intensity.G, Intensity.B));
+    FRenderLight Light{.Position = Position, .Direction = Direction, .Intensity = Intensity, .Range = Range > 0.0f ? Range : CentimetersPerMeter * FMath::Sqrt(FMath::Max(Brightest, 0.0f))};
+
+    // An outer cone of 180 degrees shines all around. A spot's cone is at most a half ball, its
+    // inner cone lies inside the outer one, and it fades over at least a small step between them
+    static constexpr float SmallestFade = 1.0e-4f;
+    if (OuterConeAngle < 180.0f)
+    {
+        const float Outer = FMath::Clamp(OuterConeAngle, 0.0f, 90.0f);
+        Light.CosInner = FMath::Cos(FMath::DegreesToRadians(FMath::Clamp(InnerConeAngle, 0.0f, Outer)));
+        Light.CosOuter = FMath::Min(FMath::Cos(FMath::DegreesToRadians(Outer)), Light.CosInner - SmallestFade);
+    }
+    return Light;
 }
