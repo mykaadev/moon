@@ -30,8 +30,11 @@ public: // Functions
     /** Draws Frame's debug shapes, over the sprites */
     void DrawDebug(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
-    /** Draws Shape with Renderer, on Plane; texts are drawn by DrawDebugTexts */
+    /** Draws Shape with Renderer, on Plane: with a 3D scene, a line, circle or box as 3D lines on the plane, over the scene; texts are drawn by DrawDebugTexts */
     static void DrawShape(class MRenderer& Renderer, const struct FScenePlane& Plane, const struct FDebugShape& Shape);
+
+    /** A line, circle or box shape as the ends of its 3D segments on Plane, two points per segment, at the depth of its center; a circle has 32 segments. Empty for other kinds */
+    [[nodiscard]] static TArray<FVector> GetPlaneSegments(const struct FScenePlane& Plane, const struct FDebugShape& Shape);
 
     /** Draws the texts among Shapes with Painter, centered where View, in the painter's points, shows them; none behind the view, nor without a view */
     static void DrawDebugTexts(TArrayView<const struct FDebugShape> Shapes, const TOptional<struct FCameraView>& View, const class SUIPainter& Painter, struct FUIFont Font);

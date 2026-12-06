@@ -565,6 +565,12 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
             vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);
             CountDraws(1);
         }
+
+        // The scene's shapes on top come last, over the 2D drawing too
+        if (Pass.Scene.IsSet())
+        {
+            Scene->DrawForeground(Commands, *this, Pass.Scene.GetValue(), ViewKey);
+        }
         vkCmdEndRendering(Commands);
         Device.EndLabel(Commands);
 

@@ -81,9 +81,12 @@ Tools draw marks into a 3D scene through the renderer, after the scene is starte
 Renderer.DrawLine3D(From, To, FColor::Red(), 2.0f);                       // 2 pixels wide, hidden behind surfaces
 Renderer.DrawPoint3D(Target, FColor::Green(), 8.0f, EDepthTest::OnTop);   // an 8-pixel square, always seen
 Renderer.DrawBillboard(LampIcon, LampLocation, 50.0f);                    // 50 cm across, facing the camera
+Renderer.DrawPoint3D(LampIcon, LampLocation, 24.0f);                      // the icon 24 pixels across at any distance
 ```
 
-`EDepthTest::Tested`, the default, hides a mark behind the scene's surfaces; `EDepthTest::OnTop` shows it through them, for handles that must stay reachable. Lines and points keep their size in pixels at any distance; billboards are sized in centimeters, so they shrink with distance. Marks are drawn in display colors over the lit scene, under the sprites and the UI. A camera with perspective shows a 3D scene even before it has meshes, so marks and exposure work in an empty scene.
+`EDepthTest::Tested`, the default, hides a mark behind the scene's surfaces; `EDepthTest::OnTop` shows it through them, for handles that must stay reachable. Lines and points keep their size in pixels at any distance; billboards are sized in centimeters, so they shrink with distance. Marks are drawn in display colors. Tested marks go over the lit scene and under the sprites; marks on top go last, over the sprites too, still under the UI. `Render.Shapes` in Insights counts the marks of a frame.
+
+A camera with perspective shows a 3D scene even before it has meshes, so marks work in an empty scene. A scene with no meshes has nothing to light: it skips shadows, light, exposure and bloom, keeps the target's own background, and only draws its marks. Its exposure holds still until meshes come back; in Insights, its `GPU.Meshes` and `GPU.Exposure` scopes are absent.
 
 ## Testing light
 

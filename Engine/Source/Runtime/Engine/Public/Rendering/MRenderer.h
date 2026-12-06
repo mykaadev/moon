@@ -27,7 +27,7 @@ public: // Functions
     /** A mesh of Data, its materials reading Images by index; both may have been read on another thread. Name names it in error messages. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, FStringView Name);
 
-    /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
+    /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, its shapes on top over it, and ends with it. A scene with no meshes leaves the target's background and only draws its shapes */
     void StartScene(const struct FSceneView& View);
 
     /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows */
@@ -47,6 +47,12 @@ public: // Functions
 
     /** A square of Size pixels at At in the 3D scene started last; with DepthTest Tested it hides behind the scene's surfaces */
     void DrawPoint3D(const FVector& At, FColor Color, float Size = 6.0f, EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** Texture on a square of Size pixels at At in the 3D scene started last, tinted by Tint, the same size at any distance; with DepthTest Tested it hides behind the scene's surfaces */
+    void DrawPoint3D(const class MTexture& Texture, const FVector& At, float Size, FColor Tint = FColor::White(), EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** True when a 3D scene was started in what is drawn into now, so 3D lines and points can be drawn */
+    [[nodiscard]] bool HasScene() const;
 
     /** Texture on a square Size centimeters across, centered on Center in the 3D scene started last and facing the eye, tinted by Tint; with DepthTest Tested it hides behind the scene's surfaces */
     void DrawBillboard(const class MTexture& Texture, const FVector& Center, float Size, FColor Tint = FColor::White(), EDepthTest DepthTest = EDepthTest::Tested);
@@ -209,6 +215,9 @@ private: // Variables
 
     /** The meshes drawn in the last frame */
     int32 MeshDraws = 0;
+
+    /** The 3D lines, points and billboards drawn in the last frame */
+    int32 ShapeDraws = 0;
 
     /** When the last frame started, on the trace clock, and the seconds since the one before */
     uint64 FrameStart = 0;

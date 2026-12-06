@@ -334,6 +334,16 @@ void MRenderer::DrawPoint3D(const FVector& At, FColor Color, float Size, EDepthT
     AddShape(EShapeKind::Point, 0, At, At, Color, Size, DepthTest);
 }
 
+void MRenderer::DrawPoint3D(const MTexture& Texture, const FVector& At, float Size, FColor Tint, EDepthTest DepthTest)
+{
+    AddShape(EShapeKind::Point, Texture.Image->TextureIndex, At, At, Tint, Size, DepthTest);
+}
+
+bool MRenderer::HasScene() const
+{
+    return !DrawList->Passes.IsEmpty() && DrawList->Passes.Last().Scene.IsSet();
+}
+
 void MRenderer::DrawBillboard(const MTexture& Texture, const FVector& Center, float Size, FColor Tint, EDepthTest DepthTest)
 {
     AddShape(EShapeKind::Billboard, Texture.Image->TextureIndex, Center, Center, Tint, Size, DepthTest);
@@ -530,6 +540,7 @@ void MRenderer::EndFrame()
     }
     Frames->Present();
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
+    ENGINE_TRACE_COUNTER("Render.Shapes", ShapeDraws);
 }
 
 TResult<FImage> MRenderer::CaptureFrame()
@@ -671,11 +682,13 @@ void MRenderer::GetViewport(FVector2& OutPosition, FVector2& OutSize) const
 void MRenderer::Submit(bool bReadBack)
 {
     MeshDraws = 0;
+    ShapeDraws = 0;
     for (const FDrawPass& Pass : DrawList->Passes)
     {
         if (Pass.Scene.IsSet())
         {
             MeshDraws += Pass.Scene.GetValue().Meshes.Num();
+            ShapeDraws += Pass.Scene.GetValue().Shapes.Num();
         }
     }
     Frames->Submit(*DrawList, UI, bReadBack);

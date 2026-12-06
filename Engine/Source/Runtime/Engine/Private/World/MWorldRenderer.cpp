@@ -103,24 +103,25 @@ void MWorldRenderer::DrawDebug(const FRenderFrame& Frame, MRenderer& Renderer)
 
 void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, const FDebugShape& Shape)
 {
-    const FVector2 Center = Plane.ToPlane(Shape.From);
     switch (Shape.Kind)
     {
         case EDebugShape::Line:
-            Renderer.DrawWorldLine(Center, Plane.ToPlane(Shape.To), Shape.Color);
-            break;
         case EDebugShape::Circle:
-            Renderer.DrawWorldCircle(Center, Shape.Radius, Shape.Color);
-            break;
         case EDebugShape::Box:
         {
-            // The corners, turned with the box's facing: X along it, Y across
-            const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
-            const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
-            const FVector2 Corners[] = {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
-            for (int32 Index = 0; Index < 4; ++Index)
+            // In a 3D scene they are 3D lines on the plane, over the scene; without one, lines of the 2D drawing
+            const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
+            const bool bScene = Renderer.HasScene();
+            for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
             {
-                Renderer.DrawWorldLine(Corners[Index], Corners[(Index + 1) % 4], Shape.Color);
+                if (bScene)
+                {
+                    Renderer.DrawLine3D(Points[Index], Points[Index + 1], Shape.Color, 1.0f, EDepthTest::OnTop);
+                }
+                else
+                {
+                    Renderer.DrawWorldLine(Plane.ToPlane(Points[Index]), Plane.ToPlane(Points[Index + 1]), Shape.Color);
+                }
             }
             break;
         }
@@ -133,6 +134,53 @@ void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, co
         case EDebugShape::Text:
             break;
     }
+}
+
+TArray<FVector> MWorldRenderer::GetPlaneSegments(const FScenePlane& Plane, const FDebugShape& Shape)
+{
+    static constexpr int32 CircleSegments = 32;
+    const FVector2 Center = Plane.ToPlane(Shape.From);
+    const float Depth = Plane.GetDepth(Shape.From);
+    TArray<FVector2> Corners;
+    switch (Shape.Kind)
+    {
+        case EDebugShape::Line:
+            Corners = {Center, Plane.ToPlane(Shape.To)};
+            break;
+        case EDebugShape::Circle:
+            for (int32 Index = 0; Index < CircleSegments; ++Index)
+            {
+                const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(CircleSegments);
+                const float NextAngle = 2.0f * FMath::Pi * static_cast<float>(Index + 1) / static_cast<float>(CircleSegments);
+                Corners.Add(Center + FVector2::FromAngle(Angle) * Shape.Radius);
+                Corners.Add(Center + FVector2::FromAngle(NextAngle) * Shape.Radius);
+            }
+            break;
+        case EDebugShape::Box:
+        {
+            // The corners, turned with the box's facing: X along it, Y across
+            const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
+            const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
+            const FVector2 Box[] = {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
+            for (int32 Index = 0; Index < 4; ++Index)
+            {
+                Corners.Add(Box[Index]);
+                Corners.Add(Box[(Index + 1) % 4]);
+            }
+            break;
+        }
+        case EDebugShape::Line3D:
+        case EDebugShape::Point3D:
+        case EDebugShape::Text:
+            break;
+    }
+    TArray<FVector> Points;
+    Points.Reserve(Corners.Num());
+    for (const FVector2 Corner : Corners)
+    {
+        Points.Add(Plane.FromPlane(Corner, Depth));
+    }
+    return Points;
 }
 
 void MWorldRenderer::DrawDebugTexts(TArrayView<const FDebugShape> Shapes, const TOptional<FCameraView>& View, const SUIPainter& Painter, FUIFont Font)

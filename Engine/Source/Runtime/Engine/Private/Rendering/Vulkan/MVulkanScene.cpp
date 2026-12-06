@@ -371,6 +371,36 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         }
     }
 
+    // A scene with nothing to light skips shadows, light, exposure and bloom: it only clears its depth for its shapes, and its exposure holds still
+    State.ProbePixels[Slot].Reset();
+    if (IsEmpty(Scene))
+    {
+        State.TestedShapes[Slot] = 0;
+        if (Scene.Shapes.IsEmpty())
+        {
+            return;
+        }
+        Frames.BeginZone(Commands, "GPU.Scene");
+        const FGpuAccess Cleared[] = {{.Image = Set.Depth.Get(), .Use = EGpuUse::DepthTarget}};
+        FVulkanBarriers::Use(Commands, Frame, Cleared);
+        const VkRenderingAttachmentInfo ClearedDepth{
+            .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+            .imageView = Set.Depth->View,
+            .imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+            .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+            .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+            .clearValue = {.depthStencil = {0.0f, 0}},
+        };
+        const VkRenderingInfo DepthOnly{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, Size}, .layerCount = 1, .pDepthAttachment = &ClearedDepth};
+        vkCmdBeginRendering(Commands, &DepthOnly);
+        vkCmdEndRendering(Commands);
+        UploadShapes(Scene, State, Slot);
+        const FGpuAccess Read[] = {{.Image = Set.Depth.Get(), .Use = EGpuUse::ShaderRead}};
+        FVulkanBarriers::Use(Commands, Frame, Read);
+        Frames.EndZone(Commands);
+        return;
+    }
+
     // The others draw into the shared map
     const TArray<FShadowCascade> Cascades = bCasters ? FShadowCascades::Build(View, Aspect, bCacheFar) : TArray<FShadowCascade>();
     const int32 CascadeCount = FMath::Min(Cascades.Num(), MaxCascades);
@@ -572,7 +602,6 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     vkCmdDispatch(Commands, 1, 1, 1);
 
     // The light at the probe's pixel, in nits, for the CPU to read once the frame is done
-    State.ProbePixels[Slot].Reset();
     if (Scene.ProbePixel.IsSet())
     {
         const FGpuAccess Probed[] = {{.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderRead}, {.Buffer = State.ProbeResults[Slot].Get(), .Use = EGpuUse::ShaderWrite}};
@@ -603,14 +632,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         Frames.EndZone(Commands);
     }
 
-    // The shapes over the scene, for the target's drawing
-    if (!Scene.Shapes.IsEmpty())
-    {
-        const uint64 Bytes = static_cast<uint64>(Scene.Shapes.Num()) * sizeof(FDrawShape);
-        Reserve(State.Shapes[Slot], Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Shapes");
-        std::memcpy(State.Shapes[Slot]->Mapped, Scene.Shapes.GetData(), Bytes);
-        vmaFlushAllocation(Device.GetAllocator(), State.Shapes[Slot]->Allocation, 0, VK_WHOLE_SIZE);
-    }
+    UploadShapes(Scene, State, Slot);
 
     // What the tonemap and the shapes read, ready before the target's drawing starts
     const FGpuAccess Composited[] = {{.Image = Set.Light.Get(), .Use = EGpuUse::ShaderRead}, {.Image = Set.Depth.Get(), .Use = EGpuUse::ShaderRead}, {.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderRead}};
@@ -776,47 +798,115 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
     {
         return;
     }
+
+    // An empty scene leaves the target's own background as it is
+    if (!IsEmpty(Scene))
+    {
+        const VkViewport Viewport{Scene.ViewportPosition.X, Scene.ViewportPosition.Y, FMath::Max(Scene.ViewportSize.X, 1.0f), FMath::Max(Scene.ViewportSize.Y, 1.0f), 0.0f, 1.0f};
+        const VkRect2D Scissor{{static_cast<int32>(FMath::Max(Scene.ViewportPosition.X, 0.0f)), static_cast<int32>(FMath::Max(Scene.ViewportPosition.Y, 0.0f))}, Size};
+        vkCmdSetViewport(Commands, 0, 1, &Viewport);
+        vkCmdSetScissor(Commands, 0, 1, &Scissor);
+        const bool bBloom = HasBloom(Scene) && !Set->Bloom.IsEmpty();
+        const FTonemapConstants Constants{
+            .Exposure = State->Exposure->Address,
+            .Texture = Set->Light->TextureIndex,
+            .Tonemapper = Scene.View.Exposure.Tonemapper == ETonemapper::AgX ? 0u : 1u,
+            .Bloom = bBloom ? Set->Bloom[0]->TextureIndex : 0u,
+            .BloomLevels = static_cast<uint32>(Set->Bloom.Num()),
+            .BloomIntensity = FMath::Clamp(Scene.View.BloomIntensity, 0.0f, 1.0f),
+            .ViewMode = Scene.View.ViewMode == ESceneViewMode::ExposureFalseColor ? 1u : 0u,
+        };
+        BindPipeline(Commands, TonemapPipeline);
+        PushConstants(Commands, &Constants, sizeof(Constants));
+        vkCmdDraw(Commands, 3, 1, 0, 0);
+        Frames.CountDraws(1);
+    }
+    DrawShapes(Commands, Frames, Scene, *State, *Set, 0, State->TestedShapes[State->LastFrame % 2]);
+}
+
+void MVulkanScene::DrawForeground(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
+{
+    const FViewState* const State = Views.Find(ViewKey);
+    const VkExtent2D Size{static_cast<uint32>(FMath::Max(Scene.ViewportSize.X, 1.0f)), static_cast<uint32>(FMath::Max(Scene.ViewportSize.Y, 1.0f))};
+    const FSceneImages* const Set = Images.Find((static_cast<uint64>(Size.width) << 32) | Size.height);
+    if (State == nullptr || Set == nullptr)
+    {
+        return;
+    }
+    const uint32 Tested = State->TestedShapes[State->LastFrame % 2];
+    DrawShapes(Commands, Frames, Scene, *State, *Set, Tested, static_cast<uint32>(Scene.Shapes.Num()) - Tested);
+}
+
+void MVulkanScene::DrawShapes(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, const FViewState& State, const FSceneImages& Set, uint32 First, uint32 Count)
+{
+    if (Count == 0)
+    {
+        return;
+    }
+    const VkExtent2D Size{static_cast<uint32>(FMath::Max(Scene.ViewportSize.X, 1.0f)), static_cast<uint32>(FMath::Max(Scene.ViewportSize.Y, 1.0f))};
     const VkViewport Viewport{Scene.ViewportPosition.X, Scene.ViewportPosition.Y, FMath::Max(Scene.ViewportSize.X, 1.0f), FMath::Max(Scene.ViewportSize.Y, 1.0f), 0.0f, 1.0f};
     const VkRect2D Scissor{{static_cast<int32>(FMath::Max(Scene.ViewportPosition.X, 0.0f)), static_cast<int32>(FMath::Max(Scene.ViewportPosition.Y, 0.0f))}, Size};
     vkCmdSetViewport(Commands, 0, 1, &Viewport);
     vkCmdSetScissor(Commands, 0, 1, &Scissor);
-    const bool bBloom = HasBloom(Scene) && !Set->Bloom.IsEmpty();
-    const FTonemapConstants Constants{
-        .Exposure = State->Exposure->Address,
-        .Texture = Set->Light->TextureIndex,
-        .Tonemapper = Scene.View.Exposure.Tonemapper == ETonemapper::AgX ? 0u : 1u,
-        .Bloom = bBloom ? Set->Bloom[0]->TextureIndex : 0u,
-        .BloomLevels = static_cast<uint32>(Set->Bloom.Num()),
-        .BloomIntensity = FMath::Clamp(Scene.View.BloomIntensity, 0.0f, 1.0f),
-        .ViewMode = Scene.View.ViewMode == ESceneViewMode::ExposureFalseColor ? 1u : 0u,
-    };
-    BindPipeline(Commands, TonemapPipeline);
-    PushConstants(Commands, &Constants, sizeof(Constants));
-    vkCmdDraw(Commands, 3, 1, 0, 0);
-    Frames.CountDraws(1);
 
-    // Each shape is a quad the shader builds: six corners
-    if (Scene.Shapes.IsEmpty())
-    {
-        return;
-    }
+    // Each shape is a quad the shader builds: six corners. The shader reads from the first shape asked for
     const FVector Right = Scene.View.Rotation.RotateVector(FVector::Right());
     const FVector Up = Scene.View.Rotation.RotateVector(FVector::Up());
     FShapeConstants Shapes{
         .ViewProjection = {},
         .Right = {Right.X, Right.Y, Right.Z, 0.0f},
         .Up = {Up.X, Up.Y, Up.Z, 0.0f},
-        .Shapes = State->Shapes[State->LastFrame % 2]->Address,
+        .Shapes = State.Shapes[State.LastFrame % 2]->Address + static_cast<VkDeviceAddress>(First) * sizeof(FDrawShape),
         .ViewportPosition = {Scene.ViewportPosition.X, Scene.ViewportPosition.Y},
         .ViewportSize = {Viewport.width, Viewport.height},
-        .DepthTexture = Set->Depth->TextureIndex,
+        .DepthTexture = Set.Depth->TextureIndex,
         .Orthographic = Scene.View.Projection == ECameraProjection::Perspective ? 0u : 1u,
     };
     std::memcpy(Shapes.ViewProjection, Scene.ViewProjection.M, sizeof(Shapes.ViewProjection));
     BindPipeline(Commands, ShapesPipeline);
     PushConstants(Commands, &Shapes, sizeof(Shapes));
-    vkCmdDraw(Commands, 6, static_cast<uint32>(Scene.Shapes.Num()), 0, 0);
+    vkCmdDraw(Commands, 6, Count, 0, 0);
     Frames.CountDraws(1);
+}
+
+void MVulkanScene::UploadShapes(const FDrawScene& Scene, FViewState& State, int32 Slot)
+{
+    State.TestedShapes[Slot] = 0;
+    if (Scene.Shapes.IsEmpty())
+    {
+        return;
+    }
+    const uint64 Bytes = static_cast<uint64>(Scene.Shapes.Num()) * sizeof(FDrawShape);
+    Reserve(State.Shapes[Slot], Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Shapes");
+    State.TestedShapes[Slot] = WriteShapes(Scene.Shapes, static_cast<FDrawShape*>(State.Shapes[Slot]->Mapped));
+    vmaFlushAllocation(Device.GetAllocator(), State.Shapes[Slot]->Allocation, 0, VK_WHOLE_SIZE);
+}
+
+uint32 MVulkanScene::WriteShapes(TArrayView<const FDrawShape> Shapes, FDrawShape* Out)
+{
+    // Two passes keep each group in its order: the tested shapes, then those on top
+    uint32 Tested = 0;
+    for (const FDrawShape& Shape : Shapes)
+    {
+        if (Shape.OnTop == 0)
+        {
+            Out[Tested++] = Shape;
+        }
+    }
+    uint32 Written = Tested;
+    for (const FDrawShape& Shape : Shapes)
+    {
+        if (Shape.OnTop != 0)
+        {
+            Out[Written++] = Shape;
+        }
+    }
+    return Tested;
+}
+
+bool MVulkanScene::IsEmpty(const FDrawScene& Scene)
+{
+    return Scene.Meshes.IsEmpty();
 }
 
 TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scene, FViewState& State, int32 Slot, int32 ViewCount, const FShadowCascade* Cached, TArrayView<uint64> OutSums)

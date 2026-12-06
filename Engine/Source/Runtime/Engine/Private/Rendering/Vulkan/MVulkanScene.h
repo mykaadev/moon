@@ -26,8 +26,17 @@ public: // Functions
     /** Draws Scene's shadows and meshes, measures its exposure and spreads its bloom, for the view ViewKey drawn into the target TargetSerial, in frame Frame; Frames times each pass. Recorded outside any rendering */
     void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey, uint64 TargetSerial, uint64 Frame);
 
-    /** Draws the tonemapped scene of the view ViewKey over the target, then its shapes; Frames counts the draws. Recorded inside the target's rendering, after Record */
+    /** Draws the tonemapped scene of the view ViewKey over the target, then its shapes that test depth; Frames counts the draws. Recorded inside the target's rendering, after Record */
     void Composite(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
+
+    /** Draws the shapes of the view ViewKey that show on top, over the target's 2D drawing; Frames counts the draws. Recorded inside the target's rendering, after its 2D drawing */
+    void DrawForeground(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
+
+    /** Copies Shapes into Out, those that test depth first and those on top after them, each in its order; gives how many test depth */
+    static uint32 WriteShapes(TArrayView<const struct FDrawShape> Shapes, struct FDrawShape* Out);
+
+    /** True when Scene has nothing to light, as it has no meshes: it then only clears its depth and draws its shapes over the target's own background, and its exposure holds still */
+    [[nodiscard]] static bool IsEmpty(const struct FDrawScene& Scene);
 
     /** Releases the state of views that were not drawn for a while, and the images no view used in the last frame */
     void ReleaseUnused(uint64 Frame);
@@ -65,8 +74,11 @@ private: // Types
         /** The views culling sees, one set per frame in flight */
         TUniquePtr<struct FVulkanBuffer> CullViews[2];
 
-        /** The lines, points and billboards over the scene, one per frame in flight */
+        /** The lines, points and billboards over the scene, one per frame in flight: those that test depth first */
         TUniquePtr<struct FVulkanBuffer> Shapes[2];
+
+        /** How many shapes test depth, one count per frame in flight */
+        uint32 TestedShapes[2] = {};
 
         /** Where the probe writes, one per frame in flight, and the pixel each frame asked for */
         TUniquePtr<struct FVulkanBuffer> ProbeResults[2];
@@ -206,6 +218,12 @@ private:
 
     /** Records the draws of Batches for one view, whose draws start at FirstCommand: one call per run of batches in the same page. bPositions reads the positions alone */
     void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, bool bPositions) const;
+
+    /** Writes Scene's shapes where the frame Slot's drawing reads them */
+    void UploadShapes(const struct FDrawScene& Scene, FViewState& State, int32 Slot);
+
+    /** Records Count of the view's shapes from First on, over the scene's part of the target, tested against Images' depth; Frames counts the draws */
+    void DrawShapes(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, const FViewState& State, const FSceneImages& Images, uint32 First, uint32 Count);
 
     /** Gives the bound pipeline the Bytes of Constants */
     void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
