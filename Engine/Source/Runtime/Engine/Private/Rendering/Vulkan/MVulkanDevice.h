@@ -133,10 +133,19 @@ struct FGpuMaterial final
     /** How many cells down the images are split into */
     uint32 CellRows = 1;
 
-    /** Pads the material to 80 bytes */
-    uint32 Unused = 0;
+    /** For a layer, how many times its images repeat across the texture coordinates */
+    float Tiling = 1.0f;
+
+    /** How many layers follow in the next slots, each a material of its own whose images blend in; 0 for a plain material */
+    uint32 LayerCount = 0;
+
+    /** The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally */
+    uint32 LayerWeightsTexture = 0;
+
+    /** Pads the material to 96 bytes */
+    uint32 Unused[2] = {};
 };
-static_assert(sizeof(FGpuMaterial) == 80, "The mesh shader reads 80 bytes per material");
+static_assert(sizeof(FGpuMaterial) == 96, "The mesh shader reads 96 bytes per material");
 
 // What lit drawing reads of a vertex besides its position, in the mesh pages' second stream
 struct FMeshAttributes final

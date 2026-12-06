@@ -360,6 +360,9 @@ private: // Functions
     /** The heights of the image Id for Entity's collider, held so they stay loaded; null when it cannot be read */
     [[nodiscard]] const FGrayImage* FindHeightMap(FAssetId Id, MEntity Entity);
 
+    /** Stops holding the height images that no height field uses anymore, once one was destroyed, so images made in code for a while are freed */
+    void ReleaseHeightMaps();
+
     /** Readies the collision of the Mesh colliders of Entities before they are taken: reads the meshes not read yet, all at once, and makes their pieces, hulls and triangles on the job system's workers, waiting once */
     void PrepareCollisions(TArrayView<const MEntity> Entities);
 
@@ -405,7 +408,7 @@ private: // Functions
     /** True when A and B make the same joint: everything but the motor's speed and torque is the same */
     [[nodiscard]] static bool HasSameJoint(const FJoint3DComponent& A, const FJoint3DComponent& B);
 
-    /** True when Entity should have a body, switched on or off: it is there, placed, and has a body or a collider; an editor's world leaves out generated entities, so its rays meet only what the scene saves */
+    /** True when Entity should have a body, switched on or off: it is there, placed, and has a body or a collider; an editor's world leaves out generated entities but height fields, so its rays meet what the scene saves and the ground made from it */
     [[nodiscard]] static bool WantsBody(MEntity Entity);
 
 private: // Variables
@@ -465,6 +468,9 @@ private: // Variables
 
     /** The heights of the images that height fields use, by asset, held so they stay loaded */
     TMap<FAssetId, TSharedPtr<const FGrayImage>> HeightMaps;
+
+    /** True once a height field was destroyed, until the images no field uses are let go */
+    bool bHeightFieldsDestroyed = false;
 
     /** The collision of the meshes that colliders use, by asset */
     TMap<FAssetId, FAssetCollision> Collisions;

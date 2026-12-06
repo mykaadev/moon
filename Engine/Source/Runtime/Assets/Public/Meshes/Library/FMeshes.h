@@ -14,7 +14,7 @@ class FMeshes final
 public: // Functions
     FMeshes() = delete;
 
-    /** Sets Data's box around the corners of the full mesh, and builds its tree of boxes around the full mesh's triangles */
+    /** Sets Data's box around the corners of the full mesh, builds its tree of boxes around the full mesh's triangles, and estimates each level of detail's error when Data does not give them */
     static void Finish(FMeshData& Data);
 
     /** How far along the line from Start toward Direction it meets the nearest triangle of the full mesh, from either side, in lengths of Direction, up to MaxDistance; unset when it meets none. Needs Finish */
@@ -39,6 +39,12 @@ public: // Functions
     [[nodiscard]] static FVector GetInverse(const FVector& Direction);
 
 private:
+    /** Sets Data's error of each simpler level of detail: the farthest any of its corners lies from the full mesh, or any of the full mesh's corners from it, along the corner's normal both ways. Needs the tree of boxes */
+    static void EstimateLodErrors(FMeshData& Data);
+
+    /** The farthest a sampled corner of Data's level of detail Level lies from Onto's surface, along the corner's normal both ways, at most Reach; unset when none meets it */
+    [[nodiscard]] static TOptional<float> MeasureCorners(const FMeshData& Data, int32 Level, const FMeshData& Onto, float Reach);
+
     /** Where the line from Start along Direction meets the triangle A, B, C from either side, in lengths of Direction; unset when it misses or meets it behind Start */
     [[nodiscard]] static TOptional<float> IntersectTriangle(const FVector& Start, const FVector& Direction, const FVector& A, const FVector& B, const FVector& C);
 };

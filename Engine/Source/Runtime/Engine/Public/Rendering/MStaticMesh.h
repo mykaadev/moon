@@ -64,8 +64,17 @@ private: // Variables
     /** The runs of triangles */
     TArray<FSection> Sections;
 
+    /** How many levels of detail each run has, the full one included */
+    int32 LodCount = 1;
+
+    /** Each run's levels of detail, the full one first, with indices placed in its mesh page: the run's levels side by side, in the order of the runs; empty when it has one level */
+    TArray<struct FDrawLod> Lods;
+
     /** The textures of its materials */
     TArray<TUniquePtr<class MTexture>> Textures;
+
+    /** The image assets its materials name, shared with other meshes */
+    TArray<TSharedPtr<class MTexture>> AssetTextures;
 
     /** The lamps inside it */
     TArray<FMeshLight> Lights;

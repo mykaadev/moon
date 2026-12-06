@@ -9,7 +9,7 @@ The scene `Content/Scenes/Outpost` is a lunar outpost at dawn. This page is what
 | What | Where |
 | --- | --- |
 | `Player Start` | transform only, by the base's center at (-4 m, 4 m), facing 28° |
-| `Terrain` | already has its `Collider3D` height field, so **do not add a second one** at runtime |
+| `Terrain` | a `Terrain` component on `TerrainHeight.png`: the engine makes its chunk meshes and its height field collider as it starts, so **do not add a collider** at runtime |
 | Gravity | the scene's `Physics3DSettings` sets the Moon's: (0, 0, -162) cm/s² |
 | Parked rover | `Parked Rover` in the hangar is a static mesh with a box collider; the drivable rover is yours to spawn |
 | Crates | the `Crate Stack` prefab's crates are dynamic bodies, so the rover can push them |
@@ -34,21 +34,21 @@ All on the flat ground within 45 m of the origin, seen from the start camera at 
 | Light masts A to D | around the habitat, hangar and pad | | they mark the base's edge |
 | Crate stacks and tank racks | by the airlock, at the pad and in the hangar | | where cargo would wait |
 
-Two tracks, the survey track along 42° and the pad track, are kept free of rocks by `Scatter Keep Out` strips, so the rover has roads.
+Two tracks, the survey track along 42° and the pad track, are kept free of rocks by Clear `Area` strips, so the rover has roads.
 
 ## Rocks
 
-Three `Rock Scatter` entities place about 21,000 rocks, in the game and in the editor:
+Three `Scatter` entities place about 21,000 rocks, in the game and in the editor:
 
-| Scatter | Count | What |
-| --- | --- | --- |
-| `Rock Scatter` | 12,000 | Rock01 to Rock06 over the whole 490 m map, three times as dense on crater walls, loosely clumped |
-| `Pebble Scatter` | 9,000 | small rocks in clumps within 80 m of the base, thinning to none at its edge |
-| `Boulder Scatter` | 140 | boulders that collide on their own mesh, gathered on slopes |
+| Scatter | Density (per m²) | About | What |
+| --- | --- | --- | --- |
+| `Rock Scatter` | 0.066 | 12,000 | Rock01 to Rock06 over the whole 490 m map, none above 38°, three times as dense on the steepest crater walls, loosely clumped by a Noise rule |
+| `Pebble Scatter` | 4.5 | 9,000 | small rocks in tight clumps within 80 m of the base, thinning to none at its edge |
+| `Boulder Scatter` | 0.00042 | 140 | boulders that collide on their own mesh, four times as dense on the steepest slopes up to 30° |
 
-Each is a component with reflected settings (area, count, seed, slope, density on slopes, clumping, sizes, lean) and is the same every run for the same seed. `Scatter Keep Out` entities (circles, or strips along their forward axis) keep the base, the pad, the solar field, the hangar and the tracks clear. `-Rocks=N` on the command line sets the total of all three, each keeping its share; `-Rocks=0` turns them off.
+Each is the engine's Scatter component (see the engine's Terrain page) and is the same every run for the same seed. Clear `Area` entities (circles, or strips along their forward axis) keep the base, the pad, the solar field, the hangar and the tracks clear; the base's thins the rocks over 10 m. `-scatter.Density=N` on the command line multiplies all three; `-scatter.Density=0` turns them off, `-scatter.Density=4.73` places about 100,000.
 
-The editor places the rocks too, and places them again when a scatter's settings, a keep-out area or the terrain change. They are not saved in the scene, listed in the Outliner or selectable: a click on a rock selects its scatter.
+The editor places the rocks too, and places again the ones whose cell changed when a scatter's settings, an area or the terrain change; `show areas` outlines the areas on the ground. They are not saved in the scene, listed in the Outliner or selectable: a click on a rock selects its scatter.
 
 ## Light
 
@@ -83,4 +83,4 @@ The Earth is `Earth.glb` (radius 1 m) scaled to 6,371 km, placed 384,400 km away
 | ![Start](Images/Outpost_Start.png) | ![Hangar](Images/Outpost_Hangar.png) |
 | ![Earth](Images/Outpost_Earth.png) | ![Plan](Images/Outpost_Plan.png) |
 
-`Images/Outpost_Rocks100k.png` is the start camera with `-Rocks=100000`.
+`Images/Outpost_Rocks100k.png` is the start camera with about 100,000 rocks (`-scatter.Density=4.73`).

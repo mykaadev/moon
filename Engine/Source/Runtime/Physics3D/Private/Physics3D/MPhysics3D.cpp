@@ -115,6 +115,7 @@ MPhysics3D::~MPhysics3D()
 void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World, FixedDeltaTime);
+    ReleaseHeightMaps();
     {
         ENGINE_TRACE_SCOPE("Physics3D.Step");
         b3World_Step(b3LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
@@ -131,6 +132,7 @@ void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 void MPhysics3D::OnEditUpdate(MWorld& World, float)
 {
     TakeFromEntities(World, 0.0f);
+    ReleaseHeightMaps();
 }
 
 bool MPhysics3D::HasSameJoint(const FWheel3DComponent& A, const FWheel3DComponent& B)
@@ -195,7 +197,13 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
 
 bool MPhysics3D::WantsBody(MEntity Entity)
 {
-    return Entity.IsValid() && Entity.Has<FTransformComponent>() && (Entity.Has<FBody3DComponent>() || Entity.Has<FCollider3DComponent>()) && (Entity.GetWorld()->GetKind() != EWorldKind::Edit || !Entity.Has<FGeneratedComponent>());
+    if (!Entity.IsValid() || !Entity.Has<FTransformComponent>() || (!Entity.Has<FBody3DComponent>() && !Entity.Has<FCollider3DComponent>()))
+    {
+        return false;
+    }
+    const FCollider3DComponent* const Collider = Entity.Find<FCollider3DComponent>();
+    const bool bGround = Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField;
+    return Entity.GetWorld()->GetKind() != EWorldKind::Edit || !Entity.Has<FGeneratedComponent>() || bGround;
 }
 
 void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
@@ -422,6 +430,7 @@ void MPhysics3D::RemakeShapes(FBody& Body)
     {
         b3DestroyHeightField(Body.HeightField);
         Body.HeightField = nullptr;
+        bHeightFieldsDestroyed = true;
     }
     ForgetTouches(Body.Entity);
     if (Body.Collider.IsSet())
@@ -665,9 +674,23 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
                     Heights[Column * Map->Height + Row] = FBox3D::GetHeight(*Map, Row, Column, Collider.HeightRange) / CentimetersPerMeter;
                 }
             }
+            // Its cells follow the same order, so the image's hole cells are turned the same way
+            TArray<uint8> Cells;
+            if (Map->HasHoles())
+            {
+                Cells.SetNum(Map->Holes.Num());
+                for (int32 Column = 0; Column < Map->Width - 1; ++Column)
+                {
+                    for (int32 Row = 0; Row < Map->Height - 1; ++Row)
+                    {
+                        Cells[Column * (Map->Height - 1) + Row] = Map->IsHole(Column, Row) ? B3_HEIGHT_FIELD_HOLE : 0;
+                    }
+                }
+            }
             const FVector2 Cell{Collider.Size.X / static_cast<float>(Map->Height - 1), Collider.Size.Y / static_cast<float>(Map->Width - 1)};
             b3HeightFieldDef Field{};
             Field.heights = Heights.GetData();
+            Field.materialIndices = Cells.IsEmpty() ? nullptr : Cells.GetData();
             Field.scale = {Cell.X / CentimetersPerMeter, 1.0f, Cell.Y / CentimetersPerMeter};
             Field.countX = Map->Height;
             Field.countZ = Map->Width;
@@ -703,6 +726,7 @@ void MPhysics3D::DestroyBody(FBody& Body)
     {
         b3DestroyHeightField(Body.HeightField);
         Body.HeightField = nullptr;
+        bHeightFieldsDestroyed = true;
     }
     DestroyWheel(Body);
     DestroyJoint(Body);
@@ -1384,6 +1408,35 @@ const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
         FailedAssets.Remove(Id);
     }
     return Held.Get();
+}
+
+void MPhysics3D::ReleaseHeightMaps()
+{
+    if (!bHeightFieldsDestroyed)
+    {
+        return;
+    }
+    bHeightFieldsDestroyed = false;
+    TSet<FAssetId> Used;
+    for (const FBody& Body : Bodies)
+    {
+        if (Body.HeightField != nullptr && Body.Collider.IsSet())
+        {
+            Used.Add(Body.Collider->HeightMap);
+        }
+    }
+    TArray<FAssetId> Unused;
+    for (const auto& [Id, Map] : HeightMaps)
+    {
+        if (!Used.Contains(Id))
+        {
+            Unused.Add(Id);
+        }
+    }
+    for (const FAssetId Id : Unused)
+    {
+        HeightMaps.Remove(Id);
+    }
 }
 
 void MPhysics3D::PrepareCollisions(TArrayView<const MEntity> Entities)

@@ -45,7 +45,7 @@ With the options every game has, they make automated runs. A benchmark takes one
 SDL_VIDEO_DRIVER=offscreen Projects/Outpost/Binaries/Development/Outpost -Benchmark=120 -ExitAfterFrames=2700 -Screenshot=Play.png
 ```
 
-On an RTX 4060, a Development build runs the finished scene, with its 21,000 scattered rocks and the sun's shadows, at about 120 frames per second (8.2 ms a frame: 1.4 ms of fixed steps, 3.2 ms of rendering), and at about 430 with `-Rocks=0`. `-Crates=1000` adds about 1.2 ms (106 fps). Before the rocks and shadows, `-Crates=4000` ran at about 47: 2.3 ms of physics, the rest drawing 7.6 million triangles of crates. These were measured on a shared, busy machine.
+On an RTX 4060, a Development build runs the finished scene, with its 21,000 scattered rocks and the sun's shadows, at about 120 frames per second (8.2 ms a frame: 1.4 ms of fixed steps, 3.2 ms of rendering), and at about 430 with `-scatter.Density=0`. `-Crates=1000` adds about 1.2 ms (106 fps). Before the rocks and shadows, `-Crates=4000` ran at about 47: 2.3 ms of physics, the rest drawing 7.6 million triangles of crates. These were measured on a shared, busy machine.
 
 ## The scene and the game
 

@@ -7,5 +7,5 @@ Folder = "Ground"
 [Components.Transform]
 Local.Location = [-1110.0, 2930.0, 0.0]
 
-[Components.ScatterKeepOut]
+[Components.Area]
 Radius = 1300.0

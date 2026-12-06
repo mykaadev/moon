@@ -59,6 +59,9 @@ enum class ESceneViewMode : uint8
 
     /** The meshes that moved this step in red, over the others in gray */
     Moved,
+
+    /** The level of detail each mesh draws with, from the full mesh through simpler and simpler */
+    Lods,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU

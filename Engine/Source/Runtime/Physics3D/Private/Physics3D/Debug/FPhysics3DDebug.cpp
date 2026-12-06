@@ -340,20 +340,31 @@ void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3
         const float Height = FBox3D::GetHeight(*Map, Row, Column, Collider.HeightRange);
         return Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector{-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row), Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), Height});
     };
+    // A line leaves out the steps that start in a hole, judged by the cell after the step's first point
+    const auto IsHole = [Map](int32 Row, int32 Column)
+    {
+        return Map->IsHole(FMath::Min(Column, Map->Width - 2), FMath::Min(Row, Map->Height - 2));
+    };
     const int32 RowStep = FMath::Max((Map->Height - 1) / MaxFieldLines, 1);
     const int32 ColumnStep = FMath::Max((Map->Width - 1) / MaxFieldLines, 1);
     for (int32 Row = 0; Row < Map->Height; Row += RowStep)
     {
         for (int32 Column = 0; Column + ColumnStep < Map->Width; Column += ColumnStep)
         {
-            AddLine(Out, Color, PointAt(Row, Column), PointAt(Row, Column + ColumnStep));
+            if (!IsHole(Row, Column))
+            {
+                AddLine(Out, Color, PointAt(Row, Column), PointAt(Row, Column + ColumnStep));
+            }
         }
     }
     for (int32 Column = 0; Column < Map->Width; Column += ColumnStep)
     {
         for (int32 Row = 0; Row + RowStep < Map->Height; Row += RowStep)
         {
-            AddLine(Out, Color, PointAt(Row, Column), PointAt(Row + RowStep, Column));
+            if (!IsHole(Row, Column))
+            {
+                AddLine(Out, Color, PointAt(Row, Column), PointAt(Row + RowStep, Column));
+            }
         }
     }
 }

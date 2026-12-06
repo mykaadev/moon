@@ -79,7 +79,11 @@ TResult<TSharedPtr<const FMeshData>> MAssetLoader::LoadMeshData(FAssetId Id, boo
 
 void MAssetLoader::AddMeshData(FAssetId Id, FMeshData Data)
 {
-    FMeshes::Finish(Data);
+    // A mesh built on a worker may come with its tree made there
+    if (Data.BvhTriangles.IsEmpty())
+    {
+        FMeshes::Finish(Data);
+    }
     FMeshEntry& Entry = Meshes.FindOrAdd(Id);
     Entry.Data = MakeShared<FMeshData>(MoveTemp(Data));
     ++MeshReads;
@@ -119,9 +123,54 @@ void MAssetLoader::AddHeightMap(FAssetId Id, FGrayImage Image)
     Entry.bMadeInCode = true;
 }
 
+void MAssetLoader::Acquire(FAssetId Id)
+{
+    if (Id.IsValid())
+    {
+        ++Holders.FindOrAdd(Id);
+    }
+}
+
+void MAssetLoader::Release(FAssetId Id)
+{
+    int32* const Count = Holders.Find(Id);
+    if (Count == nullptr || --*Count > 0)
+    {
+        return;
+    }
+    Holders.Remove(Id);
+    const FMeshEntry* const Mesh = Meshes.Find(Id);
+    const FHeightMapEntry* const HeightMap = HeightMaps.Find(Id);
+    if ((Mesh == nullptr || !Mesh->bMadeInCode) && (HeightMap == nullptr || !HeightMap->bMadeInCode))
+    {
+        return;
+    }
+    if (Mesh != nullptr && Mesh->bMadeInCode)
+    {
+        Meshes.Remove(Id);
+    }
+    if (HeightMap != nullptr && HeightMap->bMadeInCode)
+    {
+        HeightMaps.Remove(Id);
+    }
+    Removed.AddUnique(Id);
+}
+
+TArray<FAssetId> MAssetLoader::TakeRemoved()
+{
+    TArray<FAssetId> Taken = MoveTemp(Removed);
+    Removed.Clear();
+    return Taken;
+}
+
 TOptional<TArray<FImage>> MAssetLoader::TakeImages(FAssetId Id)
 {
     FMeshEntry* const Entry = Meshes.Find(Id);
+    if (Entry != nullptr && Entry->bMadeInCode)
+    {
+        // A mesh made in code draws without images, each time it is asked for
+        return TArray<FImage>();
+    }
     if (Entry == nullptr || !Entry->Images.IsSet())
     {
         return {};

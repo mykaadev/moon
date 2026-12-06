@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/MVulkanScene.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/MRenderer.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Library/FLightCulling.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -194,7 +195,10 @@ struct FCullView final
 
     /** Casters with a smaller bounding radius are skipped, in centimeters */
     float MinRadius;
-    uint32 Unused[2];
+
+    /** How far a simpler level of detail may stray, in centimeters: LodBase plus LodPerDistance for each centimeter away from the eye */
+    float LodBase;
+    float LodPerDistance;
 };
 static_assert(sizeof(FCullView) == 112, "The culling shader reads 112 bytes per view");
 
@@ -211,9 +215,26 @@ struct FCullConstants final
     uint32 Count;
     uint32 BatchCount;
 
-    /** Where the instances the camera sees are counted; zero for no count */
+    /** Where the instances and the triangles the camera sees are counted; zero for no count */
     VkDeviceAddress CameraVisible;
+
+    /** Where each draw's level of detail is */
+    VkDeviceAddress Lods;
 };
+
+// One draw's level of detail as the culling shader reads it
+struct FBatchLod final
+{
+    /** How far its surface strays from the full run's at most, in centimeters of the mesh's own space */
+    float Error;
+
+    /** For a run's full draw, how many levels of detail follow from it, itself included; 1 otherwise */
+    uint32 Count;
+};
+
+// Culling writes each visible instance with its level of detail in the top bits
+static constexpr uint32 VisibleLodShift = 29;
+static_assert(FDrawMesh::MaxLods <= (1 << (32 - VisibleLodShift)), "Each level of detail needs a value in the visible list's top bits");
 
 // What the tonemap shader gets
 struct FTonemapConstants final
@@ -349,6 +370,7 @@ static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"), "FG
 static_assert(FShaderLayout::Matches<FInstanceData>(CullLayout, "FInstance"), "FInstanceData differs from the culling shader's FInstance");
 static_assert(FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"), "FCullView differs from the culling shader's");
 static_assert(FShaderLayout::Matches<FCullConstants>(CullLayout, "FCullConstants"), "FCullConstants differs from the culling shader's");
+static_assert(FShaderLayout::Matches<FBatchLod>(CullLayout, "FBatchLod"), "FBatchLod differs from the culling shader's");
 static_assert(FShaderLayout::Matches<FInstanceData>(ShadowLayout, "FInstance"), "FInstanceData differs from the shadow shader's FInstance");
 static_assert(FShaderLayout::Matches<FShadowConstants>(ShadowLayout, "FShadowConstants"), "FShadowConstants differs from the shadow shader's");
 static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"), "FTonemapConstants differs from the tonemap shader's");
@@ -544,10 +566,18 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     const TArray<FBatch> Batches = WriteInstances(Scene, State, Slot, 1 + CascadeCount, bCacheFar ? &Cascades[SharedCount] : nullptr, Sums);
 
     // The cached map is drawn whole when its key changed or it is new; else only where the sums changed, as one rectangle around those regions
+    // A cascade allows one of its texels of level-of-detail error, kept within the depth bias so a caster never strays past what its own surface is lifted by
+    const float LodTexels = Scene.LodError > 0.0f ? FMath::Min(1.0f, Constants.DepthBias) : 0.0f;
     FShadowMapArea CachedArea;
     uint64 DrawnRegions = 0;
     if (bCacheFar)
     {
+        // Another allowed error changes the levels every caster draws with, so the whole map is redrawn
+        if (State.CachedLodTexels != LodTexels)
+        {
+            State.CachedCascade = {};
+            State.CachedLodTexels = LodTexels;
+        }
         const uint64 Changed = FShadowCascades::HasSameKey(State.CachedCascade, Cascades[SharedCount]) ? FShadowCascades::GetChangedRegions(State.RegionSums, Sums) : ~0ull;
         CachedArea = FShadowCascades::GetRegionArea(Changed, Resolution, DrawnRegions);
         Constants.Cascades[SharedCount].RedrawnRegions[0] = static_cast<uint32>(DrawnRegions);
@@ -569,6 +599,12 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         FCullView* const CullViews = static_cast<FCullView*>(State.CullViews[Slot]->Mapped);
         CullViews[0] = {};
         FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection, CullViews[0].Planes);
+        // The camera allows LodError pixels: with perspective a pixel grows with distance, without it is the same size everywhere
+        const float PixelsHigh = FMath::Max(Scene.ViewportSize.Y, 1.0f);
+        const bool bPerspective = Scene.View.Projection == ECameraProjection::Perspective;
+        const float PixelSize = MRenderer::GetShownSize(Scene.View, Scene.ViewportSize, 1.0f).Y / PixelsHigh;
+        CullViews[0].LodBase = bPerspective ? 0.0f : PixelSize * Scene.LodError;
+        CullViews[0].LodPerDistance = bPerspective ? PixelSize * Scene.LodError : 0.0f;
         for (int32 Index = 0; Index < DrawnCount; ++Index)
         {
             // Casters between the sun and the box still cast, so the plane on the sun's side is left open
@@ -582,6 +618,8 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             std::memcpy(Cascade.Planes[4], Open, sizeof(Open));
             Cascade.ShadowsOnly = 1;
             Cascade.MinRadius = FShadowCascades::GetMinCasterRadius(Cascades[Index]);
+            // The same error everywhere, so each cascade keeps one level of detail for each mesh wherever it is
+            Cascade.LodBase = LodTexels * Cascades[Index].TexelSize;
         }
         vmaFlushAllocation(Device.GetAllocator(), State.CullViews[Slot]->Allocation, 0, VK_WHOLE_SIZE);
         // The camera's count starts at zero in GPU memory
@@ -590,7 +628,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         {
             const FGpuAccess Cleared[] = {{.Buffer = Counter, .Use = EGpuUse::TransferWrite}};
             FVulkanBarriers::Use(Commands, Frame, Cleared);
-            vkCmdFillBuffer(Commands, Counter->Buffer, 0, sizeof(uint32), 0);
+            vkCmdFillBuffer(Commands, Counter->Buffer, 0, 2 * sizeof(uint32), 0);
         }
         FGpuAccess Culled[] = {{.Buffer = State.DrawCommands[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = State.Visible[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = Counter, .Use = EGpuUse::ShaderWrite}};
         FVulkanBarriers::Use(Commands, Frame, TArrayView<const FGpuAccess>(Culled, Counter != nullptr ? 3 : 2));
@@ -602,17 +640,18 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             .Count = static_cast<uint32>(Scene.Meshes.Num()),
             .BatchCount = static_cast<uint32>(Batches.Num()),
             .CameraVisible = Counter != nullptr ? Counter->Address : 0,
+            .Lods = State.BatchLods[Slot]->Address,
         };
         BindPipeline(Commands, CullPipeline);
         PushConstants(Commands, &Cull, sizeof(Cull));
         vkCmdDispatch(Commands, (Cull.Count + 63) / 64, static_cast<uint32>(1 + DrawnCount), 1);
-        // Four bytes copied out, for the CPU to read once the frame is done
+        // Eight bytes copied out, for the CPU to read once the frame is done
         if (Counter != nullptr)
         {
             FVulkanBuffer& Counted = *State.VisibleCounts[Slot];
             const FGpuAccess Copied[] = {{.Buffer = Counter, .Use = EGpuUse::TransferRead}, {.Buffer = &Counted, .Use = EGpuUse::TransferWrite}};
             FVulkanBarriers::Use(Commands, Frame, Copied);
-            const VkBufferCopy Region{.srcOffset = 0, .dstOffset = 0, .size = sizeof(uint32)};
+            const VkBufferCopy Region{.srcOffset = 0, .dstOffset = 0, .size = 2 * sizeof(uint32)};
             vkCmdCopyBuffer(Commands, Counter->Buffer, Counted.Buffer, 1, &Region);
             const FGpuAccess Read[] = {{.Buffer = &Counted, .Use = EGpuUse::HostRead}};
             FVulkanBarriers::Use(Commands, Frame, Read);
@@ -963,6 +1002,7 @@ int32 MVulkanScene::GetMeshPipeline(ESceneViewMode Mode)
     case ESceneViewMode::ShadowCascades:
     case ESceneViewMode::ShadowRegions:
     case ESceneViewMode::Moved:
+    case ESceneViewMode::Lods:
         return MeshDebugPipeline;
     }
     return MeshPipeline;
@@ -987,6 +1027,7 @@ uint32 MVulkanScene::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::ShadowCascades:
     case ESceneViewMode::ShadowRegions:
     case ESceneViewMode::Moved:
+    case ESceneViewMode::Lods:
         return TonemapDisplay;
     }
     return TonemapLit;
@@ -1146,21 +1187,69 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         return A.FirstIndex < B.FirstIndex;
     });
 
-    const uint64 Lists = static_cast<uint64>(ViewCount);
-    Reserve(State.Instances[Slot], static_cast<uint64>(Count) * sizeof(FInstanceData), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Instances");
-    Reserve(State.Visible[Slot], Lists * static_cast<uint64>(Count) * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Visible instances");
-    Reserve(State.DrawCommands[Slot], Lists * static_cast<uint64>(Count) * sizeof(VkDrawIndexedIndirectCommand), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, true, "Draws");
-    FInstanceData* const Instances = static_cast<FInstanceData*>(State.Instances[Slot]->Mapped);
-    VkDrawIndexedIndirectCommand* const Draws = static_cast<VkDrawIndexedIndirectCommand*>(State.DrawCommands[Slot]->Mapped);
+    // Each run of the same mesh run is one draw for each of its levels of detail, side by side, the full one first
+    struct FRun final
+    {
+        /** Its full draw among the batches */
+        int32 Batch = 0;
+
+        /** Its first instance, in sorted order */
+        int32 Start = 0;
+    };
+    TArray<FRun> Runs;
+    int32 BatchCount = 0;
     for (int32 Position = 0; Position < Count; ++Position)
     {
         const FDrawMesh& Mesh = Scene.Meshes[Order[Position]];
-        // Compared with its own copy: the draws' memory is for the GPU, and reading it back is slow
-        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Page != Mesh.Page || Batches.Last().FirstIndex != Mesh.FirstIndex || Batches.Last().State != Mesh.State;
-        if (bNewBatch)
+        const FDrawMesh* const Previous = Runs.IsEmpty() ? nullptr : &Scene.Meshes[Order[Runs.Last().Start]];
+        if (Previous == nullptr || Previous->Page != Mesh.Page || Previous->FirstIndex != Mesh.FirstIndex || Previous->State != Mesh.State)
         {
-            Draws[Batches.Num()] = {.indexCount = Mesh.IndexCount, .instanceCount = 0, .firstIndex = Mesh.FirstIndex, .vertexOffset = Mesh.VertexOffset, .firstInstance = static_cast<uint32>(Position)};
-            Batches.Add({.Page = Mesh.Page, .FirstIndex = Mesh.FirstIndex, .State = Mesh.State});
+            Runs.Add({.Batch = BatchCount, .Start = Position});
+            BatchCount += Mesh.LodCount;
+        }
+    }
+
+    const uint64 Lists = static_cast<uint64>(ViewCount);
+    Reserve(State.Instances[Slot], static_cast<uint64>(Count) * sizeof(FInstanceData), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Instances");
+    Reserve(State.DrawCommands[Slot], Lists * static_cast<uint64>(BatchCount) * sizeof(VkDrawIndexedIndirectCommand), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, true, "Draws");
+    Reserve(State.BatchLods[Slot], static_cast<uint64>(BatchCount) * sizeof(FBatchLod), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Draw levels of detail");
+    FInstanceData* const Instances = static_cast<FInstanceData*>(State.Instances[Slot]->Mapped);
+    VkDrawIndexedIndirectCommand* const Draws = static_cast<VkDrawIndexedIndirectCommand*>(State.DrawCommands[Slot]->Mapped);
+    FBatchLod* const Lods = static_cast<FBatchLod*>(State.BatchLods[Slot]->Mapped);
+
+    // Every level of a run may show all of the run's instances, so each gets room in the visible list for all of them.
+    // The draws are made here first: the GPU's memory is only written, since reading it back is slow
+    uint32 VisibleCount = 0;
+    Batches.Reserve(BatchCount);
+    TArray<VkDrawIndexedIndirectCommand> ViewDraws;
+    ViewDraws.Reserve(BatchCount);
+    for (int32 Index = 0; Index < Runs.Num(); ++Index)
+    {
+        const FRun& Run = Runs[Index];
+        const FDrawMesh& Mesh = Scene.Meshes[Order[Run.Start]];
+        const uint32 RunCount = static_cast<uint32>((Index + 1 < Runs.Num() ? Runs[Index + 1].Start : Count) - Run.Start);
+        for (int32 Level = 0; Level < Mesh.LodCount; ++Level)
+        {
+            const FDrawLod Lod = Mesh.LodCount > 1 ? Scene.Lods[Mesh.FirstLod + Level] : FDrawLod{.FirstIndex = Mesh.FirstIndex, .IndexCount = Mesh.IndexCount, .Error = 0.0f};
+            ViewDraws.Add({.indexCount = Lod.IndexCount, .instanceCount = 0, .firstIndex = Lod.FirstIndex, .vertexOffset = Mesh.VertexOffset, .firstInstance = VisibleCount});
+            Lods[Batches.Num()] = {.Error = Lod.Error, .Count = Level == 0 ? static_cast<uint32>(Mesh.LodCount) : 1u};
+            Batches.Add({.Page = Mesh.Page, .FirstIndex = Lod.FirstIndex, .State = Mesh.State});
+            VisibleCount += RunCount;
+        }
+    }
+    Reserve(State.Visible[Slot], Lists * static_cast<uint64>(VisibleCount) * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Visible instances");
+
+    // The instances are made in CPU memory, then copied to the GPU's in one go, which is many times
+    // faster than writing them there field by field
+    StagedInstances.SetNum(Count * static_cast<int32>(sizeof(FInstanceData)));
+    FInstanceData* const Staged = reinterpret_cast<FInstanceData*>(StagedInstances.GetData());
+    int32 RunIndex = 0;
+    for (int32 Position = 0; Position < Count; ++Position)
+    {
+        const FDrawMesh& Mesh = Scene.Meshes[Order[Position]];
+        if (RunIndex + 1 < Runs.Num() && Runs[RunIndex + 1].Start == Position)
+        {
+            ++RunIndex;
         }
 
         // The sphere moves with the mesh and grows with its largest scale
@@ -1171,7 +1260,8 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
             const float Length = FMath::Sqrt(Mesh.World.M[Axis][0] * Mesh.World.M[Axis][0] + Mesh.World.M[Axis][1] * Mesh.World.M[Axis][1] + Mesh.World.M[Axis][2] * Mesh.World.M[Axis][2]);
             LargestScale = FMath::Max(LargestScale, Length);
         }
-        FInstanceData& Instance = Instances[Position];
+        FInstanceData& Instance = Staged[Position];
+        Instance = {};
         std::memcpy(Instance.World, Mesh.World.M, sizeof(Instance.World));
         const float Tint[3] = {Mesh.Tint.R, Mesh.Tint.G, Mesh.Tint.B};
         const float Sphere[4] = {Center.X, Center.Y, Center.Z, Mesh.BoundsRadius * LargestScale};
@@ -1181,7 +1271,7 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         Instance.Material = Mesh.Material;
         Instance.Cell = Mesh.Cell;
         Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | ((Mesh.State & FDrawMesh::StateMirrored) != 0 ? InstanceMirrored : 0u) | (Mesh.bMoved ? InstanceMoved : 0u);
-        Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
+        Instance.Batch = static_cast<uint32>(Runs[RunIndex].Batch);
         Instance.Id = Mesh.Id;
 
         // Each caster the cached map draws marks the regions it covers, so a caster that moves, comes or goes changes their sums
@@ -1191,19 +1281,21 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         }
     }
 
-    // Each other view has the same draws, with a visible list of its own after the camera's
-    const int32 BatchCount = Batches.Num();
-    for (int32 View = 1; View < ViewCount; ++View)
+    std::memcpy(Instances, Staged, sizeof(FInstanceData) * static_cast<size_t>(Count));
+
+    // Each view has the same draws, with a visible list of its own after the camera's
+    for (int32 View = 0; View < ViewCount; ++View)
     {
         for (int32 Batch = 0; Batch < BatchCount; ++Batch)
         {
-            VkDrawIndexedIndirectCommand& Copy = Draws[View * BatchCount + Batch];
-            Copy = Draws[Batch];
-            Copy.firstInstance += static_cast<uint32>(View * Count);
+            VkDrawIndexedIndirectCommand Draw = ViewDraws[Batch];
+            Draw.firstInstance += static_cast<uint32>(View) * VisibleCount;
+            Draws[View * BatchCount + Batch] = Draw;
         }
     }
     vmaFlushAllocation(Device.GetAllocator(), State.Instances[Slot]->Allocation, 0, VK_WHOLE_SIZE);
     vmaFlushAllocation(Device.GetAllocator(), State.DrawCommands[Slot]->Allocation, 0, VK_WHOLE_SIZE);
+    vmaFlushAllocation(Device.GetAllocator(), State.BatchLods[Slot]->Allocation, 0, VK_WHOLE_SIZE);
     return Batches;
 }
 
@@ -1230,6 +1322,7 @@ void MVulkanScene::ReleaseView(FViewState& State)
         Device.ReleaseLater(MoveTemp(State.Instances[Slot]));
         Device.ReleaseLater(MoveTemp(State.DrawCommands[Slot]));
         Device.ReleaseLater(MoveTemp(State.Visible[Slot]));
+        Device.ReleaseLater(MoveTemp(State.BatchLods[Slot]));
         Device.ReleaseLater(MoveTemp(State.CullViews[Slot]));
         Device.ReleaseLater(MoveTemp(State.ProbeResults[Slot]));
         Device.ReleaseLater(MoveTemp(State.VisibleCounts[Slot]));
@@ -1277,9 +1370,10 @@ void MVulkanScene::ReleaseUnused(uint64 Frame)
 void MVulkanScene::ReadFinished(int32 Slot)
 {
 #if !ENGINE_BUILD_SHIPPING
-    // The instances every camera saw in the finished frame, after culling
+    // The instances and triangles every camera saw in the finished frame, after culling
     bool bCounted = false;
     uint64 VisibleInstances = 0;
+    uint64 VisibleTriangles = 0;
     for (auto& [Key, State] : Views)
     {
         if (!State.bCounted[Slot] || !State.VisibleCounts[Slot].IsValid())
@@ -1288,13 +1382,15 @@ void MVulkanScene::ReadFinished(int32 Slot)
         }
         const FVulkanBuffer& Buffer = *State.VisibleCounts[Slot];
         vmaInvalidateAllocation(Device.GetAllocator(), Buffer.Allocation, 0, VK_WHOLE_SIZE);
-        VisibleInstances += *static_cast<const uint32*>(Buffer.Mapped);
+        VisibleInstances += static_cast<const uint32*>(Buffer.Mapped)[0];
+        VisibleTriangles += static_cast<const uint32*>(Buffer.Mapped)[1];
         State.bCounted[Slot] = false;
         bCounted = true;
     }
     if (bCounted)
     {
         ENGINE_TRACE_COUNTER("Render.VisibleInstances", VisibleInstances);
+        ENGINE_TRACE_COUNTER("Render.TrianglesDrawn", VisibleTriangles);
     }
 #endif
 
@@ -1587,12 +1683,12 @@ MVulkanScene::FViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial
     }
 #if !ENGINE_BUILD_SHIPPING
     // The count of what the camera sees, for Insights; Shipping counts nothing
-    TResult<TUniquePtr<FVulkanBuffer>> Counter = Device.CreateBuffer(sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "Visible instances counter");
+    TResult<TUniquePtr<FVulkanBuffer>> Counter = Device.CreateBuffer(2 * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, false, "Visible instances counter");
     ENGINE_CHECKF(Counter.IsOk(), "{}", Counter.GetError().Message);
     State.VisibleCounter = Counter.StealValue();
     for (int32 Slot = 0; Slot < 2; ++Slot)
     {
-        TResult<TUniquePtr<FVulkanBuffer>> Counted = Device.CreateReadBackBuffer(sizeof(uint32), "Visible instances count");
+        TResult<TUniquePtr<FVulkanBuffer>> Counted = Device.CreateReadBackBuffer(2 * sizeof(uint32), "Visible instances count");
         ENGINE_CHECKF(Counted.IsOk(), "{}", Counted.GetError().Message);
         State.VisibleCounts[Slot] = Counted.StealValue();
     }

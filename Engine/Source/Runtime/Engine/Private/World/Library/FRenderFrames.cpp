@@ -107,6 +107,7 @@ void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, MWorld& World, float
 {
     FPhysics2DDebug::AddColliderShapes(Debug, World, Alpha, OutShapes);
     FPhysics3DDebug::AddColliderShapes(Debug, World, Alpha, OutShapes);
+    World.AddDebugShapes(Debug, OutShapes);
     for (const FDebugShape& Shape : Debug.GetShapes())
     {
         OutShapes.Add(Shape);

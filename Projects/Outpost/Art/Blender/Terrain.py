@@ -2,13 +2,14 @@
 
 Builds the height field in numpy (gentle undulation, two large craters and a few medium ones,
 about a thousand small craters of every age, a rim rising toward the edges, a flat middle
-of about 120 m across at height 0), writes it as a 16-bit heightmap for physics, turns it
-into a mesh of up to 150,000 triangles that keeps its detail where the ground bends, and gives
-it one repeating regolith image.
+of about 120 m across at height 0), writes it as a 16-bit height image, from which the game
+builds the ground's meshes and collision, and paints the repeating regolith image. For the
+previews only, it turns the heights into a mesh of up to 150,000 triangles with that image.
 
 Outputs:
-    Content/Meshes/Terrain.glb
     Content/Terrain/TerrainHeight.png  (513 x 513, 16-bit gray)
+    Content/Terrain/Regolith.png  (1024 x 1024, sRGB)
+    Content/Terrain/RegolithOrm.png  (4 x 4, linear: occlusion, roughness, metalness)
     Art/Previews/Terrain.png, TerrainGround.png, TerrainCloseup.png
 
 Run: blender -b --factory-startup --python Art/Blender/Terrain.py
@@ -16,6 +17,7 @@ Run: blender -b --factory-startup --python Art/Blender/Terrain.py
 
 import math
 import os
+import shutil
 import sys
 
 import numpy as np
@@ -37,6 +39,9 @@ TRIANGLE_BUDGET = 149_500
 
 # Meters of ground one copy of the regolith image covers, and the image's size in pixels
 TILE_METERS = 8.0
+
+# How rough the regolith is, from 0 (a mirror) to 1 (chalk)
+REGOLITH_ROUGHNESS = 0.95
 TILE_PIXELS = 1024
 
 # Height range stored in the heightmap, in meters; chosen to hold every height with margin
@@ -284,14 +289,25 @@ def build_mesh(xs, ys, height):
     return obj
 
 
+def write_regolith_orm():
+    """The regolith layer's occlusion (red), roughness (green) and metalness (blue): dusty, matte, not metal."""
+    orm = np.zeros((4, 4, 3), np.uint8)
+    orm[..., 0] = 255
+    orm[..., 1] = round(REGOLITH_ROUGHNESS * 255.0)
+    G.write_png(os.path.join(G.TERRAIN_DIR, "RegolithOrm.png"), orm)
+
+
 def main():
     G.reset_scene()
     xs, ys, height = build_height_field()
     write_heightmap(height)
     terrain = build_mesh(xs, ys, height)
-    material = G.principled_material("M_Regolith", image=build_regolith_image(), roughness=0.95)
+    regolith = build_regolith_image()
+    shutil.copyfile(os.path.join(G.work_dir(), regolith.name + ".png"), os.path.join(G.TERRAIN_DIR, "Regolith.png"))
+    write_regolith_orm()
+    material = G.principled_material("M_Regolith", image=regolith, roughness=REGOLITH_ROUGHNESS)
     G.assign_material(terrain, material)
-    glb = os.path.join(G.MESHES_DIR, "Terrain.glb")
+    glb = os.path.join(G.work_dir(), "Terrain.glb")
     G.export_glb(glb, [terrain])
 
     previews = G.PREVIEWS_DIR

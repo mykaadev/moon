@@ -61,6 +61,8 @@ struct FEntityInactiveComponent final
 // what made it replaces it whenever it likes
 struct FGeneratedComponent final
 {
+    /** Which of its maker's pieces it is, such as a terrain chunk's number or a scatter cell's, so the maker can keep what did not change */
+    uint64 Key = 0;
 };
 
 // The settings of a scene, held by one entity of the scene: its 2D plane, the color behind

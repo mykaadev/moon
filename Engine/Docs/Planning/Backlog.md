@@ -95,7 +95,7 @@
 | Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
 | Every size of a texture loads with it; none streams in by distance | `MAssetManager::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
 | Images stored as text inside a .gltf file (`data:` addresses) are not read; they draw white, with a warning | `FGltfFile::ReadImage` | a base64 decoder |
-| A 16-bit color image is read at 8 bits; 16 bits are kept only for gray height maps on the CPU | `FImageFile::Load` | 16-bit textures on the GPU, with the terrain |
+| A 16-bit color image is read at 8 bits; 16 bits are kept only for gray height maps on the CPU | `FImageFile::Load` | 16-bit textures on the GPU, if a sample needs them |
 | A model draws whole: its nodes are places to read, not parts that draw or move on their own | `FMeshData::Nodes`, `MRenderer::CreateMesh` | moving parts from glTF |
 | A node's place in the mesh is exact only while the nodes above it have even scale; import warns otherwise | `FMeshes::GetNodeTransform` | full matrices per node |
 | The CPU data of meshes is freed only when a scene loads | `MAssetLoader::ReleaseUnused` | a scene that holds the assets it uses |
@@ -178,10 +178,10 @@
 | The viewport's overlay (badges, frames, the gizmo) is drawn as 2D lines by the UI | `FViewport::GetOverlay` | depth-tested lines and shapes in the renderer |
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |
-| Outpost's scattered rocks are one entity each, so 21,000 rocks cost 21,000 entities, and their transforms are gathered and written to the GPU every frame: 100,000 rocks run at about 20 frames a second | `MRockScatter` | a static instance list: one entity, many transforms, written to the GPU once |
+| Scattered meshes are one entity each, so Outpost's 21,000 rocks cost 21,000 entities, and their transforms are gathered and written to the GPU every frame: 100,000 rocks run at about 20 frames a second | `MScatter` | a static instance list per mesh kind (R.61) |
 | The sky light's lit ground lights the underside of the far Earth as it lights the base's walls | `Lighting.slang` | a sky light that is limited to a region, or a per-mesh "no sky light" flag |
 | Outpost's scene was written by a script outside the repository, which turns a layout in meters into one object file each, because the editor has no 3D view to place things in | `Content/Scenes/Outpost` | the 3D editor view (5.8): placing, snapping to the ground, and saving from there |
-| Outpost's small rocks have no collision | `MRockScatter` | hulls for them, once many static hulls are measured |
+| Outpost's small rocks have no collision; a scatter kind that collides makes an entity with a hull collider per mesh | `MScatter` | hulls for them, once many static hulls are measured |
 | Cargo that a bay holds at the start is told apart as stock by the bay's touches in the first physics step, so the hangar's own crate stack does not count | `MCargoDelivery::Deliver` | a per-instance override that takes Cargo off a placed prefab, or a sensor query of what overlaps it now |
 | The compass strip is drawn in code | `SOutpostHud::DrawCompass` | a widget that scrolls a strip of ticks and labels with the heading |
 | Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |
@@ -203,7 +203,6 @@
 | lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |
 | Debug shapes that a game adds in its `OnFixedUpdate` without a lifetime never show: the world's step that follows clears them before the frame is drawn, so Outpost's `show outpost.route` draws nothing | `MApplication::Run`, `MDebugDraw::OnFixedUpdate` | clear the shapes of the last step before the game's step, not inside the world's |
 | A change list cannot be stopped: it lives as long as its world, and every component change loops over all lists, so only subsystems start them, once | `MWorld::WatchChanges` | a way to stop a list, once something needs a short-lived one |
-| A rock scatter places all its rocks again at every frame of any drag that touches it: a slider, a gizmo drag of the scatter, its ground or a keep-out area (a keep-out area or ground places every scatter again) | `MRockScatter::OnEditUpdate` | placing again only when the drag ends, or a cheaper scatter (R.28) |
 | Behaviors do not run in an editor's world; only registered subsystems do | `MWorld::EditUpdate` | a behavior flag for the editor, when a tool needs one |
 | Units are text next to a number, with no conversion between cm, m and km | `FPropertyInfo::Units` | unit-aware fields |
 | An edit condition reads one sibling property | `FReflection::IsConditionMet` | conditions with and, or and numbers |
@@ -211,8 +210,7 @@
 | Data files other than the game settings are edited as text, and asset pickers cannot tell data files apart by their struct | Project Settings, `FProperties` | a typed data-file asset (R.6, Phase 6.8 presets) |
 | Outpost keeps a Fallback Start in its game settings, because its scene has no Player Start | `FOutpostGameSettings` | a Player Start in the scene (R.29) |
 | Camera and light fields have no edit conditions, and most engine numbers no units | `FCameraComponent`, the light components | one pass over the merged tree with R.13 and R.16 |
-| Generated entities suit moderate counts: one entity per scattered rock | `FGeneratedComponent`, `MRockScatter` | one entity with an instance list for large scatters (R.21, R.28) |
-| Project tests see only a project's `Public` headers, so the scatter's components moved there and its math is tested through the world | `Source/Outpost/Tests` | project tests that can include `Private` headers |
+| Generated entities suit moderate counts: one entity per scattered rock | `FGeneratedComponent`, `MScatter` | one entity with an instance list for large scatters (R.61) |
 | When nearly every transform moves in a step, updating only what changed costs more than the full pass did: 1.41 ms against 0.97 ms for 20,000 transforms | `MWorld::UpdateWorldTransforms` | a full pass when most transforms are listed, once real scenes are measured |
 | The asset viewer shows meshes only: no textures or flipbooks, and no normals or vertices views | `FAssetViewer::Open` | a viewer per kind when a tool needs one |
 | The asset viewer's report has no texture memory | `FContentBrowser::DescribeMesh` | the cooked sizes of R.31 |
@@ -221,4 +219,20 @@
 | The empty-scene path has no GPU golden test: no project draws 3D lines over sprites in a scene without meshes | `MVulkanScene` (empty path) | a Sandbox scene with a sprite under one depth-tested and one on-top line, and its golden image |
 | The art's collision pieces are drawn as their own triangles; physics collides on their hull, or a fitted ball or capsule, which can differ for a piece that is not convex or not round enough | `FPhysics3DDebug::AddMeshDataCollision` | the fitting shared between physics and the drawing |
 | `show colliders` on Outpost draws about 1.29 million lines a frame (every scattered rock's collision): 5 frames a second and 20 ms of `GPU.Scene`, the same as before marks moved | `FPhysics3DDebug::AddColliderShapes` | colliders drawn only near the eye, or a cap with an even share, as mesh collision has |
+| A terrain keeps each chunk's CPU mesh and box tree for picking and rays: 31 MB for Outpost's 513 by 513 heights, against 8.1 MB for the 149,500-triangle mesh it replaced | `MTerrain`, `FTerrainChunks` | rays marched over the height image, dropping the CPU copies |
+| A terrain chunk's level of detail is held to its worst error, so a chunk with one crater rim stays at its full level; at 1 pixel, Outpost's ground within 200 m draws its full 557,000 triangles | `FTerrainChunks::Build` | smaller chunks, or levels that keep detail where the ground bends |
+| Images that materials name as assets stay loaded while the program runs and do not reload when their files change; restart to see a new layer image | `MAssetManager::RequestMeshTextures` | reload in place, giving the meshes that name them new texture indices |
+| Outpost's terrain has one layer, regolith; `Terrain.py` writes no weights, color map or second layer, since a rock layer on the slopes would change the golden look | `Terrain.py`, Outpost's Terrain object | rock art and a slope weights image, with the golden image made again |
+| A layer's normal map on a mesh without tangents tilts along the texture coordinates' screen-space change, which flickers slightly on far, thin triangles | `TiltedNormal` in `Mesh.slang` | tangents made with the chunks, if it shows |
+| glTF levels of detail get their error from rays along corners' normals, both ways between each level and the full mesh, from at most 4096 corners a run: a spike between the sampled corners is missed | `FMeshes::EstimateLodErrors` | errors written by the art tool |
+| Each scene copies the levels of detail of every mesh it draws, found through a map on each draw of a mesh with levels | `MRenderer::DrawMesh` | the levels written once into a persistent GPU buffer when the mesh is made, each draw carrying only its offset |
+| A terrain's collider is made again, with a copy of the heights, at every frame of a hole area's drag; not measured yet | `MTerrain::Make` | a measure on Outpost's 513 by 513 heights, then the collider made again only when the drag ends |
+| The same seed places the same meshes only on one platform: slopes, sizes and noise go through the C library's `acos`, `pow` and `sin`, which differ between Linux and Windows in the last bit | `FScatterRules` | the engine's own math for these functions |
+| A mesh loaded at once waits on the main thread for the images its materials name; the wait shows as the `Assets.WaitMeshImages` zone and is not measured yet | `MAssetManager::LoadMesh` | a measure on a layered terrain's first load, or loading through the waiting list |
+| Nothing tests the level-of-detail plumbing on the GPU side: the matching of levels to runs in `CreateMesh`, and the per-level draws and visible list in `WriteInstances` | `MRenderer::CreateMesh`, `MVulkanScene::WriteInstances` | a renderer made without a window for tests |
+| A scatter works out every cell again at every frame of a drag that touches it: about 45 ms for Outpost's 21,000 rocks; only the meshes whose cell changed are touched | `MScatter::Refresh` | only the cells near the change, from the old and new bounds of what moved |
+| A terrain chunk with a hole keeps only its full level of detail | `FTerrainChunks::Build` | simpler levels that keep the hole's cells out |
+| A hole's edge follows whole cells of the height image, so it is jagged at about a meter in Outpost | `FTerrainChunks::MakeHoles` | a rim mesh made by the art around each hole |
+| A terrain has one weights image for its four layers | `FTerrainComponent::LayerWeights` | more layers, with a second weights image |
+| The scatter's falloff is a fraction of its half size and rounds the area, while an area's falloff is in centimeters | `FScatterComponent::Falloff` | one falloff in centimeters, with a round or square shape (R.63) |
 | Physics and flipbooks compare values before `Edit`, so that bodies at rest and unchanged sprites are not listed; other writers mark whatever they touch | `MPhysics2D::WriteToEntities`, `MPhysics3D::WriteToEntities`, `MFlipbooks::ShowFrames` | a habit, or a helper, of writing only what differs |

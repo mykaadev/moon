@@ -32,14 +32,23 @@ public: // Functions
     /** The mesh Id: at once when it is read, after waiting for its read when one is running, or read now; with bWithImages, TakeImages has its images on return unless it failed. Fails, each time, when it cannot be read */
     [[nodiscard]] TResult<TSharedPtr<const FMeshData>> LoadMeshData(FAssetId Id, bool bWithImages = false);
 
-    /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made; it is never released or read from a file */
+    /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made unless it has them; it has no images, so TakeImages hands an empty list each time; it is never read from a file, and only Release forgets it */
     void AddMeshData(FAssetId Id, FMeshData Data);
 
     /** The heights of the image Id, read now the first time. Fails, each time, when it cannot be read */
     [[nodiscard]] TResult<TSharedPtr<const FGrayImage>> LoadHeightMap(FAssetId Id);
 
-    /** Makes Image, made in code, the height map Id; it is never released or read from a file */
+    /** Makes Image, made in code, the height map Id; it is never read from a file, and only Release forgets it */
     void AddHeightMap(FAssetId Id, FGrayImage Image);
+
+    /** Counts one more holder of Id, which may be made in code later; worlds that make the same data share it this way */
+    void Acquire(FAssetId Id);
+
+    /** Counts one holder of Id fewer; at none, forgets the mesh and height map Id made in code, and TakeRemoved lists it. Shared copies stay with whoever holds them */
+    void Release(FAssetId Id);
+
+    /** The ids that Release forgot since the last call, handed over once, so what was made from them can go too */
+    [[nodiscard]] TArray<FAssetId> TakeRemoved();
 
     /** The images of the mesh Id, once a read asked for them is done, handed over once; images that cannot be decoded are empty. Unset while they are being read, and when the read failed */
     [[nodiscard]] TOptional<TArray<FImage>> TakeImages(FAssetId Id);
@@ -116,6 +125,12 @@ private: // Variables
 
     /** The height maps asked for, by asset */
     TMap<FAssetId, FHeightMapEntry> HeightMaps;
+
+    /** How many holders each acquired id has */
+    TMap<FAssetId, int32> Holders;
+
+    /** The ids made in code that were removed, until they are taken */
+    TArray<FAssetId> Removed;
 
     /** How many times a mesh got new data */
     uint32 MeshReads = 0;

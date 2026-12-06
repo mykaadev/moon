@@ -38,6 +38,17 @@ struct FDrawBatch final
     bool bLayers = false;
 };
 
+// One level of detail of one run of a mesh's triangles
+struct FDrawLod final
+{
+    /** Its indices, where they start in the mesh's page */
+    uint32 FirstIndex = 0;
+    uint32 IndexCount = 0;
+
+    /** How far its surface strays from the full run's at most, in centimeters of the mesh's own space */
+    float Error = 0.0f;
+};
+
 // One run of a mesh's triangles, placed in the world
 struct FDrawMesh final
 {
@@ -48,6 +59,10 @@ struct FDrawMesh final
     /** The run's indices, where they start in the page */
     uint32 FirstIndex = 0;
     uint32 IndexCount = 0;
+
+    /** The run's levels of detail among the scene's, the full one first, and how many it has; 1 for the full run alone */
+    int32 FirstLod = 0;
+    int32 LodCount = 1;
 
     /** Mesh to world space, relative to the eye */
     FMatrix44 World;
@@ -81,6 +96,9 @@ struct FDrawMesh final
     uint32 Id = 0;
     /** How it is drawn, as State* bits; runs of the same state share a pipeline and face setting */
     uint8 State = StateTwoSided;
+
+    /** The most levels of detail a run has, the full one included */
+    static constexpr int32 MaxLods = 8;
 
     /** A State bit: its material cuts out pixels below an alpha cutoff */
     static constexpr uint8 StateMasked = 1;
@@ -161,8 +179,14 @@ struct FDrawScene final
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
 
+    /** The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes */
+    float LodError = 1.0f;
+
     /** The meshes */
     TArray<FDrawMesh> Meshes;
+
+    /** The levels of detail of the meshes' runs, each mesh's once */
+    TArray<FDrawLod> Lods;
 
     /** The point and spot lights; once submitted, only those that reach into the view, nearest first, at most the budget */
     TArray<FDrawLight> Lights;

@@ -37,12 +37,9 @@ def main():
     for name, x, y in LAYOUT:
         import_asset(name, x, y)
 
-    # The terrain's own material on a flat patch of ground
-    before = set(bpy.context.scene.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(G.MESHES_DIR, "Terrain.glb"))
-    terrain = next(obj for obj in set(bpy.context.scene.objects) - before if obj.type == "MESH")
-    material = terrain.material_slots[0].material
-    bpy.data.objects.remove(terrain)
+    # The terrain's regolith on a flat patch of ground
+    regolith = bpy.data.images.load(os.path.join(G.TERRAIN_DIR, "Regolith.png"))
+    material = G.principled_material("M_Regolith", image=regolith, roughness=0.95)
     bpy.ops.mesh.primitive_plane_add(size=40.0)
     ground = bpy.context.object
     ground.data.materials.append(material)

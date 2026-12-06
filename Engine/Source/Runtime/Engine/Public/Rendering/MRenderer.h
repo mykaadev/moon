@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Assets/FAssetId.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
 
@@ -24,8 +25,8 @@ public: // Functions
     /** A texture of Image with all its sizes, which may have been decoded on another thread; an sRGB image is read in linear light. Name names it in error messages. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateTexture(const struct FImage& Image, FStringView Name);
 
-    /** A mesh of Data, its materials reading Images by index; both may have been read on another thread. Name names it in error messages. Main thread only */
-    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, FStringView Name);
+    /** A mesh of Data, its materials reading Images by index and image assets through FindAssetTexture, given an id and true for display-encoded color; Data and Images may have been read on another thread. An asset with no texture reads white. Name names it in error messages. Main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, const TFunction<TSharedPtr<class MTexture>(FAssetId, bool)>& FindAssetTexture, FStringView Name);
 
     /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, its shapes on top over it, and ends with it. A scene with no meshes leaves the target's background and only draws its shapes */
     void StartScene(const struct FSceneView& View);
@@ -133,6 +134,9 @@ private:
     /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
     void SetShadowCache(bool bEnabled);
 
+    /** Sets how many pixels a simpler level of detail may stray from the full mesh on screen before the full one draws; 0 draws only full meshes */
+    void SetLodError(float Pixels);
+
     /** Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are then relative to its top-left corner */
     void SetViewport(FVector2 Position, FVector2 Size);
 
@@ -218,6 +222,12 @@ private: // Variables
 
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
+
+    /** The most pixels a simpler level of detail may stray from the full mesh on screen */
+    float LodError = 1.0f;
+
+    /** Where each mesh's levels of detail start among the current scene's, so each scene holds them once */
+    TMap<const class MStaticMesh*, int32> SceneLods;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();

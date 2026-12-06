@@ -123,7 +123,8 @@ if (Rover.IsOk())
 | `RequestMeshData(Id)`, `FindMeshData(Id)` | starts a read on a worker; the data once it is done, else null |
 | `RequestMeshData(Id, true)`, `TakeImages(Id)` | the same read also decodes the images, handed over once |
 | `Data->Warnings` | what the read left out or could not do well |
-| `AddMeshData(Id, Data)`, `AddHeightMap(Id, Image)` | data made in code; it is never freed or read from a file |
+| `AddMeshData(Id, Data)`, `AddHeightMap(Id, Image)` | data made in code; it is never read from a file, and a mesh made in code draws without images. A height map's `Holes` mark cells with no ground |
+| `Acquire(Id)`, `Release(Id)`, `TakeRemoved()` | counts the holders of data made in code, so worlds that make the same data share it; the last `Release` forgets it, and the drawn mesh made from it is freed once the frames in flight are done |
 | `GetMeshReadCount()` | grows each time a mesh gets new data; a holder that saw the same count knows nothing has a new copy |
 | `FMeshes::Raycast(Data, Start, Direction, MaxDistance)` | how far along the line the nearest triangle is |
 | `FMeshes::GetFullTriangles(Data)`, `GetFullMeshPoints(Data)` | the full mesh's triangles and corners, without the simpler levels |
@@ -140,6 +141,8 @@ Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
 ## Textures
 
 A model's base color and emissive images become sRGB textures, its other images linear ones, each with every smaller size down to 1×1, made by averaging in linear light (data images average their stored values); an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
+
+A material made in code names its images as assets instead, such as a terrain's layers: each is decoded on a worker with its smaller sizes, as sRGB when it holds color and linear otherwise, shared by every mesh that names it, and its mesh draws once its images are there.
 
 ## Game settings
 

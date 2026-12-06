@@ -8,6 +8,7 @@
 #include "Images/Data/FImage.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Images/Library/FImageFile.h"
+#include "Images/Library/FImages.h"
 #include "Rendering/MStaticMesh.h"
 
 // What a texture's decoding job hands back: the image, or why it failed
@@ -28,6 +29,7 @@ struct FTextureDecode final
 #include "Audio/MSound.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
+#include "Profiling/MTraceScope.h"
 
 static constexpr FLogCategory LogAssetManager{"Assets"};
 
@@ -123,15 +125,15 @@ void MAssetManager::RequestTexture(FAssetId Id)
         return;
     }
 
-    StartDecode(Id, SourcePath.GetValue(), false);
+    StartDecode(Id, SourcePath.GetValue(), ETextureUse::Sprite, false);
 }
 
-void MAssetManager::StartDecode(FAssetId Id, FStringView Path, bool bReload)
+void MAssetManager::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload)
 {
     // The worker only reads the file and decodes it; the texture is made on the main thread
     TSharedPtr<FTextureDecode> Result = MakeShared<FTextureDecode>();
     const FString File(Path);
-    const FJobHandle Job = Jobs.Start(1, 1, [Result, File](int32, int32, int32)
+    const FJobHandle Job = Jobs.Start(1, 1, [Result, File, Use](int32, int32, int32)
     {
         TResult<FImage> Image = FImageFile::Load(File);
         if (Image.IsError())
@@ -139,9 +141,61 @@ void MAssetManager::StartDecode(FAssetId Id, FStringView Path, bool bReload)
             Result->Error = Image.GetError().Message;
             return;
         }
+        if (Use != ETextureUse::Sprite)
+        {
+            Image->bSrgb = Use == ETextureUse::MeshColor;
+            FImages::MakeMips(Image.GetValue());
+        }
         Result->Image = Image.StealValue();
     });
-    PendingTextures.Add({.Id = Id, .Job = Job, .Result = Result, .bReload = bReload});
+    PendingTextures.Add({.Id = Id, .Job = Job, .Result = Result, .bReload = bReload, .Use = Use});
+}
+
+TArray<FAssetId> MAssetManager::RequestMeshTextures(const FMeshData& Data)
+{
+    TArray<FAssetId> Waiting;
+    const auto Request = [this, &Waiting](FAssetId Id, bool bSrgb)
+    {
+        if (!Id.IsValid() || FindMeshTexture(Id, bSrgb).IsValid() || FailedTextures.Contains(Id))
+        {
+            return;
+        }
+        Waiting.AddUnique(Id);
+        const ETextureUse Use = bSrgb ? ETextureUse::MeshColor : ETextureUse::MeshLinear;
+        for (const FPendingTexture& Pending : PendingTextures)
+        {
+            if (Pending.Id == Id && Pending.Use == Use)
+            {
+                return;
+            }
+        }
+        const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
+        if (SourcePath.IsError())
+        {
+            FLog::Error(LogAssetManager, "A material's image cannot be loaded: {}", SourcePath.GetError().Message);
+            FailedTextures.Add(Id);
+            return;
+        }
+        StartDecode(Id, SourcePath.GetValue(), Use, false);
+    };
+    for (const FMeshMaterial& Material : Data.Materials)
+    {
+        Request(Material.ColorMap, true);
+        Request(Material.LayerWeights, false);
+        for (const FMaterialLayer& Layer : Material.Layers)
+        {
+            Request(Layer.BaseColor, true);
+            Request(Layer.Normal, false);
+            Request(Layer.Orm, false);
+        }
+    }
+    return Waiting;
+}
+
+TSharedPtr<MTexture> MAssetManager::FindMeshTexture(FAssetId Id, bool bSrgb) const
+{
+    const TSharedPtr<MTexture>* const Found = (bSrgb ? ColorMeshTextures : LinearMeshTextures).Find(Id);
+    return Found != nullptr ? *Found : TSharedPtr<MTexture>();
 }
 
 TSharedPtr<MTexture> MAssetManager::FindTexture(FAssetId Id) const
@@ -168,6 +222,21 @@ void MAssetManager::Update()
             ApplyChanges();
         }
     }
+    FinishTextures();
+    Loader->Update();
+    FinishMeshes();
+
+    // A mesh made in code that went away frees its pages once the frames in flight are done with them
+    for (const FAssetId Id : Loader->TakeRemoved())
+    {
+        Meshes.Remove(Id);
+        PendingMeshes.Remove(Id);
+        FailedMeshes.Remove(Id);
+    }
+}
+
+void MAssetManager::FinishTextures()
+{
     for (int32 Index = PendingTextures.Num() - 1; Index >= 0; --Index)
     {
         const FPendingTexture& Pending = PendingTextures[Index];
@@ -180,7 +249,11 @@ void MAssetManager::Update()
             const FString Name = FString::Format("{}", Pending.Id);
             TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(Pending.Result->Image.GetValue(), Name);
             const TSharedPtr<MTexture> Loaded = Pending.bReload ? FindTexture(Pending.Id) : TSharedPtr<MTexture>();
-            if (Created.IsOk() && Loaded.IsValid())
+            if (Created.IsOk() && Pending.Use != ETextureUse::Sprite)
+            {
+                (Pending.Use == ETextureUse::MeshColor ? ColorMeshTextures : LinearMeshTextures).Add(Pending.Id, TSharedPtr<MTexture>(Created.StealValue()));
+            }
+            else if (Created.IsOk() && Loaded.IsValid())
             {
                 // The loaded texture takes the new image; the old one goes with the new object
                 Loaded->SwapImage(*Created.GetValue());
@@ -205,8 +278,6 @@ void MAssetManager::Update()
         }
         PendingTextures.RemoveAt(Index);
     }
-    Loader->Update();
-    FinishMeshes();
 }
 
 bool MAssetManager::IsLoading() const
@@ -225,8 +296,21 @@ TResult<TSharedPtr<MStaticMesh>> MAssetManager::LoadMesh(FAssetId Id)
     {
         return Data.GetError();
     }
+    // The image assets its materials name are decoded on the workers while this waits for those alone
+    for (TArray<FAssetId> Waiting = RequestMeshTextures(*Data.GetValue()); !Waiting.IsEmpty(); Waiting = RequestMeshTextures(*Data.GetValue()))
+    {
+        ENGINE_TRACE_SCOPE("Assets.WaitMeshImages");
+        for (const FPendingTexture& Pending : PendingTextures)
+        {
+            if (Waiting.Contains(Pending.Id))
+            {
+                Jobs.Wait(Pending.Job);
+            }
+        }
+        FinishTextures();
+    }
     const TOptional<TArray<FImage>> Images = Loader->TakeImages(Id);
-    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.CreateMesh(*Data.GetValue(), Images.IsSet() ? TArrayView<const FImage>(Images.GetValue()) : TArrayView<const FImage>(), FString::Format("{}", Id));
+    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.CreateMesh(*Data.GetValue(), Images.IsSet() ? TArrayView<const FImage>(Images.GetValue()) : TArrayView<const FImage>(), [this](FAssetId Image, bool bSrgb) { return FindMeshTexture(Image, bSrgb); }, FString::Format("{}", Id));
     if (Loaded.IsError())
     {
         return Loaded.GetError();
@@ -265,6 +349,12 @@ void MAssetManager::FinishMeshes()
         {
             continue;
         }
+
+        // A mesh waits for the image assets its materials name
+        if (const TSharedPtr<const FMeshData> Read = Loader->FindMeshData(Id); Read.IsValid() && !RequestMeshTextures(*Read).IsEmpty())
+        {
+            continue;
+        }
         PendingMeshes.RemoveAt(Index);
 
         // The loader logged why a read failed; a mesh that is loaded keeps drawing as it was
@@ -278,7 +368,7 @@ void MAssetManager::FinishMeshes()
             }
             continue;
         }
-        TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(*Data, Images.GetValue(), FString::Format("{}", Id));
+        TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(*Data, Images.GetValue(), [this](FAssetId Image, bool bSrgb) { return FindMeshTexture(Image, bSrgb); }, FString::Format("{}", Id));
         if (Created.IsOk())
         {
             Meshes.Add(Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
@@ -367,7 +457,7 @@ void MAssetManager::ApplyChanges()
                 FailedTextures.Remove(Entry.Id);
                 if (FindTexture(Entry.Id).IsValid())
                 {
-                    StartDecode(Entry.Id, Change.Path, true);
+                    StartDecode(Entry.Id, Change.Path, ETextureUse::Sprite, true);
                 }
                 break;
             case EAssetType::Sound:

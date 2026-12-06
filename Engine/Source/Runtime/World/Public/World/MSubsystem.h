@@ -32,6 +32,9 @@ public: // Functions
 
     /** Runs when World's origin moved by Offset: every location in it is now Offset less */
     virtual void OnOriginShifted([[maybe_unused]] class MWorld& World, [[maybe_unused]] const FVector& Offset) {}
+
+    /** Adds to Out the shapes of its overlays that Debug shows, such as outlines drawn on the ground */
+    virtual void AddDebugShapes([[maybe_unused]] const class MDebugDraw& Debug, [[maybe_unused]] TArray<struct FDebugShape>& Out) const {}
 };
 
 // A key unique to each subsystem type: the address of a constant that each type has its own of

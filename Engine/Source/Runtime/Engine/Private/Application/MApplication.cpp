@@ -22,6 +22,8 @@
 #include "FileSystem/Library/FPath.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Physics3D/MPhysics3D.h"
+#include "Terrain/MScatter.h"
+#include "Terrain/MTerrain.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -171,6 +173,8 @@ void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
 {
     MPhysics2D::RegisterComponents(Types);
     MPhysics3D::RegisterComponents(Types);
+    MTerrain::RegisterComponents(Types);
+    MScatter::RegisterComponents(Types);
     MFlipbooks::RegisterComponents(Types);
     Types.Register<MFreeCamera>();
 }
@@ -184,6 +188,8 @@ void MApplication::RegisterEngineSubsystems()
 #endif
     MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
     MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
+    MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
+    MScatter::RegisterSubsystem(ComponentTypes, Settings);
     MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
     MTweens::RegisterSubsystem(ComponentTypes);
     MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);
@@ -226,6 +232,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Renderer = NewRenderer.StealValue();
     Application->Renderer->SetShadowCache(Application->ShadowCacheSetting.Get());
+    Application->Renderer->SetLodError(Application->LodErrorSetting.Get());
 
     Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer, *Application->Jobs);
@@ -340,6 +347,18 @@ TResult<void> MApplication::InitializeSettings()
                                                      },
                                                  },
         true);
+    LodErrorSetting = Settings.Register<float>({
+                                                   .Name = "r.LodError",
+                                                   .Description = "The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes",
+                                                   .OnChanged = [this]()
+                                                   {
+                                                       if (Renderer.IsValid())
+                                                       {
+                                                           Renderer->SetLodError(LodErrorSetting.Get());
+                                                       }
+                                                   },
+                                               },
+        1.0f);
     // A benchmark measures how fast frames can be made, not the display's rate
     if (Desc.BenchmarkSeconds.IsSet())
     {
