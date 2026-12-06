@@ -245,12 +245,7 @@ TResult<FCommandResult> FViewportEdits::SnapToFloor(MEditor& Editor)
             Min = Location;
             Max = Location;
         }
-        const auto TraceDown = [&Editor, &Roots](const FViewRay& Down) -> TOptional<float>
-        {
-            const TOptional<FMeshHit> Hit = FViewportScene::TraceMeshes(Editor, Editor.GetShownWorld(), Down, Roots);
-            return Hit.IsSet() ? TOptional<float>(Hit->Location.Z) : TOptional<float>();
-        };
-        if (const TOptional<float> Floor = FindFloor(Min, Max, TraceDown))
+        if (const TOptional<float> Floor = FindFloor(Editor, Min, Max, Roots))
         {
             SetWorldPlace(Root, {Location.X, Location.Y, Location.Z + Floor.GetValue() - Min.Z});
             Resting.Add(Root);
@@ -432,6 +427,7 @@ void FViewportEdits::EndEdit(MEditor& Editor, TArrayView<const MEntity> Entities
 void FViewportEdits::WriteCamera(const FViewportData& Data, MTransactions& Transactions, MEntity Camera)
 {
     // Where the view ends up, with its lens
+    ENGINE_CHECK(Transactions.IsOpen());
     const FEditorViewPose& Final = Data.View.GetFinalPose();
     FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
     const FString Reference = FWorldCommands::GetReference(Camera);
@@ -454,8 +450,8 @@ void FViewportEdits::WriteCamera(const FViewportData& Data, MTransactions& Trans
         return;
     }
 
-    // Flat: at the point the view centers on, showing as much on the picture's shorter side
-    SetWorldPlace(Camera, Final.Target);
+    // Flat: at the point the view centers on, facing as the view does, showing as much on the picture's shorter side
+    SetWorldPlace(Camera, Final.Target, Final.GetRotation());
     if (const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y); Shorter > 0.0f && Lens.ViewSize != Shorter / Final.PixelsPerCentimeter)
     {
         Lens.ViewSize = Shorter / Final.PixelsPerCentimeter;
@@ -478,23 +474,37 @@ void FViewportEdits::SetWorldPlace(MEntity Entity, const FVector& Location, cons
     Transform.bTeleport = true;
 }
 
-TOptional<float> FViewportEdits::FindFloor(const FVector& Min, const FVector& Max, const TFunction<TOptional<float>(const FViewRay&)>& TraceDown)
+TOptional<float> FViewportEdits::FindFloor(MEditor& Editor, const FVector& Min, const FVector& Max, TArrayView<const MEntity> Ignored)
 {
     // The middle and four corners a little inside the edges, each straight down from a centimeter above the box
     const FVector Inset = (Max - Min) * FloorInset;
     const FVector Middle = (Min + Max) * 0.5f;
     const FVector2 Points[] = {{Middle.X, Middle.Y}, {Min.X + Inset.X, Min.Y + Inset.Y}, {Max.X - Inset.X, Min.Y + Inset.Y}, {Max.X - Inset.X, Max.Y - Inset.Y}, {Min.X + Inset.X, Max.Y - Inset.Y}};
-    TOptional<float> Highest;
+    TArray<float> Hits;
     for (const FVector2 Point : Points)
     {
         const FViewRay Down{.Start = {Point.X, Point.Y, Max.Z + 1.0f}, .Direction = {0.0f, 0.0f, -1.0f}};
-        if (const TOptional<float> Hit = TraceDown(Down); Hit.IsSet() && (!Highest.IsSet() || Hit.GetValue() > Highest.GetValue()))
+        if (const TOptional<FMeshHit> Hit = FViewportScene::TraceMeshes(Editor, Editor.GetShownWorld(), Down, Ignored))
+        {
+            Hits.Add(Hit->Location.Z);
+        }
+    }
+    return PickFloor(Hits, Min.Z);
+}
+
+TOptional<float> FViewportEdits::PickFloor(TArrayView<const float> Hits, float MinZ)
+{
+    TOptional<float> Highest;
+    for (const float Hit : Hits)
+    {
+        if (!Highest.IsSet() || Hit > Highest.GetValue())
         {
             Highest = Hit;
         }
     }
+
     // The ground, when the box is not already below it by more than a centimeter
-    if (!Highest.IsSet() && Min.Z > -1.0f)
+    if (!Highest.IsSet() && MinZ > -1.0f)
     {
         Highest = 0.0f;
     }
