@@ -96,11 +96,11 @@ ENGINE_TRACE_FRAME (thread 0) ────▶ close the frame ─▶ kept frames
 
 **GPU zones.** The renderer writes a timestamp before and after each GPU zone, at most 512 a frame (256 zones). It reads them when that frame's slot comes round again, two frames later, turns GPU ticks into the trace's clock (matched to the CPU's clock when the device can calibrate them, otherwise starting at the frame's submit) and adds the zones to the frame they belong to, which has usually ended by then. Counters read back from the GPU, such as `Render.Triangles`, also arrive two frames late.
 
-| | |
+| Gives | Costs |
 | --- | --- |
-| **What it buys** | always on in Debug and Development at little cost: one lock per finished zone or counter, no text copied, nothing written to disk |
-| **The catch** | every thread shares one lock, so thousands of tiny zones on many workers wait on each other: time a job, not each item in it; frames older than 600 are gone unless saved; Shipping builds compile the macros out, so a Shipping frame cannot be traced |
-| **How to see it** | the Timeline shows every zone by thread; the **Trace channels** switch what is kept |
+| always on in Debug and Development at little cost: one lock per finished zone or counter, no text copied, nothing written to disk | every thread shares one lock, so thousands of tiny zones on many workers wait on each other: time a job, not each item in it; frames older than 600 are gone unless saved; Shipping builds compile the macros out, so a Shipping frame cannot be traced |
+
+The Timeline shows every zone by thread; the **Trace channels** switch what is kept.
 
 **Sharing frames.** A program with Insights on screen writes a `Listening` file in `Traces/Live` once a second, with the channels it wants. Every other Debug or Development program checks that file's change stamp each second (a stamp seen for the first time may be an old file, so only a change counts); while it changes, each writes its newest 300 frames to its own live file on a worker and swaps the file in whole. A live file unchanged for 3 seconds is no longer shown as live, and the listener removes one unchanged for 30 seconds, which clears what a killed program left behind.
 

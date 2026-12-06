@@ -165,20 +165,22 @@ The grid, badges, dots and selection lines are not drawn on the UI's canvas. The
 ```
 GetMarks (once a frame)          GetOverlay (each pane)
 badges on lights, cameras        the grid, camera frames,
-dots on bare entities            selection lines, the gizmo
+dots on bare entities            selection lines
         └──────────┬───────────────────┘
                    ▼
    renderer: DrawShape / DrawPoint3D, depth-tested in perspective
-             (on top in the flat views); words and gizmo on the canvas
+             (on top in the flat views)
+
+on the canvas, over the scene: the gizmo (its shapes also made by GetOverlay) and the words
 ```
 
 A badge is a small picture painted in code (a dark disc in a light ring), made again only when the screen's pixel density changes its size. A selected badge in perspective draws twice: tested against depth, and faintly on top, so the main selection shows through walls. Past 256 selected entities, one box around all of them stands for their lines.
 
-| | |
+| Gives | Costs |
 | --- | --- |
-| **What it buys** | walls hide the marks; no projection on the CPU and no UI vertices for them; the walk over the world runs once a frame, however many panes |
-| **The catch** | 48 bytes uploaded per mark per frame; the walk runs every frame, changed or not; the main selection draws twice in perspective |
-| **How to see it** | the `Editor.Marks` zone (the shared walk) and `Editor.Overlay` (one per pane) in Insights; `Render.Shapes` counts the lines and points drawn |
+| walls hide the marks; no projection on the CPU and no UI vertices for them; the walk over the world runs once a frame, however many panes | each mark is uploaded every frame; the walk runs every frame, changed or not; the main selection draws twice in perspective |
+
+Insights times the shared walk as `Editor.Marks` and each pane as `Editor.Overlay`; `Render.Shapes` counts the lines and points drawn.
 
 ### Inside the Asset Viewer
 
