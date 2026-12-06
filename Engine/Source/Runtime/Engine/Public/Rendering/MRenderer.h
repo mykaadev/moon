@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Assets/FAssetId.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
 
@@ -24,8 +25,8 @@ public: // Functions
     /** A texture of Image with all its sizes, which may have been decoded on another thread; an sRGB image is read in linear light. Name names it in error messages. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateTexture(const struct FImage& Image, FStringView Name);
 
-    /** A mesh of Data, its materials reading Images by index; both may have been read on another thread. Name names it in error messages. Main thread only */
-    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, FStringView Name);
+    /** A mesh of Data, its materials reading Images by index and image assets through FindAssetTexture, given an id and true for display-encoded color; Data and Images may have been read on another thread. An asset with no texture reads white. Name names it in error messages. Main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, const TFunction<TSharedPtr<class MTexture>(FAssetId, bool)>& FindAssetTexture, FStringView Name);
 
     /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
     void StartScene(const struct FSceneView& View);

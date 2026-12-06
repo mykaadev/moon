@@ -66,8 +66,17 @@ struct FMaterial
     // How many cells down the images are split into
     uint CellRows;
 
-    // Pads the material to 80 bytes
-    uint Unused;
+    // For a layer, how many times its images repeat across the texture coordinates
+    float Tiling;
+
+    // How many layers follow in the next slots, each a material of its own whose images blend in; 0 for a plain material
+    uint LayerCount;
+
+    // The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally
+    uint LayerWeightsTexture;
+
+    // Pads the material to 96 bytes
+    uint2 Unused;
 };
 
 struct FMeshConstants
@@ -172,6 +181,68 @@ float3 MappedNormal(FVertexOutput Input, FMaterial Material, bool bMirrored, flo
     return normalize(Tangent * (Tilt.x * Material.NormalScale) + Bitangent * (Tilt.y * Material.NormalScale) + Normal * Up);
 }
 
+// The normal tilted by Tilt, a normal map's red and green, along a frame that follows the
+// texture coordinate across the pixel: for meshes without tangents, such as made in code
+float3 TiltedNormal(float3 Normal, float3 PositionAcrossX, float3 PositionAcrossY, float2 AcrossX, float2 AcrossY, float2 Tilt)
+{
+    // The surface directions in which U and V grow, from how position and coordinate change
+    const float3 PerpendicularY = cross(PositionAcrossY, Normal);
+    const float3 PerpendicularX = cross(Normal, PositionAcrossX);
+    const float3 AlongU = PerpendicularY * AcrossX.x + PerpendicularX * AcrossY.x;
+    const float3 AlongV = PerpendicularY * AcrossX.y + PerpendicularX * AcrossY.y;
+    const float Longest = max(dot(AlongU, AlongU), dot(AlongV, AlongV));
+    if (Longest < 1e-20)
+    {
+        return Normal;
+    }
+    const float Scale = rsqrt(Longest);
+    const float Up = sqrt(saturate(1.0 - dot(Tilt, Tilt)));
+
+    // An image's green points to its top, where V shrinks
+    return normalize(AlongU * (Scale * Tilt.x) - AlongV * (Scale * Tilt.y) + Normal * Up);
+}
+
+// Blends the layers that follow Material's slot into Surface: each layer's images repeat its
+// tiling times across the coordinates, weighed by the layer weights image, and their color,
+// roughness, metalness and occlusion multiply Surface's. Every layer is read, whatever its weight.
+// Gives the blended normal tilt
+float2 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, float2 Coordinate, float2 AcrossX, float2 AcrossY)
+{
+    const uint Count = min(Material.LayerCount, 4u);
+    float4 Weights = SampleImage(Material.LayerWeightsTexture, Coordinate, AcrossX, AcrossY);
+    Weights.x += 1e-4;
+    const float Total = Weights.x + (Count > 1 ? Weights.y : 0.0) + (Count > 2 ? Weights.z : 0.0) + (Count > 3 ? Weights.w : 0.0);
+    float3 Color = 0.0;
+    float Roughness = 0.0;
+    float Metallic = 0.0;
+    float Occlusion = 0.0;
+    float2 Tilt = 0.0;
+    for (uint Index = 0; Index < Count; ++Index)
+    {
+        const FMaterial Layer = Draw.Materials[Slot + 1 + Index];
+        const float Weight = Weights[Index] / Total;
+        const float2 LayerCoordinate = Coordinate * Layer.Tiling;
+        const float2 LayerAcrossX = AcrossX * Layer.Tiling;
+        const float2 LayerAcrossY = AcrossY * Layer.Tiling;
+        Color += Weight * SampleImage(Layer.BaseColorTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rgb * Layer.BaseColor.rgb;
+
+        // Occlusion in red, roughness in green, metalness in blue
+        const float3 Packed = SampleImage(Layer.MetalRoughTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rgb;
+        Roughness += Weight * Layer.Roughness * Packed.g;
+        Metallic += Weight * Layer.Metallic * Packed.b;
+        Occlusion += Weight * (1.0 + Layer.OcclusionStrength * (Packed.r - 1.0));
+        if (Layer.NormalTexture != 0)
+        {
+            Tilt += Weight * Layer.NormalScale * (SampleImage(Layer.NormalTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rg * 2.0 - 1.0);
+        }
+    }
+    Surface.BaseColor *= Color;
+    Surface.Roughness *= Roughness;
+    Surface.Metallic *= Metallic;
+    Surface.Occlusion *= Occlusion;
+    return Tilt;
+}
+
 // The surface of Input's instance at Input's pixel. With bMasked, pixels whose alpha falls below
 // the material's cutoff are cut out; the lit scene asks for that only in the masked entry, so
 // opaque meshes keep early depth tests
@@ -182,6 +253,8 @@ FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
     const float2 Coordinate = CellCoordinate(Input.TextureCoordinate, Material, Instance.Cell);
     const float2 AcrossX = ddx(Coordinate);
     const float2 AcrossY = ddy(Coordinate);
+    const float3 PositionAcrossX = ddx(Input.WorldPosition);
+    const float3 PositionAcrossY = ddy(Input.WorldPosition);
 
     // Color images are sRGB textures, so their samples are already linear. Texture 0 is white
     const float4 Sampled = SampleImage(Material.BaseColorTexture, Coordinate, AcrossX, AcrossY);
@@ -214,9 +287,19 @@ FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
         Surface.Emissive *= SampleImage(Material.EmissiveTexture, Coordinate, AcrossX, AcrossY).rgb;
     }
 
-    // A back face, seen only on a two-sided material, turns its normal around
+    // A layered material blends its layers in, their normal maps along the texture coordinates
     const float3 VertexNormal = normalize(Input.Normal);
-    const float3 Normal = MappedNormal(Input, Material, (Instance.Flags & InstanceMirrored) != 0, Coordinate, AcrossX, AcrossY, VertexNormal);
+    float3 Normal = MappedNormal(Input, Material, (Instance.Flags & InstanceMirrored) != 0, Coordinate, AcrossX, AcrossY, VertexNormal);
+    if (Material.LayerCount != 0)
+    {
+        const float2 Tilt = BlendLayers(Surface, Material, Instance.Material, Coordinate, AcrossX, AcrossY);
+        if (any(Tilt != 0.0))
+        {
+            Normal = TiltedNormal(Normal, PositionAcrossX, PositionAcrossY, AcrossX, AcrossY, Tilt);
+        }
+    }
+
+    // A back face, seen only on a two-sided material, turns its normal around
     Surface.Normal = bFrontFace ? Normal : -Normal;
     Surface.VertexNormal = bFrontFace ? VertexNormal : -VertexNormal;
     return Surface;

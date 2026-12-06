@@ -9,6 +9,7 @@ previews only, it turns the heights into a mesh of up to 150,000 triangles with 
 Outputs:
     Content/Terrain/TerrainHeight.png  (513 x 513, 16-bit gray)
     Content/Terrain/Regolith.png  (1024 x 1024, sRGB)
+    Content/Terrain/RegolithOrm.png  (4 x 4, linear: occlusion, roughness, metalness)
     Art/Previews/Terrain.png, TerrainGround.png, TerrainCloseup.png
 
 Run: blender -b --factory-startup --python Art/Blender/Terrain.py
@@ -38,6 +39,9 @@ TRIANGLE_BUDGET = 149_500
 
 # Meters of ground one copy of the regolith image covers, and the image's size in pixels
 TILE_METERS = 8.0
+
+# How rough the regolith is, from 0 (a mirror) to 1 (chalk)
+REGOLITH_ROUGHNESS = 0.95
 TILE_PIXELS = 1024
 
 # Height range stored in the heightmap, in meters; chosen to hold every height with margin
@@ -285,6 +289,14 @@ def build_mesh(xs, ys, height):
     return obj
 
 
+def write_regolith_orm():
+    """The regolith layer's occlusion (red), roughness (green) and metalness (blue): dusty, matte, not metal."""
+    orm = np.zeros((4, 4, 3), np.uint8)
+    orm[..., 0] = 255
+    orm[..., 1] = round(REGOLITH_ROUGHNESS * 255.0)
+    G.write_png(os.path.join(G.TERRAIN_DIR, "RegolithOrm.png"), orm)
+
+
 def main():
     G.reset_scene()
     xs, ys, height = build_height_field()
@@ -292,7 +304,8 @@ def main():
     terrain = build_mesh(xs, ys, height)
     regolith = build_regolith_image()
     shutil.copyfile(os.path.join(G.work_dir(), regolith.name + ".png"), os.path.join(G.TERRAIN_DIR, "Regolith.png"))
-    material = G.principled_material("M_Regolith", image=regolith, roughness=0.95)
+    write_regolith_orm()
+    material = G.principled_material("M_Regolith", image=regolith, roughness=REGOLITH_ROUGHNESS)
     G.assign_material(terrain, material)
     glb = os.path.join(G.work_dir(), "Terrain.glb")
     G.export_glb(glb, [terrain])

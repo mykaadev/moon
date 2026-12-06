@@ -60,6 +60,9 @@ private:
         /** How many chunks lie along a row */
         int32 ChunksAcross = 0;
 
+        /** The material every chunk draws with */
+        FMeshMaterial Material{};
+
         /** The chunks to build, by number, and what each became */
         TArray<int32> Chunks;
         TArray<FMeshData> Meshes;
@@ -87,6 +90,10 @@ private:
 
         /** What each chunk's mesh will be once the running build is done */
         TArray<FAssetId> Wanted{};
+
+        /** A hash of what gives each wanted chunk its shape, and of each shown chunk's, so a chunk whose shape stays only takes a new material */
+        TArray<uint64> Shapes{};
+        TArray<uint64> ShownShapes{};
 
         /** The height map made for the collider, when the terrain has holes */
         FAssetId Collider{};
@@ -119,6 +126,12 @@ private:
 
     /** Logs Problem for Made, once while it stays the same */
     static void Report(FMade& Made, FString Problem);
+
+    /** Gives Material the layers, layer weights and color map of Terrain */
+    static void ApplyMaterial(struct FMeshMaterial& Material, const struct FTerrainComponent& Terrain);
+
+    /** A hash of what Terrain's material is made from */
+    [[nodiscard]] static uint64 GetMaterialHash(const struct FTerrainComponent& Terrain);
 
     /** A hash of Values, continuing Seed */
     [[nodiscard]] static uint64 Hash(uint64 Seed, TArrayView<const float> Values);

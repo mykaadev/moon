@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Assets/FAssetId.h"
+#include "Meshes/MeshesTypes.h"
 #include "Reflection/PropertyMarkers.h"
 #include "Terrain/TerrainTypes.h"
 
@@ -55,6 +56,18 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
     /** How many cells each chunk has along a side, a power of two; its simplest level of detail has 4 */
     MPROPERTY(EditAnywhere, ClampMin(4), ClampMax(256), Tooltip("Cells along a chunk's side, a power of two. Larger chunks mean fewer draws, smaller ones a finer choice of detail"))
     int32 ChunkQuads = 64;
+
+    /** Up to four surfaces, such as sand and rock, blended by LayerWeights; none draws plain white */
+    MPROPERTY(EditAnywhere, Category("Material"), Tooltip("Up to four surfaces blended by Layer Weights. Tiling counts repeats across the whole terrain"))
+    TArray<FMaterialLayer> Layers{};
+
+    /** The image whose red, green, blue and alpha weigh the layers in order, stretched over the whole terrain; empty weighs them equally */
+    MPROPERTY(EditAnywhere, Category("Material"), AssetType("Texture"), Tooltip("Red, green, blue and alpha weigh layers 1 to 4, stretched over the whole terrain"))
+    FAssetId LayerWeights{};
+
+    /** A color image stretched over the whole terrain that tints it; empty for none */
+    MPROPERTY(EditAnywhere, Category("Material"), AssetType("Texture"), Tooltip("Tints the whole terrain, stretched over it, for color that changes over large distances"))
+    FAssetId ColorMap{};
 
     /** How much the ground holds what slides on it */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), Category("Collision"))

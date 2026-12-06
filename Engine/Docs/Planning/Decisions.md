@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | Layered materials are ordinary mesh materials: up to four layers, each an image-asset material in the slots after its own, blended in one uniform branch of the mesh shader by a weights image, tinted by a color map; no terrain shader and no terrain word in the renderer | terrain draws in the shared multi-draw, and any code-made mesh can blend layers; the branch costs nothing measurable on plain meshes |
+| 2026-12-06 | Image assets that materials name are textures by (asset id, color space), with mips, shared by every mesh | one regolith texture for 64 chunks, and the same image can be color for one material and data for another |
 | 2026-12-06 | An editor's world gives generated entities no physics bodies, except height fields; the Problems panel leaves generated entities out | the editor's rays meet the ground a terrain makes, while thousands of scattered rocks cost nothing and nobody is asked to fix data made in code |
 | 2026-12-06 | Each frame's instances are made in CPU memory and copied to the GPU's in one `memcpy`; draws are made in a CPU list and written to every view without reading back | writing GPU-visible memory field by field, and reading it back, cost Outpost 12.1 ms a frame against 1.9 ms |
 | 2026-12-06 | A terrain's chunks are ordinary meshes with levels of detail and skirts, made as generated children; its collider is a generated child too, never the terrain entity itself | one draw path and one LOD rule for every mesh; the authored entity is saved without derived ids and never set dirty |

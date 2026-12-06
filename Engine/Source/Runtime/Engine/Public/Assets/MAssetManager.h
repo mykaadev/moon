@@ -87,13 +87,28 @@ private:
 
         /** True when the texture is loaded already and takes the new image in place */
         bool bReload = false;
+
+        /** True for an image a mesh's material names, decoded with its smaller sizes */
+        bool bForMesh = false;
+
+        /** For a mesh's image, true when it holds display-encoded color */
+        bool bSrgb = false;
     };
+
+    /** Turns the images that workers decoded into textures */
+    void FinishTextures();
 
     /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
 
-    /** Decodes the texture Id from its file on a worker; with bReload, the texture that is loaded takes the new image */
-    void StartDecode(FAssetId Id, FStringView Path, bool bReload);
+    /** Starts decoding each image asset that Data's materials name and that is not loaded, loading or failed; true when none is still to come */
+    bool RequestMeshTextures(const struct FMeshData& Data);
+
+    /** The image asset Id as a mesh's materials read it, display-encoded with bSrgb, when it is loaded, else null */
+    [[nodiscard]] TSharedPtr<class MTexture> FindMeshTexture(FAssetId Id, bool bSrgb) const;
+
+    /** Decodes the texture Id from its file on a worker; with bReload, the texture that is loaded takes the new image; with bForMesh, it is decoded with its smaller sizes for a mesh's materials, display-encoded with bSrgb */
+    void StartDecode(FAssetId Id, FStringView Path, bool bReload, bool bForMesh, bool bSrgb);
 
     /** Reloads or forgets the assets whose files changed */
     void ApplyChanges();
@@ -129,6 +144,10 @@ private: // Variables
 
     /** Loaded textures, by asset */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;
+
+    /** Image assets that meshes' materials name, with their smaller sizes, as display-encoded color and as linear values, kept while the manager lives */
+    TMap<FAssetId, TSharedPtr<class MTexture>> ColorMeshTextures;
+    TMap<FAssetId, TSharedPtr<class MTexture>> LinearMeshTextures;
 
     /** Loaded meshes, by asset, kept while the manager lives */
     TMap<FAssetId, TSharedPtr<class MStaticMesh>> Meshes;

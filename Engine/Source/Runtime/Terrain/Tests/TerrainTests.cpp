@@ -62,7 +62,7 @@ public: // Variables
     MEntity Terrain;
 };
 
-TEST_CASE("MTerrain makes a chunk per 4 cells and a collider, remakes only the chunks a hole reaches, and lets go of the old meshes")
+TEST_CASE("MTerrain makes a chunk per 4 cells and a collider, remakes only the chunks a hole reaches or a material change, and lets go of the old meshes")
 {
     FTerrainTest Test;
     Test.World->EditUpdate(0.0f);
@@ -109,6 +109,21 @@ TEST_CASE("MTerrain makes a chunk per 4 cells and a collider, remakes only the c
     CHECK(Test.GetPieces().FindChecked(1).Get<FStaticMeshComponent>().Mesh == Meshes[1]);
     CHECK(Test.GetPieces().FindChecked(MTerrain::ColliderKey).Get<FCollider3DComponent>().HeightMap == Test.Heights);
     CHECK(Test.Loader->TakeRemoved().Num() == 2);
+
+    // A layer gives every chunk a new mesh of the same shape with a layered material, fully rough by its images
+    const FAssetId Sand = FAssetId::New();
+    Test.Terrain.Edit<FTerrainComponent>().Layers.Add({.BaseColor = Sand, .Tiling = 8.0f});
+    Test.World->EditUpdate(0.0f);
+    const FAssetId Layered = Test.GetPieces().FindChecked(0).Get<FStaticMeshComponent>().Mesh;
+    CHECK(Layered != Meshes[0]);
+    const TSharedPtr<const FMeshData> Data = Test.Loader->FindMeshData(Layered);
+    REQUIRE(Data.IsValid());
+    CHECK(Data->Vertices.Num() == Test.Loader->FindMeshData(Test.GetPieces().FindChecked(3).Get<FStaticMeshComponent>().Mesh)->Vertices.Num());
+    REQUIRE(Data->Materials.Num() == 1);
+    CHECK(Data->Materials[0].Layers == TArray<FMaterialLayer>{{.BaseColor = Sand, .Tiling = 8.0f}});
+    CHECK(Data->Materials[0].Roughness == 1.0f);
+    CHECK(Data->Materials[0].Metallic == 1.0f);
+    CHECK(Test.Loader->TakeRemoved().Num() == 4);
     Test.Terrain.SetActive(false);
     Test.World->EditUpdate(0.0f);
     CHECK(Test.GetPieces().IsEmpty());

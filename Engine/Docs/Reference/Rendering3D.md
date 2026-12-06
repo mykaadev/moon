@@ -40,6 +40,8 @@ Cells share one image with no gap between them, so at a distance, where smaller 
 
 A one-sided material hides its back faces; a two-sided one lights them with the normal turned around. glTF's `doubleSided` picks which, and meshes made in code are two-sided. A mesh placed with a negative scale is mirrored and still shows the same faces, and its normal images tilt the mirrored way.
 
+A **layered** material blends up to four surfaces (`FMaterialLayer`), each a color, normal and ORM (occlusion, roughness, metalness) image asset repeated `Tiling` times across the texture coordinates, weighed by the red, green, blue and alpha of a `LayerWeights` image. Its factors multiply the blend, and a `ColorMap` image tints it across the whole mesh. Meshes made in code, such as [terrain](Terrain.md#layers) chunks, use it; each layer takes the material slot after its material's. Every layer is read at every pixel. A mesh without tangents tilts its layers' normal maps along the direction the texture coordinates run across each pixel.
+
 A material with an alpha cutoff (glTF's `MASK`) is a cut-out: pixels whose base color alpha is below the cutoff are not drawn, as for a fence or leaves. Cut-outs draw after the opaque meshes with their own shader, so opaque pixels keep the GPU's early depth test. They still cast whole shadows. Insights counts them as `Render.MaskedDraws`.
 
 ## Many meshes

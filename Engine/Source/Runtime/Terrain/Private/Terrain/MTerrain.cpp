@@ -148,7 +148,7 @@ void MTerrain::Refresh(MWorld& World)
         {
             Values.Append(TArray<float>{Hole.Start.X, Hole.Start.Y, Hole.End.X, Hole.End.Y, Hole.Radius});
         }
-        const uint64 Inputs = Hash(HashCombine(Made.PixelHash, (static_cast<uint64>(Made.Heights->Width) << 32) | static_cast<uint32>(Made.Heights->Height)), Values) | 1;
+        const uint64 Inputs = Hash(HashCombine(HashCombine(Made.PixelHash, (static_cast<uint64>(Made.Heights->Width) << 32) | static_cast<uint32>(Made.Heights->Height)), GetMaterialHash(Terrain)), Values) | 1;
         if (Inputs != Made.Inputs)
         {
             Make(Made, Inputs);
@@ -168,7 +168,12 @@ void MTerrain::Make(FMade& Made, uint64 Inputs)
         return;
     }
     Made.Problem = FString();
+    if (Terrain.Layers.Num() > FMeshMaterial::MaxLayers)
+    {
+        Report(Made, FString::Format("Terrain '{}' has {} layers; it blends only the first {}.", Source.GetName(), Terrain.Layers.Num(), FMeshMaterial::MaxLayers));
+    }
     const int32 ChunkQuads = GetChunkQuads(Terrain.ChunkQuads);
+    const uint64 MaterialHash = GetMaterialHash(Terrain);
     const TArray<FAreaCapsule> HoleAreas = FAreas::Gather(Source, EAreaUse::Hole);
     TArray<uint8> Holes = FTerrainChunks::MakeHoles(Heights, Terrain.Size, HoleAreas);
     const TArray<float> ShapeValues{Terrain.Size.X, Terrain.Size.Y, Terrain.HeightRange.X, Terrain.HeightRange.Y, static_cast<float>(ChunkQuads), static_cast<float>(Heights.Width), static_cast<float>(Heights.Height)};
@@ -200,13 +205,15 @@ void MTerrain::Make(FMade& Made, uint64 Inputs)
         Release(OldCollider);
     }
 
-    // Each chunk's mesh is named by what it is made from, its own holes included, so only the
-    // chunks a change reaches are built again, and a mesh another world built is used as it is
+    // Each chunk's mesh is named by what it is made from, its own holes and the material included,
+    // so only the chunks a change reaches are built again, a chunk whose shape stays only takes the
+    // new material, and a mesh another world built is used as it is
     const int32 Across = FTerrainChunks::GetChunkCount(Heights.Width, ChunkQuads);
     const int32 Down = FTerrainChunks::GetChunkCount(Heights.Height, ChunkQuads);
     const int32 Cells = Heights.Width - 1;
     TSharedPtr<FBuild> Build = MakeShared<FBuild>();
     Made.Wanted.SetNum(Across * Down);
+    Made.Shapes.SetNum(Across * Down);
     TArray<uint8> ChunkHoles;
     for (int32 Chunk = 0; Chunk < Across * Down; ++Chunk)
     {
@@ -229,11 +236,22 @@ void MTerrain::Make(FMade& Made, uint64 Inputs)
         {
             ChunkHoles.SetNum(0);
         }
-        Made.Wanted[Chunk] = MakeId(Hash(HashCombine(Shape, static_cast<uint64>(Chunk)), ChunkHoles));
-        if (!Loader->FindMeshData(Made.Wanted[Chunk]).IsValid())
+        Made.Shapes[Chunk] = Hash(HashCombine(Shape, static_cast<uint64>(Chunk)), ChunkHoles);
+        Made.Wanted[Chunk] = MakeId(HashCombine(Made.Shapes[Chunk], MaterialHash));
+        if (Loader->FindMeshData(Made.Wanted[Chunk]).IsValid())
         {
-            Build->Chunks.Add(Chunk);
+            continue;
         }
+        const bool bSameShape = Made.Chunks.IsValidIndex(Chunk) && Made.ShownShapes.IsValidIndex(Chunk) && Made.ShownShapes[Chunk] == Made.Shapes[Chunk];
+        const TSharedPtr<const FMeshData> Shown = bSameShape ? Loader->FindMeshData(Made.Chunks[Chunk]) : TSharedPtr<const FMeshData>();
+        if (Shown.IsValid() && !Shown->Materials.IsEmpty())
+        {
+            FMeshData Copy = *Shown;
+            ApplyMaterial(Copy.Materials[0], Terrain);
+            Loader->AddMeshData(Made.Wanted[Chunk], MoveTemp(Copy));
+            continue;
+        }
+        Build->Chunks.Add(Chunk);
     }
     ENGINE_TRACE_COUNTER("Terrain.Chunks", Across * Down);
     if (Build->Chunks.IsEmpty())
@@ -251,6 +269,7 @@ void MTerrain::Make(FMade& Made, uint64 Inputs)
     Build->HeightRange = Terrain.HeightRange;
     Build->ChunkQuads = ChunkQuads;
     Build->ChunksAcross = Across;
+    ApplyMaterial(Build->Material, Terrain);
     Build->Meshes.SetNum(Build->Chunks.Num());
     Build->Ended.SetNum(Build->Chunks.Num());
     Build->Started = FTrace::Now();
@@ -262,6 +281,7 @@ void MTerrain::Make(FMade& Made, uint64 Inputs)
             const int32 Chunk = Build->Chunks[Index];
             FMeshData& Mesh = Build->Meshes[Index];
             Mesh = FTerrainChunks::Build(*Build->Heights, Build->Holes, Build->Size, Build->HeightRange, Chunk % Build->ChunksAcross, Chunk / Build->ChunksAcross, Build->ChunkQuads);
+            Mesh.Materials[0] = Build->Material;
             FMeshes::Finish(Mesh);
             Build->Ended[Index] = FTrace::Now();
         }
@@ -345,6 +365,7 @@ void MTerrain::ShowChunks(FMade& Made)
     // The meshes shown before that no chunk shows now
     const TArray<FAssetId> Old = MoveTemp(Made.Chunks);
     Made.Chunks = Made.Wanted;
+    Made.ShownShapes = Made.Shapes;
     for (const FAssetId Id : Old)
     {
         if (!Made.Chunks.Contains(Id))
@@ -394,6 +415,32 @@ void MTerrain::Report(FMade& Made, FString Problem)
         FLog::Warning(LogTerrain, "{}", Problem);
         Made.Problem = MoveTemp(Problem);
     }
+}
+
+void MTerrain::ApplyMaterial(FMeshMaterial& Material, const FTerrainComponent& Terrain)
+{
+    // With layers, their images give the roughness and metalness, so the material's own stay at 1
+    const bool bLayered = !Terrain.Layers.IsEmpty();
+    Material.Layers.SetNum(0);
+    for (int32 Index = 0; Index < FMath::Min(Terrain.Layers.Num(), FMeshMaterial::MaxLayers); ++Index)
+    {
+        Material.Layers.Add(Terrain.Layers[Index]);
+    }
+    Material.LayerWeights = Terrain.LayerWeights;
+    Material.ColorMap = Terrain.ColorMap;
+    Material.Roughness = bLayered ? 1.0f : FMeshMaterial().Roughness;
+    Material.Metallic = bLayered ? 1.0f : 0.0f;
+}
+
+uint64 MTerrain::GetMaterialHash(const FTerrainComponent& Terrain)
+{
+    uint64 Seed = HashCombine(Terrain.LayerWeights.GetTypeHash(), Terrain.ColorMap.GetTypeHash());
+    for (const FMaterialLayer& Layer : Terrain.Layers)
+    {
+        Seed = HashCombine(HashCombine(Seed, Layer.BaseColor.GetTypeHash()), HashCombine(Layer.Normal.GetTypeHash(), Layer.Orm.GetTypeHash()));
+        Seed = HashCombine(Seed, std::bit_cast<uint32>(Layer.Tiling));
+    }
+    return Seed;
 }
 
 uint64 MTerrain::Hash(uint64 Seed, TArrayView<const float> Values)

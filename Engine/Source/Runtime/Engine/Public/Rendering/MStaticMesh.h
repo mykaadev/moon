@@ -88,6 +88,9 @@ private: // Variables
     /** The textures of its materials */
     TArray<TUniquePtr<class MTexture>> Textures;
 
+    /** The image assets its materials name, shared with other meshes */
+    TArray<TSharedPtr<class MTexture>> AssetTextures;
+
     /** The lamps inside it */
     TArray<FMeshLight> Lights;
 

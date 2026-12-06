@@ -11,3 +11,8 @@ Heights = "2237b166-9165-4766-b7f4-06ce1eef47b5"
 Size = [50000.0, 50000.0]
 HeightRange = [-2000.0, 1200.0]
 Friction = 0.8
+
+[[Components.Terrain.Layers]]
+BaseColor = "74f558fe-00fe-459f-9a62-6d489da41df2"
+Orm = "60b69ded-3d8f-434c-be20-68fa40c9a0b3"
+Tiling = 62.5

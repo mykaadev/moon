@@ -96,7 +96,7 @@
 | Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
 | Every size of a texture loads with it; none streams in by distance | `MAssetManager::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
 | Images stored as text inside a .gltf file (`data:` addresses) are not read; they draw white, with a warning | `FGltfFile::ReadImage` | a base64 decoder |
-| A 16-bit color image is read at 8 bits; 16 bits are kept only for gray height maps on the CPU | `FImageFile::Load` | 16-bit textures on the GPU, with the terrain |
+| A 16-bit color image is read at 8 bits; 16 bits are kept only for gray height maps on the CPU | `FImageFile::Load` | 16-bit textures on the GPU, if a sample needs them |
 | A model draws whole: its nodes are places to read, not parts that draw or move on their own | `FMeshData::Nodes`, `MRenderer::CreateMesh` | moving parts from glTF |
 | A node's place in the mesh is exact only while the nodes above it have even scale; import warns otherwise | `FMeshes::GetNodeTransform` | full matrices per node |
 | The CPU data of meshes is freed only when a scene loads | `MAssetLoader::ReleaseUnused` | a scene that holds the assets it uses |
@@ -214,5 +214,8 @@
 | A terrain's data made in code stays in the loader after its world goes away, so the editor's and the game's worlds can share it | `MTerrain` | remove ids when the last world that uses them goes, with a count per id in the loader |
 | A terrain keeps each chunk's CPU mesh and box tree for picking and rays: 31 MB for Outpost's 513 by 513 heights, against 8.1 MB for the 149,500-triangle mesh it replaced | `MTerrain`, `FTerrainChunks` | rays marched over the height image, dropping the CPU copies |
 | A terrain chunk's level of detail is held to its worst error, so a chunk with one crater rim stays at its full level; at 1 pixel, Outpost's ground within 200 m draws its full 557,000 triangles | `FTerrainChunks::Build` | smaller chunks, or levels that keep detail where the ground bends |
+| Images that materials name as assets stay loaded while the program runs and do not reload when their files change; restart to see a new layer image | `MAssetManager::RequestMeshTextures` | reload in place, giving the meshes that name them new texture indices |
+| Outpost's terrain has one layer, regolith; `Terrain.py` writes no weights, color map or second layer, since a rock layer on the slopes would change the golden look | `Terrain.py`, Outpost's Terrain object | rock art and a slope weights image, with the golden image made again |
+| A layer's normal map on a mesh without tangents tilts along the texture coordinates' screen-space change, which flickers slightly on far, thin triangles | `TiltedNormal` in `Mesh.slang` | tangents made with the chunks, if it shows |
 | glTF levels of detail get their error from rays along each corner's normal against the full mesh: an estimate that misses thin or folded detail | `FMeshes::EstimateLodErrors` | errors written by the art tool, or a two-way surface distance |
 | Physics and flipbooks compare values before `Edit`, so that bodies at rest and unchanged sprites are not listed; other writers mark whatever they touch | `MPhysics2D::WriteToEntities`, `MPhysics3D::WriteToEntities`, `MFlipbooks::ShowFrames` | a habit, or a helper, of writing only what differs |

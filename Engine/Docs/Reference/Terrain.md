@@ -15,6 +15,9 @@ Ground.Add<FTerrainComponent>({.Heights = HeightImage, .Size = {50000.0f, 50000.
 | `HeightRange` | the heights of black (X) and white (Y), in cm from the entity |
 | `ChunkQuads` | cells along a chunk's side, a power of two (64) |
 | `Friction` | how much the ground holds what slides on it (0.8) |
+| `Layers` | up to four surfaces blended over the ground (see below); none draws plain white |
+| `LayerWeights` | an image stretched over the whole terrain whose red, green, blue and alpha weigh layers 1 to 4; empty weighs them equally |
+| `ColorMap` | a color image stretched over the whole terrain that tints it, for color that changes over large distances |
 
 The ground is made as **generated children**, never saved or copied: one per chunk, each a Static Mesh, and one `Collision` child with a height field collider. A game makes it as it starts, the collider at once so bodies stand on it from the first step, the chunks on the workers (`Terrain.Build` in Insights), so the first frames may draw no ground. An editor makes it again when the terrain or one of its holes changes; the old chunks draw until the new ones are built.
 
@@ -23,6 +26,25 @@ The ground is made as **generated children**, never saved or copied: one per chu
 Each chunk is an ordinary mesh with levels of detail down to 4 cells a side. They share one set of corners, and each level hangs a **skirt** from the chunk's edges, deep enough to hide the gap to a neighbor drawn at any level, so chunks need nothing from each other. The renderer picks each chunk's level by its error on screen, as it does for every mesh ([Rendering in 3D](Rendering3D.md), `show lod`).
 
 A height image whose cells do not divide into whole chunks repeats its last row and column, with a warning.
+
+## Layers
+
+Each layer is a surface, such as sand or rock, read from image assets that repeat `Tiling` times across the whole terrain:
+
+```cpp
+Terrain.Layers.Add({.BaseColor = Regolith, .Orm = RegolithOrm, .Tiling = 62.5f}); // one repeat every 8 m on 500 m
+Terrain.Layers.Add({.BaseColor = Rock, .Normal = RockNormal, .Tiling = 125.0f});
+Terrain.LayerWeights = Splat;                                                      // red: regolith, green: rock
+```
+
+| Layer field | Means |
+| --- | --- |
+| `BaseColor` | the color image; empty for white |
+| `Normal` | the normal map; empty for flat |
+| `Orm` | ambient occlusion in red, roughness in green, metalness in blue; empty for fully rough, unoccluded, not metal |
+| `Tiling` | how many times the images repeat across the terrain |
+
+Every layer is read at every point, whatever its weight. Changing only the layers, weights or color map gives the chunks the new material without building their shapes again.
 
 ## Areas and holes
 

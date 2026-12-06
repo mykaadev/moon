@@ -1,7 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Assets/FAssetId.h"
 #include "Math/FLinearColor.h"
+#include "Reflection/PropertyMarkers.h"
 
 // A corner of a mesh's triangles
 struct FMeshVertex final
@@ -37,6 +39,32 @@ struct FMeshImage final
 
     /** True when both name the same image decoded the same way */
     [[nodiscard]] bool operator==(const FMeshImage& Other) const = default;
+};
+
+// One surface a layered material blends in, such as rock or sand, read from image assets that
+// repeat Tiling times across the mesh's texture coordinates
+//
+//     Ground.Layers.Add({.BaseColor = SandColor, .Orm = SandOrm, .Tiling = 64.0f});
+struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
+{
+    /** The color image, display-encoded; empty for white */
+    MPROPERTY(EditAnywhere, AssetType("Texture"))
+    FAssetId BaseColor{};
+
+    /** The normal map, its tilt in red and green; empty for a flat surface */
+    MPROPERTY(EditAnywhere, AssetType("Texture"))
+    FAssetId Normal{};
+
+    /** The image with ambient occlusion in red, roughness in green and metalness in blue; empty for a fully rough, unoccluded non-metal */
+    MPROPERTY(EditAnywhere, AssetType("Texture"), DisplayName("ORM"), Tooltip("Ambient occlusion in red, roughness in green, metalness in blue. Empty: fully rough, not metal"))
+    FAssetId Orm{};
+
+    /** How many times the images repeat across the mesh's texture coordinates */
+    MPROPERTY(EditAnywhere, ClampMin(0.001f), Tooltip("How many times the images repeat across the whole surface"))
+    float Tiling = 1.0f;
+
+    /** True when both name the same images the same way */
+    [[nodiscard]] bool operator==(const FMaterialLayer& Other) const = default;
 };
 
 // How a surface reflects and gives off light
@@ -86,6 +114,18 @@ struct FMeshMaterial final
 
     /** How many cells down the images are split into */
     int32 CellRows = 1;
+
+    /** Up to MaxLayers surfaces blended by LayerWeights; with any, they give the color, roughness, metalness, occlusion and normal, which the values above multiply */
+    TArray<FMaterialLayer> Layers{};
+
+    /** The image asset whose red, green, blue and alpha weigh the layers in order across the mesh's texture coordinates; empty weighs them equally */
+    FAssetId LayerWeights{};
+
+    /** A display-encoded image asset that multiplies the base color across the mesh's texture coordinates, in place of BaseColorImage; empty for none */
+    FAssetId ColorMap{};
+
+    /** The most layers a material blends */
+    static constexpr int32 MaxLayers = 4;
 };
 
 // A run of triangles with one material, at one level of detail
