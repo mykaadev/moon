@@ -164,7 +164,7 @@ The engine is built on these:
 | `Vulkan` | Vulkan headers, volk, Vulkan Memory Allocator | drawing on the GPU | MIT |
 | `cgltf` | cgltf, one file | reading glTF models | MIT (with jsmn, MIT) |
 | `ImGui` | Dear ImGui | the UI layer's widgets | MIT |
-| `toml++` | toml++ | settings, scenes and data files | MIT |
+| `toml++` | toml++ | reading TOML, only behind Core's `FTomlNode` | MIT |
 | `EnTT` | EnTT | the world's packed component storage | MIT |
 | `Box2D` | Box2D | 2D physics | MIT |
 | `Box3D` | Box3D, in double precision | 3D physics | MIT (with verstable and a qsort, MIT) |

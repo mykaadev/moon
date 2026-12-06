@@ -11,6 +11,7 @@ Core
 ├─ Math         FVector · FVector2 · FQuat · FTransform · FColor · FCurve · FMath · MRandomStream
 ├─ Logging      FLog
 ├─ FileSystem   FFileSystem · FPath · MFileWatcher
+├─ Toml         FTomlNode · FTomlWriter
 └─ Jobs         MJobSystem · MMutex · TAtomic
 ```
 
@@ -63,6 +64,8 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `FFileSystem` | `ReadTextFile`, `WriteTextFile` (through a temporary file), `ListFiles`, `CreateDirectories`, `Move`, `Replace`, `DeleteFile`… all returning `TResult` |
 | `FPath` | `Combine`, `GetFileName`, `GetExtension`, `GetDirectory`, `Normalize`; paths always use `/` |
 | `MFileWatcher` | reports files added, changed or removed under a folder |
+| `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables. `GetInteger` takes only whole numbers, `GetNumber` any number |
+| `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
 | `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`… |
 | `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |

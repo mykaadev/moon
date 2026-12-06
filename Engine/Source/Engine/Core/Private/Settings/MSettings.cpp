@@ -1,12 +1,10 @@
 #include "Settings/MSettings.h"
 
-#include "Toml/Library/FTomlWriter.h"
-
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Logging/Library/FLog.h"
-
-#include <toml.hpp>
+#include "Toml/FTomlNode.h"
+#include "Toml/Library/FTomlWriter.h"
 
 #include <charconv>
 #include <cmath>
@@ -21,27 +19,22 @@ class FSettingsToml final
 public: // Functions
     FSettingsToml() = delete;
 
-
     /** The value of a TOML node as setting text, or empty for a node that is not a single value */
-    [[nodiscard]] static TOptional<FString> ToText(const toml::node& Node)
+    [[nodiscard]] static TOptional<FString> ToText(const FTomlNode& Node)
     {
-        if (const std::optional<bool> Value = Node.value_exact<bool>())
+        if (const TOptional<bool> Value = Node.GetBool())
         {
             return FString(*Value ? "true" : "false");
         }
-        if (Node.is_integer())
+        if (const TOptional<int64> Value = Node.GetInteger())
         {
-            return FString::Format("{}", Node.as_integer()->get());
+            return FString::Format("{}", *Value);
         }
-        if (Node.is_floating_point())
+        if (Node.IsFloat())
         {
-            return FString::Format("{}", Node.as_floating_point()->get());
+            return FString::Format("{}", *Node.GetNumber());
         }
-        if (const std::optional<std::string> Value = Node.value_exact<std::string>())
-        {
-            return FString(*Value);
-        }
-        return {};
+        return Node.GetString();
     }
 
     /** One value of a settings file */
@@ -55,14 +48,15 @@ public: // Functions
     };
 
     /** Every value under Table, with the names of the tables before its own: [r] VSync = false is r.VSync */
-    static void Flatten(const toml::table& Table, const FString& Prefix, TArray<FValue>& Values)
+    static void Flatten(const FTomlNode& Table, const FString& Prefix, TArray<FValue>& Values)
     {
-        for (const auto& [Key, Node] : Table)
+        for (const FString& Key : Table.GetKeys())
         {
-            const FString Name = Prefix.IsEmpty() ? FString(std::string(Key.str())) : FString::Format("{}.{}", Prefix, Key.str());
-            if (const toml::table* const Inner = Node.as_table())
+            const FString Name = Prefix.IsEmpty() ? Key : FString::Format("{}.{}", Prefix, Key);
+            const FTomlNode Node = Table[Key];
+            if (Node.IsTable())
             {
-                Flatten(*Inner, Name, Values);
+                Flatten(Node, Name, Values);
                 continue;
             }
             Values.Add({Name, ToText(Node)});
@@ -122,20 +116,15 @@ TResult<void> MSettings::LoadFile(ESettingLayer Layer, FStringView Path)
         return {};
     }
 
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
+    const TResult<FTomlNode> Parsed = FTomlNode::ReadFile(Path);
+    if (Parsed.IsError())
     {
-        return Text.GetError();
-    }
-    const toml::parse_result Parsed = toml::parse(Text->ToStdString(), std::string(Path.ToStdView()));
-    if (!Parsed)
-    {
-        return MakeError("{}:{}: {}.", Path, Parsed.error().source().begin.line, Parsed.error().description());
+        return Parsed.GetError();
     }
 
     // Tables are areas: [r] VSync = false is the setting r.VSync
     TArray<FSettingsToml::FValue> Values;
-    FSettingsToml::Flatten(Parsed.table(), FString(), Values);
+    FSettingsToml::Flatten(Parsed.GetValue(), FString(), Values);
     for (const FSettingsToml::FValue& Value : Values)
     {
         if (!Value.Text.IsSet() || !IsValidName(Value.Name))
