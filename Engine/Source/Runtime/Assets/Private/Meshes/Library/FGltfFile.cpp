@@ -327,15 +327,10 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
     }
     if (Collision.IsSet())
     {
-        // A part moves apart from the mesh, so a shape under it would stand still where the part left
-        if (Part >= 0)
+        // An empty node that only groups others gives no shape of its own; a shape under a part moves with it
+        if (Node.mesh != nullptr || Node.children_count == 0)
         {
-            Import.Mesh.Warnings.AddUnique(FString::Format("The collision node '{}' is under the part '{}', so it is left out: shapes under a part do not move with it yet.", Name, Import.Mesh.Nodes[Import.Mesh.Parts[Part].Node].Name));
-        }
-        // An empty node that only groups others gives no shape of its own
-        else if (Node.mesh != nullptr || Node.children_count == 0)
-        {
-            AddCollision(Import, Node, Collision.GetValue(), Index, Name);
+            AddCollision(Import, Node, Collision.GetValue(), Index, Part, Name);
         }
     }
     else if (Node.mesh != nullptr)
@@ -523,9 +518,9 @@ TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive
     return {};
 }
 
-void FGltfFile::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex, FStringView Name)
+void FGltfFile::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex, int32 Part, FStringView Name)
 {
-    FMeshCollision Collision{.Shape = Shape, .Node = NodeIndex};
+    FMeshCollision Collision{.Shape = Shape, .Node = NodeIndex, .Part = Part};
     for (cgltf_size Primitive = 0; Node.mesh != nullptr && Primitive < Node.mesh->primitives_count; ++Primitive)
     {
         for (cgltf_size Attribute = 0; Attribute < Node.mesh->primitives[Primitive].attributes_count; ++Attribute)

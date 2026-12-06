@@ -535,7 +535,7 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
     CHECK(Decoded->Pixels.Num() == 8 * 8 * 4);
 }
 
-TEST_CASE("PART_ nodes become parts with sections of their own in their own space; a part's simpler level joins it, and collision under a part is left out")
+TEST_CASE("PART_ nodes become parts with sections of their own in their own space; a part's simpler level joins it, and collision under a part moves with it")
 {
     // A body, a mount part holding a bolt and a dish part, the dish's simpler level elsewhere in the tree, and two boxes
     const MTemporaryDirectory Directory;
@@ -584,9 +584,11 @@ TEST_CASE("PART_ nodes become parts with sections of their own in their own spac
     CHECK(FMeshes::GetPartKey("PART_Dish") != FMeshes::GetPartKey("PART_Mount"));
     CHECK(FMeshes::GetPartKey("PART_Dish") != 0);
 
-    // The body's box stays; the one under the dish is left out, with a warning
-    REQUIRE(Mesh.Collision.Num() == 1);
-    CHECK(Mesh.Nodes[Mesh.Collision[0].Node].Name == "COL_Box_Base");
-    REQUIRE(Mesh.Warnings.Num() == 1);
-    CHECK(Mesh.Warnings[0].Contains("COL_Box_Dish"));
+    // The box under the dish moves with the dish; the other is the body's
+    REQUIRE(Mesh.Collision.Num() == 2);
+    CHECK(Mesh.Nodes[Mesh.Collision[0].Node].Name == "COL_Box_Dish");
+    CHECK(Mesh.Collision[0].Part == 1);
+    CHECK(Mesh.Nodes[Mesh.Collision[1].Node].Name == "COL_Box_Base");
+    CHECK(Mesh.Collision[1].Part == -1);
+    CHECK(Mesh.Warnings.IsEmpty());
 }

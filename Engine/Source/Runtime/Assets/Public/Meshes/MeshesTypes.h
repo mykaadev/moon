@@ -221,6 +221,9 @@ struct FMeshCollision final
     /** The node the shape belongs to among the mesh's, which places the points; -1 for the mesh itself */
     int32 Node = -1;
 
+    /** The part it moves with among the mesh's, or -1 for the body */
+    int32 Part = -1;
+
     /** The corners of the shape's triangles, in the node's space, in centimeters */
     TArray<FVector> Points{};
 };

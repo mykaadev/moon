@@ -226,7 +226,7 @@ void FPhysics3DDebug::AddHull(TArray<FDebugShape>& Out, FColor Color, const b3Hu
 void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
 {
     const MPhysics3D::FBody* const Body = Physics.FindBody(Entity);
-    const MPhysics3D::FAssetCollision* const Collision = Body != nullptr ? Physics.Collisions.Find(Body->MeshId) : nullptr;
+    const MPhysics3D::FAssetCollision* const Collision = Body != nullptr ? Physics.Collisions.Find(Body->MeshKey) : nullptr;
     if (Collision == nullptr)
     {
         return;
@@ -294,17 +294,17 @@ void FPhysics3DDebug::AddMeshDataCollision(const FMeshData& Mesh, const FTransfo
         return;
     }
 
-    // Without pieces, the full mesh's triangles, dimmer
+    // Without pieces, the full mesh's triangles of its body, dimmer
     const FColor Made = FColor::Lerp(Color, FColor::Black(), MadeDimming);
     int32 Count = 0;
     for (const FMeshSection& Section : Mesh.Sections)
     {
-        Count += Section.Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
+        Count += Section.Lod == 0 && Section.Part < 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
     }
     const int32 Step = FMath::Max(Count / MaxMeshTriangles, 1);
     for (const FMeshSection& Section : Mesh.Sections)
     {
-        if (Section.Lod != 0)
+        if (Section.Lod != 0 || Section.Part >= 0)
         {
             continue;
         }
