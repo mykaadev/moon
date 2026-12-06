@@ -2,7 +2,6 @@
 #include "Input/Library/FInputActionFile.h"
 #include "Input/FInputSource.h"
 #include "Input/Data/FInputDeviceState.h"
-#include "GameUI/Library/FWidgetKeys.h"
 #include "Input/MInput.h"
 #include "World/MBehavior.h"
 #include "World/MSession.h"
@@ -216,7 +215,7 @@ TEST_CASE("A behavior reads the input of its world's session")
     CHECK(Pilot.Steer == FVector2{});
 }
 
-TEST_CASE("An action names its keys for people, and widgets get them as Keys texts")
+TEST_CASE("An action names its keys for people")
 {
     MInput Input;
     const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
@@ -227,11 +226,6 @@ TEST_CASE("An action names its keys for people, and widgets get them as Keys tex
     CHECK(Input.GetActionKeys(Input.FindAction("Move")) == "W / S / D / A");
     CHECK(Input.GetActionKeys(Input.FindAction("Dash")) == "Space");
     CHECK(Input.GetActionKeys(Input.FindAction("Turn")).IsEmpty());
-
-    FWidgetBindings Bindings;
-    FWidgetKeys::Add(Bindings, Input, true);
-    REQUIRE(Bindings.Texts.Find("Keys.Dash") != nullptr);
-    CHECK(*Bindings.Texts.Find("Keys.Dash") == "SPACE");
 }
 
 TEST_CASE("The mouse is held from the frame after the request, and let go by a frame without one or a lost focus")

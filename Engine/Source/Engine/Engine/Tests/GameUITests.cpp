@@ -1,5 +1,8 @@
 #include "GameUI/Library/FWidgetFile.h"
+#include "GameUI/Library/FWidgetKeys.h"
 #include "GameUI/Library/FWidgetLayout.h"
+#include "Input/Library/FInputActionFile.h"
+#include "Input/MInput.h"
 
 #include <doctest/doctest.h>
 
@@ -111,4 +114,22 @@ TEST_CASE("A widget that follows a bound point still hides by its own flag and w
     Bindings.Flags.Add("HasCargo", true);
     Bindings.Flags.Add("Driving", false);
     CHECK_FALSE(FWidgetLayout::Arrange(Tree, {200.0f, 100.0f}, 1.0f, Bindings, {})[1].bShown);
+}
+
+TEST_CASE("Widgets get an action's keys as Keys texts")
+{
+    static constexpr const char* DashActions = R"(
+[Contexts.Flight.Actions.Dash]
+Bindings = [{ Input = "Keyboard.Space", Trigger = "Pressed" }, { Input = "Gamepad.South", Trigger = "Pressed" }]
+)";
+
+    MInput Input;
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(DashActions, "Test.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(*Set).IsOk());
+
+    FWidgetBindings Bindings;
+    FWidgetKeys::Add(Bindings, Input, true);
+    REQUIRE(Bindings.Texts.Find("Keys.Dash") != nullptr);
+    CHECK(*Bindings.Texts.Find("Keys.Dash") == "SPACE");
 }
