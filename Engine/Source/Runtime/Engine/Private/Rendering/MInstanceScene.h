@@ -204,14 +204,14 @@ public: // Variables
     /** A mesh placed somewhere else within this many FinishChanges of its last move is moving lately, and stops after this many without a move */
     static constexpr uint64 MovingWindow = 8;
 
-    /** A batch state bit: its material cuts out pixels below an alpha cutoff */
-    static constexpr uint8 StateMasked = 1;
-
     /** A batch state bit: its material shows both sides of each triangle */
-    static constexpr uint8 StateTwoSided = 2;
+    static constexpr uint8 StateTwoSided = 1;
 
     /** A batch state bit: its primitives' transforms mirror them */
-    static constexpr uint8 StateMirrored = 4;
+    static constexpr uint8 StateMirrored = 2;
+
+    /** A batch state bit: its material cuts out pixels below an alpha cutoff. The highest bit, so a page's cut-out batches sort after all its plain ones */
+    static constexpr uint8 StateMasked = 4;
 
     /** The primitive of a free section */
     static constexpr uint32 FreeRecord = 0xFFFFFFFFu;

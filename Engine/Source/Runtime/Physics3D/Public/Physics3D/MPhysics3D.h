@@ -124,6 +124,22 @@ public: // Functions
     static constexpr float CentimetersPerMeter = 100.0f;
 
 private: // Types
+    /** A mesh asset whose collision a collider uses, and the part of it the entity draws */
+    struct FMeshKey
+    {
+        /** The mesh asset */
+        FAssetId Id{};
+
+        /** The number that names the part, as the mesh library gives it; 0 for the mesh's body */
+        uint64 Part = 0;
+
+        /** True when both name the same part of the same mesh */
+        [[nodiscard]] bool operator==(const FMeshKey& Other) const = default;
+
+        /** The key's hash, for maps */
+        [[nodiscard]] uint64 GetTypeHash() const { return HashCombine(Id.GetTypeHash(), Part); }
+    };
+
     /** A body, and what the physics last took from its entity or wrote into it */
     struct FBody
     {
@@ -154,8 +170,8 @@ private: // Types
         /** The Joint 3D settings the joint was made with */
         TOptional<FJoint3DComponent> Joint;
 
-        /** The mesh whose collision a Mesh collider's shapes come from; none for other shapes */
-        FAssetId MeshId{};
+        /** The mesh and part whose collision a Mesh collider's shapes come from; none for other shapes */
+        FMeshKey MeshKey{};
 
         /** The world transform that the physics last took or wrote; its scale is the one a mesh's collision follows */
         FTransform Transform;
@@ -223,6 +239,9 @@ private: // Types
         static constexpr uint8 HullPart = 2;
         static constexpr uint8 TrianglesPart = 4;
 
+        /** The value of Part when the mesh has no part of the key's name */
+        static constexpr int32 MissingPart = -2;
+
         FAssetCollision() = default;
 
         /** Takes Other's hulls and triangles, leaving it none */
@@ -235,8 +254,11 @@ private: // Types
         /** Destroys the hulls and triangles */
         ~FAssetCollision();
 
-        /** The mesh asset */
-        FAssetId Id;
+        /** The mesh asset and the part */
+        FMeshKey Key;
+
+        /** The part among the mesh's, -1 for the body, or MissingPart; set when it is built */
+        int32 Part = -1;
 
         /** The copy of the mesh it was made from, held so it stays loaded; a new copy from the loader makes it again */
         TSharedPtr<const FMeshData> Mesh;
@@ -244,10 +266,10 @@ private: // Types
         /** The pieces the art gives, from its collision nodes; empty when it gives none */
         TArray<FCollisionPiece> Pieces;
 
-        /** One hull around the full mesh, in meters, for a body that moves when the art gives no pieces; made when asked for */
+        /** One hull around the full mesh's body or part, in meters, for a body that moves when the art gives no pieces; made when asked for */
         struct b3HullData* Hull = nullptr;
 
-        /** The full mesh's triangles, in meters, for a static body when the art gives no pieces; made when asked for */
+        /** The full mesh's triangles of the body or part, in meters, for a static body when the art gives no pieces; made when asked for */
         struct b3MeshData* Triangles = nullptr;
 
         /** The parts bodies asked for, as bits: the pieces always, the hull and the triangles once a body needs them */
@@ -381,20 +403,20 @@ private: // Functions
     /** True when Collision lacks a part that bodies asked for */
     [[nodiscard]] static bool NeedsBuild(const FAssetCollision& Collision) { return (Collision.Wanted & ~Collision.Built) != 0; }
 
-    /** Makes Collision's pieces from its mesh's collision nodes, each placed by its node; logs, naming the mesh, the pieces that cannot be what they say */
+    /** Makes Collision's pieces from its body's or part's collision nodes, each placed by its node in the body's or part's space; logs, naming the mesh, the pieces that cannot be what they say */
     static void MakePieces(FAssetCollision& Collision);
 
     /** The convex hull of Points, in centimeters, as Box3D keeps it in meters, with as many corners as fit; null when the points lie on a plane or a line */
     [[nodiscard]] static struct b3HullData* MakeHull(TArrayView<const FVector> Points);
 
-    /** The full mesh's triangles of Mesh, in meters, with corners that touch joined; null when it has none */
-    [[nodiscard]] static struct b3MeshData* MakeTriangles(const FMeshData& Mesh);
+    /** The full mesh's triangles of Mesh's part Part, or of its body for -1, in meters, with corners that touch joined; null when it has none */
+    [[nodiscard]] static struct b3MeshData* MakeTriangles(const FMeshData& Mesh, int32 Part);
 
-    /** The mesh whose collision Entity's Mesh collider uses: its own Mesh, or else the entity's Static Mesh */
-    [[nodiscard]] static FAssetId GetMeshId(MEntity Entity, const FCollider3DComponent& Collider);
+    /** The mesh whose collision Entity's Mesh collider uses: its own Mesh, or else the entity's Static Mesh; with the part the Static Mesh draws when it is the same mesh */
+    [[nodiscard]] static FMeshKey GetMeshKey(MEntity Entity, const FCollider3DComponent& Collider);
 
-    /** Logs that the asset Id cannot be used for Entity's collider, and Why, a full sentence; once for each asset */
-    void ReportAsset(FAssetId Id, MEntity Entity, FStringView Why);
+    /** Logs that the asset or part Key cannot be used for Entity's collider, and Why, a full sentence; once for each asset and part */
+    void ReportAsset(FMeshKey Key, MEntity Entity, FStringView Why);
 
     /** The bit of the layer named Layer for a collider: a name seen for the first time gets the next free bit, and past the last bit shares Default's */
     uint64 AddLayer(FStringView Layer);
@@ -472,8 +494,8 @@ private: // Variables
     /** True once a height field was destroyed, until the images no field uses are let go */
     bool bHeightFieldsDestroyed = false;
 
-    /** The collision of the meshes that colliders use, by asset */
-    TMap<FAssetId, FAssetCollision> Collisions;
+    /** The collision of the meshes that colliders use, by asset and part */
+    TMap<FMeshKey, FAssetCollision> Collisions;
 
     /** The names of the collider layers, each at its bit's place; the first is Default */
     TArray<FString> LayerNames;
@@ -481,6 +503,6 @@ private: // Variables
     /** How many meshes the loader had read at the last look for new copies */
     uint32 SeenMeshReads = 0;
 
-    /** The assets that could not be used, each reported once until a new copy of it arrives */
-    TArray<FAssetId> FailedAssets;
+    /** The assets and parts that could not be used, each reported once until a new copy of the asset arrives */
+    TArray<FMeshKey> FailedAssets;
 };

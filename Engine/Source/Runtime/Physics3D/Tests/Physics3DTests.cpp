@@ -439,6 +439,86 @@ TEST_CASE("A Mesh collider takes the art's collision pieces, each placed by its 
     CHECK_FALSE(Test.Physics.CastRay({100.0f, 0.0f, 1000.0f}, {100.0f, 0.0f, 100.0f}).IsSet());
 }
 
+TEST_CASE("An entity that draws a part collides on the part alone, in the part's own space: its pieces, else its triangles or hull")
+{
+    // A body box, and a lid part half a meter up whose box lies 300 cm along its own space, with a small piece 200 cm along it
+    const auto MakeLid = [](bool bPieces)
+    {
+        FMeshData Mesh = FPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}, {300.0f, 0.0f, 0.0f}}, 50.0f);
+        Mesh.Sections = {{.FirstIndex = 0, .IndexCount = 36}, {.FirstIndex = 36, .IndexCount = 36, .Part = 0}};
+        Mesh.Nodes.Add({.Name = "PART_Lid", .Transform = {.Location = {0.0f, 0.0f, 50.0f}, .Rotation = FQuat::Identity()}});
+        Mesh.Nodes.Add({.Name = "COL_Box_Lid", .Parent = 0, .Transform = {.Location = {200.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity()}});
+        Mesh.Parts.Add({.Node = 0});
+        if (bPieces)
+        {
+            Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Node = 1, .Part = 0, .Points = FPhysics3DTest::MakeCorners(25.0f)});
+        }
+        return Mesh;
+    };
+    const FAssetId Chest = FAssetId::New();
+    const FAssetId Crate = FAssetId::New();
+    const FPhysics3DTest Test;
+    Test.Loader->AddMeshData(Chest, MakeLid(true));
+    Test.Loader->AddMeshData(Crate, MakeLid(false));
+    const auto Place = [&Test](FStringView Name, FVector Location, FAssetId Mesh, FStringView Part)
+    {
+        const MEntity Entity = Test.Make(Name, Location);
+        Entity.Add<FStaticMeshComponent>({.Mesh = Mesh, .Part = FString(Part)});
+        Entity.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh});
+        return Entity;
+    };
+    const MEntity Lid = Place("Lid", {1000.0f, 0.0f, 0.0f}, Chest, "part_lid");
+    const MEntity Body = Place("Body", {0.0f, 3000.0f, 0.0f}, Chest, "");
+    const MEntity Plain = Place("Plain", {3000.0f, 0.0f, 0.0f}, Crate, "PART_Lid");
+    const MEntity Moving = Place("Moving", {6000.0f, 0.0f, 0.0f}, Crate, "PART_Lid");
+    Moving.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    const MEntity Missing = Place("Missing", {9000.0f, 0.0f, 0.0f}, Chest, "PART_Hinge");
+    Test.Step();
+
+    // The lid's box moves with the entity, where the part's node put it: the entity's place is the part's
+    CHECK(Test.Physics.GetShapeCount(Lid) == 1);
+    const TOptional<FHit3D> Piece = Test.Physics.CastRay({1200.0f, 0.0f, 1000.0f}, {1200.0f, 0.0f, -1000.0f});
+    REQUIRE(Piece.IsSet());
+    CHECK(Piece->Point.Z == doctest::Approx(25.0f).epsilon(0.01));
+    CHECK_FALSE(Test.Physics.CastRay({1000.0f, 0.0f, 1000.0f}, {1000.0f, 0.0f, -1000.0f}).IsSet());
+    CHECK_FALSE(Test.Physics.CastRay({1300.0f, 0.0f, 1000.0f}, {1300.0f, 0.0f, -1000.0f}).IsSet());
+
+    // The body has no pieces of its own, so it collides on its triangles, the lid's left out
+    CHECK(Test.Physics.GetShapeCount(Body) == 1);
+    const TOptional<FHit3D> Triangles = Test.Physics.CastRay({0.0f, 3000.0f, 1000.0f}, {0.0f, 3000.0f, -1000.0f});
+    REQUIRE(Triangles.IsSet());
+    CHECK(Triangles->Point.Z == doctest::Approx(50.0f).epsilon(0.01));
+    CHECK_FALSE(Test.Physics.CastRay({300.0f, 3000.0f, 1000.0f}, {300.0f, 3000.0f, -1000.0f}).IsSet());
+
+    // Without pieces, a part collides on its own triangles in its own space, or as one hull when it moves
+    const TOptional<FHit3D> PlainHit = Test.Physics.CastRay({3300.0f, 0.0f, 1000.0f}, {3300.0f, 0.0f, -1000.0f});
+    const TOptional<FHit3D> MovingHit = Test.Physics.CastRay({6300.0f, 0.0f, 1000.0f}, {6300.0f, 0.0f, -1000.0f});
+    CHECK(Test.Physics.GetShapeCount(Plain) == 1);
+    CHECK(Test.Physics.GetShapeCount(Moving) == 1);
+    REQUIRE(PlainHit.IsSet());
+    REQUIRE(MovingHit.IsSet());
+    CHECK(PlainHit->Point.Z == doctest::Approx(50.0f).epsilon(0.01));
+    CHECK(MovingHit->Point.Z == doctest::Approx(50.0f).epsilon(0.01));
+    CHECK_FALSE(Test.Physics.CastRay({3000.0f, 0.0f, 1000.0f}, {3000.0f, 0.0f, -1000.0f}).IsSet());
+    CHECK_FALSE(Test.Physics.CastRay({6000.0f, 0.0f, 1000.0f}, {6000.0f, 0.0f, -1000.0f}).IsSet());
+
+    // A part the mesh does not have gives no shapes
+    CHECK(Test.Physics.GetShapeCount(Missing) == 0);
+
+    // Naming another part, or none, makes the shapes again from what is named now
+    Body.Edit<FStaticMeshComponent>().Part = "PART_Lid";
+    Test.Step();
+    CHECK(Test.Physics.GetShapeCount(Body) == 1);
+    const TOptional<FHit3D> Switched = Test.Physics.CastRay({200.0f, 3000.0f, 1000.0f}, {200.0f, 3000.0f, -1000.0f});
+    REQUIRE(Switched.IsSet());
+    CHECK(Switched->Point.Z == doctest::Approx(25.0f).epsilon(0.01));
+    CHECK_FALSE(Test.Physics.CastRay({0.0f, 3000.0f, 1000.0f}, {0.0f, 3000.0f, -1000.0f}).IsSet());
+    Body.Edit<FStaticMeshComponent>().Part.Clear();
+    Test.Step();
+    CHECK(Test.Physics.CastRay({0.0f, 3000.0f, 1000.0f}, {0.0f, 3000.0f, -1000.0f}).IsSet());
+    CHECK_FALSE(Test.Physics.CastRay({200.0f, 3000.0f, 1000.0f}, {200.0f, 3000.0f, -1000.0f}).IsSet());
+}
+
 TEST_CASE("The debug drawing shows a mesh's collision: the art's pieces, or else the triangles or the one hull made, dimmer")
 {
     FMeshData Pieces = FPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}}, 50.0f);

@@ -157,10 +157,11 @@ struct FShadowConstants final
     float Eye[3];
     uint32 Unused;
 
-    /** Where the primitives, the sections and the visible lists are */
+    /** Where the primitives, the sections, the visible lists and the materials are */
     VkDeviceAddress Primitives;
     VkDeviceAddress Sections;
     VkDeviceAddress Visible;
+    VkDeviceAddress Materials;
 };
 
 // One view as the culling shader reads it
@@ -458,6 +459,7 @@ static_assert(FShaderLayout::Matches<FHzbConstants>(HzbLayout, "FHzbConstants"),
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(ShadowLayout, "FPrimitive"), "FPrimitive differs from the shadow shader's");
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(ShadowLayout, "FSection"), "FSection differs from the shadow shader's");
 static_assert(FShaderLayout::Matches<FShadowConstants>(ShadowLayout, "FShadowConstants"), "FShadowConstants differs from the shadow shader's");
+static_assert(FShaderLayout::Matches<FGpuMaterial>(ShadowLayout, "FMaterial"), "FGpuMaterial differs from the shadow shader's FMaterial");
 static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"), "FTonemapConstants differs from the tonemap shader's");
 static_assert(FShaderLayout::Matches<FBloomConstants>(BloomLayout, "FBloomConstants"), "FBloomConstants differs from the bloom shaders'");
 static_assert(FShaderLayout::Matches<FExposureConstants>(ExposureLayout, "FExposureConstants"), "FExposureConstants differs from the exposure shader's");
@@ -887,7 +889,6 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         vkCmdSetScissor(Commands, 0, 1, &Scissor);
         if (!Batches.IsEmpty())
         {
-            BindPipeline(Commands, ViewPipeline);
             const FMeshConstants Draw{
                 .Scene = ConstantBuffer.Address,
                 .Exposure = State.Exposure->Address,
@@ -1142,7 +1143,6 @@ void MVulkanScene::RecordShadows(const FShadowPass& Pass, TArrayView<const FShad
         .pDepthAttachment = &DepthAttachment,
     };
     vkCmdBeginRendering(Commands, &Rendering);
-    BindPipeline(Commands, ShadowPipeline);
     const int32 TileSide = static_cast<int32>(ShadowMap->Extent.width) / 2;
     for (int32 Cascade = 0; Cascade < Cascades.Num(); ++Cascade)
     {
@@ -1158,7 +1158,7 @@ void MVulkanScene::RecordShadows(const FShadowPass& Pass, TArrayView<const FShad
         const VkRect2D Scissor{{ScissorLeft, ScissorTop}, {static_cast<uint32>(FMath::Max(ScissorRight - ScissorLeft, 0)), static_cast<uint32>(FMath::Max(ScissorBottom - ScissorTop, 0))}};
         vkCmdSetViewport(Commands, 0, 1, &Viewport);
         vkCmdSetScissor(Commands, 0, 1, &Scissor);
-        FShadowConstants Constants{.ViewProjection = {}, .Eye = {Pass.Eye.X, Pass.Eye.Y, Pass.Eye.Z}, .Unused = 0, .Primitives = Pass.Gpu->Primitives->Address, .Sections = Pass.Gpu->Sections->Address, .Visible = State.Visible[Pass.Slot]->Address};
+        FShadowConstants Constants{.ViewProjection = {}, .Eye = {Pass.Eye.X, Pass.Eye.Y, Pass.Eye.Z}, .Unused = 0, .Primitives = Pass.Gpu->Primitives->Address, .Sections = Pass.Gpu->Sections->Address, .Visible = State.Visible[Pass.Slot]->Address, .Materials = Device.GetMaterialBuffer().Address};
         std::memcpy(Constants.ViewProjection, Cascades[Cascade].ViewProjection.M, sizeof(Constants.ViewProjection));
         PushConstants(Commands, &Constants, sizeof(Constants));
 
@@ -1298,13 +1298,14 @@ void MVulkanScene::BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const
     vkCmdBindDescriptorSets(Commands, BindPoint, Layout, 0, 1, &TextureSet, 0, nullptr);
 }
 
-int32 MVulkanScene::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bPositions)
+int32 MVulkanScene::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows)
 {
-    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each state
+    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each state, the cut-out ones last
     static constexpr int32 MostDrawsPerCall = 65535;
+    const uint8 Bits = bShadows ? MInstanceScene::StateMasked : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];
     int32 End = Start + 1;
-    while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page && (bPositions || Batches[End].State == First.State))
+    while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page && ((Batches[End].State ^ First.State) & Bits) == 0)
     {
         ++End;
     }
@@ -1314,26 +1315,47 @@ int32 MVulkanScene::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, 
 void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const MInstanceScene::FBatch> Batches, int32 FirstCommand, int32 Pipeline) const
 {
     const VkDeviceSize Offsets[] = {0, 0};
-    const bool bPositions = Pipeline == ShadowPipeline;
-    int32 Bound = Pipeline;
+    const bool bShadows = Pipeline == ShadowPipeline;
+    int32 Bound = IndexNone;
     int32 Start = 0;
     while (Start < Batches.Num())
     {
         const MInstanceScene::FBatch& First = Batches[Start];
-        const int32 End = GetRunEnd(Batches, Start, bPositions);
-        if (!bPositions)
+        const int32 End = GetRunEnd(Batches, Start, bShadows);
+        const bool bMasked = (First.State & MInstanceScene::StateMasked) != 0;
+        // A cut-out run reads its texture to drop pixels; the debug entries cut out by themselves
+        int32 RunPipeline = Pipeline;
+        if (bMasked && Pipeline == ShadowPipeline)
         {
-            // Push constants stay across pipelines of the same layout. The debug entry cuts out by
-            // itself. A mirrored mesh's triangles wind the other way, so its front faces do too
-            const int32 RunPipeline = Pipeline == MeshPipeline && (First.State & MInstanceScene::StateMasked) != 0 ? MaskedMeshPipeline : Pipeline;
-            if (RunPipeline != Bound)
+            RunPipeline = MaskedShadowPipeline;
+        }
+        else if (bMasked && Pipeline == MeshPipeline)
+        {
+            RunPipeline = MaskedMeshPipeline;
+        }
+        if (RunPipeline != Bound)
+        {
+            // Push constants stay across pipelines of the same layout
+            BindPipeline(Commands, RunPipeline);
+            Bound = RunPipeline;
+            if (RunPipeline == MaskedShadowPipeline)
             {
-                BindPipeline(Commands, RunPipeline);
-                Bound = RunPipeline;
+                // Shadows draw every face. Binding the plain shadow pipeline, whose faces are fixed, drops these, so each bind sets them again
+                vkCmdSetCullMode(Commands, VK_CULL_MODE_NONE);
+                vkCmdSetFrontFace(Commands, VK_FRONT_FACE_COUNTER_CLOCKWISE);
             }
+        }
+        if (bShadows && bMasked)
+        {
+            Frames.CountMaskedShadowDraws(1);
+        }
+        else if (!bShadows)
+        {
+            // A mirrored mesh's triangles wind the other way, so its front faces do too
             vkCmdSetCullMode(Commands, (First.State & MInstanceScene::StateTwoSided) != 0 ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
             vkCmdSetFrontFace(Commands, (First.State & MInstanceScene::StateMirrored) != 0 ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
         }
+        const bool bPositions = RunPipeline == ShadowPipeline;
         const FMeshPage& Page = Device.GetMeshPage(First.Page);
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
@@ -1692,7 +1714,7 @@ TArray<MInstanceScene::FBatch> MVulkanScene::WriteDraws(MInstanceScene& Instance
         Batches.Add(Batch);
     }
 
-    // Each draw knows the run it is issued in: the camera's runs split by state, the cascades' by page alone
+    // Each draw knows the run it is issued in: the camera's runs split by state, the cascades' by page and cut-out alone
     for (int32 Start = 0; Start < BatchCount;)
     {
         const int32 End = GetRunEnd(Batches, Start, false);
@@ -1703,7 +1725,7 @@ TArray<MInstanceScene::FBatch> MVulkanScene::WriteDraws(MInstanceScene& Instance
         Start = End;
     }
 
-    // Each other view has the same draws, with a visible list of its own after the camera's; the cascades' runs split by page alone
+    // Each other view has the same draws, with a visible list of its own after the camera's; the cascades' runs split by page and cut-out alone
     for (int32 View = 1; View < ViewCount; ++View)
     {
         for (int32 Batch = 0; Batch < BatchCount; ++Batch)
@@ -1967,6 +1989,7 @@ TResult<void> MVulkanScene::CreatePipelines()
     Pipelines[MeshPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Meshes"};
     Pipelines[MaskedMeshPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "MaskedMain", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Masked meshes"};
     Pipelines[ShadowPipeline] = {.Shader = "Shadow", .Vertex = "VertexMain", .Input = EVertexInput::Position, .Depth = DepthFormat, .Label = "Shadows"};
+    Pipelines[MaskedShadowPipeline] = {.Shader = "Shadow", .Vertex = "MaskedVertexMain", .Fragment = "MaskedFragmentMain", .Input = EVertexInput::Mesh, .Depth = DepthFormat, .Label = "Cut-out shadows"};
     Pipelines[TonemapPipeline] = {.Shader = "Tonemap", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Color = MVulkanFrames::ColorFormat, .Blend = EBlend::Over, .Label = "Tonemap"};
     Pipelines[DownsamplePipeline] = {.Shader = "Bloom", .Vertex = "VertexMain", .Fragment = "DownsampleMain", .Color = LightFormat, .Label = "Bloom down"};
     Pipelines[UpsamplePipeline] = {.Shader = "Bloom", .Vertex = "VertexMain", .Fragment = "UpsampleMain", .Color = LightFormat, .Blend = EBlend::Add, .Label = "Bloom up"};

@@ -461,7 +461,7 @@ bool FCookedFile::IsWhole(const FMeshData& Data)
     }
     for (const FMeshCollision& Shape : Data.Collision)
     {
-        if (Shape.Node < -1 || Shape.Node >= Data.Nodes.Num())
+        if (Shape.Node < -1 || Shape.Node >= Data.Nodes.Num() || Shape.Part < -1 || Shape.Part >= Data.Parts.Num())
         {
             return false;
         }

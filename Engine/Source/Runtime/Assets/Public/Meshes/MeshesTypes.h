@@ -37,6 +37,9 @@ struct FMeshImage final
     /** True when it holds display-encoded color, false for linear values */
     bool bSrgb = false;
 
+    /** For a cut-out's base color, the alpha below which pixels are cut out, whose share its smaller sizes keep; 0 for any other image */
+    float Cutoff = 0.0f;
+
     /** True when both name the same image decoded the same way */
     [[nodiscard]] bool operator==(const FMeshImage& Other) const = default;
 };
@@ -220,6 +223,9 @@ struct FMeshCollision final
 
     /** The node the shape belongs to among the mesh's, which places the points; -1 for the mesh itself */
     int32 Node = -1;
+
+    /** The part it moves with among the mesh's, or -1 for the body */
+    int32 Part = -1;
 
     /** The corners of the shape's triangles, in the node's space, in centimeters */
     TArray<FVector> Points{};

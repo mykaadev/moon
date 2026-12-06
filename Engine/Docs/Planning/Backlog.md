@@ -110,6 +110,7 @@
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
 | Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
 | A model read from its source makes its images' smaller sizes on the CPU at each load | `FImages::MakeMips` | `asset.cook` after changing it; cooked models bring them ready |
+| A cut-out's smaller sizes keep coverage for one cutoff, so a base color image that two cut-outs share with different cutoffs is decoded and stored twice | `FImages::KeepCoverage` | one copy, if a model ever does this at scale |
 | Smaller sizes average each 2x2 block (3 pixels on an odd side), which blurs a little more than a wider filter | `FImages::MakeMips` | a wider filter, once sizes are made on import |
 | Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
 | Every size of a texture loads with it; none streams in by distance | `MAssetManager::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
@@ -175,14 +176,14 @@
 | The shared shadow atlas only grows: one view that once asks for 4096 texels keeps an 8192 by 8192 atlas (256 MB) until the program ends | `MVulkanScene::ReserveShadowMap` | shrink it when no view has needed its size for a while |
 | A view whose kept far map cannot be made, for want of GPU memory, draws its far cascade every frame until the view is closed | `MVulkanScene::Record` | try again when memory is freed |
 | While the far cascade is kept, the sun is rounded to a tenth of a degree, and to straight up or down within half a degree of either | `FShadowCascades::GetSunDirection` | none planned: the error stays under half a degree |
-| No golden image tests 3D shapes: the Sandbox's reference scene has no 3D colliders to show | `Tests/Golden` | a golden scene with depth-tested and on-top lines over meshes |
+| No golden image tests on-top lines, `DrawPoint3D` or `DrawBillboard`: only the depth-tested lines of `show lights` are pictured, the rest checked by smoke runs and editor screenshots | `Tests/Golden` | a golden scene whose `-Exec` draws each of them over a mesh |
 | Timed debug shapes stay where they were drawn when the origin moves | `MDebugDraw` | shapes that move with the origin |
 | The entity handle's templates are defined in the world's header: a file that uses them without it links in Debug and fails only in Shipping | `MEntity.h`, `MWorld.h` | the definitions reachable from the handle's own header |
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | Picking tests every mesh's box, one by one | `FViewportScene::TraceMeshes` | a bounding volume tree, shared with the GPU culling of 5.5 |
 | Sprites always draw over meshes in the editor's view | `SViewportPanel::RenderPane` | sprites drawn in the 3D scene with depth |
-| The viewport's world writers (Snap to Floor, the piloted camera, Camera from View, the shortcut hold lapsing) have no tests: the editor's tests are pure math and cannot make an editor or step its frames | `FViewportEdits`, `MEditor::HoldShortcuts` | an editor test harness that opens a world and steps frames headless |
+| Of the viewport's world writers only the floor rule and the camera written from the view are tested. Untested: Snap to Floor's lines, which leave out the selection and its children; the piloted camera; the transform lines an edit writes to History; the shortcut hold lapsing; the fly speed read from and saved to the editor's settings; input read from the canvas. The editor's tests cannot make an editor or step its frames | `FViewportEdits`, `MEditor::HoldShortcuts`, `SViewportPanel` | an editor test harness that opens a world and steps frames headless |
 | A selected camera's frustum assumes a 16:9 picture | `FViewportScene::AddSelectionLines` | the game's aspect ratio in the project settings |
 | The badges are painted in code from circles, boxes and lines; the icon font has no sun, cloud or camera | `FViewportBadges::MakeBadgeImage` | the glyphs added to the icon font, or badge images among the editor's assets |
 | The viewport's badges and dots walk the whole world every frame, changed or not: 0.85 ms on Outpost's 21,202 entities | `FViewport::GetMarks` | made again only when the world's change list, the selection or what the editor hides changes |
@@ -226,6 +227,8 @@
 | The editor's play pane rings the selection only when the game's camera is flat; through a perspective camera the selection shows no marker | `FViewport::GetPlaySelection` | a ring drawn around the selection's projected place |
 | Build files sit beside the sources: on an NTFS drive under Linux, touching one Outpost file and building the game takes about 1.2 s against 0.6 s on btrfs, with stalls of several seconds while other builds write | `Engine/Build.sh` | a build-root option that puts `Intermediate/` and `Binaries/` on another drive |
 | lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |
+| A `Tests/` folder made later is found by a glob the build checks again each time; no test checks it, since one would have to read the build tool's own files | `_engine_add_module_tests` | none planned: the glob is one line |
+| The fast linker's gain is measured by hand only: touching one Outpost file and building the game takes under a second with lld, about six seconds with the default linker; no test notices when the linker is not found, as it is used only when installed | `EngineSettings.cmake` | a timed one-file rebuild in the benchmark runs |
 | Debug shapes that a game adds in its `OnFixedUpdate` without a lifetime never show: the world's step that follows clears them before the frame is drawn, so Outpost's `show outpost.route` draws nothing | `MApplication::Run`, `MDebugDraw::OnFixedUpdate` | clear the shapes of the last step before the game's step, not inside the world's |
 | A change list cannot be stopped: it lives as long as its world, and every component change loops over all lists, so only subsystems start them, once | `MWorld::WatchChanges` | a way to stop a list, once something needs a short-lived one |
 | Behaviors do not run in an editor's world; only registered subsystems do | `MWorld::EditUpdate` | a behavior flag for the editor, when a tool needs one |

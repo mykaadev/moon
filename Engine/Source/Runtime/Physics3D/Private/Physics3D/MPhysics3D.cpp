@@ -373,13 +373,13 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
     // A new shape makes the shapes again, a scaled one included, and so does a mesh's collision at a new scale, from another
     // mesh, or on a body that stops or starts being static, which trades triangles for a hull; the material is set on the shapes there are
     const bool bMesh = NewCollider.IsSet() && NewCollider->Shape == ECollider3DShape::Mesh;
-    const FAssetId MeshId = bMesh ? GetMeshId(Body.Entity, *NewCollider) : FAssetId{};
-    const bool bMeshChanged = bMesh && (Body.Transform.Scale != Scale || Body.MeshId != MeshId || (OldType == b3_staticBody) != (Type == b3_staticBody));
+    const FMeshKey MeshKey = bMesh ? GetMeshKey(Body.Entity, *NewCollider) : FMeshKey{};
+    const bool bMeshChanged = bMesh && (Body.Transform.Scale != Scale || Body.MeshKey != MeshKey || (OldType == b3_staticBody) != (Type == b3_staticBody));
     if (!HasSameGeometry(Body.Collider, NewCollider) || bMeshChanged)
     {
         Body.Collider = NewCollider;
         Body.Transform.Scale = Scale;
-        Body.MeshId = MeshId;
+        Body.MeshKey = MeshKey;
         RemakeShapes(Body);
         return;
     }
@@ -471,7 +471,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     Body.Collider = Collider != nullptr ? TOptional<FCollider3DComponent>(FBox3D::GetScaledCollider(*Collider, WorldTransform.Scale)) : TOptional<FCollider3DComponent>();
     Body.bWheel = Body.Entity.Has<FWheel3DComponent>();
     Body.bListens = Body.Entity.Has<FBody3DEvents>();
-    Body.MeshId = Collider != nullptr && Collider->Shape == ECollider3DShape::Mesh ? GetMeshId(Body.Entity, *Collider) : FAssetId{};
+    Body.MeshKey = Collider != nullptr && Collider->Shape == ECollider3DShape::Mesh ? GetMeshKey(Body.Entity, *Collider) : FMeshKey{};
     Body.Transform = WorldTransform;
     if (Settings != nullptr && Settings->Type != EBody3DType::Static && Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField)
     {
@@ -598,7 +598,7 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
     Shape.enableContactEvents = Body.bListens && !Collider.bSensor;
     Shape.filter.categoryBits = AddLayer(Collider.Layer);
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
-    FAssetCollision* const Collision = Collider.Shape == ECollider3DShape::Mesh ? Collisions.Find(Body.MeshId) : nullptr;
+    FAssetCollision* const Collision = Collider.Shape == ECollider3DShape::Mesh ? Collisions.Find(Body.MeshKey) : nullptr;
     const bool bRoundPieces = Collision != nullptr && Collision->Pieces.ContainsByPredicate([](const FCollisionPiece& Piece)
     {
         return Piece.Hull == nullptr;
@@ -659,7 +659,7 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
             const float Highest = Collider.HeightRange.Y;
             if (Map->Height < 2 || Map->Width < 2 || Highest <= Lowest)
             {
-                ReportAsset(Collider.HeightMap, Body.Entity, "A height field needs an image of at least 2 by 2 pixels, and a Height Range whose Y is above its X.");
+                ReportAsset({.Id = Collider.HeightMap}, Body.Entity, "A height field needs an image of at least 2 by 2 pixels, and a Height Range whose Y is above its X.");
                 return;
             }
 
@@ -1390,13 +1390,13 @@ const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
 {
     if (Loader == nullptr)
     {
-        ReportAsset(Id, Entity, "The physics has no asset loader.");
+        ReportAsset({.Id = Id}, Entity, "The physics has no asset loader.");
         return nullptr;
     }
     const TResult<TSharedPtr<const FGrayImage>> Loaded = Loader->LoadHeightMap(Id);
     if (Loaded.IsError())
     {
-        ReportAsset(Id, Entity, Loaded.GetError().Message);
+        ReportAsset({.Id = Id}, Entity, Loaded.GetError().Message);
         return nullptr;
     }
 
@@ -1405,7 +1405,7 @@ const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id, MEntity Entity)
     if (Held != Loaded.GetValue())
     {
         Held = Loaded.GetValue();
-        FailedAssets.Remove(Id);
+        FailedAssets.Remove({.Id = Id});
     }
     return Held.Get();
 }
@@ -1459,15 +1459,15 @@ void MPhysics3D::PrepareCollisions(TArrayView<const MEntity> Entities)
         {
             continue;
         }
-        const FAssetId Id = GetMeshId(Entity, *Collider);
-        if (!Id.IsValid())
+        const FMeshKey Key = GetMeshKey(Entity, *Collider);
+        if (!Key.Id.IsValid())
         {
             continue;
         }
         const FBody3DComponent* const Settings = Entity.Find<FBody3DComponent>();
         const TOptional<FBody3DComponent> Body = Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
-        FAssetCollision& Collision = Collisions.FindOrAdd(Id);
-        Collision.Id = Id;
+        FAssetCollision& Collision = Collisions.FindOrAdd(Key);
+        Collision.Key = Key;
         Collision.Wanted |= FBox3D::UsesTriangles(FBox3D::GetType(Body, *Collider), Collider->bSensor) ? FAssetCollision::TrianglesPart : FAssetCollision::HullPart;
         const bool bListed = Wanted.ContainsByPredicate([&Collision](const FWanted& Each)
         {
@@ -1488,9 +1488,9 @@ void MPhysics3D::PrepareCollisions(TArrayView<const MEntity> Entities)
     {
         for (const FWanted& Each : Wanted)
         {
-            const FAssetId Id = Each.Collision->Id;
-            ReportAsset(Id, Each.Entity, "The physics has no asset loader.");
-            Collisions.Remove(Id);
+            const FMeshKey Key = Each.Collision->Key;
+            ReportAsset(Key, Each.Entity, "The physics has no asset loader.");
+            Collisions.Remove(Key);
         }
         return;
     }
@@ -1500,7 +1500,7 @@ void MPhysics3D::PrepareCollisions(TArrayView<const MEntity> Entities)
     {
         if (!Each.Collision->Mesh.IsValid())
         {
-            Loader->RequestMeshData(Each.Collision->Id);
+            Loader->RequestMeshData(Each.Collision->Key.Id);
         }
     }
     TArray<FAssetCollision*> ToBuild;
@@ -1509,16 +1509,16 @@ void MPhysics3D::PrepareCollisions(TArrayView<const MEntity> Entities)
         FAssetCollision& Collision = *Each.Collision;
         if (!Collision.Mesh.IsValid())
         {
-            Collision.Mesh = Loader->FindMeshData(Collision.Id);
+            Collision.Mesh = Loader->FindMeshData(Collision.Key.Id);
         }
         if (!Collision.Mesh.IsValid())
         {
-            const TResult<TSharedPtr<const FMeshData>> Loaded = Loader->LoadMeshData(Collision.Id);
+            const TResult<TSharedPtr<const FMeshData>> Loaded = Loader->LoadMeshData(Collision.Key.Id);
             if (Loaded.IsError())
             {
-                const FAssetId Id = Collision.Id;
-                ReportAsset(Id, Each.Entity, Loaded.GetError().Message);
-                Collisions.Remove(Id);
+                const FMeshKey Key = Collision.Key;
+                ReportAsset(Key, Each.Entity, Loaded.GetError().Message);
+                Collisions.Remove(Key);
                 continue;
             }
             Collision.Mesh = Loaded.GetValue();
@@ -1552,6 +1552,17 @@ void MPhysics3D::BuildCollision(FAssetCollision& Collision)
 {
     const uint8 Lacking = Collision.Wanted & ~Collision.Built;
     Collision.Built |= Collision.Wanted;
+    const FMeshData& Mesh = *Collision.Mesh;
+
+    // A part the mesh does not have has no sections and no pieces, so it gives nothing
+    if (Collision.Key.Part != 0)
+    {
+        const int32 Part = Mesh.Parts.IndexOfByPredicate([&Mesh, &Collision](const FMeshPart& Each)
+        {
+            return Mesh.Nodes.IsValidIndex(Each.Node) && FMeshes::GetPartKey(Mesh.Nodes[Each.Node].Name) == Collision.Key.Part;
+        });
+        Collision.Part = Part != IndexNone ? Part : FAssetCollision::MissingPart;
+    }
     if ((Lacking & FAssetCollision::PiecesPart) != 0)
     {
         MakePieces(Collision);
@@ -1565,12 +1576,12 @@ void MPhysics3D::BuildCollision(FAssetCollision& Collision)
     }
     if ((Lacking & FAssetCollision::HullPart) != 0)
     {
-        const TArray<FVector> Points = FMeshes::GetFullMeshPoints(*Collision.Mesh);
+        const TArray<FVector> Points = FMeshes::GetFullMeshPoints(Mesh, Collision.Part);
         Collision.Hull = MakeHull(Points);
     }
     if ((Lacking & FAssetCollision::TrianglesPart) != 0)
     {
-        Collision.Triangles = MakeTriangles(*Collision.Mesh);
+        Collision.Triangles = MakeTriangles(Mesh, Collision.Part);
     }
 }
 
@@ -1585,20 +1596,20 @@ void MPhysics3D::ReloadCollisions()
     // A mesh the loader has a new copy of is made again, asked for what the old one was
     TArray<FAssetCollision> Old;
     TArray<FAssetCollision*> Reloaded;
-    for (auto& [Id, Collision] : Collisions)
+    for (auto& [Key, Collision] : Collisions)
     {
-        const TSharedPtr<const FMeshData> Mesh = Loader->FindMeshData(Id);
+        const TSharedPtr<const FMeshData> Mesh = Loader->FindMeshData(Key.Id);
         if (!Mesh.IsValid() || Mesh == Collision.Mesh)
         {
             continue;
         }
         FAssetCollision Fresh;
-        Fresh.Id = Id;
+        Fresh.Key = Key;
         Fresh.Mesh = Mesh;
         Fresh.Wanted = Collision.Wanted;
         Old.Add(MoveTemp(Collision));
         Collision = MoveTemp(Fresh);
-        FailedAssets.Remove(Id);
+        FailedAssets.Remove(Key);
         Reloaded.Add(&Collision);
     }
     if (Reloaded.IsEmpty())
@@ -1613,7 +1624,7 @@ void MPhysics3D::ReloadCollisions()
     {
         const bool bReloaded = Old.ContainsByPredicate([&Body](const FAssetCollision& Each)
         {
-            return Each.Id == Body.MeshId;
+            return Each.Key == Body.MeshKey;
         });
         if (bReloaded && Body.Collider.IsSet() && Body.Collider->Shape == ECollider3DShape::Mesh)
         {
@@ -1644,6 +1655,13 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const b
     if (NeedsBuild(Collision))
     {
         BuildCollision(Collision);
+    }
+    if (Collision.Part == FAssetCollision::MissingPart)
+    {
+        const FStaticMeshComponent* const Drawn = Body.Entity.Find<FStaticMeshComponent>();
+        const FString Part = Drawn != nullptr ? Drawn->Part : FString();
+        ReportAsset(Body.MeshKey, Body.Entity, FString::Format("It has no part '{}', the part its Static Mesh draws.", Part));
+        return;
     }
 
     // The art's pieces: a ball or a capsule keeps its roundness, so it takes the smallest of the scale's axes
@@ -1679,7 +1697,7 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const b
     {
         if (Collision.Triangles == nullptr)
         {
-            ReportAsset(Body.MeshId, Body.Entity, "It has no triangles that are not flat.");
+            ReportAsset(Body.MeshKey, Body.Entity, "It has no triangles that are not flat.");
             return;
         }
         b3ShapeDef Triangles = Shape;
@@ -1689,7 +1707,7 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const b
     }
     if (Collision.Hull == nullptr)
     {
-        ReportAsset(Body.MeshId, Body.Entity, "Its points lie on a plane or a line, or there are fewer than four.");
+        ReportAsset(Body.MeshKey, Body.Entity, "Its points lie on a plane or a line, or there are fewer than four.");
         return;
     }
     AddHull(Collision.Hull);
@@ -1697,14 +1715,17 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const b
 
 void MPhysics3D::MakePieces(FAssetCollision& Collision)
 {
+    // A part's pieces lie in the part's own space, as its triangles do
     const FMeshData& Mesh = *Collision.Mesh;
+    const bool bPart = Mesh.Parts.IsValidIndex(Collision.Part);
+    const FTransform Space = bPart ? FMeshes::GetNodeTransform(Mesh, Mesh.Parts[Collision.Part].Node) : FTransform();
     for (const FMeshCollision& Source : Mesh.Collision)
     {
-        if (Source.Points.IsEmpty())
+        if (Source.Points.IsEmpty() || Source.Part != Collision.Part)
         {
             continue;
         }
-        const FTransform Node = FMeshes::GetNodeTransform(Mesh, Source.Node);
+        const FTransform Node = FMeshes::GetNodeTransform(Mesh, Source.Node).GetRelativeTo(Space);
         const FString Name = Source.Node >= 0 && Source.Node < Mesh.Nodes.Num() ? Mesh.Nodes[Source.Node].Name : FString("its own");
         FCollisionPiece Piece;
 
@@ -1749,11 +1770,11 @@ void MPhysics3D::MakePieces(FAssetCollision& Collision)
             }
             else
             {
-                FLog::Warning(LogPhysics3D, "The collision piece of the node '{}' of the mesh '{}' is not round enough to be a {}; it collides as its convex hull.", Name, Collision.Id.ToString(), Source.Shape == EMeshCollisionShape::Sphere ? "ball" : "capsule");
+                FLog::Warning(LogPhysics3D, "The collision piece of the node '{}' of the mesh '{}' is not round enough to be a {}; it collides as its convex hull.", Name, Collision.Key.Id.ToString(), Source.Shape == EMeshCollisionShape::Sphere ? "ball" : "capsule");
             }
         }
 
-        // A box or a hull, in the mesh's space: a box's hull is exact at any turn
+        // A box or a hull, in the body's or part's space: a box's hull is exact at any turn
         if (!bRound)
         {
             TArray<FVector> Placed;
@@ -1764,7 +1785,7 @@ void MPhysics3D::MakePieces(FAssetCollision& Collision)
             Piece.Hull = MakeHull(Placed);
             if (Piece.Hull == nullptr)
             {
-                FLog::Warning(LogPhysics3D, "The collision piece of the node '{}' of the mesh '{}' is flat; it is left out.", Name, Collision.Id.ToString());
+                FLog::Warning(LogPhysics3D, "The collision piece of the node '{}' of the mesh '{}' is flat; it is left out.", Name, Collision.Key.Id.ToString());
                 continue;
             }
         }
@@ -1789,10 +1810,10 @@ b3HullData* MPhysics3D::MakeHull(TArrayView<const FVector> Points)
     return Hull;
 }
 
-b3MeshData* MPhysics3D::MakeTriangles(const FMeshData& Mesh)
+b3MeshData* MPhysics3D::MakeTriangles(const FMeshData& Mesh, int32 Part)
 {
-    // Only the corners the full mesh's triangles use, each once
-    const TArray<int32> Triangles = FMeshes::GetFullTriangles(Mesh);
+    // Only the corners the full mesh's triangles of the body or the part use, each once
+    const TArray<int32> Triangles = FMeshes::GetFullTriangles(Mesh, Part);
     TArray<int32> Remap;
     Remap.SetNum(Mesh.Vertices.Num());
     for (int32& Index : Remap)
@@ -1828,7 +1849,7 @@ b3MeshData* MPhysics3D::MakeTriangles(const FMeshData& Mesh)
 }
 
 MPhysics3D::FAssetCollision::FAssetCollision(FAssetCollision&& Other) noexcept
-    : Id(Other.Id), Mesh(MoveTemp(Other.Mesh)), Pieces(MoveTemp(Other.Pieces)), Hull(Other.Hull), Triangles(Other.Triangles), Wanted(Other.Wanted), Built(Other.Built)
+    : Key(Other.Key), Part(Other.Part), Mesh(MoveTemp(Other.Mesh)), Pieces(MoveTemp(Other.Pieces)), Hull(Other.Hull), Triangles(Other.Triangles), Wanted(Other.Wanted), Built(Other.Built)
 {
     Other.Pieces.Clear();
     Other.Hull = nullptr;
@@ -1839,7 +1860,8 @@ MPhysics3D::FAssetCollision& MPhysics3D::FAssetCollision::operator=(FAssetCollis
 {
     // What this held goes with Taken
     FAssetCollision Taken(MoveTemp(Other));
-    Swap(Id, Taken.Id);
+    Swap(Key, Taken.Key);
+    Swap(Part, Taken.Part);
     Swap(Mesh, Taken.Mesh);
     Swap(Pieces, Taken.Pieces);
     Swap(Hull, Taken.Hull);
@@ -1868,24 +1890,23 @@ MPhysics3D::FAssetCollision::~FAssetCollision()
     }
 }
 
-FAssetId MPhysics3D::GetMeshId(MEntity Entity, const FCollider3DComponent& Collider)
+MPhysics3D::FMeshKey MPhysics3D::GetMeshKey(MEntity Entity, const FCollider3DComponent& Collider)
 {
-    if (Collider.Mesh.IsValid())
-    {
-        return Collider.Mesh;
-    }
+    // The part the entity draws moves with the entity, so its collision does too
     const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
-    return Mesh != nullptr ? Mesh->Mesh : FAssetId{};
+    const FAssetId Id = Collider.Mesh.IsValid() ? Collider.Mesh : (Mesh != nullptr ? Mesh->Mesh : FAssetId{});
+    const bool bPart = Mesh != nullptr && Mesh->Mesh == Id && !Mesh->Part.IsEmpty();
+    return {.Id = Id, .Part = bPart ? FMeshes::GetPartKey(Mesh->Part) : 0};
 }
 
-void MPhysics3D::ReportAsset(FAssetId Id, MEntity Entity, FStringView Why)
+void MPhysics3D::ReportAsset(FMeshKey Key, MEntity Entity, FStringView Why)
 {
-    if (FailedAssets.Contains(Id))
+    if (FailedAssets.Contains(Key))
     {
         return;
     }
-    FailedAssets.Add(Id);
-    FLog::Error(LogPhysics3D, "The collider of '{}' cannot use the asset '{}'. {}", Entity.GetName(), Id.ToString(), Why);
+    FailedAssets.Add(Key);
+    FLog::Error(LogPhysics3D, "The collider of '{}' cannot use the asset '{}'. {}", Entity.GetName(), Key.Id.ToString(), Why);
 }
 
 void MPhysics3D::DrawDebug(MWorld& World, float FixedDeltaTime)

@@ -351,7 +351,7 @@ void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bMou
     }
     const MEntity Piloted[] = {Camera};
     BeginEdit(Editor, FString::Format("Pilot {}", Camera.GetName()), Piloted);
-    WriteCamera(Data, Editor, Camera);
+    WriteCamera(Data, Editor.GetTransactions(), Camera);
     EndEdit(Editor, Piloted);
     Data.PilotPose = Data.View.GetPose();
 }
@@ -382,7 +382,7 @@ TResult<FCommandResult> FViewportEdits::CreateCameraFromView(FViewportData& Data
         Editor.GetTransactions().End();
         return MakeError("The camera could not be made.");
     }
-    WriteCamera(Data, Editor, Camera);
+    WriteCamera(Data, Editor.GetTransactions(), Camera);
     const MEntity Made[] = {Camera};
     EndEdit(Editor, Made);
     Editor.Select(Camera);
@@ -424,13 +424,13 @@ void FViewportEdits::EndEdit(MEditor& Editor, TArrayView<const MEntity> Entities
     }
 }
 
-void FViewportEdits::WriteCamera(const FViewportData& Data, MEditor& Editor, MEntity Camera)
+void FViewportEdits::WriteCamera(const FViewportData& Data, MTransactions& Transactions, MEntity Camera)
 {
     // Where the view ends up, with its lens
+    ENGINE_CHECK(Transactions.IsOpen());
     const FEditorViewPose& Final = Data.View.GetFinalPose();
     FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
     const FString Reference = FWorldCommands::GetReference(Camera);
-    MTransactions& Transactions = Editor.GetTransactions();
     const ECameraProjection Projection = Final.IsOrthographic() ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
     if (Lens.Projection != Projection)
     {
@@ -450,8 +450,8 @@ void FViewportEdits::WriteCamera(const FViewportData& Data, MEditor& Editor, MEn
         return;
     }
 
-    // Flat: at the point the view centers on, showing as much on the picture's shorter side
-    SetWorldPlace(Camera, Final.Target);
+    // Flat: at the point the view centers on, facing as the view does, showing as much on the picture's shorter side
+    SetWorldPlace(Camera, Final.Target, Final.GetRotation());
     if (const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y); Shorter > 0.0f && Lens.ViewSize != Shorter / Final.PixelsPerCentimeter)
     {
         Lens.ViewSize = Shorter / Final.PixelsPerCentimeter;
@@ -480,17 +480,31 @@ TOptional<float> FViewportEdits::FindFloor(MEditor& Editor, const FVector& Min, 
     const FVector Inset = (Max - Min) * FloorInset;
     const FVector Middle = (Min + Max) * 0.5f;
     const FVector2 Points[] = {{Middle.X, Middle.Y}, {Min.X + Inset.X, Min.Y + Inset.Y}, {Max.X - Inset.X, Min.Y + Inset.Y}, {Max.X - Inset.X, Max.Y - Inset.Y}, {Min.X + Inset.X, Max.Y - Inset.Y}};
-    TOptional<float> Highest;
+    TArray<float> Hits;
     for (const FVector2 Point : Points)
     {
         const FViewRay Down{.Start = {Point.X, Point.Y, Max.Z + 1.0f}, .Direction = {0.0f, 0.0f, -1.0f}};
-        if (const TOptional<FMeshHit> Hit = FViewportScene::TraceMeshes(Editor, Editor.GetShownWorld(), Down, Ignored); Hit.IsSet() && (!Highest.IsSet() || Hit->Location.Z > Highest.GetValue()))
+        if (const TOptional<FMeshHit> Hit = FViewportScene::TraceMeshes(Editor, Editor.GetShownWorld(), Down, Ignored))
         {
-            Highest = Hit->Location.Z;
+            Hits.Add(Hit->Location.Z);
         }
     }
+    return PickFloor(Hits, Min.Z);
+}
+
+TOptional<float> FViewportEdits::PickFloor(TArrayView<const float> Hits, float MinZ)
+{
+    TOptional<float> Highest;
+    for (const float Hit : Hits)
+    {
+        if (!Highest.IsSet() || Hit > Highest.GetValue())
+        {
+            Highest = Hit;
+        }
+    }
+
     // The ground, when the box is not already below it by more than a centimeter
-    if (!Highest.IsSet() && Min.Z > -1.0f)
+    if (!Highest.IsSet() && MinZ > -1.0f)
     {
         Highest = 0.0f;
     }

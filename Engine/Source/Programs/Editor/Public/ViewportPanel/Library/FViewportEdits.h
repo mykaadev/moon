@@ -34,6 +34,12 @@ public: // Functions
     /** Adds a camera that sees what the view sees, with the same lens, and selects it; in a prefab's tab it goes under the prefab's root */
     static TResult<FCommandResult> CreateCameraFromView(FViewportData& Data, class MEditor& Editor);
 
+    /** Places the camera entity Camera where the view's final pose looks from, turned as the view is, with the view's lens: its field of view in perspective, its size on the picture's shorter side otherwise; Transactions must have an open step, which records each lens change */
+    static void WriteCamera(const FViewportData& Data, class MTransactions& Transactions, MEntity Camera);
+
+    /** The height a box whose bottom is at MinZ rests on: the highest of Hits, the heights where lines straight down from above the box meet something, else the ground unless the box is more than a centimeter below it. Unset when there is nothing to rest on */
+    [[nodiscard]] static TOptional<float> PickFloor(TArrayView<const float> Hits, float MinZ);
+
 private:
     /** Opens the undo step Title, keeping how Entities and their children were */
     static void BeginEdit(class MEditor& Editor, FStringView Title, TArrayView<const MEntity> Entities);
@@ -41,11 +47,11 @@ private:
     /** Writes a property.set line for each transform part of Entities, brings the world's transforms up to date and closes the undo step */
     static void EndEdit(class MEditor& Editor, TArrayView<const MEntity> Entities);
 
-    /** Places the camera entity Camera where the view's final pose looks from, with the view's lens: its field of view in perspective, its size on the picture's shorter side otherwise */
-    static void WriteCamera(const FViewportData& Data, class MEditor& Editor, MEntity Camera);
-
     /** Moves Entity to the world point Location and, when it is set, turns it to the world rotation Rotation, through its local transform under its parent */
     static void SetWorldPlace(MEntity Entity, const FVector& Location, const TOptional<FQuat>& Rotation = {});
+
+    /** The height of the floor under the box from Min to Max: the highest mesh that five lines straight down from just above the box meet, leaving out Ignored and their children, else the ground when it is under the box. Unset when there is nothing to rest on */
+    [[nodiscard]] static TOptional<float> FindFloor(class MEditor& Editor, const FVector& Min, const FVector& Max, TArrayView<const MEntity> Ignored);
 
     /** True when a camera placed at A sees what one placed at B sees: the same eye and direction in perspective, the same center and zoom in a flat view */
     [[nodiscard]] static bool IsSameShot(const FEditorViewPose& A, const FEditorViewPose& B);
@@ -55,7 +61,4 @@ private:
 
     /** The entities Drag changes, the gizmo's first */
     [[nodiscard]] static TArray<MEntity> GetDraggedEntities(const FGizmoDrag& Drag);
-
-    /** The height of the floor under the box from Min to Max: the highest mesh that five lines straight down from just above the box meet, leaving out Ignored and their children, else the ground when it is under the box. Unset when there is nothing to rest on */
-    [[nodiscard]] static TOptional<float> FindFloor(class MEditor& Editor, const FVector& Min, const FVector& Max, TArrayView<const MEntity> Ignored);
 };

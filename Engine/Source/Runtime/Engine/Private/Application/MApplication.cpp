@@ -690,8 +690,9 @@ int32 MApplication::Run(MApplicationClient& Client)
         }
 
         const uint64 CurrentTime = SDL_GetTicksNS();
-        // A benchmark moves the game on by one fixed step every frame, so every machine plays the same run
-        const float DeltaTime = Benchmark.IsValid() ? 1.0f / FixedStepRateSetting.Get() : FMath::Min(static_cast<float>(static_cast<double>(CurrentTime - PreviousTime) / 1.0e9), MaxDeltaTime);
+        // A benchmark or a golden-image test moves the game and the drawing on by one fixed step every frame, so every machine plays the same run
+        const bool bLockedStep = Benchmark.IsValid() || Desc.Golden.IsSet();
+        const float DeltaTime = bLockedStep ? GetFixedDeltaTime() : FMath::Min(static_cast<float>(static_cast<double>(CurrentTime - PreviousTime) / 1.0e9), MaxDeltaTime);
         PreviousTime = CurrentTime;
         ++FrameRateFrames;
         FrameRateTime += DeltaTime;
@@ -741,7 +742,7 @@ int32 MApplication::Run(MApplicationClient& Client)
                     break;
                 }
             }
-            Renderer->BeginFrame();
+            Renderer->BeginFrame(DeltaTime);
             if (Desc.bDrawWorld)
             {
                 // The game fills the window's central area: what the menu bar and the docked panels leave free

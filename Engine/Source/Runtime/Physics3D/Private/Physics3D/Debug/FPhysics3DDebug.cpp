@@ -226,7 +226,7 @@ void FPhysics3DDebug::AddHull(TArray<FDebugShape>& Out, FColor Color, const b3Hu
 void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
 {
     const MPhysics3D::FBody* const Body = Physics.FindBody(Entity);
-    const MPhysics3D::FAssetCollision* const Collision = Body != nullptr ? Physics.Collisions.Find(Body->MeshId) : nullptr;
+    const MPhysics3D::FAssetCollision* const Collision = Body != nullptr ? Physics.Collisions.Find(Body->MeshKey) : nullptr;
     if (Collision == nullptr)
     {
         return;
@@ -275,9 +275,15 @@ void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity
 
 void FPhysics3DDebug::AddMeshDataCollision(const FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
 {
-    // The art's pieces: each triangle's edges, at its node
+    // The art's pieces: each triangle's edges, at its node; one flag for the body, then one for each part, says whether it has its own
+    TArray<uint8> Pieced;
+    Pieced.SetNum(Mesh.Parts.Num() + 1);
     for (const FMeshCollision& Piece : Mesh.Collision)
     {
+        if (!Piece.Points.IsEmpty() && Pieced.IsValidIndex(Piece.Part + 1))
+        {
+            Pieced[Piece.Part + 1] = 1;
+        }
         const FTransform Node = FMeshes::GetNodeTransform(Mesh, Piece.Node);
         for (int32 Index = 0; Index + 2 < Piece.Points.Num(); Index += 3)
         {
@@ -289,31 +295,32 @@ void FPhysics3DDebug::AddMeshDataCollision(const FMeshData& Mesh, const FTransfo
             AddLine(Out, Color, C, A);
         }
     }
-    if (!Mesh.Collision.IsEmpty())
-    {
-        return;
-    }
 
-    // Without pieces, the full mesh's triangles, dimmer
+    // The body and each part without pieces of their own: the full mesh's triangles, dimmer, a part's placed by its node
+    const auto IsMade = [&Pieced](const FMeshSection& Section)
+    {
+        return Section.Lod == 0 && Pieced.IsValidIndex(Section.Part + 1) && Pieced[Section.Part + 1] == 0;
+    };
     const FColor Made = FColor::Lerp(Color, FColor::Black(), MadeDimming);
     int32 Count = 0;
     for (const FMeshSection& Section : Mesh.Sections)
     {
-        Count += Section.Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
+        Count += IsMade(Section) ? static_cast<int32>(Section.IndexCount / 3) : 0;
     }
     const int32 Step = FMath::Max(Count / MaxMeshTriangles, 1);
     for (const FMeshSection& Section : Mesh.Sections)
     {
-        if (Section.Lod != 0)
+        if (!IsMade(Section))
         {
             continue;
         }
+        const FTransform Space = Section.Part >= 0 ? FMeshes::GetNodeTransform(Mesh, Mesh.Parts[Section.Part].Node) : FTransform();
         for (int32 Triangle = 0; Triangle < static_cast<int32>(Section.IndexCount / 3); Triangle += Step)
         {
             const int32 First = static_cast<int32>(Section.FirstIndex) + Triangle * 3;
-            const FVector A = Where.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First])].Position);
-            const FVector B = Where.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 1])].Position);
-            const FVector C = Where.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 2])].Position);
+            const FVector A = Where.TransformPosition(Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First])].Position));
+            const FVector B = Where.TransformPosition(Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 1])].Position));
+            const FVector C = Where.TransformPosition(Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 2])].Position));
             AddLine(Out, Made, A, B);
             AddLine(Out, Made, B, C);
             AddLine(Out, Made, C, A);

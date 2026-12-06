@@ -1,0 +1,9 @@
+[Object]
+Id = "5cf4f59b-5c99-4a1c-a0c8-4e08aa8704e2"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "Cut-out shadows: the fence cards stand on a white floor under a sun 45 degrees up, behind the camera's left. The fence's slats cast stripes of shadow and its gaps let the sun through; the solid cards cast whole shadows."
