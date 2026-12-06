@@ -196,11 +196,11 @@ struct FStaticMeshComponent final
     FAssetId Mesh{};
 
     /** Multiplies the base color of its materials; its alpha is not used */
-    MPROPERTY(EditAnywhere, Tooltip("Multiplies the base color of its materials. Only red, green and blue count; alpha is kept for later"))
+    MPROPERTY(EditAnywhere, Tooltip("Multiplies the base color of its materials. Only red, green and blue count"))
     FColor Tint = FColor::White();
 
-    /** Multiplies the light its glowing materials and the lights inside it give off, such as a lamp that must outshine sunlit paint */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Multiplies the nits its glowing materials give off: above 1 for a lamp that must outshine sunlit paint. Also multiplies the lights inside the mesh; 0 turns them off"))
+    /** Multiplies the light its glowing materials give off, such as a lamp that must outshine sunlit paint; 0 also turns off the lights inside it */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Multiplies the nits its glowing materials give off: above 1 for a lamp that must outshine sunlit paint. The lights inside the mesh keep their own brightness; 0 turns them off"))
     float EmissiveScale = 1.0f;
 
     /** Which cell of its materials' numbered images it shows, counted across then down from 0 */
@@ -241,7 +241,7 @@ struct FDirectionalLightComponent final
 // distance and ends at its range
 struct FPointLightComponent final
 {
-    /** How bright it is, in candela: about 100 for a household bulb, 1500 for a street lamp */
+    /** How bright it is, in candela: about 70 for a 60 W bulb, 2000 for a street lamp */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cd"))
     float Intensity = 100.0f;
 

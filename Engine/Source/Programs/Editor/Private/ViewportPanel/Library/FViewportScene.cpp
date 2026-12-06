@@ -36,9 +36,11 @@ bool FViewportScene::HasMeshes(MWorld& World)
     return bFound;
 }
 
-FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, EViewMode Mode)
+FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, EViewMode Mode)
 {
-    FSceneView Scene;
+    FRenderFrame Frame;
+    Frame.bScene = true;
+    FSceneView& Scene = Frame.Scene;
     Scene.Eye = View.GetPose().GetEye();
     Scene.Rotation = View.GetPose().GetRotation();
     Scene.Projection = View.GetPose().IsOrthographic() ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
@@ -53,7 +55,8 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
         Scene.SkyLight = {1.2f, 1.2f, 1.2f, 1.0f};
         Scene.GroundAlbedo = {1.0f, 1.0f, 1.0f, 1.0f};
         Scene.Exposure = {.bAutomatic = false, .ExposureValue = 0.0f, .Compensation = 0.0f, .Tonemapper = ETonemapper::PbrNeutral};
-        return Scene;
+        Frame.bLocalLights = false;
+        return Frame;
     }
 
     // The exposure of the scene's camera, the active one with the highest priority, else automatic
@@ -84,7 +87,9 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
         Scene.SkyLight = FLinearColor::FromColor(FColor::FromHex(0xBBD4FF)) * DefaultSkyNits;
         Scene.GroundAlbedo = FLinearColor::FromColor(FSkyLightComponent{}.GroundColor);
     }
-    return Scene;
+    Frame.bSeveralSuns = SunCount > 1;
+    Frame.bSeveralSkies = SkyCount > 1;
+    return Frame;
 }
 
 TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World, bool bEditWorld)

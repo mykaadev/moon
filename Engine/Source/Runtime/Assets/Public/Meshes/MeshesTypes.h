@@ -110,9 +110,6 @@ struct FMeshNode final
 // A lamp inside a mesh, such as a headlight, lit wherever the mesh is drawn
 struct FMeshLight final
 {
-    /** The node that places it among the mesh's */
-    int32 Node = -1;
-
     /** Where it is in the mesh, in centimeters */
     FVector Position{};
 

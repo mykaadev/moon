@@ -81,8 +81,10 @@ struct FMeshRange final
     VmaVirtualAllocation Vertices = VK_NULL_HANDLE;
     VmaVirtualAllocation Indices = VK_NULL_HANDLE;
 
-    /** Its first material's slot in the material buffer, and the buffer's record of its slots; null without materials */
+    /** Its first material's slot in the material buffer */
     uint32 FirstMaterial = 0;
+
+    /** The material buffer's record of its slots; null without materials */
     VmaVirtualAllocation Materials = VK_NULL_HANDLE;
 };
 
@@ -110,19 +112,29 @@ struct FGpuMaterial final
     /** How much of the occlusion image applies */
     float OcclusionStrength = 1.0f;
 
-    /** The images' places among all textures; 0 for none, which reads as plain white */
+    /** The base color image's place among all textures; 0 for none, which reads as plain white */
     uint32 BaseColorTexture = 0;
+
+    /** The normal image's place among all textures; 0 for none */
     uint32 NormalTexture = 0;
+
+    /** The metal (blue) and roughness (green) image's place among all textures; 0 for none */
     uint32 MetalRoughTexture = 0;
+
+    /** The occlusion image's place among all textures; 0 for none */
     uint32 OcclusionTexture = 0;
+
+    /** The emissive image's place among all textures; 0 for none */
     uint32 EmissiveTexture = 0;
 
-    /** How many cells across and down the images are split into */
+    /** How many cells across the images are split into */
     uint32 CellColumns = 1;
+
+    /** How many cells down the images are split into */
     uint32 CellRows = 1;
 
-    /** 1 when both sides are drawn */
-    uint32 Flags = 0;
+    /** Pads the material to 80 bytes */
+    uint32 Unused = 0;
 };
 static_assert(sizeof(FGpuMaterial) == 80, "The mesh shader reads 80 bytes per material");
 

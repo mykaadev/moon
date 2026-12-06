@@ -128,7 +128,6 @@
 | 3D lines, points and billboards draw in display colors under the sprites, over the tonemapped picture, with a fixed pull toward the eye against the depth | `Shapes.slang`, `MVulkanScene` | lit shapes drawn in the scene pass |
 | Billboards are sized only in centimeters | `MRenderer::DrawBillboard` | an option for a size in pixels, for editor icons |
 | A tested shape is hidden behind surfaces, not shown dimmed through them | `EDepthTest` | a Dimmed mode drawn twice, faint where hidden |
-| The editor's panes count a second sun but do not warn about it | `FViewportScene::MakeSceneView` | a warning once, as games give |
 | The shared shadow atlas only grows: one view that once asks for 4096 texels keeps an 8192 by 8192 atlas (256 MB) until the program ends | `MVulkanScene::ReserveShadowMap` | shrink it when no view has needed its size for a while |
 | A view whose kept far map cannot be made, for want of GPU memory, draws its far cascade every frame until the view is closed | `MVulkanScene::Record` | try again when memory is freed |
 | While the far cascade is kept, the sun is rounded to a tenth of a degree, and to straight up or down within half a degree of either | `FShadowCascades::GetSunDirection` | none planned: the error stays under half a degree |
@@ -139,7 +138,7 @@
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | Picking tests every mesh's box, one by one | `FViewportScene::TraceMeshes` | a bounding volume tree, shared with the GPU culling of 5.5 |
 | The Lighting and Complexity view modes of the board are not built | `SViewportPanel::DrawToolBar` | debug outputs in the mesh shader |
-| Unlit is an even 1.2-nit sky shown at a fixed exposure, not a shader of its own | `FViewportScene::MakeSceneView` | an unlit debug output in the mesh shader |
+| Unlit is an even 1.2-nit sky shown at a fixed exposure, not a shader of its own | `FViewportScene::MakeFrame` | an unlit debug output in the mesh shader |
 | Sprites always draw over meshes in the editor's view | `SViewportPanel::RenderPane` | sprites drawn in the 3D scene with depth |
 | Wireframe lines are 2D lines drawn without depth | `FViewportScene::GetWireframe` | a line pipeline in the 3D scene |
 | The viewport's world writers (Snap to Floor, the piloted camera, Camera from View, the shortcut hold lapsing) have no tests: the editor's tests are pure math and cannot make an editor or step its frames | `FViewportEdits`, `MEditor::HoldShortcuts` | an editor test harness that opens a world and steps frames headless |

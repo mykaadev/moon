@@ -71,14 +71,17 @@ struct FDrawMesh final
     /** True when it casts shadows from the sun */
     bool bCastShadows = true;
 
-    /** True when its material cuts out pixels below an alpha cutoff */
-    bool bMasked = false;
+    /** How it is drawn, as State* bits; runs of the same state share a pipeline and face setting */
+    uint8 State = StateTwoSided;
 
-    /** True when its material shows both sides of each triangle */
-    bool bTwoSided = true;
+    /** A State bit: its material cuts out pixels below an alpha cutoff */
+    static constexpr uint8 StateMasked = 1;
 
-    /** True when its transform mirrors it, which turns its triangles' winding around */
-    bool bMirrored = false;
+    /** A State bit: its material shows both sides of each triangle */
+    static constexpr uint8 StateTwoSided = 2;
+
+    /** A State bit: its transform mirrors it, which turns its triangles' winding around */
+    static constexpr uint8 StateMirrored = 4;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it
@@ -111,7 +114,7 @@ static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per sh
 // A point or spot light, as the mesh shader reads it
 struct FDrawLight final
 {
-    /** Where it is, relative to the eye */
+    /** Where it is relative to the eye, in centimeters */
     float Position[3] = {};
 
     /** How far it reaches, in centimeters */
@@ -120,7 +123,7 @@ struct FDrawLight final
     /** The direction it shines along */
     float Direction[3] = {1.0f, 0.0f, 0.0f};
 
-    /** The cosine of the angle from its axis where its light ends; always below the inner one, and below -1 for a point light */
+    /** The cosine of the angle from its axis where its light ends, always below the inner one; below -1 for a point light */
     float CosOuter = -2.0f;
 
     /** Its brightness along its axis in candela, times its color */

@@ -1,7 +1,6 @@
 #include "Rendering/Library/FLightDebug.h"
 
 #include "Debug/MDebugDraw.h"
-#include "Rendering/Library/FLightCulling.h"
 #include "Rendering/MRenderer.h"
 
 // The false-color ramp, darkest first: one color below LowestStop, one per whole stop, one above
@@ -32,7 +31,7 @@ void FLightDebug::AddCategories(MDebugDraw& Debug)
 void FLightDebug::DrawRange(MRenderer& Renderer, const FRenderLight& Light)
 {
     const FColor Color = FColor::FromHex(RangeColor);
-    const float Range = FLightCulling::GetRange(Light);
+    const float Range = Light.Range;
 
     // Two directions across the axis, square to it and to each other
     const FVector Axis = Light.Direction.GetSafeNormal();
@@ -40,7 +39,7 @@ void FLightDebug::DrawRange(MRenderer& Renderer, const FRenderLight& Light)
     const FVector Across = FVector::CrossProduct(Axis, Side);
 
     // A point light: three circles of its ball
-    if (Light.CosOuter <= -1.0f)
+    if (Light.CosOuter < -1.0f)
     {
         DrawCircle(Renderer, Light.Position, Axis, Side, Range);
         DrawCircle(Renderer, Light.Position, Axis, Across, Range);
@@ -49,8 +48,8 @@ void FLightDebug::DrawRange(MRenderer& Renderer, const FRenderLight& Light)
     }
 
     // A spot light: the rim of each cone where it meets the range, and four lines out to the outer rim
-    const float CosOuter = FMath::Clamp(Light.CosOuter, 0.0f, 1.0f);
-    const float CosInner = FMath::Clamp(Light.CosInner, CosOuter, 1.0f);
+    const float CosOuter = FMath::Max(Light.CosOuter, 0.0f);
+    const float CosInner = Light.CosInner;
     const float SinOuter = FMath::Sqrt(1.0f - CosOuter * CosOuter);
     const float SinInner = FMath::Sqrt(1.0f - CosInner * CosInner);
     DrawCircle(Renderer, Light.Position + Axis * (Range * CosOuter), Side, Across, Range * SinOuter);

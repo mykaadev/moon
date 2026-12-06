@@ -136,7 +136,7 @@ A module of its own for skies, light and weather, and a small showcase world: a 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 6.1 | Time of day, date and place: the sun and the moon move across the sky, the moon has its phases | 5.4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6.2 | A physical sky, from the ground to orbit: light scattered by air, haze and ozone, sunrise and sunset colors, from tables computed on the GPU | 6.1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| 6.3 | The sky lights the world: sun and moon lights take their color from the air, the sky gives ambient light | 6.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| 6.3 | The sky lights the world: sun and moon lights take their color from the air, the sky gives ambient light (it fills the scene's sky and ground colors with the light an up- and a down-facing surface receive, over π; a first-order projection needs scaling first) | 6.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | 6.4 | Night: stars, the Milky Way, the moon's disc | 6.1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.35 | A deferred render graph: passes declared up front and reordered, short-lived images sharing memory, async compute, for fog cells and clouds (moved out of R.9) | 6.2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | 6.5 | Distance haze, height fog, and light shafts in a grid of fog cells | 6.2, R.35 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |

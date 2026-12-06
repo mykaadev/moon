@@ -230,20 +230,26 @@ void FRenderFrames::AddMeshLights(TArrayView<const FMeshLight> Lights, const FRe
     for (const FMeshLight& Light : Lights)
     {
         const FVector Axis = Mesh.Transform.TransformVector(Light.Direction).GetSafeNormal();
-        OutLights.Add(MakeLight(Mesh.Transform.TransformPosition(Light.Position), Axis, Light.Color, Light.Intensity * Mesh.EmissiveScale, Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
+        OutLights.Add(MakeLight(Mesh.Transform.TransformPosition(Light.Position), Axis, Light.Color, Light.Intensity, Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
     }
 }
 
 FRenderLight FRenderFrames::MakeLight(const FVector& Position, const FVector& Direction, const FLinearColor& Color, float Candela, float Range, float InnerConeAngle, float OuterConeAngle)
 {
-    // An outer cone of 180 degrees shines all around; the inner cone never reaches past the outer one
-    const bool bPoint = OuterConeAngle >= 180.0f;
-    const float Outer = FMath::Clamp(OuterConeAngle, 0.0f, 180.0f);
-    const float Inner = FMath::Clamp(InnerConeAngle, 0.0f, Outer);
-    return {.Position = Position,
-        .Direction = Direction,
-        .Intensity = {Color.R * Candela, Color.G * Candela, Color.B * Candela, 1.0f},
-        .Range = FMath::Max(Range, 0.0f),
-        .CosInner = bPoint ? -1.0f : FMath::Cos(FMath::DegreesToRadians(Inner)),
-        .CosOuter = bPoint ? -1.0f : FMath::Cos(FMath::DegreesToRadians(Outer))};
+    // Without a range, a light ends where it falls to 1 lux: at the square root of its candela, in meters
+    static constexpr float CentimetersPerMeter = 100.0f;
+    const FLinearColor Intensity{Color.R * Candela, Color.G * Candela, Color.B * Candela, 1.0f};
+    const float Brightest = FMath::Max(Intensity.R, FMath::Max(Intensity.G, Intensity.B));
+    FRenderLight Light{.Position = Position, .Direction = Direction, .Intensity = Intensity, .Range = Range > 0.0f ? Range : CentimetersPerMeter * FMath::Sqrt(FMath::Max(Brightest, 0.0f))};
+
+    // An outer cone of 180 degrees shines all around. A spot's cone is at most a half ball, its
+    // inner cone lies inside the outer one, and it fades over at least a small step between them
+    static constexpr float SmallestFade = 1.0e-4f;
+    if (OuterConeAngle < 180.0f)
+    {
+        const float Outer = FMath::Clamp(OuterConeAngle, 0.0f, 90.0f);
+        Light.CosInner = FMath::Cos(FMath::DegreesToRadians(FMath::Clamp(InnerConeAngle, 0.0f, Outer)));
+        Light.CosOuter = FMath::Min(FMath::Cos(FMath::DegreesToRadians(Outer)), Light.CosInner - SmallestFade);
+    }
+    return Light;
 }

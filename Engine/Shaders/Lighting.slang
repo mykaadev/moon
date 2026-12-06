@@ -65,10 +65,13 @@ struct FSceneConstants
     float3 SunLight;
     float Unused2;
 
-    // The light from all around, in nits: from direction D, per color, the mean plus the dot
-    // product of D with that color's change along each axis
-    float4 AmbientMean;
-    float4 AmbientGradient[3];
+    // The light from all around, in nits: the sky's above the horizon and the ground's below.
+    // Each is the light a diffuse surface facing straight up (or down) receives, divided by pi,
+    // so a blend between them by the normal's height is exact for two even halves
+    float3 AmbientSky;
+    float Unused3;
+    float3 AmbientGround;
+    float Unused4;
 
     // The sun's shadow cascades, nearest first
     FCascade Cascades[4];
@@ -87,7 +90,7 @@ struct FSceneConstants
 
     // How many point and spot lights the view draws
     uint LightCount;
-    float3 Unused3;
+    float3 Unused5;
 
     // Those lights, nearest the eye first
     FLight Lights[MaxLights];
@@ -102,9 +105,10 @@ struct FSurface
     // Its unit normal, on the side the eye sees
     float3 Normal;
 
-    // The unit normal of the triangle's surface, before any image tilts it: shadows are looked up
-    // along it, since the shadow map holds the triangles as they are
-    float3 FaceNormal;
+    // The unit normal smoothed between the vertices, on the side the eye sees, before the normal
+    // image tilts it: shadows are looked up along it, since the shadow map holds the triangles
+    // as they are
+    float3 VertexNormal;
 
     // Linear base color
     float3 BaseColor;
@@ -223,14 +227,7 @@ float SunShadow(FSceneConstants* Scene, float3 Position, float3 Normal, float Nd
 // moves the change between the sky and the ground closer to the horizon, as a mirror sees it
 float3 AmbientFrom(FSceneConstants* Scene, float3 Direction, float Sharpness)
 {
-    float3 Light = Scene.AmbientMean.rgb;
-    for (uint Channel = 0; Channel < 3; ++Channel)
-    {
-        const float3 Change = Scene.AmbientGradient[Channel].xyz;
-        const float Reach = length(Change);
-        Light[Channel] += clamp(dot(Change, Direction) * Sharpness, -Reach, Reach);
-    }
-    return max(Light, 0.0);
+    return lerp(Scene.AmbientGround, Scene.AmbientSky, saturate(0.5 + 0.5 * Direction.z * Sharpness));
 }
 
 // The share of the light from all around that a surface reflects as specular light, with
@@ -294,8 +291,8 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
     // The sun, shadowed along the triangle's own normal
     const float3 ToSun = -normalize(Scene.SunDirection);
     const float NdotL = saturate(dot(Normal, ToSun));
-    const float FaceNdotL = dot(Surface.FaceNormal, ToSun);
-    const float Shadow = NdotL > 0.0 && FaceNdotL > 0.0 ? SunShadow(Scene, Surface.Position, Surface.FaceNormal, FaceNdotL) : 0.0;
+    const float VertexNdotL = dot(Surface.VertexNormal, ToSun);
+    const float Shadow = NdotL > 0.0 && VertexNdotL > 0.0 ? SunShadow(Scene, Surface.Position, Surface.VertexNormal, VertexNdotL) : 0.0;
     float3 Luminance = Shadow > 0.0 ? Response(Normal, Surface.BaseColor, Metallic, Alpha2, F0, ToEye, NdotV, ToSun) * Scene.SunLight * (NdotL * Shadow) : float3(0.0);
 
     // The point and spot lights, unshadowed; a light behind the triangle gives nothing
@@ -309,7 +306,7 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
         }
         const float3 ToLight = -normalize(Offset);
         const float LightNdotL = saturate(dot(Normal, ToLight));
-        if (LightNdotL <= 0.0 || dot(Surface.FaceNormal, ToLight) <= 0.0)
+        if (LightNdotL <= 0.0 || dot(Surface.VertexNormal, ToLight) <= 0.0)
         {
             continue;
         }

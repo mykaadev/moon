@@ -125,14 +125,8 @@ private: // Types
         /** Where the run starts in the page's indices */
         uint32 FirstIndex = 0;
 
-        /** True when its material cuts out pixels, so it draws with the masked pipeline */
-        bool bMasked = false;
-
-        /** True when its material shows both sides, so no faces are culled */
-        bool bTwoSided = true;
-
-        /** True when its instances are mirrored, so their front faces wind the other way */
-        bool bMirrored = false;
+        /** How its instances are drawn: the masked, two-sided and mirrored bits of their meshes */
+        uint8 State = 0;
     };
 
     /** The vertices a graphics pipeline reads */
@@ -219,8 +213,8 @@ private:
     /** Gives the bound pipeline the Bytes of Constants */
     void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
 
-    /** The light from all around in View: the sky above and the lit ground below, as a mean per color and per color its change along each axis */
-    static void MakeAmbient(const struct FSceneView& View, float (&OutMean)[4], float (&OutGradient)[12]);
+    /** The light from all around in View, in nits: the sky's above, and below the ground's, which sends back its albedo's share of the sun's and the sky's light */
+    static void MakeAmbient(const struct FSceneView& View, float (&OutSky)[4], float (&OutGround)[4]);
 
     /** True when Scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);

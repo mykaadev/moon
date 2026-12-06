@@ -55,7 +55,7 @@ Materials live in one GPU buffer of 16,384 slots. A mesh takes one run of slots 
 | **Point Light** | candela, all around; **Range** in cm | candle 1, 60 W bulb 70, street lamp 2000 |
 | **Spot Light** | candela, along the entity's forward axis inside its cones | flashlight 500, stage spot 20000 |
 
-A glTF emission strength of 1 gives off 683 nits. A Static Mesh's **Emissive Scale** multiplies what its glowing materials give off, for one placed copy: a floodlight lens gives off hundreds of thousands of nits, far more than sunlit white paint (about 28000 nits under a low sun), so a lamp that must read as a light in daylight gets a scale of 10 to 20.
+A glTF emission strength of 1 gives off 683 nits. A Static Mesh's **Emissive Scale** multiplies what its glowing materials give off, for one placed copy: a floodlight lens gives off hundreds of thousands of nits, far more than sunlit white paint (about 28000 nits under a low sun), so a lamp that must read as a light in daylight gets a scale of 10 to 20. The scale leaves the lamps inside the mesh at their own candela; a scale of 0 turns them off.
 
 ## Sky light
 

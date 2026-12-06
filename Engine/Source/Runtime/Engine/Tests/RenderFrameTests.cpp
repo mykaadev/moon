@@ -166,8 +166,8 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
     const FRenderLight& Point = Frame.Lights[0];
     CHECK(Point.Position.Equals({0.0f, 0.0f, 300.0f}, 0.001f));
     CHECK(Point.Intensity.G == doctest::Approx(100.0f));
-    CHECK(Point.Range == doctest::Approx(0.0f));
-    CHECK(Point.CosOuter == doctest::Approx(-1.0f));
+    CHECK(Point.Range == doctest::Approx(1000.0f));
+    CHECK(Point.CosOuter < -1.0f);
     const FRenderLight& Spot = Frame.Lights[1];
     CHECK(Spot.Direction.Equals(FVector::Right(), 0.001f));
     CHECK(Spot.Range == doctest::Approx(2000.0f));
@@ -178,7 +178,7 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
     TArray<FRenderLight> Shown;
     FRenderFrames::AddLocalLights(*World, 1.0f, Shown, [Torch](MEntity Entity) { return Entity != Torch; });
     REQUIRE(Shown.Num() == 1);
-    CHECK(Shown[0].CosOuter == doctest::Approx(-1.0f));
+    CHECK(Shown[0].CosOuter < -1.0f);
 }
 
 TEST_CASE("A frame draws the reach of its lights only while the Light Ranges category is shown")
@@ -191,11 +191,11 @@ TEST_CASE("A frame draws the reach of its lights only while the Light Ranges cat
     CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
 }
 
-TEST_CASE("The lamps inside a mesh follow its transform and its emissive scale, and none shine at an emissive scale of 0")
+TEST_CASE("The lamps inside a mesh follow its transform at their own brightness, and none shine at an emissive scale of 0")
 {
     const FMeshLight Lamps[] = {
-        {.Node = 0, .Position = {100.0f, 0.0f, 0.0f}, .Direction = FVector::Forward(), .Color = {1.0f, 0.5f, 0.25f, 1.0f}, .Intensity = 200.0f, .Range = 500.0f, .InnerConeAngle = 10.0f, .OuterConeAngle = 20.0f},
-        {.Node = 1, .Intensity = 50.0f},
+        {.Position = {100.0f, 0.0f, 0.0f}, .Direction = FVector::Forward(), .Color = {1.0f, 0.5f, 0.25f, 1.0f}, .Intensity = 200.0f, .Range = 500.0f, .InnerConeAngle = 10.0f, .OuterConeAngle = 20.0f},
+        {.Intensity = 50.0f},
     };
     FRenderMesh Mesh{.Transform = {.Location = {0.0f, 0.0f, 1000.0f}, .Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(90.0f)), .Scale = {2.0f, 2.0f, 2.0f}}, .EmissiveScale = 3.0f};
     TArray<FRenderLight> Lights;
@@ -203,15 +203,42 @@ TEST_CASE("The lamps inside a mesh follow its transform and its emissive scale, 
     REQUIRE(Lights.Num() == 2);
     CHECK(Lights[0].Position.Equals({0.0f, 200.0f, 1000.0f}, 0.01f));
     CHECK(Lights[0].Direction.Equals(FVector::Right(), 0.001f));
-    CHECK(Lights[0].Intensity.R == doctest::Approx(600.0f));
-    CHECK(Lights[0].Intensity.B == doctest::Approx(150.0f));
+    CHECK(Lights[0].Intensity.R == doctest::Approx(200.0f));
+    CHECK(Lights[0].Intensity.B == doctest::Approx(50.0f));
     CHECK(Lights[0].Range == doctest::Approx(500.0f));
     CHECK(Lights[0].CosOuter == doctest::Approx(FMath::Cos(FMath::DegreesToRadians(20.0f))));
-    CHECK(Lights[1].Intensity.G == doctest::Approx(150.0f));
-    CHECK(Lights[1].CosOuter == doctest::Approx(-1.0f));
+    CHECK(Lights[1].Intensity.G == doctest::Approx(50.0f));
+    CHECK(Lights[1].CosOuter < -1.0f);
 
     Mesh.EmissiveScale = 0.0f;
     Lights.SetNum(0);
     FRenderFrames::AddMeshLights(Lamps, Mesh, Lights);
     CHECK(Lights.IsEmpty());
+}
+
+TEST_CASE("A light's range is resolved once, and its cone always fades from inside out: inner past outer, a cone of 0 and a cone past a half ball are kept in bounds")
+{
+    const FMeshLight Lamps[] = {
+        {.Intensity = 400.0f, .Range = 0.0f, .InnerConeAngle = 40.0f, .OuterConeAngle = 30.0f},
+        {.Intensity = 400.0f, .Range = 250.0f, .InnerConeAngle = 0.0f, .OuterConeAngle = 0.0f},
+        {.Intensity = 400.0f, .Range = 250.0f, .InnerConeAngle = 100.0f, .OuterConeAngle = 120.0f},
+        {.Intensity = 400.0f, .Range = 250.0f, .InnerConeAngle = 0.0f, .OuterConeAngle = 180.0f},
+    };
+    TArray<FRenderLight> Lights;
+    FRenderFrames::AddMeshLights(Lamps, FRenderMesh{}, Lights);
+    REQUIRE(Lights.Num() == 4);
+    CHECK(Lights[0].Range == doctest::Approx(2000.0f));
+    CHECK(Lights[1].Range == doctest::Approx(250.0f));
+    for (int32 Index = 0; Index < 3; ++Index)
+    {
+        CAPTURE(Index);
+        CHECK_FALSE(std::isnan(Lights[Index].CosInner));
+        CHECK_FALSE(std::isnan(Lights[Index].CosOuter));
+        CHECK(Lights[Index].CosOuter >= -1.0f);
+        CHECK(Lights[Index].CosInner >= Lights[Index].CosOuter + 0.9e-4f);
+    }
+    CHECK(Lights[0].CosInner == doctest::Approx(FMath::Cos(FMath::DegreesToRadians(30.0f))));
+    CHECK(Lights[1].CosInner == doctest::Approx(1.0f));
+    CHECK(Lights[2].CosInner == doctest::Approx(0.0f));
+    CHECK(Lights[3].CosOuter < -1.0f);
 }

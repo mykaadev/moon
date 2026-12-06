@@ -274,7 +274,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
 
     if (Node.light != nullptr && !Collision.IsSet())
     {
-        AddLight(Import, *Node.light, World, Index, Name);
+        AddLight(Import, *Node.light, World, Lod, Name);
     }
     if (Collision.IsSet())
     {
@@ -309,11 +309,16 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
     return {};
 }
 
-void FGltfFile::AddLight(FGltfImport& Import, const cgltf_light& Light, const float (&World)[16], int32 NodeIndex, FStringView Name)
+void FGltfFile::AddLight(FGltfImport& Import, const cgltf_light& Light, const float (&World)[16], int32 Lod, FStringView Name)
 {
     if (Light.type != cgltf_light_type_point && Light.type != cgltf_light_type_spot)
     {
         Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' holds a directional light, which is left out; a scene's sun is a directional light component.", Name));
+        return;
+    }
+    if (Lod > 0)
+    {
+        Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' holds a light under a level of detail, which is left out; the full mesh's lights shine at every distance.", Name));
         return;
     }
 
@@ -322,8 +327,7 @@ void FGltfFile::AddLight(FGltfImport& Import, const cgltf_light& Light, const fl
     const float Length = Axis.Length();
     const bool bSpot = Light.type == cgltf_light_type_spot;
     const float Outer = bSpot ? FMath::RadiansToDegrees(Light.spot_outer_cone_angle) : 180.0f;
-    Import.Mesh.Lights.Add({.Node = NodeIndex,
-        .Position = ToEngine(World[12], World[13], World[14], CentimetersPerMeter),
+    Import.Mesh.Lights.Add({.Position = ToEngine(World[12], World[13], World[14], CentimetersPerMeter),
         .Direction = Length > 1.0e-12f ? Axis / Length : FVector::Forward(),
         .Color = {Light.color[0], Light.color[1], Light.color[2], 1.0f},
         .Intensity = FMath::Max(Light.intensity, 0.0f),

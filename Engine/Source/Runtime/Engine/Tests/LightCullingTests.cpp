@@ -96,12 +96,3 @@ TEST_CASE("A spot's ball holds its tip and the rim of its cap, narrow or wide, a
         CHECK(Sphere[3] < 1000.0f);
     }
 }
-
-TEST_CASE("A light without a range ends where it falls to 1 lux, by its brightest color; a set range is kept")
-{
-    FRenderLight Light;
-    Light.Intensity = FLinearColor(25.0f, 100.0f, 4.0f, 1.0f);
-    CHECK(FLightCulling::GetRange(Light) == doctest::Approx(1000.0f));
-    Light.Range = 250.0f;
-    CHECK(FLightCulling::GetRange(Light) == doctest::Approx(250.0f));
-}

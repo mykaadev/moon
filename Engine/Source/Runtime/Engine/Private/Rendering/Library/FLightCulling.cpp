@@ -48,23 +48,17 @@ void FLightCulling::Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][
     Lights = MoveTemp(Selected);
 }
 
-float FLightCulling::GetRange(const FRenderLight& Light)
-{
-    static constexpr float CentimetersPerMeter = 100.0f;
-    const float Brightest = FMath::Max(Light.Intensity.R, FMath::Max(Light.Intensity.G, Light.Intensity.B));
-    return Light.Range > 0.0f ? Light.Range : CentimetersPerMeter * FMath::Sqrt(FMath::Max(Brightest, 0.0f));
-}
-
 void FLightCulling::GetBounds(const FDrawLight& Light, float (&OutSphere)[4])
 {
-    // A cone of 90 degrees or more reaches nearly as far as the whole ball
+    // A point light reaches its whole ball
     const float Range = Light.Range;
-    const float Cosine = Light.CosOuter;
     float Offset = 0.0f;
     float Radius = Range;
-    if (Cosine > 0.0f)
+    if (Light.CosOuter >= -1.0f)
     {
-        // A wide cone's ball is centered on the rim's circle; a narrow one's passes through the tip and the rim
+        // A spot light's cone is at most a half ball, whose fade may dip its cosine just below 0. A
+        // wide cone's ball is centered on the rim's circle; a narrow one's passes through the tip and the rim
+        const float Cosine = FMath::Max(Light.CosOuter, 0.0f);
         static constexpr float CosineOf45Degrees = 0.70710678f;
         if (Cosine <= CosineOf45Degrees)
         {

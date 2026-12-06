@@ -59,26 +59,41 @@ struct FMaterial
     // Points whose coverage is below this are cut out; 0 for a surface drawn whole
     float AlphaCutoff;
 
+    // 0 for non-metals, 1 for metals
     float Metallic;
+
+    // 0 for a mirror, 1 for chalk
     float Roughness;
 
-    // How strongly the normal image tilts the surface, and how much of the occlusion image applies
+    // How strongly the normal image tilts the surface
     float NormalScale;
+
+    // How much of the occlusion image applies
     float OcclusionStrength;
 
-    // The images' indices among all textures; 0 for none
+    // The base color image's index among all textures; 0 for none
     uint BaseColorTexture;
+
+    // The normal image's index among all textures; 0 for none
     uint NormalTexture;
+
+    // The metal (blue) and roughness (green) image's index among all textures; 0 for none
     uint MetalRoughTexture;
+
+    // The occlusion image's index among all textures; 0 for none
     uint OcclusionTexture;
+
+    // The emissive image's index among all textures; 0 for none
     uint EmissiveTexture;
 
-    // How many cells across and down the images are split into
+    // How many cells across the images are split into
     uint CellColumns;
+
+    // How many cells down the images are split into
     uint CellRows;
 
-    // 1 when both sides are drawn
-    uint Flags;
+    // Pads the material to 80 bytes
+    uint Unused;
 };
 
 struct FMeshConstants
@@ -217,10 +232,10 @@ float4 ShadeMesh(FVertexOutput Input, bool bFrontFace, bool bMasked)
     }
 
     // A back face, seen only on a two-sided material, turns its normal around
-    const float3 FaceNormal = normalize(Input.Normal);
-    const float3 Normal = MappedNormal(Input, Material, (Instance.Flags & 2) != 0, Coordinate, AcrossX, AcrossY, FaceNormal);
+    const float3 VertexNormal = normalize(Input.Normal);
+    const float3 Normal = MappedNormal(Input, Material, (Instance.Flags & 2) != 0, Coordinate, AcrossX, AcrossY, VertexNormal);
     Surface.Normal = bFrontFace ? Normal : -Normal;
-    Surface.FaceNormal = bFrontFace ? FaceNormal : -FaceNormal;
+    Surface.VertexNormal = bFrontFace ? VertexNormal : -VertexNormal;
     return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
 }
 

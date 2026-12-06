@@ -206,17 +206,18 @@ TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their pa
     CHECK(Mesh.Vertices[2].Position.Equals({0.0f, -150.0f, 100.0f}, 0.01f));
 }
 
-TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees at their nodes; a directional light is warned about")
+TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees at their nodes; a directional light, and one under a level of detail, are warned about")
 {
-    // A body 1 m up; a spot 0.5 m along its glTF +Z, turned to shine down; a lamp 1 m along glTF +X; a sun
+    // A body 1 m up; a spot 0.5 m along its glTF +Z, turned to shine down; a lamp 1 m along glTF +X; a sun; a lamp under a level of detail
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
     const FString Path = Model.Save(Directory.GetPath(), "Lamps", FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}],
-        "nodes": [{{"name": "Body", "mesh": 0, "translation": [0, 1, 0], "children": [1, 2, 3]}},
+        "nodes": [{{"name": "Body", "mesh": 0, "translation": [0, 1, 0], "children": [1, 2, 3, 4]}},
             {{"name": "Spot", "translation": [0, 0, 0.5], "rotation": [-0.7071068, 0, 0, 0.7071068], "extensions": {{"KHR_lights_punctual": {{"light": 0}}}}}},
             {{"name": "Lamp", "translation": [1, 0, 0], "extensions": {{"KHR_lights_punctual": {{"light": 1}}}}}},
-            {{"name": "Sun", "extensions": {{"KHR_lights_punctual": {{"light": 2}}}}}}],
+            {{"name": "Sun", "extensions": {{"KHR_lights_punctual": {{"light": 2}}}}}},
+            {{"name": "Far_LOD1", "extensions": {{"KHR_lights_punctual": {{"light": 1}}}}}}],
         "extensionsUsed": ["KHR_lights_punctual"],
         "extensions": {{"KHR_lights_punctual": {{"lights": [
             {{"type": "spot", "color": [1, 0.5, 0.25], "intensity": 2000, "range": 5, "spot": {{"innerConeAngle": 0.17453293, "outerConeAngle": 0.52359878}}}},
@@ -229,7 +230,6 @@ TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees 
 
     // glTF's down is the engine's down; its +Z the engine's +X, and its +X the engine's -Y
     const FMeshLight& Spot = Mesh.Lights[0];
-    CHECK(Spot.Node == 1);
     CHECK(Mesh.Nodes[1].bSocket);
     CHECK(Spot.Position.Equals({50.0f, 0.0f, 100.0f}, 0.01f));
     CHECK(Spot.Direction.Equals({0.0f, 0.0f, -1.0f}, 0.001f));
@@ -241,15 +241,15 @@ TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees 
 
     // A light with no range is given none, to end where it falls to 1 lux; a point light shines all around
     const FMeshLight& Lamp = Mesh.Lights[1];
-    CHECK(Lamp.Node == 2);
     CHECK(Lamp.Position.Equals({0.0f, -100.0f, 100.0f}, 0.01f));
     CHECK(Lamp.Range == doctest::Approx(0.0f));
     CHECK(Lamp.Intensity == doctest::Approx(100.0f));
     CHECK(Lamp.OuterConeAngle == doctest::Approx(180.0f));
 
-    REQUIRE(Mesh.Warnings.Num() == 1);
+    REQUIRE(Mesh.Warnings.Num() == 2);
     CHECK(Mesh.Warnings[0].Contains("'Sun'"));
     CHECK(Mesh.Warnings[0].Contains("directional light"));
+    CHECK(Mesh.Warnings[1].Contains("'Far_LOD1'"));
 }
 
 TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mirrored node turns its triangles around")

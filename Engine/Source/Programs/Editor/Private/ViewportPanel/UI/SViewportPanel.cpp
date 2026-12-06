@@ -863,13 +863,11 @@ void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture)
 
     // A new pass, so the scene draws over the grid; the sprites then draw over the scene
     Renderer.SetRenderTarget(&Picture);
-    FRenderFrame Frame;
-    Frame.Scene = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, Data.Mode);
+    FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, Data.Mode);
     Frame.Meshes = MoveTemp(Meshes);
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity) { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
     const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FLightDebug::RangesCategory);
-    Frame.bScene = true;
     WorldRenderer->DrawMeshes(Frame, Renderer);
 }

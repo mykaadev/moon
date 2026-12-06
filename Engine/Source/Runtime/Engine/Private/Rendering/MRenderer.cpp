@@ -210,7 +210,6 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
             .EmissiveTexture = TextureOf(Material.EmissiveImage),
             .CellColumns = static_cast<uint32>(FMath::Max(Material.CellColumns, 1)),
             .CellRows = static_cast<uint32>(FMath::Max(Material.CellRows, 1)),
-            .Flags = Material.bDoubleSided ? 1u : 0u,
         });
         Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = 0, .bMasked = Material.AlphaCutoff > 0.0f, .bTwoSided = Material.bDoubleSided});
         Mesh->TriangleCount += static_cast<int32>(Section.IndexCount / 3);
@@ -313,9 +312,7 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .EmissiveScale = EmissiveScale,
             .ShadowHash = bHashed ? HashCombine(HashCombine(Placed, Section.FirstIndex), Section.IndexCount) : 0,
             .bCastShadows = bCastShadows,
-            .bMasked = Section.bMasked,
-            .bTwoSided = Section.bTwoSided,
-            .bMirrored = bMirrored,
+            .State = static_cast<uint8>((Section.bMasked ? FDrawMesh::StateMasked : 0) | (Section.bTwoSided ? FDrawMesh::StateTwoSided : 0) | (bMirrored ? FDrawMesh::StateMirrored : 0)),
         });
     }
 }
@@ -324,20 +321,17 @@ void MRenderer::DrawLight(const FRenderLight& Light)
 {
     FDrawPass& Pass = DrawList->Passes.Last();
     const float Brightest = FMath::Max(Light.Intensity.R, FMath::Max(Light.Intensity.G, Light.Intensity.B));
-    if (!Pass.Scene.IsSet() || Brightest <= 0.0f)
+    if (!Pass.Scene.IsSet() || Brightest <= 0.0f || Light.Range <= 0.0f)
     {
         return;
     }
 
-    const float Range = FLightCulling::GetRange(Light);
     const FVector Relative = Light.Position - Pass.Scene.GetValue().View.Eye;
-    // The cone fades between the two angles, so the outer cosine stays below the inner one
-    static constexpr float SmallestFade = 1.0e-4f;
     Pass.Scene.GetValue().Lights.Add(FDrawLight{
         .Position = {Relative.X, Relative.Y, Relative.Z},
-        .Range = Range,
+        .Range = Light.Range,
         .Direction = {Light.Direction.X, Light.Direction.Y, Light.Direction.Z},
-        .CosOuter = FMath::Min(Light.CosOuter, Light.CosInner - SmallestFade),
+        .CosOuter = Light.CosOuter,
         .Intensity = {Light.Intensity.R, Light.Intensity.G, Light.Intensity.B},
         .CosInner = Light.CosInner,
     });
@@ -734,7 +728,7 @@ void MRenderer::Submit(bool bReadBack)
             MeshDraws += Scene.Meshes.Num();
             for (const FDrawMesh& Mesh : Scene.Meshes)
             {
-                MaskedDraws += Mesh.bMasked ? 1 : 0;
+                MaskedDraws += (Mesh.State & FDrawMesh::StateMasked) != 0 ? 1 : 0;
             }
 
             // Each view keeps the lights that reach into it, as many as its budget allows

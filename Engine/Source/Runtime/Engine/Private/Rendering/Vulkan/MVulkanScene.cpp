@@ -79,9 +79,9 @@ struct FSceneConstants final
     float SunDirection[4];
     float SunLight[4];
 
-    /** The light from all around, in nits: its mean per color, then per color the change along each axis, each padded to four floats */
-    float AmbientMean[4];
-    float AmbientGradient[12];
+    /** The light from all around, in nits: the sky's above the horizon, then the ground's below, each padded to four floats. Each is the light a diffuse surface facing straight up (or down) receives, divided by pi */
+    float AmbientSky[4];
+    float AmbientGround[4];
 
     /** The sun's shadow cascades, nearest first */
     FCascadeConstants Cascades[MaxCascades];
@@ -105,7 +105,7 @@ struct FSceneConstants final
     /** Those lights, nearest the eye first */
     FDrawLight Lights[FLightCulling::MaxLights];
 };
-static_assert(sizeof(FSceneConstants) == 2144, "The mesh shader reads 2144 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 2112, "The mesh shader reads 2112 bytes of scene constants");
 
 // One placed mesh run as the shaders read it
 struct FInstanceData final
@@ -446,19 +446,17 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     const float ViewForward[3] = {Forward.X, Forward.Y, Forward.Z};
     std::memcpy(Constants.SunDirection, SunDirection, sizeof(SunDirection));
     std::memcpy(Constants.SunLight, SunLight, sizeof(SunLight));
-    MakeAmbient(View, Constants.AmbientMean, Constants.AmbientGradient);
+    MakeAmbient(View, Constants.AmbientSky, Constants.AmbientGround);
     std::memcpy(Constants.ViewForward, ViewForward, sizeof(ViewForward));
     Constants.CascadeCount = static_cast<uint32>(CascadeCount);
     Constants.ShadowDistance = View.Shadows.Distance;
     Constants.DepthBias = View.Shadows.DepthBias;
     Constants.NormalBias = View.Shadows.NormalBias;
     Constants.Orthographic = View.Projection == ECameraProjection::Perspective ? 0u : 1u;
+    // The renderer already kept at most the budget; the bound only guards the fixed array
     const int32 LightCount = FMath::Min(Scene.Lights.Num(), FLightCulling::MaxLights);
     Constants.LightCount = static_cast<uint32>(LightCount);
-    for (int32 Index = 0; Index < LightCount; ++Index)
-    {
-        Constants.Lights[Index] = Scene.Lights[Index];
-    }
+    std::memcpy(Constants.Lights, Scene.Lights.GetData(), static_cast<size_t>(LightCount) * sizeof(FDrawLight));
     for (int32 Index = 0; Index < CascadeCount; ++Index)
     {
         // The shared map's tiles may be larger than this view's cascades, which then use the top-left part of each; the cached map is one tile
@@ -799,7 +797,7 @@ void MVulkanScene::BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const
 
 void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, bool bPositions) const
 {
-    // The batches are sorted by pipeline and faces, then by page, so each such run's draws lie side by side
+    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each state
     static constexpr int32 MostDrawsPerCall = 65535;
     const VkDeviceSize Offsets[] = {0, 0};
     int32 Bound = bPositions ? ShadowPipeline : MeshPipeline;
@@ -808,7 +806,7 @@ void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, 
     {
         const FBatch& First = Batches[Start];
         int32 End = Start + 1;
-        while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page && (bPositions || (Batches[End].bMasked == First.bMasked && Batches[End].bTwoSided == First.bTwoSided && Batches[End].bMirrored == First.bMirrored)))
+        while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page && (bPositions || Batches[End].State == First.State))
         {
             ++End;
         }
@@ -816,14 +814,14 @@ void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, 
         {
             // Push constants stay across pipelines of the same layout. A mirrored mesh's triangles
             // wind the other way, so its front faces do too
-            const int32 Pipeline = First.bMasked ? MaskedMeshPipeline : MeshPipeline;
+            const int32 Pipeline = (First.State & FDrawMesh::StateMasked) != 0 ? MaskedMeshPipeline : MeshPipeline;
             if (Pipeline != Bound)
             {
                 BindPipeline(Commands, Pipeline);
                 Bound = Pipeline;
             }
-            vkCmdSetCullMode(Commands, First.bTwoSided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
-            vkCmdSetFrontFace(Commands, First.bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
+            vkCmdSetCullMode(Commands, (First.State & FDrawMesh::StateTwoSided) != 0 ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
+            vkCmdSetFrontFace(Commands, (First.State & FDrawMesh::StateMirrored) != 0 ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
         }
         const FMeshPage& Page = Device.GetMeshPage(First.Page);
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
@@ -840,28 +838,19 @@ void MVulkanScene::PushConstants(VkCommandBuffer Commands, const void* Constants
     vkCmdPushConstants(Commands, Layout, PushStages, 0, Bytes, Constants);
 }
 
-void MVulkanScene::MakeAmbient(const FSceneView& View, float (&OutMean)[4], float (&OutGradient)[12])
+void MVulkanScene::MakeAmbient(const FSceneView& View, float (&OutSky)[4], float (&OutGround)[4])
 {
-    // The sky lights the upper half of all directions, the ground the lower half. The ground sends
-    // back its albedo's share of the sun's and the sky's light. For two even halves the light
-    // from direction D is exactly the mean of the two plus the change along up, half their
-    // difference, times the share of D along up
-    const FVector Up{0.0f, 0.0f, 1.0f};
+    // The ground sends back its albedo's share of the sun's and the sky's light
     const float SunOnGround = FMath::Max(-View.SunDirection.GetSafeNormal().Z, 0.0f) / FMath::Pi;
-    const float Sky[3] = {View.SkyLight.R, View.SkyLight.G, View.SkyLight.B};
-    const float Sun[3] = {View.SunLight.R, View.SunLight.G, View.SunLight.B};
-    const float Albedo[3] = {View.GroundAlbedo.R, View.GroundAlbedo.G, View.GroundAlbedo.B};
-    for (int32 Channel = 0; Channel < 3; ++Channel)
-    {
-        const float Ground = Albedo[Channel] * (Sun[Channel] * SunOnGround + Sky[Channel]);
-        const float HalfDifference = (Sky[Channel] - Ground) * 0.5f;
-        OutMean[Channel] = (Sky[Channel] + Ground) * 0.5f;
-        OutGradient[Channel * 4 + 0] = Up.X * HalfDifference;
-        OutGradient[Channel * 4 + 1] = Up.Y * HalfDifference;
-        OutGradient[Channel * 4 + 2] = Up.Z * HalfDifference;
-        OutGradient[Channel * 4 + 3] = 0.0f;
-    }
-    OutMean[3] = 0.0f;
+    const FLinearColor& Sky = View.SkyLight;
+    const FLinearColor& Sun = View.SunLight;
+    const FLinearColor& Albedo = View.GroundAlbedo;
+    OutSky[0] = Sky.R;
+    OutSky[1] = Sky.G;
+    OutSky[2] = Sky.B;
+    OutGround[0] = Albedo.R * (Sun.R * SunOnGround + Sky.R);
+    OutGround[1] = Albedo.G * (Sun.G * SunOnGround + Sky.G);
+    OutGround[2] = Albedo.B * (Sun.B * SunOnGround + Sky.B);
 }
 
 bool MVulkanScene::HasBloom(const FDrawScene& Scene)
@@ -931,8 +920,9 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         return Batches;
     }
 
-    // Instances of the same run of the same mesh side by side, so each run is one draw; runs drawn
-    // with the same pipeline and faces side by side, and within those the runs of each page
+    // Instances of the same run of the same mesh side by side, so each run is one draw; the runs of
+    // each page side by side, so a pass that ignores the state draws a page in one call, and within
+    // a page the runs of each state
     TArray<int32> Order;
     Order.Reserve(Count);
     for (int32 Index = 0; Index < Count; ++Index)
@@ -943,21 +933,13 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     {
         const FDrawMesh& A = Scene.Meshes[Left];
         const FDrawMesh& B = Scene.Meshes[Right];
-        if (A.bMasked != B.bMasked)
-        {
-            return B.bMasked;
-        }
-        if (A.bTwoSided != B.bTwoSided)
-        {
-            return B.bTwoSided;
-        }
-        if (A.bMirrored != B.bMirrored)
-        {
-            return B.bMirrored;
-        }
         if (A.Page != B.Page)
         {
             return A.Page < B.Page;
+        }
+        if (A.State != B.State)
+        {
+            return A.State < B.State;
         }
         return A.FirstIndex < B.FirstIndex;
     });
@@ -972,11 +954,11 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     {
         const FDrawMesh& Mesh = Scene.Meshes[Order[Position]];
         // Compared with its own copy: the draws' memory is for the GPU, and reading it back is slow
-        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Page != Mesh.Page || Batches.Last().FirstIndex != Mesh.FirstIndex || Batches.Last().bMasked != Mesh.bMasked || Batches.Last().bTwoSided != Mesh.bTwoSided || Batches.Last().bMirrored != Mesh.bMirrored;
+        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Page != Mesh.Page || Batches.Last().FirstIndex != Mesh.FirstIndex || Batches.Last().State != Mesh.State;
         if (bNewBatch)
         {
             Draws[Batches.Num()] = {.indexCount = Mesh.IndexCount, .instanceCount = 0, .firstIndex = Mesh.FirstIndex, .vertexOffset = Mesh.VertexOffset, .firstInstance = static_cast<uint32>(Position)};
-            Batches.Add({.Page = Mesh.Page, .FirstIndex = Mesh.FirstIndex, .bMasked = Mesh.bMasked, .bTwoSided = Mesh.bTwoSided, .bMirrored = Mesh.bMirrored});
+            Batches.Add({.Page = Mesh.Page, .FirstIndex = Mesh.FirstIndex, .State = Mesh.State});
         }
 
         // The sphere moves with the mesh and grows with its largest scale
@@ -996,7 +978,7 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         Instance.EmissiveScale = Mesh.EmissiveScale;
         Instance.Material = Mesh.Material;
         Instance.Cell = Mesh.Cell;
-        Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | (Mesh.bMirrored ? InstanceMirrored : 0u);
+        Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | ((Mesh.State & FDrawMesh::StateMirrored) != 0 ? InstanceMirrored : 0u);
         Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
 
         // Each caster the cached map draws marks the regions it covers, so a caster that moves, comes or goes changes their sums

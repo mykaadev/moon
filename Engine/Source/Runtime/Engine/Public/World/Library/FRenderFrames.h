@@ -20,7 +20,7 @@ public: // Functions
     /** Adds World's active point and spot lights to OutLights, placed Alpha of the way from the last step to this one; when IsShown is set, only those of the entities it accepts */
     static void AddLocalLights(class MWorld& World, float Alpha, TArray<FRenderLight>& OutLights, const TFunction<bool(MEntity)>& IsShown = {});
 
-    /** Adds Lights, the lamps inside the mesh that Mesh draws, to OutLights: placed by its transform and multiplied by its EmissiveScale, none when that is 0 */
+    /** Adds Lights, the lamps inside the mesh that Mesh draws, to OutLights: placed by its transform, at their own brightness, none when its EmissiveScale is 0 */
     static void AddMeshLights(TArrayView<const struct FMeshLight> Lights, const FRenderMesh& Mesh, TArray<FRenderLight>& OutLights);
 
     /** The view Frame is seen through, perspective included, on a picture of PictureSize in any unit, such as a painter's points; unset when Frame has no camera */
@@ -30,7 +30,7 @@ public: // Functions
     [[nodiscard]] static FCameraView GetPlaneView(const FRenderFrame& Frame, FVector2 PictureSize);
 
 private:
-    /** A light at Position shining along Direction, of Candela times Color, reaching Range centimeters, with cone angles in degrees from its axis */
+    /** A light at Position shining along Direction, of Candela times Color, reaching Range centimeters or without one where it falls to 1 lux, with cone angles in degrees from its axis: a spot's at most 90, 180 for a point light */
     [[nodiscard]] static FRenderLight MakeLight(const FVector& Position, const FVector& Direction, const FLinearColor& Color, float Candela, float Range, float InnerConeAngle, float OuterConeAngle);
 
     /** Gives Frame the view camera of World, blended Alpha of the way from its last step; nothing without one */

@@ -139,12 +139,12 @@ struct FRenderLight final
     /** Its brightness along its axis in candela, times its color */
     FLinearColor Intensity;
 
-    /** How far it reaches, in centimeters; 0 to end where it falls to 1 lux */
+    /** How far it reaches, in centimeters; a light reaching 0 gives no light */
     float Range = 0.0f;
 
     /** The cosine of the angle from its axis inside which it shines fully */
     float CosInner = -1.0f;
 
-    /** The cosine of the angle from its axis where its light ends; -1 for a point light, which shines all around */
-    float CosOuter = -1.0f;
+    /** The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between them; below -1 for a point light, which shines all around */
+    float CosOuter = -2.0f;
 };
