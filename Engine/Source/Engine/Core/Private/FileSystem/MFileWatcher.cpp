@@ -80,6 +80,22 @@ void MFileWatcher::WatchFolders(FStringView Folder)
 #endif
 }
 
+void MFileWatcher::AddFolder(FStringView Folder, TArray<FFileChange>& Changes)
+{
+    WatchFolders(Folder);
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder, true);
+    if (Files.IsError())
+    {
+        return;
+    }
+    for (const FString& File : Files.GetValue())
+    {
+        const FString Path = FPath::Normalize(File);
+        Stamps.Add(Path, 0);
+        AddChange(Changes, Path, EFileChange::Added);
+    }
+}
+
 TMap<FString, uint64> MFileWatcher::TakeStamps() const
 {
     TMap<FString, uint64> Taken;
@@ -121,15 +137,7 @@ void MFileWatcher::ReadEvents(TArray<FFileChange>& Changes)
             {
                 if ((Event->mask & (IN_CREATE | IN_MOVED_TO)) != 0)
                 {
-                    WatchFolders(Path);
-                    if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Path, true); Files.IsOk())
-                    {
-                        for (const FString& File : Files.GetValue())
-                        {
-                            Stamps.Add(FPath::Normalize(File), 0);
-                            AddChange(Changes, FPath::Normalize(File), EFileChange::Added);
-                        }
-                    }
+                    AddFolder(Path, Changes);
                 }
                 continue;
             }

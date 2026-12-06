@@ -33,6 +33,25 @@ public: // Functions
         return Node.GetString();
     }
 
+    /** Setting text of Type as a TOML value: numbers and bools bare, a float with a point, other text quoted */
+    [[nodiscard]] static FString FromText(ESettingType Type, const FString& Text)
+    {
+        switch (Type)
+        {
+        case ESettingType::Bool:
+        case ESettingType::Int:
+            return Text;
+        case ESettingType::Float:
+        {
+            const bool bHasPoint = Text.Contains(".") || Text.Contains("e") || Text.Contains("inf") || Text.Contains("nan");
+            return bHasPoint ? Text : Text + ".0";
+        }
+        case ESettingType::Text:
+            return FTomlWriter::String(Text);
+        }
+        return Text;
+    }
+
     /** One value of a settings file */
     struct FValue final
     {
@@ -154,7 +173,7 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         Values.Add(Value);
     }
     Values.Sort([](const FLayerValue& Left, const FLayerValue& Right)
-        { return Left.Name.ToLower() < Right.Name.ToLower(); });
+    { return Left.Name.ToLower() < Right.Name.ToLower(); });
 
     FString Text = FString::Format("# Settings of the {} layer. Each table is an area: [r] VSync = false sets r.VSync\n", GetLayerName(Layer));
     FString Area;
@@ -171,21 +190,7 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
 
         // The type of the registered setting decides how the value is written; text is the fallback
         const FEntry* const Entry = FindEntry(Value.Name);
-        const ESettingType Type = Entry != nullptr ? Entry->Type : ESettingType::Text;
-        if (Type == ESettingType::Bool || Type == ESettingType::Int)
-        {
-            Text += Value.Text;
-        }
-        else if (Type == ESettingType::Float)
-        {
-            const bool bHasPoint = Value.Text.Contains(".") || Value.Text.Contains("e") || Value.Text.Contains("inf") || Value.Text.Contains("nan");
-            Text += Value.Text;
-            Text += bHasPoint ? "" : ".0";
-        }
-        else
-        {
-            Text += FTomlWriter::String(Value.Text);
-        }
+        Text += FSettingsToml::FromText(Entry != nullptr ? Entry->Type : ESettingType::Text, Value.Text);
         Text += '\n';
     }
 
@@ -214,11 +219,11 @@ void MSettings::LoadCommandLine(const MCommandLine& CommandLine)
         }
 
         // -r.VSync alone means true
-        const TOptional<FString> Value = CommandLine.GetValue(Name);
-        Values.Add(MakeKey(Name), FLayerValue{Name, Value.Get(FString("true"))});
-        if (const FEntry* const Entry = FindEntry(Name); Entry != nullptr && !Normalize(*Entry, Value.Get(FString("true"))).IsSet())
+        const FString Value = CommandLine.GetValue(Name).Get(FString("true"));
+        Values.Add(MakeKey(Name), FLayerValue{Name, Value});
+        if (const FEntry* const Entry = FindEntry(Name); Entry != nullptr && !Normalize(*Entry, Value).IsSet())
         {
-            FLog::Warning(LogSettings, "-{}: '{}' is not a valid value. It is ignored.", Name, Value.Get(FString("true")));
+            FLog::Warning(LogSettings, "-{}: '{}' is not a valid value. It is ignored.", Name, Value);
         }
     }
     ResolveAll();
@@ -296,7 +301,7 @@ TArray<FSettingInfo> MSettings::GetSettings() const
         Infos.Add(MakeInfo(*Entry));
     }
     Infos.Sort([](const FSettingInfo& Left, const FSettingInfo& Right)
-        { return Left.Name.ToLower() < Right.Name.ToLower(); });
+    { return Left.Name.ToLower() < Right.Name.ToLower(); });
     return Infos;
 }
 

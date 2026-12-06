@@ -68,7 +68,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
 | `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Log2`, `IsFinite`, `RoundToInt`…; bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |
-| `FSystem` | what the operating system says: `GetMonotonicNanoseconds()` (the clock GPU timestamps match), `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `Sleep(Seconds)`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
+| `FSystem` | what the operating system says: `GetMonotonicNanoseconds()` (the clock GPU timestamps match), `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `Sleep(Seconds)`, `YieldThread()`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
 | `FMemory` | `Copy(To, From, Bytes)` and `Compare(A, B, Bytes)`, for packed data in files and GPU buffers |
 | `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |
 | `FCurve` | a value that changes over a range, edited as a graph in Details |

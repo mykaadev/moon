@@ -128,7 +128,10 @@ TEST_CASE("TFunction stores any matching callable")
 
 TEST_CASE("FHash::Bytes gives the well-known 64-bit hash's values, and another hash for changed bytes or seeds")
 {
-    const auto Hash = [](const char* Text, uint64 Seed = 0) { return FHash::Bytes(Seed, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text), static_cast<int32>(std::strlen(Text)))); };
+    const auto Hash = [](const char* Text, uint64 Seed = 0)
+    {
+        return FHash::Bytes(Seed, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text), static_cast<int32>(std::strlen(Text))));
+    };
 
     // Published values, so other tools can check a hash; the long text takes the four lanes and every tail
     CHECK(Hash("") == 0xEF46DB3751D8E999ull);

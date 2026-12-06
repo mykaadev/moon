@@ -76,6 +76,12 @@ public: // Functions
         return std::sqrt(Value);
     }
 
+    /** The square root of Value, in double precision */
+    [[nodiscard]] static double Sqrt(double Value)
+    {
+        return std::sqrt(Value);
+    }
+
     /** The sine of an angle in radians */
     [[nodiscard]] static float Sin(float Radians)
     {

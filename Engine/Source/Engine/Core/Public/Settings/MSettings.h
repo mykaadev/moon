@@ -7,13 +7,13 @@
 #include "Misc/Library/FCheck.h"
 #include "Misc/MCommandLine.h"
 #include "Misc/TResult.h"
+#include "Settings/SettingsTypes.h"
+#include "Settings/TSetting.h"
 #include "Strings/FString.h"
 #include "Strings/FStringView.h"
 #include "Templates/TFunction.h"
 #include "Templates/TOptional.h"
 #include "Templates/TUniquePtr.h"
-#include "Settings/SettingsTypes.h"
-#include "Settings/TSetting.h"
 
 #include <type_traits>
 

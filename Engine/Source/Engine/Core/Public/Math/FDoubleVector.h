@@ -2,7 +2,6 @@
 
 #include "Math/FVector.h"
 
-#include <cmath>
 #include <format>
 
 // A location in double precision, in centimeters, for places too far apart for floats: a float
@@ -46,7 +45,7 @@ struct FDoubleVector final
     [[nodiscard]] constexpr bool operator==(const FDoubleVector& Other) const = default;
 
     /** The length */
-    [[nodiscard]] double Length() const { return std::sqrt(X * X + Y * Y + Z * Z); }
+    [[nodiscard]] double Length() const { return FMath::Sqrt(X * X + Y * Y + Z * Z); }
 };
 
 // Lets FDoubleVector values appear in format strings, as "(X, Y, Z)"

@@ -63,7 +63,7 @@ MJobSystem::MJobSystem(int32 WorkerCount)
     for (int32 Index = 1; Index <= WorkerCount; ++Index)
     {
         Queue->Workers.Emplace([this, Index]()
-            {
+        {
             ThreadWorkerIndex = Index;
             while (true)
             {
@@ -82,7 +82,8 @@ MJobSystem::MJobSystem(int32 WorkerCount)
                     Queue->Batches.pop_front();
                 }
                 RunBatch(Batch);
-            } });
+            }
+        });
     }
 }
 
@@ -190,7 +191,7 @@ void MJobSystem::WaitFor(const FJobHandle& Job, bool bAnyJob)
         }
         else
         {
-            std::this_thread::yield();
+            FSystem::YieldThread();
         }
     }
 }

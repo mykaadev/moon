@@ -5,45 +5,52 @@
 #include "Templates/TUniquePtr.h"
 #include "TestHelpers.h"
 
-/** Text as a positive number, or an error that says why it is not one */
-static TResult<int32> ParsePositive(FStringView Text)
+// Helpers for the tests in this file
+class FMiscTest final
 {
-    const TOptional<int64> Number = Text.ToInt64();
-    if (!Number.IsSet())
-    {
-        return MakeError("'{}' is not a number.", Text);
-    }
-    if (Number.GetValue() <= 0)
-    {
-        return MakeError("{} is not positive.", Number.GetValue());
-    }
-    return static_cast<int32>(Number.GetValue());
-}
+public: // Functions
+    FMiscTest() = delete;
 
-/** Succeeds for an even Number */
-static TResult<void> RequireEven(int32 Number)
-{
-    if (Number % 2 != 0)
+    /** Text as a positive number, or an error that says why it is not one */
+    [[nodiscard]] static TResult<int32> ParsePositive(FStringView Text)
     {
-        return MakeError("{} is odd.", Number);
+        const TOptional<int64> Number = Text.ToInt64();
+        if (!Number.IsSet())
+        {
+            return MakeError("'{}' is not a number.", Text);
+        }
+        if (Number.GetValue() <= 0)
+        {
+            return MakeError("{} is not positive.", Number.GetValue());
+        }
+        return static_cast<int32>(Number.GetValue());
     }
-    return {};
-}
+
+    /** Succeeds for an even Number */
+    [[nodiscard]] static TResult<void> RequireEven(int32 Number)
+    {
+        if (Number % 2 != 0)
+        {
+            return MakeError("{} is odd.", Number);
+        }
+        return {};
+    }
+};
 
 TEST_CASE("TResult carries a value or an error")
 {
-    const TResult<int32> Good = ParsePositive("12");
+    const TResult<int32> Good = FMiscTest::ParsePositive("12");
     CHECK(Good.IsOk());
     CHECK(Good.GetValue() == 12);
 
-    const TResult<int32> NotNumber = ParsePositive("abc");
+    const TResult<int32> NotNumber = FMiscTest::ParsePositive("abc");
     CHECK(NotNumber.IsError());
     CHECK(NotNumber.GetError().Message == "'abc' is not a number.");
 
-    CHECK(ParsePositive("-3").GetError().Message == "-3 is not positive.");
+    CHECK(FMiscTest::ParsePositive("-3").GetError().Message == "-3 is not positive.");
 
-    CHECK(RequireEven(4).IsOk());
-    CHECK(RequireEven(3).GetError().Message == "3 is odd.");
+    CHECK(FMiscTest::RequireEven(4).IsOk());
+    CHECK(FMiscTest::RequireEven(3).GetError().Message == "3 is odd.");
 }
 
 TEST_CASE("TResult moves values out and converts derived pointers")

@@ -137,7 +137,7 @@ MTraceRecording MTraceRecording::Capture()
 {
     MTraceRecording Recording;
     FTrace::ReadFrames([&Recording](TArrayView<const FTraceFrame> Frames)
-        { Recording = FromFrames(Frames); });
+    { Recording = FromFrames(Frames); });
     return Recording;
 }
 

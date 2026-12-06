@@ -44,26 +44,26 @@ TEST_CASE("TArray predicates and sorting")
     TArray<int32> Numbers = {5, 3, 8, 1};
 
     CHECK(Numbers.IndexOfByPredicate([](int32 N)
-              { return N > 4; })
+    { return N > 4; })
         == 0);
     CHECK(*Numbers.FindByPredicate([](int32 N)
-              { return N > 6; })
+    { return N > 6; })
         == 8);
     CHECK(Numbers.FindByPredicate([](int32 N)
-              { return N > 100; })
+    { return N > 100; })
         == nullptr);
     CHECK(Numbers.ContainsByPredicate([](int32 N)
-        { return N == 1; }));
+    { return N == 1; }));
 
     Numbers.Sort();
     CHECK(Numbers == TArray<int32>{1, 3, 5, 8});
 
     Numbers.Sort([](int32 A, int32 B)
-        { return A > B; });
+    { return A > B; });
     CHECK(Numbers == TArray<int32>{8, 5, 3, 1});
 
     CHECK(Numbers.RemoveAll([](int32 N)
-              { return N % 2 == 1; })
+    { return N % 2 == 1; })
         == 3);
     CHECK(Numbers == TArray<int32>{8});
 }

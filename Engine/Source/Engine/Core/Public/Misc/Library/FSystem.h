@@ -46,6 +46,9 @@ public: // Functions
     /** Pauses the calling thread for at least Seconds */
     static void Sleep(double Seconds);
 
+    /** Lets other threads run on this core for the rest of the calling thread's time slice */
+    static void YieldThread();
+
     /** A number that names the calling thread, different for every thread alive at once */
     [[nodiscard]] static uint64 GetCurrentThreadId();
 

@@ -44,6 +44,11 @@ void FSystem::Sleep(double Seconds)
     std::this_thread::sleep_for(std::chrono::duration<double>(Seconds));
 }
 
+void FSystem::YieldThread()
+{
+    std::this_thread::yield();
+}
+
 uint64 FSystem::GetCurrentThreadId()
 {
     return static_cast<uint64>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
