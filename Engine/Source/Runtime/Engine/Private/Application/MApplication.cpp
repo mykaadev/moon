@@ -1,8 +1,5 @@
 #include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
-#include "Flipbooks/MFlipbooks.h"
-#include "Input/MFreeCamera.h"
-#include "Tweens/MTweens.h"
 
 #include "FileSystem/FileSystemTypes.h"
 
@@ -20,10 +17,6 @@
 #include "Benchmark/MBenchmark.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Physics2D/MPhysics2D.h"
-#include "Physics3D/MPhysics3D.h"
-#include "Terrain/MScatter.h"
-#include "Terrain/MTerrain.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -40,6 +33,8 @@
 #include "UI/MUIContext.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Modules/FModuleContext.h"
+#include "Modules/MModule.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "World/MWorldRenderer.h"
@@ -173,28 +168,34 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
 
 void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
 {
-    MPhysics2D::RegisterComponents(Types);
-    MPhysics3D::RegisterComponents(Types);
-    MTerrain::RegisterComponents(Types);
-    MScatter::RegisterComponents(Types);
-    MFlipbooks::RegisterComponents(Types);
-    Types.Register<MFreeCamera>();
+    for (const TUniquePtr<MModule>& Module : MModule::CreateLinked())
+    {
+        Module->RegisterTypes(Types);
+    }
 }
 
-void MApplication::RegisterEngineSubsystems()
+void MApplication::StartModules()
 {
     MDebugDraw* Debug = nullptr;
 #if !ENGINE_BUILD_SHIPPING
     Debug = Session.GetSubsystem<MDebugDraw>();
     FRenderViews::AddViews(*Debug);
 #endif
-    MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
-    MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
-    MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
-    MScatter::RegisterSubsystem(ComponentTypes, Settings);
-    MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
-    MTweens::RegisterSubsystem(ComponentTypes);
-    MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);
+    const FModuleContext Context{
+        .Types = ComponentTypes,
+        .Session = Session,
+        .Jobs = *Jobs,
+        .Settings = Settings,
+        .AssetRegistry = Assets->GetRegistry(),
+        .Loader = Assets->GetLoader(),
+        .Assets = *Assets,
+        .Audio = *Audio,
+        .Debug = Debug,
+    };
+    for (const TUniquePtr<MModule>& Module : Modules)
+    {
+        Module->Startup(Context);
+    }
 }
 
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
@@ -257,8 +258,12 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 #if !ENGINE_BUILD_SHIPPING
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
 #endif
-    RegisterEngineComponents(Application->ComponentTypes);
-    Application->RegisterEngineSubsystems();
+    Application->Modules = MModule::CreateLinked();
+    for (const TUniquePtr<MModule>& Module : Application->Modules)
+    {
+        Module->RegisterTypes(Application->ComponentTypes);
+    }
+    Application->StartModules();
 #if !ENGINE_BUILD_SHIPPING
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
@@ -597,6 +602,11 @@ MApplication::~MApplication()
     // it is already empty: the game's own world ended at the end of Run
     GameWorld.Reset();
     WorldRenderer.Reset();
+    for (int32 Index = Modules.Num() - 1; Index >= 0; --Index)
+    {
+        Modules[Index]->Shutdown();
+    }
+    Modules.Clear();
     Audio.Reset();
     ShutdownImGui();
     Assets.Reset();

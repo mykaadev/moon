@@ -14,26 +14,10 @@ endif()
 
 include(ThirdParty/ThirdParty.cmake)
 
-add_subdirectory(Source/Runtime/Core)
-add_subdirectory(Source/Runtime/Assets)
-add_subdirectory(Source/Runtime/World)
-add_subdirectory(Source/Runtime/Physics2D)
-add_subdirectory(Source/Runtime/Physics3D)
-add_subdirectory(Source/Runtime/Terrain)
-add_subdirectory(Source/Runtime/UI)
-add_subdirectory(Source/Runtime/Engine)
-add_subdirectory(Source/Runtime/Projects)
-add_subdirectory(Source/Developer/Authoring)
-add_subdirectory(Source/Developer/ProjectBuild)
-add_subdirectory(Source/Programs/Game)
-add_subdirectory(Source/Programs/Editor)
-add_subdirectory(Source/Programs/CLI)
-
-if(PROJECT_IS_TOP_LEVEL)
-    add_subdirectory(Source/Programs/Launcher)
-    # The profiler's viewer reads what Debug and Development builds record; Shipping builds record nothing
-    get_property(EngineMultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
-    if(EngineMultiConfig OR NOT CMAKE_BUILD_TYPE STREQUAL "Shipping")
-        add_subdirectory(Source/Programs/Insights)
-    endif()
-endif()
+# Every folder of Source/<Group>/ that holds a CMakeLists.txt is a module or a program: adding
+# the folder adds it, and its own engine_module or engine_program line names what it depends on
+file(GLOB EngineFolders CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Source/*/*/CMakeLists.txt")
+foreach(FolderFile IN LISTS EngineFolders)
+    cmake_path(GET FolderFile PARENT_PATH Folder)
+    add_subdirectory("${Folder}")
+endforeach()

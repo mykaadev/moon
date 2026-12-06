@@ -121,6 +121,67 @@ function(_engine_add_test Name)
     set_tests_properties(${Name} PROPERTIES ENVIRONMENT "${Environment}")
 endfunction()
 
+# Gives the executable Target the list of the modules it links, which the build writes once the
+# whole build has been read: MModule::CreateLinked, in Generated/<Target>Modules.cpp
+function(_engine_add_module_list Target)
+    set_property(GLOBAL APPEND PROPERTY ENGINE_MODULE_LISTS "${Target}|${CMAKE_CURRENT_BINARY_DIR}/Generated/${Target}Modules.cpp")
+endfunction()
+
+# Appends Module to ENGINE_MODULE_ORDER after the modules it depends on, depth first in the
+# order its engine_module line names them
+function(_engine_order_module Module)
+    get_property(Visited GLOBAL PROPERTY ENGINE_MODULE_VISITED)
+    get_property(Modules GLOBAL PROPERTY ENGINE_MODULES)
+    if(Module IN_LIST Visited OR NOT Module IN_LIST Modules)
+        return()
+    endif()
+    set_property(GLOBAL APPEND PROPERTY ENGINE_MODULE_VISITED ${Module})
+    get_property(Dependencies GLOBAL PROPERTY ENGINE_MODULE_DEPENDENCIES_${Module})
+    foreach(Dependency IN LISTS Dependencies)
+        _engine_order_module(${Dependency})
+    endforeach()
+    set_property(GLOBAL APPEND PROPERTY ENGINE_MODULE_ORDER ${Module})
+endfunction()
+
+# Writes each executable's list of modules: every module it links, directly or through others,
+# that has startup code, in dependency order. An executable that does not link the World module
+# has no modules to start and gets no list
+function(_engine_write_module_lists)
+    get_property(Lists GLOBAL PROPERTY ENGINE_MODULE_LISTS)
+    get_property(StartupModules GLOBAL PROPERTY ENGINE_STARTUP_MODULES)
+    foreach(Entry IN LISTS Lists)
+        string(REPLACE "|" ";" Parts "${Entry}")
+        list(GET Parts 0 Target)
+        list(GET Parts 1 File)
+
+        set_property(GLOBAL PROPERTY ENGINE_MODULE_ORDER "")
+        set_property(GLOBAL PROPERTY ENGINE_MODULE_VISITED "")
+        get_target_property(Links ${Target} LINK_LIBRARIES)
+        foreach(Link IN LISTS Links)
+            _engine_order_module(${Link})
+        endforeach()
+        get_property(Ordered GLOBAL PROPERTY ENGINE_MODULE_ORDER)
+        if(NOT "World" IN_LIST Ordered)
+            continue()
+        endif()
+
+        set(Declarations "")
+        set(Calls "")
+        foreach(Module IN LISTS Ordered)
+            if(Module IN_LIST StartupModules)
+                string(APPEND Declarations "TUniquePtr<MModule> CreateModule${Module}();\n")
+                string(APPEND Calls "    Modules.Add(CreateModule${Module}());\n")
+            endif()
+        endforeach()
+        set(Text "// Generated file. Changes are overwritten on the next build.\n\n#include \"Modules/MModule.h\"\n\n${Declarations}\nTArray<TUniquePtr<MModule>> MModule::CreateLinked()\n{\n    TArray<TUniquePtr<MModule>> Modules;\n${Calls}    return Modules;\n}\n")
+        file(WRITE "${File}.new" "${Text}")
+        file(COPY_FILE "${File}.new" "${File}" ONLY_IF_DIFFERENT)
+        file(REMOVE "${File}.new")
+        target_sources(${Target} PRIVATE "${File}")
+    endforeach()
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_write_module_lists)
+
 # Builds <Name>Tests from the module's Tests/ folder. Engine module tests are built only
 # when ENGINE_BUILD_TESTS is on; project module tests are always built. The folder is looked
 # for at every build, so a Tests/ folder made later is found without configuring again
@@ -140,6 +201,7 @@ function(_engine_add_module_tests Name)
     target_include_directories(${Name}Tests PRIVATE "${TestsDirectory}")
     _engine_resolve_dependencies(TestTargets ${Name}Tests doctest_main)
     target_link_libraries(${Name}Tests PRIVATE EngineSettings ${Name} ${TestTargets})
+    _engine_add_module_list(${Name}Tests)
     _engine_add_test(${Name}Tests COMMAND ${Name}Tests)
 endfunction()
 
@@ -174,6 +236,15 @@ function(engine_module Name)
     target_link_libraries(${Name}
         PUBLIC EngineSettings ${PublicTargets}
         PRIVATE ${PrivateTargets} ${PlatformTargets})
+
+    # The module's startup code, when it has some, is its Private/M<Name>Module.cpp
+    set_property(GLOBAL APPEND PROPERTY ENGINE_MODULES ${Name})
+    set_property(GLOBAL PROPERTY ENGINE_MODULE_DEPENDENCIES_${Name} ${Arg_PUBLIC_DEPS} ${Arg_PRIVATE_DEPS})
+    set(StartupFile "${CMAKE_CURRENT_SOURCE_DIR}/Private/M${Name}Module.cpp")
+    if(EXISTS "${StartupFile}")
+        set_source_files_properties("${StartupFile}" PROPERTIES COMPILE_DEFINITIONS "ENGINE_MODULE_NAME=${Name}")
+        set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES ${Name})
+    endif()
 
     _engine_add_module_tests(${Name})
 endfunction()
@@ -238,6 +309,7 @@ function(engine_program Name)
     _engine_resolve_dependencies(Targets ${Name} ${Arg_DEPS})
     _engine_platform_dependencies(PlatformTargets ${Name} "${Arg_LINUX_DEPS}" "${Arg_WINDOWS_DEPS}")
     target_link_libraries(${Name} PRIVATE EngineSettings ${Targets} ${PlatformTargets})
+    _engine_add_module_list(${Name})
     _engine_ship_notices(${Name})
 
     if(Arg_SMOKE_TEST_ARGUMENTS)
@@ -269,6 +341,7 @@ function(engine_project Name)
     set_target_properties(${Name}Game PROPERTIES OUTPUT_NAME "${Name}")
     _engine_resolve_dependencies(GameTargets ${Name}Game GameProgram ${Arg_MODULES} ${Arg_ENGINE})
     target_link_libraries(${Name}Game PRIVATE EngineSettings ${GameTargets})
+    _engine_add_module_list(${Name}Game)
     _engine_ship_notices(${Name}Game)
 
     # Smoke test: start the game with an invisible window and quit after a few frames
@@ -300,6 +373,7 @@ function(engine_project Name)
         add_executable(${Name}Editor "${EditorMainFile}")
         _engine_resolve_dependencies(EditorTargets ${Name}Editor EditorProgram ${Arg_MODULES} ${Arg_ENGINE})
         target_link_libraries(${Name}Editor PRIVATE EngineSettings ${EditorTargets})
+    _engine_add_module_list(${Name}Editor)
         _engine_ship_notices(${Name}Editor)
         _engine_add_test(${Name}Editor.Smoke COMMAND ${Name}Editor -ExitAfterFrames=10 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
@@ -309,6 +383,7 @@ function(engine_project Name)
         add_executable(${Name}CLI "${CliMainFile}")
         _engine_resolve_dependencies(CliTargets ${Name}CLI CliProgram ${Arg_MODULES} ${Arg_ENGINE})
         target_link_libraries(${Name}CLI PRIVATE EngineSettings ${CliTargets})
+    _engine_add_module_list(${Name}CLI)
         _engine_ship_notices(${Name}CLI)
         _engine_add_test(${Name}CLI.Smoke COMMAND ${Name}CLI help entity.list)
     endif()
