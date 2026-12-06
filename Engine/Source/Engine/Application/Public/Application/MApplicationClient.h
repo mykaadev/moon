@@ -14,7 +14,7 @@
 //   OnShutdown             once, after the last frame
 //
 // Simulation that must behave the same at each frame rate (movement, physics) belongs in
-// OnFixedUpdate. ImGui windows can be built in OnUpdate or OnRender
+// OnFixedUpdate. Tool panels can be built in OnUpdate or OnRender; a game draws its screens in OnDrawUI
 class MApplicationClient
 {
 public: // Functions

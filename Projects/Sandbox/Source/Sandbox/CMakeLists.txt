@@ -1,3 +1,3 @@
 engine_module(Sandbox
-    PUBLIC_DEPS  Engine
+    PUBLIC_DEPS  Application
 )

@@ -1,5 +1,5 @@
 engine_module(EditorProgram
-    PUBLIC_DEPS  Engine GameProgram Authoring
+    PUBLIC_DEPS  Application GameProgram Authoring
     PRIVATE_DEPS Projects ProjectBuild
 )
 

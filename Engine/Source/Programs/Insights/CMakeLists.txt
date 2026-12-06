@@ -1,4 +1,4 @@
 engine_program(Insights
-    DEPS                  Engine
+    DEPS                  Application
     SMOKE_TEST_ARGUMENTS  -ExitAfterFrames=10
 )

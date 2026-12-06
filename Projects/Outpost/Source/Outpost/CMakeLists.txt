@@ -1,3 +1,3 @@
 engine_module(Outpost
-    PUBLIC_DEPS  Core World Engine Physics3D
+    PUBLIC_DEPS  Core World Application Physics3D
 )
