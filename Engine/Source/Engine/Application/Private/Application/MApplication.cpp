@@ -2,10 +2,7 @@
 #include "Application/Library/FPhysicsShapes.h"
 #include "Application/MApplication.h"
 #include "Flipbooks/MFlipbookLibrary.h"
-#include "Flipbooks/MFlipbooks.h"
 #include "Input/Library/FInputActionFile.h"
-#include "Input/MFreeCamera.h"
-#include "Tweens/MTweens.h"
 
 #include "FileSystem/FileSystemTypes.h"
 
@@ -23,11 +20,7 @@
 #include "Benchmark/MBenchmark.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Physics2D/MPhysics2D.h"
 #include "Platform/MWindow.h"
-#include "Physics3D/MPhysics3D.h"
-#include "Terrain/MScatter.h"
-#include "Terrain/MTerrain.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -44,6 +37,8 @@
 #include "UI/MUIContext.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Modules/FModuleContext.h"
+#include "Modules/MModule.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MWorldRenderer.h"
@@ -175,30 +170,39 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
     return {};
 }
 
-void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
+void MApplication::RegisterModuleTypes(MComponentRegistry& Types)
 {
-    MPhysics2D::RegisterComponents(Types);
-    MPhysics3D::RegisterComponents(Types);
-    MTerrain::RegisterComponents(Types);
-    MScatter::RegisterComponents(Types);
-    MFlipbooks::RegisterComponents(Types);
-    Types.Register<MFreeCamera>();
+    for (const TUniquePtr<MModule>& Module : MModule::CreateLinked())
+    {
+        Module->RegisterTypes(Types);
+    }
 }
 
-void MApplication::RegisterEngineSubsystems()
+void MApplication::StartModules()
 {
     MDebugDraw* Debug = nullptr;
 #if !ENGINE_BUILD_SHIPPING
     Debug = Session.GetSubsystem<MDebugDraw>();
     FRenderViews::AddViews(*Debug);
 #endif
-    MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
-    MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &RenderAssets->GetLoader(), Debug);
-    MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &RenderAssets->GetLoader(), Debug);
-    MScatter::RegisterSubsystem(ComponentTypes, Settings);
-    MFlipbooks::RegisterSubsystem(ComponentTypes, *Flipbooks);
-    MTweens::RegisterSubsystem(ComponentTypes);
-    MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *AssetRegistry);
+    const FModuleContext Context{
+        .Types = ComponentTypes,
+        .Session = Session,
+        .Jobs = *Jobs,
+        .Settings = Settings,
+        .AssetRegistry = *AssetRegistry,
+        .Loader = RenderAssets->GetLoader(),
+        .Flipbooks = *Flipbooks,
+        .Audio = *Audio,
+        .Debug = Debug,
+    };
+    TArray<FString> Names;
+    for (const TUniquePtr<MModule>& Module : Modules)
+    {
+        Module->Startup(Context);
+        Names.Add(Module->GetName());
+    }
+    FLog::Info(LogApplication, "Started the modules: {}.", FString::Join(Names, ", "));
 }
 
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
@@ -267,17 +271,16 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 #if !ENGINE_BUILD_SHIPPING
     MDebugDraw& Debug = Application->Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
 #endif
-    RegisterEngineComponents(Application->ComponentTypes);
-    Application->RegisterEngineSubsystems();
+    Application->Modules = MModule::CreateLinked();
+    for (const TUniquePtr<MModule>& Module : Application->Modules)
+    {
+        Module->RegisterTypes(Application->ComponentTypes);
+    }
+    Application->StartModules();
 #if !ENGINE_BUILD_SHIPPING
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
 
-    // The game's types are known before the first world and before any scene loads
-    if (Desc.RegisterComponents != nullptr)
-    {
-        Desc.RegisterComponents(Application->ComponentTypes);
-    }
     Application->Prefabs = MakeUnique<MPrefabLibrary>(*Application->AssetRegistry, Application->ComponentTypes);
     Application->ResetWorld();
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->RenderAssets, *Application->Renderer);
@@ -607,6 +610,11 @@ MApplication::~MApplication()
     // it is already empty: the game's own world ended at the end of Run
     GameWorld.Reset();
     WorldRenderer.Reset();
+    for (int32 Index = Modules.Num() - 1; Index >= 0; --Index)
+    {
+        Modules[Index]->Shutdown();
+    }
+    Modules.Clear();
     Audio.Reset();
     ShutdownImGui();
     RenderAssets.Reset();

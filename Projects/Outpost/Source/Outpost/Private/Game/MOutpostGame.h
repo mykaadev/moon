@@ -19,9 +19,6 @@
 class MOutpostGame final : public MGame
 {
 public: // Functions
-    /** Registers the game's components with Types */
-    static void RegisterComponents(class MComponentRegistry& Types);
-
     /** Constructor */
     MOutpostGame();
 

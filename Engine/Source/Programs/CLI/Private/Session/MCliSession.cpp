@@ -9,7 +9,7 @@ MCliSession::MCliSession(FStringView InContentDirectory, FStringView InProjectFi
 {
 }
 
-TResult<void> MCliSession::Start(FRegisterComponentsFunction RegisterComponents)
+TResult<void> MCliSession::Start()
 {
     if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(ContentDirectory); Imported.IsError())
     {
@@ -22,8 +22,7 @@ TResult<void> MCliSession::Start(FRegisterComponentsFunction RegisterComponents)
     }
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
-    MApplication::RegisterEngineComponents(Types);
-    RegisterComponents(Types);
+    MApplication::RegisterModuleTypes(Types);
     Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
     Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
 

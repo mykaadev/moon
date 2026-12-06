@@ -39,9 +39,6 @@
 class MMoonMinerGame final : public MGame
 {
 public: // Functions
-    /** Registers the game's components with Types */
-    static void RegisterComponents(MComponentRegistry& Types);
-
     //~ Begin MApplicationClient
     void OnStart(MApplication& Application) override;
 

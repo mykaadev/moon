@@ -40,7 +40,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     return Desc;
 }
 
-int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction, FRegisterComponentsFunction RegisterComponentsFunction)
+int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
 {
     const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
     TResult<FApplicationDesc> Desc = MakeProjectApplicationDesc(CommandLine, ProjectName);
@@ -49,7 +49,6 @@ int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName,
         FLog::Error(LogGameProgram, "{}", Desc.GetError().Message);
         return 1;
     }
-    Desc->RegisterComponents = RegisterComponentsFunction;
 
     const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc.GetValue());
     if (Application.IsError())

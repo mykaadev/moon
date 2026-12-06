@@ -42,12 +42,14 @@ A dark window opens. Press Escape to quit.
 ```text
 MyGame/
   MyGame.project        the name, id, version and description
-  CMakeLists.txt        the project and its modules
+  CMakeLists.txt        the project; its modules are the folders of Source/
   CMakePresets.json     Debug, Development and Shipping, for IDEs
   Content/              pictures, sounds, fonts, scenes and prefabs
   Source/
     MyGame/             the gameplay module
       CMakeLists.txt
+      Private/
+        MMyGameModule.cpp  registers the module's components and behaviors
       Private/Game/
         MMyGameGame.h   the game class
         MMyGameGame.cpp
@@ -55,7 +57,7 @@ MyGame/
   Intermediate/         the build files (made by the build, safe to delete)
 ```
 
-- `Source/MyGame` is a **module**: a folder of code that builds into one library. [Guide 4](04-BuildingAndRunning.md) adds more.
+- `Source/MyGame` is a **module**: a folder of code that builds into one library. Each folder of `Source/` with a `CMakeLists.txt` is one, found by the build; [guide 4](04-BuildingAndRunning.md) adds more.
 - `Content/` holds every asset of the game. [Guide 3](03-AddingContent.md) fills it.
 - `Binaries/` and `Intermediate/` are not saved in git.
 

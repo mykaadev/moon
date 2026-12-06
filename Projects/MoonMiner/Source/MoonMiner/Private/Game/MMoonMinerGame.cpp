@@ -5,18 +5,12 @@
 #include "UI/Widgets/SUIPainter.h"
 
 #include "Audio/MSoundPlayer.h"
-#include "FMoonMinerTypes.h"
 #include "GameUI/Library/FWidgetKeys.h"
 #include "GameUI/MWidgetScreen.h"
 #include "Rocks/MRock.h"
 
 #include "World/FScenePlane.h"
 
-
-void MMoonMinerGame::RegisterComponents(MComponentRegistry& Types)
-{
-    FMoonMinerTypes::Register(Types);
-}
 
 void MMoonMinerGame::OnStart(MApplication& Application)
 {

@@ -6,6 +6,4 @@ if(NOT ENGINE_DIR)
 endif()
 include("${ENGINE_DIR}/CMake/EngineProject.cmake")
 
-engine_project({{ProjectName}}
-    MODULES  {{ProjectName}}
-)
+engine_project({{ProjectName}})

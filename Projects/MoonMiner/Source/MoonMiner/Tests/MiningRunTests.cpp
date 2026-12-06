@@ -26,7 +26,7 @@ public: // Functions
     /** A world with the Moon scene and a run on it, made from the project's prefabs */
     FTestRun()
     {
-        MApplication::RegisterEngineComponents(Types);
+        MApplication::RegisterModuleTypes(Types);
         MPhysics2D::RegisterSubsystem(Types, nullptr, nullptr);
         MTweens::RegisterSubsystem(Types);
         FMoonMinerTypes::Register(Types);

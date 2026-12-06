@@ -6,7 +6,7 @@
 
 static constexpr FLogCategory LogEditorProgram{"EditorProgram"};
 
-int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction, FRegisterComponentsFunction RegisterComponentsFunction)
+int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
 {
     const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
     TResult<FApplicationDesc> Desc = MakeProjectApplicationDesc(CommandLine, ProjectName);
@@ -25,7 +25,6 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
     Desc->DeveloperTools = EDeveloperTools::Docked;
     Desc->DefaultLayout = "Level design";
     Desc->bDrawWorld = false;
-    Desc->RegisterComponents = RegisterComponentsFunction;
 
     // The editor opens the startup scene in its edit world; Play copies it into the play world
     const FAssetId StartupScene = Desc->StartupScene;

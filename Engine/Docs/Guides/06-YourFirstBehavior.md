@@ -38,10 +38,10 @@ public: // Variables
 
 ## 2. Register it
 
-Tell the engine about it in your game class:
+Tell the engine about it in your module's startup class, `Private/MMyGameModule.cpp`:
 
 ```cpp
-static void RegisterComponents(MComponentRegistry& Types)
+void RegisterTypes(MComponentRegistry& Types) override
 {
     Types.Register<MDrift>();
 }

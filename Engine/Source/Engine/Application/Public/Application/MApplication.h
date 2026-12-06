@@ -21,10 +21,10 @@ public: // Functions
     /** Starts the platform layer and opens the window. Fails with a readable error, for example when there is no display */
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
 
-    /** Registers the components and scene settings of the engine's modules, beyond the world's own, with Types; a tool that makes worlds without an application starts here */
-    static void RegisterEngineComponents(class MComponentRegistry& Types);
+    /** Registers the components, behaviors and scene settings of every module linked into the program, beyond the world's own, with Types; a tool that makes worlds without an application starts here */
+    static void RegisterModuleTypes(class MComponentRegistry& Types);
 
-    /** Releases the world and its renderer, ImGui, the assets, the renderer, the window and the platform layer, in that order */
+    /** Releases the world and its renderer, the modules, the audio, ImGui, the assets, the renderer, the window and the platform layer, in that order */
     ~MApplication();
 
     MApplication(const MApplication&) = delete;
@@ -180,8 +180,8 @@ private:
     /** Constructor */
     explicit MApplication(const FApplicationDesc& InDesc);
 
-    /** Registers the scene subsystems and debug drawing of the engine's modules, with the services the application owns */
-    void RegisterEngineSubsystems();
+    /** Starts every module linked into the program, in dependency order, with the services the application owns */
+    void StartModules();
 
     /** Reads the project's game settings into OutValues, an instance of Struct, as the template does */
     [[nodiscard]] TResult<void> ReadGameSettings(const struct FStructInfo& Struct, void* OutValues) const;
@@ -339,6 +339,9 @@ private: // Variables
 
     /** The component types that tools know */
     MComponentRegistry ComponentTypes;
+
+    /** The modules linked into the program, in dependency order; they shut down in reverse */
+    TArray<TUniquePtr<class MModule>> Modules;
 
     /** True while the loop steps the game's world */
     bool bWorldRunning = true;

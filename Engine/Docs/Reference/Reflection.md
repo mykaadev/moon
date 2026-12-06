@@ -110,7 +110,7 @@ A list in a file replaces the whole list; a missing one keeps the default. A pre
 
 ## Components and behaviors in tools
 
-A type the editor should offer is registered once, in the game's `RegisterComponents`:
+A type the editor should offer is registered once, in its module's `RegisterTypes`:
 
 ```cpp
 Types.Register<FHealthComponent>();
@@ -121,13 +121,12 @@ The registry then lets tools add, remove, show and save it by name. The applicat
 
 ```
 MApplication::Create
-├─ engine components    each engine module's RegisterComponents, called from one list
-├─ engine subsystems    each engine module's RegisterSubsystem(Types, the services it needs)
-├─ the game's types     FApplicationDesc::RegisterComponents (IMPLEMENT_GAME's RegisterGameComponents)
+├─ types                each linked module's RegisterTypes, engine modules then the game's, in dependency order
+├─ subsystems           each linked module's Startup(Context), in the same order
 └─ the first world      MWorld::Create(&Types)
 ```
 
-A module's debug categories go to the debug drawing as it registers its subsystem, not to the registry. A new engine module adds one line to each of the application's two lists.
+A module's debug categories go to the debug drawing as it registers its subsystem, not to the registry. A new module needs no line anywhere: the build finds its startup class.
 
 Tools see an entity as a list of **parts**: its registered components in registration order, then its behaviors in the order they run. Each part has a **key**: the type's name without its prefix and the word Component (`FBody2DComponent` is `Body2D`), and `-2`, `-3` and on for the second and later behaviors of one type (`Spinner-2`). Scene files, undo, copy and the Details panel all name parts by key:
 

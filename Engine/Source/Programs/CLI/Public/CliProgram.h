@@ -5,8 +5,8 @@
 
 /**
  * The entry point of a project's command-line tool, <Project>CLI: the editor's commands
- * without a window. It finds the project as the game does, registers the game's
- * components, opens a scene, and runs commands: the ones given on the command line, one
+ * without a window. It finds the project as the game does, registers the types of the
+ * modules it links, opens a scene, and runs commands: the ones given on the command line, one
  * after the other, or one per line from standard input in a session. Results go to
  * standard output, errors to standard error. Returns 0 when every command worked, 1 at the
  * first one that failed.
@@ -24,4 +24,4 @@
  *
  * "help" lists every command; "help <command>" describes one
  */
-int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FRegisterComponentsFunction RegisterComponentsFunction);
+int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName);

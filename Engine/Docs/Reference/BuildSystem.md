@@ -1,6 +1,6 @@
 # Build System and Projects
 
-The engine and every game are built with one script, `Build.sh` (`Build.bat` on Windows). Underneath it are CMake and Ninja, but no file holds raw CMake: each module, program and game is one call that names its folder and its dependencies.
+The engine and every game are built with one script, `Build.sh` (`Build.bat` on Windows). Underneath it are CMake and Ninja, but no file holds raw CMake: each module, program and game is one call that names its dependencies. Modules are found by their folders; nothing lists them.
 
 ```
 moon/
@@ -12,7 +12,7 @@ moon/
 └─ Projects/
    └─ MoonMiner/
       ├─ MoonMiner.project
-      ├─ CMakeLists.txt    engine_project(MoonMiner MODULES MoonMiner)
+      ├─ CMakeLists.txt    engine_project(MoonMiner)
       ├─ Content/          assets and their .meta files
       ├─ Config/           settings files (optional)
       └─ Source/MoonMiner/ the gameplay module
@@ -57,15 +57,38 @@ Games and programs link `Application`. A public folder name belongs to one modul
 | `LINUX_DEPS`, `WINDOWS_DEPS` | dependencies on one platform |
 | `Tests/` | becomes `<Module>Tests`, run by `--test`; a new `Tests/` folder is found at the next build |
 
-Files are found by themselves: a new `.cpp` is built on the next build. A dependency name that matches nothing is reported with the module that asked for it.
+Files are found by themselves: a new `.cpp` is built on the next build. So are modules: every folder `Engine/Source/<Group>/<Module>/` and every `<Project>/Source/<Module>/` that holds a `CMakeLists.txt` is added, so a new module is a new folder. A dependency name that matches nothing is reported with the module that asked for it.
 
-At run time the application calls each engine module's `RegisterComponents` and `RegisterSubsystem` once at start: components and subsystems go to the type registry, debug categories to the debug drawing ([the registry](Reflection.md#components-and-behaviors-in-tools)). A new engine module adds its two calls to the application's lists.
+### Startup code
+
+A module that registers types or needs the program's services gives itself a class in `Private/M<Module>Module.cpp`:
+
+```cpp
+class MTerrainModule final : public MModule
+{
+public: // Functions
+    void RegisterTypes(MComponentRegistry& Types) override { MTerrain::RegisterComponents(Types); }
+    void Startup(const FModuleContext& Context) override { MTerrain::RegisterSubsystem(Context.Types, &Context.Jobs, &Context.Loader, Context.Debug); }
+};
+
+IMPLEMENT_MODULE(MTerrainModule)
+```
+
+| Hook | Runs |
+| --- | --- |
+| `RegisterTypes(Types)` | in every program, the CLI too, before any scene loads: components, behaviors, scene settings, data structs |
+| `Startup(Context)` | once the application's services exist; `FModuleContext` holds the type registry, the session, the jobs, the settings, the asset registry and loader, the flipbook library, the audio and the debug drawing |
+| `Shutdown()` | after the last world ends, before the services go |
+
+Static libraries drop objects nothing refers to, so the build does not rely on static initializers. It writes each executable a `Generated/<Target>Modules.cpp` that makes the linked modules with startup code, in dependency order: a module starts after what its `engine_module` line depends on (depth first, in the order the line names them) and shuts down before it. The program logs `Started the modules: Physics2D, Physics3D, Terrain, Application, MoonMiner.`, and no code names a module.
+
+Components and subsystems go to the type registry, debug categories to the debug drawing ([the registry](Reflection.md#components-and-behaviors-in-tools)).
 
 `engine_program(Name DEPS … SMOKE_TEST_ARGUMENTS …)` makes an executable the same way; the smoke test runs it for a few frames in an invisible window.
 
 ## Game projects
 
-A project's `CMakeLists.txt` calls `engine_project(MoonMiner MODULES MoonMiner)`. That builds three programs from the same gameplay modules:
+A project's `CMakeLists.txt` calls `engine_project(MoonMiner)`. Each folder of `Source/` with a `CMakeLists.txt` is one of its gameplay modules, and the call builds three programs from them:
 
 | Program | Is |
 | --- | --- |
@@ -83,6 +106,8 @@ Version = "0.1.0"
 Description = "Mine moon rocks, dodge debris, and bring the ore home before the oxygen runs out."
 StartupScene = "1af80eda-4cca-4d64-a28b-51c32feb46f3"
 ```
+
+A project's tests include `<Project>Game.Modules`, which checks that the game starts each of the project's modules with startup code.
 
 A built game finds its `.project` two folders up from `Binaries/<Configuration>/`; elsewhere, pass `-Project=<file>`.
 

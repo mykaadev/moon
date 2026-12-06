@@ -17,7 +17,7 @@ using FCreateGameFunction = TUniquePtr<MGame> (*)();
 
 /**
  * The entry point of a game executable: parses the command line, opens the application,
- * registers the game's components, and runs the game, in the project's startup scene when it
+ * starts the modules it links, and runs the game, in the project's startup scene when it
  * has one. Returns the process exit code.
  *
  * The project file is <ProjectName>.project two folders above the executable. The assets
@@ -29,4 +29,4 @@ using FCreateGameFunction = TUniquePtr<MGame> (*)();
  *   -ExitAfterFrames=N   quit after N frames, for smoke tests and automation
  *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image
  */
-int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction, FRegisterComponentsFunction RegisterComponentsFunction);
+int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction);

@@ -1,17 +1,10 @@
 #include "Game/MSandboxGame.h"
 
 #include "Assets/FAssetId.h"
-#include "Behaviors/MCellSwitch.h"
 #include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogSandbox{"Sandbox"};
-
-void MSandboxGame::RegisterComponents(MComponentRegistry& Types)
-{
-    Types.Register<MCellSwitch>();
-}
 
 void MSandboxGame::OnStart(MApplication& Application)
 {

@@ -64,19 +64,25 @@ A module is a folder of code that builds into one library. Add `Source/MyGameUI/
 
 ```cmake
 engine_module(MyGameUI
-    PUBLIC_DEPS   Engine
+    PUBLIC_DEPS   Application
 )
 ```
 
-Put headers other modules may include in `Public/`, and the rest, with at least one `.cpp` file, in `Private/`. Then list it in the project's `CMakeLists.txt`:
+Put headers other modules may include in `Public/`, and the rest, with at least one `.cpp` file, in `Private/`. That is all: the next build finds the folder and links the module into the game, the editor and the CLI.
 
-```cmake
-engine_project(MyGame
-    MODULES  MyGame MyGameUI
-)
+When the module has components, behaviors or subsystems, register them in `Private/MMyGameUIModule.cpp`; the program calls it for you, after the modules it depends on:
+
+```cpp
+class MMyGameUIModule final : public MModule
+{
+public: // Functions
+    void RegisterTypes(MComponentRegistry& Types) override { Types.Register<FMenuComponent>(); }
+};
+
+IMPLEMENT_MODULE(MMyGameUIModule)
 ```
 
-`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Engine`, `Physics2D`) or libraries.
+`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Application`, `Physics2D`) or libraries.
 
 ## 6. Add a library
 
