@@ -21,9 +21,6 @@
 #include <SDL3/SDL.h>
 #include <imgui_impl_vulkan.h>
 
-#include <bit>
-#include <cmath>
-
 static constexpr FLogCategory LogRendering{"Rendering"};
 
 // Video drivers with no screen to show on, as in tests
@@ -46,7 +43,8 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
 {
     TUniquePtr<MRenderer> Renderer(new MRenderer(Window));
     const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
-    TResult<TUniquePtr<MVulkanDevice>> Device = MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
+    TResult<TUniquePtr<MVulkanDevice>> Device =
+        MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
     if (Device.IsError())
     {
         return Device.GetError();
@@ -79,10 +77,12 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
 #if !ENGINE_BUILD_SHIPPING
     if (!MShaderReloader::GetEngineShaderDirectory().IsEmpty())
     {
-        TResult<TUniquePtr<MShaderReloader>> Reloader = MShaderReloader::Create(MShaderReloader::GetEngineShaderDirectory(), MShaderReloader::GetEngineCompiler());
+        TResult<TUniquePtr<MShaderReloader>> Reloader =
+            MShaderReloader::Create(MShaderReloader::GetEngineShaderDirectory(), MShaderReloader::GetEngineCompiler());
         if (Reloader.IsError())
         {
-            FLog::Warning(LogRendering, "Shaders are not compiled again when they change: {}", Reloader.GetError().Message);
+            FLog::Warning(
+                LogRendering, "Shaders are not compiled again when they change: {}", Reloader.GetError().Message);
         }
         else
         {
@@ -93,8 +93,7 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
     return Renderer;
 }
 
-MRenderer::MRenderer(const MWindow& InWindow)
-    : Window(InWindow), DrawList(MakeUnique<FDrawList>())
+MRenderer::MRenderer(const MWindow& InWindow) : Window(InWindow), DrawList(MakeUnique<FDrawList>())
 {
 }
 
@@ -134,18 +133,23 @@ void MRenderer::SetVSync(bool bEnabled)
 
 TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
 {
-    if (Image.Width <= 0 || Image.Height <= 0 || Image.MipCount < 1 || Image.MipCount > FImages::GetMipCount(Image.Width, Image.Height)
+    if (Image.Width <= 0 || Image.Height <= 0 || Image.MipCount < 1
+        || Image.MipCount > FImages::GetMipCount(Image.Width, Image.Height)
         || Image.Pixels.Num() != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, Image.Format))
     {
-        return MakeError("The {} bytes of '{}' do not make a {}x{} {} image with {} sizes.", Image.Pixels.Num(), Name, Image.Width, Image.Height, FImages::GetFormatName(Image.Format), Image.MipCount);
+        return MakeError("The {} bytes of '{}' do not make a {}x{} {} image with {} sizes.", Image.Pixels.Num(), Name,
+            Image.Width, Image.Height, FImages::GetFormatName(Image.Format), Image.MipCount);
     }
     const uint32 Largest = Device->GetMaxImageSize();
     if (static_cast<uint32>(Image.Width) > Largest || static_cast<uint32>(Image.Height) > Largest)
     {
-        return MakeError("The image '{}' is {}x{} pixels; this GPU takes at most {}x{}. Make it smaller.", Name, Image.Width, Image.Height, Largest, Largest);
+        return MakeError("The image '{}' is {}x{} pixels; this GPU takes at most {}x{}. Make it smaller.", Name,
+            Image.Width, Image.Height, Largest, Largest);
     }
     const VkFormat Format = MVulkanDevice::GetTextureFormat(Image.Format, Image.bSrgb);
-    TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height), Format, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name, static_cast<uint32>(Image.MipCount));
+    TResult<TUniquePtr<FVulkanImage>> Created =
+        Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height), Format,
+            VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name, static_cast<uint32>(Image.MipCount));
     if (Created.IsError())
     {
         return Created.GetError();
@@ -157,7 +161,8 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
     Device->AddTexture(*GpuImage);
-    return TUniquePtr<MTexture>(new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
+    return TUniquePtr<MTexture>(
+        new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
 }
 
 TArray<FResidentTexture> MRenderer::GetResidentTextures() const
@@ -167,15 +172,18 @@ TArray<FResidentTexture> MRenderer::GetResidentTextures() const
     {
         Textures.Add(Texture);
     }
-    Textures.Sort([](const FResidentTexture& A, const FResidentTexture& B) { return A.Bytes != B.Bytes ? A.Bytes > B.Bytes : A.Name < B.Name; });
+    Textures.Sort([](const FResidentTexture& A, const FResidentTexture& B)
+        { return A.Bytes != B.Bytes ? A.Bytes > B.Bytes : A.Name < B.Name; });
     return Textures;
 }
 
-TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images, const TFunction<TSharedPtr<MTexture>(FAssetId, bool)>& FindAssetTexture, FStringView Name)
+TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images,
+    const TFunction<TSharedPtr<MTexture>(FAssetId, bool)>& FindAssetTexture, FStringView Name)
 {
     // Every level of detail goes to GPU memory; culling picks one per view
     const int32 VertexCount = Data.Vertices.Num();
-    const bool bInRange = !Data.Indices.ContainsByPredicate([VertexCount](uint32 Index)
+    const bool bInRange = !Data.Indices.ContainsByPredicate(
+        [VertexCount](uint32 Index)
         { return Index >= static_cast<uint32>(VertexCount); });
     if (VertexCount == 0 || Data.Indices.IsEmpty() || !bInRange)
     {
@@ -192,7 +200,8 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         {
             continue;
         }
-        TResult<TUniquePtr<MTexture>> Texture = CreateTexture(Image, FString::Format("{} image {}", Name, TextureOfImage.Num() - 1));
+        TResult<TUniquePtr<MTexture>> Texture =
+            CreateTexture(Image, FString::Format("{} image {}", Name, TextureOfImage.Num() - 1));
         if (Texture.IsError())
         {
             FLog::Warning(LogRendering, "{}", Texture.GetError().Message);
@@ -206,20 +215,25 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         return TextureOfImage.IsValidIndex(Image) ? TextureOfImage[Image] : 0u;
     };
 
-    // The levels of detail that have triangles are numbered again in order, so a level whose runs are all bad leaves no gap
+    // The levels of detail that have triangles are numbered again in order, so a level whose runs are all bad leaves no
+    // gap
     TArray<int32> Levels = FMeshes::GetDrawnLevels(Data);
     if (Levels.Num() > MStaticMesh::MostLods)
     {
-        FLog::Warning(LogRendering, "The mesh '{}' has {} levels of detail; only the first {} are drawn.", Name, Levels.Num(), MStaticMesh::MostLods);
+        FLog::Warning(LogRendering, "The mesh '{}' has {} levels of detail; only the first {} are drawn.", Name,
+            Levels.Num(), MStaticMesh::MostLods);
         Levels.SetNum(MStaticMesh::MostLods);
     }
 
-    // Culling picks a level by its error, so the levels end before the first with no measured error; each strays at least as far as the one before
+    // Culling picks a level by its error, so the levels end before the first with no measured error; each strays at
+    // least as far as the one before
     for (int32 Level = 1; Level < Levels.Num(); ++Level)
     {
         if (!Data.LodErrors.IsValidIndex(Levels[Level]))
         {
-            FLog::Warning(LogRendering, "The mesh '{}' draws only its first {} levels of detail: level {} has no measured error.", Name, Level, Levels[Level]);
+            FLog::Warning(LogRendering,
+                "The mesh '{}' draws only its first {} levels of detail: level {} has no measured error.", Name, Level,
+                Levels[Level]);
             Levels.SetNum(Level);
             break;
         }
@@ -234,7 +248,8 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     MStaticMesh& Made = *Mesh;
     const auto TextureOfAsset = [&FindAssetTexture, &Made](FAssetId Id, bool bSrgb)
     {
-        const TSharedPtr<MTexture> Texture = Id.IsValid() && FindAssetTexture.IsSet() ? FindAssetTexture(Id, bSrgb) : TSharedPtr<MTexture>();
+        const TSharedPtr<MTexture> Texture =
+            Id.IsValid() && FindAssetTexture.IsSet() ? FindAssetTexture(Id, bSrgb) : TSharedPtr<MTexture>();
         if (!Texture.IsValid())
         {
             return 0u;
@@ -243,7 +258,8 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         return Texture->Image->TextureIndex;
     };
 
-    // One material slot per section, side by side, filled once; a layered material's layers take the slots after its own
+    // One material slot per section, side by side, filled once; a layered material's layers take the slots after its
+    // own
     TArray<FGpuMaterial> Materials;
     for (const FMeshSection& Section : Data.Sections)
     {
@@ -252,7 +268,8 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         {
             continue;
         }
-        const FMeshMaterial Material = Data.Materials.IsValidIndex(Section.Material) ? Data.Materials[Section.Material] : FMeshMaterial();
+        const FMeshMaterial Material =
+            Data.Materials.IsValidIndex(Section.Material) ? Data.Materials[Section.Material] : FMeshMaterial();
         Materials.Add(FGpuMaterial{
             .BaseColor = {Material.BaseColor.R, Material.BaseColor.G, Material.BaseColor.B, Material.BaseColor.A},
             .Emissive = {Material.Emissive.R, Material.Emissive.G, Material.Emissive.B},
@@ -261,7 +278,8 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
             .Roughness = Material.Roughness,
             .NormalScale = Material.NormalScale,
             .OcclusionStrength = Material.OcclusionStrength,
-            .BaseColorTexture = Material.ColorMap.IsValid() ? TextureOfAsset(Material.ColorMap, true) : TextureOf(Material.BaseColorImage),
+            .BaseColorTexture = Material.ColorMap.IsValid() ? TextureOfAsset(Material.ColorMap, true)
+                                                            : TextureOf(Material.BaseColorImage),
             .NormalTexture = TextureOf(Material.NormalImage),
             .MetalRoughTexture = TextureOf(Material.MetalRoughImage),
             .OcclusionTexture = TextureOf(Material.OcclusionImage),
@@ -285,12 +303,20 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
                 .Tiling = FMath::Max(Layer.Tiling, 0.001f),
             });
         }
-        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = Slot, .Lod = Lod, .bMasked = Material.AlphaCutoff > 0.0f, .bTwoSided = Material.bDoubleSided, .Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1});
+        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex,
+            .IndexCount = Section.IndexCount,
+            .Material = Slot,
+            .Lod = Lod,
+            .bMasked = Material.AlphaCutoff > 0.0f,
+            .bTwoSided = Material.bDoubleSided,
+            .Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1});
         Mesh->TriangleCount += Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
         Mesh->LodCount = FMath::Max(Mesh->LodCount, Lod + 1);
     }
 
-    const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num() ? TArrayView<const FMeshTangent>(Data.Tangents) : TArrayView<const FMeshTangent>();
+    const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num()
+        ? TArrayView<const FMeshTangent>(Data.Tangents)
+        : TArrayView<const FMeshTangent>();
     TResult<FMeshRange> Range = Device->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials);
     if (Range.IsError())
     {
@@ -306,7 +332,10 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     Mesh->BoundsMax = Data.BoundsMax;
     for (const FMeshPart& Part : Data.Parts)
     {
-        Mesh->Parts.Add({.Key = Data.Nodes.IsValidIndex(Part.Node) ? FMeshes::GetPartKey(Data.Nodes[Part.Node].Name) : 0, .BoundsMin = Part.BoundsMin, .BoundsMax = Part.BoundsMax});
+        Mesh->Parts.Add(
+            {.Key = Data.Nodes.IsValidIndex(Part.Node) ? FMeshes::GetPartKey(Data.Nodes[Part.Node].Name) : 0,
+                .BoundsMin = Part.BoundsMin,
+                .BoundsMax = Part.BoundsMax});
     }
     return Mesh;
 }
@@ -333,7 +362,8 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
         .ProbePixel = {},
         .ProbeRequest = 0,
     };
-    ENGINE_CHECKF(InstanceScenes.IsValidIndex(InstanceScene) && InstanceScenes[InstanceScene].IsValid(), "There is no instance scene {}.", InstanceScene);
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(InstanceScene) && InstanceScenes[InstanceScene].IsValid(),
+        "There is no instance scene {}.", InstanceScene);
     Pass.Scene.GetValue().Instances = InstanceScenes[InstanceScene].Get();
 }
 
@@ -353,13 +383,15 @@ int32 MRenderer::CreateInstanceScene()
 
 void MRenderer::ReleaseInstanceScene(int32 Scene)
 {
-    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    ENGINE_CHECKF(
+        InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
     ReleasedScenes.Add(MoveTemp(InstanceScenes[Scene]));
 }
 
 void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Mesh, const FRenderMesh& Instance)
 {
-    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    ENGINE_CHECKF(
+        InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
     ENGINE_CHECKF(Instance.Slot >= 0 && Mesh.IsValid(), "An instance needs a slot and a mesh.");
 
     // A part the mesh does not have draws nothing
@@ -370,18 +402,22 @@ void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Me
         return;
     }
     const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh, Part);
-    InstanceScenes[Scene]->Set(Instance.Slot, Mesh, Sections, MInstanceScene::MakePrimitive(*Mesh, Part, Instance.Transform, Instance.Tint, Instance.bCastShadows, Instance.EmissiveScale, Instance.Cell, Instance.bMoved, Instance.Id));
+    InstanceScenes[Scene]->Set(Instance.Slot, Mesh, Sections,
+        MInstanceScene::MakePrimitive(*Mesh, Part, Instance.Transform, Instance.Tint, Instance.bCastShadows,
+            Instance.EmissiveScale, Instance.Cell, Instance.bMoved, Instance.Id));
 }
 
 void MRenderer::RemoveInstance(int32 Scene, int32 Slot)
 {
-    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    ENGINE_CHECKF(
+        InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
     InstanceScenes[Scene]->Remove(Slot);
 }
 
 void MRenderer::ResetInstances(int32 Scene)
 {
-    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    ENGINE_CHECKF(
+        InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
     InstanceScenes[Scene]->RemoveAll();
 }
 
@@ -393,7 +429,8 @@ FMatrix44 MRenderer::GetViewProjection(const FSceneView& View, FVector2 Viewport
     if (View.Projection == ECameraProjection::Perspective)
     {
         const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
-        Projection = FMatrix44::Perspective(FMath::DegreesToRadians(View.FieldOfView), Aspect, FMath::Max(View.NearClip, 0.01f));
+        Projection =
+            FMatrix44::Perspective(FMath::DegreesToRadians(View.FieldOfView), Aspect, FMath::Max(View.NearClip, 0.01f));
     }
     else
     {
@@ -410,7 +447,7 @@ FVector2 MRenderer::GetShownSize(const FSceneView& View, FVector2 ViewportSize, 
     const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
     if (View.Projection == ECameraProjection::Perspective)
     {
-        const float Height = 2.0f * Depth * std::tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f);
+        const float Height = 2.0f * Depth * FMath::Tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f);
         return {Height * Aspect, Height};
     }
 
@@ -469,7 +506,8 @@ TOptional<FVector2> MRenderer::ProjectToScreen(const FVector& Point) const
     {
         return {};
     }
-    return FVector2{(Clip[0] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.Y};
+    return FVector2{(Clip[0] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.X,
+        (Clip[1] / Clip[3] * 0.5f + 0.5f) * Scene.ViewportSize.Y};
 }
 
 void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness, EDepthTest DepthTest)
@@ -492,12 +530,14 @@ bool MRenderer::HasScene() const
     return !DrawList->Passes.IsEmpty() && DrawList->Passes.Last().Scene.IsSet();
 }
 
-void MRenderer::DrawBillboard(const MTexture& Texture, const FVector& Center, float Size, FColor Tint, EDepthTest DepthTest)
+void MRenderer::DrawBillboard(
+    const MTexture& Texture, const FVector& Center, float Size, FColor Tint, EDepthTest DepthTest)
 {
     AddShape(EShapeKind::Billboard, Texture.Image->TextureIndex, Center, Center, Tint, Size, DepthTest);
 }
 
-void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size, EDepthTest DepthTest)
+void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, const FVector& To, FColor Color,
+    float Size, EDepthTest DepthTest)
 {
     if (DrawList->Passes.IsEmpty() || !DrawList->Passes.Last().Scene.IsSet())
     {
@@ -512,7 +552,7 @@ void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, c
         .From = {RelativeFrom.X, RelativeFrom.Y, RelativeFrom.Z},
         .Size = Size,
         .To = {RelativeTo.X, RelativeTo.Y, RelativeTo.Z},
-        .Color = std::bit_cast<uint32>(Color),
+        .Color = Color.ToPacked(),
         .Kind = Kind,
         .Texture = Texture,
         .OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u,
@@ -524,7 +564,8 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
 {
     const uint32 Width = static_cast<uint32>(FMath::Max(static_cast<int32>(Size.X), 1));
     const uint32 Height = static_cast<uint32>(FMath::Max(static_cast<int32>(Size.Y), 1));
-    TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(Width, Height, MVulkanFrames::ColorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Render target");
+    TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(Width, Height, MVulkanFrames::ColorFormat,
+        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Render target");
     if (Created.IsError())
     {
         return Created.GetError();
@@ -533,15 +574,20 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
 
     // Readable from the start, so the UI can show it before anything is drawn into it
     FVulkanImage& Image = *GpuImage;
-    if (const TResult<void> Prepared = Device->SubmitNow([&Image](VkCommandBuffer Commands)
-            { const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}}; FVulkanBarriers::Use(Commands, 0, Read); });
+    if (const TResult<void> Prepared = Device->SubmitNow(
+            [&Image](VkCommandBuffer Commands)
+            {
+                const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
+                FVulkanBarriers::Use(Commands, 0, Read);
+            });
         Prepared.IsError())
     {
         Device->ReleaseLater(MoveTemp(GpuImage));
         return Prepared.GetError();
     }
     Device->AddTexture(Image);
-    return TUniquePtr<MTexture>(new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
+    return TUniquePtr<MTexture>(
+        new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
 }
 
 void MRenderer::SetRenderTarget(MTexture* InTarget)
@@ -575,22 +621,26 @@ FVector2 MRenderer::GetOutputSize() const
 
 void MRenderer::FillRect(FVector2 Position, FVector2 Size, FColor Color)
 {
-    const FVector2 Corners[4] = {Position, {Position.X + Size.X, Position.Y}, Position + Size, {Position.X, Position.Y + Size.Y}};
+    const FVector2 Corners[4] = {
+        Position, {Position.X + Size.X, Position.Y}, Position + Size, {Position.X, Position.Y + Size.Y}};
     static constexpr FVector2 Coordinates[4] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
     AddQuad(Corners, Coordinates, Color, 0);
 }
 
-void MRenderer::DrawTexture(const MTexture& Texture, FVector2 Position, FVector2 Size, float RotationRadians, FColor Tint)
+void MRenderer::DrawTexture(
+    const MTexture& Texture, FVector2 Position, FVector2 Size, float RotationRadians, FColor Tint)
 {
     DrawTexturePart(Texture, FVector2::Zero(), Texture.GetSize(), Position, Size, Tint, RotationRadians);
 }
 
-void MRenderer::DrawSprite(const MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians, FColor Tint, FVector2 RegionPosition, FVector2 RegionSize)
+void MRenderer::DrawSprite(const MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians,
+    FColor Tint, FVector2 RegionPosition, FVector2 RegionSize)
 {
     const FVector2 ScreenCenter = Camera.PlaneToScreen(Center, GetOutputSize());
     const FVector2 ScreenSize = WorldSize * Camera.PixelsPerCentimeter;
     const bool bWhole = RegionSize.X <= 0.0f || RegionSize.Y <= 0.0f;
-    DrawTexturePart(Texture, bWhole ? FVector2::Zero() : RegionPosition, bWhole ? Texture.GetSize() : RegionSize, ScreenCenter - ScreenSize * 0.5f, ScreenSize, Tint, RotationRadians);
+    DrawTexturePart(Texture, bWhole ? FVector2::Zero() : RegionPosition, bWhole ? Texture.GetSize() : RegionSize,
+        ScreenCenter - ScreenSize * 0.5f, ScreenSize, Tint, RotationRadians);
 }
 
 void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
@@ -613,14 +663,18 @@ void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color)
     DrawLine(Camera.PlaneToScreen(From, OutputSize), Camera.PlaneToScreen(To, OutputSize), Color);
 }
 
-void MRenderer::DrawTriangles(const MTexture* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices)
+void MRenderer::DrawTriangles(
+    const MTexture* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices)
 {
     const uint32 TextureIndex = Texture != nullptr ? Texture->Image->TextureIndex : 0;
     FDrawBatch& Batch = GetBatch();
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     for (const FRenderVertex& Vertex : Vertices)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position, .TextureCoordinate = Vertex.TextureCoordinate, .Color = GetViewColor(Vertex.Color, Batch), .Texture = TextureIndex});
+        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position,
+            .TextureCoordinate = Vertex.TextureCoordinate,
+            .Color = GetViewColor(Vertex.Color, Batch),
+            .Texture = TextureIndex});
     }
     for (const int32 Index : Indices)
     {
@@ -647,7 +701,8 @@ void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickne
 void MRenderer::BeginFrame(float DeltaTime)
 {
     const FVector2 Pixels = Window.GetSizeInPixels();
-    Frames->BeginFrame({static_cast<uint32>(FMath::Max(Pixels.X, 1.0f)), static_cast<uint32>(FMath::Max(Pixels.Y, 1.0f))});
+    Frames->BeginFrame(
+        {static_cast<uint32>(FMath::Max(Pixels.X, 1.0f)), static_cast<uint32>(FMath::Max(Pixels.Y, 1.0f))});
     ViewMode = ESceneViewMode::Lit;
     ReleasedScenes.Clear();
     FrameSeconds = DeltaTime;
@@ -738,9 +793,11 @@ void MRenderer::ResetViewport()
     ViewportPosition.Reset();
 }
 
-void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize, FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians)
+void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize,
+    FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians)
 {
-    // The corners around the rectangle's center; on the screen Y points down, so turning counterclockwise is a negative angle
+    // The corners around the rectangle's center; on the screen Y points down, so turning counterclockwise is a negative
+    // angle
     const FVector2 Half = TargetSize * 0.5f;
     const FVector2 Center = TargetPosition + Half;
     const float Cosine = FMath::Cos(-RotationRadians);
@@ -754,7 +811,8 @@ void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition
     }
     const FVector2 TextureSize = Texture.GetSize();
     const FVector2 Min{SourcePosition.X / TextureSize.X, SourcePosition.Y / TextureSize.Y};
-    const FVector2 Max{(SourcePosition.X + SourceSize.X) / TextureSize.X, (SourcePosition.Y + SourceSize.Y) / TextureSize.Y};
+    const FVector2 Max{
+        (SourcePosition.X + SourceSize.X) / TextureSize.X, (SourcePosition.Y + SourceSize.Y) / TextureSize.Y};
     const FVector2 Coordinates[4] = {Min, {Max.X, Min.Y}, Max, {Min.X, Max.Y}};
     AddQuad(Corners, Coordinates, Tint, Texture.Image->TextureIndex);
 }
@@ -765,7 +823,10 @@ void MRenderer::AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinat
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner], .TextureCoordinate = Coordinates[Corner], .Color = GetViewColor(Color, Batch), .Texture = Texture});
+        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner],
+            .TextureCoordinate = Coordinates[Corner],
+            .Color = GetViewColor(Color, Batch),
+            .Texture = Texture});
     }
     for (const uint32 Index : {0u, 1u, 2u, 0u, 2u, 3u})
     {
@@ -805,12 +866,17 @@ FDrawBatch& MRenderer::GetBatch()
     if (!Batches.IsEmpty())
     {
         FDrawBatch& Last = Batches.Last();
-        if (Last.ViewportPosition == Position && Last.ViewportSize == Size && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers)
+        if (Last.ViewportPosition == Position && Last.ViewportSize == Size
+            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers)
         {
             return Last;
         }
     }
-    Batches.Add(FDrawBatch{.ViewportPosition = Position, .ViewportSize = Size, .FirstIndex = NextIndex, .IndexCount = 0, .bLayers = bLayers});
+    Batches.Add(FDrawBatch{.ViewportPosition = Position,
+        .ViewportSize = Size,
+        .FirstIndex = NextIndex,
+        .IndexCount = 0,
+        .bLayers = bLayers});
     return Batches.Last();
 }
 

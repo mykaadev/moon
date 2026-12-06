@@ -19,7 +19,9 @@ public: // Types
         /** The number that names it in a frame */
         uint64 Key = 0;
 
-        /** The corners of the box around its full detail with the smallest and the largest coordinates, in its own space */
+        /**
+         * The corners of the box around its full detail with the smallest and the largest coordinates, in its own space
+         */
         FVector BoundsMin{};
         FVector BoundsMax{};
     };
@@ -120,7 +122,10 @@ private: // Variables
     /** How many levels of detail it has */
     int32 LodCount = 1;
 
-    /** How far each level of detail strays from the full mesh at most, in centimeters of its own space, by level; the full mesh's is 0 */
+    /**
+     * How far each level of detail strays from the full mesh at most, in centimeters of its own space, by level; the
+     * full mesh's is 0
+     */
     TArray<float> LodErrors;
 };
 

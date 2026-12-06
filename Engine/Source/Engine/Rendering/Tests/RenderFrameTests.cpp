@@ -2,18 +2,16 @@
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Meshes/MeshesTypes.h"
-#include "Rendering/MMeshTracker.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
+#include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MMeshTracker.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MShaderReloader.h"
-#include "Rendering/Library/FRenderFrames.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
-
-#include <cmath>
 
 // Builds the worlds the render frame tests look at
 class FRenderFrameTestLibrary final
@@ -104,7 +102,8 @@ TEST_CASE("Of two active sky lights the brightest lights the frame, with its gro
     TUniquePtr<MWorld> World = MWorld::Create();
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
     const MEntity Day = World->CreateEntity("Day");
-    Day.Add<FSkyLightComponent>({.Luminance = 5000.0f, .Color = FColor::White(), .GroundColor = FColor::FromHex(0xFFFFFF)});
+    Day.Add<FSkyLightComponent>(
+        {.Luminance = 5000.0f, .Color = FColor::White(), .GroundColor = FColor::FromHex(0xFFFFFF)});
     World->RefreshTransforms();
     const FRenderFrame One = FRenderFrames::Build(*World, 1.0f, nullptr);
     CHECK_FALSE(One.bSeveralSkies);
@@ -112,7 +111,8 @@ TEST_CASE("Of two active sky lights the brightest lights the frame, with its gro
     CHECK(One.Scene.GroundAlbedo.G == doctest::Approx(1.0f));
 
     const MEntity Night = World->CreateEntity("Night");
-    Night.Add<FSkyLightComponent>({.Luminance = 0.001f, .Color = FColor::White(), .GroundColor = FColor::FromHex(0x000000)});
+    Night.Add<FSkyLightComponent>(
+        {.Luminance = 0.001f, .Color = FColor::White(), .GroundColor = FColor::FromHex(0x000000)});
     World->RefreshTransforms();
     const FRenderFrame Two = FRenderFrames::Build(*World, 1.0f, nullptr);
     CHECK(Two.bSeveralSkies);
@@ -126,12 +126,16 @@ TEST_CASE("A frame takes the camera's exposure and the sun's shadow settings who
     const MEntity Camera = World->CreateEntity("Camera");
     Camera.Add<FTransformComponent>();
     FCameraComponent Lens{.Projection = ECameraProjection::Perspective};
-    REQUIRE(FPropertyText::Read(FReflection::GetStruct<FCameraComponent>(), &Lens, "Exposure.bAutomatic = false\nExposure.ExposureValue = 7.0\nExposure.Tonemapper = \"PbrNeutral\"\n").IsOk());
+    REQUIRE(FPropertyText::Read(FReflection::GetStruct<FCameraComponent>(), &Lens,
+        "Exposure.bAutomatic = false\nExposure.ExposureValue = 7.0\nExposure.Tonemapper = \"PbrNeutral\"\n")
+            .IsOk());
     Camera.Add<FCameraComponent>(Lens);
     const MEntity Sun = World->CreateEntity("Sun");
     Sun.Add<FTransformComponent>();
     FDirectionalLightComponent Light;
-    REQUIRE(FPropertyText::Read(FReflection::GetStruct<FDirectionalLightComponent>(), &Light, "Shadows.Distance = 150000.0\nShadows.CascadeCount = 2\n").IsOk());
+    REQUIRE(FPropertyText::Read(FReflection::GetStruct<FDirectionalLightComponent>(), &Light,
+        "Shadows.Distance = 150000.0\nShadows.CascadeCount = 2\n")
+            .IsOk());
     Sun.Add<FDirectionalLightComponent>(Light);
     World->RefreshTransforms();
 
@@ -144,7 +148,8 @@ TEST_CASE("A frame takes the camera's exposure and the sun's shadow settings who
     CHECK(Frame.Scene.Shadows.DepthBias == doctest::Approx(FShadowSettings{}.DepthBias));
 }
 
-TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping at full, on black, with a legend of layer counts")
+TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping at full, on black, with a legend of "
+          "layer counts")
 {
     REQUIRE(FRenderViews::FindMode("Complexity") == ESceneViewMode::Complexity);
     CHECK(FRenderViews::FindMode("no such view") == ESceneViewMode::Lit);
@@ -156,7 +161,8 @@ TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping
     const FColor Step = Ramp[0];
     CHECK(FRenderViews::GetComplexityColor(0) == FColor::Black());
     CHECK(FRenderViews::GetComplexityColor(1) == Step);
-    CHECK(FRenderViews::GetComplexityColor(2) == FColor{static_cast<uint8>(Step.R * 2), static_cast<uint8>(Step.G * 2), static_cast<uint8>(Step.B * 2), 255});
+    CHECK(FRenderViews::GetComplexityColor(2)
+        == FColor{static_cast<uint8>(Step.R * 2), static_cast<uint8>(Step.G * 2), static_cast<uint8>(Step.B * 2), 255});
     CHECK(FRenderViews::GetComplexityColor(64) == FColor::White());
     CHECK(FRenderViews::FindMode("") == ESceneViewMode::Lit);
     CHECK(FRenderViews::GetBackground(ESceneViewMode::Complexity, FColor::Red()) == FColor::Black());
@@ -256,7 +262,8 @@ TEST_CASE("Each kept mesh carries its entity's number, so the Instances view kee
     CHECK(After[0].Id == Second.GetNumber());
 }
 
-TEST_CASE("Kept meshes are marked when they moved in the last step, which the Moved view shows in its ramp's first color")
+TEST_CASE(
+    "Kept meshes are marked when they moved in the last step, which the Moved view shows in its ramp's first color")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
@@ -296,7 +303,8 @@ TEST_CASE("Kept meshes are marked when they moved in the last step, which the Mo
     CHECK(Category->Legend[0].Label == "Moved");
 }
 
-TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and the world's origin, and lets go when turned off or the world changes")
+TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and the world's origin, and lets go when "
+          "turned off or the world changes")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
@@ -313,7 +321,7 @@ TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and
     CHECK(Frozen.CullEyeOffset == FVector::Zero());
 
     // The far corners lie on the frustum's edges: at the far depth, half the shown height above the view's middle
-    const float HalfHeight = std::tan(FMath::DegreesToRadians(30.0f)) * Kept.GetValue().Corners[4].X;
+    const float HalfHeight = FMath::Tan(FMath::DegreesToRadians(30.0f)) * Kept.GetValue().Corners[4].X;
     CHECK(Kept.GetValue().Corners[4].Z == doctest::Approx(HalfHeight));
 
     // Inside the planes, for a place in the world seen from the eye of View
@@ -417,7 +425,8 @@ TEST_CASE("The debug shaders number the view modes as the engine does")
     };
     for (const auto& Entry : Known)
     {
-        const FString Line = FString::Format("public static const uint {} = {};", Entry.Name, static_cast<int32>(Entry.Mode));
+        const FString Line =
+            FString::Format("public static const uint {} = {};", Entry.Name, static_cast<int32>(Entry.Mode));
         CAPTURE(Line);
         CHECK(Text.GetValue().Contains(Line));
     }
@@ -435,7 +444,11 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
     FTransform Turned;
     Turned.Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(90.0f));
     Torch.Add<FTransformComponent>({.Local = Turned});
-    Torch.Add<FSpotLightComponent>({.Intensity = 500.0f, .Color = FColor::White(), .Range = 2000.0f, .InnerConeAngle = 20.0f, .OuterConeAngle = 30.0f});
+    Torch.Add<FSpotLightComponent>({.Intensity = 500.0f,
+        .Color = FColor::White(),
+        .Range = 2000.0f,
+        .InnerConeAngle = 20.0f,
+        .OuterConeAngle = 30.0f});
     const MEntity Off = World->CreateEntity("Off");
     Off.Add<FTransformComponent>();
     Off.Add<FPointLightComponent>();
@@ -460,7 +473,8 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
 
     // A filter leaves out the lights of the entities it turns down, as the editor does for hidden ones
     TArray<FRenderLight> Shown;
-    FRenderFrames::AddLocalLights(*World, 1.0f, Shown, [Torch](MEntity Entity) { return Entity != Torch; });
+    FRenderFrames::AddLocalLights(*World, 1.0f, Shown, [Torch](MEntity Entity)
+        { return Entity != Torch; });
     REQUIRE(Shown.Num() == 1);
     CHECK(Shown[0].CosOuter < -1.0f);
 }
@@ -478,13 +492,23 @@ TEST_CASE("A frame draws the reach of its lights and the cascade volumes only wh
     CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).Scene.bCascadeVolumes);
 }
 
-TEST_CASE("The lamps inside a mesh follow its transform at their own brightness, and none shine at an emissive scale of 0")
+TEST_CASE(
+    "The lamps inside a mesh follow its transform at their own brightness, and none shine at an emissive scale of 0")
 {
     const FMeshLight Lamps[] = {
-        {.Position = {100.0f, 0.0f, 0.0f}, .Direction = FVector::Forward(), .Color = {1.0f, 0.5f, 0.25f, 1.0f}, .Intensity = 200.0f, .Range = 500.0f, .InnerConeAngle = 10.0f, .OuterConeAngle = 20.0f},
+        {.Position = {100.0f, 0.0f, 0.0f},
+            .Direction = FVector::Forward(),
+            .Color = {1.0f, 0.5f, 0.25f, 1.0f},
+            .Intensity = 200.0f,
+            .Range = 500.0f,
+            .InnerConeAngle = 10.0f,
+            .OuterConeAngle = 20.0f},
         {.Intensity = 50.0f},
     };
-    FRenderMesh Mesh{.Transform = {.Location = {0.0f, 0.0f, 1000.0f}, .Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(90.0f)), .Scale = {2.0f, 2.0f, 2.0f}}, .EmissiveScale = 3.0f};
+    FRenderMesh Mesh{.Transform = {.Location = {0.0f, 0.0f, 1000.0f},
+                         .Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(90.0f)),
+                         .Scale = {2.0f, 2.0f, 2.0f}},
+        .EmissiveScale = 3.0f};
     TArray<FRenderLight> Lights;
     FRenderFrames::AddMeshLights(Lamps, Mesh, Lights);
     REQUIRE(Lights.Num() == 2);
@@ -503,7 +527,8 @@ TEST_CASE("The lamps inside a mesh follow its transform at their own brightness,
     CHECK(Lights.IsEmpty());
 }
 
-TEST_CASE("A light's range is resolved once, and its cone always fades from inside out: inner past outer, a cone of 0 and a cone past a half ball are kept in bounds")
+TEST_CASE("A light's range is resolved once, and its cone always fades from inside out: inner past outer, a cone of 0 "
+          "and a cone past a half ball are kept in bounds")
 {
     const FMeshLight Lamps[] = {
         {.Intensity = 400.0f, .Range = 0.0f, .InnerConeAngle = 40.0f, .OuterConeAngle = 30.0f},
@@ -519,8 +544,8 @@ TEST_CASE("A light's range is resolved once, and its cone always fades from insi
     for (int32 Index = 0; Index < 3; ++Index)
     {
         CAPTURE(Index);
-        CHECK_FALSE(std::isnan(Lights[Index].CosInner));
-        CHECK_FALSE(std::isnan(Lights[Index].CosOuter));
+        CHECK_FALSE(FMath::IsNaN(Lights[Index].CosInner));
+        CHECK_FALSE(FMath::IsNaN(Lights[Index].CosOuter));
         CHECK(Lights[Index].CosOuter >= -1.0f);
         CHECK(Lights[Index].CosInner >= Lights[Index].CosOuter + 0.9e-4f);
     }

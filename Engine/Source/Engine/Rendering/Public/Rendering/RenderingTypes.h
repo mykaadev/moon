@@ -173,10 +173,16 @@ struct FSceneView final
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
 
-    /** True to draw over the scene the part of the view each shadow cascade culls its casters by, with lines from its corners toward the sun */
+    /**
+     * True to draw over the scene the part of the view each shadow cascade culls its casters by, with lines from its
+     * corners toward the sun
+     */
     bool bCascadeVolumes = false;
 
-    /** World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what it sees */
+    /**
+     * World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what
+     * it sees
+     */
     TOptional<FMatrix44> CullViewProjection;
 
     /** Where the eye is, seen from the eye that CullViewProjection belongs to, in centimeters */
@@ -192,7 +198,10 @@ struct FFrozenCulling final
     /** Where the frozen eye is, in the universe, so moving the world's origin leaves it in place */
     FDoubleVector Eye;
 
-    /** The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left, clockwise */
+    /**
+     * The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left,
+     * clockwise
+     */
     FVector Corners[8];
 
     /** The serial number of the world it froze in */
@@ -217,7 +226,10 @@ struct FRenderLight final
     /** The cosine of the angle from its axis inside which it shines fully */
     float CosInner = -1.0f;
 
-    /** The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between them; below -1 for a point light, which shines all around */
+    /**
+     * The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between
+     * them; below -1 for a point light, which shines all around
+     */
     float CosOuter = -2.0f;
 };
 

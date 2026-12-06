@@ -31,8 +31,8 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
         return MakeError("'{}' has no [Golden] table.", FilePath);
     }
     // Every key the file may hold
-    static constexpr FStringView Keys[] = {"Scene", "Frames", "Width", "Height", "Exec", "Tolerance",
-        "MaxDifferentPercent", "Probes", "ProbeTolerance"};
+    static constexpr FStringView Keys[] = {
+        "Scene", "Frames", "Width", "Height", "Exec", "Tolerance", "MaxDifferentPercent", "Probes", "ProbeTolerance"};
     for (const auto& [Key, Node] : *Table)
     {
         const FStringView Name(Key.str().data(), static_cast<int32>(Key.str().size()));

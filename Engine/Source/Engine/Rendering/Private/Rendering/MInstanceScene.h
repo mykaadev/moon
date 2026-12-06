@@ -6,10 +6,10 @@
 // The meshes one scene draws, kept by the renderer from frame to frame: its own copy, in the
 // records the GPU reads, changed at once by each call. A mesh fills one primitive, and each of its
 // runs of triangles one section; sections of the same run share a batch, which is one draw. The
-// caller's slot is the primitive record; freed records are given out again and never compacted. What changed since the GPU was last
-// sent the scene is listed, so only that is sent. A mesh placed somewhere else within MovingWindow
-// changes of its last move is moving lately: it leaves the still shadow casters until it stays put
-// for that long
+// caller's slot is the primitive record; freed records are given out again and never compacted.
+// What changed since the GPU was last sent the scene is listed, so only that is sent. A mesh
+// placed somewhere else within MovingWindow changes of its last move is moving lately: it leaves
+// the still shadow casters until it stays put for that long
 //
 //     Scene.Set(Slot, Mesh, MInstanceScene::MakeSections(*Mesh), Primitive);
 //     Upload(Scene.GetChangedPrimitives(), Scene.GetChangedSections());
@@ -20,7 +20,10 @@ public: // Types
     /** One placed mesh as the GPU reads it */
     struct FPrimitive final
     {
-        /** Mesh to world space as three rows of a 3x4 matrix; the last column is its place relative to the world's origin */
+        /**
+         * Mesh to world space as three rows of a 3x4 matrix; the last column is its place relative to the world's
+         * origin
+         */
         float Rows[3][4] = {};
 
         /** The sphere around it in the world: center and radius */
@@ -75,7 +78,10 @@ public: // Types
         /** How it is drawn, as State* bits */
         uint8 State = 0;
 
-        /** How far its level of detail strays from the full mesh at most, and how far the next simpler level does, in centimeters of the mesh's own space */
+        /**
+         * How far its level of detail strays from the full mesh at most, and how far the next simpler level does, in
+         * centimeters of the mesh's own space
+         */
         float LodError = 0.0f;
         float NextLodError = 0.0f;
 
@@ -103,7 +109,10 @@ public: // Types
         /** Its level of detail in the low 8 bits, how many levels its mesh has in the next 8 */
         uint32 Lod = 0;
 
-        /** How far its level strays from the full mesh at most, and how far the next simpler level does, in centimeters of the mesh's own space; the last level's next error is the largest float */
+        /**
+         * How far its level strays from the full mesh at most, and how far the next simpler level does, in centimeters
+         * of the mesh's own space; the last level's next error is the largest float
+         */
         float LodError = 0.0f;
         float NextLodError = 0.0f;
     };
@@ -136,14 +145,24 @@ public: // Functions
     /** An empty scene named InSerial, a number no other scene has */
     explicit MInstanceScene(uint64 InSerial);
 
-    /** The primitive of Mesh's part Part, or of its body for -1, moved by Transform, its base color times Tint's red, green and blue and its light times EmissiveScale, showing the cell Cell; bCastShadows, bMoved and Id as a placed mesh has them */
-    [[nodiscard]] static FPrimitive MakePrimitive(const class MStaticMesh& Mesh, int32 Part, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved, uint32 Id);
+    /**
+     * The primitive of Mesh's part Part, or of its body for -1, moved by Transform, its base color times Tint's red,
+     * green and blue and its light times EmissiveScale, showing the cell Cell; bCastShadows, bMoved and Id as a placed
+     * mesh has them
+     */
+    [[nodiscard]] static FPrimitive MakePrimitive(const class MStaticMesh& Mesh, int32 Part,
+        const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved,
+        uint32 Id);
 
     /** The runs of triangles of Mesh's part Part, or of its body for -1, as Set takes them */
     [[nodiscard]] static TArray<FMeshSection> MakeSections(const class MStaticMesh& Mesh, int32 Part);
 
-    /** Puts the mesh Mesh, its runs Sections, placed as Primitive says, into the primitive record Slot, in place of what was there. Mesh is only held, so it lasts while drawn */
-    void Set(int32 Slot, const TSharedPtr<const class MStaticMesh>& Mesh, TArrayView<const FMeshSection> Sections, const FPrimitive& Primitive);
+    /**
+     * Puts the mesh Mesh, its runs Sections, placed as Primitive says, into the primitive record Slot, in place of what
+     * was there. Mesh is only held, so it lasts while drawn
+     */
+    void Set(int32 Slot, const TSharedPtr<const class MStaticMesh>& Mesh, TArrayView<const FMeshSection> Sections,
+        const FPrimitive& Primitive);
 
     /** Empties Slot; an empty slot stays empty */
     void Remove(int32 Slot);
@@ -167,19 +186,30 @@ public: // Functions
     /** Every batch, by number; free ones have no sections */
     [[nodiscard]] TArrayView<const FBatch> GetBatches() const { return Batches; }
 
-    /** The numbers of the batches that have sections, by page, then state, then first index, so a page's draws lie side by side and within it those of each state */
+    /**
+     * The numbers of the batches that have sections, by page, then state, then first index, so a page's draws lie side
+     * by side and within it those of each state
+     */
     [[nodiscard]] TArrayView<const int32> GetBatchOrder();
 
     /** The primitives and sections changed since FinishChanges, each once */
     [[nodiscard]] TArrayView<const int32> GetChangedPrimitives() const { return ChangedPrimitives; }
     [[nodiscard]] TArrayView<const int32> GetChangedSections() const { return ChangedSections; }
 
-    /** The spheres of the still shadow casters that came, went or changed before the last FinishChanges and after the one before it: where each was, and where each is. A caster that starts moving is listed where it was, one that stops where it is */
+    /**
+     * The spheres of the still shadow casters that came, went or changed before the last FinishChanges and after the
+     * one before it: where each was, and where each is. A caster that starts moving is listed where it was, one that
+     * stops where it is
+     */
     [[nodiscard]] TArrayView<const FSphere> GetChangedCasters() const { return FinishedCasters; }
 
-    /** The regions of Cascade's kept map, last drawn as Kept, to draw again now, its eye at Eye and its casters allowed LodTexels of level-of-detail error: all of them when the map
-     *  was drawn for another scene, missed a change, or its key or allowed error changed; else those under the casters that came, went or changed, too small ones left out */
-    [[nodiscard]] uint64 GetChangedRegions(const FKeptMap& Kept, const FShadowCascade& Cascade, const FVector& Eye, float LodTexels) const;
+    /**
+     * The regions of Cascade's kept map, last drawn as Kept, to draw again now, its eye at Eye and its casters allowed
+     * LodTexels of level-of-detail error: all of them when the map was drawn for another scene, missed a change, or its
+     * key or allowed error changed; else those under the casters that came, went or changed, too small ones left out
+     */
+    [[nodiscard]] uint64 GetChangedRegions(
+        const FKeptMap& Kept, const FShadowCascade& Cascade, const FVector& Eye, float LodTexels) const;
 
     /** How many sections are drawn, and how many of them cast shadows */
     [[nodiscard]] int32 GetSectionCount() const { return SectionCount; }
@@ -198,10 +228,15 @@ public: // Variables
     /** A primitive flag: its transform mirrors it, which turns its triangles' winding around */
     static constexpr uint32 FlagMirrored = 4;
 
-    /** A primitive flag: it moved lately, so the kept shadow map leaves it out and it is drawn over that map each frame */
+    /**
+     * A primitive flag: it moved lately, so the kept shadow map leaves it out and it is drawn over that map each frame
+     */
     static constexpr uint32 FlagMovingLately = 8;
 
-    /** A mesh placed somewhere else within this many FinishChanges of its last move is moving lately, and stops after this many without a move */
+    /**
+     * A mesh placed somewhere else within this many FinishChanges of its last move is moving lately, and stops after
+     * this many without a move
+     */
     static constexpr uint64 MovingWindow = 8;
 
     /** A batch state bit: its material shows both sides of each triangle */
@@ -210,7 +245,10 @@ public: // Variables
     /** A batch state bit: its primitives' transforms mirror them */
     static constexpr uint8 StateMirrored = 2;
 
-    /** A batch state bit: its material cuts out pixels below an alpha cutoff. The highest bit, so a page's cut-out batches sort after all its plain ones */
+    /**
+     * A batch state bit: its material cuts out pixels below an alpha cutoff. The highest bit, so a page's cut-out
+     * batches sort after all its plain ones
+     */
     static constexpr uint8 StateMasked = 4;
 
     /** The primitive of a free section */
@@ -222,6 +260,9 @@ private: // Functions
 
     /** True when the primitive record Index already has Sections, with the shadow and mirrored bits of Flags */
     [[nodiscard]] bool HasSameSections(int32 Index, TArrayView<const FMeshSection> InSections, uint32 Flags) const;
+
+    /** True when A and B have the same transform, sphere and cell, bit for bit */
+    [[nodiscard]] static bool HasSamePlace(const FPrimitive& A, const FPrimitive& B);
 
     /** Makes the primitive record Index, and those before it, when it does not exist yet */
     void AddPrimitives(int32 Index);
@@ -248,7 +289,9 @@ private: // Variables
     /** How many times FinishChanges was called */
     uint64 ChangeSerial = 0;
 
-    /** By primitive record: what the GPU reads, the mesh held, its first section, and 1 while it is in ChangedPrimitives */
+    /**
+     * By primitive record: what the GPU reads, the mesh held, its first section, and 1 while it is in ChangedPrimitives
+     */
     TArray<FPrimitive> Primitives;
     TArray<TSharedPtr<const class MStaticMesh>> Meshes;
     TArray<int32> FirstSections;
@@ -257,7 +300,9 @@ private: // Variables
     /** By primitive record: the ChangeSerial it was last placed somewhere else in */
     TArray<uint64> MoveSerials;
 
-    /** By section record: what the GPU reads, the next section of its primitive, and 1 while it is in ChangedSections */
+    /**
+     * By section record: what the GPU reads, the next section of its primitive, and 1 while it is in ChangedSections
+     */
     TArray<FSection> Sections;
     TArray<int32> NextSections;
     TArray<uint8> SectionMarks;

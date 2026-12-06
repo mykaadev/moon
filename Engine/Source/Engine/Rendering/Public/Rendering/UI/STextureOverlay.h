@@ -19,10 +19,17 @@ class STextureOverlay final
 public: // Functions
     STextureOverlay() = delete;
 
-    /** While Debug shows the textures view, draws the lines of Renderer's textures in a box at the top left of Painter's area */
-    static void DrawIfShown(const class SUIPainter& Painter, FUIFont Font, const class MDebugDraw& Debug, const class MRenderer& Renderer);
+    /**
+     * While Debug shows the textures view, draws the lines of Renderer's textures in a box at the top left of Painter's
+     * area
+     */
+    static void DrawIfShown(
+        const class SUIPainter& Painter, FUIFont Font, const class MDebugDraw& Debug, const class MRenderer& Renderer);
 
-    /** The lines the box shows for Textures, which come largest first: the total, one per format in use, then one per texture up to MaxRows and a line for the rest */
+    /**
+     * The lines the box shows for Textures, which come largest first: the total, one per format in use, then one per
+     * texture up to MaxRows and a line for the rest
+     */
     [[nodiscard]] static TArray<FString> GetLines(TArrayView<const FResidentTexture> Textures);
 
 public: // Variables

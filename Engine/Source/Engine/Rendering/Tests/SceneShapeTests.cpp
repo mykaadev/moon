@@ -1,9 +1,9 @@
 #include "Debug/DebugTypes.h"
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/MInstanceScene.h"
+#include "Rendering/MWorldRenderer.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "World/FScenePlane.h"
-#include "Rendering/MWorldRenderer.h"
 
 #include <doctest/doctest.h>
 
@@ -32,7 +32,8 @@ TEST_CASE("A scene with no meshes has nothing to light, so it skips the light ch
     MInstanceScene Instances(1);
     Scene.Instances = &Instances;
     CHECK(MVulkanScene::IsEmpty(Scene));
-    const MInstanceScene::FMeshSection Sections[] = {{.Page = 0, .VertexOffset = 0, .FirstIndex = 0, .IndexCount = 3, .State = MInstanceScene::StateTwoSided}};
+    const MInstanceScene::FMeshSection Sections[] = {
+        {.Page = 0, .VertexOffset = 0, .FirstIndex = 0, .IndexCount = 3, .State = MInstanceScene::StateTwoSided}};
     Instances.Set(0, nullptr, Sections, MInstanceScene::FPrimitive{});
     CHECK_FALSE(MVulkanScene::IsEmpty(Scene));
 }

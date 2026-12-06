@@ -5,8 +5,19 @@
 TEST_CASE("The textures view totals each format and lists the largest textures")
 {
     const FResidentTexture Textures[] = {
-        {.Name = "Rock", .Format = EImageFormat::Bc7, .bSrgb = true, .Width = 1024, .Height = 1024, .MipCount = 11, .Bytes = 1398128},
-        {.Name = "Content/Some/Very/Long/Folder/Name/Metal.png", .Format = EImageFormat::Rgba8, .Width = 64, .Height = 64, .MipCount = 7, .Bytes = 21844},
+        {.Name = "Rock",
+            .Format = EImageFormat::Bc7,
+            .bSrgb = true,
+            .Width = 1024,
+            .Height = 1024,
+            .MipCount = 11,
+            .Bytes = 1398128},
+        {.Name = "Content/Some/Very/Long/Folder/Name/Metal.png",
+            .Format = EImageFormat::Rgba8,
+            .Width = 64,
+            .Height = 64,
+            .MipCount = 7,
+            .Bytes = 21844},
     };
     const TArray<FString> Lines = STextureOverlay::GetLines(Textures);
     REQUIRE(Lines.Num() == 5);

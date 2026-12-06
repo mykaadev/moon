@@ -34,7 +34,8 @@ float4 FragmentMain() : SV_Target
 }
 )";
 
-// Updates Reloader about every 20 ms until a shader compiles or a minute passes, as the compiler is slow on a busy machine
+// Updates Reloader about every 20 ms until a shader compiles or a minute passes, as the compiler is slow on a busy
+// machine
 static TArray<MShaderReloader::FCompiled> WaitForCompile(MShaderReloader& Reloader)
 {
     for (int32 Tick = 0; Tick < 3000; ++Tick)
@@ -55,9 +56,11 @@ TEST_CASE("A changed shader file is compiled again to SPIR-V")
     {
         return;
     }
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Shaders-{}", FGuid::NewGuid()));
+    const FString Directory =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Shaders-{}", FGuid::NewGuid()));
     REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
-    TResult<TUniquePtr<MShaderReloader>> Reloader = MShaderReloader::Create(Directory, MShaderReloader::GetEngineCompiler());
+    TResult<TUniquePtr<MShaderReloader>> Reloader =
+        MShaderReloader::Create(Directory, MShaderReloader::GetEngineCompiler());
     REQUIRE(Reloader.IsOk());
 
     REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, "Glow.slang"), GoodShader).IsOk());
@@ -73,12 +76,15 @@ TEST_CASE("A changed shader file is compiled again to SPIR-V")
 
 TEST_CASE("A changed shared file compiles the shaders that import it, and only those")
 {
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Imports-{}", FGuid::NewGuid()));
+    const FString Directory =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Imports-{}", FGuid::NewGuid()));
     REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
     const FString Shared = FPath::Combine(Directory, "Shared.slang");
     const FString Importer = FPath::Combine(Directory, "Glow.slang");
     const FString Other = FPath::Combine(Directory, "Plain.slang");
-    REQUIRE(FFileSystem::WriteTextFile(Shared, "// module Shared; is only a comment here\nfloat Half(float X) { return X * 0.5; }\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(
+        Shared, "// module Shared; is only a comment here\nfloat Half(float X) { return X * 0.5; }\n")
+            .IsOk());
     REQUIRE(FFileSystem::WriteTextFile(Importer, FString::Format("import Shared;\n{}", GoodShader)).IsOk());
     REQUIRE(FFileSystem::WriteTextFile(Other, GoodShader).IsOk());
 
@@ -98,11 +104,13 @@ TEST_CASE("A changed module compiles the shaders that import it again")
     {
         return;
     }
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Shaders-{}", FGuid::NewGuid()));
+    const FString Directory =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Shaders-{}", FGuid::NewGuid()));
     REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
     REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, "Tint.slang"), TintModule).IsOk());
     REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, "Tinted.slang"), TintedShader).IsOk());
-    TResult<TUniquePtr<MShaderReloader>> Reloader = MShaderReloader::Create(Directory, MShaderReloader::GetEngineCompiler());
+    TResult<TUniquePtr<MShaderReloader>> Reloader =
+        MShaderReloader::Create(Directory, MShaderReloader::GetEngineCompiler());
     REQUIRE(Reloader.IsOk());
 
     REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, "Tint.slang"), TintModule).IsOk());

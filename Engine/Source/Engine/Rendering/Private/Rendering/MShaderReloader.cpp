@@ -38,7 +38,8 @@ FStringView MShaderReloader::GetEngineCompiler()
 }
 
 MShaderReloader::MShaderReloader(TUniquePtr<MFileWatcher> InWatcher, FStringView InCompiler)
-    : Watcher(MoveTemp(InWatcher)), Compiler(InCompiler)
+    : Watcher(MoveTemp(InWatcher)),
+      Compiler(InCompiler)
 {
 }
 
@@ -74,16 +75,20 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
             continue;
         }
         Compile.Log += Compile.Process->ReadOutput();
-        const TResult<TArray<uint8>> Bytes = ExitCode.GetValue() == 0 ? FFileSystem::ReadBinaryFile(Compile.Output) : TResult<TArray<uint8>>(MakeError("{}", Compile.Log.TrimStartAndEnd()));
+        const TResult<TArray<uint8>> Bytes = ExitCode.GetValue() == 0
+            ? FFileSystem::ReadBinaryFile(Compile.Output)
+            : TResult<TArray<uint8>>(MakeError("{}", Compile.Log.TrimStartAndEnd()));
         if (Bytes.IsError() || Bytes.GetValue().Num() % 4 != 0 || Bytes.GetValue().IsEmpty())
         {
-            FLog::Error(LogShaders, "The shader {} did not compile: {}", Compile.Name, Bytes.IsError() ? Bytes.GetError().Message : FString("the compiler wrote no SPIR-V."));
+            FLog::Error(LogShaders, "The shader {} did not compile: {}", Compile.Name,
+                Bytes.IsError() ? Bytes.GetError().Message : FString("the compiler wrote no SPIR-V."));
         }
         else
         {
             FCompiled Shader{.Name = Compile.Name, .Spirv = {}};
             Shader.Spirv.SetNum(Bytes.GetValue().Num() / 4);
-            std::memcpy(Shader.Spirv.GetData(), Bytes.GetValue().GetData(), static_cast<size_t>(Bytes.GetValue().Num()));
+            std::memcpy(
+                Shader.Spirv.GetData(), Bytes.GetValue().GetData(), static_cast<size_t>(Bytes.GetValue().Num()));
             Compiled.Add(MoveTemp(Shader));
         }
         (void)FFileSystem::DeleteFile(Compile.Output);
@@ -141,8 +146,11 @@ void MShaderReloader::StartCompile(FStringView Path)
     }
 
     // The same options as the build's, into a file of its own
-    const FString Output = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("moon-{}-{}.spv", Name, reinterpret_cast<uintptr_t>(this)));
-    TResult<TUniquePtr<MProcess>> Process = MProcess::Create({.Arguments = {Compiler, FString(Path), "-target", "spirv", "-fvk-use-entrypoint-name", "-O2", "-o", Output}, .WorkingDirectory = {}});
+    const FString Output = FPath::Combine(
+        FFileSystem::GetTempDirectory(), FString::Format("moon-{}-{}.spv", Name, reinterpret_cast<uintptr_t>(this)));
+    TResult<TUniquePtr<MProcess>> Process = MProcess::Create(
+        {.Arguments = {Compiler, FString(Path), "-target", "spirv", "-fvk-use-entrypoint-name", "-O2", "-o", Output},
+            .WorkingDirectory = {}});
     if (Process.IsError())
     {
         FLog::Error(LogShaders, "Cannot start the shader compiler: {}", Process.GetError().Message);

@@ -44,7 +44,8 @@ MaxDifferentPercent = 1.5
 TEST_CASE("FGoldenImages::Parse refuses a test without a scene, or with an unknown key")
 {
     CHECK(FGoldenImages::Parse("[Golden]\nFrames = 10\n", "NoScene.toml").IsError());
-    CHECK(FGoldenImages::Parse("[Golden]\nScene = \"6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913\"\nFrame = 10\n", "Typo.toml").IsError());
+    CHECK(FGoldenImages::Parse("[Golden]\nScene = \"6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913\"\nFrame = 10\n", "Typo.toml")
+            .IsError());
 }
 
 TEST_CASE("FGoldenImages::Parse reads probes, and refuses one outside the picture")
@@ -65,8 +66,13 @@ ProbeTolerance = 1.5
     CHECK(Golden->Probes[1].Nits == 0.0f);
     CHECK(Golden->ProbeTolerance == doctest::Approx(1.5f));
 
-    CHECK(FGoldenImages::Parse("[Golden]\nScene = \"6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913\"\nWidth = 320\nHeight = 200\nProbes = [{Pixel = [320, 0], Nits = 1.0}]\n", "Outside.toml").IsError());
-    CHECK(FGoldenImages::Parse("[Golden]\nScene = \"6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913\"\nProbes = [{Pixel = [1, 1]}]\n", "NoNits.toml").IsError());
+    CHECK(FGoldenImages::Parse("[Golden]\nScene = \"6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913\"\nWidth = 320\nHeight = "
+                               "200\nProbes = [{Pixel = [320, 0], Nits = 1.0}]\n",
+        "Outside.toml")
+            .IsError());
+    CHECK(FGoldenImages::Parse(
+        "[Golden]\nScene = \"6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913\"\nProbes = [{Pixel = [1, 1]}]\n", "NoNits.toml")
+            .IsError());
 }
 
 TEST_CASE("FGoldenImages::Compare counts only the pixels past the tolerance")

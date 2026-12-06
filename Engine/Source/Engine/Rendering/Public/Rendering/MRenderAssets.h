@@ -13,7 +13,10 @@
 class MRenderAssets final
 {
 public: // Functions
-    /** Loads the textures and meshes of InRegistry, which must outlive it, through InRenderer; textures are decoded on InJobs's workers */
+    /**
+     * Loads the textures and meshes of InRegistry, which must outlive it, through InRenderer; textures are decoded on
+     * InJobs's workers
+     */
     MRenderAssets(const class MAssetRegistry& InRegistry, class MRenderer& InRenderer, class MJobSystem& InJobs);
 
     /** Waits for the decodes still running, and releases the cache */
@@ -25,25 +28,37 @@ public: // Functions
     /** The texture of the image asset Id, loaded now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MTexture>> LoadTexture(FAssetId Id);
 
-    /** Starts loading the texture Id on a worker, unless it is loaded, loading or failed. FindTexture has it a few frames later */
+    /**
+     * Starts loading the texture Id on a worker, unless it is loaded, loading or failed. FindTexture has it a few
+     * frames later
+     */
     void RequestTexture(FAssetId Id);
 
     /** The texture Id when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class MTexture> FindTexture(FAssetId Id) const;
 
-    /** Reloads the textures and meshes whose files changed, and turns the images that workers decoded into textures. The application calls it once per frame, on the main thread, after the registry found the changes */
+    /**
+     * Reloads the textures and meshes whose files changed, and turns the images that workers decoded into textures. The
+     * application calls it once per frame, on the main thread, after the registry found the changes
+     */
     void Update();
 
     /** The mesh of the asset Id, read now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MStaticMesh>> LoadMesh(FAssetId Id);
 
-    /** Starts reading the mesh Id on a worker, unless it is loaded, loading or failed. FindMesh has it a few frames later */
+    /**
+     * Starts reading the mesh Id on a worker, unless it is loaded, loading or failed. FindMesh has it a few frames
+     * later
+     */
     void RequestMesh(FAssetId Id);
 
     /** The mesh Id when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class MStaticMesh> FindMesh(FAssetId Id) const;
 
-    /** How many loaded meshes were replaced by a new reading of their changed files, so whoever keeps meshes knows to find them again */
+    /**
+     * How many loaded meshes were replaced by a new reading of their changed files, so whoever keeps meshes knows to
+     * find them again
+     */
     [[nodiscard]] uint32 GetMeshReloads() const { return MeshReloads; }
 
     /** True while a worker is still reading a texture or a mesh */
@@ -97,13 +112,19 @@ private:
     /** The file name of the asset Id, such as "Rover.glb", which names its GPU objects; its id when it has no file */
     [[nodiscard]] FString GetDisplayName(FAssetId Id) const;
 
-    /** Starts decoding each image asset that Data's materials name and that is not loaded, loading or failed; the ones still to come */
+    /**
+     * Starts decoding each image asset that Data's materials name and that is not loaded, loading or failed; the ones
+     * still to come
+     */
     TArray<FAssetId> RequestMeshTextures(const struct FMeshData& Data);
 
     /** The image asset Id as a mesh's materials read it, display-encoded with bSrgb, when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class MTexture> FindMeshTexture(FAssetId Id, bool bSrgb) const;
 
-    /** Decodes the texture Id from its file on a worker, for Use; with bReload, the texture that is loaded takes the new image */
+    /**
+     * Decodes the texture Id from its file on a worker, for Use; with bReload, the texture that is loaded takes the new
+     * image
+     */
     void StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload);
 
     /** Reloads the textures and meshes whose files changed */
@@ -134,7 +155,10 @@ private: // Variables
     /** Loaded textures, by asset */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;
 
-    /** Image assets that meshes' materials name, with their smaller sizes, as display-encoded color and as linear values, kept while the manager lives */
+    /**
+     * Image assets that meshes' materials name, with their smaller sizes, as display-encoded color and as linear
+     * values, kept while the manager lives
+     */
     TMap<FAssetId, TSharedPtr<class MTexture>> ColorMeshTextures;
     TMap<FAssetId, TSharedPtr<class MTexture>> LinearMeshTextures;
 

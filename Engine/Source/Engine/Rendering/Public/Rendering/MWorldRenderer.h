@@ -23,11 +23,18 @@ public: // Functions
     /** Points the renderer's camera at Frame's camera; leaves it alone when Frame has none */
     void ApplyCamera(const struct FRenderFrame& Frame);
 
-    /** Draws World's meshes and Overlay's, when it is set, as they changed since the last call, lit by Frame's lights and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene. with the boxes around mesh parts while Frame shows them. Warns once each time a frame starts to have several suns, or several sky lights, and once for each part name a mesh does not have */
+    /**
+     * Draws World's meshes and Overlay's, when it is set, as they changed since the last call, lit by Frame's lights
+     * and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene. with the boxes around
+     * mesh parts while Frame shows them. Warns once each time a frame starts to have several suns, or several sky
+     * lights, and once for each part name a mesh does not have
+     */
     void DrawMeshes(class MWorld& World, const struct FRenderFrame& Frame, class MWorld* Overlay = nullptr);
 
-    /** Rules for tools: leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities draw darkly without light rather than not at all. Every
-     *  mesh is sent again at the next draw */
+    /**
+     * Rules for tools: leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities
+     * draw darkly without light rather than not at all. Every mesh is sent again at the next draw
+     */
     void SetEditRules(TFunction<bool(MEntity)> IsHidden, bool bDimInactive);
 
     /** Draws Frame's sprites, in order */
@@ -36,26 +43,46 @@ public: // Functions
     /** Draws Frame's debug shapes, over the sprites */
     void DrawDebug(const struct FRenderFrame& Frame);
 
-    /** Draws Shape with Renderer, on Plane: with a 3D scene, a line, circle or box as 3D lines on the plane, over the scene; texts are drawn by DrawDebugTexts */
+    /**
+     * Draws Shape with Renderer, on Plane: with a 3D scene, a line, circle or box as 3D lines on the plane, over the
+     * scene; texts are drawn by DrawDebugTexts
+     */
     static void DrawShape(class MRenderer& Renderer, const struct FScenePlane& Plane, const struct FDebugShape& Shape);
 
-    /** A line, circle or box shape as the ends of its 3D segments on Plane, two points per segment, at the depth of its center; a circle has 32 segments. Empty for other kinds */
-    [[nodiscard]] static TArray<FVector> GetPlaneSegments(const struct FScenePlane& Plane, const struct FDebugShape& Shape);
+    /**
+     * A line, circle or box shape as the ends of its 3D segments on Plane, two points per segment, at the depth of its
+     * center; a circle has 32 segments. Empty for other kinds
+     */
+    [[nodiscard]] static TArray<FVector> GetPlaneSegments(
+        const struct FScenePlane& Plane, const struct FDebugShape& Shape);
 
-    /** Draws the texts among Shapes with Painter, centered where View, in the painter's points, shows them; none behind the view, nor without a view */
-    static void DrawDebugTexts(TArrayView<const struct FDebugShape> Shapes, const TOptional<struct FCameraView>& View, const class SUIPainter& Painter, struct FUIFont Font);
+    /**
+     * Draws the texts among Shapes with Painter, centered where View, in the painter's points, shows them; none behind
+     * the view, nor without a view
+     */
+    static void DrawDebugTexts(TArrayView<const struct FDebugShape> Shapes, const TOptional<struct FCameraView>& View,
+        const class SUIPainter& Painter, struct FUIFont Font);
 
-    /** The texture Id when it is loaded; else it asks the render assets to load it on a worker, and returns null until it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
+    /**
+     * The texture Id when it is loaded; else it asks the render assets to load it on a worker, and returns null until
+     * it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here
+     */
     [[nodiscard]] const class MTexture* FindTexture(FAssetId Id);
 
 private: // Functions
     /** Warns with Message when bNow is true and bBefore was not, then keeps bNow in bBefore */
     static void WarnOnRise(bool bNow, bool& bBefore, const char* Message);
 
-    /** Fills Mesh's slot in the renderer when its mesh is loaded; else asks for it, empties the slot and keeps Mesh to try again */
+    /**
+     * Fills Mesh's slot in the renderer when its mesh is loaded; else asks for it, empties the slot and keeps Mesh to
+     * try again
+     */
     void SendMesh(const FRenderMesh& Mesh);
 
-    /** Draws the boxes around the parts that World's entities draw, and around those that no entity under their body draws, where they rest */
+    /**
+     * Draws the boxes around the parts that World's entities draw, and around those that no entity under their body
+     * draws, where they rest
+     */
     void DrawPartBoxes(class MWorld& World);
 
     /** Draws the edges of the box from Min to Max, moved by World, over the scene */

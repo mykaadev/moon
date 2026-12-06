@@ -19,7 +19,10 @@ public: // Functions
     /** Width and height, in pixels */
     [[nodiscard]] FVector2 GetSize() const { return Size; }
 
-    /** Takes Other's GPU image and size, and gives Other this one's, so everything that holds this texture shows the new image, as after its file changed */
+    /**
+     * Takes Other's GPU image and size, and gives Other this one's, so everything that holds this texture shows the new
+     * image, as after its file changed
+     */
     void SwapImage(MTexture& Other);
 
     /** The handle that the UI draws this texture with, as in SUI::Image */

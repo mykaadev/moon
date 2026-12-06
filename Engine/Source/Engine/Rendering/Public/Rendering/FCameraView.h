@@ -28,21 +28,32 @@ public: // Functions
     [[nodiscard]] static FCameraView FacingPlane(const FScenePlane& Plane, FVector2 Center, float PixelsPerCentimeter);
 
     /** An orthographic view centered on Center, looking along Forward */
-    [[nodiscard]] static FCameraView Orthographic(const FVector& Center, const FVector& Forward, const FVector& Right, const FVector& Up, float PixelsPerCentimeter);
+    [[nodiscard]] static FCameraView Orthographic(const FVector& Center, const FVector& Forward, const FVector& Right,
+        const FVector& Up, float PixelsPerCentimeter);
 
-    /** A perspective view from Eye, looking along Forward, with a focal length of FocalPerHeight times the picture's height */
-    [[nodiscard]] static FCameraView Perspective(const FVector& Eye, const FVector& Forward, const FVector& Right, const FVector& Up, float FocalPerHeight);
+    /**
+     * A perspective view from Eye, looking along Forward, with a focal length of FocalPerHeight times the picture's
+     * height
+     */
+    [[nodiscard]] static FCameraView Perspective(
+        const FVector& Eye, const FVector& Forward, const FVector& Right, const FVector& Up, float FocalPerHeight);
 
     /** Where the world point Point shows in a picture of PictureSize pixels */
     [[nodiscard]] FCameraPoint Project(const FVector& Point, FVector2 PictureSize) const;
 
-    /** Where the line of sight through the picture point Screen starts: on the plane through Location facing the view when orthographic, at the eye otherwise */
+    /**
+     * Where the line of sight through the picture point Screen starts: on the plane through Location facing the view
+     * when orthographic, at the eye otherwise
+     */
     [[nodiscard]] FVector GetRayStart(FVector2 Screen, FVector2 PictureSize) const;
 
     /** The direction of the line of sight through the picture point Screen, of length 1 */
     [[nodiscard]] FVector GetRayDirection(FVector2 Screen, FVector2 PictureSize) const;
 
-    /** Where the 2D position Position, along the view's right and up, shows in a picture of PictureSize pixels; for orthographic views */
+    /**
+     * Where the 2D position Position, along the view's right and up, shows in a picture of PictureSize pixels; for
+     * orthographic views
+     */
     [[nodiscard]] FVector2 PlaneToScreen(FVector2 Position, FVector2 PictureSize) const;
 
     /** The 2D position, along the view's right and up, under the picture point Screen; for orthographic views */

@@ -25,10 +25,7 @@ public:
     }
 
     /** Takes one step of World */
-    static void Step(MWorld& World)
-    {
-        World.FixedUpdate(1.0f / 60.0f);
-    }
+    static void Step(MWorld& World) { World.FixedUpdate(1.0f / 60.0f); }
 };
 
 // A tracker and what its last gather sent
@@ -135,7 +132,8 @@ TEST_CASE("A hidden or removed mesh empties its slot, which the next new mesh ta
     CHECK(Run.Sets[0].Id == Third.GetNumber());
     CHECK(Run.Sets[0].Slot == Run.Removed[0]);
 
-    Run.Tracker.SetEditRules([Third](MEntity Entity) { return Entity == Third; }, false);
+    Run.Tracker.SetEditRules([Third](MEntity Entity)
+        { return Entity == Third; }, false);
     CHECK(Run.Gather(*World));
     CHECK(Run.Sets.IsEmpty());
     CHECK(Run.Tracker.GetCount() == 0);

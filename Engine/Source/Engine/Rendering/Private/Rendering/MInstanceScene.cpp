@@ -6,16 +6,17 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
 #include <cfloat>
-#include <cstring>
 
-MInstanceScene::MInstanceScene(uint64 InSerial)
-    : Serial(InSerial)
+MInstanceScene::MInstanceScene(uint64 InSerial) : Serial(InSerial)
 {
 }
 
-MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh, int32 Part, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved, uint32 Id)
+MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh, int32 Part,
+    const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved,
+    uint32 Id)
 {
-    // The matrix holds the place relative to the world's origin; the shaders take the eye away before they add the turned and scaled vertex, so precision stays near the eye
+    // The matrix holds the place relative to the world's origin; the shaders take the eye away before they add the
+    // turned and scaled vertex, so precision stays near the eye
     const FMatrix44 World = FMatrix44::FromTransform(Transform);
     FPrimitive Primitive;
     for (int32 Row = 0; Row < 3; ++Row)
@@ -31,20 +32,45 @@ MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh
     const FVector BoundsMin = bPart ? Mesh.Parts[Part].BoundsMin : Mesh.BoundsMin;
     const FVector BoundsMax = bPart ? Mesh.Parts[Part].BoundsMax : Mesh.BoundsMax;
     const FVector Center = Transform.TransformPosition((BoundsMin + BoundsMax) * 0.5f);
-    const float LargestScale = FMath::Max(FMath::Abs(Transform.Scale.X), FMath::Max(FMath::Abs(Transform.Scale.Y), FMath::Abs(Transform.Scale.Z)));
-    const float Sphere[4] = {Center.X, Center.Y, Center.Z, (BoundsMax - BoundsMin).Length() * 0.5f * LargestScale};
-    std::memcpy(Primitive.Sphere, Sphere, sizeof(Sphere));
+    const float LargestScale = FMath::Max(
+        FMath::Abs(Transform.Scale.X), FMath::Max(FMath::Abs(Transform.Scale.Y), FMath::Abs(Transform.Scale.Z)));
+    Primitive.Sphere[0] = Center.X;
+    Primitive.Sphere[1] = Center.Y;
+    Primitive.Sphere[2] = Center.Z;
+    Primitive.Sphere[3] = (BoundsMax - BoundsMin).Length() * 0.5f * LargestScale;
     const FLinearColor Multiply = FLinearColor::FromColor(Tint);
-    const float Tints[3] = {Multiply.R, Multiply.G, Multiply.B};
-    std::memcpy(Primitive.Tint, Tints, sizeof(Tints));
+    Primitive.Tint[0] = Multiply.R;
+    Primitive.Tint[1] = Multiply.G;
+    Primitive.Tint[2] = Multiply.B;
     Primitive.EmissiveScale = EmissiveScale;
     Primitive.Id = Id;
     Primitive.Cell = static_cast<uint32>(FMath::Max(Cell, 0));
 
     // A rotation never mirrors, so only an odd number of negative scales does
     const bool bMirrored = Transform.Scale.X * Transform.Scale.Y * Transform.Scale.Z < 0.0f;
-    Primitive.Flags = (bCastShadows ? FlagCastsShadows : 0u) | (bMoved ? FlagMoved : 0u) | (bMirrored ? FlagMirrored : 0u);
+    Primitive.Flags =
+        (bCastShadows ? FlagCastsShadows : 0u) | (bMoved ? FlagMoved : 0u) | (bMirrored ? FlagMirrored : 0u);
     return Primitive;
+}
+
+bool MInstanceScene::HasSamePlace(const FPrimitive& A, const FPrimitive& B)
+{
+    // Compared bit by bit, so a value sent again unchanged always counts as the same
+    for (int32 Index = 0; Index < 12; ++Index)
+    {
+        if (FMath::FloatToBits(A.Rows[Index / 4][Index % 4]) != FMath::FloatToBits(B.Rows[Index / 4][Index % 4]))
+        {
+            return false;
+        }
+    }
+    for (int32 Index = 0; Index < 4; ++Index)
+    {
+        if (FMath::FloatToBits(A.Sphere[Index]) != FMath::FloatToBits(B.Sphere[Index]))
+        {
+            return false;
+        }
+    }
+    return A.Cell == B.Cell;
 }
 
 TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(const MStaticMesh& Mesh, int32 Part)
@@ -69,13 +95,15 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(const MStaticM
             .Material = Section.Material,
             .Lod = static_cast<uint32>(Section.Lod) | static_cast<uint32>(Mesh.LodCount) << 8,
             .LodError = Mesh.LodErrors.IsValidIndex(Section.Lod) ? Mesh.LodErrors[Section.Lod] : 0.0f,
-            .NextLodError = bLast || !Mesh.LodErrors.IsValidIndex(Section.Lod + 1) ? FLT_MAX : Mesh.LodErrors[Section.Lod + 1],
+            .NextLodError =
+                bLast || !Mesh.LodErrors.IsValidIndex(Section.Lod + 1) ? FLT_MAX : Mesh.LodErrors[Section.Lod + 1],
         });
     }
     return Sections;
 }
 
-void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh, TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive)
+void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
+    TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive)
 {
     ENGINE_CHECKF(Slot >= 0, "An instance needs a slot.");
     AddPrimitives(Slot);
@@ -84,11 +112,12 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh, 
     const FPrimitive& Old = Primitives[Slot];
     const bool bPlaced = FirstSections[Slot] != IndexNone;
     const bool bSameSections = HasSameSections(Slot, InSections, Primitive.Flags);
-    const bool bSamePlace = bPlaced && bSameSections && Old.Cell == Primitive.Cell && std::memcmp(Old.Rows, Primitive.Rows, sizeof(Old.Rows)) == 0 && std::memcmp(Old.Sphere, Primitive.Sphere, sizeof(Old.Sphere)) == 0;
+    const bool bSamePlace = bPlaced && bSameSections && HasSamePlace(Old, Primitive);
     uint32 Moving = bPlaced ? Old.Flags & FlagMovingLately : 0u;
     if (!bSamePlace)
     {
-        // Placed somewhere else soon after its last move, it moves: the kept shadow map draws it where it was, then leaves it out
+        // Placed somewhere else soon after its last move, it moves: the kept shadow map draws it where it was, then
+        // leaves it out
         if (bPlaced && Moving == 0 && ChangeSerial - MoveSerials[Slot] <= MovingWindow)
         {
             Moving = FlagMovingLately;
@@ -108,7 +137,10 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh, 
             const int32 Batch = FindBatch(Section, static_cast<uint8>(Section.State | Mirrored));
             ++Batches[Batch].Count;
             const int32 Record = TakeSection();
-            Sections[Record] = {.Primitive = static_cast<uint32>(Slot), .Batch = static_cast<uint32>(Batch), .Material = Section.Material, .Lod = Section.Lod};
+            Sections[Record] = {.Primitive = static_cast<uint32>(Slot),
+                .Batch = static_cast<uint32>(Batch),
+                .Material = Section.Material,
+                .Lod = Section.Lod};
             MarkChanged(Record, ChangedSections, SectionMarks);
             (Last == IndexNone ? FirstSections[Slot] : NextSections[Last]) = Record;
             Last = Record;
@@ -163,7 +195,8 @@ void MInstanceScene::FinishChanges()
     ChangedCasters.Clear();
     ++ChangeSerial;
 
-    // What stayed put for the whole window joins the still casters again, drawn where it stopped. It still counts this time, as the GPU was sent it moving
+    // What stayed put for the whole window joins the still casters again, drawn where it stopped. It still counts this
+    // time, as the GPU was sent it moving
     MovingCasterCount = 0;
     int32 Kept = 0;
     for (const int32 Index : MovingRecords)
@@ -198,19 +231,21 @@ TArrayView<const int32> MInstanceScene::GetBatchOrder()
                 BatchOrder.Add(Number);
             }
         }
-        BatchOrder.Sort([this](int32 Left, int32 Right)
+        BatchOrder.Sort(
+            [this](int32 Left, int32 Right)
             {
-            const FBatch& A = Batches[Left];
-            const FBatch& B = Batches[Right];
-            if (A.Page != B.Page)
-            {
-                return A.Page < B.Page;
-            }
-            if (A.State != B.State)
-            {
-                return A.State < B.State;
-            }
-            return A.FirstIndex < B.FirstIndex; });
+                const FBatch& A = Batches[Left];
+                const FBatch& B = Batches[Right];
+                if (A.Page != B.Page)
+                {
+                    return A.Page < B.Page;
+                }
+                if (A.State != B.State)
+                {
+                    return A.State < B.State;
+                }
+                return A.FirstIndex < B.FirstIndex;
+            });
         bOrderChanged = false;
     }
     return BatchOrder;
@@ -257,7 +292,9 @@ bool MInstanceScene::HasSameSections(int32 Index, TArrayView<const FMeshSection>
             return false;
         }
         const FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
-        const bool bSame = Batch.Page == Section.Page && Batch.FirstIndex == Section.FirstIndex && Batch.State == (Section.State | Mirrored) && Sections[Record].Material == Section.Material && Sections[Record].Lod == Section.Lod;
+        const bool bSame = Batch.Page == Section.Page && Batch.FirstIndex == Section.FirstIndex
+            && Batch.State == (Section.State | Mirrored) && Sections[Record].Material == Section.Material
+            && Sections[Record].Lod == Section.Lod;
         if (!bSame)
         {
             return false;
@@ -303,9 +340,11 @@ void MInstanceScene::MarkChanged(int32 Index, TArray<int32>& Changed, TArray<uin
 void MInstanceScene::MarkCaster(int32 Index)
 {
     const FPrimitive& Primitive = Primitives[Index];
-    if (FirstSections[Index] != IndexNone && (Primitive.Flags & (FlagCastsShadows | FlagMovingLately)) == FlagCastsShadows)
+    if (FirstSections[Index] != IndexNone
+        && (Primitive.Flags & (FlagCastsShadows | FlagMovingLately)) == FlagCastsShadows)
     {
-        ChangedCasters.Add({.Center = FVector{Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]}, .Radius = Primitive.Sphere[3]});
+        ChangedCasters.Add({.Center = FVector{Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]},
+            .Radius = Primitive.Sphere[3]});
     }
 }
 
@@ -326,7 +365,14 @@ int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State)
         Batches.Add({});
         Number = Batches.Num() - 1;
     }
-    Batches[Number] = {.Page = Section.Page, .VertexOffset = Section.VertexOffset, .FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .State = State, .LodError = Section.LodError, .NextLodError = Section.NextLodError, .Count = 0};
+    Batches[Number] = {.Page = Section.Page,
+        .VertexOffset = Section.VertexOffset,
+        .FirstIndex = Section.FirstIndex,
+        .IndexCount = Section.IndexCount,
+        .State = State,
+        .LodError = Section.LodError,
+        .NextLodError = Section.NextLodError,
+        .Count = 0};
     BatchNumbers.Add(Key, Number);
     bOrderChanged = true;
     return Number;
@@ -338,9 +384,11 @@ uint64 MInstanceScene::GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State)
     return (static_cast<uint64>(Page) << 35) | (static_cast<uint64>(FirstIndex) << 3) | State;
 }
 
-uint64 MInstanceScene::GetChangedRegions(const FKeptMap& Kept, const FShadowCascade& Cascade, const FVector& Eye, float LodTexels) const
+uint64 MInstanceScene::GetChangedRegions(
+    const FKeptMap& Kept, const FShadowCascade& Cascade, const FVector& Eye, float LodTexels) const
 {
-    // The map heard every change only when it was drawn for this scene and heard the changes finished before the last ones
+    // The map heard every change only when it was drawn for this scene and heard the changes finished before the last
+    // ones
     const bool bHeard = Kept.Scene == Serial && Kept.Changes + 1 == ChangeSerial;
     if (!bHeard || Kept.LodTexels != LodTexels || !FShadowCascades::HasSameKey(Kept.Cascade, Cascade))
     {
