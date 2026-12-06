@@ -126,17 +126,13 @@ A mesh with **Cast Shadows** off on its **Static Mesh** still receives shadows b
 
 A mesh narrower than about one texel of a cascade casts nothing into it, so a pebble shadows the ground near the camera but not a kilometer away.
 
-With perspective, a pixel reads a cascade only up to that cascade's split distance along the view. So a cascade drawn each frame takes only the casters that can shade its slice of the view, and the slice before it that blends into it: the slice swept toward the sun. A tree behind the camera with the sun ahead casts into no cascade. Each run of draws is cut after its last draw that has a copy, so a cascade that sees nothing of a mesh page issues no draws for it. The kept far cascade's moving casters are culled the same way; its still casters, and views without perspective, keep every caster in the cascade's box.
+Each cascade drawn every frame takes only the casters that can shade its slice of the view, so a tree behind the camera with the sun ahead casts into none.
 
 ### The far cascade is kept
 
-With perspective and two or more cascades, the farthest cascade is not drawn every frame. Its still casters are kept in a map from frame to frame, placed around the camera in steps of 1/16 of its width, and the camera's turning does not move it. The map is split into 8 by 8 regions; a region is drawn again only when a still mesh that casts into it comes, goes or changes, where it was and where it is, and then only the rectangle around the changed regions is drawn. The whole map is drawn again when the camera steps into the next cell, when the world's origin moves, or when the sun turns.
+With perspective and two or more cascades, the farthest cascade is kept from frame to frame and drawn again only under the still meshes that came, went or changed. Meshes moving lately are drawn over it every frame, so a rover driving through a still forest costs the forest nothing. While it is kept, the sun's direction is rounded to a tenth of a degree; a sun that turns in steps more often than once a second is not kept.
 
-A mesh placed somewhere else (or showing another cell) within 8 frames of its last move is moving lately. It leaves the kept map, which draws again where it was, and is drawn every frame over a copy of that map instead. Once it stays put for 8 frames it joins the kept map where it stopped. A rover driving through a still forest costs the forest nothing.
-
-While the map is kept, every cascade uses the sun's direction rounded to a tenth of a degree (and to straight up or down when it is within half a degree of either), so the near and far shadows always agree. A sun that turns in steps more often than once a second (a fast day-night cycle) is not rounded: the far cascade is then drawn every frame, as the others are.
-
-The console's `r.ShadowCache false` draws every cascade every frame, to compare. The `Render.ShadowRegionsDrawn` counter shows how much of the kept maps each frame draws again, and `Render.ShadowMovingCasters` how many casters are drawn over them. A kept map unused for about two seconds gives its memory back.
+`show shadow.regions` shows which parts were drawn again, and `r.ShadowCache false` draws every cascade every frame, to compare. How the cascades, the kept cascade and its regions work inside is on [Inside the Shadows](Shadows.md).
 
 ## Bloom
 

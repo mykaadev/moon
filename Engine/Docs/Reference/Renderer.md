@@ -137,8 +137,8 @@ The mapped memory the records go into is fast for the GPU and very slow to read 
 One compute dispatch culls every view: a thread for each section and view, 64 to a group. For each, in order:
 
 1. A free section, or a primitive whose flags the view does not take (a cascade takes only shadow casters), stops.
-2. A caster smaller than about one texel of the cascade stops.
-3. The bounding sphere is tested against the view's planes: 6 for the camera, up to 12 for a cascade's slice. Outside, it stops.
+2. A caster smaller than about [one texel of the cascade](Shadows.md#casters-under-a-texel-skipped) stops.
+3. The bounding sphere is tested against the view's planes: 6 for the camera, up to 12 for a [cascade's slice](Shadows.md#casters-culled-per-cascade). Outside, it stops.
 4. A mesh with [levels of detail](#levels-of-detail) keeps only its sections of the level this view allows.
 5. With [occlusion culling](#occlusion-culling-in-two-passes), the camera's section passes only when it was seen.
 6. The section takes the next place in its draw: one atomic add to the draw's `InstanceCount`, and its number written into the visible list.
@@ -220,4 +220,4 @@ So in that view a level that strays 1.6 cm takes over from the level before it a
 
 ## Next
 
-[Rendering in 3D](Rendering3D.md) covers the settings: lights, exposure, shadows and views. [Performance](Performance.md) lists every technique with its numbers.
+[Rendering in 3D](Rendering3D.md) covers the settings: lights, exposure, shadows and views. [Inside the Shadows](Shadows.md) shows how the shadow cascades are drawn and kept. [Performance](Performance.md) lists every technique with its numbers.
