@@ -249,8 +249,8 @@ private:
     /** Sets the blending start of each transform that moved since the last call to where it is now */
     void SettleMovedTransforms();
 
-    /** Computes the world transform of each entity whose transform or parent changed, and of the entities under it. The step does this before the Late group */
-    void UpdateWorldTransforms();
+    /** Computes the world transform of each entity whose transform or parent changed, and of the entities under it. The step does this before the Physics group and before the Late group; bCheckStale makes a debug build look for a transform changed without a mark, which only the last pass of a step needs */
+    void UpdateWorldTransforms(bool bCheckStale = true);
 
     /** Empties the change list List, including the world's own, and returns what it held */
     [[nodiscard]] TArray<MEntity> TakeList(int32 List);

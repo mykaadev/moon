@@ -204,7 +204,9 @@ def main():
         V.reset_scene()
         parts = build()
         decals()
-        V.finish_asset(parts, KINDS, NAME, atlas_size=1024, samples=32)
+        # one box for the game to collide with: the skid, the frame and the lifting eyes
+        collision = [V.collision_box("FuelTank", (2.12, 1.0, 1.46), (0, 0, 0.73))]
+        V.finish_asset(parts, KINDS, NAME, atlas_size=1024, samples=32, collision=collision)
     V.check(NAME, figure=(-1.75, -0.2, 0), view=(0.9, -1.3, 0.5), margin=0.78)
 
 

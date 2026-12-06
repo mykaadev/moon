@@ -24,7 +24,7 @@ Sprite.DrawOrder = 10;                 // higher draws on top
 
 Sprites with the same draw order draw in a fixed order. In **World Settings → Rendering**, *Sprite Sort* can also put sprites lower on the screen on top, as in a top-down role-playing game.
 
-Movement looks smooth at any frame rate: the game steps 60 times a second, and each frame draws entities part of the way between their last two places. To jump somewhere without sliding there, set `bTeleport` on the entity's Transform.
+Movement looks smooth at any frame rate: the game steps 60 times a second, and each frame draws entities part of the way between their last two places. To jump somewhere without sliding there, set `bTeleport` on the entity's Transform; the entities under it jump with it, and the physics sets its body there instead of sweeping it.
 
 ## Flipbooks
 

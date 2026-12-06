@@ -47,7 +47,8 @@ void MChaseCamera::OnFixedUpdate(float FixedDeltaTime)
     const MPhysics3D* const Physics = GetWorld().GetSubsystem<MPhysics3D>();
     if (Physics != nullptr && ToEye.Length() > 1.0f)
     {
-        if (const TOptional<FHit3D> Hit = Physics->CastSphere(CastStart, FreeEye, CollisionRadius, Target); Hit.IsSet())
+        const uint64 Solid = MPhysics3D::AllLayers & ~Physics->GetLayerMask(PassedLayer);
+        if (const TOptional<FHit3D> Hit = Physics->CastSphere(CastStart, FreeEye, CollisionRadius, Target, Solid); Hit.IsSet())
         {
             Eye = CastStart + ToEye.GetSafeNormal() * Hit->Distance;
         }

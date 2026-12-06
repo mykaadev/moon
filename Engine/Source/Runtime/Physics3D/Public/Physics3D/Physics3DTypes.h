@@ -62,6 +62,13 @@ enum class ECollider3DShape : uint8
     Sphere,      // A ball of Radius
     Box,         // A box of Size
     Capsule,     // A cylinder with round ends, of Radius, standing Height tall along the entity's up axis
-    ConvexHull,  // The tightest convex shape around the points of Mesh
+    Mesh,        // The collision that the mesh's art gives: its collision pieces, else its triangles when static and its hull when it moves
     HeightField, // Ground from the 16-bit grayscale image HeightMap, Size across, between the heights of HeightRange; always static
+};
+
+// How a Joint 3D holds two bodies together
+enum class EJoint3DType : uint8
+{
+    Fixed, // Holds them as they are, as if glued
+    Hinge, // Lets them turn about one axis through the joint, such as a door or a lid
 };

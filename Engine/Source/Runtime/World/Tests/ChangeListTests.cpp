@@ -35,6 +35,59 @@ public: // Functions
     }
 };
 
+// Moves an entity before the physics, as gameplay does
+class MChangeTestMover final : public MSubsystem
+{
+public: // Functions
+    /** Moves Target 10 along X */
+    void OnFixedUpdate([[maybe_unused]] MWorld& World, [[maybe_unused]] float FixedDeltaTime) override
+    {
+        Target.Edit<FTransformComponent>().Local.Location.X += 10.0f;
+    }
+
+public: // Variables
+    /** The entity moved each step */
+    MEntity Target;
+};
+
+// Reads where an entity is in the world, in the physics' place in the step
+class MChangeTestReader final : public MSubsystem
+{
+public: // Functions
+    /** Keeps where Target is in the world now */
+    void OnFixedUpdate([[maybe_unused]] MWorld& World, [[maybe_unused]] float FixedDeltaTime) override
+    {
+        Seen = Target.Get<FTransformComponent>().World.Location;
+    }
+
+public: // Variables
+    /** The entity read each step */
+    MEntity Target;
+
+    /** Where Target was in the world when it was read */
+    FVector Seen;
+};
+
+TEST_CASE("The physics sees the world transforms of what gameplay moved before it, and blending still starts where the step began")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    Parent.Add<FTransformComponent>();
+    const MEntity Child = World->CreateEntity("Child");
+    Child.Add<FTransformComponent>().Local.Location = {0.0f, 5.0f, 0.0f};
+    Child.SetParent(Parent);
+    World->AddSubsystem<MChangeTestMover>(ETickGroup::PrePhysics).Target = Parent;
+    MChangeTestReader& Reader = World->AddSubsystem<MChangeTestReader>(ETickGroup::Physics);
+    Reader.Target = Child;
+
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Reader.Seen == FVector{10.0f, 5.0f, 0.0f});
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Reader.Seen == FVector{20.0f, 5.0f, 0.0f});
+    CHECK(Child.Get<FTransformComponent>().PreviousWorld.Location == FVector{10.0f, 5.0f, 0.0f});
+    CHECK(Child.Get<FTransformComponent>().World.Location == FVector{20.0f, 5.0f, 0.0f});
+}
+
 TEST_CASE("A change list starts with what has the components, then holds only what changed since it was taken")
 {
     TUniquePtr<MWorld> World = MWorld::Create();

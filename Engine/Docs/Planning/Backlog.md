@@ -19,8 +19,8 @@
 | Keyboard focus order per panel | scale and contrast are done | a focus order in the UI layer |
 | Node graph widget | no material or behavior graph yet | 3D materials |
 | Agent activity in the viewport | no MCP adapter yet | the MCP adapter |
-| Ray and shape queries and joints in 2D; collision layers in 2D and 3D | Moon Miner needs none; 3D has queries and wheel joints | — |
-| 3D joints other than wheels: hinges, sliders, ropes, welds | the rover needs only wheels | — |
+| Ray and shape queries and joints in 2D; collision layers in 2D | Moon Miner needs none; 3D has queries, layers, wheels, fixed joints and hinges | R.40 |
+| 3D joints beyond fixed joints and hinges: sliders, ball joints, ropes, springs, a readout of a joint's angle, Wheel 3D as a joint type | Outpost needs only wheels, and hinges cover doors and lids | R.43 |
 | A limit on playing sounds, the quietest dropped, and a benchmark with thousands of sounds | Moon Miner plays a few sounds at once | a game with many sound sources |
 | The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
@@ -37,16 +37,30 @@
 | Component lists come from compiler type names, filtered by substrings | `MWorld::GetComponentNames` | mark internal components in the registry |
 | EnTT is in a public header | `World/MWorld.h` | keep the storage behind a private implementation |
 | Entity numbers ride in the physics' user-data pointers | `FBox2D::ToUserData`, `FBox3D::ToUserData` | a map from body to entity |
-| Height maps, and meshes that nothing asked for before, are read on the game thread in the step whose collider first needs them | `MPhysics3D::FindHull`, `FindHeightMap` | the scene asks the asset loader for its assets as it loads |
-| Hulls and height fields made from assets are kept per physics world, by asset, and freed only with the world; the asset data under them is shared | `MPhysics3D::Hulls`, `HeightMaps` | hulls shared between worlds, freed with the scene |
-| A body keeps its hull or height field when the mesh or image under it changes; only colliders made after get the new shape | `MPhysics3D::FindHull`, `FindHeightMap` | bodies made again when the loader's copy of their asset is a new one |
-| The editor's view draws convex hulls and height fields only where the physics runs; in the edit world a height field is a box and a hull draws nothing | `FPhysics3DDebug::AddColliderShapes` | outlines made from the assets, outside the physics |
-| Scale changes only convex hulls; spheres, boxes, capsules and height fields ignore it | `MPhysics3D::MakeShape` | scaled shapes, or a warning in Details |
+| A 2D body is destroyed and made again on any change to its Body 2D settings or its Collider 2D, and when its entity is switched off, so it wakes and loses its touches | `MPhysics2D::TakeEntity` | changes in place, as in 3D (R.40) |
+| Height maps are read, and height fields built, on the game thread in the step whose collider first needs them: 19 ms of Outpost's 22–26 ms first step | `MPhysics3D::FindHeightMap`, `MakeShape` | height fields built on the workers beside the meshes, or saved built (R.31) |
+| A collider spawned after the scene loads makes its step wait while its mesh is read and its collision made | `MPhysics3D::PrepareCollisions` | the wait per scene instance, once scenes stream in |
+| The physics holds the CPU copy of each mesh a collider uses, so it notices a new copy after a reload | `MPhysics3D::FAssetCollision::Mesh` | a reload signal from the loader |
+| Mesh collision and height fields made from assets are kept per physics world, by asset, and freed only with the world; the asset data under them is shared | `MPhysics3D::Collisions`, `HeightMaps` | collision shared between worlds, freed with the scene |
+| A body keeps its height field when the image under it changes; only height fields made after get the new heights | `MPhysics3D::FindHeightMap` | the field made again when the loader's copy of the image is a new one, as mesh collision is |
+| A ball or capsule collision piece that is not round becomes its hull with a log line, not an entry in the import report | `MPhysics3D::MakePieces` | a physics check of the pieces at import, written to the report |
+| Balls and capsules stay round under uneven scale, at the smallest axis, with one warning per body; a height field takes the size of its scale, not its sign, so it is never mirrored | `MPhysics3D::MakeMeshShapes`, `FBox3D::GetScaledCollider` | such pieces made as hulls when the scale is uneven |
+| A Mesh collider is a sensor or not as a whole, never piece by piece; triangle shapes raise no sensor events | `MPhysics3D::MakeMeshShapes` | a sensor flag per piece from the node's name |
+| A static body of several pieces puts each piece in the broad phase on its own | `MPhysics3D::MakeMeshShapes` | Box3D's compound shapes for static bodies, once a scene has many of them |
 | A height field on a moving body stays static, with a warning | `FBox3D::GetType` | none planned: terrain is static |
-| A body is made again when any of its settings change, losing its sleep state | `MPhysics3D::TakeEntity` | change damping, gravity scale and shape materials in place |
+| Writing back after a step, each moved body works out its parent chain's new place on its own, so a vehicle's chassis is worked out once per wheel | `MPhysics3D::ComputeNewWorld` | the new places kept for the step, once bodies nest deeper than a parent and its children |
+| A kinematic body under a moving parent sweeps to where its parent was as the step began, so it trails it by one step | `MPhysics3D::TakeEntity` | colliders joining their parent's body (R.41) |
 | 3D debug shapes need a 3D scene; a frame without meshes starts one for them | `FRenderFrames::Build`, `MWorldRenderer::DrawMeshes` | debug shapes as a pass of their own |
 | The editor's overlay draws 3D debug lines and points with its 2D lines, without depth, beside the renderer's depth-tested ones that games use | `FViewport::AddShape` | the editor's debug shapes drawn by the renderer (R.26) |
-| Contact points are the first point of the first manifold | `MPhysics3D::ReadEvents` | all points, or their average |
+| 3D collider layers are free names: a typo makes a new layer, the 65th name shares Default with an error in the log, and Details has no list to pick from | `FCollider3DComponent::Layer`, `MPhysics3D::AddLayer` | layers named in the project settings and picked from a list (R.42) |
+| Every 3D layer collides with every other; layers only filter casts and overlaps | `MPhysics3D::MakeShape` | layers that ignore each other (R.42) |
+| A 3D joint is made again on any change but its motor's speed and torque, has no break force and no mass override | `MPhysics3D::TakeJoint` | settings changed in place, joint events and breaking (R.43) |
+| A Joint 3D to the world holds on to a static body of its own, made with the joint | `MPhysics3D::TakeJoint` | none planned: Box3D joins two bodies, and an anchor where the joint is keeps the frame exact far from the origin |
+| A body that gains or loses `FBody3DEvents` has its shapes made again, so contacts restart and it hears what it already rests on; one that starts listening while it touches another listener does not hear that touch begin, since the pair goes on | `MPhysics3D::TakeEntity`, `ForgetTouches` | none planned: Box3D sets the contact-event flag when a contact begins |
+| Each touch event finds its pair by a walk over the touching pairs, so a step costs events × pairs; pairs are kept only for listeners and sensors | `MPhysics3D::SetTouching` | a map by the pair, kept in the order the pairs began, once a scene has many triggers |
+| A dynamic body whose rotational inertia would overflow single precision (about 100 m across at water's density) is made lighter by one factor on all its shapes, with a warning | `MPhysics3D::LimitInertia` | none planned: Box3D keeps inertia in floats; such bodies belong static or kinematic |
+| A shape that overlaps more than 256 triangles of a static mesh at once meets only the first 256, and Box3D logs "complex mesh detected"; the content check's large dynamic copies dropped on their own triangles meet it | Box3D's mesh contact buffer | static compound shapes or smaller triangle meshes per chunk, if real content meets it |
+| The physics content check checks meshes as whole assets with default density, not as the scenes place them (scale, density, Body 3D type) | `FPhysics3DContentCheck::CheckMeshes` | a pass over the colliders that scenes and prefabs place, beside the height fields |
 | Box3D is fetched as a whole release, not as the files the engine uses | `ThirdParty.cmake` | none planned: it is built from many files |
 | A second behavior of one type is known by its place (`Spinner-2`) | `MComponentRegistry::GetParts`, scene files | a lasting id per behavior, saved with it |
 | Screenshot and scripted-click options are in Shipping builds | `MApplication::ApplyCommandLine`, `ApplyScriptedClicks` | compile them out of Shipping |
@@ -77,7 +91,6 @@
 | Textures upload as 8-bit RGBA, without block compression; model images are PNG or JPEG, not KTX2 | `MRenderer::CreateTexture`, `FGltfFile::LoadImages` | BC7 and BC5 compressed on import, KTX2 read; a row of its own |
 | An entity's uneven scale bends its mesh's normals: the shader turns them with the instance's matrix | `Mesh.slang` | the inverse transpose per instance |
 | Simpler levels of detail are imported but not drawn | `MRenderer::CreateMesh` | a level picked by size on screen |
-| A model's collision nodes are imported but no collider uses them | `FMeshData::Collision` | a collider shape that takes a model's collision nodes |
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
 | Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
 | Every base color image gets its smaller sizes on the CPU at each load | `FImages::MakeMips` | sizes made once on import, kept in a cache |
@@ -159,14 +172,12 @@
 | Outpost's scattered rocks are one entity each, so 21,000 rocks cost 21,000 entities, and their transforms are gathered and written to the GPU every frame: 100,000 rocks run at about 20 frames a second | `MRockScatter` | a static instance list: one entity, many transforms, written to the GPU once |
 | The sky light lights the night side of the Earth as much as the regolith's bounce lights the base | `Mesh.slang` | a sky light that is limited to a region, or a per-mesh "no sky light" flag |
 | Outpost's scene was written by a script outside the repository, which turns a layout in meters into one object file each, because the editor has no 3D view to place things in | `Content/Scenes/Outpost` | the 3D editor view (5.8): placing, snapping to the ground, and saving from there |
-| A structure that needs several shapes gets one child entity for each: the hangar's two walls and back wall in the scene, its floor, apron and ramp in the Hangar Bay prefab | `Content/Scenes/Outpost`, `Prefabs/Hangar` | several shapes on one collider, or a mesh collider for static props |
 | Outpost's small rocks have no collision | `MRockScatter` | hulls for them, once many static hulls are measured |
 | Cargo that a bay holds at the start is told apart as stock by the bay's touches in the first physics step, so the hangar's own crate stack does not count | `MCargoDelivery::Deliver` | a per-instance override that takes Cargo off a placed prefab, or a sensor query of what overlaps it now |
 | The compass strip is drawn in code | `SOutpostHud::DrawCompass` | a widget that scrolls a strip of ticks and labels with the heading |
 | Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |
-| The chase camera's cast leaves out only the rover's body, not its wheels | `MChaseCamera` | casts that leave out an entity and everything under it, or collision layers |
 | Sensors do not notice height fields: Box3D asserts when it tests a sensor against one | `MPhysics3D::MakeShape` | a Box3D release that tests sensors against height fields and meshes |
-| A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::FindHull` | hulls simplified to the limit, so detail goes where the shape needs it |
+| A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::MakeHull` | hulls simplified to the limit, so detail goes where the shape needs it |
 | Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |
 | A game that places no free camera cannot fly one from the console | `MFreeCamera` | a tool camera that runs in real time, leaves the game's own camera alone, goes away when switched off, and is refused in benchmark and golden-image runs |
 | The free camera moves in game time: `slomo` slows it and a paused world stops it | `MFreeCamera::OnUpdate` | real time for cameras that tools fly |
@@ -183,8 +194,6 @@
 | lld and thin static libraries are not tried with MinGW on Windows yet | `EngineSettings.cmake` | a Windows build that checks both, or turns them off there |
 | Debug shapes that a game adds in its `OnFixedUpdate` without a lifetime never show: the world's step that follows clears them before the frame is drawn, so Outpost's `show outpost.route` draws nothing | `MApplication::Run`, `MDebugDraw::OnFixedUpdate` | clear the shapes of the last step before the game's step, not inside the world's |
 | A change list cannot be stopped: it lives as long as its world, and every component change loops over all lists, so only subsystems start them, once | `MWorld::WatchChanges` | a way to stop a list, once something needs a short-lived one |
-| Physics 2D and 3D still compare every body each step: they do not read change lists yet | `MPhysics2D::TakeFromEntities`, `MPhysics3D::TakeFromEntities` | R.24 watches bodies, colliders and wheels, and R.21 the meshes |
-| The editor's 3D physics walks every authored collider each frame between edits | `MPhysics3D::OnEditUpdate` | physics on change lists (R.24) |
 | A rock scatter places all its rocks again at every frame of any drag that touches it: a slider, a gizmo drag of the scatter, its ground or a keep-out area (a keep-out area or ground places every scatter again) | `MRockScatter::OnEditUpdate` | placing again only when the drag ends, or a cheaper scatter (R.28) |
 | Behaviors do not run in an editor's world; only registered subsystems do | `MWorld::EditUpdate` | a behavior flag for the editor, when a tool needs one |
 | Units are text next to a number, with no conversion between cm, m and km | `FPropertyInfo::Units` | unit-aware fields |

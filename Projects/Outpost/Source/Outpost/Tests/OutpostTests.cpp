@@ -7,7 +7,9 @@
 #include "FOutpostTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "Physics3D/Components/Physics3DComponents.h"
+#include "Physics3D/Library/FPhysics3DContentCheck.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -121,6 +123,17 @@ public: // Functions
         }
     }
 
+    /** How many shapes the bodies of Entity and the entities under it have */
+    [[nodiscard]] static int32 CountShapesUnder(const MPhysics3D& Physics, MEntity Entity)
+    {
+        int32 Shapes = Physics.GetShapeCount(Entity);
+        for (const MEntity Child : Entity.GetChildren())
+        {
+            Shapes += CountShapesUnder(Physics, Child);
+        }
+        return Shapes;
+    }
+
     /** The project's content folder, beside the test's binaries */
     [[nodiscard]] static FString ContentDirectory()
     {
@@ -153,12 +166,13 @@ public: // Variables
     static constexpr float StepTime = 1.0f / 60.0f;
 };
 
-// True when Entity or an entity under it has a collider
+// True when Entity or an entity under it has a solid collider; a sensor does not count
 static bool HasColliderUnder(MEntity Entity)
 {
     for (const MEntity Child : Entity.GetChildren())
     {
-        if (Child.Has<FCollider3DComponent>() || HasColliderUnder(Child))
+        const FCollider3DComponent* Collider = Child.Find<FCollider3DComponent>();
+        if ((Collider != nullptr && !Collider->bSensor) || HasColliderUnder(Child))
         {
             return true;
         }
@@ -255,7 +269,7 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     FOutpostTest Test;
     Test.LoadOutpostScene();
 
-    // A mesh collides by a collider of its own, or by colliders on entities under it, never both
+    // A mesh collides by a collider of its own, or by solid colliders on entities under it, never both
     int32 Structures = 0;
     Test.World->Each<FStaticMeshComponent>([&Structures](MEntity Entity, const FStaticMeshComponent&)
         {
@@ -270,6 +284,36 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
         CHECK_FALSE((bOwn && bUnder));
         ++Structures; });
     CHECK(Structures >= 30);
+
+    // Every collider gets its shapes, so no mesh or height map failed, and every structure has some
+    Test.Step(FOutpostTest::StepTime);
+    const MPhysics3D* Physics = Test.World->GetSubsystem<MPhysics3D>();
+    REQUIRE(Physics != nullptr);
+    Test.World->Each<FCollider3DComponent>([Physics](MEntity Entity, const FCollider3DComponent&)
+        {
+        INFO(Entity.GetName());
+        CHECK(Physics->GetShapeCount(Entity) > 0); });
+    Test.World->Each<FStaticMeshComponent>([Physics](MEntity Entity, const FStaticMeshComponent&)
+        {
+        if (Entity.GetName() != "Earth")
+        {
+            INFO(Entity.GetName());
+            CHECK(FOutpostTest::CountShapesUnder(*Physics, Entity) > 0);
+        } });
+}
+
+TEST_CASE("Every mesh and height map of the Outpost content works in the physics")
+{
+    MComponentRegistry Types;
+    MPhysics3D::RegisterComponents(Types);
+    FOutpostTypes::Register(Types);
+    MJobSystem Jobs(3);
+    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(FOutpostTest::ContentDirectory(), Types, &Jobs);
+    INFO(doctest::String(Checked.IsOk() ? "" : Checked.GetError().Message.GetCStr()));
+    REQUIRE(Checked.IsOk());
+
+    // The meshes and the terrain's height map
+    CHECK(Checked.GetValue() > 1);
 }
 
 TEST_CASE("The Outpost scene's crates are cargo, and its hangar bay takes them")

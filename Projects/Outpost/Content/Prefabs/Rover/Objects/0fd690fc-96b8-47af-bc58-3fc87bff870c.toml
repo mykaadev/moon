@@ -16,6 +16,7 @@ Mesh = "0f258a1a-43e4-4bd8-b1f3-9f22e2415062"
 Radius = 41.0
 Density = 120.0
 Friction = 1.0
+Layer = "Vehicle"
 
 [Components.Wheel3D]
 MaxMotorTorque = 3.0
