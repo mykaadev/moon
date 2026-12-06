@@ -850,5 +850,7 @@ void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture)
     Frame.Scene = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, Data.Mode);
     Frame.Meshes = MoveTemp(Meshes);
     Frame.bScene = true;
+    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    Frame.bShowParts = Debug != nullptr && Debug->IsShown(MWorldRenderer::PartsCategory);
     WorldRenderer->DrawMeshes(Frame, Renderer);
 }

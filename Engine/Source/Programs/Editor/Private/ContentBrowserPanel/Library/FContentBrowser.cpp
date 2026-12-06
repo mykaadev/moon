@@ -203,6 +203,16 @@ public: // Functions
         {
             More.Add(FString::Format("{} LODs", Lods));
         }
+        if (!Mesh->Parts.IsEmpty())
+        {
+            // Parts draw only on entities whose mesh component names them, so the list says which they are
+            TArray<FString> Names;
+            for (const int32 Node : Mesh->Parts)
+            {
+                Names.Add(Mesh->Nodes.IsValidIndex(Node) ? Mesh->Nodes[Node].Name : FString());
+            }
+            More.Add(FString::Format("{} {} ({}), drawn only by entities that name them", Names.Num(), Names.Num() == 1 ? "part" : "parts", FString::Join(Names, ", ")));
+        }
         if (!Warnings.IsEmpty())
         {
             More.Add(FString::Format("{} {}", Warnings.Num(), Warnings.Num() == 1 ? "warning" : "warnings"));

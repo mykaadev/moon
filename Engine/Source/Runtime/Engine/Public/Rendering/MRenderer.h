@@ -30,8 +30,8 @@ public: // Functions
     /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
     void StartScene(const struct FSceneView& View);
 
-    /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows */
-    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f);
+    /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows. Part -1 draws its body; a part among its own draws only that piece, its rest place moved to Transform */
+    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, int32 Part = -1);
 
     /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later */
     void RequestLightProbe(FVector2 Pixel);
@@ -99,6 +99,9 @@ public: // Functions
 private:
     // The application creates the renderer, drives its frames and draws ImGui with it
     friend class MApplication;
+
+    /** Gives Mesh the parts of Data: each one's key, its rest place undone, and the box around its full detail */
+    static void AddParts(class MStaticMesh& Mesh, const struct FMeshData& Data);
 
     /** The window flags the renderer needs */
     [[nodiscard]] static uint64 GetWindowFlags();

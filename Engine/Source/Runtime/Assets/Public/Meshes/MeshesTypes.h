@@ -62,6 +62,9 @@ struct FMeshSection final
 
     /** Its level of detail: 0 for the full mesh, higher for simpler ones seen from farther away */
     int32 Lod = 0;
+
+    /** The part it belongs to among the mesh's, or -1 for the body */
+    int32 Part = -1;
 };
 
 // A named place in a mesh's tree of parts, as the modeling tool made it

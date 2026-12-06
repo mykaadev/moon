@@ -47,6 +47,9 @@ struct FRenderMesh final
 
     /** Multiplies the light it gives off */
     float EmissiveScale = 1.0f;
+
+    /** 0 to draw the mesh's body; else the key of the one part it draws, from the part's name */
+    uint64 PartKey = 0;
 };
 
 // The camera a frame is seen through
@@ -90,4 +93,7 @@ struct FRenderFrame final
 
     /** True when more than one directional light shines, of which only the brightest lights the scene */
     bool bSeveralSuns = false;
+
+    /** True to draw the boxes around mesh parts over the scene, while their debug category is on */
+    bool bShowParts = false;
 };

@@ -21,7 +21,7 @@ public: // Functions
     /** Points the renderer's camera at Frame's camera; leaves it alone when Frame has none */
     void ApplyCamera(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
-    /** Draws Frame's meshes, lit by its lights, as a 3D scene under the sprites, when Frame has a scene or meshes. Warns once each time a frame starts to have several suns */
+    /** Draws Frame's meshes, lit by its lights, as a 3D scene under the sprites, when Frame has a scene or meshes, with the boxes around mesh parts while Frame shows them. Warns once each time a frame starts to have several suns, and once for each part name a mesh does not have */
     void DrawMeshes(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
     /** Draws Frame's sprites, in order */
@@ -36,8 +36,22 @@ public: // Functions
     /** Draws the texts among Shapes with Painter, centered where View, in the painter's points, shows them; none behind the view, nor without a view */
     static void DrawDebugTexts(TArrayView<const struct FDebugShape> Shapes, const TOptional<struct FCameraView>& View, const class SUIPainter& Painter, struct FUIFont Font);
 
+    /** Adds the meshes' debug category, which the console's show switches, to Debug */
+    static void AddCategories(class MDebugDraw& Debug);
+
     /** The texture Id when it is loaded; else it asks the asset manager to load it on a worker, and returns null until it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
     [[nodiscard]] const class MTexture* FindTexture(FAssetId Id);
+
+public: // Variables
+    /** The debug category of the boxes around mesh parts: each part an entity draws in a color of its own, a name its mesh lacks in red, and a part no entity draws in orange where it rests */
+    static constexpr FStringView PartsCategory = "parts";
+
+private:
+    /** Draws the edges of the box from Min to Max, moved by World, over the scene */
+    static void DrawBox(class MRenderer& Renderer, const struct FMatrix44& World, const FVector& Min, const FVector& Max, FColor Color);
+
+    /** Draws the boxes of the parts that Frame's entities draw, and of those that none draws, where their bodies rest */
+    void DrawPartBoxes(const struct FRenderFrame& Frame, class MRenderer& Renderer);
 
 private: // Variables
     /** Loads the textures */
@@ -45,4 +59,7 @@ private: // Variables
 
     /** True when the last frame drawn had several suns */
     bool bSeveralSuns = false;
+
+    /** Each mesh and part name already warned about as missing, hashed together */
+    TArray<uint64> MissingParts;
 };

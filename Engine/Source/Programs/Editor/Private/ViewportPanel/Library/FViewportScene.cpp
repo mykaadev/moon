@@ -100,7 +100,7 @@ TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World,
         {
             Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
         }
-        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint}); });
+        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint, .PartKey = Mesh.Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh.Part)}); });
     return Meshes;
 }
 
@@ -126,33 +126,47 @@ TArray<FGridLine> FViewportScene::GetWireframe(const FViewportData& Data, MEdito
             Assets.RequestMesh(Entry.Mesh);
             continue;
         }
-        // The full mesh's triangles, once the loader has them and there are few enough
+        // The body, or the one part the entity draws, moved from where it rests to the entity
+        const int32 Part = Entry.PartKey != 0 ? Mesh->FindPart(Entry.PartKey) : -1;
+        if (Entry.PartKey != 0 && Part < 0)
+        {
+            continue;
+        }
+        const FMatrix44 Placed = Part >= 0 ? FMatrix44::FromTransform(Entry.Transform) * Mesh->GetParts()[Part].RestInverse : FMatrix44::FromTransform(Entry.Transform);
+
+        // Its full-detail triangles, once the loader has them and there are few enough
         const TSharedPtr<const FMeshData> Triangles = GetPickData(Editor, Entry.Mesh, false);
         int32 TriangleCount = 0;
         if (Triangles.IsValid())
         {
             for (const FMeshSection& Section : Triangles->Sections)
             {
-                TriangleCount += Section.Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
+                TriangleCount += Section.Lod == 0 && Section.Part == Part ? static_cast<int32>(Section.IndexCount / 3) : 0;
             }
         }
         if (TriangleCount > 0 && TriangleCount <= MostWireframeTriangles)
         {
-            for (const int32 Triangle : FMeshes::GetFullTriangles(*Triangles))
+            for (const FMeshSection& Section : Triangles->Sections)
             {
-                const FVector Corners[] = {Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3])].Position),
-                    Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3 + 1])].Position),
-                    Entry.Transform.TransformPosition(Triangles->Vertices[static_cast<int32>(Triangles->Indices[Triangle * 3 + 2])].Position)};
-                Add(Corners[0], Corners[1]);
-                Add(Corners[1], Corners[2]);
-                Add(Corners[2], Corners[0]);
+                for (uint32 Index = Section.FirstIndex; Section.Lod == 0 && Section.Part == Part && Index + 2 < Section.FirstIndex + Section.IndexCount; Index += 3)
+                {
+                    FVector Corners[3];
+                    for (int32 Corner = 0; Corner < 3; ++Corner)
+                    {
+                        const int32 Vertex = static_cast<int32>(Triangles->Indices[static_cast<int32>(Index) + Corner]);
+                        Corners[Corner] = Triangles->Vertices.IsValidIndex(Vertex) ? Placed.TransformPoint(Triangles->Vertices[Vertex].Position) : FVector::Zero();
+                    }
+                    Add(Corners[0], Corners[1]);
+                    Add(Corners[1], Corners[2]);
+                    Add(Corners[2], Corners[0]);
+                }
             }
             continue;
         }
 
         // Too many triangles, or none read: the box
-        const FVector Min = Mesh->GetBoundsMin();
-        const FVector Max = Mesh->GetBoundsMax();
+        const FVector Min = Part >= 0 ? Mesh->GetParts()[Part].BoundsMin : Mesh->GetBoundsMin();
+        const FVector Max = Part >= 0 ? Mesh->GetParts()[Part].BoundsMax : Mesh->GetBoundsMax();
         for (int32 Edge = 0; Edge < 12; ++Edge)
         {
             // Each edge joins two corners that differ in one axis
@@ -163,7 +177,7 @@ TArray<FGridLine> FViewportScene::GetWireframe(const FViewportData& Data, MEdito
             (&From.X)[(Axis + 2) % 3] = (Other & 2) != 0 ? (&Max.X)[(Axis + 2) % 3] : (&Min.X)[(Axis + 2) % 3];
             FVector To = From;
             (&To.X)[Axis] = (&Max.X)[Axis];
-            Add(Entry.Transform.TransformPosition(From), Entry.Transform.TransformPosition(To));
+            Add(Placed.TransformPoint(From), Placed.TransformPoint(To));
         }
     }
     return Lines;

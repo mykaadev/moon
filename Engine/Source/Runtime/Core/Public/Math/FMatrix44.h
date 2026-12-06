@@ -24,6 +24,9 @@ public: // Functions
     /** Transform as a matrix: scale, then rotation, then location */
     [[nodiscard]] static FMatrix44 FromTransform(const FTransform& Transform);
 
+    /** The inverse of FromTransform(Transform): moves a point from the space Transform is relative to into Transform's own. An axis of scale 0 gives 0 */
+    [[nodiscard]] static FMatrix44 FromInverseTransform(const FTransform& Transform);
+
     /** World to view space, for an eye at Eye turned by Rotation; the eye looks along its forward axis, X */
     [[nodiscard]] static FMatrix44 View(const FVector& Eye, const FQuat& Rotation);
 

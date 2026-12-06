@@ -25,6 +25,26 @@ FMatrix44 FMatrix44::FromTransform(const FTransform& Transform)
     return Result;
 }
 
+FMatrix44 FMatrix44::FromInverseTransform(const FTransform& Transform)
+{
+    // Scale, then turn, then place, undone backward: each row is a turned axis over its scale, so
+    // a point is moved back by the location, turned back, then shrunk
+    const FTransform Turn{.Location = FVector::Zero(), .Rotation = Transform.Rotation, .Scale = FVector::One()};
+    const FVector Axes[3] = {Turn.TransformVector({1.0f, 0.0f, 0.0f}), Turn.TransformVector({0.0f, 1.0f, 0.0f}), Turn.TransformVector({0.0f, 0.0f, 1.0f})};
+    const float Scales[3] = {Transform.Scale.X, Transform.Scale.Y, Transform.Scale.Z};
+    FMatrix44 Result;
+    for (int32 Row = 0; Row < 3; ++Row)
+    {
+        const float Shrink = Scales[Row] != 0.0f ? 1.0f / Scales[Row] : 0.0f;
+        Result.M[0][Row] = Axes[Row].X * Shrink;
+        Result.M[1][Row] = Axes[Row].Y * Shrink;
+        Result.M[2][Row] = Axes[Row].Z * Shrink;
+        Result.M[3][Row] = -FVector::DotProduct(Axes[Row], Transform.Location) * Shrink;
+    }
+    Result.M[3][3] = 1.0f;
+    return Result;
+}
+
 FMatrix44 FMatrix44::View(const FVector& Eye, const FQuat& Rotation)
 {
     // Each view axis is a row: right becomes X, down becomes Y, forward becomes Z

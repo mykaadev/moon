@@ -20,6 +20,9 @@ static constexpr float LumensPerWatt = 683.0f;
 // The most levels of detail a model may have beside the full mesh
 static constexpr int32 MostLods = 7;
 
+// The start of the name of a node that moves on its own
+static constexpr FStringView PartPrefix = "PART_";
+
 // A model being read: the file, the mesh it becomes, and what is gathered on the way
 struct FGltfImport final
 {
@@ -31,6 +34,9 @@ struct FGltfImport final
 
         /** Its material among the mesh's */
         int32 Material = 0;
+
+        /** Its part among the mesh's, or -1 for the body */
+        int32 Part = -1;
 
         /** Its first corner among the mesh's */
         int32 FirstVertex = 0;
@@ -78,7 +84,7 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
     {
         for (cgltf_size Index = 0; Index < Scene->nodes_count && Result.IsOk(); ++Index)
         {
-            Result = AddNode(Import, *Scene->nodes[Index], -1, 0, {});
+            Result = AddNode(Import, *Scene->nodes[Index], -1, 0, -1, {});
         }
     }
     cgltf_free(Data);
@@ -203,7 +209,7 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
     Import.Mesh.Materials.Add(FMeshMaterial());
 }
 
-TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, int32 Parent, int32 ParentLod, TOptional<EMeshCollisionShape> ParentCollision)
+TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, int32 Parent, int32 ParentLod, int32 ParentPart, TOptional<EMeshCollisionShape> ParentCollision)
 {
     const int32 Index = Import.Mesh.Nodes.Num();
     const FString Name = Node.name != nullptr ? FString(Node.name) : FString::Format("Node {}", cgltf_node_index(Import.Data, &Node));
@@ -216,6 +222,18 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
     float Local[16];
     cgltf_node_transform_local(&Node, Local);
     Import.Mesh.Nodes.Add({.Name = Name, .Parent = Parent, .Transform = ToEngineTransform(Local), .bSocket = Node.mesh == nullptr && Node.children_count == 0 && !Collision.IsSet()});
+
+    // A part is known by its name without the level of detail, so its simpler levels join it
+    int32 Part = ParentPart;
+    if (!Collision.IsSet() && Name.StartsWith(PartPrefix, ECaseSensitivity::Insensitive))
+    {
+        Part = FMeshes::FindPart(Import.Mesh, Name);
+        if (Part < 0)
+        {
+            Part = Import.Mesh.Parts.Num();
+            Import.Mesh.Parts.Add(Index);
+        }
+    }
 
     // A node turned under an uneven scale is sheared, which a place, a rotation and a scale cannot hold
     float World[16];
@@ -234,8 +252,13 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
 
     if (Collision.IsSet())
     {
+        // A part moves apart from the mesh, so a shape under it would stand still where the part left
+        if (Part >= 0)
+        {
+            Import.Mesh.Warnings.AddUnique(FString::Format("The collision node '{}' is under the part '{}', so it is left out: shapes under a part do not move with it yet.", Name, Import.Mesh.Nodes[Import.Mesh.Parts[Part]].Name));
+        }
         // An empty node that only groups others gives no shape of its own
-        if (Node.mesh != nullptr || Node.children_count == 0)
+        else if (Node.mesh != nullptr || Node.children_count == 0)
         {
             AddCollision(Import, Node, Collision.GetValue(), Index, Name);
         }
@@ -249,7 +272,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
         }
         for (cgltf_size Primitive = 0; Primitive < Node.mesh->primitives_count; ++Primitive)
         {
-            if (const TResult<void> Added = AddPrimitive(Import, Node.mesh->primitives[Primitive], World, Lod, Name); Added.IsError())
+            if (const TResult<void> Added = AddPrimitive(Import, Node.mesh->primitives[Primitive], World, Lod, Part, Name); Added.IsError())
             {
                 return Added;
             }
@@ -257,7 +280,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
     }
     for (cgltf_size Child = 0; Child < Node.children_count; ++Child)
     {
-        if (const TResult<void> Added = AddNode(Import, *Node.children[Child], Index, Lod, Collision); Added.IsError())
+        if (const TResult<void> Added = AddNode(Import, *Node.children[Child], Index, Lod, Part, Collision); Added.IsError())
         {
             return Added;
         }
@@ -265,7 +288,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
     return {};
 }
 
-TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive& Primitive, const float (&World)[16], int32 Lod, FStringView Name)
+TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive& Primitive, const float (&World)[16], int32 Lod, int32 Part, FStringView Name)
 {
     FMeshData& Mesh = Import.Mesh;
     if (Primitive.type != cgltf_primitive_type_triangles)
@@ -351,7 +374,7 @@ TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive
     }
 
     // A mirrored node turns its triangles around, so their front still faces the way their normals do
-    FGltfImport::FRun Run{.Lod = Lod, .Material = Material, .FirstVertex = FirstVertex, .VertexCount = Count};
+    FGltfImport::FRun Run{.Lod = Lod, .Material = Material, .Part = Part, .FirstVertex = FirstVertex, .VertexCount = Count};
     const int32 IndexCount = Primitive.indices != nullptr ? static_cast<int32>(Primitive.indices->count) : Count;
     for (int32 Index = 0; Index + 2 < IndexCount; Index += 3)
     {
@@ -444,7 +467,11 @@ void FGltfFile::AddSections(FGltfImport& Import)
     FMeshData& Mesh = Import.Mesh;
     Import.Runs.StableSort([](const FGltfImport::FRun& Left, const FGltfImport::FRun& Right)
     {
-        return Left.Lod != Right.Lod ? Left.Lod < Right.Lod : Left.Material < Right.Material;
+        if (Left.Lod != Right.Lod)
+        {
+            return Left.Lod < Right.Lod;
+        }
+        return Left.Part != Right.Part ? Left.Part < Right.Part : Left.Material < Right.Material;
     });
 
     // The corners move into the same order, so the full mesh's corners come first and the
@@ -459,9 +486,9 @@ void FGltfFile::AddSections(FGltfImport& Import)
         {
             continue;
         }
-        if (Mesh.Sections.IsEmpty() || Mesh.Sections.Last().Lod != Run.Lod || Mesh.Sections.Last().Material != Run.Material)
+        if (Mesh.Sections.IsEmpty() || Mesh.Sections.Last().Lod != Run.Lod || Mesh.Sections.Last().Part != Run.Part || Mesh.Sections.Last().Material != Run.Material)
         {
-            Mesh.Sections.Add({.FirstIndex = static_cast<uint32>(Mesh.Indices.Num()), .Material = Run.Material, .Lod = Run.Lod});
+            Mesh.Sections.Add({.FirstIndex = static_cast<uint32>(Mesh.Indices.Num()), .Material = Run.Material, .Lod = Run.Lod, .Part = Run.Part});
         }
         const uint32 NewFirst = static_cast<uint32>(Vertices.Num());
         for (int32 Vertex = Run.FirstVertex; Vertex < Run.FirstVertex + Run.VertexCount; ++Vertex)

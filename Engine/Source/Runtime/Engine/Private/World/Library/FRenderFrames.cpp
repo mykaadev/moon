@@ -2,12 +2,14 @@
 
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Rendering/Library/FLightDebug.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
+#include "World/MWorldRenderer.h"
 
 FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* Debug)
 {
@@ -25,12 +27,18 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
         Frame.Scene.ViewMode = ESceneViewMode::ExposureFalseColor;
     }
 
-    // The meshes
+    // The meshes, and the boxes around their parts while that category is on
+    Frame.bShowParts = Debug != nullptr && Debug->IsShown(MWorldRenderer::PartsCategory);
     World.Each<FStaticMeshComponent, FTransformComponent>([&Frame, Alpha](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
     {
         if (Mesh.bVisible && Mesh.Mesh.IsValid() && Entity.IsActive())
         {
-            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = Mesh.EmissiveScale});
+            Frame.Meshes.Add({.Mesh = Mesh.Mesh,
+                .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha),
+                .Tint = Mesh.Tint,
+                .bCastShadows = Mesh.bCastShadows,
+                .EmissiveScale = Mesh.EmissiveScale,
+                .PartKey = Mesh.Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh.Part)});
         }
     });
 

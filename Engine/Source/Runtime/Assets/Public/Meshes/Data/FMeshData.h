@@ -16,7 +16,7 @@ struct FMeshData final
     /** One per corner, or none when no material has a normal map */
     TArray<FMeshTangent> Tangents{};
 
-    /** The runs of triangles: one per level of detail and material, in order of level, so the full mesh's come first */
+    /** The runs of triangles: one per level of detail, part and material, in order of level, so the full mesh's come first */
     TArray<FMeshSection> Sections{};
 
     /** The materials */
@@ -24,6 +24,9 @@ struct FMeshData final
 
     /** The nodes, each after its parent */
     TArray<FMeshNode> Nodes{};
+
+    /** The pieces that move on their own, as the node of each among Nodes, each after the part it hangs from */
+    TArray<int32> Parts{};
 
     /** The shapes the art gives for collision */
     TArray<FMeshCollision> Collision{};

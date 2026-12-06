@@ -180,6 +180,7 @@ void MApplication::RegisterEngineSubsystems()
 #if !ENGINE_BUILD_SHIPPING
     Debug = Session.GetSubsystem<MDebugDraw>();
     FLightDebug::AddCategories(*Debug);
+    MWorldRenderer::AddCategories(*Debug);
 #endif
     MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
     MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);

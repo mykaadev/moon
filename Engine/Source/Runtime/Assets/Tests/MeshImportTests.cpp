@@ -404,3 +404,53 @@ TEST_CASE("Images in a model are PNG or JPEG, and only base color images are dec
     CHECK(Decoded->Width == 8);
     CHECK(Decoded->Pixels.Num() == 8 * 8 * 4);
 }
+
+TEST_CASE("PART_ nodes become parts with sections of their own; a part's simpler level joins it, and collision under a part is left out")
+{
+    // A body, a mount part holding a bolt and a dish part, the dish's simpler level elsewhere in the tree, and two boxes
+    const MTemporaryDirectory Directory;
+    MGltfTestModel Model;
+    const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
+    const int32 Box = Model.AddFloats({-1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, 1}, 3);
+    const FString Path = Model.Save(Directory.GetPath(), "Antenna", FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0, 1, 5, 6]}}],
+        "nodes": [{{"name": "Base", "mesh": 0}}, {{"name": "PART_Mount", "mesh": 0, "translation": [0, 1, 0], "children": [2, 4]}},
+            {{"name": "PART_Dish", "mesh": 0, "translation": [0, 0, 1], "children": [3]}}, {{"name": "COL_Box_Dish", "mesh": 1}},
+            {{"name": "Bolt", "mesh": 0}}, {{"name": "part_dish_LOD1", "mesh": 0}}, {{"name": "COL_Box_Base", "mesh": 1}}],
+        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}, {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
+        Positions, Box));
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+
+    // The parts, each after the part it hangs from
+    REQUIRE(Mesh.Parts.Num() == 2);
+    CHECK(Mesh.Nodes[Mesh.Parts[0]].Name == "PART_Mount");
+    CHECK(Mesh.Nodes[Mesh.Parts[1]].Name == "PART_Dish");
+    CHECK(Mesh.Nodes[Mesh.Parts[1]].Parent == Mesh.Parts[0]);
+
+    // The full detail first: the body, the mount with its bolt, the dish; then the dish's simpler level, which shares its part
+    REQUIRE(Mesh.Sections.Num() == 4);
+    CHECK(Mesh.Sections[0].Lod == 0);
+    CHECK(Mesh.Sections[0].Part == -1);
+    CHECK(Mesh.Sections[0].IndexCount == 3);
+    CHECK(Mesh.Sections[1].Lod == 0);
+    CHECK(Mesh.Sections[1].Part == 0);
+    CHECK(Mesh.Sections[1].IndexCount == 6);
+    CHECK(Mesh.Sections[2].Lod == 0);
+    CHECK(Mesh.Sections[2].Part == 1);
+    CHECK(Mesh.Sections[3].Lod == 1);
+    CHECK(Mesh.Sections[3].Part == 1);
+
+    // Names match without regard to case or a level of detail's ending
+    CHECK(FMeshes::FindPart(Mesh, "part_dish") == 1);
+    CHECK(FMeshes::FindPart(Mesh, "PART_DISH_LOD1") == 1);
+    CHECK(FMeshes::FindPart(Mesh, "PART_Mount") == 0);
+    CHECK(FMeshes::FindPart(Mesh, "Base") == -1);
+    CHECK(FMeshes::GetPartKey("PART_Dish") == FMeshes::GetPartKey("part_dish_lod1"));
+    CHECK(FMeshes::GetPartKey("PART_Dish") != FMeshes::GetPartKey("PART_Mount"));
+    CHECK(FMeshes::GetPartKey("PART_Dish") != 0);
+
+    // The body's box stays; the one under the dish is left out, with a warning
+    REQUIRE(Mesh.Collision.Num() == 1);
+    CHECK(Mesh.Nodes[Mesh.Collision[0].Node].Name == "COL_Box_Base");
+    REQUIRE(Mesh.Warnings.Num() == 1);
+    CHECK(Mesh.Warnings[0].Contains("COL_Box_Dish"));
+}

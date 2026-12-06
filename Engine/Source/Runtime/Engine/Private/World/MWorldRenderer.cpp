@@ -1,6 +1,7 @@
 #include "World/MWorldRenderer.h"
 
 #include "Assets/MAssetManager.h"
+#include "Assets/MAssetRegistry.h"
 #include "Debug/MDebugDraw.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/MRenderer.h"
@@ -42,6 +43,7 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
         return;
     }
     Renderer.StartScene(Frame.Scene);
+    int32 PartCount = 0;
     for (const FRenderMesh& Entry : Frame.Meshes)
     {
         // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
@@ -51,7 +53,97 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
             Assets.RequestMesh(Entry.Mesh);
             continue;
         }
-        Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint, Entry.bCastShadows, Entry.EmissiveScale);
+
+        // A part name the mesh lacks draws nothing, and is warned about once
+        const int32 Part = Entry.PartKey != 0 ? Mesh->FindPart(Entry.PartKey) : -1;
+        if (Entry.PartKey != 0 && Part < 0)
+        {
+            const uint64 Missing = HashCombine(Entry.Mesh.GetTypeHash(), Entry.PartKey);
+            if (!MissingParts.Contains(Missing))
+            {
+                MissingParts.Add(Missing);
+                const FAssetEntry* const Asset = Assets.GetRegistry().Find(Entry.Mesh);
+                FLog::Warning(LogWorldRenderer, "An entity names a part that the mesh '{}' does not have, so it draws nothing.", Asset != nullptr ? Asset->SourcePath : Entry.Mesh.ToString());
+            }
+            continue;
+        }
+        PartCount += Part >= 0 ? 1 : 0;
+        Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint, Entry.bCastShadows, Entry.EmissiveScale, Part);
+    }
+    ENGINE_TRACE_COUNTER("Render.MeshParts", PartCount);
+    if (Frame.bShowParts)
+    {
+        DrawPartBoxes(Frame, Renderer);
+    }
+}
+
+void MWorldRenderer::AddCategories(MDebugDraw& Debug)
+{
+    Debug.AddCategory({.Name = FString(PartsCategory), .Label = "Mesh Parts", .Group = "Meshes", .Color = FColor::FromHex(0x86A9F4)});
+}
+
+void MWorldRenderer::DrawPartBoxes(const FRenderFrame& Frame, MRenderer& Renderer)
+{
+    // A part an entity draws, in a color of its own; a name the mesh lacks, in red around the whole mesh
+    static constexpr FColor Missing{230, 72, 72, 255};
+    static constexpr FColor Undrawn{240, 160, 60, 255};
+    TArray<uint64> Drawn;
+    for (const FRenderMesh& Entry : Frame.Meshes)
+    {
+        const TSharedPtr<MStaticMesh> Mesh = Assets.FindMesh(Entry.Mesh);
+        if (!Mesh.IsValid() || Entry.PartKey == 0)
+        {
+            continue;
+        }
+        const int32 Part = Mesh->FindPart(Entry.PartKey);
+        const FMatrix44 Placed = FMatrix44::FromTransform(Entry.Transform);
+        if (Part < 0)
+        {
+            DrawBox(Renderer, Placed, Mesh->GetBoundsMin(), Mesh->GetBoundsMax(), Missing);
+            continue;
+        }
+        const TArrayView<const MStaticMesh::FPart> Parts = Mesh->GetParts();
+        const MStaticMesh::FPart& Piece = Parts[Part];
+        DrawBox(Renderer, Placed * Piece.RestInverse, Piece.BoundsMin, Piece.BoundsMax, FColor::FromHsv(static_cast<float>(Entry.PartKey % 360), 0.6f, 1.0f));
+        Drawn.AddUnique(HashCombine(Entry.Mesh.GetTypeHash(), Entry.PartKey));
+    }
+
+    // A part that no entity draws shows where it rests on each body of its mesh
+    for (const FRenderMesh& Entry : Frame.Meshes)
+    {
+        const TSharedPtr<MStaticMesh> Mesh = Assets.FindMesh(Entry.Mesh);
+        if (!Mesh.IsValid() || Entry.PartKey != 0)
+        {
+            continue;
+        }
+        const FMatrix44 Placed = FMatrix44::FromTransform(Entry.Transform);
+        for (const MStaticMesh::FPart& Piece : Mesh->GetParts())
+        {
+            if (!Drawn.Contains(HashCombine(Entry.Mesh.GetTypeHash(), Piece.Key)))
+            {
+                DrawBox(Renderer, Placed, Piece.BoundsMin, Piece.BoundsMax, Undrawn);
+            }
+        }
+    }
+}
+
+void MWorldRenderer::DrawBox(MRenderer& Renderer, const FMatrix44& World, const FVector& Min, const FVector& Max, FColor Color)
+{
+    // Corner N takes X from Max when bit 0 is set, Y when bit 1 is, Z when bit 2 is; each edge joins two corners one bit apart
+    FVector Corners[8];
+    for (int32 Corner = 0; Corner < 8; ++Corner)
+    {
+        Corners[Corner] = World.TransformPoint({(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z});
+    }
+    for (int32 Corner = 0; Corner < 8; ++Corner)
+    {
+        for (const int32 Bit : {1, 2, 4})
+        {
+            if ((Corner & Bit) == 0)
+            {
+                Renderer.DrawLine3D(Corners[Corner], Corners[Corner | Bit], Color, 1.5f, EDepthTest::OnTop);
+            }
+        }
     }
 }
 

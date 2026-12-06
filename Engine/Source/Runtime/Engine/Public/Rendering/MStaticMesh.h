@@ -3,13 +3,36 @@
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
 #include "Math/FLinearColor.h"
+#include "Math/FMatrix44.h"
 
-// A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material. The
-// renderer creates meshes; game code gets them from the asset manager
+// A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material, and
+// the pieces that move on their own, its parts. The renderer creates meshes; game code gets them
+// from the asset manager
 //
 //     TResult<TSharedPtr<MStaticMesh>> Rock = Application.GetAssets().LoadMesh(RockId);
+//     const int32 Dish = Antenna->FindPart(FMeshes::GetPartKey("PART_Dish"));
 class MStaticMesh final
 {
+public: // Types
+    /** A piece that moves on its own: drawn alone, where an entity that names it is */
+    struct FPart final
+    {
+        /** The number that names it in a frame */
+        uint64 Key = 0;
+
+        /** Its name, such as PART_Dish */
+        FString Name{};
+
+        /** Moves a point from the mesh's space into the part's own, as the part sits at rest */
+        FMatrix44 RestInverse = FMatrix44::Identity();
+
+        /** The corner of the box around its full detail with the smallest coordinates, in the mesh's space */
+        FVector BoundsMin{};
+
+        /** The corner of the box around its full detail with the largest coordinates, in the mesh's space */
+        FVector BoundsMax{};
+    };
+
 public: // Functions
     /** Gives back its GPU memory and releases its textures */
     ~MStaticMesh();
@@ -25,6 +48,12 @@ public: // Functions
 
     /** How many triangles it has */
     [[nodiscard]] int32 GetTriangleCount() const { return TriangleCount; }
+
+    /** Its parts, each after the part it hangs from */
+    [[nodiscard]] TArrayView<const FPart> GetParts() const { return Parts; }
+
+    /** The part whose key is Key among its parts, or -1 */
+    [[nodiscard]] int32 FindPart(uint64 Key) const;
 
 private: // Types
     /** A run of triangles and how its surface looks */
@@ -48,6 +77,9 @@ private: // Types
 
         /** The base color texture among the mesh's, or -1 */
         int32 Texture = -1;
+
+        /** The part it belongs to among the mesh's, or -1 for the body */
+        int32 Part = -1;
     };
 
 private:
@@ -69,6 +101,9 @@ private: // Variables
 
     /** The textures of its materials */
     TArray<TUniquePtr<class MTexture>> Textures;
+
+    /** The pieces that move on their own */
+    TArray<FPart> Parts;
 
     /** The box around it */
     FVector BoundsMin;

@@ -153,6 +153,33 @@ int32 FMeshes::FindNode(const FMeshData& Data, FStringView Name)
     });
 }
 
+int32 FMeshes::FindPart(const FMeshData& Data, FStringView Name)
+{
+    const FStringView Base = GetBaseName(Name);
+    return Data.Parts.IndexOfByPredicate([&Data, Base](int32 Node)
+    {
+        return Data.Nodes.IsValidIndex(Node) && GetBaseName(Data.Nodes[Node].Name).Equals(Base, ECaseSensitivity::Insensitive);
+    });
+}
+
+uint64 FMeshes::GetPartKey(FStringView Name)
+{
+    const uint64 Key = FString(GetBaseName(Name)).ToLower().GetTypeHash();
+    return Key != 0 ? Key : 1;
+}
+
+FStringView FMeshes::GetBaseName(FStringView Name)
+{
+    // _LOD1 to _LOD7: a level of detail's ending is five characters
+    static constexpr int32 EndingLength = 5;
+    const char Digit = Name.Len() > EndingLength ? Name[Name.Len() - 1] : '\0';
+    if (Digit >= '1' && Digit <= '7' && Name.Mid(Name.Len() - EndingLength, 4).Equals("_LOD", ECaseSensitivity::Insensitive))
+    {
+        return Name.LeftChop(EndingLength);
+    }
+    return Name;
+}
+
 FTransform FMeshes::GetNodeTransform(const FMeshData& Data, int32 Node)
 {
     FTransform Result;

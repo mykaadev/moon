@@ -8,6 +8,7 @@
 //
 //     const int32 Wheel = FMeshes::FindNode(Rover, "Wheel_FL");
 //     const FTransform WheelPlace = FMeshes::GetNodeTransform(Rover, Wheel);
+//     const int32 Dish = FMeshes::FindPart(Antenna, "part_dish");
 //     if (const TOptional<float> Hit = FMeshes::Raycast(Rover, Eye, Forward, 10000.0f)) { ... }
 class FMeshes final
 {
@@ -22,6 +23,12 @@ public: // Functions
 
     /** The node called Name among Data's, or -1 when there is none */
     [[nodiscard]] static int32 FindNode(const FMeshData& Data, FStringView Name);
+
+    /** The part called Name among Data's, or -1 when there is none; matched without regard to case or a level of detail's ending such as _LOD1 */
+    [[nodiscard]] static int32 FindPart(const FMeshData& Data, FStringView Name);
+
+    /** The number that names a part called Name in a frame, the same for every case and level of detail's ending; never 0, which is the body */
+    [[nodiscard]] static uint64 GetPartKey(FStringView Name);
 
     /** Where Node is in the mesh's space in the rest pose; the identity for -1. Exact while the nodes above it have even scale */
     [[nodiscard]] static FTransform GetNodeTransform(const FMeshData& Data, int32 Node);
@@ -39,6 +46,9 @@ public: // Functions
     [[nodiscard]] static FVector GetInverse(const FVector& Direction);
 
 private:
+    /** Name without a level of detail's ending such as _LOD1 */
+    [[nodiscard]] static FStringView GetBaseName(FStringView Name);
+
     /** Where the line from Start along Direction meets the triangle A, B, C from either side, in lengths of Direction; unset when it misses or meets it behind Start */
     [[nodiscard]] static TOptional<float> IntersectTriangle(const FVector& Start, const FVector& Direction, const FVector& A, const FVector& B, const FVector& C);
 };

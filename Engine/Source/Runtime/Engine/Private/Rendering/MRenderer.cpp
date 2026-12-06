@@ -4,6 +4,7 @@
 #include "Images/Data/FImage.h"
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Rendering/MStaticMesh.h"
 #include "Profiling/Library/FTrace.h"
 #include "Rendering/MShaderReloader.h"
@@ -17,6 +18,7 @@
 #include <imgui_impl_vulkan.h>
 
 #include <bit>
+#include <cfloat>
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
@@ -207,12 +209,42 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
             .Metallic = Material.Metallic,
             .Roughness = Material.Roughness,
             .Texture = TextureOfImage.IsValidIndex(Material.BaseColorImage) ? TextureOfImage[Material.BaseColorImage] : -1,
+            .Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1,
         });
         Mesh->TriangleCount += static_cast<int32>(Section.IndexCount / 3);
     }
     Mesh->BoundsMin = Data.BoundsMin;
     Mesh->BoundsMax = Data.BoundsMax;
+    AddParts(*Mesh, Data);
     return Mesh;
+}
+
+void MRenderer::AddParts(MStaticMesh& Mesh, const FMeshData& Data)
+{
+    for (int32 Index = 0; Index < Data.Parts.Num(); ++Index)
+    {
+        const FMatrix44 RestInverse = FMatrix44::FromInverseTransform(FMeshes::GetNodeTransform(Data, Data.Parts[Index]));
+
+        // The box around the part's full detail, in the mesh's space
+        FVector Min{FLT_MAX, FLT_MAX, FLT_MAX};
+        FVector Max{-FLT_MAX, -FLT_MAX, -FLT_MAX};
+        for (const FMeshSection& Section : Data.Sections)
+        {
+            for (uint32 Corner = Section.FirstIndex; Section.Lod == 0 && Section.Part == Index && Corner < Section.FirstIndex + Section.IndexCount; ++Corner)
+            {
+                const FVector& Position = Data.Vertices[static_cast<int32>(Data.Indices[static_cast<int32>(Corner)])].Position;
+                Min = FVector::Min(Min, Position);
+                Max = FVector::Max(Max, Position);
+            }
+        }
+        if (Min.X > Max.X)
+        {
+            Min = FVector::Zero();
+            Max = FVector::Zero();
+        }
+        const FString& Name = Data.Nodes[Data.Parts[Index]].Name;
+        Mesh.Parts.Add({.Key = FMeshes::GetPartKey(Name), .Name = Name, .RestInverse = RestInverse, .BoundsMin = Min, .BoundsMax = Max});
+    }
 }
 
 void MRenderer::StartScene(const FSceneView& View)
@@ -251,16 +283,21 @@ void MRenderer::StartScene(const FSceneView& View)
     };
 }
 
-void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale)
+void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Part)
 {
     FDrawPass& Pass = DrawList->Passes.Last();
-    if (!Pass.Scene.IsSet())
+    if (!Pass.Scene.IsSet() || Part >= Mesh.Parts.Num())
     {
         return;
     }
     FTransform Relative = Transform;
     Relative.Location = Transform.Location - Pass.Scene.GetValue().View.Eye;
-    const FMatrix44 World = FMatrix44::FromTransform(Relative);
+
+    // A part's corners lie where it rests in the mesh: they move back to the part's own space, then to Transform
+    const MStaticMesh::FPart* const Piece = Part >= 0 ? &Mesh.Parts[Part] : nullptr;
+    const FMatrix44 World = Piece != nullptr ? FMatrix44::FromTransform(Relative) * Piece->RestInverse : FMatrix44::FromTransform(Relative);
+    const FVector BoundsMin = Piece != nullptr ? Piece->BoundsMin : Mesh.BoundsMin;
+    const FVector BoundsMax = Piece != nullptr ? Piece->BoundsMax : Mesh.BoundsMax;
     const FLinearColor Multiply = FLinearColor::FromColor(Tint);
 
     // The mesh and its exact place in the world, before the eye is taken away, so a still mesh keeps its hash as the eye moves; only a kept shadow map reads it
@@ -276,14 +313,18 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
     }
     for (const MStaticMesh::FSection& Section : Mesh.Sections)
     {
+        if (Section.Part != Part)
+        {
+            continue;
+        }
         Pass.Scene.GetValue().Meshes.Add(FDrawMesh{
             .Page = Mesh.Range->Page,
             .VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex),
             .FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex,
             .IndexCount = Section.IndexCount,
             .World = World,
-            .BoundsCenter = (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
-            .BoundsRadius = (Mesh.BoundsMax - Mesh.BoundsMin).Length() * 0.5f,
+            .BoundsCenter = (BoundsMin + BoundsMax) * 0.5f,
+            .BoundsRadius = (BoundsMax - BoundsMin).Length() * 0.5f,
             .BaseColor = {Section.BaseColor.R * Multiply.R, Section.BaseColor.G * Multiply.G, Section.BaseColor.B * Multiply.B, Section.BaseColor.A * Multiply.A},
             .Emissive = Section.Emissive * EmissiveScale,
             .Metallic = Section.Metallic,

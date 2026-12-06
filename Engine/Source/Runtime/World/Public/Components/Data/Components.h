@@ -195,6 +195,10 @@ struct FStaticMeshComponent final
     MPROPERTY(EditAnywhere, AssetType("Mesh"))
     FAssetId Mesh{};
 
+    /** Empty to draw the mesh's body; else the name of one of its parts, such as PART_Dish, drawn alone where the entity is, so the part moves with it */
+    MPROPERTY(EditAnywhere, Tooltip("Empty draws the mesh's body; the name of a part (a PART_ node) draws only that piece, moved by this entity"))
+    FString Part{};
+
     /** Multiplies the base color of its materials */
     MPROPERTY(EditAnywhere)
     FColor Tint = FColor::White();
