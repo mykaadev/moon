@@ -1,4 +1,4 @@
-#include "Assets/Library/FCook.h"
+#include "AssetImport/Library/FCook.h"
 
 #include "Assets/Library/FCookedFile.h"
 #include "FileSystem/Library/FFileSystem.h"

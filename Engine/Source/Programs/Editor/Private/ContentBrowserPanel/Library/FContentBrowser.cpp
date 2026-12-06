@@ -19,7 +19,7 @@
 #include "Rendering/MTexture.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "Scenes/Library/FScene.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Settings/MSettings.h"
 #include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"

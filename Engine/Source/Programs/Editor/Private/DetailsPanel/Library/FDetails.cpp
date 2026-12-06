@@ -12,7 +12,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "Components/MComponentRegistry.h"

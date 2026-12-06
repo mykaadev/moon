@@ -185,8 +185,8 @@ function(_engine_third_party_notices OutVariable)
     set(Notices "${CMAKE_BINARY_DIR}/ThirdPartyNotices.txt")
     file(GLOB LicenseFiles CONFIGURE_DEPENDS
         "${ENGINE_DIR}/ThirdParty/Licenses/*.txt"
-        "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-OFL.txt"
-        "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-LICENSE.txt")
+        "${ENGINE_DIR}/Source/Engine/UI/Resources/Fonts/*-OFL.txt"
+        "${ENGINE_DIR}/Source/Engine/UI/Resources/Fonts/*-LICENSE.txt")
     list(SORT LicenseFiles)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${LicenseFiles})
     set(Text "Third-party notices\n\nThis program contains code, fonts and icons from the projects below. Their licenses ask that these notices go with every copy.\n")

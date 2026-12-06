@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Scenes/ScenesTypes.h"
+#include "SceneEditing/ScenesTypes.h"
 
 // The document commands: scene.new, scene.open (Ctrl O), scene.saveAs, prefab.edit and
 // file.saveAll (Ctrl S). Leaving a document with unsaved changes fails unless --discard is given

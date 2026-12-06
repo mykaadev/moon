@@ -1,4 +1,4 @@
-#include "Scenes/Library/FSceneProblems.h"
+#include "SceneEditing/Library/FSceneProblems.h"
 
 #include "Assets/MAssetRegistry.h"
 #include "Reflection/Library/FReflection.h"

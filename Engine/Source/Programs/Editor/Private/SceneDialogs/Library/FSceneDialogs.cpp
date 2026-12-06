@@ -4,7 +4,7 @@
 
 #include "Application/MApplication.h"
 #include "MEditor.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
 
 // The steps the public functions share

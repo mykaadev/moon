@@ -12,7 +12,7 @@
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"

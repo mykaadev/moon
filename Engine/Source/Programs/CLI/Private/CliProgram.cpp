@@ -3,11 +3,11 @@
 #include "Physics2D/MPhysics2D.h"
 
 #include "Commands/Library/FAssetCommands.h"
-#include "Assets/Library/FAssetImporter.h"
+#include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "FileSystem/Library/FPath.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Projects/Data/FProjectDescriptor.h"
 #include "Transactions/MTransactions.h"

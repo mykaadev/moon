@@ -3,7 +3,7 @@
 #include "Commands/MCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"

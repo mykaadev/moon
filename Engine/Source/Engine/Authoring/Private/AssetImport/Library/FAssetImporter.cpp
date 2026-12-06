@@ -1,4 +1,4 @@
-#include "Assets/Library/FAssetImporter.h"
+#include "AssetImport/Library/FAssetImporter.h"
 
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FAssetTypes.h"

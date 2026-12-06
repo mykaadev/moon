@@ -20,7 +20,7 @@ public: // Functions
     [[nodiscard]] static FMeshData LoadPebble()
     {
         static constexpr uint8 Bytes[] = {
-#embed "../../../Runtime/Assets/Tests/Data/Pebble.glb"
+#embed "../../../Engine/Assets/Tests/Data/Pebble.glb"
         };
         const FString Path = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("AssetViewerTests-{}.glb", FGuid::NewGuid()));
         REQUIRE(FFileSystem::WriteBinaryFile(Path, Bytes).IsOk());

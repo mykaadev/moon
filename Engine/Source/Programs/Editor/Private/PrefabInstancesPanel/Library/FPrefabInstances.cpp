@@ -12,7 +12,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
 

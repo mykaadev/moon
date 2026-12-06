@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "World/MWorld.h"
-#include "Scenes/ScenesTypes.h"
+#include "SceneEditing/ScenesTypes.h"
 
 // Finds the problems of the entities of a world, through reflection, so every registered
 // component is checked, a game's own too:

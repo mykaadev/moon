@@ -16,7 +16,7 @@
 #include "Rendering/MStaticMesh.h"
 #include "World/MWorld.h"
 #include "Rendering/MTexture.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MScopedTransaction.h"
 
 bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
