@@ -16,17 +16,16 @@
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
 
-MWorldRenderer::MWorldRenderer(MAssetManager& InAssets)
+MWorldRenderer::MWorldRenderer(MAssetManager& InAssets, MRenderer& InRenderer)
     : Assets(InAssets)
+    , Renderer(InRenderer)
+    , InstanceScene(InRenderer.CreateInstanceScene())
 {
 }
 
 MWorldRenderer::~MWorldRenderer()
 {
-    if (InstanceRenderer != nullptr)
-    {
-        InstanceRenderer->ReleaseInstanceScene(InstanceScene);
-    }
+    Renderer.ReleaseInstanceScene(InstanceScene);
 }
 
 void MWorldRenderer::SetEditRules(TFunction<bool(MEntity)> IsHidden, bool bDimInactive)
@@ -39,7 +38,7 @@ void MWorldRenderer::ResetMeshes()
     Tracker.Reset();
 }
 
-void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame)
 {
     if (!Frame.Camera.bValid)
     {
@@ -48,7 +47,7 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
     Renderer.SetCamera(FRenderFrames::GetPlaneView(Frame, Renderer.GetOutputSize()));
 }
 
-void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld* Overlay)
 {
     WarnOnRise(Frame.bSeveralSuns, bSeveralSuns, "The scene has several directional lights; only the brightest lights it. Turn the others off or remove them.");
     WarnOnRise(Frame.bSeveralSkies, bSeveralSkies, "The scene has several sky lights; only the brightest lights it. Turn the others off or remove them.");
@@ -56,12 +55,6 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MRende
     {
         return;
     }
-    if (InstanceRenderer == nullptr)
-    {
-        InstanceRenderer = &Renderer;
-        InstanceScene = Renderer.CreateInstanceScene();
-    }
-
     // A mesh read again from its changed file is a new mesh, which every entity showing it takes. A
     // moved origin moves every place the renderer keeps, and no change list hears of it
     if (Assets.GetMeshReloads() != MeshReloads || World.GetOrigin() != Origin)
@@ -72,7 +65,7 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MRende
     }
     TArray<FRenderMesh> Sets;
     TArray<int32> Removed;
-    if (Tracker.Gather(World, Frame.Alpha, Sets, Removed))
+    if (Tracker.Gather(World, Frame.Alpha, Sets, Removed, Overlay))
     {
         Renderer.ResetInstances(InstanceScene);
         Pending.Clear();
@@ -86,7 +79,7 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MRende
     }
     for (const FRenderMesh& Mesh : Sets)
     {
-        SendMesh(Mesh, Renderer);
+        SendMesh(Mesh);
     }
 
     // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
@@ -101,7 +94,7 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MRende
     for (const int32 Slot : Loaded)
     {
         const FRenderMesh Mesh = Pending.FindChecked(Slot);
-        SendMesh(Mesh, Renderer);
+        SendMesh(Mesh);
     }
     ENGINE_TRACE_COUNTER("Render.InstancesUploaded", Sets.Num() + Loaded.Num());
 
@@ -131,7 +124,7 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MRende
     }
 }
 
-void MWorldRenderer::SendMesh(const FRenderMesh& Mesh, MRenderer& Renderer)
+void MWorldRenderer::SendMesh(const FRenderMesh& Mesh)
 {
     const TSharedPtr<MStaticMesh> Found = Assets.FindMesh(Mesh.Mesh);
     if (!Found.IsValid())
@@ -163,7 +156,7 @@ void MWorldRenderer::WarnOnRise(bool bNow, bool& bBefore, const char* Message)
     bBefore = bNow;
 }
 
-void MWorldRenderer::DrawSprites(const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
 {
     // Each run of sprites that share a texture is one call: their triangles, with their tints and regions in the corners
     const TArray<FSpriteBatch> Batches = FSpriteBatches::MakeBatches(Frame.Sprites);
@@ -201,7 +194,7 @@ const MTexture* MWorldRenderer::FindTexture(FAssetId Id)
     return nullptr;
 }
 
-void MWorldRenderer::DrawDebug(const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::DrawDebug(const FRenderFrame& Frame)
 {
     for (const FDebugShape& Shape : Frame.DebugShapes)
     {

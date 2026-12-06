@@ -29,13 +29,6 @@ public: // Functions
     /** How many levels of detail it has, the full mesh included */
     [[nodiscard]] int32 GetLodCount() const { return LodCount; }
 
-    /**
-     * The level of detail to draw for a mesh whose bounding sphere spans ScreenSize of the view's
-     * height (1 fills it). Each level halves the size it is drawn below: level 1 below 0.25, level
-     * 2 below 0.125, and so on. A Bias of 1 picks each level at twice the size, -1 at half
-     */
-    [[nodiscard]] static int32 ChooseLod(float ScreenSize, float Bias, int32 LodCount);
-
     /** The lamps inside it, in its own space */
     [[nodiscard]] TArrayView<const FMeshLight> GetLights() const { return Lights; }
 

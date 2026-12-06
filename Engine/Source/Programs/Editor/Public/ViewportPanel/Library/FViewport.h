@@ -132,7 +132,7 @@ public: // Functions
     /** The sprites of the shown world as the view sees them, sorted for drawing; Find gives a sprite's texture */
     [[nodiscard]] static TArray<FSpriteQuad> GatherSprites(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
 
-    /** The drop preview's sprites on the current pane, faded, sorted for drawing; empty when there is none */
+    /** The drop preview's sprites, faded, sorted for drawing, as every pane shows them; empty when there is none */
     [[nodiscard]] static TArray<FSpriteQuad> GatherDropPreview(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
 
     /** The grid's lines on the picture, in its pixels: a line every meter (or ten), and the axes */

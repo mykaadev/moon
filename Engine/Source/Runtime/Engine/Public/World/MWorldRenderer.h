@@ -11,8 +11,8 @@
 class MWorldRenderer final
 {
 public: // Functions
-    /** A renderer that loads textures from Assets */
-    explicit MWorldRenderer(class MAssetManager& InAssets);
+    /** A renderer that loads textures from Assets and keeps its meshes on Renderer */
+    MWorldRenderer(class MAssetManager& InAssets, class MRenderer& InRenderer);
 
     /** Releases the textures and the renderer's copy of the meshes */
     ~MWorldRenderer();
@@ -21,10 +21,10 @@ public: // Functions
     MWorldRenderer& operator=(const MWorldRenderer&) = delete;
 
     /** Points the renderer's camera at Frame's camera; leaves it alone when Frame has none */
-    void ApplyCamera(const struct FRenderFrame& Frame, class MRenderer& Renderer);
+    void ApplyCamera(const struct FRenderFrame& Frame);
 
-    /** Draws World's meshes, as they changed since the last call, lit by Frame's lights and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene. Warns once each time a frame starts to have several suns, or several sky lights */
-    void DrawMeshes(class MWorld& World, const struct FRenderFrame& Frame, class MRenderer& Renderer);
+    /** Draws World's meshes and Overlay's, when it is set, as they changed since the last call, lit by Frame's lights and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene. Warns once each time a frame starts to have several suns, or several sky lights */
+    void DrawMeshes(class MWorld& World, const struct FRenderFrame& Frame, class MWorld* Overlay = nullptr);
 
     /** Rules for tools: leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities draw darkly without light rather than not at all */
     void SetEditRules(TFunction<bool(MEntity)> IsHidden, bool bDimInactive);
@@ -33,10 +33,10 @@ public: // Functions
     void ResetMeshes();
 
     /** Draws Frame's sprites, in order */
-    void DrawSprites(const struct FRenderFrame& Frame, class MRenderer& Renderer);
+    void DrawSprites(const struct FRenderFrame& Frame);
 
     /** Draws Frame's debug shapes, over the sprites */
-    void DrawDebug(const struct FRenderFrame& Frame, class MRenderer& Renderer);
+    void DrawDebug(const struct FRenderFrame& Frame);
 
     /** Draws Shape with Renderer, on Plane; texts are drawn by DrawDebugTexts */
     static void DrawShape(class MRenderer& Renderer, const struct FScenePlane& Plane, const struct FDebugShape& Shape);
@@ -52,7 +52,7 @@ private: // Functions
     static void WarnOnRise(bool bNow, bool& bBefore, const char* Message);
 
     /** Fills Mesh's slot in the renderer when its mesh is loaded; else asks for it, empties the slot and keeps Mesh to try again */
-    void SendMesh(const FRenderMesh& Mesh, class MRenderer& Renderer);
+    void SendMesh(const FRenderMesh& Mesh);
 
 private: // Variables
     /** Loads the textures */
@@ -61,8 +61,8 @@ private: // Variables
     /** Finds what changed among the world's meshes */
     MMeshTracker Tracker;
 
-    /** The renderer that keeps the meshes, once the first is drawn */
-    class MRenderer* InstanceRenderer = nullptr;
+    /** The renderer that keeps the meshes */
+    class MRenderer& Renderer;
 
     /** The renderer's number for the kept meshes */
     int32 InstanceScene = IndexNone;

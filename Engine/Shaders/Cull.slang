@@ -133,7 +133,7 @@ struct FCullConstants
 ConstantBuffer<FCullConstants> Constants;
 
 // The level of detail for a mesh spanning ScreenSize of the view's height: level 1 below 0.25,
-// each next level below half the last. The engine picks levels with the same steps
+// each next level below half the last
 uint ChooseLod(float ScreenSize, uint LodCount)
 {
     float Threshold = 0.25;

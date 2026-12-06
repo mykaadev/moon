@@ -27,9 +27,6 @@ public: // Functions
     /** A frame with no meshes yet, of how the view sees World in a picture PictureSize pixels large and lights it: the scene's sun and sky, marked when it has several of either, and its camera's exposure, or a sun, a sky and automatic exposure when it has none, so a new scene is never black. Mode is the view mode it draws; one that draws no light takes no point or spot light */
     [[nodiscard]] static FRenderFrame MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode);
 
-    /** The meshes of World to draw, at their places now, what is off darkened, for a world drawn for one frame only, such as a drop preview */
-    [[nodiscard]] static TArray<FRenderMesh> GatherMeshes(MWorld& World);
-
     /** The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity when none */
     [[nodiscard]] static FMeshHit PickMesh(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 

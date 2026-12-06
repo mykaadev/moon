@@ -39,8 +39,8 @@ SViewportPanel::~SViewportPanel() = default;
 void SViewportPanel::Start()
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets());
-    EditRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets(), Application.GetRenderer());
+    EditRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets(), Application.GetRenderer());
     EditRenderer->SetEditRules([this](MEntity Entity) { return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity); }, true);
     FViewport::Start(Data, Editor);
     Application.GetUI().GetPanels().Register({
@@ -805,8 +805,8 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         Renderer.Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
         Renderer.SetCamera(FCameraView());
         Data.DrawnSprites = Frame.Sprites.Num();
-        WorldRenderer->ApplyCamera(Frame, Renderer);
-        WorldRenderer->DrawMeshes(World, Frame, Renderer);
+        WorldRenderer->ApplyCamera(Frame);
+        WorldRenderer->DrawMeshes(World, Frame);
         FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
         if (Data.ProbePixel.IsSet())
         {
@@ -814,10 +814,10 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         }
         Renderer.SetViewMode(Frame.Scene.ViewMode);
         Game->OnRenderBackground(Renderer);
-        WorldRenderer->DrawSprites(Frame, Renderer);
+        WorldRenderer->DrawSprites(Frame);
         Game->OnRender(Renderer);
         Renderer.SetViewMode(ESceneViewMode::Lit);
-        WorldRenderer->DrawDebug(Frame, Renderer);
+        WorldRenderer->DrawDebug(Frame);
         Data.PlayView = FRenderFrames::GetCameraView(Frame, PictureSize / Data.Density);
         Data.bPlayCameraShown = true;
         FVector2 Place;
@@ -886,21 +886,16 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
 
 void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen)
 {
-    // The shown world's meshes, kept from frame to frame, and the drop preview's on the pane it is over, drawn for this frame only
+    // The shown world's meshes and the drop preview's, kept from frame to frame in one scene that every pane shows
     MWorld& World = Editor.GetShownWorld();
-    TArray<FRenderMesh> Preview;
-    if (Data.DropPreview.IsValid() && Data.DropPreviewPane == Data.CurrentPane)
-    {
-        Data.DropPreview->RefreshTransforms();
-        Preview = FViewportScene::GatherMeshes(*Data.DropPreview);
-    }
+    MWorld* const Preview = Data.DropPreview.Get();
 
     // A new pass, so the scene draws over the grid; the sprites then draw over the scene. Frozen
     // culling follows its switch even with nothing to draw
     const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, Mode);
     FRenderViews::FreezeCulling(Debug, World, Data.PictureSize, Frame.Scene, Frozen);
-    if (Preview.IsEmpty() && !FViewportScene::HasMeshes(World))
+    if (Preview == nullptr && !FViewportScene::HasMeshes(World))
     {
         return;
     }
@@ -916,28 +911,6 @@ void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture, EScene
         EditRules = Rules;
         EditRenderer->ResetMeshes();
     }
-    EditRenderer->DrawMeshes(World, Frame, Renderer);
-
-    // Each preview mesh loads on a worker the first time it is seen, and its lamps light the scene too
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
-    for (const FRenderMesh& Mesh : Preview)
-    {
-        const TSharedPtr<MStaticMesh> Found = Assets.FindMesh(Mesh.Mesh);
-        if (!Found.IsValid())
-        {
-            Assets.RequestMesh(Mesh.Mesh);
-            continue;
-        }
-        Renderer.DrawMesh(*Found, Mesh.Transform, Mesh.Tint, Mesh.bCastShadows, Mesh.EmissiveScale, Mesh.Cell, Mesh.bMoved, Mesh.Id);
-        TArray<FRenderLight> Lamps;
-        FRenderFrames::AddMeshLights(Found->GetLights(), Mesh, Lamps);
-        for (const FRenderLight& Lamp : Lamps)
-        {
-            if (Frame.bLocalLights)
-            {
-                Renderer.DrawLight(Lamp);
-            }
-        }
-    }
+    EditRenderer->DrawMeshes(World, Frame, Preview);
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
 }

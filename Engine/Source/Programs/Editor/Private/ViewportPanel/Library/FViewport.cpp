@@ -910,7 +910,7 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
 
 TArray<FSpriteQuad> FViewport::GatherDropPreview(FViewportData& Data, MEditor& Editor, const TFunction<const MTexture*(FAssetId)>& Find)
 {
-    if (!Data.DropPreview.IsValid() || Data.DropPreviewPane != Data.CurrentPane)
+    if (!Data.DropPreview.IsValid())
     {
         return {};
     }

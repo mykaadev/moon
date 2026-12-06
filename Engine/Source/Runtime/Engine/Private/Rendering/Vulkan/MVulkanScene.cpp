@@ -29,7 +29,6 @@
 #include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
 
-#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -1559,7 +1558,7 @@ uint64 MVulkanScene::GetChangedRegions(const FViewState& View, const MInstanceSc
 {
     // The map heard every change only when it was drawn for this scene and heard the changes finished before this frame's
     const bool bHeard = View.SceneSerial == Instances.GetSerial() && View.SceneChanges + 1 == Instances.GetChangeSerial();
-    if (!bHeard || std::bit_cast<uint32>(View.LodBiasScale) != std::bit_cast<uint32>(LodBiasScale) || !FShadowCascades::HasSameKey(View.CachedCascade, Cascade))
+    if (!bHeard || View.LodBiasScale != LodBiasScale || !FShadowCascades::HasSameKey(View.CachedCascade, Cascade))
     {
         return ~0ull;
     }

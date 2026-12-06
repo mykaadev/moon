@@ -16,10 +16,54 @@ void MMeshTracker::Reset()
     bResetNext = true;
 }
 
-bool MMeshTracker::Gather(MWorld& World, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
+bool MMeshTracker::Gather(MWorld& World, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved, MWorld* Overlay)
 {
     ++Gathers;
+    const bool bReset = bResetNext || World.GetSerial() != WorldSerial;
+    WorldSerial = World.GetSerial();
+    bResetNext = false;
+    if (bReset)
+    {
+        Slots.Clear();
+        FreeSlots.Clear();
+        SentIn.Clear();
+    }
 
+    // Another overlay empties the last one's slots; its list goes with it, as overlays are made for a while
+    const uint64 NewOverlay = Overlay != nullptr ? Overlay->GetSerial() : 0;
+    const bool bNewOverlay = NewOverlay != OverlaySerial;
+    if (bNewOverlay && OverlaySerial != 0)
+    {
+        Lists.Remove(OverlaySerial);
+        TArray<uint64> Gone;
+        for (const auto& [Key, Slot] : Slots)
+        {
+            if (Key >= GetKey(0, true))
+            {
+                Gone.Add(Key);
+                OutRemoved.Add(Slot);
+                FreeSlots.Add(Slot);
+            }
+        }
+        for (const uint64 Key : Gone)
+        {
+            Slots.Remove(Key);
+        }
+    }
+    OverlaySerial = NewOverlay;
+
+    LastMoved = MoveTemp(Moved);
+    Moved.Clear();
+    GatherWorld(World, false, bReset, Alpha, OutSets, OutRemoved);
+    if (Overlay != nullptr)
+    {
+        GatherWorld(*Overlay, true, bReset || bNewOverlay, Alpha, OutSets, OutRemoved);
+    }
+    return bReset;
+}
+
+void MMeshTracker::GatherWorld(MWorld& World, bool bOverlay, bool bAll, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
+{
     // A world seen for the first time starts its list; one seen before keeps it, as a list lasts as long as its world
     const uint64 Serial = World.GetSerial();
     if (!Lists.Contains(Serial))
@@ -27,47 +71,48 @@ bool MMeshTracker::Gather(MWorld& World, float Alpha, TArray<FRenderMesh>& OutSe
         Lists.Add(Serial, World.WatchChanges<FTransformComponent, FStaticMeshComponent>());
     }
     const TArray<MEntity> Changed = World.TakeChanges(Lists.FindChecked(Serial));
-    const bool bReset = bResetNext || Serial != WorldSerial;
-    WorldSerial = Serial;
-    bResetNext = false;
-    if (bReset)
+    if (bAll)
     {
-        Slots.Clear();
-        FreeSlots.Clear();
-        SentIn.Clear();
-        World.Each<FStaticMeshComponent, FTransformComponent>([this, Alpha, &OutSets, &OutRemoved](MEntity Entity, const FStaticMeshComponent&, const FTransformComponent&)
+        World.Each<FStaticMeshComponent, FTransformComponent>([this, bOverlay, Alpha, &OutSets, &OutRemoved](MEntity Entity, const FStaticMeshComponent&, const FTransformComponent&)
         {
-            Consider(Entity, Alpha, OutSets, OutRemoved);
+            Consider(Entity, bOverlay, Alpha, OutSets, OutRemoved);
         });
     }
     else
     {
         for (const MEntity Entity : Changed)
         {
-            Consider(Entity, Alpha, OutSets, OutRemoved);
+            Consider(Entity, bOverlay, Alpha, OutSets, OutRemoved);
         }
 
         // What stopped since the last gather is sent once more, where it came to rest
-        for (const uint32 Number : LastMoved)
+        for (const uint64 Key : LastMoved)
         {
-            Consider(World.GetEntity(Number), Alpha, OutSets, OutRemoved);
+            if ((Key >= GetKey(0, true)) == bOverlay)
+            {
+                Consider(World.GetEntity(static_cast<uint32>(Key)), bOverlay, Alpha, OutSets, OutRemoved);
+            }
         }
     }
 
     // What moves is placed anew each frame, between its last step and this one
-    LastMoved.Clear();
     for (const uint32 Number : World.GetMovedNumbers())
     {
-        Consider(World.GetEntity(Number), Alpha, OutSets, OutRemoved);
-        LastMoved.Add(Number);
+        Consider(World.GetEntity(Number), bOverlay, Alpha, OutSets, OutRemoved);
+        Moved.Add(GetKey(Number, bOverlay));
     }
-    return bReset;
 }
 
-void MMeshTracker::Consider(MEntity Entity, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
+uint64 MMeshTracker::GetKey(uint32 Number, bool bOverlay)
+{
+    return static_cast<uint64>(bOverlay ? 1 : 0) << 32 | Number;
+}
+
+void MMeshTracker::Consider(MEntity Entity, bool bOverlay, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
 {
     const uint32 Number = Entity.GetNumber();
-    const int32* const Found = Slots.Find(Number);
+    const uint64 Key = GetKey(Number, bOverlay);
+    const int32* const Found = Slots.Find(Key);
     if (Found != nullptr && SentIn[*Found] == Gathers)
     {
         return;
@@ -82,7 +127,7 @@ void MMeshTracker::Consider(MEntity Entity, float Alpha, TArray<FRenderMesh>& Ou
         {
             OutRemoved.Add(*Found);
             FreeSlots.Add(*Found);
-            Slots.Remove(Number);
+            Slots.Remove(Key);
         }
         return;
     }
@@ -99,7 +144,7 @@ void MMeshTracker::Consider(MEntity Entity, float Alpha, TArray<FRenderMesh>& Ou
             Slot = SentIn.Num();
             SentIn.Add(0);
         }
-        Slots.Add(Number, Slot);
+        Slots.Add(Key, Slot);
     }
     SentIn[Slot] = Gathers;
 

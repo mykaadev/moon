@@ -191,15 +191,34 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         return TextureOfImage.IsValidIndex(Image) ? TextureOfImage[Image] : 0u;
     };
 
+    // The levels of detail that have triangles are numbered again in order, so a level whose runs are all bad leaves no gap
+    const auto IsDrawable = [&Data](const FMeshSection& Section)
+    {
+        return Section.IndexCount > 0 && Section.FirstIndex + Section.IndexCount <= static_cast<uint32>(Data.Indices.Num());
+    };
+    TArray<int32> Levels;
+    for (const FMeshSection& Section : Data.Sections)
+    {
+        if (IsDrawable(Section))
+        {
+            Levels.AddUnique(FMath::Max(Section.Lod, 0));
+        }
+    }
+    Levels.Sort();
+    if (Levels.Num() > MStaticMesh::MostLods)
+    {
+        FLog::Warning(LogRendering, "The mesh '{}' has {} levels of detail; only the first {} are drawn.", Name, Levels.Num(), MStaticMesh::MostLods);
+    }
+
     // One material slot per section, side by side, filled once
     TArray<FGpuMaterial> Materials;
     for (const FMeshSection& Section : Data.Sections)
     {
-        if (Section.IndexCount == 0 || Section.FirstIndex + Section.IndexCount > static_cast<uint32>(Data.Indices.Num()))
+        const int32 Lod = IsDrawable(Section) ? Levels.Find(FMath::Max(Section.Lod, 0)) : IndexNone;
+        if (Lod == IndexNone || Lod >= MStaticMesh::MostLods)
         {
             continue;
         }
-        const int32 Lod = FMath::Clamp(Section.Lod, 0, MStaticMesh::MostLods - 1);
         const FMeshMaterial Material = Data.Materials.IsValidIndex(Section.Material) ? Data.Materials[Section.Material] : FMeshMaterial();
         Materials.Add(FGpuMaterial{
             .BaseColor = {Material.BaseColor.R, Material.BaseColor.G, Material.BaseColor.B, Material.BaseColor.A},
@@ -247,7 +266,6 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
     Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)};
 
     // A sphere's share of the view's height: its radius times this, over its distance in perspective
-    static constexpr float Ln2 = 0.69314718f;
     const bool bPerspective = View.Projection == ECameraProjection::Perspective;
     const float LodScale = bPerspective ? 1.0f / std::tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f) : 2.0f / GetShownSize(View, Size, 0.0f).Y;
     FDrawPass& Pass = DrawList->Passes.Last();
@@ -260,26 +278,15 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
         .bShadowCache = bShadowCache,
         .bOcclusionCulling = bOcclusionCulling,
         .LodScale = LodScale,
-        .LodBiasScale = FMath::Exp(-LodBias * Ln2),
+        .LodBiasScale = std::exp2(-LodBias),
         .Instances = nullptr,
         .Lights = {},
         .Shapes = {},
         .ProbePixel = {},
         .ProbeRequest = 0,
     };
-
-    // A scene started without kept meshes draws those drawn for this frame only from one of the renderer's own, the same one each frame while the scenes start in the same order
-    if (InstanceScene == IndexNone)
-    {
-        if (TransientScenesUsed == TransientScenes.Num())
-        {
-            TransientScenes.Add(CreateInstanceScene());
-        }
-        InstanceScene = TransientScenes[TransientScenesUsed++];
-    }
-    MInstanceScene& Kept = *InstanceScenes[InstanceScene];
-    Kept.RemoveTransients();
-    Pass.Scene.GetValue().Instances = &Kept;
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(InstanceScene) && InstanceScenes[InstanceScene].IsValid(), "There is no instance scene {}.", InstanceScene);
+    Pass.Scene.GetValue().Instances = InstanceScenes[InstanceScene].Get();
 }
 
 int32 MRenderer::CreateInstanceScene()
@@ -288,26 +295,25 @@ int32 MRenderer::CreateInstanceScene()
     {
         if (!InstanceScenes[Index].IsValid())
         {
-            InstanceScenes[Index] = MakeUnique<MInstanceScene>();
+            InstanceScenes[Index] = MakeUnique<MInstanceScene>(NextSceneSerial++);
             return Index;
         }
     }
-    InstanceScenes.Add(MakeUnique<MInstanceScene>());
+    InstanceScenes.Add(MakeUnique<MInstanceScene>(NextSceneSerial++));
     return InstanceScenes.Num() - 1;
 }
 
 void MRenderer::ReleaseInstanceScene(int32 Scene)
 {
     ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
-    InstanceScenes[Scene].Reset();
+    ReleasedScenes.Add(MoveTemp(InstanceScenes[Scene]));
 }
 
 void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Mesh, const FRenderMesh& Instance)
 {
     ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
     ENGINE_CHECKF(Instance.Slot >= 0 && Mesh.IsValid(), "An instance needs a slot and a mesh.");
-    TArray<MInstanceScene::FMeshSection> Sections;
-    MInstanceScene::GetSections(*Mesh, Sections);
+    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh);
     InstanceScenes[Scene]->Set(Instance.Slot, Mesh, Sections, MInstanceScene::MakePrimitive(*Mesh, Instance.Transform, Instance.Tint, Instance.bCastShadows, Instance.EmissiveScale, Instance.Cell, Instance.bMoved, Instance.Id));
 }
 
@@ -320,7 +326,7 @@ void MRenderer::RemoveInstance(int32 Scene, int32 Slot)
 void MRenderer::ResetInstances(int32 Scene)
 {
     ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
-    InstanceScenes[Scene] = MakeUnique<MInstanceScene>();
+    InstanceScenes[Scene]->RemoveAll();
 }
 
 FMatrix44 MRenderer::GetViewProjection(const FSceneView& View, FVector2 ViewportSize)
@@ -355,18 +361,6 @@ FVector2 MRenderer::GetShownSize(const FSceneView& View, FVector2 ViewportSize, 
     // Without perspective, the view's shorter side shows ViewSize
     const float Shorter = FMath::Max(View.ViewSize, 1.0f);
     return Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
-}
-
-void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved, uint32 Id)
-{
-    FDrawPass& Pass = DrawList->Passes.Last();
-    if (!Pass.Scene.IsSet())
-    {
-        return;
-    }
-    TArray<MInstanceScene::FMeshSection> Sections;
-    MInstanceScene::GetSections(Mesh, Sections);
-    Pass.Scene.GetValue().Instances->AddTransient(nullptr, Sections, MInstanceScene::MakePrimitive(Mesh, Transform, Tint, bCastShadows, EmissiveScale, Cell, bMoved, Id));
 }
 
 void MRenderer::DrawLight(const FRenderLight& Light)
@@ -591,7 +585,7 @@ void MRenderer::BeginFrame()
     SDL_GetWindowSizeInPixels(Window, &Width, &Height);
     Frames->BeginFrame({static_cast<uint32>(FMath::Max(Width, 1)), static_cast<uint32>(FMath::Max(Height, 1))});
     ViewMode = ESceneViewMode::Lit;
-    TransientScenesUsed = 0;
+    ReleasedScenes.Clear();
     const uint64 Now = FTrace::Now();
     FrameSeconds = FrameStart != 0 ? FMath::Min(static_cast<float>(static_cast<double>(Now - FrameStart) * 1.0e-9), 0.25f) : 0.0f;
     FrameStart = Now;

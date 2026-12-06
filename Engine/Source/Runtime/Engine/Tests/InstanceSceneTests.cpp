@@ -11,7 +11,7 @@ public: // Functions
     /** A run of Page starting at FirstIndex, drawn with State */
     static MInstanceScene::FMeshSection MakeSection(int32 Page, uint32 FirstIndex, uint8 State = MInstanceScene::StateTwoSided)
     {
-        return {.Batch = {.Page = Page, .VertexOffset = 0, .FirstIndex = FirstIndex, .IndexCount = 36, .State = State, .Count = 0}, .Material = 0, .Lod = 1u << 8};
+        return {.Page = Page, .VertexOffset = 0, .FirstIndex = FirstIndex, .IndexCount = 36, .State = State, .Material = 0, .Lod = 1u << 8};
     }
 
     /** A primitive at X with Flags */
@@ -41,7 +41,7 @@ public: // Functions
 
 TEST_CASE("Sections of the same run share a batch, and freed records and batches are given out again at once")
 {
-    MInstanceScene Scene;
+    MInstanceScene Scene(1);
     const MInstanceScene::FMeshSection Two[] = {FInstanceSceneTestLibrary::MakeSection(0, 0), FInstanceSceneTestLibrary::MakeSection(0, 36)};
     const MInstanceScene::FMeshSection One[] = {FInstanceSceneTestLibrary::MakeSection(0, 0)};
     Scene.Set(0, nullptr, Two, FInstanceSceneTestLibrary::MakePrimitive(0.0f));
@@ -61,8 +61,8 @@ TEST_CASE("Sections of the same run share a batch, and freed records and batches
     Scene.Remove(0);
     CHECK(Scene.GetSectionCount() == 1);
 
-    // A new slot takes the freed records: the scene does not grow
-    Scene.Set(5, nullptr, Two, FInstanceSceneTestLibrary::MakePrimitive(200.0f));
+    // The slot filled again takes the freed section records and batch: the scene does not grow
+    Scene.Set(0, nullptr, Two, FInstanceSceneTestLibrary::MakePrimitive(200.0f));
     CHECK(Scene.GetPrimitives().Num() == 2);
     CHECK(Scene.GetSections().Num() == 3);
     CHECK(Scene.GetBatches().Num() == 2);
@@ -71,7 +71,7 @@ TEST_CASE("Sections of the same run share a batch, and freed records and batches
 
 TEST_CASE("A placed mesh that only moves changes its primitive alone, and one that turns mirrored moves to the mirrored batch")
 {
-    MInstanceScene Scene;
+    MInstanceScene Scene(1);
     const MInstanceScene::FMeshSection One[] = {FInstanceSceneTestLibrary::MakeSection(0, 0)};
     Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(0.0f));
     CHECK(Scene.GetChangedPrimitives().Num() == 1);
@@ -94,9 +94,9 @@ TEST_CASE("A placed mesh that only moves changes its primitive alone, and one th
 
 TEST_CASE("Finished changes start the lists empty and pass on the casters that changed")
 {
-    MInstanceScene Scene;
+    MInstanceScene Scene(1);
     const MInstanceScene::FMeshSection One[] = {FInstanceSceneTestLibrary::MakeSection(0, 0)};
-    CHECK(Scene.GetSerial() != MInstanceScene().GetSerial());
+    CHECK(Scene.GetSerial() == 1);
     Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(0.0f));
     Scene.Set(1, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(100.0f, 0));
     CHECK(Scene.GetChangedCasters().IsEmpty());
@@ -123,7 +123,7 @@ TEST_CASE("Finished changes start the lists empty and pass on the casters that c
 
 TEST_CASE("A caster that keeps moving leaves the still casters where it started, and joins them once where it stops")
 {
-    MInstanceScene Scene;
+    MInstanceScene Scene(1);
     const MInstanceScene::FMeshSection One[] = {FInstanceSceneTestLibrary::MakeSection(0, 0)};
     Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(0.0f));
     Scene.Set(1, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(500.0f));
@@ -174,22 +174,23 @@ TEST_CASE("A caster that keeps moving leaves the still casters where it started,
     CHECK(Scene.GetChangedCasters().IsEmpty());
 }
 
-TEST_CASE("Meshes drawn for one frame are taken out again, and batches are ordered by page, then state, then first index")
+TEST_CASE("Batches are ordered by page, then state, then first index, and removing every slot empties the scene")
 {
-    MInstanceScene Scene;
+    MInstanceScene Scene(1);
     const MInstanceScene::FMeshSection Masked[] = {FInstanceSceneTestLibrary::MakeSection(1, 0, MInstanceScene::StateMasked)};
     const MInstanceScene::FMeshSection Late[] = {FInstanceSceneTestLibrary::MakeSection(0, 72)};
     const MInstanceScene::FMeshSection Early[] = {FInstanceSceneTestLibrary::MakeSection(0, 0)};
     Scene.Set(0, nullptr, Masked, FInstanceSceneTestLibrary::MakePrimitive(0.0f));
-    Scene.AddTransient(nullptr, Late, FInstanceSceneTestLibrary::MakePrimitive(10.0f));
-    Scene.AddTransient(nullptr, Early, FInstanceSceneTestLibrary::MakePrimitive(20.0f));
+    Scene.Set(1, nullptr, Late, FInstanceSceneTestLibrary::MakePrimitive(10.0f));
+    Scene.Set(2, nullptr, Early, FInstanceSceneTestLibrary::MakePrimitive(20.0f));
     const TArrayView<const int32> Order = Scene.GetBatchOrder();
     REQUIRE(Order.Num() == 3);
     CHECK(Scene.GetBatches()[Order[0]].FirstIndex == 0);
     CHECK(Scene.GetBatches()[Order[0]].Page == 0);
     CHECK(Scene.GetBatches()[Order[1]].FirstIndex == 72);
     CHECK(Scene.GetBatches()[Order[2]].Page == 1);
-    Scene.RemoveTransients();
-    CHECK(Scene.GetSectionCount() == 1);
-    CHECK(Scene.GetBatchOrder().Num() == 1);
+    Scene.RemoveAll();
+    CHECK(Scene.GetSectionCount() == 0);
+    CHECK(Scene.GetBatchOrder().IsEmpty());
+    CHECK(Scene.GetChangedPrimitives().Num() == 3);
 }

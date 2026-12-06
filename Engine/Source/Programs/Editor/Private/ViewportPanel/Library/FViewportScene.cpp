@@ -80,28 +80,6 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
     return Frame;
 }
 
-TArray<FRenderMesh> FViewportScene::GatherMeshes(MWorld& World)
-{
-    TArray<FRenderMesh> Meshes;
-    World.Each<FStaticMeshComponent, FTransformComponent>([&Meshes](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
-        {
-        if (!Mesh.bVisible || !Mesh.Mesh.IsValid())
-        {
-            return;
-        }
-
-        // An entity that is off shows darkly in the editor, so it can still be found, and gives off no light
-        FColor Tint = Mesh.Tint;
-        float EmissiveScale = Mesh.EmissiveScale;
-        if (!Entity.IsActive())
-        {
-            Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
-            EmissiveScale = 0.0f;
-        }
-        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = EmissiveScale, .Cell = Mesh.Cell, .bMoved = Transform.bMoved, .Id = Entity.GetNumber()}); });
-    return Meshes;
-}
-
 TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetId Id, bool bWait)
 {
     MAssetManager& Assets = Editor.GetApplication().GetAssets();

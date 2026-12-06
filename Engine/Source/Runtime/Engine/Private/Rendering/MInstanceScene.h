@@ -4,13 +4,13 @@
 
 // The meshes one scene draws, kept by the renderer from frame to frame: its own copy, in the
 // records the GPU reads, changed at once by each call. A mesh fills one primitive, and each of its
-// runs of triangles one section; sections of the same run share a batch, which is one draw. Freed
-// records are given out again at once and never compacted. What changed since the GPU was last
+// runs of triangles one section; sections of the same run share a batch, which is one draw. The
+// caller's slot is the primitive record; freed records are given out again and never compacted. What changed since the GPU was last
 // sent the scene is listed, so only that is sent. A mesh placed somewhere else within MovingWindow
 // changes of its last move is moving lately: it leaves the still shadow casters until it stays put
 // for that long
 //
-//     Scene.Set(Slot, Mesh, Sections, Primitive);
+//     Scene.Set(Slot, Mesh, MInstanceScene::MakeSections(*Mesh), Primitive);
 //     Upload(Scene.GetChangedPrimitives(), Scene.GetChangedSections());
 //     Scene.FinishChanges();
 class MInstanceScene final
@@ -40,7 +40,7 @@ public: // Types
         /** Which cell of its materials' numbered images it shows */
         uint32 Cell = 0;
 
-        /** The frame it was last sent to the GPU in, for the view of what was sent */
+        /** The frame the GPU copy last received it in, written by the upload alone, for the Instances Uploaded view */
         uint32 UploadFrame = 0;
     };
 
@@ -81,8 +81,16 @@ public: // Types
     /** A run of a mesh's triangles, as a placed mesh is given them */
     struct FMeshSection final
     {
-        /** Its draw: Count is not read */
-        FBatch Batch;
+        /** The mesh page that holds the run, and where the mesh's vertices start in it */
+        int32 Page = 0;
+        int32 VertexOffset = 0;
+
+        /** The run's indices, where they start in the page */
+        uint32 FirstIndex = 0;
+        uint32 IndexCount = 0;
+
+        /** How its material draws it, as StateMasked and StateTwoSided bits */
+        uint8 State = 0;
 
         /** Its material's slot in the material buffer */
         uint32 Material = 0;
@@ -102,26 +110,23 @@ public: // Types
     };
 
 public: // Functions
-    /** An empty scene with a number no other scene had */
-    MInstanceScene();
+    /** An empty scene named InSerial, a number no other scene has */
+    explicit MInstanceScene(uint64 InSerial);
 
     /** The primitive of Mesh moved by Transform, its base color times Tint's red, green and blue and its light times EmissiveScale, showing the cell Cell; bCastShadows, bMoved and Id as a placed mesh has them */
     [[nodiscard]] static FPrimitive MakePrimitive(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved, uint32 Id);
 
-    /** Adds Mesh's runs of triangles to OutSections */
-    static void GetSections(const class MStaticMesh& Mesh, TArray<FMeshSection>& OutSections);
+    /** Mesh's runs of triangles, as Set takes them */
+    [[nodiscard]] static TArray<FMeshSection> MakeSections(const class MStaticMesh& Mesh);
 
-    /** Puts the mesh Mesh, its runs Sections, placed as Primitive says, into Slot, in place of what was there. Mesh is only held, so it lasts while drawn */
+    /** Puts the mesh Mesh, its runs Sections, placed as Primitive says, into the primitive record Slot, in place of what was there. Mesh is only held, so it lasts while drawn */
     void Set(int32 Slot, const TSharedPtr<const class MStaticMesh>& Mesh, TArrayView<const FMeshSection> Sections, const FPrimitive& Primitive);
 
     /** Empties Slot; an empty slot stays empty */
     void Remove(int32 Slot);
 
-    /** Adds a mesh like Set, for this frame only: RemoveTransients takes it out again */
-    void AddTransient(const TSharedPtr<const class MStaticMesh>& Mesh, TArrayView<const FMeshSection> Sections, const FPrimitive& Primitive);
-
-    /** Takes out every mesh AddTransient added */
-    void RemoveTransients();
+    /** Empties every slot, as Remove does each, so the GPU's copy is sent the change like any other */
+    void RemoveAll();
 
     /** Ends what the GPU was sent: the changed lists start empty, and the changed casters move to GetChangedCasters */
     void FinishChanges();
@@ -185,20 +190,14 @@ public: // Variables
     static constexpr uint32 FreeRecord = 0xFFFFFFFFu;
 
 private: // Functions
-    /** Puts Mesh into the primitive record Index, which may hold another mesh */
-    void Place(int32 Index, const TSharedPtr<const class MStaticMesh>& Mesh, TArrayView<const FMeshSection> Sections, const FPrimitive& Primitive);
-
-    /** Frees the primitive record Index and its sections */
-    void Free(int32 Index);
-
     /** Frees the sections of the primitive record Index */
     void FreeSections(int32 Index);
 
-    /** True when the primitive record Index already has Sections, drawn with the mirrored bit of Flags */
+    /** True when the primitive record Index already has Sections, with the shadow and mirrored bits of Flags */
     [[nodiscard]] bool HasSameSections(int32 Index, TArrayView<const FMeshSection> InSections, uint32 Flags) const;
 
-    /** A free primitive record, or a new one */
-    int32 TakePrimitive();
+    /** Makes the primitive record Index, and those before it, when it does not exist yet */
+    void AddPrimitives(int32 Index);
 
     /** A free section record, or a new one */
     int32 TakeSection();
@@ -209,8 +208,11 @@ private: // Functions
     /** Lists where the primitive record Index is, when it casts shadows and is still, among the changed casters */
     void MarkCaster(int32 Index);
 
-    /** The batch number for the run Batch, made the first time */
-    int32 FindBatch(const FBatch& Batch);
+    /** The batch number for Section's run drawn with State, made the first time */
+    int32 FindBatch(const FMeshSection& Section, uint8 State);
+
+    /** The number that names Batch's run: its page, where its indices start in the page, and its state */
+    [[nodiscard]] static uint64 GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State);
 
 private: // Variables
     /** The number no other scene had */
@@ -241,16 +243,9 @@ private: // Variables
     TArray<int32> BatchOrder;
     bool bOrderChanged = false;
 
-    /** The free records and batch numbers, the last freed given out first */
-    TArray<int32> FreePrimitives;
+    /** The free section records and batch numbers, the last freed given out first */
     TArray<int32> FreeSectionRecords;
     TArray<int32> FreeBatches;
-
-    /** By the caller's slot: its primitive record, or IndexNone */
-    TArray<int32> SlotRecords;
-
-    /** The primitive records AddTransient filled */
-    TArray<int32> Transients;
 
     /** The primitive records moving lately, each once */
     TArray<int32> MovingRecords;
@@ -269,7 +264,4 @@ private: // Variables
 
     /** How many shadow casters were moving lately when FinishChanges was last called */
     int32 MovingCasterCount = 0;
-
-    /** The next scene's number */
-    static inline uint64 NextSerial = 1;
 };

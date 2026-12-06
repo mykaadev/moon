@@ -20,7 +20,7 @@ static constexpr float CentimetersPerMeter = 100.0f;
 static constexpr float LumensPerWatt = 683.0f;
 
 // The most levels of detail a model may have beside the full mesh
-static constexpr int32 MostLods = 7;
+static constexpr int32 MostSimplerLods = 7;
 
 // A model being read: the file, the mesh it becomes, and what is gathered on the way
 struct FGltfImport final
@@ -800,7 +800,7 @@ TOptional<EMeshCollisionShape> FGltfFile::GetCollisionShape(FStringView Name)
 
 int32 FGltfFile::GetLod(FStringView Name)
 {
-    for (int32 Lod = 1; Lod <= MostLods; ++Lod)
+    for (int32 Lod = 1; Lod <= MostSimplerLods; ++Lod)
     {
         if (Name.EndsWith(FString::Format("_LOD{}", Lod), ECaseSensitivity::Insensitive))
         {

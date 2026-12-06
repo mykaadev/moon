@@ -337,7 +337,7 @@ TEST_CASE("A caster that moves, comes or goes among still ones marks its old and
     REQUIRE((OldRegions & NewRegions) == 0);
 
     // The still casters are sent once; after that only the one that changes marks regions
-    MInstanceScene Scene;
+    MInstanceScene Scene(1);
     const MInstanceScene::FMeshSection Section;
     Scene.Set(0, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Still[0]));
     Scene.Set(1, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Still[1]));

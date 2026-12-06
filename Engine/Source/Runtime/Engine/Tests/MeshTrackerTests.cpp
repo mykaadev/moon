@@ -43,12 +43,12 @@ struct FMeshTrackerTestRun final
     /** The slots the last gather emptied */
     TArray<int32> Removed;
 
-    /** Gathers World's changes at Alpha; true when everything was sent again */
-    bool Gather(MWorld& World, float Alpha = 1.0f)
+    /** Gathers World's changes, and Overlay's when it is set, at Alpha; true when everything was sent again */
+    bool Gather(MWorld& World, float Alpha = 1.0f, MWorld* Overlay = nullptr)
     {
         Sets.Clear();
         Removed.Clear();
-        return Tracker.Gather(World, Alpha, Sets, Removed);
+        return Tracker.Gather(World, Alpha, Sets, Removed, Overlay);
     }
 };
 
@@ -202,4 +202,42 @@ TEST_CASE("Turning a parent off or on reaches the meshes under it; the editor's 
         CHECK(Mesh.Tint.R < 255);
         CHECK(Mesh.EmissiveScale == 0.0f);
     }
+}
+
+TEST_CASE("An overlay's meshes take slots beside the world's, and leave them when the overlay goes")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    (void)FMeshTrackerTestLibrary::AddMesh(*World, "A");
+    FMeshTrackerTestLibrary::Step(*World);
+    FMeshTrackerTestLibrary::Step(*World);
+    FMeshTrackerTestRun Run;
+    (void)Run.Gather(*World);
+    REQUIRE(Run.Sets.Num() == 1);
+    const int32 WorldSlot = Run.Sets[0].Slot;
+
+    TUniquePtr<MWorld> Preview = MWorld::Create();
+    (void)FMeshTrackerTestLibrary::AddMesh(*Preview, "Preview");
+    FMeshTrackerTestLibrary::Step(*Preview);
+    FMeshTrackerTestLibrary::Step(*Preview);
+    CHECK_FALSE(Run.Gather(*World, 1.0f, Preview.Get()));
+    REQUIRE(Run.Sets.Num() == 1);
+    CHECK(Run.Sets[0].Slot != WorldSlot);
+    CHECK(Run.Tracker.GetCount() == 2);
+    CHECK_FALSE(Run.Gather(*World, 1.0f, Preview.Get()));
+    CHECK(Run.Sets.IsEmpty());
+
+    // Another overlay empties the last one's slots and fills its own
+    TUniquePtr<MWorld> Next = MWorld::Create();
+    (void)FMeshTrackerTestLibrary::AddMesh(*Next, "Next");
+    FMeshTrackerTestLibrary::Step(*Next);
+    FMeshTrackerTestLibrary::Step(*Next);
+    CHECK_FALSE(Run.Gather(*World, 1.0f, Next.Get()));
+    CHECK(Run.Removed.Num() == 1);
+    CHECK(Run.Sets.Num() == 1);
+
+    // Without an overlay, only the world's slot is left
+    CHECK_FALSE(Run.Gather(*World));
+    CHECK(Run.Removed.Num() == 1);
+    CHECK(Run.Sets.IsEmpty());
+    CHECK(Run.Tracker.GetCount() == 1);
 }

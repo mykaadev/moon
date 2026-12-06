@@ -27,22 +27,22 @@ public: // Functions
     /** A mesh of Data, its materials reading Images by index; both may have been read on another thread. Name names it in error messages. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, FStringView Name);
 
-    /** Starts a 3D scene in what is drawn into now, seen and lit as View says, with the kept meshes of the instance scene InstanceScene when it is set. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
-    void StartScene(const struct FSceneView& View, int32 InstanceScene = IndexNone);
+    /** Starts a 3D scene in what is drawn into now, seen and lit as View says, drawing the kept meshes of the instance scene InstanceScene. Lights drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
+    void StartScene(const struct FSceneView& View, int32 InstanceScene);
 
     /** A new instance scene: meshes the renderer keeps from frame to frame, each in a numbered slot, so only what changes is sent again. Returns its number, for StartScene */
     [[nodiscard]] int32 CreateInstanceScene();
 
-    /** Lets go of the instance scene Scene and of its meshes */
+    /** Lets go of the instance scene Scene and of its meshes, once this frame is drawn */
     void ReleaseInstanceScene(int32 Scene);
 
-    /** Puts Mesh, placed and looking as Instance says, into Instance's slot of the instance scene Scene, in place of what was there */
+    /** Puts Mesh, placed and looking as Instance says, into Instance's slot of the instance scene Scene, in place of what was there. Mesh is the loaded mesh that Instance's asset names; the asset is not read */
     void SetInstance(int32 Scene, const TSharedPtr<const class MStaticMesh>& Mesh, const struct FRenderMesh& Instance);
 
     /** Empties the slot Slot of the instance scene Scene; an empty slot stays empty */
     void RemoveInstance(int32 Scene, int32 Slot);
 
-    /** Empties every slot of the instance scene Scene */
+    /** Empties every slot of the instance scene Scene, in place: the GPU's copy is sent the emptied slots like any change */
     void ResetInstances(int32 Scene);
 
     /** World to clip space for View over a viewport of ViewportSize pixels, relative to its eye, as a scene started with it draws */
@@ -50,9 +50,6 @@ public: // Functions
 
     /** The width and height that View shows at Depth in front of its eye, over a viewport of ViewportSize pixels: with perspective they grow with depth, without they are the same at every depth */
     [[nodiscard]] static FVector2 GetShownSize(const struct FSceneView& View, FVector2 ViewportSize, float Depth);
-
-    /** Draws Mesh into the scene started last, for this frame only, moved by Transform, its base color times Tint's red, green and blue and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows. Cell picks the cell its materials' numbered images show; bMoved shows it red in the Moved view; Id, a number that lasts from frame to frame, picks its color in the Instances view */
-    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, int32 Cell = 0, bool bMoved = false, uint32 Id = 0);
 
     /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
     void DrawLight(const struct FRenderLight& Light);
@@ -221,9 +218,11 @@ private: // Variables
     /** The instance scenes, by number; null for a released one */
     TArray<TUniquePtr<class MInstanceScene>> InstanceScenes;
 
-    /** The instance scenes of scenes started without one, which hold only meshes drawn for one frame, and how many this frame used */
-    TArray<int32> TransientScenes;
-    int32 TransientScenesUsed = 0;
+    /** The instance scenes released this frame, kept until it is drawn */
+    TArray<TUniquePtr<class MInstanceScene>> ReleasedScenes;
+
+    /** The number the next instance scene is given; no two scenes share one */
+    uint64 NextSceneSerial = 1;
 
     /** Plain white, for shapes */
     TUniquePtr<class MTexture> White;

@@ -6,8 +6,8 @@
 
 #include <cstring>
 
-MInstanceScene::MInstanceScene()
-    : Serial(NextSerial++)
+MInstanceScene::MInstanceScene(uint64 InSerial)
+    : Serial(InSerial)
 {
 }
 
@@ -42,60 +42,95 @@ MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh
     return Primitive;
 }
 
-void MInstanceScene::GetSections(const MStaticMesh& Mesh, TArray<FMeshSection>& OutSections)
+TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(const MStaticMesh& Mesh)
 {
-    OutSections.Reserve(Mesh.Sections.Num());
+    TArray<FMeshSection> Sections;
+    Sections.Reserve(Mesh.Sections.Num());
     for (const MStaticMesh::FSection& Section : Mesh.Sections)
     {
-        const FBatch Batch{
+        Sections.Add({
             .Page = Mesh.Range->Page,
             .VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex),
             .FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex,
             .IndexCount = Section.IndexCount,
             .State = static_cast<uint8>((Section.bMasked ? StateMasked : 0) | (Section.bTwoSided ? StateTwoSided : 0)),
-            .Count = 0,
-        };
-        OutSections.Add({.Batch = Batch, .Material = Section.Material, .Lod = static_cast<uint32>(Section.Lod) | static_cast<uint32>(Mesh.LodCount) << 8});
+            .Material = Section.Material,
+            .Lod = static_cast<uint32>(Section.Lod) | static_cast<uint32>(Mesh.LodCount) << 8,
+        });
     }
+    return Sections;
 }
 
 void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh, TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive)
 {
     ENGINE_CHECKF(Slot >= 0, "An instance needs a slot.");
-    while (SlotRecords.Num() <= Slot)
+    AddPrimitives(Slot);
+
+    // Sent again just where it was, showing the same cell, it changes no shadow
+    const FPrimitive& Old = Primitives[Slot];
+    const bool bPlaced = FirstSections[Slot] != IndexNone;
+    const bool bSameSections = HasSameSections(Slot, InSections, Primitive.Flags);
+    const bool bSamePlace = bPlaced && bSameSections && Old.Cell == Primitive.Cell && std::memcmp(Old.Rows, Primitive.Rows, sizeof(Old.Rows)) == 0 && std::memcmp(Old.Sphere, Primitive.Sphere, sizeof(Old.Sphere)) == 0;
+    uint32 Moving = bPlaced ? Old.Flags & FlagMovingLately : 0u;
+    if (!bSamePlace)
     {
-        SlotRecords.Add(IndexNone);
+        // Placed somewhere else soon after its last move, it moves: the kept shadow map draws it where it was, then leaves it out
+        if (bPlaced && Moving == 0 && ChangeSerial - MoveSerials[Slot] <= MovingWindow)
+        {
+            Moving = FlagMovingLately;
+            MovingRecords.Add(Slot);
+        }
+        MoveSerials[Slot] = ChangeSerial;
+        MarkCaster(Slot);
     }
-    if (SlotRecords[Slot] == IndexNone)
+    if (!bSameSections)
     {
-        SlotRecords[Slot] = TakePrimitive();
+        FreeSections(Slot);
+        const bool bCaster = (Primitive.Flags & FlagCastsShadows) != 0;
+        const uint8 Mirrored = (Primitive.Flags & FlagMirrored) != 0 ? StateMirrored : 0;
+        int32 Last = IndexNone;
+        for (const FMeshSection& Section : InSections)
+        {
+            const int32 Batch = FindBatch(Section, static_cast<uint8>(Section.State | Mirrored));
+            ++Batches[Batch].Count;
+            const int32 Record = TakeSection();
+            Sections[Record] = {.Primitive = static_cast<uint32>(Slot), .Batch = static_cast<uint32>(Batch), .Material = Section.Material, .Lod = Section.Lod};
+            MarkChanged(Record, ChangedSections, SectionMarks);
+            (Last == IndexNone ? FirstSections[Slot] : NextSections[Last]) = Record;
+            Last = Record;
+            ++SectionCount;
+            CasterCount += bCaster ? 1 : 0;
+        }
     }
-    Place(SlotRecords[Slot], Mesh, InSections, Primitive);
+    Meshes[Slot] = Mesh;
+    Primitives[Slot] = Primitive;
+    Primitives[Slot].Flags |= Moving;
+    MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
+    if (!bSamePlace)
+    {
+        MarkCaster(Slot);
+    }
 }
 
 void MInstanceScene::Remove(int32 Slot)
 {
-    if (SlotRecords.IsValidIndex(Slot) && SlotRecords[Slot] != IndexNone)
+    if (!Primitives.IsValidIndex(Slot) || (FirstSections[Slot] == IndexNone && !Meshes[Slot].IsValid()))
     {
-        Free(SlotRecords[Slot]);
-        SlotRecords[Slot] = IndexNone;
+        return;
     }
+    MarkCaster(Slot);
+    FreeSections(Slot);
+    Meshes[Slot].Reset();
+    Primitives[Slot] = {};
+    MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
 }
 
-void MInstanceScene::AddTransient(const TSharedPtr<const MStaticMesh>& Mesh, TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive)
+void MInstanceScene::RemoveAll()
 {
-    const int32 Index = TakePrimitive();
-    Place(Index, Mesh, InSections, Primitive);
-    Transients.Add(Index);
-}
-
-void MInstanceScene::RemoveTransients()
-{
-    for (const int32 Index : Transients)
+    for (int32 Slot = 0; Slot < Primitives.Num(); ++Slot)
     {
-        Free(Index);
+        Remove(Slot);
     }
-    Transients.Clear();
 }
 
 void MInstanceScene::FinishChanges()
@@ -167,66 +202,6 @@ TArrayView<const int32> MInstanceScene::GetBatchOrder()
     return BatchOrder;
 }
 
-void MInstanceScene::Place(int32 Index, const TSharedPtr<const MStaticMesh>& Mesh, TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive)
-{
-    // Sent again just where it was, showing the same cell, it changes no shadow
-    const FPrimitive& Old = Primitives[Index];
-    const bool bPlaced = FirstSections[Index] != IndexNone;
-    const bool bSameSections = HasSameSections(Index, InSections, Primitive.Flags);
-    const bool bSamePlace = bPlaced && bSameSections && Old.Cell == Primitive.Cell && std::memcmp(Old.Rows, Primitive.Rows, sizeof(Old.Rows)) == 0 && std::memcmp(Old.Sphere, Primitive.Sphere, sizeof(Old.Sphere)) == 0;
-    uint32 Moving = bPlaced ? Old.Flags & FlagMovingLately : 0u;
-    if (!bSamePlace)
-    {
-        // Placed somewhere else soon after its last move, it moves: the kept shadow map draws it where it was, then leaves it out
-        if (bPlaced && Moving == 0 && ChangeSerial - MoveSerials[Index] <= MovingWindow)
-        {
-            Moving = FlagMovingLately;
-            MovingRecords.Add(Index);
-        }
-        MoveSerials[Index] = ChangeSerial;
-        MarkCaster(Index);
-    }
-    if (!bSameSections)
-    {
-        FreeSections(Index);
-        const bool bCaster = (Primitive.Flags & FlagCastsShadows) != 0;
-        const uint8 Mirrored = (Primitive.Flags & FlagMirrored) != 0 ? StateMirrored : 0;
-        int32 Last = IndexNone;
-        for (const FMeshSection& Section : InSections)
-        {
-            FBatch Run = Section.Batch;
-            Run.State = static_cast<uint8>((Run.State & ~StateMirrored) | Mirrored);
-            const int32 Batch = FindBatch(Run);
-            ++Batches[Batch].Count;
-            const int32 Record = TakeSection();
-            Sections[Record] = {.Primitive = static_cast<uint32>(Index), .Batch = static_cast<uint32>(Batch), .Material = Section.Material, .Lod = Section.Lod};
-            MarkChanged(Record, ChangedSections, SectionMarks);
-            (Last == IndexNone ? FirstSections[Index] : NextSections[Last]) = Record;
-            Last = Record;
-            ++SectionCount;
-            CasterCount += bCaster ? 1 : 0;
-        }
-    }
-    Meshes[Index] = Mesh;
-    Primitives[Index] = Primitive;
-    Primitives[Index].Flags |= Moving;
-    MarkChanged(Index, ChangedPrimitives, PrimitiveMarks);
-    if (!bSamePlace)
-    {
-        MarkCaster(Index);
-    }
-}
-
-void MInstanceScene::Free(int32 Index)
-{
-    MarkCaster(Index);
-    FreeSections(Index);
-    Meshes[Index].Reset();
-    Primitives[Index] = {};
-    MarkChanged(Index, ChangedPrimitives, PrimitiveMarks);
-    FreePrimitives.Add(Index);
-}
-
 void MInstanceScene::FreeSections(int32 Index)
 {
     const bool bCaster = (Primitives[Index].Flags & FlagCastsShadows) != 0;
@@ -236,7 +211,7 @@ void MInstanceScene::FreeSections(int32 Index)
         FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
         if (--Batch.Count == 0)
         {
-            BatchNumbers.Remove((static_cast<uint64>(Batch.Page) << 35) | (static_cast<uint64>(Batch.FirstIndex) << 3) | Batch.State);
+            BatchNumbers.Remove(GetBatchKey(Batch.Page, Batch.FirstIndex, Batch.State));
             FreeBatches.Add(static_cast<int32>(Sections[Record].Batch));
             bOrderChanged = true;
         }
@@ -259,6 +234,7 @@ bool MInstanceScene::HasSameSections(int32 Index, TArrayView<const FMeshSection>
     {
         return false;
     }
+    const uint8 Mirrored = (Flags & FlagMirrored) != 0 ? StateMirrored : 0;
     int32 Record = FirstSections[Index];
     for (const FMeshSection& Section : InSections)
     {
@@ -267,7 +243,7 @@ bool MInstanceScene::HasSameSections(int32 Index, TArrayView<const FMeshSection>
             return false;
         }
         const FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
-        const bool bSame = Batch.Page == Section.Batch.Page && Batch.FirstIndex == Section.Batch.FirstIndex && (Batch.State & ~StateMirrored) == (Section.Batch.State & ~StateMirrored) && Sections[Record].Material == Section.Material && Sections[Record].Lod == Section.Lod;
+        const bool bSame = Batch.Page == Section.Page && Batch.FirstIndex == Section.FirstIndex && Batch.State == (Section.State | Mirrored) && Sections[Record].Material == Section.Material && Sections[Record].Lod == Section.Lod;
         if (!bSame)
         {
             return false;
@@ -277,18 +253,16 @@ bool MInstanceScene::HasSameSections(int32 Index, TArrayView<const FMeshSection>
     return Record == IndexNone;
 }
 
-int32 MInstanceScene::TakePrimitive()
+void MInstanceScene::AddPrimitives(int32 Index)
 {
-    if (!FreePrimitives.IsEmpty())
+    while (Primitives.Num() <= Index)
     {
-        return FreePrimitives.Pop();
+        Primitives.Add({});
+        Meshes.Add({});
+        FirstSections.Add(IndexNone);
+        PrimitiveMarks.Add(0);
+        MoveSerials.Add(0);
     }
-    Primitives.Add({});
-    Meshes.Add({});
-    FirstSections.Add(IndexNone);
-    PrimitiveMarks.Add(0);
-    MoveSerials.Add(0);
-    return Primitives.Num() - 1;
 }
 
 int32 MInstanceScene::TakeSection()
@@ -321,10 +295,9 @@ void MInstanceScene::MarkCaster(int32 Index)
     }
 }
 
-int32 MInstanceScene::FindBatch(const FBatch& Batch)
+int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State)
 {
-    // A run is named by its page, where its indices start in the page and its state
-    const uint64 Key = (static_cast<uint64>(Batch.Page) << 35) | (static_cast<uint64>(Batch.FirstIndex) << 3) | Batch.State;
+    const uint64 Key = GetBatchKey(Section.Page, Section.FirstIndex, State);
     if (const int32* Found = BatchNumbers.Find(Key))
     {
         return *Found;
@@ -339,9 +312,14 @@ int32 MInstanceScene::FindBatch(const FBatch& Batch)
         Batches.Add({});
         Number = Batches.Num() - 1;
     }
-    Batches[Number] = Batch;
-    Batches[Number].Count = 0;
+    Batches[Number] = {.Page = Section.Page, .VertexOffset = Section.VertexOffset, .FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .State = State, .Count = 0};
     BatchNumbers.Add(Key, Number);
     bOrderChanged = true;
     return Number;
+}
+
+uint64 MInstanceScene::GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State)
+{
+    // Three bits of state, then 32 of first index, then the page
+    return (static_cast<uint64>(Page) << 35) | (static_cast<uint64>(FirstIndex) << 3) | State;
 }

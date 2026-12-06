@@ -259,7 +259,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->ResetWorld();
-    Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
+    Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets, *Application->Renderer);
 
     if (Desc.GameSettings.IsValid())
     {
@@ -742,17 +742,17 @@ int32 MApplication::Run(MApplicationClient& Client)
                 FRenderViews::FreezeCulling(Debug, *GameWorld, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Frame.Scene, FrozenCulling);
                 ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
                 Renderer->Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer->GetClearColor()));
-                WorldRenderer->ApplyCamera(Frame, *Renderer);
-                WorldRenderer->DrawMeshes(*GameWorld, Frame, *Renderer);
+                WorldRenderer->ApplyCamera(Frame);
+                WorldRenderer->DrawMeshes(*GameWorld, Frame);
                 FRenderViews::DrawFrozenCulling(FrozenCulling, *GameWorld, *Renderer);
 
                 // The game's own 2D drawing shows in the view mode too; the debug overlays draw over it as usual
                 Renderer->SetViewMode(Frame.Scene.ViewMode);
                 Client.OnRenderBackground(*Renderer);
-                WorldRenderer->DrawSprites(Frame, *Renderer);
+                WorldRenderer->DrawSprites(Frame);
                 Client.OnRender(*Renderer);
                 Renderer->SetViewMode(ESceneViewMode::Lit);
-                WorldRenderer->DrawDebug(Frame, *Renderer);
+                WorldRenderer->DrawDebug(Frame);
                 Renderer->ResetViewport();
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
                 const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);

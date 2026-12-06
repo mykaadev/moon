@@ -33,11 +33,11 @@
 | --- | --- | --- |
 | Hiding or showing an entity in the editor, or a mesh read again from its changed file, sends every mesh of the world again | `MWorldRenderer::ResetMeshes`, `SViewportPanel::RenderMeshes` | sending only the entities under the hidden one, and those showing the reloaded mesh |
 | Waiting for a mesh to load is not covered by a test, as it needs an asset manager and a GPU | `MWorldRenderer::SendMesh` | a test renderer without a GPU |
-| Levels of detail switch at once, at one rule's sizes for every mesh | `MStaticMesh::ChooseLod`, `Cull.slang` | sizes per mesh in its import settings, and a blend (dithered fade) between two levels |
+| Levels of detail switch at once, at one rule's sizes for every mesh | `Cull.slang` (ChooseLod) | sizes per mesh in its import settings, and a blend (dithered fade) between two levels |
 | The Cascade Volumes view draws the slices of the live view, which from the camera lie along the picture's edges; it does not follow frozen culling | `FRenderViews::DrawCascadeVolumes` | cascade culling that follows a frozen view, so one can fly out and look at the volumes |
-| Empty draws between busy ones in a run of draws are still issued; only the run's tail is cut | `Cull.slang`, `MVulkanScene::DrawBatches` | busy draws packed to the front of each run, once batches live on the GPU (R.21) |
+| Empty draws between busy ones in a run of draws are still issued; only the run's tail is cut | `Cull.slang`, `MVulkanScene::DrawBatches` | busy draws packed to the front of each run by the culling pass |
 | Freed primitive and section records are reused but never closed up, so a scene that once held many meshes keeps its GPU memory and culls its free sections | `MInstanceScene` | compaction once more than half the records are free |
-| Meshes drawn for one frame only (`Renderer.DrawMesh`) are sent again every frame and mark their part of the kept shadow map each frame | `MRenderer::DrawMesh` | a kept slot for previews that last, if one shows up in a profile |
+| The editor's drop preview is a second world gathered into the edit scene, so it shows in every pane, and a drag that starts or ends sends the preview's slots again | `MMeshTracker::Gather`, `SViewportPanel::RenderMeshes` | none needed while previews are a few meshes |
 | Moving the world's origin sends every mesh again | `MWorldRenderer::DrawMeshes` | a shift in place on the GPU, if the hitch shows up |
 | The draw records are written whole each frame, one per batch and view, though they change only when batches come or go | `MVulkanScene::WriteDraws` | keeping them per view when scenes have thousands of batches |
 | Every level of detail of a mesh is a section of its own, so culling tests a three-level mesh three times, once per level | `MInstanceScene`, `Cull.slang` | one cull per primitive that picks its level's sections, if culling shows up in the GPU time |

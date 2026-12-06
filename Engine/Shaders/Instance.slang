@@ -27,7 +27,7 @@ public struct FPrimitive
     // The number its caller gave it, which lasts from frame to frame
     public uint Id;
 
-    // InstanceCastsShadows, InstanceMoved and InstanceMirrored
+    // InstanceCastsShadows, InstanceMoved, InstanceMirrored and InstanceMovingLately
     public uint Flags;
 
     // Which cell of its materials' numbered images it shows

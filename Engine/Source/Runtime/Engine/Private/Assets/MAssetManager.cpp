@@ -232,7 +232,6 @@ TResult<TSharedPtr<MStaticMesh>> MAssetManager::LoadMesh(FAssetId Id)
         return Loaded.GetError();
     }
     TSharedPtr<MStaticMesh> Mesh(Loaded.StealValue());
-    MeshReloads += Meshes.Contains(Id) ? 1 : 0;
     Meshes.Add(Id, Mesh);
     PendingMeshes.Remove(Id);
     return Mesh;
