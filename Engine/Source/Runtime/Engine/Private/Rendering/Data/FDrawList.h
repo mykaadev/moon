@@ -164,6 +164,9 @@ struct FDrawScene final
 
     /** The pixel, from the top-left corner of the viewport, whose light is read back after drawing; unset for none */
     TOptional<FVector2> ProbePixel;
+
+    /** The number the reading at ProbePixel carries back */
+    uint32 ProbeRequest = 0;
 };
 
 // Drawing into one target, in order

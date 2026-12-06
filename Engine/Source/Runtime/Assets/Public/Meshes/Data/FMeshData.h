@@ -22,6 +22,9 @@ struct FMeshData final
     /** The materials */
     TArray<FMeshMaterial> Materials{};
 
+    /** The images the materials name by their place here, each once for each way it is decoded */
+    TArray<FMeshImage> Images{};
+
     /** The nodes, each after its parent */
     TArray<FMeshNode> Nodes{};
 

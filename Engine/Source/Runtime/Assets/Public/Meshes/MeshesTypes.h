@@ -26,6 +26,19 @@ struct FMeshTangent final
     float Sign = 1.0f;
 };
 
+// An image a mesh's materials use: which of its file's images, and how its colors are stored
+struct FMeshImage final
+{
+    /** The image's place among those of the file */
+    int32 FileImage = 0;
+
+    /** True when it holds display-encoded color, false for linear values */
+    bool bSrgb = false;
+
+    /** True when both name the same image decoded the same way */
+    [[nodiscard]] bool operator==(const FMeshImage& Other) const = default;
+};
+
 // How a surface reflects and gives off light
 struct FMeshMaterial final
 {

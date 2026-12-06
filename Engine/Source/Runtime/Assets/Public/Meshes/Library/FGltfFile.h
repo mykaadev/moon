@@ -14,11 +14,12 @@
 // Materials keep the full metal-roughness set of glTF: base color, metal-roughness, normal,
 // occlusion and emissive images with their scales, the coverage cutoff (see-through surfaces cut
 // out at half), whether both sides draw, and a split into cells from the extras "Cells": [4, 2].
-// Images are PNG or JPEG, decoded separately by LoadImages, once for each color space they are used in
+// Images are PNG or JPEG, listed by Load and decoded separately by LoadImages, once for each color
+// space they are used in
 //
 //     TResult<FMeshData> Rover = FGltfFile::Load("Content/Rover.glb");
 //     TArray<FString> ImageWarnings;
-//     TResult<TArray<FImage>> RoverImages = FGltfFile::LoadImages("Content/Rover.glb", ImageWarnings);
+//     TResult<TArray<FImage>> RoverImages = FGltfFile::LoadImages("Content/Rover.glb", Rover->Images, ImageWarnings);
 class FGltfFile final
 {
 public: // Functions
@@ -27,8 +28,8 @@ public: // Functions
     /** Reads the model at FilePath without its images, with its box and tree of boxes made, and what it left out or could not do well in its warnings */
     [[nodiscard]] static TResult<FMeshData> Load(FStringView FilePath);
 
-    /** Decodes the images the materials of the model at FilePath use, as their image numbers name them, with all their sizes: base color and emissive images display-encoded, the others linear; an image used both ways is decoded twice. Those that cannot be read stay empty, each with a sentence in OutWarnings */
-    [[nodiscard]] static TResult<TArray<FImage>> LoadImages(FStringView FilePath, TArray<FString>& OutWarnings);
+    /** Decodes MeshImages, the image list Load gave for the model at FilePath, in that order and with all their sizes. Those that cannot be read stay empty, each with a sentence in OutWarnings */
+    [[nodiscard]] static TResult<TArray<FImage>> LoadImages(FStringView FilePath, const TArray<FMeshImage>& MeshImages, TArray<FString>& OutWarnings);
 
 private:
     /** The parsed file with its data files, which the caller frees with cgltf_free */
@@ -52,7 +53,7 @@ private:
     /** The image a material's View shows among the mesh's, added the first time it is used with the color space bSrgb, or -1 for none; Name names the material in warnings */
     [[nodiscard]] static int32 AddImage(struct FGltfImport& Import, const struct cgltf_texture_view& View, bool bSrgb, FStringView Name);
 
-    /** Reads "Cells": [Columns, Rows] from a material's JSON extras into Material; false when they are there but not two whole numbers from 1 to 256 */
+    /** Reads "Cells": [Columns, Rows], a key of a material's JSON extras object, into Material; false when it is there but not two whole numbers from 1 to 256 */
     [[nodiscard]] static bool ReadCells(const char* Extras, FMeshMaterial& Material);
 
     /** Puts the triangles and their corners in order of level of detail, then material, then node, with one section for each level and material */

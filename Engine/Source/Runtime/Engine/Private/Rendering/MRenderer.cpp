@@ -268,6 +268,7 @@ void MRenderer::StartScene(const FSceneView& View)
         .Lights = {},
         .Shapes = {},
         .ProbePixel = {},
+        .ProbeRequest = 0,
     };
 }
 
@@ -337,12 +338,16 @@ void MRenderer::DrawLight(const FRenderLight& Light)
     });
 }
 
-void MRenderer::RequestLightProbe(FVector2 Pixel)
+uint32 MRenderer::RequestLightProbe(FVector2 Pixel)
 {
-    if (!DrawList->Passes.IsEmpty() && DrawList->Passes.Last().Scene.IsSet())
+    if (DrawList->Passes.IsEmpty() || !DrawList->Passes.Last().Scene.IsSet())
     {
-        DrawList->Passes.Last().Scene.GetValue().ProbePixel = Pixel;
+        return 0;
     }
+    FDrawScene& Scene = DrawList->Passes.Last().Scene.GetValue();
+    Scene.ProbePixel = Pixel;
+    Scene.ProbeRequest = ++ProbeRequests;
+    return Scene.ProbeRequest;
 }
 
 TOptional<FLightProbe> MRenderer::GetLightProbe(const MTexture* InTarget) const

@@ -36,6 +36,8 @@ A material with cells, such as a crate whose labels are numbered, splits its ima
 Crate.Edit<FStaticMeshComponent>().Cell = 7;  // the last of 4 x 2 labels
 ```
 
+Cells share one image with no gap between them, so at a distance, where smaller mip sizes are read, a cell's edges pick up some of its neighbors' colors; the first column also takes some from the last. Leave a few pixels of plain margin around each cell's picture.
+
 A one-sided material hides its back faces; a two-sided one lights them with the normal turned around. glTF's `doubleSided` picks which, and meshes made in code are two-sided. A mesh placed with a negative scale is mirrored and still shows the same faces, and its normal images tilt the mirrored way.
 
 A material with an alpha cutoff (glTF's `MASK`) is a cut-out: pixels whose base color alpha is below the cutoff are not drawn, as for a fence or leaves. Cut-outs draw after the opaque meshes with their own shader, so opaque pixels keep the GPU's early depth test. They still cast whole shadows. Insights counts them as `Render.MaskedDraws`.
@@ -146,7 +148,7 @@ Three debug views check light. All are in the viewport's **Show** menu under **L
 
 - `show exposure` draws each surface in false color by its stops from middle gray, with a legend. Green is middle gray; blues are darker, yellows, oranges and reds brighter, white is clipped.
 - `show lights` draws the reach of each point and spot light.
-- `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame later, `Renderer.GetLightProbe()`.
+- `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame or two later, `Renderer.GetLightProbe()`; the reading's `Request` is the number the request returned, so an older reading is never taken for it.
 - `exposure auto` makes the view camera's exposure automatic, and `exposure 15` fixes it at an exposure value, to compare the two. It is a cheat, not in Shipping builds.
 
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.

@@ -124,7 +124,8 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
               "alphaMode": "MASK", "alphaCutoff": 0.3, "doubleSided": true, "extras": {{"Cells": [4, 2]}}}},
             {{"name": "Glass", "alphaMode": "BLEND", "extras": {{"Cells": [0, 2]}}}},
             {{"name": "Lacquer", "pbrMetallicRoughness": {{"baseColorTexture": {{"index": 4, "texCoord": 1,
-              "extensions": {{"KHR_texture_transform": {{"scale": [2, 2]}}}}}}}}, "extensions": {{"KHR_materials_clearcoat": {{"clearcoatFactor": 1}}}}}}],
+              "extensions": {{"KHR_texture_transform": {{"scale": [2, 2]}}}}}}}}, "extensions": {{"KHR_materials_clearcoat": {{"clearcoatFactor": 1}}}},
+              "extras": {{"Note": "Cells", "Quote": "a \"Cells\": [5, 5]", "Parts": {{"Cells": [3, 3]}}, "Cells" : [2, 1]}}}}],
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 0}}]}},
                    {{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 1}}]}},
                    {{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 2}}]}}])",
@@ -155,6 +156,10 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
     CHECK(Glass.CellRows == 1);
     CHECK(Mesh.Materials[2].BaseColorImage == 4);
 
+    // Only the extras' own key counts, not the same text in a string or a nested object
+    CHECK(Mesh.Materials[2].CellColumns == 2);
+    CHECK(Mesh.Materials[2].CellRows == 1);
+
     const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("'Glass' is see-through"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("'Glass' has Cells"); }));
@@ -171,7 +176,7 @@ TEST_CASE("A model that is not glTF is an error")
     TArray<FString> Warnings;
     CHECK(FGltfFile::Load(FPath::Combine(Directory.GetPath(), "Broken.gltf")).IsError());
     CHECK(FGltfFile::Load(FPath::Combine(Directory.GetPath(), "Missing.gltf")).IsError());
-    CHECK(FGltfFile::LoadImages(FPath::Combine(Directory.GetPath(), "Missing.gltf"), Warnings).IsError());
+    CHECK(FGltfFile::LoadImages(FPath::Combine(Directory.GetPath(), "Missing.gltf"), {}, Warnings).IsError());
 }
 
 TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their parents do")
@@ -398,7 +403,7 @@ TEST_CASE("What a model leaves out is warned about, each once")
 
     // The image is left out: it stays empty, and decoding says why
     TArray<FString> ImageWarnings;
-    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, ImageWarnings);
+    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, Mesh.Images, ImageWarnings);
     REQUIRE(Images.IsOk());
     REQUIRE(Images->Num() == 1);
     CHECK(Images.GetValue()[0].Pixels.IsEmpty());
@@ -494,8 +499,12 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
     CHECK(Mesh.Materials[0].BaseColorImage == 0);
     CHECK(Mesh.Materials[0].NormalImage == 1);
     CHECK(Mesh.Materials[0].OcclusionImage == 2);
+    REQUIRE(Mesh.Images.Num() == 3);
+    CHECK(Mesh.Images[0].bSrgb);
+    CHECK_FALSE(Mesh.Images[2].bSrgb);
+    CHECK(Mesh.Images[2].FileImage == Mesh.Images[0].FileImage);
     TArray<FString> ImageWarnings;
-    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, ImageWarnings);
+    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, Mesh.Images, ImageWarnings);
     REQUIRE(Images.IsOk());
     REQUIRE(ImageWarnings.Num() == 1);
     CHECK(ImageWarnings[0].Contains("Bumps.png"));

@@ -59,9 +59,6 @@ struct FGltfImport final
     /** True when a material has a normal map, so every corner needs a tangent */
     bool bTangents = false;
 
-    /** The images the materials use, each once for each way it is decoded: the file's image times 2, plus 1 when it holds display-encoded color */
-    TArray<int32> ImageKeys{};
-
     /** The levels of detail beside the full mesh that nodes hold, one bit for each: bit 1 for _LOD1 up to bit 7 */
     uint8 LodMask = 0;
 };
@@ -115,7 +112,7 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
     return MoveTemp(Import.Mesh);
 }
 
-TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, TArray<FString>& OutWarnings)
+TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, const TArray<FMeshImage>& MeshImages, TArray<FString>& OutWarnings)
 {
     ENGINE_TRACE_SCOPE("Gltf.LoadImages");
     TResult<cgltf_data*> Opened = Open(FilePath);
@@ -124,16 +121,17 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, TArray<FStri
         return Opened.GetError();
     }
     const cgltf_data& Data = *Opened.GetValue();
-
-    // The materials name the images in the same order as when the model is read
-    FGltfImport Import{.Data = &Data};
-    AddMaterials(Import);
     const FString Directory = FPath::GetDirectory(FilePath);
     TArray<FImage> Images;
-    Images.SetNum(Import.ImageKeys.Num());
+    Images.SetNum(MeshImages.Num());
     for (int32 Index = 0; Index < Images.Num(); ++Index)
     {
-        const int32 FileImage = Import.ImageKeys[Index] / 2;
+        const int32 FileImage = MeshImages[Index].FileImage;
+        if (FileImage < 0 || static_cast<cgltf_size>(FileImage) >= Data.images_count)
+        {
+            OutWarnings.AddUnique(FString::Format("The image {} is not in the file, so it is left out.", FileImage));
+            continue;
+        }
         TResult<FImage> Decoded = ReadImage(Data.images[FileImage], Directory);
         if (Decoded.IsError())
         {
@@ -142,7 +140,7 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, TArray<FStri
             continue;
         }
         Images[Index] = Decoded.StealValue();
-        Images[Index].bSrgb = (Import.ImageKeys[Index] & 1) != 0;
+        Images[Index].bSrgb = MeshImages[Index].bSrgb;
         FImages::MakeMips(Images[Index]);
     }
     cgltf_free(Opened.GetValue());
@@ -664,31 +662,65 @@ int32 FGltfFile::AddImage(FGltfImport& Import, const cgltf_texture_view& View, b
     {
         Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: texture transforms."));
     }
-    const int32 Key = static_cast<int32>(cgltf_image_index(Import.Data, View.texture->image)) * 2 + (bSrgb ? 1 : 0);
-    return Import.ImageKeys.AddUnique(Key);
+    return Import.Mesh.Images.AddUnique(FMeshImage{.FileImage = static_cast<int32>(cgltf_image_index(Import.Data, View.texture->image)), .bSrgb = bSrgb});
 }
 
 bool FGltfFile::ReadCells(const char* Extras, FMeshMaterial& Material)
 {
-    // The extras are JSON, read only as far as "Cells": [Columns, Rows]
-    const char* At = std::strstr(Extras, "\"Cells\"");
+    const auto SkipSpaces = [](const char* Text)
+    {
+        while (*Text == ' ' || *Text == '\t' || *Text == '\n' || *Text == '\r')
+        {
+            ++Text;
+        }
+        return Text;
+    };
+
+    // The extras are a JSON object; only its own key "Cells" counts, not the same text in a string value or a nested object
+    const char* At = nullptr;
+    int32 Depth = 0;
+    for (const char* Scan = Extras; *Scan != '\0' && At == nullptr; ++Scan)
+    {
+        if (*Scan == '{' || *Scan == '[')
+        {
+            ++Depth;
+        }
+        else if (*Scan == '}' || *Scan == ']')
+        {
+            --Depth;
+        }
+        else if (*Scan == '"')
+        {
+            const char* const Start = Scan + 1;
+            for (Scan = Start; *Scan != '"'; ++Scan)
+            {
+                if (*Scan == '\0')
+                {
+                    return true;
+                }
+                if (*Scan == '\\' && Scan[1] != '\0')
+                {
+                    ++Scan;
+                }
+            }
+            const char* const After = SkipSpaces(Scan + 1);
+            if (Depth == 1 && Scan - Start == 5 && std::strncmp(Start, "Cells", 5) == 0 && *After == ':')
+            {
+                At = After + 1;
+            }
+        }
+    }
     if (At == nullptr)
     {
         return true;
     }
-    At += 7;
-    const auto Expect = [&At](char Mark)
-    {
-        while (*At == ' ' || *At == '\t' || *At == '\n' || *At == '\r')
-        {
-            ++At;
-        }
-        return *At++ == Mark;
-    };
+
+    // Its value is [Columns, Rows]
     long Counts[2] = {0, 0};
     for (int32 Index = 0; Index < 2; ++Index)
     {
-        if ((Index == 0 && (!Expect(':') || !Expect('['))) || (Index == 1 && !Expect(',')))
+        At = SkipSpaces(At);
+        if (*At++ != (Index == 0 ? '[' : ','))
         {
             return false;
         }
@@ -700,7 +732,7 @@ bool FGltfFile::ReadCells(const char* Extras, FMeshMaterial& Material)
         }
         At = End;
     }
-    if (!Expect(']'))
+    if (*SkipSpaces(At) != ']')
     {
         return false;
     }

@@ -49,6 +49,9 @@ struct FLightProbe final
 
     /** The view's exposure value at ISO 100 */
     float ViewEv100 = 0.0f;
+
+    /** The number RequestLightProbe returned when this reading was asked for */
+    uint32 Request = 0;
 };
 
 // Whether a shape drawn in a 3D scene is hidden behind the scene's surfaces

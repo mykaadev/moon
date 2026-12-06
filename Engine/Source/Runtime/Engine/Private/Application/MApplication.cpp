@@ -26,6 +26,7 @@
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Rendering/Library/FGoldenImages.h"
+#include "Rendering/MGoldenProbes.h"
 #include "Images/Library/FImageFile.h"
 #include "Rendering/Library/FLightDebug.h"
 #include "Rendering/MRenderer.h"
@@ -48,9 +49,6 @@ static constexpr FLogCategory LogApplication{"Application"};
 
 // The most frames a saved frame waits past its frame for the assets to load
 static constexpr uint64 CaptureWaitFrames = 600;
-
-// The most frames a golden-image test's probe may take to be read
-static constexpr uint64 ProbeWaitFrames = 30;
 
 // The values of the setting log.Level, in the order of ELogLevel
 static constexpr FStringView LogLevelNames[] = {"Verbose", "Info", "Warning", "Error"};
@@ -587,6 +585,10 @@ int32 MApplication::Run(MApplicationClient& Client)
     if (Desc.Golden.IsSet())
     {
         StartCommands.Append(Desc.Golden->Exec.Split(";", true));
+        if (!Desc.Golden->Probes.IsEmpty())
+        {
+            GoldenProbes = MakeUnique<MGoldenProbes>(Desc.Golden.GetValue());
+        }
     }
     if (const TOptional<FString> Commands = Desc.CommandLine.GetValue("Exec"))
     {
@@ -707,7 +709,10 @@ int32 MApplication::Run(MApplicationClient& Client)
                 const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);
                 MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, View, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
                 DrawLightTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
-                ReadGoldenProbe();
+                if (GoldenProbes.IsValid())
+                {
+                    GoldenProbes->Read(*Renderer);
+                }
                 Client.OnDrawUI(Painter, View);
             }
             else
@@ -731,24 +736,16 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             bLastFrame = false;
         }
-        if (bLastFrame && Desc.Golden.IsSet() && !Desc.Golden->Probes.IsEmpty())
+        if (bLastFrame && GoldenProbes.IsValid())
         {
             // The picture is captured once; then the probes are read, each a frame or two after it is asked for
-            const int32 ProbeCount = Desc.Golden->Probes.Num();
-            if (GoldenProbe < 0)
+            if (!GoldenProbes->HasStarted())
             {
                 CaptureLastFrame();
-                GoldenProbe = 0;
-                GoldenProbeStart = FrameCount;
             }
-            else if (GoldenProbe < ProbeCount && FrameCount > GoldenProbeStart + ProbeWaitFrames * static_cast<uint64>(ProbeCount))
-            {
-                FLog::Error(LogApplication, "Golden image {}: probe {} was never read.", Desc.Golden->Name, GoldenProbe + 1);
-                RequestExit(1);
-                GoldenProbe = ProbeCount;
-            }
-            bLastFrame = GoldenProbe >= ProbeCount;
-            if (bLastFrame && bGoldenProbeFailed)
+            const EGoldenProbes Probes = GoldenProbes->Update(FrameCount);
+            bLastFrame = Probes != EGoldenProbes::Reading;
+            if (Probes == EGoldenProbes::Failed)
             {
                 RequestExit(1);
             }
@@ -888,35 +885,6 @@ void MApplication::DrawLightTools(const SUIPainter& Painter, FVector2 Position, 
     (void)Position;
     (void)PixelScale;
 #endif
-}
-
-void MApplication::ReadGoldenProbe()
-{
-    if (!Desc.Golden.IsSet() || GoldenProbe < 0 || GoldenProbe >= Desc.Golden->Probes.Num())
-    {
-        return;
-    }
-    const FGoldenImage& Golden = Desc.Golden.GetValue();
-    const FGoldenProbe& Probe = Golden.Probes[GoldenProbe];
-    if (const TOptional<FLightProbe> Read = Renderer->GetLightProbe(); Read.IsSet() && Read->Pixel.X == Probe.Pixel.X && Read->Pixel.Y == Probe.Pixel.Y)
-    {
-        // A small floor in nits lets a probe that must read black pass
-        const float Allowed = Probe.Nits * Golden.ProbeTolerance / 100.0f + 1.0e-3f;
-        if (FMath::Abs(Read->Luminance - Probe.Nits) <= Allowed)
-        {
-            FLog::Info(LogApplication, "Golden image {}: probe {} at ({}, {}) reads {:.5g} nits, {:.5g} expected.", Golden.Name, GoldenProbe + 1, Probe.Pixel.X, Probe.Pixel.Y, Read->Luminance, Probe.Nits);
-        }
-        else
-        {
-            FLog::Error(LogApplication, "Golden image {}: probe {} at ({}, {}) reads {:.5g} nits, but {:.5g} is expected, within {}%.", Golden.Name, GoldenProbe + 1, Probe.Pixel.X, Probe.Pixel.Y, Read->Luminance, Probe.Nits, Golden.ProbeTolerance);
-            bGoldenProbeFailed = true;
-        }
-        ++GoldenProbe;
-    }
-    if (GoldenProbe < Golden.Probes.Num())
-    {
-        Renderer->RequestLightProbe(Golden.Probes[GoldenProbe].Pixel);
-    }
 }
 
 void MApplication::ResetWorld()

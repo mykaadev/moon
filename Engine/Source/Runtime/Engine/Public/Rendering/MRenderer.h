@@ -36,8 +36,8 @@ public: // Functions
     /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
     void DrawLight(const struct FRenderLight& Light);
 
-    /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later */
-    void RequestLightProbe(FVector2 Pixel);
+    /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later. Returns the number the reading carries, or 0 without a scene */
+    uint32 RequestLightProbe(FVector2 Pixel);
 
     /** The light last read back from the scene drawn into Target, or into the window when Target is null; unset before the first */
     [[nodiscard]] TOptional<FLightProbe> GetLightProbe(const class MTexture* Target = nullptr) const;
@@ -221,6 +221,9 @@ private: // Variables
 
     /** The point and spot lights left out in the last frame because their view had too many */
     int32 DroppedLights = 0;
+
+    /** The light probes asked for so far; the last one's number */
+    uint32 ProbeRequests = 0;
 
     /** When the last frame started, on the trace clock, and the seconds since the one before */
     uint64 FrameStart = 0;

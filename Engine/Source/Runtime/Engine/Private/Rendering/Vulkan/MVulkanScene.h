@@ -68,9 +68,14 @@ private: // Types
         /** The lines, points and billboards over the scene, one per frame in flight */
         TUniquePtr<struct FVulkanBuffer> Shapes[2];
 
-        /** Where the probe writes, one per frame in flight, and the pixel each frame asked for */
+        /** Where the probe writes, one per frame in flight */
         TUniquePtr<struct FVulkanBuffer> ProbeResults[2];
+
+        /** The pixel each frame in flight asked for; unset for none */
         TOptional<FVector2> ProbePixels[2];
+
+        /** The number each frame in flight's probe was asked for under */
+        uint32 ProbeRequests[2] = {};
 
         /** The light last read back */
         TOptional<FLightProbe> Probe;

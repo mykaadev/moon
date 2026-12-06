@@ -652,6 +652,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         const FGpuAccess Read[] = {{.Buffer = State.ProbeResults[Slot].Get(), .Use = EGpuUse::HostRead}};
         FVulkanBarriers::Use(Commands, Frame, Read);
         State.ProbePixels[Slot] = FVector2{static_cast<float>(Probe.X), static_cast<float>(Probe.Y)};
+        State.ProbeRequests[Slot] = Scene.ProbeRequest;
     }
     Frames.EndZone(Commands);
 
@@ -1090,6 +1091,7 @@ void MVulkanScene::ReadFinished(int32 Slot)
         Probe.Ev100 = std::log2(FMath::Max(Probe.Luminance, 1.0e-10f) * 8.0f);
         Probe.Stops = std::log2(FMath::Max(Probe.Luminance * Result.Exposure, 1.0e-10f) / 0.18f);
         Probe.ViewEv100 = std::log2(1.0f / (1.2f * FMath::Max(Result.Exposure, 1.0e-30f)));
+        Probe.Request = State.ProbeRequests[Slot];
         State.Probe = Probe;
         State.ProbePixels[Slot].Reset();
     }
