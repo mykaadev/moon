@@ -66,6 +66,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
 | `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`… |
 | `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |
+| `HashBytes(Bytes)`, `HashCombine(A, B)` | a fast 64-bit hash of a whole buffer, such as a file, the same on every machine; and one hash made from two |
 | `FCurve` | a value that changes over a range, edited as a graph in Details |
 | `MJobSystem` | `Application.GetJobs()`: splits work over worker threads with `ParallelFor`; loading, decoding and physics use it. `Wait` helps with any queued job while it waits; `WaitOwn` runs only the awaited job's batches, for a wait that must not pick up unrelated long work |
 | `MMutex`, `TAtomic<T>` | for the rare data shared between threads |

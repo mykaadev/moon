@@ -2,7 +2,10 @@
 #include "Templates/TOptional.h"
 #include "Templates/TSharedPtr.h"
 #include "Templates/TUniquePtr.h"
+#include "Templates/TypeHash.h"
 #include "TestHelpers.h"
+
+#include <cstring>
 
 TEST_CASE("TOptional holds a value or nothing")
 {
@@ -120,4 +123,18 @@ TEST_CASE("TFunction stores any matching callable")
 
     Counter.Reset();
     CHECK_FALSE(Counter.IsSet());
+}
+
+TEST_CASE("HashBytes gives the same hash for the same bytes and another for changed bytes")
+{
+    const auto Hash = [](const char* Text) { return HashBytes(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text), static_cast<int32>(std::strlen(Text)))); };
+
+    // The well-known 64-bit hash's values, so other tools can check a hash
+    CHECK(Hash("") == 0xEF46DB3751D8E999ull);
+    CHECK(Hash("abc") == 0x44BC2CF5AD770999ull);
+    CHECK(Hash("The quick brown fox jumps over the lazy dog, again and again.") == 0x0D5855A4D152A2D5ull);
+
+    CHECK(Hash("The quick brown fox jumps over the lazy dog, again and again!") != Hash("The quick brown fox jumps over the lazy dog, again and again."));
+    const uint8 Byte = 7;
+    CHECK(HashBytes(TArrayView<const uint8>(&Byte, 1), 1) != HashBytes(TArrayView<const uint8>(&Byte, 1), 2));
 }

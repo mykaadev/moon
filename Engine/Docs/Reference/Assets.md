@@ -155,6 +155,18 @@ Every GPU the engine runs on reads BC formats. Work on pixels, such as `FImages:
 
 `show textures` lists the textures in GPU memory, largest first, with their format, size, sizes held and megabytes, under a total for each format. `Render.TextureMemory` counts their megabytes.
 
+## Cooked files
+
+A mesh's data and its images can be stored as they come out of reading the model, so a load copies them back instead of reading the glTF, decoding images and making mips, tangents and the tree of boxes again. Each goes in a file of its own, `.mesh` and `.images`, so a load that needs no images never reads them:
+
+```cpp
+const uint64 Key = FCookedFile::GetKey(GlbBytes, MetaBytes);
+FFileSystem::WriteBinaryFile(Path, FCookedFile::WriteMesh(Data, Key));
+TResult<FMeshData> Cooked = FCookedFile::ReadMesh(FileBytes, Key); // an error for a stale or damaged file
+```
+
+The key hashes the model's bytes, its `.meta`, the layout of every stored type (member names, types and places, read by reflection) and `FCookedFile::ImportVersion`. A changed source, setting or engine type gives a new key, so a stale file is never read. Reading checks what the file holds, its key and every length, and fails on anything else. Raise `ImportVersion` whenever reading models makes other data; a test that cooks a reference model fails until it is raised.
+
 ## Game settings
 
 A game's own settings, such as the prefabs it places and its tuning, are a reflected struct in a data file that the project names:

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreTypes.h"
+#include "Containers/TArrayView.h"
 
 #include <concepts>
 #include <cstddef>
@@ -42,3 +43,6 @@ struct FTypeHasher final
 {
     return Seed ^ (Hash + 0x9e3779b97f4a7c15ull + (Seed << 6) + (Seed >> 2));
 }
+
+/** A 64-bit hash of Bytes, fast on large buffers such as whole files: equal bytes and seeds give equal hashes on every machine and run, and any changed byte gives another hash, with a 1 in 2^64 chance of a match */
+[[nodiscard]] uint64 HashBytes(TArrayView<const uint8> Bytes, uint64 Seed = 0);
