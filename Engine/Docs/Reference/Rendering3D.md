@@ -59,7 +59,7 @@ r.LodError 4       // simpler meshes sooner; also -r.LodError=4
 r.LodError 0       // full meshes only
 ```
 
-Each level knows its error in centimeters. Terrain chunks measure it exactly; glTF levels estimate it when imported, from the farthest any corner lies from the full mesh along its normal. The GPU picks the level per placed mesh while culling: a level's error, grown by the mesh's scale, must stay under the pixel's size at the nearest point of the mesh's bounds. Shadow cascades allow one of their texels instead, so each cascade keeps one level per mesh wherever the camera is, and the kept far cascade is not drawn again when the camera moves.
+Each level knows its error in centimeters. Terrain chunks measure it exactly; glTF levels estimate it when imported, both ways: the farthest any of the level's corners lies from the full mesh along its normal, or any of the full mesh's corners from the level, so a dropped spike counts. The GPU picks the level per placed mesh while culling: a level's error, grown by the mesh's scale, must stay under the pixel's size at the nearest point of the mesh's bounds. Shadow cascades allow one of their texels instead, or less when the shadow depth bias is under 1, so a caster never strays past what the bias lifts its surface by. Each cascade keeps one level per mesh wherever the camera is, and the kept far cascade is not drawn again when the camera moves.
 
 A level must have the same materials as the full mesh; the levels from the first that does not are left out, with a warning. At most eight levels draw. `show lod` colors each mesh by its level, red for the full mesh. Insights counts `Render.TrianglesDrawn`, the triangles the cameras drew after culling.
 

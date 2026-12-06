@@ -576,6 +576,18 @@ MEntity MWorld::FindViewCamera()
     return Best;
 }
 
+void MWorld::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
+{
+    const TArray<FSubsystemEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Subsystems};
+    for (const TArray<FSubsystemEntry>* const List : Lists)
+    {
+        for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
+        {
+            (*List)[Index].Subsystem->AddDebugShapes(Debug, Out);
+        }
+    }
+}
+
 void MWorld::ShiftOrigin(const FVector& Offset)
 {
     ENGINE_CHECKF(IterationDepth == 0, "The origin cannot move inside Each.");

@@ -96,15 +96,16 @@ Rocks.Meshes.Add({.Mesh = Rock01, .Weight = 3.0f, .MinScale = 1.0f, .MaxScale = 
 
 A rule measures the ground's `Slope` in degrees, or a smooth random `Noise` from 0 to 1 that changes over `NoiseSize`. Every Clear area multiplies every scatter's density too: 0 inside it, rising to 1 over its falloff. Hole cells get no meshes.
 
-The terrain's space is cut into square cells that each hold one mesh at the scatter's highest density. Each cell draws its own random numbers from the seed and its place, and keeps a mesh as often as the density there allows. So moving the terrain and the scatter together changes nothing, and a change in one place only moves the meshes near it.
+The terrain's space is cut into square cells that each hold one mesh at the scatter's highest density, rounded down to a power of two in centimeters. Each cell draws its own random numbers from the seed and its place, and keeps a mesh as often as the density there allows. So moving the terrain and the scatter together changes nothing, a change in one place only moves the meshes near it, and a density up to twice as high keeps every mesh and adds more. An area so large that its cells pass four million gets larger cells and fewer meshes than its density asks, with a warning.
 
-The meshes are generated children with their cell as `Key`. A scatter places on its terrain's ground, holes included, so the terrain's subsystem runs first. A game places them as it starts, before the first physics step. An editor places them again when a scatter, its terrain or an area changes, and only makes, changes or destroys the meshes whose cell did. The setting `scatter.Density` multiplies every scatter's density, such as `-scatter.Density=5` for five times as many rocks.
+The meshes are generated children with their cell as `Key`. A scatter places on its terrain's ground, holes included, so the terrain's subsystem runs first. A game places them as it starts, before the first physics step, and again when a scatter, terrain or area is added or changed later, such as one in a prefab spawned while playing. An editor places them again when a scatter, its terrain or an area changes, and only makes, changes or destroys the meshes whose cell did. The setting `scatter.Density` multiplies every scatter's density, such as `-scatter.Density=5` for five times as many rocks.
 
 | Counter | Shows |
 | --- | --- |
 | `Scatter.Candidates` | the cells the last scatter tried |
 | `Scatter.Placed` | the meshes it placed |
 | `Scatter.Touched` | the meshes the last placing made, changed or destroyed |
+| `Scatter.Capped` | 1 when the last placing had fewer cells than its density needs |
 
 ## Data made from content
 

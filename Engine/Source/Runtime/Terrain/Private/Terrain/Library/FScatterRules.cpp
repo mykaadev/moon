@@ -52,10 +52,11 @@ uint64 FScatterRules::CellKey(int32 X, int32 Y)
     return (static_cast<uint64>(static_cast<uint32>(X)) << 32) | static_cast<uint32>(Y);
 }
 
-TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates)
+TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates, bool& bOutCapped)
 {
     TArray<FScatterPoint> Points;
     OutCandidates = 0;
+    bOutCapped = false;
     const float Density = Settings.Density * DensityScale;
     if (Density <= 0.0f || PickMesh(Settings, 0.0f) == IndexNone || Settings.Size.X <= 0.0f || Settings.Size.Y <= 0.0f || Heights.Width < 2 || Heights.Height < 2)
     {
@@ -80,11 +81,13 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
         return Points;
     }
 
-    // One cell per mesh at the highest density the rules allow, in centimeters, never more than MaxCells of them
+    // One cell per mesh at the highest density the rules allow, in centimeters, snapped down to a power of two so a small
+    // change to the density keeps every cell and its key; never more than MaxCells of them, which caps the density
     const float MaxBoost = GetMaxBoost(Settings.Rules);
     const float Covered = (High.X - Low.X) * (High.Y - Low.Y);
-    const float Cell = FMath::Max(100.0f / std::sqrt(Density * MaxBoost), std::sqrt(Covered / static_cast<float>(MaxCells)));
+    const float Cell = FMath::Max(SnapToPowerOfTwo(100.0f / std::sqrt(Density * MaxBoost), false), SnapToPowerOfTwo(std::sqrt(Covered / static_cast<float>(MaxCells)), true));
     const float CellSquareMeters = Cell * Cell * 1.0e-4f;
+    bOutCapped = Density * MaxBoost * CellSquareMeters > 1.0f;
     const int32 FirstX = static_cast<int32>(FMath::Floor(Low.X / Cell));
     const int32 LastX = static_cast<int32>(FMath::Floor(High.X / Cell));
     const int32 FirstY = static_cast<int32>(FMath::Floor(Low.Y / Cell));
@@ -220,6 +223,18 @@ float FScatterRules::HashCorner(int32 X, int32 Y, int32 Seed)
     Hash *= 0x846CA68Bu;
     Hash ^= Hash >> 16;
     return static_cast<float>(Hash >> 8) / static_cast<float>(1u << 24);
+}
+
+float FScatterRules::SnapToPowerOfTwo(float Value, bool bUp)
+{
+    // Value is Fraction times two to the Exponent, with Fraction from one half up to one; both steps are exact
+    int32 Exponent = 0;
+    const float Fraction = std::frexp(Value, &Exponent);
+    if (Fraction == 0.5f)
+    {
+        return Value;
+    }
+    return std::ldexp(1.0f, bUp ? Exponent : Exponent - 1);
 }
 
 FQuat FScatterRules::TurnUpTo(const FVector& Up)

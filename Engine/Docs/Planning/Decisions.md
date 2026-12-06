@@ -2,6 +2,9 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | Scatter cells are rounded down to a power of two in centimeters | a density change of less than double keeps every cell key, so only the meshes it adds or drops change |
+| 2026-12-06 | A subsystem adds its own overlay shapes through `MSubsystem::AddDebugShapes`; the frame and the viewport ask every subsystem | an overlay from any module draws in games and editors with no code naming it in the frame builders |
+| 2026-12-06 | Shadow cascades allow a level-of-detail error of at most one texel and at most the depth bias | a coarser caster never strays past what the receiver's bias covers, so a surface does not shadow itself |
 | 2026-12-06 | A scatter is density per square meter times its rules (Slope, Noise) and every Clear area's falloff, placed in integer cells of the terrain's space, each seeded by its own place, kept as often as the density allows, and matched against the meshes already placed by cell key | the same seed gives the same meshes wherever the terrain is, a change moves only nearby meshes, and the editor touches only the entities that differ; no physics rays, so the editor and a game place the same meshes before the first step |
 | 2026-12-06 | A scatter rests on the terrain under its entity, read from the terrain's heights; areas are capsules with a use (Clear or Hole), and a Hole area only cuts the terrain it hangs from | one ground and one shape cover every use today; mesh grounds and other shapes wait for a user |
 | 2026-12-06 | The setting `scatter.Density` multiplies every scatter's density, replacing Outpost's `-Rocks=N` | one engine setting for every game, settable from the console, the command line and the settings list |

@@ -143,6 +143,16 @@ TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left
     CHECK(Mesh.LodErrors[0] == doctest::Approx(0.0f));
     CHECK(Mesh.LodErrors[1] == doctest::Approx(5.0f));
 
+    // A simpler level whose corners lie on the full surface still counts the spike it drops: the spike's tip is 20 cm off it
+    FMeshData Spiked;
+    Spiked.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 5.0f, -5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 0.0f, 5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}},
+        {.Position = {10.0f, -1.0f, -1.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 1.0f, -1.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {30.0f, 0.0f, 0.0f}, .Normal = {1.0f, 0.0f, 0.0f}}};
+    Spiked.Indices = {0, 1, 2, 3, 4, 5, 0, 1, 2};
+    Spiked.Sections = {{.FirstIndex = 0, .IndexCount = 6}, {.FirstIndex = 6, .IndexCount = 3, .Lod = 1}};
+    FMeshes::Finish(Spiked);
+    REQUIRE(Spiked.LodErrors.Num() == 2);
+    CHECK(Spiked.LodErrors[1] == doctest::Approx(20.0f));
+
     // A mesh without its tree of boxes is not hit
     FMeshData Unfinished = Mesh;
     Unfinished.BvhNodes.Clear();

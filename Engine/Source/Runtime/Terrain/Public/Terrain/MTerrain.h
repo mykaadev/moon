@@ -40,10 +40,9 @@ public: // Functions
     void OnStart(class MWorld& World) override;
     void OnUpdate(class MWorld& World, float DeltaTime) override;
     void OnEditUpdate(class MWorld& World, float DeltaTime) override;
-    //~ End MSubsystem
-
     /** Adds the outlines of the areas over each terrain, on its ground, when Debug shows the areas overlay */
-    void AddAreaShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const;
+    void AddDebugShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const override;
+    //~ End MSubsystem
 
     /** The heights Terrain's ground was last made from, with its holes, or null before it is made; a new image whenever they change, so one kept can be compared by address */
     [[nodiscard]] TSharedPtr<const FGrayImage> FindGround(MEntity Terrain) const;
@@ -152,6 +151,9 @@ private:
     [[nodiscard]] static int32 GetChunkQuads(int32 ChunkQuads);
 
 private: // Variables
+    /** The change list of terrains and areas, so a game makes the ground of ones added or changed after its start */
+    int32 Watched = IndexNone;
+
     /** Runs the builds, or null to build at once; the application owns it */
     class MJobSystem* Jobs = nullptr;
 

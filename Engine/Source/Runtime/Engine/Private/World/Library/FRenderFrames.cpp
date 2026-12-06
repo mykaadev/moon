@@ -7,7 +7,6 @@
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Scenes/Library/FScene.h"
-#include "Terrain/MTerrain.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
@@ -94,10 +93,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     {
         FPhysics2DDebug::AddColliderShapes(*Debug, World, Alpha, Frame.DebugShapes);
         FPhysics3DDebug::AddColliderShapes(*Debug, World, Alpha, Frame.DebugShapes);
-        if (const MTerrain* const Terrain = World.GetSubsystem<MTerrain>())
-        {
-            Terrain->AddAreaShapes(*Debug, Frame.DebugShapes);
-        }
+        World.AddDebugShapes(*Debug, Frame.DebugShapes);
         for (const FDebugShape& Shape : Debug->GetShapes())
         {
             Frame.DebugShapes.Add(Shape);

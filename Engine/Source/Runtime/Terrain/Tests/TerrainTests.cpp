@@ -2,7 +2,9 @@
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Physics3D/Components/Physics3DComponents.h"
+#include "Physics3D/MPhysics3D.h"
 #include "Terrain/Components/TerrainComponents.h"
+#include "Terrain/Library/FTerrainChunks.h"
 #include "Terrain/MTerrain.h"
 #include "World/MWorld.h"
 
@@ -171,4 +173,32 @@ TEST_CASE("MTerrain in two worlds shares their data, and a change or a world goi
     }
     Other.Reset();
     CHECK(Test.Loader->TakeRemoved().Num() == 4);
+}
+
+TEST_CASE("MTerrain's collider splits each cell along the same diagonal as the ground it samples and draws")
+{
+    // A checker of low and high pixels, so the two diagonals of every cell give far apart heights between them
+    FTerrainTest Test;
+    MPhysics3D& Physics = Test.World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, Test.Loader.Get());
+    FGrayImage Checker{.Width = 9, .Height = 9};
+    for (int32 Index = 0; Index < 81; ++Index)
+    {
+        Checker.Pixels.Add((Index / 9 + Index % 9) % 2 == 0 ? 0 : 60000);
+    }
+    const FAssetId CheckerId = FAssetId::New();
+    Test.Loader->AddHeightMap(CheckerId, Checker);
+    Test.Terrain.Edit<FTerrainComponent>().Heights = CheckerId;
+    Test.World->EditUpdate(1.0f / 60.0f);
+    Test.World->EditUpdate(1.0f / 60.0f);
+    const TSharedPtr<const FGrayImage> Ground = Test.World->GetSubsystem<MTerrain>()->FindGround(Test.Terrain);
+    REQUIRE(Ground.IsValid());
+    const FTerrainComponent& Terrain = Test.Terrain.Get<FTerrainComponent>();
+
+    // A ray at points off both diagonals of several cells meets the collider where the ground's samples are
+    for (const FVector2 Point : {FVector2{-375.0f, -340.0f}, FVector2{-330.0f, -385.0f}, FVector2{25.0f, 60.0f}, FVector2{70.0f, 15.0f}, FVector2{230.0f, -160.0f}, FVector2{280.0f, 340.0f}})
+    {
+        const TOptional<FHit3D> Hit = Physics.CastRay({Point.X, Point.Y, 5000.0f}, {Point.X, Point.Y, -5000.0f});
+        REQUIRE(Hit.IsSet());
+        CHECK(FMath::Abs(Hit->Point.Z - FTerrainChunks::SampleHeight(*Ground, Terrain.Size, Terrain.HeightRange, Point)) < 1.0f);
+    }
 }

@@ -23,7 +23,6 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "Scenes/Library/FScene.h"
 #include "Scenes/MSceneDocument.h"
-#include "Terrain/MTerrain.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
@@ -1124,10 +1123,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
         TArray<FDebugShape> Shapes;
         FPhysics2DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);
         FPhysics3DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);
-        if (const MTerrain* const Terrain = World.GetSubsystem<MTerrain>())
-        {
-            Terrain->AddAreaShapes(*Debug, Shapes);
-        }
+        World.AddDebugShapes(*Debug, Shapes);
         for (const FDebugShape& Shape : Debug->GetShapes())
         {
             Shapes.Add(Shape);

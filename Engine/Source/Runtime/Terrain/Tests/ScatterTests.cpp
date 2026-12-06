@@ -39,7 +39,8 @@ public: // Functions
     [[nodiscard]] static TArray<FScatterPoint> Place(const FScatterComponent& Settings, const FGrayImage& Heights, TArrayView<const FAreaCapsule> Clear = {})
     {
         int32 Candidates = 0;
-        return FScatterRules::Place(Settings, FTransform::Identity(), Heights, {Size, Size}, {0.0f, 65535.0f / 1023.0f * 100.0f}, Clear, 1.0f, Candidates);
+        bool bCapped = false;
+        return FScatterRules::Place(Settings, FTransform::Identity(), Heights, {Size, Size}, {0.0f, 65535.0f / 1023.0f * 100.0f}, Clear, 1.0f, Candidates, bCapped);
     }
 
     /** The key and local transform of each mesh Scatter placed, in key order */
@@ -148,7 +149,8 @@ TEST_CASE("MScatter places the same meshes for the same seed anywhere, and movin
         Kept += Mesh.IsValid() ? 1 : 0;
     }
     CHECK(Kept >= Placed.Num() - Changed.Num());
-    const float Cell = 100.0f / std::sqrt(0.5f);
+    // 100 cm over the square root of the density 0.5, snapped down to a power of two
+    const float Cell = 128.0f;
     for (const uint64 Key : Changed)
     {
         const FVector2 Center{(static_cast<float>(static_cast<int32>(Key >> 32)) + 0.5f) * Cell, (static_cast<float>(static_cast<int32>(Key & 0xFFFFFFFFu)) + 0.5f) * Cell};
@@ -189,6 +191,17 @@ TEST_CASE("FScatterRules places Density meshes per square meter, times its rules
     REQUIRE(Again.Num() == Plain.Num());
     CHECK(Again[100].Key == Plain[100].Key);
     CHECK(Again[100].Transform == Plain[100].Transform);
+
+    // A little more density keeps the cells, so every mesh stays where it was and a few are added
+    const TArray<FScatterPoint> Denser = FScatterTest::Place(FScatterTest::MakeScatter(1.1f), Flat);
+    CHECK(Denser.Num() > Plain.Num());
+    int32 Kept = 0;
+    for (const FScatterPoint& Point : Plain)
+    {
+        const FScatterPoint* Same = Denser.FindByPredicate([&Point](const FScatterPoint& Other) { return Other.Key == Point.Key; });
+        Kept += Same != nullptr && Same->Transform == Point.Transform ? 1 : 0;
+    }
+    CHECK(Kept == Plain.Num());
 
     // A factor of 4 places 4 times as many
     FScatterComponent Boosted = FScatterTest::MakeScatter(1.0f);

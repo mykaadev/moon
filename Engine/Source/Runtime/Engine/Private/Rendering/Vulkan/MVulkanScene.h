@@ -94,6 +94,9 @@ private: // Types
         TUniquePtr<struct FVulkanImage> CachedMap;
         FShadowCascade CachedCascade;
 
+        /** The level-of-detail error, in shadow texels, the cached map was drawn with */
+        float CachedLodTexels = 0.0f;
+
         /** The last frame its farthest cascade was cached */
         uint64 CachedFrame = 0;
 

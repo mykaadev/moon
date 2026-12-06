@@ -31,6 +31,7 @@ public: // Functions
 
     //~ Begin MSubsystem
     void OnStart(class MWorld& World) override;
+    void OnUpdate(class MWorld& World, float DeltaTime) override;
     void OnEditUpdate(class MWorld& World, float DeltaTime) override;
     //~ End MSubsystem
 
@@ -69,4 +70,7 @@ private: // Variables
 
     /** The scatters seen, with what they were placed from */
     TArray<FPlaced> Scatters;
+
+    /** The change list of scatters, terrains and areas, so a game places the meshes of ones added or changed after its start */
+    int32 Watched = IndexNone;
 };

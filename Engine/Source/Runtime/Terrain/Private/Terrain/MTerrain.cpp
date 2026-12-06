@@ -78,13 +78,19 @@ MTerrain::~MTerrain()
 void MTerrain::OnStart(MWorld& World)
 {
     // Before the first physics step, so the collider is there from the start
+    Watched = World.WatchChanges<FTerrainComponent, FAreaComponent>();
     Refresh(World);
     FinishBuilds();
+    static_cast<void>(World.TakeChanges(Watched));
 }
 
-void MTerrain::OnUpdate(MWorld&, float)
+void MTerrain::OnUpdate(MWorld& World, float)
 {
     FinishBuilds();
+    if (!World.TakeChanges(Watched).IsEmpty())
+    {
+        Refresh(World);
+    }
 }
 
 void MTerrain::OnEditUpdate(MWorld& World, float)
@@ -95,7 +101,7 @@ void MTerrain::OnEditUpdate(MWorld& World, float)
     FinishBuilds();
 }
 
-void MTerrain::AddAreaShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
+void MTerrain::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
 {
     if (!Debug.IsShown(AreasCategory))
     {

@@ -536,10 +536,18 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     const TArray<FBatch> Batches = WriteInstances(Scene, State, Slot, 1 + CascadeCount, bCacheFar ? &Cascades[SharedCount] : nullptr, Sums);
 
     // The cached map is drawn whole when its key changed or it is new; else only where the sums changed, as one rectangle around those regions
+    // A cascade allows one of its texels of level-of-detail error, kept within the depth bias so a caster never strays past what its own surface is lifted by
+    const float LodTexels = Scene.LodError > 0.0f ? FMath::Min(1.0f, Constants.DepthBias) : 0.0f;
     FShadowMapArea CachedArea;
     uint64 DrawnRegions = 0;
     if (bCacheFar)
     {
+        // Another allowed error changes the levels every caster draws with, so the whole map is redrawn
+        if (State.CachedLodTexels != LodTexels)
+        {
+            State.CachedCascade = {};
+            State.CachedLodTexels = LodTexels;
+        }
         const uint64 Changed = FShadowCascades::HasSameKey(State.CachedCascade, Cascades[SharedCount]) ? FShadowCascades::GetChangedRegions(State.RegionSums, Sums) : ~0ull;
         CachedArea = FShadowCascades::GetRegionArea(Changed, Resolution, DrawnRegions);
         Constants.Cascades[SharedCount].RedrawnRegions[0] = static_cast<uint32>(DrawnRegions);
@@ -580,8 +588,8 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             std::memcpy(Cascade.Planes[4], Open, sizeof(Open));
             Cascade.ShadowsOnly = 1;
             Cascade.MinRadius = FShadowCascades::GetMinCasterRadius(Cascades[Index]);
-            // A cascade allows one of its texels, so each keeps one level of detail for each mesh wherever it is
-            Cascade.LodBase = Scene.LodError > 0.0f ? Cascades[Index].TexelSize : 0.0f;
+            // The same error everywhere, so each cascade keeps one level of detail for each mesh wherever it is
+            Cascade.LodBase = LodTexels * Cascades[Index].TexelSize;
         }
         vmaFlushAllocation(Device.GetAllocator(), State.CullViews[Slot]->Allocation, 0, VK_WHOLE_SIZE);
         // The camera's count starts at zero in GPU memory

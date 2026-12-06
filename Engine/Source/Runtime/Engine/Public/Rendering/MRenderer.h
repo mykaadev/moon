@@ -220,8 +220,8 @@ private: // Variables
     /** The most pixels a simpler level of detail may stray from the full mesh on screen */
     float LodError = 1.0f;
 
-    /** Counts the scenes started, so each mesh adds its levels of detail to a scene once */
-    uint64 SceneCount = 0;
+    /** Where each mesh's levels of detail start among the current scene's, so each scene holds them once */
+    TMap<const class MStaticMesh*, int32> SceneLods;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();

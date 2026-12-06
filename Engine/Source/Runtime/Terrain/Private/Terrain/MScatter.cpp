@@ -46,7 +46,17 @@ MScatter::MScatter(TSetting<float> InDensity)
 void MScatter::OnStart(MWorld& World)
 {
     // Before the first physics step, so the meshes that collide are there from the start
+    Watched = World.WatchChanges<FScatterComponent, FTerrainComponent, FAreaComponent>();
     Refresh(World);
+    static_cast<void>(World.TakeChanges(Watched));
+}
+
+void MScatter::OnUpdate(MWorld& World, float)
+{
+    if (!World.TakeChanges(Watched).IsEmpty())
+    {
+        Refresh(World);
+    }
 }
 
 void MScatter::OnEditUpdate(MWorld& World, float)
@@ -111,7 +121,6 @@ void MScatter::Refresh(MWorld& World)
             Report(Placed, FString::Format("Scatter '{}' has no ground to place on: its terrain '{}' has none made.", Source.GetName(), Terrain.GetName()));
             continue;
         }
-        Placed.Problem = FString();
 
         // Everything the meshes are placed from, in the terrain's space so that moving both together changes nothing
         const FScatterComponent& Settings = Source.Get<FScatterComponent>();
@@ -144,7 +153,17 @@ void MScatter::Refresh(MWorld& World)
 
         ENGINE_TRACE_SCOPE("Scatter.Place");
         int32 Candidates = 0;
-        const TArray<FScatterPoint> Points = FScatterRules::Place(Settings, Area, *Heights, Ground.Size, Ground.HeightRange, Clear, Scale, Candidates);
+        bool bCapped = false;
+        const TArray<FScatterPoint> Points = FScatterRules::Place(Settings, Area, *Heights, Ground.Size, Ground.HeightRange, Clear, Scale, Candidates, bCapped);
+        if (bCapped)
+        {
+            Report(Placed, FString::Format("Scatter '{}' places fewer meshes than its density asks: its area holds too many cells. Lower the density or split the area.", Source.GetName()));
+        }
+        else
+        {
+            Placed.Problem = FString();
+        }
+        ENGINE_TRACE_COUNTER("Scatter.Capped", bCapped ? 1 : 0);
         Touched += Apply(Source, Settings, Area, Points);
         bPlacedAny = true;
         ENGINE_TRACE_COUNTER("Scatter.Candidates", Candidates);

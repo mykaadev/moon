@@ -11,7 +11,7 @@
 // one place moves only the meshes near it
 //
 //     int32 Candidates = 0;
-//     const TArray<FScatterPoint> Points = FScatterRules::Place(Rocks, RocksInTerrain, Heights, Size, HeightRange, Clear, 1.0f, Candidates);
+//     const TArray<FScatterPoint> Points = FScatterRules::Place(Rocks, RocksInTerrain, Heights, Size, HeightRange, Clear, 1.0f, Candidates, bCapped);
 class FScatterRules final
 {
 public: // Functions
@@ -30,11 +30,14 @@ public: // Functions
      * The meshes Settings places over the terrain of Heights, Size across, with the heights HeightRange, none over its holes.
      * Area is the scatter's entity in the terrain's space; Clear holds the Clear areas in the terrain's space; DensityScale
      * multiplies the density. OutCandidates is set to the number of cells tried. Sorted by key. The cells are never smaller
-     * than four million over its whole area allow
+     * than four million over its whole area allow; bOutCapped is set when that places fewer meshes than the density asks
      */
-    [[nodiscard]] static TArray<FScatterPoint> Place(const struct FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates);
+    [[nodiscard]] static TArray<FScatterPoint> Place(const struct FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates, bool& bOutCapped);
 
 private:
+    /** The power of two nearest Value, at least Value with bUp, else at most Value */
+    [[nodiscard]] static float SnapToPowerOfTwo(float Value, bool bUp);
+
     /** The random seed of the cell X, Y of a scatter with Seed */
     [[nodiscard]] static uint64 CellSeed(int32 Seed, int32 X, int32 Y);
 
