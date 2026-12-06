@@ -258,3 +258,4 @@
 | A terrain has one weights image for its four layers | `FTerrainComponent::LayerWeights` | more layers, with a second weights image |
 | The scatter's falloff is a fraction of its half size and rounds the area, while an area's falloff is in centimeters | `FScatterComponent::Falloff` | one falloff in centimeters, with a round or square shape (R.63) |
 | Physics and flipbooks compare values before `Edit`, so that bodies at rest and unchanged sprites are not listed; other writers mark whatever they touch | `MPhysics2D::WriteToEntities`, `MPhysics3D::WriteToEntities`, `MFlipbooks::ShowFrames` | a habit, or a helper, of writing only what differs |
+| The job system has no Insights counter: how many batches ran, on which threads, and how long waits spun is seen only from the zones on the worker tracks | `MJobSystem` | per-frame counters for batches run by workers, batches run by waiting threads, and time spent spinning in a wait |
