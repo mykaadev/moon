@@ -80,7 +80,7 @@ private: // Types
         /** The light last read back */
         TOptional<FLightProbe> Probe;
 
-        /** Where culling counts the instances the camera sees, in GPU memory; none in Shipping */
+        /** Where culling counts the instances the camera sees and the triangles of every view, in GPU memory; none in Shipping */
         TUniquePtr<struct FVulkanBuffer> VisibleCounter;
 
         /** The count copied out for the CPU, one per frame in flight, and whether each frame counted */

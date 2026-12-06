@@ -238,6 +238,9 @@ private: // Variables
     /** r.ShadowCache: keep the farthest shadow cascade over frames */
     TSetting<bool> ShadowCacheSetting;
 
+    /** r.LodBias: where meshes switch to simpler levels of detail */
+    TSetting<float> LodBiasSetting;
+
     /** p.FixedStepRate: fixed steps per second, read at start */
     TSetting<float> FixedStepRateSetting;
 

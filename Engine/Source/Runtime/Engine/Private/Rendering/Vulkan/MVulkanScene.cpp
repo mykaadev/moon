@@ -150,7 +150,10 @@ struct FInstanceData final
 
     /** The number its caller gave it, which lasts from frame to frame */
     uint32 Id;
-    uint32 Unused[3];
+
+    /** Its level of detail in the low 8 bits, how many levels its mesh has in the next 8 */
+    uint32 Lod;
+    uint32 Unused[2];
 };
 static_assert(sizeof(FInstanceData) == 128, "The shaders read 128 bytes per instance");
 
@@ -194,7 +197,12 @@ struct FCullView final
 
     /** Casters with a smaller bounding radius are skipped, in centimeters */
     float MinRadius;
-    uint32 Unused[2];
+
+    /** How much of the view's height a sphere of radius 1 spans, which picks the level of detail; with perspective, at a distance of 1 */
+    float LodScale;
+
+    /** 1 when a sphere's size on screen shrinks with its distance from the eye */
+    uint32 LodPerspective;
 };
 static_assert(sizeof(FCullView) == 112, "The culling shader reads 112 bytes per view");
 
@@ -211,8 +219,19 @@ struct FCullConstants final
     uint32 Count;
     uint32 BatchCount;
 
-    /** Where the instances the camera sees are counted; zero for no count */
-    VkDeviceAddress CameraVisible;
+    /** Where culling counts what it lets through, as FCullCounts; zero for no count */
+    VkDeviceAddress Counts;
+};
+
+// What culling counts, for Insights
+struct FCullCounts final
+{
+    /** The instances the camera sees */
+    uint32 VisibleInstances;
+
+    /** The triangles of what the camera sees, and of what the shadow cascades see */
+    uint32 Triangles;
+    uint32 ShadowTriangles;
 };
 
 // What the tonemap shader gets
@@ -537,13 +556,15 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     {
         Frames.BeginZone(Commands, "GPU.Culling");
         FCullView* const CullViews = static_cast<FCullView*>(State.CullViews[Slot]->Mapped);
-        CullViews[0] = {};
+        // The camera picks each mesh's level of detail by its size on screen; the cascades drawn each frame use the camera's, so a mesh shadows itself at the level it shows
+        const FCullView Camera{.ShadowsOnly = 0, .MinRadius = 0.0f, .LodScale = Scene.LodScale * Scene.LodBiasScale, .LodPerspective = Scene.View.Projection == ECameraProjection::Perspective ? 1u : 0u};
+        CullViews[0] = Camera;
         FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection, CullViews[0].Planes);
         for (int32 Index = 0; Index < DrawnCount; ++Index)
         {
             // Casters between the sun and the box still cast, so the plane on the sun's side is left open
             FCullView& Cascade = CullViews[1 + Index];
-            Cascade = {};
+            Cascade = Camera;
             // A part of the cached map sees only the casters of its rectangle
             const bool bPart = Index == SharedCount && !bWholeCached;
             const FMatrix44 ViewProjection = bPart ? FShadowCascades::GetAreaViewProjection(Cascades[Index], CachedArea, Resolution) : Cascades[Index].ViewProjection;
@@ -552,6 +573,13 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             std::memcpy(Cascade.Planes[4], Open, sizeof(Open));
             Cascade.ShadowsOnly = 1;
             Cascade.MinRadius = FShadowCascades::GetMinCasterRadius(Cascades[Index]);
+
+            // The kept cascade outlives the camera's moves, so it picks levels by a caster's size in its own map
+            if (Index == SharedCount)
+            {
+                Cascade.LodScale = Scene.LodBiasScale / FMath::Max(Cascades[Index].HalfWidth, 1.0f);
+                Cascade.LodPerspective = 0;
+            }
         }
         vmaFlushAllocation(Device.GetAllocator(), State.CullViews[Slot]->Allocation, 0, VK_WHOLE_SIZE);
         // The camera's count starts at zero in GPU memory
@@ -560,7 +588,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         {
             const FGpuAccess Cleared[] = {{.Buffer = Counter, .Use = EGpuUse::TransferWrite}};
             FVulkanBarriers::Use(Commands, Frame, Cleared);
-            vkCmdFillBuffer(Commands, Counter->Buffer, 0, sizeof(uint32), 0);
+            vkCmdFillBuffer(Commands, Counter->Buffer, 0, sizeof(FCullCounts), 0);
         }
         FGpuAccess Culled[] = {{.Buffer = State.DrawCommands[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = State.Visible[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = Counter, .Use = EGpuUse::ShaderWrite}};
         FVulkanBarriers::Use(Commands, Frame, TArrayView<const FGpuAccess>(Culled, Counter != nullptr ? 3 : 2));
@@ -571,18 +599,18 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             .Views = State.CullViews[Slot]->Address,
             .Count = static_cast<uint32>(Scene.Meshes.Num()),
             .BatchCount = static_cast<uint32>(Batches.Num()),
-            .CameraVisible = Counter != nullptr ? Counter->Address : 0,
+            .Counts = Counter != nullptr ? Counter->Address : 0,
         };
         BindPipeline(Commands, CullPipeline);
         PushConstants(Commands, &Cull, sizeof(Cull));
         vkCmdDispatch(Commands, (Cull.Count + 63) / 64, static_cast<uint32>(1 + DrawnCount), 1);
-        // Four bytes copied out, for the CPU to read once the frame is done
+        // The counts copied out, for the CPU to read once the frame is done
         if (Counter != nullptr)
         {
             FVulkanBuffer& Counted = *State.VisibleCounts[Slot];
             const FGpuAccess Copied[] = {{.Buffer = Counter, .Use = EGpuUse::TransferRead}, {.Buffer = &Counted, .Use = EGpuUse::TransferWrite}};
             FVulkanBarriers::Use(Commands, Frame, Copied);
-            const VkBufferCopy Region{.srcOffset = 0, .dstOffset = 0, .size = sizeof(uint32)};
+            const VkBufferCopy Region{.srcOffset = 0, .dstOffset = 0, .size = sizeof(FCullCounts)};
             vkCmdCopyBuffer(Commands, Counter->Buffer, Counted.Buffer, 1, &Region);
             const FGpuAccess Read[] = {{.Buffer = &Counted, .Use = EGpuUse::HostRead}};
             FVulkanBarriers::Use(Commands, Frame, Read);
@@ -941,6 +969,7 @@ int32 MVulkanScene::GetMeshPipeline(ESceneViewMode Mode)
     case ESceneViewMode::ShadowCascades:
     case ESceneViewMode::ShadowRegions:
     case ESceneViewMode::Moved:
+    case ESceneViewMode::Lod:
         return MeshDebugPipeline;
     }
     return MeshPipeline;
@@ -965,6 +994,7 @@ uint32 MVulkanScene::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::ShadowCascades:
     case ESceneViewMode::ShadowRegions:
     case ESceneViewMode::Moved:
+    case ESceneViewMode::Lod:
         return TonemapDisplay;
     }
     return TonemapLit;
@@ -1093,6 +1123,7 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | ((Mesh.State & FDrawMesh::StateMirrored) != 0 ? InstanceMirrored : 0u) | (Mesh.bMoved ? InstanceMoved : 0u);
         Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
         Instance.Id = Mesh.Id;
+        Instance.Lod = static_cast<uint32>(Mesh.Lod) | static_cast<uint32>(Mesh.LodCount) << 8;
 
         // Each caster the cached map draws marks the regions it covers, so a caster that moves, comes or goes changes their sums
         if (Cached != nullptr && Mesh.bCastShadows && Sphere[3] >= FShadowCascades::GetMinCasterRadius(*Cached))
@@ -1187,9 +1218,11 @@ void MVulkanScene::ReleaseUnused(uint64 Frame)
 void MVulkanScene::ReadFinished(int32 Slot)
 {
 #if !ENGINE_BUILD_SHIPPING
-    // The instances every camera saw in the finished frame, after culling
+    // The instances every camera saw in the finished frame, after culling, and the triangles of every view
     bool bCounted = false;
     uint64 VisibleInstances = 0;
+    uint64 Triangles = 0;
+    uint64 ShadowTriangles = 0;
     for (auto& [Key, State] : Views)
     {
         if (!State.bCounted[Slot] || !State.VisibleCounts[Slot].IsValid())
@@ -1198,13 +1231,19 @@ void MVulkanScene::ReadFinished(int32 Slot)
         }
         const FVulkanBuffer& Buffer = *State.VisibleCounts[Slot];
         vmaInvalidateAllocation(Device.GetAllocator(), Buffer.Allocation, 0, VK_WHOLE_SIZE);
-        VisibleInstances += *static_cast<const uint32*>(Buffer.Mapped);
+        FCullCounts Counts;
+        std::memcpy(&Counts, Buffer.Mapped, sizeof(Counts));
+        VisibleInstances += Counts.VisibleInstances;
+        Triangles += Counts.Triangles;
+        ShadowTriangles += Counts.ShadowTriangles;
         State.bCounted[Slot] = false;
         bCounted = true;
     }
     if (bCounted)
     {
         ENGINE_TRACE_COUNTER("Render.VisibleInstances", VisibleInstances);
+        ENGINE_TRACE_COUNTER("Render.Triangles", Triangles);
+        ENGINE_TRACE_COUNTER("Render.ShadowTriangles", ShadowTriangles);
     }
 #endif
 
@@ -1497,12 +1536,12 @@ MVulkanScene::FViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial
     }
 #if !ENGINE_BUILD_SHIPPING
     // The count of what the camera sees, for Insights; Shipping counts nothing
-    TResult<TUniquePtr<FVulkanBuffer>> Counter = Device.CreateBuffer(sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "Visible instances counter");
+    TResult<TUniquePtr<FVulkanBuffer>> Counter = Device.CreateBuffer(sizeof(FCullCounts), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "Culling counter");
     ENGINE_CHECKF(Counter.IsOk(), "{}", Counter.GetError().Message);
     State.VisibleCounter = Counter.StealValue();
     for (int32 Slot = 0; Slot < 2; ++Slot)
     {
-        TResult<TUniquePtr<FVulkanBuffer>> Counted = Device.CreateReadBackBuffer(sizeof(uint32), "Visible instances count");
+        TResult<TUniquePtr<FVulkanBuffer>> Counted = Device.CreateReadBackBuffer(sizeof(FCullCounts), "Culling counts");
         ENGINE_CHECKF(Counted.IsOk(), "{}", Counted.GetError().Message);
         State.VisibleCounts[Slot] = Counted.StealValue();
     }

@@ -36,8 +36,10 @@ public struct FInstance
     // The number its caller gave it, which lasts from frame to frame
     public uint Id;
 
+    // Its level of detail in the low 8 bits, how many levels its mesh has in the next 8
+    public uint Lod;
+
     // Pads the instance to 128 bytes
-    public uint Unused0;
     public uint Unused1;
     public uint Unused2;
 };

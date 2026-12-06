@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | One level-of-detail rule for every mesh: level n is drawn below half the screen size of level n-1, starting at 0.25 of the view's height, shifted by `r.LodBias` | art only has to name its levels; per-mesh sizes wait until a mesh needs them |
+| 2026-12-06 | The shadow cascades drawn each frame pick the camera's level of detail; the kept far cascade picks by a caster's size in its own map | a mesh never shadows itself with a different shape, and the kept map does not change as the camera moves |
 | 2026-12-05 | Occlusion culling runs in two passes on the GPU instead of reprojecting last frame's depth | reprojection breaks on camera cuts and origin shifts; two passes are at worst slower for one frame, never wrong |
 | 2026-12-05 | A view mode is a debug category marked as a mode: modes are exclusive, one is on for the whole program, and none is ever saved | every module adds a view with one call and no menu code, and no run starts in a debug picture by surprise |
 | 2026-12-05 | View modes draw meshes through the mesh shader's debug entry point, in pipelines of their own chosen from a table of passes per mode | the lit pipeline never changes, so views cost nothing while they are off |

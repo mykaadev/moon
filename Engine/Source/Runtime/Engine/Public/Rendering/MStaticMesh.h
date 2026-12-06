@@ -23,11 +23,25 @@ public: // Functions
     /** The corner of the box around the mesh with the largest coordinates, in centimeters */
     [[nodiscard]] FVector GetBoundsMax() const { return BoundsMax; }
 
-    /** How many triangles it has */
+    /** How many triangles its full detail has */
     [[nodiscard]] int32 GetTriangleCount() const { return TriangleCount; }
+
+    /** How many levels of detail it has, the full mesh included */
+    [[nodiscard]] int32 GetLodCount() const { return LodCount; }
+
+    /**
+     * The level of detail to draw for a mesh whose bounding sphere spans ScreenSize of the view's
+     * height (1 fills it). Each level halves the size it is drawn below: level 1 below 0.25, level
+     * 2 below 0.125, and so on. A Bias of 1 picks each level at twice the size, -1 at half
+     */
+    [[nodiscard]] static int32 ChooseLod(float ScreenSize, float Bias, int32 LodCount);
 
     /** The lamps inside it, in its own space */
     [[nodiscard]] TArrayView<const FMeshLight> GetLights() const { return Lights; }
+
+public: // Variables
+    /** The most levels of detail a mesh draws, the full mesh included */
+    static constexpr int32 MostLods = 8;
 
 private: // Types
     /** A run of triangles and the material it is drawn with */
@@ -39,6 +53,9 @@ private: // Types
 
         /** Its material's slot in the GPU's material buffer */
         uint32 Material = 0;
+
+        /** Its level of detail: 0 for the full mesh */
+        int32 Lod = 0;
 
         /** True when its material cuts out pixels below an alpha cutoff */
         bool bMasked = false;
@@ -74,8 +91,11 @@ private: // Variables
     FVector BoundsMin;
     FVector BoundsMax;
 
-    /** How many triangles it has */
+    /** How many triangles its full detail has */
     int32 TriangleCount = 0;
+
+    /** How many levels of detail it has */
+    int32 LodCount = 1;
 };
 
 // A reference to a mesh holds a Mesh asset

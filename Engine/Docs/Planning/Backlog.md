@@ -31,6 +31,8 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
+| Levels of detail switch at once, at one rule's sizes for every mesh | `MStaticMesh::ChooseLod`, `Cull.slang` | sizes per mesh in its import settings, and a blend (dithered fade) between two levels |
+| Every level of detail of a mesh is a section of its own in each placed copy, so a three-level mesh has three times the instances to cull | `MRenderer::DrawMesh`, `Cull.slang` | one instance per placed mesh that picks its level's sections, once instances stay on the GPU (R.21) |
 | A reference inside an instance always reads as an override | `FScene` instance writing, `prefab.apply`, `prefab.revert` | compare and copy references through the map from prefab ids to instance ids |
 | An instance whose prefab cannot load loses its overrides when saved | `FScene::ReadObjects`, `WriteObject` | keep unread overrides and write them back, or refuse to save that object |
 | Lookups by name scan the whole world | `MWorld::Find` | a name index the world keeps |

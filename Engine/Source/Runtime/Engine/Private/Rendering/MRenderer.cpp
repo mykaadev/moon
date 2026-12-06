@@ -109,6 +109,11 @@ void MRenderer::SetShadowCache(bool bEnabled)
     bShadowCache = bEnabled;
 }
 
+void MRenderer::SetLodBias(float Bias)
+{
+    LodBias = Bias;
+}
+
 void MRenderer::SetVSync(bool bEnabled)
 {
     if (Swapchain.IsValid())
@@ -147,22 +152,13 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
 
 TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images, FStringView Name)
 {
-    // Only the full mesh draws. Its sections come first, and so do its corners, so the simpler
-    // levels of detail stay out of video memory
-    int32 IndexCount = 0;
-    for (const FMeshSection& Section : Data.Sections)
+    // Every level of detail goes to GPU memory; culling picks one per view
+    const int32 VertexCount = Data.Vertices.Num();
+    const bool bInRange = !Data.Indices.ContainsByPredicate([VertexCount](uint32 Index)
     {
-        if (Section.Lod == 0)
-        {
-            IndexCount = static_cast<int32>(Section.FirstIndex + Section.IndexCount);
-        }
-    }
-    uint32 VertexCount = 0;
-    for (int32 Index = 0; Index < IndexCount; ++Index)
-    {
-        VertexCount = FMath::Max(VertexCount, Data.Indices[Index] + 1);
-    }
-    if (VertexCount == 0 || IndexCount > Data.Indices.Num() || VertexCount > static_cast<uint32>(Data.Vertices.Num()))
+        return Index >= static_cast<uint32>(VertexCount);
+    });
+    if (VertexCount == 0 || Data.Indices.IsEmpty() || !bInRange)
     {
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
@@ -192,10 +188,11 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     TArray<FGpuMaterial> Materials;
     for (const FMeshSection& Section : Data.Sections)
     {
-        if (Section.Lod != 0)
+        if (Section.IndexCount == 0 || Section.FirstIndex + Section.IndexCount > static_cast<uint32>(Data.Indices.Num()))
         {
             continue;
         }
+        const int32 Lod = FMath::Clamp(Section.Lod, 0, MStaticMesh::MostLods - 1);
         const FMeshMaterial Material = Data.Materials.IsValidIndex(Section.Material) ? Data.Materials[Section.Material] : FMeshMaterial();
         Materials.Add(FGpuMaterial{
             .BaseColor = {Material.BaseColor.R, Material.BaseColor.G, Material.BaseColor.B, Material.BaseColor.A},
@@ -213,14 +210,13 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
             .CellColumns = static_cast<uint32>(FMath::Max(Material.CellColumns, 1)),
             .CellRows = static_cast<uint32>(FMath::Max(Material.CellRows, 1)),
         });
-        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = 0, .bMasked = Material.AlphaCutoff > 0.0f, .bTwoSided = Material.bDoubleSided});
-        Mesh->TriangleCount += static_cast<int32>(Section.IndexCount / 3);
+        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = 0, .Lod = Lod, .bMasked = Material.AlphaCutoff > 0.0f, .bTwoSided = Material.bDoubleSided});
+        Mesh->TriangleCount += Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
+        Mesh->LodCount = FMath::Max(Mesh->LodCount, Lod + 1);
     }
 
-    const TArrayView<const FMeshVertex> FullVertices(Data.Vertices.GetData(), static_cast<int32>(VertexCount));
-    const TArrayView<const uint32> FullIndices(Data.Indices.GetData(), IndexCount);
-    const TArrayView<const FMeshTangent> FullTangents = Data.Tangents.Num() == Data.Vertices.Num() ? TArrayView<const FMeshTangent>(Data.Tangents.GetData(), static_cast<int32>(VertexCount)) : TArrayView<const FMeshTangent>();
-    TResult<FMeshRange> Range = Device->AllocateMesh(FullVertices, FullTangents, FullIndices, Materials);
+    const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num() ? TArrayView<const FMeshTangent>(Data.Tangents) : TArrayView<const FMeshTangent>();
+    TResult<FMeshRange> Range = Device->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials);
     if (Range.IsError())
     {
         return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
@@ -242,6 +238,11 @@ void MRenderer::StartScene(const FSceneView& View)
     FVector2 Size;
     GetViewport(Position, Size);
     Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)};
+
+    // A sphere's share of the view's height: its radius times this, over its distance in perspective
+    static constexpr float Ln2 = 0.69314718f;
+    const bool bPerspective = View.Projection == ECameraProjection::Perspective;
+    const float LodScale = bPerspective ? 1.0f / std::tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f) : 2.0f / GetShownSize(View, Size, 0.0f).Y;
     FDrawPass& Pass = DrawList->Passes.Last();
     Pass.Scene = FDrawScene{
         .View = View,
@@ -250,6 +251,8 @@ void MRenderer::StartScene(const FSceneView& View)
         .ViewportSize = Size,
         .DeltaTime = FrameSeconds,
         .bShadowCache = bShadowCache,
+        .LodScale = LodScale,
+        .LodBiasScale = FMath::Exp(-LodBias * Ln2),
         .Meshes = {},
         .Lights = {},
         .Shapes = {},
@@ -306,8 +309,9 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
     // A rotation never mirrors, so only an odd number of negative scales does
     const bool bMirrored = Transform.Scale.X * Transform.Scale.Y * Transform.Scale.Z < 0.0f;
 
-    // The mesh and its exact place in the world, before the eye is taken away, so a still mesh keeps its hash as the eye moves; only a kept shadow map reads it
-    uint64 Placed = Mesh.Range->Serial;
+    // The mesh and its exact place in the world, before the eye is taken away, so a still mesh keeps its hash as the eye moves; only a kept shadow map reads it.
+    // The level of detail bias is part of it, as it changes which level the kept map draws
+    uint64 Placed = HashCombine(Mesh.Range->Serial, std::bit_cast<uint32>(LodBias));
     const bool bHashed = bCastShadows && Pass.Scene.GetValue().bShadowCache;
     if (bHashed)
     {
@@ -331,6 +335,8 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .Cell = static_cast<uint32>(FMath::Max(Cell, 0)),
             .Tint = Multiply,
             .EmissiveScale = EmissiveScale,
+            .Lod = Section.Lod,
+            .LodCount = Mesh.LodCount,
             .ShadowHash = bHashed ? HashCombine(HashCombine(Placed, Section.FirstIndex), Section.IndexCount) : 0,
             .bCastShadows = bCastShadows,
             .bMoved = bMoved,

@@ -14,7 +14,7 @@ Rock.Tint = FColor::White(); // multiplies its base color
 
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
-Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Only the full mesh draws; its simpler levels of detail wait for level-of-detail drawing. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Far away, a mesh draws its simpler [levels of detail](#levels-of-detail). Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
 
 ## Materials
 
@@ -45,6 +45,19 @@ A material with an alpha cutoff (glTF's `MASK`) is a cut-out: pixels whose base 
 ## Many meshes
 
 Every placed mesh is drawn instanced: all the entities that show the same mesh are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. A page keeps each vertex's position apart from the rest of it (normal, tangent and texture point), so shadows read only positions. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
+
+### Levels of detail
+
+A model whose nodes end in `_LOD1`, `_LOD2`… draws those simpler versions far away ([Assets](Assets.md#meshes) names the nodes). Each view picks one level per placed mesh by how much of the view's height its bounding sphere spans:
+
+| Size on screen | Level |
+| --- | --- |
+| 0.25 and more | the full mesh |
+| below 0.25 | `_LOD1` |
+| below 0.125 | `_LOD2` |
+| each next level | below half the last |
+
+`r.LodBias` moves every switch by a factor of two per step: `r.LodBias 1` switches at twice the size, `-1` at half, and `-20` keeps the full mesh everywhere. The shadow cascades drawn each frame use the camera's choice, so a mesh shadows itself at the level it shows; the kept far cascade picks by a caster's size in its own map. Levels switch at once, with no blend. Every level is in video memory from the load on, and its sections are instances of their own that culling skips in the views that do not pick them.
 
 Materials live in one GPU buffer of 16,384 slots. A mesh takes one run of slots when it loads, one per section, and gives them back when it is freed. A placed mesh carries only its slot, tint, cell, emissive scale, flags and lasting number (128 bytes), so a material with five images costs an instance nothing more. Materials are fixed once loaded; a mesh whose materials do not fit fails to load with an error. Insights shows the bytes taken as `Render.Materials`.
 
@@ -184,8 +197,9 @@ The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exp
 - `show cascades`: the shadow cascade each pixel's shadow reads, edge margins included, red for the nearest; gray is past the shadows.
 - `show shadow.regions`: the kept far cascade's regions, green where kept and red where drawn again this frame; blue cascades draw every frame.
 - `show moved`: the meshes that moved in the last step in red, the others in gray.
+- `show lod`: the level of detail each mesh draws, red for the full mesh, then orange, yellow, green and on for each simpler level.
 
-Sprites draw as usual in the mesh-only modes: instances, mips, moved and the two shadow views.
+Sprites draw as usual in the mesh-only modes: instances, mips, moved, lod and the two shadow views.
 
 `show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late, outside Shipping; `Render.Meshes` minus it is what culling dropped.
 

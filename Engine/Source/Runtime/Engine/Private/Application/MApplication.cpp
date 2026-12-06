@@ -224,6 +224,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Renderer = NewRenderer.StealValue();
     Application->Renderer->SetShadowCache(Application->ShadowCacheSetting.Get());
+    Application->Renderer->SetLodBias(Application->LodBiasSetting.Get());
 
     Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer, *Application->Jobs);
@@ -338,6 +339,18 @@ TResult<void> MApplication::InitializeSettings()
                                                      },
                                                  },
         true);
+    LodBiasSetting = Settings.Register<float>({
+                                                  .Name = "r.LodBias",
+                                                  .Description = "Where meshes switch to simpler levels of detail: 1 switches each level at twice the size on screen, -1 at half",
+                                                  .OnChanged = [this]()
+                                                  {
+                                                      if (Renderer.IsValid())
+                                                      {
+                                                          Renderer->SetLodBias(LodBiasSetting.Get());
+                                                      }
+                                                  },
+                                              },
+        0.0f);
     // A benchmark measures how fast frames can be made, not the display's rate
     if (Desc.BenchmarkSeconds.IsSet())
     {

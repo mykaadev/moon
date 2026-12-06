@@ -1,6 +1,7 @@
 #include "Game/MSandboxGame.h"
 
 #include "Assets/FAssetId.h"
+#include "Components/Data/Components.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogSandbox{"Sandbox"};
@@ -16,6 +17,7 @@ void MSandboxGame::OnStart(MApplication& Application)
     bSceneMode = Application.GetWorld().FindViewCamera().IsValid();
     if (bSceneMode)
     {
+        PlaceStressMeshes(Application);
         FLog::Info(LogSandbox, "The camera's Free Camera flies it, and Escape quits.");
         return;
     }
@@ -123,6 +125,34 @@ void MSandboxGame::OnShutdown(MApplication& Application)
 #else
     (void)Application;
 #endif
+}
+
+void MSandboxGame::PlaceStressMeshes(MApplication& Application)
+{
+    const MCommandLine& CommandLine = Application.GetCommandLine();
+    const int64 Crates = FMath::Clamp<int64>(CommandLine.GetInt("Crates").Get(0), 0, 1000000);
+    const int64 Spheres = FMath::Clamp<int64>(CommandLine.GetInt("Spheres").Get(0), 0, 1000000);
+    const int64 Total = Crates + Spheres;
+    if (Total == 0)
+    {
+        return;
+    }
+
+    // A square grid ahead of the camera, the spheres spread evenly through it
+    const int64 Side = static_cast<int64>(FMath::Ceil(FMath::Sqrt(static_cast<float>(Total))));
+    const float Spacing = StressArea / static_cast<float>(Side);
+    const FAssetId Crate = FAssetId::Parse(CrateMeshId).GetValue();
+    const FAssetId Pillar = FAssetId::Parse(PillarMeshId).GetValue();
+    const FAssetId Sphere = FAssetId::Parse(SpheresMeshId).GetValue();
+    MWorld& World = Application.GetWorld();
+    for (int64 Index = 0; Index < Total; ++Index)
+    {
+        const bool bSphere = (Index * Spheres) / Total != ((Index + 1) * Spheres) / Total;
+        MEntity Placed = World.CreateEntity("Stress");
+        Placed.Add<FTransformComponent>().Local.Location = {static_cast<float>(Index / Side) * Spacing, (static_cast<float>(Index % Side) - static_cast<float>(Side) * 0.5f) * Spacing, 0.0f};
+        Placed.Add<FStaticMeshComponent>({.Mesh = bSphere ? Sphere : (Index % 2 == 0 ? Crate : Pillar)});
+    }
+    FLog::Info(LogSandbox, "Placed {} crates and pillars and {} spheres.", Crates, Spheres);
 }
 
 #if !ENGINE_BUILD_SHIPPING

@@ -12,6 +12,10 @@
 // by the camera's Free Camera. Without one, it moves a square with the arrow keys or WASD, and
 // Space changes its color. F1 shows the debug panel, Escape quits.
 //
+// To load the renderer, a scene can be filled with many meshes in a grid in front of the camera:
+//   -Crates=N    N crates and pillars
+//   -Spheres=N   N copies of the test mesh of ten spheres, spread evenly among the crates
+//
 // Movement runs in fixed steps; drawing blends the last two steps, so motion stays smooth
 // at each frame rate
 class MSandboxGame final : public MGame
@@ -30,6 +34,9 @@ public: // Functions
     //~ End MApplicationClient
 
 private:
+    /** Fills the world with the meshes that -Crates and -Spheres ask for */
+    static void PlaceStressMeshes(MApplication& Application);
+
 #if !ENGINE_BUILD_SHIPPING
     /** Shows the square state, for development */
     void DrawDebugPanel();
@@ -53,6 +60,14 @@ private: // Variables
 
     /** Asset id of the project's Sandbox.input file, which holds the free camera's controls */
     static constexpr FStringView InputActionsId = "78e5ee1a-773c-4ab5-8c25-a4060863ca0b";
+
+    /** Asset ids of the meshes that -Crates and -Spheres place */
+    static constexpr FStringView CrateMeshId = "08021b42-dda3-4325-8dfa-a3a978b69d34";
+    static constexpr FStringView PillarMeshId = "dc874dd2-5a09-4ede-aee5-7ae51dcbc470";
+    static constexpr FStringView SpheresMeshId = "390ec611-16b8-4696-b89f-7b9aad4795dd";
+
+    /** The side of the square the placed meshes fill, in centimeters */
+    static constexpr float StressArea = 40000.0f;
 
     /** True when the scene has a camera to fly, false in the square's mode */
     bool bSceneMode = false;

@@ -68,6 +68,10 @@ struct FDrawMesh final
     /** Multiplies the light its material gives off */
     float EmissiveScale = 1.0f;
 
+    /** Its level of detail, and how many levels the mesh has; each view draws one of them */
+    int32 Lod = 0;
+    int32 LodCount = 1;
+
     /** Which mesh run this is and where it is in the world, from the exact bits of its world transform, so it does not change when only the eye moves */
     uint64 ShadowHash = 0;
 
@@ -160,6 +164,12 @@ struct FDrawScene final
 
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
+
+    /** How much of the view's height a sphere of radius 1 spans, at a distance of 1 in perspective */
+    float LodScale = 1.0f;
+
+    /** Sizes on screen are multiplied by it before a level of detail is picked: 2 to the minus level of detail bias */
+    float LodBiasScale = 1.0f;
 
     /** The meshes */
     TArray<FDrawMesh> Meshes;

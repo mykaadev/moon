@@ -399,7 +399,10 @@ TEST_CASE("What a model leaves out is warned about, each once")
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("'Dots'") && Warning.Contains("points or lines"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning) { return Warning.Contains("_LOD1"); }));
     CHECK(Warnings.Num() == 6);
-    CHECK(Mesh.Sections.Num() == 2);
+    REQUIRE(Mesh.Sections.Num() == 2);
+
+    // _LOD2 moves down to close the gap of the missing _LOD1
+    CHECK(Mesh.Sections[1].Lod == 1);
 
     // The image is left out: it stays empty, and decoding says why
     TArray<FString> ImageWarnings;

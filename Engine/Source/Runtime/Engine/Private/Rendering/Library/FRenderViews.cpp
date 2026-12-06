@@ -41,6 +41,9 @@ static constexpr FColor MipRamp[] = {
 };
 static constexpr FStringView MipLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7+"};
 
+// The level of detail view's labels, in the mip level view's colors: the full mesh, then each simpler level
+static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7"};
+
 // The shadow cascade view's colors, from the nearest cascade
 static constexpr FColor CascadeRamp[] = {FColor::FromHex(0xDE3A2E), FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE), FColor::FromHex(0xE6D04A)};
 static constexpr FStringView CascadeLabels[] = {"1", "2", "3", "4"};
@@ -84,6 +87,7 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = "cascades", .Label = "Shadow Cascades", .ViewMode = ESceneViewMode::ShadowCascades, .Colors = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true},
     {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .ViewMode = ESceneViewMode::ShadowRegions, .Colors = RegionRamp, .Labels = RegionLabels},
     {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
+    {.Name = "lod", .Label = "Levels of Detail", .ViewMode = ESceneViewMode::Lod, .Colors = MipRamp, .Labels = LodLabels},
 };
 
 void FRenderViews::AddViews(MDebugDraw& Debug)
