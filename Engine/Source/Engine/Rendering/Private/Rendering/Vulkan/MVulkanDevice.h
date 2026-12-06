@@ -214,9 +214,6 @@ public: // Functions
     /** The window's surface, or null without a window */
     [[nodiscard]] VkSurfaceKHR GetSurface() const { return Surface; }
 
-    /** The GPU memory allocator */
-    [[nodiscard]] VmaAllocator GetAllocator() const { return Allocator; }
-
     /** The GPU's name, such as "NVIDIA GeForce RTX 4060" */
     [[nodiscard]] const FString& GetName() const { return Name; }
 
@@ -288,9 +285,6 @@ public: // Functions
     void ReleaseLater(TUniquePtr<FVulkanImage> Image);
 
     /** Releases Buffer once the frames that may use it have finished */
-    void ReleaseLater(VkBuffer Buffer, VmaAllocation Allocation);
-
-    /** Releases Buffer once the frames that may use it have finished */
     void ReleaseLater(TUniquePtr<FVulkanBuffer> Buffer);
 
     /** Releases what waited for frames up to Frame, which the GPU has finished */
@@ -329,6 +323,18 @@ public: // Functions
     /** The most textures shaders can read at once */
     static constexpr uint32 MaxTextures = 4096;
 
+    /** Reads a Vulkan list through Function, called once for the count and once to fill the list, after Arguments */
+    template <typename ItemType, typename FunctionType, typename... ArgTypes>
+    [[nodiscard]] static TArray<ItemType> GetList(FunctionType Function, ArgTypes... Arguments)
+    {
+        uint32 Count = 0;
+        Function(Arguments..., &Count, nullptr);
+        TArray<ItemType> Items;
+        Items.SetNum(static_cast<int32>(Count));
+        Function(Arguments..., &Count, Items.GetData());
+        return Items;
+    }
+
 private: // Types
     /** Something released, waiting for its frame to finish */
     struct FReleased
@@ -339,9 +345,8 @@ private: // Types
         /** An image, or null */
         TUniquePtr<FVulkanImage> Image;
 
-        /** A buffer and its memory, or null */
-        VkBuffer Buffer = VK_NULL_HANDLE;
-        VmaAllocation BufferAllocation = nullptr;
+        /** A buffer, or null */
+        TUniquePtr<FVulkanBuffer> Buffer;
 
         /** A mesh's space in a page, or none */
         FMeshRange Mesh;
@@ -360,14 +365,59 @@ private:
     /** Creates the device, its queue and the allocator */
     TResult<void> CreateDevice();
 
-    /** Creates the texture array, its sampler and the command pool for SubmitNow */
+    /** The extensions the instance needs: those Window needs, and debug names when the driver has them */
+    TResult<TArray<const char*>> GetInstanceExtensions(struct SDL_Window* Window);
+
+    /** The checking layer, with bValidation and when it is installed; else none */
+    [[nodiscard]] static TArray<const char*> GetValidationLayers(bool bValidation);
+
+    /** True when Candidate has Vulkan 1.3 and every feature the renderer uses */
+    [[nodiscard]] static bool HasFeatures(VkPhysicalDevice Candidate);
+
+    /** Candidate's first queue family that draws, and presents to the surface if there is one; IndexNone for none */
+    [[nodiscard]] int32 FindQueueFamily(VkPhysicalDevice Candidate) const;
+
+    /** Creates the GPU memory allocator */
+    TResult<void> CreateAllocator();
+
+    /** Creates the samplers textures are read with */
+    TResult<void> CreateSamplers();
+
+    /** Creates the texture array: its layout, pool and set */
+    TResult<void> CreateTextureArray();
+
+    /** Creates the texture array, its samplers, the command pool for SubmitNow and the material buffer */
     TResult<void> CreateSharedObjects();
+
+    /** Creates a buffer as Info and Memory describe, named Label; finds its shader address when Info asks for one */
+    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBufferWith(const VkBufferCreateInfo& Info, const VmaAllocationCreateInfo& Memory, FStringView Label);
+
+    /** A buffer of Bytes that the CPU writes and copy commands read from */
+    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateStagingBuffer(VkDeviceSize Bytes);
+
+    /** Releases Buffer now */
+    void DestroyBuffer(FVulkanBuffer& Buffer);
 
     /** Releases Image now */
     void DestroyImage(FVulkanImage& Image);
 
+    /** Places Range's materials in the material buffer, Count slots side by side */
+    TResult<void> AllocateMaterials(FMeshRange& Range, int32 Count);
+
+    /** Places Range's VertexCount vertices and IndexCount indices in the first mesh page with room, made when none has */
+    TResult<void> AllocateMeshSpace(FMeshRange& Range, int32 VertexCount, int32 IndexCount);
+
+    /** Copies a mesh's Vertices, Tangents, Indices and Materials to where Range places them. Waits for the GPU */
+    TResult<void> UploadMesh(const FMeshRange& Range, TArrayView<const struct FMeshVertex> Vertices, TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials);
+
+    /** Gives Range's space and material slots back now */
+    void FreeMesh(const FMeshRange& Range);
+
     /** A new mesh page with room for at least VertexCount vertices and IndexCount indices */
     TResult<TUniquePtr<FMeshPage>> CreateMeshPage(uint64 VertexCount, uint64 IndexCount);
+
+    /** Releases Page's buffers once the GPU is done with them, and its records of the space taken now */
+    void DestroyMeshPage(FMeshPage& Page);
 
     /** Logs what the validation layer found */
     static VKAPI_ATTR VkBool32 VKAPI_CALL OnValidationMessage(VkDebugUtilsMessageSeverityFlagBitsEXT Severity, VkDebugUtilsMessageTypeFlagsEXT Types, const VkDebugUtilsMessengerCallbackDataEXT* Data, void* UserData);

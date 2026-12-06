@@ -90,7 +90,7 @@
 | Rebuild and Restart links over the running editor | `MEditor::Restart` | on Windows, rename the running program before linking |
 | Insights' live link goes through files | `FInsightsLink` | a socket stream of new frames |
 | Insights has no Assets or Memory channels | `FInsights::GetChannels` | asset-load zones, a memory tracker |
-| Each texture upload waits for the GPU | `MVulkanDevice::UploadPixels` | gather uploads and send them with the frame |
+| Each texture upload waits for the GPU | `MVulkanDevice::UploadImage` | gather uploads and send them with the frame |
 | The copy of the frame into the window's image waits for everything before it | `MVulkanDevice::TransitionImage` | the window's images tracked like the others |
 | An image's first use in a frame waits for all of its last use in an earlier frame, as the last use is kept per image, not per frame slot | `FVulkanBarriers::Use` | none planned: the cost is one barrier per kept image per frame |
 | The Vulkan renderer was never run under the validation layer | this machine has no layer installed | install `vulkan-validation-layers`, run Moon Miner and the editor with `-Validation` |
@@ -111,7 +111,7 @@
 | A model read from its source makes its images' smaller sizes on the CPU at each load | `FImages::MakeMips` | `asset.cook` after changing it; cooked models bring them ready |
 | A cut-out's smaller sizes keep coverage for one cutoff, so a base color image that two cut-outs share with different cutoffs is decoded and stored twice | `FImages::KeepCoverage` | one copy, if a model ever does this at scale |
 | Smaller sizes average each 2x2 block (3 pixels on an odd side), which blurs a little more than a wider filter | `FImages::MakeMips` | a wider filter, once sizes are made on import |
-| Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
+| Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSamplers` | a quality setting |
 | Every size of a texture loads with it; none streams in by distance | `MRenderAssets::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
 | Images stored as text inside a .gltf file (`data:` addresses) are not read; they draw white, with a warning | `FGltfFile::ReadImage` | a base64 decoder |
 | A 16-bit color image is read at 8 bits; 16 bits are kept only for gray height maps on the CPU | `FImageFile::Load` | 16-bit textures on the GPU, if a sample needs them |
@@ -126,7 +126,7 @@
 | A material reads only the first texture coordinates and no texture transforms; the importer warns when a file uses either | `FGltfFile::AddMaterials`, `Mesh.slang` | a second coordinate in the attribute stream and a transform per image slot in the material buffer |
 | Normal images sparkle on shiny surfaces far away, since mipmaps average the normals but not their spread | `FImage` mipmaps, `Mesh.slang` | roughness widened from the normal mipmap's length, or a roughness mipmap made from the normals when importing |
 | A material is fixed once its mesh loads: changing it means loading the mesh again | `MVulkanDevice::AllocateMesh` | material assets of their own, written to their slot in the material buffer when edited |
-| A mesh's GPU upload waits for the GPU on the main thread | `MVulkanDevice::AllocateMesh` | uploads on a transfer queue |
+| A mesh's GPU upload waits for the GPU on the main thread | `MVulkanDevice::UploadMesh` | uploads on a transfer queue |
 | Point and spot lights are points: a highlight on a smooth surface stays a pin-prick however big the lamp | `Lighting.slang` | a source radius that widens the highlight and softens the light up close |
 | Point and spot lights cast no shadows | `Lighting.slang` | shadow maps for a few lights per view (R.47) |
 | Every lit pixel walks the view's whole list of up to 32 lights, near them or not | `Lighting.slang`, `FLightCulling` | a light grid per view (R.48) |
@@ -163,7 +163,7 @@
 | Scratch images (light, depth, bloom) are shared only by views of the same size | `MVulkanScene::FindImages` | short-lived images sharing memory in a render graph (R.35) |
 | An editor pane that is resized starts its exposure again from a sunny day's | `MVulkanScene::FindView` | view keys that do not change with the pane's target |
 | Mesh pages never shrink or merge; freed ranges are reused only by meshes that fit them | `MVulkanDevice::AllocateMesh` | moving meshes between pages when a page empties |
-| Each mesh's positions are kept twice on the GPU: in its whole vertices and alone, for shadows | `MVulkanDevice::AllocateMesh` | vertices split into a position stream and the rest |
+| The Vulkan device and frames still copy bytes with `std::memcpy` and read the steady clock with `std::chrono` | `MVulkanDeviceMemory.cpp`, `MVulkanDeviceMeshes.cpp`, `MVulkanFrames.cpp`, `MVulkanDevice::GetTraceOffset`; Core's memory and system-clock libraries are not merged yet | `FMemory::Copy` and the system clock library once the Core cleanup merges |
 | The instance layout is written by hand in each shader that reads it | `Cull.slang`, `Mesh.slang`, `Shadow.slang` | one shared Slang module |
 | 3D lines, points and billboards draw in display colors under the sprites, over the tonemapped picture, with a fixed pull toward the eye against the depth | `Shapes.slang`, `FVulkanShapes` | lit shapes drawn in the scene pass |
 | Billboards are sized only in centimeters | `MRenderer::DrawBillboard` | an option for a size in pixels, for editor icons |

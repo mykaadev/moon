@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 
-#include <vk_mem_alloc.h>
 #include <volk.h>
 
 // The GPU side of each frame: the frame's image, the passes drawn into it and into render
@@ -48,19 +47,19 @@ public: // Functions
     void EndZone(VkCommandBuffer Commands);
 
     /** Counts Count draw calls recorded into the frame */
-    void CountDraws(int32 Count) { GpuDraws += Count; }
+    void CountDraws(int32 Count) { Counts.GpuDraws += Count; }
 
     /** Counts Count shadow cascades drawn in the frame */
-    void CountCascades(int32 Count) { CascadesDrawn += Count; }
+    void CountCascades(int32 Count) { Counts.CascadesDrawn += Count; }
 
     /** Counts Count draw calls of cut-out shadow casters recorded into the frame */
-    void CountMaskedShadowDraws(int32 Count) { MaskedShadowDraws += Count; }
+    void CountMaskedShadowDraws(int32 Count) { Counts.MaskedShadowDraws += Count; }
 
     /** Counts Count regions of cached shadow maps drawn in the frame */
-    void CountShadowRegions(int32 Count) { ShadowRegionsDrawn += Count; }
+    void CountShadowRegions(int32 Count) { Counts.ShadowRegionsDrawn += Count; }
 
     /** Counts Count moving shadow casters drawn over cached shadow maps in the frame */
-    void CountMovingCasters(int32 Count) { ShadowMovingCasters += Count; }
+    void CountMovingCasters(int32 Count) { Counts.ShadowMovingCasters += Count; }
 
     /** The light last read back from the scene drawn into Target, or into the frame when Target is null */
     [[nodiscard]] TOptional<struct FLightProbe> GetLightProbe(const struct FVulkanImage* Target) const;
@@ -124,14 +123,8 @@ private: // Types
         uint64 FrameNumber = 0;
 
         /** Vertices and indices, written by the CPU and read by the GPU */
-        VkBuffer Vertices = VK_NULL_HANDLE;
-        VmaAllocation VertexMemory = nullptr;
-        void* VertexData = nullptr;
-        VkDeviceSize VertexCapacity = 0;
-        VkBuffer Indices = VK_NULL_HANDLE;
-        VmaAllocation IndexMemory = nullptr;
-        void* IndexData = nullptr;
-        VkDeviceSize IndexCapacity = 0;
+        TUniquePtr<struct FVulkanBuffer> Vertices;
+        TUniquePtr<struct FVulkanBuffer> Indices;
     };
 
     /** What the sprite shader gets with each batch: pixels to clip space */
@@ -142,6 +135,25 @@ private: // Types
 
         /** Then is added */
         FVector2 Offset;
+    };
+
+    /** What the frame drew, counted for Insights */
+    struct FFrameCounts
+    {
+        /** Draw calls */
+        int32 GpuDraws = 0;
+
+        /** Shadow cascades */
+        int32 CascadesDrawn = 0;
+
+        /** Draw calls of cut-out shadow casters, which read their base color */
+        int32 MaskedShadowDraws = 0;
+
+        /** Regions of cached shadow maps */
+        int32 ShadowRegionsDrawn = 0;
+
+        /** Moving shadow casters drawn over cached shadow maps */
+        int32 ShadowMovingCasters = 0;
     };
 
     /** The most timestamps a frame takes: two per timed region */
@@ -163,11 +175,29 @@ private:
     /** Creates both sprite pipelines from the shader Spirv, in place of the ones there were */
     TResult<void> CreatePipelines(TArrayView<const uint32> Spirv);
 
-    /** Makes Buffer hold at least Bytes, mapped at Data, with Access from the CPU */
-    void Reserve(VkBuffer& Buffer, VmaAllocation& Memory, void*& Data, VkDeviceSize& Capacity, VkDeviceSize Bytes, VkBufferUsageFlags Usage, VmaAllocationCreateFlags Access);
+    /** Copies List's vertices and indices into Slot's buffers, which grow to hold them */
+    void UploadDrawList(FFrameSlot& Slot, const struct FDrawList& List);
+
+    /** Records the UI over the frame */
+    void RecordUI(VkCommandBuffer Commands, struct ImDrawData* UI);
+
+    /** Records the copy of the frame into the window's next image, when one is free */
+    void RecordCopyToWindow(VkCommandBuffer Commands, FFrameSlot& Slot);
+
+    /** Records the copy of the frame where ReadBack finds it */
+    void RecordReadBack(VkCommandBuffer Commands);
+
+    /** Sends Slot's commands to the GPU, waiting for the window's image when one was taken */
+    void SubmitCommands(FFrameSlot& Slot);
 
     /** Records the passes of List */
     void RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawList& List);
+
+    /** Records Pass into Target: its scene's image, its sprite batches, then its scene's shapes on top. ViewKey names its scene's view */
+    void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass, struct FVulkanImage& Target, uint64 ViewKey);
+
+    /** Records Pass's sprite batches into Target */
+    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass, const struct FVulkanImage& Target);
 
     /** Adds the GPU times of Slot to the trace */
     void TraceTimes(const FFrameSlot& Slot);
@@ -195,10 +225,7 @@ private: // Variables
     TOptional<uint32> AcquiredImage;
 
     /** Where ReadBack finds the frame's pixels */
-    VkBuffer ReadBackBuffer = VK_NULL_HANDLE;
-    VmaAllocation ReadBackMemory = nullptr;
-    void* ReadBackData = nullptr;
-    VkDeviceSize ReadBackCapacity = 0;
+    TUniquePtr<struct FVulkanBuffer> ReadBackBuffer;
 
     /** Draws 3D scenes */
     TUniquePtr<class MVulkanScene> Scene;
@@ -216,16 +243,6 @@ private: // Variables
     /** True once a frame had more timed regions than the query pool holds */
     bool bQueriesFull = false;
 
-    /** The draw calls and the shadow cascades recorded in the frame */
-    int32 GpuDraws = 0;
-    int32 CascadesDrawn = 0;
-
-    /** Draw calls of cut-out shadow casters, which read their base color, recorded this frame */
-    int32 MaskedShadowDraws = 0;
-
-    /** Regions of cached shadow maps drawn this frame */
-    int32 ShadowRegionsDrawn = 0;
-
-    /** Moving shadow casters drawn over cached shadow maps this frame */
-    int32 ShadowMovingCasters = 0;
+    /** What the frame drew so far */
+    FFrameCounts Counts;
 };

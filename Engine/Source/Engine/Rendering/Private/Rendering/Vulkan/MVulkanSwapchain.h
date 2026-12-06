@@ -39,6 +39,15 @@ private:
     /** Makes the images again, Size pixels large */
     bool Recreate(VkExtent2D Size);
 
+    /** The surface's format for 8-bit color without conversion, as every texture and color in the engine is */
+    [[nodiscard]] VkSurfaceFormatKHR PickFormat() const;
+
+    /** Waiting for the display shows every frame whole; without it, the fastest mode that never tears, then any */
+    [[nodiscard]] VkPresentModeKHR PickPresentMode() const;
+
+    /** Reads the new swapchain's images and makes a semaphore for each */
+    void ReadImages();
+
     /** Releases the semaphores */
     void DestroySemaphores();
 
