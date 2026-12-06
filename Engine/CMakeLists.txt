@@ -29,6 +29,12 @@ add_subdirectory(Source/Programs/Game)
 add_subdirectory(Source/Programs/Editor)
 add_subdirectory(Source/Programs/CLI)
 
+# Fails when the static libraries are not thin archives, which keep rebuilds short
+if(ENGINE_BUILD_TESTS)
+    _engine_add_test(Engine.BuildCheck COMMAND "${CMAKE_COMMAND}" "-DLibrary=$<TARGET_FILE:Core>" -P "${ENGINE_CMAKE_DIR}/CheckBuild.cmake")
+    set_tests_properties(Engine.BuildCheck PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
 if(PROJECT_IS_TOP_LEVEL)
     add_subdirectory(Source/Programs/Launcher)
     # The profiler's viewer reads what Debug and Development builds record; Shipping builds record nothing
