@@ -5,8 +5,7 @@ The engine and every game are built with one script, `Build.sh` (`Build.bat` on 
 ```
 moon/
 ├─ Engine/
-│  ├─ Source/Runtime/      Core · Assets · World · Physics2D · UI · Engine · Projects
-│  ├─ Source/Developer/    Authoring (commands, undo) · ProjectBuild
+│  ├─ Source/Engine/       every engine module, one folder each (the list below)
 │  ├─ Source/Programs/     Game · Editor · CLI · Launcher · Insights
 │  ├─ Templates/Blank/     what a new project starts from
 │  └─ Build.sh, Build.bat
@@ -25,9 +24,31 @@ A module is a folder with `Public/` headers, `Private/` sources and, optionally,
 
 ```cmake
 engine_module(MoonMiner
-    PUBLIC_DEPS   Core World Engine Physics2D
+    PUBLIC_DEPS   Core World Application Physics2D
 )
 ```
+
+Every engine module lives in `Engine/Source/Engine/<Name>` and uses only the modules above it in this list:
+
+| Module | Holds | Uses |
+| --- | --- | --- |
+| Core | containers, strings, math, files, jobs, reflection, settings, logging | — |
+| Assets | the asset registry (ids, file changes, text), the loader, images, meshes | Core |
+| World | entities, components, scenes, prefabs, tweens, flipbooks, debug drawing | Core · Assets |
+| Physics2D, Physics3D | the physics worlds and their colliders | World |
+| Terrain | height-map terrain and its layers | Physics3D |
+| UI | the tool and game UI layer: style, widgets, docking | Core |
+| Projects | `.project` files and the project list | Assets |
+| Platform | the window, the file dialog, processes, paths, the shell | Core |
+| Input | devices, input actions, the free camera | World |
+| Audio | sounds, the sound player, placed sounds | World |
+| Rendering | the renderer, the world renderer and its frames, GPU textures and meshes, the shaders | World · UI · Platform |
+| GameUI | widget files, their layout and screens | UI · Input · Rendering |
+| Application | the frame loop, the console, saves, benchmarks, the developer tools, profiling | everything above |
+| Authoring | editing commands, undo, asset import, cooking | World (tools only) |
+| ProjectBuild | building a project from a tool | Platform · Projects · Authoring (tools only) |
+
+Games and programs link `Application`. A public folder name belongs to one module, so `#include "Rendering/MRenderer.h"` says where the file is.
 
 | Part | Means |
 | --- | --- |
@@ -125,7 +146,7 @@ The engine is built on these:
 | `mikktspace` | MikkTSpace, two files | tangents for normal maps | zlib |
 | `doctest` | doctest | tests | MIT |
 
-Shaders are written in Slang, in `Engine/Shaders/`. The build downloads the Slang compiler (Apache 2.0 with the LLVM exception), turns each shader into SPIR-V and puts it inside the program, so nothing of Slang ships. A module compiles its shaders with `engine_shaders(<Module> <files>)`; its code includes `Shaders/<Name>.spv.h` for the SPIR-V and `Shaders/<Name>.layout.h` for where the shader places each struct field, read from the compiler's reflection. Files that hold only shared code (such as `Lighting.slang` or `module Instance;`) are not listed: they are imported, the compiler's dependency file tracks them, so changing one rebuilds the shaders that use it, and while a program runs, saving one reloads the shaders that import it.
+Shaders are written in Slang, in `Engine/Source/Engine/Rendering/Shaders/`. The build downloads the Slang compiler (Apache 2.0 with the LLVM exception), turns each shader into SPIR-V and puts it inside the program, so nothing of Slang ships. A module compiles its shaders with `engine_shaders(<Module> <files>)`; its code includes `Shaders/<Name>.spv.h` for the SPIR-V and `Shaders/<Name>.layout.h` for where the shader places each struct field, read from the compiler's reflection. Files that hold only shared code (such as `Lighting.slang` or `module Instance;`) are not listed: they are imported, the compiler's dependency file tracks them, so changing one rebuilds the shaders that use it, and while a program runs, saving one reloads the shaders that import it.
 
 Modules then list `toml++` in their dependencies. Only permissive licenses are allowed; the license text goes into `Engine/ThirdParty/Licenses/` so it ships with every program. See [Licenses](Licenses.md).
 

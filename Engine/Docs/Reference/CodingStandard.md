@@ -236,23 +236,23 @@ Classify each part of a change before you edit:
 | Unclear | Report the decision point and propose the smallest clean option |
 
 - Engine code has no game names, no content paths, and no project assets.
-- A module uses only the modules below it, in the direction that [Modules](BuildSystem.md#modules) shows. A cycle between modules is a bug. Runtime code never includes authoring or editor code.
+- Every engine module lives in `Source/Engine/<Name>`, depends only on modules listed before it in [Modules](BuildSystem.md#modules), and owns its public folder names: no two modules have the same folder under `Public/`. A cycle between modules is a bug. Game code never includes authoring or editor code.
 - A core runtime module has no optional plugin dependency.
 - Each engine feature names the game or the tool that needs it.
 
 ## Module Layout
 
-Every module (in `Runtime/`, `Developer/`, `Programs/` and a project's `Source/`) is split into **areas**: one folder per system or tool, with the same name under `Public/` and `Private/`. What other code may use goes under `Public/`; the rest under `Private/`. Both are include roots, so a file is included by the same path from either side, such as `"Audio/MAudio.h"` or `"OutlinerPanel/Library/FOutliner.h"`.
+Every module (in `Source/Engine/`, `Source/Programs/` and a project's `Source/`) is split into **areas**: one folder per system or tool, with the same name under `Public/` and `Private/`. What other code may use goes under `Public/`; the rest under `Private/`. Both are include roots, so a file is included by the same path from either side, such as `"Audio/MAudio.h"` or `"OutlinerPanel/Library/FOutliner.h"`.
 
 Inside an area, each kind of code has one place:
 
 ```text
-Runtime/Engine/Public/Audio/
+Engine/Audio/Public/Audio/
     AudioTypes.h             the area's enums and small structs
     MAudio.h                 MAudio: a system that owns state or resources and has a lifecycle
     Data/FSoundSettings.h    F structs: plain data
     Library/FSoundMath.h     F classes of static functions: the logic over the data
-Runtime/Engine/Private/Audio/
+Engine/Audio/Private/Audio/
     MAudio.cpp               the system's code
     Library/FSoundMath.cpp   the library's code, and headers of internal steps no other code needs
     UI/SSoundPanel.h, .cpp   S classes that draw
