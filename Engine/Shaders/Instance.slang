@@ -1,5 +1,6 @@
-// Placed meshes as the scene's shaders read them: a primitive per placed mesh, 96 bytes, and a
-// section per run of its triangles, 16 bytes. Both stay in GPU memory from frame to frame
+// Placed meshes as the scene's shaders read them: a primitive per placed mesh, 96 bytes, a section
+// per run of its triangles, 16 bytes, and a material per section, 96 bytes. All stay in GPU memory
+// from frame to frame
 module Instance;
 
 // The bits of a primitive's flags: it casts the sun's shadows, it moved this step, its transform mirrors it, it moved lately and is
@@ -80,4 +81,88 @@ public float3 AxisLengths(FPrimitive Primitive)
 public float4 Transform(float4 Columns[4], float4 Point)
 {
     return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
+}
+
+// How one run of a mesh's triangles looks
+public struct FMaterial
+{
+    // Linear base color and opacity
+    public float4 BaseColor;
+
+    // Light the surface gives off itself, in nits
+    public float3 Emissive;
+
+    // Points whose coverage is below this are cut out; 0 for a surface drawn whole
+    public float AlphaCutoff;
+
+    // 0 for non-metals, 1 for metals
+    public float Metallic;
+
+    // 0 for a mirror, 1 for chalk
+    public float Roughness;
+
+    // How strongly the normal image tilts the surface
+    public float NormalScale;
+
+    // How much of the occlusion image applies
+    public float OcclusionStrength;
+
+    // The base color image's index among all textures; 0 for none
+    public uint BaseColorTexture;
+
+    // The normal image's index among all textures; 0 for none
+    public uint NormalTexture;
+
+    // The metal (blue) and roughness (green) image's index among all textures; 0 for none
+    public uint MetalRoughTexture;
+
+    // The occlusion image's index among all textures; 0 for none
+    public uint OcclusionTexture;
+
+    // The emissive image's index among all textures; 0 for none
+    public uint EmissiveTexture;
+
+    // How many cells across the images are split into
+    public uint CellColumns;
+
+    // How many cells down the images are split into
+    public uint CellRows;
+
+    // For a layer, how many times its images repeat across the texture coordinates
+    public float Tiling;
+
+    // How many layers follow in the next slots, each a material of its own whose images blend in; 0 for a plain material
+    public uint LayerCount;
+
+    // The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally
+    public uint LayerWeightsTexture;
+
+    // Pads the material to 96 bytes
+    public uint2 Unused;
+};
+
+// One vertex of a mesh as the pages store it: the position in one stream, the rest in a second
+public struct FVertexInput
+{
+    public float3 Position : POSITION;
+    public float3 Normal : NORMAL;
+    public float2 TextureCoordinate : TEXCOORD0;
+
+    // The direction the texture's U grows along, and which way V runs; zero without tangents
+    public float4 Tangent : TANGENT;
+};
+
+// The texture coordinate moved onto the instance's cell: the model's coordinates cover the first
+// cell, at the image's top left, and cells count across, then down
+public float2 CellCoordinate(float2 Coordinate, FMaterial Material, uint Cell)
+{
+    const uint Column = Cell % Material.CellColumns;
+    const uint Row = (Cell / Material.CellColumns) % Material.CellRows;
+    return Coordinate + float2(Column, Row) / float2(Material.CellColumns, Material.CellRows);
+}
+
+// Whether a cut-out material drops a point whose sampled base color alpha is Alpha
+public bool IsCutOut(FMaterial Material, float Alpha)
+{
+    return Alpha * Material.BaseColor.a < Material.AlphaCutoff;
 }

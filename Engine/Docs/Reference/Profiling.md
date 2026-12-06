@@ -69,7 +69,7 @@ While an Insights panel is on screen, it asks the other Debug and Development pr
 MyGame -Benchmark=60 -Offscreen
 ```
 
-Every frame moves the game on by exactly one fixed step, so each machine plays the same frames, and VSync is off. The first two seconds warm up and are not counted. The game sees the benchmark through `Application.GetBenchmark()`: it plays its scripted run, such as an autopilot, and adds notes with `AddNote`.
+Every frame moves the game and the drawing (exposure, the kept shadow cascade) on by exactly one fixed step, so each machine plays the same frames, and VSync is off. The first two seconds warm up and are not counted. The game sees the benchmark through `Application.GetBenchmark()`: it plays its scripted run, such as an autopilot, and adds notes with `AddNote`.
 
 The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights.
 

@@ -1,0 +1,9 @@
+[Object]
+Id = "d3b05689-621c-41ca-93e2-6d1d09cd4dcf"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "A cut-out card's cell changes in the kept shadow: the sun has two cascades over 10 m, so the whole floor lies in the far one, which is kept over frames. The card shows its solid cell until 1.5 seconds in, then its cell of slats, whose gaps let the sun through."

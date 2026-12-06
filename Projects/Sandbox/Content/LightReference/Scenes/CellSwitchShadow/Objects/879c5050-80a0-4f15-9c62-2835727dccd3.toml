@@ -1,0 +1,14 @@
+[Object]
+Id = "879c5050-80a0-4f15-9c62-2835727dccd3"
+Name = "Card"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 20.5]
+
+[Components.StaticMesh]
+Mesh = "a494e455-f8e9-4803-af98-a426f891984f"
+
+[Components.CellSwitch]
+Cell = 1
+AfterSeconds = 1.5

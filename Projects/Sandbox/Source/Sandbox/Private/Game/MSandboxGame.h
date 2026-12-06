@@ -25,6 +25,9 @@
 class MSandboxGame final : public MGame
 {
 public: // Functions
+    /** Registers the game's behaviors with Types */
+    static void RegisterComponents(MComponentRegistry& Types);
+
     //~ Begin MApplicationClient
     void OnStart(MApplication& Application) override;
 

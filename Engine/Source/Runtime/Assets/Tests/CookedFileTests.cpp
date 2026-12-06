@@ -24,7 +24,7 @@ public: // Functions
         Data.Nodes[1].Transform.Location = FVector(0.0f, 0.0f, 100.0f);
         Data.Parts = {{1, -1, FVector(-1.0f, 0.0f, 0.0f), FVector(1.0f, 2.0f, 3.0f)}};
         Data.Lights = {{.Position = FVector(0.0f, 0.0f, 50.0f), .Intensity = 400.0f, .OuterConeAngle = 30.0f}};
-        Data.Collision = {{EMeshCollisionShape::Capsule, 0, {FVector(1.0f, 1.0f, 1.0f), FVector(-1.0f, -1.0f, -1.0f)}}};
+        Data.Collision = {{EMeshCollisionShape::Capsule, 0, 0, {FVector(1.0f, 1.0f, 1.0f), FVector(-1.0f, -1.0f, -1.0f)}}};
         Data.BoundsMin = FVector(-1.0f, 0.0f, 0.0f);
         Data.BoundsMax = FVector(1.0f, 2.0f, 3.0f);
         Data.BvhNodes = {{FVector(-1.0f, 0.0f, 0.0f), 0, FVector(1.0f, 2.0f, 3.0f), 1}};
@@ -183,7 +183,7 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0x28E6C6F6ECEE1EB2ull;
+    static constexpr uint64 Golden = 0xAE6B54FD84252BDCull;
     const MTemporaryDirectory Directory;
     const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());

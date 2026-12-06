@@ -33,6 +33,67 @@ TEST_CASE("Work on pixels refuses blocks")
     CHECK(!FFileSystem::Exists(FPath::Combine(Directory.GetPath(), "Blocks.png")));
 }
 
+TEST_CASE("A cut-out's smaller sizes keep the share of pixels its cutoff keeps")
+{
+    // Sparse leaves: three pixels in ten opaque, scattered, the rest clear
+    static constexpr int32 Side = 64;
+    FImage Leaves{.Width = Side, .Height = Side};
+    Leaves.Pixels.SetNum(Side * Side * 4);
+    uint32 Seed = 12345u;
+    for (int32 Pixel = 0; Pixel < Side * Side; ++Pixel)
+    {
+        Seed = Seed * 1664525u + 1013904223u;
+        Leaves.Pixels[Pixel * 4 + 1] = 200;
+        Leaves.Pixels[Pixel * 4 + 3] = (Seed >> 16) % 10 < 3 ? 255 : 0;
+    }
+    FImage Plain = Leaves;
+    REQUIRE(FImages::MakeMips(Leaves, 0.5f).IsOk());
+    REQUIRE(FImages::MakeMips(Plain).IsOk());
+    REQUIRE(Leaves.MipCount == Plain.MipCount);
+
+    // The share of each size's pixels whose alpha reaches half
+    const auto GetCoverage = [](const FImage& Image, int32 Level)
+    {
+        const int64 Start = FImages::GetByteCount(Image.Width, Image.Height, Level);
+        const int32 Pixels = FMath::Max(Image.Width >> Level, 1) * FMath::Max(Image.Height >> Level, 1);
+        int32 Kept = 0;
+        for (int32 Pixel = 0; Pixel < Pixels; ++Pixel)
+        {
+            Kept += Image.Pixels[static_cast<int32>(Start) + Pixel * 4 + 3] >= 128 ? 1 : 0;
+        }
+        return static_cast<float>(Kept) / static_cast<float>(Pixels);
+    };
+    const float Full = GetCoverage(Leaves, 0);
+    CHECK(Full == doctest::Approx(0.3f).epsilon(0.1));
+
+    // Averaged as they are, the leaves thin away at a distance; scaled, each size up to 8x8 keeps nearly the full share
+    CHECK(GetCoverage(Plain, 3) < 0.1f);
+    for (int32 Level = 1; Level <= 3; ++Level)
+    {
+        CHECK(GetCoverage(Leaves, Level) == doctest::Approx(Full).epsilon(0.15));
+    }
+
+    // Only alpha changes, and the full size not at all
+    for (int32 Index = 0; Index < Leaves.Pixels.Num(); ++Index)
+    {
+        if (Index % 4 != 3 || Index < Side * Side * 4)
+        {
+            CHECK(Leaves.Pixels[Index] == Plain.Pixels[Index]);
+        }
+    }
+
+    // An image with every pixel kept, or none, is left as averaged
+    FImage Solid{.Width = 4, .Height = 4};
+    Solid.Pixels.SetNum(4 * 4 * 4);
+    for (uint8& Byte : Solid.Pixels)
+    {
+        Byte = 255;
+    }
+    REQUIRE(FImages::MakeMips(Solid, 0.5f).IsOk());
+    REQUIRE(Solid.MipCount == 3);
+    CHECK(Solid.Pixels.ContainsByPredicate([](uint8 Byte) { return Byte != 255; }) == false);
+}
+
 TEST_CASE("Smaller sizes average in linear light for sRGB images, and as stored otherwise")
 {
     // Two white and two black pixels; alpha 255 and 0

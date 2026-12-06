@@ -165,7 +165,7 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, const TArray
         }
         Images[Index] = Decoded.StealValue();
         Images[Index].bSrgb = MeshImages[Index].bSrgb;
-        if (const TResult<void> Made = FImages::MakeMips(Images[Index]); Made.IsError())
+        if (const TResult<void> Made = FImages::MakeMips(Images[Index], MeshImages[Index].Cutoff); Made.IsError())
         {
             OutWarnings.Add(FString::Format("The smaller sizes of image {} cannot be made: {}", Index, Made.GetError().Message));
         }
@@ -199,24 +199,6 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
         const cgltf_material& Source = Data.materials[Index];
         const FString Name = Source.name != nullptr ? FString(Source.name) : FString::Format("{}", Index);
         FMeshMaterial Material;
-        if (Source.has_pbr_metallic_roughness)
-        {
-            const cgltf_pbr_metallic_roughness& Pbr = Source.pbr_metallic_roughness;
-            Material.BaseColor = {Pbr.base_color_factor[0], Pbr.base_color_factor[1], Pbr.base_color_factor[2], Pbr.base_color_factor[3]};
-            Material.Metallic = Pbr.metallic_factor;
-            Material.Roughness = Pbr.roughness_factor;
-            Material.BaseColorImage = AddImage(Import, Pbr.base_color_texture, true, Name);
-            Material.MetalRoughImage = AddImage(Import, Pbr.metallic_roughness_texture, false, Name);
-        }
-        Material.NormalImage = AddImage(Import, Source.normal_texture, false, Name);
-        Material.NormalScale = Source.normal_texture.scale;
-        Material.OcclusionImage = AddImage(Import, Source.occlusion_texture, false, Name);
-        Material.OcclusionStrength = Source.occlusion_texture.scale;
-        Material.EmissiveImage = AddImage(Import, Source.emissive_texture, true, Name);
-        Import.bTangents = Import.bTangents || Material.NormalImage >= 0;
-        const float Strength = (Source.has_emissive_strength ? Source.emissive_strength.emissive_strength : 1.0f) * LumensPerWatt;
-        Material.Emissive = {Source.emissive_factor[0] * Strength, Source.emissive_factor[1] * Strength, Source.emissive_factor[2] * Strength, 0.0f};
-        Material.bDoubleSided = Source.double_sided != 0;
         if (Source.alpha_mode == cgltf_alpha_mode_mask)
         {
             Material.AlphaCutoff = Source.alpha_cutoff;
@@ -227,6 +209,26 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
             Material.AlphaCutoff = 0.5f;
             Import.Mesh.Warnings.AddUnique(FString::Format("The material '{}' is see-through, which draws as cut out where its coverage is below half.", Name));
         }
+        if (Source.has_pbr_metallic_roughness)
+        {
+            const cgltf_pbr_metallic_roughness& Pbr = Source.pbr_metallic_roughness;
+            Material.BaseColor = {Pbr.base_color_factor[0], Pbr.base_color_factor[1], Pbr.base_color_factor[2], Pbr.base_color_factor[3]};
+            Material.Metallic = Pbr.metallic_factor;
+            Material.Roughness = Pbr.roughness_factor;
+            // The image's own cutoff, as the base color's alpha scales the image's
+            const float ImageCutoff = Material.AlphaCutoff > 0.0f && Material.BaseColor.A > 0.0f ? FMath::Min(Material.AlphaCutoff / Material.BaseColor.A, 1.0f) : 0.0f;
+            Material.BaseColorImage = AddImage(Import, Pbr.base_color_texture, true, ImageCutoff, Name);
+            Material.MetalRoughImage = AddImage(Import, Pbr.metallic_roughness_texture, false, 0.0f, Name);
+        }
+        Material.NormalImage = AddImage(Import, Source.normal_texture, false, 0.0f, Name);
+        Material.NormalScale = Source.normal_texture.scale;
+        Material.OcclusionImage = AddImage(Import, Source.occlusion_texture, false, 0.0f, Name);
+        Material.OcclusionStrength = Source.occlusion_texture.scale;
+        Material.EmissiveImage = AddImage(Import, Source.emissive_texture, true, 0.0f, Name);
+        Import.bTangents = Import.bTangents || Material.NormalImage >= 0;
+        const float Strength = (Source.has_emissive_strength ? Source.emissive_strength.emissive_strength : 1.0f) * LumensPerWatt;
+        Material.Emissive = {Source.emissive_factor[0] * Strength, Source.emissive_factor[1] * Strength, Source.emissive_factor[2] * Strength, 0.0f};
+        Material.bDoubleSided = Source.double_sided != 0;
         if (Source.extras.data != nullptr && !ReadCells(Source.extras.data, Material))
         {
             Import.Mesh.Warnings.AddUnique(FString::Format("The material '{}' has Cells that are not two whole numbers from 1 to 256, so they are ignored.", Name));
@@ -327,15 +329,10 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
     }
     if (Collision.IsSet())
     {
-        // A part moves apart from the mesh, so a shape under it would stand still where the part left
-        if (Part >= 0)
+        // An empty node that only groups others gives no shape of its own; a shape under a part moves with it
+        if (Node.mesh != nullptr || Node.children_count == 0)
         {
-            Import.Mesh.Warnings.AddUnique(FString::Format("The collision node '{}' is under the part '{}', so it is left out: shapes under a part do not move with it yet.", Name, Import.Mesh.Nodes[Import.Mesh.Parts[Part].Node].Name));
-        }
-        // An empty node that only groups others gives no shape of its own
-        else if (Node.mesh != nullptr || Node.children_count == 0)
-        {
-            AddCollision(Import, Node, Collision.GetValue(), Index, Name);
+            AddCollision(Import, Node, Collision.GetValue(), Index, Part, Name);
         }
     }
     else if (Node.mesh != nullptr)
@@ -523,9 +520,9 @@ TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive
     return {};
 }
 
-void FGltfFile::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex, FStringView Name)
+void FGltfFile::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex, int32 Part, FStringView Name)
 {
-    FMeshCollision Collision{.Shape = Shape, .Node = NodeIndex};
+    FMeshCollision Collision{.Shape = Shape, .Node = NodeIndex, .Part = Part};
     for (cgltf_size Primitive = 0; Node.mesh != nullptr && Primitive < Node.mesh->primitives_count; ++Primitive)
     {
         for (cgltf_size Attribute = 0; Attribute < Node.mesh->primitives[Primitive].attributes_count; ++Attribute)
@@ -702,7 +699,7 @@ void FGltfFile::MakeTangents(FGltfImport& Import)
     }
 }
 
-int32 FGltfFile::AddImage(FGltfImport& Import, const cgltf_texture_view& View, bool bSrgb, FStringView Name)
+int32 FGltfFile::AddImage(FGltfImport& Import, const cgltf_texture_view& View, bool bSrgb, float Cutoff, FStringView Name)
 {
     if (View.texture == nullptr)
     {
@@ -721,7 +718,7 @@ int32 FGltfFile::AddImage(FGltfImport& Import, const cgltf_texture_view& View, b
     {
         Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: texture transforms."));
     }
-    return Import.Mesh.Images.AddUnique(FMeshImage{.FileImage = static_cast<int32>(cgltf_image_index(Import.Data, View.texture->image)), .bSrgb = bSrgb});
+    return Import.Mesh.Images.AddUnique(FMeshImage{.FileImage = static_cast<int32>(cgltf_image_index(Import.Data, View.texture->image)), .bSrgb = bSrgb, .Cutoff = Cutoff});
 }
 
 bool FGltfFile::ReadCells(const char* Extras, FMeshMaterial& Material)

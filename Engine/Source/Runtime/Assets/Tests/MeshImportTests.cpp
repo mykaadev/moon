@@ -535,7 +535,39 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
     CHECK(Decoded->Pixels.Num() == 8 * 8 * 4);
 }
 
-TEST_CASE("PART_ nodes become parts with sections of their own in their own space; a part's simpler level joins it, and collision under a part is left out")
+TEST_CASE("A cut-out's base color image keeps the cutoff its alpha is cut at, so one picture used both ways is two images")
+{
+    // A cut-out whose color is half see-through, cut at a quarter, glowing with the same picture; and a see-through material on it
+    const MTemporaryDirectory Directory;
+    MGltfTestModel Model;
+    const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
+    const int32 Coordinates = Model.AddFloats({0, 0, 1, 0, 0, 1}, 2);
+    const FString Path = Model.Save(Directory.GetPath(), "Leaves", FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{{"mesh": 0}}],
+        "images": [{{"uri": "Leaf.png"}}], "textures": [{{"source": 0}}],
+        "materials": [{{"alphaMode": "MASK", "alphaCutoff": 0.25, "pbrMetallicRoughness": {{"baseColorFactor": [1, 1, 1, 0.5], "baseColorTexture": {{"index": 0}}}}, "emissiveTexture": {{"index": 0}}}},
+            {{"alphaMode": "BLEND", "pbrMetallicRoughness": {{"baseColorTexture": {{"index": 0}}}}}}],
+        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 0}}, {{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 1}}]}}])",
+        Positions, Coordinates, Positions, Coordinates));
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    REQUIRE(Mesh.Materials.Num() >= 2);
+
+    // The image is cut at the cutoff over the color's alpha; the glow is the same picture, uncut, so a second image
+    const FMeshMaterial& Leaf = Mesh.Materials[0];
+    REQUIRE(Mesh.Images.IsValidIndex(Leaf.BaseColorImage));
+    REQUIRE(Mesh.Images.IsValidIndex(Leaf.EmissiveImage));
+    CHECK(Mesh.Images[Leaf.BaseColorImage].Cutoff == doctest::Approx(0.5f));
+    CHECK(Mesh.Images[Leaf.EmissiveImage].Cutoff == 0.0f);
+    CHECK(Leaf.EmissiveImage != Leaf.BaseColorImage);
+    CHECK(Mesh.Images[Leaf.EmissiveImage].FileImage == Mesh.Images[Leaf.BaseColorImage].FileImage);
+
+    // A see-through material is cut at half, which with an opaque color is the image's cutoff too: the same image as the cut-out's
+    const FMeshMaterial& Glass = Mesh.Materials[1];
+    CHECK(Glass.AlphaCutoff == doctest::Approx(0.5f));
+    CHECK(Glass.BaseColorImage == Leaf.BaseColorImage);
+    CHECK(Mesh.Images.Num() == 2);
+}
+
+TEST_CASE("PART_ nodes become parts with sections of their own in their own space; a part's simpler level joins it, and collision under a part moves with it")
 {
     // A body, a mount part holding a bolt and a dish part, the dish's simpler level elsewhere in the tree, and two boxes
     const MTemporaryDirectory Directory;
@@ -584,9 +616,11 @@ TEST_CASE("PART_ nodes become parts with sections of their own in their own spac
     CHECK(FMeshes::GetPartKey("PART_Dish") != FMeshes::GetPartKey("PART_Mount"));
     CHECK(FMeshes::GetPartKey("PART_Dish") != 0);
 
-    // The body's box stays; the one under the dish is left out, with a warning
-    REQUIRE(Mesh.Collision.Num() == 1);
-    CHECK(Mesh.Nodes[Mesh.Collision[0].Node].Name == "COL_Box_Base");
-    REQUIRE(Mesh.Warnings.Num() == 1);
-    CHECK(Mesh.Warnings[0].Contains("COL_Box_Dish"));
+    // The box under the dish moves with the dish; the other is the body's
+    REQUIRE(Mesh.Collision.Num() == 2);
+    CHECK(Mesh.Nodes[Mesh.Collision[0].Node].Name == "COL_Box_Dish");
+    CHECK(Mesh.Collision[0].Part == 1);
+    CHECK(Mesh.Nodes[Mesh.Collision[1].Node].Name == "COL_Box_Base");
+    CHECK(Mesh.Collision[1].Part == -1);
+    CHECK(Mesh.Warnings.IsEmpty());
 }

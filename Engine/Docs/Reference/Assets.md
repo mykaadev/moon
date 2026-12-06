@@ -104,7 +104,7 @@ A part's corners are stored in its node's own space, so it draws at its entity's
 - A part's name has no level-of-detail ending: `PART_Dish_LOD1` is level 1 of `PART_Dish`.
 - `FMeshes::FindPart(Data, Name)` finds a part, without regard to case.
 - A model placed alone draws only its body; the import line in the Content Browser lists its parts.
-- Collision under a part is left out, with a warning, and the body's box, triangles and hull leave its parts out: give the moving piece's entity a collider of its own.
+- Collision under a part moves with it: a part entity with a Collider 3D of shape `Mesh` collides on the `COL_` pieces under its `PART_` node, else on its own triangles or hull, all in the part's space. The body's pieces, triangles and hull leave its parts out.
 - A part is for a piece the model has once. A piece repeated, such as six wheels, is a model of its own, so its copies draw together.
 
 The `parts` view (`show parts`) boxes each drawn part in a color of its own, a name the mesh has no part for in red, and a part that no entity under its body draws in orange where it rests.
@@ -118,7 +118,7 @@ Triangles that share a level of detail, a part and a material share one draw. A 
 | normal image and `scale` | `NormalImage`, `NormalScale` |
 | occlusion image and `strength` | `OcclusionImage`, `OcclusionStrength` (red channel) |
 | emissive factor, strength and image | `Emissive` in nits, `EmissiveImage` |
-| `alphaMode: MASK` and `alphaCutoff` | `AlphaCutoff`; 0 means drawn whole |
+| `alphaMode: MASK` and `alphaCutoff` | `AlphaCutoff`; 0 means drawn whole. The base color image's smaller sizes keep the share of pixels the cutoff keeps, so leaves and fences stay as full at a distance; an image two cut-outs share with different cutoffs is stored once for each |
 | `alphaMode: BLEND` | cut out at 0.5, with a warning: see-through surfaces are not drawn yet |
 | `doubleSided` | `bDoubleSided`; meshes made in code are always two-sided |
 | `"extras": {"Cells": [4, 2]}` | `CellColumns`, `CellRows`: the images split into 4×2 cells, one drawn per instance |

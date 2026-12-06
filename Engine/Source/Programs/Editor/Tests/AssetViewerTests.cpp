@@ -140,3 +140,33 @@ TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, els
     FAssetViewerTest::ShowColliders(Hidden, false);
     CHECK(FAssetViewer::GetShapes(Mesh, &Hidden, false, false).IsEmpty());
 }
+
+TEST_CASE("The Asset Viewer decides pieces for the body and each part on its own, and draws a part's triangles at its node")
+{
+    MDebugDraw Debug;
+    FAssetViewerTest::ShowColliders(Debug, true);
+    const FColor Colliders = Debug.FindCategory(FPhysics3DDebug::Colliders)->Color;
+
+    // A part on the node 50 cm up with one triangle of its own, and the only piece under the part
+    FMeshData Mesh = FAssetViewerTest::MakeTriangle();
+    Mesh.Parts.Add({.Node = 0});
+    Mesh.Indices.Append({0, 1, 2});
+    Mesh.Sections.Add({.FirstIndex = 9, .IndexCount = 3, .Lod = 0, .Part = 0});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Hull, .Node = 0, .Part = 0, .Points = {{0.0f, 0.0f, 0.0f}, {10.0f, 0.0f, 0.0f}, {0.0f, 10.0f, 0.0f}}});
+
+    // The part's piece, then the body's two triangles, dimmer, as the body has no piece of its own
+    TArray<FDebugShape> Lines;
+    FPhysics3DDebug::AddMeshDataCollision(Mesh, FTransform(), Colliders, Lines);
+    REQUIRE(Lines.Num() == 3 + 6);
+    CHECK(Lines[0].Color == Colliders);
+    CHECK(Lines[3].Color != Colliders);
+    CHECK(Lines[3].From.Z == 0.0f);
+
+    // Without the piece, the part's own triangle too, raised with its node
+    Mesh.Collision.SetNum(0);
+    Lines.SetNum(0);
+    FPhysics3DDebug::AddMeshDataCollision(Mesh, FTransform(), Colliders, Lines);
+    REQUIRE(Lines.Num() == 6 + 3);
+    CHECK(Lines[6].From == FVector{0.0f, 0.0f, 50.0f});
+    CHECK(Lines[6].To == FVector{100.0f, 0.0f, 50.0f});
+}

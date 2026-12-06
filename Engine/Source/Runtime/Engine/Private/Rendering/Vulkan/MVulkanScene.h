@@ -316,10 +316,12 @@ private:
     /** Binds Pipeline with the texture array, for drawing or for compute */
     void BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const;
 
-    /** Where the run of Batches that starts at Start ends: the batches after it in the same page and, unless bPositions, the same state, which one call draws */
-    static int32 GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bPositions);
+    /** Where the run of Batches that starts at Start ends: the batches after it in the same page and the same state, which one call draws. With bShadows only the cut-out bit
+     *  of the state counts, since shadows draw every face */
+    static int32 GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows);
 
-    /** Records the draws of Batches for one view with the bound Pipeline, whose draws start at FirstCommand: one call per run of batches in the same page and state, issued up to the last draw culling gave an instance. ShadowPipeline reads the positions alone and draws every face; otherwise each run culls the faces its material hides, and in the lit scene's MeshPipeline a cut-out run binds MaskedMeshPipeline */
+    /** Records the draws of Batches for one view with Pipeline, whose draws start at FirstCommand: one call per run of batches in the same page and state, issued up to the last draw culling gave an instance. ShadowPipeline reads the positions alone and draws every face,
+     *  binding MaskedShadowPipeline and both vertex streams for a cut-out run; otherwise each run culls the faces its material hides, and in the lit scene's MeshPipeline a cut-out run binds MaskedMeshPipeline */
     void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const MInstanceScene::FBatch> Batches, int32 FirstCommand, int32 Pipeline) const;
 
     /** Writes Shapes where the frame Slot's drawing reads them */
@@ -386,7 +388,8 @@ private: // Variables
     static constexpr int32 MeshComplexityPipeline = 11;
     static constexpr int32 MaskedMeshPipeline = 12;
     static constexpr int32 HzbPipeline = 13;
-    static constexpr int32 PipelineCount = 14;
+    static constexpr int32 MaskedShadowPipeline = 14;
+    static constexpr int32 PipelineCount = 15;
 
     /** The device */
     class MVulkanDevice& Device;
