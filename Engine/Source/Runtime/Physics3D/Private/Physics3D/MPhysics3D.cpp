@@ -197,7 +197,13 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
 
 bool MPhysics3D::WantsBody(MEntity Entity)
 {
-    return Entity.IsValid() && Entity.Has<FTransformComponent>() && (Entity.Has<FBody3DComponent>() || Entity.Has<FCollider3DComponent>()) && (Entity.GetWorld()->GetKind() != EWorldKind::Edit || !Entity.Has<FGeneratedComponent>());
+    if (!Entity.IsValid() || !Entity.Has<FTransformComponent>() || (!Entity.Has<FBody3DComponent>() && !Entity.Has<FCollider3DComponent>()))
+    {
+        return false;
+    }
+    const FCollider3DComponent* const Collider = Entity.Find<FCollider3DComponent>();
+    const bool bGround = Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField;
+    return Entity.GetWorld()->GetKind() != EWorldKind::Edit || !Entity.Has<FGeneratedComponent>() || bGround;
 }
 
 void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)

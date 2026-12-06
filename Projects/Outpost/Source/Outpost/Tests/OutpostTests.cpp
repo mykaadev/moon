@@ -19,13 +19,14 @@
 #include "Scatter/Components/ScatterComponents.h"
 #include "Scenes/Library/FScene.h"
 #include "Setup/Library/FOutpostSetup.h"
+#include "Terrain/MTerrain.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
 
 // The expected numbers come from the tuning table in Docs/GameDesign.md
 
-// A world with the project's prefabs and 3D physics, which the test steps as
+// A world with the project's prefabs, terrain and 3D physics, which the test steps as
 // the application steps the game's. It gets either flat ground or the Outpost scene
 class FOutpostTest final
 {
@@ -34,6 +35,7 @@ public: // Functions
     FOutpostTest()
     {
         MPhysics3D::RegisterComponents(Types);
+        MTerrain::RegisterComponents(Types);
         FOutpostTypes::Register(Types);
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory());
         REQUIRE(Created.IsOk());
@@ -47,6 +49,7 @@ public: // Functions
         CHECK(Unknown.IsEmpty());
 
         World = MWorld::Create();
+        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
         World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, Loader.Get());
     }
 
@@ -269,11 +272,13 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     FOutpostTest Test;
     Test.LoadOutpostScene();
 
-    // A mesh collides by a collider of its own, or by solid colliders on entities under it, never both
+    // A mesh collides by a collider of its own, or by solid colliders on entities under it, never both;
+    // the terrain's chunks are made by the engine and collide through the terrain's height field
+    Test.Step(FOutpostTest::StepTime);
     int32 Structures = 0;
     Test.World->Each<FStaticMeshComponent>([&Structures](MEntity Entity, const FStaticMeshComponent&)
         {
-        if (Entity.GetName() == "Earth")
+        if (Entity.GetName() == "Earth" || Entity.Has<FGeneratedComponent>())
         {
             return;
         }
@@ -285,17 +290,20 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
         ++Structures; });
     CHECK(Structures >= 30);
 
-    // Every collider gets its shapes, so no mesh or height map failed, and every structure has some
-    Test.Step(FOutpostTest::StepTime);
+    // Every collider gets its shapes, the terrain's height field too, so no mesh or height map failed, and every structure has some
     const MPhysics3D* Physics = Test.World->GetSubsystem<MPhysics3D>();
     REQUIRE(Physics != nullptr);
     Test.World->Each<FCollider3DComponent>([Physics](MEntity Entity, const FCollider3DComponent&)
         {
         INFO(Entity.GetName());
         CHECK(Physics->GetShapeCount(Entity) > 0); });
+    int32 Fields = 0;
+    Test.World->Each<FCollider3DComponent>([&Fields](MEntity, const FCollider3DComponent& Collider)
+        { Fields += Collider.Shape == ECollider3DShape::HeightField ? 1 : 0; });
+    CHECK(Fields == 1);
     Test.World->Each<FStaticMeshComponent>([Physics](MEntity Entity, const FStaticMeshComponent&)
         {
-        if (Entity.GetName() != "Earth")
+        if (Entity.GetName() != "Earth" && !Entity.Has<FGeneratedComponent>())
         {
             INFO(Entity.GetName());
             CHECK(FOutpostTest::CountShapesUnder(*Physics, Entity) > 0);
@@ -312,7 +320,7 @@ TEST_CASE("Every mesh and height map of the Outpost content works in the physics
     INFO(doctest::String(Checked.IsOk() ? "" : Checked.GetError().Message.GetCStr()));
     REQUIRE(Checked.IsOk());
 
-    // The meshes and the terrain's height map
+    // The meshes
     CHECK(Checked.GetValue() > 1);
 }
 
@@ -348,6 +356,9 @@ TEST_CASE("The autopilot drives its whole route round the Outpost scene")
     const TArray<FVector> Route = FOutpostSetup::ReadRoute(*Test.World);
     REQUIRE(Route.Num() >= 3);
     MEntity Rover = Test.PlaceRover(FOutpostSetup::FindStart(*Test.World, Test.Settings));
+
+    // It settles on its wheels on the terrain's height field, at the height the start's ground gives
+    CHECK(Rover.ComputeWorldTransform().Location.Z == doctest::Approx(8.6626f).epsilon(0.00002));
     MRoverAutopilot& Autopilot = Rover.AddBehavior<MRoverAutopilot>();
     Autopilot.FollowRoute(Route, false);
 

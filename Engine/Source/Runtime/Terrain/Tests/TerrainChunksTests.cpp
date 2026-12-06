@@ -90,7 +90,7 @@ TEST_CASE("FTerrainChunks samples the same surface that its chunks draw, and nei
                 }
                 const FVector Center = (A + B + C) / 3.0f + Origin;
                 CHECK(FMath::Abs(FTerrainChunks::SampleHeight(Test.Heights, Test.Size, Test.HeightRange, {Center.X, Center.Y}) - Center.Z) < 0.01f);
-                CHECK(FVector::CrossProduct(B - A, C - A).Z > 0.0f);
+                CHECK(FVector::CrossProduct(B - A, C - A).Z < 0.0f); // a front face, in the engine's left-handed axes
             }
         }
     }

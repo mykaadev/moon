@@ -408,7 +408,7 @@ private: // Functions
     /** True when A and B make the same joint: everything but the motor's speed and torque is the same */
     [[nodiscard]] static bool HasSameJoint(const FJoint3DComponent& A, const FJoint3DComponent& B);
 
-    /** True when Entity should have a body, switched on or off: it is there, placed, and has a body or a collider; an editor's world leaves out generated entities, so its rays meet only what the scene saves */
+    /** True when Entity should have a body, switched on or off: it is there, placed, and has a body or a collider; an editor's world leaves out generated entities but height fields, so its rays meet what the scene saves and the ground made from it */
     [[nodiscard]] static bool WantsBody(MEntity Entity);
 
 private: // Variables

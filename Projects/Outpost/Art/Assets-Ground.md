@@ -4,7 +4,7 @@ Triangles are counted in the exported file. Sizes are width x depth x height in 
 
 | Asset | Triangles | Size (m) | Materials |
 | --- | --- | --- | --- |
-| Terrain | 149,500 | 500 x 500 x 23.6 (heights -14.4 to +9.2) | M_Regolith: T_Regolith 1024x1024, repeats every 8 m, roughness 0.95 |
+| Terrain | built by the engine from `TerrainHeight.png` (513 x 513) | 500 x 500 x 23.6 (heights -14.4 to +9.2) | `Regolith.png` 1024x1024, repeats every 8 m, roughness 0.95; the 149,500-triangle mesh is only made for the previews |
 | Rock01 | 150 | 0.15 x 0.12 x 0.08 | M_Rock01: T_Rock01 256x256, roughness 0.92. Angular, dark basalt with pits |
 | Rock02 | 230 | 0.24 x 0.25 x 0.16 | M_Rock02: T_Rock02 256x256, roughness 0.92. Rounded, light breccia, one fresh break |
 | Rock03 | 420 | 0.35 x 0.27 x 0.18 | M_Rock03: T_Rock03 512x512, roughness 0.92. Layered, beds and partings |

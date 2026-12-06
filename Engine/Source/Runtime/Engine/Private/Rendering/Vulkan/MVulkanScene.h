@@ -304,4 +304,7 @@ private: // Variables
 
     /** The sun's shadow map that every view draws its cascades into: four tiles, two across and two down */
     TUniquePtr<struct FVulkanImage> ShadowMap;
+
+    /** The bytes of the instances a view is given, made here before they are copied to the GPU's memory */
+    TArray<uint8> StagedInstances;
 };

@@ -148,7 +148,8 @@ FMeshData FTerrainChunks::Build(const FGrayImage& Heights, TArrayView<const uint
                 const uint32 TopRight = GridIndex(I + Step, J);
                 const uint32 BottomLeft = GridIndex(I, J + Step);
                 const uint32 BottomRight = GridIndex(I + Step, J + Step);
-                Data.Indices.Append({TopLeft, TopRight, BottomLeft, BottomRight, BottomLeft, TopRight});
+                // Seen from above, a front face turns clockwise in X and Y, since the engine's axes are left-handed
+                Data.Indices.Append({TopLeft, BottomLeft, TopRight, BottomRight, TopRight, BottomLeft});
             }
         }
         for (int32 Edge = 0; Edge < 4; ++Edge)
@@ -164,7 +165,7 @@ FMeshData FTerrainChunks::Build(const FGrayImage& Heights, TArrayView<const uint
                 const uint32 LowA = FirstSkirt + static_cast<uint32>(Edge * Side + K);
                 const uint32 LowB = FirstSkirt + static_cast<uint32>(Edge * Side + K + Step);
                 const bool bFlip = Edge == 1 || Edge == 2;
-                Data.Indices.Append(bFlip ? TArray<uint32>{A, LowA, B, B, LowA, LowB} : TArray<uint32>{A, B, LowA, B, LowB, LowA});
+                Data.Indices.Append(bFlip ? TArray<uint32>{A, B, LowA, B, LowB, LowA} : TArray<uint32>{A, LowA, B, B, LowA, LowB});
             }
         }
         Data.Sections.Add({.FirstIndex = FirstIndex, .IndexCount = static_cast<uint32>(Data.Indices.Num()) - FirstIndex, .Material = 0, .Lod = Level});

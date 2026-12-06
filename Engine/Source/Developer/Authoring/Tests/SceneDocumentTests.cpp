@@ -2,6 +2,8 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Scenes/MSceneDocument.h"
+#include "Scenes/Library/FSceneProblems.h"
+#include "Assets/MAssetRegistry.h"
 #include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
@@ -169,4 +171,18 @@ TEST_CASE("Scene settings live in World Settings, are saved with the scene, and 
     // It belongs to the scene, so no other entity takes it, and Add does not offer it
     CHECK(Test.Fail("component.add --entity=Base --component=Test Spawner").Contains("World Settings"));
     CHECK(Test.Fail("component.remove --entity=World Settings --component=Test Spawner").Contains("World Settings"));
+}
+
+TEST_CASE("Scene problems leave out generated entities, which point at data made in code")
+{
+    FSceneDocumentTest Test;
+    const TUniquePtr<MAssetRegistry> Assets = MAssetRegistry::Create(Test.Content).StealValue();
+    const MEntity Authored = Test.World->CreateEntity("Authored");
+    Authored.Add<FStaticMeshComponent>().Mesh = FAssetId::New();
+    const MEntity Generated = Test.World->CreateEntity("Generated");
+    Generated.Add<FGeneratedComponent>();
+    Generated.Add<FStaticMeshComponent>().Mesh = FAssetId::New();
+    const TArray<FSceneProblem> Problems = FSceneProblems::Find(*Test.World, Test.Types, *Assets);
+    REQUIRE(Problems.Num() == 1);
+    CHECK(Problems[0].Entity == Authored);
 }

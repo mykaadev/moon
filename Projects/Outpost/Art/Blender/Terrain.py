@@ -2,13 +2,13 @@
 
 Builds the height field in numpy (gentle undulation, two large craters and a few medium ones,
 about a thousand small craters of every age, a rim rising toward the edges, a flat middle
-of about 120 m across at height 0), writes it as a 16-bit heightmap for physics, turns it
-into a mesh of up to 150,000 triangles that keeps its detail where the ground bends, and gives
-it one repeating regolith image.
+of about 120 m across at height 0), writes it as a 16-bit height image, from which the game
+builds the ground's meshes and collision, and paints the repeating regolith image. For the
+previews only, it turns the heights into a mesh of up to 150,000 triangles with that image.
 
 Outputs:
-    Content/Meshes/Terrain.glb
     Content/Terrain/TerrainHeight.png  (513 x 513, 16-bit gray)
+    Content/Terrain/Regolith.png  (1024 x 1024, sRGB)
     Art/Previews/Terrain.png, TerrainGround.png, TerrainCloseup.png
 
 Run: blender -b --factory-startup --python Art/Blender/Terrain.py
@@ -16,6 +16,7 @@ Run: blender -b --factory-startup --python Art/Blender/Terrain.py
 
 import math
 import os
+import shutil
 import sys
 
 import numpy as np
@@ -289,9 +290,11 @@ def main():
     xs, ys, height = build_height_field()
     write_heightmap(height)
     terrain = build_mesh(xs, ys, height)
-    material = G.principled_material("M_Regolith", image=build_regolith_image(), roughness=0.95)
+    regolith = build_regolith_image()
+    shutil.copyfile(os.path.join(G.work_dir(), regolith.name + ".png"), os.path.join(G.TERRAIN_DIR, "Regolith.png"))
+    material = G.principled_material("M_Regolith", image=regolith, roughness=0.95)
     G.assign_material(terrain, material)
-    glb = os.path.join(G.MESHES_DIR, "Terrain.glb")
+    glb = os.path.join(G.work_dir(), "Terrain.glb")
     G.export_glb(glb, [terrain])
 
     previews = G.PREVIEWS_DIR

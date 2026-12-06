@@ -9,7 +9,7 @@ The scene `Content/Scenes/Outpost` is a lunar outpost at dawn. This page is what
 | What | Where |
 | --- | --- |
 | `Player Start` | transform only, by the base's center at (-4 m, 4 m), facing 28° |
-| `Terrain` | already has its `Collider3D` height field, so **do not add a second one** at runtime |
+| `Terrain` | a `Terrain` component on `TerrainHeight.png`: the engine makes its chunk meshes and its height field collider as it starts, so **do not add a collider** at runtime |
 | Gravity | the scene's `Physics3DSettings` sets the Moon's: (0, 0, -162) cm/s² |
 | Parked rover | `Parked Rover` in the hangar is a static mesh with a box collider; the drivable rover is yours to spawn |
 | Crates | the `Crate Stack` prefab's crates are dynamic bodies, so the rover can push them |

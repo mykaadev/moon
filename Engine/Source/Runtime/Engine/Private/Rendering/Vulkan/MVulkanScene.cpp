@@ -1119,9 +1119,12 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     VkDrawIndexedIndirectCommand* const Draws = static_cast<VkDrawIndexedIndirectCommand*>(State.DrawCommands[Slot]->Mapped);
     FBatchLod* const Lods = static_cast<FBatchLod*>(State.BatchLods[Slot]->Mapped);
 
-    // Every level of a run may show all of the run's instances, so each gets room in the visible list for all of them
+    // Every level of a run may show all of the run's instances, so each gets room in the visible list for all of them.
+    // The draws are made here first: the GPU's memory is only written, since reading it back is slow
     uint32 VisibleCount = 0;
     Batches.Reserve(BatchCount);
+    TArray<VkDrawIndexedIndirectCommand> ViewDraws;
+    ViewDraws.Reserve(BatchCount);
     for (int32 Index = 0; Index < Runs.Num(); ++Index)
     {
         const FRun& Run = Runs[Index];
@@ -1130,7 +1133,7 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         for (int32 Level = 0; Level < Mesh.LodCount; ++Level)
         {
             const FDrawLod Lod = Mesh.LodCount > 1 ? Scene.Lods[Mesh.FirstLod + Level] : FDrawLod{.FirstIndex = Mesh.FirstIndex, .IndexCount = Mesh.IndexCount, .Error = 0.0f};
-            Draws[Batches.Num()] = {.indexCount = Lod.IndexCount, .instanceCount = 0, .firstIndex = Lod.FirstIndex, .vertexOffset = Mesh.VertexOffset, .firstInstance = VisibleCount};
+            ViewDraws.Add({.indexCount = Lod.IndexCount, .instanceCount = 0, .firstIndex = Lod.FirstIndex, .vertexOffset = Mesh.VertexOffset, .firstInstance = VisibleCount});
             Lods[Batches.Num()] = {.Error = Lod.Error, .Count = Level == 0 ? static_cast<uint32>(Mesh.LodCount) : 1u};
             Batches.Add({.Page = Mesh.Page, .FirstIndex = Lod.FirstIndex, .State = Mesh.State});
             VisibleCount += RunCount;
@@ -1138,6 +1141,10 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     }
     Reserve(State.Visible[Slot], Lists * static_cast<uint64>(VisibleCount) * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Visible instances");
 
+    // The instances are made in CPU memory, then copied to the GPU's in one go, which is many times
+    // faster than writing them there field by field
+    StagedInstances.SetNum(Count * static_cast<int32>(sizeof(FInstanceData)));
+    FInstanceData* const Staged = reinterpret_cast<FInstanceData*>(StagedInstances.GetData());
     int32 RunIndex = 0;
     for (int32 Position = 0; Position < Count; ++Position)
     {
@@ -1155,7 +1162,8 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
             const float Length = FMath::Sqrt(Mesh.World.M[Axis][0] * Mesh.World.M[Axis][0] + Mesh.World.M[Axis][1] * Mesh.World.M[Axis][1] + Mesh.World.M[Axis][2] * Mesh.World.M[Axis][2]);
             LargestScale = FMath::Max(LargestScale, Length);
         }
-        FInstanceData& Instance = Instances[Position];
+        FInstanceData& Instance = Staged[Position];
+        Instance = {};
         std::memcpy(Instance.World, Mesh.World.M, sizeof(Instance.World));
         const float Tint[3] = {Mesh.Tint.R, Mesh.Tint.G, Mesh.Tint.B};
         const float Sphere[4] = {Center.X, Center.Y, Center.Z, Mesh.BoundsRadius * LargestScale};
@@ -1175,14 +1183,16 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         }
     }
 
-    // Each other view has the same draws, with a visible list of its own after the camera's
-    for (int32 View = 1; View < ViewCount; ++View)
+    std::memcpy(Instances, Staged, sizeof(FInstanceData) * static_cast<size_t>(Count));
+
+    // Each view has the same draws, with a visible list of its own after the camera's
+    for (int32 View = 0; View < ViewCount; ++View)
     {
         for (int32 Batch = 0; Batch < BatchCount; ++Batch)
         {
-            VkDrawIndexedIndirectCommand& Copy = Draws[View * BatchCount + Batch];
-            Copy = Draws[Batch];
-            Copy.firstInstance += static_cast<uint32>(View) * VisibleCount;
+            VkDrawIndexedIndirectCommand Draw = ViewDraws[Batch];
+            Draw.firstInstance += static_cast<uint32>(View) * VisibleCount;
+            Draws[View * BatchCount + Batch] = Draw;
         }
     }
     vmaFlushAllocation(Device.GetAllocator(), State.Instances[Slot]->Allocation, 0, VK_WHOLE_SIZE);

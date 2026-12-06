@@ -302,6 +302,30 @@ TEST_CASE("A height field has no ground over its image's hole cells, which follo
     CHECK(Hits(500.0f, 500.0f));
 }
 
+TEST_CASE("An editor's world gives generated entities no bodies, except height fields, the ground made from a scene")
+{
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create("Physics3DTests-NoContent").StealValue();
+    MAssetLoader Loader(*Registry, nullptr);
+    const FAssetId Flat = FAssetId::New();
+    Loader.AddHeightMap(Flat, FGrayImage{.Width = 2, .Height = 2, .Pixels = {0, 0, 0, 0}});
+    const TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Edit);
+    MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, &Loader);
+    const auto MakeGenerated = [&World](FVector Location, const FCollider3DComponent& Collider)
+    {
+        const MEntity Entity = World->CreateEntity("Generated");
+        Entity.Add<FGeneratedComponent>();
+        Entity.Add<FTransformComponent>().Local.Location = Location;
+        Entity.Add<FCollider3DComponent>(Collider);
+        return Entity;
+    };
+    const MEntity Ground = MakeGenerated({}, {.Shape = ECollider3DShape::HeightField, .Size = {2000.0f, 2000.0f, 0.0f}, .HeightMap = Flat, .HeightRange = {0.0f, 100.0f}});
+    const MEntity Rock = MakeGenerated({5000.0f, 0.0f, 0.0f}, {.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+    World->EditUpdate(1.0f / 60.0f);
+    CHECK(Physics.GetShapeCount(Ground) == 1);
+    CHECK(Physics.GetShapeCount(Rock) == 0);
+    CHECK(Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f}).IsSet());
+}
+
 TEST_CASE("A dynamic body too heavy for single precision is made lighter, and falls; so is a kinematic one made dynamic")
 {
     // A box 400 m across at water's density would have an inertia whose determinant overflows a float; capped at 1e36,

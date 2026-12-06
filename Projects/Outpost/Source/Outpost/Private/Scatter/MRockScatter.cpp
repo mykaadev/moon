@@ -53,9 +53,11 @@ void MRockScatter::OnEditUpdate(MWorld& World, float)
     bool bAll = false;
     for (const MEntity Entity : World.TakeChanges(Changes))
     {
+        // A ground's own generated collider, such as a terrain's, places every scatter again
         const bool bValid = Entity.IsValid();
         if (bValid && Entity.Has<FGeneratedComponent>())
         {
+            bAll = bAll || (Entity.Has<FCollider3DComponent>() && KnownLimits.Contains(Entity.GetParent()));
             continue;
         }
         if (KnownLimits.Contains(Entity) || (bValid && Entity.Has<FScatterKeepOutComponent>()))
@@ -215,7 +217,8 @@ int32 MRockScatter::Scatter(MWorld& World, MEntity Source, int32 Count, TArrayVi
             continue;
         }
         const TOptional<FHit3D> Hit = Physics->CastRay(Above + FVector::Up() * RayReach, Above - FVector::Up() * RayReach);
-        if (!Hit.IsSet() || (Ground.IsValid() && Hit->Entity != Ground) || Hit->Normal.Z < MaxSlopeCosine)
+        // A terrain's collider is a generated child of the ground
+        if (!Hit.IsSet() || (Ground.IsValid() && Hit->Entity != Ground && Hit->Entity.GetParent() != Ground) || Hit->Normal.Z < MaxSlopeCosine)
         {
             continue;
         }

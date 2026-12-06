@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | An editor's world gives generated entities no physics bodies, except height fields; the Problems panel leaves generated entities out | the editor's rays meet the ground a terrain makes, while thousands of scattered rocks cost nothing and nobody is asked to fix data made in code |
+| 2026-12-06 | Each frame's instances are made in CPU memory and copied to the GPU's in one `memcpy`; draws are made in a CPU list and written to every view without reading back | writing GPU-visible memory field by field, and reading it back, cost Outpost 12.1 ms a frame against 1.9 ms |
 | 2026-12-06 | A terrain's chunks are ordinary meshes with levels of detail and skirts, made as generated children; its collider is a generated child too, never the terrain entity itself | one draw path and one LOD rule for every mesh; the authored entity is saved without derived ids and never set dirty |
 | 2026-12-06 | Data made in code from content (terrain chunks, holed height maps) takes an asset id hashed from that content, and its maker removes ids it stops using | a second world reuses the data without building it again, and a real change can never be mistaken for the old data |
 | 2026-12-06 | A terrain compares a hash of its inputs (image, settings, its hole areas' capsules) every editor frame instead of watching changes | a handful of terrains costs microseconds, and moves of hole areas, reloaded images and switched-off entities are all caught without extra watches |

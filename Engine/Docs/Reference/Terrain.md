@@ -16,7 +16,7 @@ Ground.Add<FTerrainComponent>({.Heights = HeightImage, .Size = {50000.0f, 50000.
 | `ChunkQuads` | cells along a chunk's side, a power of two (64) |
 | `Friction` | how much the ground holds what slides on it (0.8) |
 
-The ground is made as **generated children**, never saved or copied: one per chunk, each a Static Mesh, and one `Collision` child with a height field collider. A game makes it as it starts, the collider at once so bodies stand on it from the first step, the chunks on the workers (`Terrain.Build` in Insights). An editor makes it again when the terrain or one of its holes changes; the old chunks draw until the new ones are built.
+The ground is made as **generated children**, never saved or copied: one per chunk, each a Static Mesh, and one `Collision` child with a height field collider. A game makes it as it starts, the collider at once so bodies stand on it from the first step, the chunks on the workers (`Terrain.Build` in Insights), so the first frames may draw no ground. An editor makes it again when the terrain or one of its holes changes; the old chunks draw until the new ones are built.
 
 ## Chunks and levels of detail
 
