@@ -81,7 +81,7 @@ A mesh is a glTF 2.0 model. Every mesh of the model's default scene comes in as 
 | Node name | Becomes |
 | --- | --- |
 | `COL_Box_…`, `COL_Sphere_…`, `COL_Capsule_…`, `COL_Hull_…` | a collision shape, from the node's corners; never drawn |
-| `…_LOD1` to `…_LOD7` | a simpler level of detail, drawn when the mesh is small on screen ([Rendering in 3D](Rendering3D.md#levels-of-detail)) |
+| `…_LOD1` to `…_LOD7` | a simpler level of detail, drawn when the mesh is small on screen ([Inside the Renderer](Renderer.md#levels-of-detail)) |
 | `PART_…` | a part: a piece that moves on its own, such as a turning dish |
 | a node with no mesh and no children | a socket: a place to attach things to |
 | a node with a point or spot light (`KHR_lights_punctual`) | a lamp of the mesh, lit wherever the mesh is drawn; the node stays a socket |

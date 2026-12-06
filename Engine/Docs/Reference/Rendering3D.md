@@ -16,7 +16,7 @@ A model with moving pieces named `PART_…` draws its body on that entity; anoth
 
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
-Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Far away, a mesh draws its simpler [levels of detail](#levels-of-detail). Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Far away, a mesh draws its simpler [levels of detail](Renderer.md#levels-of-detail). Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
 
 ## Materials
 
@@ -53,6 +53,8 @@ Every placed mesh is drawn instanced: all the entities that show the same mesh, 
 The placed meshes stay in GPU memory from frame to frame. A frame sends only the meshes whose transform, mesh component, activation or parent changed, and those moving between steps, so a still scene of ten thousand crates sends nothing and its CPU cost does not grow with the crates. Watch it with `show uploaded` and the `Render.InstancesUploaded` counter. A tool's preview is a small world of its own, drawn into the same scene: `WorldRenderer.DrawMeshes(World, Frame, &Preview)` keeps its meshes in slots beside the world's.
 
 Places in GPU memory are stored relative to the world's origin, and the shaders take the eye away before they add the turned mesh, so precision stays good near the eye. Moving the world's origin sends every mesh again.
+
+How the pages, the kept meshes, culling, occlusion and levels of detail work inside is on [Inside the Renderer](Renderer.md).
 
 ### Light in physical units
 
@@ -236,4 +238,4 @@ The brightness probe reads only the modes that keep the scene's light (lit, ligh
 
 ## Next
 
-[Rendering](Rendering.md) covers sprites, cameras and debug drawing.
+[Rendering](Rendering.md) covers sprites, cameras and debug drawing. [Inside the Renderer](Renderer.md) shows how a frame is drawn.

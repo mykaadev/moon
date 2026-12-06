@@ -52,7 +52,7 @@ Insights records every frame of Debug and Development builds. Open it with **Ins
 3. Click a zone. **Details** shows how long it took, its children, and a hint when there is one.
 4. **Timers** adds the zones up, for this frame or the last 40. Click a timer to pick out its zones in the timeline.
 
-Zoom the timeline with **−** and **+**, or Ctrl and the mouse wheel; **Fit Frame** shows the whole frame.
+Zoom the timeline with **−** and **+**, or Ctrl and the mouse wheel; **Fit Frame** shows the whole frame. The `GPU.` zones are the renderer's steps, in the order [Inside the Renderer](../Reference/Renderer.md#a-frame) draws them.
 
 Time your own code with a zone:
 
