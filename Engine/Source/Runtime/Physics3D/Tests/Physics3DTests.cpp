@@ -1280,6 +1280,29 @@ TEST_CASE("A hinge to the world swings about its axis and keeps its pivot; limit
     }
 }
 
+TEST_CASE("A hinge's axis and limits are in the entity's own frame, under a turned parent")
+{
+    // A static base turned a quarter about up; the arm on it points along the base's forward, hinged about the base's right
+    const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    const MEntity Base = Test.Make("Base", {0.0f, 0.0f, 300.0f});
+    Base.Edit<FTransformComponent>().Local.Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(90.0f));
+    Base.Add<FCollider3DComponent>({.Radius = 5.0f});
+    const MEntity Arm = Test.Make("Arm", {});
+    CHECK(Arm.SetParent(Base));
+    Arm.Add<FBody3DComponent>();
+    Arm.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 10.0f, 10.0f}, .Offset = {50.0f, 0.0f, 0.0f}});
+    Arm.Add<FJoint3DComponent>({.Axis = FVector::Right(), .bLimited = true, .LowerAngle = -30.0f, .UpperAngle = 30.0f});
+    Test.Step(120);
+
+    // It stops 30 degrees down, still in the plane of the base's forward, with its pivot in place
+    const FTransform Placed = Arm.ComputeWorldTransform();
+    const FVector Ahead = Placed.Rotation.RotateVector(FVector::Forward());
+    const FVector BaseAhead = Base.ComputeWorldTransform().Rotation.RotateVector(FVector::Forward());
+    CHECK(FMath::RadiansToDegrees(FMath::Asin(-Ahead.Z)) == doctest::Approx(30.0f).epsilon(0.08));
+    CHECK(FVector::DotProduct(FVector{Ahead.X, Ahead.Y, 0.0f}.GetSafeNormal(), BaseAhead) > 0.99f);
+    CHECK((Placed.Location - FVector{0.0f, 0.0f, 300.0f}).Length() < 1.0f);
+}
+
 TEST_CASE("A fixed joint holds a body on its parent's body, or on another entity's, and lets go when it goes")
 {
     // On the parent's moving body, the child keeps its place on the parent
