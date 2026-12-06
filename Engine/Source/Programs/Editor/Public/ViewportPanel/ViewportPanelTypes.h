@@ -236,6 +236,8 @@ enum class EBadgePicture : uint8
     Camera, // a camera
     Sun,    // a directional light
     Sky,    // a sky light
+    Point,  // a point light
+    Spot,   // a spot light
 };
 
 // An entity's marker, larger when selected

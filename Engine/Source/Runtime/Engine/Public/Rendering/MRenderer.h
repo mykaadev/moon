@@ -36,11 +36,14 @@ public: // Functions
     /** The width and height that View shows at Depth in front of its eye, over a viewport of ViewportSize pixels: with perspective they grow with depth, without they are the same at every depth */
     [[nodiscard]] static FVector2 GetShownSize(const struct FSceneView& View, FVector2 ViewportSize, float Depth);
 
-    /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows; bMoved shows it red in the Moved view; Id, a number that lasts from frame to frame, picks its color in the Instances view */
-    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, bool bMoved = false, uint32 Id = 0);
+    /** Draws Mesh into the scene, moved by Transform, its base color times Tint's red, green and blue and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows. Cell picks the cell its materials' numbered images show; bMoved shows it red in the Moved view; Id, a number that lasts from frame to frame, picks its color in the Instances view */
+    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, int32 Cell = 0, bool bMoved = false, uint32 Id = 0);
 
-    /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later */
-    void RequestLightProbe(FVector2 Pixel);
+    /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
+    void DrawLight(const struct FRenderLight& Light);
+
+    /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later. Returns the number the reading carries, or 0 without a scene */
+    uint32 RequestLightProbe(FVector2 Pixel);
 
     /** The light last read back from the scene drawn into Target, or into the window when Target is null; unset before the first */
     [[nodiscard]] TOptional<FLightProbe> GetLightProbe(const class MTexture* Target = nullptr) const;
@@ -224,6 +227,18 @@ private: // Variables
 
     /** The meshes drawn in the last frame */
     int32 MeshDraws = 0;
+
+    /** The meshes drawn in the last frame with cut-out materials */
+    int32 MaskedDraws = 0;
+
+    /** The point and spot lights drawn in the last frame */
+    int32 VisibleLights = 0;
+
+    /** The point and spot lights left out in the last frame because their view had too many */
+    int32 DroppedLights = 0;
+
+    /** The light probes asked for so far; the last one's number */
+    uint32 ProbeRequests = 0;
 
     /** When the last frame started, on the trace clock, and the seconds since the one before */
     uint64 FrameStart = 0;

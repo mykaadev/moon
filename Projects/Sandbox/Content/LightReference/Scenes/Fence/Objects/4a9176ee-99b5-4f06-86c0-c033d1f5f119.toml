@@ -1,0 +1,9 @@
+[Object]
+Id = "4a9176ee-99b5-4f06-86c0-c033d1f5f119"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "Cut-outs and culled faces under a 1000 nit sky over a 50% ground, with no sun. Each row, left to right: a one-sided card facing the camera; a fence cut out by its image; a one-sided card facing away, which must vanish; a two-sided card facing away, whose back shows. The lower row is the upper one mirrored, and must show the same."

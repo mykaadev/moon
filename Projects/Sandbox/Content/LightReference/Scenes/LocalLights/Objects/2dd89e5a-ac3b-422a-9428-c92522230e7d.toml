@@ -1,0 +1,10 @@
+[Object]
+Id = "2dd89e5a-ac3b-422a-9428-c92522230e7d"
+Name = "Card Beside Spot"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-300, 0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "379a8fd8-7c66-4394-86e7-ddd38d4c0a36"

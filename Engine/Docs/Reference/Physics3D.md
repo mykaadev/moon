@@ -132,7 +132,7 @@ const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(ContentDirect
 CHECK(Checked.IsOk());    // else the message lists every problem, one per line
 ```
 
-A project's test runs it on its content folder. Each mesh becomes a static body with a dynamic copy beside it: both need shapes, the copy a mass, and every number must stay finite; a ball dropped 10 cm above where a ray down the static body's middle meets it must touch it within 20 steps, so a mesh that lets bodies fall through fails. Each height map that a collider of a scene or a prefab names becomes its field, with a ball dropped on its middle that must still lie on it 30 steps later. It returns how many meshes and height maps it checked; Outpost's meshes and terrain take about 0.2 s.
+A project's test runs it on its content folder. Each mesh becomes a static body with a dynamic copy beside it: both need shapes, the copy a mass, and every number must stay finite (a flat card, which makes no hull, gets no copy); a ball dropped 10 cm above where a ray down the static body's middle meets it must touch it within 20 steps, so a mesh that lets bodies fall through fails. Each height map that a collider of a scene or a prefab names becomes its field, with a ball dropped on its middle that must still lie on it 30 steps later. It returns how many meshes and height maps it checked; Outpost's meshes and terrain take about 0.2 s.
 
 ## Next
 

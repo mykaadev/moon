@@ -26,6 +26,7 @@
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Rendering/Library/FGoldenImages.h"
+#include "Rendering/MGoldenProbes.h"
 #include "Images/Library/FImageFile.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
@@ -599,6 +600,10 @@ int32 MApplication::Run(MApplicationClient& Client)
     if (Desc.Golden.IsSet())
     {
         StartCommands.Append(Desc.Golden->Exec.Split(";", true));
+        if (!Desc.Golden->Probes.IsEmpty())
+        {
+            GoldenProbes = MakeUnique<MGoldenProbes>(Desc.Golden.GetValue());
+        }
     }
     if (const TOptional<FString> Commands = Desc.CommandLine.GetValue("Exec"))
     {
@@ -730,6 +735,12 @@ int32 MApplication::Run(MApplicationClient& Client)
 
                 // The view's legend and probe over the game's own UI, so its hints never hide them
                 DrawViewTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
+
+                // A golden run's own probes, asked after the view's, so theirs are the ones read
+                if (GoldenProbes.IsValid())
+                {
+                    GoldenProbes->Read(*Renderer);
+                }
             }
             else
             {
@@ -768,7 +779,21 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             FLog::Info(LogApplication, "The saved frame waited {:.2f} seconds for the assets to load.", static_cast<double>(SDL_GetTicksNS() - CaptureWaitStartNanoseconds) / 1e9);
         }
-        if (bLastFrame && Desc.CapturesLastFrame())
+        if (bLastFrame && GoldenProbes.IsValid())
+        {
+            // The picture is captured once; then the probes are read, each a frame or two after it is asked for
+            if (!GoldenProbes->HasStarted())
+            {
+                CaptureLastFrame();
+            }
+            const EGoldenProbes Probes = GoldenProbes->Update(FrameCount);
+            bLastFrame = Probes != EGoldenProbes::Reading;
+            if (Probes == EGoldenProbes::Failed)
+            {
+                RequestExit(1);
+            }
+        }
+        else if (bLastFrame && Desc.CapturesLastFrame())
         {
             CaptureLastFrame();
         }

@@ -2,7 +2,7 @@
 
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
-#include "Math/FLinearColor.h"
+#include "Meshes/MeshesTypes.h"
 
 // A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material. The
 // renderer creates meshes; game code gets them from the asset manager
@@ -26,28 +26,25 @@ public: // Functions
     /** How many triangles it has */
     [[nodiscard]] int32 GetTriangleCount() const { return TriangleCount; }
 
+    /** The lamps inside it, in its own space */
+    [[nodiscard]] TArrayView<const FMeshLight> GetLights() const { return Lights; }
+
 private: // Types
-    /** A run of triangles and how its surface looks */
+    /** A run of triangles and the material it is drawn with */
     struct FSection final
     {
         /** Its indices */
         uint32 FirstIndex = 0;
         uint32 IndexCount = 0;
 
-        /** Linear base color */
-        FLinearColor BaseColor{1.0f, 1.0f, 1.0f, 1.0f};
+        /** Its material's slot in the GPU's material buffer */
+        uint32 Material = 0;
 
-        /** Light it gives off, in nits */
-        FLinearColor Emissive{0.0f, 0.0f, 0.0f, 0.0f};
+        /** True when its material cuts out pixels below an alpha cutoff */
+        bool bMasked = false;
 
-        /** 0 for non-metals, 1 for metals */
-        float Metallic = 0.0f;
-
-        /** 0 for a mirror, 1 for chalk */
-        float Roughness = 0.5f;
-
-        /** The base color texture among the mesh's, or -1 */
-        int32 Texture = -1;
+        /** True when its material shows both sides of each triangle */
+        bool bTwoSided = true;
     };
 
 private:
@@ -69,6 +66,9 @@ private: // Variables
 
     /** The textures of its materials */
     TArray<TUniquePtr<class MTexture>> Textures;
+
+    /** The lamps inside it */
+    TArray<FMeshLight> Lights;
 
     /** The box around it */
     FVector BoundsMin;

@@ -19,6 +19,9 @@ static constexpr float DropHeight = 10.0f;
 static constexpr float BallRadius = 50.0f;
 static constexpr float MeshBallRadius = 10.0f;
 
+// A mesh thinner than this along an axis, in centimeters, is a flat card: its points make no hull, so it can only be static
+static constexpr float FlatThickness = 0.01f;
+
 TResult<int32> FPhysics3DContentCheck::CheckFolder(FStringView Path, const MComponentRegistry& Types, MJobSystem* Jobs)
 {
     TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(Path);
@@ -72,10 +75,15 @@ int32 FPhysics3DContentCheck::CheckMeshes(const MAssetRegistry& Assets, MAssetLo
         Static.Add<FTransformComponent>().Local.Location = Where;
         Static.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Entry.Id});
 
-        MEntity Dynamic = World->CreateEntity(Entry.SourcePath);
-        Dynamic.Add<FTransformComponent>().Local.Location = Where + FVector{0.0f, Max.Y - Min.Y + MeshSpacing, 0.0f};
-        Dynamic.Add<FBody3DComponent>();
-        Dynamic.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Entry.Id});
+        MEntity Dynamic;
+        const FVector Size = Max - Min;
+        if (FMath::Min(Size.X, FMath::Min(Size.Y, Size.Z)) > FlatThickness)
+        {
+            Dynamic = World->CreateEntity(Entry.SourcePath);
+            Dynamic.Add<FTransformComponent>().Local.Location = Where + FVector{0.0f, Size.Y + MeshSpacing, 0.0f};
+            Dynamic.Add<FBody3DComponent>();
+            Dynamic.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Entry.Id});
+        }
 
         Checks.Add({.Name = Entry.SourcePath, .Static = Static, .Dynamic = Dynamic, .Top = Where + FVector{(Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, Max.Z}, .Bottom = Where + FVector{(Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, Min.Z}, .Ball = MEntity{}});
     }
@@ -112,11 +120,11 @@ int32 FPhysics3DContentCheck::CheckMeshes(const MAssetRegistry& Assets, MAssetLo
         {
             Problems += FString::Format("{}: makes no shape for a static body.\n", Check.Name);
         }
-        if (Physics.GetShapeCount(Check.Dynamic) == 0)
+        if (Check.Dynamic.IsValid() && Physics.GetShapeCount(Check.Dynamic) == 0)
         {
             Problems += FString::Format("{}: makes no shape for a dynamic body.\n", Check.Name);
         }
-        else if (!(Physics.GetMass(Check.Dynamic) > 0.0f))
+        else if (Check.Dynamic.IsValid() && !(Physics.GetMass(Check.Dynamic) > 0.0f))
         {
             Problems += FString::Format("{}: makes a dynamic body with no mass.\n", Check.Name);
         }
@@ -125,10 +133,13 @@ int32 FPhysics3DContentCheck::CheckMeshes(const MAssetRegistry& Assets, MAssetLo
         {
             Problems += FString::Format("{}: a ball dropped on a static body of it never touches it, so it falls through.\n", Check.Name);
         }
-        const FBody3DComponent& Body = Check.Dynamic.Get<FBody3DComponent>();
-        if (!IsFinite(Check.Dynamic.Get<FTransformComponent>().Local) || !IsFinite(Body.Velocity) || !IsFinite(Body.AngularVelocity))
+        if (Check.Dynamic.IsValid())
         {
-            Problems += FString::Format("{}: a dynamic body of it has numbers that are not finite after {} steps.\n", Check.Name, MeshSteps);
+            const FBody3DComponent& Body = Check.Dynamic.Get<FBody3DComponent>();
+            if (!IsFinite(Check.Dynamic.Get<FTransformComponent>().Local) || !IsFinite(Body.Velocity) || !IsFinite(Body.AngularVelocity))
+            {
+                Problems += FString::Format("{}: a dynamic body of it has numbers that are not finite after {} steps.\n", Check.Name, MeshSteps);
+            }
         }
     }
     return Checks.Num();

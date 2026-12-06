@@ -2,19 +2,29 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Rendering/Library/FLightCulling.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/Library/FShaderLayout.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 
+#include "Shaders/Bloom.layout.h"
 #include "Shaders/Bloom.spv.h"
+#include "Shaders/Cull.layout.h"
 #include "Shaders/Cull.spv.h"
+#include "Shaders/Exposure.layout.h"
 #include "Shaders/Exposure.spv.h"
+#include "Shaders/Mesh.layout.h"
 #include "Shaders/Mesh.spv.h"
+#include "Shaders/Probe.layout.h"
 #include "Shaders/Probe.spv.h"
+#include "Shaders/Shadow.layout.h"
 #include "Shaders/Shadow.spv.h"
+#include "Shaders/Shapes.layout.h"
 #include "Shaders/Shapes.spv.h"
+#include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
 
 #include <bit>
@@ -74,11 +84,14 @@ struct FSceneConstants final
     /** World to clip space, by column */
     float ViewProjection[16];
 
-    /** The eye, then the sun's direction, the sun's light and the sky's light, each padded to four floats */
+    /** The eye, then the sun's direction and the sun's light, each padded to four floats */
     float Eye[4];
     float SunDirection[4];
     float SunLight[4];
-    float AmbientLight[4];
+
+    /** The light from all around, in nits: the sky's above the horizon, then the ground's below, each padded to four floats. Each is the light a diffuse surface facing straight up (or down) receives, divided by pi */
+    float AmbientSky[4];
+    float AmbientGround[4];
 
     /** The sun's shadow cascades, nearest first */
     FCascadeConstants Cascades[MaxCascades];
@@ -95,14 +108,18 @@ struct FSceneConstants final
     /** 1 for a view without perspective */
     uint32 Orthographic;
 
-    /** The view mode, numbered as ESceneViewMode */
+    /** How many point and spot lights the view draws, and the view mode, numbered as ESceneViewMode */
+    uint32 LightCount;
     uint32 ViewMode;
-    uint32 Unused[3];
+    uint32 Unused[2];
 
     /** The colors the debug entry point draws with, in display space */
     float Ramp[8][4];
+
+    /** Those lights, nearest the eye first */
+    FDrawLight Lights[FLightCulling::MaxLights];
 };
-static_assert(sizeof(FSceneConstants) == 752, "The mesh shader reads 752 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 2304, "The mesh shader reads 2304 bytes of scene constants");
 
 // One placed mesh run as the shaders read it
 struct FInstanceData final
@@ -110,31 +127,37 @@ struct FInstanceData final
     /** Mesh to world space, by column, relative to the eye */
     float World[16];
 
-    /** The material */
-    float BaseColor[4];
-    float Emissive[3];
+    /** Multiplies the material's base color */
+    float Tint[3];
 
-    /** Bit 0 when it casts shadows, bit 1 when it moved this step */
-    uint32 Flags;
+    /** Multiplies the light the material gives off */
+    float EmissiveScale;
 
     /** The sphere around it: center and radius */
     float Sphere[4];
 
-    /** Metalness in the low 16 bits and roughness in the high 16, each from 0 to 65535 */
+    /** Its material's slot in the material buffer */
     uint32 Material;
-    uint32 Texture;
+
+    /** Which cell of the material's numbered images it shows */
+    uint32 Cell;
+
+    /** What it does besides drawing: InstanceCastsShadows, InstanceMirrored, InstanceMoved */
+    uint32 Flags;
 
     /** Its draw */
     uint32 Batch;
 
     /** The number its caller gave it, which lasts from frame to frame */
     uint32 Id;
+    uint32 Unused[3];
 };
 static_assert(sizeof(FInstanceData) == 128, "The shaders read 128 bytes per instance");
 
-// The bits of an instance's flags
+// The bits of an instance's flags: it casts the sun's shadows, its transform mirrors it (which turns its bitangents around), it moved this step
 static constexpr uint32 InstanceCastsShadows = 1;
-static constexpr uint32 InstanceMoved = 2;
+static constexpr uint32 InstanceMirrored = 2;
+static constexpr uint32 InstanceMoved = 4;
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -144,6 +167,9 @@ struct FMeshConstants final
     VkDeviceAddress Exposure;
     VkDeviceAddress Instances;
     VkDeviceAddress Visible;
+
+    /** Where every mesh's materials are */
+    VkDeviceAddress Materials;
 };
 
 // What the shadow shader gets
@@ -312,6 +338,26 @@ static constexpr uint32 TonemapFalseColor = 1;
 static constexpr uint32 TonemapRaw = 2;
 static constexpr uint32 TonemapDisplay = 3;
 
+// Each struct above places its fields where the shaders that read it do
+static_assert(FShaderLayout::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"), "FSceneConstants differs from the mesh shader's");
+static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"), "FCascadeConstants differs from the mesh shader's FCascade");
+static_assert(FShaderLayout::Matches<FInstanceData>(MeshLayout, "FInstance"), "FInstanceData differs from the mesh shader's FInstance");
+static_assert(FShaderLayout::Matches<FDrawLight>(MeshLayout, "FLight"), "FDrawLight differs from the mesh shader's FLight");
+static_assert(FShaderLayout::Matches<FExposureState>(MeshLayout, "FExposure"), "FExposureState differs from the mesh shader's FExposure");
+static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants"), "FMeshConstants differs from the mesh shader's");
+static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"), "FGpuMaterial differs from the mesh shader's FMaterial");
+static_assert(FShaderLayout::Matches<FInstanceData>(CullLayout, "FInstance"), "FInstanceData differs from the culling shader's FInstance");
+static_assert(FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"), "FCullView differs from the culling shader's");
+static_assert(FShaderLayout::Matches<FCullConstants>(CullLayout, "FCullConstants"), "FCullConstants differs from the culling shader's");
+static_assert(FShaderLayout::Matches<FInstanceData>(ShadowLayout, "FInstance"), "FInstanceData differs from the shadow shader's FInstance");
+static_assert(FShaderLayout::Matches<FShadowConstants>(ShadowLayout, "FShadowConstants"), "FShadowConstants differs from the shadow shader's");
+static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"), "FTonemapConstants differs from the tonemap shader's");
+static_assert(FShaderLayout::Matches<FBloomConstants>(BloomLayout, "FBloomConstants"), "FBloomConstants differs from the bloom shaders'");
+static_assert(FShaderLayout::Matches<FExposureConstants>(ExposureLayout, "FExposureConstants"), "FExposureConstants differs from the exposure shader's");
+static_assert(FShaderLayout::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"), "FProbeConstants differs from the probe shader's");
+static_assert(FShaderLayout::Matches<FProbeResult>(ProbeLayout, "FProbeResult"), "FProbeResult differs from the probe shader's");
+static_assert(FShaderLayout::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"), "FShapeConstants differs from the shapes shader's");
+
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice)
 {
     TUniquePtr<MVulkanScene> Scene(new MVulkanScene(InDevice));
@@ -423,11 +469,10 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
     const float SunDirection[4] = {Sun.X, Sun.Y, Sun.Z, 0.0f};
     const float SunLight[4] = {View.SunLight.R, View.SunLight.G, View.SunLight.B, 0.0f};
-    const float AmbientLight[4] = {View.SkyLight.R, View.SkyLight.G, View.SkyLight.B, 0.0f};
     const float ViewForward[3] = {Forward.X, Forward.Y, Forward.Z};
     std::memcpy(Constants.SunDirection, SunDirection, sizeof(SunDirection));
     std::memcpy(Constants.SunLight, SunLight, sizeof(SunLight));
-    std::memcpy(Constants.AmbientLight, AmbientLight, sizeof(AmbientLight));
+    MakeAmbient(View, Constants.AmbientSky, Constants.AmbientGround);
     std::memcpy(Constants.ViewForward, ViewForward, sizeof(ViewForward));
     Constants.CascadeCount = static_cast<uint32>(CascadeCount);
     Constants.ShadowDistance = View.Shadows.Distance;
@@ -441,6 +486,10 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         const float Color[4] = {Ramp[Index].R / 255.0f, Ramp[Index].G / 255.0f, Ramp[Index].B / 255.0f, Ramp[Index].A / 255.0f};
         std::memcpy(Constants.Ramp[Index], Color, sizeof(Color));
     }
+    // The renderer already kept at most the budget; the bound only guards the fixed array
+    const int32 LightCount = FMath::Min(Scene.Lights.Num(), FLightCulling::MaxLights);
+    Constants.LightCount = static_cast<uint32>(LightCount);
+    std::memcpy(Constants.Lights, Scene.Lights.GetData(), static_cast<size_t>(LightCount) * sizeof(FDrawLight));
     for (int32 Index = 0; Index < CascadeCount; ++Index)
     {
         // The shared map's tiles may be larger than this view's cascades, which then use the top-left part of each; the cached map is one tile
@@ -605,18 +654,20 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     const VkRect2D Scissor{{0, 0}, Size};
     vkCmdSetViewport(Commands, 0, 1, &Viewport);
     vkCmdSetScissor(Commands, 0, 1, &Scissor);
+    const int32 ViewPipeline = GetMeshPipeline(View.ViewMode);
     if (!Batches.IsEmpty())
     {
-        BindPipeline(Commands, GetMeshPipeline(View.ViewMode));
+        BindPipeline(Commands, ViewPipeline);
         const FMeshConstants Draw{
             .Scene = ConstantBuffer.Address,
             .Exposure = State.Exposure->Address,
             .Instances = State.Instances[Slot]->Address,
             .Visible = State.Visible[Slot]->Address,
+            .Materials = Device.GetMaterialBuffer().Address,
         };
         PushConstants(Commands, &Draw, sizeof(Draw));
     }
-    DrawBatches(Commands, Frames, State, Slot, Batches, 0, false);
+    DrawBatches(Commands, Frames, State, Slot, Batches, 0, ViewPipeline);
     vkCmdEndRendering(Commands);
     Frames.EndZone(Commands);
 
@@ -663,6 +714,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         const FGpuAccess Read[] = {{.Buffer = State.ProbeResults[Slot].Get(), .Use = EGpuUse::HostRead}};
         FVulkanBarriers::Use(Commands, Frame, Read);
         State.ProbePixels[Slot] = FVector2{static_cast<float>(Probe.X), static_cast<float>(Probe.Y)};
+        State.ProbeRequests[Slot] = Scene.ProbeRequest;
     }
     Frames.EndZone(Commands);
 
@@ -734,7 +786,7 @@ void MVulkanScene::RecordShadows(VkCommandBuffer Commands, MVulkanFrames& Frames
         PushConstants(Commands, &Constants, sizeof(Constants));
 
         // The cascade's draws follow the camera's and those of the views before it
-        DrawBatches(Commands, Frames, State, Slot, Batches, (FirstView + Cascade) * Batches.Num(), true);
+        DrawBatches(Commands, Frames, State, Slot, Batches, (FirstView + Cascade) * Batches.Num(), ShadowPipeline);
         Frames.EndZone(Commands);
     }
     Frames.CountCascades(Cascades.Num());
@@ -806,21 +858,38 @@ void MVulkanScene::BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const
     vkCmdBindDescriptorSets(Commands, BindPoint, Layout, 0, 1, &TextureSet, 0, nullptr);
 }
 
-void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, bool bPositions) const
+void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, int32 Pipeline) const
 {
-    // The batches are sorted by page, so each page's draws lie side by side
+    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each state
     static constexpr int32 MostDrawsPerCall = 65535;
-    const VkDeviceSize Offset = 0;
+    const VkDeviceSize Offsets[] = {0, 0};
+    const bool bPositions = Pipeline == ShadowPipeline;
+    int32 Bound = Pipeline;
     int32 Start = 0;
     while (Start < Batches.Num())
     {
+        const FBatch& First = Batches[Start];
         int32 End = Start + 1;
-        while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == Batches[Start].Page)
+        while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page && (bPositions || Batches[End].State == First.State))
         {
             ++End;
         }
-        const FMeshPage& Page = Device.GetMeshPage(Batches[Start].Page);
-        vkCmdBindVertexBuffers(Commands, 0, 1, bPositions ? &Page.Positions->Buffer : &Page.Vertices->Buffer, &Offset);
+        if (!bPositions)
+        {
+            // Push constants stay across pipelines of the same layout. The debug entry cuts out by
+            // itself. A mirrored mesh's triangles wind the other way, so its front faces do too
+            const int32 RunPipeline = Pipeline == MeshPipeline && (First.State & FDrawMesh::StateMasked) != 0 ? MaskedMeshPipeline : Pipeline;
+            if (RunPipeline != Bound)
+            {
+                BindPipeline(Commands, RunPipeline);
+                Bound = RunPipeline;
+            }
+            vkCmdSetCullMode(Commands, (First.State & FDrawMesh::StateTwoSided) != 0 ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
+            vkCmdSetFrontFace(Commands, (First.State & FDrawMesh::StateMirrored) != 0 ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
+        }
+        const FMeshPage& Page = Device.GetMeshPage(First.Page);
+        const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
+        vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
         vkCmdBindIndexBuffer(Commands, Page.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
         vkCmdDrawIndexedIndirect(Commands, State.DrawCommands[Slot]->Buffer, static_cast<VkDeviceSize>(FirstCommand + Start) * sizeof(VkDrawIndexedIndirectCommand), static_cast<uint32>(End - Start), sizeof(VkDrawIndexedIndirectCommand));
         Frames.CountDraws(1);
@@ -831,6 +900,21 @@ void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, 
 void MVulkanScene::PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const
 {
     vkCmdPushConstants(Commands, Layout, PushStages, 0, Bytes, Constants);
+}
+
+void MVulkanScene::MakeAmbient(const FSceneView& View, float (&OutSky)[4], float (&OutGround)[4])
+{
+    // The ground sends back its albedo's share of the sun's and the sky's light
+    const float SunOnGround = FMath::Max(-View.SunDirection.GetSafeNormal().Z, 0.0f) / FMath::Pi;
+    const FLinearColor& Sky = View.SkyLight;
+    const FLinearColor& Sun = View.SunLight;
+    const FLinearColor& Albedo = View.GroundAlbedo;
+    OutSky[0] = Sky.R;
+    OutSky[1] = Sky.G;
+    OutSky[2] = Sky.B;
+    OutGround[0] = Albedo.R * (Sun.R * SunOnGround + Sky.R);
+    OutGround[1] = Albedo.G * (Sun.G * SunOnGround + Sky.G);
+    OutGround[2] = Albedo.B * (Sun.B * SunOnGround + Sky.B);
 }
 
 bool MVulkanScene::HasBloom(const FDrawScene& Scene)
@@ -948,7 +1032,9 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         return Batches;
     }
 
-    // Instances of the same run of the same mesh side by side, so each run is one draw, and the runs of each page side by side
+    // Instances of the same run of the same mesh side by side, so each run is one draw; the runs of
+    // each page side by side, so a pass that ignores the state draws a page in one call, and within
+    // a page the runs of each state
     TArray<int32> Order;
     Order.Reserve(Count);
     for (int32 Index = 0; Index < Count; ++Index)
@@ -963,6 +1049,10 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         {
             return A.Page < B.Page;
         }
+        if (A.State != B.State)
+        {
+            return A.State < B.State;
+        }
         return A.FirstIndex < B.FirstIndex;
     });
 
@@ -976,11 +1066,11 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     {
         const FDrawMesh& Mesh = Scene.Meshes[Order[Position]];
         // Compared with its own copy: the draws' memory is for the GPU, and reading it back is slow
-        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Page != Mesh.Page || Batches.Last().FirstIndex != Mesh.FirstIndex;
+        const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Page != Mesh.Page || Batches.Last().FirstIndex != Mesh.FirstIndex || Batches.Last().State != Mesh.State;
         if (bNewBatch)
         {
             Draws[Batches.Num()] = {.indexCount = Mesh.IndexCount, .instanceCount = 0, .firstIndex = Mesh.FirstIndex, .vertexOffset = Mesh.VertexOffset, .firstInstance = static_cast<uint32>(Position)};
-            Batches.Add({.Page = Mesh.Page, .FirstIndex = Mesh.FirstIndex});
+            Batches.Add({.Page = Mesh.Page, .FirstIndex = Mesh.FirstIndex, .State = Mesh.State});
         }
 
         // The sphere moves with the mesh and grows with its largest scale
@@ -993,17 +1083,14 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         }
         FInstanceData& Instance = Instances[Position];
         std::memcpy(Instance.World, Mesh.World.M, sizeof(Instance.World));
-        const float BaseColor[4] = {Mesh.BaseColor.R, Mesh.BaseColor.G, Mesh.BaseColor.B, Mesh.BaseColor.A};
-        const float Emissive[3] = {Mesh.Emissive.R, Mesh.Emissive.G, Mesh.Emissive.B};
+        const float Tint[3] = {Mesh.Tint.R, Mesh.Tint.G, Mesh.Tint.B};
         const float Sphere[4] = {Center.X, Center.Y, Center.Z, Mesh.BoundsRadius * LargestScale};
-        std::memcpy(Instance.BaseColor, BaseColor, sizeof(BaseColor));
-        std::memcpy(Instance.Emissive, Emissive, sizeof(Emissive));
-        Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | (Mesh.bMoved ? InstanceMoved : 0u);
+        std::memcpy(Instance.Tint, Tint, sizeof(Tint));
         std::memcpy(Instance.Sphere, Sphere, sizeof(Sphere));
-        const uint32 Metallic = static_cast<uint32>(FMath::Round(FMath::Clamp(Mesh.Metallic, 0.0f, 1.0f) * 65535.0f));
-        const uint32 Roughness = static_cast<uint32>(FMath::Round(FMath::Clamp(Mesh.Roughness, 0.0f, 1.0f) * 65535.0f));
-        Instance.Material = Metallic | (Roughness << 16);
-        Instance.Texture = Mesh.Texture;
+        Instance.EmissiveScale = Mesh.EmissiveScale;
+        Instance.Material = Mesh.Material;
+        Instance.Cell = Mesh.Cell;
+        Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | ((Mesh.State & FDrawMesh::StateMirrored) != 0 ? InstanceMirrored : 0u) | (Mesh.bMoved ? InstanceMoved : 0u);
         Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
         Instance.Id = Mesh.Id;
 
@@ -1140,6 +1227,7 @@ void MVulkanScene::ReadFinished(int32 Slot)
         Probe.Ev100 = std::log2(FMath::Max(Probe.Luminance, 1.0e-10f) * 8.0f);
         Probe.Stops = std::log2(FMath::Max(Probe.Luminance * Result.Exposure, 1.0e-10f) / 0.18f);
         Probe.ViewEv100 = std::log2(1.0f / (1.2f * FMath::Max(Result.Exposure, 1.0e-30f)));
+        Probe.Request = State.ProbeRequests[Slot];
         State.Probe = Probe;
         State.ProbePixels[Slot].Reset();
     }
@@ -1227,6 +1315,7 @@ TResult<void> MVulkanScene::CreatePipelines()
     static_assert(sizeof(FShadowConstants) <= PushConstantBytes && sizeof(FCullConstants) <= PushConstantBytes && sizeof(FExposureConstants) <= PushConstantBytes, "Push constants fit the layout");
 
     Pipelines[MeshPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Meshes"};
+    Pipelines[MaskedMeshPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "MaskedMain", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Masked meshes"};
     Pipelines[ShadowPipeline] = {.Shader = "Shadow", .Vertex = "VertexMain", .Input = EVertexInput::Position, .Depth = DepthFormat, .Label = "Shadows"};
     Pipelines[TonemapPipeline] = {.Shader = "Tonemap", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Color = MVulkanFrames::ColorFormat, .Blend = EBlend::Over, .Label = "Tonemap"};
     Pipelines[DownsamplePipeline] = {.Shader = "Bloom", .Vertex = "VertexMain", .Fragment = "DownsampleMain", .Color = LightFormat, .Label = "Bloom down"};
@@ -1295,27 +1384,35 @@ TResult<VkPipeline> MVulkanScene::CreatePipeline(const FPipeline& Pipeline, TArr
             {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_FRAGMENT_BIT, .module = Module, .pName = Pipeline.Fragment},
         };
 
-        // A mesh's vertex: position, normal and texture point; for depth, the position alone, from a stream of positions
-        const bool bPositions = Pipeline.Input == EVertexInput::Position;
-        const VkVertexInputBindingDescription Binding{.binding = 0, .stride = bPositions ? static_cast<uint32>(sizeof(FVector)) : static_cast<uint32>(sizeof(FMeshVertex)), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX};
-        const VkVertexInputAttributeDescription Attributes[] = {
-            {.location = 0, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(FMeshVertex, Position)},
-            {.location = 1, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(FMeshVertex, Normal)},
-            {.location = 2, .binding = 0, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(FMeshVertex, TextureCoordinate)},
+        // A mesh's vertex: the position from the stream of positions, then normal, texture point and
+        // tangent from the stream beside it; depth reads the positions alone
+        const VkVertexInputBindingDescription Bindings[] = {
+            {.binding = 0, .stride = static_cast<uint32>(sizeof(FVector)), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX},
+            {.binding = 1, .stride = static_cast<uint32>(sizeof(FMeshAttributes)), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX},
         };
+        const VkVertexInputAttributeDescription Attributes[] = {
+            {.location = 0, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = 0},
+            {.location = 1, .binding = 1, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(FMeshAttributes, Normal)},
+            {.location = 2, .binding = 1, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(FMeshAttributes, TextureCoordinate)},
+            {.location = 3, .binding = 1, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = offsetof(FMeshAttributes, Tangent)},
+        };
+        static_assert(offsetof(FMeshAttributes, TangentSign) == offsetof(FMeshAttributes, Tangent) + sizeof(FVector), "The tangent and its sign are read as one float4");
+        uint32 BindingCount = 0;
         uint32 AttributeCount = 0;
         if (Pipeline.Input == EVertexInput::Mesh)
         {
-            AttributeCount = 3;
+            BindingCount = 2;
+            AttributeCount = 4;
         }
-        else if (bPositions)
+        else if (Pipeline.Input == EVertexInput::Position)
         {
+            BindingCount = 1;
             AttributeCount = 1;
         }
         const VkPipelineVertexInputStateCreateInfo VertexInput{
             .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-            .vertexBindingDescriptionCount = Pipeline.Input == EVertexInput::None ? 0u : 1u,
-            .pVertexBindingDescriptions = &Binding,
+            .vertexBindingDescriptionCount = BindingCount,
+            .pVertexBindingDescriptions = Bindings,
             .vertexAttributeDescriptionCount = AttributeCount,
             .pVertexAttributeDescriptions = Attributes,
         };
@@ -1342,8 +1439,9 @@ TResult<VkPipeline> MVulkanScene::CreatePipeline(const FPipeline& Pipeline, TArr
         }
         const bool bColor = Pipeline.Color != VK_FORMAT_UNDEFINED;
         const VkPipelineColorBlendStateCreateInfo BlendState{.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO, .attachmentCount = bColor ? 1u : 0u, .pAttachments = &Blending};
-        const VkDynamicState DynamicStates[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
-        const VkPipelineDynamicStateCreateInfo Dynamic{.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO, .dynamicStateCount = 2, .pDynamicStates = DynamicStates};
+        // Lit meshes set which faces they cull, and which way front faces wind, per run of draws
+        const VkDynamicState DynamicStates[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_CULL_MODE, VK_DYNAMIC_STATE_FRONT_FACE};
+        const VkPipelineDynamicStateCreateInfo Dynamic{.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO, .dynamicStateCount = Pipeline.Input == EVertexInput::Mesh ? 4u : 2u, .pDynamicStates = DynamicStates};
         const VkPipelineRenderingCreateInfo RenderingInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO, .colorAttachmentCount = bColor ? 1u : 0u, .pColorAttachmentFormats = &Pipeline.Color, .depthAttachmentFormat = Pipeline.Depth};
         const VkGraphicsPipelineCreateInfo PipelineInfo{
             .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,

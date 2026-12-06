@@ -62,6 +62,9 @@ static constexpr int32 ComplexityLegendLayers[] = {1, 2, 4, 8, 16, 32, 64};
 // The color of the frozen culling frustum's lines
 static constexpr FColor FrozenColor = FColor::FromHex(0x4FD1E6);
 
+// The color the reach of lights is drawn in
+static constexpr FColor RangeColor = FColor::FromHex(0xF29E4C);
+
 // How far the frozen frustum's lines reach, in centimeters: a view with perspective sees without end, and one without sees both ways around its eye
 static constexpr float FrozenDepth = 10000.0f;
 
@@ -118,6 +121,7 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
         Debug.AddCategory(Category);
     }
     Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
+    Debug.AddCategory({.Name = FString(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
     Debug.AddCategory({.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
 }
 
@@ -173,6 +177,52 @@ void FRenderViews::DrawFrozenCulling(const TOptional<FFrozenCulling>& Frozen, co
         Renderer.DrawLine3D(Eye + Corners[Corner], Eye + Corners[Next], FrozenColor, 2.0f, EDepthTest::OnTop);
         Renderer.DrawLine3D(Eye + Corners[4 + Corner], Eye + Corners[4 + Next], FrozenColor, 2.0f, EDepthTest::OnTop);
         Renderer.DrawLine3D(Eye + Corners[Corner], Eye + Corners[4 + Corner], FrozenColor, 2.0f, EDepthTest::OnTop);
+    }
+}
+
+void FRenderViews::DrawLightRange(MRenderer& Renderer, const FRenderLight& Light)
+{
+    const float Range = Light.Range;
+
+    // Two directions across the axis, square to it and to each other
+    const FVector Axis = Light.Direction.GetSafeNormal();
+    const FVector Side = FVector::CrossProduct(Axis, FMath::Abs(Axis.Z) < 0.9f ? FVector::Up() : FVector::Forward()).GetSafeNormal();
+    const FVector Across = FVector::CrossProduct(Axis, Side);
+
+    // A point light: three circles of its ball
+    if (Light.CosOuter < -1.0f)
+    {
+        DrawCircle(Renderer, Light.Position, Axis, Side, Range);
+        DrawCircle(Renderer, Light.Position, Axis, Across, Range);
+        DrawCircle(Renderer, Light.Position, Side, Across, Range);
+        return;
+    }
+
+    // A spot light: the rim of each cone where it meets the range, and four lines out to the outer rim
+    const float CosOuter = FMath::Max(Light.CosOuter, 0.0f);
+    const float CosInner = Light.CosInner;
+    const float SinOuter = FMath::Sqrt(1.0f - CosOuter * CosOuter);
+    const float SinInner = FMath::Sqrt(1.0f - CosInner * CosInner);
+    DrawCircle(Renderer, Light.Position + Axis * (Range * CosOuter), Side, Across, Range * SinOuter);
+    DrawCircle(Renderer, Light.Position + Axis * (Range * CosInner), Side, Across, Range * SinInner);
+    const FVector Rim = Light.Position + Axis * (Range * CosOuter);
+    const FVector Corners[4] = {Side, Across, -Side, -Across};
+    for (const FVector& Corner : Corners)
+    {
+        Renderer.DrawLine3D(Light.Position, Rim + Corner * (Range * SinOuter), RangeColor);
+    }
+}
+
+void FRenderViews::DrawCircle(MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius)
+{
+    static constexpr int32 Segments = 32;
+    FVector Previous = Center + A * Radius;
+    for (int32 Index = 1; Index <= Segments; ++Index)
+    {
+        const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(Segments);
+        const FVector Point = Center + (A * FMath::Cos(Angle) + B * FMath::Sin(Angle)) * Radius;
+        Renderer.DrawLine3D(Previous, Point, RangeColor);
+        Previous = Point;
     }
 }
 

@@ -339,6 +339,9 @@ private: // Variables
     /** Frames completed since Run started */
     uint64 FrameCount = 0;
 
+    /** Reads the golden-image test's probes after its picture; null without probes */
+    TUniquePtr<class MGoldenProbes> GoldenProbes;
+
     /** When Run started, in nanoseconds of the platform's clock */
     uint64 RunStartNanoseconds = 0;
 

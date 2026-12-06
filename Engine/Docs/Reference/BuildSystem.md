@@ -117,7 +117,7 @@ The engine is built on these:
 | `mikktspace` | MikkTSpace, two files | tangents for normal maps | zlib |
 | `doctest` | doctest | tests | MIT |
 
-Shaders are written in Slang, in `Engine/Shaders/`. The build downloads the Slang compiler (Apache 2.0 with the LLVM exception), turns each shader into SPIR-V and puts it inside the program, so nothing of Slang ships. A module compiles its shaders with `engine_shaders(<Module> <files>)`. Files that hold only shared code start with `module <Name>;` and go after `IMPORTS`: they are not compiled alone, and a change to one compiles every shader again, and reloads the shaders that import it while a program runs.
+Shaders are written in Slang, in `Engine/Shaders/`. The build downloads the Slang compiler (Apache 2.0 with the LLVM exception), turns each shader into SPIR-V and puts it inside the program, so nothing of Slang ships. A module compiles its shaders with `engine_shaders(<Module> <files>)`; its code includes `Shaders/<Name>.spv.h` for the SPIR-V and `Shaders/<Name>.layout.h` for where the shader places each struct field, read from the compiler's reflection. Files that hold only shared code (such as `Lighting.slang` or `module Instance;`) are not listed: they are imported, the compiler's dependency file tracks them, so changing one rebuilds the shaders that use it, and while a program runs, saving one reloads the shaders that import it.
 
 Modules then list `toml++` in their dependencies. Only permissive licenses are allowed; the license text goes into `Engine/ThirdParty/Licenses/` so it ships with every program. See [Licenses](Licenses.md).
 

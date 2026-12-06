@@ -94,9 +94,17 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
 
 TArray<FString> MShaderReloader::FindShadersToCompile(FStringView Path)
 {
-    // A file that others import is shared code with no entry points of its own: its importers are compiled instead
-    const FString Import = FString::Format("import {};", FPath::GetBaseFileName(Path));
+    // A shader with entry points of its own compiles itself
     TArray<FString> Shaders;
+    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    if (Text.IsError() || Text.GetValue().Contains("[shader("))
+    {
+        Shaders.Add(FString(Path));
+        return Shaders;
+    }
+
+    // A module is shared code with no entry points: the shaders that import it are compiled instead
+    const FString Import = FString::Format("import {};", FPath::GetBaseFileName(Path));
     const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(Path));
     if (Files.IsOk())
     {
@@ -106,8 +114,8 @@ TArray<FString> MShaderReloader::FindShadersToCompile(FStringView Path)
             {
                 continue;
             }
-            const TResult<FString> Text = FFileSystem::ReadTextFile(File);
-            if (Text.IsOk() && Text.GetValue().Contains(Import))
+            const TResult<FString> Importer = FFileSystem::ReadTextFile(File);
+            if (Importer.IsOk() && Importer.GetValue().Contains(Import))
             {
                 Shaders.Add(File);
             }

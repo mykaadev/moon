@@ -17,7 +17,7 @@ public: // Functions
      * Checks every mesh and height map of the content folder Path. Each mesh becomes a static
      * body and a dynamic copy beside it: both need shapes, the copy a mass, and every number
      * must stay finite; a ball dropped where a ray down the static body's middle meets it must
-     * touch it. Each height map that
+     * touch it. A flat card, which makes no hull, gets no dynamic copy. Each height map that
      * a Collider 3D of a scene or a prefab names becomes that field, with a ball dropped on its
      * middle that must still lie on it, within its height range, once it lands. Types must know the components of the scenes
      * and prefabs; Jobs, when set, reads and builds on its threads. Returns how many meshes and
@@ -32,7 +32,7 @@ private: // Types
         /** The mesh's file, which names it in the problems */
         FString Name;
 
-        /** The static body and the dynamic copy */
+        /** The static body and the dynamic copy; no copy for a flat card */
         MEntity Static;
         MEntity Dynamic;
 

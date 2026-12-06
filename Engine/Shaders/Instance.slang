@@ -1,33 +1,34 @@
 // One placed mesh run as the scene's shaders read it, 128 bytes each
 module Instance;
 
-// The bits of an instance's flags: it casts the sun's shadows, it moved this step
+// The bits of an instance's flags: it casts the sun's shadows, its transform mirrors it, it moved this step
 public static const uint InstanceCastsShadows = 1;
-public static const uint InstanceMoved = 2;
+public static const uint InstanceMirrored = 2;
+public static const uint InstanceMoved = 4;
 
-// One placed mesh run: where it is and how its surface looks
+// One placed mesh run: where it is, its material and what changes it
 public struct FInstance
 {
     // Mesh to world space, by column, relative to the eye
     public float4 World[4];
 
-    // Linear base color and opacity
-    public float4 BaseColor;
+    // Multiplies the material's base color
+    public float3 Tint;
 
-    // Light the surface gives off itself, in nits
-    public float3 Emissive;
-
-    // InstanceCastsShadows and InstanceMoved
-    public uint Flags;
+    // Multiplies the light the material gives off
+    public float EmissiveScale;
 
     // The sphere around it in the world: center and radius
     public float4 Sphere;
 
-    // Metalness in the low 16 bits and roughness in the high 16, each from 0 to 65535
+    // Its material's slot in the material buffer
     public uint Material;
 
-    // The base color texture's index; 0 is plain white
-    public uint Texture;
+    // Which cell of the material's numbered images it shows
+    public uint Cell;
+
+    // InstanceCastsShadows, InstanceMirrored and InstanceMoved
+    public uint Flags;
 
     // Its draw among the scene's
     public uint Batch;
@@ -35,17 +36,10 @@ public struct FInstance
     // The number its caller gave it, which lasts from frame to frame
     public uint Id;
 
-    // Its metalness, from 0 to 1
-    public float GetMetallic()
-    {
-        return float(Material & 0xFFFF) / 65535.0;
-    }
-
-    // Its roughness, from 0 to 1
-    public float GetRoughness()
-    {
-        return float(Material >> 16) / 65535.0;
-    }
+    // Pads the instance to 128 bytes
+    public uint Unused0;
+    public uint Unused1;
+    public uint Unused2;
 };
 
 // Point moved by the matrix given by its columns

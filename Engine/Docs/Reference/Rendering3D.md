@@ -14,20 +14,77 @@ Rock.Tint = FColor::White(); // multiplies its base color
 
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
-Materials keep their base color (a color and one PNG or JPEG image), metalness, roughness and emission. Base color images draw as sRGB textures with all their smaller sizes and 16× anisotropic filtering. Only the full mesh draws; its simpler levels of detail wait for level-of-detail drawing. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Only the full mesh draws; its simpler levels of detail wait for level-of-detail drawing. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+
+## Materials
+
+A material is glTF's metal-and-roughness material, each image multiplying its factor:
+
+| Image | What it gives |
+| --- | --- |
+| Base color | color, read as sRGB |
+| Normal | the surface's tilt, from red and green; **Normal Scale** sets how far it tilts |
+| Metal-roughness | roughness from green, metalness from blue |
+| Occlusion | how much light from all around reaches each point, from red; **Occlusion Strength** blends it in |
+| Emissive | the light given off, read as sRGB, times the emission and the instance's **Emissive Scale** |
+
+Occlusion only darkens the light from the sky and ground; the sun has its own shadows. A normal image keeps only its red and green, so a two-channel compressed image will read the same. A material that leaves an image out simply skips that read.
+
+A material with cells, such as a crate whose labels are numbered, splits its images into columns and rows (`"extras": {"Cells": [4, 2]}`, see [Assets](Assets.md#meshes)). The model's texture coordinates cover the first cell, at the top left; each placed mesh shows the cell its Static Mesh's **Cell** picks, counted across, then down:
+
+```cpp
+Crate.Edit<FStaticMeshComponent>().Cell = 7;  // the last of 4 x 2 labels
+```
+
+Cells share one image with no gap between them, so at a distance, where smaller mip sizes are read, a cell's edges pick up some of its neighbors' colors; the first column also takes some from the last. Leave a few pixels of plain margin around each cell's picture.
+
+A one-sided material hides its back faces; a two-sided one lights them with the normal turned around. glTF's `doubleSided` picks which, and meshes made in code are two-sided. A mesh placed with a negative scale is mirrored and still shows the same faces, and its normal images tilt the mirrored way.
+
+A material with an alpha cutoff (glTF's `MASK`) is a cut-out: pixels whose base color alpha is below the cutoff are not drawn, as for a fence or leaves. Cut-outs draw after the opaque meshes with their own shader, so opaque pixels keep the GPU's early depth test. They still cast whole shadows. Insights counts them as `Render.MaskedDraws`.
 
 ## Many meshes
 
-Every placed mesh is drawn instanced: all the entities that show the same mesh are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
+Every placed mesh is drawn instanced: all the entities that show the same mesh are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. A page keeps each vertex's position apart from the rest of it (normal, tangent and texture point), so shadows read only positions. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
+
+Materials live in one GPU buffer of 16,384 slots. A mesh takes one run of slots when it loads, one per section, and gives them back when it is freed. A placed mesh carries only its slot, tint, cell, emissive scale, flags and lasting number (128 bytes), so a material with five images costs an instance nothing more. Materials are fixed once loaded; a mesh whose materials do not fit fails to load with an error. Insights shows the bytes taken as `Render.Materials`.
 
 ## Light in physical units
 
 | Component | Its light | Typical values |
 | --- | --- | --- |
 | **Directional Light** | lux, along the entity's forward axis | sun at noon 100000, overcast 10000, full moon 0.3 |
-| **Sky Light** | nits, the same from every direction | clear day 5000, dusk 50, starlight 0.001 |
+| **Sky Light** | nits, from the sky above; its **Ground Color** sends light back from below | clear day 5000, dusk 50, starlight 0.001 |
+| **Point Light** | candela, all around; **Range** in cm | candle 1, 60 W bulb 70, street lamp 2000 |
+| **Spot Light** | candela, along the entity's forward axis inside its cones | flashlight 500, stage spot 20000 |
 
-A glTF emission strength of 1 gives off 683 nits. A Static Mesh's **Emissive Scale** multiplies what its glowing materials give off, for one placed copy: a floodlight lens gives off hundreds of thousands of nits, far more than sunlit white paint (about 28000 nits under a low sun), so a lamp that must read as a light in daylight gets a scale of 10 to 20.
+A glTF emission strength of 1 gives off 683 nits. A Static Mesh's **Emissive Scale** multiplies what its glowing materials give off, for one placed copy: a floodlight lens gives off hundreds of thousands of nits, far more than sunlit white paint (about 28000 nits under a low sun), so a lamp that must read as a light in daylight gets a scale of 10 to 20. The scale leaves the lamps inside the mesh at their own candela; a scale of 0 turns them off.
+
+## Sky light
+
+A scene has one **Sky Light**. It lights every surface from all around: its **Luminance** and **Color** from the sky above, and from below the ground, which sends back its **Ground Color**'s share of the sun's and the sky's light. A surface facing up sees the sky, one facing down the ground, a wall half of each:
+
+| Facing | Light it receives, in nits |
+| --- | --- |
+| up | sky |
+| down | ground = ground color × (sun lux × sin(sun's height) / π + sky) |
+| sideways | (sky + ground) / 2 |
+
+On the Moon the sky is black, so shadows on the ground are nearly black, while walls and the undersides of things are lit by the sunlit regolith: a 128000 lux sun 10° up over 12% regolith gives the ground about 850 nits. Smooth surfaces reflect the sky above the horizon and the ground below it; rough ones blur the two.
+
+The ground color is one value for the whole scene, and nothing shadows the sky light: a room lit only by it is as bright inside as out. A second active sky light is ignored with a warning. The editor's **Unlit** view lights everything with an even 1.2 nits from both halves.
+
+## Point and spot lights
+
+A **Point Light** shines all around; a **Spot Light** along the entity's forward axis, fully inside its **Inner Cone Angle** and fading out to its **Outer Cone Angle**, both measured from the axis. Their **Intensity** is in candela: a surface 1 m from a 100 cd bulb, facing it, gets 100 lux, and a quarter of that at 2 m.
+
+| Range | Where the light ends |
+| --- | --- |
+| 0 | where it falls to 1 lux: √cd meters, 10 m for 100 cd |
+| set | at that many cm; it fades out over the last part, as (1 − (d/r)⁴)² |
+
+A shorter range costs less: each view keeps the 32 lights nearest the eye whose reach it sees, and every lit pixel walks that list. A light beyond the 32 is dropped, and Insights counts `Render.Lights.Visible` and `Render.Lights.Dropped`. Point and spot lights cast no shadows yet.
+
+Lamps can come with a mesh: a glTF point or spot light in the file is placed with the mesh and scaled by its **Emissive Scale**; at 0 they are off ([Assets](Assets.md)). `show lights` (**Light Ranges** in the viewport's **Show** menu) draws each light's reach: a ball for a point light, the cones of a spot light out to its range.
 
 ## Exposure and tonemapping
 
@@ -87,15 +144,16 @@ Renderer.DrawBillboard(LampIcon, LampLocation, 50.0f);                    // 50 
 
 ## Testing light
 
-Two debug views check light against numbers. The false color is a [view mode](#views), in the viewport's **Show** menu under **View Mode**; the probe is under **Light**:
+Three debug views check light. The false color is a [view mode](#views), in the viewport's **Show** menu under **View Mode**; the probe and the light ranges are under **Light**. The console's `show` switches them all:
 
 - `show exposure` draws each surface in false color by its stops from middle gray, with a legend. Green is middle gray; blues are darker, yellows, oranges and reds brighter, white is clipped.
-- `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame later, `Renderer.GetLightProbe()`.
+- `show lights` draws the reach of each point and spot light.
+- `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame or two later, `Renderer.GetLightProbe()`; the reading's `Request` is the number the request returned, so an older reading is never taken for it.
 - `exposure auto` makes the view camera's exposure automatic, and `exposure 15` fixes it at an exposure value, to compare the two. It is a cheat, not in Shipping builds.
 
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
 
-The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`.
+The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky over ground of the terrain's color. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`. The **SkyLight** scene beside it checks the sky light: 90% white cards facing up, down and to the side, read by probes, and smooth and rough spheres reflecting the horizon. The **MaterialProbes** scene checks materials with probes: a white wedge squashed to half its height reads the same as one turned to the same slope; cards take their roughness, metalness and occlusion from an image; two copies of one card show cells 0 and 7. The **NormalMap** scene lights a flat card tilted 45° by its normal image beside a wedge's 45° slope, under a sun 10° up: both read the same, and a mirrored copy of the card tilts away from the sun. The **Fence** scene checks cut-outs and faces: a fence's slats read as a plain card and its gaps show the background, a one-sided card facing away vanishes, a two-sided one shows its back, and a mirrored copy of the row reads the same. The **MaterialSample** scene shows every material image at once: four crates of one mesh, told apart only by the cell each picks, with planks from the normal image, darker grooves from the occlusion image, a metal rim, a glowing strip and a cut-out grille. Its mesh also holds a glTF spot light, which throws a pool of light on the ground before each crate. The **LocalLights** scene checks point and spot lights with probes, with no sun and no sky: 100 cd lamps 1 m and 2 m over 90% white cards, a lamp whose range ends above its card, spots pointing down and sideways, a spot coming in at 60° that gives half the light it gives from above, and a card halfway through a spot's fade.
 
 A **golden-image test** draws a scene offscreen and compares the frame with a stored picture. Put `<Test>.toml` and `<Test>.png` in a project's `Tests/Golden/` folder:
 
@@ -108,9 +166,11 @@ Height = 360
 Exec = "show exposure"     # console commands at the start
 Tolerance = 6              # how far a channel may be off, out of 255
 MaxDifferentPercent = 0.5  # the share of pixels that may be off
+Probes = [{Pixel = [320, 180], Nits = 915.7}]   # pixels whose light is checked, in nits
+ProbeTolerance = 2.0       # how far a probe may be off, in percent
 ```
 
-`Build.sh --test` runs each one. A failure writes `<Test>.actual.png` and `<Test>.difference.png`, with the differing pixels in red, into the build's `Golden` folder; to accept a new look, copy the actual picture over the stored one. Use a fixed exposure in these scenes, so the result does not depend on how fast the exposure adapts. A test with `Exec` runs in Debug and Development builds only, as Shipping builds have no console.
+`Build.sh --test` runs each one. A failure writes `<Test>.actual.png` and `<Test>.difference.png`, with the differing pixels in red, into the build's `Golden` folder; to accept a new look, copy the actual picture over the stored one. Use a fixed exposure in these scenes, so the result does not depend on how fast the exposure adapts. A test with `Exec` runs in Debug and Development builds only, as Shipping builds have no console. Probes are read one by one after the picture, each a frame or two after it is asked for, and the run fails if one is off; they check light against a number worked out by hand, where a picture only checks that nothing changed.
 
 ## Views
 

@@ -3,6 +3,7 @@
 #include "Assets/MAssetManager.h"
 #include "Debug/MDebugDraw.h"
 #include "Rendering/FCameraView.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
@@ -32,16 +33,14 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
 
 void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
 {
-    if (Frame.bSeveralSuns && !bSeveralSuns)
-    {
-        FLog::Warning(LogWorldRenderer, "The scene has several directional lights; only the brightest lights it. Turn the others off or remove them.");
-    }
-    bSeveralSuns = Frame.bSeveralSuns;
+    WarnOnRise(Frame.bSeveralSuns, bSeveralSuns, "The scene has several directional lights; only the brightest lights it. Turn the others off or remove them.");
+    WarnOnRise(Frame.bSeveralSkies, bSeveralSkies, "The scene has several sky lights; only the brightest lights it. Turn the others off or remove them.");
     if (!Frame.bScene)
     {
         return;
     }
     Renderer.StartScene(Frame.Scene);
+    TArray<FRenderLight> Lights = Frame.Lights;
     for (const FRenderMesh& Entry : Frame.Meshes)
     {
         // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
@@ -51,8 +50,29 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
             Assets.RequestMesh(Entry.Mesh);
             continue;
         }
-        Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint, Entry.bCastShadows, Entry.EmissiveScale, Entry.bMoved, Entry.Id);
+        Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint, Entry.bCastShadows, Entry.EmissiveScale, Entry.Cell, Entry.bMoved, Entry.Id);
+        FRenderFrames::AddMeshLights(Mesh->GetLights(), Entry, Lights);
     }
+    for (const FRenderLight& Light : Lights)
+    {
+        if (Frame.bLocalLights)
+        {
+            Renderer.DrawLight(Light);
+        }
+        if (Frame.bLightRanges)
+        {
+            FRenderViews::DrawLightRange(Renderer, Light);
+        }
+    }
+}
+
+void MWorldRenderer::WarnOnRise(bool bNow, bool& bBefore, const char* Message)
+{
+    if (bNow && !bBefore)
+    {
+        FLog::Warning(LogWorldRenderer, "{}", Message);
+    }
+    bBefore = bNow;
 }
 
 void MWorldRenderer::DrawSprites(const FRenderFrame& Frame, MRenderer& Renderer)

@@ -1,0 +1,11 @@
+[Object]
+Id = "572060c8-b98e-4201-901e-390d5a00a2b7"
+Name = "Crate Cell 0"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -105, 0.0]
+
+[Components.StaticMesh]
+Mesh = "aa453307-3212-4983-bf5a-0beb12c7bfff"
+Cell = 0

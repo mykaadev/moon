@@ -87,9 +87,7 @@
 | The Vulkan renderer is not built or run on Windows yet | `MVulkanDevice::GetTraceOffset`, the Slang download | build and run it with MinGW on Windows |
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
-| Meshes draw no normal maps, occlusion or other image slots; tangents are imported but not uploaded | `MRenderer::CreateMesh`, `Mesh.slang` | the full glTF material |
 | Textures upload as 8-bit RGBA, without block compression; model images are PNG or JPEG, not KTX2 | `MRenderer::CreateTexture`, `FGltfFile::LoadImages` | BC7 and BC5 compressed on import, KTX2 read; a row of its own |
-| An entity's uneven scale bends its mesh's normals: the shader turns them with the instance's matrix | `Mesh.slang` | the inverse transpose per instance |
 | Simpler levels of detail are imported but not drawn | `MRenderer::CreateMesh` | a level picked by size on screen |
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
 | Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
@@ -102,11 +100,18 @@
 | A model draws whole: its nodes are places to read, not parts that draw or move on their own | `FMeshData::Nodes`, `MRenderer::CreateMesh` | moving parts from glTF |
 | A node's place in the mesh is exact only while the nodes above it have even scale; import warns otherwise | `FMeshes::GetNodeTransform` | full matrices per node |
 | The CPU data of meshes is freed only when a scene loads | `MAssetLoader::ReleaseUnused` | a scene that holds the assets it uses |
-| Both sides of every triangle are drawn | `MVulkanScene::CreateGraphicsPipeline` | back faces culled, double-sided as a material flag |
 | Auto exposure puts the scene's average at 0.18, so an auto-exposed EV reads 0.79 stops below a light meter's; manual EV values follow the meter | `Exposure.slang` | a choice between the two calibrations, or a compensation default |
 | Front faces are taken as counterclockwise, which holds for imported glTF because its axis change mirrors and the view mirrors back; a mesh made another way with the other winding is lit from behind | `MVulkanScene::CreateGraphicsPipeline` | the winding stored with each mesh at import |
+| Glass and other see-through materials draw as cut-outs: a glTF BLEND material imports as MASK at 0.5, with a warning | `FGltfFile::AddMaterials` | a translucent pass after the opaque one, sorted back to front, with its own lighting |
+| Cells share one image with no padding, so smaller mip sizes and the wrap at the edges mix neighboring cells into each other | `Mesh.slang` | reads clamped to the cell, inset by half a texel of the mip read, or a padded atlas made at import |
+| A material reads only the first texture coordinates and no texture transforms; the importer warns when a file uses either | `FGltfFile::AddMaterials`, `Mesh.slang` | a second coordinate in the attribute stream and a transform per image slot in the material buffer |
+| Normal images sparkle on shiny surfaces far away, since mipmaps average the normals but not their spread | `FImage` mipmaps, `Mesh.slang` | roughness widened from the normal mipmap's length, or a roughness mipmap made from the normals when importing |
+| A material is fixed once its mesh loads: changing it means loading the mesh again | `MVulkanDevice::AllocateMesh` | material assets of their own, written to their slot in the material buffer when edited |
 | A mesh's GPU upload waits for the GPU on the main thread | `MVulkanDevice::AllocateMesh` | uploads on a transfer queue |
-| Only the brightest sun lights the scene; the sky light is the same from every direction | `FRenderFrames::Build`, `Mesh.slang` | several lights; image-based sky light (Atmosphere) |
+| Point and spot lights are points: a highlight on a smooth surface stays a pin-prick however big the lamp | `Lighting.slang` | a source radius that widens the highlight and softens the light up close |
+| Point and spot lights cast no shadows | `Lighting.slang` | shadow maps for a few lights per view (R.47) |
+| Every lit pixel walks the view's whole list of up to 32 lights, near them or not | `Lighting.slang`, `FLightCulling` | a light grid per view (R.48) |
+| Only the brightest sun and the brightest sky light light the scene, besides point and spot lights; the sky light is one even sky over one even ground, unshadowed | `FRenderFrames::AddLights`, `Lighting.slang` | the sky light from the atmosphere (Phase 6); the ground's color from the terrain (R.27); sky occlusion |
 | Exposure is measured from 1024 points of the image | `Exposure.slang` | a histogram of the whole image |
 | AgX is built from its description with our own constants, not matched to other tools | `Tonemap.slang` | a check against reference images |
 | Placed meshes are sorted and written to the GPU again every frame | `MVulkanScene::WriteInstances` | instances that stay on the GPU, updated when they move |
@@ -143,7 +148,6 @@
 | The Shadow Regions view shows only the regions drawn this frame, so a short change flickers past | `FragmentDebug`, `MVulkanScene::Record` | each region's last drawn frame kept and faded over a second |
 | Sprites have no Mip Levels, Lighting, Instances, Moved or shadow views; they draw as usual in those modes | `MRenderer::GetViewColor` | a debug entry in the sprite shader, once sprites are lit |
 | A tested shape is hidden behind surfaces, not shown dimmed through them | `EDepthTest` | a Dimmed mode drawn twice, faint where hidden |
-| The editor's panes count a second sun but do not warn about it | `FViewportScene::MakeSceneView` | a warning once, as games give |
 | The shared shadow atlas only grows: one view that once asks for 4096 texels keeps an 8192 by 8192 atlas (256 MB) until the program ends | `MVulkanScene::ReserveShadowMap` | shrink it when no view has needed its size for a while |
 | A view whose kept far map cannot be made, for want of GPU memory, draws its far cascade every frame until the view is closed | `MVulkanScene::Record` | try again when memory is freed |
 | While the far cascade is kept, the sun is rounded to a tenth of a degree, and to straight up or down within half a degree of either | `FShadowCascades::GetSunDirection` | none planned: the error stays under half a degree |
@@ -172,7 +176,7 @@
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |
 | Moon Miner's look is constants: stars, arrow | `MMoonMinerGame.h` | reflected fields on the View component |
 | Outpost's scattered rocks are one entity each, so 21,000 rocks cost 21,000 entities, and their transforms are gathered and written to the GPU every frame: 100,000 rocks run at about 20 frames a second | `MRockScatter` | a static instance list: one entity, many transforms, written to the GPU once |
-| The sky light lights the night side of the Earth as much as the regolith's bounce lights the base | `Mesh.slang` | a sky light that is limited to a region, or a per-mesh "no sky light" flag |
+| The sky light's lit ground lights the underside of the far Earth as it lights the base's walls | `Lighting.slang` | a sky light that is limited to a region, or a per-mesh "no sky light" flag |
 | Outpost's scene was written by a script outside the repository, which turns a layout in meters into one object file each, because the editor has no 3D view to place things in | `Content/Scenes/Outpost` | the 3D editor view (5.8): placing, snapping to the ground, and saving from there |
 | Outpost's small rocks have no collision | `MRockScatter` | hulls for them, once many static hulls are measured |
 | Cargo that a bay holds at the start is told apart as stock by the bay's touches in the first physics step, so the hangar's own crate stack does not count | `MCargoDelivery::Deliver` | a per-instance override that takes Cargo off a placed prefab, or a sensor query of what overlaps it now |

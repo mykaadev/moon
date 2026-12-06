@@ -17,6 +17,23 @@ float4 FragmentMain() : SV_Target
 }
 )";
 
+// A module with no entry points, and a shader that imports it
+static constexpr FStringView TintModule = R"(
+float4 Tint()
+{
+    return float4(0.5, 0.5, 1.0, 1.0);
+}
+)";
+static constexpr FStringView TintedShader = R"(
+import Tint;
+
+[shader("fragment")]
+float4 FragmentMain() : SV_Target
+{
+    return Tint();
+}
+)";
+
 // Updates Reloader about every 20 ms until a shader compiles or a minute passes, as the compiler is slow on a busy machine
 static TArray<MShaderReloader::FCompiled> WaitForCompile(MShaderReloader& Reloader)
 {
@@ -72,5 +89,29 @@ TEST_CASE("A changed shared file compiles the shaders that import it, and only t
     REQUIRE(FromOther.Num() == 1);
     CHECK(FromOther[0] == Other);
 
+    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+}
+
+TEST_CASE("A changed module compiles the shaders that import it again")
+{
+    if (MShaderReloader::GetEngineCompiler().IsEmpty())
+    {
+        return;
+    }
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Shaders-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, "Tint.slang"), TintModule).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, "Tinted.slang"), TintedShader).IsOk());
+    TResult<TUniquePtr<MShaderReloader>> Reloader = MShaderReloader::Create(Directory, MShaderReloader::GetEngineCompiler());
+    REQUIRE(Reloader.IsOk());
+
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, "Tint.slang"), TintModule).IsOk());
+    const TArray<MShaderReloader::FCompiled> Compiled = WaitForCompile(*Reloader.GetValue());
+    REQUIRE(Compiled.Num() == 1);
+    CHECK(Compiled[0].Name == "Tinted");
+    REQUIRE(!Compiled[0].Spirv.IsEmpty());
+    CHECK(Compiled[0].Spirv[0] == 0x07230203u);
+
+    Reloader.GetValue().Reset();
     (void)FFileSystem::DeleteDirectoryRecursively(Directory);
 }

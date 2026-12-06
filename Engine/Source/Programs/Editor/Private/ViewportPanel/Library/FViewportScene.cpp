@@ -7,6 +7,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Profiling/MTraceScope.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MStaticMesh.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "World/Library/FRenderFrames.h"
@@ -33,9 +34,11 @@ bool FViewportScene::HasMeshes(MWorld& World)
     return bFound;
 }
 
-FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode)
+FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode)
 {
-    FSceneView Scene;
+    FRenderFrame Frame;
+    Frame.bScene = true;
+    FSceneView& Scene = Frame.Scene;
     Scene.Eye = View.GetPose().GetEye();
     Scene.Rotation = View.GetPose().GetRotation();
     Scene.Projection = View.GetPose().IsOrthographic() ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
@@ -43,6 +46,9 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
     Scene.ViewSize = FMath::Max(FMath::Min(PictureSize.X, PictureSize.Y), 1.0f) / FMath::Max(View.GetPose().PixelsPerCentimeter, 1.0e-6f);
     Scene.NearClip = 2.0f;
     Scene.ViewMode = Mode;
+
+    // A view that draws no light, such as Unlit, needs no point or spot light
+    Frame.bLocalLights = FRenderViews::HasSceneLight(Mode);
 
     // The exposure of the scene's camera, the active one with the highest priority, else automatic
     const FCameraComponent* SceneCamera = nullptr;
@@ -64,13 +70,17 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
 
     // The scene's lights, or a sun and a sky, so a new scene is never black
     int32 SunCount = 0;
-    if (!FRenderFrames::AddLights(World, Scene, SunCount))
+    int32 SkyCount = 0;
+    if (!FRenderFrames::AddLights(World, Scene, SunCount, SkyCount))
     {
         Scene.SunDirection = DefaultSunDirection.GetSafeNormal();
         Scene.SunLight = FLinearColor::FromColor(FColor::FromHex(0xFFF2DF)) * DefaultSunLux;
         Scene.SkyLight = FLinearColor::FromColor(FColor::FromHex(0xBBD4FF)) * DefaultSkyNits;
+        Scene.GroundAlbedo = FLinearColor::FromColor(FSkyLightComponent{}.GroundColor);
     }
-    return Scene;
+    Frame.bSeveralSuns = SunCount > 1;
+    Frame.bSeveralSkies = SkyCount > 1;
+    return Frame;
 }
 
 TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World, bool bEditWorld)
@@ -83,13 +93,15 @@ TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World,
             return;
         }
 
-        // An entity that is off shows darkly in the editor, so it can still be found
+        // An entity that is off shows darkly in the editor, so it can still be found, and gives off no light
         FColor Tint = Mesh.Tint;
+        float EmissiveScale = Mesh.EmissiveScale;
         if (!Entity.IsActive())
         {
             Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
+            EmissiveScale = 0.0f;
         }
-        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint, .bMoved = Transform.bMoved, .Id = Entity.GetNumber()}); });
+        Meshes.Add({.Mesh = Mesh.Mesh, .Transform = Transform.World, .Tint = Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = EmissiveScale, .Cell = Mesh.Cell, .bMoved = Transform.bMoved, .Id = Entity.GetNumber()}); });
     return Meshes;
 }
 
@@ -195,6 +207,27 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, const FViewRay&
     return Best;
 }
 
+TOptional<EBadgePicture> FViewportScene::GetLightBadge(MEntity Entity)
+{
+    if (Entity.Has<FDirectionalLightComponent>())
+    {
+        return EBadgePicture::Sun;
+    }
+    if (Entity.Has<FSkyLightComponent>())
+    {
+        return EBadgePicture::Sky;
+    }
+    if (Entity.Has<FPointLightComponent>())
+    {
+        return EBadgePicture::Point;
+    }
+    if (Entity.Has<FSpotLightComponent>())
+    {
+        return EBadgePicture::Spot;
+    }
+    return {};
+}
+
 MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
     const FCameraView Camera = Data.View.GetCameraView();
@@ -202,7 +235,7 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
     float BestDistance = BadgeReach * Data.Density;
     Editor.GetShownWorld().Each<FTransformComponent>([&Best, &BestDistance, &Camera, &Data, &Editor, Pixel](MEntity Entity, const FTransformComponent& Transform)
         {
-        const bool bBadge = Entity.Has<FDirectionalLightComponent>() || Entity.Has<FSkyLightComponent>() || Entity.Has<FCameraComponent>();
+        const bool bBadge = GetLightBadge(Entity).IsSet() || Entity.Has<FCameraComponent>();
         if (!bBadge || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
         {
             return;

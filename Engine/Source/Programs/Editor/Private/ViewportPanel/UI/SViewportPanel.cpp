@@ -646,6 +646,23 @@ void SViewportPanel::DrawBadge(const SUICanvas& Canvas, const FOverlayMarker& Ma
         Canvas.FillRect(Center + FVector2{-SUI::Scaled(3.5f), SUI::Scaled(1.0f)}, Center + FVector2{SUI::Scaled(4.0f), SUI::Scaled(4.0f)}, Picture);
         break;
     }
+    case EBadgePicture::Point:
+    {
+        // A bulb on a small base
+        const FColor Bulb = FColor::FromHex(0xF2CC8F);
+        Canvas.FillCircle(Center + FVector2{0.0f, -SUI::Scaled(1.5f)}, SUI::Scaled(4.5f), Bulb);
+        Canvas.FillRect(Center + FVector2{-SUI::Scaled(2.0f), SUI::Scaled(3.5f)}, Center + FVector2{SUI::Scaled(2.0f), SUI::Scaled(6.0f)}, Picture);
+        break;
+    }
+    case EBadgePicture::Spot:
+    {
+        // A lamp head with its beam widening below
+        const FColor Beam = FColor::FromHex(0xF2CC8F);
+        Canvas.FillRect(Center + FVector2{-SUI::Scaled(2.5f), -SUI::Scaled(6.5f)}, Center + FVector2{SUI::Scaled(2.5f), -SUI::Scaled(3.0f)}, Picture);
+        const FVector2 Cone[] = {Center + FVector2{-SUI::Scaled(2.5f), -SUI::Scaled(3.0f)}, Center + FVector2{SUI::Scaled(2.5f), -SUI::Scaled(3.0f)}, Center + FVector2{SUI::Scaled(6.0f), SUI::Scaled(6.0f)}, Center + FVector2{-SUI::Scaled(6.0f), SUI::Scaled(6.0f)}};
+        Canvas.FillConvex(Cone, Beam);
+        break;
+    }
     case EBadgePicture::Camera:
     {
         // A body with a lens in front
@@ -875,16 +892,18 @@ void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture, EScene
 
     // A new pass, so the scene draws over the grid; the sprites then draw over the scene. Frozen
     // culling follows its switch even with nothing to draw
-    FRenderFrame Frame;
-    Frame.Scene = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, Mode);
-    FRenderViews::FreezeCulling(Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(), World, Data.PictureSize, Frame.Scene, Frozen);
+    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, Mode);
+    FRenderViews::FreezeCulling(Debug, World, Data.PictureSize, Frame.Scene, Frozen);
     if (Meshes.IsEmpty())
     {
         return;
     }
     Renderer.SetRenderTarget(&Picture);
     Frame.Meshes = MoveTemp(Meshes);
-    Frame.bScene = true;
+    // Lights of entities hidden in the editor give no light, as their meshes draw nothing
+    FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity) { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
+    Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
     WorldRenderer->DrawMeshes(Frame, Renderer);
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
 }

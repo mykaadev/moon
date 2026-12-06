@@ -81,6 +81,9 @@ struct FLightProbe final
 
     /** The view's exposure value at ISO 100 */
     float ViewEv100 = 0.0f;
+
+    /** The number RequestLightProbe returned when this reading was asked for */
+    uint32 Request = 0;
 };
 
 // Whether a shape drawn in a 3D scene is hidden behind the scene's surfaces
@@ -140,6 +143,9 @@ struct FSceneView final
     /** The sky's light in nits, times its color */
     FLinearColor SkyLight;
 
+    /** How much of the sun's and the sky's light the ground sends back up, per color; black for no light from below */
+    FLinearColor GroundAlbedo;
+
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure{};
 
@@ -176,4 +182,26 @@ struct FFrozenCulling final
 
     /** The serial number of the world it froze in */
     uint64 World = 0;
+};
+
+// A point or spot light as it is drawn this frame, in the world
+struct FRenderLight final
+{
+    /** Where it is, in centimeters */
+    FVector Position;
+
+    /** The direction it shines along, for a spot light */
+    FVector Direction{1.0f, 0.0f, 0.0f};
+
+    /** Its brightness along its axis in candela, times its color */
+    FLinearColor Intensity;
+
+    /** How far it reaches, in centimeters; a light reaching 0 gives no light */
+    float Range = 0.0f;
+
+    /** The cosine of the angle from its axis inside which it shines fully */
+    float CosInner = -1.0f;
+
+    /** The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between them; below -1 for a point light, which shines all around */
+    float CosOuter = -2.0f;
 };

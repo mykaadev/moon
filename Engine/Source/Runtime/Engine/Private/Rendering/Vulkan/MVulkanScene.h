@@ -68,9 +68,14 @@ private: // Types
         /** The lines, points and billboards over the scene, one per frame in flight */
         TUniquePtr<struct FVulkanBuffer> Shapes[2];
 
-        /** Where the probe writes, one per frame in flight, and the pixel each frame asked for */
+        /** Where the probe writes, one per frame in flight */
         TUniquePtr<struct FVulkanBuffer> ProbeResults[2];
+
+        /** The pixel each frame in flight asked for; unset for none */
         TOptional<FVector2> ProbePixels[2];
+
+        /** The number each frame in flight's probe was asked for under */
+        uint32 ProbeRequests[2] = {};
 
         /** The light last read back */
         TOptional<FLightProbe> Probe;
@@ -131,6 +136,9 @@ private: // Types
 
         /** Where the run starts in the page's indices */
         uint32 FirstIndex = 0;
+
+        /** How its instances are drawn: the masked, two-sided and mirrored bits of their meshes */
+        uint8 State = 0;
     };
 
     /** The vertices a graphics pipeline reads */
@@ -217,11 +225,14 @@ private:
     /** Binds Pipeline with the texture array, for drawing or for compute */
     void BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const;
 
-    /** Records the draws of Batches for one view, whose draws start at FirstCommand: one call per run of batches in the same page. bPositions reads the positions alone */
-    void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, bool bPositions) const;
+    /** Records the draws of Batches for one view with the bound Pipeline, whose draws start at FirstCommand: one call per run of batches in the same page and state. ShadowPipeline reads the positions alone and draws every face; otherwise each run culls the faces its material hides, and in the lit scene's MeshPipeline a cut-out run binds MaskedMeshPipeline */
+    void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, int32 Pipeline) const;
 
     /** Gives the bound pipeline the Bytes of Constants */
     void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
+
+    /** The light from all around in View, in nits: the sky's above, and below the ground's, which sends back its albedo's share of the sun's and the sky's light */
+    static void MakeAmbient(const struct FSceneView& View, float (&OutSky)[4], float (&OutGround)[4]);
 
     /** True when Scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);
@@ -270,7 +281,8 @@ private: // Variables
     static constexpr int32 MeshDebugPipeline = 9;
     static constexpr int32 MeshWirePipeline = 10;
     static constexpr int32 MeshComplexityPipeline = 11;
-    static constexpr int32 PipelineCount = 12;
+    static constexpr int32 MaskedMeshPipeline = 12;
+    static constexpr int32 PipelineCount = 13;
 
     /** The device */
     class MVulkanDevice& Device;
