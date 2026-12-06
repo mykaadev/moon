@@ -162,8 +162,8 @@ private:
     /** Draws into the whole window again */
     void ResetViewport();
 
-    /** Starts a frame: clears it to the clear color */
-    void BeginFrame();
+    /** Starts a frame: clears it to the clear color. FixedSeconds above 0 is taken as the time since the last frame, so a run plays the same on every machine; 0 measures it */
+    void BeginFrame(float FixedSeconds);
 
     /** Draws UI over the frame; it must stay valid until the frame ends */
     void RenderUI(struct ImDrawData* UI);

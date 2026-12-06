@@ -282,17 +282,22 @@ def plain_material(name, two_sided):
     return mat
 
 
-# A two-sided rough 90% white material cut out by its image's alpha: slats 16 pixels wide with
-# gaps as wide, rounded at 0.5, which the exporter writes as a mask with a 0.5 cutoff
-def fence_material():
-    mat = plain_material("Fence", True)
+# A two-sided rough 90% white material cut out by the alpha of picture, rounded at 0.5, which the
+# exporter writes as a mask with a 0.5 cutoff
+def cutout_material(name, picture):
+    mat = plain_material(name, True)
     tree = mat.node_tree
-    picture = image_node(mat, image("Fence", 64, 64, lambda x, y: (1.0, 1.0, 1.0, 1.0 if (x // 16) % 2 == 0 else 0.0), color=True, alpha=True))
+    picture = image_node(mat, picture)
     cut = tree.nodes.new("ShaderNodeMath")
     cut.operation = "ROUND"
     tree.links.new(picture.outputs["Alpha"], cut.inputs[0])
     tree.links.new(cut.outputs["Value"], tree.nodes["Principled BSDF"].inputs["Alpha"])
     return mat
+
+
+# The fence's cut-out material: slats 16 pixels wide with gaps as wide
+def fence_material():
+    return cutout_material("Fence", image("Fence", 64, 64, lambda x, y: (1.0, 1.0, 1.0, 1.0 if (x // 16) % 2 == 0 else 0.0), color=True, alpha=True))
 
 
 # Four 40 cm cards standing in a row, left to right as seen from +Y: a one-sided card facing the
@@ -304,6 +309,16 @@ def make_fence():
     standing_card(0.4, (0.25, 0.0, 0.0), plain_material("OneSidedAway", False), toward=False)
     standing_card(0.4, (0.75, 0.0, 0.0), plain_material("TwoSidedAway", True), toward=False)
     export("Fence")
+
+
+# A 40 cm card standing up, facing +Y, cut out by an image split into 2 x 1 cells: cell 0, on the
+# left, is solid, and cell 1 holds the fence's slats. Its texture coordinates cover cell 0
+def make_cell_fence():
+    mat = cutout_material("CellFence", image("CellFence", 128, 64, lambda x, y: (1.0, 1.0, 1.0, 1.0 if x < 64 or (x // 16) % 2 == 0 else 0.0), color=True, alpha=True))
+    mat["Cells"] = [2, 1]
+    obj = card(0.4, (0.0, 0.0, 0.0), mat, u=(0.0, 0.5))
+    obj.rotation_euler = (-math.pi / 2.0, 0.0, 0.0)
+    export("CellFence")
 
 
 # A 50 cm crate that reads every material image at once, with a cut-out grille leaning on half of
@@ -426,6 +441,7 @@ MAKERS = {
     "CellCard": make_cell_card,
     "NormalCards": make_normal_cards,
     "Fence": make_fence,
+    "CellFence": make_cell_fence,
     "MaterialSample": make_material_sample,
     "LitCard": make_lit_card,
 }
