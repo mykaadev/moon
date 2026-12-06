@@ -70,24 +70,18 @@ The same history always gives the same result, so replays and tests repeat exact
 
 ## Inside the physics
 
-The subsystem `MPhysics2D` keeps a Box2D world and, for each entity with a body, a copy of the settings, collider, transform and velocities it last took or wrote. Each fixed step, in the `Physics` tick group:
+The subsystem `MPhysics2D` keeps a Box2D world and works as the [3D physics](Physics3D.md#sync-from-change-lists) does: each step takes only the entities on its change list.
 
 ```
 Take     TakeChanges ─▶ only the entities whose Transform, Body 2D or Collider 2D changed
-         each one: a new entity gets a body; new settings or a new collider make it again where the
-         entity is; a moved transform sets the body there; a new velocity steers it
 Step     Box2D, 4 sub-steps, its tasks on the job system
 Write    every body that is not static ─▶ Edit its transform and velocities, only when different
 Events   began and ended touches ─▶ OnTouchBegin, OnTouchEnd
 ```
 
-A new scene plane makes every body again on it. The physics never walks every entity: on its first take it asks the world for a change list (`WatchChanges`), and each take after that gets only the entities written through `Edit` since. Since the write-back edits only what moved, a body at rest puts nothing on the list:
+Only these differ: a new setting or collider makes the body again, so it wakes and forgets its touches; a new scene plane makes every body again; a switched off entity loses its body and gets a new one when switched on; and the write-back looks at every body that is not static, at rest or not. What this buys, measured, is on [Performance](Performance.md).
 
-| Gives | Costs |
-| --- | --- |
-| the take costs what changed: 20,000 static boxes and 300 falling balls went from 2.0 ms to 0.04 ms a step while falling, and from 1.9 ms to under 0.001 ms at rest | a moving body comes back on the list every step from its own write-back; the write-back still looks at every body that is not static, at rest or not; a changed setting makes the body again, so it wakes and forgets its touches |
-
-A switched off entity loses its body, and gets a new one when switched on. There is no view of what was taken: `show bodies` draws every moving body, taken or not. Insights counts the entities taken as `Physics2D.Taken` (0 for a world at rest) and times the step's parts as `Physics2D.Take`, `Physics2D.Step` and `Physics2D.Write`.
+Insights counts the entities taken as `Physics2D.Taken` (0 for a world at rest) and times the step's parts as `Physics2D.Take`, `Physics2D.Step` and `Physics2D.Write`.
 
 ## Seeing it
 

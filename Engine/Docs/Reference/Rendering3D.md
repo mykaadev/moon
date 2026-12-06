@@ -54,6 +54,18 @@ The placed meshes stay in GPU memory from frame to frame. A frame sends only the
 
 Places in GPU memory are stored relative to the world's origin, and the shaders take the eye away before they add the turned mesh, so precision stays good near the eye. Moving the world's origin sends every mesh again.
 
+### Levels of detail
+
+A mesh's simpler levels come from its art (`_LOD1` to `_LOD7` [nodes](Assets.md#meshes)) or from code, such as a terrain's chunks. When a mesh is loaded, each level gets its error: how far, in centimeters, its surface strays from the full mesh, measured both ways along the corners' normals. The GPU then draws, for each mesh, the simplest level whose error, scaled by the mesh's largest scale, stays under `r.LodError` pixels (1) on screen at the mesh's nearest point:
+
+```
+error  level 1: 0.4 cm   level 2: 3 cm   level 3: 12 cm        r.LodError 1
+near     a pixel covers 0.5 cm  ─▶ level 1
+far      a pixel covers 15 cm   ─▶ level 3
+```
+
+The shadow maps drawn each frame use the camera's levels, so a mesh shadows itself at the level it shows. `r.LodError 0` draws every mesh at its full level, to compare; `show lod` colors each mesh by the level it draws.
+
 ### Light in physical units
 
 | Component | Its light | Typical values |
