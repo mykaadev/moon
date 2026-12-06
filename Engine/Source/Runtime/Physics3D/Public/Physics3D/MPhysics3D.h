@@ -144,7 +144,7 @@ private: // Types
         /** The static body a joint to the world holds on to, as a stored id; 0 without one */
         uint64 AnchorId = 0;
 
-        /** The settings the body has now, to notice when they change; the collider with the entity's scale in its numbers */
+        /** The settings the body has now, to notice when they change, with the velocities the physics last took or wrote; the collider with the entity's scale in its numbers */
         TOptional<FBody3DComponent> Settings;
         TOptional<FCollider3DComponent> Collider;
 
@@ -154,16 +154,11 @@ private: // Types
         /** The Joint 3D settings the joint was made with */
         TOptional<FJoint3DComponent> Joint;
 
-        /** The entity's scale, which a mesh's collision follows */
-        FVector Scale = FVector::One();
-
         /** The mesh whose collision a Mesh collider's shapes come from; none for other shapes */
         FAssetId MeshId{};
 
-        /** The world transform, velocity and turning that the physics last took or wrote */
+        /** The world transform that the physics last took or wrote; its scale is the one a mesh's collision follows */
         FTransform Transform;
-        FVector Velocity;
-        FVector AngularVelocity;
 
         /** A height field's heights, which its shape uses until the body is destroyed; owned */
         struct b3HeightFieldData* HeightField = nullptr;
@@ -265,8 +260,12 @@ private: // Types
     /** A touching pair, and how many of their shapes touch */
     struct FTouch
     {
-        /** The pair */
-        FContact3D Pair;
+        /** True when the pair is A and B, in either order */
+        [[nodiscard]] bool IsPair(MEntity InA, MEntity InB) const { return (A == InA && B == InB) || (A == InB && B == InA); }
+
+        /** The two entities, in the order they began to touch */
+        MEntity A;
+        MEntity B;
 
         /** How many pairs of their shapes touch: a body of several shapes touches once */
         int32 ShapePairs = 0;
@@ -318,14 +317,17 @@ private: // Functions
     /** Makes, changes or removes Body's Joint 3D joint to the other body, or to an anchor in the world */
     void TakeJoint(FBody& Body);
 
+    /** Destroys Body's wheel joint */
+    void DestroyWheel(FBody& Body);
+
     /** Destroys Body's Joint 3D joint and its anchor */
     void DestroyJoint(FBody& Body);
 
     /** Writes where each body that moved ended up, and its velocities, into its entity; kinematic bodies sent to a place go on at their own velocities */
     void WriteToEntities();
 
-    /** Where Entity is after the step, as the world will compute it, and in OutLocal its place on its parent: a body that the step moved is where it was left, anything else keeps its place on its parent */
-    [[nodiscard]] FTransform ComputeNewWorld(MEntity Entity, FTransform& OutLocal) const;
+    /** Where Entity is after the step, as the world will compute it, and in OutLocal, when given, its place on its parent: a body that the step moved is where it was left, anything else keeps its place on its parent */
+    [[nodiscard]] FTransform ComputeNewWorld(MEntity Entity, FTransform* OutLocal) const;
 
     /** Reads the contacts and sensor events of the step */
     void ReadEvents();
@@ -335,6 +337,13 @@ private: // Functions
 
     /** The body of Entity, or null */
     [[nodiscard]] const FBody* FindBody(MEntity Entity) const;
+    [[nodiscard]] FBody* FindBody(MEntity Entity);
+
+    /** The first hit of Proxy swept from From to To, or of a ray when Proxy is null, leaving out Ignored's body and the layers not in Layers */
+    [[nodiscard]] TOptional<FHit3D> CastProxy(const FVector& From, const FVector& To, const struct b3ShapeProxy* Proxy, MEntity Ignored, uint64 Layers) const;
+
+    /** Each entity whose shapes overlap Proxy placed at Center, once, on the layers in Layers */
+    [[nodiscard]] TArray<MEntity> OverlapProxy(const FVector& Center, const struct b3ShapeProxy& Proxy, uint64 Layers) const;
 
     /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
     [[nodiscard]] MEntity FindShapeEntity(uint64 ShapeId) const;

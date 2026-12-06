@@ -154,7 +154,12 @@ bool MPhysics3D::HasSameGeometry(const TOptional<FCollider3DComponent>& A, const
     {
         return A.IsSet() == B.IsSet();
     }
-    return A->Shape == B->Shape && A->Radius == B->Radius && A->Height == B->Height && A->Size == B->Size && A->Offset == B->Offset && A->Mesh == B->Mesh && A->HeightMap == B->HeightMap && A->HeightRange == B->HeightRange && A->bSensor == B->bSensor;
+    FCollider3DComponent Material = *B;
+    Material.Layer = A->Layer;
+    Material.Density = A->Density;
+    Material.Friction = A->Friction;
+    Material.Restitution = A->Restitution;
+    return *A == Material;
 }
 
 void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
@@ -269,17 +274,7 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
         }
     }
 
-    // What gameplay changed since the last step: a velocity steers the body, and a transform moves it
-    if (Settings != nullptr && Settings->Velocity != Body->Velocity)
-    {
-        b3Body_SetLinearVelocity(Id, FBox3D::ToMeters(Settings->Velocity));
-        Body->Velocity = Settings->Velocity;
-    }
-    if (Settings != nullptr && Settings->AngularVelocity != Body->AngularVelocity)
-    {
-        b3Body_SetAngularVelocity(Id, FBox3D::ToRadians(Settings->AngularVelocity));
-        Body->AngularVelocity = Settings->AngularVelocity;
-    }
+    // What gameplay changed since the last step: a transform moves the body
     if (Placed.Location != Body->Transform.Location || Placed.Rotation != Body->Transform.Rotation)
     {
         // A kinematic body sweeps to its new place over the step, carrying and pushing what it meets; a teleport, or any other body, is set there
@@ -347,6 +342,14 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
     {
         b3Body_SetBullet(Id, New.bBullet);
     }
+    if (NewSettings.IsSet() && New.Velocity != Old.Velocity)
+    {
+        b3Body_SetLinearVelocity(Id, FBox3D::ToMeters(New.Velocity));
+    }
+    if (NewSettings.IsSet() && New.AngularVelocity != Old.AngularVelocity)
+    {
+        b3Body_SetAngularVelocity(Id, FBox3D::ToRadians(New.AngularVelocity));
+    }
     if (New.bFixedRotation != Old.bFixedRotation)
     {
         b3MotionLocks Locks = b3Body_GetMotionLocks(Id);
@@ -361,16 +364,16 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
     // mesh, or on a body that stops or starts being static, which trades triangles for a hull; the material is set on the shapes there are
     const bool bMesh = NewCollider.IsSet() && NewCollider->Shape == ECollider3DShape::Mesh;
     const FAssetId MeshId = bMesh ? GetMeshId(Body.Entity, *NewCollider) : FAssetId{};
-    const bool bMeshChanged = bMesh && (Body.Scale != Scale || Body.MeshId != MeshId || (OldType == b3_staticBody) != (Type == b3_staticBody));
+    const bool bMeshChanged = bMesh && (Body.Transform.Scale != Scale || Body.MeshId != MeshId || (OldType == b3_staticBody) != (Type == b3_staticBody));
     if (!HasSameGeometry(Body.Collider, NewCollider) || bMeshChanged)
     {
         Body.Collider = NewCollider;
-        Body.Scale = Scale;
+        Body.Transform.Scale = Scale;
         Body.MeshId = MeshId;
         RemakeShapes(Body);
         return;
     }
-    Body.Scale = Scale;
+    Body.Transform.Scale = Scale;
     if (!NewCollider.IsSet() || *NewCollider == *Body.Collider)
     {
         return;
@@ -431,7 +434,7 @@ void MPhysics3D::ForgetTouches(MEntity Entity)
     // Box3D reports the old shapes' ends without their bodies, so each pair counts again from the begins of the next step
     for (FTouch& Touch : Touching)
     {
-        if (Touch.Pair.A == Entity || Touch.Pair.B == Entity)
+        if (Touch.A == Entity || Touch.B == Entity)
         {
             Touch.ShapePairs = 0;
         }
@@ -457,11 +460,8 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     Body.Collider = Collider != nullptr ? TOptional<FCollider3DComponent>(FBox3D::GetScaledCollider(*Collider, WorldTransform.Scale)) : TOptional<FCollider3DComponent>();
     Body.bWheel = Body.Entity.Has<FWheel3DComponent>();
     Body.bListens = Body.Entity.Has<FBody3DEvents>();
-    Body.Scale = WorldTransform.Scale;
     Body.MeshId = Collider != nullptr && Collider->Shape == ECollider3DShape::Mesh ? GetMeshId(Body.Entity, *Collider) : FAssetId{};
     Body.Transform = WorldTransform;
-    Body.Velocity = Settings != nullptr ? Settings->Velocity : FVector{};
-    Body.AngularVelocity = Settings != nullptr ? Settings->AngularVelocity : FVector{};
     if (Settings != nullptr && Settings->Type != EBody3DType::Static && Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField)
     {
         FLog::Warning(LogPhysics3D, "The height field of '{}' is static; it does not move with its Body 3D. Remove the Body 3D, or make it static.", Body.Entity.GetName());
@@ -488,12 +488,6 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
         Definition.motionLocks.angularZ = Settings->bFixedRotation;
     }
     Body.BodyId = b3StoreBodyId(b3CreateBody(b3LoadWorldId(WorldId), &Definition));
-    Body.WheelJointId = 0;
-    Body.WheelParentId = 0;
-    Body.Wheel = TOptional<FWheel3DComponent>();
-    Body.JointId = 0;
-    Body.JointOtherId = 0;
-    Body.Joint = TOptional<FJoint3DComponent>();
     Body.bEnabled = true;
     if (Body.Collider.IsSet())
     {
@@ -598,19 +592,27 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
     {
         return Piece.Hull == nullptr;
     });
-    if (!Body.bStretchWarned && (FBox3D::IsStretched(Collider, Body.Scale) || (bRoundPieces && FBox3D::IsUneven(Body.Scale))))
+    if (!Body.bStretchWarned && (FBox3D::IsStretched(Collider, Body.Transform.Scale) || (bRoundPieces && FBox3D::IsUneven(Body.Transform.Scale))))
     {
         Body.bStretchWarned = true;
         FLog::Warning(LogPhysics3D, "'{}' scales its round collision unevenly; it stays round, at the smallest scale. Scale it evenly, or use boxes or hulls.", Body.Entity.GetName());
     }
     const b3Vec3 Offset = FBox3D::ToMeters(Collider.Offset);
     const float HalfLength = (Collider.Height * 0.5f - Collider.Radius) / CentimetersPerMeter;
+
+    // A capsule no taller than its width is a ball
+    const bool bBall = Collider.Shape == ECollider3DShape::Sphere || (Collider.Shape == ECollider3DShape::Capsule && HalfLength * 2.0f * CentimetersPerMeter < MinCapsuleLength);
+    if (bBall)
+    {
+        const b3Sphere Sphere{.center = Offset, .radius = Collider.Radius / CentimetersPerMeter};
+        b3CreateSphereShape(Id, &Shape, &Sphere);
+        return;
+    }
     switch (Collider.Shape)
     {
         case ECollider3DShape::Sphere:
         {
-            const b3Sphere Sphere{.center = Offset, .radius = Collider.Radius / CentimetersPerMeter};
-            b3CreateSphereShape(Id, &Shape, &Sphere);
+            // Made as a ball above
             return;
         }
         case ECollider3DShape::Box:
@@ -622,13 +624,6 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
         }
         case ECollider3DShape::Capsule:
         {
-            // A capsule no taller than its width is a sphere
-            if (HalfLength * 2.0f * CentimetersPerMeter < MinCapsuleLength)
-            {
-                const b3Sphere Sphere{.center = Offset, .radius = Collider.Radius / CentimetersPerMeter};
-                b3CreateSphereShape(Id, &Shape, &Sphere);
-                return;
-            }
             const b3Capsule Capsule{.center1 = {Offset.x, Offset.y, Offset.z - HalfLength}, .center2 = {Offset.x, Offset.y, Offset.z + HalfLength}, .radius = Collider.Radius / CentimetersPerMeter};
             b3CreateCapsuleShape(Id, &Shape, &Capsule);
             return;
@@ -707,9 +702,20 @@ void MPhysics3D::DestroyBody(FBody& Body)
         b3DestroyHeightField(Body.HeightField);
         Body.HeightField = nullptr;
     }
+    DestroyWheel(Body);
     DestroyJoint(Body);
-    Body.WheelJointId = 0;
     ForgetTouches(Body.Entity);
+}
+
+void MPhysics3D::DestroyWheel(FBody& Body)
+{
+    if (Body.WheelJointId != 0 && b3Joint_IsValid(b3LoadJointId(Body.WheelJointId)))
+    {
+        b3DestroyJoint(b3LoadJointId(Body.WheelJointId), true);
+    }
+    Body.WheelJointId = 0;
+    Body.WheelParentId = 0;
+    Body.Wheel = TOptional<FWheel3DComponent>();
 }
 
 void MPhysics3D::DestroyJoint(FBody& Body)
@@ -732,11 +738,10 @@ void MPhysics3D::TakeJoints()
 {
     for (const MEntity Entity : JointsToTake)
     {
-        const int32* const Index = Entity.IsValid() ? BodyIndices.Find(Entity.GetNumber()) : nullptr;
-        if (Index != nullptr && Bodies[*Index].Entity == Entity)
+        if (FBody* const Body = FindBody(Entity))
         {
-            TakeWheel(Bodies[*Index]);
-            TakeJoint(Bodies[*Index]);
+            TakeWheel(*Body);
+            TakeJoint(*Body);
         }
     }
     JointsToTake.SetNum(0);
@@ -748,23 +753,11 @@ void MPhysics3D::TakeWheel(FBody& Body)
     const FBody* const Parent = FindBody(Body.Entity.GetParent());
     const bool bWanted = Wheel != nullptr && Parent != nullptr && b3Body_GetShapeCount(b3LoadBodyId(Body.BodyId)) > 0 && Body.Settings.IsSet() && Body.Settings->Type == EBody3DType::Dynamic;
     const b3JointId Joint = b3LoadJointId(Body.WheelJointId);
-    bool bAlive = Body.WheelJointId != 0 && b3Joint_IsValid(Joint);
-    if (bAlive && (!bWanted || Body.WheelParentId != Parent->BodyId || !HasSameJoint(*Body.Wheel, *Wheel)))
-    {
-        b3DestroyJoint(Joint, true);
-        bAlive = false;
-    }
-    if (!bWanted)
-    {
-        Body.WheelJointId = 0;
-        Body.Wheel = TOptional<FWheel3DComponent>();
-        return;
-    }
-
-    const float Travel = Wheel->SuspensionFrequency > 0.0f ? Wheel->SuspensionTravel / CentimetersPerMeter : 0.0f;
-    const float MaxSteering = FMath::DegreesToRadians(Wheel->MaxSteeringAngle);
-    const float Steering = FMath::Clamp(FMath::DegreesToRadians(Wheel->SteeringAngle), -MaxSteering, MaxSteering);
-    if (bAlive)
+    const bool bAlive = Body.WheelJointId != 0 && b3Joint_IsValid(Joint);
+    const float Travel = bWanted && Wheel->SuspensionFrequency > 0.0f ? Wheel->SuspensionTravel / CentimetersPerMeter : 0.0f;
+    const float MaxSteering = bWanted ? FMath::DegreesToRadians(Wheel->MaxSteeringAngle) : 0.0f;
+    const float Steering = bWanted ? FMath::Clamp(FMath::DegreesToRadians(Wheel->SteeringAngle), -MaxSteering, MaxSteering) : 0.0f;
+    if (bAlive && bWanted && Body.WheelParentId == Parent->BodyId && HasSameJoint(*Body.Wheel, *Wheel))
     {
         // Only what gameplay drives with changed
         if (Wheel->MotorSpeed != Body.Wheel->MotorSpeed)
@@ -784,6 +777,11 @@ void MPhysics3D::TakeWheel(FBody& Body)
             b3Joint_WakeBodies(Joint);
         }
         Body.Wheel = *Wheel;
+        return;
+    }
+    DestroyWheel(Body);
+    if (!bWanted)
+    {
         return;
     }
 
@@ -937,7 +935,7 @@ void MPhysics3D::WriteToEntities()
             continue;
         }
         const FBody& Body = Bodies[*Index];
-        const bool bDriven = Body.Settings->Type == EBody3DType::Kinematic && !Body.bTargeted && (Body.Velocity != FVector{} || Body.AngularVelocity != FVector{});
+        const bool bDriven = Body.Settings->Type == EBody3DType::Kinematic && !Body.bTargeted && (Body.Settings->Velocity != FVector{} || Body.Settings->AngularVelocity != FVector{});
         if (Body.Settings->Type == EBody3DType::Dynamic || bDriven)
         {
             Moved.Add(*Index);
@@ -951,7 +949,7 @@ void MPhysics3D::WriteToEntities()
 
         // A body at rest changes nothing, so the change lists hear only of the bodies that moved
         FTransform Local;
-        const FTransform Placed = ComputeNewWorld(Body.Entity, Local);
+        const FTransform Placed = ComputeNewWorld(Body.Entity, &Local);
         if (!(Body.Entity.Get<FTransformComponent>().Local == Local))
         {
             Body.Entity.Edit<FTransformComponent>().Local = Local;
@@ -965,8 +963,8 @@ void MPhysics3D::WriteToEntities()
             Changed.AngularVelocity = AngularVelocity;
         }
         Body.Transform = Placed;
-        Body.Velocity = Velocity;
-        Body.AngularVelocity = AngularVelocity;
+        Body.Settings->Velocity = Velocity;
+        Body.Settings->AngularVelocity = AngularVelocity;
     }
     for (const int32 Index : Moved)
     {
@@ -976,34 +974,30 @@ void MPhysics3D::WriteToEntities()
     // A kinematic body sent to a place goes on at the velocities gameplay gave it
     for (const MEntity Entity : Targeted)
     {
-        const int32* const Index = BodyIndices.Find(Entity.GetNumber());
-        if (Index != nullptr && Bodies[*Index].Entity == Entity)
+        if (FBody* const Body = FindBody(Entity))
         {
-            FBody& Body = Bodies[*Index];
-            b3Body_SetLinearVelocity(b3LoadBodyId(Body.BodyId), FBox3D::ToMeters(Body.Velocity));
-            b3Body_SetAngularVelocity(b3LoadBodyId(Body.BodyId), FBox3D::ToRadians(Body.AngularVelocity));
-            Body.bTargeted = false;
+            b3Body_SetLinearVelocity(b3LoadBodyId(Body->BodyId), FBox3D::ToMeters(Body->Settings->Velocity));
+            b3Body_SetAngularVelocity(b3LoadBodyId(Body->BodyId), FBox3D::ToRadians(Body->Settings->AngularVelocity));
+            Body->bTargeted = false;
         }
     }
     Targeted.SetNum(0);
 }
 
-FTransform MPhysics3D::ComputeNewWorld(MEntity Entity, FTransform& OutLocal) const
+FTransform MPhysics3D::ComputeNewWorld(MEntity Entity, FTransform* OutLocal) const
 {
     // A body that the step moved is where the step left it; anything else keeps its place on its parent
     const MEntity Parent = Entity.GetParent();
     const bool bParent = Parent.IsValid() && Parent.Has<FTransformComponent>();
     const FTransformComponent& Transform = Entity.Get<FTransformComponent>();
-    FTransform ParentWorld;
-    if (bParent)
-    {
-        FTransform ParentLocal;
-        ParentWorld = ComputeNewWorld(Parent, ParentLocal);
-    }
+    const FTransform ParentWorld = bParent ? ComputeNewWorld(Parent, nullptr) : FTransform();
     const FBody* const Body = FindBody(Entity);
     if (Body == nullptr || !Body->bMoved)
     {
-        OutLocal = Transform.Local;
+        if (OutLocal != nullptr)
+        {
+            *OutLocal = Transform.Local;
+        }
         return bParent ? Transform.Local * ParentWorld : Transform.World;
     }
 
@@ -1012,13 +1006,12 @@ FTransform MPhysics3D::ComputeNewWorld(MEntity Entity, FTransform& OutLocal) con
     FTransform Placed = Transform.World;
     Placed.Location = FBox3D::FromPosition(Origin, Where.p);
     Placed.Rotation = FBox3D::FromQuat(Where.q);
-    if (!bParent)
+    const FTransform Local = bParent ? Placed.GetRelativeTo(ParentWorld) : Placed;
+    if (OutLocal != nullptr)
     {
-        OutLocal = Placed;
-        return Placed;
+        *OutLocal = Local;
     }
-    OutLocal = Placed.GetRelativeTo(ParentWorld);
-    return OutLocal * ParentWorld;
+    return bParent ? Local * ParentWorld : Placed;
 }
 
 const MPhysics3D::FBody* MPhysics3D::FindBody(MEntity Entity) const
@@ -1029,6 +1022,11 @@ const MPhysics3D::FBody* MPhysics3D::FindBody(MEntity Entity) const
     }
     const int32* const Index = BodyIndices.Find(Entity.GetNumber());
     return Index != nullptr && Bodies[*Index].Entity == Entity ? &Bodies[*Index] : nullptr;
+}
+
+MPhysics3D::FBody* MPhysics3D::FindBody(MEntity Entity)
+{
+    return const_cast<FBody*>(static_cast<const MPhysics3D*>(this)->FindBody(Entity));
 }
 
 MEntity MPhysics3D::FindBodyEntity(uint64 BodyId) const
@@ -1061,14 +1059,14 @@ bool MPhysics3D::SetTouching(MEntity A, MEntity B, bool bTouching)
     for (int32 Index = 0; Index < Touching.Num(); ++Index)
     {
         FTouch& Touch = Touching[Index];
-        if ((Touch.Pair.A == A && Touch.Pair.B == B) || (Touch.Pair.A == B && Touch.Pair.B == A))
+        if (Touch.IsPair(A, B))
         {
             Touch.ShapePairs += bTouching ? 1 : -1;
             if (Touch.ShapePairs > 0)
             {
                 return false;
             }
-            Ended.Add(Touch.Pair);
+            Ended.Add({.A = Touch.A, .B = Touch.B, .Point = FVector{}, .Normal = FVector{}});
             Touching.RemoveAt(Index);
             return true;
         }
@@ -1077,7 +1075,7 @@ bool MPhysics3D::SetTouching(MEntity A, MEntity B, bool bTouching)
     {
         return false;
     }
-    Touching.Add({.Pair = {.A = A, .B = B, .Point = FVector{}, .Normal = FVector{}}, .ShapePairs = 1});
+    Touching.Add({.A = A, .B = B, .ShapePairs = 1});
     return true;
 }
 
@@ -1167,7 +1165,7 @@ void MPhysics3D::ReadEvents()
             ++Index;
             continue;
         }
-        Ended.Add(Touching[Index].Pair);
+        Ended.Add({.A = Touching[Index].A, .B = Touching[Index].B, .Point = FVector{}, .Normal = FVector{}});
         Touching.RemoveAt(Index);
     }
 }
@@ -1203,15 +1201,10 @@ void MPhysics3D::FireEvents(MWorld& World)
 
 bool MPhysics3D::IsTouching(MEntity A, MEntity B) const
 {
-    for (const FTouch& Touch : Touching)
+    return Touching.ContainsByPredicate([A, B](const FTouch& Touch)
     {
-        const FContact3D& Pair = Touch.Pair;
-        if ((Pair.A == A && Pair.B == B) || (Pair.A == B && Pair.B == A))
-        {
-            return true;
-        }
-    }
-    return false;
+        return Touch.IsPair(A, B);
+    });
 }
 
 TArray<MEntity> MPhysics3D::GetTouching(MEntity Entity) const
@@ -1219,14 +1212,13 @@ TArray<MEntity> MPhysics3D::GetTouching(MEntity Entity) const
     TArray<MEntity> Found;
     for (const FTouch& Touch : Touching)
     {
-        const FContact3D& Pair = Touch.Pair;
-        if (Pair.A == Entity)
+        if (Touch.A == Entity)
         {
-            Found.Add(Pair.B);
+            Found.Add(Touch.B);
         }
-        else if (Pair.B == Entity)
+        else if (Touch.B == Entity)
         {
-            Found.Add(Pair.A);
+            Found.Add(Touch.A);
         }
     }
     return Found;
@@ -1234,51 +1226,20 @@ TArray<MEntity> MPhysics3D::GetTouching(MEntity Entity) const
 
 TOptional<FHit3D> MPhysics3D::CastRay(const FVector& From, const FVector& To, MEntity Ignored, uint64 Layers) const
 {
-    FBox3D::FCast Cast;
-    const FBody* const Skipped = FindBody(Ignored);
-    Cast.IgnoredBody = Skipped != nullptr ? Skipped->BodyId : 0;
-    const FVector Path = To - From;
-    b3World_CastRay(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, From), FBox3D::ToMeters(Path), FBox3D::GetQueryFilter(Layers), &FBox3D::OnCastHit, &Cast);
-    const MEntity Entity = Cast.bHit ? FindShapeEntity(b3StoreShapeId(Cast.Shape)) : MEntity();
-    if (!Entity.IsValid())
-    {
-        return {};
-    }
-    return FHit3D{.Entity = Entity, .Point = FBox3D::FromPosition(Origin, Cast.Point), .Normal = FBox3D::FromDirection(Cast.Normal), .Distance = Path.Length() * Cast.Fraction};
+    return CastProxy(From, To, nullptr, Ignored, Layers);
 }
 
 TOptional<FHit3D> MPhysics3D::CastSphere(const FVector& From, const FVector& To, float Radius, MEntity Ignored, uint64 Layers) const
 {
-    FBox3D::FCast Cast;
-    const FBody* const Skipped = FindBody(Ignored);
-    Cast.IgnoredBody = Skipped != nullptr ? Skipped->BodyId : 0;
-    const FVector Path = To - From;
     const b3Vec3 Center{0.0f, 0.0f, 0.0f};
     const b3ShapeProxy Ball{.points = &Center, .count = 1, .radius = Radius / CentimetersPerMeter};
-    b3World_CastShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, From), &Ball, FBox3D::ToMeters(Path), FBox3D::GetQueryFilter(Layers), &FBox3D::OnCastHit, &Cast);
-    const MEntity Entity = Cast.bHit ? FindShapeEntity(b3StoreShapeId(Cast.Shape)) : MEntity();
-    if (!Entity.IsValid())
-    {
-        return {};
-    }
-    return FHit3D{.Entity = Entity, .Point = FBox3D::FromPosition(Origin, Cast.Point), .Normal = FBox3D::FromDirection(Cast.Normal), .Distance = Path.Length() * Cast.Fraction};
+    return CastProxy(From, To, &Ball, Ignored, Layers);
 }
 
 TArray<MEntity> MPhysics3D::OverlapSphere(const FVector& Center, float Radius, uint64 Layers) const
 {
     const b3Vec3 Middle{0.0f, 0.0f, 0.0f};
-    const b3ShapeProxy Ball{.points = &Middle, .count = 1, .radius = Radius / CentimetersPerMeter};
-    TArray<uint64> Shapes;
-    b3World_OverlapShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, Center), &Ball, FBox3D::GetQueryFilter(Layers), &FBox3D::OnOverlap, &Shapes);
-    TArray<MEntity> Found;
-    for (const uint64 Shape : Shapes)
-    {
-        if (const MEntity Entity = FindShapeEntity(Shape); Entity.IsValid())
-        {
-            Found.AddUnique(Entity);
-        }
-    }
-    return Found;
+    return OverlapProxy(Center, b3ShapeProxy{.points = &Middle, .count = 1, .radius = Radius / CentimetersPerMeter}, Layers);
 }
 
 TArray<MEntity> MPhysics3D::OverlapBox(const FVector& Center, const FVector& Size, const FQuat& Rotation, uint64 Layers) const
@@ -1290,9 +1251,36 @@ TArray<MEntity> MPhysics3D::OverlapBox(const FVector& Center, const FVector& Siz
         const FVector Half{(Corner & 1) != 0 ? Size.X * 0.5f : -Size.X * 0.5f, (Corner & 2) != 0 ? Size.Y * 0.5f : -Size.Y * 0.5f, (Corner & 4) != 0 ? Size.Z * 0.5f : -Size.Z * 0.5f};
         Corners[Corner] = FBox3D::ToMeters(Rotation.RotateVector(Half));
     }
-    const b3ShapeProxy Box{.points = Corners, .count = 8, .radius = 0.0f};
+    return OverlapProxy(Center, b3ShapeProxy{.points = Corners, .count = 8, .radius = 0.0f}, Layers);
+}
+
+TOptional<FHit3D> MPhysics3D::CastProxy(const FVector& From, const FVector& To, const b3ShapeProxy* Proxy, MEntity Ignored, uint64 Layers) const
+{
+    FBox3D::FCast Cast;
+    const FBody* const Skipped = FindBody(Ignored);
+    Cast.IgnoredBody = Skipped != nullptr ? Skipped->BodyId : 0;
+    const FVector Path = To - From;
+    const b3WorldId World = b3LoadWorldId(WorldId);
+    if (Proxy == nullptr)
+    {
+        b3World_CastRay(World, FBox3D::ToPosition(Origin, From), FBox3D::ToMeters(Path), FBox3D::GetQueryFilter(Layers), &FBox3D::OnCastHit, &Cast);
+    }
+    else
+    {
+        b3World_CastShape(World, FBox3D::ToPosition(Origin, From), Proxy, FBox3D::ToMeters(Path), FBox3D::GetQueryFilter(Layers), &FBox3D::OnCastHit, &Cast);
+    }
+    const MEntity Entity = Cast.bHit ? FindShapeEntity(b3StoreShapeId(Cast.Shape)) : MEntity();
+    if (!Entity.IsValid())
+    {
+        return {};
+    }
+    return FHit3D{.Entity = Entity, .Point = FBox3D::FromPosition(Origin, Cast.Point), .Normal = FBox3D::FromDirection(Cast.Normal), .Distance = Path.Length() * Cast.Fraction};
+}
+
+TArray<MEntity> MPhysics3D::OverlapProxy(const FVector& Center, const b3ShapeProxy& Proxy, uint64 Layers) const
+{
     TArray<uint64> Shapes;
-    b3World_OverlapShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, Center), &Box, FBox3D::GetQueryFilter(Layers), &FBox3D::OnOverlap, &Shapes);
+    b3World_OverlapShape(b3LoadWorldId(WorldId), FBox3D::ToPosition(Origin, Center), &Proxy, FBox3D::GetQueryFilter(Layers), &FBox3D::OnOverlap, &Shapes);
     TArray<MEntity> Found;
     for (const uint64 Shape : Shapes)
     {
@@ -1583,7 +1571,7 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const b
 {
     // Every shape follows the entity's scale: a hull exactly, at any scale, even a mirrored one
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
-    const FVector Scale = Body.Scale;
+    const FVector Scale = Body.Transform.Scale;
     const b3Vec3 ShapeScale{Scale.X, Scale.Y, Scale.Z};
     const auto AddHull = [this, &Body, Id, &Shape, ShapeScale](const b3HullData* Hull)
     {
@@ -1887,7 +1875,7 @@ void MPhysics3D::DrawDebug(MWorld& World, float FixedDeltaTime)
         {
             if (Body.Settings.IsSet() && Body.Settings->Type != EBody3DType::Static)
             {
-                Debug->Line3D(FPhysics3DDebug::Velocities, Body.Transform.Location, Body.Transform.Location + Body.Velocity * 0.25f);
+                Debug->Line3D(FPhysics3DDebug::Velocities, Body.Transform.Location, Body.Transform.Location + Body.Settings->Velocity * 0.25f);
             }
         }
     }
