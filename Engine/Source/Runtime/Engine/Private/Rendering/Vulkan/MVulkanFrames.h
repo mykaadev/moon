@@ -53,6 +53,9 @@ public: // Functions
     /** Counts Count shadow cascades drawn in the frame */
     void CountCascades(int32 Count) { CascadesDrawn += Count; }
 
+    /** Counts Count draw calls of cut-out shadow casters recorded into the frame */
+    void CountMaskedShadowDraws(int32 Count) { MaskedShadowDraws += Count; }
+
     /** Counts Count regions of cached shadow maps drawn in the frame */
     void CountShadowRegions(int32 Count) { ShadowRegionsDrawn += Count; }
 
@@ -216,6 +219,9 @@ private: // Variables
     /** The draw calls and the shadow cascades recorded in the frame */
     int32 GpuDraws = 0;
     int32 CascadesDrawn = 0;
+
+    /** Draw calls of cut-out shadow casters, which read their base color, recorded this frame */
+    int32 MaskedShadowDraws = 0;
 
     /** Regions of cached shadow maps drawn this frame */
     int32 ShadowRegionsDrawn = 0;

@@ -174,6 +174,47 @@ TEST_CASE("A caster that keeps moving leaves the still casters where it started,
     CHECK(Scene.GetChangedCasters().IsEmpty());
 }
 
+TEST_CASE("A still caster that shows another cell or turns cut out is a changed caster where it stands, so the kept shadow map draws it again")
+{
+    MInstanceScene Scene(1);
+    const MInstanceScene::FMeshSection Solid[] = {FInstanceSceneTestLibrary::MakeSection(0, 0)};
+    const MInstanceScene::FMeshSection Masked[] = {FInstanceSceneTestLibrary::MakeSection(0, 0, MInstanceScene::StateTwoSided | MInstanceScene::StateMasked)};
+    Scene.Set(0, nullptr, Solid, FInstanceSceneTestLibrary::MakePrimitive(40.0f));
+    for (uint64 Frame = 0; Frame <= MInstanceScene::MovingWindow; ++Frame)
+    {
+        Scene.FinishChanges();
+    }
+
+    // Sent again as it was, it changes nothing
+    Scene.Set(0, nullptr, Solid, FInstanceSceneTestLibrary::MakePrimitive(40.0f));
+    Scene.FinishChanges();
+    CHECK(Scene.GetChangedCasters().IsEmpty());
+
+    // Showing another cell in the same place, it is heard where it stands and stays a still caster
+    MInstanceScene::FPrimitive Celled = FInstanceSceneTestLibrary::MakePrimitive(40.0f);
+    Celled.Cell = 3;
+    Scene.Set(0, nullptr, Solid, Celled);
+    Scene.FinishChanges();
+    REQUIRE(!Scene.GetChangedCasters().IsEmpty());
+    for (const MInstanceScene::FSphere& Sphere : Scene.GetChangedCasters())
+    {
+        CHECK(Sphere.Center.X == 40.0f);
+    }
+    CHECK((Scene.GetPrimitives()[0].Flags & MInstanceScene::FlagMovingLately) == 0);
+    for (uint64 Frame = 0; Frame <= MInstanceScene::MovingWindow; ++Frame)
+    {
+        Scene.FinishChanges();
+    }
+
+    // Its material turned cut out, it is heard again, in the cut-out batch
+    Scene.Set(0, nullptr, Masked, Celled);
+    Scene.FinishChanges();
+    REQUIRE(!Scene.GetChangedCasters().IsEmpty());
+    CHECK(Scene.GetChangedCasters()[0].Center.X == 40.0f);
+    CHECK(FInstanceSceneTestLibrary::GetCount(Scene, 0, 0, MInstanceScene::StateTwoSided | MInstanceScene::StateMasked) == 1);
+    CHECK(FInstanceSceneTestLibrary::GetCount(Scene, 0, 0) == 0);
+}
+
 TEST_CASE("Batches are ordered by page, then state, then first index, and removing every slot empties the scene")
 {
     MInstanceScene Scene(1);

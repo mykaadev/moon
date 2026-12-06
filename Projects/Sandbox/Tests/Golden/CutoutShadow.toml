@@ -1,0 +1,20 @@
+# Cut-out shadows at a fixed exposure of EV 12: the fence cards stand on a rough 90% white floor
+# under a 10000 lux sun 45 degrees up and a 1000 nit sky, seen from above. In shadow the floor
+# keeps the sky's (0.9 + 0.0157 specular) x 1000 = 915.7 nits. The sun adds 10000 x sin 45 = 7071
+# lux, which rough white sends up as (0.96 x 0.9 / pi + 0.0037 specular) x 7071 = 1970.9 nits, so
+# the open floor reads 2886.6 nits. The fence's slats cast stripes of shadow and its gaps let the sun through onto the
+# floor; the solid cards cast whole shadows
+[Golden]
+Scene = "e8fdc7f7-f7fc-4782-b4e4-36786c70a063"
+Frames = 20
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5
+Probes = [
+    {Pixel = [200, 100], Nits = 2886.6},  # the open floor
+    {Pixel = [336, 195], Nits = 915.7},  # under a fence slat
+    {Pixel = [343, 195], Nits = 2886.6},  # under a gap in the fence
+    {Pixel = [376, 195], Nits = 915.7},  # under a solid card
+]
+ProbeTolerance = 2.0

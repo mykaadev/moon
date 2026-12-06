@@ -2,6 +2,7 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | Cut-out shadows draw with a depth pipeline of their own that reads both vertex streams and the base color's alpha; every other caster keeps the position-only one, and shadow runs split by page and the cut-out bit alone | holes in shadows where the lit scene has them, with only cut-out casters paying for the second stream, the image read and the lost early depth test |
 | 2026-12-06 | A part entity collides on its own part: the physics keeps collision per mesh and part, the part named by the entity's Static Mesh, its `COL_` pieces and triangles in the part's space | the part's shapes then follow the entity that moves it, with no per-step transform; each part is built once however many entities draw it |
 | 2026-12-06 | Cooked data is named by a content hash (the model, its `.meta`, the layout of every stored type, the BC7 level, `ImportVersion`) and checked by a hash of its contents; only `asset.cook` writes it, and every configuration looks it up the same way, falling back to the source | no manifest or stale files; a game runs whether cooked or not; builds and checks never spend time encoding |
 | 2026-12-06 | Golden-image tests and benchmarks read models from their sources (`-NoCooked`), and tests ignore `MOON_COOKED_DATA` | their pixels and numbers then never depend on what a machine has cooked; cooked reads have their own tests |

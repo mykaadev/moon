@@ -132,6 +132,7 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     Slot.NextQuery = 0;
     GpuDraws = 0;
     CascadesDrawn = 0;
+    MaskedShadowDraws = 0;
     ShadowRegionsDrawn = 0;
     ShadowMovingCasters = 0;
     if (Device.CanTimestamp())
@@ -231,6 +232,7 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     Slot.SubmitNanoseconds = FTrace::Now();
     ENGINE_TRACE_COUNTER("Render.GpuDraws", GpuDraws);
     ENGINE_TRACE_COUNTER("Render.CascadesDrawn", CascadesDrawn);
+    ENGINE_TRACE_COUNTER("Render.MaskedShadowDraws", MaskedShadowDraws);
     ENGINE_TRACE_COUNTER("Render.ShadowRegionsDrawn", ShadowRegionsDrawn);
     ENGINE_TRACE_COUNTER("Render.ShadowMovingCasters", ShadowMovingCasters);
 }
