@@ -1,0 +1,208 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Rendering/Library/FShadowCascades.h"
+#include "Rendering/MInstanceScene.h"
+#include "Rendering/RenderingTypes.h"
+
+#include <volk.h>
+
+// What the 3D scene keeps on the GPU between frames, and what one view's drawing shares between
+// its passes in a frame
+
+/** Frames a view, a scene's GPU copy or a kept shadow map may go unused before it is released */
+inline constexpr uint64 UnusedSceneFrames = 120;
+
+// What one view keeps from frame to frame
+struct FVulkanViewState final
+{
+    /** The exposure */
+    TUniquePtr<struct FVulkanBuffer> Exposure;
+
+    /** The scene's constants, one per frame in flight */
+    TUniquePtr<struct FVulkanBuffer> Constants[2];
+
+    /** The draws, each batch's draw, and the sections each draw shows, one set per frame in flight; the camera's draws first, then each cascade's */
+    TUniquePtr<struct FVulkanBuffer> DrawCommands[2];
+    TUniquePtr<struct FVulkanBuffer> BatchDraws[2];
+    TUniquePtr<struct FVulkanBuffer> Visible[2];
+
+    /** The views culling sees, one set per frame in flight */
+    TUniquePtr<struct FVulkanBuffer> CullViews[2];
+
+    /** The lines, points and billboards over the scene, and how many, one per frame in flight: those that test depth first */
+    TUniquePtr<struct FVulkanBuffer> Shapes[2];
+    int32 ShapeCount[2] = {};
+
+    /** How many shapes test depth, one count per frame in flight */
+    uint32 TestedShapes[2] = {};
+
+    /** Where the probe writes, one per frame in flight */
+    TUniquePtr<struct FVulkanBuffer> ProbeResults[2];
+
+    /** The pixel each frame in flight asked for; unset for none */
+    TOptional<FVector2> ProbePixels[2];
+
+    /** The number each frame in flight's probe was asked for under */
+    uint32 ProbeRequests[2] = {};
+
+    /** The light last read back */
+    TOptional<FLightProbe> Probe;
+
+    /** Where culling counts the instances the camera sees and the triangles of every view, in GPU memory; none in Shipping */
+    TUniquePtr<struct FVulkanBuffer> VisibleCounter;
+
+    /** The count copied out for the CPU, one per frame in flight, and whether each frame counted */
+    TUniquePtr<struct FVulkanBuffer> VisibleCounts[2];
+    bool bCounted[2] = {};
+
+    /** By primitive, whether the camera saw it: one read as last frame's answers while the other takes this frame's, swapped each frame */
+    TUniquePtr<struct FVulkanBuffer> Seen[2];
+
+    /** Which of Seen holds last frame's answers */
+    int32 LastSeen = 0;
+
+    /** True when Seen[LastSeen] holds the answers of this view's last frame for the instance scene SeenScene */
+    bool bSeenValid = false;
+    uint64 SeenScene = 0;
+
+    /** The depth pyramid of occlusion culling, all levels one after another, and the view size it was made for */
+    TUniquePtr<struct FVulkanBuffer> Pyramid;
+    VkExtent2D PyramidSize{};
+
+    /** The view the pyramid was drawn from: eye-relative world space to clip space, and the eye relative to the world's origin */
+    FMatrix44 PyramidViewProjection;
+    FVector PyramidEye;
+
+    /** What occlusion culling's second pass reads, one per frame in flight */
+    TUniquePtr<struct FVulkanBuffer> Occlusion[2];
+
+    /** The map of the farthest cascade's still casters, one tile, kept over frames and copied into the shared map each frame */
+    TUniquePtr<struct FVulkanImage> CachedMap;
+
+    /** What its cached map was last drawn for */
+    MInstanceScene::FKeptMap Kept;
+
+    /** The last frame its farthest cascade was cached */
+    uint64 CachedFrame = 0;
+
+    /** True once its kept map could not be made: it then draws the farthest cascade every frame */
+    bool bCachedMapFailed = false;
+
+    /** The farthest cascade's cache key last frame */
+    FShadowCascade LastKey;
+
+    /** Seconds since the key last changed, and between its last two changes; large before any change */
+    float SinceKeyChange = 1.0e9f;
+    float BetweenKeyChanges = 1.0e9f;
+
+    /** The target it is drawn into: its serial, 0 for the frame */
+    uint64 TargetSerial = 0;
+
+    /** The last frame it was drawn in */
+    uint64 LastFrame = 0;
+};
+
+// The images a view uses only while it is drawn, shared by every view of their size
+struct FVulkanSceneImages final
+{
+    /** Scene light and depth */
+    TUniquePtr<struct FVulkanImage> Light;
+    TUniquePtr<struct FVulkanImage> Depth;
+
+    /** The bloom chain, each image half the size of the one before; made the first time a view blooms */
+    TArray<TUniquePtr<struct FVulkanImage>> Bloom;
+
+    /** The last frame a view used them */
+    uint64 LastFrame = 0;
+};
+
+// An instance scene's placed meshes in GPU memory, kept from frame to frame
+struct FVulkanGpuScene final
+{
+    /** Its primitives and sections, by record */
+    TUniquePtr<struct FVulkanBuffer> Primitives;
+    TUniquePtr<struct FVulkanBuffer> Sections;
+
+    /** What is sent to them, one per frame in flight */
+    TUniquePtr<struct FVulkanBuffer> Staging[2];
+
+    /** The last frame it was sent what changed in, and the last it was drawn in */
+    uint64 UploadFrame = ~0ull;
+    uint64 LastFrame = 0;
+};
+
+// What every pass of one view's drawing in one frame shares
+struct FVulkanScenePass final
+{
+    /** The commands it is recorded into */
+    VkCommandBuffer Commands = VK_NULL_HANDLE;
+
+    /** The frame's recorder, which times and counts the passes; owned by the renderer */
+    class MVulkanFrames* Frames = nullptr;
+
+    /** The device and the scene's pipelines; owned by the renderer */
+    class MVulkanDevice* Device = nullptr;
+    const class MVulkanScenePipelines* Pipelines = nullptr;
+
+    /** The scene drawn; owned by the frame's draw list */
+    const struct FDrawScene* Scene = nullptr;
+
+    /** The view's own state, the images of its size, and the scene's GPU copy; owned by the scene renderer */
+    FVulkanViewState* State = nullptr;
+    FVulkanSceneImages* Images = nullptr;
+    const FVulkanGpuScene* Gpu = nullptr;
+
+    /** The scene's batches in drawing order, each a draw in every view culling sees */
+    TArrayView<const MInstanceScene::FBatch> Batches;
+
+    /** The view's size, in pixels */
+    VkExtent2D Size{};
+
+    /** The frame in flight's slot, and the frame's number */
+    int32 Slot = 0;
+    uint64 Frame = 0;
+};
+
+// The sun's shadows of one view in one frame: which cascades it draws and how
+struct FVulkanShadowFrame final
+{
+    /** The cascades, nearest first, and how many of them are drawn; the kept one, if any, last */
+    TArray<FShadowCascade> Cascades;
+    int32 CascadeCount = 0;
+
+    /** How many cascades are drawn whole into the shared map each frame: all but the kept one */
+    int32 SharedCount = 0;
+
+    /** Each cascade's side, in texels */
+    int32 Resolution = 0;
+
+    /** The view's width over its height */
+    float Aspect = 1.0f;
+
+    /** The direction the sunlight travels */
+    FVector Sun;
+
+    /** True when the farthest cascade's still casters are kept in the view's own map over frames */
+    bool bCacheFar = false;
+
+    /** The regions of the kept map drawn again this frame, as bits, how many, and the rectangle around them */
+    uint64 DrawnRegions = 0;
+    int32 CachedRegions = 0;
+    FShadowMapArea CachedArea;
+
+    /** True when the kept map is drawn again whole */
+    bool bWholeCached = false;
+
+    /** True when moving casters are drawn over the kept cascade */
+    bool bDrawMoving = false;
+
+    /** The level-of-detail error the kept map's still casters allow, in its texels */
+    float KeptLodTexels = 0.0f;
+
+    /** How many views culling sees for shadows: the shared cascades, the kept map's redrawn part, then its moving casters */
+    int32 ViewCount = 0;
+
+    /** The map every view draws its cascades into; owned by the scene renderer */
+    struct FVulkanImage* Map = nullptr;
+};

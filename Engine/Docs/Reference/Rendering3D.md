@@ -234,6 +234,32 @@ The renderer's switches then pick its pipeline and how the tonemap shows it; the
 
 The brightness probe reads only the modes that keep the scene's light (lit, lighting, exposure); in the others it says so.
 
+## In the code
+
+`MVulkanScene` keeps each view's state and records a 3D view as a row of passes. Each pass is a library of static functions over `FVulkanScenePass`, what the passes of one view share in a frame:
+
+```cpp
+const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances, ShadowMap);
+FVulkanMeshPass::WriteConstants(Pass, Shadows);
+Pass.Batches = FVulkanSceneDraws::WriteDraws(Pass, Instances, ViewCount, bOcclusion);
+const FCullConstants Cull = FVulkanCulling::Record(Pass, Instances, Shadows, bTwoPasses, SecondView);
+FVulkanShadows::Record(Pass, Instances, Shadows);
+FVulkanMeshPass::Record(Pass, Shadows, Cull, bTwoPasses, SecondView);
+FVulkanPostProcess::RecordExposure(Pass);
+FVulkanPostProcess::RecordBloom(Pass);
+```
+
+| Library | Does | Shown by |
+|---|---|---|
+| `FVulkanSceneDraws` | sends changed instances, writes and issues the indirect draws | Instances Uploaded, Draws views |
+| `FVulkanCulling` | culls every view on the GPU, the depth pyramid, occlusion's second pass | Occlusion, Levels of Detail views, `Render.VisibleInstances`, `Render.Occluded` |
+| `FVulkanShadows` | the cascades, the kept far map and its redrawn regions | Shadow Cascades, Shadow Regions Redrawn views |
+| `FVulkanMeshPass` | the scene's constants and the lit meshes | Lighting, Complexity views |
+| `FVulkanPostProcess` | exposure, the light probe, bloom, the tonemap | Exposure False Color view |
+| `FVulkanShapes` | 3D lines, points and billboards | the shapes themselves |
+
+`MVulkanScenePipelines` owns every pipeline, and `VulkanShaderTypes.h` holds the structs the shaders read, each checked against its shader at compile time.
+
 ## Next
 
 [Rendering](Rendering.md) covers sprites, cameras and debug drawing.

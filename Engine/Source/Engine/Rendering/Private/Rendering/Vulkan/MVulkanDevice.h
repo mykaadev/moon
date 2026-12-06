@@ -4,8 +4,8 @@
 #include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 
-#include <volk.h>
 #include <vk_mem_alloc.h>
+#include <volk.h>
 
 // An image in GPU memory with its view, as a texture or a render target holds it
 struct FVulkanImage final
@@ -243,6 +243,16 @@ public: // Functions
 
     /** A buffer of Bytes that the GPU writes and the CPU reads once the frame has finished, named Label */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateReadBackBuffer(VkDeviceSize Bytes, FStringView Label);
+
+    /** Makes Buffer hold at least Bytes for Usage, named Label: when it is too small, it is released once the GPU is done with it and made again Growth times as
+     *  large as asked, at least 4 KB, so a busier frame rarely makes a new one. True when it made a new one */
+    bool ReserveBuffer(TUniquePtr<FVulkanBuffer>& Buffer, VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label, float Growth = 1.5f);
+
+    /** Makes what the CPU wrote into the mapped Buffer visible to the GPU */
+    void FlushBuffer(const FVulkanBuffer& Buffer) const;
+
+    /** Makes what the GPU wrote into the mapped Buffer visible to the CPU */
+    void InvalidateBuffer(const FVulkanBuffer& Buffer) const;
 
     /** Copies Data into Buffer, Offset bytes from its start. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset = 0);

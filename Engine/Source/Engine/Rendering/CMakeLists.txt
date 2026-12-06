@@ -22,5 +22,5 @@ if(TARGET RenderingTests)
 endif()
 
 # Vulkan's structs are made with only the fields that matter named
-file(GLOB VulkanSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Private/Rendering/Vulkan/*.cpp")
+file(GLOB_RECURSE VulkanSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Private/Rendering/Vulkan/*.cpp")
 set_source_files_properties(${VulkanSources} PROPERTIES COMPILE_OPTIONS "-Wno-missing-field-initializers")

@@ -2,6 +2,7 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | The 3D scene's GPU side is one owner (`MVulkanScene`: views, images, GPU copies, the shadow atlas) and one library of static functions per pass (draws, culling, shadows, meshes, post-process, shapes) over a shared pass struct; the pipelines are a class of their own | each pass reads on its own page, and the owner stays the only writer of what lasts between frames |
 | 2026-12-06 | The Sandbox is the engine's main test bench: a folder of scenes per feature, each with a benchmark, and every new feature adds its scene there; Outpost, Moon Miner and Greenhollow stay showcases | features are tested and measured alone before the showcases mix them |
 | 2026-12-06 | A third sample, Greenhollow, an original third-person adventure (stylized, grass you walk through and cut, day and night, dialogue, sword and shield), is built beside Phases 6 and 7; the Other Stars phase is dropped, and Outpost's travel stays the Earth and the Moon | it brings characters, animation, foliage and dialogue that no other sample needs, and shows off Phase 6's sky and wind at human scale |
 | 2026-12-06 | Engine modules, from the bottom up: Core, Assets, World, Physics2D and Physics3D, Terrain, UI and Projects, Platform, Input and Audio, Rendering, GameUI, Application; Authoring and ProjectBuild are tools that games never link; each lives in `Source/Engine/<Name>` and uses only modules below it | every module follows the same rules in the same place; every arrow points down, so no cycle can form |

@@ -2,8 +2,8 @@
 
 #include "CoreMinimal.h"
 
-#include <volk.h>
 #include <vk_mem_alloc.h>
+#include <volk.h>
 
 // The GPU side of each frame: the frame's image, the passes drawn into it and into render
 // targets, the UI over it, and the copy to the window. Two frames are in flight: the CPU

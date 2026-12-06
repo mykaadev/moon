@@ -60,6 +60,9 @@ struct FColor final
     /** The same color with the opacity Alpha */
     [[nodiscard]] constexpr FColor WithAlpha(uint8 Alpha) const { return {R, G, B, Alpha}; }
 
+    /** The four channels in one number, red in the lowest byte and opacity in the highest, as shaders unpack it */
+    [[nodiscard]] constexpr uint32 GetPacked() const { return static_cast<uint32>(R) | (static_cast<uint32>(G) << 8) | (static_cast<uint32>(B) << 16) | (static_cast<uint32>(A) << 24); }
+
     /** How bright the color looks, from 0 (black) to 1 (white), by the WCAG definition. Opacity is ignored */
     [[nodiscard]] float GetRelativeLuminance() const;
 

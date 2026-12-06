@@ -14,7 +14,7 @@
 #include <chrono>
 #include <cstring>
 #if defined(_WIN32)
-#include <windows.h>
+    #include <windows.h>
 #endif
 
 static constexpr FLogCategory LogVulkan{"Vulkan"};
@@ -216,13 +216,12 @@ TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Sour
     vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
 
     const TResult<void> Result = SubmitNow([this, &Image, &Regions, Staging](VkCommandBuffer Commands)
-    {
+        {
         const FGpuAccess Written[] = {{.Image = &Image, .Use = EGpuUse::TransferWrite}};
         FVulkanBarriers::Use(Commands, CurrentFrame, Written);
         vkCmdCopyBufferToImage(Commands, Staging, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<uint32>(Regions.Num()), Regions.GetData());
         const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
-        FVulkanBarriers::Use(Commands, CurrentFrame, Read);
-    });
+        FVulkanBarriers::Use(Commands, CurrentFrame, Read); });
     vmaDestroyBuffer(Allocator, Staging, StagingMemory);
     if (Result.IsError())
     {
@@ -295,6 +294,30 @@ TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateReadBackBuffer(VkDeviceS
     return Buffer;
 }
 
+bool MVulkanDevice::ReserveBuffer(TUniquePtr<FVulkanBuffer>& Buffer, VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label, float Growth)
+{
+    if (Buffer.IsValid() && Buffer->Size >= Bytes)
+    {
+        return false;
+    }
+    ReleaseLater(MoveTemp(Buffer));
+    const VkDeviceSize Grown = static_cast<VkDeviceSize>(static_cast<double>(Bytes) * Growth);
+    TResult<TUniquePtr<FVulkanBuffer>> Created = CreateBuffer(FMath::Max<VkDeviceSize>(Grown, 4096), Usage, bMapped, Label);
+    ENGINE_CHECKF(Created.IsOk(), "{}", Created.GetError().Message);
+    Buffer = Created.StealValue();
+    return true;
+}
+
+void MVulkanDevice::FlushBuffer(const FVulkanBuffer& Buffer) const
+{
+    vmaFlushAllocation(Allocator, Buffer.Allocation, 0, VK_WHOLE_SIZE);
+}
+
+void MVulkanDevice::InvalidateBuffer(const FVulkanBuffer& Buffer) const
+{
+    vmaInvalidateAllocation(Allocator, Buffer.Allocation, 0, VK_WHOLE_SIZE);
+}
+
 TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset)
 {
     if (Data.IsEmpty())
@@ -314,10 +337,9 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
     std::memcpy(StagingInfo.pMappedData, Data.GetData(), Data.Num());
     vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
     const TResult<void> Result = SubmitNow([&Buffer, Staging, Bytes, Offset](VkCommandBuffer Commands)
-    {
+        {
         const VkBufferCopy Region{.dstOffset = Offset, .size = FMath::Min(Bytes, Buffer.Size - FMath::Min(Offset, Buffer.Size))};
-        vkCmdCopyBuffer(Commands, Staging, Buffer.Buffer, 1, &Region);
-    });
+        vkCmdCopyBuffer(Commands, Staging, Buffer.Buffer, 1, &Region); });
     vmaDestroyBuffer(Allocator, Staging, StagingMemory);
     return Result;
 }
@@ -413,7 +435,7 @@ TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Ve
         }
         vmaFlushAllocation(Allocator, StagingMemory, 0, VK_WHOLE_SIZE);
         Result = SubmitNow([this, &Page, Staging, FirstVertex, FirstIndex, FirstMaterial, PositionBytes, AttributeBytes, IndexBytes, MaterialBytes](VkCommandBuffer Commands)
-        {
+            {
             if (MaterialBytes > 0)
             {
                 const VkBufferCopy MaterialRegion{.srcOffset = PositionBytes + AttributeBytes + IndexBytes, .dstOffset = FirstMaterial * sizeof(FGpuMaterial), .size = MaterialBytes};
@@ -424,8 +446,7 @@ TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Ve
             const VkBufferCopy IndexRegion{.srcOffset = PositionBytes + AttributeBytes, .dstOffset = FirstIndex * sizeof(uint32), .size = IndexBytes};
             vkCmdCopyBuffer(Commands, Staging, Page.Positions->Buffer, 1, &PositionRegion);
             vkCmdCopyBuffer(Commands, Staging, Page.Attributes->Buffer, 1, &AttributeRegion);
-            vkCmdCopyBuffer(Commands, Staging, Page.Indices->Buffer, 1, &IndexRegion);
-        });
+            vkCmdCopyBuffer(Commands, Staging, Page.Indices->Buffer, 1, &IndexRegion); });
         vmaDestroyBuffer(Allocator, Staging, StagingMemory);
     }
     if (Result.IsError())
@@ -703,7 +724,8 @@ TResult<void> MVulkanDevice::CreateInstance(SDL_Window* Window, bool bValidation
         TArray<VkLayerProperties> LayerList;
         LayerList.SetNum(static_cast<int32>(LayerCount));
         vkEnumerateInstanceLayerProperties(&LayerCount, LayerList.GetData());
-        if (LayerList.ContainsByPredicate([](const VkLayerProperties& Layer) { return FStringView(Layer.layerName) == ValidationLayer; }))
+        if (LayerList.ContainsByPredicate([](const VkLayerProperties& Layer)
+                { return FStringView(Layer.layerName) == ValidationLayer; }))
         {
             Layers.Add(ValidationLayer);
         }
@@ -820,7 +842,8 @@ TResult<void> MVulkanDevice::CreateDevice()
     vkEnumerateDeviceExtensionProperties(PhysicalDevice, nullptr, &Count, Available.GetData());
     const auto Has = [&Available](const char* Extension)
     {
-        return Available.ContainsByPredicate([Extension](const VkExtensionProperties& Candidate) { return FStringView(Candidate.extensionName) == Extension; });
+        return Available.ContainsByPredicate([Extension](const VkExtensionProperties& Candidate)
+            { return FStringView(Candidate.extensionName) == Extension; });
     };
 
     TArray<const char*> Extensions;
