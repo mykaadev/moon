@@ -149,12 +149,6 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     {
         DrawOverlays(Canvas);
     }
-    if (const MDebugDraw* const Shown = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Shown != nullptr && Shown->IsShown(MWorldRenderer::TexturesCategory))
-    {
-        const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
-        const TArray<FResidentTexture> Textures = Editor.GetApplication().GetRenderer().GetResidentTextures();
-        STextureOverlay::Draw(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), Textures);
-    }
     else
     {
         SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
@@ -178,6 +172,14 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
             }
         }
         Editor.GetGame()->OnDrawUI(Painter, Data.PlayView);
+    }
+
+    // The textures view: every texture on the GPU, over either picture
+    if (const MDebugDraw* const Shown = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Shown != nullptr && Shown->IsShown(MWorldRenderer::TexturesCategory))
+    {
+        const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+        const TArray<FResidentTexture> Textures = Editor.GetApplication().GetRenderer().GetResidentTextures();
+        STextureOverlay::Draw(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), Textures);
     }
     if (Editor.IsPlaying())
     {
