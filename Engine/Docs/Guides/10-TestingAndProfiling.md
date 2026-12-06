@@ -48,7 +48,7 @@ Insights records every frame of Debug and Development builds. Open it with **Ins
 ![Insights with a zone selected: frame graph, timeline, timers, and the zone's details](../Images/Guide-Insights.png)
 
 1. **Frames** draws a bar for each frame: green under 8.3 ms, orange over budget, red for a hitch over 16.7 ms. **Stop Recording** holds the frames still to look at them; **Record** takes new ones again.
-2. Click a bar, or press **Next Hitch** to jump to the next red one. The timeline shows that frame's zones.
+2. Click a bar, or press **Next Hitch** to jump to the next red one. The timeline shows that frame's zones, in the order a frame runs them ([World](../Reference/World.md#a-frame)).
 3. Click a zone. **Details** shows how long it took, its children, and a hint when there is one.
 4. **Timers** adds the zones up, for this frame or the last 40. Click a timer to pick out its zones in the timeline.
 
