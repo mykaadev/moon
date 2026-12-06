@@ -1,13 +1,18 @@
 #include "Commands/Library/FAssetCommands.h"
 
 #include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FCook.h"
+#include "Assets/Library/FCookedFile.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "Scenes/MSceneDocument.h"
 #include "Components/MComponentRegistry.h"
 #include "Scenes/Library/FScene.h"
 #include "World/MWorld.h"
+
+static constexpr FLogCategory LogCook{"Cook"};
 
 void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& Context)
 {
@@ -75,11 +80,22 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
             return Delete(Arguments, Context);
         },
     });
+    Commands.Register({
+        .Id = "asset.cook",
+        .Title = "Cook Assets",
+        .Category = "Asset",
+        .Description = "Cooks one model, or every model of the project: reads each .glb as loading would and compresses its images, so loads read the result instead. Models already cooked as they are now are skipped.",
+        .Inputs = {{.Name = "asset", .Type = "asset id or path", .Description = "The model's id, or its path in Content; left out, every model"}},
+        .Run = [Context](const MCommandArguments& Arguments)
+        {
+            return Cook(Arguments, Context);
+        },
+    });
 }
 
 void FAssetCommands::Unregister(MCommands& Commands)
 {
-    for (const FStringView Id : {"asset.import", "asset.rename", "asset.duplicate", "asset.move", "asset.delete"})
+    for (const FStringView Id : {"asset.import", "asset.rename", "asset.duplicate", "asset.move", "asset.delete", "asset.cook"})
     {
         Commands.Unregister(Id);
     }
@@ -608,4 +624,69 @@ TResult<FCommandResult> FAssetCommands::Delete(const MCommandArguments& Argument
     }
     const FString Broken = References.IsEmpty() ? FString() : FString::Format(" {} {} now point at nothing.", References.Num(), References.Num() == 1 ? "reference" : "references");
     return FCommandResult{.Message = FString::Format("Deleted {}: its files are in Saved/Deleted.{}", Path, Broken)};
+}
+
+TResult<FCommandResult> FAssetCommands::Cook(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
+{
+    if (Context.Assets == nullptr)
+    {
+        return MakeError("There is no project, so there is nothing to cook.");
+    }
+
+    // The one model asked for, or every model that can be cooked
+    TArray<FString> Models;
+    if (const FString* const Asset = Arguments.Find("asset"); Asset != nullptr && !Asset->IsEmpty())
+    {
+        const TResult<FAssetEntry> Entry = FindAsset(*Asset, *Context.Assets);
+        if (Entry.IsError())
+        {
+            return Entry.GetError();
+        }
+        if (Entry.GetValue().Type != EAssetType::Mesh || !FCookedFile::CanCook(Entry.GetValue().SourcePath))
+        {
+            return MakeError("'{}' is not a .glb model, and only those are cooked.", *Asset);
+        }
+        Models.Add(Entry.GetValue().SourcePath);
+    }
+    else
+    {
+        for (const FAssetEntry& Entry : Context.Assets->GetEntries())
+        {
+            if (Entry.Type == EAssetType::Mesh && FCookedFile::CanCook(Entry.SourcePath))
+            {
+                Models.Add(Entry.SourcePath);
+            }
+        }
+    }
+
+    // A model that cannot be cooked does not stop the others; every failure is reported at the end
+    MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
+    const FString Directory = FCookedFile::GetDirectory(Context.Assets->GetContentDirectory());
+    TArray<FString> Failures;
+    int32 Cooked = 0;
+    int64 SourceBytes = 0;
+    int64 CookedBytes = 0;
+    double Milliseconds = 0.0;
+    for (const FString& Model : Models)
+    {
+        const TResult<FCook::FReport> Report = FCook::CookModel(Model, Directory, Jobs);
+        if (Report.IsError())
+        {
+            Failures.Add(FString::Format("{}: {}", FPath::GetFileName(Model), Report.GetError().Message));
+            continue;
+        }
+        FLog::Info(LogCook, "{}", FCook::Describe(Report.GetValue()));
+        Cooked += Report.GetValue().bUpToDate ? 0 : 1;
+        SourceBytes += Report.GetValue().bUpToDate ? 0 : Report.GetValue().SourceBytes;
+        CookedBytes += Report.GetValue().CookedBytes;
+        Milliseconds += Report.GetValue().Milliseconds;
+    }
+    const int32 UpToDate = Models.Num() - Cooked - Failures.Num();
+    const FString Summary = FString::Format("Cooked {} of {} models ({} up to date), {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked, Models.Num(), UpToDate, static_cast<double>(SourceBytes) / 1048576.0,
+                                            static_cast<double>(CookedBytes) / 1048576.0, Milliseconds / 1000.0);
+    if (!Failures.IsEmpty())
+    {
+        return MakeError("{}; {} could not be cooked: {}", Summary, Failures.Num(), FString::Join(Failures, "; "));
+    }
+    return FCommandResult{.Message = Summary};
 }

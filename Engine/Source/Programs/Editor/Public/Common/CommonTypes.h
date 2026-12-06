@@ -105,6 +105,9 @@ struct FPropertyGridContext final
     /** The registered types, to offer only the entities that have the behavior a reference needs; null offers every entity */
     const class MComponentRegistry* Types = nullptr;
 
+    /** The part names of a mesh, for a string that names one of its parts; unset while the mesh is being read. Null offers no parts */
+    TFunction<TOptional<TArray<FString>>(const struct FAssetId& Mesh)> GetMeshParts{};
+
     /** Only the properties whose names hold this text, or every one when empty */
     FStringView Search{};
 

@@ -13,6 +13,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MTexture.h"
@@ -594,6 +595,12 @@ TArray<FString> FContentBrowser::DescribeMesh(const FMeshData& Mesh)
             Levels.Add(FContentBrowserSteps::GroupDigits(Count));
         }
         More.Add(FString::Format("{} LODs: {} triangles", LodTriangles.Num(), FString::Join(Levels, " / ")));
+    }
+    if (!Mesh.Parts.IsEmpty())
+    {
+        // Parts draw only on entities whose mesh component names them, so the list says which they are
+        const TArray<FString> Names = FMeshes::GetPartNames(Mesh);
+        More.Add(FString::Format("{} {} ({}), drawn only by entities that name them", Names.Num(), Names.Num() == 1 ? "part" : "parts", FString::Join(Names, ", ")));
     }
     if (!Mesh.Warnings.IsEmpty())
     {

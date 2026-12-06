@@ -1,7 +1,12 @@
 #include "World/MWorldRenderer.h"
 
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetManager.h"
+#include "Assets/MAssetRegistry.h"
+#include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Meshes/Data/FMeshData.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
@@ -113,6 +118,76 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
             FRenderViews::DrawLightRange(Renderer, Light);
         }
     }
+    if (Frame.bPartBoxes)
+    {
+        DrawPartBoxes(World);
+    }
+}
+
+void MWorldRenderer::DrawPartBoxes(MWorld& World)
+{
+    // A part an entity draws, in a color of its own between green and violet, so it never looks
+    // like a warning; a name its mesh lacks, in red around the whole mesh; a part that no entity
+    // under its body draws, in orange where it rests on that body
+    World.Each<FStaticMeshComponent, FTransformComponent>([this](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
+    {
+        const TSharedPtr<const FMeshData> Data = Mesh.bVisible && Entity.IsActive() ? Assets.GetLoader().FindMeshData(Mesh.Mesh) : nullptr;
+        if (!Data.IsValid() || Data->Parts.IsEmpty())
+        {
+            return;
+        }
+        if (!Mesh.Part.IsEmpty())
+        {
+            const int32 Part = FMeshes::FindPart(*Data, Mesh.Part);
+            const FMeshPart* const Piece = Data->Parts.IsValidIndex(Part) ? &Data->Parts[Part] : nullptr;
+            const uint64 Key = FMeshes::GetPartKey(Mesh.Part);
+            DrawBox(Transform.World, Piece != nullptr ? Piece->BoundsMin : Data->BoundsMin, Piece != nullptr ? Piece->BoundsMax : Data->BoundsMax,
+                Piece != nullptr ? FColor::FromHsv(static_cast<float>(100 + Key % 180), 0.6f, 1.0f) : FRenderViews::MissingPartColor);
+            return;
+        }
+
+        // The parts the entities under this body draw
+        TSet<uint64> Drawn;
+        TArray<MEntity> Under = Entity.GetChildren();
+        while (!Under.IsEmpty())
+        {
+            const MEntity Child = Under.Pop();
+            const FStaticMeshComponent* const ChildMesh = Child.Find<FStaticMeshComponent>();
+            if (ChildMesh != nullptr && ChildMesh->Mesh == Mesh.Mesh && !ChildMesh->Part.IsEmpty())
+            {
+                Drawn.Add(FMeshes::GetPartKey(ChildMesh->Part));
+            }
+            Under.Append(Child.GetChildren());
+        }
+        for (const FMeshPart& Piece : Data->Parts)
+        {
+            if (Data->Nodes.IsValidIndex(Piece.Node) && !Drawn.Contains(FMeshes::GetPartKey(Data->Nodes[Piece.Node].Name)))
+            {
+                const FTransform Rest = FMeshes::GetNodeTransform(*Data, Piece.Node) * Transform.World;
+                DrawBox(Rest, Piece.BoundsMin, Piece.BoundsMax, FRenderViews::UndrawnPartColor);
+            }
+        }
+    });
+}
+
+void MWorldRenderer::DrawBox(const FTransform& World, const FVector& Min, const FVector& Max, FColor Color)
+{
+    // Corner N takes X from Max when bit 0 is set, Y when bit 1 is, Z when bit 2 is; each edge joins two corners one bit apart
+    FVector Corners[8];
+    for (int32 Corner = 0; Corner < 8; ++Corner)
+    {
+        Corners[Corner] = World.TransformPosition({(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z});
+    }
+    for (int32 Corner = 0; Corner < 8; ++Corner)
+    {
+        for (const int32 Bit : {1, 2, 4})
+        {
+            if ((Corner & Bit) == 0)
+            {
+                Renderer.DrawLine3D(Corners[Corner], Corners[Corner | Bit], Color, 1.5f, EDepthTest::OnTop);
+            }
+        }
+    }
 }
 
 void MWorldRenderer::SendMesh(const FRenderMesh& Mesh)
@@ -126,9 +201,17 @@ void MWorldRenderer::SendMesh(const FRenderMesh& Mesh)
         Lit.Remove(Mesh.Slot);
         return;
     }
+    if (Mesh.PartKey != 0 && Found->FindPart(Mesh.PartKey) == IndexNone && !MissingParts.Contains(HashCombine(Mesh.Mesh.GetTypeHash(), Mesh.PartKey)))
+    {
+        MissingParts.Add(HashCombine(Mesh.Mesh.GetTypeHash(), Mesh.PartKey));
+        const FAssetEntry* const Asset = Assets.GetRegistry().Find(Mesh.Mesh);
+        FLog::Warning(LogWorldRenderer, "An entity names a part that the mesh '{}' does not have, so it draws nothing.", Asset != nullptr ? Asset->SourcePath : Mesh.Mesh.ToString());
+    }
     Renderer.SetInstance(InstanceScene, Found, Mesh);
     Pending.Remove(Mesh.Slot);
-    if (Found->GetLights().IsEmpty())
+
+    // A mesh's lamps shine from its body
+    if (Found->GetLights().IsEmpty() || Mesh.PartKey != 0)
     {
         Lit.Remove(Mesh.Slot);
     }

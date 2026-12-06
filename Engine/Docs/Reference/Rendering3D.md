@@ -12,6 +12,8 @@ Rock.Mesh = RockId;          // a Mesh asset
 Rock.Tint = FColor::White(); // multiplies its base color
 ```
 
+A model with moving pieces named `PART_…` draws its body on that entity; another entity with the same mesh and **Part** set draws one piece wherever that entity is, such as a dish turning on its mast ([Parts](Assets.md#parts)).
+
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
 Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Far away, a mesh draws its simpler [levels of detail](#levels-of-detail). Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
@@ -46,7 +48,7 @@ A material with an alpha cutoff (glTF's `MASK`) is a cut-out: pixels whose base 
 
 ## Many meshes
 
-Every placed mesh is drawn instanced: all the entities that show the same mesh are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. A page keeps each vertex's position apart from the rest of it (normal, tangent and texture point), so shadows read only positions. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
+Every placed mesh is drawn instanced: all the entities that show the same mesh, or the same part of it, are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. A page keeps each vertex's position apart from the rest of it (normal, tangent and texture point), so shadows read only positions. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
 
 The placed meshes stay in GPU memory from frame to frame. A frame sends only the meshes whose transform, mesh component, activation or parent changed, and those moving between steps, so a still scene of ten thousand crates sends nothing and its CPU cost does not grow with the crates. Watch it with `show uploaded` and the `Render.InstancesUploaded` counter. A tool's preview is a small world of its own, drawn into the same scene: `WorldRenderer.DrawMeshes(World, Frame, &Preview)` keeps its meshes in slots beside the world's.
 

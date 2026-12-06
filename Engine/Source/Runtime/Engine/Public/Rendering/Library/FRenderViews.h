@@ -14,6 +14,8 @@
 //     show lights        a ball around each point light's reach, the cones of each spot light
 //     show shadow.volumes  where each shadow cascade drawn every frame looks for casters
 //     show culling.freeze  culling kept where the eye was, its frustum drawn, while the eye moves on
+//     show parts         a box around each mesh part: drawn, missing from its mesh, or drawn by no entity
+//     show textures      the textures in GPU memory, largest first, with format, size and memory
 //     show lit           back to the lit scene
 //
 //     Frame.Scene.ViewMode = FRenderViews::FindMode(Debug->GetMode());
@@ -101,6 +103,18 @@ public: // Variables
 
     /** The frozen culling overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView FreezeCategory = "culling.freeze";
+
+    /** The mesh parts overlay's name, as the console's show and the setting debug.Show write it */
+    static constexpr FStringView PartsCategory = "parts";
+
+    /** The textures overlay's name, as the console's show and the setting debug.Show write it */
+    static constexpr FStringView TexturesCategory = "textures";
+
+    /** The mesh parts overlay's color for a part name its mesh does not have, around the whole mesh */
+    static constexpr FColor MissingPartColor{230, 72, 72, 255};
+
+    /** The mesh parts overlay's color for a part that no entity under its body draws, where it rests */
+    static constexpr FColor UndrawnPartColor{240, 160, 60, 255};
 
     /** The lit mode's name, the first mode and the one on until another is chosen */
     static constexpr FStringView LitMode = "lit";

@@ -23,7 +23,7 @@ public: // Functions
     /** Points the renderer's camera at Frame's camera; leaves it alone when Frame has none */
     void ApplyCamera(const struct FRenderFrame& Frame);
 
-    /** Draws World's meshes and Overlay's, when it is set, as they changed since the last call, lit by Frame's lights and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene. Warns once each time a frame starts to have several suns, or several sky lights */
+    /** Draws World's meshes and Overlay's, when it is set, as they changed since the last call, lit by Frame's lights and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene. with the boxes around mesh parts while Frame shows them. Warns once each time a frame starts to have several suns, or several sky lights, and once for each part name a mesh does not have */
     void DrawMeshes(class MWorld& World, const struct FRenderFrame& Frame, class MWorld* Overlay = nullptr);
 
     /** Rules for tools: leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities draw darkly without light rather than not at all. Every
@@ -55,6 +55,12 @@ private: // Functions
     /** Fills Mesh's slot in the renderer when its mesh is loaded; else asks for it, empties the slot and keeps Mesh to try again */
     void SendMesh(const FRenderMesh& Mesh);
 
+    /** Draws the boxes around the parts that World's entities draw, and around those that no entity under their body draws, where they rest */
+    void DrawPartBoxes(class MWorld& World);
+
+    /** Draws the edges of the box from Min to Max, moved by World, over the scene */
+    void DrawBox(const FTransform& World, const FVector& Min, const FVector& Max, FColor Color);
+
 private: // Variables
     /** Loads the textures */
     class MAssetManager& Assets;
@@ -85,4 +91,7 @@ private: // Variables
 
     /** True when the last frame drawn had several sky lights */
     bool bSeveralSkies = false;
+
+    /** Each mesh and part name already warned about as missing, hashed together */
+    TSet<uint64> MissingParts;
 };

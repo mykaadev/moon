@@ -1,6 +1,8 @@
 #include "Assets/MAssetLoader.h"
 
+#include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetRegistry.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "Images/Library/FImageFile.h"
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Library/FGltfFile.h"
@@ -28,6 +30,9 @@ struct FMeshRead final
 
     /** True when it decodes the images */
     bool bImages = false;
+
+    /** Set when cooked data was looked for: true when everything it read came from it */
+    TOptional<bool> bCookedHit;
 };
 
 MAssetLoader::MAssetLoader(const MAssetRegistry& InRegistry, MJobSystem* InJobs)
@@ -226,6 +231,8 @@ void MAssetLoader::ReleaseUnused()
 
 void MAssetLoader::Update()
 {
+    ENGINE_TRACE_COUNTER("Assets.CookedHits", CookedHits);
+    ENGINE_TRACE_COUNTER("Assets.CookedMisses", CookedMisses);
     for (auto& [Id, Entry] : Meshes)
     {
         if (Entry.Read.IsValid() && MJobSystem::IsDone(Entry.Job))
@@ -269,10 +276,15 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
 
     // The worker writes only into its own result; the entry takes it on the main thread. The data read before is shared and never changes
     const FString File = Path.GetValue();
+    const FString Cooked = bReadCooked && FCookedFile::CanCook(File) ? FCookedFile::GetDirectory(Registry.GetContentDirectory()) : FString();
     const TSharedPtr<const FMeshData> Earlier = Entry.Data;
-    const auto Work = [Read, File, Earlier](int32, int32, int32)
+    const auto Work = [Read, File, Cooked, Earlier](int32, int32, int32)
     {
-        if (Read->bData)
+        if (!Cooked.IsEmpty())
+        {
+            ReadCooked(*Read, File, Cooked);
+        }
+        if (Read->bData && !Read->Data.IsSet())
         {
             TResult<FMeshData> Data = FGltfFile::Load(File);
             if (Data.IsError())
@@ -282,7 +294,7 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
             }
             Read->Data = Data.StealValue();
         }
-        if (Read->bImages)
+        if (Read->bImages && !Read->Images.IsSet())
         {
             const FMeshData& Mesh = Read->bData ? Read->Data.GetValue() : *Earlier;
             TResult<TArray<FImage>> Images = FGltfFile::LoadImages(File, Mesh.Images, Read->ImageWarnings);
@@ -305,10 +317,49 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
     }
 }
 
+void MAssetLoader::ReadCooked(FMeshRead& Read, FStringView File, FStringView Directory)
+{
+    ENGINE_TRACE_SCOPE("Assets.ReadCooked");
+    const TResult<uint64> Key = FCookedFile::ReadKey(File);
+    if (Key.IsError())
+    {
+        return;
+    }
+
+    // A missing or bad file leaves its part to be read from the source
+    if (Read.bData)
+    {
+        if (const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key.GetValue(), "mesh")); Bytes.IsOk())
+        {
+            if (TResult<FMeshData> Data = FCookedFile::ReadMesh(Bytes.GetValue(), Key.GetValue()); Data.IsOk())
+            {
+                Read.Data = Data.StealValue();
+            }
+        }
+    }
+    if (Read.bImages)
+    {
+        if (const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key.GetValue(), "images")); Bytes.IsOk())
+        {
+            TArray<FString> Warnings;
+            if (TResult<TArray<FImage>> Images = FCookedFile::ReadImages(Bytes.GetValue(), Key.GetValue(), Warnings); Images.IsOk())
+            {
+                Read.Images = Images.StealValue();
+                Read.ImageWarnings = MoveTemp(Warnings);
+            }
+        }
+    }
+    Read.bCookedHit = (!Read.bData || Read.Data.IsSet()) && (!Read.bImages || Read.Images.IsSet());
+}
+
 void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
 {
     const TSharedPtr<FMeshRead> Read = MoveTemp(Entry.Read);
     Entry.Job = {};
+    if (Read->bCookedHit.IsSet())
+    {
+        ++(Read->bCookedHit.GetValue() ? CookedHits : CookedMisses);
+    }
     if (!Read->Error.IsEmpty())
     {
         // A reload that fails keeps the data read before

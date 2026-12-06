@@ -13,7 +13,7 @@ MInstanceScene::MInstanceScene(uint64 InSerial)
 {
 }
 
-MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved, uint32 Id)
+MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh, int32 Part, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved, uint32 Id)
 {
     // The matrix holds the place relative to the world's origin; the shaders take the eye away before they add the turned and scaled vertex, so precision stays near the eye
     const FMatrix44 World = FMatrix44::FromTransform(Transform);
@@ -27,9 +27,12 @@ MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh
     }
 
     // The sphere moves with the mesh and grows with its largest scale
-    const FVector Center = Transform.TransformPosition((Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f);
+    const bool bPart = Mesh.Parts.IsValidIndex(Part);
+    const FVector BoundsMin = bPart ? Mesh.Parts[Part].BoundsMin : Mesh.BoundsMin;
+    const FVector BoundsMax = bPart ? Mesh.Parts[Part].BoundsMax : Mesh.BoundsMax;
+    const FVector Center = Transform.TransformPosition((BoundsMin + BoundsMax) * 0.5f);
     const float LargestScale = FMath::Max(FMath::Abs(Transform.Scale.X), FMath::Max(FMath::Abs(Transform.Scale.Y), FMath::Abs(Transform.Scale.Z)));
-    const float Sphere[4] = {Center.X, Center.Y, Center.Z, (Mesh.BoundsMax - Mesh.BoundsMin).Length() * 0.5f * LargestScale};
+    const float Sphere[4] = {Center.X, Center.Y, Center.Z, (BoundsMax - BoundsMin).Length() * 0.5f * LargestScale};
     std::memcpy(Primitive.Sphere, Sphere, sizeof(Sphere));
     const FLinearColor Multiply = FLinearColor::FromColor(Tint);
     const float Tints[3] = {Multiply.R, Multiply.G, Multiply.B};
@@ -44,12 +47,17 @@ MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh
     return Primitive;
 }
 
-TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(const MStaticMesh& Mesh)
+TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(const MStaticMesh& Mesh, int32 Part)
 {
     TArray<FMeshSection> Sections;
     Sections.Reserve(Mesh.Sections.Num());
     for (const MStaticMesh::FSection& Section : Mesh.Sections)
     {
+        if (Section.Part != Part)
+        {
+            continue;
+        }
+
         // The last level is kept however much error a view allows
         const bool bLast = Section.Lod + 1 >= Mesh.LodCount;
         Sections.Add({

@@ -3,10 +3,12 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetManager.h"
 #include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FProperties.h"
 #include "MEditor.h"
+#include "Meshes/Library/FMeshes.h"
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -25,6 +27,17 @@ class FDetailsSteps final
 {
 public: // Functions
     FDetailsSteps() = delete;
+
+    /** The part names of the mesh Mesh, read in the background the first time; unset while it is being read, empty when it cannot be */
+    [[nodiscard]] static TOptional<TArray<FString>> GetMeshParts(MAssetLoader& Loader, const FAssetId& Mesh)
+    {
+        if (const TSharedPtr<const FMeshData> Data = Loader.FindMeshData(Mesh); Data.IsValid())
+        {
+            return FMeshes::GetPartNames(*Data);
+        }
+        Loader.RequestMeshData(Mesh);
+        return Loader.IsLoading(Mesh) ? TOptional<TArray<FString>>() : TOptional<TArray<FString>>(TArray<FString>());
+    }
 
     /** Opens a transaction for an edit of Entity, with the other entities edited together, unless one is open or the game plays */
     static void BeginEdit(FDetailsData& Data, MEditor& Editor, MEntity Entity, FStringView Title)
@@ -150,6 +163,7 @@ public: // Functions
             FDetailsComponentView Block{.Key = Part.Key, .DisplayName = DisplayName, .bRemovable = bRemovable, .Struct = Type.Struct, .Component = Component};
             Block.Context = {.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Types = &Types, .Search = bNameMatches ? FStringView() : Search, .bChangedOnly = bChangedOnly};
             Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset) { return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset); };
+            Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh) { return FDetailsSteps::GetMeshParts(Application.GetAssets().GetLoader(), Mesh); };
             const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace ? Types.FindPart(PrefabSource, Part.Key) : TOptional<FComponentPart>();
             Block.Context.Base = BasePart.IsSet() ? BasePart->Object : nullptr;
             if (Behavior != nullptr)

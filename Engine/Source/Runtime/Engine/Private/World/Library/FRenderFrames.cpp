@@ -26,6 +26,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     AddLocalLights(World, Alpha, Frame.Lights);
 
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
+    Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(FRenderViews::PartsCategory);
     Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
 
     // The sprites, sorted by draw order; of equal ones, as the scene's sort says, then those that

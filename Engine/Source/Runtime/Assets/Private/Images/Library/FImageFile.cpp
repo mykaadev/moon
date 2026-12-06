@@ -73,6 +73,10 @@ TResult<FGrayImage> FImageFile::LoadGray(FStringView FilePath)
 
 TResult<void> FImageFile::SavePng(FStringView FilePath, const FImage& Image)
 {
+    if (Image.Format != EImageFormat::Rgba8)
+    {
+        return MakeError("Cannot save '{}': PNG files hold RGBA8 pixels, not {} blocks.", FilePath, FImages::GetFormatName(Image.Format));
+    }
     if (Image.Width <= 0 || Image.Height <= 0 || Image.Pixels.Num() < Image.Width * Image.Height * 4)
     {
         return MakeError("Cannot save '{}': the image has no pixels.", FilePath);

@@ -7,7 +7,7 @@
 #include "Commands/CommandsTypes.h"
 
 // The commands that change the project's assets as files: asset.import, asset.rename,
-// asset.duplicate, asset.move and asset.delete. Import copies a file into Content and gives it
+// asset.duplicate, asset.move, asset.delete and asset.cook, which cooks models for faster loads. Import copies a file into Content and gives it
 // a .meta file with a new id. An asset keeps its id through a rename or a move, because the
 // id lives in its .meta file, which goes with it; a duplicate gets a new id. A scene or a
 // prefab moves with its folder and its objects. Delete moves the files to the project's Saved/Deleted
@@ -78,6 +78,9 @@ private:
 
     /** asset.delete */
     [[nodiscard]] static TResult<FCommandResult> Delete(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** asset.cook */
+    [[nodiscard]] static TResult<FCommandResult> Cook(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
     /** Moves Entry's files so its source becomes NewSource; a scene's folder follows. Keeps the id */
     [[nodiscard]] static TResult<void> MoveFiles(const FAssetEntry& Entry, FStringView NewSource);

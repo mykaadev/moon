@@ -76,6 +76,9 @@ static constexpr FColor FrozenColor = FColor::FromHex(0x4FD1E6);
 // The color the reach of lights is drawn in
 static constexpr FColor RangeColor = FColor::FromHex(0xF29E4C);
 
+// The color of the mesh parts overlay, and in its legend of the drawn parts, which each take a color of their own
+static constexpr FColor PartColor = FColor::FromHex(0x86A9F4);
+
 // How far the frozen frustum's lines reach, in centimeters: a view with perspective sees without end, and one without sees both ways around its eye
 static constexpr float FrozenDepth = 10000.0f;
 
@@ -138,6 +141,12 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
     Debug.AddCategory({.Name = FString(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
     Debug.AddCategory({.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
     Debug.AddCategory({.Name = FString(VolumesCategory), .Label = "Cascade Volumes", .Group = "Rendering", .Color = CascadeRamp[0]});
+    Debug.AddCategory({.Name = FString(PartsCategory), .Label = "Mesh Parts", .Group = "Meshes", .Color = PartColor, .Legend = {
+        {.Color = PartColor, .Label = "Drawn, a color each"},
+        {.Color = MissingPartColor, .Label = "Not in its mesh"},
+        {.Color = UndrawnPartColor, .Label = "Drawn by no entity"},
+    }});
+    Debug.AddCategory({.Name = FString(TexturesCategory), .Label = "Resident Textures", .Group = "Rendering", .Color = FColor::FromHex(0xC2A6F4)});
 }
 
 void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, FVector2 ViewportSize, FSceneView& View, TOptional<FFrozenCulling>& Frozen)

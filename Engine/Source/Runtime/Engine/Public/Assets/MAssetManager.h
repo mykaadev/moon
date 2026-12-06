@@ -114,6 +114,9 @@ private:
     /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
 
+    /** The file name of the asset Id, such as "Rover.glb", which names its GPU objects; its id when it has no file */
+    [[nodiscard]] FString GetDisplayName(FAssetId Id) const;
+
     /** Starts decoding each image asset that Data's materials name and that is not loaded, loading or failed; the ones still to come */
     TArray<FAssetId> RequestMeshTextures(const struct FMeshData& Data);
 

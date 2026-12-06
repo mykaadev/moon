@@ -136,11 +136,11 @@ public: // Functions
     /** An empty scene named InSerial, a number no other scene has */
     explicit MInstanceScene(uint64 InSerial);
 
-    /** The primitive of Mesh moved by Transform, its base color times Tint's red, green and blue and its light times EmissiveScale, showing the cell Cell; bCastShadows, bMoved and Id as a placed mesh has them */
-    [[nodiscard]] static FPrimitive MakePrimitive(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved, uint32 Id);
+    /** The primitive of Mesh's part Part, or of its body for -1, moved by Transform, its base color times Tint's red, green and blue and its light times EmissiveScale, showing the cell Cell; bCastShadows, bMoved and Id as a placed mesh has them */
+    [[nodiscard]] static FPrimitive MakePrimitive(const class MStaticMesh& Mesh, int32 Part, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved, uint32 Id);
 
-    /** Mesh's runs of triangles, as Set takes them */
-    [[nodiscard]] static TArray<FMeshSection> MakeSections(const class MStaticMesh& Mesh);
+    /** The runs of triangles of Mesh's part Part, or of its body for -1, as Set takes them */
+    [[nodiscard]] static TArray<FMeshSection> MakeSections(const class MStaticMesh& Mesh, int32 Part);
 
     /** Puts the mesh Mesh, its runs Sections, placed as Primitive says, into the primitive record Slot, in place of what was there. Mesh is only held, so it lasts while drawn */
     void Set(int32 Slot, const TSharedPtr<const class MStaticMesh>& Mesh, TArrayView<const FMeshSection> Sections, const FPrimitive& Primitive);

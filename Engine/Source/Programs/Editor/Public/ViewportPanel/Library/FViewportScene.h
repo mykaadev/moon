@@ -70,6 +70,9 @@ public: // Functions
     static void TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax);
 
 private:
+    /** The box, in its own space, of what an entity that shows Component draws of Mesh: the body, or the part it names. False for a part the mesh lacks */
+    [[nodiscard]] static bool GetMeshBox(const class MStaticMesh& Mesh, const struct FStaticMeshComponent& Component, FVector& OutMin, FVector& OutMax);
+
     /** The CPU data of the mesh asset Id, held only by the caller; null while its GPU mesh is not loaded or it cannot be read. With bWait it is read now when the loader has none, else the loader is asked for it and it is null until the read is done */
     [[nodiscard]] static TSharedPtr<const FMeshData> GetPickData(class MEditor& Editor, FAssetId Id, bool bWait);
 

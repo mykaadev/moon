@@ -59,6 +59,24 @@ public: // Functions
         return Choices;
     }
 
+    /** The parts a string that names a mesh part can pick: those of the mesh its sibling asset id holds. Unset while the mesh is being read */
+    [[nodiscard]] static TOptional<TArray<FString>> GetPartChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context)
+    {
+        if (!Context.GetMeshParts || Row.Struct == nullptr || Row.Object == nullptr)
+        {
+            return TArray<FString>();
+        }
+        const FPropertyInfo* const Mesh = Row.Struct->Properties.FindByPredicate([&Row](const FPropertyInfo& Sibling)
+        {
+            return Sibling.Name == Row.Property->MeshPartOf && Sibling.Kind == EPropertyKind::AssetId;
+        });
+        if (Mesh == nullptr || !Mesh->Get<FAssetId>(static_cast<const void*>(Row.Object)).IsValid())
+        {
+            return TArray<FString>();
+        }
+        return Context.GetMeshParts(Mesh->Get<FAssetId>(static_cast<const void*>(Row.Object)));
+    }
+
     /** A read-only value as text: an enum by its value's name, an entity by its name, anything else as it is saved */
     [[nodiscard]] static FString DescribeReadOnly(const FPropertyInfo& Property, const void* Value, const FPropertyGridContext& Context)
     {
@@ -316,6 +334,21 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
             }
         }
     }
+    else if (Property.Kind == EPropertyKind::String && !Property.MeshPartOf.IsEmpty())
+    {
+        // The part's name, or Body for none, and a menu of the mesh's parts; a name the mesh has no part for shows in pink
+        const FString& Part = *static_cast<const FString*>(Row.Value);
+        const TOptional<TArray<FString>> Parts = FPropertiesSteps::GetPartChoices(Row, Context);
+        View.Choices.Add(FString("Body"));
+        View.Choices.Append(Parts.Get(TArray<FString>()));
+        View.Chosen = Part.IsEmpty() ? 0 : View.Choices.IndexOfByPredicate([&Part](const FString& Choice)
+        {
+            return Choice.Equals(Part, ECaseSensitivity::Insensitive);
+        });
+        View.bMissing = Parts.IsSet() && View.Chosen == IndexNone;
+        View.Label = Part.IsEmpty() ? FString("Body") : Part;
+        View.Tooltip = View.bMissing ? FString("The mesh has no part with this name, so nothing is drawn") : FString("Body draws the mesh without its parts; a part draws only that piece, moved by this entity");
+    }
     else if (Property.Kind == EPropertyKind::EntityRef)
     {
         // The entity's name, and a menu of the world's authored entities
@@ -380,6 +413,15 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
             Picked = Choices[Index - 1].Id;
         }
         return Write(Row.Value, Picked, BeforeWrite);
+    }
+    if (Property.Kind == EPropertyKind::String && !Property.MeshPartOf.IsEmpty())
+    {
+        const TArray<FString> Parts = FPropertiesSteps::GetPartChoices(Row, Context).Get(TArray<FString>());
+        if (Index < 0 || Index > Parts.Num())
+        {
+            return false;
+        }
+        return Write(Row.Value, Index == 0 ? FString() : Parts[Index - 1], BeforeWrite);
     }
     if (Property.Kind == EPropertyKind::EntityRef)
     {

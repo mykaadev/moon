@@ -79,6 +79,23 @@ MEntity MEntity::FindChild(FStringView Name) const
     return {};
 }
 
+MEntity MEntity::FindPartChild(FStringView Part) const
+{
+    if (const TArray<uint32>* const Children = World->ChildrenByParent.Find(Handle))
+    {
+        for (const uint32 Child : *Children)
+        {
+            const MEntity Entity(World, Child);
+            const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
+            if (Mesh != nullptr && Mesh->Part.Equals(Part, ECaseSensitivity::Insensitive))
+            {
+                return Entity;
+            }
+        }
+    }
+    return {};
+}
+
 FTransform MEntity::ComputeWorldTransform() const
 {
     const FTransformComponent* const Own = Find<FTransformComponent>();

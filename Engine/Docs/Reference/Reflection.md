@@ -43,6 +43,7 @@ Every tool works from that table alone, so a new component or behavior works in 
 | `DisplayName("Name")`, `Tooltip("Text")` | the name shown, and the text when the mouse rests on it |
 | `ClampMin(V)`, `ClampMax(V)` | the editor keeps numbers between them; both make a slider |
 | `AssetType("Kind")` | for an `FAssetId`: the kind of asset it may hold |
+| `MeshPartOf("Mesh")` | for an `FString`: names a part of the mesh in the sibling asset id `Mesh`; Details lists that mesh's parts |
 | `Redirect("OldName")` | the previous name, so old files still load |
 | `EditCondition("bX")`, `"!bX"`, `"Shape == Box \| Sphere"` | Details shows it only when the bool sibling is on, off, or the enum sibling holds one of the values |
 | `Units("cm")` | the unit shown next to a number or vector |

@@ -90,6 +90,10 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
 
 TResult<FImageComparison> FGoldenImages::Compare(const FImage& Actual, const FImage& Reference, int32 Tolerance, float MaxDifferentPercent)
 {
+    if (Actual.Format != EImageFormat::Rgba8 || Reference.Format != EImageFormat::Rgba8)
+    {
+        return MakeError("Pictures are compared as RGBA8 pixels, not as blocks.");
+    }
     if (Actual.Width != Reference.Width || Actual.Height != Reference.Height)
     {
         return MakeError("The picture is {}x{} but the stored one is {}x{}.", Actual.Width, Actual.Height, Reference.Width, Reference.Height);

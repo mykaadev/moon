@@ -9,6 +9,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
+#include "Rendering/UI/STextureOverlay.h"
 #include "Rendering/UI/SViewOverlay.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -212,6 +213,13 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
                 SViewOverlay::DrawProbe(Painter, Font, Mouse, Probe);
             }
         }
+    }
+
+    // The textures view: every texture on the GPU, over either picture
+    if (const MDebugDraw* const Shown = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Shown != nullptr)
+    {
+        const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+        STextureOverlay::DrawIfShown(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Shown, Editor.GetApplication().GetRenderer());
     }
     if (Editor.IsPlaying())
     {
@@ -856,6 +864,7 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity) { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
+    Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(FRenderViews::PartsCategory);
     Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
     Frame.Plane = FScenePlane::Of(World);
     if (Debug != nullptr)

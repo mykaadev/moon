@@ -134,29 +134,40 @@ void MRenderer::SetVSync(bool bEnabled)
 TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
 {
     if (Image.Width <= 0 || Image.Height <= 0 || Image.MipCount < 1 || Image.MipCount > FImages::GetMipCount(Image.Width, Image.Height)
-        || Image.Pixels.Num() != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount))
+        || Image.Pixels.Num() != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, Image.Format))
     {
-        return MakeError("The {} bytes of '{}' do not make a {}x{} image with {} sizes.", Image.Pixels.Num(), Name, Image.Width, Image.Height, Image.MipCount);
+        return MakeError("The {} bytes of '{}' do not make a {}x{} {} image with {} sizes.", Image.Pixels.Num(), Name, Image.Width, Image.Height, FImages::GetFormatName(Image.Format), Image.MipCount);
     }
     const uint32 Largest = Device->GetMaxImageSize();
     if (static_cast<uint32>(Image.Width) > Largest || static_cast<uint32>(Image.Height) > Largest)
     {
         return MakeError("The image '{}' is {}x{} pixels; this GPU takes at most {}x{}. Make it smaller.", Name, Image.Width, Image.Height, Largest, Largest);
     }
-    const VkFormat Format = Image.bSrgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
+    const VkFormat Format = MVulkanDevice::GetTextureFormat(Image.Format, Image.bSrgb);
     TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height), Format, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name, static_cast<uint32>(Image.MipCount));
     if (Created.IsError())
     {
         return Created.GetError();
     }
     TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
-    if (const TResult<void> Uploaded = Device->UploadPixels(*GpuImage, Image.Pixels); Uploaded.IsError())
+    if (const TResult<void> Uploaded = Device->UploadImage(*GpuImage, Image, Name); Uploaded.IsError())
     {
         Device->ReleaseLater(MoveTemp(GpuImage));
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
     Device->AddTexture(*GpuImage);
     return TUniquePtr<MTexture>(new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
+}
+
+TArray<FResidentTexture> MRenderer::GetResidentTextures() const
+{
+    TArray<FResidentTexture> Textures;
+    for (const auto& [Serial, Texture] : Device->GetResidentTextures())
+    {
+        Textures.Add(Texture);
+    }
+    Textures.Sort([](const FResidentTexture& A, const FResidentTexture& B) { return A.Bytes != B.Bytes ? A.Bytes > B.Bytes : A.Name < B.Name; });
+    return Textures;
 }
 
 TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images, const TFunction<TSharedPtr<MTexture>(FAssetId, bool)>& FindAssetTexture, FStringView Name)
@@ -180,7 +191,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         {
             continue;
         }
-        TResult<TUniquePtr<MTexture>> Texture = CreateTexture(Image, Name);
+        TResult<TUniquePtr<MTexture>> Texture = CreateTexture(Image, FString::Format("{} image {}", Name, TextureOfImage.Num() - 1));
         if (Texture.IsError())
         {
             FLog::Warning(LogRendering, "{}", Texture.GetError().Message);
@@ -273,7 +284,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
                 .Tiling = FMath::Max(Layer.Tiling, 0.001f),
             });
         }
-        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = Slot, .Lod = Lod, .bMasked = Material.AlphaCutoff > 0.0f, .bTwoSided = Material.bDoubleSided});
+        Mesh->Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex, .IndexCount = Section.IndexCount, .Material = Slot, .Lod = Lod, .bMasked = Material.AlphaCutoff > 0.0f, .bTwoSided = Material.bDoubleSided, .Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1});
         Mesh->TriangleCount += Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
         Mesh->LodCount = FMath::Max(Mesh->LodCount, Lod + 1);
     }
@@ -292,6 +303,10 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     Mesh->Lights = Data.Lights;
     Mesh->BoundsMin = Data.BoundsMin;
     Mesh->BoundsMax = Data.BoundsMax;
+    for (const FMeshPart& Part : Data.Parts)
+    {
+        Mesh->Parts.Add({.Key = Data.Nodes.IsValidIndex(Part.Node) ? FMeshes::GetPartKey(Data.Nodes[Part.Node].Name) : 0, .BoundsMin = Part.BoundsMin, .BoundsMax = Part.BoundsMax});
+    }
     return Mesh;
 }
 
@@ -345,8 +360,16 @@ void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Me
 {
     ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
     ENGINE_CHECKF(Instance.Slot >= 0 && Mesh.IsValid(), "An instance needs a slot and a mesh.");
-    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh);
-    InstanceScenes[Scene]->Set(Instance.Slot, Mesh, Sections, MInstanceScene::MakePrimitive(*Mesh, Instance.Transform, Instance.Tint, Instance.bCastShadows, Instance.EmissiveScale, Instance.Cell, Instance.bMoved, Instance.Id));
+
+    // A part the mesh does not have draws nothing
+    const int32 Part = Instance.PartKey != 0 ? Mesh->FindPart(Instance.PartKey) : IndexNone;
+    if (Instance.PartKey != 0 && Part == IndexNone)
+    {
+        InstanceScenes[Scene]->Remove(Instance.Slot);
+        return;
+    }
+    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh, Part);
+    InstanceScenes[Scene]->Set(Instance.Slot, Mesh, Sections, MInstanceScene::MakePrimitive(*Mesh, Part, Instance.Transform, Instance.Tint, Instance.bCastShadows, Instance.EmissiveScale, Instance.Cell, Instance.bMoved, Instance.Id));
 }
 
 void MRenderer::RemoveInstance(int32 Scene, int32 Slot)
@@ -668,6 +691,12 @@ void MRenderer::EndFrame()
     }
     Frames->Present();
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
+    int64 TextureBytes = 0;
+    for (const auto& [Serial, Texture] : Device->GetResidentTextures())
+    {
+        TextureBytes += Texture.Bytes;
+    }
+    ENGINE_TRACE_COUNTER("Render.TextureMemory", static_cast<double>(TextureBytes) / (1024.0 * 1024.0));
     ENGINE_TRACE_COUNTER("Render.Shapes", ShapeDraws);
     ENGINE_TRACE_COUNTER("Render.Scenes.Empty", EmptyScenes);
     ENGINE_TRACE_COUNTER("Render.MaskedDraws", MaskedDraws);

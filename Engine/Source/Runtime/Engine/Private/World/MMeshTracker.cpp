@@ -1,6 +1,7 @@
 #include "World/MMeshTracker.h"
 
 #include "Components/Data/Components.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Meshes/MeshesTypes.h"
 #include "World/MWorld.h"
 
@@ -166,5 +167,6 @@ void MMeshTracker::Consider(MEntity Entity, bool bOverlay, float Alpha, TArray<F
         .bMoved = Transform->bMoved,
         .Id = Number,
         .Slot = Slot,
+        .PartKey = Mesh->Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh->Part),
     });
 }

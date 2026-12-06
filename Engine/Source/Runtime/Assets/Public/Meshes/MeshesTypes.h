@@ -142,6 +142,9 @@ struct FMeshSection final
 
     /** Its level of detail: 0 for the full mesh, higher for simpler ones seen from farther away */
     int32 Lod = 0;
+
+    /** The part it belongs to among the mesh's, or -1 for the body */
+    int32 Part = -1;
 };
 
 // A named place in a mesh's tree of parts, as the modeling tool made it
@@ -158,6 +161,21 @@ struct FMeshNode final
 
     /** True for a node with no triangles and no children: a point to attach things to */
     bool bSocket = false;
+};
+
+// A piece of a mesh that moves on its own, such as a radar dish: its corners lie in its node's
+// own space, so an entity that draws it places it
+struct FMeshPart final
+{
+    /** Its node among the mesh's */
+    int32 Node = 0;
+
+    /** The part it hangs from among the mesh's, or -1 for the body */
+    int32 Parent = -1;
+
+    /** The corners of the box around its full detail with the smallest and the largest coordinates, in its own space */
+    FVector BoundsMin{};
+    FVector BoundsMax{};
 };
 
 // A lamp inside a mesh, such as a headlight, lit wherever the mesh is drawn

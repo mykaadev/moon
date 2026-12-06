@@ -138,6 +138,9 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, 
         FVector BoundsMin;
         FVector BoundsMax;
 
+        /** True when it draws one part of its mesh, whose triangles the mesh's tree of boxes does not hold */
+        bool bPart = false;
+
         /** Where the line meets its box */
         float BoxDistance = 0.0f;
     };
@@ -166,9 +169,15 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, 
         {
             return;
         }
-        if (const TOptional<float> Distance = IntersectMesh(Ray, Transform.World, Loaded->GetBoundsMin(), Loaded->GetBoundsMax(), nullptr); Distance.IsSet())
+        FVector Min;
+        FVector Max;
+        if (!GetMeshBox(*Loaded, Mesh, Min, Max))
         {
-            Candidates.Add({.Entity = Entity, .Mesh = Mesh.Mesh, .Transform = Transform.World, .BoundsMin = Loaded->GetBoundsMin(), .BoundsMax = Loaded->GetBoundsMax(), .BoxDistance = Distance.GetValue()});
+            return;
+        }
+        if (const TOptional<float> Distance = IntersectMesh(Ray, Transform.World, Min, Max, nullptr); Distance.IsSet())
+        {
+            Candidates.Add({.Entity = Entity, .Mesh = Mesh.Mesh, .Transform = Transform.World, .BoundsMin = Min, .BoundsMax = Max, .bPart = !Mesh.Part.IsEmpty(), .BoxDistance = Distance.GetValue()});
         } });
     Candidates.Sort([](const FCandidate& Left, const FCandidate& Right)
         { return Left.BoxDistance < Right.BoxDistance; });
@@ -180,7 +189,7 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, 
         {
             break;
         }
-        if (const TOptional<float> Distance = IntersectMesh(Ray, Candidate.Transform, Candidate.BoundsMin, Candidate.BoundsMax, GetPickData(Editor, Candidate.Mesh, true).Get());
+        if (const TOptional<float> Distance = IntersectMesh(Ray, Candidate.Transform, Candidate.BoundsMin, Candidate.BoundsMax, Candidate.bPart ? nullptr : GetPickData(Editor, Candidate.Mesh, true).Get());
             Distance.IsSet() && Distance.GetValue() < BestDistance)
         {
             BestDistance = Distance.GetValue();
@@ -297,9 +306,11 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
             Assets.RequestMesh(Mesh->Mesh);
             bOutLoading = bOutLoading || Assets.IsLoading();
         }
-        if (Loaded.IsValid())
+        FVector MeshMin;
+        FVector MeshMax;
+        if (Loaded.IsValid() && GetMeshBox(*Loaded, *Mesh, MeshMin, MeshMax))
         {
-            TransformBox(Transform->World, Loaded->GetBoundsMin(), Loaded->GetBoundsMax(), Min, Max);
+            TransformBox(Transform->World, MeshMin, MeshMax, Min, Max);
         }
         else if (const FSpriteComponent* const Sprite = Member.Find<FSpriteComponent>())
         {
@@ -326,9 +337,11 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
         {
         FVector Min = Transform.World.Location - FVector{100.0f, 100.0f, 100.0f};
         FVector Max = Transform.World.Location + FVector{100.0f, 100.0f, 100.0f};
-        if (const TSharedPtr<MStaticMesh> Loaded = Mesh.Mesh.IsValid() ? Assets.FindMesh(Mesh.Mesh) : TSharedPtr<MStaticMesh>(); Loaded.IsValid())
+        FVector MeshMin;
+        FVector MeshMax;
+        if (const TSharedPtr<MStaticMesh> Loaded = Mesh.Mesh.IsValid() ? Assets.FindMesh(Mesh.Mesh) : TSharedPtr<MStaticMesh>(); Loaded.IsValid() && GetMeshBox(*Loaded, Mesh, MeshMin, MeshMax))
         {
-            TransformBox(Transform.World, Loaded->GetBoundsMin(), Loaded->GetBoundsMax(), Min, Max);
+            TransformBox(Transform.World, MeshMin, MeshMax, Min, Max);
         }
         OutMin = {FMath::Min(OutMin.X, Min.X), FMath::Min(OutMin.Y, Min.Y), FMath::Min(OutMin.Z, Min.Z)};
         OutMax = {FMath::Max(OutMax.X, Max.X), FMath::Max(OutMax.Y, Max.Y), FMath::Max(OutMax.Z, Max.Z)}; });
@@ -350,13 +363,7 @@ void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewpo
         {
         const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
         const TSharedPtr<MStaticMesh> Loaded = Mesh != nullptr && Mesh->Mesh.IsValid() ? Assets.FindMesh(Mesh->Mesh) : TSharedPtr<MStaticMesh>();
-        if (!Loaded.IsValid())
-        {
-            return false;
-        }
-        OutMin = Loaded->GetBoundsMin();
-        OutMax = Loaded->GetBoundsMax();
-        return true; });
+        return Loaded.IsValid() && GetMeshBox(*Loaded, *Mesh, OutMin, OutMax); });
 }
 
 void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
@@ -522,6 +529,24 @@ TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTrans
         return {};
     }
     return Base + Hit.GetValue();
+}
+
+bool FViewportScene::GetMeshBox(const MStaticMesh& Mesh, const FStaticMeshComponent& Component, FVector& OutMin, FVector& OutMax)
+{
+    if (Component.Part.IsEmpty())
+    {
+        OutMin = Mesh.GetBoundsMin();
+        OutMax = Mesh.GetBoundsMax();
+        return true;
+    }
+    const int32 Part = Mesh.FindPart(FMeshes::GetPartKey(Component.Part));
+    if (Part == IndexNone)
+    {
+        return false;
+    }
+    OutMin = Mesh.GetParts()[Part].BoundsMin;
+    OutMax = Mesh.GetParts()[Part].BoundsMax;
+    return true;
 }
 
 void FViewportScene::TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax)

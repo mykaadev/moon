@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
+#include "Images/ImagesTypes.h"
 #include "Math/FDoubleVector.h"
 #include "Math/FLinearColor.h"
 #include "Math/FMatrix44.h"
@@ -249,4 +250,28 @@ struct FRenderMesh final
 
     /** The instance slot it fills in the renderer, the same from frame to frame while its entity draws */
     int32 Slot = IndexNone;
+
+    /** 0 to draw the mesh's body; else the key of the one part it draws, from the part's name */
+    uint64 PartKey = 0;
+};
+
+// A texture loaded into GPU memory from an image, as the textures view lists it
+struct FResidentTexture final
+{
+    /** The name it was made with, such as its asset's */
+    FString Name;
+
+    /** How its pixels are stored */
+    EImageFormat Format = EImageFormat::Rgba8;
+
+    /** True when it is read as sRGB */
+    bool bSrgb = false;
+
+    /** The width and height of its full size, in pixels, and how many sizes it holds */
+    int32 Width = 0;
+    int32 Height = 0;
+    int32 MipCount = 1;
+
+    /** The GPU memory all its sizes take, in bytes */
+    int64 Bytes = 0;
 };

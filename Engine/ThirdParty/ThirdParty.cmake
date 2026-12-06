@@ -235,6 +235,19 @@ add_library(ThirdPartyMikkTSpace STATIC "${mikktspace_FILES_DIR}/mikktspace.c")
 target_include_directories(ThirdPartyMikkTSpace SYSTEM PUBLIC "${mikktspace_FILES_DIR}")
 engine_register_dependency(mikktspace ThirdPartyMikkTSpace)
 
+# --- bc7enc: encodes images into the GPU's BC7 blocks ---------------------------------------
+# Its two files, under the MIT license or public domain, as one chooses (bc7enc-LICENSE.txt;
+# Moon takes MIT). Only the cook, in the authoring tools, encodes; games read the blocks as they are
+engine_fetch_files(bc7enc
+    BASE_URL https://raw.githubusercontent.com/richgel999/bc7enc_rdo/b9438627eef73a1157e84201b6fa6eb2ffd6d9f0
+    FILES
+        bc7enc.cpp   b90444a091530a13c61fa6375583fcc9bc9ca47e474fd71f818876de68c1b581
+        bc7enc.h     f40f4a956ed6a8845b7909e83831de09512424408b32ca29551bf49aee2fecf6
+)
+add_library(ThirdPartyBc7enc STATIC "${bc7enc_FILES_DIR}/bc7enc.cpp")
+target_include_directories(ThirdPartyBc7enc SYSTEM PUBLIC "${bc7enc_FILES_DIR}")
+engine_register_dependency(bc7enc ThirdPartyBc7enc)
+
 # --- doctest: unit tests ----------------------------------------------------------------
 # Its single header. doctest_main adds the test runner's main(), compiled once, here
 engine_fetch_files(doctest

@@ -4,6 +4,7 @@
 #include "Components/MComponentRegistry.h"
 #include "Delivery/Components/FCargoComponent.h"
 #include "Delivery/MCargoDelivery.h"
+#include "Meshes/Library/FMeshes.h"
 #include "FOutpostTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -285,9 +286,10 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     // the terrain's chunks are made by the engine and collide through the terrain's height field
     Test.Step(FOutpostTest::StepTime);
     int32 Structures = 0;
-    Test.World->Each<FStaticMeshComponent>([&Structures](MEntity Entity, const FStaticMeshComponent&)
+    Test.World->Each<FStaticMeshComponent>([&Structures](MEntity Entity, const FStaticMeshComponent& Mesh)
         {
-        if (Entity.GetName() == "Earth" || Entity.Has<FGeneratedComponent>())
+        // A moving part of a mesh is drawn on its own; the entity of the mesh's body collides
+        if (Entity.GetName() == "Earth" || Entity.Has<FGeneratedComponent>() || !Mesh.Part.IsEmpty())
         {
             return;
         }
@@ -310,9 +312,9 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     Test.World->Each<FCollider3DComponent>([&Fields](MEntity, const FCollider3DComponent& Collider)
         { Fields += Collider.Shape == ECollider3DShape::HeightField ? 1 : 0; });
     CHECK(Fields == 1);
-    Test.World->Each<FStaticMeshComponent>([Physics](MEntity Entity, const FStaticMeshComponent&)
+    Test.World->Each<FStaticMeshComponent>([Physics](MEntity Entity, const FStaticMeshComponent& Mesh)
         {
-        if (Entity.GetName() != "Earth" && !Entity.Has<FGeneratedComponent>())
+        if (Entity.GetName() != "Earth" && !Entity.Has<FGeneratedComponent>() && Mesh.Part.IsEmpty())
         {
             INFO(Entity.GetName());
             CHECK(FOutpostTest::CountShapesUnder(*Physics, Entity) > 0);
@@ -349,6 +351,40 @@ TEST_CASE("Every mesh and height map of the Outpost content works in the physics
 
     // The meshes
     CHECK(Checked.GetValue() > 1);
+}
+
+TEST_CASE("Every part the Outpost scene draws is a part of its mesh, and the comms dish sweeps its parts")
+{
+    FOutpostTest Test;
+    Test.LoadOutpostScene();
+    int32 Parts = 0;
+    Test.World->Each<FStaticMeshComponent>([&Test, &Parts](MEntity Entity, const FStaticMeshComponent& Mesh)
+        {
+        if (Mesh.Part.IsEmpty())
+        {
+            return;
+        }
+        INFO(Entity.GetName(), " draws ", Mesh.Part);
+        const TResult<TSharedPtr<const FMeshData>> Data = Test.Loader->LoadMeshData(Mesh.Mesh);
+        REQUIRE(Data.IsOk());
+        CHECK(FMeshes::FindPart(**Data, Mesh.Part) != -1);
+        ++Parts; });
+    CHECK(Parts >= 2);
+
+    // The mount turns about up and the dish tilts, both from where the scene put them
+    const MEntity Mount = Test.World->Find("Mount");
+    const MEntity Dish = Test.World->Find("Dish");
+    REQUIRE(Mount.IsValid());
+    REQUIRE(Dish.IsValid());
+    const FQuat MountRest = Mount.Get<FTransformComponent>().Local.Rotation;
+    const FQuat DishRest = Dish.Get<FTransformComponent>().Local.Rotation;
+    for (int32 Frame = 0; Frame < 60; ++Frame)
+    {
+        Test.World->Update(1.0f / 30.0f);
+    }
+    CHECK_FALSE(Mount.Get<FTransformComponent>().Local.Rotation.Equals(MountRest));
+    CHECK_FALSE(Dish.Get<FTransformComponent>().Local.Rotation.Equals(DishRest));
+    CHECK(Mount.Get<FTransformComponent>().Local.Location.Equals({0.0f, 0.0f, 460.0f}));
 }
 
 TEST_CASE("The Outpost scene's crates are cargo, and its hangar bay takes them")

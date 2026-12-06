@@ -5,6 +5,7 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Assets/Library/FAssetImporter.h"
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "FileSystem/Library/FPath.h"
@@ -64,8 +65,9 @@ private: // Variables
     MTransactions Transactions{*World, Types};
     MCommands Commands{Transactions};
 
-    /** The project's assets, its prefabs and the open scene */
+    /** The project's assets, the reader of their meshes, its prefabs and the open scene */
     TUniquePtr<MAssetRegistry> Assets;
+    TUniquePtr<MAssetLoader> Meshes;
     TUniquePtr<MPrefabLibrary> Prefabs;
     TUniquePtr<MSceneDocument> Scene;
 

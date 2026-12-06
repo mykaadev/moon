@@ -4,12 +4,26 @@
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
 
-// A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material. The
-// renderer creates meshes; game code gets them from the asset manager
+// A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material, and
+// the pieces that move on their own, its parts. The renderer creates meshes; game code gets them
+// from the asset manager
 //
 //     TResult<TSharedPtr<MStaticMesh>> Rock = Application.GetAssets().LoadMesh(RockId);
+//     const int32 Dish = Antenna->FindPart(FMeshes::GetPartKey("PART_Dish"));
 class MStaticMesh final
 {
+public: // Types
+    /** A piece that moves on its own: drawn alone, where an entity that names it is */
+    struct FPart final
+    {
+        /** The number that names it in a frame */
+        uint64 Key = 0;
+
+        /** The corners of the box around its full detail with the smallest and the largest coordinates, in its own space */
+        FVector BoundsMin{};
+        FVector BoundsMax{};
+    };
+
 public: // Functions
     /** Gives back its GPU memory and releases its textures */
     ~MStaticMesh();
@@ -31,6 +45,12 @@ public: // Functions
 
     /** The lamps inside it, in its own space */
     [[nodiscard]] TArrayView<const FMeshLight> GetLights() const { return Lights; }
+
+    /** Its parts, each after the part it hangs from */
+    [[nodiscard]] TArrayView<const FPart> GetParts() const { return Parts; }
+
+    /** The part whose key is Key among its parts, or -1 */
+    [[nodiscard]] int32 FindPart(uint64 Key) const;
 
 public: // Variables
     /** The most levels of detail a mesh draws, the full mesh included */
@@ -55,6 +75,9 @@ private: // Types
 
         /** True when its material shows both sides of each triangle */
         bool bTwoSided = true;
+
+        /** The part it belongs to among the mesh's, or -1 for the body */
+        int32 Part = -1;
     };
 
 private:
@@ -83,6 +106,9 @@ private: // Variables
 
     /** The lamps inside it */
     TArray<FMeshLight> Lights;
+
+    /** The pieces that move on their own */
+    TArray<FPart> Parts;
 
     /** The box around it */
     FVector BoundsMin;

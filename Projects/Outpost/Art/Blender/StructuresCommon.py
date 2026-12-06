@@ -988,8 +988,11 @@ def _ScaleIslands(Objects):
         bmesh.update_edit_mesh(O.data)
 
 
-def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True):
-    """Joins, unwraps, bakes and exports the asset; returns the path of the .glb."""
+def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=()):
+    """Joins, unwraps, bakes and exports the asset; returns the path of the .glb. Pieces are
+    groups that move on their own in the game: (Group, NodeName, Pivot, ParentGroup), each
+    exported as a node called NodeName (PART_...) with its origin at Pivot, the point it turns
+    about, under the node of ParentGroup (None for the top)."""
     Scene = bpy.context.scene
     print("[%s] %d parts" % (Name, len(Parts)))
 
@@ -1175,6 +1178,24 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True):
     for O in Joined:
         O.data.uv_layers.remove(O.data.uv_layers["Pattern"])
 
+    # Moving pieces: their origin at their pivot, then hung from their parent piece in place
+    ByGroup = {O.name[len(Name) + 1:]: O for O in Joined}
+    for Group, NodeName, Pivot, ParentGroup in Pieces:
+        O = ByGroup[Group]
+        Scene.cursor.location = Vector(Pivot)
+        _Select([O])
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+        O.name = NodeName
+        O.data.name = NodeName
+    Scene.cursor.location = Vector((0.0, 0.0, 0.0))
+    for Group, NodeName, Pivot, ParentGroup in Pieces:
+        if ParentGroup is not None:
+            Child = ByGroup[Group]
+            World = Child.matrix_world.copy()
+            Child.parent = ByGroup[ParentGroup]
+            Child.matrix_parent_inverse.identity()
+            Child.matrix_world = World
+
     os.makedirs(MESH_DIR, exist_ok=True)
     Path = os.path.join(MESH_DIR, Name + ".glb")
     _Select(Joined)
@@ -1334,7 +1355,7 @@ def Check(Name, CameraDirection=(0.62, -0.78, 0.42), SunDirection=(-0.55, -0.62,
     return Stats
 
 
-def Main(Build, Name, Views=(), **CheckArgs):
+def Main(Build, Name, Views=(), Pieces=(), **CheckArgs):
     """Runs an asset script: build, finish, check. After '--': '--check' only re-checks, and
     '--views DIR' also renders the extra Views (dicts of Check arguments) into DIR."""
     Args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -1344,7 +1365,7 @@ def Main(Build, Name, Views=(), **CheckArgs):
         Decals.clear()
         Mat.Registry.clear()
         Build()
-        Finish(Name)
+        Finish(Name, Pieces=Pieces)
     Check(Name, **CheckArgs)
     if "--views" in Args:
         Dir = Args[Args.index("--views") + 1]

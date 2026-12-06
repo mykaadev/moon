@@ -113,11 +113,11 @@ endfunction()
 
 # Registers a test that runs Command, with the given environment variables (NAME=value) added
 # to the one every test gets: Debug builds check for leaks, except the known ones inside
-# system libraries
+# system libraries, and a shared cooked-data folder set in the shell is ignored
 function(_engine_add_test Name)
     cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "COMMAND;ENVIRONMENT")
     add_test(NAME ${Name} COMMAND ${Arg_COMMAND})
-    set(Environment "LSAN_OPTIONS=suppressions=${ENGINE_CMAKE_DIR}/LeakSanitizer.supp" ${Arg_ENVIRONMENT})
+    set(Environment "LSAN_OPTIONS=suppressions=${ENGINE_CMAKE_DIR}/LeakSanitizer.supp" "MOON_COOKED_DATA=" ${Arg_ENVIRONMENT})
     set_tests_properties(${Name} PROPERTIES ENVIRONMENT "${Environment}")
 endfunction()
 
@@ -275,7 +275,7 @@ function(engine_project Name)
     _engine_add_test(${Name}Game.Smoke COMMAND ${Name}Game -ExitAfterFrames=10 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
     # Benchmark smoke test: a short benchmark that writes its report into the build folder
-    _engine_add_test(${Name}Game.Benchmark COMMAND ${Name}Game -Benchmark=1 "-BenchmarkReport=${CMAKE_CURRENT_BINARY_DIR}/Benchmark.toml" ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+    _engine_add_test(${Name}Game.Benchmark COMMAND ${Name}Game -Benchmark=1 -NoCooked "-BenchmarkReport=${CMAKE_CURRENT_BINARY_DIR}/Benchmark.toml" ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
     # Golden-image tests: each Tests/Golden/<Test>.toml draws a scene offscreen and compares the
     # frame with <Test>.png beside it; the frame and the difference go into the build folder

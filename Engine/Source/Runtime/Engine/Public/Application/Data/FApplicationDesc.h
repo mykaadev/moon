@@ -22,6 +22,7 @@ public: // Functions
      *   -Benchmark[=Seconds] play the game's scripted run for that much game time, 30 seconds by default, measure it, and quit
      *   -BenchmarkReport=File with -Benchmark, write the report there
      *   -Offscreen           draw without showing a window, for machines without a display
+     *   -NoCooked            read models from their sources, never from cooked data
      */
     TResult<void> ApplyCommandLine(const MCommandLine& InCommandLine);
 
@@ -64,6 +65,9 @@ public: // Variables
 
     /** True to check every GPU call with the Vulkan validation layer, when it is installed. -Validation; always on in Debug builds */
     bool bValidation = ENGINE_BUILD_DEBUG != 0;
+
+    /** True to read models from their cooked data when it is there. -NoCooked and golden-image tests turn it off, so the pixels never depend on what a machine has cooked */
+    bool bReadCooked = true;
 
     /** True for a run that a machine starts, a smoke test or a benchmark: it reads none of the user's settings and saves nothing */
     [[nodiscard]] bool IsAutomated() const { return ExitAfterFrames.IsSet() || BenchmarkSeconds.IsSet(); }

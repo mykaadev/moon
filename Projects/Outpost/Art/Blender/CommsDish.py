@@ -4,6 +4,10 @@ A paneled parabolic reflector with a ribbed back, a feed horn on four struts, an
 yoke on an azimuth turntable, a 4.4 m tubular mast with a ladder and cable tray, and a
 footing with the radio cabinet, its cable and a warning sign. The dish looks up 40 degrees
 toward the front. Origin at the bottom center; the front faces -Y.
+
+The mount and the dish move in the game: the mount is the part PART_Mount, which turns about
+the mast's axis, and the dish is the part PART_Dish under it, which tilts about the elevation
+axle. Base and mast are the body.
 """
 
 import math
@@ -158,7 +162,8 @@ def Build():
 
 
 if __name__ == "__main__":
-    C.Main(Build, Name, FigureAt=(-1.6, -1.6, 0.0), CameraDirection=(0.55, -0.78, 0.3), SunDirection=(-0.6, -0.7, 0.3),
+    C.Main(Build, Name, Pieces=(("Mount", "PART_Mount", (0.0, 0.0, MastTop), None), ("Dish", "PART_Dish", (0.0, 0.0, MastTop + 1.05), "Mount")),
+           FigureAt=(-1.6, -1.6, 0.0), CameraDirection=(0.55, -0.78, 0.3), SunDirection=(-0.6, -0.7, 0.3),
            Views=({"CameraDirection": (0.3, -0.9, 0.45), "Target": (0, -0.6, 5.4), "Distance": 0.45},
                   {"CameraDirection": (-0.6, 0.72, 0.4)},
                   {"CameraDirection": (0.4, -0.9, 0.1), "Target": (0.3, -0.6, 0.9), "Distance": 0.35}))

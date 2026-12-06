@@ -16,3 +16,11 @@ MStaticMesh::~MStaticMesh()
         Device->ReleaseLater(*Range);
     }
 }
+
+int32 MStaticMesh::FindPart(uint64 Key) const
+{
+    return Parts.IndexOfByPredicate([Key](const FPart& Part)
+    {
+        return Part.Key == Key;
+    });
+}

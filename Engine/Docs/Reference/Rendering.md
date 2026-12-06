@@ -93,7 +93,7 @@ Sprites draw as they are in the view modes of the scene's meshes; in **Wireframe
 
 ## On the GPU
 
-Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver with Vulkan 1.3. Each frame, the renderer gathers every sprite, shape and line into a few batches, draws them into the frame and into any render targets, draws the UI over the frame, and copies it to the window. The CPU prepares the next frame while the GPU draws the last one. Each image and buffer remembers how it was last used, and the next pass that uses it waits for that use alone, so passes that do not depend on each other overlap on the GPU.
+Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver with Vulkan 1.3, bindless textures, anisotropic filtering and BC texture compression, as every desktop GPU has; without them it stops at start with "No GPU here can run Vulkan 1.3 with …". Each frame, the renderer gathers every sprite, shape and line into a few batches, draws them into the frame and into any render targets, draws the UI over the frame, and copies it to the window. The CPU prepares the next frame while the GPU draws the last one. Each image and buffer remembers how it was last used, and the next pass that uses it waits for that use alone, so passes that do not depend on each other overlap on the GPU.
 
 Shaders are written in Slang and live in `Engine/Shaders/`. The build compiles them into the programs. In Debug and Development builds, a running program also watches that folder: save a changed shader and it is compiled again and used from the next frame, with the compiler's message in the log if it fails.
 

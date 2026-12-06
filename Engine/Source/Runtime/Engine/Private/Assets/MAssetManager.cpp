@@ -94,7 +94,7 @@ TResult<TSharedPtr<MTexture>> MAssetManager::LoadTexture(FAssetId Id)
     {
         return Image.GetError();
     }
-    TResult<TUniquePtr<MTexture>> Loaded = Renderer.CreateTexture(Image.GetValue(), SourcePath.GetValue());
+    TResult<TUniquePtr<MTexture>> Loaded = Renderer.CreateTexture(Image.GetValue(), GetDisplayName(Id));
     if (Loaded.IsError())
     {
         return Loaded.GetError();
@@ -144,7 +144,11 @@ void MAssetManager::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, 
         if (Use != ETextureUse::Sprite)
         {
             Image->bSrgb = Use == ETextureUse::MeshColor;
-            FImages::MakeMips(Image.GetValue());
+            if (const TResult<void> Made = FImages::MakeMips(Image.GetValue()); Made.IsError())
+            {
+                Result->Error = Made.GetError().Message;
+                return;
+            }
         }
         Result->Image = Image.StealValue();
     });
@@ -246,8 +250,7 @@ void MAssetManager::FinishTextures()
         }
         if (Pending.Result->Image.IsSet())
         {
-            const FString Name = FString::Format("{}", Pending.Id);
-            TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(Pending.Result->Image.GetValue(), Name);
+            TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(Pending.Result->Image.GetValue(), GetDisplayName(Pending.Id));
             const TSharedPtr<MTexture> Loaded = Pending.bReload ? FindTexture(Pending.Id) : TSharedPtr<MTexture>();
             if (Created.IsOk() && Pending.Use != ETextureUse::Sprite)
             {
@@ -310,7 +313,7 @@ TResult<TSharedPtr<MStaticMesh>> MAssetManager::LoadMesh(FAssetId Id)
         FinishTextures();
     }
     const TOptional<TArray<FImage>> Images = Loader->TakeImages(Id);
-    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.CreateMesh(*Data.GetValue(), Images.IsSet() ? TArrayView<const FImage>(Images.GetValue()) : TArrayView<const FImage>(), [this](FAssetId Image, bool bSrgb) { return FindMeshTexture(Image, bSrgb); }, FString::Format("{}", Id));
+    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.CreateMesh(*Data.GetValue(), Images.IsSet() ? TArrayView<const FImage>(Images.GetValue()) : TArrayView<const FImage>(), [this](FAssetId Image, bool bSrgb) { return FindMeshTexture(Image, bSrgb); }, GetDisplayName(Id));
     if (Loaded.IsError())
     {
         return Loaded.GetError();
@@ -368,7 +371,7 @@ void MAssetManager::FinishMeshes()
             }
             continue;
         }
-        TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(*Data, Images.GetValue(), [this](FAssetId Image, bool bSrgb) { return FindMeshTexture(Image, bSrgb); }, FString::Format("{}", Id));
+        TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(*Data, Images.GetValue(), [this](FAssetId Image, bool bSrgb) { return FindMeshTexture(Image, bSrgb); }, GetDisplayName(Id));
         if (Created.IsOk())
         {
             MeshReloads += Meshes.Contains(Id) ? 1 : 0;
@@ -518,4 +521,10 @@ TResult<FString> MAssetManager::LoadText(FAssetId Id, EAssetType Expected) const
         return Path.GetError();
     }
     return FFileSystem::ReadTextFile(Path.GetValue());
+}
+
+FString MAssetManager::GetDisplayName(FAssetId Id) const
+{
+    const FAssetEntry* const Entry = Registry->Find(Id);
+    return Entry != nullptr && !Entry->SourcePath.IsEmpty() ? FPath::GetFileName(Entry->SourcePath) : FString::Format("{}", Id);
 }

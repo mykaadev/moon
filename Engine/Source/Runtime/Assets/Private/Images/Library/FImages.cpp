@@ -16,22 +16,33 @@ int32 FImages::GetMipCount(int32 Width, int32 Height)
     return Count;
 }
 
-int64 FImages::GetByteCount(int32 Width, int32 Height, int32 MipCount)
+int64 FImages::GetByteCount(int32 Width, int32 Height, int32 MipCount, EImageFormat Format)
 {
     int64 Bytes = 0;
     for (int32 Level = 0; Level < MipCount && Level < 32; ++Level)
     {
-        Bytes += static_cast<int64>(FMath::Max(Width >> Level, 1)) * FMath::Max(Height >> Level, 1) * 4;
+        const int64 LevelWidth = FMath::Max(Width >> Level, 1);
+        const int64 LevelHeight = FMath::Max(Height >> Level, 1);
+        Bytes += Format == EImageFormat::Rgba8 ? LevelWidth * LevelHeight * 4 : ((LevelWidth + 3) / 4) * ((LevelHeight + 3) / 4) * 16;
     }
     return Bytes;
 }
 
-void FImages::MakeMips(FImage& Image)
+FStringView FImages::GetFormatName(EImageFormat Format)
+{
+    return Format == EImageFormat::Bc7 ? FStringView("BC7") : FStringView("RGBA8");
+}
+
+TResult<void> FImages::MakeMips(FImage& Image)
 {
     ENGINE_TRACE_SCOPE("Images.MakeMips");
+    if (Image.Format != EImageFormat::Rgba8)
+    {
+        return MakeError("Smaller sizes are made from RGBA8 pixels, not from {} blocks.", GetFormatName(Image.Format));
+    }
     if (Image.Width <= 0 || Image.Height <= 0)
     {
-        return;
+        return {};
     }
 
     // Each stored value in linear light and as itself, and the light halfway between it and the next value
@@ -145,4 +156,5 @@ void FImages::MakeMips(FImage& Image)
         Height = NextHeight;
     }
     Image.MipCount = Count;
+    return {};
 }

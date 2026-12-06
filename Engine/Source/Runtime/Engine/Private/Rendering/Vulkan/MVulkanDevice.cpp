@@ -1,5 +1,7 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
+#include "Images/Data/FImage.h"
+#include "Images/Library/FImages.h"
 #include "Meshes/MeshesTypes.h"
 
 #include "Profiling/Library/FTrace.h"
@@ -182,9 +184,10 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint3
     return Image;
 }
 
-TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const uint8> Pixels)
+TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Source, FStringView TextureName)
 {
-    // One region per size, each right after the one before in the buffer
+    // One region per size, each right after the one before in the buffer; a block format rounds each size up to whole blocks
+    const TArrayView<const uint8> Pixels = Source.Pixels;
     const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Pixels.Num());
     TArray<VkBufferImageCopy> Regions;
     VkDeviceSize Offset = 0;
@@ -193,11 +196,11 @@ TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const 
         const uint32 Width = FMath::Max(Image.Extent.width >> Level, 1u);
         const uint32 Height = FMath::Max(Image.Extent.height >> Level, 1u);
         Regions.Add({.bufferOffset = Offset, .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1}, .imageExtent = {Width, Height, 1}});
-        Offset += static_cast<VkDeviceSize>(Width) * Height * 4;
+        Offset += static_cast<VkDeviceSize>(FImages::GetByteCount(static_cast<int32>(Width), static_cast<int32>(Height), 1, Source.Format));
     }
     if (Offset != Bytes || Regions.Num() != static_cast<int32>(Image.MipLevels))
     {
-        return MakeError("{} bytes of pixels do not fill the {} sizes of a {}x{} image.", Bytes, Image.MipLevels, Image.Extent.width, Image.Extent.height);
+        return MakeError("{} bytes of {} do not fill the {} sizes of a {}x{} image.", Bytes, FImages::GetFormatName(Source.Format), Image.MipLevels, Image.Extent.width, Image.Extent.height);
     }
 
     const VkBufferCreateInfo BufferInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = Bytes, .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT};
@@ -221,7 +224,24 @@ TResult<void> MVulkanDevice::UploadPixels(FVulkanImage& Image, TArrayView<const 
         FVulkanBarriers::Use(Commands, CurrentFrame, Read);
     });
     vmaDestroyBuffer(Allocator, Staging, StagingMemory);
-    return Result;
+    if (Result.IsError())
+    {
+        return Result;
+    }
+    // The GPU memory the image takes, with the alignment and padding its allocation adds
+    VmaAllocationInfo Allocation{};
+    vmaGetAllocationInfo(Allocator, Image.Allocation, &Allocation);
+    ResidentTextures.Add(Image.Serial, FResidentTexture{.Name = FString(TextureName), .Format = Source.Format, .bSrgb = Source.bSrgb, .Width = Source.Width, .Height = Source.Height, .MipCount = Source.MipCount, .Bytes = static_cast<int64>(Allocation.size)});
+    return {};
+}
+
+VkFormat MVulkanDevice::GetTextureFormat(EImageFormat Format, bool bSrgb)
+{
+    if (Format == EImageFormat::Bc7)
+    {
+        return bSrgb ? VK_FORMAT_BC7_SRGB_BLOCK : VK_FORMAT_BC7_UNORM_BLOCK;
+    }
+    return bSrgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
 }
 
 void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanImage> Image)
@@ -742,7 +762,7 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
         VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12};
         VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13};
         vkGetPhysicalDeviceFeatures2(Candidate, &Features);
-        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending || !Features12.bufferDeviceAddress || !Features.features.shaderInt64 || !Features.features.multiDrawIndirect || !Features12.drawIndirectCount || !Features.features.drawIndirectFirstInstance || !Features.features.samplerAnisotropy || !Features.features.fillModeNonSolid)
+        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending || !Features12.bufferDeviceAddress || !Features.features.shaderInt64 || !Features.features.multiDrawIndirect || !Features12.drawIndirectCount || !Features.features.drawIndirectFirstInstance || !Features.features.samplerAnisotropy || !Features.features.fillModeNonSolid || !Features.features.textureCompressionBC)
         {
             continue;
         }
@@ -786,7 +806,7 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
     }
     if (PhysicalDevice == VK_NULL_HANDLE)
     {
-        return MakeError("No GPU here can run Vulkan 1.3 with dynamic rendering, bindless textures and anisotropic filtering{}. Update the graphics driver.", Surface != VK_NULL_HANDLE ? " and show in the window" : "");
+        return MakeError("No GPU here can run Vulkan 1.3 with dynamic rendering, bindless textures, anisotropic filtering and BC texture compression{}. Update the graphics driver.", Surface != VK_NULL_HANDLE ? " and show in the window" : "");
     }
     return {};
 }
@@ -829,7 +849,7 @@ TResult<void> MVulkanDevice::CreateDevice()
     VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12, .synchronization2 = VK_TRUE, .dynamicRendering = VK_TRUE};
     const float Priority = 1.0f;
     const VkDeviceQueueCreateInfo QueueInfo{.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = QueueFamily, .queueCount = 1, .pQueuePriorities = &Priority};
-    const VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13, .features = {.multiDrawIndirect = VK_TRUE, .drawIndirectFirstInstance = VK_TRUE, .fillModeNonSolid = VK_TRUE, .samplerAnisotropy = VK_TRUE, .shaderInt64 = VK_TRUE}};
+    const VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13, .features = {.multiDrawIndirect = VK_TRUE, .drawIndirectFirstInstance = VK_TRUE, .fillModeNonSolid = VK_TRUE, .samplerAnisotropy = VK_TRUE, .textureCompressionBC = VK_TRUE, .shaderInt64 = VK_TRUE}};
     const VkDeviceCreateInfo DeviceInfo{
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
         .pNext = &Features,
@@ -955,6 +975,7 @@ void MVulkanDevice::DestroyImage(FVulkanImage& Image)
     {
         FreeTextureIndices.Add(Image.TextureIndex);
     }
+    ResidentTextures.Remove(Image.Serial);
     vkDestroyImageView(Device, Image.View, nullptr);
     vmaDestroyImage(Allocator, Image.Image, Image.Allocation);
     Image = FVulkanImage();

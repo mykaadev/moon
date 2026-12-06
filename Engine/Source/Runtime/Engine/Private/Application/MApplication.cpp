@@ -32,6 +32,7 @@
 #include "Images/Library/FImageFile.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
+#include "Rendering/UI/STextureOverlay.h"
 #include "Rendering/UI/SViewOverlay.h"
 #include "SaveGame/MSaveGames.h"
 #include "UI/Widgets/SUI.h"
@@ -141,6 +142,7 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
     }
     bOffscreen = InCommandLine.HasFlag("Offscreen");
     bValidation = bValidation || InCommandLine.HasFlag("Validation");
+    bReadCooked = !InCommandLine.HasFlag("NoCooked") && !Golden.IsSet();
 
     // -Click=40:1200,300,right;50:600,400;60:700,500,move clicks at those frames, or only moves the
     // mouse there, or presses (down) and lets go (up) apart, so automated runs can open menus, show
@@ -242,6 +244,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         return NewAssets.GetError();
     }
     Application->Assets = NewAssets.StealValue();
+    Application->Assets->GetLoader().SetReadCooked(Desc.bReadCooked);
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     Application->SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
@@ -943,6 +946,7 @@ void MApplication::DrawViewTools(const SUIPainter& Painter, FVector2 Position, F
     {
         SViewOverlay::DrawLegend(Painter, Font, *Mode);
     }
+    STextureOverlay::DrawIfShown(Painter, Font, *Debug, *Renderer);
 
     // The probe reads the pixel under the mouse, in the modes that keep the scene's light; its reading comes back a frame or two later
     if (Debug->IsShown(FRenderViews::ProbeCategory))

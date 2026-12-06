@@ -82,12 +82,34 @@ A mesh is a glTF 2.0 model. Every mesh of the model's default scene comes in as 
 | --- | --- |
 | `COL_Box_…`, `COL_Sphere_…`, `COL_Capsule_…`, `COL_Hull_…` | a collision shape, from the node's corners; never drawn |
 | `…_LOD1` to `…_LOD7` | a simpler level of detail, drawn when the mesh is small on screen ([Rendering in 3D](Rendering3D.md#levels-of-detail)) |
+| `PART_…` | a part: a piece that moves on its own, such as a turning dish |
 | a node with no mesh and no children | a socket: a place to attach things to |
 | a node with a point or spot light (`KHR_lights_punctual`) | a lamp of the mesh, lit wherever the mesh is drawn; the node stays a socket |
 
 Names match without regard to case (`_lod1` works too). Nodes under a node keep its role unless their own name gives another: the meshes under an empty `Rock_LOD1` are level 1 (a missing level is warned about, and the levels above it move down to close the gap), and the meshes under `COL_Box_Rock` are part of the collision, never drawn. A collision piece keeps its corners in its node's own space, with the node it hangs on; a Collider 3D of shape `Mesh` places each piece by its node, so pieces stay where the art put them.
 
-Triangles that share a level of detail and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep glTF's full metal-roughness set. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
+### Parts
+
+A part is a piece of a model that moves on its own, without a skeleton. An entity draws one part when its Static Mesh's `Part` names it; with `Part` empty it draws the body, everything outside the parts:
+
+```
+Comms Dish      Static Mesh: CommsDish.glb             the base and the mast
+└─ Mount        Static Mesh: CommsDish.glb, PART_Mount turns about the mast
+   └─ Dish      Static Mesh: CommsDish.glb, PART_Dish  tilts on the mount
+```
+
+A part's corners are stored in its node's own space, so it draws at its entity's transform and moving the entity moves the piece. A part's origin is the point it turns about: put the node's origin there in the modeling tool. At the place the model gives it, the part sits where it is in the model. `mesh.addparts` gives a body's entity one child per part at that place, with `Mesh` and `Part` set; in the Details panel, `Part` lists the mesh's parts.
+
+- A part under a part is a child of that part's entity, as the dish is of the mount.
+- A part's name has no level-of-detail ending: `PART_Dish_LOD1` is level 1 of `PART_Dish`.
+- `FMeshes::FindPart(Data, Name)` finds a part, without regard to case.
+- A model placed alone draws only its body; the import line in the Content Browser lists its parts.
+- Collision under a part is left out, with a warning, and the body's box, triangles and hull leave its parts out: give the moving piece's entity a collider of its own.
+- A part is for a piece the model has once. A piece repeated, such as six wheels, is a model of its own, so its copies draw together.
+
+The `parts` view (`show parts`) boxes each drawn part in a color of its own, a name the mesh has no part for in red, and a part that no entity under its body draws in orange where it rests.
+
+Triangles that share a level of detail, a part and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep glTF's full metal-roughness set. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
 
 | glTF | Becomes |
 | --- | --- |
@@ -143,6 +165,41 @@ Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
 A model's base color and emissive images become sRGB textures, its other images linear ones, each with every smaller size down to 1×1, made by averaging in linear light (data images average their stored values); an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
 
 A material made in code names its images as assets instead, such as a terrain's layers: each is decoded on a worker with its smaller sizes, as sRGB when it holds color and linear otherwise, shared by every mesh that names it, and its mesh draws once its images are there.
+
+An image is stored as `Rgba8` (4 bytes a pixel) or `Bc7` (16 bytes for each block of 4×4 pixels, a quarter of the size, read by the GPU as it is):
+
+```cpp
+FImages::GetByteCount(1024, 1024, 1, EImageFormat::Bc7); // 1 MB; RGBA8 takes 4 MB
+```
+
+Cooked models bring their images as `Bc7` (see Cooking); images read from a source stay `Rgba8`. Every GPU the engine runs on reads BC formats. Work on pixels, such as `FImages::MakeMips`, `FImageFile::SavePng` and golden-image comparisons, takes only `Rgba8` and returns an error for blocks.
+
+`show textures` lists the textures in GPU memory, largest first, with their format, size, sizes held and megabytes, under a total for each format. `Render.TextureMemory` counts their megabytes.
+
+## Cooking
+
+Cooking reads each `.glb` model once, as a load would, compresses its images into BC7 blocks, and stores the result where loads look first:
+
+```
+> asset.cook                       # every model of the project; asset.cook --asset=Rover.glb for one
+Cooked 21 of 21 models (0 up to date), 30.23 MB to 48.84 MB, in 4.4 s
+> asset.cook
+Cooked 0 of 21 models (21 up to date), 0.00 MB to 0.00 MB, in 0.0 s
+```
+
+A model is up to date when both its files are there and read back whole; a damaged one is cooked again. A model that cannot be cooked does not stop the others: the command cooks the rest, then fails with every model it could not cook.
+
+Run it in `<Project>CLI` or the editor console. Builds and checks never cook. A load hashes the model and its `.meta`, and reads `<key>.mesh` for the data and `<key>.images` for the images when they are there; anything missing, damaged or for another key is read from the source, as before. So a game with no cooked data still runs, only slower to load, and an edited model reads its source until it is cooked again. `.gltf` models always load from their source. `Assets.CookedHits` and `Assets.CookedMisses` count the reads, and the `Assets.ReadCooked` zone times them.
+
+Cooked files go to `Intermediate/Cooked/` beside `Content`, or to the folder `MOON_COOKED_DATA` names, which worktrees and checkouts can share: files are named by their key, so a shared folder never serves stale data. Deleting the folder only means loading from source until the next cook. `-NoCooked` reads every model from its source; golden-image tests and benchmarks always do, and tests ignore `MOON_COOKED_DATA`, so their pixels and numbers never depend on what a machine has cooked. Base color images are cooked as BC7: perceptual for sRGB colors, at `FCookedFile::Bc7Level` (0, the fastest), with their smaller sizes made first, in RGBA, then compressed.
+
+```cpp
+const uint64 Key = FCookedFile::ReadKey("Content/Rover.glb").GetValue();
+const FString File = FCookedFile::GetPath(FCookedFile::GetDirectory(ContentDirectory), Key, "mesh");
+TResult<FMeshData> Cooked = FCookedFile::ReadMesh(FileBytes, Key); // an error for a stale or damaged file
+```
+
+The key hashes the model's bytes, its `.meta`, the layout of every stored type (member names, types and places, read by reflection), `Bc7Level` and `FCookedFile::ImportVersion`. A changed source, setting or engine type gives a new key, so a stale file is never read. A file starts with what it holds, its key and a hash of the rest; reading checks all three, every length, and that every index (vertices, sections, nodes, parts, box tree) names something the mesh has, and fails on anything else. So a damaged file is read from source instead of reaching the renderer. Raise `ImportVersion` whenever the file format, reading models, making smaller sizes or the pinned encoder makes other data; two golden tests, one over a model's mesh and one over its cooked images, fail until it is raised.
 
 ## Game settings
 

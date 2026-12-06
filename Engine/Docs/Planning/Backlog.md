@@ -97,16 +97,25 @@
 | The Vulkan renderer is not built or run on Windows yet | `MVulkanDevice::GetTraceOffset`, the Slang download | build and run it with MinGW on Windows |
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
-| Textures upload as 8-bit RGBA, without block compression; model images are PNG or JPEG, not KTX2 | `MRenderer::CreateTexture`, `FGltfFile::LoadImages` | BC7 and BC5 compressed on import, KTX2 read; a row of its own |
+| Model images in KTX2 files are not read | `FGltfFile::ReadImage` | a KTX2 reader |
+| Standalone textures (sprites, UI, height maps) are neither cooked nor compressed, and no texture picks its own compression | `MAssetManager::LoadTexture` | per-file cooking with packaging (R.67), if measured to be worth it |
+| A normal image read from its source would upload as four 8-bit channels, not two | `FGltfFile::LoadImages` | BC5 and two-channel images (R.69) |
+| Occlusion images would be cooked as BC7, though one channel fits BC4 in half the space | `FCook::CookModel` | BC4, once occlusion images are read and it is measured |
+| A `.gltf` model, with its files beside it, always loads from its source | `FCookedFile::CanCook` | a key over every file the model reads |
+| Every load of a `.glb` reads and hashes it, and reads it again when it has no cooked files | `MAssetLoader::ReadCooked` | a key kept by size and change time; one read handed to the parser |
+| Cooked files of old keys stay in the cooked data folder until it is deleted | `FCook::CookModel` | a clean of files no model uses, with packaging (R.67) |
+| Cooked data is shared only through a folder (`MOON_COOKED_DATA`), not over the network | `FCookedFile::GetDirectory` | a shared cache server, for a team |
+| The two cook golden tests hash exact float output (node places, tangents, image blocks); only the Linux build has been checked, and another C library's math could give other bits with no change to the import | `CookedFileTests`, `CookTests` | a run of both on the Windows (MinGW) build, or hashing values rounded to a fixed precision if they differ |
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
 | Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
-| Every base color image gets its smaller sizes on the CPU at each load | `FImages::MakeMips` | sizes made once on import, kept in a cache |
+| A model read from its source makes its images' smaller sizes on the CPU at each load | `FImages::MakeMips` | `asset.cook` after changing it; cooked models bring them ready |
 | Smaller sizes average each 2x2 block (3 pixels on an odd side), which blurs a little more than a wider filter | `FImages::MakeMips` | a wider filter, once sizes are made on import |
 | Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
 | Every size of a texture loads with it; none streams in by distance | `MAssetManager::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
 | Images stored as text inside a .gltf file (`data:` addresses) are not read; they draw white, with a warning | `FGltfFile::ReadImage` | a base64 decoder |
 | A 16-bit color image is read at 8 bits; 16 bits are kept only for gray height maps on the CPU | `FImageFile::Load` | 16-bit textures on the GPU, if a sample needs them |
-| A model draws whole: its nodes are places to read, not parts that draw or move on their own | `FMeshData::Nodes`, `MRenderer::CreateMesh` | moving parts from glTF |
+| A part's entity is clicked, framed and outlined by its box, not its triangles: the mesh's tree of boxes holds only the body | `FViewportScene::TraceMeshes`, `FMeshes::Finish` | a tree of boxes per part |
+| A part's simpler levels switch at the distances the body's levels give, since only the body's level-of-detail errors are measured | `FMeshes::EstimateLodErrors` | errors per part, if a part's levels pop |
 | A node's place in the mesh is exact only while the nodes above it have even scale; import warns otherwise | `FMeshes::GetNodeTransform` | full matrices per node |
 | The CPU data of meshes is freed only when a scene loads | `MAssetLoader::ReleaseUnused` | a scene that holds the assets it uses |
 | Auto exposure puts the scene's average at 0.18, so an auto-exposed EV reads 0.79 stops below a light meter's; manual EV values follow the meter | `Exposure.slang` | a choice between the two calibrations, or a compensation default |
