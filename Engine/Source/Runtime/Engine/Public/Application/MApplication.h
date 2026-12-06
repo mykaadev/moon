@@ -189,6 +189,9 @@ private:
     /** Sends platform events to ImGui and to the input state */
     void PollEvents();
 
+    /** Hides the cursor and reads only its motion while the input holds the mouse; puts the cursor back where it was when the input lets it go */
+    void UpdateMouseCapture();
+
     /** Gives the UI the scripted clicks of this frame */
     void ApplyScriptedClicks();
 
@@ -279,6 +282,15 @@ private: // Variables
 
     /** The input devices and actions, a subsystem of the session */
     MInput* Input = nullptr;
+
+    /** True while the window reads the mouse's motion only, with the cursor hidden */
+    bool bMouseRelative = false;
+
+    /** True once a failure to hold the mouse was logged */
+    bool bMouseCaptureFailureLogged = false;
+
+    /** Where the cursor was in the window when the mouse was taken, to put it back there */
+    FVector2 MouseCapturePlace{};
 
     /** Draws the frames */
     TUniquePtr<class MRenderer> Renderer;

@@ -19,6 +19,9 @@ public: // Functions
     /** Moves the view by what the mouse and the keys did in a frame, not while the game's camera shows. In perspective the right button looks around and flies with W, A, S, D, Q and E, faster with Shift, and the wheel then sets the speed; Alt and the left button orbit around the point under the mouse; the middle button pans; the wheel zooms. The orthographic views pan with the right or middle button and zoom toward the mouse */
     static void Navigate(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input);
 
+    /** True when the view's navigation should hold the mouse, hidden and in place: while flying, orbiting or panning in perspective. Panning a flat view keeps the cursor, which follows the world under it */
+    [[nodiscard]] static bool WantsMouseCapture(const FViewportData& Data, const FViewportInput& Input);
+
     /** Ends a flight or an orbit, and keeps a fly speed that the wheel changed in the user's settings */
     static void StopNavigating(FViewportData& Data, class MEditor& Editor);
 

@@ -100,6 +100,18 @@ The engine's **Free Camera** behavior flies a camera from fixed action names tha
 
 The context is on while the viewed camera's Free Camera runs. Without those actions the camera stays still and a warning says what is missing ([3D rendering](Rendering3D.md)).
 
+## Holding the mouse
+
+For mouse look, ask to hold the mouse in every frame you need it, and read how far it moved:
+
+```cpp
+MInput& Input = *GetWorld().GetSubsystem<MInput>();
+Input.CaptureMouse();                          // every frame; a frame without it lets go
+const FVector2 Turn = Input.GetMouseMotion();  // window pixels this frame, X right, Y down
+```
+
+The mouse is held from the frame after the request: the cursor hides and stays where it is, and only the motion reads. It goes back where it was when the requests stop, or when the window loses focus. In the editor a game holds the mouse only while it has the view and the controls and the viewport has the focus; **Shift F1** takes the focus away. Mouse motion is not yet an action input.
+
 ## Trying it
 
 Open the **Input** panel from the **Window** menu in Debug and Development builds, or start the game with `-ShowPanels=Debug.Input`. It lists every context and action with its value and bindings, live, while you press things. A context or action you don't see there is not loaded.

@@ -2,6 +2,7 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | The mouse is held only while something asks for it in every frame, and lets go on its own; the editor holds it for flying, orbiting and panning in perspective, never for a flat view's pan, and a played game holds it only while the viewport has the focus | nothing can leave the mouse stuck; a flat view's pan keeps the world under the cursor; Shift F1 always frees the editor |
 | 2026-12-06 | 3D marks on top draw after the target's 2D drawing, in the same rendering; marks that test depth stay between the scene and the sprites | handles and debug lines stay above sprites and backgrounds without a second pass or another field in the shapes shader |
 | 2026-12-06 | A scene with no meshes skips shadows, light, exposure and bloom: it clears depth, draws its marks and keeps the target's background, with its exposure held | 2D views and mark-only frames pay nothing for light they do not have, and a 2D background is never exposed or tonemapped |
 | 2026-12-05 | Occlusion culling runs in two passes on the GPU instead of reprojecting last frame's depth | reprojection breaks on camera cuts and origin shifts; two passes are at worst slower for one frame, never wrong |

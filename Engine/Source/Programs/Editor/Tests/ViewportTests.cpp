@@ -127,6 +127,25 @@ TEST_CASE("Only a speed the wheel changed is marked for saving, and a speed read
     CHECK(Data.bFlySpeedChanged);
 }
 
+TEST_CASE("The viewport holds the mouse only while flying, orbiting or panning in perspective")
+{
+    FViewportData Data;
+    Data.View.SwitchView(EEditorView::Perspective, TestPicture);
+    CHECK_FALSE(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingLeft = true}));
+    CHECK(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingMiddle = true}));
+    Data.bFlying = true;
+    CHECK(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingRight = true}));
+    Data.bFlying = false;
+    Data.bOrbiting = true;
+    CHECK(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingLeft = true, .bAlt = true}));
+    Data.bOrbiting = false;
+
+    // A flat view pans with the cursor in sight, so the world stays under it
+    Data.View.SwitchView(EEditorView::Top, TestPicture);
+    CHECK_FALSE(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingMiddle = true}));
+    CHECK_FALSE(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingRight = true}));
+}
+
 TEST_CASE("Piloting stopped from another pane gives the pane that piloted its own lens back")
 {
     FViewportData Data;

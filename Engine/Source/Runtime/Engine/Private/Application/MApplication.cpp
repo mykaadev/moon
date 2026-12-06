@@ -622,6 +622,7 @@ int32 MApplication::Run(MApplicationClient& Client)
         ENGINE_TRACE_FRAME();
         const uint64 FrameStart = SDL_GetTicksNS();
         Input->BeginFrame();
+        UpdateMouseCapture();
         {
             ENGINE_TRACE_SCOPE("PollEvents");
             PollEvents();
@@ -1048,7 +1049,11 @@ void MApplication::PollEvents()
     SDL_Event Event;
     while (SDL_PollEvent(&Event))
     {
-        ImGui_ImplSDL3_ProcessEvent(&Event);
+        // While the mouse is held its cursor stands still for the UI, so a drag stays on what it began on
+        if (!bMouseRelative || Event.type != SDL_EVENT_MOUSE_MOTION)
+        {
+            ImGui_ImplSDL3_ProcessEvent(&Event);
+        }
 
         switch (Event.type)
         {
@@ -1065,6 +1070,10 @@ void MApplication::PollEvents()
             {
                 Input->OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
             }
+            break;
+
+        case SDL_EVENT_MOUSE_MOTION:
+            Input->OnMouseMotion({Event.motion.xrel, Event.motion.yrel});
             break;
 
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -1103,6 +1112,31 @@ TResult<void> MApplication::AddInputActions(FAssetId Id)
         return Set.GetError();
     }
     return Input->AddActions(Set.GetValue());
+}
+
+void MApplication::UpdateMouseCapture()
+{
+    const bool bCapture = Input->IsMouseCaptured();
+    if (bCapture == bMouseRelative || Window == nullptr)
+    {
+        return;
+    }
+
+    // The cursor is put back while the window still holds it: some platforms refuse to move a free cursor
+    if (bCapture)
+    {
+        SDL_GetMouseState(&MouseCapturePlace.X, &MouseCapturePlace.Y);
+    }
+    else
+    {
+        SDL_WarpMouseInWindow(Window, MouseCapturePlace.X, MouseCapturePlace.Y);
+    }
+    if (!SDL_SetWindowRelativeMouseMode(Window, bCapture) && !bMouseCaptureFailureLogged)
+    {
+        bMouseCaptureFailureLogged = true;
+        FLog::Verbose(LogApplication, "The window cannot hold the mouse: {}", SDL_GetError());
+    }
+    bMouseRelative = bCapture;
 }
 
 bool MApplication::IsToolKey(uint32 Scancode) const

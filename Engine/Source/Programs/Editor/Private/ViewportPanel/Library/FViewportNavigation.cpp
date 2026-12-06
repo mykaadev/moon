@@ -107,6 +107,11 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const F
     }
 }
 
+bool FViewportNavigation::WantsMouseCapture(const FViewportData& Data, const FViewportInput& Input)
+{
+    return !Data.View.GetPose().IsOrthographic() && (Data.bFlying || Data.bOrbiting || Input.bDraggingMiddle);
+}
+
 void FViewportNavigation::StopNavigating(FViewportData& Data, MEditor& Editor)
 {
     Data.bFlying = false;
