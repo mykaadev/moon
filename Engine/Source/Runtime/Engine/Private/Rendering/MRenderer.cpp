@@ -119,29 +119,40 @@ void MRenderer::SetVSync(bool bEnabled)
 TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
 {
     if (Image.Width <= 0 || Image.Height <= 0 || Image.MipCount < 1 || Image.MipCount > FImages::GetMipCount(Image.Width, Image.Height)
-        || Image.Pixels.Num() != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount))
+        || Image.Pixels.Num() != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, Image.Format))
     {
-        return MakeError("The {} bytes of '{}' do not make a {}x{} image with {} sizes.", Image.Pixels.Num(), Name, Image.Width, Image.Height, Image.MipCount);
+        return MakeError("The {} bytes of '{}' do not make a {}x{} {} image with {} sizes.", Image.Pixels.Num(), Name, Image.Width, Image.Height, FImages::GetFormatName(Image.Format), Image.MipCount);
     }
     const uint32 Largest = Device->GetMaxImageSize();
     if (static_cast<uint32>(Image.Width) > Largest || static_cast<uint32>(Image.Height) > Largest)
     {
         return MakeError("The image '{}' is {}x{} pixels; this GPU takes at most {}x{}. Make it smaller.", Name, Image.Width, Image.Height, Largest, Largest);
     }
-    const VkFormat Format = Image.bSrgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
+    const VkFormat Format = MVulkanDevice::GetTextureFormat(Image.Format, Image.bSrgb);
     TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height), Format, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name, static_cast<uint32>(Image.MipCount));
     if (Created.IsError())
     {
         return Created.GetError();
     }
     TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
-    if (const TResult<void> Uploaded = Device->UploadPixels(*GpuImage, Image.Pixels); Uploaded.IsError())
+    if (const TResult<void> Uploaded = Device->UploadImage(*GpuImage, Image, Name); Uploaded.IsError())
     {
         Device->ReleaseLater(MoveTemp(GpuImage));
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
     Device->AddTexture(*GpuImage);
     return TUniquePtr<MTexture>(new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
+}
+
+TArray<FResidentTexture> MRenderer::GetResidentTextures() const
+{
+    TArray<FResidentTexture> Textures;
+    for (const auto& [Serial, Texture] : Device->GetResidentTextures())
+    {
+        Textures.Add(Texture);
+    }
+    Textures.Sort([](const FResidentTexture& A, const FResidentTexture& B) { return A.Bytes != B.Bytes ? A.Bytes > B.Bytes : A.Name < B.Name; });
+    return Textures;
 }
 
 TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images, FStringView Name)
@@ -184,7 +195,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         {
             continue;
         }
-        TResult<TUniquePtr<MTexture>> Texture = CreateTexture(Image, Name);
+        TResult<TUniquePtr<MTexture>> Texture = CreateTexture(Image, FString::Format("{} image {}", Name, TextureOfImage.Num() - 1));
         if (Texture.IsError())
         {
             FLog::Warning(LogRendering, "{}", Texture.GetError().Message);
@@ -571,6 +582,7 @@ void MRenderer::EndFrame()
     }
     Frames->Present();
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
+    ENGINE_TRACE_COUNTER("Render.TextureMemory", static_cast<double>(Device->GetResidentBytes()) / (1024.0 * 1024.0));
 }
 
 TResult<FImage> MRenderer::CaptureFrame()

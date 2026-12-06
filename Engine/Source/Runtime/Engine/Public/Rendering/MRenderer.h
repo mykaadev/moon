@@ -21,8 +21,11 @@ public: // Functions
     MRenderer(const MRenderer&) = delete;
     MRenderer& operator=(const MRenderer&) = delete;
 
-    /** A texture of Image with all its sizes, which may have been decoded on another thread; an sRGB image is read in linear light. Name names it in error messages. Main thread only */
+    /** A texture of Image with all its sizes, RGBA8 or in blocks, which may have been decoded on another thread; an sRGB image is read in linear light. Name names it in error messages and in the textures view. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateTexture(const struct FImage& Image, FStringView Name);
+
+    /** The textures made from images that are still loaded, largest first */
+    [[nodiscard]] TArray<FResidentTexture> GetResidentTextures() const;
 
     /** A mesh of Data, its materials reading Images by index; both may have been read on another thread. Name names it in error messages. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, FStringView Name);

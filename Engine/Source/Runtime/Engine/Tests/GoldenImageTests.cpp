@@ -80,3 +80,10 @@ TEST_CASE("FGoldenImages::Compare fails for pictures of different sizes")
 {
     CHECK(FGoldenImages::Compare(MakeImage(4, 4, 0, 0, 0), MakeImage(4, 5, 0, 0, 0), 0, 0.0f).IsError());
 }
+
+TEST_CASE("FGoldenImages::Compare fails for pictures stored as blocks")
+{
+    FImage Blocks = MakeImage(4, 4, 0, 0, 0);
+    Blocks.Format = EImageFormat::Bc7;
+    CHECK(FGoldenImages::Compare(Blocks, MakeImage(4, 4, 0, 0, 0), 0, 0.0f).IsError());
+}

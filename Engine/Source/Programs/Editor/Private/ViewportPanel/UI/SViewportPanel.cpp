@@ -9,6 +9,7 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/UI/SLightOverlay.h"
+#include "Rendering/UI/STextureOverlay.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIPainter.h"
@@ -147,6 +148,12 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     if (!bViewingGame)
     {
         DrawOverlays(Canvas);
+    }
+    if (const MDebugDraw* const Shown = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Shown != nullptr && Shown->IsShown(MWorldRenderer::TexturesCategory))
+    {
+        const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+        const TArray<FResidentTexture> Textures = Editor.GetApplication().GetRenderer().GetResidentTextures();
+        STextureOverlay::Draw(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), Textures);
     }
     else
     {

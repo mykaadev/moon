@@ -92,6 +92,9 @@ private:
     /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
 
+    /** The file name of the asset Id, such as "Rover.glb", which names its GPU objects; its id when it has no file */
+    [[nodiscard]] FString GetDisplayName(FAssetId Id) const;
+
     /** Decodes the texture Id from its file on a worker; with bReload, the texture that is loaded takes the new image */
     void StartDecode(FAssetId Id, FStringView Path, bool bReload);
 

@@ -30,6 +30,7 @@
 #include "Rendering/Library/FLightDebug.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/UI/SLightOverlay.h"
+#include "Rendering/UI/STextureOverlay.h"
 #include "SaveGame/MSaveGames.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIPainter.h"
@@ -858,6 +859,11 @@ void MApplication::DrawLightTools(const SUIPainter& Painter, FVector2 Position, 
     if (Debug->IsShown(FLightDebug::ExposureCategory))
     {
         SLightOverlay::DrawLegend(Painter, Font);
+    }
+    if (Debug->IsShown(MWorldRenderer::TexturesCategory))
+    {
+        const TArray<FResidentTexture> Textures = Renderer->GetResidentTextures();
+        STextureOverlay::Draw(Painter, Font, Textures);
     }
 
     // The probe reads the pixel under the mouse; its reading comes back a frame or two later

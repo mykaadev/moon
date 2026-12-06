@@ -2,6 +2,7 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | BC texture compression is a required GPU feature, like anisotropic filtering: a GPU without it is refused at start | every desktop GPU has it; one path, with no fallback that decodes blocks to RGBA8 and goes untested |
 | 2026-12-06 | A mesh part is a filter on a Static Mesh's sections: an entity that names a `PART_` piece draws only it, at its own transform times the part's inverse rest place, and a nested part is a child entity | moving pieces need no skeleton, no owner link and nothing new in the world: the transform tree, shadows, culling and change tracking treat a part entity as any mesh |
 | 2026-12-06 | `PART_` is for a piece a model has once; a piece repeated, such as the rover's six wheels, stays a model of its own | copies of one model share an instance list and a load; six parts of one model would be six lists |
 | 2026-12-05 | Phase 7 grows Outpost into our real solar system instead of a separate space sample; the Sun, planets and moons come from public data through a tool run once that writes one prefab per body and a scene of their instances, each instance with its orbit, never from code | one showcase from the base to another world's ground; the data stays editable in the editor and the same tool later brings in nearby stars |

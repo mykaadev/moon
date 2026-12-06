@@ -145,6 +145,16 @@ Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
 
 A model's base color images become sRGB textures with every smaller size, down to 1×1, made by averaging in linear light; an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
 
+An image is stored as `Rgba8` (4 bytes a pixel) or `Bc7` (16 bytes for each block of 4×4 pixels, a quarter of the size, read by the GPU as it is):
+
+```cpp
+FImages::GetByteCount(1024, 1024, 1, EImageFormat::Bc7); // 1 MB; RGBA8 takes 4 MB
+```
+
+Every GPU the engine runs on reads BC formats. Work on pixels, such as `FImages::MakeMips`, `FImageFile::SavePng` and golden-image comparisons, takes only `Rgba8` and returns an error for blocks.
+
+`show textures` lists the textures in GPU memory, largest first, with their format, size, sizes held and megabytes, under a total for each format. `Render.TextureMemory` counts their megabytes.
+
 ## Game settings
 
 A game's own settings, such as the prefabs it places and its tuning, are a reflected struct in a data file that the project names:

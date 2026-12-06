@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 
 #include <volk.h>
@@ -174,8 +175,17 @@ public: // Functions
     /** The mesh page Index */
     [[nodiscard]] const FMeshPage& GetMeshPage(int32 Index) const { return *MeshPages[Index]; }
 
-    /** Copies Pixels, four bytes each, into every size of Image, largest first, and leaves it ready for shaders. Waits for the GPU */
-    TResult<void> UploadPixels(FVulkanImage& Image, TArrayView<const uint8> Pixels);
+    /** Copies Source's pixels or blocks into every size of Image, largest first, leaves it ready for shaders, and counts it among the resident textures as TextureName. Waits for the GPU */
+    TResult<void> UploadImage(FVulkanImage& Image, const struct FImage& Source, FStringView TextureName);
+
+    /** The textures UploadImage filled that are not destroyed yet, by image serial */
+    [[nodiscard]] const TMap<uint64, FResidentTexture>& GetResidentTextures() const { return ResidentTextures; }
+
+    /** The bytes of the resident textures together */
+    [[nodiscard]] int64 GetResidentBytes() const { return ResidentBytes; }
+
+    /** The GPU format of images stored as Format, read as sRGB when bSrgb */
+    [[nodiscard]] static VkFormat GetTextureFormat(EImageFormat Format, bool bSrgb);
 
     /** Releases Image once the frames that may use it have finished */
     void ReleaseLater(TUniquePtr<FVulkanImage> Image);
@@ -331,6 +341,10 @@ private: // Variables
 
     /** The serial the next image gets */
     uint64 NextImageSerial = 1;
+
+    /** The textures UploadImage filled that are not destroyed yet, by image serial, and their bytes together */
+    TMap<uint64, FResidentTexture> ResidentTextures;
+    int64 ResidentBytes = 0;
 
     /** Commands for SubmitNow */
     VkCommandPool ImmediatePool = VK_NULL_HANDLE;

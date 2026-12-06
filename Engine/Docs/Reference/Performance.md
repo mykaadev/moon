@@ -85,7 +85,7 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 
 ## Seeing them
 
-Each technique gets a view that shows it at work, in the viewport's view menu beside **Lit**, **Unlit** and **Wireframe**, and as a `show` command in a game. Today there are **Wireframe**, the physics' debug shapes, the light views (`show exposure`, `show probe`) and `show parts`, which boxes each drawn mesh part.
+Each technique gets a view that shows it at work, in the viewport's view menu beside **Lit**, **Unlit** and **Wireframe**, and as a `show` command in a game. Today there are **Wireframe**, the physics' debug shapes, the light views (`show exposure`, `show probe`) `show parts`, which boxes each drawn mesh part, and `show textures`, which lists the textures in GPU memory with their format and megabytes.
 
 Until then, Insights shows the rest as counters and zones:
 
@@ -94,6 +94,7 @@ Until then, Insights shows the rest as counters and zones:
 | Mesh pages, multi-draws, indirect draws | `Render.GpuDraws`, `Render.Meshes`, the `Render.Instances` zone |
 | Cascades and the kept far cascade | `Render.CascadesDrawn`, `Render.ShadowRegionsDrawn` (0 while nothing under the kept maps changes), the `GPU.Shadows.0` to `GPU.Shadows.3` zones; `r.ShadowCache false` in the console draws every cascade every frame, to compare |
 | Mesh parts | `Render.MeshParts`, the parts drawn this frame |
+| Texture memory | `Render.TextureMemory`, the megabytes of the textures made from images |
 | Change lists and world transforms | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check each update against a full one |
 | Loading and the box trees | the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones on the workers, and `Editor.TraceMeshes` for the editor's rays |
 

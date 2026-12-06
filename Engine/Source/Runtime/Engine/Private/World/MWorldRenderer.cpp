@@ -80,6 +80,7 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
 void MWorldRenderer::AddCategories(MDebugDraw& Debug)
 {
     Debug.AddCategory({.Name = FString(PartsCategory), .Label = "Mesh Parts", .Group = "Meshes", .Color = FColor::FromHex(0x86A9F4)});
+    Debug.AddCategory({.Name = FString(TexturesCategory), .Label = "Resident Textures", .Group = "Textures", .Color = FColor::FromHex(0xC2A6F4)});
 }
 
 void MWorldRenderer::DrawPartBoxes(const FRenderFrame& Frame, MRenderer& Renderer)

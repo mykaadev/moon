@@ -157,7 +157,10 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, TArray<FStri
         }
         Images[Index] = Decoded.StealValue();
         Images[Index].bSrgb = true;
-        FImages::MakeMips(Images[Index]);
+        if (const TResult<void> Made = FImages::MakeMips(Images[Index]); Made.IsError())
+        {
+            OutWarnings.Add(FString::Format("The smaller sizes of image {} cannot be made: {}", Index, Made.GetError().Message));
+        }
     }
     cgltf_free(Opened.GetValue());
     return Images;

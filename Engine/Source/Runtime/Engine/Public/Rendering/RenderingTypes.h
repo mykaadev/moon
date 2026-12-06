@@ -2,6 +2,7 @@
 
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
+#include "Images/ImagesTypes.h"
 #include "Math/FLinearColor.h"
 #include "Math/FQuat.h"
 #include "Math/FVector.h"
@@ -122,4 +123,25 @@ struct FSceneView final
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
+};
+
+// A texture loaded into GPU memory from an image, as the textures view lists it
+struct FResidentTexture final
+{
+    /** The name it was made with, such as its asset's */
+    FString Name;
+
+    /** How its pixels are stored */
+    EImageFormat Format = EImageFormat::Rgba8;
+
+    /** True when it is read as sRGB */
+    bool bSrgb = false;
+
+    /** The width and height of its full size, in pixels, and how many sizes it holds */
+    int32 Width = 0;
+    int32 Height = 0;
+    int32 MipCount = 1;
+
+    /** The bytes of all its sizes */
+    int64 Bytes = 0;
 };

@@ -36,7 +36,7 @@ public: // Functions
     /** Draws the texts among Shapes with Painter, centered where View, in the painter's points, shows them; none behind the view, nor without a view */
     static void DrawDebugTexts(TArrayView<const struct FDebugShape> Shapes, const TOptional<struct FCameraView>& View, const class SUIPainter& Painter, struct FUIFont Font);
 
-    /** Adds the meshes' debug category, which the console's show switches, to Debug */
+    /** Adds the debug categories of mesh parts and of textures, which the console's show switches, to Debug */
     static void AddCategories(class MDebugDraw& Debug);
 
     /** The texture Id when it is loaded; else it asks the asset manager to load it on a worker, and returns null until it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here */
@@ -45,6 +45,9 @@ public: // Functions
 public: // Variables
     /** The debug category of the boxes around mesh parts: each part an entity draws in a color of its own, a name its mesh lacks in red, and a part no entity draws in orange where it rests */
     static constexpr FStringView PartsCategory = "parts";
+
+    /** The debug category of the list of textures in GPU memory, with each one's format, size and megabytes */
+    static constexpr FStringView TexturesCategory = "textures";
 
 private:
     /** Draws the edges of the box from Min to Max, moved by World, over the scene */
